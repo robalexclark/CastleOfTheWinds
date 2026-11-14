@@ -5,7 +5,7 @@ if __name__ != '__main__':
 import hashlib,json,os,struct,subprocess,sys,time,urllib.request,urllib.error
 from pathlib import Path
 from collections import deque
-from campaign_route_rules import DIRECTIONS as directions, actor_safe, adjacent_actor_action, armor_protection_bonus, campaign_church_service, campaign_depth_target_reached, campaign_phase_door_position_is_new, can_rest_for_health, campaign_recovery_item_types, campaign_training_target, canonicalize_record_handles, choose_armor_upgrade, choose_retreat_action, choose_secret_route, floor_item_tiles, has_player_shield, has_timed_effect, is_container_record, is_cure_poison_item, is_mana_restoration_item, is_synchronous_healing_item, native_comparison_clock_matches, nearest_campaign_target_order, nearest_target_order, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, normalize_native_key_bindings, normalize_timed_queue_tail, route_prefix_to_actor, safer_target_order, secret_door_search_positions, should_cast_campaign_heal, should_cast_campaign_phase_door, should_cast_campaign_shield, should_refresh_final_floor, should_replace_campaign_checkpoint, should_retreat_for_poison, should_rest_for_mana, training_actor_positions as eligible_training_actor_positions
+from campaign_route_rules import DIRECTIONS as directions, actor_safe, adjacent_actor_action, armor_protection_bonus, campaign_church_service, campaign_depth_target_reached, campaign_phase_door_position_is_new, campaign_recovery_funding_target, can_rest_for_health, campaign_recovery_item_types, campaign_training_target, canonicalize_record_handles, choose_armor_upgrade, choose_retreat_action, choose_secret_route, floor_item_tiles, has_player_shield, has_timed_effect, is_container_record, is_cure_poison_item, is_mana_restoration_item, is_synchronous_healing_item, native_comparison_clock_matches, nearest_campaign_target_order, nearest_target_order, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, normalize_native_key_bindings, normalize_timed_queue_tail, route_prefix_to_actor, safer_target_order, secret_door_search_positions, should_cast_campaign_heal, should_cast_campaign_phase_door, should_cast_campaign_shield, should_refresh_final_floor, should_replace_campaign_checkpoint, should_retreat_for_poison, should_rest_for_mana, training_actor_positions as eligible_training_actor_positions
 BASE=os.environ.get('CASTLE_HTTP_BASE','http://127.0.0.1:5080')
 os.environ['CASTLE_HTTP_BASE']=BASE
 test_now=os.environ.get('COTW_TEST_NOW')
@@ -1617,7 +1617,10 @@ def shop_for_campaign_recovery(prefix,state):
     if state['merchant'] is not None:
         game_id=prefix.split('/')[-1]
         poisoned=has_timed_effect(http_request('/__dev/games/'+game_id+'/step-state')['state'],32)
-        if poisoned:
+        target_price=campaign_recovery_funding_target(state['merchant']['stock'],
+                    http_request('/__dev/games/'+game_id+'/step-state')['state']['records'],
+                    poisoned,state['health']<state['maximumHealth'])
+        if target_price is not None and state['wallet']+state['bank']<target_price:
             equipped={item['handle'] for item in state['equipment'] if item.get('handle')}
             for item in sorted(state['bag'],key=lambda value:value['price']):
                 if not item['canSell'] or item['canUse'] or item['handle'] in equipped:continue
@@ -1625,7 +1628,8 @@ def shop_for_campaign_recovery(prefix,state):
                 raw=bytes.fromhex(dev['records'][str(item['handle'])])
                 if raw[0]==20:continue
                 state=request(prefix+'/merchant/sell',{'handle':item['handle']})
-                print('PUBLIC_TOWN_SALE_FOR_POISON_CURE',item['name'],item['price'],flush=True)
+                print('PUBLIC_TOWN_SALE_FOR_RECOVERY',item['name'],item['price'],flush=True)
+                if state['wallet']+state['bank']>=target_price:break
         for predicate,label in ((is_cure_poison_item,'poison-cure'),(is_synchronous_healing_item,'healing-potion')):
             for _ in range(4):
                 records=http_request('/__dev/games/'+game_id+'/step-state')['state']['records']

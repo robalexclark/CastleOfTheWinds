@@ -214,6 +214,12 @@ def choose_armor_upgrade(stock, records, current_bonus, funds):
             if bonus>current_bonus:candidates.append((bonus,-item['price'],item['handle'],item))
     return max(candidates)[-1] if candidates else None
 
+def campaign_recovery_funding_target(stock, records, poisoned, injured):
+    predicates = (is_cure_poison_item,) if poisoned else (is_synchronous_healing_item,) if injured else ()
+    prices = [item['price'] for item in stock if str(item['handle']) in records and
+              any(predicate(bytes.fromhex(records[str(item['handle'])])) for predicate in predicates)]
+    return min(prices) if prices else None
+
 
 def should_checkpoint_progress(state, previous):
     if previous is None:

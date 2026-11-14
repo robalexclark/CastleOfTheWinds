@@ -14,7 +14,7 @@ import validate_recovery
 import check_recovery_ledger
 import check_recovery_admissions
 from accept_episode_one_ending import has_native_matched_death, validate_attempt_slot
-from campaign_route_rules import actor_safe, adjacent_actor_action, armor_protection_bonus, can_rest_for_health, campaign_church_service, campaign_depth_target_reached, campaign_phase_door_position_is_new, campaign_recovery_item_types, campaign_training_target, canonicalize_record_handles, choose_armor_upgrade, choose_retreat_action, choose_secret_route, floor_item_tiles, has_poison_attack_descriptor, has_player_shield, has_timed_effect, is_container_record, is_mana_restoration_item, native_comparison_clock_matches, nearest_campaign_target_order, nearest_target_order, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, normalize_native_key_bindings, normalize_timed_queue_tail, route_prefix_to_actor, safer_target_order, secret_door_search_positions, should_cast_campaign_heal, should_cast_campaign_phase_door, should_cast_campaign_shield, should_checkpoint_floor, should_checkpoint_progress, should_refresh_final_floor, should_replace_campaign_checkpoint, should_retreat_for_poison, should_rest_for_mana, training_actor_positions
+from campaign_route_rules import actor_safe, adjacent_actor_action, armor_protection_bonus, can_rest_for_health, campaign_church_service, campaign_depth_target_reached, campaign_phase_door_position_is_new, campaign_recovery_funding_target, campaign_recovery_item_types, campaign_training_target, canonicalize_record_handles, choose_armor_upgrade, choose_retreat_action, choose_secret_route, floor_item_tiles, has_poison_attack_descriptor, has_player_shield, has_timed_effect, is_container_record, is_mana_restoration_item, native_comparison_clock_matches, nearest_campaign_target_order, nearest_target_order, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, normalize_native_key_bindings, normalize_timed_queue_tail, route_prefix_to_actor, safer_target_order, secret_door_search_positions, should_cast_campaign_heal, should_cast_campaign_phase_door, should_cast_campaign_shield, should_checkpoint_floor, should_checkpoint_progress, should_refresh_final_floor, should_replace_campaign_checkpoint, should_retreat_for_poison, should_rest_for_mana, training_actor_positions
 from check_recovery_ledger import ROOT, validate, validate_custom_handler_reservation, validate_manticore_viewport_bypass_reservation, validate_world_effect_7c_reservation, validate_world_effect_7c_explicit_species_reservation, validate_effect_23_27_reservation, validate_effect_28_2d_reservation, validate_world_effect_7d_reservation, validate_rune_return_expiry_reservation, validate_reservation, validate_reserved_literals, validate_thief_escape_reservation, validate_thief_escape_topology_reservation, validate_thief_escape_fallback_reservation, validate_clock_rebase_reservation, validate_calendar_rollover_reservation, validate_custom_due_reservation
 from check_recovery_admissions import candidates, guards, check_admissions, check_guards, check_new_guards, check_scoped_ranges, check_migrations, check_record_admissions, check_episode_one_item_admissions
 
@@ -71,6 +71,17 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertIsNone(choose_armor_upgrade(stock,records,9,500))
         self.assertIn("armor=choose_armor_upgrade(state['merchant']['stock'],records,current_armor_bonus",
                       (ROOT/'analysis/check_dungeon_entry_http.py').read_text())
+
+    def test_town_recovery_sale_target_is_cheapest_native_usable_item(self):
+        cure=bytes.fromhex('010bdc05000000005402110078100000010000000000')
+        heal=bytes.fromhex('01029001000000005402110064100000140008000000')
+        records={'1':cure.hex(),'2':heal.hex(),'3':bytes(22).hex()}
+        stock=[{'handle':1,'price':1800},{'handle':2,'price':40},{'handle':3,'price':1}]
+        self.assertEqual(campaign_recovery_funding_target(stock,records,True,True),1800)
+        self.assertEqual(campaign_recovery_funding_target(stock,records,False,True),40)
+        self.assertIsNone(campaign_recovery_funding_target(stock,records,False,False))
+        route=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
+        self.assertIn("if target_price is not None and state['wallet']+state['bank']<target_price:",route)
 
     def test_acceptance_retreats_poisoned_character_only_without_a_carried_cure(self):
         self.assertTrue(should_retreat_for_poison(True,False,True))
@@ -156,6 +167,7 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertIn("'phaseDoorThreatHealthLimit':[3,4],'shieldMaintainWhenSafe':True",acceptance)
         self.assertIn("'exhaustionAfterSafeTargets':'descend only after no safe creature targets remain'",acceptance)
         self.assertIn("'armorUpgradePolicy':'buy only affordable armor with a strictly higher native protection bonus; equip and sell replaced armor'",acceptance)
+        self.assertIn("'townRecoverySalePolicy':'sell only enough nonusable unequipped nonstory gear to afford the cheapest stocked cure or healing potion'",acceptance)
 
     def test_acceptance_stops_instead_of_descending_below_floor_training_target(self):
         route=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
@@ -880,10 +892,11 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertIn("approach_target(prefix,(10,38),48,40,1)",shop)
         self.assertIn("is_cure_poison_item,'poison-cure'",shop)
         self.assertIn("is_synchronous_healing_item,'healing-potion'",shop)
-        self.assertIn("if poisoned:",shop)
+        self.assertIn("target_price=campaign_recovery_funding_target",shop)
+        self.assertIn("state['health']<state['maximumHealth']",shop)
         self.assertIn("not item['canSell'] or item['canUse'] or item['handle'] in equipped",shop)
         self.assertIn("if raw[0]==20:continue",shop)
-        self.assertIn('PUBLIC_TOWN_SALE_FOR_POISON_CURE',shop)
+        self.assertIn('PUBLIC_TOWN_SALE_FOR_RECOVERY',shop)
         self.assertIn("item['name'].endswith('Hammer')",shop)
         self.assertIn("'weapon:'+hammer['name']",shop)
         continuation=source.split("if continue_game_id and os.environ.get('COTW_CONTINUE_CAMPAIGN')=='1' and state['area']==1:",1)[1].split("if continue_game_id and os.environ.get('COTW_CONTINUE_CAMPAIGN')=='1' and state['area']>=7:",1)[0]
