@@ -28,6 +28,12 @@ class RecoveryGatesTest(unittest.TestCase):
         blocker=source.split('def fight_route_blocker',1)[1].split('\ndef clear_adjacent_actors',1)[0]
         self.assertEqual(blocker.count("or (state['x'],state['y'])!=start[:2]"),2)
         self.assertNotIn("(state['x'],state['y'],state['clock'])!=(start)",blocker)
+        self.assertEqual(blocker.count("campaign_phase_door_position_is_new((state['x'],state['y']),phase_door_positions)"),2)
+        hunt=source.split('def hunt_until_level',1)[1].split('\ndef train_current_floor',1)[0]
+        self.assertIn('phase_door_positions=set()',hunt)
+        self.assertIn('phase_door_positions=phase_door_positions',hunt)
+        secret=source.split('def search_secret_route',1)[1].split('\ndef approach_target',1)[0]
+        self.assertIn('phase_door_positions=phase_door_positions',secret)
         attempted=set()
         self.assertTrue(campaign_phase_door_position_is_new((2,3),attempted))
         self.assertFalse(campaign_phase_door_position_is_new((2,3),attempted))
@@ -1112,7 +1118,8 @@ class RecoveryGatesTest(unittest.TestCase):
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
         helper=source.split('def fight_route_blocker',1)[1].split('\ndef ',1)[0]
         self.assertIn("spell['index']==4 and spell['canCast']",helper)
-        self.assertIn("if phase_door is not None and phase_door['manaCost']<=state['mana'] and actor_within(prefix,state,4):",helper)
+        self.assertIn("if phase_door is not None and phase_door['manaCost']<=state['mana'] and actor_within(prefix,state,4) and \\",helper)
+        self.assertIn("campaign_phase_door_position_is_new((state['x'],state['y']),phase_door_positions)",helper)
         self.assertNotIn('phase_door_attempts',source)
         self.assertIn("phase_door['manaCost']<=state['mana']",helper)
 

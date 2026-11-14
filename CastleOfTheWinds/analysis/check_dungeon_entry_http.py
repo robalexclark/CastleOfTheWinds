@@ -680,7 +680,8 @@ def approach_fixed_event(prefix,target,width=48,height=40):
             seen.add(point);queue.append((point,path+[action]))
     raise AssertionError(('No approach to fixed-area event',target))
 
-def fight_route_blocker(prefix,target,width,height,level,allowed_actors=None):
+def fight_route_blocker(prefix,target,width,height,level,allowed_actors=None,phase_door_positions=None):
+    if phase_door_positions is None:phase_door_positions=set()
     scene=request(prefix+'/scene')['scene'];actors={(o['position']['x'],o['position']['y']) for o in scene['objects'] if o['state'][0] or o['state'][1]}
     route=route_to(prefix,target,width,height,allow_doors=True,allow_actors=True,allow_events=True)
     if route is None:return False
@@ -693,7 +694,8 @@ def fight_route_blocker(prefix,target,width,height,level,allowed_actors=None):
         state=recover_safely(prefix,state)
         if state['deathReason'] or state['area']!=level:return True
     if should_cast_campaign_phase_door(state['health'],state['maximumHealth'],state['spells'],state['mana'],
-                                       actor_within(prefix,state,4)):
+                                       actor_within(prefix,state,4)) and \
+            campaign_phase_door_position_is_new((state['x'],state['y']),phase_door_positions):
         state=cast_phase_door(prefix)
         return state['deathReason'] is not None or state['area']!=level or (state['x'],state['y'])!=start[:2]
     for action in approach:
@@ -712,7 +714,8 @@ def fight_route_blocker(prefix,target,width,height,level,allowed_actors=None):
         if state['deathReason'] or state['area']!=level:return None
     phase_door=next((spell for spell in state['spells'] if spell['index']==4 and spell['canCast'] and
                      spell['manaCost']<=state['mana']),None)
-    if phase_door is not None and phase_door['manaCost']<=state['mana'] and actor_within(prefix,state,4):
+    if phase_door is not None and phase_door['manaCost']<=state['mana'] and actor_within(prefix,state,4) and \
+            campaign_phase_door_position_is_new((state['x'],state['y']),phase_door_positions):
         state=cast_phase_door(prefix)
         return state['deathReason'] is not None or state['area']!=level or (state['x'],state['y'])!=start[:2]
     attack=adjacent_actor_action(state,scene['objects'])
@@ -766,6 +769,7 @@ def training_actor_positions(prefix,state):
 
 def hunt_until_level(prefix,level,target_level):
     searched=set()
+    phase_door_positions=set()
     emergency_phase_door_used=False
     for actions in range(4096):
         state=request(prefix)['state']
@@ -841,10 +845,12 @@ def hunt_until_level(prefix,level,target_level):
             if target_path is not None:
                 path=target_path
                 break
-        if path is None and search_secret_route(prefix,goals,scene['width'],scene['height'],level,searched,scene):
+        if path is None and search_secret_route(prefix,goals,scene['width'],scene['height'],level,searched,scene,
+                                                phase_door_positions=phase_door_positions):
             continue
         if path is None and fight_route_blocker(prefix,goals,scene['width'],scene['height'],level,
-                                                 allowed_actors=set(training_positions)):
+                                                 allowed_actors=set(training_positions),
+                                                 phase_door_positions=phase_door_positions):
             continue
         if path:
             state=request(prefix+'/move',{'action':path[0]},training_target_positions=set(training_positions))
@@ -1148,7 +1154,8 @@ def check_generated_level(prefix,state,level,size,arrival=18):
     return scene,down,connectivity
 
 
-def search_secret_route(prefix,target,width,height,level,searched,scene):
+def search_secret_route(prefix,target,width,height,level,searched,scene,phase_door_positions=None):
+    if phase_door_positions is None:phase_door_positions=set()
     doors=[(i%width,i//width) for i,cell in enumerate(scene['cells']) if cell['terrain']==25]
     actors={(obj['position']['x'],obj['position']['y']) for obj in scene['objects']
             if obj['state'][0] or obj['state'][1]}
@@ -1185,7 +1192,8 @@ def search_secret_route(prefix,target,width,height,level,searched,scene):
             if (door,position) in searched:continue
             path=route_to(prefix,position,width,height,allow_doors=True,allow_events=True)
             if path is None:
-                if fight_route_blocker(prefix,position,width,height,level):return True
+                if fight_route_blocker(prefix,position,width,height,level,
+                                       phase_door_positions=phase_door_positions):return True
                 continue
             for action in path:
                 state=request(prefix+'/move',{'action':action})
