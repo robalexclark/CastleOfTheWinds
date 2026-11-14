@@ -3389,6 +3389,54 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(total, 55)
         print(f"PASS reserved resistance callbacks 0x23-0x2d: {total} direct arithmetic-boundary cases match native.")
 
+    def test_sleep_monster_cast_overlapping_world_effect_matches_native(self):
+        with gzip.open(ROOT / 'evidence/ghidra/sleep-monster-cast-episode-1.json.gz', 'rt') as stream:
+            traces = json.load(stream)['traces']
+        trace = next(case for case in traces if any('fall asleep' in text for text in case['texts']))
+        for remaining in (5, 10, 20):
+            for count, capacity in ((0, 0), (0, 1), (1, 1), (3, 5), (5, 5)):
+                with self.subTest(remaining=remaining, count=count, capacity=capacity):
+                    state = dict(trace['before'], records=dict(trace['before']['records']))
+                    data = bytearray.fromhex(state['data'])
+                    struct.pack_into('<5H', data, 0x4de0, remaining, 15, 0, 0, 0)
+                    struct.pack_into('<HH', data, 0x4cfe, 100, 100)
+                    handle = max(map(int, state['records'])) + 2
+                    struct.pack_into('<H', data, 0x4154, handle if capacity else 0)
+                    if capacity:
+                        raw = bytearray(4 + capacity * 10)
+                        struct.pack_into('<HH', raw, 0, count, capacity)
+                        for index in range(count):
+                            struct.pack_into('<5H', raw, 4 + index * 10, 5, 15, index, 0, 0)
+                        state['records'][str(handle)] = raw.hex()
+                    state.update(data=data.hex(), nextHandle=handle + 2)
+                    native, managed = self.compare(dict(operation='spell-sleep-monster', state=state,
+                        input=dict(target=trace['target'])), logical_heap_handles=True,
+                        allowed_data_differences=range(0x4140, 0x4144))
+                    self.assertIn('You see the Goblin fall asleep!', native['messages'])
+                    self.assertEqual(native['randomDraws'], [])
+
+    def test_world_sleep_effect_insertion_matches_native_queue_order_and_growth(self):
+        for remaining in (0, 5, 10, 20):
+            for count, capacity in ((0, 0), (0, 1), (1, 1), (3, 5), (5, 5)):
+                with self.subTest(remaining=remaining, count=count, capacity=capacity):
+                    state = dict(self.traces[0]['before'])
+                    state['records'] = dict(state['records'])
+                    data = bytearray.fromhex(state['data'])
+                    struct.pack_into('<5H', data, 0x4de0, remaining, 15, 0, 0, 0)
+                    handle = max(map(int, state['records']), default=0x5ffe) + 2
+                    struct.pack_into('<H', data, 0x4154, handle if capacity else 0)
+                    if capacity:
+                        raw = bytearray(4 + capacity * 10)
+                        struct.pack_into('<HH', raw, 0, count, capacity)
+                        for index in range(count):
+                            struct.pack_into('<5H', raw, 4 + index * 10, 5, 15, index, 0, 0)
+                        state['records'][str(handle)] = raw.hex()
+                    state.update(data=data.hex(), nextHandle=handle + 2)
+                    native, managed = self.compare(dict(operation='queue-effect-insert', state=state,
+                        input=dict(queue='world', duration=10, type=0x8c, parameter=0, arg0=0, arg1=0)))
+                    self.assertEqual(native['result'], 1)
+                    self.assertEqual(native['randomDraws'], [])
+
     def test_scheduled_equipment_callbacks_insert_native_expiry_records(self):
         for effect_type, duration in ((25, 120), (26, 360), (25, 0x7fff), (26, 0xffff)):
             for current_remaining in (0, 200, 700):

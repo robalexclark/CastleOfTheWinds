@@ -1265,11 +1265,7 @@ internal sealed class LevelWorld
                 }
                 else
                 {
-                    if (Word(0x4de0) != 0)
-                        throw new NotSupportedException("Sleep Monster insertion behind an active world effect is not yet compared with native."); // recovery-guard: e1-spell-dispatch
-                    var effect = new TimedEffect(10, 0x8c, actor, 0, 0);
-                    ItemStore.Put(Data, 0x4de0, effect.Remaining); ItemStore.Put(Data, 0x4de2, effect.Type);
-                    ItemStore.Put(Data, 0x4de4, effect.Parameter); ItemStore.Put(Data, 0x4de6, 0); ItemStore.Put(Data, 0x4de8, 0);
+                    WorldEffectQueue.Insert(Data, items, image, new TimedEffect(10, 0x8c, actor, 0, 0));
                     entity[10] &= 0xfe; entity[11] |= 2;
                     if (VisibilityRules.HasLineOfSight(new(entity[23], entity[22]), origin,
                         p => (graphics[0x10e + Data[0xce2 + (p.Y * 64 + p.X) * 3] * 4] & 64) == 0))

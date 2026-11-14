@@ -129,7 +129,7 @@ internal static class TurnStepDriver
                 PlayerExpiryQueue.ApplyHealthEffect(data, mode == 0 ? parameter : unchecked((ushort)-parameter), flags);
                 return Result(data, records, next, 0, [], draws, evidenceReads);
             }
-            if (operation is not ("turn" or "player-door" or "queued-door" or "queued-movement" or "player-search" or "health-rest" or "mana-rest" or "spell-phase-door" or "spell-immediate" or "spell-magic-arrow" or "item-use" or "player-expiry" or "creature-melee" or "creature-effect-cleanup" or "queue-effect-insert")) throw new ArgumentException("Unknown step operation.");
+            if (operation is not ("turn" or "player-door" or "queued-door" or "queued-movement" or "player-search" or "health-rest" or "mana-rest" or "spell-phase-door" or "spell-immediate" or "spell-magic-arrow" or "spell-sleep-monster" or "item-use" or "player-expiry" or "creature-melee" or "creature-effect-cleanup" or "queue-effect-insert")) throw new ArgumentException("Unknown step operation.");
             var objects = new Dictionary<byte, byte[]>();
             var handles = new Dictionary<byte, ushort>();
             for (int index = 1; index < 256; index++)
@@ -166,7 +166,7 @@ internal static class TurnStepDriver
                 return Result(session.Data.ToArray(), itemUseRecords, session.NextHandle, 0, itemUseMessages, draws,
                     evidenceReads, itemUseUnsupported, levelCaches: session.StepCachePayloads);
             }
-            if (request.TryGetProperty("operation", out var magicArrowOperation) && magicArrowOperation.GetString() == "spell-magic-arrow")
+            if (request.TryGetProperty("operation", out var magicArrowOperation) && magicArrowOperation.GetString() is "spell-magic-arrow" or "spell-sleep-monster")
             {
                 int x = input.GetProperty("target")[0].GetInt32(), y = input.GetProperty("target")[1].GetInt32();
                 if (input.EnumerateObject().Any(property => property.Name is not ("target" or "animationClockCentiseconds" or "localDateTime" or "proceed")))
@@ -179,7 +179,7 @@ internal static class TurnStepDriver
                 var session = new OpeningGameSession(image, world, data[0x4d22] != 0, new DriverClock(spellClock), null,
                     handles, next, animationTimeProvider: animationClock);
                 session.RestoreStepCachePayloads(memoryCaches, diskCaches, nextCacheHandle, nextDiskCacheToken);
-                OpeningSnapshot snapshot = session.CastSpell(3);
+                OpeningSnapshot snapshot = session.CastSpell(operation == "spell-sleep-monster" ? 23 : 3);
                 if (snapshot.Casting is { Phase: "confirmation" } pending)
                     snapshot = session.ConfirmCast(pending.Id, !input.TryGetProperty("proceed", out var proceed) || proceed.GetBoolean());
                 string[] targetPrompts = [];
@@ -356,7 +356,13 @@ internal static class TurnStepDriver
                 }
                 else if (operation == "queue-effect-insert")
                 {
-                    PlayerExpiryQueue.InsertEquipmentEffect(data, items, new EquipmentEffect(input.GetProperty("type").GetUInt16(),
+                    string queue = input.TryGetProperty("queue", out var queueName) ? queueName.GetString()! : "player";
+                    if (queue == "world")
+                        WorldEffectQueue.Insert(data, items, image, new TimedEffect(input.GetProperty("duration").GetUInt16(),
+                            input.GetProperty("type").GetUInt16(), input.GetProperty("parameter").GetUInt16(),
+                            input.GetProperty("arg0").GetUInt16(), input.GetProperty("arg1").GetUInt16()));
+                    else if (queue != "player") throw new ArgumentException("Unknown scheduled effect queue.");
+                    else PlayerExpiryQueue.InsertEquipmentEffect(data, items, new EquipmentEffect(input.GetProperty("type").GetUInt16(),
                         input.GetProperty("parameter").GetUInt16(), input.GetProperty("arg0").GetUInt16(), input.GetProperty("arg1").GetUInt16(),
                         input.GetProperty("duration").GetUInt16(), 0, 0, true));
                     nativeResult = 1;

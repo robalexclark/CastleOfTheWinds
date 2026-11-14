@@ -141,7 +141,7 @@ def step(request):
         return construct_development_dungeon(request)
     magic_arrow_target = None
     magic_arrow_prompts = []
-    if request.get('operation') == 'spell-magic-arrow':
+    if request.get('operation') in ('spell-magic-arrow', 'spell-sleep-monster'):
         inputs = request['input']
         target = inputs.get('target')
         if (not isinstance(target, list) or len(target) != 2 or
@@ -625,10 +625,11 @@ def step(request):
         if set(request['input']) - {'animationClockCentiseconds', 'localDateTime'}:
             raise ValueError('Mana rest takes only optional pinned clock fields')
         env['call'](8, 0x10ce, [], instruction_budget=100_000_000)
-    elif operation == 'spell-magic-arrow':
+    elif operation in ('spell-magic-arrow', 'spell-sleep-monster'):
         prompt_start = len(messages)
-        env['call'](22, 0x00e4, [3], instruction_budget=100_000_000)
-        if word(0x98) == 6 and word(0x830) == 3 and word(0x32a) == 0x29:
+        spell_index = 23 if operation == 'spell-sleep-monster' else 3
+        env['call'](22, 0x00e4, [spell_index], instruction_budget=100_000_000)
+        if word(0x98) == 6 and word(0x830) == spell_index and word(0x32a) == 0x29:
             magic_arrow_prompts.extend(messages[prompt_start:])
             del messages[prompt_start:]
             env['call'](22, 0x0332, [], instruction_budget=100_000_000)
@@ -755,7 +756,10 @@ def step(request):
         if any(type(value) is not int or not 0 <= value <= 65535 for value in fields):
             raise ValueError('Invalid scheduled effect words')
         arg0, arg1, parameter, effect_type, duration = fields
-        env['call'](17, 0, [arg0, arg1, parameter, effect_type, duration, 0x4ce6, 0x4e1e])
+        queue = inputs.get('queue', 'player')
+        if queue not in ('player', 'world'): raise ValueError('Unknown scheduled effect queue')
+        pending, current = (0x4154, 0x4de0) if queue == 'world' else (0x4ce6, 0x4e1e)
+        env['call'](17, 0, [arg0, arg1, parameter, effect_type, duration, pending, current])
     else:
         raise ValueError('Unknown step operation')
     if len(native_spell_choices) != len(scripted_spell_choices):
@@ -783,7 +787,7 @@ def step(request):
     output = dict(data=output_data.hex(),
                   records={str(h): bytes(cpu.mem_read(0xd0000+p, n)).hex() for h, (p, n) in sorted(heap.items())},
                   nextHandle=machine['next_handle'], levelCaches=cache_output)
-    result = 0 if operation in ('player-door', 'queued-door', 'queued-movement', 'health-rest', 'mana-rest', 'spell-phase-door', 'spell-immediate', 'spell-magic-arrow', 'item-use', 'player-expiry', 'creature-effect-cleanup', 'equipment-weight-effect', 'health-effect', 'creature-melee', 'creature-template-melee') else turn_result if operation == 'turn' else cpu.reg_read(UC_X86_REG_AX)
+    result = 0 if operation in ('player-door', 'queued-door', 'queued-movement', 'health-rest', 'mana-rest', 'spell-phase-door', 'spell-immediate', 'spell-magic-arrow', 'spell-sleep-monster', 'item-use', 'player-expiry', 'creature-effect-cleanup', 'equipment-weight-effect', 'health-effect', 'creature-melee', 'creature-template-melee') else turn_result if operation == 'turn' else cpu.reg_read(UC_X86_REG_AX)
     result_data = dict(state=output, result=result, messages=messages, randomDraws=draws,
                 storyPages=story_pages,
                 nativeVisibilityCalls=visibility_calls, nativeActorRefreshCalls=refresh_calls, nativeDrawingCalls=drawing_calls,

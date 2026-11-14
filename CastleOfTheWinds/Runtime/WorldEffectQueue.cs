@@ -9,6 +9,31 @@ internal static class WorldEffectQueue
 
     internal static void RequireSupported(byte[] data, ItemStore items, NeImage image, bool canPauseExperience = false) => _ = Read(data, items, image, canPauseExperience);
 
+    // Native 1080:0000 uses the same delta ordering and capacity growth for both queues.
+    internal static void Insert(byte[] data, ItemStore items, NeImage image, TimedEffect effect)
+    {
+        var (current, pending) = Read(data, items, image);
+        ExpiringEffectRules.Insert(ref current, pending, effect);
+        ushort handle = ItemStore.Word(data, QueuePointer);
+        if (pending.Count != 0)
+        {
+            if (handle == 0)
+            {
+                byte[] initial = new byte[14]; ItemStore.Put(initial, 2, 1);
+                handle = items.Allocate(initial); ItemStore.Put(data, QueuePointer, handle);
+            }
+            byte[] raw = items.Record(handle); ushort capacity = ItemStore.Word(raw, 2);
+            if (pending.Count > capacity)
+            {
+                capacity = checked((ushort)(capacity + 4)); items.Resize(handle, 4 + capacity * 10);
+                raw = items.Record(handle); ItemStore.Put(raw, 2, capacity);
+            }
+            ItemStore.Put(raw, 0, checked((ushort)pending.Count));
+            for (int i = 0; i < pending.Count; i++) Put(raw, 4 + i * 10, pending[i]);
+        }
+        Put(data, LocalEffect, current);
+    }
+
     internal static bool RequiresPhaseDoor(byte[] data, ItemStore items, NeImage image)
     {
         var (current, pending) = Read(data, items, image);
