@@ -1338,8 +1338,8 @@ def approach_stair(prefix,level,terrain,prefer_nearest=False,prefer_town=False):
     print('PUBLIC_STAIR_CONNECTIVITY',level,stair_connectivity[level],flush=True)
     for stair in ordered:
         result=approach_target(prefix,stair,scene['width'],scene['height'],level,
-                               allow_close_combat=prefer_nearest and not prefer_town,
-                               allow_route_combat=not prefer_town)
+                               allow_close_combat=prefer_nearest,
+                               allow_route_combat=True)
         if result is not None:
             state,scene,steps=result
             assert (state['x'],state['y'])==stair

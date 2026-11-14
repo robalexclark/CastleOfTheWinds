@@ -97,8 +97,8 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertIn('ordered=campaign_town_stair_order(data,level,',route)
         self.assertNotIn('ordered=ordered[:1]',route)
         self.assertIn('stairs=set(campaign_town_stair_order(data,level,{}))',route)
-        self.assertIn('allow_route_combat=not prefer_town',route)
-        self.assertIn('allow_close_combat=prefer_nearest and not prefer_town',route)
+        self.assertIn('allow_route_combat=True',route)
+        self.assertIn('allow_close_combat=prefer_nearest,',route)
         self.assertIn('avoid_actor_distance=4 if prefer_town else 0',route)
         self.assertIn('def stair_routes(prefix,stairs,width,height,avoid_actor_distance=0):',route)
         acceptance=(ROOT/'analysis/accept_episode_one_ending.py').read_text()
@@ -188,7 +188,7 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertIn("'trainingTargetOrder':'farthest from excluded hostile actors, then nearest'",acceptance)
         self.assertIn("'phaseDoorThreatHealthLimit':[3,4],'shieldMaintainWhenSafe':True",acceptance)
         self.assertIn("'exhaustionAfterSafeTargets':'descend only after no safe creature targets remain'",acceptance)
-        self.assertIn("'retreatCombatPolicy':'do not reduce actor clearance or attack blockers while retreating'",acceptance)
+        self.assertIn("'retreatCombatPolicy':'keep the townward connector; reduce actor clearance and natively compare blocker combat when required'",acceptance)
         self.assertIn("'armorUpgradePolicy':'buy only affordable armor with a strictly higher native protection bonus; equip and sell replaced armor'",acceptance)
         self.assertIn("'townRecoverySalePolicy':'sell only enough nonusable unequipped nonstory gear to afford the cheapest stocked cure or healing potion'",acceptance)
 
@@ -951,6 +951,13 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertIn("(obj['position']['x'],obj['position']['y'])==(state['x'],state['y'])",stair)
         self.assertIn("state=request(prefix+'/move',{'action':9})",stair)
         self.assertIn("if state['area']!=level:break",stair)
+
+    def test_campaign_town_retreat_keeps_townward_stair_order_and_can_clear_blockers(self):
+        source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
+        stair=source.split('def approach_stair(',1)[1].split('\ndef stair_routes',1)[0]
+        self.assertIn('ordered=campaign_town_stair_order(data,level,',stair)
+        self.assertIn('allow_close_combat=prefer_nearest,',stair)
+        self.assertIn('allow_route_combat=True',stair)
 
     def test_first_dungeon_connector_accepts_cached_floor_actors_only_on_native_connections(self):
         source=(ROOT/'Runtime/LevelWorld.cs').read_text()
