@@ -197,6 +197,23 @@ def campaign_recovery_item_types(poisoned, need_mana):
     items = ((1, 2), (1, 10), (1, 16), (1, 27), (2, 5), (2, 31))
     return poison_cures + items + (((1, 12), (1, 17), (1, 28)) if need_mana else ())
 
+def armor_protection_bonus(record):
+    if len(record)<12 or record[0]!=7 or len(record)<12+(record[10]&15)*10:
+        return 0
+    return sum(struct.unpack_from('<H',record,16+index*10)[0]
+               for index in range(record[10]&15)
+               if struct.unpack_from('<H',record,12+index*10)[0]&0x400 and
+               struct.unpack_from('<H',record,12+index*10)[0]&0x3ff==56)
+
+def choose_armor_upgrade(stock, records, current_bonus, funds):
+    candidates=[]
+    for item in stock:
+        raw=records.get(str(item['handle']))
+        if item['price']<=funds and raw is not None:
+            bonus=armor_protection_bonus(bytes.fromhex(raw))
+            if bonus>current_bonus:candidates.append((bonus,-item['price'],item['handle'],item))
+    return max(candidates)[-1] if candidates else None
+
 
 def should_checkpoint_progress(state, previous):
     if previous is None:

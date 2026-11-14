@@ -5,7 +5,7 @@ if __name__ != '__main__':
 import hashlib,json,os,struct,subprocess,sys,time,urllib.request,urllib.error
 from pathlib import Path
 from collections import deque
-from campaign_route_rules import DIRECTIONS as directions, actor_safe, adjacent_actor_action, campaign_church_service, campaign_depth_target_reached, campaign_phase_door_position_is_new, can_rest_for_health, campaign_recovery_item_types, campaign_training_target, canonicalize_record_handles, choose_retreat_action, choose_secret_route, floor_item_tiles, has_player_shield, has_timed_effect, is_container_record, is_cure_poison_item, is_mana_restoration_item, is_synchronous_healing_item, native_comparison_clock_matches, nearest_campaign_target_order, nearest_target_order, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, normalize_native_key_bindings, normalize_timed_queue_tail, route_prefix_to_actor, safer_target_order, secret_door_search_positions, should_cast_campaign_heal, should_cast_campaign_phase_door, should_cast_campaign_shield, should_refresh_final_floor, should_replace_campaign_checkpoint, should_retreat_for_poison, should_rest_for_mana, training_actor_positions as eligible_training_actor_positions
+from campaign_route_rules import DIRECTIONS as directions, actor_safe, adjacent_actor_action, armor_protection_bonus, campaign_church_service, campaign_depth_target_reached, campaign_phase_door_position_is_new, can_rest_for_health, campaign_recovery_item_types, campaign_training_target, canonicalize_record_handles, choose_armor_upgrade, choose_retreat_action, choose_secret_route, floor_item_tiles, has_player_shield, has_timed_effect, is_container_record, is_cure_poison_item, is_mana_restoration_item, is_synchronous_healing_item, native_comparison_clock_matches, nearest_campaign_target_order, nearest_target_order, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, normalize_native_key_bindings, normalize_timed_queue_tail, route_prefix_to_actor, safer_target_order, secret_door_search_positions, should_cast_campaign_heal, should_cast_campaign_phase_door, should_cast_campaign_shield, should_refresh_final_floor, should_replace_campaign_checkpoint, should_retreat_for_poison, should_rest_for_mana, training_actor_positions as eligible_training_actor_positions
 BASE=os.environ.get('CASTLE_HTTP_BASE','http://127.0.0.1:5080')
 os.environ['CASTLE_HTTP_BASE']=BASE
 test_now=os.environ.get('COTW_TEST_NOW')
@@ -1646,6 +1646,22 @@ def shop_for_campaign_recovery(prefix,state):
                 bought_hammer=next(item for item in state['bag'] if item['name']==hammer['name'])
                 state=request(prefix+'/equipment/equip',{'handle':bought_hammer['handle']})
                 bought.append('weapon:'+hammer['name'])
+        records=http_request('/__dev/games/'+game_id+'/step-state')['state']['records']
+        current_armor=next((item for item in state['equipment'] if item['slot']==0),None)
+        current_armor_bonus=armor_protection_bonus(bytes.fromhex(records[str(current_armor['handle'])])) if current_armor and current_armor['handle'] else 0
+        armor=choose_armor_upgrade(state['merchant']['stock'],records,current_armor_bonus,state['wallet']+state['bank'])
+        if current_armor and current_armor['handle'] and not current_armor['canRemove']:armor=None
+        if armor is not None:
+            previous_armor_handle=current_armor['handle'] if current_armor else 0
+            funds=state['wallet']+state['bank']
+            state=request(prefix+'/merchant/buy',{'handle':armor['handle']})
+            if state['wallet']+state['bank']<funds:
+                if previous_armor_handle:state=request(prefix+'/equipment/unequip',{'slot':0})
+                state=request(prefix+'/equipment/equip',{'handle':armor['handle']})
+                replaced=next((item for item in state['bag'] if item['handle']==previous_armor_handle),None)
+                if replaced is not None and replaced['canSell']:
+                    state=request(prefix+'/merchant/sell',{'handle':previous_armor_handle})
+                bought.append('armor:'+armor['name'])
         state=request(prefix+'/merchant/close',{})
         for _ in range(4):
             if state['merchant'] is None:break

@@ -111,6 +111,7 @@ def main():
         'exhaustionAfterSafeTargets':'descend only after no safe creature targets remain',
         'phaseDoorZeroManaEscapeHpFloor':2,
         'poisonRecoveryPolicy':'precollect-floor-cures; sell-nonusable-unequipped-nonstory-items; retry-church-after-shop',
+        'armorUpgradePolicy':'buy only affordable armor with a strictly higher native protection bonus; equip and sell replaced armor',
         'logPath':str(attempt_log)}
     start_record=ACCEPTANCE_PROCEDURE|{'event':'harness-retry' if args.retry_harness else 'resume' if args.resume else 'start'}
     print('ACCEPTANCE_PROCEDURE '+json.dumps(start_record,separators=(',',':')),flush=True)
