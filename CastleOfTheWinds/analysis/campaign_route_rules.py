@@ -243,6 +243,24 @@ def has_timed_effect(state, effect_type):
     return False
 
 
+def has_player_shield(state):
+    data = bytes.fromhex(state['data'])
+    records = state['records']
+    def is_shield(raw, offset):
+        remaining, effect_type, parameter, arg0, arg1 = struct.unpack_from('<5H', raw, offset)
+        return remaining != 0 and (effect_type, parameter, arg0, arg1) == (3, 0xfffa, 0, 0)
+    if is_shield(data, 0x4e1e):
+        return True
+    handle = struct.unpack_from('<H', data, 0x4ce6)[0]
+    if not handle:
+        return False
+    record = bytes.fromhex(records[str(handle)])
+    count, capacity = struct.unpack_from('<HH', record)
+    if count > capacity or len(record) != 4 + capacity * 10:
+        raise ValueError('Invalid player-expiry record in campaign state')
+    return any(is_shield(record, 4 + index * 10) for index in range(count))
+
+
 def should_cast_campaign_shield(available, active, threatened=True):
     return available and not active and threatened
 

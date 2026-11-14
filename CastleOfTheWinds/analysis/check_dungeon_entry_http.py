@@ -5,7 +5,7 @@ if __name__ != '__main__':
 import hashlib,json,os,struct,subprocess,sys,time,urllib.request,urllib.error
 from pathlib import Path
 from collections import deque
-from campaign_route_rules import DIRECTIONS as directions, actor_safe, adjacent_actor_action, campaign_church_service, campaign_depth_target_reached, campaign_phase_door_position_is_new, can_rest_for_health, campaign_recovery_item_types, campaign_training_target, canonicalize_record_handles, choose_retreat_action, choose_secret_route, floor_item_tiles, has_timed_effect, is_container_record, is_cure_poison_item, is_mana_restoration_item, is_synchronous_healing_item, native_comparison_clock_matches, nearest_campaign_target_order, nearest_target_order, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, normalize_native_key_bindings, normalize_timed_queue_tail, route_prefix_to_actor, safer_target_order, secret_door_search_positions, should_cast_campaign_heal, should_cast_campaign_phase_door, should_cast_campaign_shield, should_refresh_final_floor, should_replace_campaign_checkpoint, should_retreat_for_poison, training_actor_positions as eligible_training_actor_positions
+from campaign_route_rules import DIRECTIONS as directions, actor_safe, adjacent_actor_action, campaign_church_service, campaign_depth_target_reached, campaign_phase_door_position_is_new, can_rest_for_health, campaign_recovery_item_types, campaign_training_target, canonicalize_record_handles, choose_retreat_action, choose_secret_route, floor_item_tiles, has_player_shield, has_timed_effect, is_container_record, is_cure_poison_item, is_mana_restoration_item, is_synchronous_healing_item, native_comparison_clock_matches, nearest_campaign_target_order, nearest_target_order, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, normalize_native_key_bindings, normalize_timed_queue_tail, route_prefix_to_actor, safer_target_order, secret_door_search_positions, should_cast_campaign_heal, should_cast_campaign_phase_door, should_cast_campaign_shield, should_refresh_final_floor, should_replace_campaign_checkpoint, should_retreat_for_poison, training_actor_positions as eligible_training_actor_positions
 BASE=os.environ.get('CASTLE_HTTP_BASE','http://127.0.0.1:5080')
 os.environ['CASTLE_HTTP_BASE']=BASE
 test_now=os.environ.get('COTW_TEST_NOW')
@@ -385,7 +385,7 @@ def request(path,body=None,expected=200,allow_close_combat=False,training_target
                 if player['deathReason']:return player
         shield=next((spell for spell in player['spells'] if spell['index']==5 and spell['canCast'] and
                      spell['manaCost']<=player['mana']),None)
-        shield_active=has_timed_effect(dev_state,3)
+        shield_active=has_player_shield(dev_state)
         scene=http_request('/api/games/'+game_id+'/scene')['scene']
         safe_to_cast_shield=player['health']*4<=player['maximumHealth']*3 and not any(
             obj['state'][0] or obj['state'][1] for obj in scene['objects'])
@@ -805,7 +805,7 @@ def hunt_until_level(prefix,level,target_level):
         dev=http_request('/__dev/games/'+game_id+'/step-state')['state']
         shield=next((spell for spell in state['spells'] if spell['index']==5 and spell['canCast'] and
                      spell['manaCost']<=state['mana']),None)
-        if (shield is not None and not has_timed_effect(dev,3) and
+        if (shield is not None and not has_player_shield(dev) and
                 not any(max(abs(obj['position']['x']-state['x']),abs(obj['position']['y']-state['y']))<=4
                         for obj in actors)):
             state=cast_shield(prefix)
@@ -879,7 +879,7 @@ def train_current_floor(prefix,level):
     shield=next((spell for spell in state['spells'] if spell['index']==5 and spell['canCast'] and
                  spell['manaCost']<=state['mana']),None)
     actors=[obj for obj in request(prefix+'/scene')['scene']['objects'] if obj['state'][0] or obj['state'][1]]
-    if should_cast_campaign_shield(shield is not None,has_timed_effect(dev,3),bool(actors)):
+    if should_cast_campaign_shield(shield is not None,has_player_shield(dev),bool(actors)):
         state=cast_shield(prefix)
         if state['deathReason']:return state
     target_level=campaign_training_target(level,minimum_level,state['level'],
@@ -968,7 +968,7 @@ def enter_area3_from_area2(prefix,state):
     shield=next((spell for spell in state['spells'] if spell['index']==5 and spell['canCast'] and
                  spell['manaCost']<=state['mana']),None)
     dev=http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']
-    if shield is not None and not has_timed_effect(dev,3):
+    if shield is not None and not has_player_shield(dev):
         state=cast_shield(prefix)
         print('PUBLIC_SHIELD_BEFORE_DESCENT',3,state['health'],state['mana'],flush=True)
     state=request(prefix+'/move',{'action':10})
@@ -1751,7 +1751,7 @@ def prepare_for_descent(prefix,state,next_level):
     shield=next((spell for spell in state['spells'] if spell['index']==5 and spell['canCast'] and
                  spell['manaCost']<=state['mana']),None)
     dev=http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']
-    if shield is not None and not has_timed_effect(dev,3):
+    if shield is not None and not has_player_shield(dev):
         state=cast_shield(prefix)
         print('PUBLIC_SHIELD_BEFORE_DESCENT',next_level,state['health'],state['mana'],flush=True)
     return state
@@ -1775,7 +1775,7 @@ def finish_public_part_one(prefix,state):
     dev=http_request('/__dev/games/'+game_id+'/step-state')['state']
     shield=next((spell for spell in state['spells'] if spell['index']==5 and spell['canCast'] and
                  spell['manaCost']<=state['mana']),None)
-    needs_shield_prep=bool(hrungnir_targets and shield is not None and not has_timed_effect(dev,3) and
+    needs_shield_prep=bool(hrungnir_targets and shield is not None and not has_player_shield(dev) and
                            actor_within(prefix,state,4))
     if should_refresh_final_floor(state['mana'],state['health'],state['maximumHealth'],
                                   actor_within(prefix,state,4),game_id in final_floor_refresh_attempted) or needs_shield_prep:
@@ -1842,7 +1842,7 @@ def finish_public_part_one(prefix,state):
                 shield=next((spell for spell in state['spells'] if spell['index']==5 and spell['canCast'] and
                              spell['manaCost']<=state['mana']),None)
                 scene=request(prefix+'/scene')['scene']
-                if shield is not None and not has_timed_effect(dev,3) and not any(
+                if shield is not None and not has_player_shield(dev) and not any(
                         obj['state'][0] or obj['state'][1] for obj in scene['objects']):
                     state=cast_shield(prefix)
                 if state['deathReason'] or state['area']!=19:return blocked('death while shielding before Level20 return')
@@ -1855,7 +1855,7 @@ def finish_public_part_one(prefix,state):
         else:
             return blocked('no reachable Level20 up stair for final-floor recovery')
     if (hrungnir_targets and state['health']*2>state['maximumHealth'] and shield is not None and
-            not has_timed_effect(dev,3)):
+            not has_player_shield(dev)):
         state=cast_shield(prefix)
         if state['deathReason'] or state['area']!=20:return blocked('death while shielding before Hrungnir')
     targets={(obj['position']['x'],obj['position']['y']) for obj in scene['objects']
