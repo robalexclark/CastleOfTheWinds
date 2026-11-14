@@ -14,7 +14,7 @@ import validate_recovery
 import check_recovery_ledger
 import check_recovery_admissions
 from accept_episode_one_ending import has_native_matched_death, validate_attempt_slot
-from campaign_route_rules import actor_safe, adjacent_actor_action, armor_protection_bonus, can_rest_for_health, campaign_church_service, campaign_depth_target_reached, campaign_phase_door_position_is_new, campaign_recovery_funding_target, campaign_recovery_item_types, campaign_training_target, campaign_town_stair_order, town_return_connectors, canonicalize_record_handles, choose_armor_upgrade, choose_retreat_action, choose_secret_route, floor_item_tiles, has_poison_attack_descriptor, has_player_shield, has_timed_effect, is_container_record, is_mana_restoration_item, native_comparison_clock_matches, nearest_campaign_target_order, nearest_target_order, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, normalize_native_key_bindings, normalize_timed_queue_tail, retain_campaign_target, route_prefix_to_actor, safer_target_order, secret_door_search_positions, should_cast_campaign_heal, should_cast_campaign_phase_door, should_cast_campaign_shield, should_checkpoint_floor, should_checkpoint_progress, should_refresh_final_floor, should_replace_campaign_checkpoint, should_retreat_for_poison, should_rest_for_mana, training_actor_positions
+from campaign_route_rules import actor_safe, adjacent_actor_action, armor_protection_bonus, can_rest_for_health, campaign_church_service, campaign_depth_target_reached, campaign_phase_door_position_is_new, campaign_recovery_funding_target, campaign_recovery_item_types, campaign_training_target, campaign_town_stair_order, town_return_connectors, canonicalize_record_handles, choose_armor_upgrade, choose_retreat_action, choose_secret_route, floor_item_tiles, has_poison_attack_descriptor, has_player_shield, has_timed_effect, is_container_record, is_mana_restoration_item, native_comparison_clock_matches, nearest_campaign_target_order, nearest_target_order, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, normalize_native_key_bindings, normalize_timed_queue_tail, retain_campaign_target, route_prefix_to_actor, safer_target_order, safer_training_target_order, secret_door_search_positions, should_cast_campaign_heal, should_cast_campaign_phase_door, should_cast_campaign_shield, should_checkpoint_floor, should_checkpoint_progress, should_refresh_final_floor, should_replace_campaign_checkpoint, should_retreat_for_poison, should_rest_for_mana, training_actor_positions
 from check_recovery_ledger import ROOT, validate, validate_custom_handler_reservation, validate_manticore_viewport_bypass_reservation, validate_world_effect_7c_reservation, validate_world_effect_7c_explicit_species_reservation, validate_effect_23_27_reservation, validate_effect_28_2d_reservation, validate_world_effect_7d_reservation, validate_rune_return_expiry_reservation, validate_reservation, validate_reserved_literals, validate_thief_escape_reservation, validate_thief_escape_topology_reservation, validate_thief_escape_fallback_reservation, validate_clock_rebase_reservation, validate_calendar_rollover_reservation, validate_custom_due_reservation
 from check_recovery_admissions import candidates, guards, check_admissions, check_guards, check_new_guards, check_scoped_ranges, check_migrations, check_record_admissions, check_episode_one_item_admissions
 
@@ -199,12 +199,13 @@ class RecoveryGatesTest(unittest.TestCase):
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
         training=source.split('def hunt_until_level',1)[1].split('\ndef train_current_floor',1)[0]
         self.assertIn('excluded_actors=[(obj[\'position\'][\'x\'],obj[\'position\'][\'y\'])',training)
-        self.assertIn('training_positions=safer_target_order(training_positions,(state[\'x\'],state[\'y\']),excluded_actors)',training)
+        self.assertIn('training_positions=safer_training_target_order(training_profiles,(state[\'x\'],state[\'y\']),excluded_actors)',training)
+        self.assertIn("if state['health']*2<=state['maximumHealth'] and threatened:",training)
         self.assertIn("if (shield is not None and not has_player_shield(dev) and",training)
-        self.assertIn("state['mana'],True,(3,4))",training)
+        self.assertIn("state['mana'],True,(1,2))",training)
         acceptance=(ROOT/'analysis/accept_episode_one_ending.py').read_text()
-        self.assertIn("'trainingTargetOrder':'farthest from excluded hostile actors, then nearest'",acceptance)
-        self.assertIn("'phaseDoorThreatHealthLimit':[3,4],'shieldMaintainWhenSafe':True",acceptance)
+        self.assertIn("'trainingTargetOrder':'ordinary handlers by lowest maximum health then current health; poison clearance and distance break ties'",acceptance)
+        self.assertIn("'phaseDoorThreatHealthLimit':[1,2],'shieldMaintainWhenSafe':True",acceptance)
         self.assertIn("'exhaustionAfterSafeTargets':'descend only after no safe creature targets remain'",acceptance)
         self.assertIn("'retreatCombatPolicy':'keep the townward connector; reduce actor clearance and natively compare blocker combat when required'",acceptance)
         self.assertIn("'armorUpgradePolicy':'buy only affordable armor with a strictly higher native protection bonus; equip and sell replaced armor'",acceptance)
@@ -250,6 +251,12 @@ class RecoveryGatesTest(unittest.TestCase):
             actor=bytearray(38);actor[18]=1;actor[35]=attack*2;actor[23]=x;actor[22]=y
             struct.pack_into('<HH',actor,2,hp,0);struct.pack_into('<H',actor,28,handle);records[handle]=actor
         self.assertEqual(training_actor_positions(data,records,False),[(3,3),(7,20),(21,12)])
+
+    def test_floor_training_prioritizes_winnable_targets_before_route_distance(self):
+        actors=[((25,17),16,16,10,False),((3,20),4,4,6,False),
+                ((4,41),6,6,7,False),((4,33),14,14,62,False)]
+        self.assertEqual(safer_training_target_order(actors,(35,13),[(3,14),(5,41)]),
+                         [(3,20),(4,41),(4,33),(25,17)])
 
     def test_ending_acceptance_does_not_reuse_a_recorded_attempt_slot(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -384,7 +391,7 @@ class RecoveryGatesTest(unittest.TestCase):
     def test_campaign_training_returns_to_town_when_critically_wounded_and_threatened(self):
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
         hunt=source.split('def hunt_until_level',1)[1].split('\ndef train_current_floor',1)[0]
-        self.assertIn("state['health']*4<=state['maximumHealth']*3",hunt)
+        self.assertIn("state['health']*2<=state['maximumHealth']",hunt)
         self.assertIn('emergency_phase_door_used=False',hunt)
         self.assertIn('if not emergency_phase_door_used and should_cast_campaign_phase_door(',hunt)
         training=source.split('def train_current_floor',1)[1].split('\ndef campaign_poison_requires_town',1)[0]

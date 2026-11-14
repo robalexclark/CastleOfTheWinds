@@ -182,7 +182,7 @@ def has_poison_attack_descriptor(entity):
         raise ValueError('Expected a complete creature record.')
     return any(5 <= entity[35 + index * 4] >> 1 <= 7 for index in range(entity[18]))
 
-def training_actor_positions(data, records, has_cure):
+def training_actor_profiles(data, records, has_cure):
     registry=records.get(struct.unpack_from('<H',data,0x4eba)[0])
     if registry is None or len(registry)<4:raise ValueError('Missing or truncated creature registry.')
     count=struct.unpack_from('<H',registry)[0]
@@ -196,8 +196,19 @@ def training_actor_positions(data, records, has_cure):
             raise ValueError('Creature registry references an invalid actor record.')
         if has_cure or not has_poison_attack_descriptor(actor):
             attacks=tuple(actor[35+index*4]>>1 for index in range(actor[18]))
-            actors.append(((actor[23],actor[22]),struct.unpack_from('<H',actor,2)[0],34 in attacks))
-    return [position for position,_,_ in sorted(actors,key=lambda actor:(actor[2],actor[1],actor[0]))]
+            actors.append(((actor[23],actor[22]),struct.unpack_from('<H',actor,2)[0],
+                           struct.unpack_from('<H',actor,4)[0],actor[1],34 in attacks))
+    return actors
+
+def training_actor_positions(data, records, has_cure):
+    actors=training_actor_profiles(data,records,has_cure)
+    return [actor[0] for actor in sorted(actors,key=lambda actor:(actor[4],actor[3],actor[0]))]
+
+def safer_training_target_order(actors, player, excluded_actors):
+    distance=lambda first,second:max(abs(first[0]-second[0]),abs(first[1]-second[1]))
+    return [actor[0] for actor in sorted(actors,key=lambda actor:(actor[4],actor[2],actor[1],
+        -min((distance(actor[0],other) for other in excluded_actors),default=64),
+        distance(actor[0],player),actor[0][1],actor[0][0]))]
 
 def campaign_recovery_item_types(poisoned, need_mana):
     poison_cures = ((1, 11), (2, 15))

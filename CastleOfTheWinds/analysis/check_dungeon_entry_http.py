@@ -5,7 +5,7 @@ if __name__ != '__main__':
 import hashlib,json,os,struct,subprocess,sys,time,urllib.request,urllib.error
 from pathlib import Path
 from collections import deque
-from campaign_route_rules import DIRECTIONS as directions, actor_safe, adjacent_actor_action, armor_protection_bonus, campaign_church_service, campaign_depth_target_reached, campaign_phase_door_position_is_new, campaign_recovery_funding_target, campaign_town_stair_order, can_rest_for_health, campaign_recovery_item_types, campaign_training_target, canonicalize_record_handles, choose_armor_upgrade, choose_retreat_action, choose_secret_route, floor_item_tiles, has_player_shield, has_timed_effect, is_container_record, is_cure_poison_item, is_mana_restoration_item, is_synchronous_healing_item, native_comparison_clock_matches, nearest_campaign_target_order, nearest_target_order, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, normalize_native_key_bindings, normalize_timed_queue_tail, retain_campaign_target, route_prefix_to_actor, safer_target_order, secret_door_search_positions, should_cast_campaign_heal, should_cast_campaign_phase_door, should_cast_campaign_shield, should_refresh_final_floor, should_replace_campaign_checkpoint, should_retreat_for_poison, should_rest_for_mana, town_return_connectors, training_actor_positions as eligible_training_actor_positions
+from campaign_route_rules import DIRECTIONS as directions, actor_safe, adjacent_actor_action, armor_protection_bonus, campaign_church_service, campaign_depth_target_reached, campaign_phase_door_position_is_new, campaign_recovery_funding_target, campaign_town_stair_order, can_rest_for_health, campaign_recovery_item_types, campaign_training_target, canonicalize_record_handles, choose_armor_upgrade, choose_retreat_action, choose_secret_route, floor_item_tiles, has_player_shield, has_timed_effect, is_container_record, is_cure_poison_item, is_mana_restoration_item, is_synchronous_healing_item, native_comparison_clock_matches, nearest_campaign_target_order, nearest_target_order, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, normalize_native_key_bindings, normalize_timed_queue_tail, retain_campaign_target, route_prefix_to_actor, safer_target_order, safer_training_target_order, secret_door_search_positions, should_cast_campaign_heal, should_cast_campaign_phase_door, should_cast_campaign_shield, should_refresh_final_floor, should_replace_campaign_checkpoint, should_retreat_for_poison, should_rest_for_mana, town_return_connectors, training_actor_positions as eligible_training_actor_positions, training_actor_profiles as eligible_training_actor_profiles
 BASE=os.environ.get('CASTLE_HTTP_BASE','http://127.0.0.1:5080')
 os.environ['CASTLE_HTTP_BASE']=BASE
 test_now=os.environ.get('COTW_TEST_NOW')
@@ -760,15 +760,22 @@ def actor_within(prefix,state,distance):
                max(abs(obj['position']['x']-state['x']),abs(obj['position']['y']-state['y']))<=distance
                for obj in scene['objects'])
 
-def training_actor_positions(prefix,state):
+def training_actor_state(prefix,state):
     game_id=prefix.split('/')[-1]
     raw=http_request('/__dev/games/'+game_id+'/step-state')['state']
     data=bytes.fromhex(raw['data']);records={int(handle):bytes.fromhex(record)
         for handle,record in raw['records'].items()}
     has_cure=any(item['canUse'] and item['handle'] in records and
                  is_cure_poison_item(records[item['handle']]) for item in state['bag'])
-    positions=eligible_training_actor_positions(data,records,has_cure)
-    return positions
+    return data,records,has_cure
+
+def training_actor_positions(prefix,state):
+    data,records,has_cure=training_actor_state(prefix,state)
+    return eligible_training_actor_positions(data,records,has_cure)
+
+def training_actor_profiles(prefix,state):
+    data,records,has_cure=training_actor_state(prefix,state)
+    return eligible_training_actor_profiles(data,records,has_cure)
 
 def has_reachable_training_target(prefix,state):
     scene=request(prefix+'/scene')['scene']
@@ -801,9 +808,9 @@ def hunt_until_level(prefix,level,target_level):
                 max(abs(obj['position']['x']-state['x']),abs(obj['position']['y']-state['y']))<=4
                 for obj in actors)
         if not threatened:emergency_phase_door_used=False
-        if state['health']*4<=state['maximumHealth']*3 and threatened:
+        if state['health']*2<=state['maximumHealth'] and threatened:
             if not emergency_phase_door_used and should_cast_campaign_phase_door(
-                    state['health'],state['maximumHealth'],state['spells'],state['mana'],True,(3,4)):
+                    state['health'],state['maximumHealth'],state['spells'],state['mana'],True,(1,2)):
                 emergency_phase_door_used=True
                 before=(state['x'],state['y'])
                 state=cast_phase_door(prefix)
@@ -827,7 +834,8 @@ def hunt_until_level(prefix,level,target_level):
             state=cast_shield(prefix)
             if state['deathReason']:return state,actions+1
             continue
-        training_positions=training_actor_positions(prefix,state)
+        training_profiles=training_actor_profiles(prefix,state)
+        training_positions=[actor[0] for actor in training_profiles]
         if not training_positions:return state,actions
         if should_rest_for_mana(state['mana'],state['maximumMana'],actor_within(prefix,state,4),
                                 has_player_shield(dev)):
@@ -838,11 +846,12 @@ def hunt_until_level(prefix,level,target_level):
             state=rested
             scene=request(prefix+'/scene')['scene']
             actors=[obj for obj in scene['objects'] if obj['state'][0] or obj['state'][1]]
-            training_positions=training_actor_positions(prefix,state)
+            training_profiles=training_actor_profiles(prefix,state)
+            training_positions=[actor[0] for actor in training_profiles]
             if not training_positions:return state,actions
         excluded_actors=[(obj['position']['x'],obj['position']['y']) for obj in actors
                          if (obj['position']['x'],obj['position']['y']) not in training_positions]
-        training_positions=safer_target_order(training_positions,(state['x'],state['y']),excluded_actors)
+        training_positions=safer_training_target_order(training_profiles,(state['x'],state['y']),excluded_actors)
         target_lock=retain_campaign_target(target_lock,training_positions)
         training_positions=[target_lock]+[target for target in training_positions if target!=target_lock]
         if can_rest_for_health(state,actors):
