@@ -51,17 +51,20 @@ public static class PositionSelfTest
         Action[] invalid = [
             () => PositionRules.Commit(new(0, 0), new(1, 0), 1, 1, new(0, 0, 1, 1, 0, 0, 0, 0), new byte[64], 0, 0),
             () => PositionRules.Commit(new(0, 0), new(0, 0), 1, 1, new(0, 0, 2, 1, 0, 0, 0, 0), new byte[64], 0, 0),
-            () => PositionRules.Commit(new(0, 0), new(0, 0), 1, 1, new(0, 0, 1, 1, 0, 0, 0, 0), new byte[1], 0, 0)];
+            () => PositionRules.Commit(new(0, 0), new(0, 0), 1, 1, new(0, 0, 1, 1, 0, 0, 0, 0), new byte[1], 0, 0),
+            () => PositionRules.Commit(new(0, 0), new(0, 0), 1, 1, new(0, 0, 65, 1, 0, 0, 0, 0), new byte[64], 0, 0, allowInheritedView: true),
+            () => PositionRules.Commit(new(0, 0), new(0, 0), 1, 1, new(64, 0, 1, 1, 0, 0, 0, 0), new byte[64], 0, 0, allowInheritedView: true)];
         foreach (var action in invalid) { try { action(); } catch (ArgumentException) { rejected++; } }
         Require(rejected == invalid.Length, "Invalid position/view input accepted.");
-        Require(PositionRules.ScrollExtent(48, 27) == 52 && PositionRules.ScrollExtent(40, 28) == 44 &&
-            PositionRules.ScrollExtent(64, 24) == 64 && PositionRules.ScrollExtent(40, 40) == 40,
-            "Native four-cell scroll extent differs at map and client bounds.");
-        Require(PositionRules.ClientViewSize(56, 64, 48) == 48 && PositionRules.ClientViewSize(56, 36, 40) == 36,
-            "Client viewport was not clipped to the cached map bounds.");
-        var clippedView = PositionRules.Commit(new(28, 5), new(28, 5), 52, 44,
-            new(0, 16, 27, 28, 0, 0, 0, 0), new byte[44 * 64], 0, 1);
+        var clippedView = PositionRules.Commit(new(28, 5), new(28, 5), 48, 40,
+            new(0, 16, 27, 28, 0, 0, 0, 0), new byte[40 * 64], 0, 1, allowInheritedView: true);
         Require(clippedView.View.Top == 5, "Out-of-map client viewport did not recenter within native scroll extent.");
+        var inherited = new MapView(0, 36, 27, 28, 0, 0, 0, 0);
+        Require(PositionRules.Commit(new(24, 39), new(24, 39), 48, 40, inherited, new byte[40 * 64], 0, 1,
+            allowInheritedView: true).View.Top == 36, "Entry pre-clamped the inherited native viewport.");
+        var recentered = PositionRules.Commit(new(29, 3), new(29, 3), 48, 40, inherited, new byte[40 * 64], 0, 1,
+            allowInheritedView: true);
+        Require(recentered.View.Left == 21 && recentered.View.Top == 3, "Entry recentering used an expanded extent instead of the destination dimensions.");
         Console.WriteLine("PASS episode-one position/view: 12,000 native cases and 14,780 scroll requests match; invalid inputs rejected.");
     }
     static string Hash(ReadOnlySpan<byte> bytes) => Convert.ToHexStringLower(SHA256.HashData(bytes));

@@ -7,26 +7,15 @@ public sealed record PositionUpdate(MapPosition Current, MapPosition Previous, M
 
 public static class PositionRules
 {
-    public static short ClientViewSize(short mapSize, ushort clientSize, short maximum) =>
-        (short)Math.Min(Math.Min((int)clientSize, mapSize), maximum);
-
-    // Native dungeon-entry positioning keeps four extra scroll cells when the map exceeds the client view.
-    public static short ScrollExtent(short mapSize, short viewSize)
-    {
-        if (mapSize is < 1 or > 64 || viewSize < 1 || viewSize > mapSize)
-            throw new ArgumentOutOfRangeException(nameof(viewSize));
-        return (short)(mapSize > viewSize ? Math.Min(64, mapSize + 4) : mapSize);
-    }
-
     // Episode I 1040:0444 and 056c. Flags use the original 64-cell row stride.
     public static PositionUpdate Commit(MapPosition previous, MapPosition destination, short width, short height,
-        MapView view, ReadOnlySpan<byte> flags, ushort rawOption, ushort force, bool allowOversizedEntryView = false)
+        MapView view, ReadOnlySpan<byte> flags, ushort rawOption, ushort force, bool allowInheritedView = false)
     {
         if (width is < 1 or > 64 || height is < 1 or > 64) throw new ArgumentOutOfRangeException(nameof(width));
         ValidatePosition(previous, width, height);
         ValidatePosition(destination, width, height);
-        ValidateAxis(view.Left, view.Width, view.MarginX, view.CenterX, width, allowOversizedEntryView);
-        ValidateAxis(view.Top, view.Height, view.MarginY, view.CenterY, height, allowOversizedEntryView);
+        ValidateAxis(view.Left, view.Width, view.MarginX, view.CenterX, width, allowInheritedView);
+        ValidateAxis(view.Top, view.Height, view.MarginY, view.CenterY, height, allowInheritedView);
         if (flags.Length != height * 64) throw new ArgumentException("Expected flags at a 64-cell row stride.", nameof(flags));
         int left = view.Left, top = view.Top;
         if (rawOption != 0 && (flags[destination.Y * 64 + destination.X] & 0x20) != 0 &&
@@ -81,10 +70,10 @@ public static class PositionRules
         if (position.X < 0 || position.X >= width || position.Y < 0 || position.Y >= height)
             throw new ArgumentOutOfRangeException(nameof(position));
     }
-    static void ValidateAxis(int start, int span, int margin, int center, int size, bool allowOversizedEntryView)
+    static void ValidateAxis(int start, int span, int margin, int center, int size, bool allowInheritedView)
     {
-        if (span < 1 || (!allowOversizedEntryView && (span > size || start + span > size)) ||
-            start < 0 || margin < 0 || margin > span / 2 || center < 0 || center > span)
+        if (span is < 1 or > 64 || (!allowInheritedView && (span > size || start + span > size)) ||
+            start is < 0 or >= 64 || margin < 0 || margin > span / 2 || center < 0 || center > span)
             throw new ArgumentException("Invalid map view.");
     }
 }

@@ -679,6 +679,19 @@ def step(request):
                 (operation == 'spell-immediate' and index not in immediate_spells)):
             raise ValueError('Immediate spell step requires a supported spell index')
         env['call'](22, 0x00e4, [index], instruction_budget=100_000_000)
+    elif operation == 'equipment-transfer':
+        # Composed successful bag<->player branches of1020:0ed0, without screen/window dispatch.
+        inputs = request['input']; activate = inputs['activate']; slot = inputs['slot']
+        player = word(0x4dea)
+        player_pointer = heap[player][0]
+        bag = struct.unpack('<H', cpu.mem_read(0xd0000 + player_pointer + 43 + 13 * 5, 2))[0]
+        handle = inputs['handle'] if activate else struct.unpack('<H', cpu.mem_read(0xd0000 + player_pointer + 43 + slot * 5, 2))[0]
+        env['call'](14, 0x06d4, [0xffff if activate else slot, bag if activate else player, handle])
+        env['call'](14, 0x0162, [1, slot if activate else 0xffff, player if activate else bag, handle])
+        if cpu.reg_read(UC_X86_REG_AX) != 1: raise ValueError('Equipment insertion failed')
+        env['call'](14, 0x134c if activate else 0x1422, [slot, handle])
+        env['call'](12, 0x10b8, [100, 0])
+        env['call'](12, 0x0bb0, [0, cpu.reg_read(UC_X86_REG_AX)])
     elif operation == 'item-factory':
         inputs = request['input']
         env['call'](14, 0x07c2, [inputs.get('mode', 0), inputs['subtype'], inputs['kind'], inputs.get('depth', 1)])
@@ -715,7 +728,7 @@ def step(request):
     elif operation == 'player-expiry':
         inputs = request['input']
         elapsed = inputs.get('elapsed')
-        if set(inputs) != {'elapsed'} or type(elapsed) is not int or not 0 <= elapsed <= 65535:
+        if set(inputs) - {'elapsed', 'animationClockCentiseconds'} or type(elapsed) is not int or not 0 <= elapsed <= 65535:
             raise ValueError('Player expiry requires an unsigned elapsed time')
         env['call'](17, 0x02e4, [elapsed, word(0x4ce6), 0x4e1e])
     elif operation == 'turn':
@@ -842,6 +855,7 @@ def step(request):
                   nextHandle=machine['next_handle'], levelCaches=cache_output)
     result = 0 if operation in ('player-door', 'queued-door', 'queued-movement', 'health-rest', 'mana-rest', 'spell-phase-door', 'spell-immediate', 'spell-magic-arrow', 'spell-sleep-monster', 'spell-slow-monster', 'spell-haste-monster', 'spell-fireball', 'spell-ball-lightning', 'spell-cold-ball', 'spell-teleport-away', 'spell-clone-monster', 'spell-transmogrify', 'item-use', 'player-expiry', 'creature-effect-cleanup', 'equipment-weight-effect', 'health-effect', 'creature-melee', 'creature-template-melee') else turn_result if operation == 'turn' else cpu.reg_read(UC_X86_REG_AX)
     if operation == 'level-enter': result = 0  # 0494 is void; its final refresh return is incidental.
+    if operation == 'equipment-transfer': result = 0
     result_data = dict(state=output, result=result, messages=messages, randomDraws=draws,
                 storyPages=story_pages,
                 nativeVisibilityCalls=visibility_calls, nativeActorRefreshCalls=refresh_calls, nativeDrawingCalls=drawing_calls,

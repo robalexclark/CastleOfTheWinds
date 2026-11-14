@@ -67,6 +67,8 @@ public static class EquipmentRules
         foreach (var effect in effects)
         {
             if (effect.Scheduled) { schedule!(effect); continue; }
+            // Native1080:070a case0x50 (Cloak of Skill) is an explicit no-op.
+            if (effect.Kind == 80) continue;
             if (effect.Kind is >= 1 and <= 7 or 10 or 11 or 12 or 60 or 64)
             {
                 if (applyImmediate is null) throw new InvalidOperationException("Immediate equipment support changed after preflight.");
@@ -138,7 +140,7 @@ public static class EquipmentRules
         {
             if (effect.Scheduled ? supportsScheduled?.Invoke(effect) != true : effect.Kind is >= 1 and <= 7 or 10 or 11 or 12 or 60 or 64
                 ? supportsImmediate?.Invoke(effect) != true
-                : effect.Kind is not (13 or 14 or 25 or 26 or 56 or 57 or >= 130 and <= 134) && !ResistanceType(effect.Kind))
+                : effect.Kind is not (13 or 14 or 25 or 26 or 56 or 57 or 80 or >= 130 and <= 134) && !ResistanceType(effect.Kind))
                 supported = false;
             return true;
         });
@@ -151,7 +153,7 @@ public static class EquipmentRules
 
     static void Validate(ReadOnlySpan<byte> item)
     {
-        if (item.Length < 12 || item[0] is < 5 or > 11 and not (13 or 14 or 15) || item.Length < 12 + (item[10] & 15) * 10)
+        if (item.Length < 12 || item[0] is < 5 or > 12 and not (13 or 14 or 15) || item.Length < 12 + (item[10] & 15) * 10)
             throw new ArgumentException("Expected an ordinary equipment item with complete effect records.", nameof(item));
     }
 }

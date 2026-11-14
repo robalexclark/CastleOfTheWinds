@@ -693,13 +693,12 @@ internal sealed class LevelWorld
         byte[] graphics = image.Data(image.Segments[20]);
         byte[] map = Data.AsSpan(0xce2, World.Height * 192).ToArray();
         var view = new MapView((short)Word(0x3d84), (short)Word(0x4be8),
-            PositionRules.ClientViewSize(World.Width, Word(0x495e), 48), PositionRules.ClientViewSize(World.Height, Word(0x4d68), 40),
+            (short)Math.Min((int)Word(0x495e), 64), (short)Math.Min((int)Word(0x4d68), 64),
             (short)Word(0x336), (short)Word(0x334), (short)Word(0x33a), (short)Word(0x338));
-        short scrollWidth = PositionRules.ScrollExtent(World.Width, view.Width);
-        short scrollHeight = PositionRules.ScrollExtent(World.Height, view.Height);
-        byte[] flags = new byte[scrollHeight * 64];
+        byte[] flags = new byte[World.Height * 64];
         for (int flagIndex = 0; flagIndex < World.Height * 64; flagIndex++) flags[flagIndex] = map[flagIndex * 3 + 1];
-        var position = PositionRules.Commit(origin, destination, scrollWidth, scrollHeight, view, flags, Word(0xb4), 1);
+        var position = PositionRules.Commit(origin, destination, World.Width, World.Height, view, flags, Word(0xb4), 1,
+            allowInheritedView: true);
         VisibilityRules.MarkNearby(map, World.Width, World.Height, destination, Word(0x4d20));
         int cell = (destination.Y * 64 + destination.X) * 3;
         if ((map[cell + 1] & 8) != 0)
@@ -1278,13 +1277,12 @@ internal sealed class LevelWorld
             }, ref random);
         byte[] map = Data.AsSpan(0xce2, World.Height * 192).ToArray();
         var view = new MapView((short)Word(0x3d84), (short)Word(0x4be8),
-            PositionRules.ClientViewSize(World.Width, Word(0x495e), 48), PositionRules.ClientViewSize(World.Height, Word(0x4d68), 40),
+            (short)Math.Min((int)Word(0x495e), 64), (short)Math.Min((int)Word(0x4d68), 64),
             (short)Word(0x336), (short)Word(0x334), (short)Word(0x33a), (short)Word(0x338));
-        short scrollWidth = PositionRules.ScrollExtent(World.Width, view.Width);
-        short scrollHeight = PositionRules.ScrollExtent(World.Height, view.Height);
-        byte[] flags = new byte[scrollHeight * 64];
+        byte[] flags = new byte[World.Height * 64];
         for (int flagIndex = 0; flagIndex < World.Height * 64; flagIndex++) flags[flagIndex] = map[flagIndex * 3 + 1];
-        var position = PositionRules.Commit(origin, target, scrollWidth, scrollHeight, view, flags, Word(0xb4), 1);
+        var position = PositionRules.Commit(origin, target, World.Width, World.Height, view, flags, Word(0xb4), 1,
+            allowInheritedView: true);
         VisibilityRules.MarkNearby(map, World.Width, World.Height, target, Word(0x4d20));
         if ((map[(target.Y * 64 + target.X) * 3 + 1] & 8) != 0)
         {
@@ -2462,6 +2460,8 @@ internal sealed class LevelWorld
                     if (handle == 0) return 0;
                     if (!cache.TryGetValue(level, out var memoryStored)) throw new InvalidDataException("Memory level-cache handle has no session payload.");
                     uint memoryClock = RestoreCachedLevel(memoryStored);
+                    if (memoryClock == 0)
+                        throw new NotSupportedException("Native 1050:0494 zero-timestamp loaded cache requires the 1050:0694 reconstruction continuation."); // recovery-guard: e1-level-cache-transition
                     cache.Remove(level); ItemStore.Put(Data, cacheOffset, 0); return memoryClock;
                 }
                 case LevelTransitionCall.LoadDisk:
@@ -2470,6 +2470,8 @@ internal sealed class LevelWorld
                     if (token == 0) return 0;
                     if (!diskCache.TryGetValue(token, out var diskStored)) throw new InvalidDataException("Temporary level-cache token has no session payload.");
                     uint diskClock = RestoreCachedLevel(diskStored);
+                    if (diskClock == 0)
+                        throw new NotSupportedException("Native 1050:0494 zero-timestamp loaded cache requires the 1050:0694 reconstruction continuation."); // recovery-guard: e1-level-cache-transition
                     diskCache.Remove(token); ItemStore.Put(Data, cacheOffset, 0); return diskClock;
                 }
                 case LevelTransitionCall.Construct:
@@ -2500,19 +2502,14 @@ internal sealed class LevelWorld
                     ushort clientWidth = Word(0x495e), clientHeight = Word(0x4d68);
                     short viewWidth = (short)Math.Min((int)clientWidth, 64);
                     short viewHeight = (short)Math.Min((int)clientHeight, 64);
-                    short scrollWidth = viewWidth > mapWidth ? mapWidth : PositionRules.ScrollExtent(mapWidth, viewWidth);
-                    short scrollHeight = viewHeight > mapHeight ? mapHeight : PositionRules.ScrollExtent(mapHeight, viewHeight);
-                    short viewLeft = viewWidth > mapWidth ? (short)Word(0x3d84) :
-                        (short)Math.Min(Word(0x3d84), scrollWidth - viewWidth);
-                    short viewTop = viewHeight > mapHeight ? (short)Word(0x4be8) :
-                        (short)Math.Min(Word(0x4be8), scrollHeight - viewHeight);
+                    // Native 0444 keeps the inherited viewport until a margin test requests recentering.
+                    short viewLeft = (short)Word(0x3d84), viewTop = (short)Word(0x4be8);
                     var mapView = new MapView(viewLeft, viewTop, viewWidth, viewHeight, (short)Word(0x336), (short)Word(0x334),
                         (short)Word(0x33a), (short)Word(0x338));
                     byte[] viewMap = Data.AsSpan(0xce2, mapHeight * 64 * 3).ToArray();
-                    byte[] viewFlags = Enumerable.Range(0, scrollHeight * 64)
-                        .Select(index => index / 64 < mapHeight ? viewMap[index * 3 + 1] : (byte)0).ToArray();
-                    var position = PositionRules.Commit(entryPoint, entryPoint, scrollWidth, scrollHeight, mapView, viewFlags, Word(0xb4), 1,
-                        allowOversizedEntryView: viewWidth > mapWidth || viewHeight > mapHeight);
+                    byte[] viewFlags = Enumerable.Range(0, mapHeight * 64).Select(index => viewMap[index * 3 + 1]).ToArray();
+                    var position = PositionRules.Commit(entryPoint, entryPoint, mapWidth, mapHeight, mapView, viewFlags, Word(0xb4), 1,
+                        allowInheritedView: true);
                     var entryMap = Data.AsSpan(0xce2, mapHeight * 64 * 3);
                     foreach (var (offset, value) in new (int, ushort)[] {
                         (0x495e, clientWidth), (0x4d68, clientHeight),
@@ -2540,10 +2537,23 @@ internal sealed class LevelWorld
                             ApplyPhaseDoorEffect);
                         World = World with { MapObjects = resumed };
                     }
-                    else foreach (var obj in World.MapObjects.Values)
+                    else if (request.Value != 0)
                     {
-                        ushort actor = ItemStore.Word(obj, 0);
-                        if (actor != 0) LevelResumeRules.ResumeEntity(items.Record(actor), request.Value, ItemStore.Read32(Data, 0x3cfa));
+                        uint now = ItemStore.Read32(Data, 0x3cfa);
+                        ushort ticks = unchecked((ushort)((now - Math.Min(request.Value, now)) / 600));
+                        if (ticks != 0)
+                        {
+                            var catchUp = AdvanceWorldEffects(ticks, unchecked((short)Word(0x4cfc)));
+                            if (catchUp.Suspended || HasSpellChoice)
+                                throw new NotSupportedException("Cached fixed-area effect catch-up requires an interactive entry continuation."); // recovery-guard: e1-level-cache-transition
+                        }
+                        ushort registry = Word(0x4eba);
+                        if (registry != 0)
+                        {
+                            byte[] actors = items.Record(registry);
+                            for (int index = 0; index < ItemStore.Word(actors, 0); index++)
+                                LevelResumeRules.ResumeEntity(items.Record(ItemStore.Word(actors, 4 + index * 2)), request.Value, now);
+                        }
                     }
                     Data[0x4eb7] &= 127; ItemStore.Put(Data, 0x484, 0); break;
                 case LevelTransitionCall.PlaceCompanion:

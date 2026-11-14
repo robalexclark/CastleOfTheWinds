@@ -3520,6 +3520,41 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(total, 55)
         print(f"PASS reserved resistance callbacks 0x23-0x2d: {total} direct arithmetic-boundary cases match native.")
 
+    def test_all_native_cloak_subtypes_public_equipment_match(self):
+        source = self.traces[0]['before']
+        for subtype, curse in [*((index, False) for index in range(8)), (2, True)]:
+            with self.subTest(subtype=subtype, curse=curse):
+                state = dict(source, records=dict(source['records']))
+                data = bytearray.fromhex(state['data'])
+                struct.pack_into('<HH', data, 0x4cfc, 1000, 100)
+                struct.pack_into('<H', data, 0x5ae, 0xffff)
+                state['data'] = data.hex()
+                created = step(dict(operation='item-factory', state=state,
+                    input=dict(kind=12, subtype=subtype, mode=64 if subtype == 0 else 0, depth=10, attachToBag=True)))
+                state = created['state']; handle = created['result']
+                raw = bytearray.fromhex(state['records'][str(handle)])
+                self.assertEqual(tuple(raw[:2]), (12, subtype))
+                if curse:
+                    raw[9] = 4; struct.pack_into('<H', raw, 16, 0xfffb)  # Valid negative protection enchantment (-1)*5.
+                    state['records'][str(handle)] = raw.hex()
+                native, managed = self.compare(dict(operation='equipment-transfer', state=state,
+                    input=dict(handle=handle, slot=11, activate=True)), logical_heap_handles=True,
+                    allowed_data_differences=range(0x4140, 0x4144))
+                after = bytes.fromhex(native['state']['data'])
+                player = struct.unpack_from('<H', after, 0x4dea)[0]
+                self.assertEqual(struct.unpack_from('<H', bytes.fromhex(native['state']['records'][str(player)]), 43 + 11 * 5)[0], handle)
+                if subtype == 6:
+                    self.assertEqual(struct.unpack_from('<H', after, 0x4d0e)[0], struct.unpack_from('<H', bytes.fromhex(state['data']), 0x4d0e)[0])
+                if curse:
+                    result = self.managed_step(dict(operation='equipment-transfer', state=native['state'], input=dict(slot=11, activate=False)))
+                    self.assertEqual(result['unsupported'], 'The equipped item cannot be removed.')
+                    self.assertEqual(result['randomDraws'], [])  # Driver asserts complete exported-state rollback too.
+                    continue
+                native, managed = self.compare(dict(operation='equipment-transfer', state=native['state'],
+                    input=dict(slot=11, activate=False)), logical_heap_handles=True,
+                    allowed_data_differences=range(0x4140, 0x4144))
+                self.assertEqual(struct.unpack_from('<H', bytes.fromhex(native['state']['records'][str(player)]), 43 + 11 * 5)[0], 0)
+
     def test_charged_target_wand_native_producers_match(self):
         with gzip.open(ROOT / 'evidence/ghidra/sleep-monster-cast-episode-1.json.gz', 'rt') as stream:
             trace = next(case for case in json.load(stream)['traces'] if any('fall asleep' in text for text in case['texts']))
@@ -5876,6 +5911,186 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(response['randomDraws'], [])
         self.assertEqual(response['messages'], [])
         self.assertEqual(response['evidenceReads'], [])
+
+    def test_cached_fixed_floor_effect_catch_up_matches_native(self):
+        with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
+            original = json.load(stream)['state']
+        for elapsed, kind, parameter, arg0 in ((0, 0, 0, 0), (0, 15, 0, 0), (-600, 15, 0, 0),
+                (6000, 0, 0, 0), (600, 15, 0, 0), (600 * 65536, 15, 0, 0),
+                (600 * 65537, 15, 0, 0), (6000, 0x64, 20, 8), (6000, 0x7c, 0, 0)):
+            with self.subTest(elapsed=elapsed, kind=kind):
+                data = bytearray.fromhex(original['data'])
+                now = max(struct.unpack_from('<I', data, 0x3cfa)[0], elapsed + 10000)
+                struct.pack_into('<I', data, 0x3cfa, now)
+                cached = bytearray.fromhex(original['levelCaches']['memory']['9'])
+                self.assertEqual(struct.unpack_from('<H', cached, 14)[0], 0)
+                struct.pack_into('<I5H', cached, 0, now - elapsed,
+                    0 if kind == 0 else 1, kind, parameter, arg0, 0)
+                caches = dict(original['levelCaches'], memory=dict(original['levelCaches']['memory']))
+                caches['memory']['9'] = cached.hex()
+                struct.pack_into('<5H', data, 0x4e1e, 1, 127, 0, 0, 0); data[0x508] = 1
+                state = dict(original, data=data.hex(), levelCaches=caches)
+                native, managed = self.compare(dict(operation='player-expiry',
+                    input=dict(elapsed=10, animationClockCentiseconds=list(range(0, 10000, 100))), state=state),
+                    logical_heap_handles=True, allowed_data_differences=range(0x4140, 0x4144))
+                after = bytes.fromhex(native['state']['data'])
+                self.assertEqual(struct.unpack_from('<H', after, 0x96)[0], 9)
+                ticks = max(0, elapsed) // 600 & 0xffff
+                self.assertEqual(struct.unpack_from('<H', after, 0x4de0)[0], 1 if kind != 0 and ticks == 0 else 0)
+                if kind == 0x7c:
+                    registry = struct.unpack_from('<H', after, 0x4eba)[0]
+                    self.assertNotEqual(registry, 0)
+                    actors = bytes.fromhex(native['state']['records'][str(registry)])
+                    self.assertGreater(struct.unpack_from('<H', actors)[0], 0)
+                    for index in range(struct.unpack_from('<H', actors)[0]):
+                        actor = struct.unpack_from('<H', actors, 4 + index * 2)[0]
+                        record = bytes.fromhex(native['state']['records'][str(actor)])
+                        self.assertEqual(struct.unpack_from('<I', record, 14)[0], now)
+
+    def test_cached_fixed_floor_pending_effect_expiry_matches_native(self):
+        with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
+            state = json.load(stream)['state']
+        data = bytearray.fromhex(state['data']); now = struct.unpack_from('<I', data, 0x3cfa)[0]
+        cached = bytearray.fromhex(state['levelCaches']['memory']['9'])
+        self.assertEqual(struct.unpack_from('<H', cached, 14)[0], 0)
+        struct.pack_into('<I6H', cached, 0, now - 6000, 1, 15, 0, 0, 0, 1)
+        cached[16:16] = struct.pack('<7H', 1, 1, 5, 0x64, 20, 8, 0)
+        caches = dict(state['levelCaches'], memory=dict(state['levelCaches']['memory']))
+        caches['memory']['9'] = cached.hex()
+        struct.pack_into('<5H', data, 0x4e1e, 1, 127, 0, 0, 0); data[0x508] = 1
+        state = dict(state, data=data.hex(), levelCaches=caches)
+        native, managed = self.compare(dict(operation='player-expiry', state=state,
+            input=dict(elapsed=10, animationClockCentiseconds=list(range(0, 10000, 100)))),
+            logical_heap_handles=True, allowed_data_differences=range(0x4140, 0x4144))
+        self.assertEqual(struct.unpack_from('<H', bytes.fromhex(native['state']['data']), 0x4154)[0], 0)
+
+    def test_cached_fixed_floor_interactive_catch_up_refuses_atomically(self):
+        with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
+            state = json.load(stream)['state']
+        data = bytearray.fromhex(state['data']); now = struct.unpack_from('<I', data, 0x3cfa)[0]
+        struct.pack_into('<H', data, 0x4d04, 1); struct.pack_into('<II', data, 0x4d06, 0, 0)
+        cached = bytearray.fromhex(state['levelCaches']['memory']['9'])
+        struct.pack_into('<I5H', cached, 0, now - 6000, 1, 0x67, 0, 0, 0)
+        caches = dict(state['levelCaches'], memory=dict(state['levelCaches']['memory']))
+        caches['memory']['9'] = cached.hex()
+        struct.pack_into('<5H', data, 0x4e1e, 1, 127, 0, 0, 0); data[0x508] = 1
+        state = dict(state, data=data.hex(), levelCaches=caches)
+        response = self.managed_step(dict(operation='player-expiry', input=dict(elapsed=10), state=state))
+        self.assertIn('interactive entry continuation', response['unsupported'])
+        self.assertEqual(response['state'], state)
+        self.assertEqual(response['randomDraws'], [])
+
+    def test_zero_timestamp_loaded_cache_refuses_native_0494_0694_continuation_atomically(self):
+        with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
+            state = json.load(stream)['state']
+        data = bytearray.fromhex(state['data'])
+        cached = bytearray.fromhex(state['levelCaches']['memory']['9'])
+        struct.pack_into('<I', cached, 0, 0)
+        caches = dict(state['levelCaches'], memory=dict(state['levelCaches']['memory']))
+        caches['memory']['9'] = cached.hex()
+        struct.pack_into('<5H', data, 0x4e1e, 1, 127, 0, 0, 0); data[0x508] = 1
+        state = dict(state, data=data.hex(), levelCaches=caches)
+        request = dict(operation='player-expiry', input=dict(elapsed=10), state=state)
+        native = step(request)
+        self.assertEqual(struct.unpack_from('<H', bytes.fromhex(native['state']['data']), 0x96)[0], 9)
+        self.assertGreater(len(native['randomDraws']), 0)
+        managed = self.managed_step(request)
+        self.assertIn('zero-timestamp loaded cache', managed['unsupported'])
+        self.assertEqual(managed['state'], state)
+        self.assertEqual(managed['randomDraws'], [])
+
+    def test_cached_second_area_entry_preserves_native_inherited_view(self):
+        with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
+            state = json.load(stream)['state']
+        for destination, entry in ((6, 65535), (2, 0)):
+            native, managed = self.compare(dict(operation='level-enter', input=dict(level=destination, entry=entry), state=state),
+                logical_heap_handles=True, allowed_data_differences=range(0x4140, 0x4144))
+            state = native['state']
+
+    def test_cached_smaller_map_entry_recenters_and_adjusts_native_region(self):
+        with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
+            original = json.load(stream)['state']
+        native, _ = self.compare(dict(operation='level-enter', input=dict(level=6, entry=65535), state=original),
+            logical_heap_handles=True, allowed_data_differences=range(0x4140, 0x4144))
+        original = native['state']
+        for entry, region in ((0, False), (2, False), (0, True), (2, True)):
+            with self.subTest(entry=entry, region=region):
+                state = dict(original)
+                if region:
+                    data = bytearray.fromhex(state['data']); struct.pack_into('<H', data, 0xb4, 1)
+                    cached = bytes.fromhex(state['levelCaches']['memory']['2'])
+                    self.assertEqual(struct.unpack_from('<H', cached, 14)[0], 0)
+                    cursor = 16; planes = []
+                    for plane in range(3):
+                        cells = bytearray()
+                        while len(cells) < 4096:
+                            count, value = cached[cursor:cursor + 2]; cursor += 2
+                            cells.extend(bytes((value,)) * count)
+                        self.assertEqual(len(cells), 4096); planes.append(cells)
+                    for y in range(30, 40):
+                        for x in range(20, 48): planes[1][y * 64 + x] |= 0x20
+                    encoded = bytearray(cached[:16])
+                    for cells in planes:
+                        start = 0
+                        while start < len(cells):
+                            end = start + 1
+                            while end < len(cells) and end - start < 255 and cells[end] == cells[start]: end += 1
+                            encoded.extend((end - start, cells[start])); start = end
+                    encoded.extend(cached[cursor:])
+                    caches = dict(state['levelCaches'], memory=dict(state['levelCaches']['memory']))
+                    caches['memory']['2'] = encoded.hex(); state = dict(state, data=data.hex(), levelCaches=caches)
+                native, _ = self.compare(dict(operation='level-enter', input=dict(level=2, entry=entry), state=state),
+                    logical_heap_handles=True, allowed_data_differences=range(0x4140, 0x4144))
+                after = bytes.fromhex(native['state']['data'])
+                if entry == 2:
+                    self.assertEqual(struct.unpack_from('<H', after, 0x3d84)[0], 21)
+                    self.assertEqual(struct.unpack_from('<H', after, 0x4be8)[0], 3)
+
+    def test_teleport_positioning_after_cached_smaller_map_entry_matches_native(self):
+        with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
+            state = json.load(stream)['state']
+        for destination, entry in ((6, 65535), (2, 0)):
+            native, _ = self.compare(dict(operation='level-enter', input=dict(level=destination, entry=entry), state=state),
+                logical_heap_handles=True, allowed_data_differences=range(0x4140, 0x4144))
+            state = native['state']
+        for index in (4, 25):
+            for span, animation in ((None, 0), (None, 1), (64, 0), (64, 1)):
+                with self.subTest(index=index, span=span, animation=animation):
+                    data = bytearray.fromhex(state['data']); data[0x63e + index * 12] = 3
+                    struct.pack_into('<4H', data, 0x4cfc, 1000, 1000, 100, 100)
+                    struct.pack_into('<H', data, 0xb6, animation)
+                    if span:
+                        for offset, value in ((0x495e, span), (0x4d68, span), (0x3d84, 0),
+                                (0x4be8, 0), (0x4dde, span), (0x3cf6, span)):
+                            struct.pack_into('<H', data, offset, value)
+                    self.compare(dict(operation='spell-immediate', state=dict(state, data=data.hex()),
+                        input=dict(index=index, animationClockCentiseconds=list(range(0, 10000, 100)))),
+                        logical_heap_handles=True, allowed_data_differences=range(0x4140, 0x4144))
+
+    def test_cached_town_effect_catch_up_matches_native(self):
+        with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
+            state = json.load(stream)['state']
+        for destination, entry in ((6, 65535), (2, 0)):
+            native, _ = self.compare(dict(operation='level-enter', input=dict(level=destination, entry=entry), state=state),
+                logical_heap_handles=True, allowed_data_differences=range(0x4140, 0x4144))
+            state = native['state']
+        for elapsed, kind in ((0, 0), (-600, 15), (6000, 0x64)):
+            with self.subTest(elapsed=elapsed, kind=kind):
+                data = bytearray.fromhex(state['data']); now = struct.unpack_from('<I', data, 0x3cfa)[0]
+                cached = bytearray.fromhex(state['levelCaches']['memory']['1'])
+                self.assertEqual(struct.unpack_from('<H', cached, 14)[0], 0)
+                struct.pack_into('<I5H', cached, 0, now - elapsed, 1 if kind else 0, kind, 20 if kind == 0x64 else 0, 8, 0)
+                caches = dict(state['levelCaches'], memory=dict(state['levelCaches']['memory']))
+                caches['memory']['1'] = cached.hex()
+                # 10a0:212a stores LOADBITMAP identities at these two words; 20f2 only deletes/zeros them.
+                # Original graphics/resource selection and all gameplay bytes remain compared.
+                native, managed = self.compare(dict(operation='level-enter', state=dict(state, levelCaches=caches),
+                    input=dict(level=1, entry=0, animationClockCentiseconds=list(range(0, 10000, 100)))),
+                    logical_heap_handles=True,
+                    allowed_data_differences=(*range(0x4140, 0x4144), 0x4df4, 0x4df5, 0x4dfc, 0x4dfd))
+                after = bytes.fromhex(native['state']['data'])
+                self.assertEqual(struct.unpack_from('<H', after, 0x96)[0], 1)
+                self.assertEqual(struct.unpack_from('<H', after, 0x4de0)[0], 1 if elapsed < 0 else 0)
 
     def test_cached_random_level_arrivals_match_native(self):
         with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:

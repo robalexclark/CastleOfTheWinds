@@ -669,17 +669,17 @@ public sealed class OpeningGameSession
             });
         }
     }
-    static readonly (ushort Slot, string Label)[] GearSlots = [(0, "Armor"), (1, "Bracers"), (2, "Weapon"), (3, "Ring (slot 3)"), (4, "Belt"), (5, "Shield"), (6, "Gauntlets"), (8, "Ring (slot 8)"), (9, "Boots"), (10, "Amulet"), (12, "Helmet")];
+    static readonly (ushort Slot, string Label)[] GearSlots = [(0, "Armor"), (1, "Bracers"), (2, "Weapon"), (3, "Ring (slot 3)"), (4, "Belt"), (5, "Shield"), (6, "Gauntlets"), (8, "Ring (slot 8)"), (9, "Boots"), (10, "Amulet"), (11, "Cloak"), (12, "Helmet")];
     static ushort[] GearSlotsFor(byte kind) => kind switch
     {
         5 => [10], 6 => [2], 7 => [0], 8 => [5], 9 => [12], 10 => [1], 11 => [6],
-        13 => [3, 8], 14 => [9], 15 => [4],
+        12 => [11], 13 => [3, 8], 14 => [9], 15 => [4],
         _ => throw new NotSupportedException("This equipment kind is still being reconstructed.") // recovery-guard: e1-equipment
     };
     bool CanEquip(ushort handle)
     {
         var item = items.Record(handle);
-        if ((item[0] < 5 || item[0] > 11) && item[0] is not (13 or 14 or 15)) return false;
+        if ((item[0] < 5 || item[0] > 12) && item[0] is not (13 or 14 or 15)) return false;
         return GearSlotsFor(item[0]).Any(slot => items.PlayerSlot(slot) == 0 && EquipmentRules.SupportsPlain(slot, item, true, PlayerExpiryQueue.SupportsEquipmentEffect, PlayerExpiryQueue.SupportsEquipmentImmediate));
     }
     public OpeningSnapshot Equip(ushort handle)

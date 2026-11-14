@@ -15,13 +15,20 @@ floor9 through memory cache, disk cache and fixed-floor construction on a miss.
 A chained area16-to9-to16 comparison also covers a fixed-to-deep memory-cache return.
 Rune scrolls now share that destination preflight. Cached procedural random
 arrivals use recovered operation conditions, with native memory/disk comparisons;
-regeneration and fixed-area world-effect catch-up remain named limitations.
-All 34 shipped learnable Episode I spell indices now have public cast routes.
+fixed-area effect catch-up now precedes actor healing/rescheduling. Regeneration,
+zero-timestamp loaded-cache reconstruction and interactive catch-up remain
+named limitations. Native viewport inheritance/recentering now applies to entry
+and teleports without the old four-cell padding workaround.
+All 34 non-disabled Episode I spell descriptors have cast handlers. Native
+learning scans only indices0–31: 30 are normally learnable, while32–35 are
+wand-only. Three of those four wand producers are wired; Create Traps32
+remains an item-producer integration gap.
 Remaining branch and producer limitations are still named in the ledger; public
 routing alone does not promote the dispatcher to general. Nine target-wand
 producers now reuse these handlers with native charge, price, knowledge and
 cancellation behavior. Scheduled target prompts now come from the runtime,
-rather than being manufactured by the test driver.
+rather than being manufactured by the test driver. All eight native cloak
+subtypes now equip/unequip in slot11, including curse behavior and no-op80.
 
 The prepared Episode I ending works through public HTTP: the amulet requests
 page 15, then the save prompt and winner text, with a fresh-process save
@@ -36,10 +43,10 @@ and saved at full health. Its fixed two-hour budget expired at character level1,
 with no ending; the journal records incomplete acceptance and preserves its saves
 outside the repository.
 
-The latest aggregate passed in 458.714 seconds against a 593.94-second budget
-for the Rune/cache-transition integration packet; its report records the pre-commit
-dirty tree based on `f8161eb2`. Managed all took 203.230 seconds and the native
-driver took 240.787 seconds, with the consumed clean-start reservation skipped.
+The latest aggregate passed in 470.959 seconds against a 593.94-second budget
+for the cloak/fixed-resume/viewport packet; its report records the pre-commit
+dirty tree based on `f762d9ab`. Managed all took 205.987 seconds and the native
+driver took 247.352 seconds, with the consumed clean-start reservation skipped.
 Release build, managed all, native driver and prepared ending/save checks passed.
 It validates recovered components and the prepared ending; it does not
 establish campaign completion.

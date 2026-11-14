@@ -226,3 +226,10 @@ general, or even reviewed. Three creature-expiry cases are linked to incomplete
 ledger entries; all other case classifications and producer mappings remain open.
 `python3 CastleOfTheWinds/analysis/test_effect_dispatch.py` checks selected native
 targets, source identity rejection and stale-inventory detection.
+
+Town-cache differential Tier C ranges: only `DS:4df4–4df5` and `DS:4dfc–4dfd`
+are excluded as process-local bitmap identities, alongside the existing
+`DS:4140–4143` GDI latches. Original `10a0:212a` stores `USER::LOADBITMAP`
+results in `DS:4dee[index*2]`; `10a0:20f2` deletes and clears those entries.
+They are Windows bitmap handles, not logical gameplay handles. Viewport bounds,
+map/actors, effects, messages, caches and ordered RNG remain compared.
