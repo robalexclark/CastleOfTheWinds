@@ -1201,6 +1201,14 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertIn('if phase_door is not None and should_cast_campaign_phase_door(',result_retry)
         self.assertIn("state['mana'],True):",result_retry)
 
+    def test_townward_stair_route_uses_the_declared_early_escape_threshold(self):
+        source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
+        target=source.split('def approach_target',1)[1].split('\ndef ',1)[0]
+        stair=source.split('def approach_stair(',1)[1].split('\ndef stair_routes',1)[0]
+        self.assertIn('phase_door_health_limit=(1,2)',target)
+        self.assertIn('True,phase_door_health_limit',target)
+        self.assertIn('phase_door_health_limit=(3,4) if prefer_town else (1,2)',stair)
+
     def test_campaign_uses_available_phase_door_when_a_live_actor_blocks_the_route(self):
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
         helper=source.split('def fight_route_blocker',1)[1].split('\ndef ',1)[0]

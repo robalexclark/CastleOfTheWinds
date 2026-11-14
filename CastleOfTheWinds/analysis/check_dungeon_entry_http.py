@@ -1272,7 +1272,7 @@ def search_secret_route(prefix,target,width,height,level,searched,scene,phase_do
     return attempted
 
 def approach_target(prefix,target,width,height,level,allow_close_combat=False,avoid_actor_distance=4,
-                    allow_route_combat=True):
+                    allow_route_combat=True,phase_door_health_limit=(1,2)):
     searched=set()
     phase_door_attempted=False
     no_path=secret_progress=blocker_progress=0
@@ -1304,12 +1304,13 @@ def approach_target(prefix,target,width,height,level,allow_close_combat=False,av
             return None
         if not path:return state,scene,steps
         if not phase_door_attempted and actor_within(prefix,state,4) and should_cast_campaign_phase_door(
-                state['health'],state['maximumHealth'],state['spells'],state['mana'],True):
+                state['health'],state['maximumHealth'],state['spells'],state['mana'],True,
+                phase_door_health_limit):
             recovered=recover_safely(prefix,state)
             if recovered['deathReason'] or recovered['area']!=level:return None
             state=recovered
             if should_cast_campaign_phase_door(state['health'],state['maximumHealth'],state['spells'],state['mana'],
-                                               actor_within(prefix,state,4)):
+                                               actor_within(prefix,state,4),phase_door_health_limit):
                 phase_door_attempted=True
                 state=cast_phase_door(prefix)
                 if state['deathReason'] or state['area']!=level:return None
@@ -1342,7 +1343,8 @@ def approach_stair(prefix,level,terrain,prefer_nearest=False,prefer_town=False):
     for stair in ordered:
         result=approach_target(prefix,stair,scene['width'],scene['height'],level,
                                allow_close_combat=prefer_nearest,
-                               allow_route_combat=True)
+                               allow_route_combat=True,
+                               phase_door_health_limit=(3,4) if prefer_town else (1,2))
         if result is not None:
             state,scene,steps=result
             assert (state['x'],state['y'])==stair
