@@ -163,10 +163,10 @@ def should_checkpoint_floor(rank, deepest_rank):
     return rank > deepest_rank
 
 def campaign_training_target(level, minimum_level, current_level, depth_scaled=False):
-    return max(minimum_level, level - 1 if depth_scaled else min(level, current_level + 1))
+    return max(minimum_level, level if depth_scaled else min(level, current_level + 1))
 
 def campaign_depth_target_reached(level, minimum_level, current_level):
-    return current_level >= max(minimum_level, level - 1)
+    return current_level >= max(minimum_level, level)
 
 def has_poison_attack_descriptor(entity):
     if len(entity) < 34 or len(entity) < 34 + entity[18] * 4:

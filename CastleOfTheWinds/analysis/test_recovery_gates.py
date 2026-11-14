@@ -121,8 +121,11 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertEqual(campaign_training_target(10, 3, 3), 4)
         self.assertEqual(campaign_training_target(20, 3, 19), 20)
         self.assertEqual(campaign_training_target(10, 8, 3), 8)
-        self.assertEqual(campaign_training_target(3, 2, 1, depth_scaled=True), 2)
-        self.assertEqual(campaign_training_target(10, 3, 3, depth_scaled=True), 9)
+        self.assertEqual(campaign_training_target(3, 2, 1, depth_scaled=True), 3)
+        self.assertEqual(campaign_training_target(10, 3, 3, depth_scaled=True), 10)
+        self.assertEqual(campaign_training_target(10, 3, 10, depth_scaled=True), 10)
+        self.assertFalse(campaign_depth_target_reached(3, 2, 2))
+        self.assertTrue(campaign_depth_target_reached(3, 2, 3))
 
     def test_campaign_training_avoids_excluded_hostiles_before_leveling(self):
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
@@ -148,9 +151,10 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertIn("line.startswith('PUBLIC_CAMPAIGN_TRAINING_BLOCKED ')",acceptance)
         self.assertIn("'training-target-unreachable'",acceptance)
         self.assertFalse(campaign_depth_target_reached(3, 2, 1))
-        self.assertTrue(campaign_depth_target_reached(3, 2, 2))
+        self.assertFalse(campaign_depth_target_reached(3, 2, 2))
+        self.assertTrue(campaign_depth_target_reached(3, 2, 3))
         self.assertFalse(campaign_depth_target_reached(10, 8, 8))
-        self.assertTrue(campaign_depth_target_reached(10, 8, 9))
+        self.assertTrue(campaign_depth_target_reached(10, 8, 10))
 
     def test_floor_training_avoids_poison_attacks_without_a_cure(self):
         creature=bytearray(38);creature[18]=1
@@ -917,6 +921,7 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertIn("'COTW_DIFFICULTY': '0'",acceptance)
         self.assertIn("'COTW_MIN_LEVEL_BEFORE_DESCENT': '1'",acceptance)
         self.assertIn("'COTW_DEPTH_SCALED_TRAINING': '1'",acceptance)
+        self.assertIn("'depthScaledTarget':'max(minimumLevel,floor)'",acceptance)
         self.assertIn("'attemptLimit':attempt_limit",acceptance)
         self.assertIn("attempt_limit=int(os.environ.get('COTW_ENDING_ACCEPTANCE_ATTEMPT_LIMIT','1'))",acceptance)
         self.assertIn("fixed_attributes='[72,20,72,66]'",acceptance)
