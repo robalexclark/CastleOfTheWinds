@@ -3479,6 +3479,123 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(total, 55)
         print(f"PASS reserved resistance callbacks 0x23-0x2d: {total} direct arithmetic-boundary cases match native.")
 
+    def test_win16_muldiv_matches_supplied_gdi_instructions(self):
+        from unicorn import Uc, UC_ARCH_X86, UC_MODE_16
+        from unicorn.x86_const import UC_X86_REG_CS, UC_X86_REG_IP, UC_X86_REG_SS, UC_X86_REG_SP, UC_X86_REG_BP, UC_X86_REG_AX, UC_X86_REG_DX
+        import itertools
+        import random
+        gdi = (ROOT.parent / 'WINDOWS/SYSTEM/GDI.EXE').read_bytes()
+        word = lambda p: struct.unpack_from('<H', gdi, p)[0]
+        ne = struct.unpack_from('<I', gdi, 60)[0]; cursor = ne + word(ne + 4); ordinal = 1
+        entries = {}
+        while gdi[cursor]:
+            count, segment = gdi[cursor:cursor + 2]; cursor += 2
+            if segment == 0:
+                ordinal += count; continue
+            for _ in range(count):
+                cursor += 1
+                if segment == 255:
+                    cursor += 2; actual_segment = gdi[cursor]; cursor += 1
+                else: actual_segment = segment
+                entries[ordinal] = (actual_segment, word(cursor)); ordinal += 1; cursor += 2
+        segment, entry = entries[128]
+        descriptor = ne + word(ne + 34) + (segment - 1) * 8
+        offset = word(descriptor) << word(ne + 50); size = word(descriptor + 2) or 65536
+        cpu = Uc(UC_ARCH_X86, UC_MODE_16); cpu.mem_map(0, 0x100000)
+        cpu.mem_write(0x10000, gdi[offset:offset + size])
+        values = [-32768, -32767, -16384, -3, -1, 0, 1, 2, 3, 16384, 32766, 32767]
+        rng = random.Random(1)
+        cases = list(itertools.product(values, repeat=3)) + [tuple(rng.randrange(-32768, 32768) for _ in range(3)) for _ in range(256)]
+        for number, numerator, denominator in cases:
+            cpu.reg_write(UC_X86_REG_CS, 0x1000); cpu.reg_write(UC_X86_REG_IP, entry)
+            cpu.reg_write(UC_X86_REG_SS, 0x8000); cpu.reg_write(UC_X86_REG_SP, 0xff00); cpu.reg_write(UC_X86_REG_BP, 0x1234)
+            cpu.mem_write(0x8ff00, struct.pack('<5H', 0xffff, 0x1000, denominator & 0xffff, numerator & 0xffff, number & 0xffff))
+            cpu.emu_start(0x10000 + entry, 0x1ffff, count=100)
+            actual = self.managed_step(dict(operation='win16-muldiv', input=dict(number=number, numerator=numerator, denominator=denominator)))
+            self.assertEqual(actual, dict(ax=cpu.reg_read(UC_X86_REG_AX), dx=cpu.reg_read(UC_X86_REG_DX)), (number, numerator, denominator))
+
+    def test_transmogrify_monster_native_templates_full_cast(self):
+        with gzip.open(ROOT / 'evidence/ghidra/cold-ball-effect-episode-1.json.gz', 'rt') as stream:
+            cases = {case['species']: case for case in json.load(stream)['primaryTraces']}
+        self.assertEqual(len(cases), 51)
+        for species, trace in cases.items():
+            with self.subTest(species=species):
+                state = dict(trace['before'], records=dict(trace['before']['records']))
+                data = bytearray.fromhex(state['data']); data[0x63e + 31 * 12] = 3
+                struct.pack_into('<HHH', data, 0x4cfc, 1000, 100, 100); struct.pack_into('<H', data, 0xb6, 0)
+                struct.pack_into('<H', data, 0x5ae, 0xffff)
+                struct.pack_into('<HH', data, 0x412c, struct.unpack_from('<H', data, 0x482)[0] * 32, struct.unpack_from('<H', data, 0x480)[0] * 32)
+                state.update(data=data.hex(), nextHandle=state.get('nextHandle', max(map(int, state['records'])) + 2))
+                self.compare(dict(operation='spell-transmogrify', state=state, input=dict(target=trace['target'])),
+                    logical_heap_handles=True, allowed_data_differences=range(0x4140, 0x4144))
+
+    def test_transmogrify_health_cleanup_immunity_and_overdraw_match_native(self):
+        with gzip.open(ROOT / 'evidence/ghidra/sleep-monster-cast-episode-1.json.gz', 'rt') as stream:
+            trace = next(case for case in json.load(stream)['traces'] if any('fall asleep' in text for text in case['texts']))
+        cases = [(kind, current, maximum, mana, proceed) for kind, current, maximum, mana, proceed in
+                 [('normal', 1, 2, 100, True), ('normal', 0, 32767, 100, True), ('normal', -3, 2, 100, True),
+                  ('normal', 32767, 1, 100, True), ('normal', 1, 0, 100, True), ('normal', -32768, -32768, 100, True),
+                  ('normal', 10, 10, 0, True), ('normal', 10, 10, 0, False), ('due', 10, 10, 100, True),
+                  ('group16', 10, 10, 100, True), ('companion0', 10, 10, 100, True), ('companion1', 10, 10, 100, True),
+                  ('inventory', 10, 10, 100, True), ('active', 10, 10, 100, True), ('pending', 10, 10, 100, True), ('both', 10, 10, 100, True),
+                  ('stall', 10, 10, 100, True)]]
+        for kind, current, maximum, mana, proceed in cases:
+            with self.subTest(kind=kind, current=current, maximum=maximum, mana=mana, proceed=proceed):
+                state = dict(trace['before'], records=dict(trace['before']['records']))
+                data = bytearray.fromhex(state['data']); data[0x63e + 31 * 12] = 3
+                struct.pack_into('<HHH', data, 0x4cfc, 1000, 100, mana)
+                x, y = trace['target']; index = data[0xce4 + (y * 64 + x) * 3]
+                obj = struct.unpack_from('<H', data, 0x4960 + index * 2)[0]
+                actor = struct.unpack_from('<H', bytes.fromhex(state['records'][str(obj)]))[0]
+                entity = bytearray.fromhex(state['records'][str(actor)])
+                struct.pack_into('<hh', entity, 2, current, maximum)
+                if kind == 'group16': entity[0] = 16
+                if kind.startswith('companion'):
+                    entity[0] = 16; entity[1] = 74; data[0x4d37] = int(kind[-1])
+                if kind == 'due':
+                    for handle, encoded in list(state['records'].items()):
+                        raw = bytearray.fromhex(encoded)
+                        if len(raw) == 32: struct.pack_into('<I', raw, 14, 0); state['records'][handle] = raw.hex()
+                    struct.pack_into('<I', entity, 14, 0)
+                state['records'][str(actor)] = entity.hex()
+                next_handle = max(map(int, state['records'])) + 2
+                old_loot_handles = []
+                if kind == 'inventory':
+                    name_handle, child_handle, loot_handle = next_handle, next_handle + 2, next_handle + 4
+                    state['records'][str(name_handle)] = b'Named loot\0'.hex()
+                    child = bytearray(38); child[0] = 1; struct.pack_into('<H', child, 6, name_handle)
+                    state['records'][str(child_handle)] = child.hex()
+                    loot = bytearray(45); loot[9] = 128
+                    struct.pack_into('<HH', loot, 36, 1, 1); struct.pack_into('<H', loot, 43, child_handle)
+                    state['records'][str(loot_handle)] = loot.hex()
+                    struct.pack_into('<H', entity, 8, loot_handle); state['records'][str(actor)] = entity.hex()
+                    old_loot_handles = [name_handle, child_handle, loot_handle]; next_handle += 6
+                if kind in ('active', 'pending', 'both', 'stall'):
+                    entries = [(2, 0x8d, actor, 11, 13), (3, 15, 0, 0, 0)] if kind in ('pending', 'both') else [(3, 15, 0, 0, 0)]
+                    if kind == 'stall': entries = [(2, 0x90, actor, 17, 23)]
+                    struct.pack_into('<5H', data, 0x4de0, 0xfffe, 0x8c if kind in ('active', 'both') else 15, actor if kind in ('active', 'both') else 0, 0, 0)
+                    struct.pack_into('<H', data, 0x4154, next_handle)
+                    state['records'][str(next_handle)] = (struct.pack('<HH', len(entries), len(entries)) + b''.join(struct.pack('<5H', *entry) for entry in entries)).hex()
+                    next_handle += 2
+                state.update(data=data.hex(), nextHandle=next_handle)
+                request = dict(operation='spell-transmogrify', state=state, input=dict(target=trace['target'], proceed=proceed))
+                if kind == 'stall':
+                    result = self.managed_step(request)
+                    self.assertEqual(result['unsupported'], 'Native kill cleanup stalls on a queued type 0x90 effect for this creature.')
+                    continue  # Existing native2a66 instructions loop forever; driver checks exact target rollback.
+                native, managed = self.compare(request, logical_heap_handles=True, allowed_data_differences=range(0x4140, 0x4144))
+                after = bytes.fromhex(native['state']['data'])
+                replacement = struct.unpack_from('<H', bytes.fromhex(native['state']['records'][str(obj)]))[0]
+                if kind.startswith('companion'):
+                    self.assertEqual([(page['mode'], page['page']) for page in native['storyPages']], [(1, 9)] if kind == 'companion0' else [])
+                    self.assertEqual(managed['storyPage'], 9 if kind == 'companion0' else None)
+                if kind == 'group16' or kind.startswith('companion') or not proceed:
+                    self.assertEqual(replacement, actor)
+                else:
+                    self.assertNotEqual(replacement, actor); self.assertNotIn(str(actor), native['state']['records'])
+                    for handle in old_loot_handles: self.assertNotIn(str(handle), native['state']['records'])
+                    if current == 0: self.assertEqual(struct.unpack_from('<H', bytes.fromhex(native['state']['records'][str(replacement)]), 2)[0], 1)
+
     def test_clone_monster_placement_and_failure_lifecycle_match_native(self):
         with gzip.open(ROOT / 'evidence/ghidra/sleep-monster-cast-episode-1.json.gz', 'rt') as stream:
             trace = next(case for case in json.load(stream)['traces'] if any('fall asleep' in text for text in case['texts']))

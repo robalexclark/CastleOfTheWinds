@@ -41,6 +41,12 @@ internal static class TurnStepDriver
                 input.GetProperty("difficulty").GetUInt16(), input.GetProperty("floor").GetUInt16());
             return ExportState(session);
         }
+        if (request.TryGetProperty("operation", out var arithmeticOperation) && arithmeticOperation.GetString() == "win16-muldiv")
+        {
+            JsonElement input = request.GetProperty("input");
+            var result = Win16MulDivRules.Evaluate(input.GetProperty("number").GetInt16(), input.GetProperty("numerator").GetInt16(), input.GetProperty("denominator").GetInt16());
+            return new { ax = result.Value, dx = result.Success ? 1 : 0 };
+        }
         var state = request.GetProperty("state");
         byte[] data = Convert.FromHexString(state.GetProperty("data").GetString()!);
         if (data.Length != 65536) throw new InvalidDataException("Expected a complete 64K data segment.");
@@ -129,7 +135,7 @@ internal static class TurnStepDriver
                 PlayerExpiryQueue.ApplyHealthEffect(data, mode == 0 ? parameter : unchecked((ushort)-parameter), flags);
                 return Result(data, records, next, 0, [], draws, evidenceReads);
             }
-            if (operation is not ("turn" or "player-door" or "queued-door" or "queued-movement" or "player-search" or "health-rest" or "mana-rest" or "spell-phase-door" or "spell-immediate" or "spell-magic-arrow" or "spell-sleep-monster" or "spell-slow-monster" or "spell-haste-monster" or "spell-fireball" or "spell-ball-lightning" or "spell-cold-ball" or "spell-teleport-away" or "spell-clone-monster" or "item-use" or "player-expiry" or "creature-melee" or "creature-effect-cleanup" or "queue-effect-insert")) throw new ArgumentException("Unknown step operation.");
+            if (operation is not ("turn" or "player-door" or "queued-door" or "queued-movement" or "player-search" or "health-rest" or "mana-rest" or "spell-phase-door" or "spell-immediate" or "spell-magic-arrow" or "spell-sleep-monster" or "spell-slow-monster" or "spell-haste-monster" or "spell-fireball" or "spell-ball-lightning" or "spell-cold-ball" or "spell-teleport-away" or "spell-clone-monster" or "spell-transmogrify" or "item-use" or "player-expiry" or "creature-melee" or "creature-effect-cleanup" or "queue-effect-insert")) throw new ArgumentException("Unknown step operation.");
             var objects = new Dictionary<byte, byte[]>();
             var handles = new Dictionary<byte, ushort>();
             for (int index = 1; index < 256; index++)
@@ -168,7 +174,7 @@ internal static class TurnStepDriver
                 return Result(session.Data.ToArray(), itemUseRecords, session.NextHandle, 0, itemUseMessages, draws,
                     evidenceReads, itemUseUnsupported, levelCaches: session.StepCachePayloads);
             }
-            if (request.TryGetProperty("operation", out var magicArrowOperation) && magicArrowOperation.GetString() is "spell-magic-arrow" or "spell-sleep-monster" or "spell-slow-monster" or "spell-haste-monster" or "spell-fireball" or "spell-ball-lightning" or "spell-cold-ball" or "spell-teleport-away" or "spell-clone-monster")
+            if (request.TryGetProperty("operation", out var magicArrowOperation) && magicArrowOperation.GetString() is "spell-magic-arrow" or "spell-sleep-monster" or "spell-slow-monster" or "spell-haste-monster" or "spell-fireball" or "spell-ball-lightning" or "spell-cold-ball" or "spell-teleport-away" or "spell-clone-monster" or "spell-transmogrify")
             {
                 int x = input.GetProperty("target")[0].GetInt32(), y = input.GetProperty("target")[1].GetInt32();
                 if (input.EnumerateObject().Any(property => property.Name is not ("target" or "animationClockCentiseconds" or "localDateTime" or "proceed" or "realTimeAnimation")))
@@ -182,7 +188,7 @@ internal static class TurnStepDriver
                     handles, next, animationTimeProvider: animationClock);
                 session.RestoreStepCachePayloads(memoryCaches, diskCaches, nextCacheHandle, nextDiskCacheToken);
                 session.RestoreFreeObjectRecord(freeRecord!);
-                OpeningSnapshot snapshot = session.CastSpell(operation == "spell-clone-monster" ? 35 : operation == "spell-teleport-away" ? 34 : operation == "spell-cold-ball" ? 13 : operation == "spell-fireball" ? 28 : operation == "spell-ball-lightning" ? 29 : operation == "spell-haste-monster" ? 33 : operation == "spell-slow-monster" ? 24 : operation == "spell-sleep-monster" ? 23 : 3);
+                OpeningSnapshot snapshot = session.CastSpell(operation == "spell-transmogrify" ? 31 : operation == "spell-clone-monster" ? 35 : operation == "spell-teleport-away" ? 34 : operation == "spell-cold-ball" ? 13 : operation == "spell-fireball" ? 28 : operation == "spell-ball-lightning" ? 29 : operation == "spell-haste-monster" ? 33 : operation == "spell-slow-monster" ? 24 : operation == "spell-sleep-monster" ? 23 : 3);
                 string? confirmation = null;
                 if (snapshot.Casting is { Phase: "confirmation" } pending)
                 {
