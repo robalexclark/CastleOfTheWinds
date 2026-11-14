@@ -403,6 +403,41 @@ class TurnDriverTest(unittest.TestCase):
         native, managed = self.compare(request)
         self.assertEqual(native['state'].get('levelCaches'), managed['state'].get('levelCaches'))
 
+    def test_level_nineteen_stair_populates_hrungnir_from_original_save(self):
+        save = (ROOT / 'evidence/ghidra/application-save-generated-level19-episode-1.bin').read_bytes()
+        restored = self.managed_step({'operation': 'application-save-state',
+                                      'input': {'save': base64.b64encode(save).decode('ascii')}})
+        state = restored['state']
+        data = bytearray.fromhex(state['data'])
+        floor = struct.unpack_from('<H', data, 0x96)[0]
+        self.assertEqual(floor, 19)
+        metadata = 0x3d86 + floor * 36
+        down_stairs = [data[metadata + 12 + connection * 4:metadata + 16 + connection * 4]
+                       for connection in range(4)
+                       if data[metadata + 14 + connection * 4] == 20]
+        self.assertTrue(down_stairs)
+        y, x, destination, _ = down_stairs[0]
+        self.assertEqual(destination, 20)
+        self.assertEqual(data[0xce2 + (y * 64 + x) * 3], 0x13)
+        data[0x4d1c:0x4d20] = bytes((y, x, y, x))
+        request = {'operation': 'queued-movement', 'input': {'action': 10},
+                   'state': dict(state, data=data.hex())}
+        native, managed = self.compare(request, logical_heap_handles=True)
+        self.assertGreater(len(native['randomDraws']), 0)
+        for result in (native, managed):
+            after = bytes.fromhex(result['state']['data'])
+            self.assertEqual(struct.unpack_from('<H', after, 0x96)[0], 20)
+            records = {int(handle): bytes.fromhex(raw) for handle, raw in result['state']['records'].items()}
+            species = []
+            for index in range(1, 256):
+                object_handle = struct.unpack_from('<H', after, 0x4960 + index * 2)[0]
+                if object_handle:
+                    actor_handle = struct.unpack_from('<H', records[object_handle])[0]
+                    if actor_handle:
+                        species.append(records[actor_handle][1])
+            self.assertEqual(len(species), 15)
+            self.assertEqual(species.count(74), 1)
+
     def test_native_global_cache_arena_reuses_freed_ranges(self):
         # Branch: level16-to-17 stair after 17 cached floors fragmented the emulated arena.
         with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:

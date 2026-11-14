@@ -19,9 +19,13 @@ round trip. No complete new-character campaign has reached that ending through
 the public interface. Campaigns at difficulties 1–3 are outstanding. The
 published build boots from supplied game files, but its current Episode II
 scene check expects an explicit refusal.
+One fixed difficulty-0 recorded public run reached generated area3, returned to
+town for armor and a hammer, then retreated and healed after an unfavorable
+floor3 fight. It has not reached character level2 or the ending; its journal
+and saves remain outside the repository.
 
-The aggregate passes at 456.812 seconds against a 593.94-second budget on the
-current working tree. Its report records the source commit and dirty-tree flag.
+The committed-tree aggregate passed at 444.021 seconds against a 593.94-second
+budget on `0cb26dea`. Its report records the source commit and clean-tree flag.
 It validates recovered components and the prepared ending; it does not
 establish campaign completion.
 
