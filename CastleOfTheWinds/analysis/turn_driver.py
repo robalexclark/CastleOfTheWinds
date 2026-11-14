@@ -169,6 +169,10 @@ def step(request):
     level_caches = request['state'].get('levelCaches', {'memory': {}, 'disk': {}})
     global_handle_next = level_caches.get('nextCacheHandle', 0x4000)
     global_blocks = {}
+    disk_files = {f'CW{int(token):04X}.TMP': bytes.fromhex(raw)
+                  for token, raw in level_caches.get('disk', {}).items()}
+    disk_fds = {}
+    disk_positions = {}
 
     def reserve_global(size):
         if size < 0:
@@ -303,6 +307,33 @@ def step(request):
     def hook(cpu, address, size, user):
         nonlocal visibility_calls, refresh_calls, invalidation_calls, status_calls, sound_calls, drawing_calls, clock_index, animation_clock_calls, animation_pixel_calls
         nonlocal global_handle_next
+        if disk_files and address == segments[2]['address'] + 0x01fa:
+            sp = cpu.reg_read(UC_X86_REG_SP)
+            pointer, unit, count, stream = struct.unpack('<4H', cpu.mem_read(0xd0000 + sp + 4, 8))
+            fd = cpu.mem_read(0xd0000 + stream + 7, 1)[0]
+            if fd in disk_fds:
+                source = disk_files[disk_fds[fd]]
+                start = disk_positions.setdefault(stream, 0)
+                raw = source[start:start + unit * count]
+                cpu.mem_write(0xd0000 + pointer, raw)
+                disk_positions[stream] = start + len(raw)
+                ret(0, len(raw) // unit)
+                return
+        if disk_files and address == segments[2]['address'] + 0x00bc:
+            sp = cpu.reg_read(UC_X86_REG_SP)
+            stream = struct.unpack('<H', cpu.mem_read(0xd0000 + sp + 4, 2))[0]
+            fd = cpu.mem_read(0xd0000 + stream + 7, 1)[0]
+            if fd in disk_fds:
+                disk_positions.pop(stream, None)
+                ret(0, 0)
+                return
+        if disk_files and address == segments[2]['address'] + 0x09dc:
+            sp = cpu.reg_read(UC_X86_REG_SP)
+            path_offset = struct.unpack('<H', cpu.mem_read(0xd0000 + sp + 4, 2))[0]
+            path = bytes(cpu.mem_read(0xd0000 + path_offset, min(32, 65536 - path_offset))).split(b'\0')[0].decode('latin1').upper()
+            if path in disk_files:
+                ret(0, 0)  # This virtual cache file is removed from output with its token.
+                return
         if address == segments[17]['address'] + 0x1aee:
             sp = cpu.reg_read(UC_X86_REG_SP)
             mode, page, parent = struct.unpack('<3H', cpu.mem_read(0xd0000 + sp + 4, 6))
@@ -400,6 +431,26 @@ def step(request):
             return
         if address in env['stubs']:
             module, ordinal = env['stubs'][address]
+            if module == 1 and ordinal == 97 and disk_files:  # GETTEMPFILENAME for an existing temporary level cache.
+                sp = cpu.reg_read(UC_X86_REG_SP)
+                output_offset, output_segment, token, prefix_offset, prefix_segment, drive = struct.unpack('<6H', cpu.mem_read(0xd0000 + sp + 4, 12))
+                prefix = bytes(cpu.mem_read((prefix_segment << 4) + prefix_offset, 3)).split(b'\0')[0]
+                path = f'CW{token:04X}.TMP'
+                if prefix != b'cw' or drive & 0xff or token == 0 or path not in disk_files:
+                    raise NotImplementedError('Unrecovered native temporary-file creation or path')
+                cpu.mem_write((output_segment << 4) + output_offset, path.encode('ascii') + b'\0')
+                ret(12, token)
+                return
+            if module == 1 and ordinal == 74 and disk_files:  # OPENFILE for the virtual cache stream.
+                sp = cpu.reg_read(UC_X86_REG_SP)
+                style, _, _, path_offset, path_segment = struct.unpack('<5H', cpu.mem_read(0xd0000 + sp + 4, 10))
+                path = bytes(cpu.mem_read((path_segment << 4) + path_offset, 32)).split(b'\0')[0].decode('ascii').upper()
+                if style != 0 or path not in disk_files:
+                    raise NotImplementedError('Unrecovered native temporary-file open mode or path')
+                fd = 4 + len(disk_fds)
+                disk_fds[fd] = path
+                ret(10, fd)
+                return
             if module == 1 and ordinal == 132:  # GETWINFLAGS is a Win16 presentation/platform query.
                 ret(0)
                 return

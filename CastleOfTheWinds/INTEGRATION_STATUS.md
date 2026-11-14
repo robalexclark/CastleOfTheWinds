@@ -9,9 +9,10 @@ Episode I currently has 163 general entries out of 195: 150 of 166 effect
 cases and 13 of 29 other entries. Calendar, creature, melee, item and spell
 integration still have named gaps. The Episode II ledger contains six initial
 entries, none general; it is not a complete inventory of that episode.
-The native and managed step drivers now compare two real Rune expiries from
-area16 into cached floor9. Disk-cache entry, construction on a miss and full learned
-spell cast ordering remain open, so this does not promote a ledger entry.
+The native and managed step drivers now compare Rune expiry from area16 into
+floor9 through memory cache, disk cache and fixed-floor construction on a miss.
+Other selector ranges and full learned-spell cast ordering remain open, so this
+does not promote a ledger entry.
 
 The prepared Episode I ending works through public HTTP: the amulet requests
 page 15, then the save prompt and winner text, with a fresh-process save

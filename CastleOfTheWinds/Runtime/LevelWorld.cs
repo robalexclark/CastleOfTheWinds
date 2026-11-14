@@ -2009,7 +2009,9 @@ internal sealed class LevelWorld
             current is >= 10 and <= 20 && destination == 9;
         if (cachedDungeonReturn)
         {
-            if (!HasCachedLevel(destination)) throw new NotSupportedException("Rune of Return selected a floor without a resolved cache payload."); // recovery-guard: e1-player-expiry
+            if (!HasCachedLevel(destination) && !(current is >= 10 and <= 20 && destination == 9 && IsFixedCampaignDungeon(9) &&
+                Word(0x3d8c + 9 * 36) == 0 && Word(0x3d8e + 9 * 36) == 0))
+                throw new NotSupportedException("Rune of Return selected a floor without a resolved cache payload."); // recovery-guard: e1-player-expiry
             if (!CanEnter(destination, 0, runeReturn: true))
                 throw new NotSupportedException("Rune of Return cached-floor transition requires additional world-state integration."); // recovery-guard: e1-player-expiry
             Enter(destination, 0, 0, runeReturn: true);
@@ -2071,7 +2073,9 @@ internal sealed class LevelWorld
         ushort currentLevel = Word(0x96); bool fromDungeon = IsSupportedDungeon(currentLevel);
         bool fromFixedDungeon = currentLevel is >= 7 and <= 9 && IsFixedCampaignDungeon(currentLevel);
         bool dungeonRoute = currentLevel is >= 3 and <= 6 && fromDungeon && level <= 6;
-        bool runeReturnRoute = runeReturn && entry == 0 && HasCachedLevel(level) &&
+        bool runeReturnRoute = runeReturn && entry == 0 &&
+            (HasCachedLevel(level) || currentLevel is >= 10 and <= 20 && level == 9 && IsFixedCampaignDungeon(9) &&
+                Word(0x3d8c + 9 * 36) == 0 && Word(0x3d8e + 9 * 36) == 0) &&
             (currentLevel <= 2 && level is >= 3 and <= 6 || currentLevel is >= 7 and <= 9 && level is >= 10 and <= 20 ||
              currentLevel is >= 10 and <= 20 && level == 9);
         bool randomEntry = entry == ushort.MaxValue && level is >= 3 and <= 6 && fromDungeon;

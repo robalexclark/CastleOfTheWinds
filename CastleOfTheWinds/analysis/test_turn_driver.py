@@ -469,6 +469,66 @@ class TurnDriverTest(unittest.TestCase):
                 for result in (native, managed):
                     self.assertEqual(struct.unpack_from('<H', bytes.fromhex(result['state']['data']), 0x96)[0], 9)
 
+    def test_rune_expiry_restores_disk_cached_floor_from_native_state(self):
+        with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
+            state = json.load(stream)['state']
+        data = bytearray.fromhex(state['data'])
+        self.assertEqual(struct.unpack_from('<H', data, 0x96)[0], 16)
+        self.assertEqual(struct.unpack_from('<H', data, 0x3d8e + 9 * 36)[0], 0)
+        struct.pack_into('<5H', data, 0x4e1e, 1, 127, 0, 0, 0)
+        data[0x508] = 1
+        struct.pack_into('<H', data, 0x3d8c + 9 * 36, 0)
+        struct.pack_into('<H', data, 0x3d8e + 9 * 36, 1)
+        caches = dict(state['levelCaches'])
+        memory = dict(caches['memory'])
+        payload = memory.pop('9')
+        caches.update(memory=memory, disk={'1': payload}, nextDiskCacheToken=2)
+        state = dict(state, data=data.hex(), levelCaches=caches)
+        # 1010:042e touches CRT stream bookkeeping DS:08fe and DS:0a4e-0a4f;
+        # DS:4140/4142 are process-local GDI occupancy latches. All gameplay state is compared.
+        native, managed = self.compare({'operation': 'player-expiry', 'input': {'elapsed': 10}, 'state': state},
+                                       allowed_data_differences=(0x08fe, 0x0a4e, 0x0a4f, 0x4140, 0x4142),
+                                       logical_heap_handles=True)
+        for result in (native, managed):
+            after = bytes.fromhex(result['state']['data'])
+            self.assertEqual(struct.unpack_from('<H', after, 0x96)[0], 9)
+            self.assertEqual(struct.unpack_from('<H', after, 0x3d8e + 9 * 36)[0], 0)
+            self.assertNotIn('1', result['state']['levelCaches']['disk'])
+
+    def test_rune_expiry_constructs_uncached_fixed_floor(self):
+        with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
+            state = json.load(stream)['state']
+        data = bytearray.fromhex(state['data'])
+        self.assertEqual(struct.unpack_from('<H', data, 0x96)[0], 16)
+        self.assertIn('9', state['levelCaches']['memory'])
+        struct.pack_into('<2H', data, 0x3d8c + 9 * 36, 0, 0)
+        struct.pack_into('<5H', data, 0x4e1e, 1, 127, 0, 0, 0)
+        data[0x508] = 1
+        caches = dict(state['levelCaches'], memory=dict(state['levelCaches']['memory']))
+        del caches['memory']['9']
+        state = dict(state, data=data.hex(), levelCaches=caches)
+        native, managed = self.compare({'operation': 'player-expiry', 'input': {'elapsed': 10}, 'state': state},
+                                       logical_heap_handles=True,
+                                       allowed_data_differences=range(0x4140, 0x4144))
+        self.assertEqual(len(native['randomDraws']), 10)
+        for result in (native, managed):
+            self.assertEqual(struct.unpack_from('<H', bytes.fromhex(result['state']['data']), 0x96)[0], 9)
+
+    def test_rune_uncached_fixed_floor_rejects_dangling_cache_marker_atomically(self):
+        with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
+            state = json.load(stream)['state']
+        data = bytearray.fromhex(state['data'])
+        self.assertNotEqual(struct.unpack_from('<H', data, 0x3d8c + 9 * 36)[0], 0)
+        struct.pack_into('<5H', data, 0x4e1e, 1, 127, 0, 0, 0)
+        data[0x508] = 1
+        caches = dict(state['levelCaches'], memory=dict(state['levelCaches']['memory']))
+        del caches['memory']['9']
+        state = dict(state, data=data.hex(), levelCaches=caches)
+        response = self.managed_step({'operation': 'player-expiry', 'input': {'elapsed': 10}, 'state': state})
+        self.assertIn('without a resolved cache payload', response['unsupported'])
+        self.assertEqual(response['state'], state)
+        self.assertEqual(response['randomDraws'], [])
+
     def test_health_rest_matches_native_from_existing_oracle_state(self):
         with gzip.open(ROOT / 'evidence/ghidra/episode-1-health-rest-oracle.json.gz', 'rt') as stream:
             traces = json.load(stream)['traces']
