@@ -1259,9 +1259,12 @@ internal sealed class LevelWorld
                 bool immune = (ItemStore.Word(species, speciesOffset + 0xc7) & 0x200) != 0;
                 if (immune)
                 {
-                    if (entity[1] == (byte)'J' && Data[0x4d37] == 0)
-                        throw new NotSupportedException("Sleep Monster immune companion callback 1088:1aee is not recovered."); // recovery-guard: e1-spell-dispatch
                     combatMessages = [PlayerAttackTextRecovery.Read(image, 0x47, entity[1])];
+                    if (entity[1] == (byte)'J' && Data[0x4d37] == 0)
+                    {
+                        Data[0x4d37] = 1;
+                        if (presentStory is null) pendingStoryPages.Add((1, 9)); else presentStory(1, 9);
+                    }
                 }
                 else
                 {

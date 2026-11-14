@@ -6970,15 +6970,15 @@
         "SleepMonsterCastSelfTest"
       ],
       "missingOperations": [
-        "10a8:01e0 remaining reachable spell indices and their target/effect continuations.",
-        "10a8:2ffe with immune species J: recover callback1088:1aee before exposing the companion-specific response."
+        "10a8:01e0 remaining reachable spell indices and their target/effect continuations."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "working-tree",
       "knownDivergences": [
         "Index0x1b now uses shared healing, mana, action-time and gated animation rules; Episode I native full-state casts cover health, mana/overdraw, RNG, scheduler and animation strata.",
-        "Index0x17 now routes through Episode I ray clipping, species immunity, actor sleep mutation, visibility-gated narration and type0x8c local effect;96 native entry/overdraw/target/cancel/scheduler traces compare full gameplay data and heap. Immune species-J callback1088:1aee remains explicitly guarded; overlapping local effects are covered by the subsequent insertion comparisons. The native oracle seeds the closed-merchant UI sentinel at0x5ae to0xffff so the same calls traverse OpeningGameSession.CastSpell; this does not alter map, actor, gameplay or RNG input.",
-        "Sleep Monster10a8:2ffe now inserts type0x8c through recovered1080:0000 when a world effect is active. Native LOCALALLOC/LOCALREALLOC queue behavior matches20 direct insertion layouts and15 composite casts across earlier/equal/later head deadlines, pending ties, retained-empty queues, capacity1/5 and growth by4. Full gameplay, logical heap, messages and RNG match; composite comparisons exclude only DS:4140-4143 GDI latches. Immune companion callback1088:1aee remains unrecovered."
+        "Index0x17 now routes through Episode I ray clipping, species immunity, actor sleep mutation, visibility-gated narration and type0x8c local effect;96 native entry/overdraw/target/cancel/scheduler traces compare full gameplay data and heap. Overlapping local effects and the immune species-J story callback are covered by the subsequent comparisons. The native oracle seeds the closed-merchant UI sentinel at0x5ae to0xffff so the same calls traverse OpeningGameSession.CastSpell; this does not alter map, actor, gameplay or RNG input.",
+        "Sleep Monster10a8:2ffe now inserts type0x8c through recovered1080:0000 when a world effect is active. Native LOCALALLOC/LOCALREALLOC queue behavior matches20 direct insertion layouts and15 composite casts across earlier/equal/later head deadlines, pending ties, retained-empty queues, capacity1/5 and growth by4. Full gameplay, logical heap, messages and RNG match; composite comparisons exclude only DS:4140-4143 GDI latches. Immune companion callback1088:1aee is covered by the subsequent story comparison.",
+        "Immune species J Sleep target now recovers native1088:1aee(1,9,parent): sets DS:4d37 and requests one story page9 through the public presenter or deferred LevelWorld page queue. Five full native casts vary prior story flag0/1/255 and actor flags0/5; gameplay, heap, text and RNG match, and page9 occurs only while previously unseen. Original window handles/rendering remain incidental; DS:4140-4143 GDI latches are excluded by the comparison."
       ]
     },
     {

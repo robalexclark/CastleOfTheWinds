@@ -198,7 +198,7 @@ internal static class TurnStepDriver
                 if (spellFreeHandle != 0) spellRecords.Add(spellFreeHandle, new byte[8]);
                 return Result(session.Data.ToArray(), spellRecords, session.NextHandle, 0,
                     snapshot.Message.Split("\r\n", StringSplitOptions.RemoveEmptyEntries), draws,
-                    evidenceReads, levelCaches: session.StepCachePayloads, targetPrompts: targetPrompts);
+                    evidenceReads, storyPage: snapshot.Story?.Id, levelCaches: session.StepCachePayloads, targetPrompts: targetPrompts);
             }
             if (operation is "spell-phase-door" or "spell-immediate")
             {

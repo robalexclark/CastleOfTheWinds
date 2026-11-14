@@ -3389,6 +3389,29 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(total, 55)
         print(f"PASS reserved resistance callbacks 0x23-0x2d: {total} direct arithmetic-boundary cases match native.")
 
+    def test_sleep_monster_immune_companion_story_matches_native(self):
+        with gzip.open(ROOT / 'evidence/ghidra/sleep-monster-cast-episode-1.json.gz', 'rt') as stream:
+            traces = json.load(stream)['traces']
+        trace = next(case for case in traces if any('fall asleep' in text for text in case['texts']))
+        for species, seen, flags in ((74, 0, 0), (74, 1, 0), (74, 255, 0), (74, 0, 5), (74, 1, 5)):
+            with self.subTest(species=species, seen=seen, flags=flags):
+                state = dict(trace['before'], records=dict(trace['before']['records']))
+                data = bytearray.fromhex(state['data'])
+                x, y = trace['target']
+                index = data[0xce2 + (y * 64 + x) * 3 + 2]
+                object_handle = struct.unpack_from('<H', data, 0x4960 + index * 2)[0]
+                actor = struct.unpack_from('<H', bytes.fromhex(state['records'][str(object_handle)]))[0]
+                entity = bytearray.fromhex(state['records'][str(actor)]); entity[1] = species; entity[10] = flags
+                state['records'][str(actor)] = entity.hex()
+                struct.pack_into('<HH', data, 0x4cfe, 100, 100); data[0x4d37] = seen
+                state.update(data=data.hex(), nextHandle=max(map(int, state['records'])) + 2)
+                native, managed = self.compare(dict(operation='spell-sleep-monster', state=state,
+                    input=dict(target=trace['target'])), logical_heap_handles=True,
+                    allowed_data_differences=range(0x4140, 0x4144))
+                self.assertEqual([(page['mode'], page['page']) for page in native['storyPages']], [(1, 9)] if seen == 0 else [])
+                self.assertEqual(managed['storyPage'], 9 if seen == 0 else None)
+                self.assertEqual(bytes.fromhex(managed['state']['data'])[0x4d37], seen or 1)
+
     def test_sleep_monster_cast_overlapping_world_effect_matches_native(self):
         with gzip.open(ROOT / 'evidence/ghidra/sleep-monster-cast-episode-1.json.gz', 'rt') as stream:
             traces = json.load(stream)['traces']
