@@ -7,11 +7,11 @@ public static class ResistancePotionRules
     public static bool TryRead(ReadOnlySpan<byte> item, out ushort effect)
     {
         effect = 0;
-        if (item.Length == 42 && item[0] == 1 && item[1] is >= 18 and <= 22)
+        if (ItemEffectRecordRules.HasLayout(item, 2) && item[0] == 1 && item[1] is >= 18 and <= 22)
         {
             ushort type = (ushort)(item[1] + 17);
             bool matches = Word(item, 2) == 1500 && Word(item, 4) == 0 && Word(item, 6) == 0 &&
-                item[8] == 0x54 && item[9] == 2 && item[10] == 0x32 && item[11] == 0 &&
+                item[8] == 0x54 && (item[9] & ~1) == 2 && item[11] == 0 &&
                 Word(item, 12) == 0x9000 + type && Word(item, 14) == 120 && Word(item, 16) == 0xffff &&
                 Word(item, 18) == 0 && Word(item, 20) == 0 && Word(item, 22) == 0x1000 + type &&
                 Word(item, 24) == 0 && Word(item, 26) == 1 && item[28..].IndexOfAnyExcept((byte)0) < 0;
@@ -21,7 +21,7 @@ public static class ResistancePotionRules
         if (item.Length != 22 || item[0] != 2 || item[1] is < 25 or > 29) return false;
         ushort scrollType = (ushort)(item[1] + 10);
         bool scrollMatches = Word(item, 2) == 1500 && Word(item, 4) == 0 && Word(item, 6) == 0 &&
-            item[8] == 0x54 && (item[9] & ~2) == 0 && item[10] == 0x11 && item[11] == 0 &&
+            item[8] == 0x54 && (item[9] & ~3) == 0 && item[10] == 0x11 && item[11] == 0 &&
             Word(item, 12) == 0x1069 && Word(item, 14) == 0 && Word(item, 16) == item[1] - 7 &&
             Word(item, 18) == 0 && Word(item, 20) == 0;
         if (scrollMatches) effect = scrollType;
@@ -31,8 +31,8 @@ public static class ResistancePotionRules
     public static bool TryReadMixture(ReadOnlySpan<byte> item, out ushort strongerType, out ushort weakerType)
     {
         strongerType = weakerType = 0;
-        if (item.Length != 62 || item[0] != 1 || item[1] is < 30 or > 33 || Word(item, 2) != 5000 || Word(item, 4) != 0 ||
-            Word(item, 6) != 0 || item[8] != 0x54 || item[9] != 2 || item[10] != 0x54 || item[11] != 0 ||
+        if (!ItemEffectRecordRules.HasLayout(item, 4) || item[0] != 1 || item[1] is < 30 or > 33 || Word(item, 2) != 5000 || Word(item, 4) != 0 ||
+            Word(item, 6) != 0 || item[8] != 0x54 || (item[9] & ~1) != 2 || item[11] != 0 ||
             item[52..].IndexOfAnyExcept((byte)0) >= 0) return false;
         (strongerType, weakerType) = item[1] switch
         {

@@ -233,3 +233,10 @@ are excluded as process-local bitmap identities, alongside the existing
 results in `DS:4dee[index*2]`; `10a0:20f2` deletes and clears those entries.
 They are Windows bitmap handles, not logical gameplay handles. Viewport bounds,
 map/actors, effects, messages, caches and ordered RNG remain compared.
+
+Identify uses the original selector mode15 eligibility and equipment/belt/bag/ground
+order. `POST /api/games/{id}/spells/cast` with index10 and no handle opens the
+selection; `POST /api/games/{id}/spells/identify` takes `castId` and nullable
+`handle` (null cancels). Staff2 opens the same selection through ordinary item
+use. Cancellation preserves the native resource charges. Browser interaction
+needs a connected browser host; HTTP verification is recorded separately.

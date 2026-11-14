@@ -909,6 +909,11 @@ internal sealed class LevelWorld
     internal bool BeginNeutralizePoisonSpell(bool continueOverdraw, Action<Action> animate) => BeginImmediateSpell(12, continueOverdraw, animate);
     internal bool BeginCreateTrapsSpell(bool continueOverdraw)
     {
+        RequireCreateTraps();
+        return BeginImmediateSpell(32, continueOverdraw, null);
+    }
+    void RequireCreateTraps()
+    {
         if (Word(0x3d86 + Word(0x96) * 36) == 2 && World.MapObjects.Count == 255)
             foreach (var (dx, dy) in new (int X, int Y)[] { (0,-1), (1,-1), (1,0), (1,1), (0,1), (-1,1), (-1,0), (-1,-1) })
             {
@@ -916,7 +921,27 @@ internal sealed class LevelWorld
                 if (Data[unchecked((ushort)(cell + 2))] == 0 && Data[cell] is 1 or 2)
                     throw new NotSupportedException("Create Traps initial full object table depends on unrecovered native stack provenance."); // recovery-guard: e1-spell-dispatch
             }
-        return BeginImmediateSpell(32, continueOverdraw, null);
+    }
+    internal string ApplyChargedImmediateEffect(ushort kind, ushort parameter)
+    {
+        combatMessages = [];
+        if (kind == 105 && parameter == 32)
+        {
+            RequireCreateTraps(); CreateAdjacentTraps();
+            string message = string.Join("\r\n", combatMessages); combatMessages = []; return message;
+        }
+        if (kind is 124 or 125)
+            return SummonCreatureEffect(new(0, kind, kind == 124 ? ushort.MaxValue : (ushort)0,
+                kind == 124 ? ushort.MaxValue : (ushort)0, kind == 124 ? ushort.MaxValue : (ushort)0)) ?? "";
+        if (kind == 105 && parameter == 26)
+        {
+            if (!PlayerCarries(9, 8)) RequireRuneReturnDestination(RuneReturnDestination());
+            uint random = ItemStore.Read32(Data, 0x4eb2);
+            ushort notice = ApplyRuneOfReturnEffect(ref random);
+            ItemStore.Put32(Data, 0x4eb2, random);
+            return OriginalTextRecovery.Read(image, notice);
+        }
+        throw new ArgumentOutOfRangeException(nameof(kind));
     }
     void CreateAdjacentTraps()
     {
@@ -1062,6 +1087,40 @@ internal sealed class LevelWorld
     internal bool BeginLightningBoltSpell(bool continueOverdraw) => BeginImmediateSpell(16, continueOverdraw, null);
     internal bool BeginClairvoyanceSpell(bool continueOverdraw) => BeginImmediateSpell(6, continueOverdraw, null);
     internal bool BeginIdentifySpell(ushort handle, bool continueOverdraw) => BeginImmediateSpell(10, continueOverdraw, null, identifyTarget: handle);
+    internal bool BeginIdentifySelection(bool continueOverdraw, Action select) => BeginImmediateSpell(10, continueOverdraw, null, selectIdentify: select);
+    internal ushort[] IdentifyTargets()
+    {
+        var targets = new List<ushort>();
+        void Add(ushort handle) { if (handle != 0 && ItemSelectionRules.CanIdentify(items.Record(handle), Data)) targets.Add(handle); }
+        for (int slot = 0; slot < 15; slot++) Add(items.PlayerSlot(slot));
+        void Container(ushort handle, byte kind, bool capacity)
+        {
+            if (handle == 0) return;
+            byte[] record = items.Record(handle);
+            if (record[0] != kind) return;
+            int count = ItemStore.Word(record, capacity ? 38 : 36);
+            for (int index = 0; index < count; index++) Add(ItemStore.Word(record, 43 + index * 5));
+        }
+        Container(items.PlayerSlot(4), 15, true);
+        Container(items.PlayerSlot(13), 16, false);
+        int cell = (Data[0x4d1c] * 64 + Data[0x4d1d]) * 3;
+        byte mapObject = Data[0xce2 + cell + 2];
+        if (mapObject != 0)
+        {
+            ushort ground = ItemStore.Word(World.MapObjects[mapObject], 2);
+            if (ground != 0)
+            {
+                byte[] record = items.Record(ground);
+                for (int index = 0; index < ItemStore.Word(record, 36); index++) Add(ItemStore.Word(record, 43 + index * 5));
+            }
+        }
+        return targets.ToArray();
+    }
+    internal void IdentifySelectedItem(ushort handle)
+    {
+        if (!IdentifyTargets().Contains(handle)) throw new ArgumentException("Choose an eligible Identify item.", nameof(handle));
+        MerchantIdentificationRules.Apply(items.Record(handle), Data);
+    }
     internal bool BeginRemoveCurseSpell(ushort handle, bool continueOverdraw) => BeginImmediateSpell(17, continueOverdraw, null, identifyTarget: handle);
     internal bool ApplyRemoveCurseTarget(ushort handle)
     {
@@ -1075,7 +1134,7 @@ internal sealed class LevelWorld
         => BeginImmediateSpell(4, continueOverdraw, disappear, appear);
     internal bool BeginTeleportSpell(bool continueOverdraw, Action<Action> disappear, Action<Action> appear)
         => BeginImmediateSpell(25, continueOverdraw, disappear, appear);
-    bool BeginImmediateSpell(int index, bool continueOverdraw, Action<Action>? animate, Action<Action>? appear = null, ushort? identifyTarget = null)
+    bool BeginImmediateSpell(int index, bool continueOverdraw, Action<Action>? animate, Action<Action>? appear = null, ushort? identifyTarget = null, Action? selectIdentify = null)
     {
         RequireNoSpellChoice();
         if (Data[0x4eb6] != 1) throw new NotSupportedException("This character cannot cast now.");
@@ -1085,10 +1144,8 @@ internal sealed class LevelWorld
         if (spellTime != expectedTime) throw new NotSupportedException("This casting duration needs additional integration.");
         if (index == 10)
         {
-            if (identifyTarget is not ushort handle || !IsCarried(handle)) throw new ArgumentException("Choose a carried item for Identify.", nameof(identifyTarget));
-            byte[] item = items.Record(handle);
-            if (item[0] != 6 || MerchantIdentificationRules.IsKnown(item, Data))
-                throw new NotSupportedException("Identify is recovered only for an unidentified kind-6 item.");
+            if (selectIdentify is null && (identifyTarget is not ushort handle || !IdentifyTargets().Contains(handle)))
+                throw new ArgumentException("Choose an eligible Identify item.", nameof(identifyTarget));
         }
         if (index == 17)
         {
@@ -1161,7 +1218,8 @@ internal sealed class LevelWorld
         }
         if (index == 10)
         {
-            if (identifyTarget is ushort handle && IsCarried(handle)) MerchantIdentificationRules.Apply(items.Record(handle), Data);
+            if (selectIdentify is not null) selectIdentify();
+            else if (identifyTarget is ushort handle) IdentifySelectedItem(handle);
             return true;
         }
         if (index == 17)

@@ -69,6 +69,13 @@ internal static class TurnStepDriver
         {
             string operation = request.TryGetProperty("operation", out var value) ? value.GetString()! : "turn";
             var input = request.GetProperty("input");
+            if (operation == "item-identify")
+            {
+                ushort handle = input.GetProperty("handle").GetUInt16();
+                byte result = MerchantIdentificationRules.Apply(records[handle], data);
+                object? caches = state.TryGetProperty("levelCaches", out var savedCaches) ? savedCaches.Clone() : null;
+                return Result(data, records, next, result, [], draws, evidenceReads, levelCaches: caches);
+            }
             if (operation == "random")
             {
                 var result = OriginalRandomRules.Next(ItemStore.Read32(data, 0x4eb2), input.GetProperty("bound").GetUInt16());
@@ -197,6 +204,12 @@ internal static class TurnStepDriver
                 try
                 {
                     itemUseSnapshot = session.Use(handle);
+                    if (itemUseSnapshot.Casting is { Phase: "item-selection" } selection)
+                    {
+                        ushort? selected = input.TryGetProperty("cancelIdentify", out var cancelIdentify) && cancelIdentify.GetBoolean()
+                            ? null : itemUseSnapshot.IdentifyTargets![input.GetProperty("identifyIndex").GetInt32()].Handle;
+                        itemUseSnapshot = session.SelectIdentifyItem(selection.Id, selected);
+                    }
                     if (itemUseSnapshot.Casting is { Phase: "target" } target &&
                         resolveItemTarget)
                     {
@@ -217,6 +230,8 @@ internal static class TurnStepDriver
                         for (int frame = 0; itemUseSnapshot.Casting is { Phase: "animation" } casting && frame < 512; frame++)
                             itemUseSnapshot = session.AdvanceCast(casting.Id, casting.Sequence);
                     }
+                    for (int frame = 0; itemUseSnapshot.Casting is { Phase: "animation" } animation && frame < 512; frame++)
+                        itemUseSnapshot = session.AdvanceCast(animation.Id, animation.Sequence);
                 }
                 catch (NotSupportedException error) { itemUseUnsupported = error.Message; }
                 var itemUseRecords = session.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value);
@@ -284,10 +299,10 @@ internal static class TurnStepDriver
             if (operation is "spell-phase-door" or "spell-immediate")
             {
                 int spellIndex = input.GetProperty("index").GetInt32();
-                int[] immediateSpells = [0, 1, 2, 4, 5, 8, 9, 11, 12, 14, 18, 19, 20, 25, 26, 27, 30, 32];
+                int[] immediateSpells = [0, 1, 2, 4, 5, 8, 9, 10, 11, 12, 14, 18, 19, 20, 25, 26, 27, 30, 32];
                 if ((operation == "spell-phase-door" && spellIndex != 4) ||
                     (operation == "spell-immediate" && !immediateSpells.Contains(spellIndex)) ||
-                    input.EnumerateObject().Any(property => property.Name is not ("index" or "animationClockCentiseconds" or "localDateTime" or "proceed" or "realTimeAnimation")))
+                    input.EnumerateObject().Any(property => property.Name is not ("index" or "animationClockCentiseconds" or "localDateTime" or "proceed" or "realTimeAnimation" or "identifyIndex" or "cancelIdentify")))
                     throw new ArgumentException("Immediate spell step requires a supported spell index.");
                 ItemStore.Put(data, 0x495e, viewportWidth); ItemStore.Put(data, 0x4d68, viewportHeight);
                 DateTimeOffset? spellClock = input.TryGetProperty("localDateTime", out var spellDateTime)
@@ -308,6 +323,12 @@ internal static class TurnStepDriver
                 {
                     confirmation = pending.Text;
                     snapshot = session.ConfirmCast(pending.Id, !input.TryGetProperty("proceed", out var proceed) || proceed.GetBoolean());
+                }
+                if (snapshot.Casting is { Phase: "item-selection" } selection)
+                {
+                    ushort? selected = input.TryGetProperty("cancelIdentify", out var cancelIdentify) && cancelIdentify.GetBoolean()
+                        ? null : snapshot.IdentifyTargets![input.GetProperty("identifyIndex").GetInt32()].Handle;
+                    snapshot = session.SelectIdentifyItem(selection.Id, selected);
                 }
                 for (int frame = 0; snapshot.Casting is { Phase: "animation" } casting && frame < 40; frame++)
                     snapshot = input.TryGetProperty("realTimeAnimation", out var realTime) && realTime.GetBoolean()

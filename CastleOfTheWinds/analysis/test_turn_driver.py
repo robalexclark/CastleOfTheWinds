@@ -3520,6 +3520,322 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(total, 55)
         print(f"PASS reserved resistance callbacks 0x23-0x2d: {total} direct arithmetic-boundary cases match native.")
 
+    def test_identified_consumables_factory_identify_use_match_native(self):
+        with gzip.open(ROOT / 'evidence/ghidra/sleep-monster-cast-episode-1.json.gz', 'rt') as stream:
+            source = next(case for case in json.load(stream)['traces'] if any('fall asleep' in text for text in case['texts']))['before']
+        with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
+            rune_source = json.load(stream)['state']
+        potions = sorted({0, 1, 3, 4, 5, 8, 9, 11, 12, 14, 15, 17, *range(18, 27), 28, 29, *range(30, 43)})
+        scrolls = [1, 4, 6, 7, 8, 9, 10, 11, 15, 18, *range(25, 30), 38]
+        cases = [(1, subtype) for subtype in potions] + [(2, subtype) for subtype in scrolls]
+        self.assertEqual(len(cases), 52)
+        for kind, subtype in cases:
+            with self.subTest(kind=kind, subtype=subtype):
+                # Rune requires a resolved destination payload; use the existing
+                # real16→9 cache state rather than forging a cache marker.
+                original = rune_source if (kind, subtype) == (2, 10) else source
+                state = dict(original, records=dict(original['records']))
+                data = bytearray.fromhex(state['data'])
+                struct.pack_into('<HHH', data, 0x4cfa, 1000, 1000, 1000)
+                struct.pack_into('<HH', data, 0x4d00, 0, 100)
+                struct.pack_into('<H', data, 0x5ae, 0xffff); struct.pack_into('<H', data, 0xb6, 0)
+                if (kind, subtype) == (1, 42):
+                    # Gain-Level setup: all normal choices already learned, so this
+                    # admission comparison does not require a separate dialog input.
+                    for spell in range(32):
+                        if data[0x63e + spell * 12] == 255: data[0x63e + spell * 12] = 1
+                state.update(data=data.hex(), nextHandle=original.get('nextHandle', max(map(int, state['records'])) + 2))
+                created = step(dict(operation='item-factory', state=state,
+                    input=dict(kind=kind, subtype=subtype, mode=64, depth=10, attachToBag=True)))
+                state, handle = created['state'], created['result']
+                self.assertEqual(tuple(bytes.fromhex(state['records'][str(handle)])[:2]), (kind, subtype))
+                identified, managed = self.compare(dict(operation='item-identify', state=state, input=dict(handle=handle)),
+                    logical_heap_handles=True)
+                self.assertEqual(bytes.fromhex(identified['state']['records'][str(handle)])[9] & 1, 1)
+                native, managed = self.compare(dict(operation='item-use', state=identified['state'],
+                    input=dict(handle=handle, animationClockCentiseconds=list(range(0, 102400, 100)))),
+                    logical_heap_handles=True, allowed_data_differences=range(0x4140, 0x4144))
+                self.assertNotIn(str(handle), native['state']['records'])
+                item = bytes.fromhex(identified['state']['records'][str(handle)])
+                count = item[10] & 15
+                compact_size = max(22, 12 + count * 10)
+                if len(item) != compact_size:
+                    # Original10b0:22e6 keeps populated effects, rewrites capacity
+                    # to count, and allocates at least22 bytes on save reload.
+                    compact = bytearray(item[:compact_size]); compact[10] = count | (count << 4)
+                    restored = dict(identified['state'], records=dict(identified['state']['records']))
+                    restored['records'][str(handle)] = compact.hex()
+                    self.compare(dict(operation='item-use', state=restored,
+                        input=dict(handle=handle, animationClockCentiseconds=list(range(0, 102400, 100)))),
+                        logical_heap_handles=True, allowed_data_differences=range(0x4140, 0x4144))
+
+    def test_identified_consumable_controls_and_empty_charged_records(self):
+        with gzip.open(ROOT / 'evidence/ghidra/sleep-monster-cast-episode-1.json.gz', 'rt') as stream:
+            source = next(case for case in json.load(stream)['traces'] if any('fall asleep' in text for text in case['texts']))['before']
+        supported = [(1, 2), (1, 7), (1, 10), (1, 13), (1, 16), (1, 27), (2, 5), (2, 31), (3, 0), (4, 0)]
+        for kind, subtype in supported + [(1, 6), (2, 12)]:
+            with self.subTest(kind=kind, subtype=subtype):
+                state = dict(source, records=dict(source['records']))
+                data = bytearray.fromhex(state['data'])
+                struct.pack_into('<HHH', data, 0x4cfa, 1000, 1000, 1000)
+                struct.pack_into('<H', data, 0x5ae, 0xffff); struct.pack_into('<H', data, 0xb6, 0)
+                state.update(data=data.hex(), nextHandle=max(map(int, state['records'])) + 2)
+                created = step(dict(operation='item-factory', state=state,
+                    input=dict(kind=kind, subtype=subtype, mode=65 if kind in (3, 4) else 64, depth=10, attachToBag=True)))
+                state, handle = created['state'], created['result']
+                if (kind, subtype) in supported:
+                    self.compare(dict(operation='item-use', state=state,
+                        input=dict(handle=handle, animationClockCentiseconds=list(range(0, 102400, 100)))),
+                        logical_heap_handles=True, allowed_data_differences=range(0x4140, 0x4144))
+                identified, managed = self.compare(dict(operation='item-identify', state=state, input=dict(handle=handle)),
+                    logical_heap_handles=True)
+                if (kind, subtype) in supported:
+                    self.compare(dict(operation='item-use', state=identified['state'],
+                        input=dict(handle=handle, animationClockCentiseconds=list(range(0, 102400, 100)))),
+                        logical_heap_handles=True, allowed_data_differences=range(0x4140, 0x4144))
+                else:
+                    refused = self.managed_step(dict(operation='item-use', state=identified['state'], input=dict(handle=handle)))
+                    self.assertEqual(refused['unsupported'], 'This item-use effect is still being reconstructed.')
+                    for field in ('data', 'records', 'nextHandle'):
+                        self.assertEqual(refused['state'][field], identified['state'][field])
+                    self.assertEqual(normalize_level_caches(refused['state'].get('levelCaches') or {'memory': {}, 'disk': {}}),
+                        normalize_level_caches(identified['state'].get('levelCaches') or {'memory': {}, 'disk': {}}))
+                    self.assertEqual(refused['randomDraws'], [])
+
+    def test_remaining_immediate_charged_producers_match_native(self):
+        with gzip.open(ROOT / 'evidence/ghidra/sleep-monster-cast-episode-1.json.gz', 'rt') as stream:
+            ordinary = next(case for case in json.load(stream)['traces'] if any('fall asleep' in text for text in case['texts']))['before']
+        with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
+            arena = json.load(stream)['state']
+        executable = (ROOT.parent / 'castwind/castle1/CASTLE1.EXE').read_bytes()
+        ne = struct.unpack_from('<I', executable, 60)[0]
+        word = lambda offset: struct.unpack_from('<H', executable, offset)[0]
+        descriptor = ne + word(ne + 34) + 14 * 8
+        builder = executable[word(descriptor) << word(ne + 50):]
+        for kind, subtype, procedural in ((3, 6, False), (3, 6, True), (3, 7, False), (4, 3, False), (4, 4, False)):
+            with self.subTest(kind=kind, subtype=subtype, procedural=procedural):
+                original = arena if procedural or (kind, subtype) == (4, 4) else ordinary
+                state = dict(original, records=dict(original['records']))
+                data = bytearray.fromhex(state['data'])
+                struct.pack_into('<HHH', data, 0x4cfa, 30000, 30000, 30000)
+                struct.pack_into('<H', data, 0x5ae, 0xffff); struct.pack_into('<H', data, 0xb6, 0)
+                state.update(data=data.hex(), nextHandle=original.get('nextHandle', max(map(int, state['records'])) + 2))
+                created = step(dict(operation='item-factory', state=state, input=dict(kind=kind, subtype=subtype, depth=10, attachToBag=True)))
+                state, handle = created['state'], created['result']
+                before = bytes.fromhex(state['records'][str(handle)])
+                native, managed = self.compare(dict(operation='item-use', state=state, input=dict(handle=handle)),
+                    logical_heap_handles=True, allowed_data_differences=range(0x4140, 0x4144))
+                after = bytes.fromhex(native['state']['records'][str(handle)])
+                self.assertEqual(struct.unpack_from('<H', after, 14)[0], struct.unpack_from('<H', before, 14)[0] - 4)
+                state = native['state']
+                if (kind, subtype) == (4, 4):
+                    native, managed = self.compare(dict(operation='player-expiry', state=state, input=dict(elapsed=10)),
+                        logical_heap_handles=True, allowed_data_differences=range(0x4140, 0x4144))
+                    self.assertEqual(struct.unpack_from('<H', bytes.fromhex(native['state']['data']), 0x96)[0], 9)
+                    state = native['state']
+                # Prepare the valid last-charge property boundary directly; repeated summons
+                # can kill a character, which is unrelated to the charged-record contract.
+                state = dict(created['state'], records=dict(created['state']['records']))
+                item = bytearray.fromhex(state['records'][str(handle)])
+                entry = (0x22d1 if kind == 3 else 0x1f77) + subtype * 14
+                base_price, per_charge = struct.unpack_from('<II', builder, entry + 4)
+                struct.pack_into('<H', item, 14, 4); struct.pack_into('<I', item, 2, base_price + per_charge)
+                state['records'][str(handle)] = item.hex()
+                native, managed = self.compare(dict(operation='item-use', state=state, input=dict(handle=handle)),
+                    logical_heap_handles=True, allowed_data_differences=range(0x4140, 0x4144))
+                state = native['state']
+                for _ in range(2):
+                    native, managed = self.compare(dict(operation='item-use', state=state, input=dict(handle=handle)),
+                        logical_heap_handles=True, allowed_data_differences=range(0x4140, 0x4144))
+                    state = native['state']
+                    self.assertEqual(bytes.fromhex(state['records'][str(handle)])[9], 3)
+
+    def test_immediate_charged_failure_and_helm_branches(self):
+        with gzip.open(ROOT / 'evidence/ghidra/sleep-monster-cast-episode-1.json.gz', 'rt') as stream:
+            ordinary = next(case for case in json.load(stream)['traces'] if any('fall asleep' in text for text in case['texts']))['before']
+        for kind, subtype in ((3, 7), (4, 3)):
+            state = dict(ordinary, records=dict(ordinary['records']))
+            data = bytearray.fromhex(state['data']); data[0xce2:0x3ce2] = bytes(0x3000)
+            data[0xce2 + (data[0x4d1c] * 64 + data[0x4d1d]) * 3] = 1
+            struct.pack_into('<H', data, 0x4eba, 0)
+            state.update(data=data.hex(), nextHandle=max(map(int, state['records'])) + 2)
+            created = step(dict(operation='item-factory', state=state, input=dict(kind=kind, subtype=subtype, depth=10, attachToBag=True)))
+            native, managed = self.compare(dict(operation='item-use', state=created['state'], input=dict(handle=created['result'])),
+                logical_heap_handles=True, allowed_data_differences=range(0x4140, 0x4144))
+            self.assertEqual(struct.unpack_from('<H', bytes.fromhex(native['state']['data']), 0x4eba)[0], 0)
+            self.assertTrue(native['messages'])
+        with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
+            state = json.load(stream)['state']
+        created = step(dict(operation='item-factory', state=state, input=dict(kind=4, subtype=4, depth=10, attachToBag=True)))
+        source, handle = created['state'], created['result']
+        caches = dict(source['levelCaches'], memory=dict(source['levelCaches']['memory']))
+        del caches['memory']['9']
+        unresolved = dict(source, levelCaches=caches)
+        refused = self.managed_step(dict(operation='item-use', state=unresolved, input=dict(handle=handle)))
+        self.assertIn('without a resolved cache payload', refused['unsupported'])
+        self.assertEqual(refused['state'], unresolved); self.assertEqual(refused['randomDraws'], [])
+        blocked = step(dict(operation='item-factory', state=unresolved, input=dict(kind=9, subtype=8, depth=10, attachToBag=True)))['state']
+        native, managed = self.compare(dict(operation='item-use', state=blocked, input=dict(handle=handle)),
+            logical_heap_handles=True, allowed_data_differences=range(0x4140, 0x4144))
+        self.assertNotIn(2, [draw['bound'] for draw in native['randomDraws']])
+        # Preserve the existing native-uninitialized-allocation refusal for the new wand producer.
+        created = step(dict(operation='item-factory', state=state, input=dict(kind=3, subtype=6, depth=10, attachToBag=True)))
+        full, handle = created['state'], created['result']
+        full = dict(full, records=dict(full['records'])); data = bytearray.fromhex(full['data']); next_handle = full['nextHandle']
+        for index in range(1, 256):
+            if struct.unpack_from('<H', data, 0x4960 + index * 2)[0] == 0:
+                struct.pack_into('<H', data, 0x4960 + index * 2, next_handle)
+                full['records'][str(next_handle)] = bytes(8).hex(); next_handle += 2
+        neighbor = 0xce2 + ((data[0x4d1c] - 1) * 64 + data[0x4d1d]) * 3
+        data[neighbor] = 1; data[neighbor + 2] = 0
+        full.update(data=data.hex(), nextHandle=next_handle)
+        refused = self.managed_step(dict(operation='item-use', state=full, input=dict(handle=handle)))
+        self.assertIn('initial full object table', refused['unsupported'])
+        self.assertEqual(refused['state'], full); self.assertEqual(refused['randomDraws'], [])
+
+    def test_identify_due_attacker_interrupts_before_selection_matches_native(self):
+        source = dict(self.traces[0]['before'], records=dict(self.traces[0]['before']['records']))
+        source['nextHandle'] = source.get('nextHandle', max(map(int, source['records'])) + 2)
+        data = bytearray.fromhex(source['data']); now = struct.unpack_from('<I', data, 0x3cfa)[0]
+        data[0x63e + 10 * 12] = 3; struct.pack_into('<H', data, 0x640 + 10 * 12, 600)
+        struct.pack_into('<HHH', data, 0x4cfc, 1000, 1000, 100); struct.pack_into('<H', data, 0x5ae, 0xffff)
+        registry = struct.unpack_from('<H', data, 0x4eba)[0]
+        roster = bytes.fromhex(source['records'][str(registry)])
+        for index in range(struct.unpack_from('<H', roster)[0]):
+            handle = struct.unpack_from('<H', roster, 4 + index * 2)[0]
+            actor = bytearray.fromhex(source['records'][str(handle)])
+            struct.pack_into('<I', actor, 14, now if index == 0 else now + 10000)
+            source['records'][str(handle)] = actor.hex()
+        source['data'] = data.hex()
+        created = step(dict(operation='item-factory', state=source,
+            input=dict(kind=4, subtype=2, mode=64, depth=10, attachToBag=True)))
+        for cancel in (False, True):
+            with self.subTest(cancel=cancel):
+                native, managed = self.compare(dict(operation='spell-immediate', state=created['state'],
+                    input=dict(index=10, **({'cancelIdentify': True} if cancel else {'identifyIndex': 0}))))
+                self.assertEqual(native['messages'][-1], 'You are interrupted!')
+                self.assertGreater(len(native['randomDraws']), 0)
+                self.assertEqual(native['messages'], managed['messages'])
+
+    def test_identify_selector_learned_and_staff_match_native(self):
+        with gzip.open(ROOT / 'evidence/ghidra/identify-spell-cast-episode-1.json.gz', 'rt') as stream:
+            source = json.load(stream)['traces'][0]['before']
+        source['nextHandle'] = max(map(int, source['records'])) + 2
+        for cancel in (False, True):
+            with self.subTest(producer='learned', cancel=cancel):
+                self.compare(dict(operation='spell-immediate', state=source,
+                    input=dict(index=10, **({'cancelIdentify': True} if cancel else {'identifyIndex': 0}))))
+        for identified in (False, True):
+            for cancel in (False, True):
+                with self.subTest(producer='staff', identified=identified, cancel=cancel):
+                    created = step(dict(operation='item-factory', state=source,
+                        input=dict(kind=4, subtype=2, mode=64, depth=10, attachToBag=True)))
+                    state, handle = created['state'], created['result']
+                    if identified:
+                        raw = bytearray.fromhex(state['records'][str(handle)]); raw[9] |= 1
+                        state['records'][str(handle)] = raw.hex()
+                    native, managed = self.compare(dict(operation='item-use', state=state,
+                        input=dict(handle=handle, **({'cancelIdentify': True} if cancel else {'identifyIndex': 0}))))
+                    self.assertIsNone(managed.get('unsupported'))
+                    self.assertEqual(int.from_bytes(bytes.fromhex(native['state']['records'][str(handle)])[14:16], 'little'),
+                        int.from_bytes(bytes.fromhex(state['records'][str(handle)])[14:16], 'little') - 4)
+
+    def test_restored_charged_record_capacity_matches_native_use(self):
+        with gzip.open(ROOT / 'evidence/ghidra/identify-spell-cast-episode-1.json.gz', 'rt') as stream:
+            source = json.load(stream)['traces'][0]['before']
+        source['nextHandle'] = max(map(int, source['records'])) + 2
+        for kind, subtype, capacity in ((kind, subtype, capacity) for kind, subtype in ((4, 2), (3, 1), (3, 0), (4, 0))
+                                        for capacity in ((0, 1, 3, 15) if subtype == 0 else (2, 3, 4, 15))):
+            with self.subTest(kind=kind, subtype=subtype, capacity=capacity):
+                created = step(dict(operation='item-factory', state=source,
+                    input=dict(kind=kind, subtype=subtype, mode=64, depth=10, attachToBag=True)))
+                handle = created['result']; state = created['state']
+                count = 0 if subtype == 0 else 2
+                length = max(22, 12 + capacity * 10)
+                raw = bytearray.fromhex(state['records'][str(handle)])[:max(22, 12 + count * 10)]
+                raw += bytearray([0xab] * (length - len(raw)))
+                raw[9] |= 1; raw[10] = capacity << 4 | count
+                state['records'][str(handle)] = raw.hex()
+                native, managed = self.compare(dict(operation='item-use', state=state,
+                    input=dict(handle=handle, cancelIdentify=True) if kind == 4 and subtype != 0 else dict(handle=handle, cancel=True)))
+                self.assertIsNone(managed.get('unsupported'))
+                self.assertEqual(len(bytes.fromhex(native['state']['records'][str(handle)])), length)
+
+    def test_identify_staff_can_identify_itself_and_reuse_remaining_charges(self):
+        with gzip.open(ROOT / 'evidence/ghidra/identify-spell-cast-episode-1.json.gz', 'rt') as stream:
+            source = json.load(stream)['traces'][0]['before']
+        source['nextHandle'] = max(map(int, source['records'])) + 2
+        created = step(dict(operation='item-factory', state=source,
+            input=dict(kind=4, subtype=2, mode=64, depth=10, attachToBag=True)))
+        handle = created['result']
+        first, _ = self.compare(dict(operation='item-use', state=created['state'], input=dict(handle=handle, identifyIndex=1)))
+        self.assertEqual(bytes.fromhex(first['state']['records'][str(handle)])[9] & 1, 1)
+        second, managed = self.compare(dict(operation='item-use', state=first['state'], input=dict(handle=handle, cancelIdentify=True)))
+        self.assertIsNone(managed.get('unsupported'))
+        self.assertEqual(int.from_bytes(bytes.fromhex(second['state']['records'][str(handle)])[14:16], 'little'),
+            int.from_bytes(bytes.fromhex(first['state']['records'][str(handle)])[14:16], 'little') - 4)
+
+    def test_identify_selector_family_and_record_knowledge_matches_native(self):
+        with gzip.open(ROOT / 'evidence/ghidra/identify-spell-cast-episode-1.json.gz', 'rt') as stream:
+            source = json.load(stream)['traces'][0]['before']
+        source['nextHandle'] = max(map(int, source['records'])) + 2
+        for kind, subtype, knowledge in ((1, 2, 0x3d6c), (2, 5, 0x3d7c), (3, 1, 0x4100), (4, 2, 0x3d81)):
+            created = step(dict(operation='item-factory', state=source,
+                input=dict(kind=kind, subtype=subtype, mode=64, depth=10, attachToBag=True)))
+            target = created['result']
+            fallback = step(dict(operation='item-factory', state=created['state'],
+                input=dict(kind=6, subtype=2, mode=64, depth=10, attachToBag=True)))
+            for family_known, record_known in ((False, False), (True, False), (True, True)):
+                with self.subTest(kind=kind, family=family_known, record=record_known):
+                    state = dict(fallback['state'], records=dict(fallback['state']['records']))
+                    data = bytearray.fromhex(state['data'])
+                    data[knowledge + (subtype >> 3)] = (data[knowledge + (subtype >> 3)] & ~(1 << (subtype & 7))) | (int(family_known) << (subtype & 7))
+                    state['data'] = data.hex()
+                    raw = bytearray.fromhex(state['records'][str(target)]); raw[9] = (raw[9] & 0xfe) | int(record_known)
+                    state['records'][str(target)] = raw.hex()
+                    other = bytearray.fromhex(state['records'][str(fallback['result'])]); other[9] &= 0xfe
+                    state['records'][str(fallback['result'])] = other.hex()
+                    expected = fallback['result'] if record_known or family_known and not raw[8] & 0x20 else target
+                    native, _ = self.compare(dict(operation='spell-immediate', state=state,
+                        input=dict(index=10, identifyIndex=1)))
+                    self.assertEqual(bytes.fromhex(native['state']['records'][str(expected)])[9] & 1, 1)
+
+    def test_identify_selector_equipment_belt_bag_ground_order_matches_native(self):
+        with gzip.open(ROOT / 'evidence/ghidra/identify-spell-cast-episode-1.json.gz', 'rt') as stream:
+            source = json.load(stream)['traces'][0]['before']
+        source = dict(source, records=dict(source['records']), nextHandle=max(map(int, source['records'])) + 2)
+        data = bytearray.fromhex(source['data']); player = struct.unpack_from('<H', data, 0x4dea)[0]
+        player_record = bytearray.fromhex(source['records'][str(player)])
+        dagger = struct.unpack_from('<H', player_record, 43 + 2 * 5)[0]
+        bag = struct.unpack_from('<H', player_record, 43 + 13 * 5)[0]
+        template = bytes.fromhex(source['records'][str(bag)])
+        def allocate(raw):
+            handle = source['nextHandle']; source['nextHandle'] += 2
+            source['records'][str(handle)] = bytes(raw).hex(); return handle
+        def container(child, kind):
+            raw = bytearray(template[:40]) + bytearray(10)
+            raw[0] = kind; raw[9] |= 1
+            struct.pack_into('<HH', raw, 36, 1, 2); struct.pack_into('<H', raw, 43, child)
+            return raw
+        belt_child = allocate(bytes.fromhex(source['records'][str(dagger)]))
+        bag_child = allocate(bytes.fromhex(source['records'][str(dagger)]))
+        ground_child = allocate(bytes.fromhex(source['records'][str(dagger)]))
+        belt = allocate(container(belt_child, 15)); ground = allocate(container(ground_child, 16))
+        source['records'][str(bag)] = container(bag_child, 16).hex()
+        struct.pack_into('<H', player_record, 43 + 4 * 5, belt)
+        source['records'][str(player)] = player_record.hex()
+        index = next(i for i in range(1, 256) if struct.unpack_from('<H', data, 0x4960 + i * 2)[0] == 0)
+        obj = bytearray(8); struct.pack_into('<H', obj, 2, ground)
+        obj[6:8] = data[0x4d1c:0x4d1e]
+        object_handle = allocate(obj); struct.pack_into('<H', data, 0x4960 + index * 2, object_handle)
+        cell = 0xce2 + (data[0x4d1c] * 64 + data[0x4d1d]) * 3
+        data[cell + 2] = index; source['data'] = data.hex()
+        for selection, expected in enumerate((dagger, belt_child, bag_child, ground_child)):
+            with self.subTest(selection=selection, expected=expected):
+                native, _ = self.compare(dict(operation='spell-immediate', state=source,
+                    input=dict(index=10, identifyIndex=selection)))
+                self.assertEqual(bytes.fromhex(native['state']['records'][str(expected)])[9] & 1, 1)
+
     def test_all_native_cloak_subtypes_public_equipment_match(self):
         source = self.traces[0]['before']
         for subtype, curse in [*((index, False) for index in range(8)), (2, True)]:

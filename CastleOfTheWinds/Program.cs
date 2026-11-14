@@ -465,6 +465,14 @@ app.MapPost("/api/games/{id:guid}/spells/cast", (Guid id, GameSpellChoice reques
     catch (ArgumentException ex) { return Results.BadRequest(new { Message = ex.Message }); }
     catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
 });
+app.MapPost("/api/games/{id:guid}/spells/identify", (Guid id, GameIdentifySelection request) =>
+{
+    if (!sessions.TryGetValue(id, out var session)) return Results.NotFound();
+    if (request.CastId is not Guid castId) return Results.BadRequest(new { Message = "Choose the pending Identify selection." });
+    try { return Results.Ok(session.SelectIdentifyItem(castId, request.Handle)); }
+    catch (ArgumentException ex) { return Results.BadRequest(new { Message = ex.Message }); }
+    catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
+});
 app.MapPost("/api/games/{id:guid}/spells/confirm", (Guid id, GameCastConfirmation request) =>
 {
     if (!sessions.TryGetValue(id, out var session)) return Results.NotFound();
@@ -566,6 +574,7 @@ public sealed record GameEquipmentSlot(ushort Slot);
 public sealed record GameSpellChoice(int? Index, ushort? Handle = null, bool? ContinueOverdraw = null);
 
 public sealed record GameCastConfirmation(Guid? CastId, bool? Proceed);
+public sealed record GameIdentifySelection(Guid? CastId, ushort? Handle);
 public sealed record GameCastFrame(Guid? CastId, int? Sequence);
 
 public sealed record GameSpellTarget(Guid? CastId, int? X, int? Y);

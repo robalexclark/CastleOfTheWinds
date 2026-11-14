@@ -4,6 +4,12 @@ namespace CastleOfTheWinds.Game;
 
 public static class ItemEffectRecordRules
 {
+    // Native allocation header;10b0:22e6 compacts saved records to populated count,
+    // retaining a22-byte minimum even when the effect-capacity nibble is zero.
+    public static bool HasLayout(ReadOnlySpan<byte> item, int count) =>
+        item.Length >= 22 && (item[10] & 15) == count && (item[10] >> 4) >= count &&
+        item.Length == Math.Max(22, 12 + (item[10] >> 4) * 10);
+
     // Episode I 1068:0b7c. Returns whether logical storage grew; does not execute the stored effect.
     public static bool Append(ref byte[] item, ushort duration, ushort arg0, ushort arg1, ushort parameter, ushort kind, byte flags)
     {

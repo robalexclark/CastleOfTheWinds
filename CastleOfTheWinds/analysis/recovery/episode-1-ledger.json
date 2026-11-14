@@ -642,7 +642,12 @@
       "entryPoints": [
         "1068:1522",
         "1080:070a",
-        "1080:118e"
+        "1080:118e",
+        "1030:019c mode15",
+        "1030:02c8",
+        "1030:0708",
+        "1068:1956 mode3",
+        "10b0:22e6"
       ],
       "callers": [
         "OpeningGameSession.Use",
@@ -678,15 +683,33 @@
         "analysis/recovery/episode-1-hrungnir-amulet-value-held-out-reservation.json",
         "Game/ChargedItemUseRules.cs",
         "evidence/ghidra/episode-1-startup-inputs/1068_1522-FUN_1068_1522.asm",
-        "analysis/turn_driver.py"
+        "analysis/turn_driver.py",
+        "Game/ItemSelectionRules.cs",
+        "Game/ItemEffectRecordRules.cs",
+        "Game/ManaRestorationItemRules.cs",
+        "Game/ResistancePotionRules.cs",
+        "Game/MerchantIdentificationRules.cs",
+        "Recovery/ChargedItemUseSelfTest.cs",
+        "Recovery/OpeningIdentifySelfTest.cs",
+        "../castwind/castle1/CASTLE1.EXE",
+        "evidence/ghidra/episode-1-starter-casting/10a8_1308-FUN_10a8_1308.asm",
+        "evidence/ghidra/episode-1-item-transfer/1068_1956-FUN_1068_1956.asm",
+        "evidence/ghidra/episode-1-inventory-storage/10b0_22e6-FUN_10b0_22e6.asm",
+        "evidence/ghidra/episode-2-equipment-transfer/1050_196c-FUN_1050_196c.asm",
+        "evidence/ghidra/episode-2-item-use/1050_1538-FUN_1050_1538.asm"
       ],
       "owningTests": [
         "HealingItemUseSelfTest",
         "OpeningSessionSelfTest",
-        "analysis/test_turn_driver.py"
+        "analysis/test_turn_driver.py",
+        "ChargedItemUseSelfTest",
+        "OpeningIdentifySelfTest",
+        "ItemEffectRecordSelfTest",
+        "SpellLearningSelfTest"
       ],
       "missingOperations": [
-        "1068:1522 remaining item-use branches and 1080:070a effect handling for valid factory-generated items based on recovered properties."
+        "1068:1522 remaining non-charged item-use branches and1080:070a caller-mode/effect-record handling beyond recovered factory profiles. Exact-price/template and CurePoison/DetectMonsters hex-profile restrictions remain temporary admissions; recover general property/effect dispatch before promoting this entry.",
+        "1068:1522 arbitrary charged records with compound/modified effect lists beyond the original two-effect charged profile still require recovery; original table producer coverage does not prove every valid item record."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "working-tree",
@@ -717,7 +740,13 @@
         "Levitation potion subtype1 now matches kind/subtype, usable flags and both type0x903e/0x103e effect records, allowing any 32-bit value; the reserved 0x12345678 native trace and public managed session match effect, expiry, message, identification, consumption, clock and RNG.",
         "Level-six story parchment use now matches kind20/subtype1 and effect145 descriptor properties, accepting expanded native effect storage while refusing a changed effect parameter.",
         "Native 1068:1522 kind5/subtype10 Hrungnir amulet use is generalized in child operation e1-hrungnir-amulet-use; other item-use dispatch/property combinations and effect handlers remain incompletely accounted for.",
-        "Nine additional native1068:1522 charged wand producers now route to recovered target spell indices23/24/33/34/35/13/31/29/28. In-memory native07c2 mode0 creation and0162 packing supply original records; full uses compare pending, target completion, cancellation, naturally drained last/zero/dead charges, identified knowledge bits, non-unit action scaling and due creatures. Shared price/charge/knowledge mutation and deferred100-unit action time are preserved. Whole-record flag/effect/price property validation remains partial; this does not establish arbitrary valid charged records, CreateTraps/summon wands or remaining staffs. No fixture or reservation changes."
+        "Nine additional native1068:1522 charged wand producers now route to recovered target spell indices23/24/33/34/35/13/31/29/28. In-memory native07c2 mode0 creation and0162 packing supply original records; full uses compare pending, target completion, cancellation, naturally drained last/zero/dead charges, identified knowledge bits, non-unit action scaling and due creatures. Shared price/charge/knowledge mutation and deferred100-unit action time are preserved. Whole-record flag/effect/price property validation remains partial; this does not establish arbitrary valid charged records, CreateTraps/summon wands or remaining staffs. No fixture or reservation changes.",
+        "All19 active wand and6 active staff table producers now route through shared rules. The remaining immediate producers were CreateTraps32, random summon124, group9 summon125 and Rune105/26; native full-use/last-zero-dead/no-safe-summon/Helm/cache cases compare gameplay, heap, messages and ordered RNG. Native modal15 Identify staff is now connected too; this accounts for shipped charged producers without claiming broader property/compound-effect generality.",
+        "Original1030:019c/02c8/0708 recovered from supplied CASTLE1.EXE segment7 bytes, not a captured selection: mode15=0x0f, no kind6 restriction. Eligible records have09&01==0 and either1956(mode0) reports unknown family or item08&20!=0. Ordered sources are15 player slots, slot4 kind15 physical capacity, slot13 kind16 populated count, then current ground count; no recursive traversal. Native0708 resolves the selection in the headless oracle, preserving original logic. Ground resolver uses capacity while display uses count; valid displayed indexes preserve order since ground is last. Cancel returns0 and skips target mutation/name/refresh.",
+        "Learned Identify advances600/debits mana before selection; staff decrements/reprices before selection and learns its family/advances100 afterward, even on cancel. HTTP supports pending item selection, valid choice/cancel and atomic invalid-handle refusal; original preselected-handle API remains compatible. Native family/per-record knowledge, equipment/belt/bag/ground order and staff self-identify/reuse comparisons pass. Browser controls/focus/Escape/scene refresh are implemented; actual browser interaction remains unverified because Playwright transport, IAB and CUA browser host were unavailable. HTTP checks used a temporary native-format save outside the repository.",
+        "Native1956(mode3) sets09 mask01, not the previously admitted02 flag variation.52 supported potion/scroll subtypes now retain use after actual factory\u21921956\u2192Use comparisons; prior0/2 variants remain accepted. Original E2 counterpart1050:196c1986..198b also sets01, and1538 has no such admission, just160b zero-charge tagging, proving the narrow shared Cure/Mana change. This is not EpisodeII completion evidence.",
+        "Native10b0:22e6 keeps minimum22 bytes and otherwise stores12+10*count, then capacity=count. Charged readers now accept the general physical-capacity layout, including saved empty22/cap0 and positive32/cap2 records plus spare capacity, rather than22/42 whitelists; identified positive-charge09=3 remains usable. Actual C#factory\u2192save\u2192freshrestore\u2192Use checks cover empty and positive wand/staff.15 prepared compact32/52 consumer-layout comparisons supplement52 live consumer pipelines, not a claim that all52 were fresh-process tested. Learning-scroll coverage exposed missing081a shortcut refresh; original1e5c trailingFFFF scan is now applied as in existing experience/world-effect callers.",
+        "Review reproduced a deferred-charge transaction bug before commit: mutable closure bookkeeping survived a late named Rune refusal although ItemStore restored original arrays/bytes. Completion now uses an immutable preconsumed-stage flag only for Identify staff and reacquires records for debit. Same-session detection-final-frame and staff-selection refusal\u2192restore payload\u2192retry match uninterrupted controls with exactly one charge. Native due ordinary attacks interrupt learned Identify before its selector, with ordered messages/RNG matching; no unobserved message-order change was made."
       ],
       "notes": [
         "Public Chromium route 2026-11-10: a normal difficulty0 Phase Door character bought ordinary armor and gauntlets/bracers through the UI, reached generated area6 through public movement/stairs, picked up the factory-generated Potion and kind20/subtype1 parchment, and viewed story page2. The character then died to seven Kobold hits during Potion use while an actor was adjacent. No exact pre-use state or ordered RNG trace was captured, so this death is unclassified and is not regression evidence. To classify, capture the pre-use state and compare native item dispatch 1068:1522 plus scheduler callbacks 1058:0bb0; no fixture or held-out reservation was added.",
@@ -7016,7 +7045,8 @@
         "Teleport Away34 dispatcher integrates native359c using actor-origin distance preference while0724 still excludes the player tile. Eleven full lifecycle casts assert actual selected positions for source reuse/contents, destination items/events, distinct-actor fallback overwrite, same-cell and full-slot failure, cached handle and mana branches; six additional casts compare due creatures/visibility flags. Same-cell18fe exposes native stale-pointer rewrite of the cached free object: its8-byte payload now persists through LevelWorld/session/driver import/export and atomic checkpoints, then matches a chained CreateTraps reuse. Full-slot refusal rollback preserves exact data/records/next and logical caches (absent empty cache key is canonical empty map). Closed doors cannot pass0724 enter predicate and are not claimed as TeleportAway relocation coverage. No new fixture/admission.",
         "Clone Monster35 dispatcher integrates full34fa/062a(mode5)/12a6. All51 shipped templates compare complete native casts, newly rolled species/group factories/loot/Thief records and roster growth. Ten additional casts assert neighbor order, player/actor exclusions, no candidate, item/event destinations, cached payload, full slots with registration of an unpositioned actor, and overdraw accept/cancel. Full-slot scheduler recovery extends native14ce LOS to all byte coordinates including Y255; existing algorithm addresses fullDS without inventing a skip. A selected outside-logical-map neighbor still refuses atomically; targeted driver verifies exact exported data/heap/cache/next and RNG rollback before reporting that refusal. Shared summoned creation now uses retained-payload relocation, not zeroing placement builder. Aggregate Fountain case23 exposed retained-object aliasing: native18fe updates live heap records in place, but managed relocation replaced their arrays before the fountain depleted its retained pointer. Relocation now preserves retained arrays and native0196 zeroes removed backing bytes. All35 existing fountain cases compare exact data, heap, RNG and messages after the correction.",
         "Learned Transmogrify31 implements3266 random factory selection, signed proportional health, in-place map replacement, replacement hostility/roster append, old nested inventory/effect cleanup, unregister and free. All51 native template casts plus17 arithmetic/mana/due/effect/group16/J-page9/old-loot cases match full gameplay, logical heap, messages and ordered RNG; queued effect90 preflights with exact target rollback. Actual supplied Win3.1 GDI ordinal128 is segment1:41b0..420c (93 bytes, SHA25658cf6caec7fc414715e54ca786e9072f837e9185139b76bf2fcbd94da71e5eb4), identical in main and backup. Parameterized Unicorn executes those original instructions for1728 boundary and256 random signed triples against Win16MulDivRules. Pascal stack order proves newMaximum*oldCurrent/oldMaximum; zero result becomes1, saturation/sign/-32768 SAR rounding behavior is retained. Existing E2 PreserveHealth and its native harness reverse the arguments: recorded as EpisodeII debt, not changed here. Allocation failure remains a named refusal; no new fixtures or reservations.",
-        "Spell accounting correction from original10a8:066c at06c8 CMP DI,0x20 and0000 at0026 CMP DX,0x20: of36 descriptors,21/22 are disabled and32\u201335 are wand-only, leaving30 normally learnable entries. Developer casts with forced learned costs for32\u201335 validate dispatchers, not normal learning. Wands33/34/35 are integrated; CreateTraps32 kind3/subtype6 remains an unsupported immediate charged producer."
+        "Spell accounting correction from original10a8:066c at06c8 CMP DI,0x20 and0000 at0026 CMP DX,0x20: of36 descriptors,21/22 are disabled and32\u201335 are wand-only, leaving30 normally learnable entries. Developer casts with forced learned costs for32\u201335 validate dispatchers, not normal learning. Wands33/34/35 are integrated; CreateTraps32 kind3/subtype6 remains an unsupported immediate charged producer.",
+        "Shared Identify no longer restricts targets to preselected carried kind6: original modal15 source/predicate/choice/cancel is integrated for learned spell10 and staff105/10. CastingView item-selection plus public HTTP and keyboard controls preserve native charging/selection order; native0708 executes in comparison. CreateTraps32 now has its original wand6 immediate producer, so all4 wand-only descriptors32\u201335 have real charged producers.30 spells remain normally learnable; no learning UI expansion."
       ]
     },
     {
@@ -7140,7 +7170,9 @@
         "evidence/ghidra/episode-1-opening-transitions/1040_0780-FUN_1040_0780.asm",
         "evidence/ghidra/episode-1-movement/1040_0444-FUN_1040_0444.asm",
         "evidence/ghidra/episode-1-opening-transitions/10a0_212a-FUN_10a0_212a.asm",
-        "evidence/ghidra/episode-1-opening-transitions/10a0_20f2-FUN_10a0_20f2.asm"
+        "evidence/ghidra/episode-1-opening-transitions/10a0_20f2-FUN_10a0_20f2.asm",
+        "evidence/ghidra/episode-1-dungeon/1000_0b72-DUNGEONWNDPROC.c",
+        "evidence/ghidra/episode-1-application-window-init/1000_019c-WNDPROC.c"
       ],
       "owningTests": [
         "analysis/test_turn_driver.py",
@@ -7165,7 +7197,8 @@
         "Composed stair/story regression now asserts admitted random arrivals for already cached floors10/13/15/17\u201320, while preserving uncached arrival and unrelated explicit-stair refusals. Its full composed ending still passes; prepared state manipulation means it is not a new-character campaign acceptance.",
         "Fixed-area0714 catch-up now clamps future clocks, truncates elapsed/600 to16bits, runs supported world effects before healing/resetting the resulting actor registry, including unpositioned registered actors. Native cached9 comparisons exercise no effects, zero/future elapsed, tick wrap65536/65537, direct/pending healing with actual pinned0a38 animation and summon-driven registry changes. Interactive continuation and zero-timestamp loaded-cache branches retain named exact-rollback refusals. The player-expiry step driver now wraps the complete operation atomically, matching the existing public scheduler contract.",
         "Native0780 delegates directly to0444/056c without preclamping an inherited viewport. Entry, trap teleport and PhaseDoor/Teleport now use actual map dimensions and raw client extents, preserving inherited views until native margin/region logic recenters them. Removed the incorrect extra4-cell scroll/client-clipping workaround and its mirror assertions. Native cached-small-area comparisons cover retained top36/bottom64, forced recenter, region flags, client27x28/64 and animation on/off; existing position digest, dungeon transitions,72 PhaseDoor casts,18 learnedTeleport casts and composed ending remain regressions.",
-        "Town comparison TierC excludes ONLY DS4df4..4df5 and4dfc..4dfd in addition to existing4140..4143 GDI latches. Original10a0:212a stores USER::LOADBITMAP results in DS4dee[index*2];10a0:20f2 loops that table with GDI::DELETEOBJECT and zeroes it. These words are process-local bitmap identities, not logical actor/item handles, map state or RNG. Viewport words remain compared; no pixel/view-state blanket exclusion or expected-failure test remains."
+        "Town comparison TierC excludes ONLY DS4df4..4df5 and4dfc..4dfd in addition to existing4140..4143 GDI latches. Original10a0:212a stores USER::LOADBITMAP results in DS4dee[index*2];10a0:20f2 loops that table with GDI::DELETEOBJECT and zeroes it. These words are process-local bitmap identities, not logical actor/item handles, map state or RNG. Viewport words remain compared; no pixel/view-state blanket exclusion or expected-failure test remains.",
+        "Bounded reachability audit: native1038:0000 at00f0/00fc sets0486=1 and dispatches stair9/10 for literal characters ( and ). Dungeon/main window procedures pass these through WM_CHAR0x102 at1000:0de1/054f, so these are not virtual-key codes or proven debug-only paths.0494 consumes regeneration only for metadata type2; other area types retain the flag. Normal public stairs do not require it. Cache writers1c8e/24c2 store current3cfa, and normal player initialization starts clock1; zero-clock cache reachability via imported saves or rollover remains unproven, not universally invalid. These are named remaining operations, not current normal-stair campaign blockers."
       ]
     }
   ]

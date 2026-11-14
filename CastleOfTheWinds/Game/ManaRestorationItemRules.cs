@@ -7,7 +7,7 @@ public static class ManaRestorationItemRules
     public static bool TryRead(ReadOnlySpan<byte> item, out ushort percentage, out ushort minimum)
     {
         percentage = minimum = 0;
-        if (item.Length != 22 || item[0] != 1 || item[8] != 0x54 || item[9] != 2 || item[10] != 0x11 || item[11] != 0 ||
+        if (item.Length != 22 || item[0] != 1 || item[8] != 0x54 || (item[9] & ~1) != 2 || item[10] != 0x11 || item[11] != 0 ||
             Word(item, 12) != 0x1072 || Word(item, 14) != 0 || Word(item, 20) != 0) return false;
         (percentage, minimum) = item[1] switch
         {

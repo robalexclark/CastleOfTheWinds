@@ -8,7 +8,7 @@ public static class CurePoisonItemRules
 
     static bool MatchesExceptKnowledgeBit(ReadOnlySpan<byte> item, ReadOnlySpan<byte> expected)
     {
-        if (item.Length != expected.Length || ((item[9] ^ expected[9]) & ~2) != 0) return false;
+        if (item.Length != expected.Length || ((item[9] ^ expected[9]) & ~3) != 0) return false;
         for (int index = 0; index < item.Length; index++)
             if (index != 9 && item[index] != expected[index]) return false;
         return true;

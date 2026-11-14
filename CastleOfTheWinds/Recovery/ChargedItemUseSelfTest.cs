@@ -109,6 +109,8 @@ public static class ChargedItemUseSelfTest
         CheckChargedProjectileTarget(games[0], "charged-lightning-bolt-wand-episode-1.json.gz",
             "0521cffd4204a219594f063b7ac471d52b7ce3759fbce79a570d15c611196d74", "2bfa42e9385834b41b40530a05f776a8a6f37e33eafd6a22e27935682d00b651", 10, 16, "Lightning Bolt");
         CheckUnsupportedChargedItems(games[0], definitions);
+        CheckChargedSaveReload(games[0], definitions);
+        CheckLateRefusalRetry(games[0], definitions);
         Console.WriteLine($"PASS charged item use: {count} native uses cover empty wands, Detect Objects/Monsters/Traps, 40/60/100% healing, one- and two-charge wand/staff records, per-charge price reduction, kind3/4 knowledge bytes, zero-charge dead-wand mutation, elapsed time and detection RNG/maps.");
     }
 
@@ -289,22 +291,116 @@ public static class ChargedItemUseSelfTest
         Console.WriteLine($"PASS charged {spellName} wand: native charge/knowledge mutation, mana-free target, effect text, deferred time and cancellation.");
     }
 
+    static void CheckLateRefusalRetry(NeImage image, byte[] definitions)
+    {
+        var cachedWorld = OpeningGameRecovery.Create(image, [45, 45, 45, 45]);
+        var cachedItems = new ItemStore(cachedWorld, image);
+        var cachedLevels = new LevelWorld(cachedWorld, cachedItems, image,
+            readLocalClock: () => new DateTime(2026, 10, 17, 23, 59, 59));
+        cachedWorld.Player.Data[0x4eb6] = 1;
+        cachedLevels.Enter(1, 0); cachedLevels.Enter(2, 0); cachedLevels.Enter(3, 0);
+        byte[] metadata = cachedWorld.Player.Data.AsSpan(0x3d86 + 3 * 36, 36).ToArray();
+        byte[] payload = LevelStorage.Encode(cachedWorld.Player.Data, cachedLevels.World.MapObjects,
+            index => cachedLevels.ObjectHandles[index], cachedItems.Record);
+        var memory = new Dictionary<byte, byte[]> { [3] = payload };
+        var disk = new Dictionary<ushort, byte[]>();
+        ushort detectionSubtype = (ushort)Enumerable.Range(0, 20).First(index =>
+            ItemStore.Word(definitions, 0x22d1 + index * 14) == 105 && ItemStore.Word(definitions, 0x22d3 + index * 14) == 1);
+        foreach (bool identify in new[] { false, true })
+        {
+            (OpeningGameSession Session, ushort Handle, ushort Charges) Create(bool withCache)
+            {
+                var session = new OpeningGameSession(image, [45, 45, 45, 45],
+                    timeProvider: new OpeningCastingSelfTest.CastingClock());
+                metadata.CopyTo(session.Data[(0x3d86 + 3 * 36)..]);
+                ItemStore.Put(session.Data, 0x3d8c + 3 * 36, 0x4006);
+                session.RestoreStepCachePayloads(withCache ? memory : new Dictionary<byte, byte[]>(), disk, 0x4008);
+                // A valid due Rune effect reaches the real destination preflight only at action completion.
+                session.Data.Slice(0x4e1e, 10).Clear();
+                ItemStore.Put(session.Data, 0x4e1e, 1); ItemStore.Put(session.Data, 0x4e20, 127);
+                ItemStore.Put(session.Data, 0x508, 1);
+                session.Data[0x4c56] = 11; session.Data[0x4c57] = 4; session.Data[0x4c58] = 9;
+                uint random = 0;
+                byte[] item = ChargedItemFactoryRules.Create(new(64, identify ? (ushort)2 : detectionSubtype, identify ? (ushort)4 : (ushort)3, 10), definitions, ref random);
+                ushort charges = ItemStore.Word(item, 14);
+                ushort handle = AttachItem(session, image, item);
+                return (session, handle, charges);
+            }
+            OpeningSnapshot Prepare(OpeningGameSession session, ushort handle)
+            {
+                OpeningSnapshot snapshot = session.Use(handle);
+                while (snapshot.Casting is { Phase: "animation", Sequence: < 11 } frame)
+                    snapshot = session.AdvanceCast(frame.Id, frame.Sequence);
+                return snapshot;
+            }
+            OpeningSnapshot Finish(OpeningGameSession session, CastingView pending) => identify
+                ? session.SelectIdentifyItem(pending.Id, null) : session.AdvanceCast(pending.Id, pending.Sequence);
+            var attempt = Create(false);
+            OpeningSnapshot prepared = Prepare(attempt.Session, attempt.Handle);
+            CastingView pending = prepared.Casting ?? throw new InvalidDataException("Charged retry test did not reach its suspended UI stage.");
+            string before = JsonSerializer.Serialize(TurnStepDriver.ExportState(attempt.Session));
+            bool refused = false;
+            try { Finish(attempt.Session, pending); }
+            catch (NotSupportedException error) when (error.Message == "Rune of Return selected a floor without a resolved cache payload.") { refused = true; }
+            if (!refused || JsonSerializer.Serialize(TurnStepDriver.ExportState(attempt.Session)) != before || attempt.Session.Snapshot().Casting != pending)
+                throw new InvalidDataException("Late charged action refusal did not restore the pending frame, heap and RNG.");
+            attempt.Session.RestoreStepCachePayloads(memory, disk, 0x4008);
+            Finish(attempt.Session, pending);
+            if (ItemStore.Word(attempt.Session.ItemRecords[attempt.Handle], 14) != attempt.Charges - 4)
+                throw new InvalidDataException("Retrying a refused charged action skipped or repeated its charge debit.");
+            var control = Create(true);
+            var controlPrepared = Prepare(control.Session, control.Handle);
+            Finish(control.Session, controlPrepared.Casting!);
+            if (JsonSerializer.Serialize(TurnStepDriver.ExportState(attempt.Session)) != JsonSerializer.Serialize(TurnStepDriver.ExportState(control.Session)))
+                throw new InvalidDataException("Charged refusal/retry differs from the uninterrupted control state.");
+        }
+        Console.WriteLine("PASS charged detection and Identify late Rune refusal -> cache restoration -> same-frame retry matches uninterrupted control.");
+    }
+    static void CheckChargedSaveReload(NeImage image, byte[] definitions)
+    {
+        foreach (var (kind, subtype) in new[] { ((ushort)3, (ushort)0), ((ushort)4, (ushort)0), ((ushort)3, (ushort)1), ((ushort)4, (ushort)2) })
+        {
+            uint random = 0;
+            byte[] item = ChargedItemFactoryRules.Create(new(64, subtype, kind, 10), definitions, ref random);
+            MerchantIdentificationRules.Apply(item, new byte[65536]);
+            var session = new OpeningGameSession(image, [45, 45, 45, 45]);
+            AttachItem(session, image, item);
+            byte[] save = session.EncodeApplicationSave();
+            var restored = OpeningGameSession.RestoreApplicationSave(image, save);
+            var target = restored.Snapshot().Bag.Single(entry => restored.ItemRecords[entry.Handle][0] == kind && restored.ItemRecords[entry.Handle][1] == subtype);
+            byte[] record = restored.ItemRecords[target.Handle];
+            if (!target.CanUse || record.Length != (subtype == 0 ? 22 : 32))
+                throw new InvalidDataException("Saved identified charged item was not restored as a usable compact record.");
+            OpeningSnapshot used = restored.Use(target.Handle);
+            if (used.Casting is { Phase: "item-selection" } selection) restored.SelectIdentifyItem(selection.Id, null);
+            else if (used.Casting is { Phase: "target" } selectionTarget) restored.CancelTarget(selectionTarget.Id);
+        }
+        Console.WriteLine("PASS identified empty and positive-charge wand/staff factory -> application save -> fresh restore -> use.");
+    }
     static void CheckUnsupportedChargedItems(NeImage image, byte[] definitions)
     {
         foreach (var (kind, subtype) in new[] { ((ushort)3, (ushort)6), ((ushort)3, (ushort)7), ((ushort)4, (ushort)2), ((ushort)4, (ushort)3), ((ushort)4, (ushort)4) })
         {
             uint random = 0; byte[] item = ChargedItemFactoryRules.Create(new(64, subtype, kind, 0), definitions, ref random);
             var session = new OpeningGameSession(image, [45, 45, 45, 45]); ushort handle = AttachItem(session, image, item);
-            if (session.Snapshot().Bag.Single(entry => entry.Handle == handle).CanUse)
-                throw new InvalidDataException($"Unsupported charged item kind{kind} subtype{subtype} was admitted for use.");
-            byte[] dataBefore = session.Data.ToArray();
-            var recordsBefore = session.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
-            bool refused = false;
-            try { session.Use(handle); }
-            catch (NotSupportedException error) when (error.Message == "This charged-item effect is still being reconstructed.") { refused = true; }
-            if (!refused || !session.Data.SequenceEqual(dataBefore) || session.ItemRecords.Count != recordsBefore.Count ||
-                recordsBefore.Any(pair => !session.ItemRecords.TryGetValue(pair.Key, out var raw) || !raw.SequenceEqual(pair.Value)))
-                throw new InvalidDataException($"Unsupported charged item kind{kind} subtype{subtype} did not refuse before mutation.");
+            if (kind != 4 || subtype != 2)
+            {
+                if (!session.Snapshot().Bag.Single(entry => entry.Handle == handle).CanUse)
+                    throw new InvalidDataException($"Recovered charged producer kind{kind} subtype{subtype} was not offered for use.");
+                // Full native effect, charge, expiry and refusal comparisons live in the parameterized step suite.
+                continue;
+            }
+            if (!session.Snapshot().Bag.Single(entry => entry.Handle == handle).CanUse)
+                throw new InvalidDataException("Recovered Identify staff was not offered for use.");
+            uint beforeClock = ItemStore.Read32(session.Data, 0x3cfa);
+            ushort beforeCharges = ItemStore.Word(session.ItemRecords[handle], 14);
+            OpeningSnapshot selection = session.Use(handle);
+            if (selection.Casting is not { Phase: "item-selection" } pending ||
+                ItemStore.Word(session.ItemRecords[handle], 14) != beforeCharges - 4 || selection.Clock != beforeClock)
+                throw new InvalidDataException("Identify staff did not consume its charge before selection.");
+            OpeningSnapshot cancelled = session.SelectIdentifyItem(pending.Id, null);
+            if (cancelled.Casting is not null || cancelled.Clock != beforeClock + 100 || (session.Data[0x3d81] & 4) == 0)
+                throw new InvalidDataException("Identify staff cancel did not finish knowledge and action time.");
         }
         uint seed = 0; byte[] supported = ChargedItemFactoryRules.Create(new(64, 3, 3, 0), definitions, ref seed);
         foreach (Action<byte[]> mutate in new Action<byte[]>[] { raw => raw[2]++, raw => raw[8] ^= 1, raw => raw[10] = 0x12, raw => raw[14] += 4, raw => raw[22]++ })

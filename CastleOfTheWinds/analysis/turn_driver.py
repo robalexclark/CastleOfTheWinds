@@ -631,6 +631,18 @@ def step(request):
                 return
         original_hook(cpu, address, size, user)
 
+    # Headless modal choice: execute the original1030:0708 filtered-index resolver.
+    # Only the dialog presentation is replaced; native eligibility and source order remain live.
+    if 'identifyIndex' in request['input'] or request['input'].get('cancelIdentify'):
+        if request['input'].get('cancelIdentify'):
+            selector = b'\xc7\x06\x66\x3d\x00\x00\x31\xc0\xca\x02\x00'
+        else:
+            index = request['input']['identifyIndex']
+            if type(index) is not int or not 0 <= index <= 65535:
+                raise ValueError('Invalid Identify selection index')
+            selector = (b'\xc7\x06\x66\x3d\x0f\x00\x6a\x00\x68' + struct.pack('<H', index) + b'\x6a\x0f\x9a' +
+                        struct.pack('<HH', 0x0708, segments[6]['address'] >> 4) + b'\xc7\x06\x66\x3d\x00\x00\xca\x02\x00')
+        cpu.mem_write(segments[6]['address'] + 0x019c, selector)
     cpu.hook_add(UC_HOOK_CODE, hook)
     operation = request.get('operation', 'turn')
     turn_result = None
@@ -672,13 +684,16 @@ def step(request):
             env['call'](22, 0x0332, [], instruction_budget=100_000_000)
     elif operation in ('spell-phase-door', 'spell-immediate'):
         index = request['input'].get('index')
-        immediate_spells = (0, 1, 2, 4, 5, 8, 9, 11, 12, 14, 18, 19, 20, 25, 26, 27, 30, 32)
-        if (set(request['input']) - {'index', 'animationClockCentiseconds', 'localDateTime', 'proceed', 'realTimeAnimation'} or
+        immediate_spells = (0, 1, 2, 4, 5, 8, 9, 10, 11, 12, 14, 18, 19, 20, 25, 26, 27, 30, 32)
+        if (set(request['input']) - {'index', 'animationClockCentiseconds', 'localDateTime', 'proceed', 'realTimeAnimation', 'identifyIndex', 'cancelIdentify'} or
                 type(index) is not int or
                 (operation == 'spell-phase-door' and index != 4) or
                 (operation == 'spell-immediate' and index not in immediate_spells)):
             raise ValueError('Immediate spell step requires a supported spell index')
         env['call'](22, 0x00e4, [index], instruction_budget=100_000_000)
+    elif operation == 'item-identify':
+        handle = request['input']['handle']
+        env['call'](14, 0x1956, [3, heap[handle][0]])
     elif operation == 'equipment-transfer':
         # Composed successful bag<->player branches of1020:0ed0, without screen/window dispatch.
         inputs = request['input']; activate = inputs['activate']; slot = inputs['slot']

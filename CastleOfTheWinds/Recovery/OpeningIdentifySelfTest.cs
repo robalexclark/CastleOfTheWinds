@@ -48,13 +48,21 @@ public static class OpeningIdentifySelfTest
         Compare(trace.GetProperty("after"), world, items, levels);
 
         (world, handles) = Restore(trace.GetProperty("before")); session = new OpeningGameSession(games[0], world, false, null, null, handles);
+        OpeningSnapshot selection = session.CastSpell(10);
+        if (selection.Casting is not { Phase: "item-selection" } modal || selection.Clock != before.Clock + 600 || selection.Mana != before.Mana - 3)
+            throw new InvalidDataException("Identify selection did not follow native mana/time charging.");
         byte[] unchanged = session.Data.ToArray(); bool refused = false;
-        try { _ = session.CastSpell(10); } catch (ArgumentException) { refused = true; }
-        if (!refused || !session.Data.SequenceEqual(unchanged)) throw new InvalidDataException("Episode I Identify without a selected target did not refuse before mutation.");
-        refused = false;
+        try { _ = session.SelectIdentifyItem(modal.Id, 0x1234); } catch (ArgumentException) { refused = true; }
+        if (!refused || !session.Data.SequenceEqual(unchanged) || session.Snapshot().Casting?.Id != modal.Id)
+            throw new InvalidDataException("Invalid Identify selection changed the pending modal or gameplay.");
+        OpeningSnapshot cancelled = session.SelectIdentifyItem(modal.Id, null);
+        if (cancelled.Casting is not null || cancelled.Clock != selection.Clock || cancelled.Mana != selection.Mana || (session.ItemRecords[handle][9] & 1) != 0)
+            throw new InvalidDataException("Identify cancel refunded costs or changed the target.");
+        (world, handles) = Restore(trace.GetProperty("before")); session = new OpeningGameSession(games[0], world, false, null, null, handles);
+        unchanged = session.Data.ToArray(); refused = false;
         try { _ = session.CastSpell(10, 0x1234); } catch (ArgumentException) { refused = true; }
         if (!refused || !session.Data.SequenceEqual(unchanged)) throw new InvalidDataException("Episode I Identify with an uncarried handle did not refuse before mutation.");
-        Console.WriteLine("PASS Episode I Identify: native item selector target, kind-6 identification/name, 3 mana, 600 time, complete data/heap replay and missing-target refusal.");
+        Console.WriteLine("PASS Episode I Identify: native target identification/name, charged selection/cancel and atomic invalid-target refusal.");
         CheckRemoveCurse(games[0]);
     }
 

@@ -21,14 +21,18 @@ named limitations. Native viewport inheritance/recentering now applies to entry
 and teleports without the old four-cell padding workaround.
 All 34 non-disabled Episode I spell descriptors have cast handlers. Native
 learning scans only indices0–31: 30 are normally learnable, while32–35 are
-wand-only. Three of those four wand producers are wired; Create Traps32
-remains an item-producer integration gap.
+wand-only. All four now have native charged producers.
 Remaining branch and producer limitations are still named in the ledger; public
 routing alone does not promote the dispatcher to general. Nine target-wand
 producers now reuse these handlers with native charge, price, knowledge and
 cancellation behavior. Scheduled target prompts now come from the runtime,
 rather than being manufactured by the test driver. All eight native cloak
 subtypes now equip/unequip in slot11, including curse behavior and no-op80.
+All19 active wand and6 active staff producers are wired, including shared
+Identify selection/cancellation. Identified consumables and native compacted
+charged records remain usable; strict price/template/compound-effect debt
+remains captured-only. The original-table audit still finds21 normally
+selectable scroll producers without public-use integration.
 
 The prepared Episode I ending works through public HTTP: the amulet requests
 page 15, then the save prompt and winner text, with a fresh-process save
@@ -43,13 +47,14 @@ and saved at full health. Its fixed two-hour budget expired at character level1,
 with no ending; the journal records incomplete acceptance and preserves its saves
 outside the repository.
 
-The latest aggregate passed in 470.959 seconds against a 593.94-second budget
-for the cloak/fixed-resume/viewport packet; its report records the pre-commit
-dirty tree based on `f762d9ab`. Managed all took 205.987 seconds and the native
-driver took 247.352 seconds, with the consumed clean-start reservation skipped.
+The latest aggregate passed in 478.229 seconds against a 593.94-second budget
+for the charged/Identify/item-lifecycle packet; its report records the pre-commit
+dirty tree based on `a3b1f206`. Managed all took 206.877 seconds and the native
+driver took 254.162 seconds, with the consumed clean-start reservation skipped.
 Release build, managed all, native driver and prepared ending/save checks passed.
 It validates recovered components and the prepared ending; it does not
-establish campaign completion.
+establish campaign completion. HTTP Identify flows and JavaScript checks pass;
+visual browser verification remains unavailable because no browser host is connected.
 
 The syntactic admission ratchet passes. The [recovery controls](analysis/recovery/README.md)
 explicitly say that semantic production admission review, full guard accounting
