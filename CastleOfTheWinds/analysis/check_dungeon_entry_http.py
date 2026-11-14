@@ -5,7 +5,7 @@ if __name__ != '__main__':
 import hashlib,json,os,struct,subprocess,sys,time,urllib.request,urllib.error
 from pathlib import Path
 from collections import deque
-from campaign_route_rules import DIRECTIONS as directions, actor_safe, adjacent_actor_action, campaign_church_service, campaign_depth_target_reached, can_rest_for_health, campaign_recovery_item_types, campaign_training_target, canonicalize_record_handles, choose_retreat_action, choose_secret_route, floor_item_tiles, has_timed_effect, is_container_record, is_cure_poison_item, is_mana_restoration_item, is_synchronous_healing_item, native_comparison_clock_matches, nearest_campaign_target_order, nearest_target_order, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, normalize_native_key_bindings, normalize_timed_queue_tail, route_prefix_to_actor, safer_target_order, secret_door_search_positions, should_cast_campaign_heal, should_cast_campaign_phase_door, should_cast_campaign_shield, should_refresh_final_floor, should_replace_campaign_checkpoint, should_retreat_for_poison, training_actor_positions as eligible_training_actor_positions
+from campaign_route_rules import DIRECTIONS as directions, actor_safe, adjacent_actor_action, campaign_church_service, campaign_depth_target_reached, campaign_phase_door_position_is_new, can_rest_for_health, campaign_recovery_item_types, campaign_training_target, canonicalize_record_handles, choose_retreat_action, choose_secret_route, floor_item_tiles, has_timed_effect, is_container_record, is_cure_poison_item, is_mana_restoration_item, is_synchronous_healing_item, native_comparison_clock_matches, nearest_campaign_target_order, nearest_target_order, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, normalize_native_key_bindings, normalize_timed_queue_tail, route_prefix_to_actor, safer_target_order, secret_door_search_positions, should_cast_campaign_heal, should_cast_campaign_phase_door, should_cast_campaign_shield, should_refresh_final_floor, should_replace_campaign_checkpoint, should_retreat_for_poison, training_actor_positions as eligible_training_actor_positions
 BASE=os.environ.get('CASTLE_HTTP_BASE','http://127.0.0.1:5080')
 os.environ['CASTLE_HTTP_BASE']=BASE
 test_now=os.environ.get('COTW_TEST_NOW')
@@ -695,7 +695,7 @@ def fight_route_blocker(prefix,target,width,height,level,allowed_actors=None):
     if should_cast_campaign_phase_door(state['health'],state['maximumHealth'],state['spells'],state['mana'],
                                        actor_within(prefix,state,4)):
         state=cast_phase_door(prefix)
-        return state['deathReason'] is not None or state['area']!=level or (state['x'],state['y'],state['clock'])!=(start)
+        return state['deathReason'] is not None or state['area']!=level or (state['x'],state['y'])!=start[:2]
     for action in approach:
         state=request(prefix+'/move',{'action':action},allow_close_combat=True)
         if state['area']!=level:raise AssertionError(('Actor approach left the floor',level,state['area']))
@@ -714,7 +714,7 @@ def fight_route_blocker(prefix,target,width,height,level,allowed_actors=None):
                      spell['manaCost']<=state['mana']),None)
     if phase_door is not None and phase_door['manaCost']<=state['mana'] and actor_within(prefix,state,4):
         state=cast_phase_door(prefix)
-        return state['deathReason'] is not None or state['area']!=level or (state['x'],state['y'],state['clock'])!=(start)
+        return state['deathReason'] is not None or state['area']!=level or (state['x'],state['y'])!=start[:2]
     attack=adjacent_actor_action(state,scene['objects'])
     if attack is not None:
         attacked=request(prefix+'/move',{'action':attack})
@@ -1303,9 +1303,14 @@ def stair_routes(prefix,stairs,width,height):
     return {stair:route_to(prefix,stair,width,height,allow_doors=True,allow_events=True) for stair in stairs}
 
 def approach_stair_with_phase_door(prefix,level,terrain,prefer_nearest=False):
+    phase_door_positions=set()
+    def phase_door_position_is_new(state):
+        return len(phase_door_positions)<8 and campaign_phase_door_position_is_new(
+            (state['x'],state['y']),phase_door_positions)
     state=request(prefix)['state']
     if state['area']==level and actor_within(prefix,state,4) and should_cast_campaign_phase_door(
             state['health'],state['maximumHealth'],state['spells'],state['mana'],True):
+        if not phase_door_position_is_new(state):return None
         state=cast_phase_door(prefix)
         if state['deathReason'] or state['area']!=level:return None
     result=(approach_stair(prefix,level,terrain,True) if prefer_nearest else
@@ -1321,6 +1326,7 @@ def approach_stair_with_phase_door(prefix,level,terrain,prefer_nearest=False):
         threatened=actor_within(prefix,state,4)
         if phase_door is not None and should_cast_campaign_phase_door(
                 state['health'],state['maximumHealth'],state['spells'],state['mana'],threatened):
+            if not phase_door_position_is_new(state):return None
             state=cast_phase_door(prefix)
             if state['deathReason'] or state['area']!=level:return None
             continue
@@ -1369,6 +1375,7 @@ def approach_stair_with_phase_door(prefix,level,terrain,prefer_nearest=False):
             phase_door=next((spell for spell in state['spells'] if spell['index']==4 and spell['canCast']),None)
             if phase_door is not None and should_cast_campaign_phase_door(
                     state['health'],state['maximumHealth'],state['spells'],state['mana'],True):
+                if not phase_door_position_is_new(state):return None
                 state=cast_phase_door(prefix)
                 if state['deathReason'] or state['area']!=level:return None
                 continue
@@ -1386,6 +1393,7 @@ def approach_stair_with_phase_door(prefix,level,terrain,prefer_nearest=False):
                 if state['deathReason'] or state['mana']>before_mana:break
             if state['deathReason'] or state['mana']<=before_mana:return None
             continue
+        if not phase_door_position_is_new(state):return None
         state=cast_phase_door(prefix)
         if state['deathReason'] or state['area']!=level:return None
         result=approach_stair(prefix,level,terrain)

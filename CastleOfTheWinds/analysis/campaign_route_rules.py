@@ -127,6 +127,12 @@ def secret_door_search_positions(door, width, height):
 def choose_secret_route(candidates):
     return min(candidates, key=lambda candidate: candidate[:2]) if candidates else None
 
+def campaign_phase_door_position_is_new(position, attempted):
+    position=tuple(position)
+    if position in attempted:return False
+    attempted.add(position)
+    return True
+
 
 def safer_target_order(targets, player, actors):
     distance = lambda first, second: max(abs(first[0] - second[0]), abs(first[1] - second[1]))
