@@ -474,7 +474,8 @@ def step(request):
                 text_offset, text_selector = struct.unpack('<2H', cpu.mem_read(0xd0000 + sp + 10, 4))
                 pointer = text_selector * 16 + text_offset
                 messages.append(bytes(cpu.mem_read(pointer, min(4096, 0x100000 - pointer))).split(b'\0')[0].decode('latin1'))
-                ret(12, int(request.get('input', {}).get('proceed', True)))
+                style = struct.unpack('<H', cpu.mem_read(0xd0000 + sp + 4, 2))[0] & 0xf
+                ret(12, (6 if request.get('input', {}).get('proceed', True) else 7) if style in (3, 4) else 1)
                 return
             if module == 3 and ordinal == 17:  # GETCURSORPOS: provide the requested map tile's center.
                 sp = cpu.reg_read(UC_X86_REG_SP)
@@ -635,8 +636,8 @@ def step(request):
             env['call'](22, 0x0332, [], instruction_budget=100_000_000)
     elif operation in ('spell-phase-door', 'spell-immediate'):
         index = request['input'].get('index')
-        immediate_spells = (0, 1, 2, 4, 5, 8, 9, 11, 12, 14, 18, 19, 20, 27, 30)
-        if (set(request['input']) - {'index', 'animationClockCentiseconds', 'localDateTime'} or
+        immediate_spells = (0, 1, 2, 4, 5, 8, 9, 11, 12, 14, 18, 19, 20, 26, 27, 30)
+        if (set(request['input']) - {'index', 'animationClockCentiseconds', 'localDateTime', 'proceed'} or
                 type(index) is not int or
                 (operation == 'spell-phase-door' and index != 4) or
                 (operation == 'spell-immediate' and index not in immediate_spells)):

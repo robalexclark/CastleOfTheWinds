@@ -203,10 +203,10 @@ internal static class TurnStepDriver
             if (operation is "spell-phase-door" or "spell-immediate")
             {
                 int spellIndex = input.GetProperty("index").GetInt32();
-                int[] immediateSpells = [0, 1, 2, 4, 5, 8, 9, 11, 12, 14, 18, 19, 20, 27, 30];
+                int[] immediateSpells = [0, 1, 2, 4, 5, 8, 9, 11, 12, 14, 18, 19, 20, 26, 27, 30];
                 if ((operation == "spell-phase-door" && spellIndex != 4) ||
                     (operation == "spell-immediate" && !immediateSpells.Contains(spellIndex)) ||
-                    input.EnumerateObject().Any(property => property.Name is not ("index" or "animationClockCentiseconds" or "localDateTime")))
+                    input.EnumerateObject().Any(property => property.Name is not ("index" or "animationClockCentiseconds" or "localDateTime" or "proceed")))
                     throw new ArgumentException("Immediate spell step requires a supported spell index.");
                 ItemStore.Put(data, 0x495e, viewportWidth); ItemStore.Put(data, 0x4d68, viewportHeight);
                 DateTimeOffset? spellClock = input.TryGetProperty("localDateTime", out var spellDateTime)
@@ -222,7 +222,7 @@ internal static class TurnStepDriver
                 if (snapshot.Casting is { Phase: "confirmation" } pending)
                 {
                     confirmation = pending.Text;
-                    snapshot = session.ConfirmCast(pending.Id, true);
+                    snapshot = session.ConfirmCast(pending.Id, !input.TryGetProperty("proceed", out var proceed) || proceed.GetBoolean());
                 }
                 for (int frame = 0; snapshot.Casting is { Phase: "animation" } casting && frame < 40; frame++)
                     snapshot = session.AdvanceCast(casting.Id, casting.Sequence);

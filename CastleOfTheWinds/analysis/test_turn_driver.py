@@ -469,6 +469,44 @@ class TurnDriverTest(unittest.TestCase):
                 for result in (native, managed):
                     self.assertEqual(struct.unpack_from('<H', bytes.fromhex(result['state']['data']), 0x96)[0], 9)
 
+    def test_learned_rune_cast_and_cached_return_match_native(self):
+        with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
+            original = json.load(stream)['state']
+        for mana, proceed, blocked in ((100, True, False), (0, True, False), (0, False, False), (100, True, True)):
+            with self.subTest(mana=mana, proceed=proceed, blocked=blocked):
+                state = dict(original, records=dict(original['records']))
+                data = bytearray.fromhex(state['data']); data[0x63e + 26 * 12] = 3
+                struct.pack_into('<HH', data, 0x4cfe, 100, mana)
+                struct.pack_into('<H', data, 0x4cfc, 1000)
+                struct.pack_into('<H', data, 0x4cfa, 1000)
+                if blocked:
+                    handle = state['nextHandle']; state['nextHandle'] += 2
+                    item = bytearray(22); item[0:2] = bytes((9, 8))
+                    state['records'][str(handle)] = item.hex()
+                    player_handle = struct.unpack_from('<H', data, 0x4dea)[0]
+                    player = bytearray.fromhex(state['records'][str(player_handle)])
+                    struct.pack_into('<H', player, 43 + 12 * 5, handle)
+                    state['records'][str(player_handle)] = player.hex()
+                state['data'] = data.hex()
+                native, managed = self.compare(dict(operation='spell-immediate', state=state,
+                    input=dict(index=26, proceed=proceed)), logical_heap_handles=True,
+                    allowed_data_differences=range(0x4140, 0x4144))
+                if proceed and not blocked:
+                    self.assertEqual(bytes.fromhex(native['state']['data'])[0x4eb6], 1)
+                    unresolved = dict(managed['state'])
+                    caches = dict(unresolved['levelCaches'], memory=dict(unresolved['levelCaches']['memory']))
+                    del caches['memory']['9']
+                    unresolved['levelCaches'] = caches
+                    refused = self.managed_step(dict(operation='player-expiry', state=unresolved, input=dict(elapsed=10)))
+                    self.assertIn('without a resolved cache payload', refused['unsupported'])
+                    self.assertEqual(refused['state'], unresolved)
+                    self.assertEqual(refused['randomDraws'], [])
+                    native, managed = self.compare(dict(operation='player-expiry', state=native['state'], input=dict(elapsed=10)),
+                        logical_heap_handles=True, allowed_data_differences=range(0x4140, 0x4144))
+                    self.assertEqual(bytes.fromhex(native['state']['data'])[0x96], 9)
+                else:
+                    self.assertEqual(bytes.fromhex(native['state']['data'])[0x96], 16)
+
     def test_rune_expiry_returns_from_fixed_floor_to_cached_deep_floor(self):
         with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
             state = json.load(stream)['state']

@@ -888,6 +888,7 @@ internal sealed class LevelWorld
     internal bool BeginDetectTrapsSpell(bool continueOverdraw, Action<Action> animate) => BeginImmediateSpell(9, continueOverdraw, animate);
     internal bool BeginLevitationSpell(bool continueOverdraw) => BeginImmediateSpell(11, continueOverdraw, null);
     internal bool BeginNeutralizePoisonSpell(bool continueOverdraw, Action<Action> animate) => BeginImmediateSpell(12, continueOverdraw, animate);
+    internal bool BeginRuneOfReturnSpell(bool continueOverdraw) => BeginImmediateSpell(26, continueOverdraw, null);
     internal bool BeginResistanceSpell(int index, bool continueOverdraw, Action<Action> animate)
     {
         if (index is < 18 or > 20) throw new NotSupportedException("This resistance spell is not available to learned-spell casting.");
@@ -1028,7 +1029,7 @@ internal sealed class LevelWorld
         if (!debit.Accepted) return false;
         WorldScheduler.RequireSupported(this, items);
         string applied;
-        if (index is 4 or 8 or 10 or 11 or 17 or >= 18 and <= 20) applied = "";
+        if (index is 4 or 8 or 10 or 11 or 17 or 26 or >= 18 and <= 20) applied = "";
         else if (index == 12) applied = OriginalTextRecovery.Read(image, 900);
         else if (index is 0 or 14 or 27 or 30)
         {
@@ -1116,6 +1117,13 @@ internal sealed class LevelWorld
                 else if (index is >= 18 and <= 20)
                     combatMessages.Add(ApplyResistanceSpell((ushort)(index - 18), unchecked((ushort)(Word(0x4d04) + 10))));
                 else if (index == 12) NeutralizePoison();
+                else if (index == 26)
+                {
+                    uint runeRandom = ItemStore.Read32(Data, 0x4eb2);
+                    ushort notice = ApplyRuneOfReturnEffect(ref runeRandom);
+                    ItemStore.Put32(Data, 0x4eb2, runeRandom);
+                    combatMessages.Add(OriginalTextRecovery.Read(image, notice));
+                }
                 else ItemStore.Put(Data, 0x4d0e, unchecked((ushort)(Word(0x4d0e) + 6)));
                 if (applied.Length != 0) combatMessages.Add(applied);
                 if (index == 5) PlayerExpiryQueue.Insert(Data, items, unchecked((ushort)(Word(0x4d04) + 10)));
