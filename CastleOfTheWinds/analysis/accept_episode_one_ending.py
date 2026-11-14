@@ -104,6 +104,7 @@ def main():
         'kind':'harness-retry' if args.retry_harness else 'new-character' if not args.resume else 'deepest-save-resume',
         'difficulty':0,'fixedClock':fixed_now,'attributes':json.loads(fixed_attributes),
         'startingSpell':4,'preferredSpell':5,'depthScaledTraining':True,
+        'minimumLevelBeforeDescent':1,
         'phaseDoorZeroManaEscapeHpFloor':2,
         'poisonRecoveryPolicy':'precollect-floor-cures; sell-nonusable-unequipped-nonstory-items; retry-church-after-shop',
         'logPath':str(attempt_log)}
@@ -117,7 +118,7 @@ def main():
         'COTW_ATTRIBUTES': fixed_attributes,
         'COTW_STARTING_SPELL': '4',
         'COTW_PREFERRED_SPELL': '5',
-        'COTW_MIN_LEVEL_BEFORE_DESCENT': '2',
+        'COTW_MIN_LEVEL_BEFORE_DESCENT': '1',
         'COTW_DEPTH_SCALED_TRAINING': '1',
         'COTW_TOWN_RECOVERY_ON_POISON': '1',
         'COTW_STARTER_GEAR': '1',
