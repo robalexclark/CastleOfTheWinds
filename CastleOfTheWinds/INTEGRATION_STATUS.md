@@ -11,6 +11,7 @@ integration still have named gaps. The Episode II ledger contains six initial
 entries, none general; it is not a complete inventory of that episode.
 The native and managed step drivers now compare Rune expiry from area16 into
 floor9 through memory cache, disk cache and fixed-floor construction on a miss.
+A chained area16-to9-to16 comparison also covers a fixed-to-deep memory-cache return.
 Other selector ranges and full learned-spell cast ordering remain open, so this
 does not promote a ledger entry.
 
@@ -22,11 +23,14 @@ published build boots from supplied game files, but its current Episode II
 scene check expects an explicit refusal.
 One fixed difficulty-0 recorded public run reached generated area3, returned to
 town for armor and a hammer, then retreated and healed after an unfavorable
-floor3 fight. It has not reached character level2 or the ending; its journal
-and saves remain outside the repository.
+floor3 fight. It later killed a Giant Rat and Giant Bat, explored to the down stair,
+and saved at full health. Its fixed two-hour budget expired at character level1,
+with no ending; the journal records incomplete acceptance and preserves its saves
+outside the repository.
 
-The committed-tree aggregate passed at 444.021 seconds against a 593.94-second
-budget on `0cb26dea`. Its report records the source commit and clean-tree flag.
+The latest aggregate passed in 451.331 seconds against a 593.94-second budget
+for the patch committed as `a46ef9f8`; its report records the pre-commit dirty tree.
+Release build, managed all, native driver and prepared ending/save checks passed.
 It validates recovered components and the prepared ending; it does not
 establish campaign completion.
 
