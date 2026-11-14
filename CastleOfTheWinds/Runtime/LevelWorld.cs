@@ -888,6 +888,52 @@ internal sealed class LevelWorld
     internal bool BeginDetectTrapsSpell(bool continueOverdraw, Action<Action> animate) => BeginImmediateSpell(9, continueOverdraw, animate);
     internal bool BeginLevitationSpell(bool continueOverdraw) => BeginImmediateSpell(11, continueOverdraw, null);
     internal bool BeginNeutralizePoisonSpell(bool continueOverdraw, Action<Action> animate) => BeginImmediateSpell(12, continueOverdraw, animate);
+    internal bool BeginCreateTrapsSpell(bool continueOverdraw)
+    {
+        if (Word(0x3d86 + Word(0x96) * 36) == 2 && World.MapObjects.Count == 255)
+            foreach (var (dx, dy) in new (int X, int Y)[] { (0,-1), (1,-1), (1,0), (1,1), (0,1), (-1,1), (-1,0), (-1,-1) })
+            {
+                ushort cell = unchecked((ushort)(0xce2 + ((Data[0x4d1c] + dy) * 64 + Data[0x4d1d] + dx) * 3));
+                if (Data[unchecked((ushort)(cell + 2))] == 0 && Data[cell] is 1 or 2)
+                    throw new NotSupportedException("Create Traps initial full object table depends on unrecovered native stack provenance."); // recovery-guard: e1-spell-dispatch
+            }
+        return BeginImmediateSpell(32, continueOverdraw, null);
+    }
+    void CreateAdjacentTraps()
+    {
+        ushort area = Word(0x96);
+        if (Word(0x3d86 + area * 36) != 2)
+        {
+            combatMessages.Add("You feel " + OriginalTextRecovery.Read(image, 0x403) + "!"); return;
+        }
+        var objects = World.MapObjects.ToDictionary(pair => pair.Key, pair => pair.Value);
+        var occupied = new bool[256]; foreach (byte index in objects.Keys) occupied[index] = true;
+        uint random = ItemStore.Read32(Data, 0x4eb2); ushort previousHandle = 0;
+        foreach (var (dx, dy) in new (int X, int Y)[] { (0,-1), (1,-1), (1,0), (1,1), (0,1), (-1,1), (-1,0), (-1,-1) })
+        {
+            ushort cell = unchecked((ushort)(0xce2 + ((Data[0x4d1c] + dy) * 64 + Data[0x4d1d] + dx) * 3));
+            int flags = unchecked((ushort)(cell + 1)), objectOffset = unchecked((ushort)(cell + 2));
+            if (Data[objectOffset] != 0 || Data[cell] is not (1 or 2)) continue;
+            ushort kind = LevelSelectionRules.Select(0, Word(0x3d88 + area * 36), Data.AsSpan(0x50a, 24), ref random);
+            if (kind == 11 && area is 6 or 20) kind = 3;
+            byte index = MapObjectAllocation.FindFreeSlot(occupied); Data[objectOffset] = index;
+            if (index != 0)
+            {
+                ushort handle = Word(0x4960);
+                if (handle == 0) handle = items.ReserveHandle(); else ItemStore.Put(Data, 0x4960, 0);
+                previousHandle = handle; occupied[index] = true; handles.Add(index, handle); objects.Add(index, new byte[8]);
+                ItemStore.Put(Data, 0x4960 + index * 2, handle);
+            }
+            if (previousHandle == 0)
+                throw new NotSupportedException("Create Traps initial full object table depends on unrecovered native stack provenance."); // recovery-guard: e1-spell-dispatch
+            Data[cell] = Data[cell] == 1 ? (byte)34 : (byte)61; Data[flags] |= 0x11;
+            byte[] record = objects.Single(pair => handles[pair.Key] == previousHandle).Value;
+            record[4] = (byte)((record[4] & 128) | kind);
+        }
+        World = World with { MapObjects = objects }; ItemStore.Put32(Data, 0x4eb2, random);
+        combatMessages.Add("You feel " + OriginalTextRecovery.Read(image, 0x38a) + "!");
+    }
+
     internal bool BeginRuneOfReturnSpell(bool continueOverdraw) => BeginImmediateSpell(26, continueOverdraw, null);
     internal bool BeginResistanceSpell(int index, bool continueOverdraw, Action<Action> animate)
     {
@@ -1034,7 +1080,7 @@ internal sealed class LevelWorld
         if (!debit.Accepted) return false;
         WorldScheduler.RequireSupported(this, items);
         string applied;
-        if (index is 4 or 8 or 10 or 11 or 17 or 25 or 26 or >= 18 and <= 20) applied = "";
+        if (index is 4 or 8 or 10 or 11 or 17 or 25 or 26 or 32 or >= 18 and <= 20) applied = "";
         else if (index == 12) applied = OriginalTextRecovery.Read(image, 900);
         else if (index is 0 or 14 or 27 or 30)
         {
@@ -1128,6 +1174,7 @@ internal sealed class LevelWorld
                 }
                 else if (index is >= 18 and <= 20)
                     combatMessages.Add(ApplyResistanceSpell((ushort)(index - 18), unchecked((ushort)(Word(0x4d04) + 10))));
+                else if (index == 32) CreateAdjacentTraps();
                 else if (index == 12) NeutralizePoison();
                 else if (index == 26)
                 {

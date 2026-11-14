@@ -1499,7 +1499,7 @@ public sealed class OpeningGameSession
             RequireInput();
             if ((uint)index >= 36) throw new ArgumentOutOfRangeException(nameof(index));
             if (world.Player.Data[0x63e + index * 12] >= 0xfe) throw new ArgumentException("This spell is not learned.");
-            if (index is not (0 or 1 or 2 or 3 or 4 or 5 or 6 or 7 or 8 or 9 or 10 or 11 or 12 or 13 or 14 or 15 or 16 or 17 or 18 or 19 or 20 or 23 or 24 or 25 or 26 or 27 or 28 or 29 or 30 or 33)) throw new NotSupportedException("This spell needs additional casting integration."); // recovery-guard: e1-spell-dispatch
+            if (index is not (0 or 1 or 2 or 3 or 4 or 5 or 6 or 7 or 8 or 9 or 10 or 11 or 12 or 13 or 14 or 15 or 16 or 17 or 18 or 19 or 20 or 23 or 24 or 25 or 26 or 27 or 28 or 29 or 30 or 32 or 33)) throw new NotSupportedException("This spell needs additional casting integration."); // recovery-guard: e1-spell-dispatch
             if (index == 10 ? itemHandle is not ushort identifyTarget || !IdentifySpellTargets().Any(item => item.Handle == identifyTarget) :
                 index == 17 ? itemHandle is not ushort curseTarget || !RemoveCurseSpellTargets().Any(item => item.Handle == curseTarget) : itemHandle is not null)
                 throw new ArgumentException(index == 10 ? "Choose an unidentified kind-6 carried item." : index == 17 ? "Choose an identified cursed carried item." : "This spell does not take an item target.", nameof(itemHandle));
@@ -1562,6 +1562,7 @@ public sealed class OpeningGameSession
         else if (index == 11) levels.BeginLevitationSpell(proceed);
         else if (index == 12) levels.BeginNeutralizePoisonSpell(proceed, Animate);
         else if (index == 26) levels.BeginRuneOfReturnSpell(proceed);
+        else if (index == 32) levels.BeginCreateTrapsSpell(proceed);
         else if (index is >= 18 and <= 20) levels.BeginResistanceSpell(index, proceed, Animate);
         else if (index == 25) levels.BeginTeleportSpell(proceed, finish => Phase(false, finish), finish => Phase(true, finish));
         else if (index == 4) levels.BeginPhaseDoorSpell(proceed, finish => Phase(false, finish), finish => Phase(true, finish));
@@ -1784,7 +1785,7 @@ public sealed class OpeningGameSession
                     canIdentify, canIdentify ? MerchantPricingRules.IdentificationFee(item[0]) : 0);
             }).ToArray(),
             Enumerable.Range(0, 36).Where(index => world.Player.Data[0x63a + index * 12 + 4] is not (254 or 255))
-                .Select(index => new SpellView(index, OriginalTextRecovery.Read(image, Word(0x63a + index * 12)), (sbyte)world.Player.Data[0x63a + index * 12 + 4], (index is >= 0 and <= 9 or 11 or 12 or 13 or 14 or 15 or 16 or 23 or 24 or 25 or 26 or >= 18 and <= 20 or 27 or 28 or 29 or 30 or 33 || index == 10 && identifyTargets.Length != 0 || index == 17 && removeCurseTargets.Length != 0) && casting is null && story is null && partOneEndingPhase is null && !levels.HasSpellChoice && deathReason is null && merchant is null)).ToArray(),
+                .Select(index => new SpellView(index, OriginalTextRecovery.Read(image, Word(0x63a + index * 12)), (sbyte)world.Player.Data[0x63a + index * 12 + 4], (index is >= 0 and <= 9 or 11 or 12 or 13 or 14 or 15 or 16 or 23 or 24 or 25 or 26 or >= 18 and <= 20 or 27 or 28 or 29 or 30 or 32 or 33 || index == 10 && identifyTargets.Length != 0 || index == 17 && removeCurseTargets.Length != 0) && casting is null && story is null && partOneEndingPhase is null && !levels.HasSpellChoice && deathReason is null && merchant is null)).ToArray(),
             GearSlots.Select(entry =>
             {
                 ushort handle = items.PlayerSlot(entry.Slot);

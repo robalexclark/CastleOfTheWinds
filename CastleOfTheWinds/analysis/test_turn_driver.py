@@ -3480,6 +3480,82 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(total, 55)
         print(f"PASS reserved resistance callbacks 0x23-0x2d: {total} direct arithmetic-boundary cases match native.")
 
+    def test_create_traps_slot_exhaustion_and_cached_free_handle(self):
+        with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
+            original = json.load(stream)['state']
+        for free_slots, cached_handle in ((0, False), (1, False), (2, False), (8, True)):
+            with self.subTest(free_slots=free_slots, cached_handle=cached_handle):
+                state = dict(original, records=dict(original['records']))
+                data = bytearray.fromhex(state['data']); data[0x63e + 32 * 12] = 3
+                struct.pack_into('<HHH', data, 0x4cfc, 1000, 100, 100)
+                next_handle = state['nextHandle']
+                vacant = [index for index in range(1, 256) if struct.unpack_from('<H', data, 0x4960 + index * 2)[0] == 0]
+                for index in vacant[free_slots:]:
+                    struct.pack_into('<H', data, 0x4960 + index * 2, next_handle)
+                    state['records'][str(next_handle)] = bytes(8).hex(); next_handle += 2
+                if cached_handle:
+                    struct.pack_into('<H', data, 0x4960, next_handle)
+                    state['records'][str(next_handle)] = bytes(8).hex(); next_handle += 2
+                x, y = data[0x4d1d], data[0x4d1c]
+                for dx, dy in ((0,-1),(1,-1),(1,0),(1,1),(0,1),(-1,1),(-1,0),(-1,-1)):
+                    cell = 0xce2 + ((y + dy) * 64 + x + dx) * 3
+                    if data[cell + 2] == 0: data[cell] = 1
+                state.update(data=data.hex(), nextHandle=next_handle)
+                request = dict(operation='spell-immediate', state=state, input=dict(index=32))
+                if free_slots == 0:
+                    managed = self.managed_step(request)
+                    self.assertIn('stack provenance', managed['unsupported'])
+                    self.assertEqual(managed['state'], state)
+                    self.assertEqual(managed['randomDraws'], [])
+                else:
+                    self.compare(request, logical_heap_handles=True, allowed_data_differences=range(0x4140, 0x4144))
+
+    def test_create_traps_trapdoor_override_and_storage_edges_match_native(self):
+        with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
+            original = json.load(stream)['state']
+        for area, origin in ((6, (4, 31)), (20, (4, 31)), (16, (4, 31)), (16, (0, 0)), (16, (63, 63))):
+            with self.subTest(area=area, origin=origin):
+                state = dict(original, records=dict(original['records']))
+                data = bytearray.fromhex(state['data']); data[0x63e + 32 * 12] = 3
+                struct.pack_into('<HHH', data, 0x4cfc, 1000, 100, 100)
+                struct.pack_into('<H', data, 0x96, area); struct.pack_into('<HH', data, 0x3d86 + area * 36, 2, 1)
+                struct.pack_into('<HH', data, 0x480, 64, 64)
+                data[0x4d1d], data[0x4d1c] = origin
+                data[0x50a:0x522] = bytes(24); data[0x50a + 11] = 1
+                cells = []
+                for dx, dy in ((0,-1),(1,-1),(1,0),(1,1),(0,1),(-1,1),(-1,0),(-1,-1)):
+                    cell = (0xce2 + ((origin[1] + dy) * 64 + origin[0] + dx) * 3) & 65535
+                    if data[(cell + 2) & 65535] == 0:
+                        data[cell] = 1; cells.append(cell)
+                state['data'] = data.hex()
+                native, managed = self.compare(dict(operation='spell-immediate', state=state, input=dict(index=32)),
+                    logical_heap_handles=True, allowed_data_differences=range(0x4140, 0x4144))
+                after = bytes.fromhex(native['state']['data'])
+                for cell in cells:
+                    index = after[(cell + 2) & 65535]
+                    if index:
+                        handle = struct.unpack_from('<H', after, 0x4960 + index * 2)[0]
+                        self.assertEqual(bytes.fromhex(native['state']['records'][str(handle)])[4] & 127, 3 if area in (6, 20) else 11)
+
+    def test_create_traps_full_cast_matches_native(self):
+        with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
+            original = json.load(stream)['state']
+        for area, kind, terrain, mana, proceed in ((16, 2, 1, 100, True), (16, 2, 2, 100, True),
+                (16, 2, 0, 100, True), (16, 3, 1, 100, True), (6, 2, 1, 100, True),
+                (20, 2, 2, 100, True), (16, 2, 1, 0, True), (16, 2, 1, 0, False)):
+            with self.subTest(area=area, kind=kind, terrain=terrain, mana=mana, proceed=proceed):
+                state = dict(original, records=dict(original['records']))
+                data = bytearray.fromhex(state['data']); data[0x63e + 32 * 12] = 3
+                struct.pack_into('<HHH', data, 0x4cfc, 1000, 100, mana)
+                struct.pack_into('<H', data, 0x96, area); struct.pack_into('<H', data, 0x3d86 + area * 36, kind)
+                x, y = data[0x4d1d], data[0x4d1c]
+                for dx, dy in ((0,-1),(1,-1),(1,0),(1,1),(0,1),(-1,1),(-1,0),(-1,-1)):
+                    cell = 0xce2 + ((y + dy) * 64 + x + dx) * 3
+                    if data[cell + 2] == 0: data[cell] = terrain
+                state['data'] = data.hex()
+                native, managed = self.compare(dict(operation='spell-immediate', state=state, input=dict(index=32, proceed=proceed)),
+                    logical_heap_handles=True, allowed_data_differences=range(0x4140, 0x4144))
+
     def test_area_ball_due_creatures_and_overdraw_match_native(self):
         with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
             original = json.load(stream)['state']

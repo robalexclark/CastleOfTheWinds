@@ -636,7 +636,7 @@ def step(request):
             env['call'](22, 0x0332, [], instruction_budget=100_000_000)
     elif operation in ('spell-phase-door', 'spell-immediate'):
         index = request['input'].get('index')
-        immediate_spells = (0, 1, 2, 4, 5, 8, 9, 11, 12, 14, 18, 19, 20, 25, 26, 27, 30)
+        immediate_spells = (0, 1, 2, 4, 5, 8, 9, 11, 12, 14, 18, 19, 20, 25, 26, 27, 30, 32)
         if (set(request['input']) - {'index', 'animationClockCentiseconds', 'localDateTime', 'proceed', 'realTimeAnimation'} or
                 type(index) is not int or
                 (operation == 'spell-phase-door' and index != 4) or

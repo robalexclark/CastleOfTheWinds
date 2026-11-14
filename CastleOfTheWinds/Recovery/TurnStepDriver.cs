@@ -213,7 +213,7 @@ internal static class TurnStepDriver
             if (operation is "spell-phase-door" or "spell-immediate")
             {
                 int spellIndex = input.GetProperty("index").GetInt32();
-                int[] immediateSpells = [0, 1, 2, 4, 5, 8, 9, 11, 12, 14, 18, 19, 20, 25, 26, 27, 30];
+                int[] immediateSpells = [0, 1, 2, 4, 5, 8, 9, 11, 12, 14, 18, 19, 20, 25, 26, 27, 30, 32];
                 if ((operation == "spell-phase-door" && spellIndex != 4) ||
                     (operation == "spell-immediate" && !immediateSpells.Contains(spellIndex)) ||
                     input.EnumerateObject().Any(property => property.Name is not ("index" or "animationClockCentiseconds" or "localDateTime" or "proceed" or "realTimeAnimation")))
@@ -227,7 +227,10 @@ internal static class TurnStepDriver
                 var session = new OpeningGameSession(image, world, data[0x4d22] != 0, new DriverClock(spellClock), null,
                     handles, next, animationTimeProvider: spellAnimationClock);
                 session.RestoreStepCachePayloads(memoryCaches, diskCaches, nextCacheHandle, nextDiskCacheToken);
-                OpeningSnapshot snapshot = session.CastSpell(spellIndex);
+                string? spellUnsupported = null;
+                OpeningSnapshot snapshot;
+                try { snapshot = session.CastSpell(spellIndex); }
+                catch (NotSupportedException error) { spellUnsupported = error.Message; snapshot = session.Snapshot(); }
                 string? confirmation = null;
                 if (snapshot.Casting is { Phase: "confirmation" } pending)
                 {
@@ -247,7 +250,7 @@ internal static class TurnStepDriver
                 string[] spellMessages = (confirmation is null ? [] : new[] { confirmation })
                     .Concat(snapshot.Message.Split("\r\n", StringSplitOptions.RemoveEmptyEntries)).ToArray();
                 return Result(session.Data.ToArray(), spellRecords, session.NextHandle, 0, spellMessages, draws,
-                    evidenceReads, levelCaches: session.StepCachePayloads);
+                    evidenceReads, unsupported: spellUnsupported, levelCaches: session.StepCachePayloads);
             }
             if (operation == "mana-rest")
             {
