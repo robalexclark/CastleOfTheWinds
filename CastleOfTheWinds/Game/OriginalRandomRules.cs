@@ -6,7 +6,8 @@ public delegate RandomStep RandomStepProvider(uint state, ushort bound);
 
 public static class OriginalRandomRules
 {
-    [ThreadStatic] internal static Action<uint, ushort, RandomStep>? Trace;
+    static readonly AsyncLocal<Action<uint, ushort, RandomStep>?> trace = new();
+    internal static Action<uint, ushort, RandomStep>? Trace { get => trace.Value; set => trace.Value = value; }
     // Episode I 1058:0314: advance even when bound is zero.
     public static RandomStep Next(uint state, ushort bound)
     {

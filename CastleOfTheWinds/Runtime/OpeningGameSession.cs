@@ -1499,7 +1499,7 @@ public sealed class OpeningGameSession
             RequireInput();
             if ((uint)index >= 36) throw new ArgumentOutOfRangeException(nameof(index));
             if (world.Player.Data[0x63e + index * 12] >= 0xfe) throw new ArgumentException("This spell is not learned.");
-            if (index is not (0 or 1 or 2 or 3 or 4 or 5 or 6 or 7 or 8 or 9 or 10 or 11 or 12 or 13 or 14 or 15 or 16 or 17 or 18 or 19 or 20 or 23 or 26 or 27 or 30)) throw new NotSupportedException("This spell needs additional casting integration."); // recovery-guard: e1-spell-dispatch
+            if (index is not (0 or 1 or 2 or 3 or 4 or 5 or 6 or 7 or 8 or 9 or 10 or 11 or 12 or 13 or 14 or 15 or 16 or 17 or 18 or 19 or 20 or 23 or 25 or 26 or 27 or 30)) throw new NotSupportedException("This spell needs additional casting integration."); // recovery-guard: e1-spell-dispatch
             if (index == 10 ? itemHandle is not ushort identifyTarget || !IdentifySpellTargets().Any(item => item.Handle == identifyTarget) :
                 index == 17 ? itemHandle is not ushort curseTarget || !RemoveCurseSpellTargets().Any(item => item.Handle == curseTarget) : itemHandle is not null)
                 throw new ArgumentException(index == 10 ? "Choose an unidentified kind-6 carried item." : index == 17 ? "Choose an identified cursed carried item." : "This spell does not take an item target.", nameof(itemHandle));
@@ -1563,6 +1563,7 @@ public sealed class OpeningGameSession
         else if (index == 12) levels.BeginNeutralizePoisonSpell(proceed, Animate);
         else if (index == 26) levels.BeginRuneOfReturnSpell(proceed);
         else if (index is >= 18 and <= 20) levels.BeginResistanceSpell(index, proceed, Animate);
+        else if (index == 25) levels.BeginTeleportSpell(proceed, finish => Phase(false, finish), finish => Phase(true, finish));
         else if (index == 4) levels.BeginPhaseDoorSpell(proceed, finish => Phase(false, finish), finish => Phase(true, finish));
         else if (index == 8) levels.BeginDetectMonstersSpell(proceed);
         else levels.BeginShieldSpell(proceed, Animate);
@@ -1570,7 +1571,7 @@ public sealed class OpeningGameSession
         void Phase(bool appearing, Action finish)
         {
             finishCast = finish; animationStart = AnimationClock();
-            casting = new(castId, "animation", appearing ? 16 : 0, Position.X, Position.Y, [], SpellIndex: 4, Appearing: appearing);
+            casting = new(castId, "animation", appearing ? 16 : 0, Position.X, Position.Y, [], SpellIndex: index, Appearing: appearing);
             NextCastingFrame();
         }
     }
@@ -1581,7 +1582,7 @@ public sealed class OpeningGameSession
             var pixel = projectile!.Pixels[casting.Sequence];
             casting = casting with { Projectile = new(Images.GroupIconIndex(image, projectile.Icon), pixel.X, pixel.Y) }; return;
         }
-        if (casting!.SpellIndex == 4)
+        if (casting!.SpellIndex is 4 or 25)
         {
             casting = casting with { Points = PhaseDoorAnimationRules.Batch(casting.Sequence % 16, (short)(Position.X * 32), (short)(Position.Y * 32))
                 .Select(point => new SpellPixelView(point.X, point.Y, "")).ToArray() };
@@ -1671,9 +1672,9 @@ public sealed class OpeningGameSession
         ushort delay; int waitingFrom = 0;
         lock (gate)
         {
-            if (casting is not { Phase: "animation", SpellIndex: 1 or 3 or 4 or 7 or 9 or 15 or 16 } pending || pending.Id != castId || pending.Sequence != sequence)
+            if (casting is not { Phase: "animation", SpellIndex: 1 or 3 or 4 or 7 or 9 or 15 or 16 or 25 } pending || pending.Id != castId || pending.Sequence != sequence)
                 return AdvanceCast(castId, sequence);
-            delay = pending.SpellIndex is 3 or 7 or 13 or 15 or 16 ? (ushort)10 : pending.SpellIndex == 4 ? (ushort)1 : ObjectDetectionRules.AnimationWait(animationStart, AnimationClock(), sequence);
+            delay = pending.SpellIndex is 3 or 7 or 13 or 15 or 16 ? (ushort)10 : pending.SpellIndex is 4 or 25 ? (ushort)1 : ObjectDetectionRules.AnimationWait(animationStart, AnimationClock(), sequence);
             if (delay != 0) waitingFrom = AnimationClock();
         }
         while (delay != 0)
@@ -1694,7 +1695,7 @@ public sealed class OpeningGameSession
                 throw new ArgumentException("No matching spell animation is pending.");
             if (pending.Sequence > 0 && sequence == pending.Sequence - 1) return SnapshotCore("");
             if (sequence != pending.Sequence) throw new ArgumentException("This animation frame is out of order.");
-            if (pending.SpellIndex is 3 or 7 or 13 or 15 or 16 ? pending.Sequence + 1 < projectile!.Pixels.Length : pending.SpellIndex == 4 ? pending.Sequence % 16 < 15 : pending.SpellIndex is 1 or 9 ? pending.Sequence < 11 : SpellAnimationRules.Continue(animationStart, AnimationClock()))
+            if (pending.SpellIndex is 3 or 7 or 13 or 15 or 16 ? pending.Sequence + 1 < projectile!.Pixels.Length : pending.SpellIndex is 4 or 25 ? pending.Sequence % 16 < 15 : pending.SpellIndex is 1 or 9 ? pending.Sequence < 11 : SpellAnimationRules.Continue(animationStart, AnimationClock()))
             {
                 casting = pending with { Sequence = pending.Sequence + 1 }; NextCastingFrame();
             }
@@ -1782,7 +1783,7 @@ public sealed class OpeningGameSession
                     canIdentify, canIdentify ? MerchantPricingRules.IdentificationFee(item[0]) : 0);
             }).ToArray(),
             Enumerable.Range(0, 36).Where(index => world.Player.Data[0x63a + index * 12 + 4] is not (254 or 255))
-                .Select(index => new SpellView(index, OriginalTextRecovery.Read(image, Word(0x63a + index * 12)), (sbyte)world.Player.Data[0x63a + index * 12 + 4], (index is >= 0 and <= 9 or 11 or 12 or 13 or 14 or 15 or 16 or 23 or 26 or >= 18 and <= 20 or 27 or 30 || index == 10 && identifyTargets.Length != 0 || index == 17 && removeCurseTargets.Length != 0) && casting is null && story is null && partOneEndingPhase is null && !levels.HasSpellChoice && deathReason is null && merchant is null)).ToArray(),
+                .Select(index => new SpellView(index, OriginalTextRecovery.Read(image, Word(0x63a + index * 12)), (sbyte)world.Player.Data[0x63a + index * 12 + 4], (index is >= 0 and <= 9 or 11 or 12 or 13 or 14 or 15 or 16 or 23 or 25 or 26 or >= 18 and <= 20 or 27 or 30 || index == 10 && identifyTargets.Length != 0 || index == 17 && removeCurseTargets.Length != 0) && casting is null && story is null && partOneEndingPhase is null && !levels.HasSpellChoice && deathReason is null && merchant is null)).ToArray(),
             GearSlots.Select(entry =>
             {
                 ushort handle = items.PlayerSlot(entry.Slot);

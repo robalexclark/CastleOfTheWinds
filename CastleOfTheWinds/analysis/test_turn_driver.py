@@ -469,6 +469,59 @@ class TurnDriverTest(unittest.TestCase):
                 for result in (native, managed):
                     self.assertEqual(struct.unpack_from('<H', bytes.fromhex(result['state']['data']), 0x96)[0], 9)
 
+    def test_learned_teleport_near_candidate_and_fallback_match_native(self):
+        for near_candidate, category_object in ((False, None), (True, None), (True, False), (True, True)):
+            with self.subTest(near_candidate=near_candidate, category_object=category_object):
+                original = self.phase_door_traces[0]['before']
+                state = dict(original, records=dict(original['records']))
+                data = bytearray.fromhex(state['data']); data[0x63e + 25 * 12] = 3
+                struct.pack_into('<HHH', data, 0x4cfc, 1000, 100, 100)
+                struct.pack_into('<H', data, 0x5ae, 0xffff); struct.pack_into('<H', data, 0xb6, 0)
+                roster = struct.unpack_from('<H', data, 0x4eba)[0]
+                if roster:
+                    raw = bytearray.fromhex(state['records'][str(roster)]); struct.pack_into('<H', raw, 0, 0)
+                    state['records'][str(roster)] = raw.hex()
+                for index in range(1, 256):
+                    handle = struct.unpack_from('<H', data, 0x4960 + index * 2)[0]
+                    if handle:
+                        raw = bytearray.fromhex(state['records'][str(handle)]); struct.pack_into('<H', raw, 0, 0)
+                        state['records'][str(handle)] = raw.hex()
+                data[0xce2:0x3ce2] = bytes(0x3000)
+                x, y = data[0x4d1d], data[0x4d1c]
+                data[0xce2 + (y * 64 + x) * 3] = 1
+                if near_candidate:
+                    candidate = 0xce2 + (y * 64 + x + 1) * 3
+                    data[candidate] = 1 if category_object is None else 34
+                    if category_object:
+                        index = next(index for index in range(1, 256) if struct.unpack_from('<H', data, 0x4960 + index * 2)[0])
+                        data[candidate + 2] = index
+                state.update(data=data.hex(), nextHandle=max(map(int, state['records'])) + 2)
+                native, managed = self.compare(dict(operation='spell-immediate', state=state, input=dict(index=25)),
+                    logical_heap_handles=True, allowed_data_differences=range(0x4140, 0x4144))
+                self.assertEqual(len(native['randomDraws']), 18 if near_candidate and not category_object else 4)
+
+    def test_learned_teleport_cast_matches_native(self):
+        with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
+            deep = json.load(stream)['state']
+        for source_index, original in enumerate((deep, self.phase_door_traces[0]['before'], self.phase_door_traces[8]['before'])):
+            for animation, latch, mana, proceed in ((0, 0, 100, True), (0, 1, 100, True), (1, 0, 100, True),
+                                                    (1, 1, 100, True), (0, 0, 0, True), (0, 0, 0, False)):
+                with self.subTest(source=source_index, animation=animation, latch=latch, mana=mana, proceed=proceed):
+                    state = dict(original, records=dict(original['records']))
+                    state['nextHandle'] = original.get('nextHandle', max(map(int, state['records'])) + 2)
+                    data = bytearray.fromhex(state['data']); data[0x63e + 25 * 12] = 3
+                    struct.pack_into('<HHH', data, 0x4cfc, 1000, 100, mana)
+                    struct.pack_into('<H', data, 0x5ae, 0xffff)
+                    struct.pack_into('<H', data, 0xb6, animation)
+                    data[0x4d1a] = (data[0x4d1a] & 0xfe) | latch
+                    state['data'] = data.hex()
+                    native, managed = self.compare(dict(operation='spell-immediate', state=state,
+                        input=dict(index=25, proceed=proceed, realTimeAnimation=bool(animation), animationClockCentiseconds=list(range(0, 102400, 100)))),
+                        logical_heap_handles=True, allowed_data_differences=range(0x4140, 0x4144))
+                    after = bytes.fromhex(native['state']['data'])
+                    self.assertEqual(after[0x4d1a] & 1, 0 if animation and proceed else latch)
+                    if proceed: self.assertGreaterEqual(len(native['randomDraws']), 2)
+
     def test_learned_rune_cast_and_cached_return_match_native(self):
         with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
             original = json.load(stream)['state']

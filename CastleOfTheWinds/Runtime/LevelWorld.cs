@@ -1003,6 +1003,8 @@ internal sealed class LevelWorld
     }
     internal bool BeginPhaseDoorSpell(bool continueOverdraw, Action<Action> disappear, Action<Action> appear)
         => BeginImmediateSpell(4, continueOverdraw, disappear, appear);
+    internal bool BeginTeleportSpell(bool continueOverdraw, Action<Action> disappear, Action<Action> appear)
+        => BeginImmediateSpell(25, continueOverdraw, disappear, appear);
     bool BeginImmediateSpell(int index, bool continueOverdraw, Action<Action>? animate, Action<Action>? appear = null, ushort? identifyTarget = null)
     {
         RequireNoSpellChoice();
@@ -1029,7 +1031,7 @@ internal sealed class LevelWorld
         if (!debit.Accepted) return false;
         WorldScheduler.RequireSupported(this, items);
         string applied;
-        if (index is 4 or 8 or 10 or 11 or 17 or 26 or >= 18 and <= 20) applied = "";
+        if (index is 4 or 8 or 10 or 11 or 17 or 25 or 26 or >= 18 and <= 20) applied = "";
         else if (index == 12) applied = OriginalTextRecovery.Read(image, 900);
         else if (index is 0 or 14 or 27 or 30)
         {
@@ -1058,11 +1060,18 @@ internal sealed class LevelWorld
             ItemStore.Put(Data, 0x830, (ushort)index); ItemStore.Put(Data, 0x98, 6); ItemStore.Put(Data, 0x32e, spellTime);
             return true;
         }
-        if (index == 4)
+        if (index is 4 or 25)
         {
             void Relocate()
             {
-                ApplyPhaseDoorPlan(phasePlan!.Value);
+                if (index == 4) ApplyPhaseDoorPlan(phasePlan!.Value);
+                else
+                {
+                    uint teleportRandom = ItemStore.Read32(Data, 0x4eb2);
+                    var target = ChooseTeleportDestination(ref teleportRandom);
+                    ItemStore.Put32(Data, 0x4eb2, teleportRandom);
+                    CommitTrapTeleport(new(Data[0x4d1d], Data[0x4d1c]), target);
+                }
                 void Done() => AdvanceTurns(ActionCostRules.ScaleRatio(50, Word(0x4d16), Word(0x4d14)));
                 if (Word(0xb6) != 0 && Data[0x4eb6] == 1) appear!(Done); else Done();
             }
@@ -1139,6 +1148,45 @@ internal sealed class LevelWorld
     {
         for (int slot = 0; slot < 15; slot++) if (items.PlayerSlot(slot) == target) return true;
         return false;
+    }
+
+    // Native10a8:2006 uses1058:0724, whose terrain predicate differs from trap floor placement.
+    MapPosition ChooseTeleportDestination(ref uint random)
+    {
+        byte[] graphics = image.Data(image.Segments[20]);
+        MapPosition origin = new(Data[0x4d1d], Data[0x4d1c]);
+        uint state = random;
+        MapPosition? Sample(ushort mode)
+        {
+            var row = OriginalRandomRules.Next(state, (ushort)World.Height);
+            var column = OriginalRandomRules.Next(row.State, (ushort)World.Width); state = column.State;
+            int x = column.Value, y = row.Value;
+            for (int scanned = 0; scanned < World.Width * World.Height; scanned++)
+            {
+                int cell = 0xce2 + (y * 64 + x) * 3; byte terrain = Data[cell], index = Data[cell + 2];
+                bool allowed = TerrainRules.CanEnter(1, terrain, graphics[0x10e + terrain * 4], Data[0x4037 + terrain], index);
+                if (allowed && mode != 0 && index != 0)
+                {
+                    byte[] obj = World.MapObjects[index];
+                    allowed = ((mode & 1) == 0 || ItemStore.Word(obj, 0) == 0) &&
+                        ((mode & 2) == 0 || ItemStore.Word(obj, 2) == 0) &&
+                        ((mode & 8) == 0 || graphics[0x10f + terrain * 4] != 11);
+                }
+                if (allowed && ((mode & 4) == 0 || x != origin.X || y != origin.Y)) return new((short)x, (short)y);
+                if (++x == World.Width) { x = 0; if (++y == World.Height) y = 0; }
+            }
+            return null;
+        }
+        MapPosition? target = null;
+        for (int attempt = 0; attempt < 9; attempt++)
+        {
+            target = Sample(13);
+            if (target is null) { target = Sample(0); break; }
+            if (MovementRules.GetDistance(origin, target.Value) > 10) break;
+        }
+        if (target is not MapPosition destination)
+            throw new NotSupportedException("Teleport has no initialized native destination."); // recovery-guard: e1-spell-dispatch
+        random = state; return destination;
     }
 
     (uint Random, PositionUpdate Position, byte[] Map) PlanPhaseDoor(uint random)

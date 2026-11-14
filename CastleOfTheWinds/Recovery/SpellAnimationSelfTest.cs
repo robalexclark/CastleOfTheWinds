@@ -5,8 +5,33 @@ namespace CastleOfTheWinds.Recovery;
 
 public static class SpellAnimationSelfTest
 {
+    static void CheckAsyncRandomTrace()
+    {
+        var previous = OriginalRandomRules.Trace;
+        int parentDraws = 0;
+        Action<uint, ushort, RandomStep> parent = (_, _, _) => parentDraws++;
+        OriginalRandomRules.Trace = parent;
+        try
+        {
+            async Task<int> Child(uint seed)
+            {
+                int draws = 0;
+                OriginalRandomRules.Trace = (_, _, _) => draws++;
+                await Task.Yield();
+                OriginalRandomRules.Next(seed, 10);
+                return draws;
+            }
+            int[] draws = Task.WhenAll(Task.Run(() => Child(1)), Task.Run(() => Child(2))).GetAwaiter().GetResult();
+            if (!draws.SequenceEqual(new[] { 1, 1 }) || parentDraws != 0 || OriginalRandomRules.Trace != parent)
+                throw new InvalidDataException("Async RNG traces crossed session contexts or lost their continuation.");
+        }
+        finally { OriginalRandomRules.Trace = previous; }
+        if (OriginalRandomRules.Trace != previous) throw new InvalidDataException("RNG trace restoration failed.");
+    }
+
     public static void Run(NeImage[] games)
     {
+        CheckAsyncRandomTrace();
         string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..", "CastleOfTheWinds/evidence/ghidra/spell-animations-episode-1.json.gz"));
         using var file = File.OpenRead(path); using var input = new System.IO.Compression.GZipStream(file, System.IO.Compression.CompressionMode.Decompress);
         using var oracle = JsonDocument.Parse(input); int count = 0, points = 0;
