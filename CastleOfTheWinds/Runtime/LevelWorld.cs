@@ -990,6 +990,7 @@ internal sealed class LevelWorld
     }
     internal bool BeginColdBoltSpell(bool continueOverdraw) => BeginImmediateSpell(7, continueOverdraw, null);
     internal bool BeginColdBallSpell(bool continueOverdraw) => BeginImmediateSpell(13, continueOverdraw, null);
+    internal bool BeginAreaBallSpell(int index, bool continueOverdraw) => BeginImmediateSpell(index, continueOverdraw, null);
     internal bool BeginFireBoltSpell(bool continueOverdraw) => BeginImmediateSpell(15, continueOverdraw, null);
     internal bool BeginLightningBoltSpell(bool continueOverdraw) => BeginImmediateSpell(16, continueOverdraw, null);
     internal bool BeginClairvoyanceSpell(bool continueOverdraw) => BeginImmediateSpell(6, continueOverdraw, null);
@@ -1041,7 +1042,7 @@ internal sealed class LevelWorld
             if (template != "You feel %i!") throw new InvalidDataException("Unsupported original spell message template.");
             applied = template.Replace("%i", OriginalTextRecovery.Read(image, 0x383), StringComparison.Ordinal);
         }
-        else if (index is 1 or 2 or 3 or 7 or 9 or 13 or 15 or 16 or 23 or 24 or 33) applied = OriginalTextRecovery.Read(image, index == 1 ? (ushort)0x379 : index == 9 ? (ushort)0x37a : (ushort)0x206);
+        else if (index is 1 or 2 or 3 or 7 or 9 or 13 or 15 or 16 or 23 or 24 or 28 or 29 or 33) applied = OriginalTextRecovery.Read(image, index == 1 ? (ushort)0x379 : index == 9 ? (ushort)0x37a : (ushort)0x206);
         else
         {
             string template = OriginalTextRecovery.Read(image, 0x69);
@@ -1054,7 +1055,7 @@ internal sealed class LevelWorld
         ItemStore.Put32(Data, 0x4eb2, random); ItemStore.Put(Data, 0x4d00, unchecked((ushort)debit.Mana));
         if (debit.ConstitutionDrain != 0)
             combatMessages.AddRange(PlayerAttributeEffects.Apply(Data, image, 2, unchecked((short)-debit.ConstitutionDrain)));
-        if (index is 2 or 3 or 7 or 13 or 15 or 16 or 23 or 24 or 33)
+        if (index is 2 or 3 or 7 or 13 or 15 or 16 or 23 or 24 or 28 or 29 or 33)
         {
             // The original targeted dispatcher restores phase1 even after fatal overdraw.
             Data[0x4eb6] = 1; combatMessages.Add(applied);
@@ -1261,7 +1262,7 @@ internal sealed class LevelWorld
     }
     void BeginWorldEffectTarget(ushort index)
     {
-        if (index is not (2 or 3 or 6 or 7 or 13 or 15 or 16 or 23 or 24 or 33)) throw new NotSupportedException($"World-effect target spell {index} is not recovered."); // recovery-guard: e1-effect-105
+        if (index is not (2 or 3 or 6 or 7 or 13 or 15 or 16 or 23 or 24 or 28 or 29 or 33)) throw new NotSupportedException($"World-effect target spell {index} is not recovered."); // recovery-guard: e1-effect-105
         if (Data[0x4eb6] == 2)
         {
             int cell = 0xce2 + (Data[0x4d1c] * 64 + Data[0x4d1d]) * 3;
@@ -1289,6 +1290,8 @@ internal sealed class LevelWorld
         => CompleteProjectileTarget(7, target, animate);
     internal void CompleteColdBallTarget(MapPosition target, Action<ProjectileAnimation, Action> animate)
         => CompleteProjectileTarget(13, target, animate);
+    internal void CompleteAreaBallTarget(int index, MapPosition target, Action<ProjectileAnimation, Action> animate)
+        => CompleteProjectileTarget(index, target, animate);
     internal void CompleteFireBoltTarget(MapPosition target, Action<ProjectileAnimation, Action> animate)
         => CompleteProjectileTarget(15, target, animate);
     internal void CompleteLightningBoltTarget(MapPosition target, Action<ProjectileAnimation, Action> animate)
@@ -1376,6 +1379,7 @@ internal sealed class LevelWorld
             3 => MagicArrowActions.Prepare(World, items, image, target, RemoveKilledEntity, AwardExperience, messages),
             7 => MagicArrowActions.PrepareColdBolt(World, items, image, target, RemoveKilledEntity, AwardExperience, messages),
             13 => MagicArrowActions.PrepareColdBall(World, items, image, target, RemoveKilledEntity, RemoveColdBallSplashEntity, AwardExperience, messages),
+            28 or 29 => MagicArrowActions.PrepareAreaBall(World, items, image, target, RemoveKilledEntity, RemoveColdBallSplashEntity, AwardExperience, messages, index == 28 ? (byte)6 : (byte)5),
             15 => MagicArrowActions.PrepareFireBolt(World, items, image, target, RemoveKilledEntity, AwardExperience, messages),
             16 => MagicArrowActions.PrepareLightningBolt(World, items, image, target, RemoveKilledEntity, AwardExperience, messages),
             _ => throw new ArgumentOutOfRangeException(nameof(index))
@@ -1427,6 +1431,7 @@ internal sealed class LevelWorld
     internal void CancelMagicArrowTarget() => CancelTarget(3);
     internal void CancelColdBoltTarget() => CancelTarget(7);
     internal void CancelColdBallTarget() => CancelTarget(13);
+    internal void CancelAreaBallTarget(int index) => CancelTarget(index);
     internal void CancelFireBoltTarget() => CancelTarget(15);
     internal void CancelLightningBoltTarget() => CancelTarget(16);
     internal void CancelClairvoyanceTarget() => CancelTarget(6);

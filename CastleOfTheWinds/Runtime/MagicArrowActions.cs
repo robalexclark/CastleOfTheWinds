@@ -16,7 +16,18 @@ internal static class MagicArrowActions
 
     public static (ProjectileAnimation Animation, Action Apply) PrepareColdBall(RecoveredOpeningGame world, ItemStore items, NeImage image, MapPosition target,
         Action<byte> removeKilled, Func<byte, bool> removeAreaKilled, Action<ushort, Action> awardExperience, List<string> messages)
+        => PrepareAreaBall(world, items, image, target, removeKilled, removeAreaKilled, awardExperience, messages, 4);
+
+    public static (ProjectileAnimation Animation, Action Apply) PrepareAreaBall(RecoveredOpeningGame world, ItemStore items, NeImage image, MapPosition target,
+        Action<byte> removeKilled, Func<byte, bool> removeAreaKilled, Action<ushort, Action> awardExperience, List<string> messages, byte kind)
     {
+        (ushort Attack, ushort Strength, ushort Splash, ushort Name, Func<MapPosition, MapPosition, MapPosition, ProjectileAnimation> Animation) descriptor = kind switch
+        {
+            4 => (2, 16, 8, 0x20d, ProjectileAnimationRules.ColdBolt),
+            5 => (4, 18, 9, 0x20e, ProjectileAnimationRules.LightningBolt),
+            6 => (1, 20, 10, 0x20f, ProjectileAnimationRules.FireBolt),
+            _ => throw new ArgumentOutOfRangeException(nameof(kind))
+        };
         byte[] data = world.Player.Data;
         var origin = new MapPosition(data[0x4d1d], data[0x4d1c]);
         var point = SpellTargetRules.Clip(origin, target, p =>
@@ -25,10 +36,10 @@ internal static class MagicArrowActions
             return (image.Data(image.Segments[20])[0x10e + data[cell] * 4] & 64) != 0 || index != 0 && ItemStore.Word(world.MapObjects[index], 0) != 0;
         });
         if (point.X == 0 || point.Y == 0 || point.X == 63 || point.Y == 63)
-            throw new NotSupportedException("Cold Ball splash at the map storage edge is not recovered.");
+            throw new NotSupportedException("Area spell splash at the map storage edge is not recovered."); // recovery-guard: e1-spell-dispatch
         var offsets = new (int X, int Y)[] { (0,-1), (1,-1), (1,0), (1,1), (0,1), (-1,1), (-1,0), (-1,-1) };
-        var primary = Prepare(world, items, image, target, removeKilled, awardExperience, messages, 4, 2, 16, 0x20d,
-            ProjectileAnimationRules.ColdBolt, afterApply: () => ApplyNeighbor(0));
+        var primary = Prepare(world, items, image, target, removeKilled, awardExperience, messages, kind, descriptor.Attack, descriptor.Strength, descriptor.Name,
+            descriptor.Animation, afterApply: () => ApplyNeighbor(0));
         return primary;
 
         void ApplyNeighbor(int ordinal)
@@ -38,8 +49,8 @@ internal static class MagicArrowActions
             int cell = 0xce2 + (neighbor.Y * 64 + neighbor.X) * 3; byte index = data[cell + 2];
             if (index == 0 || ItemStore.Word(world.MapObjects[index], 0) == 0) { ApplyNeighbor(ordinal + 1); return; }
             void RemoveKilled(byte objectIndex) { if (removeAreaKilled(objectIndex)) data[cell + 2] = 0; }
-            var plan = Prepare(world, items, image, neighbor, RemoveKilled, awardExperience, messages, 4, 2, 8, 0x20d,
-                ProjectileAnimationRules.ColdBolt, clip: false, accuracyOrigin: point, afterApply: () => ApplyNeighbor(ordinal + 1));
+            var plan = Prepare(world, items, image, neighbor, RemoveKilled, awardExperience, messages, kind, descriptor.Attack, descriptor.Splash, descriptor.Name,
+                descriptor.Animation, clip: false, accuracyOrigin: point, afterApply: () => ApplyNeighbor(ordinal + 1));
             plan.Apply();
         }
 
@@ -47,8 +58,8 @@ internal static class MagicArrowActions
         {
             var player = new MapPosition(data[0x4d1d], data[0x4d1c]);
             if (MovementRules.GetDistance(center, player) >= 2) return;
-            messages.Add(OriginalTextRecovery.Read(image, 0x2b).Replace("%i", OriginalTextRecovery.Read(image, 0x20d), StringComparison.Ordinal));
-            short[] mapping = CombatDataRecovery.ReadResistanceMapping(image); short resistance = mapping[2]; int damage = 8;
+            messages.Add(OriginalTextRecovery.Read(image, 0x2b).Replace("%i", OriginalTextRecovery.Read(image, descriptor.Name), StringComparison.Ordinal));
+            short[] mapping = CombatDataRecovery.ReadResistanceMapping(image); short resistance = mapping[descriptor.Attack]; int damage = descriptor.Splash;
             if (resistance >= 0)
             {
                 short level = unchecked((short)ItemStore.Word(data, 0x4918 + resistance * 2));

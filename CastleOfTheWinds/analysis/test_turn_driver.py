@@ -3480,6 +3480,69 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(total, 55)
         print(f"PASS reserved resistance callbacks 0x23-0x2d: {total} direct arithmetic-boundary cases match native.")
 
+    def test_area_ball_due_creatures_and_overdraw_match_native(self):
+        with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
+            original = json.load(stream)['state']
+        data = bytes.fromhex(original['data']); origin = (data[0x4d1d], data[0x4d1c])
+        targets = []
+        for y in range(struct.unpack_from('<H', data, 0x480)[0]):
+            for x in range(struct.unpack_from('<H', data, 0x482)[0]):
+                index = data[0xce2 + (y * 64 + x) * 3 + 2]
+                if index:
+                    handle = struct.unpack_from('<H', data, 0x4960 + index * 2)[0]
+                    if struct.unpack_from('<H', bytes.fromhex(original['records'][str(handle)]))[0]: targets.append((x, y))
+        target = min(targets, key=lambda p: max(abs(p[0] - origin[0]), abs(p[1] - origin[1])))
+        for spell, operation in ((28, 'spell-fireball'), (29, 'spell-ball-lightning')):
+            for mana, proceed in ((100, True), (0, True), (0, False)):
+                with self.subTest(spell=spell, mana=mana, proceed=proceed):
+                    data = bytearray.fromhex(original['data']); data[0x63e + spell * 12] = 3
+                    struct.pack_into('<HHH', data, 0x4cfc, 1000, 100, mana); struct.pack_into('<H', data, 0xb6, 0)
+                    struct.pack_into('<H', data, 0x3d84, 0)
+                    struct.pack_into('<H', data, 0x4be8, 0)
+                    width = struct.unpack_from('<H', data, 0x482)[0]; height = struct.unpack_from('<H', data, 0x480)[0]
+                    struct.pack_into('<HH', data, 0x412c, width * 32, height * 32)
+                    state = dict(original, data=data.hex())
+                    native, managed = self.compare(dict(operation=operation, state=state, input=dict(target=list(target), proceed=proceed)),
+                        logical_heap_handles=True, allowed_data_differences=range(0x4140, 0x4144))
+                    if proceed: self.assertGreater(len(native['randomDraws']), 0)
+
+    def test_area_ball_player_resistance_door_and_animation_match_native(self):
+        with gzip.open(ROOT / 'evidence/ghidra/cold-ball-effect-episode-1.json.gz', 'rt') as stream:
+            corpus = json.load(stream)
+        splash = next(trace for trace in corpus['traces'] if trace['kind'] == 'player-splash')
+        for spell, operation, resistance_slot in ((13, 'spell-cold-ball', 1), (28, 'spell-fireball', 0), (29, 'spell-ball-lightning', 2)):
+            for resistance, health, animation, door in ((-2, 100, 0, False), (0, 1, 0, False), (2, 100, 0, False),
+                                                       (16, 100, 0, False), (0, 100, 1, False), (0, 100, 0, True)):
+                with self.subTest(spell=spell, resistance=resistance, health=health, animation=animation, door=door):
+                    state = dict(splash['before'], records=dict(splash['before']['records']))
+                    data = bytearray.fromhex(state['data']); data[0x63e + spell * 12] = 3
+                    struct.pack_into('<HHH', data, 0x4cfc, health, 100, 100)
+                    struct.pack_into('<h', data, 0x4918 + resistance_slot * 2, resistance)
+                    struct.pack_into('<H', data, 0x5ae, 0xffff); struct.pack_into('<H', data, 0xb6, animation)
+                    struct.pack_into('<HH', data, 0x412c, struct.unpack_from('<H', data, 0x482)[0] * 32, struct.unpack_from('<H', data, 0x480)[0] * 32)
+                    if door:
+                        x, y = splash['target']; cell = 0xce2 + (y * 64 + x) * 3
+                        data[cell] = 16; data[cell + 2] = 0
+                    state.update(data=data.hex(), nextHandle=max(map(int, state['records'])) + 2)
+                    native, managed = self.compare(dict(operation=operation, state=state,
+                        input=dict(target=splash['target'], realTimeAnimation=bool(animation), animationClockCentiseconds=list(range(0, 102400, 100)))),
+                        logical_heap_handles=True, allowed_data_differences=range(0x4140, 0x4144))
+
+    def test_fireball_and_ball_lightning_full_casts_match_native(self):
+        with gzip.open(ROOT / 'evidence/ghidra/cold-ball-effect-episode-1.json.gz', 'rt') as stream:
+            corpus = json.load(stream)
+        for spell, operation in ((28, 'spell-fireball'), (29, 'spell-ball-lightning')):
+            for ordinal, trace in enumerate(corpus['traces'] + corpus['primaryTraces']):
+                with self.subTest(spell=spell, ordinal=ordinal):
+                    original = trace['before']; state = dict(original, records=dict(original['records']))
+                    data = bytearray.fromhex(state['data']); data[0x63e + spell * 12] = 3
+                    struct.pack_into('<HH', data, 0x4cfe, 100, 100)
+                    struct.pack_into('<H', data, 0x5ae, 0xffff); struct.pack_into('<H', data, 0xb6, 0)
+                    struct.pack_into('<HH', data, 0x412c, struct.unpack_from('<H', data, 0x482)[0] * 32, struct.unpack_from('<H', data, 0x480)[0] * 32)
+                    state.update(data=data.hex(), nextHandle=original.get('nextHandle', max(map(int, state['records'])) + 2))
+                    native, managed = self.compare(dict(operation=operation, state=state, input=dict(target=trace['target'])),
+                        logical_heap_handles=True, allowed_data_differences=range(0x4140, 0x4144))
+
     def test_shipped_slow_monster_immunity_branch_has_no_template_producer(self):
         env = turn_driver.runpy.run_path(str(ROOT / 'analysis/native_episode_one.py'))
         selection = env['segments'][19]['original']; species = env['segments'][18]['original']
