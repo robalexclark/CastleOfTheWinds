@@ -1047,7 +1047,7 @@ internal sealed class LevelWorld
     internal bool BeginCloneMonsterSpell(bool continueOverdraw) => BeginImmediateSpell(35, continueOverdraw, null);
     internal void BeginChargedTarget(ushort spellIndex)
     {
-        if (spellIndex is not (2 or 3 or 7 or 15 or 16)) throw new ArgumentOutOfRangeException(nameof(spellIndex));
+        if (spellIndex is not (2 or 3 or 7 or 13 or 15 or 16 or 23 or 24 or 28 or 29 or 31 or 33 or 34 or 35)) throw new ArgumentOutOfRangeException(nameof(spellIndex));
         RequireNoSpellChoice();
         WorldScheduler.RequireSupported(this, items);
         Data[0x4eb6] = 1;

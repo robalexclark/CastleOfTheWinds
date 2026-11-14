@@ -68,8 +68,8 @@ internal static class WorldEffectQueue
             throw new NotSupportedException("World effect 0x67 requires a spell-choice scheduler continuation."); // recovery-guard: e1-effect-103
         if ((current.Remaining != 0 && !Supported(current)) || pending.Any(effect => !Supported(effect)))
             throw new NotSupportedException("This world-effect callback needs additional integration."); // recovery-guard: e1-world-expiry
-        if ((current.Remaining != 0 && current.Type == 0x69 && current.Parameter is not (0 or 1 or 2 or 3 or 4 or 5 or 6 or 7 or 8 or 9 or 0x0b or 0x0c or 0x0d or 0x0e or 0x0f or 0x10 or >= 0x12 and <= 0x16 or 0x1a or 0x1b or 0x1e)) ||
-            pending.Any(effect => effect.Type == 0x69 && effect.Parameter is not (0 or 1 or 2 or 3 or 4 or 5 or 6 or 7 or 8 or 9 or 0x0b or 0x0c or 0x0d or 0x0e or 0x0f or 0x10 or >= 0x12 and <= 0x16 or 0x1a or 0x1b or 0x1e)))
+        if ((current.Remaining != 0 && current.Type == 0x69 && current.Parameter is not (0 or 1 or 2 or 3 or 4 or 5 or 6 or 7 or 8 or 9 or 0x0b or 0x0c or 0x0d or 0x0e or 0x0f or 0x10 or >= 0x12 and <= 0x16 or 0x17 or 0x18 or 0x1a or 0x1b or 0x1c or 0x1d or 0x1e or 0x1f or 0x21 or 0x22 or 0x23)) ||
+            pending.Any(effect => effect.Type == 0x69 && effect.Parameter is not (0 or 1 or 2 or 3 or 4 or 5 or 6 or 7 or 8 or 9 or 0x0b or 0x0c or 0x0d or 0x0e or 0x0f or 0x10 or >= 0x12 and <= 0x16 or 0x17 or 0x18 or 0x1a or 0x1b or 0x1c or 0x1d or 0x1e or 0x1f or 0x21 or 0x22 or 0x23)))
             throw new NotSupportedException("World-effect callback 0x69 index needs additional integration."); // recovery-guard: e1-effect-105
         if (data[0x4eb6] is not (1 or 3) && !(data[0x4eb6] == 2 && ItemStore.Word(data, 0x5ae) <= 7) &&
             ((current.Remaining != 0 && current.Type == 0x69 && IsTargetSpell(current.Parameter)) || pending.Any(effect => effect.Type == 0x69 && IsTargetSpell(effect.Parameter))))
@@ -108,7 +108,7 @@ internal static class WorldEffectQueue
         Func<TimedEffect, string?>? summonCreature = null, Action<ushort>? beginTargetSpell = null)
     {
         var (current, pending) = Read(data, items, image, awardNextLevel is not null);
-        if (resumeAtCurrent && current.Type == 0x69 && current.Parameter is not (0 or 1 or 2 or 3 or 4 or 5 or 6 or 7 or 8 or 9 or 0x0b or 0x0c or 0x0d or 0x0e or 0x0f or 0x10 or >= 0x12 and <= 0x16 or 0x1a or 0x1b or 0x1e))
+        if (resumeAtCurrent && current.Type == 0x69 && current.Parameter is not (0 or 1 or 2 or 3 or 4 or 5 or 6 or 7 or 8 or 9 or 0x0b or 0x0c or 0x0d or 0x0e or 0x0f or 0x10 or >= 0x12 and <= 0x16 or 0x17 or 0x18 or 0x1a or 0x1b or 0x1c or 0x1d or 0x1e or 0x1f or 0x21 or 0x22 or 0x23))
             throw new NotSupportedException("World-effect callback 0x69 index needs additional integration."); // recovery-guard: e1-effect-105
         if ((current.Remaining != 0 && current.Type == 0x69 && IsTargetSpell(current.Parameter) || pending.Any(effect => effect.Type == 0x69 && IsTargetSpell(effect.Parameter))) && beginTargetSpell is null)
             throw new NotSupportedException("World-effect Light targeting requires an active input handler."); // recovery-guard: e1-effect-105
@@ -211,6 +211,7 @@ internal static class WorldEffectQueue
             if (effect.Type == 0x69 && IsTargetSpell(effect.Parameter))
             {
                 beginTargetSpell!(effect.Parameter);
+                messages.Add(OriginalTextRecovery.Read(image, 0x206));
                 return;
             }
             if (effect.Type == 0x69 && effect.Parameter == 8)
@@ -457,7 +458,7 @@ internal static class WorldEffectQueue
         return (messages.ToArray(), health, suspended, remainingElapsed, hasResumableCurrent);
     }
 
-    static bool IsTargetSpell(ushort index) => index is 2 or 3 or 6 or 7 or 13 or 15 or 16 or 23;
+    static bool IsTargetSpell(ushort index) => index is 2 or 3 or 6 or 7 or 13 or 15 or 16 or 23 or 24 or 28 or 29 or 31 or 33 or 34 or 35;
 
     static int ClockCentiseconds(DateTime now) => ((now.Hour * 60 + now.Minute) * 60 + now.Second) * 100 + now.Millisecond / 10;
 }

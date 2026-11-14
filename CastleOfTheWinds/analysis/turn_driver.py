@@ -149,6 +149,8 @@ def step(request):
                 set(inputs) - {'target', 'animationClockCentiseconds', 'localDateTime', 'proceed', 'realTimeAnimation'}):
             raise ValueError('Magic Arrow requires an in-map target and optional pinned clock inputs')
         magic_arrow_target = target
+    if request.get('operation') == 'item-use' and 'target' in request['input']:
+        magic_arrow_target = request['input']['target']
     env = runpy.run_path(str(Path(__file__).with_name('native_episode_one.py')))
     cpu, segments = env['cpu'], env['segments']
     machine = env['hook'].__globals__
@@ -654,6 +656,16 @@ def step(request):
                 (operation == 'spell-immediate' and index not in immediate_spells)):
             raise ValueError('Immediate spell step requires a supported spell index')
         env['call'](22, 0x00e4, [index], instruction_budget=100_000_000)
+    elif operation == 'item-factory':
+        inputs = request['input']
+        env['call'](14, 0x07c2, [inputs.get('mode', 0), inputs['subtype'], inputs['kind'], inputs.get('depth', 1)])
+        created = cpu.reg_read(UC_X86_REG_AX)
+        if inputs.get('attachToBag'):
+            player = word(0x4dea)
+            bag = struct.unpack('<H', cpu.mem_read(0xd0000 + heap[player][0] + 43 + 13 * 5, 2))[0]
+            env['call'](14, 0x0162, [1, 0xffff, bag, created])
+            if cpu.reg_read(UC_X86_REG_AX) != 1: raise ValueError('Factory item did not fit bag')
+        cpu.reg_write(UC_X86_REG_AX, created)
     elif operation == 'item-use':
         handle = request['input'].get('handle')
         if type(handle) is not int or handle not in heap:
@@ -665,6 +677,12 @@ def step(request):
             env['call'](14, 0x1522, [selection])
         finally:
             cpu.mem_write(0xd0000 + player_pointer + 0x3f, selected_container)
+        if word(0x98) == 6 and word(0x32a) == 0x29 and ('target' in request['input'] or request['input'].get('cancel')):
+            magic_arrow_prompts.extend(messages[-1:]); del messages[-1:]
+            if request['input'].get('cancel'):
+                env['call'](8, 0x04a4, [21])
+            else:
+                env['call'](22, 0x0332, [], instruction_budget=100_000_000)
     elif operation == 'queued-door':
         inputs = request['input']
         action, x, y = inputs.get('action'), inputs.get('x'), inputs.get('y')
@@ -808,7 +826,7 @@ def step(request):
                 nativeSpellChoices=native_spell_choices,
                 nativeEffectDispatches=effect_dispatches,
                 nativeAnimationPixelCalls=animation_pixel_calls)
-    if magic_arrow_target is not None:
+    if magic_arrow_target is not None or request.get('operation') == 'item-use' and request['input'].get('cancel'):
         result_data['targetPrompts'] = magic_arrow_prompts
     if allocation_trace is not None:
         result_data['localAllocationTrace'] = allocation_trace

@@ -3479,6 +3479,77 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(total, 55)
         print(f"PASS reserved resistance callbacks 0x23-0x2d: {total} direct arithmetic-boundary cases match native.")
 
+    def test_charged_target_wand_native_producers_match(self):
+        with gzip.open(ROOT / 'evidence/ghidra/sleep-monster-cast-episode-1.json.gz', 'rt') as stream:
+            trace = next(case for case in json.load(stream)['traces'] if any('fall asleep' in text for text in case['texts']))
+        for subtype, spell in ((8, 23), (11, 24), (12, 33), (13, 34), (15, 35), (16, 13), (17, 31), (18, 29), (19, 28)):
+            with self.subTest(subtype=subtype, spell=spell):
+                state = dict(trace['before'], records=dict(trace['before']['records']))
+                data = bytearray.fromhex(state['data']); struct.pack_into('<HHH', data, 0x4cfc, 1000, 100, 0)
+                struct.pack_into('<H', data, 0x5ae, 0xffff); struct.pack_into('<H', data, 0xb6, 0)
+                state.update(data=data.hex(), nextHandle=max(map(int, state['records'])) + 2)
+                created = step(dict(operation='item-factory', state=state, input=dict(kind=3, subtype=subtype, depth=10, attachToBag=True)))
+                state = created['state']
+                # Native factory allocates the returned item first, then any record growth.
+                handle = max(map(int, trace['before']['records'])) + 2
+                self.assertEqual(bytes.fromhex(state['records'][str(handle)])[:2], bytes((3, subtype)))
+                for action in ('pending', 'complete', 'cancel'):
+                    with self.subTest(action=action):
+                        inputs = dict(handle=handle)
+                        if action == 'complete': inputs['target'] = trace['target']
+                        if action == 'cancel': inputs['cancel'] = True
+                        native, managed = self.compare(dict(operation='item-use', state=state, input=inputs), logical_heap_handles=True,
+                            allowed_data_differences=range(0x4140, 0x4144))
+                        after = bytes.fromhex(native['state']['data']); before = bytes.fromhex(state['records'][str(handle)])
+                        item = bytes.fromhex(native['state']['records'][str(handle)])
+                        self.assertEqual(struct.unpack_from('<H', item, 14)[0], struct.unpack_from('<H', before, 14)[0] - 4)
+                        self.assertEqual(struct.unpack_from('<H', after, 0x4d00)[0], 0)
+                        self.assertEqual(after[0x4100 + (subtype >> 3)] & (1 << (subtype & 7)), 1 << (subtype & 7))
+                        self.assertEqual(struct.unpack_from('<H', after, 0x830)[0], spell if action == 'pending' else 0xffff)
+
+    def test_charged_target_wand_last_zero_dead_charge_states_match(self):
+        with gzip.open(ROOT / 'evidence/ghidra/sleep-monster-cast-episode-1.json.gz', 'rt') as stream:
+            trace = next(case for case in json.load(stream)['traces'] if any('fall asleep' in text for text in case['texts']))
+        for subtype in (8, 11, 12, 13, 15, 16, 17, 18, 19):
+            with self.subTest(subtype=subtype):
+                state = dict(trace['before'], records=dict(trace['before']['records']))
+                data = bytearray.fromhex(state['data']); struct.pack_into('<HHH', data, 0x4cfc, 1000, 100, 0)
+                struct.pack_into('<H', data, 0x5ae, 0xffff); struct.pack_into('<H', data, 0xb6, 0)
+                data[0x4100 + (subtype >> 3)] = 255
+                struct.pack_into('<HH', data, 0x4d14, 2, 3)  # Non-unit action scaling, applied again at target completion.
+                state.update(data=data.hex(), nextHandle=max(map(int, state['records'])) + 2)
+                handle = state['nextHandle']
+                state = step(dict(operation='item-factory', state=state, input=dict(kind=3, subtype=subtype, depth=10, attachToBag=True)))['state']
+                while struct.unpack_from('<H', bytes.fromhex(state['records'][str(handle)]), 14)[0] >> 2 > 1:
+                    state = step(dict(operation='item-use', state=state, input=dict(handle=handle, cancel=True)))['state']
+                native, _ = self.compare(dict(operation='item-use', state=state, input=dict(handle=handle, cancel=True)),
+                    logical_heap_handles=True, allowed_data_differences=range(0x4140, 0x4144))
+                drained = bytes.fromhex(native['state']['records'][str(handle)])
+                self.assertEqual(struct.unpack_from('<H', drained, 14)[0], 0)
+                self.assertEqual(drained[9], 2)
+                for dead in (False, True):
+                    native, _ = self.compare(dict(operation='item-use', state=native['state'], input=dict(handle=handle, target=trace['target'])),
+                        logical_heap_handles=True, allowed_data_differences=range(0x4140, 0x4144))
+                    self.assertEqual(bytes.fromhex(native['state']['records'][str(handle)])[9], 3)
+                    self.assertEqual(native['messages'][0], 'Phhhhttt')
+
+    def test_public_world_effect_target_callbacks_match_native(self):
+        source = self.traces[0]['before']
+        for index in (13, 23, 24, 28, 29, 31, 33, 34, 35):
+            with self.subTest(index=index):
+                state = dict(source, records=dict(source['records']))
+                data = bytearray.fromhex(source['data'])
+                for pointer in (0x504, 0x506, 0x4154, 0x4ce6, 0x4eba): struct.pack_into('<H', data, pointer, 0)
+                struct.pack_into('<5H', data, 0x4de0, 1, 0x69, index, 0, 0)
+                data[0x4c56:0x4c59] = bytes((11, 4, 9))
+                struct.pack_into('<H', data, 0x5ae, 0xffff)
+                state['data'] = data.hex()
+                native, managed = self.compare(dict(operation='player-search', state=state, input=dict(action=42)),
+                    logical_heap_handles=True, allowed_data_differences=range(0x4140, 0x4144))
+                after = bytes.fromhex(managed['state']['data'])
+                self.assertEqual(struct.unpack_from('<H', after, 0x830)[0], index)
+                self.assertEqual(struct.unpack_from('<H', after, 0x98)[0], 6)
+
     def test_win16_muldiv_matches_supplied_gdi_instructions(self):
         from unicorn import Uc, UC_ARCH_X86, UC_MODE_16
         from unicorn.x86_const import UC_X86_REG_CS, UC_X86_REG_IP, UC_X86_REG_SS, UC_X86_REG_SP, UC_X86_REG_BP, UC_X86_REG_AX, UC_X86_REG_DX
@@ -5028,7 +5099,7 @@ class TurnDriverTest(unittest.TestCase):
         data = bytearray.fromhex(state['data'])
         for offset in (0x504, 0x506, 0x4154, 0x4de0, 0x4ce6, 0x4eba):
             struct.pack_into('<H', data, offset, 0)
-        for index in (2, 3, 6, 7, 13, 15, 16):
+        for index in (2, 3, 6, 7, 13, 15, 16, 23, 24, 28, 29, 31, 33, 34, 35):
             with self.subTest(index=index):
                 case = dict(state)
                 case_data = bytearray(data)
@@ -5044,7 +5115,7 @@ class TurnDriverTest(unittest.TestCase):
 
     def test_world_effect_69_queued_target_promotes_after_active_effect(self):
         source = self.traces[0]['before']
-        for index in (2, 3, 6, 7, 13, 15, 16):
+        for index in (2, 3, 6, 7, 13, 15, 16, 23, 24, 28, 29, 31, 33, 34, 35):
             with self.subTest(index=index):
                 state = dict(source); state['records'] = dict(source['records'])
                 data = bytearray.fromhex(source['data'])

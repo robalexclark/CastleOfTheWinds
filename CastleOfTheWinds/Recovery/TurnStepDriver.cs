@@ -164,7 +164,31 @@ internal static class TurnStepDriver
                 session.RestoreFreeObjectRecord(freeRecord!);
                 string? itemUseUnsupported = null;
                 OpeningSnapshot? itemUseSnapshot = null;
-                try { itemUseSnapshot = session.Use(handle); }
+                string[] itemTargetPrompts = [];
+                try
+                {
+                    itemUseSnapshot = session.Use(handle);
+                    if (itemUseSnapshot.Casting is { Phase: "target" } target &&
+                        (input.TryGetProperty("target", out _) || input.TryGetProperty("cancel", out _)))
+                    {
+                        itemTargetPrompts = [target.Text ?? string.Empty];
+                        string beforeTarget = JsonSerializer.Serialize(ExportState(session)); int beforeDraws = draws.Count;
+                        try
+                        {
+                            itemUseSnapshot = input.TryGetProperty("cancel", out var cancel) && cancel.GetBoolean()
+                                ? session.CancelTarget(target.Id)
+                                : session.TargetSpell(target.Id, input.GetProperty("target")[0].GetInt32(), input.GetProperty("target")[1].GetInt32());
+                        }
+                        catch (NotSupportedException error)
+                        {
+                            if (JsonSerializer.Serialize(ExportState(session)) != beforeTarget || draws.Count != beforeDraws)
+                                throw new InvalidDataException("Charged target refusal changed gameplay state or RNG.");
+                            itemUseUnsupported = error.Message; itemUseSnapshot = session.Snapshot();
+                        }
+                        for (int frame = 0; itemUseSnapshot.Casting is { Phase: "animation" } casting && frame < 512; frame++)
+                            itemUseSnapshot = session.AdvanceCast(casting.Id, casting.Sequence);
+                    }
+                }
                 catch (NotSupportedException error) { itemUseUnsupported = error.Message; }
                 var itemUseRecords = session.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value);
                 foreach (var pair in session.ObjectHandles) itemUseRecords.Add(pair.Value, session.MapObject(pair.Key).ToArray());
@@ -172,7 +196,8 @@ internal static class TurnStepDriver
                 if (itemUseFreeHandle != 0) itemUseRecords.Add(itemUseFreeHandle, session.FreeObjectRecord);
                 string[] itemUseMessages = itemUseSnapshot?.Message.Split("\r\n", StringSplitOptions.RemoveEmptyEntries) ?? [];
                 return Result(session.Data.ToArray(), itemUseRecords, session.NextHandle, 0, itemUseMessages, draws,
-                    evidenceReads, itemUseUnsupported, levelCaches: session.StepCachePayloads);
+                    evidenceReads, itemUseUnsupported, storyPage: itemUseSnapshot?.Story?.Id, levelCaches: session.StepCachePayloads,
+                    targetPrompts: input.TryGetProperty("target", out _) || input.TryGetProperty("cancel", out _) ? itemTargetPrompts : null);
             }
             if (request.TryGetProperty("operation", out var magicArrowOperation) && magicArrowOperation.GetString() is "spell-magic-arrow" or "spell-sleep-monster" or "spell-slow-monster" or "spell-haste-monster" or "spell-fireball" or "spell-ball-lightning" or "spell-cold-ball" or "spell-teleport-away" or "spell-clone-monster" or "spell-transmogrify")
             {
@@ -348,11 +373,10 @@ internal static class TurnStepDriver
                     return DateTime.UnixEpoch.AddMilliseconds(samples[sampleIndex++] * 10L);
                 };
             }
-            List<string> messagesForTarget = [];
             var levels = new LevelWorld(world, items, image, handles, readLocalClock, beginTargetSpell: index =>
             {
-                if (index is not (2 or 3 or 6 or 7 or 13 or 15 or 16)) throw new NotSupportedException($"World-effect target spell {index} is not recovered."); // recovery-guard: e1-effect-105
-                messagesForTarget.Add(OriginalTextRecovery.Read(image, 0x206));
+                if (index is not (2 or 3 or 6 or 7 or 13 or 15 or 16 or 23 or 24 or 28 or 29 or 31 or 33 or 34 or 35)) throw new NotSupportedException($"World-effect target spell {index} is not recovered."); // recovery-guard: e1-effect-105
+
             });
             ItemStore.Put(data, 0x495e, viewportWidth); ItemStore.Put(data, 0x4d68, viewportHeight);
             levels.RestoreStepCachePayloads(memoryCaches, diskCaches, nextCacheHandle, nextDiskCacheToken);
@@ -428,7 +452,7 @@ internal static class TurnStepDriver
             var outputRecords = items.Records.ToDictionary(pair => pair.Key, pair => pair.Value);
             foreach (var pair in levels.ObjectHandles) outputRecords.Add(pair.Value, levels.World.MapObjects[pair.Key]);
             if (levels.FreeObjectHandle != 0) outputRecords.Add(levels.FreeObjectHandle, levels.FreeObjectRecord);
-            return Result(data, outputRecords, items.NextHandle, nativeResult, levels.Messages.Concat(messagesForTarget).ToArray(), draws, evidenceReads, unsupported,
+            return Result(data, outputRecords, items.NextHandle, nativeResult, levels.Messages.ToArray(), draws, evidenceReads, unsupported,
                 levelCaches: levels.StepCachePayloads);
         }
         finally

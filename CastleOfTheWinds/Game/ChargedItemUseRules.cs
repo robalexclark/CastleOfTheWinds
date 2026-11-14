@@ -7,13 +7,9 @@ public readonly record struct ChargedItemUse(ushort EffectKind, ushort EffectPar
 {
     public bool HasCharges => !Empty && !Dead && Charges != 0;
     public bool Detection => HasCharges && EffectKind == 105 && EffectParameter is 1 or 8 or 9;
-    public bool LightTarget => HasCharges && EffectKind == 105 && EffectParameter == 2;
-    public bool MagicArrowTarget => HasCharges && EffectKind == 105 && EffectParameter == 3;
-    public bool ColdBoltTarget => HasCharges && EffectKind == 105 && EffectParameter == 7;
-    public bool FireBoltTarget => HasCharges && EffectKind == 105 && EffectParameter == 15;
-    public bool LightningBoltTarget => HasCharges && EffectKind == 105 && EffectParameter == 16;
+    public bool Targeted => HasCharges && EffectKind == 105 && EffectParameter is 2 or 3 or 7 or 13 or 15 or 16 or 23 or 24 or 28 or 29 or 31 or 33 or 34 or 35;
     public bool Supported => Empty || Dead || Charges == 0 ||
-        EffectKind == 105 && EffectParameter is 1 or 2 or 3 or 7 or 8 or 9 or 14 or 15 or 16 or 27 or 30;
+        (Targeted || EffectKind == 105 && EffectParameter is 1 or 8 or 9 or 14 or 27 or 30);
 }
 
 public static class ChargedItemUseRules

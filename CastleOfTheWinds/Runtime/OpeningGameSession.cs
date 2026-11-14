@@ -822,9 +822,9 @@ public sealed class OpeningGameSession
                     FinishChargedItem();
                     return SnapshotCore(chargedUse.Empty ? OriginalTextRecovery.Read(image, 0x13c) : OriginalTextRecovery.Read(image, 0x291));
                 }
-                if (chargedUse.LightTarget || chargedUse.MagicArrowTarget || chargedUse.ColdBoltTarget || chargedUse.FireBoltTarget || chargedUse.LightningBoltTarget)
+                if (chargedUse.Targeted)
                 {
-                    int spellIndex = chargedUse.LightTarget ? 2 : chargedUse.MagicArrowTarget ? 3 : chargedUse.ColdBoltTarget ? 7 : chargedUse.FireBoltTarget ? 15 : 16;
+                    int spellIndex = chargedUse.EffectParameter;
                     levels.BeginChargedTarget((ushort)spellIndex);
                     Guid castId = Guid.NewGuid();
                     string pending = OriginalTextRecovery.Read(image, 0x206);
@@ -1471,7 +1471,7 @@ public sealed class OpeningGameSession
         QueueStory(new(textId, OriginalTextRecovery.Read(image, textId), OriginalTextRecovery.Read(image, titleId)));
     void BeginWorldEffectTarget(ushort index)
     {
-        if (index is not (2 or 3 or 6 or 7 or 13 or 15 or 16)) throw new NotSupportedException($"World-effect target spell {index} is not recovered."); // recovery-guard: e1-effect-105
+        if (index is not (2 or 3 or 6 or 7 or 13 or 15 or 16 or 23 or 24 or 28 or 29 or 31 or 33 or 34 or 35)) throw new NotSupportedException($"World-effect target spell {index} is not recovered."); // recovery-guard: e1-effect-105
         casting = new(Guid.NewGuid(), "target", 0, Position.X, Position.Y, [], Text: OriginalTextRecovery.Read(image, 0x206), SpellIndex: index);
     }
     void QueueStory(StoryView view)

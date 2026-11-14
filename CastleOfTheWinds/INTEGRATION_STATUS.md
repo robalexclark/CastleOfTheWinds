@@ -12,8 +12,12 @@ entries, none general; it is not a complete inventory of that episode.
 The native and managed step drivers now compare Rune expiry from area16 into
 floor9 through memory cache, disk cache and fixed-floor construction on a miss.
 A chained area16-to9-to16 comparison also covers a fixed-to-deep memory-cache return.
-Other selector ranges and full learned-spell cast ordering remain open, so this
-does not promote a ledger entry.
+All 34 shipped learnable Episode I spell indices now have public cast routes.
+Remaining branch and producer limitations are still named in the ledger; public
+routing alone does not promote the dispatcher to general. Nine target-wand
+producers now reuse these handlers with native charge, price, knowledge and
+cancellation behavior. Scheduled target prompts now come from the runtime,
+rather than being manufactured by the test driver.
 
 The prepared Episode I ending works through public HTTP: the amulet requests
 page 15, then the save prompt and winner text, with a fresh-process save
@@ -28,8 +32,10 @@ and saved at full health. Its fixed two-hour budget expired at character level1,
 with no ending; the journal records incomplete acceptance and preserves its saves
 outside the repository.
 
-The latest aggregate passed in 451.331 seconds against a 593.94-second budget
-for the patch committed as `a46ef9f8`; its report records the pre-commit dirty tree.
+The latest aggregate passed in 462.103 seconds against a 593.94-second budget
+for the charged target-wand integration packet; its report records the pre-commit
+dirty tree based on `fba46379`. Managed all took 208.458 seconds and the native
+driver took 238.241 seconds, with the consumed clean-start reservation skipped.
 Release build, managed all, native driver and prepared ending/save checks passed.
 It validates recovered components and the prepared ending; it does not
 establish campaign completion.
