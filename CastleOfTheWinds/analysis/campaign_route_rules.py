@@ -171,6 +171,9 @@ def should_checkpoint_floor(rank, deepest_rank):
 def campaign_training_target(level, minimum_level, current_level, depth_scaled=False):
     return max(minimum_level, level if depth_scaled else min(level, current_level + 1))
 
+def retain_campaign_target(current, candidates):
+    return current if current in candidates else candidates[0] if candidates else None
+
 def campaign_depth_target_reached(level, minimum_level, current_level):
     return current_level >= max(minimum_level, level)
 

@@ -104,7 +104,7 @@ def main():
         'kind':'harness-retry' if args.retry_harness else 'new-character' if not args.resume else 'deepest-save-resume',
         'difficulty':0,'fixedClock':fixed_now,'attributes':json.loads(fixed_attributes),
         'startingSpell':4,'preferredSpell':5,'depthScaledTraining':True,
-        'depthScaledTarget':'max(minimumLevel,floor)','connectorTrainingTarget':'max(minimumLevel,1)',
+        'depthScaledTarget':'max(minimumLevel,floor)','connectorTrainingTarget':'max(minimumLevel,2)',
         'minimumLevelBeforeDescent':1,
         'trainingTargetOrder':'farthest from excluded hostile actors, then nearest',
         'phaseDoorThreatHealthLimit':[3,4],'shieldMaintainWhenSafe':True,
