@@ -265,6 +265,10 @@ def should_cast_campaign_shield(available, active, threatened=True):
     return available and not active and threatened
 
 
+def should_rest_for_mana(mana, maximum_mana, threatened, shield_active):
+    return mana < maximum_mana and not threatened and not shield_active
+
+
 def should_cast_campaign_heal(health, maximum_health, spells, mana):
     return health * 2 <= maximum_health and any(
         spell['index'] == 0 and spell['canCast'] and spell['manaCost'] <= mana for spell in spells)
