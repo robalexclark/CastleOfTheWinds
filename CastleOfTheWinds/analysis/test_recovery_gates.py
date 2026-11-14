@@ -104,6 +104,15 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertEqual(campaign_training_target(10, 8, 3), 8)
         self.assertEqual(campaign_training_target(3, 2, 1, depth_scaled=True), 2)
         self.assertEqual(campaign_training_target(10, 3, 3, depth_scaled=True), 9)
+
+    def test_acceptance_stops_instead_of_descending_below_floor_training_target(self):
+        route=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
+        acceptance=(ROOT/'analysis/accept_episode_one_ending.py').read_text()
+        block=route.split("print('PUBLIC_TRAINING_TARGET_UNREACHABLE'",1)[1].split('\ndef campaign_poison_requires_town',1)[0]
+        self.assertIn("print('PUBLIC_CAMPAIGN_TRAINING_BLOCKED'",block)
+        self.assertIn('raise SystemExit(0)',block)
+        self.assertIn("line.startswith('PUBLIC_CAMPAIGN_TRAINING_BLOCKED ')",acceptance)
+        self.assertIn("'training-target-unreachable'",acceptance)
         self.assertFalse(campaign_depth_target_reached(3, 2, 1))
         self.assertTrue(campaign_depth_target_reached(3, 2, 2))
         self.assertFalse(campaign_depth_target_reached(10, 8, 8))
@@ -165,9 +174,9 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertLess(area2_entry.index("print('PUBLIC_SHIELD_BEFORE_DESCENT',3"),
                         area2_entry.index("state=request(prefix+'/move',{'action':10})"))
         training=source.split('def train_current_floor',1)[1].split('\ndef enter_area3_from_area2',1)[0]
-        self.assertIn("if level>=3 and os.environ.get('COTW_DEPTH_SCALED_TRAINING')=='1' and not campaign_depth_target_reached(",training)
-        self.assertIn("PUBLIC_TRAINING_BELOW_TARGET_CONTINUE",training)
-        self.assertNotIn("raise SystemExit(1)",training)
+        self.assertIn("if os.environ.get('COTW_DEPTH_SCALED_TRAINING')=='1' and not campaign_depth_target_reached(",training)
+        self.assertIn("PUBLIC_CAMPAIGN_TRAINING_BLOCKED",training)
+        self.assertIn("raise SystemExit(0)",training)
         self.assertLess(training.index('cast_shield(prefix)'),training.index('hunt_until_level(prefix,level,target_level)'))
         self.assertIn("if level<7 and actors and training_actor_positions(prefix,state):",training)
         self.assertIn("'floor-cleared-or-only-unsafe-targets'",training)
@@ -933,6 +942,9 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertFalse(has_native_matched_death('PUBLIC_PHASE_DOOR_CAST survived native-managed-public-match RNG 7', []))
         self.assertFalse(has_native_matched_death(
             'PUBLIC_MOVE_HTTP_FAILURE_DIFFERENTIAL {"status":"native-managed-public-match"}',
+            [{'status':'native-managed-public-match'}]))
+        self.assertFalse(has_native_matched_death(
+            'EXPECTED OUTCOME floor progression: native-managed-public-match; no death event occurred',
             [{'status':'native-managed-public-match'}]))
 
     def test_campaign_closes_story_opened_by_an_adjacent_attack_before_more_movement(self):
