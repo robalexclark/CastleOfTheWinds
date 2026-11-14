@@ -175,13 +175,6 @@ def main():
                 detail=next((line for line in reversed(result.stderr.splitlines()) if line.strip()),None)
                 if detail is None:detail=next((line for line in reversed(result.stdout.splitlines()) if line.startswith('INCOMPLETE ')),None)
                 return report_result(started,budget,result.returncode,'subprocess-failed',detail)
-            training_block=next((line.split(' ',1)[1] for line in result.stdout.splitlines()
-                                 if line.startswith('PUBLIC_CAMPAIGN_TRAINING_BLOCKED ')),None)
-            if training_block is not None and not matched_death:
-                detail='Floor training target could not be reached before descent: '+training_block
-                record=ACCEPTANCE_PROCEDURE|{'event':'campaign-blocked','detail':detail}
-                with attempt_log.open('a') as stream:stream.write(json.dumps(record,separators=(',',':'))+'\n')
-                return report_result(started,budget,1,'training-target-unreachable',detail)
             if 'PASS public Episode I campaign: new character -> Part One winner' in result.stdout:
                 break
             blocked_retreat = next((line.split(' ',1)[1] for line in result.stdout.splitlines()

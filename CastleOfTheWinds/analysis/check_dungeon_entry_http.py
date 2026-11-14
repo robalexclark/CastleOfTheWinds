@@ -5,7 +5,7 @@ if __name__ != '__main__':
 import hashlib,json,os,struct,subprocess,sys,time,urllib.request,urllib.error
 from pathlib import Path
 from collections import deque
-from campaign_route_rules import DIRECTIONS as directions, actor_safe, adjacent_actor_action, armor_protection_bonus, campaign_church_service, campaign_depth_target_reached, campaign_phase_door_position_is_new, campaign_recovery_funding_target, can_rest_for_health, campaign_recovery_item_types, campaign_training_target, canonicalize_record_handles, choose_armor_upgrade, choose_retreat_action, choose_secret_route, floor_item_tiles, has_player_shield, has_timed_effect, is_container_record, is_cure_poison_item, is_mana_restoration_item, is_synchronous_healing_item, native_comparison_clock_matches, nearest_campaign_target_order, nearest_target_order, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, normalize_native_key_bindings, normalize_timed_queue_tail, route_prefix_to_actor, safer_target_order, secret_door_search_positions, should_cast_campaign_heal, should_cast_campaign_phase_door, should_cast_campaign_shield, should_refresh_final_floor, should_replace_campaign_checkpoint, should_retreat_for_poison, should_rest_for_mana, training_actor_positions as eligible_training_actor_positions
+from campaign_route_rules import DIRECTIONS as directions, actor_safe, adjacent_actor_action, armor_protection_bonus, campaign_church_service, campaign_depth_target_reached, campaign_phase_door_position_is_new, campaign_recovery_funding_target, campaign_town_stair_order, can_rest_for_health, campaign_recovery_item_types, campaign_training_target, canonicalize_record_handles, choose_armor_upgrade, choose_retreat_action, choose_secret_route, floor_item_tiles, has_player_shield, has_timed_effect, is_container_record, is_cure_poison_item, is_mana_restoration_item, is_synchronous_healing_item, native_comparison_clock_matches, nearest_campaign_target_order, nearest_target_order, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, normalize_native_key_bindings, normalize_timed_queue_tail, route_prefix_to_actor, safer_target_order, secret_door_search_positions, should_cast_campaign_heal, should_cast_campaign_phase_door, should_cast_campaign_shield, should_refresh_final_floor, should_replace_campaign_checkpoint, should_retreat_for_poison, should_rest_for_mana, training_actor_positions as eligible_training_actor_positions
 BASE=os.environ.get('CASTLE_HTTP_BASE','http://127.0.0.1:5080')
 os.environ['CASTLE_HTTP_BASE']=BASE
 test_now=os.environ.get('COTW_TEST_NOW')
@@ -948,19 +948,19 @@ def train_current_floor(prefix,level):
     if not state['deathReason'] and state['level']<target_level:
         scene=request(prefix+'/scene')['scene']
         actors=[obj for obj in scene['objects'] if obj['state'][0] or obj['state'][1]]
-        if level<7 and actors and has_reachable_training_target(prefix,state):
+        reachable_target=level<7 and actors and has_reachable_training_target(prefix,state)
+        if reachable_target:
             raise RuntimeError(f'Eligible creature targets remain after training stopped below level{target_level} on floor{level}.')
         print('PUBLIC_TRAINING_TARGET_UNREACHABLE','floor',level,'characterLevel',state['level'],
               'targetLevel',target_level,'activeActors',len(actors),'reason','floor-cleared-or-only-unsafe-targets',flush=True)
         eligible_targets=training_actor_positions(prefix,state) if actors else []
         if os.environ.get('COTW_DEPTH_SCALED_TRAINING')=='1' and not campaign_depth_target_reached(
                 level,minimum_level,state['level']) and eligible_targets:
-            print('PUBLIC_CAMPAIGN_TRAINING_BLOCKED',
+            print('PUBLIC_CAMPAIGN_TRAINING_EXHAUSTED',
                   json.dumps({'floor':level,'characterLevel':state['level'],'targetLevel':target_level,
                               'activeActors':len(actors),'eligibleTargets':len(eligible_targets),
-                              'reason':'eligible-targets-remain-before-training-target'},
+                              'reason':'no-reachable-safe-creature-targets'},
                              separators=(',',':')),flush=True)
-            raise SystemExit(0)
         if os.environ.get('COTW_DEPTH_SCALED_TRAINING')=='1' and not eligible_targets and \
                 not campaign_depth_target_reached(level,minimum_level,state['level']):
             print('PUBLIC_CAMPAIGN_TRAINING_EXHAUSTED',
@@ -1315,14 +1315,19 @@ def approach_target(prefix,target,width,height,level,allow_close_combat=False,av
           {'noPath':no_path,'secretProgress':secret_progress,'blockerProgress':blocker_progress},flush=True)
     return None
 
-def approach_stair(prefix,level,terrain,prefer_nearest=False):
+def approach_stair(prefix,level,terrain,prefer_nearest=False,prefer_town=False):
     scene=request(prefix+'/scene')['scene']
     stairs=[(i%scene['width'],i//scene['width']) for i,cell in enumerate(scene['cells']) if cell['terrain']==terrain]
     state=request(prefix)['state']
     actors=[(obj['position']['x'],obj['position']['y']) for obj in scene['objects'] if obj['state'][0] or obj['state'][1]]
     ordered=safer_target_order(stairs,(state['x'],state['y']),actors)
     routes=stair_routes(prefix,ordered,scene['width'],scene['height'])
-    if prefer_nearest:ordered=nearest_target_order(routes)
+    if prefer_town:
+        data=bytes.fromhex(http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']['data'])
+        ordered=campaign_town_stair_order(data,level,{stair:None if path is None else len(path)
+                                                     for stair,path in routes.items()})
+        ordered=ordered[:1]
+    elif prefer_nearest:ordered=nearest_target_order(routes)
     else:ordered.sort(key=lambda stair:routes[stair] is None)
     stair_connectivity[level]={'reachable':sum(path is not None for path in routes.values()),
                                'total':len(routes),'terrain':terrain,'stairs':ordered}
@@ -1342,7 +1347,7 @@ def approach_stair(prefix,level,terrain,prefer_nearest=False):
 def stair_routes(prefix,stairs,width,height):
     return {stair:route_to(prefix,stair,width,height,allow_doors=True,allow_events=True) for stair in stairs}
 
-def approach_stair_with_phase_door(prefix,level,terrain,prefer_nearest=False):
+def approach_stair_with_phase_door(prefix,level,terrain,prefer_nearest=False,prefer_town=False):
     phase_door_positions=set()
     def phase_door_position_is_new(state):
         return len(phase_door_positions)<8 and campaign_phase_door_position_is_new(
@@ -1353,12 +1358,14 @@ def approach_stair_with_phase_door(prefix,level,terrain,prefer_nearest=False):
         if not phase_door_position_is_new(state):return None
         state=cast_phase_door(prefix)
         if state['deathReason'] or state['area']!=level:return None
-    result=(approach_stair(prefix,level,terrain,True) if prefer_nearest else
-            approach_stair(prefix,level,terrain))
+    result=approach_stair(prefix,level,terrain,prefer_nearest,prefer_town)
     if result is not None:return result
     state=request(prefix)['state']
     scene=request(prefix+'/scene')['scene']
     stairs={(i%scene['width'],i//scene['width']) for i,cell in enumerate(scene['cells']) if cell['terrain']==terrain}
+    if prefer_town:
+        data=bytes.fromhex(http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']['data'])
+        stairs=set(campaign_town_stair_order(data,level,{})[:1])
     while state['area']==level and not state['deathReason'] and stairs:
         routes=stair_routes(prefix,stairs,scene['width'],scene['height'])
         if any(path is not None for path in routes.values()):break
@@ -1404,8 +1411,10 @@ def approach_stair_with_phase_door(prefix,level,terrain,prefer_nearest=False):
             if state['deathReason'] or state['area']!=level:return None
         scene=request(prefix+'/scene')['scene']
         stairs={(i%scene['width'],i//scene['width']) for i,cell in enumerate(scene['cells']) if cell['terrain']==terrain}
-    result=(approach_stair(prefix,level,terrain,True) if prefer_nearest else
-            approach_stair(prefix,level,terrain))
+        if prefer_town:
+            data=bytes.fromhex(http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']['data'])
+            stairs=set(campaign_town_stair_order(data,level,{})[:1])
+    result=approach_stair(prefix,level,terrain,prefer_nearest,prefer_town)
     while result is None:
         state=request(prefix)['state']
         if state['area']!=level:
@@ -1436,7 +1445,7 @@ def approach_stair_with_phase_door(prefix,level,terrain,prefer_nearest=False):
         if not phase_door_position_is_new(state):return None
         state=cast_phase_door(prefix)
         if state['deathReason'] or state['area']!=level:return None
-        result=approach_stair(prefix,level,terrain)
+        result=approach_stair(prefix,level,terrain,prefer_nearest,prefer_town)
     return result
 
 def return_parchment_to_town(prefix,state):
@@ -1498,7 +1507,7 @@ def retreat_to_town(prefix,state):
                     if state['area']!=level:break
                     if not occupied:return state
                 continue
-            if approach_stair_with_phase_door(prefix,level,18,prefer_nearest=True) is None:return request(prefix)['state']
+            if approach_stair_with_phase_door(prefix,level,18,prefer_nearest=True,prefer_town=True) is None:return request(prefix)['state']
             state=request(prefix+'/move',{'action':9})
             if state['deathReason'] or state['area']==level:return state
             continue

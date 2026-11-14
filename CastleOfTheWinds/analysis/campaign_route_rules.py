@@ -220,6 +220,28 @@ def campaign_recovery_funding_target(stock, records, poisoned, injured):
               any(predicate(bytes.fromhex(records[str(item['handle'])])) for predicate in predicates)]
     return min(prices) if prices else None
 
+def campaign_town_stair_order(data, level, route_lengths):
+    def connections(floor):
+        base=0x3d86+floor*36+12
+        return [(data[base+i*4+1],data[base+i*4],data[base+i*4+2],data[base+i*4+3])
+                for i in range(6)]
+    tables={floor:connections(floor) for floor in range(2,level+1)}
+    def town_distance(floor, entry, seen=frozenset()):
+        if floor<=2:return 0
+        key=(floor,entry)
+        if entry>=6 or key in seen:return float('inf')
+        x,y,_,_=tables[floor][entry];seen=seen|{key}
+        exits=[(ex,ey,destination,next_entry) for ex,ey,destination,next_entry in tables[floor]
+               if 0<destination<floor]
+        return min((abs(x-ex)+abs(y-ey)+town_distance(destination,next_entry,seen)
+                    for ex,ey,destination,next_entry in exits),default=float('inf'))
+    candidates=[]
+    for x,y,destination,entry in tables[level]:
+        distance=route_lengths.get((x,y))
+        if not 0<destination<level:continue
+        candidates.append((town_distance(destination,entry),distance if distance is not None else float('inf'),y,x))
+    return [(x,y) for _,_,y,x in sorted(candidates)]
+
 
 def should_checkpoint_progress(state, previous):
     if previous is None:
