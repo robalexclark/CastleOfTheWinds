@@ -6898,15 +6898,17 @@
         "Recovery/OpeningSessionSelfTest.cs"
       ],
       "owningTests": [
-        "OpeningSessionSelfTest"
+        "OpeningSessionSelfTest",
+        "analysis/check_church_dialog_http.py"
       ],
       "missingOperations": [
-        "1030:0a38 modal dialog loop: native window-state and endpoint continuation semantics for an open church dialog or pending Remove Curse selector; current session refuses serialization atomically."
+        "1030:0a38 modal dialog interaction and native window-state continuation beyond the tested HTTP service, atomic modal guard, close, and post-close save/load flow."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "working-tree",
+      "lastVerifiedCommit": "c2116e955aa1540b8b9b24294e480f88ae2875d3",
       "knownDivergences": [
-        "The native DialogBox is modal: gameplay input cannot reach the underlying world while it is open, and native Save As cannot be invoked until the dialog closes. Managed session input and serialization refuse atomically while the church dialog or nested Remove Curse selector is open; the dialog and paid selection state are preserved. Persistence and endpoint continuation of an open modal remain unrecovered."
+        "Native 1030:0a38 is a modal DialogBox loop. Public HTTP regression now verifies temple entry, service availability, atomic input/save refusal while open, payment and Rune callback, close, and save/load after close; it does not compare native control/window presentation.",
+        "Native HWND, control focus and in-dialog window selection are process-local presentation state, outside the faithfulness target. Native Save As cannot run while the modal DialogBox is active, so the save guard is expected; native modal command/continuation semantics beyond the verified public service lifecycle remain unverified."
       ]
     },
     {

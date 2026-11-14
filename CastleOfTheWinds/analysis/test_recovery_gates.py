@@ -901,6 +901,10 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertIn('COTW_ENDING_ACCEPTANCE_BUDGET_SECONDS', campaign)
         self.assertIn('COTW_ENDING_SAVE_PATH', (ROOT / 'analysis/check_dungeon_entry_http.py').read_text())
 
+    def test_aggregate_runs_public_temple_modal_flow(self):
+        validator = (ROOT / 'analysis/validate_recovery.py').read_text()
+        self.assertIn('analysis/check_church_dialog_http.py', validator)
+
     def test_resumed_level6_parchment_uses_the_public_return_route(self):
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
         self.assertIn("state['area']==6 and any('parchment' in item['name'].casefold()",source)
