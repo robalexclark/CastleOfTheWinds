@@ -1029,6 +1029,16 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertLess(acceptance.index('matched_death=result.returncode==0 and has_native_matched_death'),
                         acceptance.index('if result.returncode:'))
 
+    def test_ending_acceptance_resume_requires_explicit_save_and_log_paths(self):
+        script=ROOT/'analysis/accept_episode_one_ending.py'
+        env=os.environ.copy()
+        env.pop('COTW_ENDING_ACCEPTANCE_ARTIFACT_DIR',None)
+        env.pop('COTW_ENDING_ACCEPTANCE_LOG',None)
+        result=subprocess.run([sys.executable,str(script),'--resume'],cwd=ROOT,env=env,
+                              text=True,capture_output=True,timeout=10)
+        self.assertEqual(result.returncode,2)
+        self.assertIn('requires explicit --artifact-dir and --attempt-log paths',result.stderr)
+
     def test_ending_acceptance_keeps_live_session_after_non_death_level6_progress(self):
         acceptance=(ROOT/'analysis/accept_episode_one_ending.py').read_text()
         self.assertIn("'INCOMPLETE level6 item inspection'",acceptance)

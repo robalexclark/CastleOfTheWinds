@@ -85,20 +85,26 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--resume',action='store_true',help='continue the existing deepest save instead of creating a character')
     parser.add_argument('--retry-harness',action='store_true',help='repeat the same fixed profile after a logged harness failure with no matched death')
+    parser.add_argument('--artifact-dir',type=Path,help='explicit acceptance save directory (required with --resume)')
+    parser.add_argument('--attempt-log',type=Path,help='explicit acceptance log path (required with --resume)')
     args=parser.parse_args()
+    if args.resume and (args.artifact_dir is None and 'COTW_ENDING_ACCEPTANCE_ARTIFACT_DIR' not in os.environ or
+                        args.attempt_log is None and 'COTW_ENDING_ACCEPTANCE_LOG' not in os.environ):
+        parser.error('--resume requires explicit --artifact-dir and --attempt-log paths.')
     budget = int(os.environ.get('COTW_ENDING_ACCEPTANCE_BUDGET_SECONDS', '7200'))
     attempt_index=int(os.environ.get('COTW_ENDING_ACCEPTANCE_ATTEMPT_INDEX','1'))
     attempt_limit=int(os.environ.get('COTW_ENDING_ACCEPTANCE_ATTEMPT_LIMIT','1'))
     if not 1<=attempt_index<=attempt_limit:raise ValueError('Acceptance attempt index must be within its fixed attempt limit.')
     fixed_now='1993-08-07T14:22:09+00:00';fixed_attributes='[72,20,72,66]'
-    artifact_root=Path(os.environ.get('COTW_ENDING_ACCEPTANCE_ARTIFACT_DIR',
+    artifact_root=Path(args.artifact_dir or os.environ.get('COTW_ENDING_ACCEPTANCE_ARTIFACT_DIR',
         f'/tmp/cotw-e1-ending-acceptance-v8-{attempt_index}')).resolve()
     artifact_root.mkdir(parents=True,exist_ok=True)
     deepest_save_path = Path(os.environ.get('COTW_DEEPEST_SAVE_PATH',
                                           str(artifact_root / 'deepest.sav'))).resolve()
     preending_save_path=Path(os.environ.get('COTW_PREENDING_SAVE_PATH',str(artifact_root/'pre-ending.sav'))).resolve()
     ending_save_path=Path(os.environ.get('COTW_ENDING_SAVE_PATH',str(artifact_root/'ending.sav'))).resolve()
-    attempt_log=Path(os.environ.get('COTW_ENDING_ACCEPTANCE_LOG','/tmp/cotw-episode-1-ending-acceptance-v8.jsonl')).resolve()
+    attempt_log=Path(args.attempt_log or os.environ.get('COTW_ENDING_ACCEPTANCE_LOG',
+        '/tmp/cotw-episode-1-ending-acceptance-v8.jsonl')).resolve()
     validate_attempt_slot(attempt_log,attempt_index,args.resume,args.retry_harness)
     ACCEPTANCE_PROCEDURE={'attemptIndex':attempt_index,'attemptLimit':attempt_limit,
         'kind':'harness-retry' if args.retry_harness else 'new-character' if not args.resume else 'deepest-save-resume',
