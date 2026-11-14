@@ -680,7 +680,8 @@ def approach_fixed_event(prefix,target,width=48,height=40):
             seen.add(point);queue.append((point,path+[action]))
     raise AssertionError(('No approach to fixed-area event',target))
 
-def fight_route_blocker(prefix,target,width,height,level,allowed_actors=None,phase_door_positions=None):
+def fight_route_blocker(prefix,target,width,height,level,allowed_actors=None,phase_door_positions=None,
+                        allow_close_combat=True,phase_door_health_limit=(1,2)):
     if phase_door_positions is None:phase_door_positions=set()
     scene=request(prefix+'/scene')['scene'];actors={(o['position']['x'],o['position']['y']) for o in scene['objects'] if o['state'][0] or o['state'][1]}
     route=route_to(prefix,target,width,height,allow_doors=True,allow_actors=True,allow_events=True)
@@ -690,16 +691,16 @@ def fight_route_blocker(prefix,target,width,height,level,allowed_actors=None,pha
     if blocker is None:return False
     if allowed_actors is not None and blocker not in allowed_actors:return False
     if should_cast_campaign_phase_door(state['health'],state['maximumHealth'],state['spells'],state['mana'],
-                                       actor_within(prefix,state,4)):
+                                       actor_within(prefix,state,4),phase_door_health_limit):
         state=recover_safely(prefix,state)
         if state['deathReason'] or state['area']!=level:return True
     if should_cast_campaign_phase_door(state['health'],state['maximumHealth'],state['spells'],state['mana'],
-                                       actor_within(prefix,state,4)) and \
+                                       actor_within(prefix,state,4),phase_door_health_limit) and \
             campaign_phase_door_position_is_new((state['x'],state['y']),phase_door_positions):
         state=cast_phase_door(prefix)
         return state['deathReason'] is not None or state['area']!=level or (state['x'],state['y'])!=start[:2]
     for action in approach:
-        state=request(prefix+'/move',{'action':action},allow_close_combat=True)
+        state=request(prefix+'/move',{'action':action},allow_close_combat=allow_close_combat)
         if state['area']!=level:raise AssertionError(('Actor approach left the floor',level,state['area']))
         if state['deathReason']:return True
         if state['story'] is not None:return True
@@ -720,7 +721,9 @@ def fight_route_blocker(prefix,target,width,height,level,allowed_actors=None,pha
         return state['deathReason'] is not None or state['area']!=level or (state['x'],state['y'])!=start[:2]
     attack=adjacent_actor_action(state,scene['objects'])
     if attack is not None:
-        attacked=request(prefix+'/move',{'action':attack})
+        if not allow_close_combat and state['health']*2<=state['maximumHealth']:
+            return False
+        attacked=request(prefix+'/move',{'action':attack},allow_close_combat=allow_close_combat)
         print('PUBLIC_ROUTE_BLOCKER',level,target,blocker,attack,(attacked['x'],attacked['y']),attacked['health'],attacked['deathReason'],attacked['message'],flush=True)
         if attacked['area']!=level:raise AssertionError(('Player bump left the floor',level,attacked['area']))
         return True
@@ -1295,7 +1298,9 @@ def approach_target(prefix,target,width,height,level,allow_close_combat=False,av
                 else:
                     if search_secret_route(prefix,target,width,height,level,searched,scene):
                         secret_progress+=1;continue
-                    if fight_route_blocker(prefix,target,width,height,level):
+                    if fight_route_blocker(prefix,target,width,height,level,
+                            allow_close_combat=allow_close_combat,
+                            phase_door_health_limit=phase_door_health_limit):
                         blocker_progress+=1;continue
                     return None
                 continue
@@ -1317,8 +1322,13 @@ def approach_target(prefix,target,width,height,level,allow_close_combat=False,av
                 continue
         if steps and steps%64==0:
             print('PUBLIC_ROUTE_PROGRESS',level,target,(state['x'],state['y']),len(path),steps,flush=True)
+        origin=(state['x'],state['y'])
+        dx,dy=directions[path[0]-1]
         state=request(prefix+'/move',{'action':path[0]},allow_close_combat=allow_close_combat)
         if state['deathReason'] or state['area']!=level:return None
+        if not allow_close_combat and state['health']*2<=state['maximumHealth'] and \
+                (state['x'],state['y'])!=(origin[0]+dx,origin[1]+dy) and actor_within(prefix,state,4):
+            return None
     state=request(prefix)['state']
     print('PUBLIC_ROUTE_SEARCH_LIMIT',level,target,(state['x'],state['y']),
           {'noPath':no_path,'secretProgress':secret_progress,'blockerProgress':blocker_progress},flush=True)
@@ -1342,7 +1352,7 @@ def approach_stair(prefix,level,terrain,prefer_nearest=False,prefer_town=False):
     print('PUBLIC_STAIR_CONNECTIVITY',level,stair_connectivity[level],flush=True)
     for stair in ordered:
         result=approach_target(prefix,stair,scene['width'],scene['height'],level,
-                               allow_close_combat=prefer_nearest,
+                               allow_close_combat=False,
                                allow_route_combat=True,
                                phase_door_health_limit=(3,4) if prefer_town else (1,2))
         if result is not None:

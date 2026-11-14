@@ -97,10 +97,12 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertIn('ordered=campaign_town_stair_order(data,level,',route)
         self.assertNotIn('ordered=ordered[:1]',route)
         self.assertIn('stairs=set(campaign_town_stair_order(data,level,{}))',route)
-        self.assertIn('allow_route_combat=True',route)
-        self.assertIn('allow_close_combat=prefer_nearest,',route)
         self.assertIn('avoid_actor_distance=4 if prefer_town else 0',route)
         self.assertIn('def stair_routes(prefix,stairs,width,height,avoid_actor_distance=0):',route)
+        stair=route.split('def approach_stair(',1)[1].split('\ndef stair_routes',1)[0]
+        self.assertIn('allow_route_combat=True',stair)
+        self.assertIn('allow_close_combat=False,',stair)
+        self.assertNotIn('allow_close_combat=prefer_nearest,',stair)
         acceptance=(ROOT/'analysis/accept_episode_one_ending.py').read_text()
         self.assertIn("'retreatStairPolicy':'recorded town-route connector order; Phase Door when blocked'",acceptance)
 
@@ -972,7 +974,9 @@ class RecoveryGatesTest(unittest.TestCase):
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
         stair=source.split('def approach_stair(',1)[1].split('\ndef stair_routes',1)[0]
         self.assertIn('ordered=campaign_town_stair_order(data,level,',stair)
-        self.assertIn('allow_close_combat=prefer_nearest,',stair)
+        self.assertIn('elif prefer_nearest:ordered=nearest_target_order(routes)',stair)
+        self.assertIn('allow_close_combat=False,',stair)
+        self.assertNotIn('allow_close_combat=prefer_nearest,',stair)
         self.assertIn('allow_route_combat=True',stair)
 
     def test_first_dungeon_connector_accepts_cached_floor_actors_only_on_native_connections(self):
@@ -1218,6 +1222,17 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertIn('phase_door_health_limit=(1,2)',target)
         self.assertIn('True,phase_door_health_limit',target)
         self.assertIn('phase_door_health_limit=(3,4) if prefer_town else (1,2)',stair)
+
+    def test_safe_stair_route_does_not_turn_a_low_health_retreat_into_route_combat(self):
+        source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
+        blocker=source.split('def fight_route_blocker',1)[1].split('\ndef clear_adjacent_actors',1)[0]
+        target=source.split('def approach_target',1)[1].split('\ndef approach_stair',1)[0]
+        self.assertIn('allow_close_combat=allow_close_combat',blocker)
+        self.assertIn("if not allow_close_combat and state['health']*2<=state['maximumHealth']:",blocker)
+        self.assertIn('allow_close_combat=allow_close_combat,',target)
+        self.assertIn('phase_door_health_limit=phase_door_health_limit',target)
+        self.assertIn("(state['x'],state['y'])!=(origin[0]+dx,origin[1]+dy) and actor_within(prefix,state,4)",target)
+        self.assertIn('return None',target)
 
     def test_campaign_uses_available_phase_door_when_a_live_actor_blocks_the_route(self):
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
