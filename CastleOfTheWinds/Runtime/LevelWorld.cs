@@ -975,6 +975,7 @@ internal sealed class LevelWorld
     internal bool BeginLightSpell(bool continueOverdraw) => BeginImmediateSpell(2, continueOverdraw, null);
     internal bool BeginMagicArrowSpell(bool continueOverdraw) => BeginImmediateSpell(3, continueOverdraw, null);
     internal bool BeginSleepMonsterSpell(bool continueOverdraw) => BeginImmediateSpell(23, continueOverdraw, null);
+    internal bool BeginSlowMonsterSpell(bool continueOverdraw) => BeginImmediateSpell(24, continueOverdraw, null);
     internal void BeginChargedTarget(ushort spellIndex)
     {
         if (spellIndex is not (2 or 3 or 7 or 15 or 16)) throw new ArgumentOutOfRangeException(nameof(spellIndex));
@@ -1039,7 +1040,7 @@ internal sealed class LevelWorld
             if (template != "You feel %i!") throw new InvalidDataException("Unsupported original spell message template.");
             applied = template.Replace("%i", OriginalTextRecovery.Read(image, 0x383), StringComparison.Ordinal);
         }
-        else if (index is 1 or 2 or 3 or 7 or 9 or 13 or 15 or 16 or 23) applied = OriginalTextRecovery.Read(image, index == 1 ? (ushort)0x379 : index == 9 ? (ushort)0x37a : (ushort)0x206);
+        else if (index is 1 or 2 or 3 or 7 or 9 or 13 or 15 or 16 or 23 or 24) applied = OriginalTextRecovery.Read(image, index == 1 ? (ushort)0x379 : index == 9 ? (ushort)0x37a : (ushort)0x206);
         else
         {
             string template = OriginalTextRecovery.Read(image, 0x69);
@@ -1052,7 +1053,7 @@ internal sealed class LevelWorld
         ItemStore.Put32(Data, 0x4eb2, random); ItemStore.Put(Data, 0x4d00, unchecked((ushort)debit.Mana));
         if (debit.ConstitutionDrain != 0)
             combatMessages.AddRange(PlayerAttributeEffects.Apply(Data, image, 2, unchecked((short)-debit.ConstitutionDrain)));
-        if (index is 2 or 3 or 7 or 13 or 15 or 16 or 23)
+        if (index is 2 or 3 or 7 or 13 or 15 or 16 or 23 or 24)
         {
             // The original targeted dispatcher restores phase1 even after fatal overdraw.
             Data[0x4eb6] = 1; combatMessages.Add(applied);
@@ -1259,7 +1260,7 @@ internal sealed class LevelWorld
     }
     void BeginWorldEffectTarget(ushort index)
     {
-        if (index is not (2 or 3 or 6 or 7 or 13 or 15 or 16 or 23)) throw new NotSupportedException($"World-effect target spell {index} is not recovered."); // recovery-guard: e1-effect-105
+        if (index is not (2 or 3 or 6 or 7 or 13 or 15 or 16 or 23 or 24)) throw new NotSupportedException($"World-effect target spell {index} is not recovered."); // recovery-guard: e1-effect-105
         if (Data[0x4eb6] == 2)
         {
             int cell = 0xce2 + (Data[0x4d1c] * 64 + Data[0x4d1d]) * 3;
@@ -1291,10 +1292,12 @@ internal sealed class LevelWorld
         => CompleteProjectileTarget(15, target, animate);
     internal void CompleteLightningBoltTarget(MapPosition target, Action<ProjectileAnimation, Action> animate)
         => CompleteProjectileTarget(16, target, animate);
-    internal void CompleteSleepMonsterTarget(MapPosition target)
+    internal void CompleteSleepMonsterTarget(MapPosition target) => CompleteMonsterStatusTarget(23, target);
+    internal void CompleteSlowMonsterTarget(MapPosition target) => CompleteMonsterStatusTarget(24, target);
+    void CompleteMonsterStatusTarget(int spellIndex, MapPosition target)
     {
         RequireNoSpellChoice();
-        if (!HasTarget(23)) throw new ArgumentException("No Sleep Monster target is pending.");
+        if (!HasTarget(spellIndex)) throw new ArgumentException("No matching monster status target is pending.");
         if ((uint)target.X >= World.Width || (uint)target.Y >= World.Height) throw new ArgumentOutOfRangeException(nameof(target));
         WorldScheduler.RequireSupported(this, items);
         byte[] graphics = image.Data(image.Segments[20]);
@@ -1312,11 +1315,19 @@ internal sealed class LevelWorld
             {
                 byte[] entity = items.Record(actor), species = image.Data(image.Segments[18]);
                 int speciesOffset = entity[1] * 18;
-                bool immune = (ItemStore.Word(species, speciesOffset + 0xc7) & 0x200) != 0;
+                bool slow = spellIndex == 24;
+                if (slow)
+                {
+                    entity[10] = (byte)((entity[10] | 0x85) & 0xf7);
+                    entity[26] = unchecked((byte)(entity[26] - 10));
+                    entity[24] = Data[0x4d1c]; entity[25] = Data[0x4d1d];
+                }
+                bool immune = slow ? (ItemStore.Word(species, speciesOffset + 0xc9) & 1) != 0 :
+                    (ItemStore.Word(species, speciesOffset + 0xc7) & 0x200) != 0;
                 if (immune)
                 {
                     combatMessages = [PlayerAttackTextRecovery.Read(image, 0x47, entity[1])];
-                    if (entity[1] == (byte)'J' && Data[0x4d37] == 0)
+                    if (!slow && entity[1] == (byte)'J' && Data[0x4d37] == 0)
                     {
                         Data[0x4d37] = 1;
                         if (presentStory is null) pendingStoryPages.Add((1, 9)); else presentStory(1, 9);
@@ -1324,12 +1335,24 @@ internal sealed class LevelWorld
                 }
                 else
                 {
-                    WorldEffectQueue.Insert(Data, items, image, new TimedEffect(10, 0x8c, actor, 0, 0));
-                    entity[10] &= 0xfe; entity[11] |= 2;
-                    if (VisibilityRules.HasLineOfSight(new(entity[23], entity[22]), origin,
-                        p => (graphics[0x10e + Data[0xce2 + (p.Y * 64 + p.X) * 3] * 4] & 64) == 0))
-                        combatMessages = [$"You see the {EntityDataRecovery.ReadName(image, entity[1])} {OriginalTextRecovery.Read(image, 0x386)}"];
-                    else combatMessages = [];
+                    if (slow && entity[7] >= 206) combatMessages = [];
+                    else
+                    {
+                        if (slow)
+                        {
+                            entity[7] = unchecked((byte)(entity[7] + 50));
+                            WorldEffectQueue.Insert(Data, items, image, new TimedEffect(10, 0x8d, actor, 0xffce, 0));
+                        }
+                        else
+                        {
+                            WorldEffectQueue.Insert(Data, items, image, new TimedEffect(10, 0x8c, actor, 0, 0));
+                            entity[10] &= 0xfe; entity[11] |= 2;
+                        }
+                        if (VisibilityRules.HasLineOfSight(new(entity[23], entity[22]), origin,
+                            p => (graphics[0x10e + Data[0xce2 + (p.Y * 64 + p.X) * 3] * 4] & 64) == 0))
+                            combatMessages = [$"You see the {EntityDataRecovery.ReadName(image, entity[1])} {OriginalTextRecovery.Read(image, slow ? (ushort)0x388 : (ushort)0x386)}"];
+                        else combatMessages = [];
+                    }
                 }
             }
         }
@@ -1405,6 +1428,7 @@ internal sealed class LevelWorld
     internal void CancelLightningBoltTarget() => CancelTarget(16);
     internal void CancelClairvoyanceTarget() => CancelTarget(6);
     internal void CancelSleepMonsterTarget() => CancelTarget(23);
+    internal void CancelSlowMonsterTarget() => CancelTarget(24);
     void CancelTarget(int index)
     {
         RequireNoSpellChoice();

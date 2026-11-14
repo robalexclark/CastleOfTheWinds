@@ -3480,6 +3480,40 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(total, 55)
         print(f"PASS reserved resistance callbacks 0x23-0x2d: {total} direct arithmetic-boundary cases match native.")
 
+    def test_shipped_slow_monster_immunity_branch_has_no_template_producer(self):
+        env = turn_driver.runpy.run_path(str(ROOT / 'analysis/native_episode_one.py'))
+        selection = env['segments'][19]['original']; species = env['segments'][18]['original']
+        count = struct.unpack_from('<H', selection, 0x99c + 32)[0] + struct.unpack_from('<H', selection, 0x276 + 32)[0]
+        templates = [index for index in range(count) if struct.unpack_from('<H', selection, 0xa96 + index * 2)[0]]
+        self.assertEqual(len(templates), 51)
+        self.assertEqual([index for index in templates if struct.unpack_from('<H', species, 0xc9 + index * 18)[0] & 1], [])
+
+    def test_slow_monster_full_cast_and_expiry_match_native(self):
+        with gzip.open(ROOT / 'evidence/ghidra/sleep-monster-cast-episode-1.json.gz', 'rt') as stream:
+            trace = next(case for case in json.load(stream)['traces'] if any('fall asleep' in text for text in case['texts']))
+        for speed, species, counter, remaining, mana, proceed in (
+                (0, 54, 0, 0, 100, True), (205, 54, 255, 5, 100, True),
+                (206, 54, 0, 10, 100, True), (255, 54, 255, 20, 100, True),
+                (100, 54, 0, 20, 0, True), (100, 54, 0, 0, 0, False)):
+            with self.subTest(speed=speed, species=species, remaining=remaining, mana=mana, proceed=proceed):
+                state = dict(trace['before'], records=dict(trace['before']['records']))
+                data = bytearray.fromhex(state['data']); data[0x63e + 24 * 12] = 3
+                struct.pack_into('<HHH', data, 0x4cfc, 1000, 100, mana)
+                x, y = trace['target']; index = data[0xce2 + (y * 64 + x) * 3 + 2]
+                obj = struct.unpack_from('<H', data, 0x4960 + index * 2)[0]
+                actor = struct.unpack_from('<H', bytes.fromhex(state['records'][str(obj)]))[0]
+                entity = bytearray.fromhex(state['records'][str(actor)])
+                entity[1] = species; entity[7] = speed; entity[26] = counter; entity[27] = 0xaa
+                state['records'][str(actor)] = entity.hex()
+                struct.pack_into('<5H', data, 0x4de0, remaining, 15, 0, 0, 0)
+                state.update(data=data.hex(), nextHandle=max(map(int, state['records'])) + 2)
+                native, managed = self.compare(dict(operation='spell-slow-monster', state=state,
+                    input=dict(target=trace['target'], proceed=proceed)), logical_heap_handles=True,
+                    allowed_data_differences=range(0x4140, 0x4144))
+                if proceed and mana:
+                    native, managed = self.compare(dict(operation='turn', state=native['state'], input=dict(elapsed=2000, stop=False)),
+                        logical_heap_handles=True, allowed_data_differences=range(0x4140, 0x4144))
+
     def test_sleep_monster_immune_companion_story_matches_native(self):
         with gzip.open(ROOT / 'evidence/ghidra/sleep-monster-cast-episode-1.json.gz', 'rt') as stream:
             traces = json.load(stream)['traces']
