@@ -4,6 +4,12 @@ import struct
 
 DIRECTIONS = ((0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1))
 
+def town_return_connectors(save):
+    table=struct.unpack_from('<I',save,28)[0]
+    metadata=table+23*4+2*36+12
+    return [(save[metadata+i*4+1],save[metadata+i*4]) for i in range(6)
+            if save[metadata+i*4+2]==1]
+
 def normalize_timed_queue_tail(native, managed):
     if len(native)<4 or len(managed)<4:return False
     count,capacity=struct.unpack_from('<HH',native)
