@@ -986,12 +986,18 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertNotIn('allow_close_combat=prefer_nearest,',stair)
         self.assertIn('allow_route_combat=True',stair)
 
-    def test_first_dungeon_connector_accepts_cached_floor_actors_only_on_native_connections(self):
+    def test_level_entry_preflights_source_records_without_actor_species_admissions(self):
         source=(ROOT/'Runtime/LevelWorld.cs').read_text()
         can_enter=source.split('bool CanEnter(ushort level, ushort entry, bool runeReturn)',1)[1].split('\n    internal void RequireCanEnter',1)[0]
-        self.assertIn('currentLevel == 2 &&',can_enter)
-        self.assertIn('(level == 1 && entry == 1 || level == 3 && entry == 0)',can_enter)
-        self.assertIn('fromDungeon || fromFixedDungeon || firstDungeonConnectorRoute || World.MapObjects.Values.All',can_enter)
+        cleanup=source.split('bool CanReleaseSourceWorld()',1)[1].split('\n    public bool CanEnter',1)[0]
+        self.assertIn('&& CanReleaseSourceWorld()',can_enter)
+        self.assertIn('LevelStorage.Encode(Data, World.MapObjects, index => handles[index], items.Record)',cleanup)
+        self.assertIn('items.Record(registry)',cleanup)
+        self.assertIn('ItemStore.Word(list, 0) > ItemStore.Word(list, 2)',cleanup)
+        self.assertIn('items.Record(ItemStore.Word(list, 4 + index * 2))',cleanup)
+        self.assertNotIn('firstDungeonConnectorRoute',can_enter)
+        self.assertNotIn('World.MapObjects.Values.All',can_enter)
+        self.assertNotIn('items.Record(actor)[1]',cleanup)
 
     def test_failed_public_movement_compares_the_exact_native_input(self):
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()

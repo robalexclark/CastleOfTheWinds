@@ -1715,7 +1715,7 @@ public static class HealingItemUseSelfTest
             finished.Clock - before.Clock != actionCost)
             throw new InvalidDataException("Shield scroll completion differs from its native effect, expiry, message, identification, consumption or time.");
 
-        byte[] malformed = item.ToArray(); malformed[16]++;
+        byte[] malformed = item.ToArray(); ItemStore.Put(malformed, 16, ushort.MaxValue);
         ushort malformedHandle = AttachItem(session, image, malformed); byte[] guardedData = session.Data.ToArray();
         var guardedRecords = session.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
         bool refused = false;

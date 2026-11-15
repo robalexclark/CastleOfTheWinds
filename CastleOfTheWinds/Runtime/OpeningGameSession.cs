@@ -781,6 +781,17 @@ public sealed class OpeningGameSession
             bool waterPotion = IsWaterPotion(item);
             bool learnSpell = IsSpellLearningScroll(item, spellDefinitions);
             bool charged = ChargedItemUseRules.TryRead(item, itemDefinitions, out var chargedUse);
+            if (ConsumedTargetScrollRules.TryRead(item, out ushort scrollTarget))
+            {
+                levels.BeginChargedTarget(scrollTarget);
+                world.Player.Data[0x3d7c + (item[1] >> 3)] |= (byte)(1 << (item[1] & 7));
+                items.Remove(bag, handle); items.FreeInventory(handle);
+                ItemStore.Put(world.Player.Data, 0x32e, ActionCostRules.ScaleRatio(100, Word(0x4d16), Word(0x4d14)));
+                string pending = OriginalTextRecovery.Read(image, 0x206);
+                casting = new(Guid.NewGuid(), "target", 0, Position.X, Position.Y, [], Text: pending, SpellIndex: scrollTarget);
+                levels.FinishItemTargetInput();
+                return SnapshotCore(pending);
+            }
             if (charged)
             {
                 if (!ChargedItemUseRules.IsSupported(item, itemDefinitions))
@@ -836,6 +847,7 @@ public sealed class OpeningGameSession
                     string pending = OriginalTextRecovery.Read(image, 0x206);
                     FinishChargedItem(deferForTarget: true);
                     casting = new(castId, "target", 0, Position.X, Position.Y, [], Text: pending, SpellIndex: spellIndex);
+                    levels.FinishItemTargetInput();
                     return SnapshotCore(pending);
                 }
                 if (chargedUse.Detection)
@@ -1132,7 +1144,7 @@ public sealed class OpeningGameSession
             });
         }
     }
-    bool CanUseItem(ReadOnlySpan<byte> item) => IsDetectObjectsItem(item) || IsDetectTrapsItem(item) || IsDetectMonstersItem(item) || IsShieldScrollItem(item) || IsLevitationItem(item) || IsMapMappingScroll(item) || IsRuneOfReturnScroll(item) || IsPhaseDoorScroll(item) || IsSpellLearningScroll(item, spellDefinitions) || IsGainLevelPotion(item) || IsWaterPotion(item) || HealingItemRules.TryRead(item, out _, out _) || ResistancePotionRules.TryRead(item, out _) || ResistancePotionRules.TryReadMixture(item, out _, out _) || InvisibilityPotionRules.Matches(item) || IsTrueSightPotion(item) || IsType102Potion(item) || IsHeroismPotion(item) || IsSpeedPotion(item) || IsBanishingFearPotion(item) || IsAttributeRestorePotion(item) || IsSingleAttributeRestorePotion(item) || IsAttributePotion(item) || ManaRestorationItemRules.TryRead(item, out _, out _) || CurePoisonItemRules.Matches(item) || IsFixedRoomParchment(item) || IsHrungnirAmulet(item) || IsActivatedHrungnirAmulet(item) || ChargedItemUseRules.IsSupported(item, itemDefinitions);
+    bool CanUseItem(ReadOnlySpan<byte> item) => ConsumedTargetScrollRules.TryRead(item, out _) || IsDetectObjectsItem(item) || IsDetectTrapsItem(item) || IsDetectMonstersItem(item) || IsShieldScrollItem(item) || IsLevitationItem(item) || IsMapMappingScroll(item) || IsRuneOfReturnScroll(item) || IsPhaseDoorScroll(item) || IsSpellLearningScroll(item, spellDefinitions) || IsGainLevelPotion(item) || IsWaterPotion(item) || HealingItemRules.TryRead(item, out _, out _) || ResistancePotionRules.TryRead(item, out _) || ResistancePotionRules.TryReadMixture(item, out _, out _) || InvisibilityPotionRules.Matches(item) || IsTrueSightPotion(item) || IsType102Potion(item) || IsHeroismPotion(item) || IsSpeedPotion(item) || IsBanishingFearPotion(item) || IsAttributeRestorePotion(item) || IsSingleAttributeRestorePotion(item) || IsAttributePotion(item) || ManaRestorationItemRules.TryRead(item, out _, out _) || CurePoisonItemRules.Matches(item) || IsFixedRoomParchment(item) || IsHrungnirAmulet(item) || IsActivatedHrungnirAmulet(item) || ChargedItemUseRules.IsSupported(item, itemDefinitions);
     static bool IsPhaseDoorScroll(ReadOnlySpan<byte> item) => item.Length == 22 && item[0] == 2 && item[1] == 6 &&
         item[8] == 0x54 && (item[9] & ~3) == 0 && item[10] == 0x11 && item[11] == 0 &&
         BinaryPrimitives.ReadUInt16LittleEndian(item[12..]) == 0x1069 && BinaryPrimitives.ReadUInt16LittleEndian(item[14..]) == 0 &&

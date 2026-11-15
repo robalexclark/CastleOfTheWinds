@@ -13,8 +13,8 @@ entries, none general; it is not a complete inventory of that episode.
 The native and managed step drivers now compare Rune expiry from area16 into
 floor9 through memory cache, disk cache and fixed-floor construction on a miss.
 A chained area16-to9-to16 comparison also covers a fixed-to-deep memory-cache return.
-Rune scrolls now share that destination preflight. Cached procedural random
-arrivals use recovered operation conditions, with native memory/disk comparisons;
+Rune scrolls now share that destination preflight. Cached and uncached procedural random
+arrivals use recovered operation conditions, with native construction/memory/disk comparisons;
 fixed-area effect catch-up now precedes actor healing/rescheduling. Regeneration,
 zero-timestamp loaded-cache reconstruction and interactive catch-up remain
 named limitations. Native viewport inheritance/recentering now applies to entry
@@ -31,8 +31,10 @@ subtypes now equip/unequip in slot11, including curse behavior and no-op80.
 All19 active wand and6 active staff producers are wired, including shared
 Identify selection/cancellation. Identified consumables and native compacted
 charged records remain usable; strict price/template/compound-effect debt
-remains captured-only. The original-table audit still finds21 normally
-selectable scroll producers without public-use integration.
+remains captured-only. Fourteen property-dispatched target-scroll producers now
+reuse recovered spell handlers, including native consumption, targeting, cancellation
+and shop return ordering. Seven of37 normally selectable scroll producers still
+lack public-use integration; none is an established ending prerequisite.
 
 The prepared Episode I ending works through public HTTP: the amulet requests
 page 15, then the save prompt and winner text, with a fresh-process save
@@ -47,10 +49,10 @@ and saved at full health. Its fixed two-hour budget expired at character level1,
 with no ending; the journal records incomplete acceptance and preserves its saves
 outside the repository.
 
-The latest aggregate passed in 478.229 seconds against a 593.94-second budget
-for the charged/Identify/item-lifecycle packet; its report records the pre-commit
-dirty tree based on `a3b1f206`. Managed all took 206.877 seconds and the native
-driver took 254.162 seconds, with the consumed clean-start reservation skipped.
+The latest aggregate passed in 498.668 seconds against a 593.94-second budget
+for the target-scroll/random-entry packet; its report records the pre-commit
+dirty tree based on `a82d6b8e`. Managed all took 203.039 seconds and the native
+driver took 281.181 seconds, with the consumed clean-start reservation skipped.
 Release build, managed all, native driver and prepared ending/save checks passed.
 It validates recovered components and the prepared ending; it does not
 establish campaign completion. HTTP Identify flows and JavaScript checks pass;

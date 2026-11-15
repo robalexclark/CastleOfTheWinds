@@ -27,12 +27,12 @@ public static class DungeonEntrySelfTest
         levels.Enter(1, 0);
         levels.Enter(2, 0);
         if (!levels.CanEnter(3, 0)) throw new InvalidDataException("The generated area3 remains guarded.");
-        if (levels.CanEnter(6, 0) || levels.CanEnter(6, ushort.MaxValue) || levels.CanEnterPlayerRoute(6, 0))
-            throw new InvalidDataException("Level6 entry was available without a recorded level5 stair route.");
+        if (levels.CanEnter(6, 0) || !levels.CanEnter(6, ushort.MaxValue) || levels.CanEnterPlayerRoute(6, 0))
+            throw new InvalidDataException("Level6 random construction or the separate level5 stair route differs.");
         foreach (ushort guarded in Enumerable.Range(7, 13).Select(level => (ushort)level))
         {
-            if (levels.CanEnter(guarded, 0) || levels.CanEnter(guarded, ushort.MaxValue))
-                throw new InvalidDataException($"Unproven level {guarded} was admitted.");
+            if (levels.CanEnter(guarded, 0) || levels.CanEnter(guarded, ushort.MaxValue) != levels.IsProcedural(guarded))
+                throw new InvalidDataException($"Level {guarded} random-entry metadata or explicit route differs.");
         }
         if (levels.CanEnter(21, 0) || levels.CanEnter(21, ushort.MaxValue))
             throw new InvalidDataException("Burned town21 was admitted without its flag8 quest state.");
@@ -49,7 +49,7 @@ public static class DungeonEntrySelfTest
         if (data[0x4d1d] != entryX || data[0x4d1c] != entryY)
             throw new InvalidDataException("Arrival did not use the constructor-updated entry coordinates.");
         if (!levels.CanEnter(4, ushort.MaxValue) || !levels.CanEnter(5, ushort.MaxValue) ||
-            levels.CanEnterPlayerRoute(6, 0) || levels.CanEnterPlayerRoute(6, ushort.MaxValue) ||
+            levels.CanEnterPlayerRoute(6, 0) || !levels.CanEnterPlayerRoute(6, ushort.MaxValue) ||
             Enumerable.Range(10, 11).Any(level => levels.CanEnterPlayerRoute((ushort)level, 0)))
             throw new InvalidDataException("Generated player entry bypassed the random-entry boundary.");
         if (data[0xce2 + (entryY * 64 + entryX) * 3] != 18)
@@ -160,7 +160,7 @@ public static class DungeonEntrySelfTest
         byte level6Entry = data[level5Metadata + 12 + 2 * 4 + 3];
         byte[] level5Entries = [data[level6Metadata + 12 + 3], data[level6Metadata + 12 + 4 + 3]];
         if (ItemStore.Word(data, 0x96) != 6 || level5Entries.Any(entry => entry is not (2 or 3) || !levels.CanEnterPlayerRoute(5, entry)) ||
-            levels.CanEnterPlayerRoute(6, ushort.MaxValue))
+            !levels.CanEnterPlayerRoute(6, ushort.MaxValue))
             throw new InvalidDataException("Level6's recorded-entry route or level5 return stairs changed.");
         if (data[level6Metadata + 12 + 2] != 5 || data[level6Metadata + 12 + 4 + 2] != 5)
             throw new InvalidDataException("Level6's two up stairs no longer connect to cached level5.");
@@ -177,12 +177,12 @@ public static class DungeonEntrySelfTest
         }
         byte[] level6RandomGuard = data.ToArray(); string? level6RandomRefusal = null;
         try { levels.RequirePlayerRoute(6, ushort.MaxValue); } catch (NotSupportedException error) { level6RandomRefusal = error.Message; }
-        if (level6RandomRefusal != "Random trapdoor entry to level6 is outside the recovered player route." || !data.SequenceEqual(level6RandomGuard))
-            throw new InvalidDataException("Random trapdoor entry to level6 did not refuse before mutation.");
+        if (level6RandomRefusal is not null || !data.SequenceEqual(level6RandomGuard))
+            throw new InvalidDataException("Random level6 arrival preflight failed or mutated the current floor.");
         WorldScheduler.RequireSupported(levels, store);
         foreach (ushort guarded in Enumerable.Range(7, 14).Select(level => (ushort)level))
-            if (levels.CanEnter(guarded, 0) || levels.CanEnter(guarded, ushort.MaxValue))
-                throw new InvalidDataException($"Generated level6 admitted unconnected level {guarded}.");
+            if (levels.CanEnter(guarded, 0) || levels.CanEnter(guarded, ushort.MaxValue) != levels.IsProcedural(guarded))
+                throw new InvalidDataException($"Level6 random-entry metadata or explicit connection to {guarded} differs.");
         if (levels.CanEnterPlayerRoute(20, 0))
             throw new InvalidDataException("Level20 admitted a player route from level3.");
         int trapCell = Enumerable.Range(0, levels.World.Height * 64).Select(i => 0xce2 + i * 3).FirstOrDefault(offset =>
@@ -211,6 +211,6 @@ public static class DungeonEntrySelfTest
         if (map.AsSpan().SequenceEqual(later.Player.Data.AsSpan(0xce2, 0x3000)))
             throw new InvalidDataException("Distinct sampled seeds produced an identical generated level.");
 
-        Console.WriteLine("PASS dungeon entry: player stairs reach generated levels3–6; level6 random trapdoor and unlinked level7–20 entries from level6 refuse.");
+        Console.WriteLine("PASS dungeon entry: stairs reach levels3–6, procedural random arrivals preflight, wrong explicit links and unsupported fixed trap destinations refuse atomically.");
     }
 }

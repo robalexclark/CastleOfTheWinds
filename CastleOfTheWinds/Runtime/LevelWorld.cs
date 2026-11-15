@@ -126,7 +126,8 @@ internal sealed class LevelWorld
         int descriptor = ItemStore.Word(graphics, 0xb1 + level * 2);
         if (descriptor < 0 || descriptor > graphics.Length - 48)
             throw new NotSupportedException($"Level{level} graphics are outside the recovered resource segment.");
-        for (int i = 0; i < 16; i++) Data[0x409e + i] = graphics[descriptor + i * 3];
+        if (descriptor != 0)
+            for (int i = 0; i < 16; i++) Data[0x409e + i] = graphics[descriptor + i * 3];
         foreach (var (offset, value) in new (int, ushort)[]
         {
             (0x495e, (ushort)World.Width), (0x4d68, (ushort)World.Height), (0x3d84, 0),
@@ -1071,14 +1072,15 @@ internal sealed class LevelWorld
     internal bool BeginCloneMonsterSpell(bool continueOverdraw) => BeginImmediateSpell(35, continueOverdraw, null);
     internal void BeginChargedTarget(ushort spellIndex)
     {
-        if (spellIndex is not (2 or 3 or 7 or 13 or 15 or 16 or 23 or 24 or 28 or 29 or 31 or 33 or 34 or 35)) throw new ArgumentOutOfRangeException(nameof(spellIndex));
         RequireNoSpellChoice();
         WorldScheduler.RequireSupported(this, items);
-        Data[0x4eb6] = 1;
-        ItemStore.Put(Data, 0x4eac, Word(0x3d74));
-        ItemStore.Put(Data, 0x32a, 0x29);
-        ItemStore.Put(Data, 0x830, spellIndex);
-        ItemStore.Put(Data, 0x98, 6);
+        BeginWorldEffectTarget(spellIndex);
+    }
+    //1000:0ab7 drains the merchant's return command after1522, before the
+    // next target click. Target setup itself must retain the pending action.
+    internal void FinishItemTargetInput()
+    {
+        if (Word(0x32c) is >= 1 and <= 10 or >= 43 and <= 50) DispatchQueuedTime();
     }
     internal bool BeginColdBoltSpell(bool continueOverdraw) => BeginImmediateSpell(7, continueOverdraw, null);
     internal bool BeginColdBallSpell(bool continueOverdraw) => BeginImmediateSpell(13, continueOverdraw, null);
@@ -1609,8 +1611,10 @@ internal sealed class LevelWorld
         WorldScheduler.RequireSupported(this, items);
         byte[] map = Data.AsSpan(0xce2, World.Height * 192).ToArray();
         EpisodeTwoClairvoyanceRules.Reveal(map, World.Width, World.Height, target, image.Data(image.Segments[20]));
+        ushort elapsed = Word(0x32e);
         combatMessages = [OriginalTextRecovery.Read(image, 0x39c)];
         ItemStore.Put(Data, 0x98, 0); ItemStore.Put(Data, 0x4eac, Word(0x3d72)); map.CopyTo(Data, 0xce2);
+        if (elapsed != 0) AdvanceTurns(ActionCostRules.ScaleRatio(elapsed, Word(0x4d16), Word(0x4d14)));
         ItemStore.Put(Data, 0x830, 0xffff); ItemStore.Put(Data, 0x32a, 0);
     }
     internal void CancelLightTarget() => CancelTarget(2);
@@ -2313,9 +2317,15 @@ internal sealed class LevelWorld
         if (destination != Word(0x96)) Enter(destination, 0, 0, runeReturn: cachedDungeonReturn);
     }
 
-    bool IsCachedRandomEntry(ushort level, ushort entry) => entry == ushort.MaxValue &&
-        IsProcedural(level) && HasCachedLevel(level) && Word(0x486) == 0 && IsSupportedDungeon(Word(0x96)); // recovery-guard: e1-level-cache-transition
-    internal bool CanEnterPlayerRoute(ushort level, ushort entry) => IsCachedRandomEntry(level, entry) ? CanEnter(level, entry) :
+    bool IsProceduralRandomEntry(ushort level, ushort entry)
+    {
+        if (entry != ushort.MaxValue || !IsProcedural(level) || Word(0x486) != 0) return false; // recovery-guard: e1-level-cache-transition
+        ushort memory = Word(0x3d8c + level * 36), disk = Word(0x3d8e + level * 36);
+        // Native0494 tries the described memory cache, then disk, and constructs
+        // only on a genuine miss. An unresolved descriptor is not a new floor.
+        return memory != 0 ? cache.ContainsKey(level) : disk != 0 ? diskCache.ContainsKey(disk) : !cache.ContainsKey(level);
+    }
+    internal bool CanEnterPlayerRoute(ushort level, ushort entry) => IsProceduralRandomEntry(level, entry) ? CanEnter(level, entry) :
         (level != 6 || Word(0x96) == 5 && entry is 0 or 1) &&
         (level != 10 || Word(0x96) == 9 && entry == 0 || Word(0x96) == 11 && (entry is 2 or 3) && HasCachedLevel(10)) &&
         (level != 11 || Word(0x96) == 10 && (entry is 0 or 1) || Word(0x96) == 12 && (entry is 2 or 3) && HasCachedLevel(11)) &&
@@ -2330,7 +2340,7 @@ internal sealed class LevelWorld
         (level != 20 || Word(0x96) == 19 && (entry is 0 or 1)) && CanEnter(level, entry);
     internal void RequirePlayerRoute(ushort level, ushort entry)
     {
-        if (IsCachedRandomEntry(level, entry)) { RequireCanEnter(level, entry); return; }
+        if (entry == ushort.MaxValue && IsProcedural(level)) { RequireCanEnter(level, entry); return; }
         if (level == 6 && entry == ushort.MaxValue)
             throw new NotSupportedException("Random trapdoor entry to level6 is outside the recovered player route.");
         if (level == 6 && (Word(0x96) != 5 || entry is not (0 or 1)))
@@ -2364,19 +2374,39 @@ internal sealed class LevelWorld
         RequireCanEnter(level, entry);
     }
 
+    bool CanReleaseSourceWorld()
+    {
+        // Native1050:1b22/1088:0196 serialize and release records, not species handlers.
+        // Preflight those shared operations before the first cache or world mutation.
+        try
+        {
+            _ = LevelStorage.Encode(Data, World.MapObjects, index => handles[index], items.Record);
+            ushort registry = Word(0x4eba);
+            if (registry != 0)
+            {
+                byte[] list = items.Record(registry);
+                if (list.Length < 4 || ItemStore.Word(list, 0) > ItemStore.Word(list, 2) || list.Length < 4 + ItemStore.Word(list, 0) * 2) return false; // recovery-guard: e1-level-cache-transition
+                // Unpositioned registered actors survive native1b22; validate references
+                // without treating the registry as an additional actor-freeing list.
+                for (int index = 0; index < ItemStore.Word(list, 0); index++)
+                    _ = items.Record(ItemStore.Word(list, 4 + index * 2));
+            }
+            return true;
+        }
+        catch (Exception error) when (error is InvalidDataException or NotSupportedException or ArgumentException or KeyNotFoundException) { return false; } // recovery-guard: e1-level-cache-transition
+    }
     public bool CanEnter(ushort level, ushort entry) => CanEnter(level, entry, runeReturn: false);
     bool CanEnter(ushort level, ushort entry, bool runeReturn)
     {
         ushort currentLevel = Word(0x96); bool fromDungeon = IsSupportedDungeon(currentLevel);
-        bool fromFixedDungeon = currentLevel is >= 7 and <= 9 && IsFixedCampaignDungeon(currentLevel);
         bool dungeonRoute = currentLevel is >= 3 and <= 6 && fromDungeon && level <= 6;
         bool runeReturnRoute = runeReturn && entry == 0 &&
             (HasCachedLevel(level) || currentLevel is >= 10 and <= 20 && level == 9 && IsFixedCampaignDungeon(9) &&
                 Word(0x3d8c + 9 * 36) == 0 && Word(0x3d8e + 9 * 36) == 0) &&
             (currentLevel <= 2 && level is >= 3 and <= 6 || currentLevel is >= 7 and <= 9 && level is >= 10 and <= 20 ||
              currentLevel is >= 10 and <= 20 && level == 9);
-        bool cachedRandomEntry = IsCachedRandomEntry(level, entry);
-        bool randomEntry = cachedRandomEntry || entry == ushort.MaxValue && level is >= 3 and <= 6 && fromDungeon;
+        bool proceduralRandomEntry = IsProceduralRandomEntry(level, entry);
+        bool randomEntry = proceduralRandomEntry;
         byte storyFlags = Data[0x4eb7];
         bool burnedTownEntry = currentLevel == 1 && level == 21 && entry == 2 && (storyFlags & 8) != 0 && Data[0x3d94 + 36] == 21;
         bool burnedTownReturn = IsBurnedTown(currentLevel) && level is 0 or 1 && entry == 0 && (storyFlags & 24) == 24 && HasCachedLevel(level);
@@ -2407,19 +2437,12 @@ internal sealed class LevelWorld
         bool level19StairRoute = currentLevel == 18 && level == 19 && (entry is 0 or 1);
         bool level20StairRoute = currentLevel == 19 && level == 20 && (entry is 0 or 1) ||
             currentLevel == 20 && level == 19 && (entry is 2 or 3) && HasCachedLevel(19);
-        // Native1040:0000 routes these explicit first-dungeon connector cells while the floor is cached.
-        bool firstDungeonConnectorRoute = currentLevel == 2 &&
-            (level == 1 && entry == 1 || level == 3 && entry == 0);
         bool parchmentPromptUnavailable = level == 1 && Word(0x3d86 + 36) == 1 && (storyFlags & 8) == 0 &&
             PlayerCarries(20, 1) && (presentMessageBox is null || presentStory is null);
         bool storyUnavailable = burnedTownEntry && (storyFlags & 16) == 0 && presentStory is null;
         bool supported = !HasSpellChoice && !parchmentPromptUnavailable && !storyUnavailable &&
         (level <= 2 || level is >= 3 and <= 6 && IsSupportedDungeon(level) || (level is >= 10 and <= 20) && IsSupportedDungeon(level) || level is >= 7 and <= 9 && IsFixedCampaignDungeon(level) || burnedTownEntry) &&
-        (dungeonRoute || cachedRandomEntry || currentLevel <= 2 && level <= 5 || runeReturnRoute || burnedTownEntry || burnedTownReturn || fixedCampaignRoute || level10StairRoute || level11StairRoute || level12StairRoute || level13StairRoute || level14StairRoute || level15StairRoute || level16StairRoute || level17StairRoute || level18StairRoute || level19StairRoute || level20StairRoute) && (entry <= 5 || randomEntry) &&
-        (fromDungeon || fromFixedDungeon || firstDungeonConnectorRoute || World.MapObjects.Values.All(obj =>
-        {
-            ushort actor = ItemStore.Word(obj, 0); return actor == 0 || items.Record(actor)[1] is 6 or 7 or 51;
-        }));
+        (dungeonRoute || proceduralRandomEntry || currentLevel <= 2 && level <= 5 || runeReturnRoute || burnedTownEntry || burnedTownReturn || fixedCampaignRoute || level10StairRoute || level11StairRoute || level12StairRoute || level13StairRoute || level14StairRoute || level15StairRoute || level16StairRoute || level17StairRoute || level18StairRoute || level19StairRoute || level20StairRoute) && (entry <= 5 || randomEntry) && CanReleaseSourceWorld();
         if (!supported) return false;
         // Native transitions leave the global timed-damage lists in DS; the scheduler owns their supported callbacks.
         try { WorldEffectQueue.RequireSupported(Data, items, image); PlayerExpiryQueue.RequireSupported(Data, items); TimedDamageQueue.RequireSupported(Data, items); return true; }
@@ -2428,9 +2451,11 @@ internal sealed class LevelWorld
 
     internal void RequireCanEnter(ushort level, ushort entry)
     {
-        if (IsCachedRandomEntry(level, entry))
+        if (entry == ushort.MaxValue && IsProcedural(level))
         {
-            if (!CanEnter(level, entry)) throw new NotSupportedException("Cached random arrival requires additional effect or scheduler integration."); // recovery-guard: e1-level-cache-transition
+            if (Word(0x486) != 0) throw new NotSupportedException("Native1050:0494 procedural regeneration requires its cache invalidation and reconstruction continuation."); // recovery-guard: e1-level-cache-transition
+            if (!IsProceduralRandomEntry(level, entry)) throw new NotSupportedException("Native1050:0494 random arrival requires the described level-cache payload before loading."); // recovery-guard: e1-level-cache-transition
+            if (!CanEnter(level, entry)) throw new NotSupportedException("Procedural random arrival requires additional effect or scheduler integration."); // recovery-guard: e1-level-cache-transition
             return;
         }
         if (level > 21) throw new NotSupportedException("Other campaign areas remain outside the connected route.");
@@ -2510,6 +2535,7 @@ internal sealed class LevelWorld
                     World = World with { MapObjects = new Dictionary<byte, byte[]>() }; handles.Clear(); break;
                 case LevelTransitionCall.LoadGraphics:
                     var graphics = image.Data(image.Segments[20]); int descriptor = ItemStore.Word(graphics, 0xb1 + level * 2);
+                    if (descriptor == 0) break; // Native10a0:2149/214b preserves inherited graphics for null descriptors.
                     for (int i = 0; i < 16; i++) Data[0x409e + i] = graphics[descriptor + i * 3];
                     break;
                 case LevelTransitionCall.LoadMemory:

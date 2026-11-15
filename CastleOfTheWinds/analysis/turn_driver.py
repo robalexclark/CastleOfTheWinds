@@ -728,8 +728,16 @@ def step(request):
             env['call'](14, 0x1522, [selection])
         finally:
             cpu.mem_write(0xd0000 + player_pointer + 0x3f, selected_container)
-        if word(0x98) == 6 and word(0x32a) == 0x29 and ('target' in request['input'] or request['input'].get('cancel')):
+        resolve_item_target = word(0x98) == 6 and word(0x32a) == 0x29 and ('target' in request['input'] or request['input'].get('cancel'))
+        if resolve_item_target:
             magic_arrow_prompts.extend(messages[-1:]); del messages[-1:]
+        #1000:0ab7 command epilogue: target setup can close a merchant and
+        #queue the return step, which precedes the next target/cancel input.
+        if word(0x98) == 6 and word(0x32a) == 0x29 and word(0x32c) in (*range(1, 11), *range(43, 51)):
+            action = word(0x32c)
+            cpu.mem_write(0xd032c, bytes(2))
+            env['call'](8, 0x04a4, [action])
+        if resolve_item_target:
             if request['input'].get('cancel'):
                 env['call'](8, 0x04a4, [21])
             else:

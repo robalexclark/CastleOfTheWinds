@@ -3871,6 +3871,76 @@ class TurnDriverTest(unittest.TestCase):
                     allowed_data_differences=range(0x4140, 0x4144))
                 self.assertEqual(struct.unpack_from('<H', bytes.fromhex(native['state']['records'][str(player)]), 43 + 11 * 5)[0], 0)
 
+    def test_consumed_target_scroll_native_producers_match(self):
+        with gzip.open(ROOT / 'evidence/ghidra/sleep-monster-cast-episode-1.json.gz', 'rt') as stream:
+            trace = next(case for case in json.load(stream)['traces'] if any('fall asleep' in text for text in case['texts']))
+        for subtype, spell in ((3, 3), (14, 7), (16, 6), (19, 16), (20, 15), (21, 13), (22, 23), (23, 24), (30, 33), (33, 29), (34, 34), (35, 35), (36, 28), (37, 31)):
+            for ratio in (1, 2):
+                state = dict(trace['before'], records=dict(trace['before']['records']))
+                data = bytearray.fromhex(state['data'])
+                struct.pack_into('<HHH', data, 0x4cfc, 1000, 100, 0)
+                struct.pack_into('<H', data, 0x5ae, 0xffff); struct.pack_into('<H', data, 0xb6, 0)
+                struct.pack_into('<HH', data, 0x4d14, 100, 100 * ratio)
+                state.update(data=data.hex(), nextHandle=max(map(int, state['records'])) + 2)
+                created = step(dict(operation='item-factory', state=state, input=dict(kind=2, subtype=subtype, mode=64, depth=10, attachToBag=True)))
+                state, handle = created['state'], created['result']
+                for action in ('pending', 'complete', 'cancel'):
+                    with self.subTest(subtype=subtype, spell=spell, ratio=ratio, action=action):
+                        inputs = dict(handle=handle)
+                        if action == 'complete': inputs['target'] = trace['target']
+                        if action == 'cancel': inputs['cancel'] = True
+                        native, managed = self.compare(dict(operation='item-use', state=state, input=inputs), logical_heap_handles=True,
+                            allowed_data_differences=range(0x4140, 0x4144))
+                        after = bytes.fromhex(native['state']['data'])
+                        self.assertNotIn(str(handle), native['state']['records'])
+                        self.assertEqual(after[0x3d7c + (subtype >> 3)] & (1 << (subtype & 7)), 1 << (subtype & 7))
+                        self.assertEqual(struct.unpack_from('<H', after, 0x830)[0], spell if action == 'pending' else 0xffff)
+                        self.assertEqual(struct.unpack_from('<H', after, 0x32e)[0], 100 * ratio)
+
+    def test_consumed_target_scroll_properties_and_shop_close_match(self):
+        with gzip.open(ROOT / 'evidence/ghidra/sleep-monster-cast-episode-1.json.gz', 'rt') as stream:
+            trace = next(case for case in json.load(stream)['traces'] if any('fall asleep' in text for text in case['texts']))
+        for shop in (False, True):
+            for kind, subtype in ((2, 3), (3, 8)):
+                for action in ('pending', 'complete', 'cancel'):
+                    with self.subTest(shop=shop, kind=kind, action=action):
+                        state = dict(trace['before'], records=dict(trace['before']['records']))
+                        data = bytearray.fromhex(state['data'])
+                        struct.pack_into('<HHH', data, 0x4cfc, 1000, 100, 0)
+                        struct.pack_into('<H', data, 0x5ae, 0xffff); struct.pack_into('<H', data, 0xb6, 0)
+                        state.update(data=data.hex(), nextHandle=max(map(int, state['records'])) + 2)
+                        created = step(dict(operation='item-factory', state=state, input=dict(kind=kind, subtype=subtype, mode=64, depth=10, attachToBag=True)))
+                        state, handle = created['state'], created['result']
+                        if kind == 2:
+                            item = bytearray.fromhex(state['records'][str(handle)])
+                            # The operation is the descriptor, independent of subtype,
+                            # price, identification and allocation's spare descriptors.
+                            item[1] = 38; item[9] |= 1; struct.pack_into('<I', item, 2, 12345)
+                            item[10] = 0x31; item.extend(bytes(20))
+                            state['records'][str(handle)] = item.hex()
+                        if shop:
+                            data = bytearray.fromhex(state['data'])
+                            index = next(i for i in range(1, 256) if struct.unpack_from('<H', data, 0x4960 + i * 2)[0] == 0)
+                            obj_handle = state['nextHandle']; state['nextHandle'] += 2
+                            struct.pack_into('<H', data, 0x4960 + index * 2, obj_handle)
+                            data[0xce2 + (data[0x4d1c] * 64 + data[0x4d1d]) * 3 + 2] = index
+                            data[0x4d1e:0x4d20] = data[0x4d1c:0x4d1e]
+                            data[0x4d1f] -= 1
+                            data[0x4eb6] = 2; struct.pack_into('<HH', data, 0x5ae, 0, 0)
+                            player = bytes.fromhex(state['records'][str(struct.unpack_from('<H', data, 0x4dea)[0])])
+                            state['records'][str(obj_handle)] = struct.pack('<4H', 0, struct.unpack_from('<H', player, 0x3f)[0], 0, 0).hex()
+                            state['data'] = data.hex()
+                        inputs = dict(handle=handle)
+                        if action == 'complete': inputs['target'] = trace['target']
+                        if action == 'cancel': inputs['cancel'] = True
+                        native, _ = self.compare(dict(operation='item-use', state=state, input=inputs), logical_heap_handles=True,
+                            allowed_data_differences=range(0x4140, 0x4144))
+                        after = bytes.fromhex(native['state']['data'])
+                        self.assertEqual(after[0x4eb6], 1)
+                        self.assertEqual(struct.unpack_from('<H', after, 0x5ae)[0], 0xffff)
+                        if shop:
+                            self.assertEqual(struct.unpack_from('<H', bytes.fromhex(native['state']['records'][str(obj_handle)]), 2)[0], 0)
+
     def test_charged_target_wand_native_producers_match(self):
         with gzip.open(ROOT / 'evidence/ghidra/sleep-monster-cast-episode-1.json.gz', 'rt') as stream:
             trace = next(case for case in json.load(stream)['traces'] if any('fall asleep' in text for text in case['texts']))
@@ -6408,6 +6478,63 @@ class TurnDriverTest(unittest.TestCase):
                 self.assertEqual(struct.unpack_from('<H', after, 0x96)[0], 1)
                 self.assertEqual(struct.unpack_from('<H', after, 0x4de0)[0], 1 if elapsed < 0 else 0)
 
+    def test_level_entry_releases_every_native_creature_template_without_dispatch(self):
+        with gzip.open(ROOT / 'evidence/ghidra/cold-ball-effect-episode-1.json.gz', 'rt') as stream:
+            cases = {case['species']: case for case in json.load(stream)['primaryTraces']}
+        self.assertEqual(len(cases), 51)
+        for species, trace in cases.items():
+            with self.subTest(species=species):
+                state = dict(trace['before'], records=dict(trace['before']['records']))
+                state['nextHandle'] = max(map(int, state['records'])) + 2
+                # No actor turn runs: native0494 stores then frees the entire source floor.
+                self.compare(dict(operation='level-enter', state=state,
+                    input=dict(level=4, entry=65535, localDateTime='1993-08-07T14:22:09+00:00')),
+                    logical_heap_handles=True, allowed_data_differences=range(0x4140, 0x4144))
+
+    def test_level_entry_preserves_unpositioned_registered_native_orphan(self):
+        with gzip.open(ROOT / 'evidence/ghidra/cold-ball-effect-episode-1.json.gz', 'rt') as stream:
+            trace = json.load(stream)['primaryTraces'][0]
+        state = dict(trace['before'], records=dict(trace['before']['records']))
+        state['nextHandle'] = max(map(int, state['records'])) + 2
+        data = bytearray.fromhex(state['data']); actor_handle = trace['actor']
+        actor = bytearray.fromhex(state['records'][str(actor_handle)]); actor[22] = 255
+        state['records'][str(actor_handle)] = actor.hex()
+        for index in range(1, 256):
+            handle = struct.unpack_from('<H', data, 0x4960 + index * 2)[0]
+            if handle and struct.unpack_from('<H', bytes.fromhex(state['records'][str(handle)]))[0] == actor_handle:
+                obj = bytearray.fromhex(state['records'][str(handle)]); struct.pack_into('<H', obj, 0, 0)
+                state['records'][str(handle)] = obj.hex(); break
+        else: self.fail('Native source actor was not positioned before the orphan transform')
+        state['data'] = data.hex()
+        for no_attacks in (False, True):
+            with self.subTest(no_attacks=no_attacks):
+                orphan = actor[:34] if no_attacks else actor
+                if no_attacks: orphan[18] = 0
+                candidate = dict(state, records=dict(state['records']))
+                candidate['records'][str(actor_handle)] = orphan.hex()
+                native, _ = self.compare(dict(operation='level-enter', state=candidate,
+                    input=dict(level=4, entry=65535, localDateTime='1993-08-07T14:22:09+00:00')),
+                    logical_heap_handles=True, allowed_data_differences=range(0x4140, 0x4144))
+                self.assertEqual(native['state']['records'][str(actor_handle)], orphan.hex())
+
+    def test_uncached_procedural_random_arrivals_match_native(self):
+        with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
+            source = json.load(stream)['state']
+        for destination in (6, 10, 14, 20):
+            for difficulty, clock in ((0, '1993-08-07T14:22:09+00:00'), (3, '2026-11-14T23:59:59+00:00')):
+                with self.subTest(destination=destination, difficulty=difficulty, clock=clock):
+                    data = bytearray.fromhex(source['data'])
+                    struct.pack_into('<HH', data, 0x3d8c + destination * 36, 0, 0)
+                    struct.pack_into('<H', data, 0x4c60, difficulty)
+                    caches = dict(source['levelCaches'], memory=dict(source['levelCaches']['memory']))
+                    caches['memory'].pop(str(destination), None)
+                    state = dict(source, data=data.hex(), levelCaches=caches)
+                    native, managed = self.compare(dict(operation='level-enter', state=state,
+                        input=dict(level=destination, entry=65535, localDateTime=clock)),
+                        logical_heap_handles=True, allowed_data_differences=range(0x4140, 0x4144))
+                    self.assertEqual(struct.unpack_from('<H', bytes.fromhex(native['state']['data']), 0x96)[0], destination)
+                    self.assertIsNone(managed.get('unsupported'))
+
     def test_cached_random_level_arrivals_match_native(self):
         with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
             state = json.load(stream)['state']
@@ -6431,6 +6558,21 @@ class TurnDriverTest(unittest.TestCase):
             logical_heap_handles=True, allowed_data_differences=(0x08fe, 0x0a4e, 0x0a4f, *range(0x4140, 0x4144)))
         self.assertEqual(struct.unpack_from('<H', bytes.fromhex(native['state']['data']), 0x96)[0], destination)
         self.assertNotIn(str(token), managed['state']['levelCaches']['disk'])
+
+    def test_uncached_random_arrival_preserves_named_regeneration_and_cache_refusals(self):
+        with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
+            source = json.load(stream)['state']
+        for scenario in ('regeneration', 'unresolved-disk', 'orphan-memory'):
+            with self.subTest(scenario=scenario):
+                data = bytearray.fromhex(source['data'])
+                caches = dict(source['levelCaches'], memory=dict(source['levelCaches']['memory']))
+                if scenario != 'orphan-memory': caches['memory'].pop('14')
+                struct.pack_into('<HH', data, 0x3d8c + 14 * 36, 0, 1 if scenario == 'unresolved-disk' else 0)
+                struct.pack_into('<H', data, 0x486, int(scenario == 'regeneration'))
+                state = dict(source, data=data.hex(), levelCaches=caches)
+                result = self.managed_step(dict(operation='level-enter', state=state, input=dict(level=14, entry=65535)))
+                self.assertIn('regeneration' if scenario == 'regeneration' else 'described level-cache payload', result['unsupported'])
+                self.assertEqual(result['state'], state); self.assertEqual(result['randomDraws'], [])
 
     def test_cached_random_arrival_missing_payload_refuses_atomically(self):
         with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
