@@ -408,6 +408,13 @@ def rest_for_mana(prefix):
     if not result.get('deathReason'):checkpoint_floor(result,game_id)
     return result
 
+def sell_carried_item(prefix, handle):
+    result=request(prefix+'/merchant/sell',{'handle':handle})
+    if result.get('junkSale'):result=request(prefix+'/merchant/sale/resolve',{'proceed':True})
+    if result.get('junkSale',{} ) and result['junkSale']['identificationNotice']:
+        result=request(prefix+'/merchant/sale/acknowledge',{})
+    return result
+
 def request(path,body=None,expected=200,allow_close_combat=False,training_target_positions=None):
     global last_stair_comparison
     last_stair_comparison=None
@@ -1723,7 +1730,7 @@ def shop_for_campaign_recovery(prefix,state):
                 dev=http_request('/__dev/games/'+game_id+'/step-state')['state']
                 raw=bytes.fromhex(dev['records'][str(item['handle'])])
                 if raw[0]==20:continue
-                state=request(prefix+'/merchant/sell',{'handle':item['handle']})
+                state=sell_carried_item(prefix,item['handle'])
                 print('PUBLIC_TOWN_SALE_FOR_RECOVERY',item['name'],item['price'],flush=True)
                 if state['wallet']+state['bank']>=target_price:break
         for predicate,label in ((is_cure_poison_item,'poison-cure'),(is_synchronous_healing_item,'healing-potion')):
@@ -1760,7 +1767,7 @@ def shop_for_campaign_recovery(prefix,state):
                 state=request(prefix+'/equipment/equip',{'handle':armor['handle']})
                 replaced=next((item for item in state['bag'] if item['handle']==previous_armor_handle),None)
                 if replaced is not None and replaced['canSell']:
-                    state=request(prefix+'/merchant/sell',{'handle':previous_armor_handle})
+                    state=sell_carried_item(prefix,previous_armor_handle)
                 bought.append('armor:'+armor['name'])
         state=request(prefix+'/merchant/close',{})
         for _ in range(4):

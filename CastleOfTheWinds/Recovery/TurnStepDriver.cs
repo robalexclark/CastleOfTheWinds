@@ -184,7 +184,7 @@ internal static class TurnStepDriver
                     data.AsSpan(row, 17).Clear(); ItemStore.Put(data, row, (ushort)(rowIndex + 2));
                     data[row + 10] = 2; data[row + 11] = (byte)rowIndex;
                     ItemStore.Put(data, row + 13, rowIndex == 0 ? (ushort)selected : (ushort)65535);
-                    ItemStore.Put(data, row + 15, rowIndex == 0 ? bag : (ushort)0);
+                    ItemStore.Put(data, row + 15, rowIndex == 0 ? bag : ItemStore.Word(data, 0x5ae) == 3 ? (ushort)0 : ItemStore.Word(data, 0x52e + ItemStore.Word(data, 0x5ae) * 14));
                 }
                 ItemStore.Put(data, 0x4cbc, 2); ItemStore.Put(data, 0x4d88, 1); ItemStore.Put(data, 0x4914, 0);
                 ItemStore.Put(data, 0x1c6, (ushort)selected); ItemStore.Put(data, 0x1c8, (ushort)selected);
