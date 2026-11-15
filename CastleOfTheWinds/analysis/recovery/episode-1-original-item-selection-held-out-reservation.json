@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "episode": 1,
+  "operation": "item-use-selection",
+  "reservedAfterCommit": "cebd448b",
+  "status": "reserved",
+  "policy": "Prepared component inputs only, never campaign evidence. Do not run these cases until managed original-selection implementation is complete. Preserve every outcome, including failures and unsupported setup; do not replace or retire a failed case. Existing evidence templates and native factory/transfer setup only, no new captures.",
+  "sourceTemplate": "default-creature-scheduler-episode-1 traces[0].before; thief case uses entity-thief-handler-episode-1 traces[0].before",
+  "setup": "Create items using native1070:07c2 mode64 (amulet mode6); install actual ownership with native1068:06d4/0162 and equipment134c where applicable. Setup is explicit prepared component composition, not campaign or whole transfer proof. Preserve RNG, ancestor weights and actual belt identity. No bag alias during use.",
+  "cases": [
+    {
+      "id": "fixed-amulet-first",
+      "kind": 5,
+      "subtype": 10,
+      "mode": 6,
+      "selectionIndex": 10,
+      "activation": 0
+    },
+    {
+      "id": "fixed-amulet-activated",
+      "kind": 5,
+      "subtype": 10,
+      "mode": 6,
+      "selectionIndex": 10,
+      "activation": 1
+    },
+    {
+      "id": "belt-water-slot1",
+      "kind": 1,
+      "subtype": 0,
+      "mode": 64,
+      "beltSubtype": 4,
+      "selectionIndex": 16
+    },
+    {
+      "id": "belt-cure-slot2",
+      "kind": 1,
+      "subtype": 9,
+      "mode": 64,
+      "beltSubtype": 4,
+      "selectionIndex": 17
+    },
+    {
+      "id": "belt-detect-objects-charged-slot0",
+      "kind": 3,
+      "subtype": 3,
+      "mode": 64,
+      "beltSubtype": 5,
+      "selectionIndex": 15
+    },
+    {
+      "id": "belt-water-due-thief",
+      "kind": 1,
+      "subtype": 0,
+      "mode": 64,
+      "beltSubtype": 4,
+      "selectionIndex": 15,
+      "source": "entity-thief-handler-episode-1 traces[0].before"
+    }
+  ]
+}
