@@ -659,6 +659,38 @@ def step(request):
         prologue = bytes(cpu.mem_read(entry, 15))
         cpu.mem_write(entry, prologue + b'\xe9' + struct.pack('<h', 0x03bf - (0x0298 + 18)))
         env['call'](6, 0x0298, [0, handle, 0])
+    elif operation == 'item-drop':
+        handle = request['input'].get('handle')
+        player = word(0x4dea)
+        bag = struct.unpack('<H', cpu.mem_read(0xd0000 + heap[player][0] + 108, 2))[0]
+        if type(handle) is not int or handle not in heap or bag not in heap:
+            raise ValueError('Drop requires a retained whole bag item')
+        bag_raw = bytes(cpu.mem_read(0xd0000 + heap[bag][0], heap[bag][1]))
+        if handle not in [struct.unpack_from('<H', bag_raw, 43 + index * 5)[0]
+                          for index in range(struct.unpack_from('<H', bag_raw, 36)[0])]:
+            raise ValueError('Drop item is not in the player bag')
+        incoming = bytes(cpu.mem_read(0xd0000 + heap[handle][0], heap[handle][1]))
+        if incoming[9] & 8:
+            raise NotImplementedError('1030:23b0 quantity selection during drop is not recovered')
+        x, y = data[0x4d1d], data[0x4d1c]
+        index = cpu.mem_read(0xd0000 + 0xce4 + (y * 64 + x) * 3, 1)[0]
+        floor = 0
+        if index:
+            obj = bytes(cpu.mem_read(0xd0000 + heap[word(0x4960 + index * 2)][0], 8))
+            if struct.unpack_from('<H', obj)[0]:
+                raise NotImplementedError('1020:0ed0 drop onto an occupied actor cell is not recovered')
+            floor = struct.unpack_from('<H', obj, 2)[0]
+        if not floor:
+            env['call'](6, 0x07d0, [x, y])
+            floor = cpu.reg_read(UC_X86_REG_AX)
+        if not floor:
+            raise NotImplementedError('1028:07d0 floor-list allocation failure during drop is not recovered')
+        env['call'](14, 0x06d4, [65535, bag, handle])
+        env['call'](14, 0x0162, [1, 65535, floor, handle])
+        if cpu.reg_read(UC_X86_REG_AX) != 1:
+            raise NotImplementedError('1020:0ed0 rejected floor insertion/drop rollback is not recovered')
+        env['call'](12, 0x10b8, [100, 0])
+        env['call'](12, 0x0bb0, [0, cpu.reg_read(UC_X86_REG_AX)])
     elif operation == 'container-take':
         source, handle = request['input']['container'], request['input']['handle']
         if source not in heap or handle not in heap:
@@ -912,7 +944,7 @@ def step(request):
     result = 0 if operation in ('player-door', 'queued-door', 'queued-movement', 'health-rest', 'mana-rest', 'spell-phase-door', 'spell-immediate', 'spell-magic-arrow', 'spell-sleep-monster', 'spell-slow-monster', 'spell-haste-monster', 'spell-fireball', 'spell-ball-lightning', 'spell-cold-ball', 'spell-teleport-away', 'spell-clone-monster', 'spell-transmogrify', 'item-use', 'player-expiry', 'creature-effect-cleanup', 'equipment-weight-effect', 'health-effect', 'creature-melee', 'creature-template-melee') else turn_result if operation == 'turn' else cpu.reg_read(UC_X86_REG_AX)
     if operation == 'level-enter': result = 0  # 0494 is void; its final refresh return is incidental.
     if operation == 'equipment-transfer': result = 0
-    if operation in ('container-open', 'container-take'): result = 0
+    if operation in ('container-open', 'container-take', 'item-drop'): result = 0
     result_data = dict(state=output, result=result, messages=messages, randomDraws=draws,
                 storyPages=story_pages,
                 nativeVisibilityCalls=visibility_calls, nativeActorRefreshCalls=refresh_calls, nativeDrawingCalls=drawing_calls,

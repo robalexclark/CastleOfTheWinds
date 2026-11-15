@@ -22,7 +22,7 @@ from check_recovery_admissions import candidates, guards, check_admissions, chec
 
 
 class RecoveryGatesTest(unittest.TestCase):
-    def test_container_take_comparison_supplies_animation_clock_for_due_creatures(self):
+    def test_inventory_transfers_supply_animation_clock_for_due_creatures(self):
         source = (ROOT / 'analysis/check_dungeon_entry_http.py').read_text()
         function = next(node for node in ast.parse(source).body if isinstance(node, ast.FunctionDef)
                         and node.name == '_compare_public_step')
@@ -37,12 +37,13 @@ class RecoveryGatesTest(unittest.TestCase):
         for inputs in ({'container': 1, 'handle': 2},
                        {'container': 1, 'handle': 2, 'animationClockCentiseconds': [10, 20]}):
             original = copy.deepcopy(inputs)
-            with patch.object(subprocess, 'run', side_effect=capture), self.assertRaises(InterruptedError):
-                namespace['_compare_public_step']('container-take', inputs, {})
-            self.assertEqual(inputs, original)
-            self.assertEqual(payloads[-1]['input']['animationClockCentiseconds'],
-                             original.get('animationClockCentiseconds', list(range(0, 102400, 100))))
-            self.assertEqual(payloads[-1]['input']['localDateTime'], namespace['test_now'])
+            for operation in ('container-take', 'item-drop'):
+                with patch.object(subprocess, 'run', side_effect=capture), self.assertRaises(InterruptedError):
+                    namespace['_compare_public_step'](operation, inputs, {})
+                self.assertEqual(inputs, original)
+                self.assertEqual(payloads[-1]['input']['animationClockCentiseconds'],
+                                 original.get('animationClockCentiseconds', list(range(0, 102400, 100))))
+                self.assertEqual(payloads[-1]['input']['localDateTime'], namespace['test_now'])
 
     def test_browser_container_controls_use_current_handles_and_modal_guards(self):
         script = r'''

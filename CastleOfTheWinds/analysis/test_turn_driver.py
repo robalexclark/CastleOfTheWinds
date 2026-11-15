@@ -387,6 +387,30 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(refused['state']['nextHandle'],quantity['nextHandle'])
         self.assertEqual(refused['randomDraws'],[])
 
+    def test_public_whole_bag_item_drop_matches_native_floor_and_due_turns(self):
+        with gzip.open(ROOT/'evidence/ghidra/player-two-handed-sword-episode-1.json.gz','rt') as stream:
+            traces=json.load(stream)['itemDrops']
+        deaths=0
+        for trace in traces:
+            for low_health in (False,True):
+                with self.subTest(floor=trace['name'],lowHealth=low_health):
+                    state=dict(trace['before'],records=dict(trace['before']['records']))
+                    data=bytearray.fromhex(state['data']);struct.pack_into('<H',data,0x5ae,65535)
+                    if low_health:struct.pack_into('<H',data,0x4cfc,1)
+                    state['data']=data.hex()
+                    native,managed=self.compare(dict(operation='item-drop',state=state,input=dict(handle=trace['item'])),
+                        logical_heap_handles=True)
+                    self.assertEqual(native['state']['records'],managed['state']['records'])
+                    self.assertTrue(native['randomDraws'])
+                    deaths+=bytes.fromhex(native['state']['data'])[0x4eb6]==4
+            state=dict(trace['before'],records=dict(trace['before']['records']))
+            data=bytearray.fromhex(state['data']);struct.pack_into('<H',data,0x5ae,65535);state['data']=data.hex()
+            created=step(dict(operation='item-factory',state=state,
+                input=dict(kind=16,subtype=1,mode=64,depth=3,attachToBag=True)))
+            self.compare(dict(operation='item-drop',state=created['state'],input=dict(handle=created['result'])),
+                logical_heap_handles=True)
+        self.assertGreater(deaths,0,'Due-actor low-health branch must exercise a matched death')
+
     def test_projectiles_dispatch_unique_hrungnir_story_before_damage_and_death(self):
         with gzip.open(ROOT / 'evidence/ghidra/cold-ball-effect-episode-1.json.gz', 'rt') as stream:
             trace=next(case for case in json.load(stream)['primaryTraces'] if case['species']==74)

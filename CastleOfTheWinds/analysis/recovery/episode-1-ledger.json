@@ -7239,7 +7239,7 @@
       "id": "e1-container-transfer",
       "nativeSegment": "1020",
       "nativeAddress": "0ed0",
-      "routine": "Container opening and ordinary object-list transfer into player bag",
+      "routine": "Container opening, ordinary object-list transfer and whole bag-item floor drop",
       "entryPoints": [
         "1018:0cbe",
         "1020:061c",
@@ -7247,12 +7247,17 @@
         "1020:0ed0",
         "1068:06d4",
         "1068:0162",
-        "1030:23b0"
+        "1030:23b0",
+        "1028:07d0",
+        "1058:10b8",
+        "1058:0bb0"
       ],
       "callers": [
         "OpeningGameSession.OpenContainer",
         "OpeningGameSession.BackContainer",
-        "OpeningGameSession.TakeFromContainer"
+        "OpeningGameSession.TakeFromContainer",
+        "OpeningGameSession.Drop",
+        "TurnStepDriver item-drop"
       ],
       "status": "captured-only",
       "dependencies": [
@@ -7262,6 +7267,10 @@
       "evidenceReferences": [
         "Runtime/OpeningGameSession.cs",
         "Recovery/ContainerInventorySelfTest.cs",
+        "Recovery/PlayerItemDropSelfTest.cs",
+        "evidence/ghidra/player-two-handed-sword-episode-1.json.gz",
+        "evidence/ghidra/episode-1-item-transfer/1028_07d0-FUN_1028_07d0.c",
+        "analysis/check_player_two_handed_sword.py",
         "analysis/test_turn_driver.py",
         "evidence/ghidra/episode-1-item-transfer/1020_0ed0-FUN_1020_0ed0.asm",
         "../castwind/castle1/CASTLE1.EXE",
@@ -7277,16 +7286,19 @@
       ],
       "owningTests": [
         "ContainerInventorySelfTest",
+        "PlayerItemDropSelfTest",
         "analysis/test_turn_driver.py",
         "analysis/check_public_chapters.py",
         "analysis/test_recovery_gates.py"
       ],
       "missingOperations": [
-        "1030:23b0 quantity-selection and splitting for item flags9 bit8 or quantity-purse source; this packet refuses atomically before changing inventory."
+        "1030:23b0 quantity-selection and splitting for item flags9 bit8 or quantity-purse source; container extraction refuses atomically before changing inventory and the native item-drop harness explicitly rejects this unvalidated modal branch.",
+        "Native item-drop harness coverage does not yet recover1020:0ed0 actor-occupied destination handling,1028:07d0 allocation failure, or checked1068:0162 insertion failure/rollback; these fail explicitly in the development driver rather than claiming successful parity."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "d47415ce62e894eba4b01627f11dfc9c63d4da9c",
+      "lastVerifiedCommit": "d824ae7e16081af17e911e545f2c67b58496d4c2",
       "knownDivergences": [
+        "Harness-only item-drop operation now invokes public OpeningGameSession.Drop and the existing observed native ordinary inventory-window transaction core:1028:07d0 resolves/creates the floor list before1068:06d4 source removal, checked1068:0162 insertion, then100 units through1058:10b8/0bb0. Native1040:17f8 is intentionally not reused because forced-drop placement failure destroys the item;1068:1d74 is only a container-emptiness predicate. Existing empty/occupied floor states, low-health due-actor deaths and native-factory container items compare full data/heap/messages/ordered RNG without new captures or production changes. Quantity and placement-failure limitations above are development-harness boundaries, not new production guards; this does not establish general quantity Drop fidelity.",
         "Ordinary visible-container opening and non-quantity immediate-child extraction are property-driven. The aggregate container flow is not promoted to general because native1030:23b0 quantity selection/splitting remains unrecovered and refuses atomically. No captured-record matching, world hashes, seed or position admissions were added.",
         "Native1028:0298 opens ordinary contents without time/RNG; container byte8 bit8 presents one page6 through1088:1aee(1,6), writes DS4d34 and clears that bit. Native argument-order differential corrected an initial six-page interpretation before commit. Opening a deep known handle cannot bypass the visible parent and its story. Reopening the current view preserves navigation.",
         "Native1020:0ed0 removes through1068:06d4, checks1068:0162 insertion into the bag, restores a failed variable-container item at the source END (fixed slot at its prior index), then charges100 scaled time and scheduler/RNG. Native comparisons cover ordinary/special opening and success/failure full heap/order/state; quantity refusal is an explicit negative, not native success parity.",
