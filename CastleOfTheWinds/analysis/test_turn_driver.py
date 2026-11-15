@@ -16,7 +16,7 @@ from pathlib import Path
 from unittest.mock import patch
 import turn_driver
 from turn_driver import step
-from campaign_route_rules import canonicalize_record_handles, is_container_record, is_cure_poison_item, is_synchronous_healing_item
+from campaign_route_rules import canonicalize_record_handles, is_container_record, is_cure_poison_item, is_synchronous_healing_item, normalize_native_bitmap_handles
 
 ROOT = Path(__file__).resolve().parents[1]
 DENY_EVIDENCE_WRITES = False
@@ -186,7 +186,7 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(normalized[empty_start + 40:empty_start + 45], bytes(5))
         self.assertEqual(normalized[active_start + 43:active_start + 45], b'\x04\x60')
 
-    def compare(self, request, managed_request=None, allowed_data_differences=(), allowed_freed_records=(), allowed_timed_tail_records=(), logical_heap_handles=False, split_multiline_messages=False):
+    def compare(self, request, managed_request=None, allowed_data_differences=(), allowed_freed_records=(), allowed_timed_tail_records=(), logical_heap_handles=False, split_multiline_messages=False, normalize_bitmap_handles=False):
         global DENY_EVIDENCE_WRITES
         allowed_freed_records = {int(handle) for handle in allowed_freed_records}
         allowed_timed_tail_records = {int(handle) for handle in allowed_timed_tail_records}
@@ -215,6 +215,10 @@ class TurnDriverTest(unittest.TestCase):
         # DS:6000-6fff handle words, 7000-dbff heap backing and e000-ffff stack are normalized via records/nextHandle.
         native_data = bytearray.fromhex(native['state']['data'])[:0x6000]
         managed_data = bytearray.fromhex(managed['state']['data'])[:0x6000]
+        if normalize_bitmap_handles:
+            # Existing presentation contract: only native LOADBITMAP shim1234 versus
+            # headless managed0 in the 24-word array owned by10a0:212a/20f2.
+            normalize_native_bitmap_handles(native_data, managed_data)
         native_records = {int(handle): bytearray.fromhex(record) for handle, record in native['state']['records'].items()}
         managed_records = {int(handle): bytearray.fromhex(record) for handle, record in managed['state']['records'].items()}
         native_next, managed_next = native['state']['nextHandle'], managed['state']['nextHandle']
@@ -7315,6 +7319,51 @@ class TurnDriverTest(unittest.TestCase):
                     self.compare(dict(operation='spell-immediate', state=dict(state, data=data.hex()),
                         input=dict(index=index, animationClockCentiseconds=list(range(0, 10000, 100)))),
                         logical_heap_handles=True, allowed_data_differences=range(0x4140, 0x4144))
+
+    def test_type_four_town_stock_ownership_departure_and_cached_return(self):
+        # Compose a native town and original merchant-generated stock, not an earned
+        # campaign save. Preparation is not an assertion about town construction.
+        with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
+            state = json.load(stream)['state']
+        for level, entry in ((6,65535),(2,0),(1,0)):
+            state = step(dict(operation='level-enter',state=state,input=dict(level=level,entry=entry)))['state']
+        data=bytearray.fromhex(state['data']);data[0x4eb7]|=16
+        state=step(dict(operation='level-enter',state=dict(state,data=data.hex()),input=dict(level=7,entry=0)))['state']
+        # Headless input has no process bitmap handles.20f2 clears exactly[4dee,4e1e).
+        data=bytearray.fromhex(state['data']);data[0x4dee:0x4e1e]=bytes(48)
+        state=dict(state,data=data.hex())
+        for descriptor in range(4,8):
+            data=bytearray.fromhex(state['data']);y,x=data[0x522+descriptor*14:0x524+descriptor*14]
+            data[0x4d1c:0x4d20]=bytes((y,x-1,y,x-1))
+            origin=0xce2+(y*64+x-1)*3
+            data[origin:origin+3]=bytes((1,0,0));data[origin+3:origin+5]=bytes((1,1))
+            data[0x4eb6]=1
+            for offset,value in ((0x508,0),(0x5ae,65535),(0x4d88,1),(0x4d8a,0),(0x4cbc,0)):
+                struct.pack_into('<H',data,offset,value)
+            native,_=self.compare(dict(operation='queued-movement',state=dict(state,data=data.hex()),input=dict(action=3)),split_multiline_messages=True)
+            self.assertEqual(bytes.fromhex(native['state']['data'])[0x4eb6],2)
+            native,_=self.compare(dict(operation='merchant-close',state=native['state'],input={}),split_multiline_messages=True)
+            state=native['state']
+        before=bytes.fromhex(state['data'])
+        stocks=[struct.unpack_from('<H',before,0x52e+shop*14)[0] for shop in range(4,8)]
+        self.assertTrue(all(stocks))
+        counts=[struct.unpack_from('<H',bytes.fromhex(state['records'][str(handle)]),36)[0] for handle in stocks]
+        for level,entry in ((8,0),(7,2)):
+            native,managed=self.compare(dict(operation='level-enter',state=state,input=dict(level=level,entry=entry)),
+                logical_heap_handles=True,normalize_bitmap_handles=True)
+            state=native['state'];after=bytes.fromhex(state['data'])
+            values=[struct.unpack_from('<H',after,0x52e+shop*14)[0] for shop in range(4,8)]
+            if level==8:
+                self.assertEqual(values,[0]*4)
+                self.assertIn('7',managed['state']['levelCaches']['memory'])
+            else:
+                self.assertTrue(all(values))
+                self.assertEqual([struct.unpack_from('<H',bytes.fromhex(state['records'][str(handle)]),36)[0] for handle in values],counts)
+                for shop in range(4,8):
+                    y,x=after[0x522+shop*14:0x524+shop*14]
+                    index=after[0xce2+(y*64+x)*3+2]
+                    handle=struct.unpack_from('<H',after,0x4960+index*2)[0]
+                    self.assertEqual(bytes.fromhex(state['records'][str(handle)])[2:4],bytes(2))
 
     def test_cached_town_effect_catch_up_matches_native(self):
         with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:

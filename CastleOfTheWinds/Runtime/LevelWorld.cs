@@ -2480,7 +2480,8 @@ internal sealed class LevelWorld
             switch (request.Kind)
             {
                 case LevelTransitionCall.LeaveStory:
-                    if (Word(0x96) == 0) ShopStockOwnershipRules.Transfer(Data, World.MapObjects, true);
+                    if (Word(0x3d86 + Word(0x96) * 36) is 0 or 4)
+                        ShopStockOwnershipRules.Transfer(Data, World.MapObjects, true);
                     break;
                 case LevelTransitionCall.SaveMemory:
                     ushort oldLevel = Word(0x96);
@@ -2585,7 +2586,8 @@ internal sealed class LevelWorld
                     break;
                 case LevelTransitionCall.EnterStory:
                     ItemStore.Put(Data, 0x484, 1); Data[0x4eb7] |= 128;
-                    if (level == 0) ShopStockOwnershipRules.Transfer(Data, World.MapObjects, false);
+                    if (Word(0x3d86 + level * 36) is 0 or 4)
+                        ShopStockOwnershipRules.Transfer(Data, World.MapObjects, false);
                     ApplyCampaignEntryStory(level);
                     if (IsProcedural(level))
                     {
