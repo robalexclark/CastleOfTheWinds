@@ -50,8 +50,12 @@ callbacks and the rest-interruption creature scan; other `LevelWorld` methods
 remain unaudited.
 `SchedulerTurnRules` and `ExperienceRules` are included as whole-file guard
 scopes.
-For enforced guards, each referenced entry must have an owner and a named
-missing operation and must not be marked general. The check recognizes
+For enforced unrecovered-operation guards, each referenced entry must have an
+owner and a named missing operation and must not be marked general. A general
+entry may instead own an exact source statement in `nativeRestrictions`, with
+its original entry point and a reason for the recovered restriction. This covers
+native modal input restrictions without labelling recovered behavior missing.
+The check recognizes
 whitespace and line breaks between `throw`, `new` and `NotSupportedException`;
 other refusal forms still require semantic audit.
 Full production guard accounting and operation-specific exception review remain
@@ -138,8 +142,13 @@ not yet the clean-start state generator needed for the reserved matrix.
 three builds and four difficulty values for the planned 1,152 trajectories.
 The reservation was made after existing recovery work; its prior provenance
 still needs auditing, and no native states have been generated for it. Do not
-use these combinations for rule development. A case inspected after a failure
-must be retired and replaced before further rule changes.
+use these combinations for rule development. Preserve every failing case and
+classify it as a gameplay mismatch, expected native outcome, harness defect or
+named validation limitation. Once inspected, a case is a consumed regression;
+it must not be counted again as an untouched held-out success. Do not retire,
+replace or rotate cases to obtain a passing corpus. The separate frozen
+12-case clean-start reservation remains consumed and is not replayed by the
+canonical native suite.
 Release validation rejects reserved seed values appearing as numeric literals
 in current C# sources and development Python scripts. This bounded check does
 not inspect old commits, computed values, captures, or other source formats.
