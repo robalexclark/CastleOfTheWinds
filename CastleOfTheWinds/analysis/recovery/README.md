@@ -204,12 +204,16 @@ and stale statements. When removing an admission, remove its reviewed row and
 update that expansion's count in the same commit. The initial broader inventory
 is still unreviewed; this review does not establish full guard coverage.
 
-The separate `episode-1-item-admissions.json` records every existing
-`SequenceEqual` statement in the Episode I opening session and invisibility
-rule, including comparisons against named arrays and factory records. The
-build checks these statements against their owned, expiring ledger entry. This
-is a scoped syntactic audit; property-based restrictions, other files and
-alternative comparison forms still require review.
+The separate `episode-1-item-admissions.json` records reviewed comparison
+statements in the Episode I opening session, invisibility rule and Cure Poison
+helper. The scan covers direct/sliced `SequenceEqual`, delegated
+`MatchesExceptKnowledgeBit(item, ...)` calls and variable-index byte comparisons
+against `expected`. Each existing statement needs an owned captured-only ledger
+entry and item-milestone expiry; missing, stale and unowned rows fail the build.
+This closes observed syntactic bypasses, not arbitrary semantic ones. Scalar
+price/property restrictions, other files, aliases and alternative comparison
+forms still require review. The seven recorded statements are debt, not new
+permission or a count of all production admissions.
 
 
 ## Episode I effect dispatch inventory

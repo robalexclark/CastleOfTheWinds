@@ -4,7 +4,7 @@ Generated from analysis/recovery/episode-*-ledger.json. Do not edit counts by ha
 
 ## Episode 1
 
-general: 162, captured-only: 22, stub: 12, not-started: 0
+general: 161, captured-only: 23, stub: 12, not-started: 0
 
 | ID | Native entry | Routine | Status | Missing operations |
 | --- | --- | --- | --- | --- |
@@ -190,7 +190,7 @@ general: 162, captured-only: 22, stub: 12, not-started: 0
 | e1-level7-town-return | 1040:0000 | Hypothesized Level7 town-return activation (not observed) | captured-only | Unknown native Level7 town-return activation and cache transition operation; the named activation routine is a hypothesis, not an observed native operation, and its address/caller are unidentified. The observed native behavior at terrain03 (22,10)/(22,11) is refusal; under tested flags 0, 0x10 and 0x18 no transition occurs. 1088:0b70 on adjacent object18/19 is message-only. Five independent read-only Ghidra scans found no activator. Do not implement an activation without native evidence. |
 | e1-managed-save-continuation | 10b0:0ba6 | Managed continuation fields in native skipped save block | general |  |
 | e1-dungeon-generation-clock | 1038:0a3a | DungeonLevelBuilder / original dungeon constructor seed handoff | general |  |
-| e1-hrungnir-amulet-use | 1068:1522 | Hrungnir amulet item-use branch (kind5/subtype10) | general |  |
+| e1-hrungnir-amulet-use | 1068:1522 | Hrungnir amulet item-use branch (kind5/subtype10) | captured-only | 1068:1522 property-driven kind5 use integration for valid named/identified/storage variants of effects0xa6 and0x91; current session admits only the factory header and populated effect profile. |
 | e1-health-rest | 1038:0f62 | Rest until healed | captured-only | 1058:0bb0 complete scheduler callback ordering across reachable mixed world/player/timed-effect queues during rest; current direct comparisons cover empty rosters, species54 visibility/range cases, the new interrupt-after-full-heal branch and selected live floor states. |
 | e1-mana-rest | 1038:10ce | Rest to full mana | captured-only | 1058:0bb0 complete scheduler callback ordering for mixed creature, player and timed-effect queues during long mana rest; direct comparisons currently cover three existing rest-oracle states. |
 | e1-entity-relocation | 1090:18fe | EntityRelocationRules.Commit | general |  |

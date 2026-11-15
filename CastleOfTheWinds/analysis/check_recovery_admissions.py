@@ -130,11 +130,20 @@ def check_record_admissions(expansion, entries, sources):
                 f'Stale record admission in {path}')
 
 
+def episode_one_item_comparison_statements(text):
+    # Reviewed-file syntactic candidates, not a semantic proof of admission freedom.
+    # Keep ordinary field/property checks out; identify the observed record, slice,
+    # delegated-template and variable-index byte-loop comparison forms for review.
+    pattern = re.compile(
+        r'\bitem\s*(?:\[[^\]\n]*\]|\.\s*Slice\s*\([^;\n]*?\))?\s*\.\s*SequenceEqual\s*\('
+        r'|\bMatchesExceptKnowledgeBit\s*\(\s*item\s*,'
+        r'|\bitem\s*\[\s*([A-Za-z_]\w*)\s*\]\s*!=\s*expected\s*\[\s*\1\s*\]')
+    return collections.Counter(line.strip() for line in text.splitlines()
+                               if not line.lstrip().startswith('//') and pattern.search(line))
+
+
 def check_episode_one_item_admissions(rows, entries, sources):
-    actual = {path: collections.Counter(line.strip() for line in text.splitlines()
-              if re.search(r'\bitem\s*\.\s*SequenceEqual\s*\(', line) and
-              not line.lstrip().startswith('//'))
-              for path, text in sources.items()}
+    actual = {path: episode_one_item_comparison_statements(text) for path, text in sources.items()}
     recorded = {path: collections.Counter() for path in sources}
     for row in rows:
         entry = entries.get(row['ledgerId'])
@@ -158,7 +167,7 @@ def main():
     for expansion in baseline.get('detectionExpansions', []):
         check_record_admissions(expansion, entries, {path: (ROOT / path).read_text() for path in expansion.get('added', {})})
     item_audit = json.loads((folder / 'episode-1-item-admissions.json').read_text())
-    item_paths = ('Game/InvisibilityPotionRules.cs', 'Runtime/OpeningGameSession.cs')
+    item_paths = ('Game/InvisibilityPotionRules.cs', 'Game/CurePoisonItemRules.cs', 'Runtime/OpeningGameSession.cs')
     check_episode_one_item_admissions(item_audit['rows'], entries,
                                       {path: (ROOT / path).read_text() for path in item_paths})
     ids = set(entries)

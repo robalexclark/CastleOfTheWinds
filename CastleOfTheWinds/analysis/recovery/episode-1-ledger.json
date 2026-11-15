@@ -751,7 +751,8 @@
         "Review reproduced a deferred-charge transaction bug before commit: mutable closure bookkeeping survived a late named Rune refusal although ItemStore restored original arrays/bytes. Completion now uses an immutable preconsumed-stage flag only for Identify staff and reacquires records for debit. Same-session detection-final-frame and staff-selection refusal\u2192restore payload\u2192retry match uninterrupted controls with exactly one charge. Native due ordinary attacks interrupt learned Identify before its selector, with ordered messages/RNG matching; no unobserved message-order change was made.",
         "Consumed target scrolls now parse one immediate105 descriptor from properties/native allocation layout, independent of price, subtype, identification and spare capacity.14 original rows (13 projectile/status plus Clairvoyance) compare pending/complete/cancel at2speed ratios. Consumption and family knowledge commit before targeting; successful completion double-scales deferred100 as original0332 does, cancellation does not advance. Seven original scroll producers0/2/12/13/17/24/32 remain unsupported; this is not complete consumable dispatch.",
         "Shop target setup now uses the original phase2 merchant-close rule. Native1000:0ab7 command epilogue runs queued return after1522 finishes setup/consumption and before a later0332 target click; public Use and native item-use driver now use that same boundary.12 shop/normal pending/complete/cancel comparisons preserve gameplay, heap, messages and RNG. Native INSERTMENU shim purge corrected10\u219212 from exact caller pushes at1000:1f8a\u20131f9f/1fd1\u20131fe3; old ABI corrupted savedSI and selector. No message workaround or new byte exclusion remains.",
-        "Full-gate correction: the Shield negative changed effect5 to6, which now legitimately selects recovered Clairvoyance. It now uses unsupported descriptorFFFF to retain atomic refusal coverage. Native property-dispatch comparisons remain unchanged; no fixture was regenerated."
+        "Full-gate correction: the Shield negative changed effect5 to6, which now legitimately selects recovered Clairvoyance. It now uses unsupported descriptorFFFF to retain atomic refusal coverage. Native property-dispatch comparisons remain unchanged; no fixture was regenerated.",
+        "Expanded scoped admission enforcement now detects delegated MatchesExceptKnowledgeBit and variable-index byte-loop comparisons in the session and CurePoisonItemRules, plus sliced amulet SequenceEqual candidates. Seven existing reviewed statements have owned item-milestone expiry; empty old rows were a scanner blind spot, not zero record debt. Scalar price/property admissions and alternate code forms still require semantic review."
       ],
       "notes": [
         "Public Chromium route 2026-11-10: a normal difficulty0 Phase Door character bought ordinary armor and gauntlets/bracers through the UI, reached generated area6 through public movement/stairs, picked up the factory-generated Potion and kind20/subtype1 parchment, and viewed story page2. The character then died to seven Kobold hits during Potion use while an actor was adjacent. No exact pre-use state or ordered RNG trace was captured, so this death is unclassified and is not regression evidence. To classify, capture the pre-use state and compare native item dispatch 1068:1522 plus scheduler callbacks 1058:0bb0; no fixture or held-out reservation was added.",
@@ -6596,7 +6597,7 @@
         "OpeningGameSession.Use",
         "OpeningGameSession.CanUseItem"
       ],
-      "status": "general",
+      "status": "captured-only",
       "dependencies": [
         "e1-item-record-admission",
         "e1-hrungnir"
@@ -6607,16 +6608,23 @@
         "analysis/recovery/episode-1-hrungnir-amulet-value-held-out-reservation.json",
         "Runtime/OpeningGameSession.cs",
         "Recovery/HealingItemUseSelfTest.cs",
-        "analysis/check_healing_item_use.py"
+        "analysis/check_healing_item_use.py",
+        "analysis/recovery/episode-1-item-admissions.json",
+        "evidence/ghidra/episode-1-item-transfer/1078_0808-FUN_1078_0808.c",
+        "evidence/ghidra/episode-1-inventory-storage/10b0_2190-FUN_10b0_2190.c"
       ],
       "owningTests": [
         "HealingItemUseSelfTest",
         "BurnedTownEntryStorySelfTest"
       ],
-      "missingOperations": [],
+      "missingOperations": [
+        "1068:1522 property-driven kind5 use integration for valid named/identified/storage variants of effects0xa6 and0x91; current session admits only the factory header and populated effect profile."
+      ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "b1d4246c",
-      "knownDivergences": [],
+      "lastVerifiedCommit": "812bd78f",
+      "knownDivergences": [
+        "Semantic audit corrected an overclaimed general status. MatchesHrungnirAmuletRecord requires factory bytes6..9 (including zero custom-name handle) and capacity<=13. Native1078:0808 kind5 naming accepts custom names,10b0:2190 serializes them, and1068:1522 does not inspect that handle before dispatch. Generic1068:0b7c supports full capacity nibble, but no high-capacity amulet producer is claimed. Canonical amulet/page15 HTTP ending remains verified; no gameplay guard was removed or added."
+      ],
       "notes": [
         "Recognizes the factory kind5/subtype10 amulet from kind/subtype, use flags, active effect entries and valid effect count/capacity; ignores only the unrelated stored 32-bit value and unused effect capacity slots. The held-out native case at value0x12345678 matches page12 activation, transformed item, clock and RNG."
       ]

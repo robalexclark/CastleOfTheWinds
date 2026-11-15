@@ -1,4 +1,61 @@
 {
-  "scope": "Whole-record Episode I item admissions in the session; property-specific checks of descriptor fields are not whole-record admissions.",
-  "rows": []
+  "scope": "Reviewed syntactic record-comparison candidates in OpeningGameSession, InvisibilityPotionRules and CurePoisonItemRules. Includes direct/slice SequenceEqual, MatchesExceptKnowledgeBit delegation and variable-index byte loops. Price/property checks, other files, aliases and alternative forms still require semantic review; these existing debts do not authorize new admissions.",
+  "rows": [
+    {
+      "path": "Game/CurePoisonItemRules.cs",
+      "statement": "public static bool Matches(ReadOnlySpan<byte> item) => MatchesExceptKnowledgeBit(item, Potion) || MatchesExceptKnowledgeBit(item, Scroll);",
+      "ledgerId": "e1-item-record-admission",
+      "expiresAt": "episode-1-items",
+      "reviewedAtCommit": "812bd78f",
+      "reason": "Existing Cure Poison whole-record templates, including stored price/name/layout, restrict native1068:1522 type120 use."
+    },
+    {
+      "path": "Game/CurePoisonItemRules.cs",
+      "statement": "if (index != 9 && item[index] != expected[index]) return false;",
+      "ledgerId": "e1-item-record-admission",
+      "expiresAt": "episode-1-items",
+      "reviewedAtCommit": "812bd78f",
+      "reason": "Delegated byte-loop implements the existing Cure Poison template restriction."
+    },
+    {
+      "path": "Runtime/OpeningGameSession.cs",
+      "statement": "static bool IsDetectMonstersItem(ReadOnlySpan<byte> item) => MatchesExceptKnowledgeBit(item, DetectMonstersItem) || IsDetectMonstersScroll(item);",
+      "ledgerId": "e1-item-record-admission",
+      "expiresAt": "episode-1-items",
+      "reviewedAtCommit": "812bd78f",
+      "reason": "Existing Detect Monsters potion template restricts native1068:1522 type93 use."
+    },
+    {
+      "path": "Runtime/OpeningGameSession.cs",
+      "statement": "if (index is not (9 or 10) && item[index] != expected[index]) return false;",
+      "ledgerId": "e1-item-record-admission",
+      "expiresAt": "episode-1-items",
+      "reviewedAtCommit": "812bd78f",
+      "reason": "Delegated byte-loop implements the existing detection record restriction."
+    },
+    {
+      "path": "Runtime/OpeningGameSession.cs",
+      "statement": "(item[10] & 15) == count && item[..2].SequenceEqual(expected.AsSpan(0, 2)) &&",
+      "ledgerId": "e1-hrungnir-amulet-use",
+      "expiresAt": "episode-1-items",
+      "reviewedAtCommit": "812bd78f",
+      "reason": "Factory-profile amulet admission; general property-driven kind5 integration remains missing."
+    },
+    {
+      "path": "Runtime/OpeningGameSession.cs",
+      "statement": "item[6..10].SequenceEqual(expected.AsSpan(6, 4)) && item[11] == expected[11] &&",
+      "ledgerId": "e1-hrungnir-amulet-use",
+      "expiresAt": "episode-1-items",
+      "reviewedAtCommit": "812bd78f",
+      "reason": "Factory custom-name/flag bytes reject valid named amulets; native1522 does not inspect the name handle."
+    },
+    {
+      "path": "Runtime/OpeningGameSession.cs",
+      "statement": "item.Slice(12, count * 10).SequenceEqual(expected.AsSpan(12, count * 10));",
+      "ledgerId": "e1-hrungnir-amulet-use",
+      "expiresAt": "episode-1-items",
+      "reviewedAtCommit": "812bd78f",
+      "reason": "Only the factory populated effect profile is integrated; arbitrary valid property/effect variants remain missing."
+    }
+  ]
 }

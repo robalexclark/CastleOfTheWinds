@@ -5,9 +5,10 @@ The faithful browser port is incomplete. Episode I comes before Episode II. The
 [generated summary](analysis/RECOVERY_LEDGER.md) track recovered operations;
 their entry count is not a percentage of the finished game.
 
-Episode I currently has 162 general entries out of 196: 150 of 166 effect
-cases and 12 of 30 other entries. The transition audit demoted a previously
-overclaimed general entry and added a scoped cache-transition entry. Calendar, creature, melee, item and spell
+Episode I currently has 161 general entries out of 196: 150 of 166 effect
+cases and 11 of 30 other entries. The transition audit added a scoped cache-transition entry; semantic review
+also corrected the factory-profile amulet entry to captured-only. Its canonical
+ending route still works; named/storage variants remain incomplete. Calendar, creature, melee, item and spell
 integration still have named gaps. The Episode II ledger contains six initial
 entries, none general; it is not a complete inventory of that episode.
 The native and managed step drivers now compare Rune expiry from area16 into
@@ -63,7 +64,9 @@ visual browser verification remains unavailable because no browser host is conne
 The syntactic admission ratchet passes. The [recovery controls](analysis/recovery/README.md)
 explicitly say that semantic production admission review, full guard accounting
 and runtime fixture-lookup review remain incomplete. Do not interpret a ratchet
-pass as zero outstanding restrictions.
+pass as zero outstanding restrictions. The item scan now accounts for seven
+reviewed template/slice/delegated comparisons; scalar price checks and other
+comparison forms remain outside that syntactic proof.
 Episode II still routes through captured data/heap fingerprints and seed checks;
 three development-build scene oracle read sites remain. The clean published
 build disables those reads and explicitly refuses its unrecovered scene path.

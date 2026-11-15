@@ -1518,9 +1518,42 @@ class RecoveryGatesTest(unittest.TestCase):
         for rows, entries, source in [([], {'e1-item': entry}, statement),
                                       ([row], {'e1-item': entry}, ''),
                                       ([row], {'e1-item': dict(entry, status='general')}, statement),
+                                      ([row], {'e1-item': dict(entry, owner='')}, statement),
+                                      ([row], {'e1-item': dict(entry, missingOperations=[])}, statement),
                                       ([dict(row, expiresAt='never')], {'e1-item': entry}, statement)]:
             with self.assertRaises(ValueError):
                 check_episode_one_item_admissions(rows, entries, {'Item.cs': source})
+
+    def test_item_comparison_audit_detects_observed_slice_delegate_and_loop_bypasses(self):
+        entry = {'status': 'captured-only', 'owner': 'maintainer', 'missingOperations': ['1068:1522 dispatch']}
+        statements = [
+            'return item[..2].SequenceEqual(expected.AsSpan(0, 2));',
+            'return item[6..10] . SequenceEqual(expected.AsSpan(6, 4));',
+            'return item.Slice(12, count * 10).SequenceEqual(expected.AsSpan(12, count * 10));',
+            'return MatchesExceptKnowledgeBit(item, Potion);',
+            'if (index != 9 && item[index] != expected[index]) return false;',
+            'if (item [ offset ] != expected [ offset ]) return false;',
+        ]
+        for statement in statements:
+            with self.subTest(statement=statement):
+                with self.assertRaises(ValueError):
+                    check_episode_one_item_admissions([], {'e1-item': entry}, {'Item.cs': statement})
+                row = {'path': 'Item.cs', 'statement': statement, 'ledgerId': 'e1-item', 'expiresAt': 'episode-1-items'}
+                check_episode_one_item_admissions([row], {'e1-item': entry}, {'Item.cs': statement})
+                with self.assertRaises(ValueError):
+                    check_episode_one_item_admissions([row], {'e1-item': entry}, {'Item.cs': statement.replace('return', 'return /* changed */', 1)})
+
+    def test_item_comparison_audit_preserves_property_checks_and_ignores_comments(self):
+        source = '''
+            if (item[0] != 2 || (item[9] & 1) != 0) return false;
+            return Word(item, 12) == 0x1069 && ItemEffectRecordRules.HasLayout(item, 1);
+            // return item[..2].SequenceEqual(expected);
+            // return MatchesExceptKnowledgeBit(item, Potion);
+            // if (item[index] != expected[index]) return false;
+        '''
+        check_episode_one_item_admissions([], {}, {'Item.cs': source})
+        checker = (ROOT / 'analysis/check_recovery_admissions.py').read_text()
+        self.assertIn("'Game/CurePoisonItemRules.cs'", checker.split('item_paths =', 1)[1])
 
     def test_new_refusal_outside_initial_scope_requires_ledger(self):
         old = {'Old.cs': ['throw new NotSupportedException("Old gap");']}
