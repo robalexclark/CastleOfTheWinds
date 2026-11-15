@@ -22,6 +22,28 @@ from check_recovery_admissions import candidates, guards, check_admissions, chec
 
 
 class RecoveryGatesTest(unittest.TestCase):
+    def test_container_take_comparison_supplies_animation_clock_for_due_creatures(self):
+        source = (ROOT / 'analysis/check_dungeon_entry_http.py').read_text()
+        function = next(node for node in ast.parse(source).body if isinstance(node, ast.FunctionDef)
+                        and node.name == '_compare_public_step')
+        payloads = []
+        def capture(*args, **kwargs):
+            payloads.append(json.loads(kwargs['input']))
+            raise InterruptedError('captured native input')
+        namespace = {'json': json, 'subprocess': subprocess, 'ANALYSIS': ROOT / 'analysis',
+                     'test_now': '1993-08-07T14:22:09+00:00',
+                     'prepare_target_comparison_state': lambda operation, inputs, state: state}
+        exec(compile(ast.Module(body=[function], type_ignores=[]), '<actual-public-comparator>', 'exec'), namespace)
+        for inputs in ({'container': 1, 'handle': 2},
+                       {'container': 1, 'handle': 2, 'animationClockCentiseconds': [10, 20]}):
+            original = copy.deepcopy(inputs)
+            with patch.object(subprocess, 'run', side_effect=capture), self.assertRaises(InterruptedError):
+                namespace['_compare_public_step']('container-take', inputs, {})
+            self.assertEqual(inputs, original)
+            self.assertEqual(payloads[-1]['input']['animationClockCentiseconds'],
+                             original.get('animationClockCentiseconds', list(range(0, 102400, 100))))
+            self.assertEqual(payloads[-1]['input']['localDateTime'], namespace['test_now'])
+
     def test_browser_container_controls_use_current_handles_and_modal_guards(self):
         script = r'''
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');

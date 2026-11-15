@@ -7272,7 +7272,8 @@
         "Recovery/TurnStepDriver.cs",
         "analysis/check_public_chapters.py",
         "Program.cs",
-        "wwwroot/play.js"
+        "wwwroot/play.js",
+        "analysis/check_dungeon_entry_http.py"
       ],
       "owningTests": [
         "ContainerInventorySelfTest",
@@ -7284,13 +7285,15 @@
         "1030:23b0 quantity-selection and splitting for item flags9 bit8 or quantity-purse source; this packet refuses atomically before changing inventory."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "working-tree",
+      "lastVerifiedCommit": "d47415ce62e894eba4b01627f11dfc9c63d4da9c",
       "knownDivergences": [
         "Ordinary visible-container opening and non-quantity immediate-child extraction are property-driven. The aggregate container flow is not promoted to general because native1030:23b0 quantity selection/splitting remains unrecovered and refuses atomically. No captured-record matching, world hashes, seed or position admissions were added.",
         "Native1028:0298 opens ordinary contents without time/RNG; container byte8 bit8 presents one page6 through1088:1aee(1,6), writes DS4d34 and clears that bit. Native argument-order differential corrected an initial six-page interpretation before commit. Opening a deep known handle cannot bypass the visible parent and its story. Reopening the current view preserves navigation.",
         "Native1020:0ed0 removes through1068:06d4, checks1068:0162 insertion into the bag, restores a failed variable-container item at the source END (fixed slot at its prior index), then charges100 scaled time and scheduler/RNG. Native comparisons cover ordinary/special opening and success/failure full heap/order/state; quantity refusal is an explicit negative, not native success parity.",
         "One browser contents panel with Back replaces process-local window handles/layout and the eight-window display limit; switching panels closes/replaces prior visible content while retaining functional navigation. Original game data/story and inventory ownership remain authoritative.",
-        "Source-composed nested-container save exists only in the aggregate temporary directory. Public HTTP coverage verifies nested navigation, transfer100, existing Equip eligibility after extraction, stale/inaccessible rejection and fresh-process ownership without a campaign-output artifact dependency. No runtime save or state fixture is committed. Browser-host absence prevents visual validation."
+        "Source-composed nested-container save exists only in the aggregate temporary directory. Public HTTP coverage verifies nested navigation, transfer100, existing Equip eligibility after extraction, stale/inaccessible rejection and fresh-process ownership without a campaign-output artifact dependency. No runtime save or state fixture is committed. Browser-host absence prevents visual validation.",
+        "Native headless opening retains1028:0298..02a6 and executes03bf onward, omitting02a7..03be window creation/layout. HWND/geometry/scroll/caption are presentation, but DS4b60..4be7 window registry is NOT globally incidental: selected container (+0f..10), index (+0d..0e) and source-view bit (+0b) drive commands. The oracle substitutes explicit selected-container/open-window context under successful creation; native special-flag/page6 tail remains unchanged. Omitted HWND state DS0ce0..0ce1 and open-window count DS4cbc..4cbd are process-local; omitted caption/name queries allocate no logical item heap, mutate no knowledge, and consume no time/RNG. The combined take oracle assumes an already-open source with first-open story resolved; public special-open/story-close/take are tested as separate commands.",
+        "Saved campaign chest at area17 contains a kind16/subtype9 special chest with nonquantity BattleAxe. Independent saved-state HTTP integration matched native movement7 draws, special page6 opening0 draws, and extraction/death22 draws. The first comparison lacked explicit DOS animation samples for a due Bandit; replayed identical inputs with corrected setup, preserving initial failure. Axe was extracted but actor died to a Gruesome Troll; this is valid death parity, not ending progress or a campaign checkpoint. Runtime save/report artifacts remain outsidegit."
       ]
     }
   ]

@@ -194,7 +194,7 @@ def prepare_target_comparison_state(operation,inputs,state):
 def _compare_public_step(operation,inputs,state,expected_state=None,expected_messages=None,return_states=False):
     if operation=='unrecovered-player-input':
         raise NotImplementedError('Native step-driver operation is missing for public action '+str(inputs.get('action')))
-    if operation in ('queued-movement','health-rest','mana-rest','spell-magic-arrow'):
+    if operation in ('queued-movement','health-rest','mana-rest','spell-magic-arrow','container-take'):
         inputs=dict(inputs)
         inputs.setdefault('animationClockCentiseconds',list(range(0,102400,100)))
         inputs.setdefault('localDateTime',test_now)
