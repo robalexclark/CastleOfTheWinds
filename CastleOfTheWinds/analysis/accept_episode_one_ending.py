@@ -51,7 +51,33 @@ def public_game_id(output):
     return None
 
 
+ACTIVE_RECORDER = None
+FINAL_OBSERVATION = None
+
 def report_result(started, budget, code, outcome, detail=None):
+    global FINAL_OBSERVATION
+    recorded_artifacts={}
+    if ACTIVE_RECORDER is not None:
+        if FINAL_OBSERVATION is None:
+            try:FINAL_OBSERVATION=ACTIVE_RECORDER.observe(final=True)
+            except Exception as error:FINAL_OBSERVATION=dict(error=str(error))
+        actual_winner=FINAL_OBSERVATION.get('state',{}).get('deathReason')=='A Total Winner'
+        if actual_winner:
+            try:
+                events=ACTIVE_RECORDER.events()
+                for name in ('pre-ending.sav','ending.sav'):
+                    path=Path(ACCEPTANCE_PROCEDURE['artifactRoot'])/name
+                    raw=path.read_bytes();digest=hashlib.sha256(raw).hexdigest()
+                    if not any(e['kind']=='save-snapshot' and e['sha256']==digest for e in events):
+                        raise RuntimeError('Winner artifact is not a recorded save: '+name)
+                    recorded_artifacts[name]=dict(bytes=len(raw),sha256=digest)
+            except (OSError,RuntimeError) as error:
+                code=1;outcome='winner-artifact-not-recorded';detail=str(error)
+        if outcome=='completed' and not actual_winner:
+            code=1;outcome='campaign-finished-without-observed-winner'
+        try:ACTIVE_RECORDER.budget()
+        except RuntimeError as error:
+            if not actual_winner:code=1;outcome='budget-exceeded';detail=str(error)
     elapsed=round(time.monotonic()-started,3)
     print(f'ENDING_ACCEPTANCE elapsedSeconds={elapsed} budgetSeconds={budget} exitCode={code} outcome={outcome}',flush=True)
     if ACCEPTANCE_PROCEDURE is not None:
@@ -60,6 +86,24 @@ def report_result(started, budget, code, outcome, detail=None):
         print('ACCEPTANCE_ATTEMPT_RESULT '+json.dumps(record,separators=(',',':')),flush=True)
         log=Path(ACCEPTANCE_PROCEDURE['logPath']);log.parent.mkdir(parents=True,exist_ok=True)
         with log.open('a') as stream:stream.write(json.dumps(record,separators=(',',':'))+'\n')
+    if ACTIVE_RECORDER is not None:
+        recorder=ACTIVE_RECORDER
+        observation=FINAL_OBSERVATION
+        state=observation.get('state',{})
+        events=recorder.events();winner=state.get('deathReason')=='A Total Winner'
+        artifacts=recorded_artifacts
+        try:recorder.budget();budget_status='within-budget'
+        except RuntimeError as error:budget_status=str(error)
+        prior_path=recorder.folder.parent/'final-report.json'
+        original_outcome=json.loads(prior_path.read_text()).get('originalOutcome',outcome) if prior_path.exists() else outcome
+        report=dict(result=outcome,winner=winner,budgetStatus=budget_status,difficulty=recorder.manifest['profile']['difficulty'],
+            checkpoint=recorder.pointer(),cumulativeBudgetIntents=sum(e['kind'] in ('create-intent','command-intent','save-intent','reload-intent') for e in events),
+            cumulativeReloads=sum(e['kind']=='reload-intent' for e in events),creations=sum(e['kind']=='create-intent' for e in events),
+            originalProfile=recorder.manifest['profile'],originalStartedAt=recorder.manifest['startedAt'],originalOutcome=original_outcome,
+            journalSHA256=hashlib.sha256(recorder.journal_path.read_bytes() if recorder.journal_path.exists() else b'').hexdigest(),journalEvents=len(events),
+            manifestSha256=hashlib.sha256((recorder.folder/'manifest.json').read_bytes()).hexdigest(),endingArtifacts=artifacts,
+            finalObservation=observation)
+        (recorder.folder.parent/'final-report.json').write_text(json.dumps(report,indent=2)+'\n')
     return code
 
 
@@ -176,8 +220,10 @@ def run_linked_phase(args):
 
 
 def main():
-    global ACCEPTANCE_PROCEDURE
+    global ACCEPTANCE_PROCEDURE, ACTIVE_RECORDER, FINAL_OBSERVATION
+    ACTIVE_RECORDER = FINAL_OBSERVATION = None
     parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--run',type=Path,help='explicit fresh/same-run recorder folder; never resets an existing run')
     parser.add_argument('--difficulty',type=int,choices=range(4),default=0,
                         help='native difficulty (default: 0)')
     parser.add_argument('--resume',action='store_true',help='continue the existing deepest save instead of creating a character')
@@ -191,6 +237,7 @@ def main():
     parser.add_argument('--phase-seconds',type=int,default=1800)
     parser.add_argument('--linked-mode',choices=('console','controller'),default='console')
     args=parser.parse_args()
+    if args.linked_parent_report and args.run:parser.error('--run is separate from linked phases')
     if args.linked_parent_report:
         if args.phase_run is None:parser.error('--linked-parent-report requires --phase-run')
         return run_linked_phase(args)
@@ -237,7 +284,7 @@ def main():
         'townRecoverySalePolicy':'sell only enough nonusable unequipped nonstory gear to afford the cheapest stocked cure or healing potion',
         'armorUpgradePolicy':'buy only affordable armor with a strictly higher native protection bonus; equip and sell replaced armor',
         'checkpointReplacementPolicy':'same-floor saves require nondecreasing current health and mana plus a recorded progress gain',
-        'logPath':str(attempt_log)}
+        'logPath':str(attempt_log),'artifactRoot':str(artifact_root)}
     start_record=ACCEPTANCE_PROCEDURE|{'event':'harness-retry' if args.retry_harness else 'resume' if args.resume else 'start'}
     print('ACCEPTANCE_PROCEDURE '+json.dumps(start_record,separators=(',',':')),flush=True)
     attempt_log.parent.mkdir(parents=True,exist_ok=True)
@@ -265,24 +312,42 @@ def main():
     }
     started = time.monotonic()
     process, address = start_server(env)
+    recorder=None
+    if args.run:
+        try:from .record_public_campaign import CampaignRecorder
+        except ImportError:from record_public_campaign import CampaignRecorder
+        profile=dict(attributes=json.loads(fixed_attributes),female=False,startingSpell=4,difficulty=args.difficulty,
+                     fixedClock=fixed_now,maxCommands=20000,maxReloads=40,maxSeconds=budget)
+        try:
+            if args.resume or args.retry_harness:
+                recorder=CampaignRecorder(args.run)
+                if recorder.manifest['profile']!=profile:raise ValueError('Recorded resume profile/budgets differ')
+                recorder.budget();recorder.bind_host(address)
+            else:recorder=CampaignRecorder.create(args.run,profile,address)
+            ACTIVE_RECORDER=recorder
+            env['COTW_CAMPAIGN_RECORDER_DIR']=str(recorder.folder.resolve())
+        except Exception:
+            process.terminate();process.wait(timeout=10);raise
     env['CASTLE_HTTP_BASE'] = address
     resumed = False
     seen_failures = set()
     previous_live_state = None
-    if args.resume:
-        save_path=deepest_save_path
-        if not save_path.is_file():raise FileNotFoundError(save_path)
-        loaded_meta=json.loads(save_path.with_suffix('.sav.json').read_text())
-        loaded_request=urllib.request.Request(address+'/api/games/load',data=save_path.read_bytes(),
-            headers={'Content-Type':'application/octet-stream'})
-        loaded=json.loads(urllib.request.urlopen(loaded_request,timeout=10).read())
-        env.update({'COTW_CONTINUE_GAME_ID':loaded['id'],'COTW_CONTINUE_CAMPAIGN':'1',
-                    'COTW_DEEPEST_RANK':str(loaded_meta['rank'])})
-        resumed=True
-        print(f"RESUMED existing acceptance checkpoint at area{loaded_meta['area']}")
     try:
+        if args.resume or args.retry_harness and recorder and recorder.pointer():
+            save_path=deepest_save_path
+            if not save_path.is_file():raise FileNotFoundError(save_path)
+            loaded_meta=json.loads(save_path.with_suffix('.sav.json').read_text())
+            loaded_request=urllib.request.Request(address+'/api/games/load',data=save_path.read_bytes(),
+                headers={'Content-Type':'application/octet-stream'})
+            loaded=(recorder.reload_recorded_bytes(save_path.read_bytes(),'explicit same-run resume') if recorder else
+                    json.loads(urllib.request.urlopen(loaded_request,timeout=10).read()))
+            env.update({'COTW_CONTINUE_GAME_ID':loaded['id'],'COTW_CONTINUE_CAMPAIGN':'1',
+                        'COTW_DEEPEST_RANK':str(loaded_meta['rank'])})
+            resumed=True
+            print(f"RESUMED existing acceptance checkpoint at area{loaded_meta['area']}")
         while True:
             remaining = budget - (time.monotonic() - started)
+            if recorder:remaining=min(remaining,recorder.manifest['startedAt']+budget-time.time())
             if remaining <= 0:
                 return report_result(started,budget,1,'budget-exceeded')
             result = subprocess.run([sys.executable, str(ROOT / 'analysis/check_dungeon_entry_http.py')],
@@ -295,6 +360,10 @@ def main():
                 try:comparisons.append(json.loads(line.split('CLASSIFICATION ',1)[1]))
                 except json.JSONDecodeError:continue
             matched_death=result.returncode==0 and has_native_matched_death(result.stdout,comparisons)
+            readiness=next((line.split(' ',1)[1] for line in result.stdout.splitlines()
+                            if line.startswith('PUBLIC_CAMPAIGN_READINESS_STOP ')),None)
+            if readiness is not None:
+                return report_result(started,budget,1,'campaign-readiness-stop',readiness)
             if result.returncode:
                 detail=next((line for line in reversed(result.stderr.splitlines()) if line.strip()),None)
                 if detail is None:detail=next((line for line in reversed(result.stdout.splitlines()) if line.startswith('INCOMPLETE ')),None)
@@ -340,7 +409,8 @@ def main():
                                     if line.startswith('PUBLIC_GAME_ID /api/games/')),None)
                     if game_path is not None:
                         def read_json(path):
-                            with urllib.request.urlopen(address+path,timeout=10) as response:
+                            opener=recorder.recorded_urlopen if recorder else urllib.request.urlopen
+                            with opener(address+path,timeout=10) as response:
                                 return json.loads(response.read())
                         live_state=json.dumps([read_json(game_path)['state'],read_json(game_path+'/scene')['scene']],
                                               sort_keys=True,separators=(',',':'))
@@ -382,14 +452,20 @@ def main():
             seen_failures.add(failure)
             request = urllib.request.Request(address + '/api/games/load', data=save_bytes,
                                              headers={'Content-Type': 'application/octet-stream'})
-            loaded = json.loads(urllib.request.urlopen(request, timeout=10).read())
+            loaded = (recorder.reload_recorded_bytes(save_bytes,'native-matched death checkpoint') if recorder else
+                      json.loads(urllib.request.urlopen(request, timeout=10).read()))
             meta = json.loads(save_path.with_suffix('.sav.json').read_text())
             env.update({'COTW_CONTINUE_GAME_ID': loaded['id'], 'COTW_CONTINUE_CAMPAIGN': '1',
                         'COTW_DEEPEST_RANK': str(meta['rank'])})
             previous_live_state=None
             resumed = True
             print(f"RESUMED deepest public save at area{meta['area']} after a native-matched death")
+    except subprocess.TimeoutExpired as error:
+        return report_result(started,budget,1,'budget-exceeded',str(error))
     finally:
+        if recorder and FINAL_OBSERVATION is None:
+            try:FINAL_OBSERVATION=recorder.observe(final=True)
+            except Exception as error:FINAL_OBSERVATION=dict(error=str(error))
         process.terminate()
         process.wait(timeout=10)
     elapsed = round(time.monotonic() - started, 3)

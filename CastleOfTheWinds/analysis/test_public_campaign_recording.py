@@ -90,6 +90,121 @@ class RecorderTest(unittest.TestCase):
         self.addCleanup(self.server.server_close)
         self.addCleanup(self.server.shutdown)
 
+    def read_recorded(self, recorder, request):
+        with recorder.recorded_urlopen(request) as response:return response.read()
+
+    def test_startup_clock_get_then_exact_profile_http_create_once(self):
+        import urllib.request
+        self.read_recorded(self.recorder,self.recorder.base+'/__dev/step-config')
+        body={key:PROFILE[key] for key in ('attributes','female','startingSpell','difficulty')}
+        req=urllib.request.Request(self.recorder.base+'/api/games',data=json.dumps(body).encode())
+        self.read_recorded(self.recorder,req)
+        with self.assertRaisesRegex(RuntimeError,'second character'):
+            self.recorder.recorded_urlopen(req)
+        self.assertEqual(sum(path=='/api/games' for method,path,_ in Handler.calls if method=='POST'),1)
+        self.assertEqual(sum(e['kind']=='create-intent' for e in self.recorder.events()),1)
+
+    def test_wrong_creation_profile_and_command_cap_do_not_send_http(self):
+        import urllib.request
+        body={key:PROFILE[key] for key in ('attributes','female','startingSpell','difficulty')}
+        for wrong in (dict(body,difficulty=1),dict(body,female=0),dict(body,startingSpell=False)):
+            with self.subTest(wrong=wrong),self.assertRaisesRegex(ValueError,'recorded profile'):
+                self.recorder.recorded_urlopen(urllib.request.Request(self.recorder.base+'/api/games',data=json.dumps(wrong).encode()))
+        empty=CampaignRecorder.create(self.folder.parent/'empty',dict(PROFILE,maxCommands=0),self.recorder.base)
+        with self.assertRaisesRegex(RuntimeError,'command budget'):
+            empty.recorded_urlopen(urllib.request.Request(empty.base+'/api/games',data=json.dumps(body).encode()))
+        self.assertEqual(Handler.calls,[])
+
+    def test_host_rebind_preserves_manifest_budget_and_recorded_reload_lineage(self):
+        self.recorder.create_game();saved=self.recorder.save();manifest=(self.folder/'manifest.json').read_bytes()
+        with self.assertRaisesRegex(ValueError,'local HTTP'):
+            self.recorder.bind_host('https://example.com')
+        self.recorder.bind_host(self.recorder.base+'/')
+        reopened=CampaignRecorder(self.folder)
+        self.assertEqual((self.folder/'manifest.json').read_bytes(),manifest)
+        with self.assertRaisesRegex(ValueError,'same-character lineage'):
+            reopened.reload_recorded_bytes(b'foreign','test foreign save')
+        raw=(self.folder/'saves'/saved['name']).read_bytes()
+        reopened.reload_recorded_bytes(raw,'same native lineage')
+        self.assertEqual(sum(e['kind']=='reload-intent' for e in reopened.events()),1)
+        with self.assertRaisesRegex(RuntimeError,'reload budget'):
+            reopened.reload_recorded_bytes(raw,'cannot reset load count')
+
+    def test_fresh_wrapper_records_startup_creation_and_classifies_readiness_stop(self):
+        from analysis import accept_episode_one_ending as ending
+        import subprocess,os,sys,urllib.request
+        run=self.folder.parent/'fresh/run';artifacts=run.parent/'artifacts';log=run.parent/'attempt.jsonl'
+        def controller(*args,**kwargs):
+            recorder=CampaignRecorder(kwargs['env']['COTW_CAMPAIGN_RECORDER_DIR'])
+            self.read_recorded(recorder,recorder.base+'/__dev/step-config')
+            body={key:recorder.manifest['profile'][key] for key in ('attributes','female','startingSpell','difficulty')}
+            self.read_recorded(recorder,urllib.request.Request(recorder.base+'/api/games',data=json.dumps(body).encode()))
+            saved=recorder.save()
+            artifacts.mkdir(exist_ok=True)
+            (artifacts/'deepest.sav').write_bytes((recorder.folder/'saves'/saved['name']).read_bytes())
+            (artifacts/'deepest.sav.json').write_text(json.dumps(dict(rank=4,area=4)))
+            return subprocess.CompletedProcess(args[0],1,stdout='PUBLIC_CAMPAIGN_READINESS_STOP {"reason":"training-budget-exhausted"}\n',stderr='')
+        argv=['accept_episode_one_ending.py','--difficulty','0','--run',str(run),'--artifact-dir',str(artifacts),'--attempt-log',str(log)]
+        with patch.object(ending,'start_server',return_value=(unittest.mock.Mock(),self.recorder.base)),patch.object(ending.subprocess,'run',side_effect=controller),patch.object(sys,'argv',argv),patch.dict(os.environ,{'COTW_ENDING_ACCEPTANCE_BUDGET_SECONDS':'7200'}),contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(ending.main(),1)
+        report=json.loads((run.parent/'final-report.json').read_text())
+        self.assertEqual(report['result'],'campaign-readiness-stop')
+        self.assertEqual(report['cumulativeBudgetIntents'],2)
+        self.assertEqual(report['creations'],1)
+        self.assertEqual(report['journalSHA256'],hashlib.sha256((run/'journal.jsonl').read_bytes()).hexdigest())
+        self.assertEqual(report['originalProfile']['maxCommands'],20000)
+        self.assertEqual(report['originalProfile']['maxReloads'],40)
+        with self.assertRaisesRegex(ValueError,'logged harness failure'):
+            ending.validate_attempt_slot(log,1,harness_retry=True)
+        original_started=report['originalStartedAt']
+        def resumed_controller(*args,**kwargs):
+            recorder=CampaignRecorder(kwargs['env']['COTW_CAMPAIGN_RECORDER_DIR'])
+            self.assertIn('COTW_CONTINUE_GAME_ID',kwargs['env'])
+            recorder.command('/move',dict(action=1))
+            return subprocess.CompletedProcess(args[0],1,stdout='PUBLIC_CAMPAIGN_READINESS_STOP {}\n',stderr='')
+        with patch.object(ending,'start_server',return_value=(unittest.mock.Mock(),self.recorder.base)),patch.object(ending.subprocess,'run',side_effect=resumed_controller),patch.object(sys,'argv',argv+['--resume']),patch.dict(os.environ,{'COTW_ENDING_ACCEPTANCE_BUDGET_SECONDS':'7200'}),contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(ending.main(),1)
+        resumed=json.loads((run.parent/'final-report.json').read_text())
+        self.assertEqual(resumed['originalStartedAt'],original_started)
+        self.assertEqual(resumed['cumulativeBudgetIntents'],4)
+        self.assertEqual(resumed['cumulativeReloads'],1)
+        self.assertEqual(resumed['creations'],1)
+
+
+    def test_fresh_wrapper_timeout_finalizes_report_and_closes_owned_host(self):
+        from analysis import accept_episode_one_ending as ending
+        import subprocess,os,sys
+        run=self.folder.parent/'timeout/run';process=unittest.mock.Mock()
+        def timeout(*args,**kwargs):
+            recorder=CampaignRecorder(kwargs['env']['COTW_CAMPAIGN_RECORDER_DIR'])
+            recorder.create_game();recorder.save()
+            raise subprocess.TimeoutExpired(args[0],7200)
+        argv=['accept_episode_one_ending.py','--run',str(run),'--artifact-dir',str(run.parent/'artifacts'),'--attempt-log',str(run.parent/'attempt.jsonl')]
+        with patch.object(ending,'start_server',return_value=(process,self.recorder.base)),patch.object(ending.subprocess,'run',side_effect=timeout),patch.object(sys,'argv',argv),patch.dict(os.environ,{'COTW_ENDING_ACCEPTANCE_BUDGET_SECONDS':'7200'}),contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(ending.main(),1)
+        report=json.loads((run.parent/'final-report.json').read_text())
+        self.assertEqual(report['result'],'budget-exceeded');self.assertEqual(report['creations'],1)
+        self.assertEqual(report['journalSHA256'],hashlib.sha256((run/'journal.jsonl').read_bytes()).hexdigest())
+        process.terminate.assert_called_once();process.wait.assert_called_once()
+
+    def test_fresh_last_allowed_winner_report_is_readonly_and_hash_complete(self):
+        import time
+        from analysis import accept_episode_one_ending as ending
+        run=self.folder.parent/'winner/run';recorder=CampaignRecorder.create(run,dict(PROFILE,maxCommands=3),self.recorder.base)
+        recorder.create_game();recorder.save();recorder.save()
+        artifacts=run.parent/'artifacts';artifacts.mkdir()
+        for name in ('pre-ending.sav','ending.sav'):(artifacts/name).write_bytes(b'original-application-save')
+        Handler.final_state=dict(area=20,deathReason='A Total Winner',ending=None)
+        procedure=dict(logPath=str(run.parent/'attempt.jsonl'),artifactRoot=str(artifacts))
+        before=len(Handler.calls)
+        with patch.object(ending,'ACTIVE_RECORDER',recorder),patch.object(ending,'FINAL_OBSERVATION',None),patch.object(ending,'ACCEPTANCE_PROCEDURE',procedure),contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(ending.report_result(time.monotonic(),300,0,'completed'),0)
+        report=json.loads((run.parent/'final-report.json').read_text())
+        self.assertTrue(report['winner']);self.assertEqual(report['cumulativeBudgetIntents'],3)
+        self.assertIn('command budget',report['budgetStatus'])
+        self.assertEqual(report['journalSHA256'],hashlib.sha256((run/'journal.jsonl').read_bytes()).hexdigest())
+        self.assertTrue(all(method=='GET' for method,_,_ in Handler.calls[before:]))
+
     def test_command_sends_exactly_one_public_request(self):
         self.recorder.create_game()
         before = len(Handler.calls)

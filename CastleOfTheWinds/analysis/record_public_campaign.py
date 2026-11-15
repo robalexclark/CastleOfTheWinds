@@ -68,6 +68,8 @@ class CampaignRecorder:
         self.pointer_path = self.folder / 'current.json'
         self.journal_path = self.folder / 'journal.jsonl'
         self.base = self.manifest['base'].rstrip('/')
+        for event in self.events():
+            if event['kind']=='host-binding':self.base=event['base']
         self._urlopen = urllib.request.urlopen
         while getattr(self._urlopen,'__name__','')=='recorded_urlopen' and hasattr(self._urlopen,'__self__'):
             self._urlopen=self._urlopen.__self__._urlopen
@@ -85,9 +87,7 @@ class CampaignRecorder:
         folder = Path(folder)
         if folder.exists():
             raise ValueError('Run directory already exists; open it to continue the same run')
-        parsed = urllib.parse.urlparse(base)
-        if parsed.scheme != 'http' or parsed.hostname not in ('localhost', '127.0.0.1') or parsed.path not in ('', '/'):
-            raise ValueError('The recorder requires a local HTTP server base URL')
+        cls.validate_base(base)
         required = {'attributes', 'female', 'startingSpell', 'difficulty', 'fixedClock',
                     'maxReloads', 'maxCommands', 'maxSeconds'}
         if set(profile) != required:
@@ -203,6 +203,12 @@ class CampaignRecorder:
         if method=='POST' and path=='/api/games/load':
             result=self.reload_recorded_bytes(body,'controller load of an already recorded checkpoint')
             raw=canonical(result)
+        elif method=='POST' and path=='/api/games':
+            expected={key:self.manifest['profile'][key] for key in ('attributes','female','startingSpell','difficulty')}
+            if canonical(json.loads(body))!=canonical(expected):raise ValueError('Create request differs from recorded profile')
+            if self.pointer() or any(e['kind']=='create-intent' for e in self.events()):
+                raise RuntimeError('Recorded HTTP forbids a second character creation')
+            raw=canonical(self.create_game())
         elif method=='POST':
             pointer=self.pointer();prefix='/api/games/'+pointer['sessionId']
             if not path.startswith(prefix+'/'):raise ValueError('Linked campaign forbids creation or another session mutation')
@@ -362,12 +368,24 @@ class CampaignRecorder:
             with error:
                 return error.code, error.read()
 
+    @staticmethod
+    def validate_base(base):
+        parsed = urllib.parse.urlparse(base)
+        if parsed.scheme != 'http' or parsed.hostname not in ('localhost', '127.0.0.1') or parsed.path not in ('', '/'):
+            raise ValueError('The recorder requires a local HTTP server base URL')
+
+    def bind_host(self, base):
+        """A restarted HTTP host is transport metadata, never a budget/profile reset."""
+        self.validate_base(base)
+        self.base=base.rstrip('/')
+        self.append(dict(kind='host-binding',base=self.base))
+
     def create_game(self):
         pointer = self.pointer()
         events = self.events()
         if pointer and events and events[-1]['kind'] == 'create-result' and events[-1]['status'] == 200:
             return events[-1]['response']
-        if pointer or events:
+        if pointer or any(e['kind'] not in ('observe-intent','observe-result','host-binding') for e in events):
             raise RuntimeError('This run has already started')
         self.budget()
         profile = self.manifest['profile']
