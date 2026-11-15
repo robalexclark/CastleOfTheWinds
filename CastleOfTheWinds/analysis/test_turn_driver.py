@@ -324,6 +324,48 @@ class TurnDriverTest(unittest.TestCase):
         native,managed=self.compare(request,logical_heap_handles=True,allowed_data_differences={0x4142})
         self.assertEqual(native['state']['records'],managed['state']['records'])
 
+    def test_projectiles_dispatch_unique_hrungnir_story_before_damage_and_death(self):
+        with gzip.open(ROOT / 'evidence/ghidra/cold-ball-effect-episode-1.json.gz', 'rt') as stream:
+            trace=next(case for case in json.load(stream)['primaryTraces'] if case['species']==74)
+        for index,splash in ((3,False),(7,False),(15,False),(16,False),(13,False),(28,False),(29,False),
+                             (13,True),(28,True),(29,True)):
+            for angry,seen,health in ((False,False,1000),(False,True,1000),(True,False,1000),(False,False,1)):
+                with self.subTest(index=index,splash=splash,angry=angry,seen=seen,health=health):
+                    state=dict(trace['before'],records=dict(trace['before']['records']))
+                    data=bytearray.fromhex(state['data'])
+                    actor=trace['actor'];entity=bytearray.fromhex(state['records'][str(actor)])
+                    entity[0]=16;entity[10]=(entity[10]&0x7f)|(128 if angry else 0)
+                    struct.pack_into('<HH',entity,2,health,1000)
+                    state['records'][str(actor)]=entity.hex()
+                    struct.pack_into('<H',data,0x96,20);data[0x4d35]=int(seen);data[0x4d38]=0
+                    data[0x63e+index*12]=3
+                    struct.pack_into('<4H',data,0x4cfc,1000,1000,1000,1000)
+                    struct.pack_into('<H',data,0x4d04,29);struct.pack_into('<H',data,0xb6,0)
+                    struct.pack_into('<H',data,0x5ae,0xffff)
+                    struct.pack_into('<HH',data,0x412c,struct.unpack_from('<H',data,0x482)[0]*32,struct.unpack_from('<H',data,0x480)[0]*32)
+                    state.update(data=data.hex(),nextHandle=max(map(int,state['records']))+2)
+                    operation={3:'spell-magic-arrow',13:'spell-cold-ball',28:'spell-fireball',29:'spell-ball-lightning'}.get(index,'spell-magic-arrow')
+                    target=[trace['target'][0]-1,trace['target'][1]] if splash else trace['target']
+                    # The shared item dispatcher permits all projectile indices through their original tables.
+                    if index in (7,15,16):
+                        subtype={7:9,15:14,16:10}[index]
+                        handle=state['nextHandle']
+                        state=step(dict(operation='item-factory',state=state,input=dict(kind=3,subtype=subtype,mode=64,depth=10,attachToBag=True)))['state']
+                        operation='item-use'
+                        inputs=dict(handle=handle,target=target)
+                    else:inputs=dict(target=target)
+                    inputs['animationClockCentiseconds']=list(range(0,102400,100))
+                    # Existing Tier C stock-GDI selection latch; no story/gameplay bytes excluded.
+                    native,managed=self.compare(dict(operation=operation,state=state,input=inputs),
+                        logical_heap_handles=True,allowed_data_differences={0x4142})
+                    pages=[page['page'] for page in native['storyPages']]
+                    self.assertEqual(7 in pages,not angry and not seen)
+                    self.assertEqual(bytes.fromhex(managed['state']['data'])[0x4d35],int(seen or not angry))
+                    self.assertEqual(managed['storyPage'],7 if not angry and not seen else 10 if health==1 else None)
+                    if health==1:
+                        self.assertIn(10,pages)
+                        self.assertEqual(bytes.fromhex(managed['state']['data'])[0x4d38],1)
+
     def test_item_use_uses_supplied_animation_clock_samples(self):
         state = step(dict(operation='construct-dungeon', input=dict(seed=0x0c0ffee0, floor=3,
                      difficulty=0, attributes=[46, 46, 46, 46], purchases=0)))['state']

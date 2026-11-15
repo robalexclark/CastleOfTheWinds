@@ -6302,7 +6302,9 @@
       ],
       "callers": [
         "EntityHandlerRules.RunInteraction",
-        "LevelWorld.RunHrungnirInteraction"
+        "LevelWorld.RunHrungnirInteraction",
+        "LevelWorld.ProjectileFirstHostility",
+        "LevelWorld.RemoveProjectileKilledEntity"
       ],
       "evidenceReferences": [
         "evidence/ghidra/episode-1-entity-handlers/1090_0cd6-FUN_1090_0cd6.asm",
@@ -6315,7 +6317,10 @@
         "evidence/ghidra/episode-1-player-melee-hostility/1090_2fbe-FUN_1090_2fbe.c",
         "Recovery/BurnedTownEntryStorySelfTest.cs",
         "analysis/test_turn_driver.py",
-        "evidence/ghidra/player-level20-story-episode-1.json.gz"
+        "evidence/ghidra/player-level20-story-episode-1.json.gz",
+        "evidence/ghidra/episode-1-magic-arrow/10a8_0808-FUN_10a8_0808.c",
+        "evidence/ghidra/episode-1-magic-arrow/1040_149e-FUN_1040_149e.c",
+        "evidence/ghidra/episode-1-magic-arrow/1040_15e4-FUN_1040_15e4.c"
       ],
       "owningTests": [
         "EntityLiveMovementSelfTest",
@@ -6323,12 +6328,13 @@
         "analysis/test_turn_driver.py"
       ],
       "knownDivergences": [
+        "Actual public Magic Arrow wand first-hit comparison exposed a production caller omission: direct projectile hostility bypassed native1090:07a4 mode3 and therefore1090:0cd6 page7. All LevelWorld projectile families now dispatch the recovered interaction before damage; primary and area-neighbor unique deaths dispatch mode2/page10 after experience and before cleanup, without the ordinary death message. Parameterized existing-template comparisons cover seven projectile families, area neighbors, first/repeated/already-angry and lethal branches; the exact preserved actual wand request matches full native/managed state, messages and19 ordered RNG draws. This corrects caller integration, not a presenter-only harness omission; no old faulty public after-state is claimed matching.",
         "Native 1090:0cd6 mode2 and unique mode3 page requests are dispatched from the shared EntityHandlerRules path. OpeningGameSession supplies PresentStoryWindow for public gameplay; standalone LevelWorld records the native (count,page) request when no UI callback is attached. EntityLiveMovementSelfTest checks the detached request against the existing native story trace and the attached path against native page calls/history. Page15 is not dispatched by1090:0cd6; native item-use1068:1522 opens it after the level20 amulet has been acquired. The existing public HTTP ending driver calls only session endpoints for that item use, story close, save stream and ending resolution; its required campaign has not yet reached page15."
       ],
       "status": "general",
       "dependencies": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "99902633",
+      "lastVerifiedCommit": "working-tree",
       "missingOperations": []
     },
     {

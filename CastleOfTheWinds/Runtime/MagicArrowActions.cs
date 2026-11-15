@@ -7,19 +7,19 @@ internal static class MagicArrowActions
 {
     // Native0808(kind0); projectile presentation and the cast's time charge belong to the caller.
     public static (ProjectileAnimation Animation, Action Apply) Prepare(RecoveredOpeningGame world, ItemStore items, NeImage image, MapPosition target,
-        Action<byte> removeKilled, Action<ushort, Action> awardExperience, List<string> messages)
-        => Prepare(world, items, image, target, removeKilled, awardExperience, messages, 0, 19, 6, 0x1fe, ProjectileAnimationRules.MagicArrow);
+        Action<byte> removeKilled, Action<ushort, Action> awardExperience, List<string> messages, Action<ushort>? firstHostility = null)
+        => Prepare(world, items, image, target, removeKilled, awardExperience, messages, 0, 19, 6, 0x1fe, ProjectileAnimationRules.MagicArrow, firstHostility: firstHostility);
 
     public static (ProjectileAnimation Animation, Action Apply) PrepareColdBolt(RecoveredOpeningGame world, ItemStore items, NeImage image, MapPosition target,
-        Action<byte> removeKilled, Action<ushort, Action> awardExperience, List<string> messages)
-        => Prepare(world, items, image, target, removeKilled, awardExperience, messages, 1, 2, 8, 0x20a, ProjectileAnimationRules.ColdBolt);
+        Action<byte> removeKilled, Action<ushort, Action> awardExperience, List<string> messages, Action<ushort>? firstHostility = null)
+        => Prepare(world, items, image, target, removeKilled, awardExperience, messages, 1, 2, 8, 0x20a, ProjectileAnimationRules.ColdBolt, firstHostility: firstHostility);
 
     public static (ProjectileAnimation Animation, Action Apply) PrepareColdBall(RecoveredOpeningGame world, ItemStore items, NeImage image, MapPosition target,
-        Action<byte> removeKilled, Func<byte, bool> removeAreaKilled, Action<ushort, Action> awardExperience, List<string> messages)
-        => PrepareAreaBall(world, items, image, target, removeKilled, removeAreaKilled, awardExperience, messages, 4);
+        Action<byte> removeKilled, Func<byte, bool> removeAreaKilled, Action<ushort, Action> awardExperience, List<string> messages, Action<ushort>? firstHostility = null)
+        => PrepareAreaBall(world, items, image, target, removeKilled, removeAreaKilled, awardExperience, messages, 4, firstHostility);
 
     public static (ProjectileAnimation Animation, Action Apply) PrepareAreaBall(RecoveredOpeningGame world, ItemStore items, NeImage image, MapPosition target,
-        Action<byte> removeKilled, Func<byte, bool> removeAreaKilled, Action<ushort, Action> awardExperience, List<string> messages, byte kind)
+        Action<byte> removeKilled, Func<byte, bool> removeAreaKilled, Action<ushort, Action> awardExperience, List<string> messages, byte kind, Action<ushort>? firstHostility = null)
     {
         (ushort Attack, ushort Strength, ushort Splash, ushort Name, Func<MapPosition, MapPosition, MapPosition, ProjectileAnimation> Animation) descriptor = kind switch
         {
@@ -39,7 +39,7 @@ internal static class MagicArrowActions
             throw new NotSupportedException("Area spell splash at the map storage edge is not recovered."); // recovery-guard: e1-spell-dispatch
         var offsets = new (int X, int Y)[] { (0,-1), (1,-1), (1,0), (1,1), (0,1), (-1,1), (-1,0), (-1,-1) };
         var primary = Prepare(world, items, image, target, removeKilled, awardExperience, messages, kind, descriptor.Attack, descriptor.Strength, descriptor.Name,
-            descriptor.Animation, afterApply: () => ApplyNeighbor(0));
+            descriptor.Animation, afterApply: () => ApplyNeighbor(0), firstHostility: firstHostility);
         return primary;
 
         void ApplyNeighbor(int ordinal)
@@ -50,7 +50,7 @@ internal static class MagicArrowActions
             if (index == 0 || ItemStore.Word(world.MapObjects[index], 0) == 0) { ApplyNeighbor(ordinal + 1); return; }
             void RemoveKilled(byte objectIndex) { if (removeAreaKilled(objectIndex)) data[cell + 2] = 0; }
             var plan = Prepare(world, items, image, neighbor, RemoveKilled, awardExperience, messages, kind, descriptor.Attack, descriptor.Splash, descriptor.Name,
-                descriptor.Animation, clip: false, accuracyOrigin: point, afterApply: () => ApplyNeighbor(ordinal + 1));
+                descriptor.Animation, clip: false, accuracyOrigin: point, afterApply: () => ApplyNeighbor(ordinal + 1), firstHostility: firstHostility);
             plan.Apply();
         }
 
@@ -76,16 +76,16 @@ internal static class MagicArrowActions
     }
 
     public static (ProjectileAnimation Animation, Action Apply) PrepareFireBolt(RecoveredOpeningGame world, ItemStore items, NeImage image, MapPosition target,
-        Action<byte> removeKilled, Action<ushort, Action> awardExperience, List<string> messages)
-        => Prepare(world, items, image, target, removeKilled, awardExperience, messages, 3, 1, 12, 0x20c, ProjectileAnimationRules.FireBolt);
+        Action<byte> removeKilled, Action<ushort, Action> awardExperience, List<string> messages, Action<ushort>? firstHostility = null)
+        => Prepare(world, items, image, target, removeKilled, awardExperience, messages, 3, 1, 12, 0x20c, ProjectileAnimationRules.FireBolt, firstHostility: firstHostility);
 
     public static (ProjectileAnimation Animation, Action Apply) PrepareLightningBolt(RecoveredOpeningGame world, ItemStore items, NeImage image, MapPosition target,
-        Action<byte> removeKilled, Action<ushort, Action> awardExperience, List<string> messages)
-        => Prepare(world, items, image, target, removeKilled, awardExperience, messages, 2, 4, 10, 0x20b, ProjectileAnimationRules.LightningBolt);
+        Action<byte> removeKilled, Action<ushort, Action> awardExperience, List<string> messages, Action<ushort>? firstHostility = null)
+        => Prepare(world, items, image, target, removeKilled, awardExperience, messages, 2, 4, 10, 0x20b, ProjectileAnimationRules.LightningBolt, firstHostility: firstHostility);
 
     static (ProjectileAnimation Animation, Action Apply) Prepare(RecoveredOpeningGame world, ItemStore items, NeImage image, MapPosition target,
         Action<byte> removeKilled, Action<ushort, Action> awardExperience, List<string> messages, byte projectileKind, ushort attack, ushort strength, ushort spellName,
-        Func<MapPosition, MapPosition, MapPosition, ProjectileAnimation> projectile, bool clip = true, MapPosition? accuracyOrigin = null, Action? afterApply = null)
+        Func<MapPosition, MapPosition, MapPosition, ProjectileAnimation> projectile, bool clip = true, MapPosition? accuracyOrigin = null, Action? afterApply = null, Action<ushort>? firstHostility = null)
     {
         if (clip ? (uint)target.X >= world.Width || (uint)target.Y >= world.Height : (uint)target.X >= 64 || (uint)target.Y >= 64)
             throw new ArgumentOutOfRangeException(nameof(target));
@@ -136,14 +136,20 @@ internal static class MagicArrowActions
             ItemStore.Put32(data, 0x4eb2, random);
             if (!hit) { afterApply?.Invoke(); return; }
             MagicArrowRules.ReactToHit(entity, origin);
-            if (!alreadyAngry) EntityHostilityActions.Alert(world, items, image, entity);
+            if (!alreadyAngry)
+            {
+                if (firstHostility is null) EntityHostilityActions.Alert(world, items, image, entity);
+                else firstHostility(actor);
+            }
             if (immune) { messages.Add(PlayerAttackTextRecovery.Read(image, 0x47, entity[1])); afterApply?.Invoke(); return; }
             ItemStore.Put(entity, 2, unchecked((ushort)health));
             if (health <= 0)
             {
                 awardExperience(ExperienceRules.KillAward(SpeciesWord(0xc3), ItemStore.Word(data, 0x4c60), ItemStore.Word(data, 0xac)), () =>
                 {
-                messages.Add(PlayerAttackTextRecovery.Read(image, entity[1] == 74 ? (ushort)0x73 : entity[0] == 9 ? (ushort)0x72 : (ushort)0x1d, entity[1])); removeKilled(objectIndex);
+                if (entity[1] != 74 || entity[0] != 0x10)
+                    messages.Add(PlayerAttackTextRecovery.Read(image, entity[1] == 74 ? (ushort)0x73 : entity[0] == 9 ? (ushort)0x72 : (ushort)0x1d, entity[1]));
+                removeKilled(objectIndex);
                 afterApply?.Invoke();
                 });
             }

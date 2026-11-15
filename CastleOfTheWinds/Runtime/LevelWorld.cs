@@ -861,27 +861,27 @@ internal sealed class LevelWorld
     internal void ApplyMagicArrow(MapPosition target)
     {
         RequireNoSpellChoice(); combatMessages = [];
-        MagicArrowActions.Prepare(World, items, image, target, RemoveKilledEntity, AwardExperience, combatMessages).Apply();
+        MagicArrowActions.Prepare(World, items, image, target, RemoveProjectileKilledEntity, AwardExperience, combatMessages, ProjectileFirstHostility).Apply();
     }
     internal void ApplyFireBolt(MapPosition target)
     {
         RequireNoSpellChoice(); combatMessages = [];
-        MagicArrowActions.PrepareFireBolt(World, items, image, target, RemoveKilledEntity, AwardExperience, combatMessages).Apply();
+        MagicArrowActions.PrepareFireBolt(World, items, image, target, RemoveProjectileKilledEntity, AwardExperience, combatMessages, ProjectileFirstHostility).Apply();
     }
     internal void ApplyLightningBolt(MapPosition target)
     {
         RequireNoSpellChoice(); combatMessages = [];
-        MagicArrowActions.PrepareLightningBolt(World, items, image, target, RemoveKilledEntity, AwardExperience, combatMessages).Apply();
+        MagicArrowActions.PrepareLightningBolt(World, items, image, target, RemoveProjectileKilledEntity, AwardExperience, combatMessages, ProjectileFirstHostility).Apply();
     }
     internal void ApplyColdBall(MapPosition target)
     {
         RequireNoSpellChoice(); combatMessages = [];
-        MagicArrowActions.PrepareColdBall(World, items, image, target, RemoveKilledEntity, RemoveColdBallSplashEntity, AwardExperience, combatMessages).Apply();
+        MagicArrowActions.PrepareColdBall(World, items, image, target, RemoveProjectileKilledEntity, RemoveColdBallSplashEntity, AwardExperience, combatMessages, ProjectileFirstHostility).Apply();
     }
 
     bool RemoveColdBallSplashEntity(byte index)
     {
-        RemoveKilledEntity(index);
+        RemoveProjectileKilledEntity(index);
         return RemoveIfEmpty(index);
     }
 
@@ -1564,12 +1564,12 @@ internal sealed class LevelWorld
         var messages = new List<string>();
         var plan = index switch
         {
-            3 => MagicArrowActions.Prepare(World, items, image, target, RemoveKilledEntity, AwardExperience, messages),
-            7 => MagicArrowActions.PrepareColdBolt(World, items, image, target, RemoveKilledEntity, AwardExperience, messages),
-            13 => MagicArrowActions.PrepareColdBall(World, items, image, target, RemoveKilledEntity, RemoveColdBallSplashEntity, AwardExperience, messages),
-            28 or 29 => MagicArrowActions.PrepareAreaBall(World, items, image, target, RemoveKilledEntity, RemoveColdBallSplashEntity, AwardExperience, messages, index == 28 ? (byte)6 : (byte)5),
-            15 => MagicArrowActions.PrepareFireBolt(World, items, image, target, RemoveKilledEntity, AwardExperience, messages),
-            16 => MagicArrowActions.PrepareLightningBolt(World, items, image, target, RemoveKilledEntity, AwardExperience, messages),
+            3 => MagicArrowActions.Prepare(World, items, image, target, RemoveProjectileKilledEntity, AwardExperience, messages, ProjectileFirstHostility),
+            7 => MagicArrowActions.PrepareColdBolt(World, items, image, target, RemoveProjectileKilledEntity, AwardExperience, messages, ProjectileFirstHostility),
+            13 => MagicArrowActions.PrepareColdBall(World, items, image, target, RemoveProjectileKilledEntity, RemoveColdBallSplashEntity, AwardExperience, messages, ProjectileFirstHostility),
+            28 or 29 => MagicArrowActions.PrepareAreaBall(World, items, image, target, RemoveProjectileKilledEntity, RemoveColdBallSplashEntity, AwardExperience, messages, index == 28 ? (byte)6 : (byte)5, ProjectileFirstHostility),
+            15 => MagicArrowActions.PrepareFireBolt(World, items, image, target, RemoveProjectileKilledEntity, AwardExperience, messages, ProjectileFirstHostility),
+            16 => MagicArrowActions.PrepareLightningBolt(World, items, image, target, RemoveProjectileKilledEntity, AwardExperience, messages, ProjectileFirstHostility),
             _ => throw new ArgumentOutOfRangeException(nameof(index))
         };
         ushort elapsed = Word(0x32e); combatMessages = messages;
@@ -1681,6 +1681,13 @@ internal sealed class LevelWorld
         }
         items.UnregisterEntity(actor);
         items.Free(actor); ItemStore.Put(obj, 0, 0);
+    }
+    void RemoveProjectileKilledEntity(byte index)
+    {
+        ushort actor = ItemStore.Word(World.MapObjects[index], 0);
+        byte[] entity = items.Record(actor);
+        if (entity[1] == 74 && entity[0] == 0x10) RunHrungnirInteraction(actor, 2);
+        RemoveKilledEntity(index);
     }
 
     internal void AdvancePlayerExpiry(ushort elapsed) => combatMessages.AddRange(PlayerExpiryQueue.Advance(Data, items, image, elapsed, () =>
@@ -1973,6 +1980,7 @@ internal sealed class LevelWorld
             target => EntityHostilityActions.Alert(World, items, image, target),
             (_, page) => PresentHrungnirStoryPage(page), PresentLevel20HrungnirPage7);
     }
+    void ProjectileFirstHostility(ushort actor) => RunHrungnirInteraction(actor, 3);
     internal void RequireEntityMeleeSupported(byte[] entity) => EntityMeleeActions.RequireSupported(Data, entity, image);
     internal bool RunEntityTurn(ushort actor)
     {
