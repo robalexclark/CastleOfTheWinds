@@ -5,6 +5,8 @@ if __name__ != '__main__':
 import hashlib,json,os,struct,subprocess,sys,time,urllib.request,urllib.error
 from pathlib import Path
 from collections import deque
+from check_public_save_restart import prepare_original_item_use
+from campaign_route_rules import inventory_transfer_context, apply_inventory_transfer_context
 from campaign_route_rules import DIRECTIONS as directions, actor_safe, adjacent_actor_action, armor_protection_bonus, campaign_church_service, campaign_depth_target_reached, campaign_phase_door_position_is_new, campaign_recovery_funding_target, campaign_town_stair_order, can_rest_for_health, campaign_recovery_item_types, campaign_training_target, canonicalize_record_handles, choose_armor_upgrade, choose_retreat_action, choose_secret_route, floor_item_tiles, has_player_shield, has_timed_effect, is_container_record, is_cure_poison_item, is_mana_restoration_item, is_synchronous_healing_item, native_comparison_clock_matches, nearest_campaign_target_order, nearest_target_order, normalize_actor_refresh_latch, normalize_native_bitmap_handles, normalize_native_key_bindings, normalize_timed_queue_tail, retain_campaign_target, route_prefix_to_actor, safer_target_order, safer_training_target_order, secret_door_search_positions, should_cast_campaign_heal, should_cast_campaign_phase_door, should_cast_campaign_shield, should_refresh_final_floor, should_replace_campaign_checkpoint, should_retreat_for_poison, should_rest_for_mana, town_return_connectors, training_actor_positions as eligible_training_actor_positions, training_actor_profiles as eligible_training_actor_profiles
 BASE=os.environ.get('CASTLE_HTTP_BASE','http://127.0.0.1:5080')
 os.environ['CASTLE_HTTP_BASE']=BASE
@@ -167,27 +169,45 @@ def compare_public_step(operation,inputs,state,expected_state=None,expected_mess
               'nativeManagedCaptured':bool(failure_path)},separators=(',',':')),flush=True)
         raise
 
+def transfer_item_and_compare(path, body):
+    game_id=path.split('/')[3]
+    before=http_request('/__dev/games/'+game_id+'/step-state')['state']
+    result=http_request(path,body)
+    after=http_request('/__dev/games/'+game_id+'/step-state')['state']
+    comparison=compare_public_step('inventory-transfer',body,before,expected_state=after,
+        expected_messages=result['message'].split('\r\n') if result['message'] else [])
+    if result.get('deathReason'):death_comparisons.append(comparison)
+    print('PUBLIC_ITEM_TRANSFER',body,result.get('deathReason') or 'survived',comparison['status'],'RNG',comparison['randomDraws'])
+    return result
+
 def use_item_and_compare(prefix,handle):
     game_id=prefix.split('/')[-1]
     before=http_request('/__dev/games/'+game_id+'/step-state')['state']
     raw=bytes.fromhex(before['records'][str(handle)])
     if not (is_synchronous_healing_item(raw) or is_mana_restoration_item(raw) or is_cure_poison_item(raw)):
         raise ValueError('Public campaign differential only drives recovered healing, mana and poison-cure items.')
-    result=http_request(prefix+'/items/use',{'handle':handle})
+    return use_original_item_and_compare(prefix,handle)
+
+def use_original_item_and_compare(prefix,handle):
+    game_id=prefix.split('/')[-1]
+    state=http_request(prefix)['state']
+    state,selection=prepare_original_item_use(transfer_item_and_compare,prefix,state,handle)
+    if selection is None:return state
+    before=http_request('/__dev/games/'+game_id+'/step-state')['state']
+    result=http_request(prefix+'/items/use',{'selectionIndex':selection})
     after=http_request('/__dev/games/'+game_id+'/step-state')['state']
-    expected_messages=result['message'].split('\r\n') if result['message'] else []
-    comparison=compare_public_step('item-use',{'handle':handle,'animationClockCentiseconds':list(range(0,102400,100)),
-                                   'localDateTime':test_now},before,expected_state=after,
-                                   expected_messages=expected_messages)
+    comparison=compare_public_step('item-use-selection',{'selectionIndex':selection,
+        'animationClockCentiseconds':list(range(0,102400,100)),'localDateTime':test_now},
+        before,expected_state=after,expected_messages=result['message'].split('\r\n') if result['message'] else [])
     if result['deathReason']:death_comparisons.append(comparison)
     print('PUBLIC_ITEM_USE',handle,result['health'],'/',result['maximumHealth'],
           result['deathReason'] or 'survived',comparison['status'],'RNG',comparison['randomDraws'],
           comparison['oracleContract']['name'])
-    if not result.get('deathReason'):checkpoint_floor(result,game_id)
+    if not any(result.get(key) for key in ('deathReason','story','casting','spellChoice','ending')):checkpoint_floor(result,game_id)
     return result
 
 def prepare_target_comparison_state(operation,inputs,state):
-    target_setup='target' in inputs and operation in ('item-use','spell-magic-arrow')
+    target_setup='target' in inputs and operation in ('item-use','item-use-selection','spell-magic-arrow')
     merchant_setup=operation in ('queued-movement','merchant-close')
     if not target_setup and not merchant_setup:return state
     data=bytearray.fromhex(state['data'])
@@ -221,11 +241,13 @@ def prepare_target_comparison_state(operation,inputs,state):
 def _compare_public_step(operation,inputs,state,expected_state=None,expected_messages=None,return_states=False):
     if operation=='unrecovered-player-input':
         raise NotImplementedError('Native step-driver operation is missing for public action '+str(inputs.get('action')))
-    if operation in ('queued-movement','health-rest','mana-rest','spell-magic-arrow','container-take','item-drop'):
+    if operation in ('queued-movement','health-rest','mana-rest','spell-magic-arrow','container-take','item-drop','inventory-transfer'):
         inputs=dict(inputs)
         inputs.setdefault('animationClockCentiseconds',list(range(0,102400,100)))
         inputs.setdefault('localDateTime',test_now)
-    comparison_state=prepare_target_comparison_state(operation,inputs,state)
+    transfer_context=inventory_transfer_context(state,inputs) if operation=='inventory-transfer' else None
+    comparison_state=(apply_inventory_transfer_context(state,transfer_context['before']) if transfer_context
+                      else prepare_target_comparison_state(operation,inputs,state))
     request_line=json.dumps({'operation':operation,'input':inputs,'state':comparison_state},separators=(',',':'))+'\n'
     native_process=subprocess.run([str(ANALYSIS/'venv/bin/python'),str(ANALYSIS/'turn_driver.py'),],input=request_line,
                                   text=True,capture_output=True,check=True)
@@ -237,7 +259,7 @@ def _compare_public_step(operation,inputs,state,expected_state=None,expected_mes
     if managed['unsupported'] is not None or managed['evidenceReads']:
         raise AssertionError(('Managed refusal/runtime evidence lookup',managed['unsupported'],managed['evidenceReads']))
     if operation=='queued-movement':managed['messages']=[line for message in managed['messages'] for line in message.splitlines()]
-    if operation=='spell-magic-arrow' and native.get('targetPrompts')!=managed.get('targetPrompts'):
+    if operation in ('spell-magic-arrow','item-use-selection') and native.get('targetPrompts')!=managed.get('targetPrompts'):
         raise AssertionError(('Native/managed target-prompt mismatch',native.get('targetPrompts'),managed.get('targetPrompts')))
     for key in ('result','randomDraws','messages'):
         if operation=='health-rest' and key=='result':continue  # Native 1038:0f62 leaves AX from the ignored presentation call.
@@ -284,6 +306,11 @@ def _compare_public_step(operation,inputs,state,expected_state=None,expected_mes
     if operation in ('spell-phase-door','spell-immediate','spell-magic-arrow'):
         # Spell cast comparisons exclude only GDI stock-selection bytes, not gameplay state.
         native_data[0x4140:0x4144]=managed_data[0x4140:0x4144]
+    if transfer_context:
+        # Existing whole1020:0ed0 Tier C selection contract: row+13 indices and
+        #4914 active window index. Actual row+15 container references stay strict.
+        for offset in (0x4b6d,0x4b6e,0x4b7e,0x4b7f,0x4914,0x4915):
+            native_data[offset]=managed_data[offset]=0
     normalize_native_bitmap_handles(native_data,managed_data)
     if operation=='queued-movement':normalize_native_key_bindings(native_data,managed_data)
     normalize_actor_refresh_latch(native_data,managed_data,native.get('nativeActorRefreshCalls',0))
@@ -317,8 +344,13 @@ def _compare_public_step(operation,inputs,state,expected_state=None,expected_mes
         # the copied expected snapshot. Both drivers retain them; no gameplay field is excluded.
         # Retail setup is determined from the BEFORE command context. Repeating
         # its target lookup at the new position would prepare a different next move.
-        expected_prepared=expected_state if operation in ('queued-movement','merchant-close') else prepare_target_comparison_state(operation,inputs,expected_state)
-        expected_data=bytes.fromhex(expected_prepared['data'])[:0x6000]
+        expected_prepared=expected_state if operation in ('queued-movement','merchant-close','inventory-transfer') else prepare_target_comparison_state(operation,inputs,expected_state)
+        if transfer_context:expected_prepared=apply_inventory_transfer_context(expected_state,transfer_context['after'])
+        expected_data=bytearray.fromhex(expected_prepared['data'])[:0x6000]
+        if transfer_context:
+            managed_public_data=bytearray(managed_public_data)
+            for offset in (0x4b6d,0x4b6e,0x4b7e,0x4b7f,0x4914,0x4915):
+                managed_public_data[offset]=expected_data[offset]=0
         if operation in ('queued-movement','merchant-close') and comparison_state['data'][0x4d88*2:0x4d8a*2]!=state['data'][0x4d88*2:0x4d8a*2]:
             expected_data=bytearray(expected_data)
             expected_data[0x4d88:0x4d8a]=bytes.fromhex(comparison_state['data'])[0x4d88:0x4d8a]
@@ -339,6 +371,13 @@ def _compare_public_step(operation,inputs,state,expected_state=None,expected_mes
         if not contract or contract.get('name')!='bag-item-effect-dispatch-composition' or contract.get('wholeNativeCommand') is not False:
             raise AssertionError('Bag item comparison must declare its semantic adapter boundary')
         result['oracleContract']=contract
+    if operation=='item-use-selection':
+        contract=native.get('oracleContract')
+        if not contract or contract.get('name')!='original-item-selection-dispatch' or contract.get('originalSelectionPreserved') is not True or contract.get('wholeNativeCommand') is not False:
+            raise AssertionError('Public item use must preserve original selection ownership')
+        result['oracleContract']=contract
+    if transfer_context:
+        result['inputContext']='before-ownership-derived Win16 selection; six documented Tier C selection bytes only'
     if return_states:result.update(nativeState=native['state'],managedState=managed['state'])
     return result
 
@@ -1330,7 +1369,7 @@ def search_secret_route(prefix,target,width,height,level,searched,scene,phase_do
                         state=use_item_and_compare(prefix,potion['handle'])
                         print('PUBLIC_POTION_USE',potion['name'],before_health,'->',state['health'],'mana',state['mana'])
                         if state['deathReason']:
-                            print('EXPECTED OUTCOME (campaign incomplete): native-composition/managed/public item-effect parity (not whole native command); '+state['deathReason'])
+                            print('EXPECTED OUTCOME (campaign incomplete): native-selection/managed/public item-effect parity; '+state['deathReason'])
                             return False
             x,y=door
             for _ in range(32):
@@ -2032,7 +2071,7 @@ def finish_public_part_one(prefix,state):
             state=request(prefix+'/items/get',{})
         amulet=next((item for item in state['bag'] if 'amulet' in item['name'].casefold()),None)
         if amulet is None:continue
-        state=request(prefix+'/items/use',{'handle':amulet['handle']})
+        state=use_original_item_and_compare(prefix,amulet['handle'])
         if state['story'] is None or state['story']['id']!=12:return blocked('amulet did not open page12')
         for page in (13,14):
             state=request(prefix+'/story/close',{})
@@ -2045,7 +2084,7 @@ def finish_public_part_one(prefix,state):
         if preending_path:
             preending=urllib.request.urlopen(BASE+prefix+'/save').read()
             Path(preending_path).write_bytes(preending)
-        state=request(prefix+'/items/use',{'handle':amulet['handle']})
+        state=use_original_item_and_compare(prefix,amulet['handle'])
         if state['story'] is None or state['story']['id']!=15:return blocked('second amulet use did not open page15')
         state=request(prefix+'/story/close',{})
         if state['ending'] is None or state['ending']['phase']!='save':return blocked('page15 did not open the ending save flow')

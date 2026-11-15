@@ -9,6 +9,18 @@ namespace CastleOfTheWinds.Recovery;
 
 public static class BurnedTownEntryStorySelfTest
 {
+    static OpeningSnapshot UseOriginalItem(OpeningGameSession session, ushort handle)
+    {
+        var snapshot = session.Snapshot();
+        if (!(snapshot.UseMenu ?? []).Any(entry => entry.Handle == handle))
+        {
+            ushort held = snapshot.Equipment.Single(entry => entry.Slot == 7).Handle;
+            if (held != 0) session.TransferItem(held, "bag");
+            snapshot = session.TransferItem(handle, "hand");
+        }
+        var choice = (snapshot.UseMenu ?? []).Single(entry => entry.Handle == handle);
+        return session.UseSelection(choice.SelectionIndex);
+    }
     public static void Run(NeImage[] games)
     {
         string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../CastleOfTheWinds/evidence/ghidra/burned-town-entry-story-episode-1.json.gz"));
@@ -84,7 +96,7 @@ public static class BurnedTownEntryStorySelfTest
         var sessionItems = Items(session);
         ushort glyph = sessionItems.Allocate(Kind20ItemFactoryRules.Create(1));
         Require(sessionItems.Append(sessionItems.PlayerSlot(13), glyph), "Could not add the recovered level6 parchment to the player bag.");
-        var glyphPage = session.Use(glyph);
+        var glyphPage = UseOriginalItem(session, glyph);
         Require(glyphPage.Story is { Id: 2 } page && page.Text == StoryTextRecovery.Read(games[0], 2, false) &&
             (session.Data[0x4eb7] & 8) != 0 && session.Data[0x4d30] == 1 && !sessionItems.Records.ContainsKey(glyph),
             "Using the native level6 parchment did not establish its burned-town flag and page2 state.");
@@ -1313,8 +1325,8 @@ public static class BurnedTownEntryStorySelfTest
             return item[0] == 5 && item[1] == 10;
         });
         var carriedAmulet = floorLoot.Bag.Single(item => item.Handle == amulet);
-        Require(floorLoot.Ground.All(item => item.Handle != amulet) && carriedAmulet.CanUse,
-            $"Hrungnir's unique floor amulet was not collected as a usable bag item: ground={floorLoot.Ground.Length}, canUse={carriedAmulet.CanUse}, record={Convert.ToHexStringLower(sessionItems.Record(amulet))}.");
+        Require(floorLoot.Ground.All(item => item.Handle != amulet) && !carriedAmulet.CanUse,
+            $"Hrungnir's unique floor amulet was not collected as a bag item requiring an original Use-menu transfer: ground={floorLoot.Ground.Length}, canUse={!carriedAmulet.CanUse}, record={Convert.ToHexStringLower(sessionItems.Record(amulet))}.");
         var loadedLevel20 = RequireWalkedApplicationSave(session, games[0], session.Data.Slice(0xce2, 0x3000).ToArray(), 20,
             "Walked level20 application save");
         // Native saves omit position, so this test sets the restored session on level20's first up stair before one ordinary move.
@@ -1332,7 +1344,7 @@ public static class BurnedTownEntryStorySelfTest
         }
         Require(postLoadStep is not null,
             $"Walking after a level20 save load did not move on the restored floor (from={level20RestorePosition}, to={Position(loadedLevel20)}, message={postLoadStep?.Message}).");
-        Require(session.Use(amulet).Story is { Id: 12 }, "The recovered amulet did not open native story page12.");
+        Require(UseOriginalItem(session, amulet).Story is { Id: 12 }, "The recovered amulet did not open native story page12.");
         Require(session.CloseStory().Story is { Id: 13 } && session.CloseStory().Story is { Id: 14 } && session.CloseStory().Story is null,
             "The amulet's native page12–14 sequence did not close in order.");
         byte[] preparedEndingSave = session.EncodeApplicationSave();
@@ -1351,7 +1363,7 @@ public static class BurnedTownEntryStorySelfTest
                 restoredSnapshot.Bag.Select(item => (item.Name, item.Price))) &&
             session.Scene().Scene.Cells.SequenceEqual(restoredPreparedEnding.Scene().Scene.Cells),
             "The composed pre-ending save did not restore area20, inventory and map state.");
-        Require(session.Use(amulet).Story is { Id: 15 }, "The second amulet activation did not open native story page15.");
+        Require(UseOriginalItem(session, amulet).Story is { Id: 15 }, "The second amulet activation did not open native story page15.");
         var ending = session.CloseStory();
         Require(ending.Ending is { Phase: "save" }, "Closing page15 did not enter the native Save As ending phase.");
         byte[] completedPartOneSave = session.EncodeApplicationSave();

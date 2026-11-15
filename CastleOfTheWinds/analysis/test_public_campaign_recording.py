@@ -1,4 +1,8 @@
 """Small local HTTP contract tests for record_public_campaign.py."""
+import ast
+import contextlib
+import io
+import struct
 import hashlib
 import json
 import tempfile
@@ -9,6 +13,8 @@ from pathlib import Path
 from unittest.mock import patch
 
 from analysis.record_public_campaign import CampaignRecorder
+from analysis.check_public_save_restart import prepare_original_item_use
+from analysis.campaign_route_rules import inventory_transfer_context, apply_inventory_transfer_context
 
 
 PROFILE = {
@@ -385,6 +391,142 @@ class RecorderTest(unittest.TestCase):
         with patch('analysis.record_public_campaign.time.time', return_value=expired + 61):
             with self.assertRaisesRegex(RuntimeError, 'active continuation'):
                 self.recorder.increase_command_budget(100)
+
+
+class OriginalItemFlowTest(unittest.TestCase):
+    @staticmethod
+    def state(hand=0, menu=None, death=None):
+        return dict(area=20, bag=[dict(handle=42,name='Amulet')],
+                    equipment=[dict(slot=7,handle=hand,name='Free hand')],useMenu=menu or [],
+                    deathReason=death,story=None,casting=None,spellChoice=None,ending=None,
+                    message='',health=14,maximumHealth=14)
+
+    def test_transfers_occupied_hand_then_selects_current_original_menu(self):
+        calls=[];ready=self.state(hand=42,menu=[dict(handle=42,selectionIndex=7,enabled=True)])
+        responses=[self.state(),ready]
+        def send(path,body):calls.append((path,body));return responses.pop(0)
+        observed,index=prepare_original_item_use(send,'/api/games/g',self.state(hand=12),42)
+        self.assertIs(observed,ready);self.assertEqual(index,7)
+        self.assertEqual(calls,[('/api/games/g/items/transfer',dict(handle=12,destination='bag')),
+                                ('/api/games/g/items/transfer',dict(handle=42,destination='hand'))])
+
+    def test_existing_menu_selection_needs_no_transfer_and_disabled_entry_stays_disabled(self):
+        for enabled in (True,False):
+            state=self.state(menu=[dict(handle=42,selectionIndex=17,enabled=enabled)])
+            send=lambda *args:self.fail('An existing menu item must not be moved')
+            if enabled:self.assertEqual(prepare_original_item_use(send,'/api/games/g',state,42),(state,17))
+            else:
+                with self.assertRaisesRegex(AssertionError,'disabled'):
+                    prepare_original_item_use(send,'/api/games/g',state,42)
+
+    def test_transfer_death_or_refusal_does_not_issue_another_action(self):
+        for outcome in ('death','occupied'):
+            calls=[]
+            def send(path,body):
+                calls.append(body)
+                return self.state(hand=12,death='Killed by a Thief' if outcome=='death' else None)
+            if outcome=='death':
+                state,index=prepare_original_item_use(send,'/api/games/g',self.state(hand=12),42)
+                self.assertEqual(state['deathReason'],'Killed by a Thief');self.assertIsNone(index)
+            else:
+                with self.assertRaisesRegex(AssertionError,'did not empty'):
+                    prepare_original_item_use(send,'/api/games/g',self.state(hand=12),42)
+            self.assertEqual(calls,[dict(handle=12,destination='bag')])
+
+    def test_transfer_context_uses_before_ownership_and_preserves_gameplay(self):
+        data=bytearray(65536);struct.pack_into('<H',data,0x4dea,100)
+        data[0x4ebd]=0xff;data[0x3d84:0x3d86]=bytes((21,37))
+        player=bytearray(120);struct.pack_into('<H',player,108,102)
+        bag=bytearray(45);bag[0]=16;bag[9]=128;struct.pack_into('<HH',bag,36,1,1)
+        struct.pack_into('<H',bag,43,42)
+        state=dict(data=data.hex(),records={'100':player.hex(),'102':bag.hex(),'42':bytes(22).hex()})
+        original=json.dumps(state,sort_keys=True)
+        context=inventory_transfer_context(state,dict(handle=42,destination='hand'))
+        prepared=apply_inventory_transfer_context(state,context['before'])
+        raw=bytes.fromhex(prepared['data'])
+        self.assertEqual(struct.unpack_from('<H',raw,0x4b6f)[0],102)
+        self.assertEqual(struct.unpack_from('<H',raw,0x4156)[0],7)
+        self.assertEqual(struct.unpack_from('<H',raw,0x4ebc)[0],1)
+        self.assertEqual(raw[0x3d84:0x3d86],data[0x3d84:0x3d86])
+        # Public expected-post projection uses the saved before context, not new ownership.
+        after=dict(state,records={'100':bytes(120).hex(),'102':bag.hex(),'42':bytes(22).hex()})
+        projected=apply_inventory_transfer_context(after,context['after'])
+        self.assertEqual(bytes.fromhex(projected['data'])[0x4b6f:0x4b71],struct.pack('<H',102))
+        self.assertEqual(projected['records'],after['records'])
+        for offset in (0x98,0x4d8c,0x4ebc,0x3d84,0x4eb2):self.assertNotIn(offset,context['after'])
+        self.assertEqual(json.dumps(state,sort_keys=True),original)
+        with self.assertRaisesRegex(ValueError,'uint16'):
+            inventory_transfer_context(state,dict(handle=True,destination='hand'))
+        no_bag=dict(state,records=dict(state['records']))
+        empty_player=bytearray(player);struct.pack_into('<H',empty_player,108,0)
+        no_bag['records']['100']=empty_player.hex()
+        with self.assertRaisesRegex(NotImplementedError,'without an actual bag'):
+            inventory_transfer_context(no_bag,dict(handle=42,destination='hand'))
+
+    def test_transfer_comparator_keeps_logical_refs_viewport_and_heap_strict(self):
+        from analysis import campaign_route_rules as rules
+        import subprocess
+        source=Path(__file__).with_name('check_dungeon_entry_http.py').read_text()
+        function=next(n for n in ast.parse(source).body if isinstance(n,ast.FunctionDef) and n.name=='_compare_public_step')
+        data=bytearray(65536);struct.pack_into('<H',data,0x4dea,100)
+        player=bytearray(120);player[9]=128;struct.pack_into('<HH',player,36,15,15);struct.pack_into('<H',player,108,102)
+        bag=bytearray(45);bag[9]=128;struct.pack_into('<HH',bag,36,1,1);struct.pack_into('<H',bag,43,42)
+        state=dict(data=data.hex(),records={'100':player.hex(),'102':bag.hex(),'42':bytes(22).hex()},nextHandle=104)
+        inputs=dict(handle=42,destination='hand');context=inventory_transfer_context(state,inputs)
+        post=apply_inventory_transfer_context(state,context['after'])
+        response=dict(state=post,result=0,messages=[],randomDraws=[],unsupported=None,evidenceReads=[])
+        namespace=vars(rules).copy();namespace.update(ANALYSIS=Path(__file__).resolve().parent,
+            test_now='1993-08-07T14:22:09+00:00',json=json,subprocess=subprocess,step_comparison_diagnostic={})
+        exec(compile(ast.Module(body=[function],type_ignores=[]),'<actual-transfer-comparator>','exec'),namespace)
+        for change,error in ((None,None),('row','gameplay-data mismatch'),('viewport','gameplay-data mismatch'),
+                             ('heap','logical-container mismatch'),('public-owner','logical-record mismatch')):
+            native=json.loads(json.dumps(response));public=json.loads(json.dumps(state))
+            raw=bytearray.fromhex(native['state']['data']);struct.pack_into('<H',raw,0x4b6d,65534)
+            if change=='row':raw[0x4b6f]^=1
+            if change=='viewport':raw[0x3d84]^=1
+            native['state']['data']=raw.hex()
+            if change=='heap':
+                altered=bytearray(bag);altered[20]^=1;native['state']['records']['102']=altered.hex()
+            if change=='public-owner':
+                altered=bytearray(player);struct.pack_into('<H',altered,108,0);public['records']['100']=altered.hex()
+            outputs=[subprocess.CompletedProcess([],0,stdout=json.dumps(v)) for v in (native,response)]
+            with self.subTest(change=change),patch.object(subprocess,'run',side_effect=outputs):
+                if error:
+                    with self.assertRaisesRegex(AssertionError,error):
+                        namespace['_compare_public_step']('inventory-transfer',inputs,state,expected_state=public)
+                else:
+                    result=namespace['_compare_public_step']('inventory-transfer',inputs,state,expected_state=public)
+                    self.assertEqual(result['status'],'native-managed-public-match')
+
+    def test_campaign_compares_each_explicit_transfer_before_original_selection(self):
+        source=Path(__file__).with_name('check_dungeon_entry_http.py').read_text()
+        functions=[node for node in ast.parse(source).body if isinstance(node,ast.FunctionDef)
+                   and node.name in ('transfer_item_and_compare','use_original_item_and_compare')]
+        prefix='/api/games/g';calls=[];comparisons=[];dev=[]
+        ready=self.state(hand=42,menu=[dict(handle=42,selectionIndex=7,enabled=True)])
+        def request(path,body=None):
+            calls.append((path,body))
+            if path.endswith('/step-state'):
+                result=dict(stage=len(dev));dev.append(result);return dict(state=result)
+            if path==prefix:return dict(state=self.state())
+            if path.endswith('/items/transfer'):return ready
+            if path.endswith('/items/use'):return self.state()
+            self.fail('Unexpected public action '+path)
+        def compare(operation,inputs,before,**kwargs):
+            comparisons.append((operation,inputs,before,kwargs['expected_state']))
+            return dict(status='native-managed-public-match',randomDraws=0,
+                        oracleContract=dict(name='original-item-selection-dispatch'))
+        namespace=dict(http_request=request,prepare_original_item_use=prepare_original_item_use,
+                       compare_public_step=compare,death_comparisons=[],test_now='1993-08-07T14:22:09+00:00',
+                       checkpoint_floor=lambda *args:None)
+        exec(compile(ast.Module(body=functions,type_ignores=[]),'<actual-public-item-flow>','exec'),namespace)
+        with contextlib.redirect_stdout(io.StringIO()):namespace['use_original_item_and_compare'](prefix,42)
+        mutations=[(path,body) for path,body in calls if body is not None]
+        self.assertEqual(mutations,[(prefix+'/items/transfer',dict(handle=42,destination='hand')),
+                                    (prefix+'/items/use',dict(selectionIndex=7))])
+        self.assertEqual([c[0] for c in comparisons],['inventory-transfer','item-use-selection'])
+        self.assertEqual([(c[2]['stage'],c[3]['stage']) for c in comparisons],[(0,1),(2,3)])
+        self.assertFalse(any(path.endswith('/scene') for path,_ in calls))
 
 
 if __name__ == '__main__':

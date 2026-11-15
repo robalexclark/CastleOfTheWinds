@@ -198,9 +198,9 @@ class TurnDriverTest(unittest.TestCase):
         if request.get('operation') == 'item-use':
             self.assertEqual(native['oracleContract'], turn_driver.ITEM_USE_ORACLE_CONTRACT)
             self.assertFalse(native['oracleContract']['wholeNativeCommand'])
-        if request.get('operation') == 'merchant-sale':
+        if request.get('operation') in ('merchant-sale','inventory-transfer'):
             self.assertEqual(native.get('oracleContract'),'whole-native-1020:0ed0',
-                             'A composed helper oracle cannot validate the whole merchant-sale caller')
+                             'A composed helper oracle cannot validate the whole transfer caller')
         managed = self.managed_step(managed_request or request)
         self.assertIsNone(managed['unsupported'])
         self.assertEqual(managed['evidenceReads'], [], 'Managed step performed a runtime evidence lookup')
@@ -1156,6 +1156,125 @@ class TurnDriverTest(unittest.TestCase):
             native, managed = self.compare(request)
             if action in (7, 49):
                 self.assertTrue(any('Evil Warrior' in message for message in native['messages']))
+
+    def inventory_transfer_state(self,kind=1,subtype=3,with_belt=False):
+        source=self.traces[5]['before']
+        state=dict(source,records=dict(source['records']),nextHandle=max(map(int,source['records']))+2)
+        data=bytearray.fromhex(state['data']);struct.pack_into('<H',data,0x5ae,65535);data[0x4eb6]=1
+        clock=struct.unpack_from('<I',data,0x3cfa)[0]
+        registry=bytes.fromhex(state['records'][str(struct.unpack_from('<H',data,0x4eba)[0])])
+        for index in range(struct.unpack_from('<H',registry)[0]):
+            actor=struct.unpack_from('<H',registry,4+index*2)[0];raw=bytearray.fromhex(state['records'][str(actor)])
+            struct.pack_into('<I',raw,14,clock+100000);state['records'][str(actor)]=raw.hex()
+        state['data']=data.hex()
+        if with_belt:
+            made=step(dict(operation='item-factory',state=state,input=dict(kind=15,subtype=3,mode=64,depth=3,attachToBag=True)))
+            state=step(dict(operation='equipment-transfer',state=made['state'],input=dict(activate=True,slot=4,handle=made['result'])))['state']
+        made=step(dict(operation='item-factory',state=state,input=dict(kind=kind,subtype=subtype,mode=64,depth=3,attachToBag=True)))
+        return made['state'],made['result']
+
+    def test_inventory_transfer_whole_native_hand_and_actual_belt_roundtrip_costs(self):
+        for destination in ('hand','belt'):
+            for kind,subtype in ((1,3),(2,2),(3,2)):
+                with self.subTest(destination=destination,kind=kind):
+                    state,handle=self.inventory_transfer_state(kind,subtype,with_belt=destination=='belt')
+                    before=bytes.fromhex(state['data']);start=struct.unpack_from('<I',before,0x3cfa)[0]
+                    inp=dict(handle=handle,destination=destination)
+                    if destination=='belt':inp['slot']=1
+                    native,_=self.compare(dict(operation='inventory-transfer',state=state,input=inp),
+                        allowed_data_differences=self.JUNK_SALE_WINDOW_SELECTION_BYTES,split_multiline_messages=True)
+                    middle=bytes.fromhex(native['state']['data'])
+                    factor,divisor=struct.unpack_from('<H',before,0x4d16)[0],struct.unpack_from('<H',before,0x4d14)[0]
+                    self.assertEqual(struct.unpack_from('<I',middle,0x3cfa)[0]-start,max(1,100*factor//divisor)&65535)
+                    reverse,_=self.compare(dict(operation='inventory-transfer',state=native['state'],input=dict(handle=handle,destination='bag')),
+                        allowed_data_differences=self.JUNK_SALE_WINDOW_SELECTION_BYTES,split_multiline_messages=True)
+                    end=bytes.fromhex(reverse['state']['data'])
+                    self.assertEqual(struct.unpack_from('<I',end,0x3cfa)[0]-struct.unpack_from('<I',middle,0x3cfa)[0],max(1,(50 if destination=='hand' else 100)*factor//divisor)&65535)
+
+    def test_inventory_transfer_native_occupied_and_capacity_failure_restore_order(self):
+        for branch in ('occupied-hand','occupied-belt','full-belt','cursed-hand'):
+            with self.subTest(branch=branch):
+                state,first=self.inventory_transfer_state(with_belt='belt' in branch)
+                if branch!='full-belt':
+                    dest='belt' if branch=='occupied-belt' else 'hand'
+                    state=step(dict(operation='inventory-transfer',state=state,input=dict(handle=first,destination=dest,**({'slot':0} if dest=='belt' else {}))))['state']
+                if branch=='cursed-hand':
+                    raw=bytearray.fromhex(state['records'][str(first)]);raw[9]=(raw[9]&~6)|4;state['records'][str(first)]=raw.hex()
+                    handle=first;inp=dict(handle=handle,destination='bag')
+                else:
+                    made=step(dict(operation='item-factory',state=state,input=dict(kind=2,subtype=3,mode=64,depth=3,attachToBag=True)))
+                    state=made['state'];handle=made['result']
+                    # Leave the attempted item in the middle: failed variable-bag
+                    # restoration is native append-at-END, not original-index repair.
+                    extra=step(dict(operation='item-factory',state=state,input=dict(kind=1,subtype=4,mode=64,depth=3,attachToBag=True)))
+                    state=extra['state'];inp=dict(handle=handle,destination='hand' if branch=='occupied-hand' else 'belt')
+                    if inp['destination']=='belt':inp['slot']=0
+                before=bytes.fromhex(state['data']);player=struct.unpack_from('<H',before,0x4dea)[0]
+                inventory=bytes.fromhex(state['records'][str(player)]);bag=struct.unpack_from('<H',inventory,108)[0]
+                if branch=='full-belt':
+                    belt=struct.unpack_from('<H',inventory,63)[0];raw=bytearray.fromhex(state['records'][str(belt)])
+                    raw[20:28]=raw[12:20];state['records'][str(belt)]=raw.hex()
+                native,_=self.compare(dict(operation='inventory-transfer',state=state,input=inp),
+                    allowed_data_differences=self.JUNK_SALE_WINDOW_SELECTION_BYTES,split_multiline_messages=True)
+                after=bytes.fromhex(native['state']['data']);elapsed=struct.unpack_from('<I',after,0x3cfa)[0]-struct.unpack_from('<I',before,0x3cfa)[0]
+                self.assertEqual(elapsed,0 if branch=='occupied-hand' else 50 if branch=='cursed-hand' else 100)
+                if branch in ('occupied-belt','full-belt'):
+                    raw=bytes.fromhex(native['state']['records'][str(bag)]);count=struct.unpack_from('<H',raw,36)[0]
+                    self.assertEqual(struct.unpack_from('<H',raw,43+(count-1)*5)[0],handle)
+                elif branch=='occupied-hand':self.assertEqual(native['state']['records'][str(bag)],state['records'][str(bag)])
+
+    def test_inventory_transfer_native_container_parent_changes_without_passive_effects(self):
+        for destination in ('hand','belt'):
+            with self.subTest(destination=destination):
+                state,handle=self.inventory_transfer_state(16,1,with_belt=destination=='belt')
+                data=bytes.fromhex(state['data']);player=struct.unpack_from('<H',data,0x4dea)[0]
+                root=bytes.fromhex(state['records'][str(player)]);target=player if destination=='hand' else struct.unpack_from('<H',root,63)[0]
+                native,_=self.compare(dict(operation='inventory-transfer',state=state,input=dict(handle=handle,destination=destination,**({'slot':2} if destination=='belt' else {}))),
+                    allowed_data_differences=self.JUNK_SALE_WINDOW_SELECTION_BYTES,split_multiline_messages=True)
+                self.assertEqual(struct.unpack_from('<H',bytes.fromhex(native['state']['records'][str(handle)]),10)[0],target)
+
+    def test_inventory_transfer_native_equipment_conflict_preflight_preserves_bag_order_time(self):
+        for target in (2,5):
+            with self.subTest(target=target):
+                state,_=self.inventory_transfer_state()
+                data=bytes.fromhex(state['data']);player=struct.unpack_from('<H',data,0x4dea)[0]
+                root=bytes.fromhex(state['records'][str(player)]);bag=struct.unpack_from('<H',root,108)[0]
+                contents=bytes.fromhex(state['records'][str(bag)]);armor=struct.unpack_from('<H',contents,43)[0]
+                state=step(dict(operation='item-drop',state=state,input=dict(handle=armor)))['state']
+                state=step(dict(operation='equipment-transfer',state=state,input=dict(activate=False,slot=2)))['state']
+                first_kind,first_subtype,first_slot=(8,1,5) if target==2 else (6,17,2)
+                made=step(dict(operation='item-factory',state=state,input=dict(kind=first_kind,subtype=first_subtype,mode=64,depth=3,attachToBag=True)))
+                state=step(dict(operation='equipment-transfer',state=made['state'],input=dict(activate=True,slot=first_slot,handle=made['result'])))['state']
+                made=step(dict(operation='item-factory',state=state,input=dict(kind=6 if target==2 else 8,subtype=17 if target==2 else 1,mode=64,depth=3,attachToBag=True)))
+                state=made['state'];handle=made['result'];before=bytes.fromhex(state['data'])
+                native,_=self.compare(dict(operation='inventory-transfer',state=state,input=dict(handle=handle,destination='equipment',slot=target)),
+                    allowed_data_differences=self.JUNK_SALE_WINDOW_SELECTION_BYTES,split_multiline_messages=True)
+                self.assertEqual(native['state']['records'][str(bag)],state['records'][str(bag)])
+                self.assertEqual(bytes.fromhex(native['state']['data'])[0x3cfa:0x3cfe],before[0x3cfa:0x3cfe])
+                self.assertEqual(native['randomDraws'],[])
+
+    def test_original_water_selection_accepts_save_compacted_and_unused_capacity(self):
+        for capacity in (0,2):
+            with self.subTest(capacity=capacity):
+                state,handle=self.inventory_transfer_state(1,0)
+                raw=bytearray.fromhex(state['records'][str(handle)])
+                self.assertEqual(raw[10]&15,0)
+                # Original22e6 writes capacity=count and a minimum22-byte record.
+                # The actual failed saved Water record was separately replayed
+                # from its unchanged save; CI needs no runtime-save artifact.
+                raw=raw[:22]+bytearray(max(0,12+capacity*10-22));raw[10]=capacity<<4
+                if capacity:raw[12:]=bytes((0xa7,))*(len(raw)-12)
+                state['records'][str(handle)]=raw.hex()
+                held,_=self.compare(dict(operation='inventory-transfer',state=state,input=dict(handle=handle,destination='hand')),
+                    allowed_data_differences=self.JUNK_SALE_WINDOW_SELECTION_BYTES,split_multiline_messages=True)
+                before=bytes.fromhex(held['state']['data'])
+                native,_=self.compare(dict(operation='item-use-selection',state=held['state'],input=dict(selectionIndex=7)),split_multiline_messages=True)
+                after=bytes.fromhex(native['state']['data'])
+                self.assertTrue(native['oracleContract']['originalSelectionPreserved'])
+                self.assertNotIn(str(handle),native['state']['records'])
+                self.assertEqual(after[0x3d6c]&1,1)
+                self.assertGreater(struct.unpack_from('<I',after,0x3cfa)[0],struct.unpack_from('<I',before,0x3cfa)[0])
+                self.assertIn('Nothing happens...',native['messages'])
 
     def junk_sale_state(self,kind=6,subtype=1,known=False,shop=3):
         source=self.traces[1 if shop==3 else 3]['before']

@@ -1,8 +1,74 @@
-"""Pure movement decisions shared by the public campaign probe and its tests."""
+"""Pure campaign decisions and explicit native input-context mappings; no runtime I/O."""
 from datetime import datetime,timezone
 import struct
 
 DIRECTIONS = ((0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1))
+
+def inventory_transfer_context(state, inputs):
+    """Map semantic transfer input to original1020:0ed0 Win16 selection context.
+
+    Resolve ownership ONCE from before-state. Row+15 handles retain their exact
+    actual container meaning; this map never changes heap ownership or viewport.
+    Row selections+13 and4914 are the existing six process-local Tier C bytes.
+    """
+    data=bytes.fromhex(state['data'])
+    records=state['records']
+    def word(raw,offset):return struct.unpack_from('<H',raw,offset)[0]
+    def record(handle):
+        if str(handle) not in records:raise ValueError('Transfer context requires a retained actual inventory')
+        return bytes.fromhex(records[str(handle)])
+    player=word(data,0x4dea);raw=record(player)
+    bag=word(raw,43+13*5);belt=word(raw,0x3f);hand=word(raw,43+7*5)
+    def contents(handle):
+        if not handle:return []
+        container=record(handle)
+        if len(container)<40 or not container[9]&128:raise ValueError('Transfer context requires an actual container')
+        return [word(container,43+index*5) for index in range(word(container,36))]
+    if not bag:
+        raise NotImplementedError('Unimplemented Win16 context mapping for1020:0ed0 without an actual bag window')
+    actual_belt=belt if belt and record(belt)[0]==15 else 0
+    handle=inputs.get('handle')
+    if type(handle) is not int or not 0<handle<=0xffff:
+        raise ValueError('Transfer context requires a uint16 item handle')
+    owners=[]
+    if handle==hand and hand:owners.append(('hand',7))
+    for kind,parent in (('bag',bag),('belt',actual_belt)):
+        owners.extend((kind,index) for index,item in enumerate(contents(parent)) if item==handle and item)
+    if len(owners)!=1:raise ValueError('Transfer context requires unique direct bag, hand or actual belt ownership')
+    source,index=owners[0];destination=inputs['destination']
+    if destination not in ('hand','bag','belt','equipment'):raise ValueError('Unknown transfer destination')
+    # Equipment is driver-only for the existing fixed-slot caller; no public API expansion.
+    if destination=='equipment' and (type(inputs.get('slot')) is not int or not 0<=inputs['slot']<15):
+        raise ValueError('Equipment driver context requires an original fixed slot')
+    if destination=='bag' and not bag:raise ValueError('Transfer context requires an actual bag destination')
+    use_belt=source=='belt' or destination=='belt'
+    if use_belt and not actual_belt:raise ValueError('Transfer context requires an actual belt')
+    if destination=='belt' and (type(inputs.get('slot')) is not int or not 0<=inputs['slot']<len(contents(actual_belt))):
+        raise ValueError('Transfer context requires an actual belt destination slot')
+    rows=bytearray(34)
+    for row,window,parent,kind in ((0,2,bag,'bag'),(1,3,actual_belt,'belt')):
+        if row and not use_belt:continue
+        start=row*17
+        struct.pack_into('<H',rows,start,window);rows[start+10]=2
+        struct.pack_into('<HH',rows,start+13,index if source==kind else 0xffff,parent)
+    before={0x4b60:bytes(rows),0x4cbc:struct.pack('<H',2 if use_belt else 1),
+            0x4d88:struct.pack('<H',1),0x4914:struct.pack('<H',0xffff if source=='hand' else 0 if source=='bag' else 1),
+            0x4156:struct.pack('<H',7 if source=='hand' or destination=='hand' else inputs['slot'] if destination=='equipment' else 13),
+            0x1c6:struct.pack('<H',index),0x1c8:struct.pack('<H',index),
+            0x4d8c:struct.pack('<H',handle),0x4ebc:struct.pack('<H',1)}
+    after={offset:before[offset] for offset in (0x4b60,0x4cbc,0x4d88,0x4914,0x4156)}
+    # Original0ed0 clears drag state; source object-list cleanup also resets1c8.
+    # 0098/4d8c/4ebc remain strict public/native outputs, never projected here.
+    after.update({0x1c6:struct.pack('<H',0xffff),0x1c8:struct.pack('<H',7 if source=='hand' else 0xffff)})
+    return dict(before=before,after=after,sourceKind=source,sourceIndex=index,
+                bagHandle=bag,beltHandle=actual_belt)
+
+
+def apply_inventory_transfer_context(state,writes):
+    data=bytearray.fromhex(state['data'])
+    for offset,value in writes.items():data[offset:offset+len(value)]=value
+    return dict(state,data=data.hex())
+
 
 def town_return_connectors(save):
     table=struct.unpack_from('<I',save,28)[0]

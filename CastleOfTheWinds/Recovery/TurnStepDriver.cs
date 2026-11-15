@@ -153,7 +153,7 @@ internal static class TurnStepDriver
                 PlayerExpiryQueue.ApplyHealthEffect(data, mode == 0 ? parameter : unchecked((ushort)-parameter), flags);
                 return Result(data, records, next, 0, [], draws, evidenceReads);
             }
-            if (operation is not ("turn" or "player-door" or "queued-door" or "queued-movement" or "merchant-close" or "merchant-sale" or "bank-visit" or "player-search" or "health-rest" or "mana-rest" or "spell-phase-door" or "spell-immediate" or "spell-magic-arrow" or "spell-sleep-monster" or "spell-slow-monster" or "spell-haste-monster" or "spell-fireball" or "spell-ball-lightning" or "spell-cold-ball" or "spell-teleport-away" or "spell-clone-monster" or "spell-transmogrify" or "item-use" or "item-use-selection" or "item-drop" or "player-expiry" or "creature-melee" or "creature-effect-cleanup" or "queue-effect-insert" or "level-enter" or "equipment-transfer" or "container-open" or "container-take")) throw new ArgumentException("Unknown step operation.");
+            if (operation is not ("turn" or "player-door" or "queued-door" or "queued-movement" or "merchant-close" or "merchant-sale" or "bank-visit" or "player-search" or "health-rest" or "mana-rest" or "spell-phase-door" or "spell-immediate" or "spell-magic-arrow" or "spell-sleep-monster" or "spell-slow-monster" or "spell-haste-monster" or "spell-fireball" or "spell-ball-lightning" or "spell-cold-ball" or "spell-teleport-away" or "spell-clone-monster" or "spell-transmogrify" or "item-use" or "item-use-selection" or "item-drop" or "player-expiry" or "creature-melee" or "creature-effect-cleanup" or "queue-effect-insert" or "level-enter" or "equipment-transfer" or "container-open" or "container-take" or "inventory-transfer")) throw new ArgumentException("Unknown step operation.");
             var objects = new Dictionary<byte, byte[]>();
             var handles = new Dictionary<byte, ushort>();
             for (int index = 1; index < 256; index++)
@@ -190,7 +190,32 @@ internal static class TurnStepDriver
                 ItemStore.Put(data, 0x1c6, (ushort)selected); ItemStore.Put(data, 0x1c8, (ushort)selected);
                 ItemStore.Put(data, 0x4d8c, handle); ItemStore.Put(data, 0x4ebc, 1);
             }
-            if (operation is "container-open" or "container-take" or "item-drop" or "merchant-sale")
+            if (operation == "inventory-transfer")
+            {
+                ushort handle = input.GetProperty("handle").GetUInt16();
+                string destination = input.GetProperty("destination").GetString()!;
+                byte[] inventory = records[ItemStore.Word(data, 0x4dea)];
+                ushort bag = ItemStore.Word(inventory,108), belt = ItemStore.Word(inventory,63);
+                if (bag == 0) throw new NotSupportedException("Native1020:0ed0 object-list selection context without an actual bag is not recovered by the transfer driver."); // recovery-guard: e1-container-transfer
+                ushort[] Children(ushort parent) => parent == 0 ? [] : Enumerable.Range(0,ItemStore.Word(records[parent],36)).Select(index=>ItemStore.Word(records[parent],43+index*5)).ToArray();
+                bool hand = ItemStore.Word(inventory,78)==handle;
+                int selected = hand ? 7 : Array.IndexOf(Children(bag),handle);
+                bool fromBelt = !hand && selected < 0;
+                if(fromBelt) selected=Array.IndexOf(Children(belt),handle);
+                int rows=fromBelt||destination=="belt"?2:1;
+                for(int rowIndex=0;rowIndex<2;rowIndex++)
+                {
+                    int row=0x4b60+rowIndex*17;data.AsSpan(row,17).Clear();
+                    if(rowIndex>=rows)continue;
+                    ItemStore.Put(data,row,(ushort)(rowIndex+2));data[row+10]=2;
+                    ItemStore.Put(data,row+13,!hand && rowIndex==(fromBelt?1:0)?(ushort)selected:(ushort)65535);
+                    ItemStore.Put(data,row+15,rowIndex==0?bag:belt);
+                }
+                ItemStore.Put(data,0x4cbc,(ushort)rows);ItemStore.Put(data,0x4d88,1);ItemStore.Put(data,0x4914,hand?(ushort)65535:fromBelt?(ushort)1:(ushort)0);
+                ItemStore.Put(data,0x4156,hand||destination=="hand"?(ushort)7:destination=="equipment"?input.GetProperty("slot").GetUInt16():(ushort)13);
+                ItemStore.Put(data,0x1c6,(ushort)selected);ItemStore.Put(data,0x1c8,(ushort)selected);ItemStore.Put(data,0x4d8c,handle);ItemStore.Put(data,0x4ebc,1);
+            }
+            if (operation is "container-open" or "container-take" or "item-drop" or "merchant-sale" or "inventory-transfer")
             {
                 var session = new OpeningGameSession(image, world, data[0x4d22] != 0, new DriverClock(), null, handles, next);
                 session.RestoreStepCachePayloads(memoryCaches, diskCaches, nextCacheHandle, nextDiskCacheToken);
@@ -216,6 +241,16 @@ internal static class TurnStepDriver
                         // Original0ed0 clears the completed mouse-drag state on Yes and No.
                         ItemStore.Put(data, 0x98, 0); ItemStore.Put(data, 0x1c6, 65535); ItemStore.Put(data, 0x1c8, 65535);
                         ItemStore.Put(data, 0x4d8c, 0); ItemStore.Put(data, 0x4ebc, 0);
+                    }
+                    else if (operation == "inventory-transfer")
+                    {
+                        bool transferFromHand = ItemStore.Word(session.ItemRecords[ItemStore.Word(data,0x4dea)],78) == input.GetProperty("handle").GetUInt16();
+                        snapshot=input.GetProperty("destination").GetString()=="equipment"
+                            ? session.Equip(input.GetProperty("handle").GetUInt16())
+                            : session.TransferItem(input.GetProperty("handle").GetUInt16(),input.GetProperty("destination").GetString()!,input.TryGetProperty("slot",out var transferSlot)?transferSlot.GetUInt16():null);
+                        ItemStore.Put(data,0x98,0);ItemStore.Put(data,0x1c6,65535);
+                        if(!transferFromHand)ItemStore.Put(data,0x1c8,65535);
+                        ItemStore.Put(data,0x4d8c,0);ItemStore.Put(data,0x4ebc,0);
                     }
                     else if (operation == "item-drop") snapshot = session.Drop(input.GetProperty("handle").GetUInt16());
                     else
@@ -284,7 +319,7 @@ internal static class TurnStepDriver
                 {
                     itemUseSnapshot = originalSelection
                         ? session.UseSelection(input.GetProperty("selectionIndex").GetUInt16())
-                        : session.Use(input.GetProperty("handle").GetUInt16());
+                        : session.UseBagComposition(input.GetProperty("handle").GetUInt16());
                     if (itemUseSnapshot.Casting is { Phase: "item-selection" } selection)
                     {
                         ushort? selected = input.TryGetProperty("cancelIdentify", out var cancelIdentify) && cancelIdentify.GetBoolean()

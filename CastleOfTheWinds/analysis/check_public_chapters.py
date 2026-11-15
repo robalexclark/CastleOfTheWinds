@@ -259,6 +259,29 @@ def container_inventory(base, prepared_save):
             'existingEquipmentFlow': True, 'freshProcessOwnershipPreserved': True}
 
 
+def original_item_requests(base, save):
+    """Prepared component proof: malformed selections reject before any mutation."""
+    loaded=request(base,'/api/games/load',save,'application/octet-stream')
+    prefix='/api/games/'+loaded['id'];state=loaded['state']
+    if not state['bag']:
+        hand=next((item for item in state['equipment'] if item['slot']==7 and item['handle']),None)
+        if hand is None:raise AssertionError('Prepared item-input proof needs a carried item')
+        state=request(base,prefix+'/items/transfer',dict(handle=hand['handle'],destination='bag'))
+    bag_handle=state['bag'][0]['handle']
+    selected=next(iter(state.get('useMenu',[])),dict(selectionIndex=7))['selectionIndex']
+    rejected=[dict(selectionIndex=selected,handle=bag_handle),dict(handle=0),dict(handle=bag_handle),{}]
+    rejected.extend(dict(selectionIndex=value) for value in (-1,65536,0.5,True,None))
+    before=request(base,prefix);before_step=request(base,'/__dev/games/'+loaded['id']+'/step-state')
+    for body in rejected:
+        try:request(base,prefix+'/items/use',body)
+        except RuntimeError as error:
+            if 'HTTP 400' not in str(error):raise
+        else:raise AssertionError(('Malformed original item selection was accepted',body))
+        if request(base,prefix)!=before or request(base,'/__dev/games/'+loaded['id']+'/step-state')!=before_step:
+            raise AssertionError(('Rejected item selection changed public state, heap or RNG',body))
+    return dict(preparedComponent=True,rejectedRequests=len(rejected),unchangedState=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--prepared-save', type=Path,
@@ -276,6 +299,7 @@ def main():
         bank = bank_deposit(base, args.prepared_save.with_name('bank-deposit.sav').read_bytes())
         junk = junk_store(base, args.prepared_save.with_name('junk-store.sav').read_bytes())
         containers = container_inventory(base, args.prepared_save.with_name('container-inventory.sav').read_bytes())
+        item_requests = original_item_requests(base, args.prepared_save.read_bytes())
         ending = open_ending_flow(base, args.prepared_save.read_bytes())
         if ending['phase'] != 'save' or ending['page']['id'] != 15:
             raise AssertionError('Prepared public ending did not reach page15 Save As')
@@ -285,6 +309,7 @@ def main():
             'result': 'bounded-public-chapters-pass',
             'opening': opening,
             'containers': containers,
+            'originalItemRequests': item_requests,
             'bank': bank,
             'junkStore': junk,
             'preparedEnding': {

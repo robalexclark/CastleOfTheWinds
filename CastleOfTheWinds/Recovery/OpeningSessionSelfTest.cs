@@ -847,10 +847,10 @@ public static class OpeningSessionSelfTest
         byte[] water = ConsumableItemFactoryRules.Create(new(64, 0, 1, 0), ItemDataRecovery.ReadBuilderSegment(image), StartingSpellRecovery.ReadTable(image), ref random);
         water[9] = 2;
         ushort handle = items.Allocate(water);
-        Require(items.Append(items.PlayerSlot(13), handle) && session.Snapshot().Bag.Single(item => item.Handle == handle).CanUse,
+        Require(items.Append(items.PlayerSlot(13), handle) && session.SupportsBagComposition(handle),
             "A factory-produced known Water potion is not admitted for use.");
         uint clock = ItemStore.Read32(session.Data, 0x3cfa), rng = ItemStore.Read32(session.Data, 0x4eb2);
-        OpeningSnapshot used = session.Use(handle);
+        OpeningSnapshot used = session.UseBagComposition(handle);
         Require(used.Message == OriginalTextRecovery.Read(image, 0x13c) && !used.Bag.Any(item => item.Handle == handle) &&
                 ItemStore.Read32(session.Data, 0x3cfa) == unchecked(clock + 100) && ItemStore.Read32(session.Data, 0x4eb2) == rng &&
                 (session.Data[0x3d6c] & 1) != 0,
@@ -1126,7 +1126,7 @@ public static class OpeningSessionSelfTest
             {
                 if (command == "drop") session.Drop(handle);
                 else if (command == "equip") session.Equip(handle);
-                else session.Use(handle);
+                else session.UseBagComposition(handle);
             }
             catch (NotSupportedException error) { refusal = error; }
             Require(refusal?.Message.Contains("Rune of Return has no cached dungeon destination") == true,
