@@ -130,7 +130,7 @@ def main():
         'retreatStairPolicy':'recorded town-route connector order; Phase Door when blocked',
         'checkpointRecoveryPolicy':'return via a townward stair when mana is depleted and the checkpoint is already on that stair',
         'retreatCombatPolicy':'keep the townward connector; reduce actor clearance and natively compare blocker combat when required',
-        'phaseDoorZeroManaEscapeHpFloor':2,
+        'phaseDoorRequiresAffordableMana':True,
         'poisonRecoveryPolicy':'precollect-floor-cures; sell-nonusable-unequipped-nonstory-items; retry-church-after-shop',
         'townRecoverySalePolicy':'sell only enough nonusable unequipped nonstory gear to afford the cheapest stocked cure or healing potion',
         'armorUpgradePolicy':'buy only affordable armor with a strictly higher native protection bonus; equip and sell replaced armor',
