@@ -15,6 +15,8 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
+MAX_CONTINUATION_SECONDS = 7200
+
 
 def canonical(value):
     return json.dumps(value, sort_keys=True, separators=(',', ':')).encode('utf-8')
@@ -108,12 +110,38 @@ class CampaignRecorder:
     def budget(self, reload=False):
         profile = self.manifest['profile']
         events = self.events()
-        if time.time() - self.manifest['startedAt'] > profile['maxSeconds']:
+        now = time.time()
+        original = self.manifest['startedAt'] <= now <= self.manifest['startedAt'] + profile['maxSeconds']
+        continuation = any(event['kind'] == 'continuation-window' and
+                           event['start'] <= now <= event['deadline'] for event in events)
+        if not original and not continuation:
             raise RuntimeError('Total elapsed-time budget exhausted')
         if sum(event['kind'] in ('create-intent', 'command-intent', 'observe-intent', 'save-intent', 'reload-intent') for event in events) >= profile['maxCommands']:
             raise RuntimeError('Total command budget exhausted')
         if reload and sum(event['kind'] == 'reload-intent' for event in events) >= profile['maxReloads']:
             raise RuntimeError('Total reload budget exhausted')
+
+    def continue_window(self, seconds):
+        """Declare the single extra wall-clock window, retaining this character and caps."""
+        if type(seconds) is not int or not 0 < seconds <= MAX_CONTINUATION_SECONDS:
+            raise ValueError(f'Continuation seconds must be an integer from 1 to {MAX_CONTINUATION_SECONDS}')
+        if any(event['kind'] == 'continuation-window' for event in self.events()):
+            raise RuntimeError('This run already has a continuation window')
+        now = time.time()
+        if now <= self.manifest['startedAt'] + self.manifest['profile']['maxSeconds']:
+            raise RuntimeError('Original elapsed-time budget is not exhausted')
+        pointer = self.pointer()
+        if not pointer or not pointer.get('save'):
+            raise RuntimeError('A saved checkpoint is required to continue this run')
+        name = pointer['save']
+        if Path(name).name != name:
+            raise ValueError('Current save must name a file in this run')
+        raw = (self.folder / 'saves' / name).read_bytes()
+        if hashlib.sha256(raw).hexdigest() != pointer['sha256']:
+            raise RuntimeError('Current save hash does not match its pointer')
+        return self.append({'kind': 'continuation-window', 'start': now,
+                            'deadline': now + seconds, 'seconds': seconds,
+                            'save': name, 'saveSha256': pointer['sha256']})
 
     def request(self, method, path, body=None, content_type='application/json'):
         data = canonical(body) if content_type == 'application/json' and body is not None else body
@@ -246,6 +274,8 @@ def main(argv=None):
     step.add_argument('json_body', help='Exact JSON body, e.g. {"action":1}')
     sub.add_parser('save')
     sub.add_parser('reload')
+    continuation = sub.add_parser('continue')
+    continuation.add_argument('--seconds', type=int, required=True)
     observe = sub.add_parser('observe')
     observe.add_argument('--scene', action='store_true')
     sub.add_parser('status')
@@ -260,6 +290,7 @@ def main(argv=None):
                 recorder.create_game() if args.action == 'new' else
                 recorder.command(args.endpoint, json.loads(args.json_body)) if args.action == 'command' else
                 recorder.save() if args.action == 'save' else
+                recorder.continue_window(args.seconds) if args.action == 'continue' else
                 recorder.observe(args.scene) if args.action == 'observe' else recorder.reload())
         print(json.dumps(result, sort_keys=True))
         return 0

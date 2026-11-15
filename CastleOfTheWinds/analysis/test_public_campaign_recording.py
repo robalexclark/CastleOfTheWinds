@@ -155,6 +155,66 @@ class RecorderTest(unittest.TestCase):
             self.assertEqual(hashlib.sha256(data).hexdigest(), snapshot['sha256'])
         self.assertEqual(len(list((self.folder / 'saves').glob('*.sav'))), 2)
 
+    def test_expired_original_requires_explicit_single_continuation(self):
+        self.recorder.create_game()
+        saved = self.recorder.save()
+        manifest = (self.folder / 'manifest.json').read_bytes()
+        history = self.recorder.events()
+        expired = self.recorder.manifest['startedAt'] + PROFILE['maxSeconds'] + 1
+        with patch('analysis.record_public_campaign.time.time', return_value=expired):
+            with self.assertRaisesRegex(RuntimeError, 'elapsed-time budget'):
+                self.recorder.budget()
+            event = self.recorder.continue_window(7200)
+            self.recorder.budget()
+            self.assertEqual(event['save'], saved['name'])
+            self.assertEqual(event['saveSha256'], saved['sha256'])
+            self.assertEqual(event['start'], expired)
+            self.assertEqual(event['deadline'], expired + 7200)
+            reopened = CampaignRecorder(self.folder)
+            reopened.budget()
+            with self.assertRaisesRegex(RuntimeError, 'already has'):
+                reopened.continue_window(1)
+        with patch('analysis.record_public_campaign.time.time', return_value=expired + 7201):
+            with self.assertRaisesRegex(RuntimeError, 'elapsed-time budget'):
+                reopened.budget()
+        self.assertEqual((self.folder / 'manifest.json').read_bytes(), manifest)
+        self.assertEqual(self.recorder.events()[:-1], history)
+
+    def test_continuation_requires_expiry_and_intact_saved_checkpoint(self):
+        with self.assertRaisesRegex(RuntimeError, 'not exhausted'):
+            self.recorder.continue_window(60)
+        self.recorder.create_game()
+        expired = self.recorder.manifest['startedAt'] + PROFILE['maxSeconds'] + 1
+        with patch('analysis.record_public_campaign.time.time', return_value=expired):
+            with self.assertRaisesRegex(RuntimeError, 'saved checkpoint'):
+                self.recorder.continue_window(60)
+        saved = self.recorder.save()
+        (self.folder / 'saves' / saved['name']).write_bytes(b'corrupted')
+        before = self.recorder.events()
+        with patch('analysis.record_public_campaign.time.time', return_value=expired):
+            with self.assertRaisesRegex(RuntimeError, 'hash'):
+                self.recorder.continue_window(60)
+        self.assertEqual(self.recorder.events(), before)
+        for seconds in (0, -1, 7201, 1.5, float('inf'), float('nan'), True):
+            with self.subTest(seconds=seconds), self.assertRaises(ValueError):
+                self.recorder.continue_window(seconds)
+
+    def test_continuation_preserves_command_and_reload_caps(self):
+        self.recorder.create_game()
+        self.recorder.save()
+        self.recorder.reload()
+        expired = self.recorder.manifest['startedAt'] + PROFILE['maxSeconds'] + 1
+        with patch('analysis.record_public_campaign.time.time', return_value=expired):
+            self.recorder.continue_window(60)
+            with self.assertRaisesRegex(RuntimeError, 'reload budget'):
+                self.recorder.budget(reload=True)
+            used = sum(event['kind'] in ('create-intent', 'command-intent', 'observe-intent',
+                                        'save-intent', 'reload-intent') for event in self.recorder.events())
+            for _ in range(PROFILE['maxCommands'] - used):
+                self.recorder.append({'kind': 'command-intent'})
+            with self.assertRaisesRegex(RuntimeError, 'command budget'):
+                CampaignRecorder(self.folder).budget()
+
 
 if __name__ == '__main__':
     unittest.main()

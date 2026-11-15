@@ -244,3 +244,14 @@ selection; `POST /api/games/{id}/spells/identify` takes `castId` and nullable
 `handle` (null cancels). Staff2 opens the same selection through ordinary item
 use. Cancellation preserves the native resource charges. Browser interaction
 needs a connected browser host; HTTP verification is recorded separately.
+
+
+## Recorded same-character continuation
+
+`record_public_campaign.py RUN continue --seconds 7200` declares the single
+additional window after the original time limit expires. It requires the existing
+checkpoint and verifies its hash, then appends the start, deadline and checkpoint
+identity to the same journal. The original manifest and consumed command/reload
+counters remain unchanged. A second window, corrupt checkpoint or duration above
+two hours refuses. This is an explicit continuation of the same character, not a
+new seed/build or a reset of the exhausted attempt.
