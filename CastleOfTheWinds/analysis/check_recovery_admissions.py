@@ -66,10 +66,18 @@ def check_guards(text, entries):
     for line in guards(text):
         match = re.search(r'// recovery-guard: (e[12]-[a-z0-9-]+(?:, e[12]-[a-z0-9-]+)*)\s*$', line)
         referenced = match[1].split(', ') if match else []
-        require(referenced and set(referenced) <= entries.keys() and len(referenced) == len(set(referenced)) and
-                all(entries[id]['status'] != 'general' and entries[id]['missingOperations'] and entries[id]['owner']
-                    for id in referenced),
-                'Guard needs owned, unresolved recovery ledger operations: ' + line.strip())
+        error = 'Guard needs an owned missing operation or exact native restriction: ' + line.strip()
+        require(referenced and set(referenced) <= entries.keys() and len(referenced) == len(set(referenced)), error)
+        for id in referenced:
+            entry = entries[id]
+            require(entry['owner'], error)
+            if entry['status'] == 'general':
+                require(not entry['missingOperations'] and any(
+                    rule.get('guard') == line.strip() and rule.get('nativeEntry') in entry['entryPoints'] and
+                    isinstance(rule.get('reason'), str) and rule['reason'].strip()
+                    for rule in entry.get('nativeRestrictions', [])), error)
+            else:
+                require(entry['missingOperations'], error)
 
 
 def guard_inventory():

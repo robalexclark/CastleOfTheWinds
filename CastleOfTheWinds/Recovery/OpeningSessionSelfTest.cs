@@ -108,10 +108,10 @@ public static class OpeningSessionSelfTest
             if (kind == 6)
             {
                 byte[] before = session.Data.ToArray();
-                Require(!session.Supports(7), "Unrecovered spell-learning shop was advertised as an empty retail shop.");
-                try { session.MovePlayerInput(7); throw new InvalidDataException("Unrecovered spell-learning shop entered."); }
+                Require(!session.Supports(7), "Unrecovered junk store was advertised as an empty retail shop.");
+                try { session.MovePlayerInput(7); throw new InvalidDataException("Unrecovered junk store entered."); }
                 catch (NotSupportedException error) when (error.Message.Contains("1088:06e2", StringComparison.Ordinal)) { }
-                Require(session.Data.SequenceEqual(before), "Spell-shop refusal changed state.");
+                Require(session.Data.SequenceEqual(before), "Junk-store refusal changed state.");
                 continue;
             }
             Require(session.Supports(7), "Recovered retail/default event was not advertised.");

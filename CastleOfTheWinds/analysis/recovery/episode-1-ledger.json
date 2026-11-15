@@ -7334,7 +7334,7 @@
       "id": "e1-town-merchant-dispatch",
       "nativeSegment": "1088",
       "nativeAddress": "0b70",
-      "routine": "Non-trap town merchant dispatch and unrecovered bank/spell dialogs",
+      "routine": "Non-trap town merchant dispatch and unrecovered junk-store trading",
       "entryPoints": [
         "1088:0b70",
         "1088:063a",
@@ -7349,7 +7349,8 @@
       "status": "captured-only",
       "dependencies": [
         "e1-calendar",
-        "e1-item-record-admission"
+        "e1-item-record-admission",
+        "e1-bank-deposit"
       ],
       "evidenceReferences": [
         "Runtime/OpeningGameSession.cs",
@@ -7383,20 +7384,88 @@
         "analysis/test_turn_driver.py"
       ],
       "missingOperations": [
-        "1088:06e2 event6 shop3 functional spell-learning dialog and native selection/purchase flow.",
-        "1088:02b4 event2 functional bank dialog and business commands."
+        "1088:06e2 event6 shop3 Olaf's Junk Store: special buy-back/identification and quantity-dialog branches in1020:0ed0 remain unrecovered."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "working-tree",
       "knownDivergences": [
-        "Retail dispatch is recovered; this entry remains partial for the separately refused bank and spell-learning operations. Native Win16 inventory-window creation is not a browser runtime dependency.",
+        "Retail dispatch is recovered; this entry remains partial for the separately refused06e2 junk-store trading operation. Bank02b4 is recovered by e1-bank-deposit. Native Win16 inventory-window creation is not a browser runtime dependency.",
         "Public retail comparison setup is derived only from the pre-command position. Recomputing the same move against the after-position incorrectly supplied HWND4d88 for a hypothetical next tile; the actual-function regression preserves ordinary moves and retains the exact process-local setup only when the real command enters retail."
       ],
       "notes": [
         "Native primary jump table1088:1718 maps events16/17/18 to wrappers063a/067e/06a0, selecting shops5/6/7 and descriptors0568/0576/0584. Non-trap12 maps18d5(default), not shop7. Trap12 remains separate. Common0704 stock/title/blocked-return behavior is reused; DS0508 emits02b5 without opening or generating stock.",
         "Full original queued movement now dispatches native0704, real07ee/090e factories, title5344, and logged POST WM_COMMAND68; the harness then executes original action51 and phase2 rather than assigning a phase byte. Native action52 closes and consumes the return movement. Component inputs use an existing inventory HWND (DS4d88) and zero native object-list window rows (4cbc);1020:0df0 then returns without row mutations. The public comparator supplies only copied HWND4d88=1 when the browser has no Win16 handle, propagating that same exact presentation word to the copied expected result; no public gameplay state is changed and no gameplay bytes are excluded.",
         "Shared native Win16 ABI purge fixes: SETWINDOWTEXT consumes6bytes (HWND plus far string); BRINGWINDOWTOTOP and DRAWMENUBAR consume2bytes each. Original callers prove the signatures; prior over-purge corrupted the saved DI/phase to97h. This was a harness defect, separately from the missing production shop dispatch.",
-        "Native/managed regressions cover all implemented retail event mappings, charged-entry denial, inert non-trap12, original close/return and cached re-entry, comparing complete gameplay/heap/messages/ordered RNG. Public Supports/entry/stock counts/phase/close and atomic06e2 refusal are covered in OpeningSessionSelfTest. Offline component replay from the actual earned D3 frozen state reached all three native shop entries through ordinary inputs, matching shops5/6/7 stock counts12/18/15 and ordered entry RNG draw counts65/89/46. This is an offline component comparison, not an actual campaign merchant visit or a completed D3 campaign; no runtime save or new state fixture is committed."
+        "Native/managed regressions cover all implemented retail event mappings, charged-entry denial, inert non-trap12, original close/return and cached re-entry, comparing complete gameplay/heap/messages/ordered RNG. Public Supports/entry/stock counts/phase/close and atomic06e2 refusal are covered in OpeningSessionSelfTest. Offline component replay from the actual earned D3 frozen state reached all three native shop entries through ordinary inputs, matching shops5/6/7 stock counts12/18/15 and ordered entry RNG draw counts65/89/46. This is an offline component comparison, not an actual campaign merchant visit or a completed D3 campaign; no runtime save or new state fixture is committed.",
+        "Original title table1088:0064+3*2 selects text02c7, Olaf's Junk Store. The prior spell-learning label was incorrect;06e2 is only the shop3 wrapper. LearnSpell dialog1030:2308/10a8:066c belongs to level-up/scroll flows, not this town event. This corrects the named missing operation without admitting it."
+      ]
+    },
+    {
+      "id": "e1-bank-deposit",
+      "nativeSegment": "1088",
+      "nativeAddress": "02b4",
+      "routine": "Bank confirmation, recursive deposit-all currency and queued return",
+      "entryPoints": [
+        "1088:02b4",
+        "1088:035c",
+        "1088:0436",
+        "1088:0534"
+      ],
+      "callers": [
+        "OpeningGameSession.MoveCore",
+        "OpeningGameSession.ResolveBankDeposit",
+        "OpeningGameSession.CloseBankDeposit",
+        "ItemStore.DepositAllCurrency"
+      ],
+      "status": "general",
+      "dependencies": [
+        "e1-calendar",
+        "e1-player-movement-post-action-event-order"
+      ],
+      "evidenceReferences": [
+        "evidence/ghidra/episode-1-opening-events/1088_02b4-FUN_1088_02b4.asm",
+        "evidence/ghidra/episode-1-opening-events/1088_035c-FUN_1088_035c.asm",
+        "Runtime/ItemStore.cs",
+        "Runtime/OpeningGameSession.cs",
+        "analysis/test_turn_driver.py",
+        "analysis/check_public_chapters.py",
+        "analysis/recovery/decision-log.md",
+        "Recovery/BankDepositSelfTest.cs",
+        "Game/ShopEntryRules.cs",
+        "Program.cs",
+        "wwwroot/play.js"
+      ],
+      "owningTests": [
+        "BankDepositSelfTest",
+        "analysis/test_turn_driver.py",
+        "analysis/test_recovery_gates.py",
+        "BurnedTownEntryStorySelfTest",
+        "analysis/check_public_chapters.py"
+      ],
+      "missingOperations": [],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": "working-tree",
+      "knownDivergences": [
+        "The browser preserves both original synchronous modal boundaries (confirmation and receipt) without reproducing Win16 window handles. Other gameplay inputs and saving refuse atomically while either is pending. Existing named scheduler/creature refusals remain dependencies; this entry does not declare their unrelated missing operations recovered."
+      ],
+      "notes": [
+        "Recovered02b4 No/Yes/charged branches,035c ascending15 player slots,0436 descending child traversal/removal,0534 persistent purse denomination records, wrappingDWORD currency arithmetic and ancestor weight/bulk propagation. OnlyYes refreshes load1068:1ce4 after receipt; base entry cost is scaled afterward. Original1040:03b0 entry scheduling precedes1020:0800 queued return, including a due actor occupying the return tile and forcing an attack in place.",
+        "Parameterized native coverage:8 core inventory profiles, each initial/repeat deposit, plus8 composed visits covering No/Yes/blocked, future/due actors and stale load321. Native/managed gameplay data, ordered logical records/count/content, messages and RNG match. Full HTTP chapters verify pending command/save refusals, invalid/duplicate decisions, no time advance at question/receipt, return movement, and bank credit in a fresh process.",
+        "Independent held-out earned-state comparison used the unchanged original D3 checkpoint reserved/frozen before bank implementation:34736bytes,SHA2565f416f2a34f68f30cd1223944785293bc5afe811b9dbf59a4db8da2032c67abc. A separate component host reached the original bank through12 public moves; No retained wallet30/bank0,Yes yielded wallet0/bank30, with full native/managed/public state and0draws matching. This state was unused to develop the rule. Original campaign host/journal/deadline were untouched; this is not another completed campaign or a replay of the frozen12-case turn corpus. Runtime save/report stay outsidegit.",
+        "The managed composed-story test supplies a temporary bank-component save from its existing restored Town7 clone, using ordinary inputs to approach the original bank object. It is explicitly prepared component evidence (including prepared character statistics), not new-character acceptance. No runtime save is committed or used by production. Real Chromium verified the original texts, No/Yes/receipt and return, with1350 carried funds becoming1350 reserve and no JavaScript errors.",
+        "Coverage boundary: the existing due-actor input with HP1, and the same input with player resistances zero, matched all three No/Yes/blocked continuations but remained nonfatal (six ordered draws). These cases do not establish bank-entry death-phase coverage; no seeds or actor descriptors were searched to force a result. Shared scheduler/death regressions remain separate evidence."
+      ],
+      "nativeRestrictions": [
+        {
+          "guard": "if (bankDeposit is not null) throw new NotSupportedException(\"Resolve the bank dialog before continuing.\"); // recovery-guard: e1-bank-deposit",
+          "nativeEntry": "1088:02b4",
+          "reason": "Native synchronous MESSAGEBOX disables gameplay commands and Save As until confirmation/receipt returns; the public pending dialog preserves that input boundary."
+        },
+        {
+          "guard": "throw new NotSupportedException(\"Resolve the bank dialog before saving.\"); // recovery-guard: e1-bank-deposit",
+          "nativeEntry": "1088:02b4",
+          "reason": "Native synchronous MESSAGEBOX disables gameplay commands and Save As until confirmation/receipt returns; the public pending dialog preserves that input boundary."
+        }
       ]
     }
   ]

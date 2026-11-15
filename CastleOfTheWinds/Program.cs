@@ -445,6 +445,21 @@ app.MapPost("/api/games/{id:guid}/merchant/close", (Guid id) =>
     catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
     catch (ArgumentException ex) { return Results.BadRequest(new { Message = ex.Message }); }
 });
+app.MapPost("/api/games/{id:guid}/bank/resolve", (Guid id, GameBankDepositConfirmation request) =>
+{
+    if (!sessions.TryGetValue(id, out var session)) return Results.NotFound();
+    if (request.Proceed is not bool proceed) return Results.BadRequest(new { Message = "Answer the bank deposit question." });
+    try { return Results.Ok(session.ResolveBankDeposit(proceed)); }
+    catch (ArgumentException ex) { return Results.BadRequest(new { Message = ex.Message }); }
+    catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
+});
+app.MapPost("/api/games/{id:guid}/bank/close", (Guid id) =>
+{
+    if (!sessions.TryGetValue(id, out var session)) return Results.NotFound();
+    try { return Results.Ok(session.CloseBankDeposit()); }
+    catch (ArgumentException ex) { return Results.BadRequest(new { Message = ex.Message }); }
+    catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
+});
 app.MapPost("/api/games/{id:guid}/church/service", (Guid id, GameChurchService request) =>
 {
     if (!sessions.TryGetValue(id, out var session)) return Results.NotFound();
@@ -592,6 +607,7 @@ public sealed record GameCreation(int[]? Attributes, bool Female, int StartingSp
 public sealed record EpisodeTwoGameCreation(int[]? Attributes);
 public sealed record GameMove(ushort Action);
 public sealed record GameChurchService(ushort Id);
+public sealed record GameBankDepositConfirmation(bool? Proceed);
 public sealed record GameChurchServiceTarget(ushort? Handle);
 public sealed record GameDoorInteraction(ushort Action, int X, int Y);
 

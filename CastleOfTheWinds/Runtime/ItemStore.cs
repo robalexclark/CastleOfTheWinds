@@ -374,6 +374,52 @@ internal sealed class ItemStore
         uint Quantity(ushort handle) => handle == 0 ? 0 : Read32(Record(handle), 18);
         return new(Quantity(coins[0]), Quantity(coins[1]), Quantity(coins[2]), Quantity(coins[3]), Read32(data, 0x4c62));
     }
+    // Native1088:035c. The caller1088:02b4 performs its final load refresh after the notice.
+    public void DepositAllCurrency()
+    {
+        void Credit(uint value) => Put32(data, 0x4c62, unchecked(Read32(data, 0x4c62) + value));
+        void DepositPurse(ushort purse)
+        {
+            // Native1088:0534 retains all four denomination records, including empty ones.
+            RequirePurse(purse);
+            ushort[] coins = Contents(purse);
+            uint[] quantities = coins.Select(coin => Read32(Record(coin), 18)).ToArray();
+            Credit(CurrencyRules.WalletTotal(new(quantities[0], quantities[1], quantities[2], quantities[3], 0)));
+            for (int index = 0; index < 4; index++)
+            {
+                Put32(Record(coins[index]), 18, 0);
+                // Native0534 ignores044a's player-refresh result;02b4 calls1ce4 later.
+                ChangeTotals(purse, false, quantities[index], quantities[index], recalculatePlayerLoad: false);
+            }
+        }
+        void Visit(ushort source, ushort handle)
+        {
+            byte[] item = Record(handle);
+            if (item[0] == 18)
+            {
+                uint value = Read32(item, 18);
+                for (int denomination = item[1]; denomination > 1; denomination--)
+                    value = unchecked(value * 10);
+                Credit(value);
+                Remove(source, handle);
+                FreeInventory(handle);
+            }
+            else if (item[0] == 16 && item[1] == 13) DepositPurse(handle);
+            else if ((item[9] & 128) != 0)
+            {
+                // Native1088:0436 walks backward so variable-slot compaction cannot skip coins.
+                ushort[] children = Contents(handle);
+                for (int index = children.Length - 1; index >= 0; index--)
+                    if (children[index] != 0) Visit(handle, children[index]);
+            }
+        }
+        // Native035c visits the player's fifteen fixed slots in ascending order.
+        for (int slot = 0; slot < 15; slot++)
+        {
+            ushort handle = PlayerSlot(slot);
+            if (handle != 0) Visit(player, handle);
+        }
+    }
     public bool Pay(uint amount)
     {
         if (!CurrencyRules.TryPay(Wallet(), amount, out var payment)) return false;
@@ -447,11 +493,11 @@ internal sealed class ItemStore
     }
     public void ChangeTotals(ushort container, bool add, uint quantity)
         => ChangeTotals(container, add, quantity, quantity);
-    internal void ChangeTotals(ushort container, bool add, uint weight, uint word10)
+    internal void ChangeTotals(ushort container, bool add, uint weight, uint word10, bool recalculatePlayerLoad = true)
     {
         var handles = Chain(container); var totals = Capacities(handles).Select(node => node.Totals).ToArray();
         bool refresh = InventoryTotalRules.Change(totals, weight, word10, add ? (ushort)1 : (ushort)0, Array.IndexOf(handles, player));
-        Apply(handles, totals, refresh);
+        Apply(handles, totals, refresh && recalculatePlayerLoad);
     }
     internal ushort CreateThiefCoin(byte denomination, uint quantity)
     {
@@ -501,15 +547,16 @@ internal sealed class ItemStore
     void Apply(ushort[] handles, ContainerTotals[] totals, bool refresh)
     {
         for (int i = 0; i < handles.Length; i++) { Put32(Record(handles[i]), 12, totals[i].Weight); Put32(Record(handles[i]), 16, totals[i].Word10); }
-        if (refresh)
-        {
-            var record = Record(player);
-            // C2 1050:1cfc stores the weight-derived action factor at DS:4e1e; C1 uses DS:4d18.
-            int loadFactorOffset = entityListOffset == 0x4eba ? 0x4d18 : 0x4e1e;
-            var load = InventoryCapacityRules.RecalculateLoad(Read32(record, 12), Read32(record, 20), true,
-                Word(data, loadFactorOffset));
-            Put(data, loadFactorOffset, load.Value);
-        }
+        if (refresh) RefreshPlayerLoad();
+    }
+    internal void RefreshPlayerLoad()
+    {
+        var record = Record(player);
+        // C2 1050:1cfc stores the weight-derived action factor at DS:4e1e; C1 uses DS:4d18.
+        int loadFactorOffset = entityListOffset == 0x4eba ? 0x4d18 : 0x4e1e;
+        var load = InventoryCapacityRules.RecalculateLoad(Read32(record, 12), Read32(record, 20), true,
+            Word(data, loadFactorOffset));
+        Put(data, loadFactorOffset, load.Value);
     }
     static void ValidateContainer(byte[] record)
     {

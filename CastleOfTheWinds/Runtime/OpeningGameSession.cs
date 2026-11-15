@@ -21,9 +21,10 @@ public sealed record MerchantIdentificationView(ushort Handle, string Title, str
 public sealed record PartOneEndingView(string Phase, string Title, string Text);
 public sealed record ChurchServiceView(ushort Id, string Name, uint Price, bool Enabled = true);
 public sealed record ChurchView(string Name, ChurchServiceView[] Services, bool SelectingRemoveCurseTarget = false, ItemView[]? RemoveCurseTargets = null);
+public sealed record BankDepositView(string Title, string Text, bool Deposited);
 
 public sealed record OpeningSnapshot(short X, short Y, short Health, short MaximumHealth, short Mana, short MaximumMana,
-    ushort Level, uint Clock, int[] Calendar, int[] Attributes, bool Female, string Message, uint Wallet, uint Bank, MerchantView? Merchant, ItemView[] Bag, SpellView[] Spells, GearView[] Equipment, ushort Area, StoryView? Story, SpellChoiceView? SpellChoice, string? DeathReason, ItemView[] Ground, CastingView? Casting = null, PartOneEndingView? Ending = null, MerchantIdentificationView? Identification = null, ItemView[]? IdentifyTargets = null, ItemView[]? RemoveCurseTargets = null, ChurchView? Church = null, ContainerInventoryView? Container = null);
+    ushort Level, uint Clock, int[] Calendar, int[] Attributes, bool Female, string Message, uint Wallet, uint Bank, MerchantView? Merchant, ItemView[] Bag, SpellView[] Spells, GearView[] Equipment, ushort Area, StoryView? Story, SpellChoiceView? SpellChoice, string? DeathReason, ItemView[] Ground, CastingView? Casting = null, PartOneEndingView? Ending = null, MerchantIdentificationView? Identification = null, ItemView[]? IdentifyTargets = null, ItemView[]? RemoveCurseTargets = null, ChurchView? Church = null, ContainerInventoryView? Container = null, BankDepositView? BankDeposit = null);
 
 public sealed class OpeningGameSession
 {
@@ -49,6 +50,7 @@ public sealed class OpeningGameSession
     string? partOneEndingPhase;
     bool churchOpen;
     bool churchCurseSelectionOpen;
+    (ushort BaseCost, bool Deposited)? bankDeposit;
     readonly List<ushort> openContainers = [];
     Action? finishCast;
     ProjectileAnimation? projectile;
@@ -71,6 +73,7 @@ public sealed class OpeningGameSession
         if (levels.HasSpellChoice) throw new NotSupportedException("Choose a spell before continuing.");
         if (merchantIdentification is not null) throw new NotSupportedException("Resolve the merchant identification prompt before continuing.");
         if (churchOpen) throw new NotSupportedException("Close the temple before continuing."); // recovery-guard: e1-church-modal-flow
+        if (bankDeposit is not null) throw new NotSupportedException("Resolve the bank dialog before continuing."); // recovery-guard: e1-bank-deposit
     }
     internal Span<byte> Data => world.Player.Data;
     internal IReadOnlyDictionary<ushort, byte[]> ItemRecords => items.Records;
@@ -183,7 +186,7 @@ public sealed class OpeningGameSession
     public bool Supports(ushort action) => Supports(action, false);
     bool Supports(ushort action, bool queuedMovement)
     {
-        if (partOneEndingPhase is not null || churchOpen || !queuedMovement && casting is not null || story is not null || merchantIdentification is not null || levels.HasSpellChoice || world.Player.Data[0x4eb6] == 4 || action is not (>= 1 and <= 10 or >= 43 and <= 50)) return false;
+        if (partOneEndingPhase is not null || churchOpen || bankDeposit is not null || !queuedMovement && casting is not null || story is not null || merchantIdentification is not null || levels.HasSpellChoice || world.Player.Data[0x4eb6] == 4 || action is not (>= 1 and <= 10 or >= 43 and <= 50)) return false;
         if (action is 9 or 10)
         {
             var stair = EvaluateStair(action);
@@ -211,7 +214,7 @@ public sealed class OpeningGameSession
         if (index != 0 && world.MapObjects[index][5] >> 2 == 9 && Word(0x96) == 1 && ItemStore.Word(world.MapObjects[index], 6) == 1) return true;
         byte eventType = index == 0 ? (byte)0 : (byte)(world.MapObjects[index][5] >> 2);
         if (eventType == 5) return true;
-        return categories[Map[offset]] != 11 && index != 0 && (eventType is 1 or 3 or 4 or 8 or 12 or 13 or 14 or 15 or 16 or 17 or 18);
+        return categories[Map[offset]] != 11 && index != 0 && (eventType is 1 or 2 or 3 or 4 or 8 or 12 or 13 or 14 or 15 or 16 or 17 or 18);
     }
 
     OpeningSnapshot AtomicCommand(Func<OpeningSnapshot> operation)
@@ -221,6 +224,7 @@ public sealed class OpeningGameSession
         var previousCasting = casting; var previousFinishCast = finishCast; var previousProjectile = projectile;
         ushort[] previousContainers = openContainers.ToArray();
         var previousIdentification = merchantIdentification; var previousEnding = partOneEndingPhase; bool previousChurch = churchOpen, previousChurchCurseSelection = churchCurseSelectionOpen;
+        var previousBankDeposit = bankDeposit;
         int previousAnimationStart = animationStart, previousCompletedSequence = completedSequence;
         var previousCompletedCast = completedCast; var previousCompletedTargetCast = completedTargetCast;
         var previousCompletedTargetPosition = completedTargetPosition;
@@ -235,6 +239,7 @@ public sealed class OpeningGameSession
             merchantIdentification = previousIdentification; partOneEndingPhase = previousEnding;
             churchOpen = previousChurch;
             churchCurseSelectionOpen = previousChurchCurseSelection;
+            bankDeposit = previousBankDeposit;
             animationStart = previousAnimationStart; completedSequence = previousCompletedSequence;
             completedCast = previousCompletedCast; completedTargetCast = previousCompletedTargetCast;
             completedTargetPosition = previousCompletedTargetPosition;
@@ -355,10 +360,8 @@ public sealed class OpeningGameSession
                 byte failedIndex = Map[failedOffset + 2];
                 if (categories[Map[failedOffset]] == 11)
                     throw new NotSupportedException("This trap or its destination is outside the recovered dungeon route.");
-                if (failedIndex != 0 && world.MapObjects[failedIndex][5] >> 2 is 2 or 6)
-                    throw new NotSupportedException(world.MapObjects[failedIndex][5] >> 2 == 6 // recovery-guard: e1-town-merchant-dispatch
-                        ? "1088:06e2 shop3 spell-learning dialog is not recovered."
-                        : "1088:02b4 bank dialog is not recovered.");
+                if (failedIndex != 0 && world.MapObjects[failedIndex][5] >> 2 == 6)
+                    throw new NotSupportedException("1088:06e2 shop3 junk-store trading and identification is not recovered."); // recovery-guard: e1-town-merchant-dispatch
                 if (failedIndex != 0 && world.MapObjects[failedIndex][5] >> 2 == 7 && TryConnection(failedTarget, out ushort destination, out ushort entry))
                     levels.RequireCanEnter(destination, entry);
                 if (failedIndex != 0 && world.MapObjects[failedIndex][5] >> 2 == 19 && ItemStore.Word(world.MapObjects[failedIndex], 6) == 0x36b &&
@@ -389,6 +392,7 @@ public sealed class OpeningGameSession
             }
             string message = requireInput && plan.Route == PlayerStepRoute.Stopped ? "That way is blocked." : "";
             string? merchantNotice = null;
+            bool bankEntry = false;
             bool categoryElevenTrapTypeTwelve = (plan.Flags & 1) != 0 && categories[plan.Terrain] == 11 && obj is not null && (obj[4] & 0x7f) == 12;
             ushort? scheduledElapsed = null;
             foreach (var request in movement.Requests)
@@ -417,6 +421,16 @@ public sealed class OpeningGameSession
                         {
                             if (Word(0x508) != 0) message = OriginalTextRecovery.Read(image, 0x2b5);
                             else churchOpen = true;
+                        }
+                        else if (eventType == 2)
+                        {
+                            bankEntry = true;
+                            if (Word(0x508) != 0)
+                            {
+                                merchantNotice = OriginalTextRecovery.Read(image, 0x2b5);
+                                ItemStore.Put(Data, 0x32c, ShopEntryRules.ReturnDirection(Data));
+                            }
+                            else bankDeposit = (checked((ushort)(50 + plan.DoorCost)), false);
                         }
                         else if (obj[5] >> 2 == 7)
                         {
@@ -459,7 +473,11 @@ public sealed class OpeningGameSession
                     else scheduledElapsed = request.First;
                 }
             }
-            if (scheduledElapsed is ushort elapsed) Advance(elapsed);
+            if (bankDeposit is null && scheduledElapsed is ushort elapsed)
+            {
+                if (bankEntry) { levels.ClearMessages(); levels.AdvanceBeforeQueuedMovement(elapsed); }
+                else Advance(elapsed);
+            }
             // The native message window precedes the scheduled return step. Keep its
             // notice when Advance/queued movement starts a new combat message batch.
             if (merchantNotice is not null) levels.PrependMessage(merchantNotice);
@@ -1438,6 +1456,38 @@ public sealed class OpeningGameSession
             });
         }
     }
+    public OpeningSnapshot ResolveBankDeposit(bool proceed)
+    {
+        lock (gate) return AtomicCommand(() =>
+        {
+            if (bankDeposit is not { Deposited: false } pending)
+                throw new ArgumentException("No bank deposit question is open.");
+            if (!proceed) return CompleteBankDeposit(pending.BaseCost);
+            items.DepositAllCurrency();
+            bankDeposit = (pending.BaseCost, true);
+            return SnapshotCore("");
+        });
+    }
+    public OpeningSnapshot CloseBankDeposit()
+    {
+        lock (gate) return AtomicCommand(() =>
+        {
+            if (bankDeposit is not { Deposited: true } pending)
+                throw new ArgumentException("No bank deposit receipt is open.");
+            // Native02b4 refreshes load only after the receipt's MessageBox closes.
+            items.RefreshPlayerLoad();
+            return CompleteBankDeposit(pending.BaseCost);
+        });
+    }
+    OpeningSnapshot CompleteBankDeposit(ushort baseCost)
+    {
+        bankDeposit = null;
+        ItemStore.Put(Data, 0x32c, ShopEntryRules.ReturnDirection(Data));
+        ushort elapsed = ActionCostRules.ScaleRatio(ActionCostRules.ScalePercent(baseCost, Word(0x4d18)), Word(0x4d16), Word(0x4d14));
+        levels.ClearMessages();
+        levels.AdvanceBeforeQueuedMovement(elapsed);
+        return SnapshotCore("");
+    }
     public OpeningSnapshot CloseChurch()
     {
         lock (gate)
@@ -1897,6 +1947,8 @@ public sealed class OpeningGameSession
                 throw new NotSupportedException("Native application Save As is available only during game phase 1.");
             if (churchOpen)
                 throw new NotSupportedException("Close the temple before saving."); // recovery-guard: e1-church-modal-flow
+            if (bankDeposit is not null)
+                throw new NotSupportedException("Resolve the bank dialog before saving."); // recovery-guard: e1-bank-deposit
             if (story is not null || pendingStories.Count != 0)
                 throw new NotSupportedException("Saving while a story page is open is not covered by the native window-state fixtures.");
             if (casting is not null || levels.HasSpellChoice)
@@ -1965,7 +2017,7 @@ public sealed class OpeningGameSession
                     canIdentify, canIdentify ? MerchantPricingRules.IdentificationFee(item[0]) : 0, (item[9] & 128) != 0);
             }).ToArray(),
             Enumerable.Range(0, 36).Where(index => world.Player.Data[0x63a + index * 12 + 4] is not (254 or 255))
-                .Select(index => new SpellView(index, OriginalTextRecovery.Read(image, Word(0x63a + index * 12)), (sbyte)world.Player.Data[0x63a + index * 12 + 4], (index is >= 0 and <= 16 or 23 or 24 or 25 or 26 or >= 18 and <= 20 or 27 or 28 or 29 or 30 or 31 or 32 or 33 or 34 or 35 || index == 17 && removeCurseTargets.Length != 0) && casting is null && story is null && partOneEndingPhase is null && !levels.HasSpellChoice && deathReason is null && merchant is null)).ToArray(),
+                .Select(index => new SpellView(index, OriginalTextRecovery.Read(image, Word(0x63a + index * 12)), (sbyte)world.Player.Data[0x63a + index * 12 + 4], (index is >= 0 and <= 16 or 23 or 24 or 25 or 26 or >= 18 and <= 20 or 27 or 28 or 29 or 30 or 31 or 32 or 33 or 34 or 35 || index == 17 && removeCurseTargets.Length != 0) && casting is null && story is null && bankDeposit is null && partOneEndingPhase is null && !levels.HasSpellChoice && deathReason is null && merchant is null)).ToArray(),
             GearSlots.Select(entry =>
             {
                 ushort handle = items.PlayerSlot(entry.Slot);
@@ -1973,6 +2025,7 @@ public sealed class OpeningGameSession
                     handle != 0 && !EquipmentRules.CannotRemove(entry.Slot, items.Record(handle)) && EquipmentRules.SupportsPlain(entry.Slot, items.Record(handle), false, PlayerExpiryQueue.SupportsEquipmentEffect, PlayerExpiryQueue.SupportsEquipmentImmediate), handle != 0 && (items.Record(handle)[9] & 128) != 0);
             }).ToArray(), Word(0x96), story, levels.HasSpellChoice ? new(levels.PendingSpellLevel,
                 levels.PendingSpellChoices.Select(index => new SpellOptionView(index, OriginalTextRecovery.Read(image, Word(0x63a + index * 12)))).ToArray()) : null, deathReason, ground, casting,
-            partOneEndingPhase is null ? null : new(partOneEndingPhase, OriginalTextRecovery.Read(image, 0x157), OriginalTextRecovery.Read(image, 0x34a)), identification, identifyTargets, removeCurseTargets, church, container);
+            partOneEndingPhase is null ? null : new(partOneEndingPhase, OriginalTextRecovery.Read(image, 0x157), OriginalTextRecovery.Read(image, 0x34a)), identification, identifyTargets, removeCurseTargets, church, container,
+            bankDeposit is { } pendingBank ? new(OriginalTextRecovery.Read(image, 0x259), OriginalTextRecovery.Read(image, pendingBank.Deposited ? (ushort)0x25b : (ushort)0x25a), pendingBank.Deposited) : null);
     }
 }

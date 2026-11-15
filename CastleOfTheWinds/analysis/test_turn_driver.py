@@ -1063,6 +1063,126 @@ class TurnDriverTest(unittest.TestCase):
             if action in (7, 49):
                 self.assertTrue(any('Evil Warrior' in message for message in native['messages']))
 
+    def bank_state(self, variant):
+        source=self.traces[0]['before']
+        state=dict(source,records=dict(source['records']),nextHandle=max(map(int,source['records']))+2)
+        data=bytearray.fromhex(state['data']);player=struct.unpack_from('<H',data,0x4dea)[0]
+        inventory=bytearray.fromhex(state['records'][str(player)])
+        bag=struct.unpack_from('<H',inventory,108)[0]
+        def allocate(raw):
+            handle=state['nextHandle'];state['nextHandle']+=2
+            state['records'][str(handle)]=bytes(raw).hex();return handle
+        def coin(denomination,quantity):
+            raw=bytearray(22);raw[0]=18;raw[1]=denomination;raw[9]=9;raw[10]=0x10
+            struct.pack_into('<I',raw,18,quantity);return allocate(raw)
+        if variant=='purse-mixed':
+            purse=struct.unpack_from('<H',inventory,113)[0]
+            wallet=bytearray.fromhex(state['records'][str(purse)])
+            difference=0
+            for index,quantity in enumerate((240,13,29,7)):
+                handle=struct.unpack_from('<H',wallet,43+index*5)[0]
+                raw=bytearray.fromhex(state['records'][str(handle)])
+                difference+=quantity-struct.unpack_from('<I',raw,18)[0]
+                struct.pack_into('<I',raw,18,quantity);state['records'][str(handle)]=raw.hex()
+            for raw in (wallet,inventory):
+                for offset in (12,16):struct.pack_into('<I',raw,offset,struct.unpack_from('<I',raw,offset)[0]+difference)
+            state['records'][str(purse)]=wallet.hex();state['records'][str(player)]=inventory.hex()
+        elif variant!='original':
+            # Native quantity records and native container layout, varied in memory.
+            # No captured route, state fixture or native output is generated.
+            c1,c2=coin(1,7),coin(4,257)
+            nested=bytearray.fromhex(state['records'][str(bag)])
+            nested=nested[:40]+bytearray(20);nested[9]=(nested[9]&~0x40)|(0x40 if variant=='fixed' else 0)
+            if variant=='weightless':nested[9]|=0x10
+            if variant=='bulkless':nested[9]|=0x20
+            struct.pack_into('<H',nested,10,bag)
+            slots=[c1,0,c2,0] if variant=='fixed' else [c1,c2]
+            struct.pack_into('<HH',nested,36,len(slots),4)
+            struct.pack_into('<II',nested,12,1264,1264)
+            for index,handle in enumerate(slots):struct.pack_into('<H',nested,43+index*5,handle)
+            child=allocate(nested)
+            previous_bag=bytes.fromhex(state['records'][str(bag)])
+            outer=bytearray(previous_bag[:40])+bytearray(15)
+            struct.pack_into('<HH',outer,36,3,3)
+            struct.pack_into('<II',outer,12,1054 if variant=='weightless' else 2318,1054 if variant=='bulkless' else 2318)
+            for index,handle in enumerate((coin(2,23),child,coin(3,31))):struct.pack_into('<H',outer,43+index*5,handle)
+            state['records'][str(bag)]=outer.hex()
+            struct.pack_into('<H',inventory,43,coin(4,37))
+            for offset in (12,16):
+                total=struct.unpack_from('<I',inventory,offset)[0]+struct.unpack_from('<I',outer,offset)[0]-struct.unpack_from('<I',previous_bag,offset)[0]+37
+                struct.pack_into('<I',inventory,offset,total)
+            if variant=='purse-nested':
+                purse=struct.unpack_from('<H',inventory,113)[0]
+                purse_record=bytearray.fromhex(state['records'][str(purse)])
+                struct.pack_into('<H',inventory,113,0)
+                struct.pack_into('<H',purse_record,10,child);state['records'][str(purse)]=purse_record.hex()
+                struct.pack_into('<H',nested,36,3);struct.pack_into('<H',nested,53,purse)
+                for offset in (12,16):
+                    amount=struct.unpack_from('<I',purse_record,offset)[0]
+                    struct.pack_into('<I',nested,offset,struct.unpack_from('<I',nested,offset)[0]+amount)
+                    struct.pack_into('<I',outer,offset,struct.unpack_from('<I',outer,offset)[0]+amount)
+                state['records'][str(child)]=nested.hex();state['records'][str(bag)]=outer.hex()
+                self.assertEqual(struct.unpack_from('<H',purse_record,10)[0],child)
+            state['records'][str(player)]=inventory.hex()
+            self.assertEqual(struct.unpack_from('<H',nested,10)[0],bag)
+            self.assertEqual(struct.unpack_from('<H',outer,10)[0],player)
+        if variant=='wrap':struct.pack_into('<I',data,0x4c62,0xfffffff0)
+        struct.pack_into('<H',data,0x5ae,0xffff)
+        state['data']=data.hex();return state
+
+    def test_bank_deposit_native_nested_fixed_variable_purses_and_wrap(self):
+        for variant in ('original','purse-mixed','variable','fixed','purse-nested','weightless','bulkless','wrap'):
+            with self.subTest(variant=variant):
+                native,_=self.compare(dict(operation='bank-deposit',state=self.bank_state(variant),input={}))
+                self.assertEqual(native['randomDraws'],[])
+                # A second deposit has no remaining loose currency or purse quantities.
+                again,_=self.compare(dict(operation='bank-deposit',state=native['state'],input={}))
+                self.assertEqual(bytes.fromhex(again['state']['data'])[:0x6000],bytes.fromhex(native['state']['data'])[:0x6000])
+                self.assertEqual(again['state']['records'],native['state']['records'])
+                self.assertEqual(again['state']['nextHandle'],native['state']['nextHandle'])
+
+    def test_bank_visit_yes_no_blocked_native_return_scheduler(self):
+        for proceed,blocked,due,stale_load in ((False,False,False,False),(True,False,False,False),(True,True,False,False),(False,False,True,False),(True,False,True,False),(True,True,True,False),(False,False,False,True),(True,False,False,True)):
+            with self.subTest(proceed=proceed,blocked=blocked,due=due,stale_load=stale_load):
+                state=self.bank_state('purse-mixed');data=bytearray.fromhex(state['data'])
+                x,y=data[0x4d1d],data[0x4d1c]
+                registry=struct.unpack_from('<H',data,0x4eba)[0]
+                actors=bytes.fromhex(state['records'][str(registry)])
+                clock=struct.unpack_from('<I',data,0x3cfa)[0]
+                for i in range(struct.unpack_from('<H',actors)[0]):
+                    handle=struct.unpack_from('<H',actors,4+i*2)[0]
+                    actor=bytearray.fromhex(state['records'][str(handle)])
+                    struct.pack_into('<I',actor,14,clock+(1 if due else 10000));state['records'][str(handle)]=actor.hex()
+                index=next(i for i in range(1,256) if struct.unpack_from('<H',data,0x4960+i*2)[0]==0)
+                handle=state['nextHandle'];state['nextHandle']+=2
+                obj=bytearray(8);obj[5]=2<<2;obj[6:8]=bytes((y,x+1))
+                state['records'][str(handle)]=obj.hex();struct.pack_into('<H',data,0x4960+index*2,handle)
+                offset=0xce2+(y*64+x+1)*3;data[offset:offset+3]=bytes((1,5,index))
+                origin=0xce2+(y*64+x)*3;data[origin:origin+3]=bytes((1,4,0))
+                struct.pack_into('<H',data,0x508,int(blocked));data[0x4eb6]=1
+                if stale_load:struct.pack_into('<H',data,0x4d18,321)
+                state['data']=data.hex()
+                native,_=self.compare(dict(operation='bank-visit',state=state,input=dict(action=3,proceed=proceed)),split_multiline_messages=True)
+                after=bytes.fromhex(native['state']['data'])
+                if due:
+                    # Native scheduling runs BEFORE the queued return: the nearby
+                    # warrior occupies the vacated origin, so return becomes combat.
+                    self.assertEqual((after[0x4d1d],after[0x4d1c]),(x+1,y))
+                    self.assertGreater(after[origin+2],0)
+                    self.assertGreater(len(native['randomDraws']),0)
+                else:self.assertEqual((after[0x4d1d],after[0x4d1c]),(x,y))
+                self.assertEqual(struct.unpack_from('<H',after,0x5ae)[0],0xffff)
+                if not due:
+                    self.assertEqual(native['randomDraws'],[])
+                    self.assertEqual(len(native['messages']),1 if blocked or not proceed else 2)
+                self.assertEqual(struct.unpack_from('<I',after,0x4c62)[0]!=struct.unpack_from('<I',data,0x4c62)[0],proceed and not blocked)
+                if stale_load:
+                    factor=50 if proceed else 321
+                    self.assertEqual(struct.unpack_from('<H',after,0x4d18)[0],factor)
+                    numerator,denominator=struct.unpack_from('<HH',data,0x4d14)
+                    per_step=(50*factor//100)*denominator//numerator
+                    self.assertEqual(struct.unpack_from('<I',after,0x3cfa)[0],clock+2*per_step)
+
     def test_retail_event_dispatch_stock_and_native_default_twelve(self):
         for event, shop in ((1,2),(3,0),(4,1),(15,4),(16,5),(17,6),(18,7),(12,None)):
             for blocked in (False, True):

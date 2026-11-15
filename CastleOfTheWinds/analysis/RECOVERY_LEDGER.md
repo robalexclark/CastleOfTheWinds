@@ -4,7 +4,7 @@ Generated from analysis/recovery/episode-*-ledger.json. Do not edit counts by ha
 
 ## Episode 1
 
-general: 161, captured-only: 25, stub: 12, not-started: 0
+general: 162, captured-only: 25, stub: 12, not-started: 0
 
 | ID | Native entry | Routine | Status | Missing operations |
 | --- | --- | --- | --- | --- |
@@ -205,7 +205,8 @@ general: 161, captured-only: 25, stub: 12, not-started: 0
 | e1-player-movement-post-action-event-order | 1040:0000 | Ordinary movement cost scheduling and post-turn tile-event dispatch | general |  |
 | e1-level-cache-transition | 1050:0494 | Destination cache selection, random arrival and cached-floor catch-up | captured-only | 1050:0494 DS0486 procedural regeneration must discard memory/disk caches and construct; saved-clock stack locals are uninitialized on this branch, so caller/provenance evidence is still required before implementing its0714 continuation.; 1050:0714 interactive effect catch-up continuation remains unrecovered; entry refuses atomically rather than publishing before a spell-choice continuation completes.; 1050:0494 loaded-cache clock0 triggers1050:0694 construction after restoring a nonempty world. That loaded-cache-to-constructor continuation remains unrecovered and now refuses atomically for memory/disk cache loads.; 1050:0494 fixed-area/story transition classes still have source/destination restrictions. Normal explicit procedural entries0..5 and random entryFFFF share recovered loader capabilities; remaining fixed destination constructors and story/input conditions require separate operation recovery. |
 | e1-container-transfer | 1020:0ed0 | Container opening, ordinary object-list transfer and whole bag-item floor drop | captured-only | 1030:23b0 quantity-selection and splitting for item flags9 bit8 or quantity-purse source; container extraction refuses atomically before changing inventory and the native item-drop harness explicitly rejects this unvalidated modal branch.; Native item-drop harness coverage does not yet recover1020:0ed0 actor-occupied destination handling,1028:07d0 allocation failure, or checked1068:0162 insertion failure/rollback; these fail explicitly in the development driver rather than claiming successful parity. |
-| e1-town-merchant-dispatch | 1088:0b70 | Non-trap town merchant dispatch and unrecovered bank/spell dialogs | captured-only | 1088:06e2 event6 shop3 functional spell-learning dialog and native selection/purchase flow.; 1088:02b4 event2 functional bank dialog and business commands. |
+| e1-town-merchant-dispatch | 1088:0b70 | Non-trap town merchant dispatch and unrecovered junk-store trading | captured-only | 1088:06e2 event6 shop3 Olaf's Junk Store: special buy-back/identification and quantity-dialog branches in1020:0ed0 remain unrecovered. |
+| e1-bank-deposit | 1088:02b4 | Bank confirmation, recursive deposit-all currency and queued return | general |  |
 
 ## Episode 2
 

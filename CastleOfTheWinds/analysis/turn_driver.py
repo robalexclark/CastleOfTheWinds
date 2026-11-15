@@ -328,6 +328,9 @@ def step(request):
     def hook(cpu, address, size, user):
         nonlocal visibility_calls, refresh_calls, invalidation_calls, status_calls, sound_calls, drawing_calls, clock_index, animation_clock_calls, animation_pixel_calls
         nonlocal global_handle_next
+        if env['stubs'].get(address) == (3, 60):  # USER GETACTIVEWINDOW: owner HWND only.
+            ret(0, 1)
+            return
         if env['stubs'].get(address) == (3, 110):  # USER POSTMESSAGE(HWND,UINT,WPARAM,LPARAM).
             sp = cpu.reg_read(UC_X86_REG_SP)
             low, high, command, message, window = struct.unpack('<5H', cpu.mem_read(0xd0000 + sp + 4, 10))
@@ -703,6 +706,14 @@ def step(request):
             raise NotImplementedError('1020:0ed0 rejected floor insertion/drop rollback is not recovered')
         env['call'](12, 0x10b8, [100, 0])
         env['call'](12, 0x0bb0, [0, cpu.reg_read(UC_X86_REG_AX)])
+    elif operation == 'bank-deposit':
+        if request['input']:
+            raise ValueError('Bank deposit takes no input')
+        env['call'](18, 0x035c, [])
+    elif operation == 'bank-visit':
+        if type(request['input'].get('proceed')) is not bool or request['input'].get('action') not in (*range(1,9), *range(43,51)):
+            raise ValueError('Bank visit requires the yes/no decision')
+        env['call'](8, 0x04a4, [request['input']['action']])
     elif operation == 'container-take':
         source, handle = request['input']['container'], request['input']['handle']
         if source not in heap or handle not in heap:
@@ -969,7 +980,7 @@ def step(request):
     if operation == 'level-enter': result = 0  # 0494 is void; its final refresh return is incidental.
     if operation == 'equipment-transfer': result = 0
     if operation in ('container-open', 'container-take', 'item-drop'): result = 0
-    if operation == 'merchant-close': result = 0
+    if operation in ('merchant-close', 'bank-deposit', 'bank-visit'): result = 0
     result_data = dict(state=output, result=result, messages=messages, randomDraws=draws,
                 storyPages=story_pages,
                 postedMessages=posted_messages,

@@ -43,7 +43,7 @@ public static class ShopEntryRules
         Put(mapObject, 2, Word(data, 0x5b0));
         Put(data, 0x32c, ReturnDirection(data));
     }
-    static ushort ReturnDirection(ReadOnlySpan<byte> data)
+    internal static ushort ReturnDirection(ReadOnlySpan<byte> data)
     {
         int y = Math.Sign(data[0x4d1e] - data[0x4d1c]) + 1, x = Math.Sign(data[0x4d1f] - data[0x4d1d]) + 1;
         return Word(data, 0x354 + (y * 3 + x) * 2);

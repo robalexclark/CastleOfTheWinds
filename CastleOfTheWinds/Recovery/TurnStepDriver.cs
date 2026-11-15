@@ -76,6 +76,17 @@ internal static class TurnStepDriver
                 object? caches = state.TryGetProperty("levelCaches", out var savedCaches) ? savedCaches.Clone() : null;
                 return Result(data, records, next, result, [], draws, evidenceReads, levelCaches: caches);
             }
+            if (operation == "bank-deposit")
+            {
+                if (input.EnumerateObject().Any()) throw new ArgumentException("Bank deposit takes no input.");
+                var depositPlayer = new RecoveredStartingPlayer(data, ItemStore.Word(data, 0x4dea), records, []);
+                var depositWorld = new RecoveredOpeningGame(depositPlayer, (short)ItemStore.Word(data, 0x482),
+                    (short)ItemStore.Word(data, 0x480), new Dictionary<byte, byte[]>());
+                var depositItems = new ItemStore(depositWorld, image, next);
+                depositItems.DepositAllCurrency();
+                object? caches = state.TryGetProperty("levelCaches", out var savedCaches) ? savedCaches.Clone() : null;
+                return Result(data, depositItems.Records, depositItems.NextHandle, 0, [], draws, evidenceReads, levelCaches: caches);
+            }
             if (operation == "random")
             {
                 var result = OriginalRandomRules.Next(ItemStore.Read32(data, 0x4eb2), input.GetProperty("bound").GetUInt16());
@@ -142,7 +153,7 @@ internal static class TurnStepDriver
                 PlayerExpiryQueue.ApplyHealthEffect(data, mode == 0 ? parameter : unchecked((ushort)-parameter), flags);
                 return Result(data, records, next, 0, [], draws, evidenceReads);
             }
-            if (operation is not ("turn" or "player-door" or "queued-door" or "queued-movement" or "merchant-close" or "player-search" or "health-rest" or "mana-rest" or "spell-phase-door" or "spell-immediate" or "spell-magic-arrow" or "spell-sleep-monster" or "spell-slow-monster" or "spell-haste-monster" or "spell-fireball" or "spell-ball-lightning" or "spell-cold-ball" or "spell-teleport-away" or "spell-clone-monster" or "spell-transmogrify" or "item-use" or "item-drop" or "player-expiry" or "creature-melee" or "creature-effect-cleanup" or "queue-effect-insert" or "level-enter" or "equipment-transfer" or "container-open" or "container-take")) throw new ArgumentException("Unknown step operation.");
+            if (operation is not ("turn" or "player-door" or "queued-door" or "queued-movement" or "merchant-close" or "bank-visit" or "player-search" or "health-rest" or "mana-rest" or "spell-phase-door" or "spell-immediate" or "spell-magic-arrow" or "spell-sleep-monster" or "spell-slow-monster" or "spell-haste-monster" or "spell-fireball" or "spell-ball-lightning" or "spell-cold-ball" or "spell-teleport-away" or "spell-clone-monster" or "spell-transmogrify" or "item-use" or "item-drop" or "player-expiry" or "creature-melee" or "creature-effect-cleanup" or "queue-effect-insert" or "level-enter" or "equipment-transfer" or "container-open" or "container-take")) throw new ArgumentException("Unknown step operation.");
             var objects = new Dictionary<byte, byte[]>();
             var handles = new Dictionary<byte, ushort>();
             for (int index = 1; index < 256; index++)
@@ -396,7 +407,7 @@ internal static class TurnStepDriver
                 return Result(session.Data.ToArray(), restRecords, session.NextHandle, 0,
                     session.Messages.ToArray(), draws, evidenceReads, levelCaches: session.StepCachePayloads);
             }
-            if (request.TryGetProperty("operation", out var queueOperation) && queueOperation.GetString() is "queued-movement" or "player-search" or "merchant-close")
+            if (request.TryGetProperty("operation", out var queueOperation) && queueOperation.GetString() is "queued-movement" or "player-search" or "merchant-close" or "bank-visit")
             {
                 bool closeMerchant = queueOperation.GetString() == "merchant-close";
                 ushort action = closeMerchant ? (ushort)0 : input.GetProperty("action").GetUInt16();
@@ -409,11 +420,22 @@ internal static class TurnStepDriver
                 session.RestoreFreeObjectRecord(freeRecord!);
                 string? queueUnsupported = null;
                 OpeningSnapshot? queueSnapshot = null;
+                List<string> modalMessages = [];
                 try
                 {
                     queueSnapshot = closeMerchant ? session.CloseMerchant() : queueOperation.GetString() == "player-search"
                         ? session.MovePlayerInput(action)
                         : session.RunQueuedMovement(action);
+                    if (queueOperation.GetString() == "bank-visit" && queueSnapshot.BankDeposit is { } bankPrompt)
+                    {
+                        modalMessages.Add(bankPrompt.Text);
+                        queueSnapshot = session.ResolveBankDeposit(input.GetProperty("proceed").GetBoolean());
+                        if (queueSnapshot.BankDeposit is { Deposited: true } receipt)
+                        {
+                            modalMessages.Add(receipt.Text);
+                            queueSnapshot = session.CloseBankDeposit();
+                        }
+                    }
                 }
                 catch (NotSupportedException error) { queueUnsupported = error.Message; }
                 if (queueUnsupported is null && input.TryGetProperty("spellChoices", out var queuedChoices))
@@ -433,6 +455,7 @@ internal static class TurnStepDriver
                     else queueMessages.Add(queueSnapshot.Message);
                 }
                 if (queueSnapshot.Story is { Id: > 15 } messageBox) queueMessages.Insert(0, messageBox.Text);
+                queueMessages.InsertRange(0, modalMessages);
                 var queueRecords = session.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value);
                 foreach (var pair in session.ObjectHandles) queueRecords.Add(pair.Value, session.MapObject(pair.Key).ToArray());
                 ushort freeObjectHandle = ItemStore.Word(session.Data, 0x4960);

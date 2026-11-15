@@ -1840,6 +1840,15 @@ internal sealed class LevelWorld
         return result;
     });
 
+    // Native1040:03b0 schedules an entry before1020:0800 consumes its queued return.
+    internal SchedulerAdvance AdvanceBeforeQueuedMovement(ushort elapsed) => RunAtomically(() =>
+    {
+        resumedSchedulerResult = null;
+        var result = WorldScheduler.Advance(this, items, elapsed, false, DispatchQueuedTime);
+        if (!HasSpellChoice) DispatchQueuedTime();
+        return result;
+    });
+
     internal void QueueDoorAction(ushort action, MapPosition target)
     {
         if (action is not (11 or 22)) throw new ArgumentOutOfRangeException(nameof(action));

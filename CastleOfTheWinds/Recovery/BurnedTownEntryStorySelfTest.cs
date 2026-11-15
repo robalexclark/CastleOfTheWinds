@@ -601,19 +601,8 @@ public static class BurnedTownEntryStorySelfTest
                 Require(session.Move(action).Area == area, $"The occupied native {stairName} did not resolve its creature encounter in place.");
             }
         }
-        void DefeatCreature(ushort handle, string description, ushort area = 17)
-        {
-            // shortcut: cap target replans at64, raise only if a native-backed route needs more.
-            for (int steps = 0; sessionItems.Records.ContainsKey(handle); steps++)
-            {
-                if (steps == 64) throw new InvalidDataException($"{description} survived 64 player approaches.");
-                byte[] actor = sessionItems.Record(handle);
-                // Replan after each turn: the actor can leave its former tile, including a hidden wall.
-                ushort action = FindDungeonRoute(session, games[0], new(actor[23], actor[22]), allowEncounters: true)[0];
-                Require(session.MovePlayerInput(action).Area == area, $"{description} left its expected area.");
-                if (area == 20) while (session.Snapshot().Story is { Id: 7 or 8 }) session.CloseStory();
-            }
-        }
+        void DefeatCreature(ushort handle, string description, ushort area = 17) =>
+            DefeatCreatureApproach(session, games[0], handle, description, area);
         void SearchAndCrossLevel20SecretDoor(MapPosition wall, MapPosition approach, string description)
         {
             int cell = 0xce2 + (wall.Y * 64 + wall.X) * 3;
@@ -1168,8 +1157,27 @@ public static class BurnedTownEntryStorySelfTest
         Require(session.Data[level7TownReturnCell] == 3 && session.Data[level7TownReturnCell + 2] == 0 &&
             session.Data[level7TownReturnSecondCell] == 3 && session.Data[level7TownReturnSecondCell + 2] == 0,
             "Level7 town-return source cells are no longer ordinary floor without objects.");
-        _ = RequireWalkedApplicationSave(session, games[0], session.Data.Slice(0xce2, 0x3000).ToArray(), 7,
+        var bankSession = RequireWalkedApplicationSave(session, games[0], session.Data.Slice(0xce2, 0x3000).ToArray(), 7,
             "Walked level7 application save with town-return metadata");
+        if (Environment.GetEnvironmentVariable("COTW_PREPARED_ENDING_SAVE_PATH") is { Length: > 0 } endingOutput)
+        {
+            // Prepare only this public-dialog component; it is not campaign acceptance evidence.
+            var bank = bankSession.Scene().Scene.Objects.Single(obj => obj.State[5] >> 2 == 2);
+            MapPosition? approach = null;
+            for (ushort action = 1; action <= 8 && approach is null; action++)
+            {
+                var candidate = MovementRules.GetBoundedDestination(action, bank.Position, Levels(bankSession).World.Width, Levels(bankSession).World.Height, 0)!.Value.Position;
+                int cell = 0xce2 + (candidate.Y * 64 + candidate.X) * 3;
+                if ((bankSession.Data[cell + 1] & 1) != 0 || bankSession.Data[cell + 2] != 0) continue;
+                try { _ = FindDungeonRoute(bankSession, games[0], candidate); approach = candidate; }
+                catch (InvalidDataException) { }
+            }
+            Require(approach is not null, "Original town bank has no public approach.");
+            WalkDungeonRoute(bankSession, games[0], approach!.Value, 7, "bank component approach");
+            string bankPath = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(endingOutput))!, "bank-deposit.sav");
+            Directory.CreateDirectory(Path.GetDirectoryName(bankPath)!);
+            File.WriteAllBytes(bankPath, bankSession.EncodeApplicationSave());
+        }
         Require(!levels.CanEnter(1, 2) && !levels.CanEnter(1, 3), "Unrecovered level7 town-return links became enterable.");
         byte[] beforeTownReturn = session.Data.ToArray(); string? townReturnTwoRefusal = null, townReturnThreeRefusal = null;
         try { levels.RequirePlayerRoute(1, 2); } catch (NotSupportedException error) { townReturnTwoRefusal = error.Message; }
@@ -1434,11 +1442,15 @@ public static class BurnedTownEntryStorySelfTest
     static void DefeatCreatureApproach(OpeningGameSession session, NeImage image, ushort handle, string description, ushort area)
     {
         var itemStore = Items(session);
+        // shortcut: cap target replans at64, raise only if a native-backed route needs more.
         for (int steps = 0; itemStore.Records.ContainsKey(handle); steps++)
         {
             if (steps == 64) throw new InvalidDataException($"{description} survived 64 player approaches.");
             byte[] actor = itemStore.Record(handle);
-            WalkDungeonRoute(session, image, new(actor[23], actor[22]), area, description, allowEncounters: true);
+            // Replan after each turn: the actor can leave its former tile, including a hidden wall.
+            ushort action = FindDungeonRoute(session, image, new(actor[23], actor[22]), allowEncounters: true)[0];
+            Require(session.MovePlayerInput(action).Area == area, $"{description} left its expected area.");
+            if (area == 20) while (session.Snapshot().Story is { Id: 7 or 8 }) session.CloseStory();
         }
     }
 

@@ -1859,6 +1859,41 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
             with self.subTest(change=change), self.assertRaises(ValueError):
                 check_guards(line + ' // recovery-guard: e1-calendar', entries)
 
+    def test_general_guard_requires_an_exact_documented_native_restriction(self):
+        line = 'throw new NotSupportedException("Resolve the modal first."); // recovery-guard: e1-calendar'
+        entries = copy.deepcopy(self.entries)
+        entry = entries['e1-calendar']
+        entry.update(status='general', missingOperations=[], entryPoints=['1058:0bb0'])
+        rule = dict(guard=line, nativeEntry=entry['entryPoints'][0], reason='Original synchronous modal blocks input.')
+        entry['nativeRestrictions'] = [rule]
+        check_guards(line, entries)
+        with self.assertRaises(ValueError):
+            check_guards(line.replace('modal', 'another operation'), entries)
+        for change in ({'guard': line + ' '}, {'nativeEntry': 'ffff:ffff'}, {'reason': ''}):
+            bad = copy.deepcopy(entries)
+            bad['e1-calendar']['nativeRestrictions'][0].update(change)
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                check_guards(line, bad)
+        for change in ({'nativeRestrictions': []}, {'missingOperations': ['Still missing']}, {'owner': ''}):
+            bad = copy.deepcopy(entries)
+            bad['e1-calendar'].update(change)
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                check_guards(line, bad)
+
+    def test_native_restriction_schema_rejects_unowned_or_inexact_entries(self):
+        for change in ({'nativeRestrictions': []}, {'status': 'captured-only', 'missingOperations': ['Missing operation']}):
+            bad = copy.deepcopy(self.ledger)
+            entry = next(row for row in bad['entries'] if row['id'] == 'e1-bank-deposit')
+            entry.update(change)
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                validate(bad)
+        for change in ({'guard': 'Unowned guard'}, {'nativeEntry': 'ffff:ffff'}, {'reason': ''}):
+            bad = copy.deepcopy(self.ledger)
+            entry = next(row for row in bad['entries'] if row['id'] == 'e1-bank-deposit')
+            entry['nativeRestrictions'][0].update(change)
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                validate(bad)
+
     def test_guard_scope_checks_method_range_and_boundaries(self):
         boundaries = [{'start': 'void Start()', 'end': 'void End()'}]
         annotated = 'void Start()\nthrow new NotSupportedException(); // recovery-guard: e1-calendar\nvoid End()'

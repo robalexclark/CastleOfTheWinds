@@ -52,6 +52,77 @@ def opening_to_town(base):
     }
 
 
+
+def bank_deposit(base, prepared_save):
+    loaded = request(base, '/api/games/load', prepared_save, 'application/octet-stream')
+    prefix = '/api/games/' + loaded['id']
+    initial = loaded['state']
+    scene = request(base, prefix + '/scene')['scene']
+    bank = next(obj['position'] for obj in scene['objects'] if obj['state'][5] >> 2 == 2)
+    delta = (bank['x'] - initial['x'], bank['y'] - initial['y'])
+    directions = ((0,-1),(1,-1),(1,0),(1,1),(0,1),(-1,1),(-1,0),(-1,-1))
+    action = directions.index(delta) + 1
+    if initial['area'] != 7 or initial['wallet'] == 0:
+        raise AssertionError('Composed bank component must have spendable funds at the original town bank')
+
+    def rejected(path, body, status, expected):
+        try:
+            request(base, prefix + path, body)
+        except RuntimeError as error:
+            if f'HTTP {status}:' not in str(error):
+                raise
+        else:
+            raise AssertionError('Pending bank dialog admitted ' + path)
+        if request(base, prefix)['state'] != expected:
+            raise AssertionError('Rejected bank command mutated its pending state')
+
+    question = request(base, prefix + '/move', {'action': action})
+    assert question['bankDeposit']['deposited'] is False
+    assert question['clock'] == initial['clock'] and question['wallet'] == initial['wallet']
+    assert 'deposit' in question['bankDeposit']['text'].lower()
+    rejected('/save', None, 409, question)
+    rejected('/move', {'action': 1}, 409, question)
+    rejected('/spells/cast', {'index': 0}, 409, question)
+    rejected('/bank/close', {}, 400, question)
+    rejected('/bank/resolve', {}, 400, question)
+    declined = request(base, prefix + '/bank/resolve', {'proceed': False})
+    assert declined['bankDeposit'] is None
+    assert (declined['x'],declined['y']) == (initial['x'],initial['y'])
+    assert declined['wallet'] == initial['wallet'] and declined['bank'] == initial['bank']
+    assert declined['clock'] > initial['clock']
+    rejected('/bank/resolve', {'proceed': False}, 400, declined)
+
+    question = request(base, prefix + '/move', {'action': action})
+    assert question['clock'] == declined['clock']
+    receipt = request(base, prefix + '/bank/resolve', {'proceed': True})
+    assert receipt['bankDeposit']['deposited'] is True
+    assert receipt['bankDeposit']['title'] == question['bankDeposit']['title']
+    assert 'letter of credit' in receipt['bankDeposit']['text'].lower()
+    assert receipt['wallet'] == 0 and receipt['bank'] == initial['bank'] + initial['wallet']
+    assert receipt['clock'] == question['clock']
+    rejected('/save', None, 409, receipt)
+    rejected('/move', {'action': 1}, 409, receipt)
+    rejected('/bank/resolve', {'proceed': True}, 400, receipt)
+    completed = request(base, prefix + '/bank/close', {})
+    assert completed['bankDeposit'] is None and completed['clock'] > receipt['clock']
+    assert (completed['x'],completed['y']) == (initial['x'],initial['y'])
+    assert completed['wallet'] == 0 and completed['bank'] == receipt['bank']
+    rejected('/bank/close', {}, 400, completed)
+
+    saved = request(base, prefix + '/save', binary_response=True)
+    process, fresh_base = start_server()
+    try:
+        restored = request(fresh_base, '/api/games/load', saved, 'application/octet-stream')['state']
+        for key in ('area','x','y','clock','health','mana','wallet','bank','bankDeposit'):
+            if restored[key] != completed[key]:
+                raise AssertionError('Fresh-process bank save changed ' + key)
+    finally:
+        stop_server(process)
+    return {'confirmationDeclined': True, 'receiptBeforeTimeAdvance': True,
+            'modalCommandsAtomic': True, 'bankCredit': completed['bank'],
+            'freshProcessCreditPreserved': True}
+
+
 def container_inventory(base, prepared_save):
     loaded = request(base, '/api/games/load', prepared_save, 'application/octet-stream')
     prefix = '/api/games/' + loaded['id']
@@ -135,6 +206,7 @@ def main():
     process, base = start_server()
     try:
         opening = opening_to_town(base)
+        bank = bank_deposit(base, args.prepared_save.with_name('bank-deposit.sav').read_bytes())
         containers = container_inventory(base, args.prepared_save.with_name('container-inventory.sav').read_bytes())
         ending = open_ending_flow(base, args.prepared_save.read_bytes())
         if ending['phase'] != 'save' or ending['page']['id'] != 15:
@@ -145,6 +217,7 @@ def main():
             'result': 'bounded-public-chapters-pass',
             'opening': opening,
             'containers': containers,
+            'bank': bank,
             'preparedEnding': {
                 'page': ending['page']['id'], 'phase': ending['phase'],
                 'winnerText': ending['completed']['deathReason'],

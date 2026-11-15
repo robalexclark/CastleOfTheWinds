@@ -1,0 +1,39 @@
+using CastleOfTheWinds.Game;
+using CastleOfTheWinds.Runtime;
+
+namespace CastleOfTheWinds.Recovery;
+
+public static class BankDepositSelfTest
+{
+    public static void Run(NeImage[] games)
+    {
+        var world = OpeningGameRecovery.Create(games[0], [45, 45, 45, 45]);
+        var items = new ItemStore(world, games[0]); byte[] data = world.Player.Data;
+        ushort purse = items.PlayerSlot(14); ushort[] coins = items.Contents(purse);
+        byte[][] coinRecords = coins.Select(items.Record).ToArray();
+        uint weight = ItemStore.Read32(items.Record(purse), 12), bulk = ItemStore.Read32(items.Record(purse), 16);
+        for (int index = 0; index < 4; index++) items.CreditAdmittedQuantity(index, (uint)(index + 1));
+        ItemStore.Put32(data, 0x4c62, 17); ItemStore.Put(data, 0x4d18, 321);
+        ushort next = items.NextHandle; int count = items.Records.Count;
+        uint random = ItemStore.Read32(data, 0x4eb2), clock = ItemStore.Read32(data, 0x3cfa);
+        items.DepositAllCurrency();
+        Require(items.Wallet() == new CurrencyWallet(0, 0, 0, 0, 4338), "Deposit did not convert all four denominations into spendable bank credit.");
+        Require(items.PlayerSlot(14) == purse && items.Contents(purse).SequenceEqual(coins) &&
+            coins.Select((handle, index) => ReferenceEquals(items.Record(handle), coinRecords[index])).All(value => value),
+            "Deposit replaced the purse or its persistent denomination records.");
+        Require(ItemStore.Read32(items.Record(purse), 12) == weight && ItemStore.Read32(items.Record(purse), 16) == bulk,
+            "Purse currency contribution was not removed from both totals.");
+        Require(items.NextHandle == next && items.Records.Count == count && ItemStore.Word(data, 0x4d18) == 321 &&
+            ItemStore.Read32(data, 0x4eb2) == random && ItemStore.Read32(data, 0x3cfa) == clock,
+            "Native035c purse deposit allocated, advanced time/RNG or performed the caller's final load refresh.");
+        Require(items.Pay(33) && items.Wallet().Bank == 4305, "Deposited funds cannot pay through the existing native bank-payment path.");
+        items.DepositAllCurrency();
+        Require(items.Wallet().Bank == 4305 && ItemStore.Word(data, 0x4d18) == 321, "Empty core deposit changed credit or refreshed caller state.");
+        items.RefreshPlayerLoad();
+        Require(ItemStore.Word(data, 0x4d18) == InventoryCapacityRules.RecalculateLoad(
+            ItemStore.Read32(items.Record(items.PlayerHandle), 12), ItemStore.Read32(items.Record(items.PlayerHandle), 20), true, 321).Value,
+            "Native02b4 final load refresh is unavailable to the dialog caller.");
+        Console.WriteLine("PASS bank deposit: persistent purse records, deferred load refresh and existing bank payment integration.");
+    }
+    static void Require(bool condition, string message) { if (!condition) throw new InvalidDataException(message); }
+}

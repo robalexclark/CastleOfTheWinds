@@ -802,6 +802,17 @@ def validate(document):
         else:
             require(not entry['missingOperations'] and entry['lastVerifiedCommit'],
                     'General entry needs committed verification and no missing operations')
+        if 'nativeRestrictions' in entry:
+            rules = entry['nativeRestrictions']
+            require(entry['status'] == 'general' and isinstance(rules, list) and rules,
+                    'Native restrictions require a general operation')
+            require(all(isinstance(rule, dict) and
+                        all(isinstance(rule.get(key), str) and rule[key].strip()
+                            for key in ('guard', 'nativeEntry', 'reason')) and
+                        rule['nativeEntry'] in entry['entryPoints'] and
+                        rule['guard'].endswith('// recovery-guard: ' + entry['id'])
+                        for rule in rules), 'Invalid exact native restriction')
+            require(len({rule['guard'] for rule in rules}) == len(rules), 'Duplicate native restriction')
         for test in entry['owningTests']:
             if test.startswith('analysis/'):
                 path = (ROOT / test).resolve()
