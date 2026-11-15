@@ -111,6 +111,9 @@ def merchant_with_purchases():
     return prefix,state
 prefix,state=merchant_with_purchases();armor=state['bag'][0]['handle']
 state=request(prefix+'/merchant/sell',{'handle':armor})
+assert state['junkSale'] and not state['junkSale']['identificationNotice']
+state=request(prefix+'/merchant/sale/resolve',{'proceed':True})
+if state.get('junkSale'):state=request(prefix+'/merchant/sale/acknowledge',{})
 assert (state['wallet'],len(state['bag']),len(state['merchant']['stock']),state['clock'])==(840,2,24,476)
 request(prefix+'/merchant/sell',{'handle':armor},400)
 assert request(prefix)['state']=={**state,'message':''}

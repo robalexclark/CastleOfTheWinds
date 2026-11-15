@@ -76,7 +76,7 @@ public sealed class OpeningGameSession
         if (merchantIdentification is not null) throw new NotSupportedException("Resolve the merchant identification prompt before continuing.");
         if (churchOpen) throw new NotSupportedException("Close the temple before continuing."); // recovery-guard: e1-church-modal-flow
         if (bankDeposit is not null) throw new NotSupportedException("Resolve the bank dialog before continuing."); // recovery-guard: e1-bank-deposit
-        if (junkSale is not null) throw new NotSupportedException("Resolve the junk-store sale before continuing."); // recovery-guard: e1-town-merchant-dispatch
+        if (junkSale is not null) throw new NotSupportedException("Resolve the pending sale before continuing."); // recovery-guard: e1-town-merchant-dispatch
     }
     internal Span<byte> Data => world.Player.Data;
     internal IReadOnlyDictionary<ushort, byte[]> ItemRecords => items.Records;
@@ -597,11 +597,12 @@ public sealed class OpeningGameSession
     {
         var item = items.Record(handle);
         ushort shop = Word(0x5ae);
-        if (shop == 3) return item[0] is >= 1 and <= 20 && item[0] != 18 && (item[9] & 8) == 0 &&
-            ((item[9] & 128) == 0 || items.IsEmptyForSale(handle));
-        // Native1070:2a9c quotes unknown kinds through its table/fallback arm; identification is not a sale precondition.
-        return shop <= 7 && shop != 2 && item[0] is >= 1 and <= 20 && MerchantPricingRules.AcceptanceWeight(shop, item[0], shopDefinitions) != 0 &&
-            (item[9] & 6) != 4 && ItemStore.Read32(item, 2) != 0;
+        if (shop > 7 || shop == 2 || item[0] is < 1 or > 20 || (item[9] & 8) != 0 ||
+            MerchantPricingRules.AcceptanceWeight(shop, item[0], shopDefinitions) == 0 ||
+            (item[9] & 128) != 0 && !items.IsEmptyForSale(handle)) return false;
+        return shop == 3 || (!MerchantIdentificationRules.IsKnown(item, Data)
+            ? (Word(0x52a + shop * 14) & 7) < 4
+            : (item[9] & 6) != 4 && ItemStore.Read32(item, 2) != 0);
     }
     uint SellPrice(ushort handle) => MerchantPricingRules.Sell(items.Record(handle), itemDefinitions, Data, Word(0x5ae), Word(0x4c60), Word(0xb0));
     bool CanIdentify(ushort handle)
@@ -670,7 +671,7 @@ public sealed class OpeningGameSession
         lock (gate) return AtomicCommand(() =>
         {
             if (junkSale is not { IdentificationNotice: false } pending)
-                throw new ArgumentException("No junk-store sale decision is pending.");
+                throw new ArgumentException("No sale decision is pending.");
             if (!proceed) { junkSale = null; return SnapshotCore(""); }
             byte[] item = items.Record(pending.Handle);
             bool familyCanSkip = item[0] is 1 or 2 || item[0] is 3 or 4 && item[1] == 0;
@@ -688,20 +689,43 @@ public sealed class OpeningGameSession
         lock (gate) return AtomicCommand(() =>
         {
             if (junkSale is not { IdentificationNotice: true } pending)
-                throw new ArgumentException("No junk-store identification notice is pending.");
+                throw new ArgumentException("No sale identification notice is pending.");
             return CompleteJunkSale(pending.Handle, pending.Price);
         });
     }
     OpeningSnapshot CompleteJunkSale(ushort handle, uint price)
     {
         ushort bag = items.PlayerSlot(13);
-        if (Word(0x5ae) != 3 || !items.Contents(bag).Contains(handle))
-            throw new ArgumentException("The pending junk-store item is no longer in your bag.");
+        if (Word(0x5ae) > 7 || !items.Contents(bag).Contains(handle))
+            throw new ArgumentException("The pending sale item is no longer in your bag.");
+        ushort shop = Word(0x5ae);
+        byte[] item = items.Record(handle);
+        bool discard = shop == 3 || item[1] == 0 || (item[9] & 6) == 4 || ItemStore.Read32(item, 2) == 0;
+        if (discard && shop != 3)
+        {
+            int offset = 0x52a + shop * 14;
+            ushort descriptor = Word(offset);
+            ItemStore.Put(Data, offset, (ushort)((descriptor & ~7) | ((descriptor + 1) & 7)));
+        }
+        List<string> notices = [];
+        if (shop != 3 && (item[8] & 32) != 0 && (ItemStore.Word(item, 14) & 0xfffc) < 20)
+        {
+            uint random = ItemStore.Read32(Data, 0x4eb2);
+            var charges = OriginalRandomRules.Next(random, item[0] == 3 ? (ushort)8 : (ushort)3);
+            var chance = OriginalRandomRules.Next(charges.State, 100);
+            ItemStore.Put32(Data, 0x4eb2, chance.State);
+            if (!MerchantReconditioningRules.Apply(item, itemDefinitions, (ushort)(charges.Value + 2), chance.Value))
+            {
+                discard = true;
+                notices.Add(OriginalTextRecovery.Read(image, 0x38f));
+            }
+        }
         int view = openContainers.IndexOf(handle);
         if (view >= 0) openContainers.RemoveRange(view, openContainers.Count - view);
         items.Remove(bag, handle);
-        List<string> notices = [];
-        foreach (var credit in CurrencyRules.PlanSaleCredit(price))
+        bool sold = discard || items.Append(Word(0x52e + shop * 14), handle, message: id => notices.Add(OriginalTextRecovery.Read(image, id)));
+        if (!sold && !items.Append(bag, handle, false)) throw new InvalidDataException("Original sale restoration failed.");
+        if (sold) foreach (var credit in CurrencyRules.PlanSaleCredit(price))
         {
             ushort[] ids = items.CreditQuantity(credit.DenominationIndex, credit.Quantity);
             for (int index = 0; index < ids.Length; index++)
@@ -713,7 +737,7 @@ public sealed class OpeningGameSession
             }
         }
         // Native1020:0ed0 keeps the sold allocation alive through1058:19e0 credit/fallback allocation.
-        items.FreeInventory(handle);
+        if (discard) items.FreeInventory(handle);
         junkSale = null;
         Advance(ActionCostRules.ScaleRatio(100, Word(0x4d16), Word(0x4d14)));
         if (levels.HasNearbyInterruptEntity()) levels.AppendMessage(0x3f8);
@@ -728,43 +752,25 @@ public sealed class OpeningGameSession
             RequireInput();
             ushort bag = items.PlayerSlot(13);
             if (Word(0x5ae) > 7 || !items.Contents(bag).Contains(handle)) throw new ArgumentException("Select an item in your bag while this merchant is open.", nameof(handle));
-            if (Word(0x5ae) == 3)
+            ushort shop = Word(0x5ae);
+            byte[] item = items.Record(handle);
+            if ((item[9] & 8) != 0)
+                throw new NotSupportedException("Native1030:23b0 sale quantity selection is not recovered."); // recovery-guard: e1-container-transfer
+            if (shop == 2 || MerchantPricingRules.AcceptanceWeight(shop, item[0], shopDefinitions) == 0)
+                return SnapshotCore(OriginalTextRecovery.Read(image, 0x271));
+            if ((item[9] & 128) != 0 && !items.IsEmptyForSale(handle))
+                return SnapshotCore(OriginalTextRecovery.Read(image, 0x371));
+            if (shop != 3)
             {
-                byte[] item = items.Record(handle);
-                if ((item[9] & 8) != 0)
-                    throw new NotSupportedException("Native1030:23b0 sale quantity selection is not recovered."); // recovery-guard: e1-container-transfer
-                if (MerchantPricingRules.AcceptanceWeight(3, item[0], shopDefinitions) == 0)
-                    return SnapshotCore(OriginalTextRecovery.Read(image, 0x271));
-                if ((item[9] & 128) != 0 && !items.IsEmptyForSale(handle))
-                    return SnapshotCore(OriginalTextRecovery.Read(image, 0x371));
-                junkSale = (handle, SellPrice(handle), false);
-                return SnapshotCore("");
-            }
-            if (!CanSell(handle))
-                throw new NotSupportedException("This item's full sale/identification path is still being reconstructed.");
-            uint price = SellPrice(handle); var credits = CurrencyRules.PlanSaleCredit(price);
-            ushort stock = Word(0x52e + Word(0x5ae) * 14); items.Remove(bag, handle);
-            bool sold = items.Append(stock, handle);
-            if (!sold)
-            {
-                if (!items.Append(bag, handle, false)) throw new InvalidDataException("Original sale restoration failed.");
-            }
-            var creditMessages = new List<string>();
-            if (sold) foreach (var credit in credits)
-            {
-                var ids = items.CreditQuantity(credit.DenominationIndex, credit.Quantity);
-                for (int i = 0; i < ids.Length; i++)
+                if (!MerchantIdentificationRules.IsKnown(item, Data))
                 {
-                    string text = OriginalTextRecovery.Read(image, ids[i]);
-                    // Only the original starting purse and pack are exposed by this session.
-                    if (ids[i] is 0x2be or 0x2bd) text += i == 0 ? OriginalTextRecovery.Read(image, 0x278) :
-                        OriginalTextRecovery.Read(image, 0x42).Replace("%i", OriginalTextRecovery.Read(image, 0x1b1), StringComparison.Ordinal);
-                    creditMessages.Add(text);
+                    if ((Word(0x52a + shop * 14) & 7) >= 4) return SnapshotCore(OriginalTextRecovery.Read(image, 0x3f2));
                 }
+                else if ((item[9] & 6) == 4 || ItemStore.Read32(item, 2) == 0)
+                    return SnapshotCore(OriginalTextRecovery.Read(image, 0x277));
             }
-            Advance(ActionCostRules.ScaleRatio(100, Word(0x4d16), Word(0x4d14)));
-            return SnapshotCore(!sold ? "The merchant cannot hold that item." : creditMessages.Count == 0 ? "Sold to the merchant." :
-                "Sold to the merchant. " + string.Join(" ", creditMessages));
+            junkSale = (handle, SellPrice(handle), false);
+            return SnapshotCore("");
             });
         }
     }

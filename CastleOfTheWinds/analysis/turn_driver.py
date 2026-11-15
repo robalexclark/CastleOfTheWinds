@@ -773,15 +773,19 @@ def step(request):
         env['call'](12, 0x0bb0, [0, cpu.reg_read(UC_X86_REG_AX)])
     elif operation == 'merchant-sale':
         handle = request['input'].get('handle')
-        if word(0x5ae) != 3 or type(request['input'].get('proceed')) is not bool:
-            raise ValueError('Junk sale requires merchant3 and a yes/no decision')
+        shop = word(0x5ae)
+        if shop not in (0, 1, 3, 4, 5, 6, 7) or type(request['input'].get('proceed')) is not bool:
+            raise ValueError('Sale requires a retail/junk merchant and a yes/no decision')
+        stock = 0 if shop == 3 else word(0x52e + shop * 14)
+        if shop != 3 and stock not in heap:
+            raise ValueError('Retail sale requires the merchant stock record')
         player_pointer, bag, selected = item_selection_index(handle)
         item = bytes(cpu.mem_read(0xd0000 + heap[handle][0], heap[handle][1]))
         if item[9] & 8:
             raise NotImplementedError('1030:23b0 quantity selection during sale is not recovered')
         # This state is normally supplied by the original object-list windows and
         # mouse-down selection. Execute the WHOLE original drag-release operation.
-        for index, window, container, flags in ((0, 2, bag, 0), (1, 3, 0, 1)):
+        for index, window, container, flags in ((0, 2, bag, 0), (1, 3, stock, 1)):
             row = bytearray(17)
             struct.pack_into('<H', row, 0, window); row[10] = 2; row[11] = flags
             struct.pack_into('<HH', row, 13, selected - 15 if index == 0 else 0xffff, container)
@@ -1101,6 +1105,8 @@ def step(request):
         result_data['oracleContract'] = dict(name='original-item-selection-dispatch',
             nativeEntry='1068:1522', originalSelectionPreserved=True, wholeNativeCommand=False,
             scope='original selection dispatch and existing target continuation; WNDPROC menu lifecycle not invoked')
+    if operation == 'merchant-sale':
+        result_data['oracleContract'] = 'whole-native-1020:0ed0'
     if magic_arrow_target is not None or request.get('operation') in ('item-use', 'item-use-selection') and request['input'].get('cancel'):
         result_data['targetPrompts'] = magic_arrow_prompts
     if allocation_trace is not None:

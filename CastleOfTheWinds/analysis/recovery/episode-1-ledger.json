@@ -7372,7 +7372,10 @@
         "1088:063a",
         "1088:067e",
         "1088:06a0",
-        "1088:0704"
+        "1088:0704",
+        "1020:0ed0",
+        "1070:2c6a",
+        "1068:1956"
       ],
       "callers": [
         "OpeningGameSession.MovePlayerInput",
@@ -7408,7 +7411,11 @@
         "evidence/ghidra/shop7-stock-oracle-episode-1.json",
         "Recovery/JunkStoreSelfTest.cs",
         "analysis/check_public_chapters.py",
-        "evidence/ghidra/episode-1-opening-events/1088_06e2-FUN_1088_06e2.asm"
+        "evidence/ghidra/episode-1-opening-events/1088_06e2-FUN_1088_06e2.asm",
+        "Game/MerchantReconditioningRules.cs",
+        "Recovery/RetailSaleSelfTest.cs",
+        "evidence/ghidra/episode-1-item-transfer/1020_0ed0-FUN_1020_0ed0.asm",
+        "evidence/ghidra/episode-1-item-transfer/1070_2c6a-FUN_1070_2c6a.asm"
       ],
       "owningTests": [
         "OpeningSessionSelfTest",
@@ -7418,13 +7425,14 @@
         "ShopSevenStockSelfTest",
         "analysis/test_turn_driver.py",
         "JunkStoreSelfTest",
-        "analysis/check_public_chapters.py"
+        "analysis/check_public_chapters.py",
+        "RetailSaleSelfTest"
       ],
       "missingOperations": [
-        "Native1030:23b0 quantity selection and1058:1700 null-denomination purse/caller invariants remain unrecovered for junk trades; see e1-container-transfer."
+        "Native1030:23b0 quantity selection and1058:1700 null-denomination purse/caller invariants remain unrecovered for item sales; see e1-container-transfer."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "working-tree",
+      "lastVerifiedCommit": "6f0c384d",
       "knownDivergences": [
         "Retail and event6 junk-store entry/close are implemented through0704/0ab6. Junk sales preserve quote, identification notice, credit-before-free and post-action warning. This entry remains partial for unresolved inventory-transfer dependencies.",
         "Public retail comparison setup is derived only from the pre-command position. Recomputing the same move against the after-position incorrectly supplied HWND4d88 for a hypothetical next tile; the actual-function regression preserves ordinary moves and retains the exact process-local setup only when the real command enters retail."
@@ -7435,7 +7443,12 @@
         "Shared native Win16 ABI purge fixes: SETWINDOWTEXT consumes6bytes (HWND plus far string); BRINGWINDOWTOTOP and DRAWMENUBAR consume2bytes each. Original callers prove the signatures; prior over-purge corrupted the saved DI/phase to97h. This was a harness defect, separately from the missing production shop dispatch.",
         "Native/managed regressions cover all implemented retail event mappings, charged-entry denial, inert non-trap12, original close/return and cached re-entry, comparing complete gameplay/heap/messages/ordered RNG. Public Supports/entry/stock counts/phase/close and atomic06e2 refusal are covered in OpeningSessionSelfTest. Offline component replay from the actual earned D3 frozen state reached all three native shop entries through ordinary inputs, matching shops5/6/7 stock counts12/18/15 and ordered entry RNG draw counts65/89/46. This is an offline component comparison, not an actual campaign merchant visit or a completed D3 campaign; no runtime save or new state fixture is committed.",
         "Original title table1088:0064+3*2 selects text02c7, Olaf's Junk Store. The prior spell-learning label was incorrect;06e2 is only the shop3 wrapper. LearnSpell dialog1030:2308/10a8:066c belongs to level-up/scroll flows, not this town event. This corrects the named missing operation without admitting it.",
-        "Event6 selects shop3 Olaf's Junk Store, without stock creation. Native1020:0ed0 accepts cursed/zero-value items, rejects nonempty containers, preserves the original quote through1956 identification, credits via1058:19e0 before freeing the item, then advances scaled100 time. No changes no game state/time. Completed empty purses use1058:1700 currency value. Charged retail entries now use the bank-proven schedule-before-return seam; four native due-actor regressions were red before correction (6vs4ordered draws)."
+        "Event6 selects shop3 Olaf's Junk Store, without stock creation. Native1020:0ed0 accepts cursed/zero-value items, rejects nonempty containers, preserves the original quote through1956 identification, credits via1058:19e0 before freeing the item, then advances scaled100 time. No changes no game state/time. Completed empty purses use1058:1700 currency value. Charged retail entries now use the bank-proven schedule-before-return seam; four native due-actor regressions were red before correction (6vs4ordered draws).",
+        "Whole1020:0ed0 ordinary retail sales now share the native confirmation/identification stage with junk sales. Unknown records obey descriptor052a low-three-bit limit4; discovered subtype0/cursed/zero-value items increment only those bits and are discarded. Charged low-charge records recondition through1070:2c6a with two ordered RNG draws, original per-charge table value and packed-charge arithmetic. Quotes precede identification/reconditioning; keep/discard, failed checked stock insertion/restoration, credit-before-free, scaled100 time and nearby warning follow native order. JunkSale JSON and resolve/acknowledge endpoints remain compatibility names for the shared sale modal; no public input silently confirms a sale.",
+        "Historical twelve unidentified helper-composition cases remain unchanged in scope/assertions. Known retail public self-test callers and opening/campaign HTTP helpers now explicitly accept/acknowledge the modal; they do not define native reconditioning expected states. New whole-caller development and separately reserved native inputs provide that comparison.",
+        "Sale provenance correction: the earlier native development/held-out label called item08 bit20 cursed, but that is the charged-resource flag. The original raw inputs and outcomes remain unchanged; they establish charged-flag behavior, not native curse coverage. Actual curse classification is item09 masked06 equal04. The separately registered managed JunkStoreSelfTest and new RetailSaleSelfTest use that actual09 mask; new whole-caller native development cases explicitly cover the real curse. No prior held-out input is relabeled as a new validation or replaced.",
+        "Focused whole-caller development comparisons cover six stores No/Yes, descriptor limit/discovery/disposal, charged wand/staff counts0/4/5 with ordered RNG, and checked-stock insertion failure including message/restoration/time. RetailSaleSelfTest checks immutable modal rollback and actual09 curse discovery/counter. New held-out12 inputs remain unrun at the development commit; results are recorded separately against its exact source.",
+        "New retail reservation c1322c64ba874ebd7a2baaf95544eaa6683655120b2492d688ccb3024558a7d0 (1620721bytes) is consumed: first and only validation of all12 inputs against clean6f0c384d matched native/managed complete gameplay state, logical heap, messages and ordered RNG, with evidenceReads empty. No failure, unvalidated case, retirement or replacement occurred. All12 held-out inputs drew zero RNG; the low-charge reconditioning two-draw branches are separate unreserved development coverage, not held-out RNG coverage. Input payloads stayed withheld from the runtime implementer; the external report is retained under /tmp, not as a new fixture. This does not promote unresolved transfer/quantity/null-purse operations to general."
       ]
     },
     {

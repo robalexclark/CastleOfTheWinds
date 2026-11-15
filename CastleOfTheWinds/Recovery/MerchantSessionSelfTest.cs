@@ -42,7 +42,7 @@ public static class MerchantSessionSelfTest
         var sale = new OpeningGameSession(games[0], [45, 45, 45, 45]);
         foreach (ushort action in new ushort[] { 6, 7, 7 }) sale.Move(action);
         for (int i = 0; i < 3; i++) sale.Buy(sale.Snapshot().Merchant!.Stock[0].Handle);
-        var sold = sale.Sell(sale.Snapshot().Bag[0].Handle);
+        var sold = CompleteSale(sale, sale.Snapshot().Bag[0].Handle);
         if (sold.Wallet != 840 || sold.Bag.Length != 2 || sold.Merchant!.Stock.Length != 24 || sold.Clock != 476)
             throw new InvalidOperationException("Sale price/credit/time differs from native execution.");
         sale.CloseMerchant(); actual = StateHash(sale);
@@ -54,7 +54,7 @@ public static class MerchantSessionSelfTest
         ushort walletHandle = ItemStore.Word(overflow.ItemRecords[0x6000], 43 + 14 * 5);
         var walletRecord = overflow.ItemRecords[walletHandle];
         ItemStore.Put32(walletRecord, 20, ItemStore.Read32(walletRecord, 12));
-        var loose = overflow.Sell(overflow.Snapshot().Bag[0].Handle);
+        var loose = CompleteSale(overflow, overflow.Snapshot().Bag[0].Handle);
         if (loose.Wallet != 240 || loose.Bag.Length != 3 || loose.Clock != 476 || loose.Bag[^1].Name != "6 pieces of Gold" ||
             loose.Bag[^1].CanEquip || loose.Bag[^1].CanSell || !loose.Message.Contains("It's too heavy for your Purse", StringComparison.Ordinal))
             throw new InvalidOperationException("Sale credit did not expose the native loose-coin fallback/name/warning without increasing wallet funds.");
@@ -81,6 +81,13 @@ public static class MerchantSessionSelfTest
         UnidentifiedTransferCompositionMatchesNative(games[0]);
         MerchantIdentificationMatchesNative(games[0]);
         Console.WriteLine("PASS episode-one connected merchants: shop zero transactions, shop one event4 entry and native stock purchases, shop four event15 entry, mode-two stock and transactions, shop seven/five/six purchases and sales, twelve unidentified low-level transfer compositions (not whole public sale callers), and shop two confirmation/identification fee transactions match recovered native behavior.");
+    }
+    static OpeningSnapshot CompleteSale(OpeningGameSession session, ushort handle)
+    {
+        var result = session.Sell(handle);
+        if (result.JunkSale is not null) result = session.ResolveJunkSale(true);
+        if (result.JunkSale is { IdentificationNotice: true }) result = session.AcknowledgeJunkSale();
+        return result;
     }
     static void MerchantIdentificationMatchesNative(NeImage image)
     {
@@ -172,7 +179,7 @@ public static class MerchantSessionSelfTest
                 StateHash(session) != test.GetProperty("stateSha256").GetString())
                 throw new InvalidDataException($"Shop-{shop} purchase case {itemIndex}, kind {raw[0]}/{raw[1]}, differs from native state.");
             var sale = test.GetProperty("sale");
-            var sold = session.Sell(item);
+            var sold = CompleteSale(session, item);
             if (sold.Wallet != sale.GetProperty("wallet").GetUInt32() || sold.Clock != sale.GetProperty("clock").GetUInt32() ||
                 ItemStore.Read32(session.Data, 0x4eb2) != sale.GetProperty("rng").GetUInt32() ||
                 sold.Merchant?.Stock.Length != sale.GetProperty("stockCount").GetInt32() ||
@@ -219,7 +226,7 @@ public static class MerchantSessionSelfTest
         state = session.Buy(first);
         if (state.Wallet != 1084 || state.Bag.Length != 1 || state.Merchant?.Stock.Length != 14)
             throw new InvalidOperationException("Shop-one purchase differs from native pricing/payment/time state.");
-        state = session.Sell(first);
+        state = CompleteSale(session, first);
         if (state.Wallet != 1324 || state.Bag.Length != 0 || state.Merchant?.Stock.Length != 15)
             throw new InvalidOperationException("Shop-one sale acceptance/credit differs from native state.");
         session.CloseMerchant();
@@ -305,7 +312,7 @@ public static class MerchantSessionSelfTest
         state = session.Buy(merchant.Stock[0].Handle);
         if (state.Wallet != 375 || state.Bag.Length != 1 || state.Merchant?.Stock.Length != 13)
             throw new InvalidOperationException("Shop-four purchase differs from native pricing/payment/time state.");
-        state = session.Sell(state.Bag[0].Handle);
+        state = CompleteSale(session, state.Bag[0].Handle);
         if (state.Wallet != 1875 || state.Bag.Length != 0 || state.Merchant?.Stock.Length != 14)
             throw new InvalidOperationException("Shop-four sale acceptance/credit differs from native state.");
         session.CloseMerchant(); string actual = StateHash(session);
