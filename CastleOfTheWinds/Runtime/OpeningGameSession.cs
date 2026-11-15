@@ -2088,6 +2088,9 @@ public sealed class OpeningGameSession
         message = string.Join("\r\n", (message.Length == 0 ? Array.Empty<string>() : new[] { message }).Concat(levels.Messages));
         string? deathReason = world.Player.Data[0x4eb6] == 4 ? System.Text.Encoding.Latin1.GetString(Data.Slice(0x4d8e, 80)).Split('\0')[0] : null;
         var wallet = items.Wallet();
+        // Original fixed-slot/belt Use remains valid when the bag slot is empty.
+        ushort bagHandle = items.PlayerSlot(13);
+        ushort[] bagItems = bagHandle == 0 ? [] : items.Contents(bagHandle);
         byte floorIndex = Map[(Position.Y * 64 + Position.X) * 3 + 2];
         ushort floor = floorIndex == 0 ? (ushort)0 : ItemStore.Word(world.MapObjects[floorIndex], 2);
         var ground = floor == 0 ? Array.Empty<ItemView>() : items.Contents(floor).Where(handle => handle != 0).Select(handle => new ItemView(handle, ItemName(handle), 0, CanOpen: (items.Record(handle)[9] & 128) != 0 && AccessibleContainer(handle))).ToArray();
@@ -2125,7 +2128,7 @@ public sealed class OpeningGameSession
         ChurchView? church = churchOpen ? new("Temple of Odin", churchServices, churchCurseSelectionOpen, churchCurseTargets) : null;
         return new(Position.X, Position.Y, unchecked((short)Word(0x4cfc)), unchecked((short)Word(0x4cfe)), unchecked((short)Word(0x4d00)), unchecked((short)Word(0x4d02)),
             Word(0x4d04), ItemStore.Read32(Data, 0x3cfa), Data.Slice(0x4c52, 7).ToArray().Select(value => (int)value).ToArray(), Data.Slice(0x4cec, 4).ToArray().Select(value => (int)value).ToArray(), female, message,
-            CurrencyRules.WalletTotal(wallet), wallet.Bank, merchant, items.Contents(items.PlayerSlot(13)).Select(handle =>
+            CurrencyRules.WalletTotal(wallet), wallet.Bank, merchant, bagItems.Select(handle =>
             {
                 byte[] item = items.Record(handle); bool canIdentify = CanIdentify(handle);
                 return new ItemView(handle, ItemName(handle), merchant is null || !CanSell(handle) ? 0 : SellPrice(handle), CanEquip(handle), CanSell(handle), CanUseItem(item), null,

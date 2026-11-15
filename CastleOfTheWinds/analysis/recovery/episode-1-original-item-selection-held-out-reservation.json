@@ -3,7 +3,7 @@
   "episode": 1,
   "operation": "item-use-selection",
   "reservedAfterCommit": "cebd448b",
-  "status": "reserved",
+  "status": "validated",
   "policy": "Prepared component inputs only, never campaign evidence. Do not run these cases until managed original-selection implementation is complete. Preserve every outcome, including failures and unsupported setup; do not replace or retire a failed case. Existing evidence templates and native factory/transfer setup only, no new captures.",
   "sourceTemplate": "default-creature-scheduler-episode-1 traces[0].before; thief case uses entity-thief-handler-episode-1 traces[0].before",
   "setup": "Create items using native1070:07c2 mode64 (amulet mode6); install actual ownership with native1068:06d4/0162 and equipment134c where applicable. Setup is explicit prepared component composition, not campaign or whole transfer proof. Preserve RNG, ancestor weights and actual belt identity. No bag alias during use.",
@@ -66,5 +66,72 @@
       "beltSubtype": 4,
       "selectionIndex": 17
     }
-  ]
+  ],
+  "validation": {
+    "sourceCommit": "449fddcf",
+    "firstValidationOnly": true,
+    "passed": 7,
+    "failed": 0,
+    "totalOrderedRandomDraws": 341,
+    "artifacts": "/tmp/cotw-original-selection-heldout-first-validation",
+    "outcomes": [
+      {
+        "id": "fixed-amulet-first",
+        "outcome": "native-managed-match",
+        "orderedRandomDraws": 4,
+        "requestSha256": "28d8473faf99e1552a084a043177f9461b2f989d3c9ec8f33761683302cd8901",
+        "nativeSha256": "e885c3d7c107b8ecc43b390bdf26c34f989deabde5199b2f28bb86df4c8dbbcf",
+        "managedSha256": "145aa627d9188895c4c7819bda1c36f17afde9354f05f6b727b3ff8cae03b682"
+      },
+      {
+        "id": "fixed-amulet-activated",
+        "outcome": "native-managed-match",
+        "orderedRandomDraws": 4,
+        "requestSha256": "47e2192d954c4d1fd2dcf533758f0f904ae99d31636e0fbcac42f15346e58062",
+        "nativeSha256": "76fd1b5442a93ab540c6e7e29dc44a07e399577704e6b018f1f4c11705d25a7c",
+        "managedSha256": "c24ece57fc75569a0ef4151d72f04e37a53d62bfecba9bdfcc0d113cfb8dd5e3"
+      },
+      {
+        "id": "belt-water-slot1",
+        "outcome": "native-managed-match",
+        "orderedRandomDraws": 8,
+        "requestSha256": "4d116da37be5a4dad2d97c99f92962c242387d5b785c64f15c68edf18647d5c4",
+        "nativeSha256": "2a4eeb07f2e1a08e862a5ede49a9eb93079790580df5de4971c10ca6a91613c9",
+        "managedSha256": "ab1edca18128f7a6980c0986f8465e91fcddf87e05a70ce997118572dea351e0"
+      },
+      {
+        "id": "belt-cure-slot2",
+        "outcome": "native-managed-match",
+        "orderedRandomDraws": 8,
+        "requestSha256": "64db577d2cbbfa16803159031213c21fe4786190aec782d364993ad296e39b9d",
+        "nativeSha256": "3f0f21103e532d9e951604c6a343122349fa06d429a104bc5c77f7d09aa69522",
+        "managedSha256": "dd6ea616e648fe5a749e9b95028ff4e7546329fbf6f5844dff0aa2496430363c"
+      },
+      {
+        "id": "belt-detect-objects-charged-slot0",
+        "outcome": "native-managed-match",
+        "orderedRandomDraws": 8,
+        "requestSha256": "b77507c1cac09f804060487e943aaccc319da4ade128512db178aeb2cd61dfc2",
+        "nativeSha256": "405a059b0bfd41cec2fe23e32ffa642ebdf5fd7d02ae57fe31d928268ed9d607",
+        "managedSha256": "4a77c2477a8d91e11df3aa21ac8ab8c6a6341b2fbd1b66f754b8f219b4ce045c"
+      },
+      {
+        "id": "belt-water-due-thief",
+        "outcome": "native-managed-match",
+        "orderedRandomDraws": 1,
+        "requestSha256": "e34a71a870ba10b07574b752e08b5e55fa25cc85d758c83de49532294eabb4c7",
+        "nativeSha256": "cd506aadd8fa77ca917d4cc4833916e40b95e83ec06604f5643a46793290efd5",
+        "managedSha256": "d18ee6df82835983e7007ce3f12e0effab9ad0bf6d2e3bab2b36c67b325355c7"
+      },
+      {
+        "id": "belt-cure-subtype11-slot2",
+        "outcome": "native-managed-match",
+        "orderedRandomDraws": 308,
+        "requestSha256": "6e43ace6ca5ed6108afefecbfa0d23943daea0e9bc8a983eb22a03a2332ab641",
+        "nativeSha256": "359d998b16ecb0f564996aed1227f99225e151c15c32a1ba20934f70b2607239",
+        "managedSha256": "9ab1fa022d05a5148b8c1bfcad6ac2474bdb12b487818a2d73974caea39bc59a"
+      }
+    ],
+    "limitations": "Reserved thief trace0 exercises a due sleeping actor, not successful theft. Separate unreserved trace2 found the missing-bag SnapshotCore dependency; that exact failed input is now a consumed regression, not a replacement held-out case. No fixture/admission changes or full WNDPROC/menu lifecycle equivalence claim."
+  }
 }

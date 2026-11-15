@@ -350,6 +350,34 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(struct.unpack_from('<H',after,0x3f)[0],belt)
         self.assertEqual(used['state']['records'],managed['state']['records'])
 
+    def test_original_fixed_use_without_bag_keeps_due_thief_on_actual_belt(self):
+        # Consumed development failure: exact existing thief trace2 + native factory setup.
+        source=dict(self.thief_traces[2]['before'],records=dict(self.thief_traces[2]['before']['records']))
+        player=struct.unpack_from('<H',bytes.fromhex(source['data']),0x4dea)[0]
+        before=bytes.fromhex(source['records'][str(player)])
+        self.assertEqual(struct.unpack_from('<H',before,43+13*5)[0],0)
+        belt=struct.unpack_from('<H',before,0x3f)[0]
+        made=step(dict(operation='item-factory',state=source,
+            input=dict(kind=5,subtype=10,mode=6,depth=8,attachToContainer=player,containerSlot=10)))
+        request=dict(operation='item-use-selection',state=made['state'],input=dict(selectionIndex=10))
+        native,_=self.compare(request,logical_heap_handles=True)
+        after=bytes.fromhex(native['state']['records'][str(player)])
+        self.assertEqual(struct.unpack_from('<H',after,0x3f)[0],belt)
+        self.assertEqual(struct.unpack_from('<H',after,43+13*5)[0],0)
+        self.assertEqual(native['messages'],['Something seems missing...'])
+        self.assertEqual([(d['bound'],d['value']) for d in native['randomDraws']],[(2,1),(2,0),(3,1)])
+        oldbelt=bytes.fromhex(made['state']['records'][str(belt)])
+        newbelt=bytes.fromhex(native['state']['records'][str(belt)])
+        self.assertNotEqual(oldbelt,newbelt)  # Due thief really removed a belt child.
+        # Absence is permitted; an unresolved nonzero bag handle must still fail.
+        bad=dict(made['state'],records=dict(made['state']['records']))
+        raw=bytearray.fromhex(bad['records'][str(player)]);struct.pack_into('<H',raw,43+13*5,65534)
+        bad['records'][str(player)]=raw.hex()
+        self.managed.stdin.write(json.dumps(dict(request,state=bad))+'\n');self.managed.stdin.flush()
+        refused=json.loads(self.managed.stdout.readline())
+        self.assertEqual(refused['error'],'Unresolved item handle.')
+        self.assertEqual(refused['errorType'],'InvalidDataException')
+
     def test_bag_item_effect_dispatch_composition_selects_bag_slot_not_logical_handle(self):
         state = step(dict(operation='construct-dungeon', input=dict(seed=0x0c0ffee0, floor=3,
                      difficulty=0, attributes=[46, 46, 46, 46], purchases=0)))['state']
