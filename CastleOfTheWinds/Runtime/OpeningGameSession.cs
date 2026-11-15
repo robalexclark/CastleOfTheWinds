@@ -211,7 +211,7 @@ public sealed class OpeningGameSession
         if (index != 0 && world.MapObjects[index][5] >> 2 == 9 && Word(0x96) == 1 && ItemStore.Word(world.MapObjects[index], 6) == 1) return true;
         byte eventType = index == 0 ? (byte)0 : (byte)(world.MapObjects[index][5] >> 2);
         if (eventType == 5) return true;
-        return categories[Map[offset]] != 11 && index != 0 && (eventType is 1 or 3 or 4 or 8 or 12 or 13 or 14 or 15);
+        return categories[Map[offset]] != 11 && index != 0 && (eventType is 1 or 3 or 4 or 8 or 12 or 13 or 14 or 15 or 16 or 17 or 18);
     }
 
     OpeningSnapshot AtomicCommand(Func<OpeningSnapshot> operation)
@@ -355,6 +355,10 @@ public sealed class OpeningGameSession
                 byte failedIndex = Map[failedOffset + 2];
                 if (categories[Map[failedOffset]] == 11)
                     throw new NotSupportedException("This trap or its destination is outside the recovered dungeon route.");
+                if (failedIndex != 0 && world.MapObjects[failedIndex][5] >> 2 is 2 or 6)
+                    throw new NotSupportedException(world.MapObjects[failedIndex][5] >> 2 == 6 // recovery-guard: e1-town-merchant-dispatch
+                        ? "1088:06e2 shop3 spell-learning dialog is not recovered."
+                        : "1088:02b4 bank dialog is not recovered.");
                 if (failedIndex != 0 && world.MapObjects[failedIndex][5] >> 2 == 7 && TryConnection(failedTarget, out ushort destination, out ushort entry))
                     levels.RequireCanEnter(destination, entry);
                 if (failedIndex != 0 && world.MapObjects[failedIndex][5] >> 2 == 19 && ItemStore.Word(world.MapObjects[failedIndex], 6) == 0x36b &&
@@ -381,10 +385,10 @@ public sealed class OpeningGameSession
             Map[offset] = plan.Terrain;
             if (movement.Previous is MapPosition previous)
             {
-                world.Player.Data[0x4d1c] = (byte)movement.Current.Y; world.Player.Data[0x4d1d] = (byte)movement.Current.X;
-                world.Player.Data[0x4d1e] = (byte)previous.Y; world.Player.Data[0x4d1f] = (byte)previous.X;
+                levels.CommitOrdinaryPosition(previous, movement.Current);
             }
             string message = requireInput && plan.Route == PlayerStepRoute.Stopped ? "That way is blocked." : "";
+            string? merchantNotice = null;
             bool categoryElevenTrapTypeTwelve = (plan.Flags & 1) != 0 && categories[plan.Terrain] == 11 && obj is not null && (obj[4] & 0x7f) == 12;
             ushort? scheduledElapsed = null;
             foreach (var request in movement.Requests)
@@ -398,8 +402,17 @@ public sealed class OpeningGameSession
                     {
                         BinaryPrimitives.WriteUInt16LittleEndian(world.Player.Data.AsSpan(0x330), 0);
                         int eventType = obj![5] >> 2;
-                        if (eventType is 1 or 3 or 4 or 12 or 15)
-                            EnterMerchant(obj, eventType switch { 1 => (ushort)2, 3 => (ushort)0, 4 => (ushort)1, 12 => (ushort)7, _ => (ushort)4 });
+                        if (eventType is 1 or 3 or 4 or 15 or 16 or 17 or 18)
+                        {
+                            EnterMerchant(obj, eventType switch { 1 => (ushort)2, 3 => (ushort)0, 4 => (ushort)1,
+                                15 => (ushort)4, 16 => (ushort)5, 17 => (ushort)6, _ => (ushort)7 });
+                            if (Word(0x508) != 0) merchantNotice = levels.Messages[^1];
+                        }
+                        else if (eventType == 12)
+                        {
+                            // Native non-trap jump-table entry1088:1718+22 is18d5 (no event).
+                            // Trap kind12 is dispatched separately by the category-eleven arm.
+                        }
                         else if (eventType == 5)
                         {
                             if (Word(0x508) != 0) message = OriginalTextRecovery.Read(image, 0x2b5);
@@ -447,6 +460,9 @@ public sealed class OpeningGameSession
                 }
             }
             if (scheduledElapsed is ushort elapsed) Advance(elapsed);
+            // The native message window precedes the scheduled return step. Keep its
+            // notice when Advance/queued movement starts a new combat message batch.
+            if (merchantNotice is not null) levels.PrependMessage(merchantNotice);
             if (Word(0x5ae) != 0xffff) { world.Player.Data[0x4eb6] = 2; }
             return SnapshotCore(message);
     }
@@ -510,7 +526,7 @@ public sealed class OpeningGameSession
         }
         ShopEntryRules.Enter(shop, world.Player.Data, mapObject, titleIds, CreateStock, Restock,
             id => items.Allocate(System.Text.Encoding.Latin1.GetBytes(OriginalTextRecovery.Read(image, id) + "\0")),
-            _ => throw new NotSupportedException("Blocked merchant entry is not enabled in the empty opening world."), (_, _, _, _) => { });
+            levels.AppendMessage, (_, _, _, _) => { });
         ItemStore.Put32(world.Player.Data, 0x4eb2, random);
     }
     uint BuyPrice(ushort handle)
@@ -1907,7 +1923,7 @@ public sealed class OpeningGameSession
         var wallet = items.Wallet();
         byte floorIndex = Map[(Position.Y * 64 + Position.X) * 3 + 2];
         ushort floor = floorIndex == 0 ? (ushort)0 : ItemStore.Word(world.MapObjects[floorIndex], 2);
-        var ground = floor == 0 ? Array.Empty<ItemView>() : items.Contents(floor).Where(handle => handle != 0).Select(handle => new ItemView(handle, ItemName(handle), 0, CanOpen: (items.Record(handle)[9] & 128) != 0)).ToArray();
+        var ground = floor == 0 ? Array.Empty<ItemView>() : items.Contents(floor).Where(handle => handle != 0).Select(handle => new ItemView(handle, ItemName(handle), 0, CanOpen: (items.Record(handle)[9] & 128) != 0 && AccessibleContainer(handle))).ToArray();
         if (openContainers.Count != 0 && !AccessibleContainer(openContainers[^1])) openContainers.Clear();
         ContainerInventoryView? container = openContainers.Count == 0 ? null : new(openContainers[^1], ItemName(openContainers[^1]),
             openContainers.Count > 1 ? openContainers[^2] : null, items.Contents(openContainers[^1]).Where(handle => handle != 0)

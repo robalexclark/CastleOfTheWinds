@@ -17,7 +17,7 @@ import check_recovery_admissions
 import accept_episode_one_ending as ending_acceptance
 from accept_episode_one_ending import has_native_matched_death, validate_attempt_slot
 from check_public_save_restart import require_inactive_caches_preserved
-from campaign_route_rules import actor_safe, adjacent_actor_action, armor_protection_bonus, can_rest_for_health, campaign_church_service, campaign_depth_target_reached, campaign_phase_door_position_is_new, campaign_recovery_funding_target, campaign_recovery_item_types, campaign_training_target, campaign_town_stair_order, town_return_connectors, canonicalize_record_handles, choose_armor_upgrade, choose_retreat_action, choose_secret_route, floor_item_tiles, has_poison_attack_descriptor, has_player_shield, has_timed_effect, is_container_record, is_mana_restoration_item, native_comparison_clock_matches, nearest_campaign_target_order, nearest_target_order, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, normalize_native_key_bindings, normalize_timed_queue_tail, retain_campaign_target, route_prefix_to_actor, safer_target_order, safer_training_target_order, secret_door_search_positions, should_cast_campaign_heal, should_cast_campaign_phase_door, should_cast_campaign_shield, should_checkpoint_floor, should_checkpoint_progress, should_refresh_final_floor, should_replace_campaign_checkpoint, should_retreat_for_poison, should_rest_for_mana, training_actor_positions
+from campaign_route_rules import actor_safe, adjacent_actor_action, armor_protection_bonus, can_rest_for_health, campaign_church_service, campaign_depth_target_reached, campaign_phase_door_position_is_new, campaign_recovery_funding_target, campaign_recovery_item_types, campaign_training_target, campaign_town_stair_order, town_return_connectors, canonicalize_record_handles, choose_armor_upgrade, choose_retreat_action, choose_secret_route, floor_item_tiles, has_poison_attack_descriptor, has_player_shield, has_timed_effect, is_container_record, is_mana_restoration_item, native_comparison_clock_matches, nearest_campaign_target_order, nearest_target_order, normalize_actor_refresh_latch, normalize_native_bitmap_handles, normalize_native_key_bindings, normalize_timed_queue_tail, retain_campaign_target, route_prefix_to_actor, safer_target_order, safer_training_target_order, secret_door_search_positions, should_cast_campaign_heal, should_cast_campaign_phase_door, should_cast_campaign_shield, should_checkpoint_floor, should_checkpoint_progress, should_refresh_final_floor, should_replace_campaign_checkpoint, should_retreat_for_poison, should_rest_for_mana, training_actor_positions
 from check_recovery_ledger import ROOT, validate, validate_custom_handler_reservation, validate_manticore_viewport_bypass_reservation, validate_world_effect_7c_reservation, validate_world_effect_7c_explicit_species_reservation, validate_effect_23_27_reservation, validate_effect_28_2d_reservation, validate_world_effect_7d_reservation, validate_rune_return_expiry_reservation, validate_reservation, validate_reserved_literals, validate_thief_escape_reservation, validate_thief_escape_topology_reservation, validate_thief_escape_fallback_reservation, validate_clock_rebase_reservation, validate_calendar_rollover_reservation, validate_custom_due_reservation
 from check_recovery_admissions import candidates, guards, check_admissions, check_guards, check_new_guards, check_scoped_ranges, check_migrations, check_record_admissions, check_episode_one_item_admissions
 
@@ -767,6 +767,34 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
         self.assertNotIn('critical_health',request)
         retreat=source.split("if type(body.get('action')) is int and body['action'] in range(1,9)",1)[1].split("if os.environ.get('COTW_FIGHT_ADJACENT_FIRST')",1)[0]
         self.assertIn('not allow_close_combat:',retreat)
+
+    def test_campaign_http_blocks_unaffordable_helper_casts_before_post(self):
+        import urllib.request
+        source = ast.parse((ROOT/'analysis/check_dungeon_entry_http.py').read_text())
+        function = next(node for node in source.body if isinstance(node, ast.FunctionDef) and node.name == 'http_request')
+        namespace = {'json': json, 'urllib': urllib, 'BASE': 'http://local-test'}
+        exec(compile(ast.Module(body=[function], type_ignores=[]), '<campaign-http>', 'exec'), namespace)
+        calls = []
+        player = {}
+        class Response(io.BytesIO):
+            status = 200
+        def respond(request):
+            calls.append(request.get_method())
+            return Response(json.dumps({'state': player} if request.data is None else {'accepted': True}).encode())
+        with patch('urllib.request.urlopen', side_effect=respond):
+            for mana, cost, affordable in ((0, 1, False), (1, 2, False), (-1, 1, False), (2, 2, True), (0, 0, True)):
+                with self.subTest(mana=mana, cost=cost):
+                    player.update(mana=mana, spells=[{'index': 4, 'manaCost': cost}])
+                    calls.clear()
+                    if affordable:
+                        self.assertTrue(namespace['http_request']('/api/games/one/spells/cast', {'index': 4})['accepted'])
+                    else:
+                        with self.assertRaisesRegex(ValueError, 'available mana'):
+                            namespace['http_request']('/api/games/one/spells/cast', {'index': 4})
+                    self.assertEqual(calls, ['GET', 'POST'] if affordable else ['GET'])
+            calls.clear()
+            namespace['http_request']('/api/games/one/move', {'action': 3})
+            self.assertEqual(calls, ['POST'])
 
     def test_campaign_rest_compares_native_during_slow_poison(self):
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
@@ -1592,18 +1620,23 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
         self.assertIn('timed_queue_handles={struct.unpack_from(\'<H\',native_data,pointer)[0] for pointer in (0x504,0x506)}',compare)
         self.assertIn('normalize_timed_queue_tail(native_record,managed_record)',compare)
 
-    def test_campaign_comparison_ignores_only_viewport_bounds(self):
-        native, managed = bytearray(0x6000), bytearray(0x6000)
-        viewport = (0x3d84, 0x4be8, 0x4dde, 0x3cf6)
-        for offset in viewport: native[offset] = 1
-        native[0x495e] = 1
-        native[0x4d68] = 1
-        native[0x4cfc] = 1
-        normalize_incidental_viewport(native, managed)
-        self.assertTrue(all(native[offset:offset + 2] == managed[offset:offset + 2] for offset in viewport))
-        self.assertNotEqual(native[0x495e], managed[0x495e])
-        self.assertNotEqual(native[0x4d68], managed[0x4d68])
-        self.assertNotEqual(native[0x4cfc], managed[0x4cfc])
+    def test_campaign_comparison_preserves_gameplay_viewport_bounds(self):
+        source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
+        function=next(node for node in ast.parse(source).body if isinstance(node,ast.FunctionDef)
+                      and node.name=='_compare_public_step')
+        namespace=dict(globals(),ANALYSIS=ROOT/'analysis',test_now='1993-08-07T14:22:09+00:00',
+            step_comparison_diagnostic={},prepare_target_comparison_state=lambda operation,inputs,state:state)
+        exec(compile(ast.Module(body=[function],type_ignores=[]),'<actual-public-comparator>','exec'),namespace)
+        for offset in (0x3d84,0x4be8,0x4dde,0x3cf6):
+            for byte in (0,1):
+                with self.subTest(offset=offset,byte=byte):
+                    native=bytearray(65536);native[offset+byte]=1
+                    def output(data):return dict(result=0,randomDraws=[],messages=[],unsupported=None,evidenceReads=[],
+                        state=dict(data=data.hex(),records={},nextHandle=0x6000))
+                    outcomes=[subprocess.CompletedProcess([],0,json.dumps(output(native)),''),
+                              subprocess.CompletedProcess([],0,json.dumps(output(bytearray(65536))),'' )]
+                    with patch.object(subprocess,'run',side_effect=outcomes),self.assertRaisesRegex(AssertionError,'gameplay-data mismatch'):
+                        namespace['_compare_public_step']('turn',dict(elapsed=1,stop=False),{})
 
     def test_actor_record_canonicalization_preserves_attack_words_that_look_like_handles(self):
         handle = 0x60fa

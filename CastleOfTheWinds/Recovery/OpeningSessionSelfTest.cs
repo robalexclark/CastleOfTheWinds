@@ -20,6 +20,7 @@ public static class OpeningSessionSelfTest
         CheckPartOneEnding(games[0]);
         CheckCleanStartClockDeterminism(games[0]);
         CheckLiveOpeningShopScene(games[0]);
+        CheckPublicRetailEventDispatch(games[0]);
         CheckObjectFreeListSurvivesWorldConstruction(games[0]);
         CheckCleanStartDungeonRoundTrip(games[0]);
         CheckQueuedStairDispatch(games[0]);
@@ -87,6 +88,51 @@ public static class OpeningSessionSelfTest
         CheckEquipmentResistanceCallbacks(games[0]);
         CheckScheduledEquipmentExpiry(games[0]);
         Console.WriteLine("PASS episode-one opening session: 4,096 sequential commands match complete original initialization/world/movement/time execution; three clean-start seeds reach the first dungeon, return to town, reach a merchandise shop, buy an item and survive a fresh-process save/reload; queued action10 matches direct down-stair movement, native story pages queue in callback order, Part One Save As success/failure/retry/continue paths match the traced ending, spent highway markers are passable, unsupported ground items refuse before movement, and occupied generated stairs run the encounter in place.");
+    }
+
+    static void CheckPublicRetailEventDispatch(NeImage image)
+    {
+        foreach (byte kind in new byte[] { 16, 17, 18, 12, 6 })
+        foreach (bool blocked in new[] { false, true })
+        {
+            var session = new OpeningGameSession(image, [72, 45, 72, 41], randomSeed: 0x10203040,
+                timeProvider: CleanStartClock());
+            session.MovePlayerInput(6); session.MovePlayerInput(7);
+            var origin = session.Snapshot();
+            int cell = 0xce2 + (origin.Y * 64 + origin.X - 1) * 3;
+            byte index = session.Data[cell + 2];
+            Require(index != 0, "Retail event test lost its original merchant tile.");
+            session.MapObject(index)[5] = (byte)(kind << 2);
+            ItemStore.Put(session.Data, 0x508, blocked ? (ushort)1 : (ushort)0);
+            byte[] descriptors = session.Data.Slice(0x522, 112).ToArray();
+            if (kind == 6)
+            {
+                byte[] before = session.Data.ToArray();
+                Require(!session.Supports(7), "Unrecovered spell-learning shop was advertised as an empty retail shop.");
+                try { session.MovePlayerInput(7); throw new InvalidDataException("Unrecovered spell-learning shop entered."); }
+                catch (NotSupportedException error) when (error.Message.Contains("1088:06e2", StringComparison.Ordinal)) { }
+                Require(session.Data.SequenceEqual(before), "Spell-shop refusal changed state.");
+                continue;
+            }
+            Require(session.Supports(7), "Recovered retail/default event was not advertised.");
+            var opened = session.MovePlayerInput(7);
+            if (kind == 12 || blocked)
+            {
+                Require(opened.Merchant is null && session.Data.Slice(0x522, 112).SequenceEqual(descriptors),
+                    "Native default/blocked event created merchant stock or a title.");
+                if (kind != 12)
+                    Require(opened.Message == "The charge around you prevents entry!" && opened.X == origin.X && opened.Y == origin.Y,
+                        "Blocked retail entry lost its notice or native return step.");
+                continue;
+            }
+            ushort shop = (ushort)(kind - 11);
+            Require(opened.Merchant?.Type == shop && opened.Merchant.Stock.Length == (shop == 5 ? 12 : shop == 6 ? 18 : 15),
+                "Town retail event selected the wrong stock operation.");
+            Require(session.Data[0x4eb6] == 2, "Retail entry did not enter inventory phase.");
+            var closed = session.CloseMerchant();
+            Require(closed.Merchant is null && closed.X == origin.X && closed.Y == origin.Y,
+                "Retail closure did not restore the entry position.");
+        }
     }
 
     static void CheckLiveOpeningShopScene(NeImage image)

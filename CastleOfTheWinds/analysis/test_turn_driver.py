@@ -1,5 +1,6 @@
 """Differential checks over existing evidence; no evidence is generated or updated."""
 import gzip
+import ast
 import base64
 import hashlib
 import json
@@ -315,7 +316,7 @@ class TurnDriverTest(unittest.TestCase):
         request = dict(operation='spell-phase-door',
                        input={'index': 4, 'animationClockCentiseconds': list(range(0, 102400, 100)),
                               'localDateTime': '1993-08-07T14:22:09+00:00'}, state=state)
-        incidental = {0x3cf6, 0x3d84, 0x4dde, *range(0x4140, 0x4144)}
+        incidental = set(range(0x4140, 0x4144))
         native, managed = self.compare(request, allowed_data_differences=incidental)
         self.assertEqual(native['messages'], ["You don't have enough mana.  Casting this spell may damage your health. Continue?",
                                               *trace['texts']])
@@ -334,7 +335,7 @@ class TurnDriverTest(unittest.TestCase):
         request = dict(operation='spell-immediate',
                        input={'index': 4, 'animationClockCentiseconds': list(range(0, 102400, 100)),
                               'localDateTime': '1993-08-07T14:22:09+00:00'}, state=state)
-        native, managed = self.compare(request, allowed_data_differences={0x3cf6, 0x3d84, 0x4dde, *range(0x4140, 0x4144)})
+        native, managed = self.compare(request, allowed_data_differences=set(range(0x4140, 0x4144)))
         self.assertEqual(native['messages'][0], "You don't have enough mana.  Casting this spell may damage your health. Continue?")
         self.assertEqual(native['state']['records'], managed['state']['records'])
 
@@ -999,6 +1000,56 @@ class TurnDriverTest(unittest.TestCase):
             self.assertEqual(data[0x4eb6], 4)
             self.assertEqual(int.from_bytes(data[0x4cfc:0x4cfe], 'little', signed=True), 0)
 
+    def test_ordinary_movement_commits_gameplay_viewport_before_ranged_ai(self):
+        # Existing native odd-descriptor template; vary inputs, never capture a campaign.
+        trace=json.loads(gzip.decompress((ROOT/'evidence/ghidra/entity-odd-descriptor-episode-1.json.gz').read_bytes()))['traces'][0]
+        for view in ('stale','correct','full','inherited'):
+            for option,margin,center,animation in ((0,0,0,0),(1,0,0,1),(1,2,13,0)):
+                with self.subTest(view=view,option=option,margin=margin,animation=animation):
+                    state=dict(trace['before'],records=dict(trace['before']['records']))
+                    data=bytearray.fromhex(state['data']);width=48;height=40;x=40;y=18
+                    struct.pack_into('<H',data,0x5ae,0xffff)
+                    data[0x4d1c:0x4d20]=bytes((y,x,y,x))
+                    now=struct.unpack_from('<I',data,0x3cfa)[0]
+                    registry=struct.unpack_from('<H',data,0x4eba)[0]
+                    actors=bytes.fromhex(state['records'][str(registry)])
+                    for i in range(struct.unpack_from('<H',actors)[0]):
+                        handle=struct.unpack_from('<H',actors,4+i*2)[0]
+                        actor=bytearray.fromhex(state['records'][str(handle)])
+                        struct.pack_into('<I',actor,14,now+10000)
+                        if handle==trace['actor']:
+                            actor[22]=y+1;actor[23]=x+3;actor[10]=15;actor[11]=0
+                            struct.pack_into('<I',actor,14,now-1)
+                        state['records'][str(handle)]=actor.hex()
+                    actor_index=next(i for i in range(1,256)
+                        if (h:=struct.unpack_from('<H',data,0x4960+i*2)[0]) and
+                        len(bytes.fromhex(state['records'][str(h)]))==8 and
+                        struct.unpack_from('<H',bytes.fromhex(state['records'][str(h)]))[0]==trace['actor'])
+                    for yy in range(height):
+                        for xx in range(width):
+                            off=0xce2+(yy*64+xx)*3;data[off:off+3]=bytes((1,4,0))
+                    data[0xce4+((y+1)*64+x+3)*3]=actor_index
+                    # Exercise room adjustment as well as margin/edge recentering.
+                    if option:
+                        for yy in range(y-2,y+3):
+                            for xx in range(x-2,width):data[0xce3+(yy*64+xx)*3]|=0x20
+                    span=(48,40) if view=='full' else (64,64) if view=='inherited' else (27,28)
+                    left,top=(0,0) if view in ('stale','full') else (30,30) if view=='inherited' else (21,12)
+                    for off,val in ((0x495e,span[0]),(0x4d68,span[1]),(0x3d84,left),(0x4be8,top),
+                            (0x4dde,left+span[0]),(0x3cf6,top+span[1]),(0x336,margin),(0x334,margin),
+                            (0x33a,center),(0x338,center),(0xb4,option),(0xb6,animation)):
+                        struct.pack_into('<H',data,off,val)
+                    data[0x4d1a]=0x81
+                    state['data']=data.hex()
+                    native,managed=self.compare(dict(operation='queued-movement',input=dict(action=3,
+                        animationClockCentiseconds=list(range(0,102400,100))),state=state),
+                        allowed_data_differences={0x4142} if animation else ())
+                    if animation:self.assertGreater(native['nativeActorRefreshCalls'],0)
+                    nd=bytes.fromhex(native['state']['data']);md=bytes.fromhex(managed['state']['data'])
+                    for off in (0x3d84,0x4be8,0x4dde,0x3cf6):self.assertEqual(nd[off:off+2],md[off:off+2])
+                    self.assertEqual(nd[0x4d1a],md[0x4d1a]);self.assertEqual(nd[0x4d1a],0x81)
+                    self.assertTrue(any(draw['bound']==2 for draw in native['randomDraws']))
+
     def test_native_queued_movement_dispatch_matches_managed_session(self):
         state = dict(self.traces[0]['before'])
         data = bytearray.fromhex(state['data'])
@@ -1011,6 +1062,98 @@ class TurnDriverTest(unittest.TestCase):
             native, managed = self.compare(request)
             if action in (7, 49):
                 self.assertTrue(any('Evil Warrior' in message for message in native['messages']))
+
+    def test_retail_event_dispatch_stock_and_native_default_twelve(self):
+        for event, shop in ((1,2),(3,0),(4,1),(15,4),(16,5),(17,6),(18,7),(12,None)):
+            for blocked in (False, True):
+                with self.subTest(event=event, blocked=blocked):
+                    source=self.traces[0]['before']
+                    state=dict(source, records=dict(source['records']))
+                    data=bytearray.fromhex(source['data'])
+                    x,y=data[0x4d1d],data[0x4d1c]
+                    self.assertLess(x+1,struct.unpack_from('<H',data,0x482)[0])
+                    registry=struct.unpack_from('<H',data,0x4eba)[0]
+                    entity_list=bytes.fromhex(state['records'][str(registry)])
+                    clock=struct.unpack_from('<I',data,0x3cfa)[0]
+                    for i in range(struct.unpack_from('<H',entity_list)[0]):
+                        actor=struct.unpack_from('<H',entity_list,4+i*2)[0]
+                        rec=bytearray.fromhex(state['records'][str(actor)])
+                        struct.pack_into('<I',rec,14,clock+10000)
+                        state['records'][str(actor)]=rec.hex()
+                    index=next(i for i in range(1,256) if struct.unpack_from('<H',data,0x4960+i*2)[0]==0)
+                    handle=state['nextHandle'];state['nextHandle']=handle+2
+                    state['records'][str(handle)]=bytes((0,0,0,0,0,event<<2,0,0)).hex()
+                    struct.pack_into('<H',data,0x4960+index*2,handle)
+                    origin=0xce2+(y*64+x)*3;target=origin+3
+                    data[origin:origin+3]=bytes((1,0,0));data[target:target+3]=bytes((1,1,index))
+                    data[0x4d1e:0x4d20]=bytes((y,x))
+                    struct.pack_into('<H',data,0x5ae,0xffff)
+                    struct.pack_into('<H',data,0x508,int(blocked))
+                    # Browser inventory has no Win16 HWND. Supply an existing presentation
+                    # window in both component inputs; no native object-list registry rows.
+                    struct.pack_into('<HH',data,0x4d88,1,0)
+                    struct.pack_into('<H',data,0x4cbc,0)
+                    data[0x4eb6]=1
+                    state['data']=data.hex()
+                    native,managed=self.compare(dict(operation='queued-movement',state=state,input={'action':3}),
+                                                split_multiline_messages=True)
+                    after=bytes.fromhex(native['state']['data'])
+                    if shop is None or blocked:
+                        self.assertEqual(struct.unpack_from('<H',after,0x5ae)[0],0xffff)
+                        self.assertEqual(native['postedMessages'],[])
+                        if blocked and shop is not None:
+                            self.assertIn('The charge around you prevents entry!',native['messages'])
+                    else:
+                        self.assertEqual(struct.unpack_from('<H',after,0x5ae)[0],shop)
+                        self.assertEqual(after[0x4eb6],2)
+                        self.assertEqual([(v['message'],v['command']) for v in native['postedMessages']],[(0x111,0x68)])
+                        self.assertNotEqual(struct.unpack_from('<H',after,0x52c+shop*14)[0],0)
+                        if shop!=2:self.assertNotEqual(struct.unpack_from('<H',after,0x52e+shop*14)[0],0)
+                        closed,_=self.compare(dict(operation='merchant-close',state=native['state'],input={}),
+                                              split_multiline_messages=True)
+                        closed_data=bytes.fromhex(closed['state']['data'])
+                        self.assertEqual(struct.unpack_from('<H',closed_data,0x5ae)[0],0xffff)
+                        self.assertEqual((closed_data[0x4d1d],closed_data[0x4d1c]),(x,y))
+                        reopened,_=self.compare(dict(operation='queued-movement',state=closed['state'],input={'action':3}),
+                                                split_multiline_messages=True)
+                        self.assertEqual(reopened['randomDraws'],[])
+                        # World-effect queue clocks advance on the return/re-entry turns;
+                        # the cached merchant's own stock/title records remain unchanged.
+                        owned={struct.unpack_from('<H',after,0x52c+shop*14)[0]}
+                        stock=struct.unpack_from('<H',after,0x52e+shop*14)[0]
+                        if stock:
+                            owned.add(stock)
+                            container=bytes.fromhex(native['state']['records'][str(stock)])
+                            owned.update(struct.unpack_from('<H',container,43+i*5)[0]
+                                         for i in range(struct.unpack_from('<H',container,36)[0]))
+                        for retained in owned:
+                            self.assertEqual(reopened['state']['records'][str(retained)],native['state']['records'][str(retained)])
+                        self.assertEqual(reopened['state']['nextHandle'],native['state']['nextHandle'])
+
+    def test_merchant_comparison_supplies_only_copied_inventory_window(self):
+        function=next(node for node in ast.parse((ROOT/'analysis/check_dungeon_entry_http.py').read_text()).body
+                      if isinstance(node,ast.FunctionDef) and node.name=='prepare_target_comparison_state')
+        graphics=bytearray(2048)
+        namespace=dict(struct=struct,graphics=graphics)
+        exec(compile(ast.Module(body=[function],type_ignores=[]),'<actual-merchant-setup>','exec'),namespace)
+        prepare=namespace['prepare_target_comparison_state']
+        data=bytearray(65536);data[0x4d1d]=data[0x4d1c]=3;data[0x4eb6]=1
+        struct.pack_into('<H',data,0x5ae,0xffff);struct.pack_into('<H',data,0x4962,0x6000)
+        cell=0xce2+(3*64+4)*3;data[cell:cell+3]=bytes((1,1,1))
+        for event in (16,17,18,12,6):
+            state=dict(data=data.hex(),records={'24576':bytes((0,0,0,0,0,event<<2,0,0)).hex()},nextHandle=24578)
+            before=dict(state)
+            result=prepare('queued-movement',{'action':3},state)
+            if event in (16,17,18):
+                output=bytes.fromhex(result['data'])
+                self.assertEqual(output[:0x4d88],data[:0x4d88]);self.assertEqual(output[0x4d8a:],data[0x4d8a:])
+                self.assertEqual(output[0x4d88:0x4d8a],b'\x01\0')
+                self.assertEqual(result['records'],state['records'])
+            else:self.assertIs(result,state)
+            self.assertEqual(state,before)
+        active=bytearray(data);active[0x4eb6]=2;struct.pack_into('<H',active,0x5ae,5)
+        state=dict(data=active.hex(),records={})
+        self.assertEqual(bytes.fromhex(prepare('merchant-close',{},state)['data'])[0x4d88:0x4d8a],b'\x01\0')
 
     def test_category_eleven_type_twelve_dispatch_is_level_independent(self):
         case = json.loads((ROOT / 'analysis/recovery/episode-1-level11-type12-gas-trap-regression.json').read_text())

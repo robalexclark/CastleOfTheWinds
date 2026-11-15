@@ -62,7 +62,29 @@ public static class ContainerInventorySelfTest
         session.TakeFromContainer(nested);
         Require(store.Contents(chest).SequenceEqual(new[] { weapon, nested }) && session.Snapshot().Clock == failedClock + 100,
             "Failed variable-container transfer did not restore at the end and charge100.");
+        CheckMerchantContainerCapabilities(image);
         Console.WriteLine("PASS public container navigation, ordinary extraction, special story and atomic quantity refusal.");
+    }
+    static void CheckMerchantContainerCapabilities(NeImage image)
+    {
+        var shop = new OpeningGameSession(image, [45, 45, 45, 45], timeProvider: new Clock());
+        shop.MovePlayerInput(3); shop.MovePlayerInput(3);
+        var snapshot = shop.MovePlayerInput(4);
+        var store = (ItemStore)typeof(OpeningGameSession).GetField("items", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(shop)!;
+        var containers = snapshot.Merchant!.Stock.Where(item => (store.Record(item.Handle)[9] & 128) != 0).ToArray();
+        Require(containers.Length != 0 && snapshot.Ground.Where(item => containers.Any(stock => stock.Handle == item.Handle)).All(item => !item.CanOpen),
+            "Merchant-owned containers advertise an inaccessible Open action.");
+        ushort handle = containers.OrderBy(item => item.Price).First().Handle;
+        byte[] before = shop.Data.ToArray();
+        try { shop.OpenContainer(handle); throw new InvalidDataException("Unpurchased stock container opened."); }
+        catch (ArgumentException) { }
+        Require(shop.Data.SequenceEqual(before), "Rejected stock opening changed gameplay state.");
+        var purchased = shop.Buy(handle);
+        Require(purchased.Bag.Single(item => item.Handle == handle).CanOpen && shop.OpenContainer(handle).Container?.Handle == handle,
+            "Purchasing a stock container did not enable ordinary carried-container opening.");
+        shop.CloseContainer(); shop.CloseMerchant(); shop.MovePlayerInput(7);
+        Require(shop.Drop(handle).Ground.Single(item => item.Handle == handle).CanOpen && shop.OpenContainer(handle).Container?.Handle == handle,
+            "Ordinary ground-container opening was lost with the stock capability correction.");
     }
     static void Require(bool condition, string message) { if (!condition) throw new InvalidDataException(message); }
     sealed class Clock : TimeProvider

@@ -229,6 +229,7 @@ def step(request):
         if raw:
             cpu.mem_write(0xd0000 + pointer, raw)
     draws, messages, story_pages = [], [], []
+    posted_messages = []
     allocation_trace = [] if request.get('traceLocalAllocations') else None
     scripted_spell_choices = request.get('input', {}).get('spellChoices', [])
     if not isinstance(scripted_spell_choices, list) or any(type(choice) is not int or not 0 <= choice < 36 for choice in scripted_spell_choices):
@@ -327,6 +328,14 @@ def step(request):
     def hook(cpu, address, size, user):
         nonlocal visibility_calls, refresh_calls, invalidation_calls, status_calls, sound_calls, drawing_calls, clock_index, animation_clock_calls, animation_pixel_calls
         nonlocal global_handle_next
+        if env['stubs'].get(address) == (3, 110):  # USER POSTMESSAGE(HWND,UINT,WPARAM,LPARAM).
+            sp = cpu.reg_read(UC_X86_REG_SP)
+            low, high, command, message, window = struct.unpack('<5H', cpu.mem_read(0xd0000 + sp + 4, 10))
+            if (message, command, low, high) != (0x111, 0x68, 0, 0):
+                raise NotImplementedError('Native posted command is not connected to the headless step dispatcher')
+            posted_messages.append(dict(window=window, message=message, command=command, parameter=0))
+            ret(10, 1)
+            return
         if disk_files and address == segments[2]['address'] + 0x01fa:
             sp = cpu.reg_read(UC_X86_REG_SP)
             pointer, unit, count, stream = struct.unpack('<4H', cpu.mem_read(0xd0000 + sp + 4, 8))
@@ -730,6 +739,18 @@ def step(request):
         if type(action) is not int or action not in (*range(1, 11), *range(43, 51)):
             raise ValueError('Invalid queued movement input')
         env['call'](8, 0x4a4, [action])
+        if posted_messages:
+            # WNDPROC1000:019c WM_COMMAND68 dispatches action51. Browser inventory
+            # is already present; component inputs supply an existing Win16 HWND.
+            # With4cbc=0, original1020:0df0 has no native object-list windows to refresh.
+            if word(0x4d88) == 0:
+                raise NotImplementedError('Native merchant presentation requires an existing inventory window (1008:0d4c)')
+            env['call'](8, 0x4a4, [51])
+    elif operation == 'merchant-close':
+        if request['input']:
+            raise ValueError('Merchant close takes no input')
+        # Original action52 changes phase2→1, closes1088:0ab6 and consumes its return step.
+        env['call'](8, 0x4a4, [52])
     elif operation == 'player-search':
         if request['input'].get('action') != 42:
             raise ValueError('Player search input must use action 42')
@@ -948,8 +969,10 @@ def step(request):
     if operation == 'level-enter': result = 0  # 0494 is void; its final refresh return is incidental.
     if operation == 'equipment-transfer': result = 0
     if operation in ('container-open', 'container-take', 'item-drop'): result = 0
+    if operation == 'merchant-close': result = 0
     result_data = dict(state=output, result=result, messages=messages, randomDraws=draws,
                 storyPages=story_pages,
+                postedMessages=posted_messages,
                 nativeVisibilityCalls=visibility_calls, nativeActorRefreshCalls=refresh_calls, nativeDrawingCalls=drawing_calls,
                 nativeInvalidationCalls=invalidation_calls, nativeStatusCalls=status_calls,
                 nativeSoundCalls=sound_calls, nativeAnimationClockCalls=animation_clock_calls,

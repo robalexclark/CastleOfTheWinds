@@ -52,12 +52,6 @@ def native_comparison_clock_matches(host, expected_utc):
     return actual==expected and host['offsetSeconds']==28800 and host['hasDaylight']
 
 
-def normalize_incidental_viewport(native_data, managed_data):
-    # HTTP sessions omit DUNGEONWNDPROC's view-margin initialization; these four words only bound the drawn viewport.
-    for offset in (0x3d84, 0x4be8, 0x4dde, 0x3cf6):
-        native_data[offset:offset + 2] = managed_data[offset:offset + 2]
-
-
 def normalize_actor_refresh_latch(native_data, managed_data, refresh_calls):
     if refresh_calls and native_data[0x4142] == 1 and managed_data[0x4142] == 0:
         native_data[0x4142] = 0

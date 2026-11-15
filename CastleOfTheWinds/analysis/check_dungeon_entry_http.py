@@ -5,7 +5,7 @@ if __name__ != '__main__':
 import hashlib,json,os,struct,subprocess,sys,time,urllib.request,urllib.error
 from pathlib import Path
 from collections import deque
-from campaign_route_rules import DIRECTIONS as directions, actor_safe, adjacent_actor_action, armor_protection_bonus, campaign_church_service, campaign_depth_target_reached, campaign_phase_door_position_is_new, campaign_recovery_funding_target, campaign_town_stair_order, can_rest_for_health, campaign_recovery_item_types, campaign_training_target, canonicalize_record_handles, choose_armor_upgrade, choose_retreat_action, choose_secret_route, floor_item_tiles, has_player_shield, has_timed_effect, is_container_record, is_cure_poison_item, is_mana_restoration_item, is_synchronous_healing_item, native_comparison_clock_matches, nearest_campaign_target_order, nearest_target_order, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, normalize_native_key_bindings, normalize_timed_queue_tail, retain_campaign_target, route_prefix_to_actor, safer_target_order, safer_training_target_order, secret_door_search_positions, should_cast_campaign_heal, should_cast_campaign_phase_door, should_cast_campaign_shield, should_refresh_final_floor, should_replace_campaign_checkpoint, should_retreat_for_poison, should_rest_for_mana, town_return_connectors, training_actor_positions as eligible_training_actor_positions, training_actor_profiles as eligible_training_actor_profiles
+from campaign_route_rules import DIRECTIONS as directions, actor_safe, adjacent_actor_action, armor_protection_bonus, campaign_church_service, campaign_depth_target_reached, campaign_phase_door_position_is_new, campaign_recovery_funding_target, campaign_town_stair_order, can_rest_for_health, campaign_recovery_item_types, campaign_training_target, canonicalize_record_handles, choose_armor_upgrade, choose_retreat_action, choose_secret_route, floor_item_tiles, has_player_shield, has_timed_effect, is_container_record, is_cure_poison_item, is_mana_restoration_item, is_synchronous_healing_item, native_comparison_clock_matches, nearest_campaign_target_order, nearest_target_order, normalize_actor_refresh_latch, normalize_native_bitmap_handles, normalize_native_key_bindings, normalize_timed_queue_tail, retain_campaign_target, route_prefix_to_actor, safer_target_order, safer_training_target_order, secret_door_search_positions, should_cast_campaign_heal, should_cast_campaign_phase_door, should_cast_campaign_shield, should_refresh_final_floor, should_replace_campaign_checkpoint, should_retreat_for_poison, should_rest_for_mana, town_return_connectors, training_actor_positions as eligible_training_actor_positions, training_actor_profiles as eligible_training_actor_profiles
 BASE=os.environ.get('CASTLE_HTTP_BASE','http://127.0.0.1:5080')
 os.environ['CASTLE_HTTP_BASE']=BASE
 test_now=os.environ.get('COTW_TEST_NOW')
@@ -29,6 +29,11 @@ source=(ANALYSIS.parents[1]/'castwind/castle1/CASTLE1.EXE').read_bytes()
 ne=struct.unpack_from('<I',source,60)[0];table=ne+struct.unpack_from('<H',source,ne+34)[0];shift=struct.unpack_from('<H',source,ne+50)[0]
 sector,size=struct.unpack_from('<HH',source,table+20*8);graphics=source[sector<<shift:(sector<<shift)+size]
 def http_request(path,body=None,expected=200):
+    if isinstance(body,dict) and path.endswith('/spells/cast'):
+        player=http_request(path.rsplit('/',2)[0])['state']
+        spell=next((spell for spell in player['spells'] if spell['index']==body.get('index')),None)
+        if spell is not None and spell['manaCost']>player['mana']:
+            raise ValueError('Campaign spell cost exceeds available mana.')
     data=None if body is None else json.dumps(body).encode()
     req=urllib.request.Request(BASE+path,data=data,headers={'Content-Type':'application/json'})
     try:
@@ -181,15 +186,36 @@ def use_item_and_compare(prefix,handle):
     return result
 
 def prepare_target_comparison_state(operation,inputs,state):
-    if 'target' not in inputs or operation not in ('item-use','spell-magic-arrow'):return state
+    target_setup='target' in inputs and operation in ('item-use','spell-magic-arrow')
+    merchant_setup=operation in ('queued-movement','merchant-close')
+    if not target_setup and not merchant_setup:return state
     data=bytearray.fromhex(state['data'])
-    height,width=struct.unpack_from('<HH',data,0x480)
-    if not 1<=width<=64 or not 1<=height<=64:
-        raise ValueError('Target comparison requires original map dimensions')
-    # Native1058:0066 validates the cursor against Win32 client pixel dimensions.
-    # Browser snapshots have no Win32 client; use the existing full-cast convention.
-    struct.pack_into('<HH',data,0x412c,width*32,height*32)
-    return dict(state,data=data.hex())
+    if target_setup:
+        height,width=struct.unpack_from('<HH',data,0x480)
+        if not 1<=width<=64 or not 1<=height<=64:
+            raise ValueError('Target comparison requires original map dimensions')
+        # Native1058:0066 validates the cursor against Win32 client pixel dimensions.
+        # Browser snapshots have no Win32 client; use the existing full-cast convention.
+        struct.pack_into('<HH',data,0x412c,width*32,height*32)
+    if merchant_setup:
+        inventory=data[0x4eb6]==2 and struct.unpack_from('<H',data,0x5ae)[0]<=7
+        action=inputs.get('action',0)
+        if 43<=action<=50:action-=42
+        if operation=='queued-movement' and 1<=action<=8 and struct.unpack_from('<H',data,0x508)[0]==0:
+            dx,dy=((0,-1),(1,-1),(1,0),(1,1),(0,1),(-1,1),(-1,0),(-1,-1))[action-1]
+            x,y=data[0x4d1d]+dx,data[0x4d1c]+dy
+            if 0<=x<64 and 0<=y<64:
+                cell=0xce2+(y*64+x)*3;index=data[cell+2]
+                handle=struct.unpack_from('<H',data,0x4960+index*2)[0] if index else 0
+                obj=bytes.fromhex(state['records'].get(str(handle),''))
+                inventory |= (len(obj)==8 and obj[:2]==bytes(2) and data[cell+1]&1!=0 and
+                              obj[5]>>2 in (1,3,4,15,16,17,18) and graphics[0x10f+data[cell]*4]!=11)
+        if inventory and struct.unpack_from('<H',data,0x4d88)[0]==0:
+            # Original posted command68/action51 needs an existing inventory HWND.
+            # Browser inventory is already present; supply only this process-local
+            # handle in copied native/managed inputs, never the public session.
+            struct.pack_into('<H',data,0x4d88,1)
+    return dict(state,data=data.hex()) if data.hex()!=state['data'] else state
 
 def _compare_public_step(operation,inputs,state,expected_state=None,expected_messages=None,return_states=False):
     if operation=='unrecovered-player-input':
@@ -248,7 +274,6 @@ def _compare_public_step(operation,inputs,state,expected_state=None,expected_mes
         native_records=canonicalize(native_data,native_records,native_handles)
         managed_records=canonicalize(managed_data,managed_records,managed_handles)
         native_next=managed_next=first+len(native_new)*2
-    normalize_incidental_viewport(native_data,managed_data)
     # DS:0x4142 is the existing Tier C native GDI stock-selection latch.
     # 10b0:1c8e leaves its temporary save-buffer cursor in process-local DS:0xcc6-0xccb.
     for start,end in ((0xcc6,0xccc),(0xcd4,0xcd6)):
@@ -285,9 +310,12 @@ def _compare_public_step(operation,inputs,state,expected_state=None,expected_mes
     if native_next!=managed_next:
         raise AssertionError(('Native/managed allocator mismatch',operation))
     if expected_state is not None:
-        # Only the supplied Win32 client width/height differ from the browser snapshot.
-        # Both drivers retain these exact words; do not exclude any viewport/gameplay fields.
+        # Propagate only the supplied Win32 client dimensions / inventory HWND to
+        # the copied expected snapshot. Both drivers retain them; no gameplay field is excluded.
         expected_data=bytes.fromhex(prepare_target_comparison_state(operation,inputs,expected_state)['data'])[:0x6000]
+        if operation in ('queued-movement','merchant-close') and comparison_state['data'][0x4d88*2:0x4d8a*2]!=state['data'][0x4d88*2:0x4d8a*2]:
+            expected_data=bytearray(expected_data)
+            expected_data[0x4d88:0x4d8a]=bytes.fromhex(comparison_state['data'])[0x4d88:0x4d8a]
         if managed_public_data!=expected_data:raise AssertionError(('Managed step/public gameplay-data mismatch',operation,
             [(hex(i),managed_public_data[i],expected_data[i]) for i in range(len(expected_data))
              if managed_public_data[i]!=expected_data[i]][:32]))

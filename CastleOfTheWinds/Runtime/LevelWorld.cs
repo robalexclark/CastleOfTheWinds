@@ -689,6 +689,23 @@ internal sealed class LevelWorld
         destination = checked((ushort)(level + offset));
         return true;
     }
+    // Native1040:0444, called by ordinary movement before reveal, visibility and scheduling.
+    internal void CommitOrdinaryPosition(MapPosition origin, MapPosition destination)
+    {
+        var view = new MapView((short)Word(0x3d84), (short)Word(0x4be8),
+            (short)Math.Min((int)Word(0x495e), 64), (short)Math.Min((int)Word(0x4d68), 64),
+            (short)Word(0x336), (short)Word(0x334), (short)Word(0x33a), (short)Word(0x338));
+        byte[] flags = new byte[World.Height * 64];
+        for (int i = 0; i < flags.Length; i++) flags[i] = Data[0xce3 + i * 3];
+        var position = PositionRules.Commit(origin, destination, World.Width, World.Height, view, flags,
+            Word(0xb4), 0, allowInheritedView: true);
+        Data[0x4d1e] = (byte)position.Previous.Y; Data[0x4d1f] = (byte)position.Previous.X;
+        Data[0x4d1c] = (byte)position.Current.Y; Data[0x4d1d] = (byte)position.Current.X;
+        ItemStore.Put(Data, 0x3d84, (ushort)position.View.Left); ItemStore.Put(Data, 0x4be8, (ushort)position.View.Top);
+        ItemStore.Put(Data, 0x4dde, (ushort)(position.View.Left + position.View.Width));
+        ItemStore.Put(Data, 0x3cf6, (ushort)(position.View.Top + position.View.Height));
+    }
+
     void CommitTrapTeleport(MapPosition origin, MapPosition destination)
     {
         byte[] graphics = image.Data(image.Segments[20]);
