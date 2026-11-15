@@ -14,7 +14,57 @@ from unittest.mock import patch
 
 from analysis.record_public_campaign import CampaignRecorder
 from analysis.check_public_save_restart import prepare_original_item_use
-from analysis.campaign_route_rules import inventory_transfer_context, apply_inventory_transfer_context
+from analysis.campaign_route_rules import inventory_transfer_context, apply_inventory_transfer_context, pending_item_target_public_messages
+
+
+class PendingItemHistoryTests(unittest.TestCase):
+    def test_exact_retained_history_and_rejection_boundaries(self):
+        data=bytearray(65536);after=bytearray(data)
+        struct.pack_into('<H',after,0x98,6);struct.pack_into('<H',after,0x32a,0x29)
+        before={'data':data.hex()}
+        result={'messages':['Command Pending: Magic Spell...'],'randomDraws':[], 'state':{'data':after.hex()}}
+        old='You missed the Tunnel Wight!\r\nThe Tunnel Wight touches you!\r\nYou feel clumsier!'
+        expected=pending_item_target_public_messages('item-use-command',before,result,result,old)
+        self.assertEqual(expected,result['messages']+old.split('\r\n'))
+        for bad in (expected[:-1]+['wrong old line'],['wrong prompt']+expected[1:],expected+['extra event']):self.assertNotEqual(bad,expected)
+        for field,value in (('messages',['different prompt']),('messages',result['messages']+['extra event']),('randomDraws',[{'bound':2}])):
+            wrong=dict(result,**{field:value})
+            with self.assertRaises(AssertionError):pending_item_target_public_messages('item-use-command',before,wrong,result,old)
+        timed=bytearray(after);struct.pack_into('<I',timed,0x3cfa,1)
+        with self.assertRaises(AssertionError):pending_item_target_public_messages('item-use-command',before,dict(result,state={'data':timed.hex()}),result,old)
+        with self.assertRaises(NotImplementedError):pending_item_target_public_messages('item-use-command',before,result,result,'\r\n'.join(['line']*30))
+
+    def test_actual_comparator_checks_full_pending_history_without_filtering(self):
+        from analysis import campaign_route_rules as rules
+        import subprocess
+        source=Path(__file__).with_name('check_dungeon_entry_http.py').read_text()
+        function=next(n for n in ast.parse(source).body if isinstance(n,ast.FunctionDef) and n.name=='_compare_public_step')
+        data=bytearray(65536);after=bytearray(data)
+        struct.pack_into('<H',after,0x98,6);struct.pack_into('<H',after,0x32a,0x29)
+        before=dict(data=data.hex(),records={},nextHandle=0x6000)
+        state=dict(before,data=after.hex())
+        result=dict(state=state,result=0,messages=['Command Pending: Magic Spell...'],randomDraws=[],unsupported=None,evidenceReads=[])
+        native=dict(result,oracleContract=dict(name='original-wm-command-use',wholeInitialCommand=True,wholeNativeCommand=True))
+        old='missed\r\ntouched\r\nclumsier'
+        full=native['messages']+old.split('\r\n')
+        namespace=vars(rules).copy();namespace.update(ANALYSIS=Path(__file__).resolve().parent,test_now='1993-08-07T14:22:09+00:00',json=json,subprocess=subprocess,step_comparison_diagnostic={},prepare_target_comparison_state=lambda op,inputs,state:state)
+        exec(compile(ast.Module(body=[function],type_ignores=[]),'<actual-pending-history>','exec'),namespace)
+        for name,public in [('exact',full),('wrong-old',full[:-1]+['different']),('wrong-prompt',['different']+full[1:]),('extra',full+['extra event'])]:
+            outputs=[subprocess.CompletedProcess([],0,stdout=json.dumps(v)) for v in (native,result)]
+            with self.subTest(name=name),patch.object(subprocess,'run',side_effect=outputs):
+                if name=='exact':namespace['_compare_public_step']('item-use-command',{'selectionIndex':7},before,expected_state=state,expected_messages=public,pending_item_history=old)
+                else:
+                    with self.assertRaisesRegex(AssertionError,'Native/public message mismatch'):namespace['_compare_public_step']('item-use-command',{'selectionIndex':7},before,expected_state=state,expected_messages=public,pending_item_history=old)
+        advanced=bytearray(after);struct.pack_into('<I',advanced,0x3cfa,1)
+        active_state=dict(state,data=advanced.hex())
+        active=dict(result,state=active_state,messages=['new combat event'],randomDraws=[{'bound':2}])
+        active_native=dict(native,**active)
+        outputs=[subprocess.CompletedProcess([],0,stdout=json.dumps(v)) for v in (active_native,active)]
+        with patch.object(subprocess,'run',side_effect=outputs):
+            namespace['_compare_public_step']('item-use-command',{'selectionIndex':7},before,expected_state=active_state,expected_messages=active['messages'],pending_item_history=old)
+        outputs=[subprocess.CompletedProcess([],0,stdout=json.dumps(v)) for v in (native,result)]
+        with patch.object(subprocess,'run',side_effect=outputs),self.assertRaisesRegex(AssertionError,'Native/public message mismatch'):
+            namespace['_compare_public_step']('item-use-command',{'selectionIndex':7},before,expected_state=state,expected_messages=full)
 
 
 PROFILE = {

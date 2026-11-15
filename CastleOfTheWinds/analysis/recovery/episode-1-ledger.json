@@ -4207,7 +4207,9 @@
         "Recovery/OpeningIdentifySelfTest.cs",
         "Game/PositionRules.cs",
         "Recovery/PositionSelfTest.cs",
-        "analysis/check_dungeon_entry_http.py"
+        "analysis/check_dungeon_entry_http.py",
+        "evidence/ghidra/episode-1-timed-effects/1048_00ca-FUN_1048_00ca.asm",
+        "analysis/test_public_campaign_recording.py"
       ],
       "owningTests": [
         "analysis/test_effect_dispatch.py",
@@ -4243,7 +4245,8 @@
         "Indices2,3,6,7,0x0d,0x0f and0x10 enter native target routine10a8:07b4. For phases1 and3, managed dispatch matches target state and prompt, with phase3 restoring saved viewport coordinates and dimensions before switching to phase1. Seven phase1 and one phase3 active-effect native/managed comparisons match gameplay data, records, messages and RNG; seven queued-effect cases also match promotion to the current slot and the later target prompt. Phase0 still has an unrecovered scheduler-phase interaction. Phase2 exits the active merchant through1088:0ab6 and queues return movement before target input; managed dispatch now uses the normal session movement core. The combined native route still needs differential validation. The earlier description of action0x0006 as a spell continuation was incorrect.",
         "10a8:01e0 index0x11 calls10a8:136c, which selects control0x19 and ORs7 into item byte9 only when its curse mask equals4. The public Remove Curse command already accepts an explicit carried-item handle, applies the same mutation after600 centiseconds, and matches the native spell trace. Queue-only index0x11 continuation still lacks recovered selector ownership; the native step harness does not yet shim the Win16 MakeProcInstance path.",
         "Native 1050:0494 uses a scroll extent of map size plus four cells when the map exceeds the client view, capped at64. Phase Door relocation and trapdoor positioning now share that extent and pad the row flags to it; PositionSelfTest covers extent boundaries and recentering, and the public HTTP area2 Phase Door probe completes. Native Phase Door cast parity is covered by72 cast cases and two held-out callback RNG states, but the exact area2 viewport integration has not been compared end-to-end against native.",
-        "Shared effect105 target dispatch now includes23/24/28/29/31/33/34/35 alongside existing target indices. Direct active and queued-promotion native comparisons cover all15 target indices; nine public session search commands crossing expiry independently compare the connected presenter. This exposed a prompt omission: production WorldEffectQueue now emits native206 after target initialization, replacing a development-driver-only injected message. Phase0 and broader phase2/modal combinations remain unrecovered."
+        "Shared effect105 target dispatch now includes23/24/28/29/31/33/34/35 alongside existing target indices. Direct active and queued-promotion native comparisons cover all15 target indices; nine public session search commands crossing expiry independently compare the connected presenter. This exposed a prompt omission: production WorldEffectQueue now emits native206 after target initialization, replacing a development-driver-only injected message. Phase0 and broader phase2/modal combinations remain unrecovered.",
+        "Harness-only pending-target message contract correction: original10a8:07c1-07c8 emits0206 with mode0 through1048:0298. Native1048:00ca uses mode only for the phase2 MessageBox, frees only the oldest3d2a handle, shifts29 handles and appends at3d64; it retains history. The native/managed step message arrays remain strict emission deltas. Public SnapshotCore prepends its new pending prompt to retained levels.Messages, so the HTTP comparator accepts only that exact known BEFORE block when emitted delta is the single target prompt, RNG is empty, clock unchanged, movement queue empty and native target controls match. More than29 known retained lines explicitly remains unvalidated1048 history transport. This is not full native30-entry history equality or gameplay status promotion."
       ]
     },
     {

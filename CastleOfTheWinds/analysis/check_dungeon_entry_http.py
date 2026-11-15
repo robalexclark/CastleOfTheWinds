@@ -6,7 +6,7 @@ import hashlib,json,os,struct,subprocess,sys,time,urllib.request,urllib.error
 from pathlib import Path
 from collections import deque
 from check_public_save_restart import prepare_original_item_use
-from campaign_route_rules import inventory_transfer_context, apply_inventory_transfer_context, CampaignTrainingProgress, campaign_descent_ready
+from campaign_route_rules import pending_item_target_public_messages, inventory_transfer_context, apply_inventory_transfer_context, CampaignTrainingProgress, campaign_descent_ready
 from campaign_route_rules import is_recovery_town, town_service_events, campaign_recovery_sale_candidate, DIRECTIONS as directions, actor_safe, adjacent_actor_action, armor_protection_bonus, campaign_church_service, campaign_depth_target_reached, campaign_phase_door_position_is_new, campaign_recovery_funding_target, campaign_town_stair_order, can_rest_for_health, campaign_recovery_item_types, campaign_training_target, canonicalize_record_handles, choose_armor_upgrade, choose_retreat_action, choose_secret_route, floor_item_tiles, has_player_shield, has_timed_effect, is_container_record, is_cure_poison_item, is_mana_restoration_item, is_synchronous_healing_item, native_comparison_clock_matches, nearest_campaign_target_order, nearest_target_order, normalize_actor_refresh_latch, normalize_native_bitmap_handles, normalize_native_key_bindings, normalize_timed_queue_tail, retain_campaign_target, route_prefix_to_actor, safer_target_order, safer_training_target_order, secret_door_search_positions, should_cast_campaign_heal, should_cast_campaign_phase_door, should_cast_campaign_shield, should_refresh_final_floor, should_replace_campaign_checkpoint, should_retreat_for_poison, should_rest_for_mana, town_return_connectors, training_actor_positions as eligible_training_actor_positions, training_actor_profiles as eligible_training_actor_profiles
 BASE=os.environ.get('CASTLE_HTTP_BASE','http://127.0.0.1:5080')
 os.environ['CASTLE_HTTP_BASE']=BASE
@@ -163,12 +163,13 @@ def cast_magic_arrow_at_adjacent_actor(prefix,state,allowed_targets=None):
           comparison['status'],'RNG',comparison['randomDraws'])
     return cast
 
-def compare_public_step(operation,inputs,state,expected_state=None,expected_messages=None,return_states=False):
+def compare_public_step(operation,inputs,state,expected_state=None,expected_messages=None,return_states=False,pending_item_history=None):
     try:
-        return _compare_public_step(operation,inputs,state,expected_state,expected_messages,return_states)
+        return _compare_public_step(operation,inputs,state,expected_state,expected_messages,return_states,pending_item_history=pending_item_history)
     except Exception as error:
         diagnostic={'operation':operation,'input':inputs,'error':str(error),'state':state,
                     'publicAfterStep':expected_state,**step_comparison_diagnostic}
+        if pending_item_history is not None:diagnostic['beforePublicMessage']=pending_item_history
         failure_path=os.environ.get('COTW_STEP_FAILURE_PATH')
         if failure_path:Path(failure_path).write_text(json.dumps(diagnostic,separators=(',',':')))
         print('PUBLIC_STEP_COMPARISON_FAILURE '+json.dumps({'operation':operation,'input':inputs,'error':str(error),
@@ -200,12 +201,14 @@ def use_original_item_and_compare(prefix,handle):
     state=http_request(prefix)['state']
     state,selection=prepare_original_item_use(transfer_item_and_compare,prefix,state,handle)
     if selection is None:return state
+    before_public=http_request(prefix)['state']
     before=http_request('/__dev/games/'+game_id+'/step-state')['state']
     result=http_request(prefix+'/items/use',{'selectionIndex':selection})
     after=http_request('/__dev/games/'+game_id+'/step-state')['state']
     comparison=compare_public_step('item-use-command',{'selectionIndex':selection,
         'animationClockCentiseconds':list(range(0,102400,100)),'localDateTime':test_now},
-        before,expected_state=after,expected_messages=result['message'].split('\r\n') if result['message'] else [])
+        before,expected_state=after,expected_messages=result['message'].split('\r\n') if result['message'] else [],
+        pending_item_history=before_public['message'] if result.get('casting') and result['casting'].get('phase')=='target' else None)
     if result['deathReason']:death_comparisons.append(comparison)
     print('PUBLIC_ITEM_USE',handle,result['health'],'/',result['maximumHealth'],
           result['deathReason'] or 'survived',comparison['status'],'RNG',comparison['randomDraws'],
@@ -245,7 +248,7 @@ def prepare_target_comparison_state(operation,inputs,state):
             struct.pack_into('<H',data,0x4d88,1)
     return dict(state,data=data.hex()) if data.hex()!=state['data'] else state
 
-def _compare_public_step(operation,inputs,state,expected_state=None,expected_messages=None,return_states=False):
+def _compare_public_step(operation,inputs,state,expected_state=None,expected_messages=None,return_states=False,pending_item_history=None):
     if operation=='unrecovered-player-input':
         raise NotImplementedError('Native step-driver operation is missing for public action '+str(inputs.get('action')))
     if operation in ('queued-movement','health-rest','mana-rest','spell-magic-arrow','container-take','item-drop','inventory-transfer'):
@@ -368,10 +371,20 @@ def _compare_public_step(operation,inputs,state,expected_state=None,expected_mes
             raise AssertionError(('Managed step/public logical-record mismatch',operation))
         if managed['state']['nextHandle']!=expected_state['nextHandle']:
             raise AssertionError(('Managed step/public allocator mismatch',operation))
-    if expected_messages is not None and native['messages']!=expected_messages:
-        raise AssertionError(('Native/public message mismatch',operation,native['messages'],expected_messages))
+    public_messages=native['messages']
+    if expected_messages is not None and native['messages']!=expected_messages and pending_item_history is not None:
+        if 'target' in inputs or inputs.get('cancel'):
+            raise AssertionError('Pending item history projection covers only initial target setup')
+        public_messages=pending_item_target_public_messages(operation,state,native,managed,pending_item_history)
+    if expected_messages is not None and public_messages!=expected_messages:
+        raise AssertionError(('Native/public message mismatch',operation,public_messages,expected_messages))
     result={'status':'native-managed-public-match' if expected_state is not None else 'native-managed-match',
             'randomDraws':len(native['randomDraws']),'messages':native['messages']}
+    result['messageComparison']='emission-delta'
+    if public_messages!=native['messages']:
+        result['messageComparison']='pending-target-known-history'
+        result['retainedBefore']=len(public_messages)-len(native['messages'])
+        result['publicMessages']=public_messages
     if operation=='item-use':
         # Match status is retained for legacy consumers; scope is component-only.
         contract=native.get('oracleContract')

@@ -550,3 +550,26 @@ def route_prefix_to_actor(origin, route, actors):
         if position in actors:
             return route[:index], position
     return route, None
+
+
+def pending_item_target_public_messages(operation, before, native, managed, retained_before):
+    """Known BEFORE history projection for original1048:00ca mode0 append.
+
+    This checks all public text; it never filters arbitrary suffixes. Native and
+    managed command emissions remain strict. No complete30-entry history claim.
+    """
+    prompt='Command Pending: Magic Spell...'
+    if operation!='item-use-command' or not isinstance(retained_before,str):
+        raise AssertionError('Pending item history requires original command and BEFORE public message')
+    old=retained_before.split('\r\n') if retained_before else []
+    if len(old)>29:raise NotImplementedError('Unvalidated1048:00ca history transport: more than29 known retained lines')
+    if native['messages']!=[prompt] or managed['messages']!=[prompt] or native['randomDraws'] or managed['randomDraws']:
+        raise AssertionError('Pending item history requires only the new target prompt, without activity')
+    data=bytes.fromhex(before['data'])
+    if data[0x98:0x9a]==b'\x06\0':raise AssertionError('Pending item history requires newly opened target input')
+    for outcome in (native,managed):
+        after=bytes.fromhex(outcome['state']['data'])
+        if (after[0x3cfa:0x3cfe]!=data[0x3cfa:0x3cfe] or data[0x32c:0x32e]!=b'\0\0' or after[0x32c:0x32e]!=b'\0\0' or
+                after[0x98:0x9a]!=b'\x06\0' or after[0x32a:0x32c]!=b'\x29\0'):
+            raise AssertionError('Pending item history requires unchanged clock, empty movement queue and native target state')
+    return [prompt]+old
