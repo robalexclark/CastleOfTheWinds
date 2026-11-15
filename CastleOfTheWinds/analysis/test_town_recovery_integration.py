@@ -1,0 +1,236 @@
+"""Controller integration only: no HTTP game actions or captures."""
+import ast
+from collections import deque
+import contextlib
+import io
+import json
+import struct
+from campaign_route_rules import DIRECTIONS
+from pathlib import Path
+import unittest
+from campaign_route_rules import campaign_recovery_sale_candidate, is_synchronous_healing_item, is_mana_restoration_item, is_cure_poison_item, campaign_church_service, campaign_training_target, is_recovery_town, town_service_events
+
+SOURCE=Path(__file__).with_name('check_dungeon_entry_http.py').read_text()
+FUNCTIONS={node.name:node for node in ast.parse(SOURCE).body if isinstance(node,ast.FunctionDef)}
+def actual(name, **namespace):
+    exec(compile(ast.Module(body=[FUNCTIONS[name]],type_ignores=[]),'<actual-controller>','exec'),namespace)
+    return namespace[name]
+
+def graphics():
+    result=bytearray(0x600);result[0x10e+4]=0x80;result[0x10f+4]=7
+    result[0x10e+8]=0x80;result[0x10f+8]=11
+    return result
+
+def scene():
+    def obj(index,event,x,y):return {'index':index,'state':[0,0,0,0,0,event<<2,0,0],'position':{'x':x,'y':y}}
+    result={'width':31,'height':27,'objects':[obj(1,17,2,4),obj(2,16,6,8),obj(3,18,9,10),obj(4,5,13,15),obj(5,2,17,19),obj(6,8,22,10)]}
+    result['cells']=[{'terrain':1,'flags':0,'objectIndex':0} for _ in range(31*27)]
+    for item in result['objects']:result['cells'][item['position']['y']*31+item['position']['x']]={'terrain':1,'flags':1,'objectIndex':item['index']}
+    return result
+
+class TownRecoveryIntegrationTest(unittest.TestCase):
+    def test_services_come_from_current_native_records_not_old_town_coordinates(self):
+        result=town_service_events(scene(),graphics())
+        self.assertEqual(result,{'church':[(13,15)],'bank':[(17,19)],'merchants':[(5,(6,8)),(6,(2,4)),(7,(9,10))]})
+        changed=scene();changed['objects'][0]['position']={'x':25,'y':26}
+        changed['cells'][26*31+25]={'terrain':1,'flags':1,'objectIndex':1}
+        self.assertIn((6,(25,26)),town_service_events(changed,graphics())['merchants'])
+        self.assertNotIn((22,10),result['church']+result['bank'])
+
+    def test_actor_trap_missing_event_flag_and_stale_cell_are_not_services(self):
+        for defect in ('actor','trap12','flag','index'):
+            with self.subTest(defect=defect):
+                current=scene();church=current['objects'][3];cell=current['cells'][15*31+13]
+                if defect=='actor':church['state'][0]=1
+                if defect=='trap12':cell['terrain']=2;church['state'][4]=12
+                if defect=='flag':cell['flags']=0
+                if defect=='index':cell['objectIndex']=99
+                self.assertEqual(town_service_events(current,graphics())['church'],[])
+        self.assertEqual(town_service_events(scene(),graphics())['church'],[(13,15)])
+
+    def test_town7_route_avoids_non_target_bank_event(self):
+        current={'width':3,'height':2,'cells':[{'terrain':1,'flags':0,'objectIndex':0} for _ in range(6)],
+                 'objects':[{'index':1,'position':{'x':1,'y':0},'state':[0,0,0,0,0,8,0,0]}]}
+        current['cells'][1]={'terrain':1,'flags':1,'objectIndex':1}
+        def request(path):return {'scene':current} if path.endswith('/scene') else {'state':{'area':7,'x':0,'y':0}}
+        route=actual('route_to',request=request,deque=deque,directions=DIRECTIONS,graphics=graphics(),is_recovery_town=is_recovery_town)
+        path=route('/api/games/same',(2,0),3,2,allow_events=True);point=(0,0)
+        for action in path:
+            dx,dy=DIRECTIONS[action-1];point=(point[0]+dx,point[1]+dy);self.assertNotEqual(point,(1,0))
+        self.assertEqual(point,(2,0))
+
+    def test_pending_bank_and_church_close_before_rest_without_movement(self):
+        for modal in ('question','receipt','church'):
+            with self.subTest(modal=modal):
+                state={'area':7,'health':20,'maximumHealth':20,'mana':2,'maximumMana':2,'deathReason':None,
+                       'bankDeposit':None,'church':None,'merchant':None};calls=[]
+                if modal=='church':state['church']={'selectingRemoveCurseTarget':True}
+                else:state['bankDeposit']={'deposited':modal=='receipt'}
+                def request(path,body):
+                    calls.append((path,body))
+                    if '/bank/' in path:state['bankDeposit']=None
+                    elif path.endswith('/target'):state['church']['selectingRemoveCurseTarget']=False
+                    elif path.endswith('/church/close'):state['church']=None
+                    else:self.fail('Pending modal caused an ordinary move before closure.')
+                    return dict(state)
+                close=actual('close_recovery_modals',request=request)
+                rest=actual('rest_in_town',request=request,close_recovery_modals=close,is_recovery_town=is_recovery_town)
+                with contextlib.redirect_stdout(io.StringIO()):rest('/api/games/same',state)
+                expected=['/church/service/target','/church/close'] if modal=='church' else ['/bank/close' if modal=='receipt' else '/bank/resolve']
+                self.assertEqual([path.removeprefix('/api/games/same') for path,_ in calls],expected)
+                if modal=='question':self.assertEqual(calls[0][1],{'proceed':False})
+
+    def test_unexpected_open_modal_stops_event_walk_before_another_move(self):
+        state={'area':7,'merchant':None,'church':None,'bankDeposit':{'deposited':False}}
+        def request(path,body=None):self.assertIsNone(body);return {'state':state}
+        walk=actual('walk_to_public_event',request=request)
+        self.assertIs(walk('/api/games/same',(22,10)),state)
+
+    def test_event_walk_stops_immediately_if_one_move_opens_unexpected_bank(self):
+        state={'area':7,'x':0,'y':0,'health':20,'maximumHealth':20,'deathReason':None,'merchant':None,'church':None,'bankDeposit':None};moves=[]
+        current={'width':4,'height':4,'cells':[{'terrain':1,'flags':0,'objectIndex':0} for _ in range(16)],'objects':[]}
+        def request(path,body=None):
+            if path.endswith('/scene'):return {'scene':current}
+            if body is not None:moves.append(body['action']);state.update(x=1,bankDeposit={'deposited':False});return dict(state)
+            return {'state':dict(state)}
+        walk=actual('walk_to_public_event',request=request,directions=DIRECTIONS,graphics=graphics(),route_to=lambda *args,**kwargs:[3])
+        result=walk('/api/games/same',(2,2));self.assertEqual(moves,[3]);self.assertIsNotNone(result['bankDeposit'])
+
+    def test_arrival_at_town7_stops_before_any_old_town_transition_or_game_action(self):
+        state={'area':7,'x':22,'y':10,'deathReason':None}
+        def forbidden(*args,**kwargs):self.fail('Already arrived Town7 must not attempt an action or old-town activation.')
+        retreat=actual('retreat_to_town',is_recovery_town=is_recovery_town,request=forbidden)
+        with contextlib.redirect_stdout(io.StringIO()) as output:self.assertIs(retreat('/api/games/same',state),state)
+        self.assertIn('PUBLIC_RECOVERY_TOWN_ARRIVAL 7',output.getvalue())
+        self.assertNotIn('unknown activation',output.getvalue())
+
+    def test_town7_rest_reuses_existing_rest_inputs(self):
+        state={'area':7,'health':10,'maximumHealth':20,'mana':0,'maximumMana':2,'deathReason':None}
+        actions=[]
+        def request(path,body):
+            actions.append(body['action']);state['health']=20 if body['action']==59 else state['health'];state['mana']=2 if body['action']==80 else state['mana'];return dict(state)
+        rest=actual('rest_in_town',is_recovery_town=is_recovery_town,request=request,close_recovery_modals=lambda prefix,current:current)
+        with contextlib.redirect_stdout(io.StringIO()):result=rest('/api/games/same',state)
+        self.assertEqual(actions,[59,80]);self.assertEqual((result['health'],result['mana']),(20,2))
+
+    def test_town7_church_uses_actual_event_and_existing_service_endpoints(self):
+        state={'area':7,'health':20,'mana':2,'deathReason':None,'wallet':30,'bank':2000,'church':None};calls=[]
+        def request(path,body=None):
+            calls.append((path,body))
+            if path.endswith('/scene'):return {'scene':scene()}
+            if path.endswith('/church/close'):state['church']=None
+            return dict(state)
+        def walk(prefix,target):
+            self.assertEqual(target,(13,15));state['church']={'services':[{'id':0xd1,'price':1800,'enabled':True}]};return dict(state)
+        church=actual('use_town_poison_service',is_recovery_town=is_recovery_town,town_service_events=town_service_events,graphics=graphics(),close_recovery_modals=lambda prefix,current:current,
+            request=request,http_request=lambda path:{'state':{}},has_timed_effect=lambda *args:True,walk_to_public_event=walk,campaign_church_service=campaign_church_service)
+        church('/api/games/same',state)
+        self.assertIn(('/api/games/same/church/service',{'id':0xd1}),calls)
+        self.assertIn(('/api/games/same/church/close',{}),calls)
+
+    def test_town7_shops_use_discovered_positions_and_shared_transaction_body(self):
+        state={'area':7,'wallet':30,'deathReason':None,'merchant':None};visited=[];transactions=[]
+        def walk(prefix,target):visited.append(target);state['merchant']={'type':dict((point,shop) for shop,point in town_service_events(scene(),graphics())['merchants'])[target]};return dict(state)
+        def trade(prefix,current):transactions.append(current['merchant']['type']);state['merchant']=None;return dict(state),[]
+        shop=actual('shop_in_recovery_town',request=lambda path:{'scene':scene()},town_service_events=town_service_events,graphics=graphics(),close_recovery_modals=lambda prefix,current:current,
+                    walk_to_public_event=walk,shop_at_open_campaign_merchant=trade,json=json)
+        with contextlib.redirect_stdout(io.StringIO()):shop('/api/games/same',state)
+        self.assertEqual(transactions,[6,5,7]);self.assertEqual(visited,[(2,4),(6,8),(9,10)])
+
+    def test_town7_already_open_shop6_is_processed_before_any_movement(self):
+        state={'area':7,'wallet':30,'deathReason':None,'merchant':{'type':6}};visited=[];transactions=[]
+        def walk(prefix,target):
+            self.assertIsNone(state['merchant']);visited.append(target);state['merchant']={'type':5 if target==(6,8) else 7};return dict(state)
+        def trade(prefix,current):transactions.append(current['merchant']['type']);state['merchant']=None;return dict(state),[]
+        shop=actual('shop_in_recovery_town',request=lambda path:{'scene':scene()},town_service_events=town_service_events,graphics=graphics(),close_recovery_modals=lambda prefix,current:current,
+            walk_to_public_event=walk,shop_at_open_campaign_merchant=trade,json=json)
+        with contextlib.redirect_stdout(io.StringIO()):shop('/api/games/same',state)
+        self.assertEqual(transactions,[6,5,7]);self.assertEqual(visited,[(6,8),(9,10)])
+
+    def test_resumed_undertrained20_reaches_town_services_without_entering_boss_flow(self):
+        state={'area':20,'level':4,'deathReason':None};calls=[]
+        def retreat(prefix,current):calls.append('retreat');return dict(current,area=7)
+        def service(name):return lambda prefix,current:calls.append(name) or current
+        progression=actual('progress_before_final_floor',campaign_training_target=campaign_training_target,minimum_level=1,json=json,
+            retreat_to_town=retreat,is_recovery_town=is_recovery_town,close_recovery_modals=service('close'),
+            use_town_poison_service=service('church'),shop_for_campaign_recovery=service('shop'),rest_in_town=service('rest'))
+        with contextlib.redirect_stdout(io.StringIO()) as output:self.assertIsNone(progression('/api/games/same',state))
+        self.assertEqual(calls,['retreat','close','church','shop','church','rest'])
+        self.assertIn('resume-cached-floor-progression-after-town-recovery',output.getvalue())
+
+    def test_resumed20_never_calls_boss_flow_below_depth_target(self):
+        state={'area':20,'level':4,'deathReason':None}
+        calls=[]
+        continuation=actual('continue_public_campaign_from_floor',progress_before_final_floor=lambda prefix,current:calls.append('progression'),
+            finish_public_part_one=lambda *args:self.fail('Under-target resumed state entered the boss flow.'))
+        self.assertIsNone(continuation('/api/games/same',state));self.assertEqual(calls,['progression'])
+
+    def test_recovery_outcome_never_trains_boss_cluster_or_invents_old_town_exit(self):
+        state={'area':20,'level':4,'deathReason':None}
+        progression=actual('progress_before_final_floor',campaign_training_target=campaign_training_target,minimum_level=1,json=json,
+            retreat_to_town=lambda prefix,current:dict(current,area=8),is_recovery_town=is_recovery_town)
+        with contextlib.redirect_stdout(io.StringIO()) as output:self.assertIsNone(progression('/api/games/same',state))
+        self.assertIn('town-recovery-route-unavailable',output.getvalue())
+
+    def test_bag_can_use_false_does_not_hide_property_proven_healing(self):
+        raw=bytearray(22);raw[0]=1;raw[1]=2;raw[8]=0x54;raw[9]=3;raw[10]=0x11
+        struct.pack_into('<HHHHH',raw,12,0x1064,0,20,8,0)
+        item={'handle':100,'canUse':False};state={'area':16,'health':5,'maximumHealth':20,'mana':2,'maximumMana':2,'deathReason':None,'bag':[item]};used=[]
+        def use(prefix,handle):used.append(handle);state['health']=20;return dict(state)
+        recover=actual('recover_safely',http_request=lambda path:{'state':{'records':{'100':raw.hex()}}},
+            has_timed_effect=lambda *args:False,actor_within=lambda *args:False,is_synchronous_healing_item=is_synchronous_healing_item,
+            use_item_and_compare=use,rest_for_health=lambda *args:self.fail('Healing was ignored.'),rest_for_mana=lambda *args:self.fail('Mana is already full.'))
+        self.assertEqual(recover('/api/games/same',state)['health'],20);self.assertEqual(used,[100])
+        raw[16]=0xff;self.assertFalse(is_synchronous_healing_item(raw))
+
+    def test_false_bag_flag_still_selects_mana_via_normal_use_helper(self):
+        raw=bytearray.fromhex('010cdc050000000054031100721000001e000c000000')
+        state={'area':16,'health':20,'maximumHealth':20,'mana':0,'maximumMana':2,'deathReason':None,'bag':[{'handle':100,'canUse':False}]};used=[]
+        def use(prefix,handle):used.append(handle);state['mana']=2;state['bag']=[];return dict(state)
+        collect=actual('collect_floor_healing',http_request=lambda path:{'state':{'records':{'100':raw.hex()}}},
+            has_timed_effect=lambda *args:False,is_cure_poison_item=is_cure_poison_item,is_mana_restoration_item=is_mana_restoration_item,
+            is_synchronous_healing_item=is_synchronous_healing_item,use_item_and_compare=use,actor_within=lambda *args:True)
+        self.assertEqual(collect('/api/games/same',state,16)['mana'],2);self.assertEqual(used,[100])
+
+    def test_false_bag_flag_still_uses_carried_cure_through_normal_use_helper(self):
+        raw=bytearray.fromhex('010bdc05000000005403110078100000010000000000')
+        player={'area':7,'bag':[{'handle':100,'canUse':False}]};used=[]
+        recover=actual('recover_poison_before_rest',has_timed_effect=lambda *args:True,http_request=lambda path:{'state':player},
+            is_cure_poison_item=is_cure_poison_item,use_item_and_compare=lambda prefix,handle:used.append(handle) or {'cured':True})
+        self.assertEqual(recover('/api/games/same',{'records':{'100':raw.hex()}}),{'cured':True});self.assertEqual(used,[100])
+        raw[12]=0xff;used.clear()
+        with contextlib.redirect_stdout(io.StringIO()):result=recover('/api/games/same',{'records':{'100':raw.hex()}})
+        self.assertIs(result,player);self.assertEqual(used,[])
+
+    def test_shop_retains_recovery_potion_despite_can_use_false(self):
+        raw=bytearray.fromhex('010bdc05000000005403110078100000010000000000')
+        state={'area':7,'wallet':30,'bank':0,'health':20,'maximumHealth':20,'equipment':[],
+               'bag':[{'handle':100,'canUse':False,'canSell':True,'name':'Cure','price':10}], 'merchant':{'stock':[]}}
+        def request(path,body=None):
+            self.assertTrue(path.endswith('/merchant/close'));state['merchant']=None;return dict(state)
+        shop=actual('shop_at_open_campaign_merchant',http_request=lambda path:{'state':{'records':{'100':raw.hex()}}},has_timed_effect=lambda *args:True,
+            campaign_recovery_funding_target=lambda *args:100,campaign_recovery_sale_candidate=campaign_recovery_sale_candidate,
+            sell_carried_item=lambda *args:self.fail('Protected potion was sold.'),request=request,
+            is_cure_poison_item=is_cure_poison_item,is_synchronous_healing_item=is_synchronous_healing_item,
+            choose_armor_upgrade=lambda *args:None)
+        self.assertEqual(shop('/api/games/same',state)[0]['bag'][0]['handle'],100)
+
+    def test_known_restoratives_and_unknowns_are_not_auto_sold(self):
+        cure=bytearray.fromhex('010bdc05000000005403110078100000010000000000')
+        mana=bytearray.fromhex('010cdc050000000054031100721000001e000c000000')
+        self.assertTrue(is_cure_poison_item(cure));self.assertTrue(is_mana_restoration_item(mana))
+        self.assertFalse(campaign_recovery_sale_candidate(cure));self.assertFalse(campaign_recovery_sale_candidate(mana))
+        gear=bytearray(22);gear[0]=7;gear[9]=1;gear[10]=0x11;struct.pack_into('<H',gear,12,0x403)
+        self.assertTrue(campaign_recovery_sale_candidate(gear))
+        gear[9]=0;self.assertFalse(campaign_recovery_sale_candidate(gear))
+        gear[9]=1;struct.pack_into('<H',gear,12,99);self.assertFalse(campaign_recovery_sale_candidate(gear))
+        cure[12]=0xff;self.assertFalse(is_cure_poison_item(cure))
+
+    def test_no_safe_progression_has_explicit_incomplete_outcome(self):
+        state={'area':20,'level':4,'deathReason':None}
+        progression=actual('progress_before_final_floor',campaign_training_target=campaign_training_target,minimum_level=1,json=json,
+            retreat_to_town=lambda prefix,current:current,is_recovery_town=is_recovery_town)
+        with contextlib.redirect_stdout(io.StringIO()) as output:self.assertIsNone(progression('/api/games/same',state))
+        self.assertIn('town-recovery-route-unavailable',output.getvalue())
+
+if __name__=='__main__':unittest.main()

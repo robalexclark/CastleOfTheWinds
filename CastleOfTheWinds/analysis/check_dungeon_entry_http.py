@@ -7,7 +7,7 @@ from pathlib import Path
 from collections import deque
 from check_public_save_restart import prepare_original_item_use
 from campaign_route_rules import inventory_transfer_context, apply_inventory_transfer_context
-from campaign_route_rules import DIRECTIONS as directions, actor_safe, adjacent_actor_action, armor_protection_bonus, campaign_church_service, campaign_depth_target_reached, campaign_phase_door_position_is_new, campaign_recovery_funding_target, campaign_town_stair_order, can_rest_for_health, campaign_recovery_item_types, campaign_training_target, canonicalize_record_handles, choose_armor_upgrade, choose_retreat_action, choose_secret_route, floor_item_tiles, has_player_shield, has_timed_effect, is_container_record, is_cure_poison_item, is_mana_restoration_item, is_synchronous_healing_item, native_comparison_clock_matches, nearest_campaign_target_order, nearest_target_order, normalize_actor_refresh_latch, normalize_native_bitmap_handles, normalize_native_key_bindings, normalize_timed_queue_tail, retain_campaign_target, route_prefix_to_actor, safer_target_order, safer_training_target_order, secret_door_search_positions, should_cast_campaign_heal, should_cast_campaign_phase_door, should_cast_campaign_shield, should_refresh_final_floor, should_replace_campaign_checkpoint, should_retreat_for_poison, should_rest_for_mana, town_return_connectors, training_actor_positions as eligible_training_actor_positions, training_actor_profiles as eligible_training_actor_profiles
+from campaign_route_rules import is_recovery_town, town_service_events, campaign_recovery_sale_candidate, DIRECTIONS as directions, actor_safe, adjacent_actor_action, armor_protection_bonus, campaign_church_service, campaign_depth_target_reached, campaign_phase_door_position_is_new, campaign_recovery_funding_target, campaign_town_stair_order, can_rest_for_health, campaign_recovery_item_types, campaign_training_target, canonicalize_record_handles, choose_armor_upgrade, choose_retreat_action, choose_secret_route, floor_item_tiles, has_player_shield, has_timed_effect, is_container_record, is_cure_poison_item, is_mana_restoration_item, is_synchronous_healing_item, native_comparison_clock_matches, nearest_campaign_target_order, nearest_target_order, normalize_actor_refresh_latch, normalize_native_bitmap_handles, normalize_native_key_bindings, normalize_timed_queue_tail, retain_campaign_target, route_prefix_to_actor, safer_target_order, safer_training_target_order, secret_door_search_positions, should_cast_campaign_heal, should_cast_campaign_phase_door, should_cast_campaign_shield, should_refresh_final_floor, should_replace_campaign_checkpoint, should_retreat_for_poison, should_rest_for_mana, town_return_connectors, training_actor_positions as eligible_training_actor_positions, training_actor_profiles as eligible_training_actor_profiles
 BASE=os.environ.get('CASTLE_HTTP_BASE','http://127.0.0.1:5080')
 os.environ['CASTLE_HTTP_BASE']=BASE
 test_now=os.environ.get('COTW_TEST_NOW')
@@ -418,8 +418,7 @@ def recover_poison_before_rest(prefix,before):
     game_id=prefix.split('/')[-1]
     player=http_request('/api/games/'+game_id)['state']
     records=before['records']
-    cure=next((item for item in player['bag'] if item['canUse'] and
-               is_cure_poison_item(bytes.fromhex(records[str(item['handle'])]))),None)
+    cure=next((item for item in player['bag'] if is_cure_poison_item(bytes.fromhex(records[str(item['handle'])]))),None)
     if cure is not None:return use_item_and_compare(prefix,cure['handle'])
     print('PUBLIC_REST_SKIPPED active poison without a carried cure',player['area'],flush=True)
     return player
@@ -481,8 +480,7 @@ def request(path,body=None,expected=200,allow_close_combat=False,training_target
         player=http_request('/api/games/'+game_id)['state']
         dev_state=http_request('/__dev/games/'+game_id+'/step-state')['state']
         if has_timed_effect(dev_state,32):
-            cure=next((item for item in player['bag'] if item['canUse'] and
-                       is_cure_poison_item(bytes.fromhex(dev_state['records'][str(item['handle'])]))),None)
+            cure=next((item for item in player['bag'] if is_cure_poison_item(bytes.fromhex(dev_state['records'][str(item['handle'])]))),None)
             if cure is not None:
                 player=use_item_and_compare('/api/games/'+game_id,cure['handle'])
                 dev_state=http_request('/__dev/games/'+game_id+'/step-state')['state']
@@ -514,8 +512,7 @@ def request(path,body=None,expected=200,allow_close_combat=False,training_target
                   escaped['health'],escaped['mana'],escaped['deathReason'],flush=True)
             return escaped
         if player['area']>=3 and player['health']*2<=player['maximumHealth']:
-            potion=next((item for item in player['bag'] if item['canUse'] and
-                         is_synchronous_healing_item(bytes.fromhex(dev_state['records'][str(item['handle'])]))),None)
+            potion=next((item for item in player['bag'] if is_synchronous_healing_item(bytes.fromhex(dev_state['records'][str(item['handle'])]))),None)
             if potion is not None:
                 before_health=player['health']
                 player=use_item_and_compare('/api/games/'+game_id,potion['handle'])
@@ -747,9 +744,10 @@ def route_to(prefix,target,width=48,height=40,allow_doors=False,open_secret=None
                     point in actors and not allow_actors or avoid_actor_distance and not actor_safe(point,actors,avoid_actor_distance):continue
             cell=cells[point[1]*width+point[0]];terrain=cell['terrain'];category=graphics[0x10f+terrain*4]
             if state['area']==0 and cell['objectIndex']!=0 and point not in targets:continue
+            if is_recovery_town(state['area']) and cell['flags']&1 and point not in targets:continue
             obj=objects.get(cell['objectIndex'],[]);kind=(obj[4]&0x7f) if len(obj)>4 else 0
-            town_merchant=allow_events and state['area']==0 and (
-                len(obj)>5 and obj[5]>>2 in (3,4,15) or category==11 and kind==12)
+            town_merchant=allow_events and state['area'] in (0,1,7) and (
+                len(obj)>5 and obj[5]>>2 in (2,3,4,5,6,15,16,17,18) or category==11 and kind==12)
             supported_event=allow_events and ((state['area']==8 and kind in (1,5)) or
                 (state['area'] in range(3,21) and (1<=kind<=12 or kind==15 or
                  state['area']==17 and kind==18 or state['area']==20 and kind==13)) or town_merchant)
@@ -872,7 +870,7 @@ def training_actor_state(prefix,state):
     raw=http_request('/__dev/games/'+game_id+'/step-state')['state']
     data=bytes.fromhex(raw['data']);records={int(handle):bytes.fromhex(record)
         for handle,record in raw['records'].items()}
-    has_cure=any(item['canUse'] and item['handle'] in records and
+    has_cure=any(item['handle'] in records and
                  is_cure_poison_item(records[item['handle']]) for item in state['bag'])
     return data,records,has_cure
 
@@ -1025,7 +1023,7 @@ def hunt_until_level(prefix,level,target_level):
         if campaign_poison_requires_town(prefix,state):return state,actions+1
     return request(prefix)['state'],256
 
-def train_current_floor(prefix,level):
+def train_current_floor(prefix,level,required_level=None):
     state=request(prefix)['state']
     if state['deathReason']:return state
     dev=http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']
@@ -1036,7 +1034,8 @@ def train_current_floor(prefix,level):
         state=cast_shield(prefix)
         if state['deathReason']:return state
     target_level=campaign_training_target(level,minimum_level,state['level'],
-                                         depth_scaled=os.environ.get('COTW_DEPTH_SCALED_TRAINING')=='1')
+                                         depth_scaled=os.environ.get('COTW_DEPTH_SCALED_TRAINING','1')=='1')
+    if required_level is not None:target_level=max(target_level,required_level)
     actions=0
     if not campaign_poison_requires_town(prefix,state):
         if state['level']>=target_level:return state
@@ -1044,7 +1043,7 @@ def train_current_floor(prefix,level):
         if level<7 and not state['deathReason'] and state['health']*4<=state['maximumHealth']*3 and actor_within(prefix,state,4):
             town=retreat_to_town(prefix,state)
             if town['deathReason']:return town
-            if town['area']!=1:
+            if not is_recovery_town(town['area']):
                 print('PUBLIC_TRAINING_RETREAT_BLOCKED '+json.dumps({'area':town['area'],
                       'position':[town['x'],town['y']],'health':town['health'],'mana':town['mana'],
                       'reason':'critical health; up-stair route to town'},separators=(',',':')),flush=True)
@@ -1055,7 +1054,7 @@ def train_current_floor(prefix,level):
             raise SystemExit(0)
     if not state['deathReason'] and campaign_poison_requires_town(prefix,state):
         town=retreat_to_town(prefix,state)
-        if town['deathReason'] or town['area']!=1:
+        if town['deathReason'] or not is_recovery_town(town['area']):
             print('PUBLIC_POISON_RETREAT_BLOCKED '+json.dumps({'area':town['area'],
                   'position':[town['x'],town['y']],'health':town['health'],'mana':town['mana'],
                   'deathReason':town['deathReason'],'operation':'up-stair route to town'},
@@ -1081,14 +1080,14 @@ def train_current_floor(prefix,level):
         print('PUBLIC_TRAINING_TARGET_UNREACHABLE','floor',level,'characterLevel',state['level'],
               'targetLevel',target_level,'activeActors',len(actors),'reason','floor-cleared-or-only-unsafe-targets',flush=True)
         eligible_targets=training_actor_positions(prefix,state) if actors else []
-        if os.environ.get('COTW_DEPTH_SCALED_TRAINING')=='1' and not campaign_depth_target_reached(
+        if os.environ.get('COTW_DEPTH_SCALED_TRAINING','1')=='1' and not campaign_depth_target_reached(
                 level,minimum_level,state['level']) and eligible_targets:
             print('PUBLIC_CAMPAIGN_TRAINING_EXHAUSTED',
                   json.dumps({'floor':level,'characterLevel':state['level'],'targetLevel':target_level,
                               'activeActors':len(actors),'eligibleTargets':len(eligible_targets),
                               'reason':'no-reachable-safe-creature-targets'},
                              separators=(',',':')),flush=True)
-        if os.environ.get('COTW_DEPTH_SCALED_TRAINING')=='1' and not eligible_targets and \
+        if os.environ.get('COTW_DEPTH_SCALED_TRAINING','1')=='1' and not eligible_targets and \
                 not campaign_depth_target_reached(level,minimum_level,state['level']):
             print('PUBLIC_CAMPAIGN_TRAINING_EXHAUSTED',
                   json.dumps({'floor':level,'characterLevel':state['level'],'targetLevel':target_level,
@@ -1100,7 +1099,7 @@ def campaign_poison_requires_town(prefix,state):
     if os.environ.get('COTW_TOWN_RECOVERY_ON_POISON')!='1':return False
     dev=http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']
     records=dev['records']
-    has_cure=any(item['canUse'] and str(item['handle']) in records and
+    has_cure=any(str(item['handle']) in records and
                  is_cure_poison_item(bytes.fromhex(records[str(item['handle'])])) for item in state['bag'])
     return should_retreat_for_poison(has_timed_effect(dev,32),has_cure,True)
 
@@ -1369,8 +1368,7 @@ def search_secret_route(prefix,target,width,height,level,searched,scene,phase_do
                 print('PUBLIC_SHIELD_BEFORE_SECRET_SEARCH',level,'hp',state['health'],'mana',state['mana'])
                 if state['health']*2<=state['maximumHealth']:
                     dev_state=http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']
-                    potion=next((item for item in state['bag'] if item['canUse'] and
-                        is_synchronous_healing_item(bytes.fromhex(dev_state['records'][str(item['handle'])]))),None)
+                    potion=next((item for item in state['bag'] if is_synchronous_healing_item(bytes.fromhex(dev_state['records'][str(item['handle'])]))),None)
                     if potion is not None:
                         before_health=state['health']
                         state=use_item_and_compare(prefix,potion['handle'])
@@ -1631,7 +1629,7 @@ def return_to_town_from_area2(prefix):
     return state
 
 def retreat_to_town(prefix,state):
-    while state['area']>2:
+    while state['area']>2 and not is_recovery_town(state['area']):
         level=state['area']
         print('PUBLIC_RETREAT_START',level,(state['x'],state['y']),state['health'],state['mana'],flush=True)
         state=collect_floor_healing(prefix,state,level)
@@ -1657,9 +1655,6 @@ def retreat_to_town(prefix,state):
             state=request(prefix+'/move',{'action':9})
             if state['deathReason'] or state['area']==level:return state
             continue
-        if level==7:
-            print('BLOCKED public retreat at e1-level7-town-return 1040:0000: no up stair; unknown activation/cache-transition operation')
-            return state
         data=bytes.fromhex(http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']['data'])
         connection_base=0x3d86+int.from_bytes(data[0x96:0x98],'little')*36+12
         exits=[(data[connection_base+index*4+2],
@@ -1671,10 +1666,13 @@ def retreat_to_town(prefix,state):
         state=walk_to_public_event(prefix,target)
         if state is None:return request(prefix)['state']
         if state['deathReason'] or state['area']!=destination:return state
-    return return_to_town_from_area2(prefix) if state['area']==2 else state
+    if state['area']==2:return return_to_town_from_area2(prefix)
+    if is_recovery_town(state['area']):print('PUBLIC_RECOVERY_TOWN_ARRIVAL',state['area'],flush=True)
+    return state
 
 def walk_to_public_event(prefix,target):
     state=request(prefix)['state'];area=state['area'];searched=set()
+    if any(state.get(field) for field in ('merchant','church','bankDeposit')):return state
     for _ in range(512):
         scene=request(prefix+'/scene')['scene'];width,height=scene['width'],scene['height']
         actors={(o['position']['x'],o['position']['y']) for o in scene['objects'] if o['state'][0] or o['state'][1]}
@@ -1718,11 +1716,26 @@ def walk_to_public_event(prefix,target):
                 if state!=before_rest:continue
         state=request(prefix+'/move',{'action':path[0] if path else event_action})
         if state['deathReason'] or state['area']!=area:return state
+        if any(state.get(field) for field in ('merchant','church','bankDeposit')):return state
         if not path:return state
     raise AssertionError(('Public event approach step limit',area,target))
 
+def close_recovery_modals(prefix,state):
+    if state.get('bankDeposit') is not None:
+        if state['bankDeposit']['deposited']:state=request(prefix+'/bank/close',{})
+        else:state=request(prefix+'/bank/resolve',{'proceed':False})
+    if state.get('church') is not None:
+        if state['church'].get('selectingRemoveCurseTarget'):
+            state=request(prefix+'/church/service/target',{'handle':None})
+        state=request(prefix+'/church/close',{})
+    return state
+
+
 def rest_in_town(prefix,state):
-    if state['area']!=1:return state
+    if not is_recovery_town(state['area']):return state
+    state=close_recovery_modals(prefix,state)
+    if state['deathReason']:return state
+    if any(state.get(field) for field in ('merchant','church','bankDeposit','story','casting')):return state
     if state['health']<state['maximumHealth']:
         state=request(prefix+'/move',{'action':59})
     if state['deathReason']:return state
@@ -1733,18 +1746,22 @@ def rest_in_town(prefix,state):
     return state
 
 def use_town_poison_service(prefix,state):
-    if state['area']!=1:return state
+    if not is_recovery_town(state['area']):return state
+    state=close_recovery_modals(prefix,state)
+    if state['deathReason'] or state.get('merchant') is not None:return state
     game_id=prefix.split('/')[-1]
     dev=http_request('/__dev/games/'+game_id+'/step-state')['state']
     if not has_timed_effect(dev,32):return state
     scene=request(prefix+'/scene')['scene']
-    temples=sorted({(obj['position']['x'],obj['position']['y']) for obj in scene['objects']
-                    if len(obj['state'])>5 and obj['state'][5]>>2==5})
+    temples=town_service_events(scene,graphics)['church']
     for temple in temples:
-        path,entry=approach_fixed_event(prefix,temple,48,40)
-        for action in path:state=request(prefix+'/move',{'action':action})
-        state=request(prefix+'/move',{'action':entry})
-        if state['church'] is None:continue
+        approached=walk_to_public_event(prefix,temple)
+        if approached is None:return request(prefix)['state']
+        state=approached
+        if state['deathReason']:return state
+        if state['church'] is None:
+            if state.get('bankDeposit') is not None or state.get('merchant') is not None:return state
+            continue
         service=campaign_church_service(state['church']['services'],True,state['wallet']+state['bank'])
         if service is not None:state=request(prefix+'/church/service',{'id':service['id']})
         state=request(prefix+'/church/close',{})
@@ -1752,7 +1769,11 @@ def use_town_poison_service(prefix,state):
     return state
 
 def shop_for_campaign_recovery(prefix,state):
-    if state['area']!=1:return state
+    if not is_recovery_town(state['area']):return state
+    state=close_recovery_modals(prefix,state)
+    if state['deathReason']:return state
+    if state['area']==7:
+        return shop_in_recovery_town(prefix,state)
     approached=approach_target(prefix,(10,38),48,40,1)
     if approached is None:return state
     state=request(prefix+'/move',{'action':5})
@@ -1769,6 +1790,48 @@ def shop_for_campaign_recovery(prefix,state):
             if state['merchant'] is not None:break
             state=request(prefix+'/move',{'action':action})
             if state['merchant'] is not None:break
+    state,bought=shop_at_open_campaign_merchant(prefix,state)
+    if state['area']==0:
+        scene=request(prefix+'/scene')['scene']
+        exits={(obj['position']['x'],obj['position']['y']) for obj in scene['objects']
+               if len(obj['state'])>5 and obj['state'][5]>>2==7}
+        path=route_to(prefix,exits,scene['width'],scene['height'],allow_events=True) if exits else None
+        if path is not None:
+            for action in path:
+                if state['merchant'] is not None:state=request(prefix+'/merchant/close',{})
+                state=request(prefix+'/move',{'action':action})
+                if state['area']==1:break
+                if state['merchant'] is not None:state=request(prefix+'/merchant/close',{})
+    print('PUBLIC_TOWN_RECOVERY_SHOP',json.dumps({'area':state['area'],'purchases':bought,
+          'wallet':state['wallet']},separators=(',',':')),flush=True)
+    return state
+
+def shop_in_recovery_town(prefix,state):
+    area=state['area'];scene=request(prefix+'/scene')['scene'];bought=[];visited=set()
+    if state['merchant'] is not None:
+        visited.add(state['merchant']['type'])
+        state,purchases=shop_at_open_campaign_merchant(prefix,state);bought.extend(purchases)
+        if state['deathReason'] or state['area']!=area:return state
+    # Existing stock semantics: potion shop6, weapons5, then accessories7.
+    merchants=town_service_events(scene,graphics)['merchants']
+    for shop,target in sorted(merchants,key=lambda entry:({6:0,5:1,7:2}.get(entry[0],3),entry)):
+        if shop in visited:continue
+        approached=walk_to_public_event(prefix,target)
+        if approached is None:continue
+        state=approached
+        if state['deathReason'] or state['area']!=area:return state
+        if state['merchant'] is None:
+            state=close_recovery_modals(prefix,state)
+            if state['deathReason']:return state
+            continue
+        visited.add(state['merchant']['type'])
+        state,purchases=shop_at_open_campaign_merchant(prefix,state);bought.extend(purchases)
+        if state['deathReason'] or state['area']!=area:return state
+    print('PUBLIC_TOWN_RECOVERY_SHOP',json.dumps({'area':state['area'],'purchases':bought,'wallet':state['wallet']},separators=(',',':')),flush=True)
+    return state
+
+
+def shop_at_open_campaign_merchant(prefix,state):
     bought=[]
     if state['merchant'] is not None:
         game_id=prefix.split('/')[-1]
@@ -1779,10 +1842,11 @@ def shop_for_campaign_recovery(prefix,state):
         if target_price is not None and state['wallet']+state['bank']<target_price:
             equipped={item['handle'] for item in state['equipment'] if item.get('handle')}
             for item in sorted(state['bag'],key=lambda value:value['price']):
-                if not item['canSell'] or item['canUse'] or item['handle'] in equipped:continue
+                if not item['canSell'] or item['handle'] in equipped:continue
                 dev=http_request('/__dev/games/'+game_id+'/step-state')['state']
                 raw=bytes.fromhex(dev['records'][str(item['handle'])])
                 if raw[0]==20:continue
+                if not campaign_recovery_sale_candidate(raw):continue
                 state=sell_carried_item(prefix,item['handle'])
                 print('PUBLIC_TOWN_SALE_FOR_RECOVERY',item['name'],item['price'],flush=True)
                 if state['wallet']+state['bank']>=target_price:break
@@ -1827,27 +1891,15 @@ def shop_for_campaign_recovery(prefix,state):
             if state['merchant'] is None:break
             state=request(prefix+'/merchant/close',{})
         else:raise AssertionError('Public town shop kept reopening after four close commands.')
-    if state['area']==0:
-        scene=request(prefix+'/scene')['scene']
-        exits={(obj['position']['x'],obj['position']['y']) for obj in scene['objects']
-               if len(obj['state'])>5 and obj['state'][5]>>2==7}
-        path=route_to(prefix,exits,scene['width'],scene['height'],allow_events=True) if exits else None
-        if path is not None:
-            for action in path:
-                if state['merchant'] is not None:state=request(prefix+'/merchant/close',{})
-                state=request(prefix+'/move',{'action':action})
-                if state['area']==1:break
-                if state['merchant'] is not None:state=request(prefix+'/merchant/close',{})
-    print('PUBLIC_TOWN_RECOVERY_SHOP',json.dumps({'area':state['area'],'purchases':bought,
-          'wallet':state['wallet']},separators=(',',':')),flush=True)
-    return state
+    return state,bought
+
 
 def recover_safely(prefix,state):
     if state['deathReason']:return state
     dev=http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']
     if state['area']>=3 and has_timed_effect(dev,32):
         records=dev['records']
-        has_cure=any(item['canUse'] and str(item['handle']) in records and
+        has_cure=any(str(item['handle']) in records and
                      is_cure_poison_item(bytes.fromhex(records[str(item['handle'])])) for item in state['bag'])
         phase_door=next((spell for spell in state['spells'] if spell['index']==4 and spell['canCast'] and
                          spell['manaCost']<=state['mana']),None)
@@ -1860,7 +1912,7 @@ def recover_safely(prefix,state):
     if not actor_within(prefix,state,4):
         for item in list(state['bag']):
             if state['health']>=state['maximumHealth']*3//4:break
-            if item['canUse'] and is_synchronous_healing_item(bytes.fromhex(dev['records'][str(item['handle'])])):
+            if is_synchronous_healing_item(bytes.fromhex(dev['records'][str(item['handle'])])):
                 state=use_item_and_compare(prefix,item['handle'])
                 if state['deathReason']:return state
     if actor_within(prefix,state,4):return state
@@ -1878,10 +1930,10 @@ def collect_floor_healing(prefix,state,level):
     dev=http_request('/__dev/games/'+game_id+'/step-state')['state']
     records={int(handle):bytes.fromhex(record) for handle,record in dev['records'].items()}
     poisoned=has_timed_effect(dev,32)
-    has_cure=any(item['canUse'] and item['handle'] in records and
+    has_cure=any(item['handle'] in records and
                  is_cure_poison_item(records[item['handle']]) for item in state['bag'])
     if poisoned:
-        cure=next((item for item in state['bag'] if item['canUse'] and item['handle'] in records and
+        cure=next((item for item in state['bag'] if item['handle'] in records and
                    is_cure_poison_item(records[item['handle']])),None)
         if cure is not None:
             state=use_item_and_compare(prefix,cure['handle'])
@@ -1889,10 +1941,10 @@ def collect_floor_healing(prefix,state,level):
             dev=http_request('/__dev/games/'+game_id+'/step-state')['state']
             records={int(handle):bytes.fromhex(record) for handle,record in dev['records'].items()}
             poisoned=has_timed_effect(dev,32)
-            has_cure=any(item['canUse'] and item['handle'] in records and
+            has_cure=any(item['handle'] in records and
                          is_cure_poison_item(records[item['handle']]) for item in state['bag'])
     if state['mana']<=0:
-        potion=next((item for item in state['bag'] if item['canUse'] and item['handle'] in records and
+        potion=next((item for item in state['bag'] if item['handle'] in records and
                      is_mana_restoration_item(records[item['handle']])),None)
         if potion is not None:
             state=use_item_and_compare(prefix,potion['handle'])
@@ -1932,10 +1984,10 @@ def collect_floor_healing(prefix,state,level):
               [item['name'] for item in state['bag']],flush=True)
         dev=http_request('/__dev/games/'+game_id+'/step-state')['state']
         records={int(handle):bytes.fromhex(record) for handle,record in dev['records'].items()}
-        has_cure=any(item['canUse'] and item['handle'] in records and
+        has_cure=any(item['handle'] in records and
                      is_cure_poison_item(records[item['handle']]) for item in state['bag'])
         if poisoned:
-            cure=next((item for item in state['bag'] if item['canUse'] and item['handle'] in records and
+            cure=next((item for item in state['bag'] if item['handle'] in records and
                        is_cure_poison_item(records[item['handle']])),None)
             if cure is not None:
                 state=use_item_and_compare(prefix,cure['handle'])
@@ -1943,10 +1995,10 @@ def collect_floor_healing(prefix,state,level):
                 dev=http_request('/__dev/games/'+game_id+'/step-state')['state']
                 records={int(handle):bytes.fromhex(record) for handle,record in dev['records'].items()}
                 poisoned=has_timed_effect(dev,32)
-                has_cure=any(item['canUse'] and item['handle'] in records and
+                has_cure=any(item['handle'] in records and
                              is_cure_poison_item(records[item['handle']]) for item in state['bag'])
         if not poisoned and state['mana']<=0:
-            potion=next((item for item in state['bag'] if item['canUse'] and item['handle'] in records and
+            potion=next((item for item in state['bag'] if item['handle'] in records and
                          is_mana_restoration_item(records[item['handle']])),None)
             if potion is not None:
                 state=use_item_and_compare(prefix,potion['handle'])
@@ -2135,6 +2187,12 @@ def continue_public_campaign_after_parchment(prefix,state):
         return blocked('highway recovery did not reach level7 page0x36b')
     state=request(prefix+'/story/close',{})
     if state['story'] is not None:return blocked('level7 page0x36b did not close')
+    state=rest_in_town(prefix,state)
+    state=use_town_poison_service(prefix,state)
+    state=shop_for_campaign_recovery(prefix,state)
+    state=use_town_poison_service(prefix,state)
+    state=rest_in_town(prefix,state)
+    if state['deathReason']:return blocked('death during Town7 recovery')
     state=train_current_floor(prefix,7)
     if state['deathReason']:return None
     state=walk_to_public_event(prefix,(11,0))
@@ -2195,13 +2253,39 @@ def continue_public_campaign_after_parchment(prefix,state):
             if state['area']!=level:return blocked(f'level{level} stair reached unexpected area{state["area"]}')
         else:return blocked(f'level{level} stair remained occupied after64 attacks')
     if state['area']!=20:return blocked('level19 down stair did not enter level20')
-    return finish_public_part_one(prefix,state)
+    return continue_public_campaign_from_floor(prefix,state)
+
+def progress_before_final_floor(prefix,state):
+    target=campaign_training_target(20,minimum_level,state['level'],depth_scaled=True)
+    if state['level']>=target:return state
+    print('PUBLIC_CAMPAIGN_RECOVERY_PROGRESSION',json.dumps({'area':20,'characterLevel':state['level'],'targetLevel':target,'reason':'resumed-final-floor-below-depth-target'},separators=(',',':')),flush=True)
+    # Split recovery from progression: actually return to recovered Town7 services.
+    # A subsequent same-character continuation uses the existing bounded cached-floor hunters.
+    state=retreat_to_town(prefix,state)
+    if state['deathReason']:return None
+    if not is_recovery_town(state['area']):
+        print('PUBLIC_CAMPAIGN_PROGRESSION_INCOMPLETE',json.dumps({'area':state['area'],'characterLevel':state['level'],'targetLevel':target,'reason':'town-recovery-route-unavailable'},separators=(',',':')),flush=True)
+        return None
+    state=close_recovery_modals(prefix,state)
+    state=use_town_poison_service(prefix,state)
+    state=shop_for_campaign_recovery(prefix,state)
+    state=use_town_poison_service(prefix,state)
+    state=rest_in_town(prefix,state)
+    print('PUBLIC_CAMPAIGN_RECOVERY_NEEDED',json.dumps({'area':state['area'],'characterLevel':state['level'],'targetLevel':target,'reason':'resume-cached-floor-progression-after-town-recovery','deathReason':state['deathReason']},separators=(',',':')),flush=True)
+    return None
+
 
 def continue_public_campaign_from_floor(prefix,state):
     if state['area']==7:
         if state['story'] is not None:
             if state['story']['id']!=0x36b:return None
             state=request(prefix+'/story/close',{})
+        state=rest_in_town(prefix,state)
+        state=use_town_poison_service(prefix,state)
+        state=shop_for_campaign_recovery(prefix,state)
+        state=use_town_poison_service(prefix,state)
+        state=rest_in_town(prefix,state)
+        if state['deathReason']:return None
         state=train_current_floor(prefix,7)
         if state['deathReason']:return None
         state=walk_to_public_event(prefix,(11,0))
@@ -2233,7 +2317,10 @@ def continue_public_campaign_from_floor(prefix,state):
         if state['deathReason']:return None
         state=request(prefix+'/move',{'action':10})
         if state['deathReason'] or state['area']!=10:return None
-    if state['area']==20:return finish_public_part_one(prefix,state)
+    if state['area']==20:
+        state=progress_before_final_floor(prefix,state)
+        if state is None:return None
+        if state['area']==20:return finish_public_part_one(prefix,state)
     if not 10<=state['area']<20:return None
     while 10<=state['area']<20:
         level=state['area']
@@ -2266,7 +2353,11 @@ def continue_public_campaign_from_floor(prefix,state):
         if state['deathReason'] or state['area']!=level:return None
         state=request(prefix+'/move',{'action':10})
         if state['deathReason']:return None
-    if state['area']==20:return finish_public_part_one(prefix,state)
+    if state['area']==20:
+        state=progress_before_final_floor(prefix,state)
+        if state is None:return None
+        if state['area']==20:return finish_public_part_one(prefix,state)
+        return continue_public_campaign_from_floor(prefix,state)
     if 7<=state['area']<=9:return continue_public_campaign_from_floor(prefix,state)
     print('PUBLIC_CAMPAIGN_ROUTE_STOP',json.dumps({'area':state['area'],'position':[state['x'],state['y'],
           state['health'],state['mana']],'deathReason':state['deathReason']},separators=(',',':')),flush=True)
@@ -2328,7 +2419,7 @@ else:
 
 if continue_game_id and os.environ.get('COTW_RETREAT_TO_TOWN')=='1':
     state=retreat_to_town(prefix,state)
-    if state['area']==1:
+    if is_recovery_town(state['area']):
         state=rest_in_town(prefix,state)
         save_path=os.environ.get('COTW_RETREAT_SAVE_PATH')
         if save_path:
@@ -2339,7 +2430,7 @@ if continue_game_id and os.environ.get('COTW_RETREAT_TO_TOWN')=='1':
     else:
         print('INCOMPLETE public campaign retreat '+json.dumps({'area':state['area'],'health':state['health'],
               'deathReason':state['deathReason']},separators=(',',':')))
-    sys.exit(0 if not state['deathReason'] and state['area']==1 else 1)
+    sys.exit(0 if not state['deathReason'] and is_recovery_town(state['area']) else 1)
 
 if continue_game_id and os.environ.get('COTW_CONTINUE_CAMPAIGN')=='1' and state['area']==1:
     state=rest_in_town(prefix,state)
@@ -2564,8 +2655,7 @@ if level==6:
                     state=request(prefix+'/equipment/equip',{'handle':handle})
             if state['health']*2<=state['maximumHealth'] and not actor_within(prefix,state,4):
                 dev_state=http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']
-                healing_item=next((item for item in state['bag'] if item['canUse'] and
-                    is_synchronous_healing_item(bytes.fromhex(dev_state['records'][str(item['handle'])]))),None)
+                healing_item=next((item for item in state['bag'] if is_synchronous_healing_item(bytes.fromhex(dev_state['records'][str(item['handle'])]))),None)
                 if healing_item is not None:
                     before_health=state['health']
                     state=use_item_and_compare(prefix,healing_item['handle'])

@@ -97,7 +97,7 @@ def is_synchronous_healing_item(raw):
 
 
 def is_mana_restoration_item(raw):
-    if len(raw)!=22 or raw[0]!=1 or raw[8:12]!=bytes.fromhex('54021100') or \
+    if len(raw)!=22 or raw[0]!=1 or (raw[8]!=0x54 or raw[9]&~1!=2 or raw[10:12]!=bytes.fromhex('1100')) or \
             struct.unpack_from('<HH',raw,12)!=(0x1072,0) or struct.unpack_from('<H',raw,20)[0]!=0:
         return False
     percentage,minimum={12:(30,12),17:(60,25),28:(100,40)}.get(raw[1],(0,0))
@@ -107,7 +107,7 @@ def is_mana_restoration_item(raw):
 def is_cure_poison_item(raw):
     for expected in (bytes.fromhex('010bdc05000000005402110078100000010000000000'),
                      bytes.fromhex('020fdc05000000005402110078100000000000000000')):
-        if len(raw)==len(expected) and ((raw[9]^expected[9])&~2)==0 and all(
+        if len(raw)==len(expected) and ((raw[9]^expected[9])&~3)==0 and all(
                 index==9 or raw[index]==expected[index] for index in range(len(raw))):return True
     return False
 
@@ -227,6 +227,39 @@ def choose_retreat_action(candidates):
 
 def should_checkpoint_floor(rank, deepest_rank):
     return rank > deepest_rank
+
+def is_recovery_town(area):
+    return area in (1, 7)
+
+
+def town_service_events(scene, graphics):
+    """Original1088:0b70 event dispatch, using current native object records."""
+    result={'church':[], 'bank':[], 'merchants':[]}
+    shops={3:0,4:1,6:3,15:4,16:5,17:6,18:7}
+    for obj in scene['objects']:
+        raw=obj['state']
+        if len(raw)!=8:raise ValueError('Expected an eight-byte native map-object record.')
+        point=(obj['position']['x'],obj['position']['y'])
+        cell=scene['cells'][point[1]*scene['width']+point[0]]
+        if cell['objectIndex']!=obj['index'] or not cell['flags']&1 or raw[0] or raw[1]:continue
+        # MoveCore sends category11 to TriggerTrap, including typed12, not church/retail.
+        if graphics[0x10f+cell['terrain']*4]==11:continue
+        event=raw[5]>>2
+        if event==5:result['church'].append(point)
+        elif event==2:result['bank'].append(point)
+        elif event in shops:result['merchants'].append((shops[event],point))
+    return {kind:sorted(set(values)) for kind,values in result.items()}
+
+
+def campaign_recovery_sale_candidate(raw):
+    # Conservative controller policy, not native sale admission. Retain consumables,
+    # unknown/named/usable gear and unclassified effect families instead of selling them.
+    if len(raw)<22 or raw[0] not in (6,7) or not raw[9]&1 or raw[8]&4 or raw[6:8]!=b'\0\0':return False
+    count,capacity=raw[10]&15,raw[10]>>4
+    if count!=1 or capacity<count or len(raw)!=max(22,12+10*capacity):return False
+    word=struct.unpack_from('<H',raw,12)[0]
+    return word&0x3ff==({6:13,7:3}[raw[0]]) and word&0x5000==0
+
 
 def campaign_training_target(level, minimum_level, current_level, depth_scaled=False):
     # Acceptance-controller scheduling heuristic, never a native descent requirement.

@@ -14,6 +14,7 @@ from unittest.mock import patch
 import validate_recovery
 import check_recovery_ledger
 import check_recovery_admissions
+from test_town_recovery_integration import TownRecoveryIntegrationTest
 import accept_episode_one_ending as ending_acceptance
 from accept_episode_one_ending import has_native_matched_death, validate_attempt_slot
 from check_public_save_restart import require_inactive_caches_preserved
@@ -557,7 +558,7 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
         self.assertIn("'COTW_TOWN_RECOVERY_ON_POISON': '1'",acceptance)
         self.assertNotIn("env['COTW_RETREAT_TO_TOWN']='1'",acceptance)
         self.assertIn('state=train_current_floor(prefix,level)',source)
-        self.assertIn("depth_scaled=os.environ.get('COTW_DEPTH_SCALED_TRAINING')=='1'",source)
+        self.assertIn("depth_scaled=os.environ.get('COTW_DEPTH_SCALED_TRAINING','1')=='1'",source)
         self.assertIn("target_level=campaign_training_target(level,minimum_level,state['level'],",source)
         area2_entry=source.split('def enter_area3_from_area2',1)[1].split('\ndef ',1)[0]
         self.assertIn('connector_training_level=2',area2_entry)
@@ -567,7 +568,7 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
         self.assertLess(area2_entry.index("print('PUBLIC_SHIELD_BEFORE_DESCENT',3"),
                         area2_entry.index("state=request(prefix+'/move',{'action':10})"))
         training=source.split('def train_current_floor',1)[1].split('\ndef enter_area3_from_area2',1)[0]
-        self.assertIn("if os.environ.get('COTW_DEPTH_SCALED_TRAINING')=='1' and not campaign_depth_target_reached(",training)
+        self.assertIn("if os.environ.get('COTW_DEPTH_SCALED_TRAINING','1')=='1' and not campaign_depth_target_reached(",training)
         self.assertIn("PUBLIC_CAMPAIGN_TRAINING_EXHAUSTED",training)
         self.assertLess(training.index('cast_shield(prefix)'),training.index('hunt_until_level(prefix,level,target_level)'))
         self.assertIn('reachable_target=level<7 and actors and has_reachable_training_target(prefix,state)',training)
@@ -606,7 +607,8 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
         collector=source.split('def collect_floor_healing',1)[1].split('\ndef prepare_for_descent',1)[0]
         self.assertIn('campaign_recovery_item_types(poisoned,state[\'mana\']<=0)',collector)
         self.assertIn('not poisoned and has_cure and state[\'mana\']>0',collector)
-        self.assertIn('has_cure=any(item[\'canUse\']',collector)
+        self.assertIn("has_cure=any(item['handle'] in records",collector)
+        self.assertNotIn("item['canUse']",collector)
         self.assertIn('PUBLIC_POISON_CURE_UNAVAILABLE',collector)
 
     def test_campaign_uses_available_phase_door_before_uncured_poison_recovery(self):
@@ -1253,7 +1255,8 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
         self.assertIn("is_synchronous_healing_item,'healing-potion'",shop)
         self.assertIn("target_price=campaign_recovery_funding_target",shop)
         self.assertIn("state['health']<state['maximumHealth']",shop)
-        self.assertIn("not item['canSell'] or item['canUse'] or item['handle'] in equipped",shop)
+        self.assertIn("not item['canSell'] or item['handle'] in equipped",shop)
+        self.assertIn('if not campaign_recovery_sale_candidate(raw):continue',shop)
         self.assertIn("if raw[0]==20:continue",shop)
         self.assertIn('PUBLIC_TOWN_SALE_FOR_RECOVERY',shop)
         self.assertIn("item['name'].endswith('Hammer')",shop)

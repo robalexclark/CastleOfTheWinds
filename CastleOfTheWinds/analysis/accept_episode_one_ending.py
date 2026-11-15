@@ -320,8 +320,12 @@ def main():
                 if game_id is None:
                     return report_result(started,budget,1,'town-return-missing-public-game-id')
                 meta=json.loads(deepest_save_path.with_suffix(deepest_save_path.suffix+'.json').read_text())
+                arrival=json.loads(next(line.split(' ',1)[1] for line in reversed(result.stdout.splitlines())
+                                        if line.startswith('PUBLIC_CAMPAIGN_RETREAT_TOWN ')))
+                if arrival.get('area') not in (1,7):
+                    return report_result(started,budget,1,'unexpected-recovery-town',str(arrival))
                 town_record=ACCEPTANCE_PROCEDURE|{'event':'town-recovery','gameId':game_id,
-                    'deepestRank':meta['rank'],'area':1}
+                    'deepestRank':meta['rank'],'area':arrival['area']}
                 with attempt_log.open('a') as stream:stream.write(json.dumps(town_record,separators=(',',':'))+'\n')
                 env.pop('COTW_RETREAT_TO_TOWN',None)
                 env.update({'COTW_CONTINUE_GAME_ID':game_id,'COTW_CONTINUE_CAMPAIGN':'1',
