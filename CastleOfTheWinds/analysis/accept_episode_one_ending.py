@@ -83,6 +83,98 @@ def validate_attempt_slot(log_path, index, resume=False, harness_retry=False, di
         raise ValueError(f'Acceptance attempt slot {index} is already recorded; refusing a replacement run.')
 
 
+def run_linked_phase(args):
+    """One explicitly bounded same-character phase; manual console is the default."""
+    try:from .record_public_campaign import CampaignRecorder
+    except ImportError:from record_public_campaign import CampaignRecorder
+    source=CampaignRecorder.linked_parent(args.linked_parent_report)
+    profile=source['parent'].manifest['profile']
+    if profile['difficulty']!=args.difficulty:raise ValueError('Linked parent belongs to another difficulty')
+    if args.resume or args.retry_harness:raise ValueError('Linked phase has its own recorded initial reload; do not combine legacy resume flags')
+    if args.phase_run.exists():raise ValueError('Linked phase directory already exists; refusing a silent budget or deadline reset')
+    artifact_root=(args.artifact_dir or args.phase_run.parent/'artifacts').resolve()
+    log=(args.attempt_log or args.phase_run.parent/'acceptance.jsonl').resolve()
+    validate_attempt_slot(log,1)
+    env=os.environ|dict(COTW_TEST_NOW=profile['fixedClock'],COTW_DIFFICULTY=str(profile['difficulty']),
+        COTW_ATTRIBUTES=json.dumps(profile['attributes']),COTW_STARTING_SPELL=str(profile['startingSpell']),
+        COTW_PREFERRED_SPELL='5',COTW_MIN_LEVEL_BEFORE_DESCENT='1',TZ='PST8PDT',
+        COTW_PREENDING_SAVE_PATH=str(artifact_root/'pre-ending.sav'),
+        COTW_ENDING_SAVE_PATH=str(artifact_root/'ending.sav'),
+        COTW_DEEPEST_SAVE_PATH=str(artifact_root/'deepest.sav'),COTW_REPORT_GAME_ID='1')
+    process,address=start_server(env)
+    recorder=None;outcome='linked-phase-failed';code=1;ending_artifacts={}
+    try:
+        recorder=CampaignRecorder.create_linked(args.phase_run,args.linked_parent_report,address,
+            args.phase_commands,args.phase_loads,args.phase_seconds)
+        artifact_root.mkdir(parents=True,exist_ok=True);log.parent.mkdir(parents=True,exist_ok=True)
+        record=dict(event='start',kind='linked-phase',attemptIndex=1,difficulty=args.difficulty,
+            parent=recorder.manifest['lineage'],mode=args.linked_mode,
+            policy='manual recorded guard-first inputs' if args.linked_mode=='console' else 'unchanged automatic controller; boss-first, not the manual D0 guard-first policy')
+        with log.open('a') as stream:stream.write(json.dumps(record)+'\n')
+        loaded=recorder.reload()  # The initial native-save import consumes BOTH command and reload budget.
+        env.update(CASTLE_HTTP_BASE=address,COTW_CAMPAIGN_RECORDER_DIR=str(recorder.folder.resolve()),
+            COTW_CONTINUE_GAME_ID=loaded['id'],COTW_CONTINUE_CAMPAIGN='1',
+            COTW_DEEPEST_RANK=str(loaded['state']['area']))
+        deadline=recorder.manifest['startedAt']+args.phase_seconds
+        if args.linked_mode=='console':
+            import code as console
+            import signal
+            old_env=os.environ.copy();old_opener=urllib.request.urlopen
+            old_handler=signal.getsignal(signal.SIGALRM)
+            try:
+                os.environ.update(env)
+                script=ROOT/'analysis/check_dungeon_entry_http.py';text=script.read_text()
+                namespace=dict(__name__='__main__',__file__=str(script))
+                exec(compile(text[:text.index("continue_game_id=os.environ.get('COTW_CONTINUE_GAME_ID')")],str(script),'exec'),namespace)
+                def expired(*_):raise SystemExit('Linked phase deadline reached')
+                signal.signal(signal.SIGALRM,expired);signal.setitimer(signal.ITIMER_REAL,max(0.001,deadline-time.time()))
+                try:
+                    console.interact(banner='Recorded linked phase: recorder and canonical helpers; manual inputs only. No new character, overdraw, grid search or automatic tactic changes.',
+                        local=dict(recorder=recorder,helpers=namespace))
+                    outcome='manual-console-stopped'
+                except SystemExit:
+                    outcome='phase-time-budget-exhausted' if time.time()>=deadline else 'manual-console-stopped'
+            finally:
+                signal.setitimer(signal.ITIMER_REAL,0);signal.signal(signal.SIGALRM,old_handler)
+                urllib.request.urlopen=old_opener;os.environ.clear();os.environ.update(old_env)
+        else:
+            # Deliberately opt-in: this is the old automatic policy, not D0's manual guard-first play.
+            result=subprocess.run([sys.executable,str(ROOT/'analysis/check_dungeon_entry_http.py')],
+                cwd=ROOT,env=env,text=True,capture_output=True,timeout=max(0.001,deadline-time.time()))
+            sys.stdout.write(result.stdout);sys.stderr.write(result.stderr)
+            outcome='automatic-controller-stopped';code=result.returncode or 1
+        live=recorder.observe(final=True)['state']
+        if live.get('deathReason')=='A Total Winner':
+            if not (artifact_root/'pre-ending.sav').is_file() or not (artifact_root/'ending.sav').is_file():
+                raise RuntimeError('Winner response lacks its recorded pre-ending/ending save artifacts')
+            for name in ('pre-ending.sav','ending.sav'):
+                raw=(artifact_root/name).read_bytes();digest=hashlib.sha256(raw).hexdigest()
+                if not any(e['kind']=='save-snapshot' and e['sha256']==digest for e in recorder.events()):
+                    raise RuntimeError('Ending artifact was not produced by this recorded phase: '+name)
+                ending_artifacts[name]=dict(bytes=len(raw),sha256=digest)
+            outcome='completed';code=0
+    except subprocess.TimeoutExpired:outcome='phase-time-budget-exhausted'
+    finally:
+        if recorder is not None:
+            events=recorder.events();lineage=recorder.manifest['lineage'];pointer=recorder.pointer()
+            intents=sum(e['kind'] in ('create-intent','command-intent','save-intent','reload-intent') for e in events)
+            try:recorder.budget();budget_status='within-budget'
+            except RuntimeError as error:budget_status=str(error)
+            report=dict(endingArtifacts=ending_artifacts,budgetStatus=budget_status,result=outcome,winner=code==0,difficulty=args.difficulty,checkpoint=pointer,
+                journalSHA256=hashlib.sha256(recorder.journal_path.read_bytes()).hexdigest(),
+                journalEvents=len(events),manifestSha256=hashlib.sha256((recorder.folder/'manifest.json').read_bytes()).hexdigest(),
+                parentOutcome=lineage['parentOutcome'],phaseBudgetIntents=intents,
+                cumulativeBudgetIntents=lineage['previousBudgetIntents']+intents,
+                cumulativeReloads=lineage['previousReloads']+sum(e['kind']=='reload-intent' for e in events),
+                creations=lineage['creations'],originalProfile=lineage['originalProfile'],
+                originalStartedAt=lineage['originalStartedAt'],originalOutcome=lineage['originalOutcome'])
+            (recorder.folder.parent/'final-report.json').write_text(json.dumps(report,indent=2)+'\n')
+            with log.open('a') as stream:stream.write(json.dumps(dict(report,event='outcome',attemptIndex=1))+'\n')
+            print('LINKED_PHASE_RESULT '+json.dumps(report),flush=True)
+        process.terminate();process.wait(timeout=10)
+    return code
+
+
 def main():
     global ACCEPTANCE_PROCEDURE
     parser=argparse.ArgumentParser(description=__doc__)
@@ -92,7 +184,17 @@ def main():
     parser.add_argument('--retry-harness',action='store_true',help='repeat the same fixed profile after a logged harness failure with no matched death')
     parser.add_argument('--artifact-dir',type=Path,help='explicit acceptance save directory (required with --resume)')
     parser.add_argument('--attempt-log',type=Path,help='explicit acceptance log path (required with --resume)')
+    parser.add_argument('--linked-parent-report',type=Path,help='verified frozen parent report; never creates a character')
+    parser.add_argument('--phase-run',type=Path,help='new immutable child recorder directory')
+    parser.add_argument('--phase-commands',type=int,default=1000,help='all intent cap including initial reload and saves')
+    parser.add_argument('--phase-loads',type=int,default=8)
+    parser.add_argument('--phase-seconds',type=int,default=1800)
+    parser.add_argument('--linked-mode',choices=('console','controller'),default='console')
     args=parser.parse_args()
+    if args.linked_parent_report:
+        if args.phase_run is None:parser.error('--linked-parent-report requires --phase-run')
+        return run_linked_phase(args)
+    if args.phase_run is not None:parser.error('--phase-run requires --linked-parent-report')
     if args.resume and (args.artifact_dir is None and 'COTW_ENDING_ACCEPTANCE_ARTIFACT_DIR' not in os.environ or
                         args.attempt_log is None and 'COTW_ENDING_ACCEPTANCE_LOG' not in os.environ):
         parser.error('--resume requires explicit --artifact-dir and --attempt-log paths.')

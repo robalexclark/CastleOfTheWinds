@@ -47,6 +47,13 @@ def http_request(path,body=None,expected=200):
     except json.JSONDecodeError:
         if status>=400:return None
         raise
+if os.environ.get('COTW_CAMPAIGN_RECORDER_DIR'):
+    from record_public_campaign import CampaignRecorder
+    campaign_recorder=CampaignRecorder(os.environ['COTW_CAMPAIGN_RECORDER_DIR'])
+    if campaign_recorder.base!=BASE.rstrip('/'):
+        raise ValueError('Linked campaign recorder and HTTP base differ')
+    urllib.request.urlopen=campaign_recorder.recorded_urlopen
+
 def verify_public_clock():
     host=http_request('/__dev/step-config')
     if not native_comparison_clock_matches(host,test_now):
