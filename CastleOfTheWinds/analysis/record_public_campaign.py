@@ -4,7 +4,9 @@ The server must be started separately with COTW_TEST_NOW set to the manifest's
 fixedClock. This tool never chooses a tactic or modifies a game state directly.
 """
 import argparse
+from datetime import datetime
 import hashlib
+import io
 import json
 import os
 import re
@@ -13,6 +15,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import urllib.response
 from pathlib import Path
 
 MAX_CONTINUATION_SECONDS = 7200
@@ -51,6 +54,13 @@ def atomic_pointer(path, value):
         temporary.unlink(missing_ok=True)
 
 
+class RecordedRequestError(RuntimeError):
+    def __init__(self,message,status,raw):
+        super().__init__(message)
+        self.status=status
+        self.raw=raw
+
+
 class CampaignRecorder:
     def __init__(self, folder):
         self.folder = Path(folder)
@@ -58,6 +68,17 @@ class CampaignRecorder:
         self.pointer_path = self.folder / 'current.json'
         self.journal_path = self.folder / 'journal.jsonl'
         self.base = self.manifest['base'].rstrip('/')
+        self._urlopen = urllib.request.urlopen
+        while getattr(self._urlopen,'__name__','')=='recorded_urlopen' and hasattr(self._urlopen,'__self__'):
+            self._urlopen=self._urlopen.__self__._urlopen
+        lineage=self.manifest.get('lineage')
+        if lineage:
+            for path,digest in ((lineage['parentReport'],lineage['parentReportSha256']),
+                    (str(Path(lineage['parentRun'])/'manifest.json'),lineage['parentManifestSha256']),
+                    (str(Path(lineage['parentRun'])/'journal.jsonl'),lineage['parentJournalSha256']),
+                    (lineage['parentCheckpoint'],lineage['checkpointSha256'])):
+                if hashlib.sha256(Path(path).read_bytes()).hexdigest()!=digest:
+                    raise ValueError('Linked parent artifact hash changed: '+path)
 
     @classmethod
     def create(cls, folder, profile, base):
@@ -80,6 +101,123 @@ class CampaignRecorder:
         manifest = {'schema': 1, 'base': base.rstrip('/'), 'profile': profile, 'startedAt': time.time()}
         durable_write(folder / 'manifest.json', canonical(manifest), exclusive=True)
         return cls(folder)
+
+    @classmethod
+    def linked_parent(cls, report_path):
+        report_path=Path(report_path).resolve()
+        report_raw=report_path.read_bytes();report=json.loads(report_raw)
+        parent=cls(report_path.parent/'run')
+        journal=parent.journal_path.read_bytes()
+        if report.get('winner') or report.get('endingReached'):raise ValueError('A completed character cannot start another acceptance phase')
+        expected=report.get('journalSHA256',report.get('journalSha256'))
+        if not expected or hashlib.sha256(journal).hexdigest()!=expected:
+            raise ValueError('Parent journal hash does not match its frozen report')
+        if report.get('manifestSha256') and hashlib.sha256((parent.folder/'manifest.json').read_bytes()).hexdigest()!=report['manifestSha256']:
+            raise ValueError('Parent manifest hash does not match its frozen report')
+        checkpoint=report.get('checkpoint',report.get('lastDurableSave'))
+        if not checkpoint or Path(checkpoint['save']).name!=checkpoint['save']:
+            raise ValueError('Parent report must identify its frozen checkpoint')
+        raw=(parent.folder/'saves'/checkpoint['save']).read_bytes()
+        if hashlib.sha256(raw).hexdigest()!=checkpoint['sha256']:
+            raise ValueError('Parent checkpoint hash does not match its frozen report')
+        events=parent.events();prior=parent.manifest.get('lineage',{})
+        if not any(e['kind'] in ('save-snapshot','parent-import') and
+                   e.get('name',e.get('save'))==checkpoint['save'] and e.get('sha256')==checkpoint['sha256'] for e in events):
+            raise ValueError('Parent checkpoint is not bound to an actual recorded save event')
+        original_body=next((e['body'] for e in events if e['kind']=='create-intent'),prior.get('originalCreateBody'))
+        if not original_body:raise ValueError('Parent lineage has no original character input')
+        for key in ('attributes','female','startingSpell','difficulty'):
+            if parent.manifest['profile'][key]!=original_body[key] or key in report and report[key]!=original_body[key]:
+                raise ValueError('Parent identity differs from original creation/report: '+key)
+        reported_clock=report.get('fixedUTC',report.get('fixedClock'))
+        if reported_clock is None and not report.get('manifestSha256'):
+            raise ValueError('Frozen report must bind the original clock or manifest hash')
+        if reported_clock and datetime.fromisoformat(reported_clock)!=datetime.fromisoformat(parent.manifest['profile']['fixedClock']):
+            raise ValueError('Parent fixed clock differs from its frozen report')
+        counts={kind:sum(e['kind']==kind for e in events) for kind in
+                ('create-intent','command-intent','save-intent','reload-intent')}
+        creations=prior.get('creations',0)+counts['create-intent']
+        if creations!=1:raise ValueError('Linked acceptance requires exactly one original character creation')
+        limits=prior.get('globalLimits',dict(maxCommands=next((e['toLimit'] for e in events if e['kind']=='command-budget-amendment'),parent.manifest['profile']['maxCommands']),
+                                           maxReloads=parent.manifest['profile']['maxReloads']))
+        return dict(parent=parent,report=report,raw=raw,checkpoint=checkpoint,
+            lineage=dict(parentReport=str(report_path),parentReportSha256=hashlib.sha256(report_raw).hexdigest(),
+                parentRun=str(parent.folder),parentJournalSha256=expected,
+                parentManifestSha256=hashlib.sha256((parent.folder/'manifest.json').read_bytes()).hexdigest(),
+                parentCheckpoint=str(parent.folder/'saves'/checkpoint['save']),
+                checkpointSha256=checkpoint['sha256'],parentOutcome=report.get('result',report.get('outcome')),
+                originalProfile=prior.get('originalProfile',parent.manifest['profile']),originalCreateBody=original_body,
+                originalStartedAt=prior.get('originalStartedAt',parent.manifest['startedAt']),
+                originalOutcome=prior.get('originalOutcome',report.get('result',report.get('outcome'))),
+                globalLimits=limits,previousBudgetIntents=prior.get('previousBudgetIntents',0)+sum(counts.values()),
+                previousReloads=prior.get('previousReloads',0)+counts['reload-intent'],creations=creations))
+
+    @classmethod
+    def create_linked(cls, folder, report_path, base, commands, reloads, seconds):
+        source=cls.linked_parent(report_path);lineage=source['lineage'];limits=lineage['globalLimits']
+        if seconds>MAX_CONTINUATION_SECONDS:raise ValueError('Linked phase exceeds the maximum declared window')
+        if any(type(x) is not int or x<=0 for x in (commands,reloads,seconds)):
+            raise ValueError('Linked phase limits must be positive integers')
+        if (lineage['previousBudgetIntents']+commands>limits['maxCommands'] or
+                lineage['previousReloads']+reloads>limits['maxReloads']):
+            raise ValueError('Linked phase exceeds the original cumulative budget')
+        profile=dict(source['parent'].manifest['profile'],maxCommands=commands,maxReloads=reloads,maxSeconds=seconds)
+        recorder=cls.create(folder,profile,base)
+        recorder.manifest['lineage']=lineage
+        durable_write(recorder.folder/'manifest.json',canonical(recorder.manifest))
+        name='parent-'+source['checkpoint']['save']
+        durable_write(recorder.folder/'saves'/name,source['raw'],exclusive=True)
+        atomic_pointer(recorder.pointer_path,dict(source['checkpoint'],save=name))
+        recorder.append(dict(kind='parent-import',save=name,sha256=lineage['checkpointSha256'],
+                             parentReportSha256=lineage['parentReportSha256'],lineage=lineage))
+        return recorder
+
+    def reload_recorded_bytes(self, raw, reason):
+        digest=hashlib.sha256(raw).hexdigest()
+        event=next((e for e in reversed(self.events()) if e['kind'] in ('save-snapshot','parent-import')
+                    and e['sha256']==digest),None)
+        if event is None:raise ValueError('Refusing to load bytes outside this recorded same-character lineage')
+        name=event.get('name',event.get('save'))
+        if (self.folder/'saves'/name).read_bytes()!=raw:raise ValueError('Recorded checkpoint bytes changed')
+        self.append(dict(kind='checkpoint-selection',save=name,sha256=digest,reason=reason))
+        atomic_pointer(self.pointer_path,dict(self.pointer(),save=name,sha256=digest))
+        return self.reload()
+
+    def recorded_urlopen(self, request, data=None, timeout=None, **kwargs):
+        try:return self._recorded_urlopen(request,data,timeout,**kwargs)
+        except RecordedRequestError as error:
+            url=request.full_url if isinstance(request,urllib.request.Request) else request
+            raise urllib.error.HTTPError(url,error.status,str(error),{},io.BytesIO(error.raw)) from error
+
+    def _recorded_urlopen(self, request, data=None, timeout=None, **kwargs):
+        """Controller transport: no unrecorded game mutations, saves or reloads."""
+        url=request.full_url if isinstance(request,urllib.request.Request) else request
+        parsed=urllib.parse.urlsplit(url);base=urllib.parse.urlsplit(self.base)
+        if (parsed.scheme,parsed.netloc)!=(base.scheme,base.netloc):
+            raise ValueError('Recorded campaign request targets another server')
+        path=parsed.path+('?' + parsed.query if parsed.query else '')
+        body=data if data is not None else request.data if isinstance(request,urllib.request.Request) else None
+        if isinstance(request,urllib.request.Request):
+            method=getattr(request,'method',None) or ('POST' if body is not None else 'GET')
+        else:method='POST' if body is not None else 'GET'
+        if method=='POST' and path=='/api/games/load':
+            result=self.reload_recorded_bytes(body,'controller load of an already recorded checkpoint')
+            raw=canonical(result)
+        elif method=='POST':
+            pointer=self.pointer();prefix='/api/games/'+pointer['sessionId']
+            if not path.startswith(prefix+'/'):raise ValueError('Linked campaign forbids creation or another session mutation')
+            status,raw=self.command(path[len(prefix):],json.loads(body),raw_response=True)
+            if status!=200:raise urllib.error.HTTPError(url,status,'Recorded command failed',{},io.BytesIO(raw))
+        elif method=='GET' and parsed.path.endswith('/save'):
+            if parsed.path!='/api/games/'+self.pointer()['sessionId']+'/save':raise ValueError('Save must name the current session')
+            saved=self.save();raw=(self.folder/'saves'/saved['name']).read_bytes()
+        elif method=='GET':
+            self.append(dict(kind='observe-intent',method=method,path=path))
+            status,raw=self.request(method,path,body,'application/octet-stream') if body is not None else self.request(method,path)
+            self.append(dict(kind='observe-result',status=status,bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest()))
+            if status!=200:raise urllib.error.HTTPError(url,status,'Recorded observation failed',{},io.BytesIO(raw))
+        else:raise ValueError('Unsupported recorded HTTP method')
+        return urllib.response.addinfourl(io.BytesIO(raw),{},url,200)
 
     def events(self):
         if not self.journal_path.exists():
@@ -115,9 +253,18 @@ class CampaignRecorder:
         original = self.manifest['startedAt'] <= now <= self.manifest['startedAt'] + profile['maxSeconds']
         continuation = any(event['kind'] in ('continuation-window', 'revised-procedure-window') and
                            event['start'] <= now <= event['deadline'] for event in events)
+        if self.manifest.get('lineage'):continuation=False
         if not original and not continuation:
             raise RuntimeError('Total elapsed-time budget exhausted')
         command_limit = next((event['toLimit'] for event in events if event['kind'] == 'command-budget-amendment'), profile['maxCommands'])
+        lineage=self.manifest.get('lineage')
+        if lineage:
+            command_limit=profile['maxCommands']
+            used=sum(event['kind'] in ('create-intent','command-intent','save-intent','reload-intent') for event in events)
+            if lineage['previousBudgetIntents']+used>=lineage['globalLimits']['maxCommands']:
+                raise RuntimeError('Original cumulative command budget exhausted')
+            if reload and lineage['previousReloads']+sum(event['kind']=='reload-intent' for event in events)>=lineage['globalLimits']['maxReloads']:
+                raise RuntimeError('Original cumulative reload budget exhausted')
         if sum(event['kind'] in ('create-intent', 'command-intent', 'save-intent', 'reload-intent') for event in events) >= command_limit:
             raise RuntimeError('Total command budget exhausted')
         if reload and sum(event['kind'] == 'reload-intent' for event in events) >= profile['maxReloads']:
@@ -125,6 +272,7 @@ class CampaignRecorder:
 
     def continue_window(self, seconds):
         """Declare the single extra wall-clock window, retaining this character and caps."""
+        if self.manifest.get('lineage'):raise RuntimeError('Linked phase limits are fixed; no in-place budget extension')
         if type(seconds) is not int or not 0 < seconds <= MAX_CONTINUATION_SECONDS:
             raise ValueError(f'Continuation seconds must be an integer from 1 to {MAX_CONTINUATION_SECONDS}')
         if any(event['kind'] == 'continuation-window' for event in self.events()):
@@ -147,6 +295,7 @@ class CampaignRecorder:
 
     def revise_procedure(self, seconds, reason):
         """Record one explained same-character revision after its continuation expires."""
+        if self.manifest.get('lineage'):raise RuntimeError('Linked phase limits are fixed; no in-place budget extension')
         if type(seconds) is not int or not 0 < seconds <= MAX_CONTINUATION_SECONDS:
             raise ValueError(f'Revised procedure seconds must be an integer from 1 to {MAX_CONTINUATION_SECONDS}')
         if not isinstance(reason, str) or len(reason.strip()) < 20 or len(reason.split()) < 3 or not any(char.isalpha() for char in reason):
@@ -175,6 +324,7 @@ class CampaignRecorder:
 
     def increase_command_budget(self, total):
         """Record one bounded total increase without resetting the run or its clock."""
+        if self.manifest.get('lineage'):raise RuntimeError('Linked phase limits are fixed; no in-place budget extension')
         old_limit = self.manifest['profile']['maxCommands']
         if type(total) is not int or not old_limit < total <= MAX_AMENDED_COMMANDS:
             raise ValueError(f'New command total must be an integer above {old_limit} and at most {MAX_AMENDED_COMMANDS}')
@@ -206,7 +356,7 @@ class CampaignRecorder:
         headers = {'Content-Type': content_type} if data is not None else {}
         request = urllib.request.Request(self.base + path, data=data, headers=headers, method=method)
         try:
-            with urllib.request.urlopen(request, timeout=30) as response:
+            with self._urlopen(request, timeout=30) as response:
                 return response.status, response.read()
         except urllib.error.HTTPError as error:
             with error:
@@ -232,7 +382,7 @@ class CampaignRecorder:
         atomic_pointer(self.pointer_path, {'sessionId': result['id'], 'save': None, 'sha256': None})
         return result
 
-    def command(self, endpoint, body):
+    def command(self, endpoint, body, *, raw_response=False):
         pointer = self.pointer()
         if not pointer:
             raise RuntimeError('Create a game first')
@@ -249,17 +399,19 @@ class CampaignRecorder:
         self.append({'kind': 'command-result', 'status': status, 'sha256': hashlib.sha256(raw).hexdigest(),
                      'bytes': len(raw), 'response': result,
                      'rawPrefix': raw[:500].decode('utf-8', 'replace') if status != 200 or result is None else None})
+        if raw_response:return status,raw
         if status != 200:
-            raise RuntimeError(f'{endpoint} returned HTTP {status}: {raw[:500]!r}')
+            raise RecordedRequestError(f'{endpoint} returned HTTP {status}: {raw[:500]!r}',status,raw)
         if result is None:
             raise RuntimeError(f'{endpoint} returned a non-JSON HTTP 200 response')
         return result
 
-    def observe(self, scene=False):
+    def observe(self, scene=False, *, final=False):
         pointer = self.pointer()
         if not pointer:
             raise RuntimeError('Create a game first')
-        self.budget()
+        if final and scene:raise ValueError('Final observation must not invoke scene painting')
+        if not final:self.budget()
         path = f"/api/games/{pointer['sessionId']}" + ('/scene' if scene else '')
         self.append({'kind': 'observe-intent', 'method': 'GET', 'path': path})
         status, raw = self.request('GET', path)
@@ -284,7 +436,7 @@ class CampaignRecorder:
         status, raw = self.request('GET', f"/api/games/{pointer['sessionId']}/save")
         if status != 200:
             self.append({'kind': 'save-error', 'status': status, 'responseSha256': hashlib.sha256(raw).hexdigest()})
-            raise RuntimeError(f'Save returned HTTP {status}: {raw[:500]!r}')
+            raise RecordedRequestError(f'Save returned HTTP {status}: {raw[:500]!r}',status,raw)
         digest = hashlib.sha256(raw).hexdigest()
         name = f"{len(self.events()):06d}-{digest[:16]}.sav"
         durable_write(self.folder / 'saves' / name, raw, exclusive=True)
@@ -313,7 +465,7 @@ class CampaignRecorder:
                      'sessionId': result['id'] if result else None, 'save': pointer['save'],
                      'saveSha256': pointer['sha256'], 'response': result})
         if status != 200:
-            raise RuntimeError(f'Load returned HTTP {status}: {response[:500]!r}')
+            raise RecordedRequestError(f'Load returned HTTP {status}: {response[:500]!r}',status,response)
         atomic_pointer(self.pointer_path, {'sessionId': result['id'], 'save': pointer['save'], 'sha256': pointer['sha256']})
         self.append({'kind': 'reload-complete', 'sessionId': result['id'], 'recovered': False})
         return result

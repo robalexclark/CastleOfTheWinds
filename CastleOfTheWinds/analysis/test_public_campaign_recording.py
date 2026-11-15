@@ -26,6 +26,8 @@ PROFILE = {
 
 class Handler(BaseHTTPRequestHandler):
     calls = []
+    failures = {}
+    final_state = None
 
     def log_message(self, *args):
         pass
@@ -38,9 +40,16 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
+    def failure_response(self):
+        if self.path not in self.failures:return False
+        status,raw=self.failures[self.path]
+        self.send_response(status);self.send_header('Content-Length',str(len(raw)));self.end_headers()
+        self.wfile.write(raw);return True
+
     def do_POST(self):
         data = self.rfile.read(int(self.headers['Content-Length']))
         self.calls.append(('POST', self.path, data))
+        if self.failure_response():return
         if self.path.endswith('/bad'):
             raw = b'<html>server failed</html>'
             self.send_response(500)
@@ -58,15 +67,18 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         self.calls.append(('GET', self.path, b''))
+        if self.failure_response():return
         if self.path.endswith('/save'):
             self.respond(b'original-application-save', 'application/octet-stream')
         else:
-            self.respond({'id': 'game-1', 'state': {'area': 4}, 'scene': self.path.endswith('/scene')})
+            self.respond({'id': 'game-1', 'state': self.final_state or {'area': 4}, 'scene': self.path.endswith('/scene')})
 
 
 class RecorderTest(unittest.TestCase):
     def setUp(self):
         Handler.calls = []
+        Handler.failures = {}
+        Handler.final_state = None
         self.server = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
         self.thread.start()
@@ -391,6 +403,187 @@ class RecorderTest(unittest.TestCase):
         with patch('analysis.record_public_campaign.time.time', return_value=expired + 61):
             with self.assertRaisesRegex(RuntimeError, 'active continuation'):
                 self.recorder.increase_command_budget(100)
+
+
+    def frozen_parent(self, historical=False):
+        self.recorder.manifest['profile'].update(maxCommands=20000,maxReloads=40,maxSeconds=7200)
+        (self.folder/'manifest.json').write_text(json.dumps(self.recorder.manifest))
+        self.recorder.create_game();self.recorder.save()
+        if historical:
+            # Synthetic journal history, not game actions or native-save fixtures.
+            extra=[dict(at=1,kind=kind) for kind,count in
+                (('command-intent',2396),('save-intent',54),('reload-intent',3)) for _ in range(count)]
+            with self.recorder.journal_path.open('a') as stream:
+                stream.writelines(json.dumps(event)+'\n' for event in extra)
+        report=self.folder.parent/'final-report.json'
+        report.write_text(json.dumps(dict(result='incomplete-original-cap',winner=False,
+            checkpoint=self.recorder.pointer(),fixedUTC=self.recorder.manifest['profile']['fixedClock'],
+            attributes=self.recorder.manifest['profile']['attributes'],difficulty=self.recorder.manifest['profile']['difficulty'],journalSHA256=hashlib.sha256(self.recorder.journal_path.read_bytes()).hexdigest())))
+        return report
+
+    def test_linked_initial_reload_and_wrapper_preserve_exact_cumulative_offsets(self):
+        import argparse
+        from analysis import accept_episode_one_ending as ending
+        report=self.frozen_parent(historical=True);before=len(Handler.calls)
+        phase=self.folder.parent/'child/run'
+        args=argparse.Namespace(linked_parent_report=report,phase_run=phase,difficulty=0,
+            resume=False,retry_harness=False,artifact_dir=None,attempt_log=None,
+            phase_commands=1000,phase_loads=8,phase_seconds=1800,linked_mode='console')
+        with patch.object(ending,'start_server',return_value=(unittest.mock.Mock(),self.recorder.base)), \
+             patch.object(ending,'exec',lambda *args:None,create=True),patch('code.interact'):
+            self.assertEqual(ending.run_linked_phase(args),1)
+        child=CampaignRecorder(phase)
+        self.assertEqual(child.manifest['lineage']['previousBudgetIntents'],2455)
+        self.assertEqual(sum(e['kind']=='reload-intent' for e in child.events()),1)
+        self.assertEqual(sum(e['kind']=='create-intent' for e in child.events()),0)
+        self.assertEqual([path for method,path,_ in Handler.calls[before:] if method=='POST'],['/api/games/load'])
+        final=json.loads((phase.parent/'final-report.json').read_text())
+        self.assertEqual(final['cumulativeBudgetIntents'],2456)
+        self.assertEqual(final['cumulativeReloads'],4)
+        self.assertEqual(final['parentOutcome'],'incomplete-original-cap')
+        self.assertEqual(final['creations'],1)
+
+    def test_linked_last_allowed_winner_command_can_be_verified_readonly(self):
+        import argparse
+        from analysis import accept_episode_one_ending as ending
+        report=self.frozen_parent();phase=self.folder.parent/'child/run'
+        args=argparse.Namespace(linked_parent_report=report,phase_run=phase,difficulty=0,
+            resume=False,retry_harness=False,artifact_dir=None,attempt_log=None,
+            phase_commands=4,phase_loads=1,phase_seconds=30,linked_mode='console')
+        def interact(*,local,**kwargs):
+            recorder=local['recorder']
+            for name in ('pre-ending.sav','ending.sav'):
+                saved=recorder.save()
+                (phase.parent/'artifacts'/name).write_bytes((recorder.folder/'saves'/saved['name']).read_bytes())
+            recorder.command('/story/ending',{'result':1})
+            Handler.final_state=dict(area=20,deathReason='A Total Winner')
+            with self.assertRaisesRegex(RuntimeError,'command budget'):recorder.budget()
+        with patch.object(ending,'start_server',return_value=(unittest.mock.Mock(),self.recorder.base)),              patch.object(ending,'exec',lambda *args:None,create=True),patch('code.interact',side_effect=interact):
+            self.assertEqual(ending.run_linked_phase(args),0)
+        final=json.loads((phase.parent/'final-report.json').read_text())
+        self.assertTrue(final['winner']);self.assertEqual(final['phaseBudgetIntents'],4)
+        self.assertIn('command budget',final['budgetStatus'])
+        self.assertEqual(final['originalOutcome'],'incomplete-original-cap')
+        self.assertEqual(final['endingArtifacts']['ending.sav']['bytes'],len(b'original-application-save'))
+
+    def test_linked_limits_reopen_and_existing_folder_do_not_reset(self):
+        report=self.frozen_parent();phase=self.folder.parent/'child/run'
+        child=CampaignRecorder.create_linked(phase,report,self.recorder.base,2,1,30)
+        start=child.manifest['startedAt'];child.reload();child.command('/move',{'action':1})
+        for extend in (lambda:child.continue_window(30),lambda:child.revise_procedure(30,'A different procedure must not reset this linked window'),lambda:child.increase_command_budget(100)):
+            with self.assertRaisesRegex(RuntimeError,'limits are fixed'):extend()
+        reopened=CampaignRecorder(phase);before=len(Handler.calls)
+        with self.assertRaisesRegex(RuntimeError,'command budget'):reopened.command('/move',{'action':1})
+        with self.assertRaisesRegex(ValueError,'already exists'):
+            CampaignRecorder.create_linked(phase,report,self.recorder.base,2,1,30)
+        with patch('analysis.record_public_campaign.time.time',return_value=start+31):
+            with self.assertRaisesRegex(RuntimeError,'elapsed-time'):reopened.budget()
+        self.assertEqual(len(Handler.calls),before);self.assertEqual(reopened.manifest['startedAt'],start)
+
+    def test_linked_rejects_parent_hash_mismatch_and_cumulative_overallocation(self):
+        report=self.frozen_parent(historical=True);phase=self.folder.parent/'child/run';before=len(Handler.calls)
+        for commands,loads in ((20000,1),(1000,38)):
+            with self.assertRaisesRegex(ValueError,'cumulative'):
+                CampaignRecorder.create_linked(phase,report,self.recorder.base,commands,loads,30)
+        saved=self.folder/'saves'/self.recorder.pointer()['save'];saved.write_bytes(b'changed')
+        with self.assertRaisesRegex(ValueError,'checkpoint hash'):
+            CampaignRecorder.create_linked(phase,report,self.recorder.base,1000,8,30)
+        self.assertFalse(phase.exists());self.assertEqual(len(Handler.calls),before)
+        saved.write_bytes(b'original-application-save')
+        self.recorder.append(dict(kind='unexpected-parent-mutation'))
+        with self.assertRaisesRegex(ValueError,'journal hash'):
+            CampaignRecorder.create_linked(phase,report,self.recorder.base,1000,8,30)
+
+    def test_linked_reopen_rechecks_frozen_parent_artifacts(self):
+        report=self.frozen_parent();phase=self.folder.parent/'child/run'
+        CampaignRecorder.create_linked(phase,report,self.recorder.base,5,1,30)
+        self.recorder.append(dict(kind='unexpected-parent-mutation'))
+        with self.assertRaisesRegex(ValueError,'parent artifact hash changed'):CampaignRecorder(phase)
+
+    def test_recorded_save_and_reload_errors_preserve_full_http_responses(self):
+        import urllib.request,urllib.error
+        self.recorder.create_game();saved=self.recorder.save();raw=b'error-body'*200
+        urls=[('/api/games/game-1/save',409,None),('/api/games/load',400,b'original-application-save')]
+        for path,status,body in urls:
+            Handler.failures={path:(status,raw)};before=len(Handler.calls)
+            with self.assertRaises(urllib.error.HTTPError) as caught:
+                self.recorder.recorded_urlopen(urllib.request.Request(self.recorder.base+path,data=body))
+            self.assertEqual(caught.exception.code,status);self.assertEqual(caught.exception.read(),raw);caught.exception.close()
+            self.assertEqual(len(Handler.calls),before+1)
+        self.assertEqual(sum(e['kind']=='reload-intent' for e in self.recorder.events()),1)
+        self.assertEqual(sum(e['kind']=='save-intent' for e in self.recorder.events()),2)
+
+    def test_recorded_urlopen_respects_request_data_override_and_method(self):
+        import urllib.request
+        self.recorder.create_game();url=self.recorder.base+'/api/games/game-1/move'
+        for req in (urllib.request.Request(url),urllib.request.Request(url,data=b'{"action":1}',method='POST')):
+            with self.recorder.recorded_urlopen(req,b'{"action":3}') as response:
+                self.assertEqual(json.loads(response.read())['echo'],{'action':3})
+            self.assertEqual(Handler.calls[-1][0],'POST')
+        with self.recorder.recorded_urlopen(urllib.request.Request(url,method='GET'),b'ignored') as response:
+            self.assertEqual(response.status,200)
+        self.assertEqual(Handler.calls[-1][0],'GET')
+
+    def test_save_query_cannot_bypass_save_budget_and_final_observation_is_readonly(self):
+        self.recorder.create_game()
+        for suffix in ('/save','/save?ignored=1'):
+            with self.recorder.recorded_urlopen(self.recorder.base+'/api/games/game-1'+suffix) as response:
+                self.assertEqual(response.read(),b'original-application-save')
+        self.assertEqual(sum(e['kind']=='save-intent' for e in self.recorder.events()),2)
+        self.recorder.manifest['profile']['maxCommands']=3
+        before=len(Handler.calls)
+        with self.assertRaisesRegex(RuntimeError,'command budget'):self.recorder.save()
+        with self.assertRaisesRegex(RuntimeError,'command budget'):self.recorder.observe()
+        self.assertEqual(len(Handler.calls),before)
+        self.assertEqual(self.recorder.observe(final=True)['state']['area'],4)
+        with patch('analysis.record_public_campaign.time.time',return_value=self.recorder.manifest['startedAt']+301):
+            self.assertEqual(self.recorder.observe(final=True)['state']['area'],4)
+        self.assertEqual(sum(e['kind'] in ('create-intent','command-intent','save-intent','reload-intent') for e in self.recorder.events()),3)
+
+    def test_linked_checkpoint_and_identity_must_be_bound_to_frozen_journal(self):
+        report=self.frozen_parent();original_report=report.read_text();manifest=self.folder/'manifest.json';original_manifest=manifest.read_text()
+        values=json.loads(original_report);source=self.folder/'saves'/values['checkpoint']['save']
+        alias=self.folder/'saves'/'unrecorded.sav';alias.write_bytes(source.read_bytes())
+        values['checkpoint']['save']=alias.name;report.write_text(json.dumps(values))
+        with self.assertRaisesRegex(ValueError,'actual recorded save'):
+            CampaignRecorder.linked_parent(report)
+        report.write_text(original_report)
+        changed=json.loads(original_manifest);changed['profile']['difficulty']=1;manifest.write_text(json.dumps(changed))
+        with self.assertRaisesRegex(ValueError,'identity'):
+            CampaignRecorder.linked_parent(report)
+        manifest.write_text(original_manifest)
+        changed=json.loads(original_report);changed['attributes']=[20,20,20,20];report.write_text(json.dumps(changed))
+        with self.assertRaisesRegex(ValueError,'identity'):
+            CampaignRecorder.linked_parent(report)
+        report.write_text(original_report)
+        changed=json.loads(original_manifest);changed['profile']['fixedClock']='1994-08-07T14:22:09+00:00';manifest.write_text(json.dumps(changed))
+        with self.assertRaisesRegex(ValueError,'fixed clock'):
+            CampaignRecorder.linked_parent(report)
+
+    def test_recorded_transport_second_instance_sends_and_records_only_once(self):
+        import urllib.request
+        self.recorder.create_game();before=len(Handler.calls)
+        with patch.object(urllib.request,'urlopen',self.recorder.recorded_urlopen):
+            reopened=CampaignRecorder(self.folder)
+            request=urllib.request.Request(self.recorder.base+'/api/games/game-1/move',data=b'{"action":1}')
+            with reopened.recorded_urlopen(request) as response:self.assertEqual(response.status,200)
+        self.assertEqual(len(Handler.calls),before+1)
+        self.assertEqual(sum(e['kind']=='command-intent' for e in self.recorder.events()),1)
+
+    def test_recorded_transport_preserves_error_status_full_body_and_budget_failure(self):
+        import urllib.request,urllib.error
+        self.recorder.create_game();path='/api/games/game-1/rejected';raw=b'x'*1500
+        for status in (400,409):
+            Handler.failures={path:(status,raw)};before=len(Handler.calls)
+            with self.assertRaises(urllib.error.HTTPError) as caught:
+                self.recorder.recorded_urlopen(urllib.request.Request(self.recorder.base+path,data=b'{}'))
+            self.assertEqual(caught.exception.code,status);self.assertEqual(caught.exception.read(),raw);caught.exception.close()
+            self.assertEqual(len(Handler.calls),before+1)
+        self.assertEqual(sum(e['kind']=='command-intent' for e in self.recorder.events()),2)
+        with patch.object(self.recorder,'budget',side_effect=RuntimeError('budget exhausted')):
+            with self.assertRaisesRegex(RuntimeError,'budget exhausted'):
+                self.recorder.recorded_urlopen(urllib.request.Request(self.recorder.base+path,data=b'{}'))
+
 
 
 class OriginalItemFlowTest(unittest.TestCase):
