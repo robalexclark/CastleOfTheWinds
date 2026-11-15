@@ -27,6 +27,35 @@ ITEM_USE_ORACLE_CONTRACT = dict(
     originalSelection='player fixed slots0..14 or actual belt contents; not direct bag items')
 
 
+def original_item_selection(state, selection):
+    """Resolve original1028:04c4/1068:1522 selection without changing ownership."""
+    if type(selection) is not int or not 0 <= selection <= 0xffff:
+        raise ValueError('Original item selection requires a uint16 selectionIndex')
+    records = state['records']
+    def record(handle):
+        if str(handle) not in records:
+            raise ValueError('Original item selection names a missing native record')
+        return bytes.fromhex(records[str(handle)])
+    player = struct.unpack_from('<H', bytes.fromhex(state['data']), 0x4dea)[0]
+    parent = player
+    contents = record(player)
+    slot = selection
+    if selection >= 15:
+        parent = struct.unpack_from('<H', contents, 0x3f)[0]
+        contents = record(parent)
+        slot = selection - 15
+        if contents[0] != 15 or slot >= struct.unpack_from('<H', contents, 36)[0]:
+            raise ValueError('Original item selection must name actual belt contents')
+    offset = 43 + slot * 5
+    if offset + 2 > len(contents):
+        raise ValueError('Original item selection exceeds retained container slots')
+    handle = struct.unpack_from('<H', contents, offset)[0]
+    item = record(handle)
+    if len(item) < 12 or not (item[8] & 4 or not item[9] & 1):
+        raise ValueError('Original item selection is absent from the Use menu')
+    return parent, handle
+
+
 def construct_development_dungeon(request):
     """Run the native constructor from prepared setup, with reserved inputs validation-only."""
     inputs = request['input']
@@ -160,7 +189,7 @@ def step(request):
                 set(inputs) - {'target', 'animationClockCentiseconds', 'localDateTime', 'proceed', 'realTimeAnimation'}):
             raise ValueError('Magic Arrow requires an in-map target and optional pinned clock inputs')
         magic_arrow_target = target
-    if request.get('operation') == 'item-use' and 'target' in request['input']:
+    if request.get('operation') in ('item-use', 'item-use-selection') and 'target' in request['input']:
         magic_arrow_target = request['input']['target']
     env = runpy.run_path(str(Path(__file__).with_name('native_episode_one.py')))
     cpu, segments = env['cpu'], env['segments']
@@ -872,19 +901,32 @@ def step(request):
             env['call'](14, 0x0162, [1, 0xffff, bag, created])
             if cpu.reg_read(UC_X86_REG_AX) != 1: raise ValueError('Factory item did not fit bag')
         cpu.reg_write(UC_X86_REG_AX, created)
-    elif operation == 'item-use':
-        # Semantic adapter, NOT original caller setup:1028:04c4/1000:088e use
-        # fixed slots/belt only. The substituted bag is visible to due actors.
-        handle = request['input'].get('handle')
-        if type(handle) is not int or handle not in heap:
-            raise ValueError('Item-use handle must name a retained native record')
-        player_pointer, bag, selection = item_selection_index(handle)
-        selected_container = bytes(cpu.mem_read(0xd0000 + player_pointer + 0x3f, 2))
-        cpu.mem_write(0xd0000 + player_pointer + 0x3f, struct.pack('<H', bag))
-        try:
+    elif operation in ('item-use', 'item-use-selection'):
+        # Keep original selection and the legacy bag composition distinct.
+        if operation == 'item-use-selection':
+            inputs = request['input']
+            if set(inputs) - {'selectionIndex', 'target', 'cancel', 'animationClockCentiseconds', 'localDateTime', 'realTimeAnimation', 'identifyIndex', 'cancelIdentify'}:
+                raise ValueError('Original item selection takes selectionIndex and optional use/clock inputs')
+            selection = inputs.get('selectionIndex')
+            _, handle = original_item_selection(request['state'], selection)
+            # Original1028:0692 disables menu entries while073e finds a future cooldown.
+            env['call'](6, 0x073e, [heap[handle][0]])
+            if cpu.reg_read(UC_X86_REG_AX):
+                raise ValueError('Original item selection is disabled by its active cooldown')
             env['call'](14, 0x1522, [selection])
-        finally:
-            cpu.mem_write(0xd0000 + player_pointer + 0x3f, selected_container)
+        else:
+            # Semantic adapter, NOT original1028:04c4/1000:088e caller setup.
+            # The substituted bag remains visible to due actors.
+            handle = request['input'].get('handle')
+            if type(handle) is not int or handle not in heap:
+                raise ValueError('Item-use handle must name a retained native record')
+            player_pointer, bag, selection = item_selection_index(handle)
+            selected_container = bytes(cpu.mem_read(0xd0000 + player_pointer + 0x3f, 2))
+            cpu.mem_write(0xd0000 + player_pointer + 0x3f, struct.pack('<H', bag))
+            try:
+                env['call'](14, 0x1522, [selection])
+            finally:
+                cpu.mem_write(0xd0000 + player_pointer + 0x3f, selected_container)
         resolve_item_target = word(0x98) == 6 and word(0x32a) == 0x29 and ('target' in request['input'] or request['input'].get('cancel'))
         if resolve_item_target:
             magic_arrow_prompts.extend(messages[-1:]); del messages[-1:]
@@ -1033,7 +1075,7 @@ def step(request):
     output = dict(data=output_data.hex(),
                   records={str(h): bytes(cpu.mem_read(0xd0000+p, n)).hex() for h, (p, n) in sorted(heap.items())},
                   nextHandle=machine['next_handle'], levelCaches=cache_output)
-    result = 0 if operation in ('player-door', 'queued-door', 'queued-movement', 'health-rest', 'mana-rest', 'spell-phase-door', 'spell-immediate', 'spell-magic-arrow', 'spell-sleep-monster', 'spell-slow-monster', 'spell-haste-monster', 'spell-fireball', 'spell-ball-lightning', 'spell-cold-ball', 'spell-teleport-away', 'spell-clone-monster', 'spell-transmogrify', 'item-use', 'player-expiry', 'creature-effect-cleanup', 'equipment-weight-effect', 'health-effect', 'creature-melee', 'creature-template-melee') else turn_result if operation == 'turn' else cpu.reg_read(UC_X86_REG_AX)
+    result = 0 if operation in ('player-door', 'queued-door', 'queued-movement', 'health-rest', 'mana-rest', 'spell-phase-door', 'spell-immediate', 'spell-magic-arrow', 'spell-sleep-monster', 'spell-slow-monster', 'spell-haste-monster', 'spell-fireball', 'spell-ball-lightning', 'spell-cold-ball', 'spell-teleport-away', 'spell-clone-monster', 'spell-transmogrify', 'item-use', 'item-use-selection', 'player-expiry', 'creature-effect-cleanup', 'equipment-weight-effect', 'health-effect', 'creature-melee', 'creature-template-melee') else turn_result if operation == 'turn' else cpu.reg_read(UC_X86_REG_AX)
     if operation == 'level-enter': result = 0  # 0494 is void; its final refresh return is incidental.
     if operation == 'equipment-transfer': result = 0
     if operation in ('container-open', 'container-take', 'item-drop'): result = 0
@@ -1049,7 +1091,11 @@ def step(request):
                 nativeAnimationPixelCalls=animation_pixel_calls)
     if operation == 'item-use':
         result_data['oracleContract'] = dict(ITEM_USE_ORACLE_CONTRACT)
-    if magic_arrow_target is not None or request.get('operation') == 'item-use' and request['input'].get('cancel'):
+    if operation == 'item-use-selection':
+        result_data['oracleContract'] = dict(name='original-item-selection-dispatch',
+            nativeEntry='1068:1522', originalSelectionPreserved=True, wholeNativeCommand=False,
+            scope='original selection dispatch and existing target continuation; WNDPROC menu lifecycle not invoked')
+    if magic_arrow_target is not None or request.get('operation') in ('item-use', 'item-use-selection') and request['input'].get('cancel'):
         result_data['targetPrompts'] = magic_arrow_prompts
     if allocation_trace is not None:
         result_data['localAllocationTrace'] = allocation_trace

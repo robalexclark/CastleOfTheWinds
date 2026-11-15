@@ -291,6 +291,43 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(native_caches, managed_caches)
         return native, managed
 
+    def test_original_item_selection_resolves_real_parent_and_rejects_bag(self):
+        data=bytearray(65536);struct.pack_into('<H',data,0x4dea,100)
+        player=bytearray(120);belt=bytearray(60);belt[0]=15
+        struct.pack_into('<H',player,43+4*5,102)
+        struct.pack_into('<H',player,43+10*5,104)
+        struct.pack_into('<H',player,43+13*5,106)
+        struct.pack_into('<H',belt,36,2);struct.pack_into('<H',belt,48,108)
+        item=bytearray(22);item[8]=4
+        state=dict(data=data.hex(),records={'100':player.hex(),'102':belt.hex(),
+                   '104':item.hex(),'106':bytes(60).hex(),'108':item.hex()})
+        original=json.dumps(state,sort_keys=True)
+        self.assertEqual(turn_driver.original_item_selection(state,10),(100,104))
+        self.assertEqual(turn_driver.original_item_selection(state,16),(102,108))
+        for selection in (-1,True,65536,15,17,106):
+            with self.subTest(selection=selection),self.assertRaises(ValueError):
+                turn_driver.original_item_selection(state,selection)
+        self.assertEqual(json.dumps(state,sort_keys=True),original)
+
+    def test_original_fixed_item_selection_dispatch_keeps_belt_ownership(self):
+        # Development source trace1 is distinct from reserved trace0 inputs.
+        source=dict(self.traces[1]['before'],records=dict(self.traces[1]['before']['records']))
+        data=bytearray.fromhex(source['data']);struct.pack_into('<H',data,0x5ae,0xffff)
+        source['data']=data.hex()
+        made=step(dict(operation='item-factory',state=source,
+                       input=dict(kind=5,subtype=10,mode=6,depth=8,attachToBag=True)))
+        equipped=step(dict(operation='equipment-transfer',state=made['state'],
+                           input=dict(handle=made['result'],slot=10,activate=True)))['state']
+        player=struct.unpack_from('<H',bytes.fromhex(equipped['data']),0x4dea)[0]
+        before=bytes.fromhex(equipped['records'][str(player)])
+        used=step(dict(operation='item-use-selection',state=equipped,input=dict(selectionIndex=10)))
+        after=bytes.fromhex(used['state']['records'][str(player)])
+        self.assertEqual(after[0x3f:0x41],before[0x3f:0x41])
+        self.assertEqual(after[43+10*5:45+10*5],before[43+10*5:45+10*5])
+        self.assertEqual([(p['mode'],p['page']) for p in used['storyPages']],[(3,12)])
+        self.assertTrue(used['oracleContract']['originalSelectionPreserved'])
+        self.assertFalse(used['oracleContract']['wholeNativeCommand'])
+
     def test_bag_item_effect_dispatch_composition_selects_bag_slot_not_logical_handle(self):
         state = step(dict(operation='construct-dungeon', input=dict(seed=0x0c0ffee0, floor=3,
                      difficulty=0, attributes=[46, 46, 46, 46], purchases=0)))['state']
