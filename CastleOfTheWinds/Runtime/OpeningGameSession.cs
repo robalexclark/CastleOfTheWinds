@@ -13,8 +13,9 @@ public sealed record SpellArcView(short X, short Y, int Radius);
 public sealed record ProjectileView(int ResourceIndex, short X, short Y);
 public sealed record CastingView(Guid Id, string Phase, int Sequence, short X, short Y, SpellPixelView[] Points, string? Title = null, string? Text = null, int SpellIndex = 0, SpellArcView[]? Arcs = null, bool Appearing = false, ProjectileView? Projectile = null, ushort? ItemHandle = null);
 public sealed record ItemView(ushort Handle, string Name, uint Price, bool CanEquip = false, bool CanSell = false,
-    bool CanUse = false, ushort[]? EquipmentSlots = null, bool CanIdentify = false, uint IdentificationFee = 0);
-public sealed record GearView(ushort Slot, string Label, ushort Handle, string Name, bool CanRemove);
+    bool CanUse = false, ushort[]? EquipmentSlots = null, bool CanIdentify = false, uint IdentificationFee = 0, bool CanOpen = false);
+public sealed record ContainerInventoryView(ushort Handle, string Name, ushort? ParentHandle, ItemView[] Items);
+public sealed record GearView(ushort Slot, string Label, ushort Handle, string Name, bool CanRemove, bool CanOpen = false);
 public sealed record MerchantView(ushort Type, string Name, ItemView[] Stock);
 public sealed record MerchantIdentificationView(ushort Handle, string Title, string Text, uint Fee);
 public sealed record PartOneEndingView(string Phase, string Title, string Text);
@@ -22,7 +23,7 @@ public sealed record ChurchServiceView(ushort Id, string Name, uint Price, bool 
 public sealed record ChurchView(string Name, ChurchServiceView[] Services, bool SelectingRemoveCurseTarget = false, ItemView[]? RemoveCurseTargets = null);
 
 public sealed record OpeningSnapshot(short X, short Y, short Health, short MaximumHealth, short Mana, short MaximumMana,
-    ushort Level, uint Clock, int[] Calendar, int[] Attributes, bool Female, string Message, uint Wallet, uint Bank, MerchantView? Merchant, ItemView[] Bag, SpellView[] Spells, GearView[] Equipment, ushort Area, StoryView? Story, SpellChoiceView? SpellChoice, string? DeathReason, ItemView[] Ground, CastingView? Casting = null, PartOneEndingView? Ending = null, MerchantIdentificationView? Identification = null, ItemView[]? IdentifyTargets = null, ItemView[]? RemoveCurseTargets = null, ChurchView? Church = null);
+    ushort Level, uint Clock, int[] Calendar, int[] Attributes, bool Female, string Message, uint Wallet, uint Bank, MerchantView? Merchant, ItemView[] Bag, SpellView[] Spells, GearView[] Equipment, ushort Area, StoryView? Story, SpellChoiceView? SpellChoice, string? DeathReason, ItemView[] Ground, CastingView? Casting = null, PartOneEndingView? Ending = null, MerchantIdentificationView? Identification = null, ItemView[]? IdentifyTargets = null, ItemView[]? RemoveCurseTargets = null, ChurchView? Church = null, ContainerInventoryView? Container = null);
 
 public sealed class OpeningGameSession
 {
@@ -48,6 +49,7 @@ public sealed class OpeningGameSession
     string? partOneEndingPhase;
     bool churchOpen;
     bool churchCurseSelectionOpen;
+    readonly List<ushort> openContainers = [];
     Action? finishCast;
     ProjectileAnimation? projectile;
     int animationStart;
@@ -217,6 +219,7 @@ public sealed class OpeningGameSession
         StoryView? previousStory = story;
         StoryView[] previousPending = pendingStories.ToArray();
         var previousCasting = casting; var previousFinishCast = finishCast; var previousProjectile = projectile;
+        ushort[] previousContainers = openContainers.ToArray();
         var previousIdentification = merchantIdentification; var previousEnding = partOneEndingPhase; bool previousChurch = churchOpen, previousChurchCurseSelection = churchCurseSelectionOpen;
         int previousAnimationStart = animationStart, previousCompletedSequence = completedSequence;
         var previousCompletedCast = completedCast; var previousCompletedTargetCast = completedTargetCast;
@@ -228,6 +231,7 @@ public sealed class OpeningGameSession
             pendingStories.Clear();
             foreach (var pending in previousPending) pendingStories.Enqueue(pending);
             casting = previousCasting; finishCast = previousFinishCast; projectile = previousProjectile;
+            openContainers.Clear(); openContainers.AddRange(previousContainers);
             merchantIdentification = previousIdentification; partOneEndingPhase = previousEnding;
             churchOpen = previousChurch;
             churchCurseSelectionOpen = previousChurchCurseSelection;
@@ -722,6 +726,102 @@ public sealed class OpeningGameSession
             return SnapshotCore((removed ? "Moved to your bag." : "Your bag cannot hold that equipment.") + string.Concat(effects.Select(id => " " + OriginalTextRecovery.Read(image, id))) + string.Concat(resistanceNotices.Select(text => " " + text)));
             });
         }
+    }
+    bool AccessibleContainer(ushort target)
+    {
+        var visited = new HashSet<ushort>();
+        bool Search(ushort handle)
+        {
+            if (handle == 0 || !visited.Add(handle)) return false;
+            byte[] raw = items.Record(handle);
+            if ((raw[9] & 128) == 0) return false;
+            if (handle == target) return true;
+            return items.Contents(handle).Any(child => child != 0 && Search(child));
+        }
+        for (int slot = 0; slot < 15; slot++) if (Search(items.PlayerSlot(slot))) return true;
+        if (Word(0x5ae) != 0xffff) return false;
+        byte index = Map[(Position.Y * 64 + Position.X) * 3 + 2];
+        return index != 0 && Search(ItemStore.Word(world.MapObjects[index], 2));
+    }
+    public OpeningSnapshot OpenContainer(ushort handle)
+    {
+        lock (gate) return AtomicCommand(() =>
+        {
+            RequireInput();
+            if (!AccessibleContainer(handle)) throw new ArgumentException("Choose an accessible carried or ground container.", nameof(handle));
+            //1018:0cbe/1020:061c double-click resolves the selected immediate
+            //inventory/object-list child. Ownership alone must not bypass a
+            //parent container's opening event.
+            ushort bag = items.PlayerSlot(13);
+            bool visible = Enumerable.Range(0, 15).Any(slot => items.PlayerSlot(slot) == handle) ||
+                bag != 0 && items.Contents(bag).Contains(handle) ||
+                openContainers.Count != 0 && AccessibleContainer(openContainers[^1]) &&
+                    (openContainers[^1] == handle || items.Contents(openContainers[^1]).Contains(handle));
+            if (!visible && Word(0x5ae) == 0xffff)
+            {
+                byte index = Map[(Position.Y * 64 + Position.X) * 3 + 2];
+                ushort floor = index == 0 ? (ushort)0 : ItemStore.Word(world.MapObjects[index], 2);
+                visible = floor != 0 && items.Contents(floor).Contains(handle);
+            }
+            if (!visible) throw new ArgumentException("Open the item's parent container first.", nameof(handle));
+            if (openContainers.Count != 0 && openContainers[^1] == handle) return SnapshotCore("");
+            byte[] record = items.Record(handle);
+            if (openContainers.Count == 0 || !items.Contents(openContainers[^1]).Contains(handle)) openContainers.Clear();
+            openContainers.Add(handle);
+            levels.ClearMessages();
+            //1028:0298 opens ordinary object lists without time or randomness.
+            if ((record[8] & 8) != 0) { PresentStoryWindow(1, 6); Data[0x4d34] = 1; record[8] &= 247; }
+            return SnapshotCore("");
+        });
+    }
+    public OpeningSnapshot CloseContainer()
+    {
+        lock (gate) { openContainers.Clear(); return SnapshotCore(""); }
+    }
+    public OpeningSnapshot BackContainer()
+    {
+        lock (gate)
+        {
+            if (openContainers.Count != 0) openContainers.RemoveAt(openContainers.Count - 1);
+            return SnapshotCore("");
+        }
+    }
+    public OpeningSnapshot TakeFromContainer(ushort handle)
+    {
+        lock (gate) return AtomicCommand(() =>
+        {
+            RequireInput();
+            if (openContainers.Count == 0 || !AccessibleContainer(openContainers[^1]))
+                throw new ArgumentException("Open an accessible container first.");
+            ushort source = openContainers[^1], bag = items.PlayerSlot(13);
+            if (bag == 0 || source == bag || !items.Contents(source).Contains(handle))
+                throw new ArgumentException("Choose a contained item to move into your bag.", nameof(handle));
+            byte[] raw = items.Record(handle), sourceRecord = items.Record(source);
+            if ((raw[9] & 8) != 0 || sourceRecord[0] == 16 && sourceRecord[1] == 13)
+                throw new NotSupportedException("1030:23b0 quantity selection and purse-source transfer are not recovered."); // recovery-guard: e1-container-transfer
+            var visited = new HashSet<ushort>();
+            bool ContainsBag(ushort item)
+            {
+                if (!visited.Add(item)) throw new ArgumentException("Container ownership is cyclic or duplicated.", nameof(handle));
+                if (item == bag) return true;
+                return (items.Record(item)[9] & 128) != 0 && items.Contents(item).Any(child => child != 0 && ContainsBag(child));
+            }
+            if (ContainsBag(handle)) throw new ArgumentException("A container cannot be moved inside itself.", nameof(handle));
+            WorldScheduler.RequireSupported(levels, items);
+            int slot = Array.IndexOf(items.Contents(source), handle);
+            var messages = new List<string>();
+            items.Remove(source, handle);
+            var admission = items.Admission(bag, handle);
+            bool inserted = items.Append(bag, handle, message: text => messages.Add(OriginalTextRecovery.Read(image, text) +
+                (text is 0x2bd or 0x2be ? ItemName(admission.FailedContainer) : "")));
+            if (!inserted)
+            {
+                bool restored = (sourceRecord[9] & 64) != 0 ? items.Insert(source, slot, handle, check: false) : items.Append(source, handle, false);
+                if (!restored) throw new InvalidDataException("Container transfer could not restore its source item.");
+            }
+            Advance(ActionCostRules.ScaleRatio(100, Word(0x4d16), Word(0x4d14)));
+            return SnapshotCore(string.Join("\r\n", messages));
+        });
     }
     public OpeningSnapshot Pickup()
     {
@@ -1807,7 +1907,11 @@ public sealed class OpeningGameSession
         var wallet = items.Wallet();
         byte floorIndex = Map[(Position.Y * 64 + Position.X) * 3 + 2];
         ushort floor = floorIndex == 0 ? (ushort)0 : ItemStore.Word(world.MapObjects[floorIndex], 2);
-        var ground = floor == 0 ? Array.Empty<ItemView>() : items.Contents(floor).Select(handle => new ItemView(handle, ItemName(handle), 0)).ToArray();
+        var ground = floor == 0 ? Array.Empty<ItemView>() : items.Contents(floor).Where(handle => handle != 0).Select(handle => new ItemView(handle, ItemName(handle), 0, CanOpen: (items.Record(handle)[9] & 128) != 0)).ToArray();
+        if (openContainers.Count != 0 && !AccessibleContainer(openContainers[^1])) openContainers.Clear();
+        ContainerInventoryView? container = openContainers.Count == 0 ? null : new(openContainers[^1], ItemName(openContainers[^1]),
+            openContainers.Count > 1 ? openContainers[^2] : null, items.Contents(openContainers[^1]).Where(handle => handle != 0)
+                .Select(handle => new ItemView(handle, ItemName(handle), 0, CanOpen: (items.Record(handle)[9] & 128) != 0)).ToArray());
         ushort merchantType = Word(0x5ae);
         ushort stockHandle = merchantType <= 7 ? Word(0x52e + merchantType * 14) : (ushort)0;
         MerchantView? merchant = merchantType <= 7 ? new(merchantType, OriginalTextRecovery.Read(image, titleIds[merchantType]),
@@ -1842,7 +1946,7 @@ public sealed class OpeningGameSession
             {
                 byte[] item = items.Record(handle); bool canIdentify = CanIdentify(handle);
                 return new ItemView(handle, ItemName(handle), merchant is null || !CanSell(handle) ? 0 : SellPrice(handle), CanEquip(handle), CanSell(handle), CanUseItem(item), null,
-                    canIdentify, canIdentify ? MerchantPricingRules.IdentificationFee(item[0]) : 0);
+                    canIdentify, canIdentify ? MerchantPricingRules.IdentificationFee(item[0]) : 0, (item[9] & 128) != 0);
             }).ToArray(),
             Enumerable.Range(0, 36).Where(index => world.Player.Data[0x63a + index * 12 + 4] is not (254 or 255))
                 .Select(index => new SpellView(index, OriginalTextRecovery.Read(image, Word(0x63a + index * 12)), (sbyte)world.Player.Data[0x63a + index * 12 + 4], (index is >= 0 and <= 16 or 23 or 24 or 25 or 26 or >= 18 and <= 20 or 27 or 28 or 29 or 30 or 31 or 32 or 33 or 34 or 35 || index == 17 && removeCurseTargets.Length != 0) && casting is null && story is null && partOneEndingPhase is null && !levels.HasSpellChoice && deathReason is null && merchant is null)).ToArray(),
@@ -1850,9 +1954,9 @@ public sealed class OpeningGameSession
             {
                 ushort handle = items.PlayerSlot(entry.Slot);
                 return new GearView(entry.Slot, entry.Label, handle, handle == 0 ? "Empty" : ItemName(handle),
-                    handle != 0 && !EquipmentRules.CannotRemove(entry.Slot, items.Record(handle)) && EquipmentRules.SupportsPlain(entry.Slot, items.Record(handle), false, PlayerExpiryQueue.SupportsEquipmentEffect, PlayerExpiryQueue.SupportsEquipmentImmediate));
+                    handle != 0 && !EquipmentRules.CannotRemove(entry.Slot, items.Record(handle)) && EquipmentRules.SupportsPlain(entry.Slot, items.Record(handle), false, PlayerExpiryQueue.SupportsEquipmentEffect, PlayerExpiryQueue.SupportsEquipmentImmediate), handle != 0 && (items.Record(handle)[9] & 128) != 0);
             }).ToArray(), Word(0x96), story, levels.HasSpellChoice ? new(levels.PendingSpellLevel,
                 levels.PendingSpellChoices.Select(index => new SpellOptionView(index, OriginalTextRecovery.Read(image, Word(0x63a + index * 12)))).ToArray()) : null, deathReason, ground, casting,
-            partOneEndingPhase is null ? null : new(partOneEndingPhase, OriginalTextRecovery.Read(image, 0x157), OriginalTextRecovery.Read(image, 0x34a)), identification, identifyTargets, removeCurseTargets, church);
+            partOneEndingPhase is null ? null : new(partOneEndingPhase, OriginalTextRecovery.Read(image, 0x157), OriginalTextRecovery.Read(image, 0x34a)), identification, identifyTargets, removeCurseTargets, church, container);
     }
 }

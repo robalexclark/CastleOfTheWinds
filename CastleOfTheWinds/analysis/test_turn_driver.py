@@ -324,6 +324,69 @@ class TurnDriverTest(unittest.TestCase):
         native,managed=self.compare(request,logical_heap_handles=True,allowed_data_differences={0x4142})
         self.assertEqual(native['state']['records'],managed['state']['records'])
 
+    def test_container_open_and_nested_take_match_native(self):
+        source=dict(self.traces[0]['before'],records=dict(self.traces[0]['before']['records']))
+        source['nextHandle']=max(map(int,source['records']))+2
+        data=bytearray.fromhex(source['data']);struct.pack_into('<H',data,0x5ae,65535)
+        struct.pack_into('<HH',data,0x4cfc,1000,1000)
+        source['data']=data.hex()
+        weapon=step(dict(operation='item-factory',state=source,input=dict(kind=6,subtype=2,mode=64,depth=10,attachToBag=True)))
+        other=step(dict(operation='item-factory',state=weapon['state'],input=dict(kind=6,subtype=3,mode=64,depth=10,attachToBag=True)))
+        created=step(dict(operation='item-factory',state=other['state'],input=dict(kind=16,subtype=1,mode=64,depth=10,attachToBag=True)))
+        child,container=weapon['result'],created['result']
+        base=dict(created['state'],records=dict(created['state']['records']))
+        data=bytearray.fromhex(base['data']);player=struct.unpack_from('<H',data,0x4dea)[0]
+        bag=struct.unpack_from('<H',bytes.fromhex(base['records'][str(player)]),43+13*5)[0]
+        contents=bytearray.fromhex(base['records'][str(bag)]);count=struct.unpack_from('<H',contents,36)[0]
+        retained=[contents[40+index*5:45+index*5] for index in range(count)
+                  if struct.unpack_from('<H',contents,43+index*5)[0] not in (child,other['result'])]
+        contents[40:40+count*5]=b''.join(retained)+bytes((count-len(retained))*5)
+        struct.pack_into('<H',contents,36,len(retained))
+        base['records'][str(bag)]=contents.hex()
+        chest=bytearray.fromhex(base['records'][str(container)])
+        native=runpy.run_path(str(Path(__file__).with_name('native_episode_one.py')))
+        tables=native['segments'][15]['original']
+        weight,bulk=(sum(struct.unpack_from('<II',tables,0x454+subtype*13+4)[column] for subtype in (2,3)) for column in (0,1))
+        for offset,addition in ((12,weight),(16,bulk)):
+            struct.pack_into('<I',chest,offset,struct.unpack_from('<I',chest,offset)[0]+addition)
+        chest.extend(bytes(max(0,50-len(chest))))
+        struct.pack_into('<HH',chest,36,2,2);struct.pack_into('<H',chest,43,child);struct.pack_into('<H',chest,48,other['result'])
+        base['records'][str(container)]=chest.hex()
+        for special in (False,True):
+            with self.subTest(open=special):
+                state=dict(base,records=dict(base['records']));raw=bytearray(chest)
+                raw[8]=(raw[8]&247)|(8 if special else 0);state['records'][str(container)]=raw.hex()
+                before_clock=struct.unpack_from('<I',data,0x3cfa)[0]
+                actual,managed=self.compare(dict(operation='container-open',state=state,input=dict(container=container)))
+                self.assertEqual(actual['randomDraws'],[])
+                self.assertEqual(struct.unpack_from('<I',bytes.fromhex(actual['state']['data']),0x3cfa)[0],before_clock)
+                self.assertEqual(managed['storyPage'],6 if special else None)
+                self.assertEqual([page['page'] for page in actual['storyPages']],[6] if special else [])
+        for failure in (False,True):
+            with self.subTest(capacityFailure=failure):
+                state=dict(base,records=dict(base['records']))
+                if failure:
+                    raw=bytearray.fromhex(state['records'][str(bag)]);struct.pack_into('<II',raw,20,0,0)
+                    state['records'][str(bag)]=raw.hex()
+                actual,managed=self.compare(dict(operation='container-take',state=state,input=dict(container=container,handle=child)),logical_heap_handles=True)
+                raw=bytes.fromhex(actual['state']['records'][str(container)])
+                self.assertEqual(struct.unpack_from('<H',raw,36)[0],1+int(failure))
+                self.assertEqual(struct.unpack_from('<H',raw,43)[0],other['result'])
+                if failure:self.assertEqual(struct.unpack_from('<H',raw,48)[0],child)
+                self.assertEqual(actual['state']['records'],managed['state']['records'])
+        quantity=dict(base,records=dict(base['records']))
+        raw=bytearray.fromhex(quantity['records'][str(child)]);raw[9]|=8
+        quantity['records'][str(child)]=raw.hex()
+        request=dict(operation='container-take',state=quantity,input=dict(container=container,handle=child))
+        # This is a named missing modal operation, not a claimed native-success comparison.
+        with self.assertRaisesRegex(NotImplementedError,'1030:23b0'):step(request)
+        refused=self.managed_step(request)
+        self.assertIn('1030:23b0',refused['unsupported'])
+        self.assertEqual(refused['state']['data'],quantity['data'])
+        self.assertEqual(refused['state']['records'],quantity['records'])
+        self.assertEqual(refused['state']['nextHandle'],quantity['nextHandle'])
+        self.assertEqual(refused['randomDraws'],[])
+
     def test_projectiles_dispatch_unique_hrungnir_story_before_damage_and_death(self):
         with gzip.open(ROOT / 'evidence/ghidra/cold-ball-effect-episode-1.json.gz', 'rt') as stream:
             trace=next(case for case in json.load(stream)['primaryTraces'] if case['species']==74)

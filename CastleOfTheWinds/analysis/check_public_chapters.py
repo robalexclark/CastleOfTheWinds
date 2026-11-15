@@ -52,6 +52,75 @@ def opening_to_town(base):
     }
 
 
+def container_inventory(base, prepared_save):
+    loaded = request(base, '/api/games/load', prepared_save, 'application/octet-stream')
+    prefix = '/api/games/' + loaded['id']
+    initial = loaded['state']
+    chest = next(item for item in initial['bag'] if item['canOpen'])
+    opened = request(base, prefix + '/items/container/open', {'handle': chest['handle']})
+    nested = next(item for item in opened['container']['items'] if item['canOpen'])
+    opened = request(base, prefix + '/items/container/open', {'handle': nested['handle']})
+    if opened['container']['parentHandle'] != chest['handle']:
+        raise AssertionError('Nested contents lost their accessible parent')
+    backed = request(base, prefix + '/items/container/back', {})
+    if backed['container']['handle'] != chest['handle']:
+        raise AssertionError('Back did not restore the parent contents')
+    opened = request(base, prefix + '/items/container/open', {'handle': nested['handle']})
+    if opened['clock'] != initial['clock']:
+        raise AssertionError('Container browsing advanced gameplay time')
+    weapon = next(item for item in opened['container']['items'] if not item['canOpen'])
+    if any(item['handle'] == weapon['handle'] for item in initial['bag']):
+        raise AssertionError('Nested equipment was exposed as direct bag inventory')
+    taken = request(base, prefix + '/items/container/take', {'handle': weapon['handle']})
+    if taken['clock'] != initial['clock'] + 100 or taken['container']['items']:
+        raise AssertionError('Extraction did not charge100 or empty its source')
+    if not any(item['handle'] == weapon['handle'] for item in taken['bag']):
+        raise AssertionError('Extracted item did not enter the ordinary bag')
+    closed = request(base, prefix + '/items/container/close', {})
+    if closed['container'] is not None:
+        raise AssertionError('Container contents did not close')
+    for endpoint, body in (('open', {'handle': 65534}), ('take', {'handle': weapon['handle']})):
+        try:
+            request(base, prefix + '/items/container/' + endpoint, body)
+        except RuntimeError as error:
+            if 'HTTP 400' not in str(error):
+                raise
+        else:
+            raise AssertionError('Inaccessible or stale container command was accepted')
+    after_refusals = request(base, prefix)['state']
+    if after_refusals != closed:
+        raise AssertionError('Rejected container command changed the public state')
+    equipped = next(slot for slot in closed['equipment'] if slot['slot'] == 2)
+    if equipped['handle']:
+        request(base, prefix + '/equipment/unequip', {'slot': 2})
+    equipped_state = request(base, prefix + '/equipment/equip', {'handle': weapon['handle']})
+    if next(slot for slot in equipped_state['equipment'] if slot['slot'] == 2)['handle'] != weapon['handle']:
+        raise AssertionError('Extracted equipment did not use the existing equipment flow')
+    saved = request(base, prefix + '/save', binary_response=True)
+    process, fresh_base = start_server()
+    try:
+        fresh_loaded = request(fresh_base, '/api/games/load', saved, 'application/octet-stream')
+        restored = fresh_loaded['state']
+        for field in ('area', 'x', 'y', 'clock', 'level', 'health', 'mana'):
+            if restored[field] != equipped_state[field]:
+                raise AssertionError('Fresh-process container save changed ' + field)
+        if next(slot for slot in restored['equipment'] if slot['slot'] == 2)['name'] != next(slot for slot in equipped_state['equipment'] if slot['slot'] == 2)['name']:
+            raise AssertionError('Fresh-process save lost the extracted equipment')
+        if restored['container'] is not None:
+            raise AssertionError('Fresh-process loading restored a process-local contents window')
+        fresh_prefix = '/api/games/' + fresh_loaded['id']
+        chest = next(item for item in restored['bag'] if item['canOpen'])
+        opened = request(fresh_base, fresh_prefix + '/items/container/open', {'handle': chest['handle']})
+        nested = next(item for item in opened['container']['items'] if item['canOpen'])
+        opened = request(fresh_base, fresh_prefix + '/items/container/open', {'handle': nested['handle']})
+        if opened['container']['items']:
+            raise AssertionError('Fresh-process save duplicated the extracted item in its old container')
+    finally:
+        stop_server(process)
+    return {'nestedNavigation': True, 'ordinaryExtraction': True, 'transferTime': 100,
+            'existingEquipmentFlow': True, 'freshProcessOwnershipPreserved': True}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--prepared-save', type=Path,
@@ -66,6 +135,7 @@ def main():
     process, base = start_server()
     try:
         opening = opening_to_town(base)
+        containers = container_inventory(base, args.prepared_save.with_name('container-inventory.sav').read_bytes())
         ending = open_ending_flow(base, args.prepared_save.read_bytes())
         if ending['phase'] != 'save' or ending['page']['id'] != 15:
             raise AssertionError('Prepared public ending did not reach page15 Save As')
@@ -74,6 +144,7 @@ def main():
         print(json.dumps({
             'result': 'bounded-public-chapters-pass',
             'opening': opening,
+            'containers': containers,
             'preparedEnding': {
                 'page': ending['page']['id'], 'phase': ending['phase'],
                 'winnerText': ending['completed']['deathReason'],

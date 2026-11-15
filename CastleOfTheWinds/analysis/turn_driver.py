@@ -646,7 +646,40 @@ def step(request):
     cpu.hook_add(UC_HOOK_CODE, hook)
     operation = request.get('operation', 'turn')
     turn_result = None
-    if operation == 'level-enter':
+    if operation == 'container-open':
+        handle = request['input']['container']
+        if type(handle) is not int or handle not in heap:
+            raise ValueError('Container must name a retained native record')
+        raw = bytes(cpu.mem_read(0xd0000 + heap[handle][0], heap[handle][1]))
+        if len(raw) < 40 or not raw[9] & 0x80:
+            raise ValueError('Selected record is not a container')
+        # Successful headless object-list creation: retain the original0298 frame and
+        # execute its03bf gameplay tail. Window/layout/menu handles are presentation.
+        entry = segments[5]['address'] + 0x0298
+        prologue = bytes(cpu.mem_read(entry, 15))
+        cpu.mem_write(entry, prologue + b'\xe9' + struct.pack('<h', 0x03bf - (0x0298 + 18)))
+        env['call'](6, 0x0298, [0, handle, 0])
+    elif operation == 'container-take':
+        source, handle = request['input']['container'], request['input']['handle']
+        if source not in heap or handle not in heap:
+            raise ValueError('Unresolved transfer record')
+        source_pointer = heap[source][0]
+        source_raw = bytes(cpu.mem_read(0xd0000 + source_pointer, heap[source][1]))
+        incoming = bytes(cpu.mem_read(0xd0000 + heap[handle][0], heap[handle][1]))
+        if source_raw[:2] == bytes((16,13)) or incoming[9] & 8:
+            raise NotImplementedError('1030:23b0 quantity selection/purse transfer is not recovered')
+        children = [struct.unpack_from('<H', source_raw, 43 + index * 5)[0]
+                    for index in range(struct.unpack_from('<H', source_raw, 36)[0])]
+        slot = children.index(handle)
+        player = word(0x4dea)
+        bag = struct.unpack('<H', cpu.mem_read(0xd0000 + heap[player][0] + 43 + 13 * 5, 2))[0]
+        env['call'](14, 0x06d4, [slot, source, handle])
+        env['call'](14, 0x0162, [1, 65535, bag, handle])
+        if cpu.reg_read(UC_X86_REG_AX) == 0:
+            env['call'](14, 0x0162, [0, slot if source_raw[9] & 0x40 else 65535, source, handle])
+        env['call'](12, 0x10b8, [100, 0])
+        env['call'](12, 0x0bb0, [0, cpu.reg_read(UC_X86_REG_AX)])
+    elif operation == 'level-enter':
         level, entry = request['input'].get('level'), request['input'].get('entry')
         if type(level) is not int or not 0 <= level <= 21 or type(entry) is not int or entry not in (*range(6), 65535):
             raise ValueError('Invalid level transition input')
@@ -879,6 +912,7 @@ def step(request):
     result = 0 if operation in ('player-door', 'queued-door', 'queued-movement', 'health-rest', 'mana-rest', 'spell-phase-door', 'spell-immediate', 'spell-magic-arrow', 'spell-sleep-monster', 'spell-slow-monster', 'spell-haste-monster', 'spell-fireball', 'spell-ball-lightning', 'spell-cold-ball', 'spell-teleport-away', 'spell-clone-monster', 'spell-transmogrify', 'item-use', 'player-expiry', 'creature-effect-cleanup', 'equipment-weight-effect', 'health-effect', 'creature-melee', 'creature-template-melee') else turn_result if operation == 'turn' else cpu.reg_read(UC_X86_REG_AX)
     if operation == 'level-enter': result = 0  # 0494 is void; its final refresh return is incidental.
     if operation == 'equipment-transfer': result = 0
+    if operation in ('container-open', 'container-take'): result = 0
     result_data = dict(state=output, result=result, messages=messages, randomDraws=draws,
                 storyPages=story_pages,
                 nativeVisibilityCalls=visibility_calls, nativeActorRefreshCalls=refresh_calls, nativeDrawingCalls=drawing_calls,

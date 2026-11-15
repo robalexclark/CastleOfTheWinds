@@ -142,7 +142,7 @@ internal static class TurnStepDriver
                 PlayerExpiryQueue.ApplyHealthEffect(data, mode == 0 ? parameter : unchecked((ushort)-parameter), flags);
                 return Result(data, records, next, 0, [], draws, evidenceReads);
             }
-            if (operation is not ("turn" or "player-door" or "queued-door" or "queued-movement" or "player-search" or "health-rest" or "mana-rest" or "spell-phase-door" or "spell-immediate" or "spell-magic-arrow" or "spell-sleep-monster" or "spell-slow-monster" or "spell-haste-monster" or "spell-fireball" or "spell-ball-lightning" or "spell-cold-ball" or "spell-teleport-away" or "spell-clone-monster" or "spell-transmogrify" or "item-use" or "player-expiry" or "creature-melee" or "creature-effect-cleanup" or "queue-effect-insert" or "level-enter" or "equipment-transfer")) throw new ArgumentException("Unknown step operation.");
+            if (operation is not ("turn" or "player-door" or "queued-door" or "queued-movement" or "player-search" or "health-rest" or "mana-rest" or "spell-phase-door" or "spell-immediate" or "spell-magic-arrow" or "spell-sleep-monster" or "spell-slow-monster" or "spell-haste-monster" or "spell-fireball" or "spell-ball-lightning" or "spell-cold-ball" or "spell-teleport-away" or "spell-clone-monster" or "spell-transmogrify" or "item-use" or "player-expiry" or "creature-melee" or "creature-effect-cleanup" or "queue-effect-insert" or "level-enter" or "equipment-transfer" or "container-open" or "container-take")) throw new ArgumentException("Unknown step operation.");
             var objects = new Dictionary<byte, byte[]>();
             var handles = new Dictionary<byte, ushort>();
             for (int index = 1; index < 256; index++)
@@ -159,6 +159,32 @@ internal static class TurnStepDriver
                 throw new InvalidDataException("Unresolved free map-object handle.");
             var player = new RecoveredStartingPlayer(data, ItemStore.Word(data, 0x4dea), records, []);
             var world = new RecoveredOpeningGame(player, (short)ItemStore.Word(data, 0x482), (short)ItemStore.Word(data, 0x480), objects);
+            if (operation is "container-open" or "container-take")
+            {
+                var session = new OpeningGameSession(image, world, data[0x4d22] != 0, new DriverClock(), null, handles, next);
+                session.RestoreStepCachePayloads(memoryCaches, diskCaches, nextCacheHandle, nextDiskCacheToken);
+                session.RestoreFreeObjectRecord(freeRecord!);
+                OpeningSnapshot? snapshot = null; string? containerUnsupported = null;
+                string before = JsonSerializer.Serialize(ExportState(session));
+                try
+                {
+                    snapshot = session.OpenContainer(input.GetProperty("container").GetUInt16());
+                    if (operation == "container-take") snapshot = session.TakeFromContainer(input.GetProperty("handle").GetUInt16());
+                }
+                catch (NotSupportedException error)
+                {
+                    containerUnsupported = error.Message;
+                    if (JsonSerializer.Serialize(ExportState(session)) != before || draws.Count != 0)
+                        throw new InvalidDataException("Container refusal changed gameplay state or RNG.");
+                }
+                var exported = session.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value);
+                foreach (var pair in session.ObjectHandles) exported.Add(pair.Value, session.MapObject(pair.Key).ToArray());
+                ushort free = ItemStore.Word(session.Data, 0x4960);
+                if (free != 0) exported.Add(free, session.FreeObjectRecord);
+                return Result(session.Data.ToArray(), exported, session.NextHandle, 0,
+                    snapshot?.Message.Split("\r\n", StringSplitOptions.RemoveEmptyEntries) ?? [], draws, evidenceReads,
+                    containerUnsupported, storyPage: snapshot?.Story?.Id, levelCaches: session.StepCachePayloads);
+            }
             if (operation == "equipment-transfer")
             {
                 var session = new OpeningGameSession(image, world, data[0x4d22] != 0, new DriverClock(), null, handles, next);

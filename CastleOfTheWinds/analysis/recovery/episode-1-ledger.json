@@ -7234,6 +7234,64 @@
         "Native10a0:212a/214b skips null CSb1 level graphics descriptors, preserving current409e..40ad keys. Transition LoadGraphics and application-save restore now preserve those keys too; prior unconditional read fromcodeoffset0 produced code-byte garbage. Native table has non-null pointers only for0/1/7/21; no startup-table initialization was missing. Graphics keys remain compared without exclusion. Static building-terrain renderer likewise assumes a descriptor, but no ordinary procedural building-anchor producer was established, so no speculative renderer change was made.",
         "Boundary check retains ResumeEntity minimum38: all51 shipped actor templates haveattackcount>=1, and native cachewriter1e5d..1e79/loader2077..20a2 use minimum38 even forcount0/1. The34-byte opaque orphan test is deliberately unmapped and never enters cached actor restoration; it does not justify weakening the cache-format guard."
       ]
+    },
+    {
+      "id": "e1-container-transfer",
+      "nativeSegment": "1020",
+      "nativeAddress": "0ed0",
+      "routine": "Container opening and ordinary object-list transfer into player bag",
+      "entryPoints": [
+        "1018:0cbe",
+        "1020:061c",
+        "1028:0298",
+        "1020:0ed0",
+        "1068:06d4",
+        "1068:0162",
+        "1030:23b0"
+      ],
+      "callers": [
+        "OpeningGameSession.OpenContainer",
+        "OpeningGameSession.BackContainer",
+        "OpeningGameSession.TakeFromContainer"
+      ],
+      "status": "captured-only",
+      "dependencies": [
+        "e1-calendar",
+        "e1-hrungnir"
+      ],
+      "evidenceReferences": [
+        "Runtime/OpeningGameSession.cs",
+        "Recovery/ContainerInventorySelfTest.cs",
+        "analysis/test_turn_driver.py",
+        "evidence/ghidra/episode-1-item-transfer/1020_0ed0-FUN_1020_0ed0.asm",
+        "../castwind/castle1/CASTLE1.EXE",
+        "evidence/ghidra/episode-1-container-open/1018_0cbe-INVENTORYWNDPROC-doubleclick.asm",
+        "evidence/ghidra/episode-1-container-open/1020_061c-OBJLISTWNDPROC-doubleclick.asm",
+        "evidence/ghidra/episode-1-container-open/1028_0298-container-window.asm",
+        "analysis/turn_driver.py",
+        "Recovery/TurnStepDriver.cs",
+        "analysis/check_public_chapters.py",
+        "Program.cs",
+        "wwwroot/play.js"
+      ],
+      "owningTests": [
+        "ContainerInventorySelfTest",
+        "analysis/test_turn_driver.py",
+        "analysis/check_public_chapters.py",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1030:23b0 quantity-selection and splitting for item flags9 bit8 or quantity-purse source; this packet refuses atomically before changing inventory."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": "working-tree",
+      "knownDivergences": [
+        "Ordinary visible-container opening and non-quantity immediate-child extraction are property-driven. The aggregate container flow is not promoted to general because native1030:23b0 quantity selection/splitting remains unrecovered and refuses atomically. No captured-record matching, world hashes, seed or position admissions were added.",
+        "Native1028:0298 opens ordinary contents without time/RNG; container byte8 bit8 presents one page6 through1088:1aee(1,6), writes DS4d34 and clears that bit. Native argument-order differential corrected an initial six-page interpretation before commit. Opening a deep known handle cannot bypass the visible parent and its story. Reopening the current view preserves navigation.",
+        "Native1020:0ed0 removes through1068:06d4, checks1068:0162 insertion into the bag, restores a failed variable-container item at the source END (fixed slot at its prior index), then charges100 scaled time and scheduler/RNG. Native comparisons cover ordinary/special opening and success/failure full heap/order/state; quantity refusal is an explicit negative, not native success parity.",
+        "One browser contents panel with Back replaces process-local window handles/layout and the eight-window display limit; switching panels closes/replaces prior visible content while retaining functional navigation. Original game data/story and inventory ownership remain authoritative.",
+        "Source-composed nested-container save exists only in the aggregate temporary directory. Public HTTP coverage verifies nested navigation, transfer100, existing Equip eligibility after extraction, stale/inaccessible rejection and fresh-process ownership without a campaign-output artifact dependency. No runtime save or state fixture is committed. Browser-host absence prevents visual validation."
+      ]
     }
   ]
 }

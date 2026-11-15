@@ -4,7 +4,7 @@ Generated from analysis/recovery/episode-*-ledger.json. Do not edit counts by ha
 
 ## Episode 1
 
-general: 161, captured-only: 23, stub: 12, not-started: 0
+general: 161, captured-only: 24, stub: 12, not-started: 0
 
 | ID | Native entry | Routine | Status | Missing operations |
 | --- | --- | --- | --- | --- |
@@ -204,6 +204,7 @@ general: 161, captured-only: 23, stub: 12, not-started: 0
 | e1-animation-rng-loop | 10a8:2470 | Shared particle animation gameplay RNG loop | general |  |
 | e1-player-movement-post-action-event-order | 1040:0000 | Ordinary movement cost scheduling and post-turn tile-event dispatch | general |  |
 | e1-level-cache-transition | 1050:0494 | Destination cache selection, random arrival and cached-floor catch-up | captured-only | 1050:0494 DS0486 procedural regeneration must discard memory/disk caches and construct; saved-clock stack locals are uninitialized on this branch, so caller/provenance evidence is still required before implementing its0714 continuation.; 1050:0714 interactive effect catch-up continuation remains unrecovered; entry refuses atomically rather than publishing before a spell-choice continuation completes.; 1050:0494 loaded-cache clock0 triggers1050:0694 construction after restoring a nonempty world. That loaded-cache-to-constructor continuation remains unrecovered and now refuses atomically for memory/disk cache loads.; 1050:0494 explicit/fixed transition classes still have per-floor source restrictions. Recover remaining1050:097a connection/event and destination story/input conditions before replacing those ordinal admissions; normal cached/uncached procedural random entry is now recovered. |
+| e1-container-transfer | 1020:0ed0 | Container opening and ordinary object-list transfer into player bag | captured-only | 1030:23b0 quantity-selection and splitting for item flags9 bit8 or quantity-purse source; this packet refuses atomically before changing inventory. |
 
 ## Episode 2
 

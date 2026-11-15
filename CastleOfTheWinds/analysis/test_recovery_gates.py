@@ -22,6 +22,32 @@ from check_recovery_admissions import candidates, guards, check_admissions, chec
 
 
 class RecoveryGatesTest(unittest.TestCase):
+    def test_browser_container_controls_use_current_handles_and_modal_guards(self):
+        script = r'''
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const source=fs.readFileSync(process.argv[1],'utf8'),nodes=new Map(),calls=[];
+function element(){return {children:[],attributes:{},listeners:{},append(child){this.children.push(child);},replaceChildren(){this.children=[];},setAttribute(k,v){this.attributes[k]=v;},addEventListener(k,v){this.listeners[k]=v;}};}
+const document={getElementById(id){if(!nodes.has(id))nodes.set(id,element());return nodes.get(id);},createElement(){return element();}};
+const context={document,moving:false,state:{container:{name:'Chest',parentHandle:123,items:[{handle:456,name:'Bag',canOpen:true}]}},trade(...args){calls.push(args);}};
+vm.createContext(context);vm.runInContext(source.slice(source.indexOf('function inventoryBlocked()'),source.indexOf('async function saveGame()')),context);
+context.drawContainerInventory();
+assert.equal(nodes.get('container-inventory').hidden,false);
+assert.equal(nodes.get('container-name').textContent,'Chest');
+assert.equal(nodes.get('container-back').disabled,false);
+const buttons=nodes.get('container-items').children[0].children;
+assert.deepEqual(buttons.map(b=>b.textContent),['Open','Take to bag']);
+buttons.forEach(b=>{assert.equal(b.disabled,false);b.listeners.click();});
+assert.equal(JSON.stringify(calls),JSON.stringify([['container/open',{handle:456},'items'],['container/take',{handle:456},'items']]));
+context.state.story={id:6};context.state.container.parentHandle=null;context.drawContainerInventory();
+assert.equal(nodes.get('container-back').disabled,true);
+assert.equal(nodes.get('container-close').disabled,true);
+assert.ok(nodes.get('container-items').children[0].children.every(b=>b.disabled));
+context.state.story=null;context.state.container.items=[];context.drawContainerInventory();
+assert.equal(nodes.get('container-items').children[0].textContent,'This container is empty.');
+context.state.container=null;context.drawContainerInventory();assert.equal(nodes.get('container-inventory').hidden,true);
+'''
+        subprocess.run(['node', '-e', script, str(ROOT / 'wwwroot/play.js')], check=True, cwd=ROOT)
+
     def test_target_comparison_supplies_native_client_rectangle_without_mutating_public_state(self):
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
         function=next(node for node in ast.parse(source).body if isinstance(node,ast.FunctionDef)

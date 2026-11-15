@@ -91,6 +91,7 @@ public static class SelfTest
         Run("contract", nameof(InventoryEntrySelfTest), () => InventoryEntrySelfTest.Run(games));
         Run("contract", nameof(InventorySlotSelfTest), () => InventorySlotSelfTest.Run(games));
         Run("contract", nameof(InventoryNestingSelfTest), () => InventoryNestingSelfTest.Run(games));
+        Run("contract", nameof(ContainerInventorySelfTest), () => ContainerInventorySelfTest.Run(games));
         Run("contract", nameof(InventoryRemovalSelfTest), () => InventoryRemovalSelfTest.Run(games));
         Run("contract", nameof(InventoryAppendSelfTest), () => InventoryAppendSelfTest.Run(games));
         Run("contract", nameof(InventoryCheckedAppendSelfTest), () => InventoryCheckedAppendSelfTest.Run(games));

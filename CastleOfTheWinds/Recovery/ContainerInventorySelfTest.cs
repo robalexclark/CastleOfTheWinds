@@ -1,0 +1,73 @@
+using System.Reflection;
+using CastleOfTheWinds.Game;
+using CastleOfTheWinds.Runtime;
+
+namespace CastleOfTheWinds.Recovery;
+
+public static class ContainerInventorySelfTest
+{
+    public static void Run(NeImage[] games)
+    {
+        var image = games[0];
+        var session = new OpeningGameSession(image, [45, 45, 45, 45], timeProvider: new Clock());
+        var store = (ItemStore)typeof(OpeningGameSession).GetField("items", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(session)!;
+        byte[] definitions = ItemDataRecovery.ReadBuilderSegment(image); uint random = 123;
+        ushort Container() => store.Allocate(ContainerFactoryRules.CreateEmpty(new(64, 3, 16, 1), definitions, ref random));
+        ushort chest = Container(), nested = Container();
+        ushort weapon = store.Allocate(WeaponFactoryRules.Create(new(64, 1, 6, 1), definitions, ref random));
+        ushort bag = store.PlayerSlot(13);
+        Require(store.Append(nested, weapon, false) && store.Append(chest, nested, false) && store.Append(bag, chest, false), "Prepared nested inventory could not be composed.");
+        string? path = Environment.GetEnvironmentVariable("COTW_PREPARED_ENDING_SAVE_PATH");
+        if (!string.IsNullOrWhiteSpace(path)) File.WriteAllBytes(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(path))!, "container-inventory.sav"), session.EncodeApplicationSave());
+        uint beforeRandom = ItemStore.Read32(session.Data, 0x4eb2), clock = session.Snapshot().Clock;
+        store.Record(chest)[8] |= 8;
+        byte[] beforeHiddenOpen = session.Data.ToArray();
+        try { session.OpenContainer(nested); throw new InvalidDataException("Deep container opening bypassed its parent."); }
+        catch (ArgumentException) { }
+        Require(session.Data.SequenceEqual(beforeHiddenOpen) && (store.Record(chest)[8] & 8) != 0 && session.Snapshot().Story is null && session.Snapshot().Container is null,
+            "Rejected deep opening changed the parent event or navigation.");
+        Require(session.OpenContainer(chest).Container is { Handle: var opened } && opened == chest, "Carried container did not open.");
+        Require(session.Snapshot().Story?.Id == 6 && (store.Record(chest)[8] & 8) == 0, "Opening the visible parent skipped its story event.");
+        session.CloseStory();
+        Require(session.OpenContainer(nested).Container?.ParentHandle == chest, "Nested container lost its parent.");
+        Require(session.OpenContainer(nested).Container?.ParentHandle == chest, "Reusing an open container lost its parent.");
+        Require(session.BackContainer().Container?.Handle == chest, "Back did not restore the parent container.");
+        session.OpenContainer(nested);
+        Require(session.Snapshot().Clock == clock && ItemStore.Read32(session.Data, 0x4eb2) == beforeRandom, "Browsing changed time or RNG.");
+        Require(!session.Snapshot().Bag.Any(item => item.Handle == weapon), "Nested weapon leaked into the direct bag view.");
+        var taken = session.TakeFromContainer(weapon);
+        Require(taken.Bag.Any(item => item.Handle == weapon) && !store.Contents(nested).Contains(weapon) && taken.Clock == clock + 100,
+            "Container extraction did not transfer ownership and charge100.");
+        Require(session.CloseContainer().Container is null, "Container did not close.");
+        ushort remote = Container();
+        try { session.OpenContainer(remote); throw new InvalidDataException("Unowned container was exposed."); }
+        catch (ArgumentException) { }
+        store.Record(chest)[8] |= 8;
+        var special = session.OpenContainer(chest);
+        Require(special.Story?.Id == 6 && session.Data[0x4d34] == 1 && (store.Record(chest)[8] & 8) == 0, "Special container did not open story page6.");
+        Require(session.CloseStory().Story is null, "Container story page did not close.");
+        Require(session.Snapshot().Container?.Handle == chest, "Story closure lost the open container.");
+        // The quantity modal is an explicit unresolved operation; refusal must
+        // retain the same open view, record ownership and clock.
+        store.Record(weapon)[9] |= 8;
+        store.Remove(bag, weapon); Require(store.Append(chest, weapon, false), "Quantity refusal setup failed.");
+        byte[] savedData = session.Data.ToArray(); byte[] savedRecord = store.Record(chest).ToArray();
+        try { session.TakeFromContainer(weapon); throw new InvalidDataException("Unrecovered quantity modal was admitted."); }
+        catch (NotSupportedException error) when (error.Message.Contains("1030:23b0")) { }
+        Require(session.Data.SequenceEqual(savedData) && store.Record(chest).SequenceEqual(savedRecord) && session.Snapshot().Container?.Handle == chest,
+            "Refused container command changed gameplay or navigation.");
+        store.Record(weapon)[9] &= 247;
+        ItemStore.Put32(store.Record(bag), 20, 0); ItemStore.Put32(store.Record(bag), 24, 0);
+        uint failedClock = session.Snapshot().Clock;
+        session.TakeFromContainer(nested);
+        Require(store.Contents(chest).SequenceEqual(new[] { weapon, nested }) && session.Snapshot().Clock == failedClock + 100,
+            "Failed variable-container transfer did not restore at the end and charge100.");
+        Console.WriteLine("PASS public container navigation, ordinary extraction, special story and atomic quantity refusal.");
+    }
+    static void Require(bool condition, string message) { if (!condition) throw new InvalidDataException(message); }
+    sealed class Clock : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => new(1993, 8, 7, 14, 22, 9, TimeSpan.Zero);
+        public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
+    }
+}
