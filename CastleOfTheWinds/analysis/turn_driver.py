@@ -900,6 +900,12 @@ def step(request):
             bag = struct.unpack('<H', cpu.mem_read(0xd0000 + heap[player][0] + 43 + 13 * 5, 2))[0]
             env['call'](14, 0x0162, [1, 0xffff, bag, created])
             if cpu.reg_read(UC_X86_REG_AX) != 1: raise ValueError('Factory item did not fit bag')
+        if inputs.get('attachToContainer') is not None:
+            if inputs.get('attachToBag'):
+                raise ValueError('Factory setup takes only one destination parent')
+            # Prepared component setup for a fresh unparented factory item, not a transfer command.
+            env['call'](14, 0x0162, [1, inputs.get('containerSlot', 0xffff), inputs['attachToContainer'], created])
+            if cpu.reg_read(UC_X86_REG_AX) != 1: raise ValueError('Factory item did not fit prepared container')
         cpu.reg_write(UC_X86_REG_AX, created)
     elif operation in ('item-use', 'item-use-selection'):
         # Keep original selection and the legacy bag composition distinct.

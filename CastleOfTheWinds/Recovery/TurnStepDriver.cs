@@ -153,7 +153,7 @@ internal static class TurnStepDriver
                 PlayerExpiryQueue.ApplyHealthEffect(data, mode == 0 ? parameter : unchecked((ushort)-parameter), flags);
                 return Result(data, records, next, 0, [], draws, evidenceReads);
             }
-            if (operation is not ("turn" or "player-door" or "queued-door" or "queued-movement" or "merchant-close" or "merchant-sale" or "bank-visit" or "player-search" or "health-rest" or "mana-rest" or "spell-phase-door" or "spell-immediate" or "spell-magic-arrow" or "spell-sleep-monster" or "spell-slow-monster" or "spell-haste-monster" or "spell-fireball" or "spell-ball-lightning" or "spell-cold-ball" or "spell-teleport-away" or "spell-clone-monster" or "spell-transmogrify" or "item-use" or "item-drop" or "player-expiry" or "creature-melee" or "creature-effect-cleanup" or "queue-effect-insert" or "level-enter" or "equipment-transfer" or "container-open" or "container-take")) throw new ArgumentException("Unknown step operation.");
+            if (operation is not ("turn" or "player-door" or "queued-door" or "queued-movement" or "merchant-close" or "merchant-sale" or "bank-visit" or "player-search" or "health-rest" or "mana-rest" or "spell-phase-door" or "spell-immediate" or "spell-magic-arrow" or "spell-sleep-monster" or "spell-slow-monster" or "spell-haste-monster" or "spell-fireball" or "spell-ball-lightning" or "spell-cold-ball" or "spell-teleport-away" or "spell-clone-monster" or "spell-transmogrify" or "item-use" or "item-use-selection" or "item-drop" or "player-expiry" or "creature-melee" or "creature-effect-cleanup" or "queue-effect-insert" or "level-enter" or "equipment-transfer" or "container-open" or "container-take")) throw new ArgumentException("Unknown step operation.");
             var objects = new Dictionary<byte, byte[]>();
             var handles = new Dictionary<byte, ushort>();
             for (int index = 1; index < 256; index++)
@@ -265,9 +265,9 @@ internal static class TurnStepDriver
                     message.Split("\r\n", StringSplitOptions.RemoveEmptyEntries), draws, evidenceReads, equipmentUnsupported,
                     levelCaches: session.StepCachePayloads);
             }
-            if (request.TryGetProperty("operation", out var itemUseOperation) && itemUseOperation.GetString() == "item-use")
+            if (request.TryGetProperty("operation", out var itemUseOperation) && itemUseOperation.GetString() is "item-use" or "item-use-selection")
             {
-                ushort handle = input.GetProperty("handle").GetUInt16();
+                bool originalSelection = operation == "item-use-selection";
                 TimeProvider animationClock = input.TryGetProperty("animationClockCentiseconds", out var animationSamples)
                     ? new SampledAnimationClock(animationSamples.EnumerateArray().Select(sample => sample.GetInt32()).ToArray())
                     : new MissingAnimationClock();
@@ -282,7 +282,9 @@ internal static class TurnStepDriver
                 bool resolveItemTarget = input.TryGetProperty("target", out _) || cancelItemTarget;
                 try
                 {
-                    itemUseSnapshot = session.Use(handle);
+                    itemUseSnapshot = originalSelection
+                        ? session.UseSelection(input.GetProperty("selectionIndex").GetUInt16())
+                        : session.Use(input.GetProperty("handle").GetUInt16());
                     if (itemUseSnapshot.Casting is { Phase: "item-selection" } selection)
                     {
                         ushort? selected = input.TryGetProperty("cancelIdentify", out var cancelIdentify) && cancelIdentify.GetBoolean()

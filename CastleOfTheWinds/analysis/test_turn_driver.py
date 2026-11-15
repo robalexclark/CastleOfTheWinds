@@ -320,13 +320,32 @@ class TurnDriverTest(unittest.TestCase):
                            input=dict(handle=made['result'],slot=10,activate=True)))['state']
         player=struct.unpack_from('<H',bytes.fromhex(equipped['data']),0x4dea)[0]
         before=bytes.fromhex(equipped['records'][str(player)])
-        used=step(dict(operation='item-use-selection',state=equipped,input=dict(selectionIndex=10)))
+        used, _ = self.compare(dict(operation='item-use-selection',state=equipped,input=dict(selectionIndex=10)))
         after=bytes.fromhex(used['state']['records'][str(player)])
         self.assertEqual(after[0x3f:0x41],before[0x3f:0x41])
         self.assertEqual(after[43+10*5:45+10*5],before[43+10*5:45+10*5])
         self.assertEqual([(p['mode'],p['page']) for p in used['storyPages']],[(3,12)])
         self.assertTrue(used['oracleContract']['originalSelectionPreserved'])
         self.assertFalse(used['oracleContract']['wholeNativeCommand'])
+
+    def test_original_belt_item_selection_consumes_actual_parent(self):
+        # Development trace1/belt1/slot0 is outside the frozen trace0/belt4/5 inputs.
+        source=dict(self.traces[1]['before'],records=dict(self.traces[1]['before']['records']))
+        data=bytearray.fromhex(source['data']);struct.pack_into('<H',data,0x5ae,0xffff)
+        source['data']=data.hex();player=struct.unpack_from('<H',data,0x4dea)[0]
+        made=step(dict(operation='item-factory',state=source,
+            input=dict(kind=15,subtype=1,mode=64,depth=8,attachToContainer=player,containerSlot=4)))
+        belt=made['result']
+        made=step(dict(operation='item-factory',state=made['state'],
+            input=dict(kind=1,subtype=0,mode=64,depth=8,attachToContainer=belt,containerSlot=0)))
+        state=made['state'];water=made['result']
+        used, managed=self.compare(dict(operation='item-use-selection',state=state,input=dict(selectionIndex=15)),
+                                   logical_heap_handles=True)
+        self.assertEqual(used['messages'],['Nothing happens...'])
+        self.assertNotIn(str(water),used['state']['records'])
+        after=bytes.fromhex(used['state']['records'][str(player)])
+        self.assertEqual(struct.unpack_from('<H',after,0x3f)[0],belt)
+        self.assertEqual(used['state']['records'],managed['state']['records'])
 
     def test_bag_item_effect_dispatch_composition_selects_bag_slot_not_logical_handle(self):
         state = step(dict(operation='construct-dungeon', input=dict(seed=0x0c0ffee0, floor=3,

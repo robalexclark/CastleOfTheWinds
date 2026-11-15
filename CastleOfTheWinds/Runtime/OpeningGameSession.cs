@@ -965,15 +965,50 @@ public sealed class OpeningGameSession
             });
         }
     }
-    public OpeningSnapshot Use(ushort handle)
+    public OpeningSnapshot Use(ushort handle) => UseItem(() =>
+    {
+        ushort bag = items.PlayerSlot(13);
+        if (!items.Contents(bag).Contains(handle)) throw new ArgumentException("Select an item currently in your bag.", nameof(handle));
+        return (bag, handle);
+    });
+
+    // Original1028:04c4/1068:1522 selects equipment or the actual belt, never a bag alias.
+    internal OpeningSnapshot UseSelection(ushort selectionIndex) => UseItem(() =>
+    {
+        ushort parent = items.PlayerHandle;
+        int slot = selectionIndex;
+        ushort handle;
+        if (slot < 15) handle = items.PlayerSlot(slot);
+        else
+        {
+            parent = items.PlayerSlot(4);
+            if (parent == 0 || items.Record(parent)[0] != 15)
+                throw new ArgumentException("Original item selection requires an actual belt.", nameof(selectionIndex));
+            ushort[] contents = items.Contents(parent);
+            slot -= 15;
+            if (slot >= contents.Length) throw new ArgumentException("Original item selection exceeds belt slots.", nameof(selectionIndex));
+            handle = contents[slot];
+        }
+        if (handle == 0) throw new ArgumentException("Original item selection is empty.", nameof(selectionIndex));
+        byte[] item = items.Record(handle);
+        if ((item[8] & 4) == 0 && (item[9] & 1) != 0)
+            throw new ArgumentException("Original item selection is absent from the Use menu.", nameof(selectionIndex));
+        // Original1028:073e checks active cooldown descriptors against the DWORD clock.
+        for (int offset = 12; offset < 12 + (item[10] & 15) * 10; offset += 10)
+            if ((ItemStore.Word(item, offset) & 0x5000) == 0x5000 &&
+                ItemStore.Read32(item, offset + 6) > ItemStore.Read32(Data, 0x3cfa))
+                throw new ArgumentException("Original item selection is disabled by its active cooldown.", nameof(selectionIndex));
+        return (parent, handle);
+    });
+
+    OpeningSnapshot UseItem(Func<(ushort Parent, ushort Handle)> select)
     {
         lock (gate)
         {
             return AtomicCommand(() =>
             {
             RequireInput();
-            ushort bag = items.PlayerSlot(13);
-            if (!items.Contents(bag).Contains(handle)) throw new ArgumentException("Select an item currently in your bag.", nameof(handle));
+            var (parent, handle) = select();
             var item = items.Record(handle);
             bool detectObjects = IsDetectObjectsItem(item), detectTraps = IsDetectTrapsItem(item), detectMonstersScroll = IsDetectMonstersScroll(item), detectMonsters = IsDetectMonstersItem(item);
             bool elementalResistanceItem = ResistancePotionRules.TryRead(item, out ushort resistanceEffect);
@@ -991,7 +1026,7 @@ public sealed class OpeningGameSession
             {
                 levels.BeginChargedTarget(scrollTarget);
                 world.Player.Data[0x3d7c + (item[1] >> 3)] |= (byte)(1 << (item[1] & 7));
-                items.Remove(bag, handle); items.FreeInventory(handle);
+                items.Remove(parent, handle); items.FreeInventory(handle);
                 ItemStore.Put(world.Player.Data, 0x32e, ActionCostRules.ScaleRatio(100, Word(0x4d16), Word(0x4d14)));
                 string pending = OriginalTextRecovery.Read(image, 0x206);
                 casting = new(Guid.NewGuid(), "target", 0, Position.X, Position.Y, [], Text: pending, SpellIndex: scrollTarget);
@@ -1105,7 +1140,7 @@ public sealed class OpeningGameSession
                     else if (detectTraps) levels.RevealTraps();
                     else monsterMessage = levels.ApplyDetectMonsters(detectMonstersScroll ? (ushort)15 : (ushort)30);
                     world.Player.Data[knowledgeOffset] |= (byte)(1 << (item[1] & 7));
-                    items.Remove(bag, handle); items.FreeInventory(handle);
+                    items.Remove(parent, handle); items.FreeInventory(handle);
                     Advance(ActionCostRules.ScaleRatio(100, Word(0x4d16), Word(0x4d14)));
                     if (monsterMessage is not null) levels.PrependMessage(monsterMessage);
                     else if (!detectMonsters) levels.PrependMessage(detectMessage);
@@ -1136,7 +1171,7 @@ public sealed class OpeningGameSession
                         PlayerExpiryQueue.Insert(world.Player.Data, items, 10);
                     }
                     world.Player.Data[knowledgeOffset] |= knowledgeBit;
-                    items.Remove(bag, handle); items.FreeInventory(handle);
+                    items.Remove(parent, handle); items.FreeInventory(handle);
                     Advance(ActionCostRules.ScaleRatio(100, Word(0x4d16), Word(0x4d14)));
                     levels.PrependMessage(shieldMessage);
                 }
@@ -1160,7 +1195,7 @@ public sealed class OpeningGameSession
                     int knowledgeOffset = (item[0] == 1 ? 0x3d6c : 0x3d7c) + (item[1] >> 3);
                     world.Player.Data[knowledgeOffset] |= (byte)(1 << (item[1] & 7));
                 }
-                items.Remove(bag, handle); items.FreeInventory(handle);
+                items.Remove(parent, handle); items.FreeInventory(handle);
                 Advance(ActionCostRules.ScaleRatio(fixedRoomParchment ? 0u : 100u, Word(0x4d16), Word(0x4d14)));
                 foreach (string progressionMessage in progressionMessages.Reverse()) levels.PrependMessage(progressionMessage);
             }
