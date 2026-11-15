@@ -1153,7 +1153,20 @@ public sealed class OpeningGameSession
         else
         {
             if ((planned[8] & 0x20) != 0)
-                throw new NotSupportedException("Native1068:1522 charged kind5 item requires1070:2c00 charge/value continuation."); // recovery-guard: e1-hrungnir-amulet-use
+            {
+                ushort packed = ItemStore.Word(planned, 14);
+                if ((packed & 0xfffc) == 0)
+                {
+                    planned[9] |= 1;
+                    messages.Add(OriginalTextRecovery.Read(image, 0x291));
+                    count = 0; // Native zero-charge branch skips the entire descriptor loop.
+                }
+                else
+                {
+                    ItemStore.Put(planned, 14, unchecked((ushort)(packed - 4)));
+                    // Native1070:2c00 returns without touching value for kinds other than3/4.
+                }
+            }
             for (int index = 0; index < count; index++)
             {
                 int offset = 12 + index * 10;
@@ -1197,7 +1210,7 @@ public sealed class OpeningGameSession
         if (sequence.Any(page => page > 15) || sequence.Take(Math.Max(0, sequence.Length - 1)).Contains(15))
             throw new NotSupportedException("Native story-window ending with later pages requires the multi-window page15 continuation."); // recovery-guard: e1-hrungnir-amulet-use
         if (Data[0x4eb6] != 1)
-            throw new NotSupportedException("Native1068:1522 kind5 item phase transition requires1000:1e96/1020:1b56 integration."); // recovery-guard: e1-hrungnir-amulet-use
+            throw new NotSupportedException("Native1068:1522 kind5 phase transition requires1000:1e96 plus1000:0ab7 post-item queued-return and1020:1b56 refresh integration."); // recovery-guard: e1-hrungnir-amulet-use
         WorldScheduler.RequireSupported(levels, items);
         planned.CopyTo(item, 0);
         if (pages.Count != 0) ItemStore.Put(Data, 0x4c28, 0);

@@ -238,6 +238,62 @@ class TurnDriverTest(unittest.TestCase):
                 self.assertEqual(result['randomDraws'],[])
                 self.assertEqual(result['evidenceReads'],[])
 
+    def test_charged_kind5_packed_charge_branch_matches_native(self):
+        source=dict(self.traces[0]['before'],records=dict(self.traces[0]['before']['records']))
+        data=bytearray.fromhex(source['data']);struct.pack_into('<H',data,0x5ae,65535);source['data']=data.hex()
+        made=step(dict(operation='item-factory',state=source,input=dict(kind=5,subtype=10,mode=6,depth=8,attachToBag=True)))
+        handle=made['result']
+        original=step(dict(operation='inventory-transfer',state=made['state'],input=dict(handle=handle,destination='hand')))['state']
+        template=bytes.fromhex(original['records'][str(handle)])
+        now=struct.unpack_from('<I',bytes.fromhex(original['data']),0x3cfa)[0]
+        inactive=struct.pack('<5H',0x0333,0,0,0,0)
+        cases=[(str(packed),packed,'ordinary') for packed in (*range(8),65535)]
+        cases += [('equal-deadline',4,'equal'),('activated',7,'activated'),('consumed-positive',7,'consume'),
+                  ('consumed-empty',3,'consume'),('unknown-no-use',7,'no-use')]
+        for label,packed,variant in cases:
+            with self.subTest(case=label):
+                record=bytearray(template);record[8]|=0x20;record[9]&=~1
+                struct.pack_into('<I',record,2,0x89abcdef)
+                struct.pack_into('<5H',record,12,0x10a6,packed,0,1,0)
+                record[22:32]=inactive
+                if packed<4:
+                    struct.pack_into('<H',record,12,0x13fe)
+                    record[22:32]=struct.pack('<5H',0x90a6,0,0,1,0)
+                if variant=='equal':
+                    struct.pack_into('<H',record,12,0x50a6);struct.pack_into('<I',record,18,now)
+                if variant=='activated':struct.pack_into('<5H',record,12,0x1091,packed,15,1,0)
+                if variant=='consume':record[8]|=0x10
+                if variant=='no-use':record[8]&=~4
+                candidate=dict(original,records=dict(original['records'],**{str(handle):record.hex()}))
+                native,managed=self.compare(dict(operation='item-use-selection',state=candidate,
+                    input=dict(selectionIndex=7,localDateTime='1993-08-07T14:22:09+00:00')))
+                if variant=='consume':
+                    self.assertNotIn(str(handle),native['state']['records']);continue
+                after=bytes.fromhex(native['state']['records'][str(handle)])
+                self.assertEqual(struct.unpack_from('<I',after,2)[0],0x89abcdef)
+                self.assertEqual(struct.unpack_from('<H',after,14)[0],packed if packed<4 or variant=='no-use' else packed-4)
+                if packed<4:
+                    self.assertTrue(after[9]&1)
+                    self.assertEqual(after[12:14],record[12:14]);self.assertEqual(after[22:32],record[22:32])
+                    self.assertEqual(native['storyPages'],[])
+                elif variant in ('equal','no-use'):self.assertEqual(native['storyPages'],[])
+                else:
+                    page=15 if variant=='activated' else 12
+                    self.assertEqual(native['storyPages'][0]['page'],page);self.assertEqual(managed['storyPage'],page)
+        # Charge debit and first-descriptor rewrites must both roll back on a later
+        # actually executed missing callback; this is not a native parity claim.
+        record=bytearray(template);record[8]|=0x20;struct.pack_into('<H',record,14,7)
+        struct.pack_into('<H',record,22,0x13fe)
+        candidate=dict(original,records=dict(original['records'],**{str(handle):record.hex()}))
+        result=self.managed_step(dict(operation='item-use-selection',state=candidate,input=dict(selectionIndex=7)))
+        self.assertIsNotNone(result['unsupported'])
+        self.assertEqual(result['state']['data'],candidate['data']);self.assertEqual(result['state']['records'],candidate['records'])
+        self.assertEqual(result['state']['nextHandle'],candidate['nextHandle'])
+        empty_caches=dict(memory={},disk={})
+        self.assertEqual(result['state'].get('levelCaches') or empty_caches,candidate.get('levelCaches') or empty_caches)
+        self.assertEqual(result['randomDraws'],[]);self.assertEqual(result['messages'],[]);self.assertIsNone(result['storyPage'])
+        self.assertEqual(result['evidenceReads'],[])
+
     def test_canonical_amulet_first_and_activated_use_story_counts(self):
         source = dict(self.traces[0]['before'], records=dict(self.traces[0]['before']['records']))
         data = bytearray.fromhex(source['data'])

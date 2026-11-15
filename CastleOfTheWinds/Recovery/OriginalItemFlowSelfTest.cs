@@ -70,6 +70,7 @@ public static class OriginalItemFlowSelfTest
         try {session.UseSelection(7);throw new InvalidDataException("Future cooldown selection was admitted.");}catch(ArgumentException){}
         Require(session.Data.SequenceEqual(before)&&item.SequenceEqual(original),"Future cooldown refusal changed state.");
         ItemStore.Put(item,12,0x10a6);ItemStore.Put32(item,18,0);
+        item[8] |= 0x20; ItemStore.Put(item,14,7);
         // The first callback would rewrite the first descriptor; a later unknown
         // operation must not publish that mutation, a story or scheduler draws.
         ItemStore.Put(item,22,0x13fe);
@@ -79,7 +80,7 @@ public static class OriginalItemFlowSelfTest
         Require(session.Data.SequenceEqual(before)&&item.SequenceEqual(original)&&session.Snapshot().Story is null,"Late refusal published state or story.");
         Require(ReferenceEquals(item,items.Record(handle)),"Rollback replaced the original item array.");
         ItemStore.Put(item,22,0); // ordinary retry on the same source record
-        Require(session.UseSelection(7).Story?.Id==12&&ItemStore.Word(item,12)==0x1091,"Retry lost the live item or repeated a failed continuation.");
+        Require(session.UseSelection(7).Story?.Id==12&&ItemStore.Word(item,12)==0x1091&&ItemStore.Word(item,14)==3,"Retry lost the live item or repeated a failed charge continuation.");
     }
 
     static void CheckCooldownAlias(NeImage image)
