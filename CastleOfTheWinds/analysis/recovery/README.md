@@ -260,3 +260,9 @@ The `maxCommands` cap counts state-changing create/command/save/reload requests.
 Read-only state/scene observations remain journaled and subject to the same
 wall-clock window, but do not consume gameplay-command capacity. A regression
 keeps the command limit enforced after arbitrarily many observations.
+
+After measuring an exhausted command allowance, `increase_command_budget(total)`
+can append one explicit total increase (at most20,000), only during the existing
+continuation window and with the current checkpoint hash verified. The old limit,
+consumed total and new limit are recorded; no count, deadline, profile or reload
+limit is reset. A second amendment refuses.

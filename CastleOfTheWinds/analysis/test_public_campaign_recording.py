@@ -227,6 +227,68 @@ class RecorderTest(unittest.TestCase):
         self.assertEqual(sum(event['kind'] == 'observe-intent' for event in events), PROFILE['maxCommands'])
         self.assertEqual(sum(event['kind'] == 'command-intent' for event in events), PROFILE['maxCommands'] - 1)
 
+    def test_command_amendment_preserves_history_clock_and_reload_cap(self):
+        self.recorder.create_game()
+        saved = self.recorder.save()
+        self.recorder.reload()
+        manifest = (self.folder / 'manifest.json').read_bytes()
+        expired = self.recorder.manifest['startedAt'] + PROFILE['maxSeconds'] + 1
+        with patch('analysis.record_public_campaign.time.time', return_value=expired):
+            window = self.recorder.continue_window(60)
+            used = sum(event['kind'] in ('create-intent', 'command-intent', 'save-intent', 'reload-intent') for event in self.recorder.events())
+            for _ in range(PROFILE['maxCommands'] - used):
+                self.recorder.append({'kind': 'command-intent'})
+            before = self.recorder.events()
+            event = self.recorder.increase_command_budget(20000)
+            self.assertEqual(event['fromLimit'], PROFILE['maxCommands'])
+            self.assertEqual(event['toLimit'], 20000)
+            self.assertEqual(event['consumed'], PROFILE['maxCommands'])
+            self.assertEqual(event['save'], saved['name'])
+            self.assertEqual(event['saveSha256'], saved['sha256'])
+            self.assertEqual(event['at'], expired)
+            reopened = CampaignRecorder(self.folder)
+            reopened.budget()
+            with self.assertRaisesRegex(RuntimeError, 'reload budget'):
+                reopened.budget(reload=True)
+            with self.assertRaisesRegex(RuntimeError, 'already has'):
+                reopened.increase_command_budget(100)
+            self.assertEqual(reopened.events()[:-1], before)
+            self.assertEqual((self.folder / 'manifest.json').read_bytes(), manifest)
+            for _ in range(20000 - PROFILE['maxCommands']):
+                self.recorder.append({'kind': 'command-intent'})
+            with self.assertRaisesRegex(RuntimeError, 'command budget'):
+                reopened.budget()
+        with patch('analysis.record_public_campaign.time.time', return_value=window['deadline'] + 1):
+            with self.assertRaisesRegex(RuntimeError, 'elapsed-time budget'):
+                reopened.budget()
+
+    def test_command_amendment_rejects_invalid_or_ineligible_requests(self):
+        self.recorder.create_game()
+        saved = self.recorder.save()
+        for total in (0, -1, PROFILE['maxCommands'], 20001, 100.5, float('inf'), float('nan'), True):
+            with self.subTest(total=total), self.assertRaises(ValueError):
+                self.recorder.increase_command_budget(total)
+        with self.assertRaisesRegex(RuntimeError, 'active continuation'):
+            self.recorder.increase_command_budget(100)
+        expired = self.recorder.manifest['startedAt'] + PROFILE['maxSeconds'] + 1
+        with patch('analysis.record_public_campaign.time.time', return_value=expired):
+            self.recorder.continue_window(60)
+            with self.assertRaisesRegex(RuntimeError, 'not exhausted'):
+                self.recorder.increase_command_budget(100)
+            for _ in range(PROFILE['maxCommands'] - 2):
+                self.recorder.append({'kind': 'command-intent'})
+            (self.folder / 'saves' / saved['name']).write_bytes(b'corrupt')
+            before = self.recorder.events()
+            with self.assertRaisesRegex(RuntimeError, 'hash'):
+                self.recorder.increase_command_budget(100)
+            self.assertEqual(self.recorder.events(), before)
+            (self.folder / 'saves' / saved['name']).unlink()
+            with self.assertRaises(FileNotFoundError):
+                self.recorder.increase_command_budget(100)
+        with patch('analysis.record_public_campaign.time.time', return_value=expired + 61):
+            with self.assertRaisesRegex(RuntimeError, 'active continuation'):
+                self.recorder.increase_command_budget(100)
+
 
 if __name__ == '__main__':
     unittest.main()

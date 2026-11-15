@@ -16,6 +16,7 @@ import urllib.request
 from pathlib import Path
 
 MAX_CONTINUATION_SECONDS = 7200
+MAX_AMENDED_COMMANDS = 20000
 
 
 def canonical(value):
@@ -116,7 +117,8 @@ class CampaignRecorder:
                            event['start'] <= now <= event['deadline'] for event in events)
         if not original and not continuation:
             raise RuntimeError('Total elapsed-time budget exhausted')
-        if sum(event['kind'] in ('create-intent', 'command-intent', 'save-intent', 'reload-intent') for event in events) >= profile['maxCommands']:
+        command_limit = next((event['toLimit'] for event in events if event['kind'] == 'command-budget-amendment'), profile['maxCommands'])
+        if sum(event['kind'] in ('create-intent', 'command-intent', 'save-intent', 'reload-intent') for event in events) >= command_limit:
             raise RuntimeError('Total command budget exhausted')
         if reload and sum(event['kind'] == 'reload-intent' for event in events) >= profile['maxReloads']:
             raise RuntimeError('Total reload budget exhausted')
@@ -141,6 +143,34 @@ class CampaignRecorder:
             raise RuntimeError('Current save hash does not match its pointer')
         return self.append({'kind': 'continuation-window', 'start': now,
                             'deadline': now + seconds, 'seconds': seconds,
+                            'save': name, 'saveSha256': pointer['sha256']})
+
+    def increase_command_budget(self, total):
+        """Record one bounded total increase without resetting the run or its clock."""
+        old_limit = self.manifest['profile']['maxCommands']
+        if type(total) is not int or not old_limit < total <= MAX_AMENDED_COMMANDS:
+            raise ValueError(f'New command total must be an integer above {old_limit} and at most {MAX_AMENDED_COMMANDS}')
+        events = self.events()
+        if any(event['kind'] == 'command-budget-amendment' for event in events):
+            raise RuntimeError('This run already has a command-budget amendment')
+        now = time.time()
+        if not any(event['kind'] == 'continuation-window' and
+                   event['start'] <= now <= event['deadline'] for event in events):
+            raise RuntimeError('An active continuation window is required')
+        consumed = sum(event['kind'] in ('create-intent', 'command-intent', 'save-intent', 'reload-intent') for event in events)
+        if consumed < old_limit:
+            raise RuntimeError('Original command budget is not exhausted')
+        pointer = self.pointer()
+        if not pointer or not pointer.get('save'):
+            raise RuntimeError('A saved checkpoint is required to amend this run')
+        name = pointer['save']
+        if Path(name).name != name:
+            raise ValueError('Current save must name a file in this run')
+        raw = (self.folder / 'saves' / name).read_bytes()
+        if hashlib.sha256(raw).hexdigest() != pointer['sha256']:
+            raise RuntimeError('Current save hash does not match its pointer')
+        return self.append({'kind': 'command-budget-amendment', 'fromLimit': old_limit,
+                            'toLimit': total, 'consumed': consumed,
                             'save': name, 'saveSha256': pointer['sha256']})
 
     def request(self, method, path, body=None, content_type='application/json'):
