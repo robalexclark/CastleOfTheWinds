@@ -14,6 +14,7 @@ from unittest.mock import patch
 import validate_recovery
 import check_recovery_ledger
 import check_recovery_admissions
+import accept_episode_one_ending as ending_acceptance
 from accept_episode_one_ending import has_native_matched_death, validate_attempt_slot
 from check_public_save_restart import require_inactive_caches_preserved
 from campaign_route_rules import actor_safe, adjacent_actor_action, armor_protection_bonus, can_rest_for_health, campaign_church_service, campaign_depth_target_reached, campaign_phase_door_position_is_new, campaign_recovery_funding_target, campaign_recovery_item_types, campaign_training_target, campaign_town_stair_order, town_return_connectors, canonicalize_record_handles, choose_armor_upgrade, choose_retreat_action, choose_secret_route, floor_item_tiles, has_poison_attack_descriptor, has_player_shield, has_timed_effect, is_container_record, is_mana_restoration_item, native_comparison_clock_matches, nearest_campaign_target_order, nearest_target_order, normalize_actor_refresh_latch, normalize_incidental_viewport, normalize_native_bitmap_handles, normalize_native_key_bindings, normalize_timed_queue_tail, retain_campaign_target, route_prefix_to_actor, safer_target_order, safer_training_target_order, secret_door_search_positions, should_cast_campaign_heal, should_cast_campaign_phase_door, should_cast_campaign_shield, should_checkpoint_floor, should_checkpoint_progress, should_refresh_final_floor, should_replace_campaign_checkpoint, should_retreat_for_poison, should_rest_for_mana, training_actor_positions
@@ -1208,7 +1209,7 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
         self.assertIn("'repeated-native-matched-death'",acceptance)
         self.assertIn('budgetSeconds={budget} exitCode={code} outcome={outcome}',acceptance)
         self.assertIn("'COTW_CONTINUE_CAMPAIGN':'1'",acceptance)
-        self.assertIn("'COTW_DIFFICULTY': '0'",acceptance)
+        self.assertIn("'COTW_DIFFICULTY': str(args.difficulty)",acceptance)
         self.assertIn("'COTW_MIN_LEVEL_BEFORE_DESCENT': '1'",acceptance)
         self.assertIn("'COTW_DEPTH_SCALED_TRAINING': '1'",acceptance)
         self.assertIn("'depthScaledTarget':'max(minimumLevel,2,(floor+2)//3)'",acceptance)
@@ -1772,6 +1773,88 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
                        annotated + '\nvoid End()'):
             with self.assertRaises(ValueError):
                 check_scoped_ranges(source, boundaries, self.entries)
+
+
+    def test_ending_acceptance_difficulty_profile_and_default_paths(self):
+        previous_procedure = ending_acceptance.ACCEPTANCE_PROCEDURE
+        self.addCleanup(setattr, ending_acceptance, 'ACCEPTANCE_PROCEDURE', previous_procedure)
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            def isolated_path(value):
+                path = Path(value)
+                if path.parent == Path('/tmp') and path.name.startswith(
+                        ('cotw-e1-ending-acceptance-v8-', 'cotw-episode-1-ending-acceptance-v8')):
+                    return root / path.name
+                return path
+            artifacts, logs = [], []
+            for difficulty in range(4):
+                argv = ['accept_episode_one_ending.py']
+                if difficulty:argv += ['--difficulty', str(difficulty)]
+                with self.subTest(difficulty=difficulty), \
+                        patch.dict(os.environ, {'COTW_DIFFICULTY': '3'}, clear=True), \
+                        patch.object(sys, 'argv', argv), \
+                        patch.object(ending_acceptance, 'Path', side_effect=isolated_path), \
+                        patch.object(ending_acceptance, 'start_server',
+                                     side_effect=RuntimeError('server boundary')) as server, \
+                        patch('sys.stdout', new_callable=io.StringIO):
+                    with self.assertRaisesRegex(RuntimeError, 'server boundary'):
+                        ending_acceptance.main()
+                env = server.call_args.args[0]
+                procedure = ending_acceptance.ACCEPTANCE_PROCEDURE
+                self.assertEqual(env['COTW_DIFFICULTY'], str(difficulty))
+                self.assertEqual(procedure['difficulty'], difficulty)
+                self.assertEqual(procedure['fixedClock'], '1993-08-07T14:22:09+00:00')
+                self.assertEqual(env['COTW_TEST_NOW'], procedure['fixedClock'])
+                self.assertEqual(json.loads(env['COTW_ATTRIBUTES']), [72, 20, 72, 66])
+                self.assertEqual(procedure['attributes'], [72, 20, 72, 66])
+                self.assertEqual(env['COTW_STARTING_SPELL'], '4')
+                self.assertEqual(procedure['startingSpell'], 4)
+                artifact = Path(env['COTW_DEEPEST_SAVE_PATH']).parent
+                log = Path(procedure['logPath'])
+                record = json.loads(log.read_text().splitlines()[0])
+                self.assertEqual(record['difficulty'], difficulty)
+                artifacts.append(artifact); logs.append(log)
+            self.assertEqual(artifacts[0].name, 'cotw-e1-ending-acceptance-v8-1')
+            self.assertEqual(logs[0].name, 'cotw-episode-1-ending-acceptance-v8.jsonl')
+            for difficulty in range(1, 4):
+                self.assertEqual(artifacts[difficulty].name,
+                                 f'cotw-e1-ending-acceptance-v8-d{difficulty}-1')
+                self.assertEqual(logs[difficulty].name,
+                                 f'cotw-episode-1-ending-acceptance-v8-d{difficulty}.jsonl')
+            self.assertEqual(len(set(artifacts)), 4)
+            self.assertEqual(len(set(logs)), 4)
+
+    def test_ending_acceptance_rejects_invalid_difficulty_before_startup(self):
+        for difficulty in ('-1', '4'):
+            with self.subTest(difficulty=difficulty), \
+                    patch.object(sys, 'argv', ['accept_episode_one_ending.py', '--difficulty', difficulty]), \
+                    patch.object(ending_acceptance, 'start_server') as server, \
+                    patch('sys.stderr', new_callable=io.StringIO) as error:
+                with self.assertRaises(SystemExit) as stopped:
+                    ending_acceptance.main()
+                self.assertEqual(stopped.exception.code, 2)
+                self.assertIn('invalid choice', error.getvalue())
+                server.assert_not_called()
+
+    def test_ending_acceptance_rejects_cross_difficulty_resume_and_harness_retry(self):
+        with tempfile.TemporaryDirectory() as directory:
+            log = Path(directory) / 'attempts.jsonl'
+            for recorded in (None, 0, 1, 2, 3):
+                start = {'attemptIndex': 1, 'event': 'start'}
+                failure = {'attemptIndex': 1, 'event': 'outcome', 'outcome': 'subprocess-failed'}
+                if recorded is not None:
+                    start['difficulty'] = failure['difficulty'] = recorded
+                log.write_text(json.dumps(start) + '\n' + json.dumps(failure) + '\n')
+                expected = recorded if recorded is not None else 0
+                for difficulty in range(4):
+                    for mode in ('resume', 'harness_retry'):
+                        with self.subTest(recorded=recorded, selected=difficulty, mode=mode):
+                            options = {mode: True, 'difficulty': difficulty}
+                            if difficulty == expected:
+                                validate_attempt_slot(log, 1, **options)
+                            else:
+                                with self.assertRaisesRegex(ValueError, 'different difficulty'):
+                                    validate_attempt_slot(log, 1, **options)
 
 
 class ValidationBudgetTest(unittest.TestCase):
