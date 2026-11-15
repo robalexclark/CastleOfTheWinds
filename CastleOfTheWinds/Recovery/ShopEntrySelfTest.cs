@@ -64,7 +64,25 @@ public static class ShopEntrySelfTest
         }
         catch (ArgumentOutOfRangeException) { rejected = true; }
         Require(rejected && !called && guarded.AsSpan().SequenceEqual(before) && obj.All(value => value == 0), "Invalid merchant entry partially mutated state.");
+        CheckWindowCloseAtomicity();
         Console.WriteLine($"PASS episode-one merchant entry/close: 4,096 native cases ({opened} opened, {blocked} blocked) match cache selection, attachment, requests, timestamps and return actions.");
+    }
+    static void CheckWindowCloseAtomicity()
+    {
+        static void Put(Span<byte> data, int offset, ushort value) => BinaryPrimitives.WriteUInt16LittleEndian(data[offset..], value);
+        var data = new byte[65536]; Put(data, 0x4cbc, 4); Put(data, 0x4914, 2); data[0x4eb6] = 2;
+        var records = new Dictionary<ushort, byte[]> { [0x6000] = new byte[115], [0x6002] = new byte[45], [0x6004] = new byte[45] };
+        Put(records[0x6002], 10, 0x6000);
+        ushort[] owners = [0x6002, 0x7334, 0x6004, 0x6004];
+        for (int i = 0; i < owners.Length; i++) { int row = 0x4b60 + i * 17; Put(data, row, (ushort)(10+i)); Put(data, row+15, owners[i]); }
+        data[0x4b60 + 2*17 + 11] = 1;
+        byte[] before = data.ToArray(); var beforeRecords = records.ToDictionary(p => p.Key, p => p.Value.ToArray());
+        bool refused = false;
+        try { _ = ShopEntryRules.PreflightWindowClose(data, records, 0x6000); }
+        catch (NotSupportedException error) { refused = error.Message.Contains("1018:0f06", StringComparison.Ordinal); }
+        Require(refused && data.SequenceEqual(before) && records.Count == beforeRecords.Count &&
+            beforeRecords.All(p => records[p.Key].SequenceEqual(p.Value)),
+            "Late unresolved ancestry published an earlier staged removal/clear, count, active index or phase.");
     }
     static void Require(bool condition, string message) { if (!condition) throw new InvalidOperationException(message); }
 }

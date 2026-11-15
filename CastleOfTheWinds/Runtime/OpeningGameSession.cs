@@ -1223,14 +1223,14 @@ public sealed class OpeningGameSession
         if (sequence.Any(page => page > 15) || sequence.Take(Math.Max(0, sequence.Length - 1)).Contains(15))
             throw new NotSupportedException("Native story-window ending with later pages requires the multi-window page15 continuation."); // recovery-guard: e1-hrungnir-amulet-use
         bool closeShop = Data[0x4eb6] == 2 && pages.Any(page => page.First == 15);
-        int[] windowOwners = closeShop ? ShopEntryRules.PreflightWindowClose(Data, items.Records, items.PlayerHandle) : [];
+        WindowClosePlan windowClose = closeShop ? ShopEntryRules.PreflightWindowClose(Data, items.Records, items.PlayerHandle) : default;
         if (Data[0x4eb6] is not (1 or 2))
             throw new NotSupportedException("Native1068:1522 kind5 phase transition requires another1000:1e96 phase continuation."); // recovery-guard: e1-hrungnir-amulet-use
         WorldScheduler.RequireSupported(levels, items);
         if (closeShop)
         {
             Data[0x4eb6] = 1; // Native1e96 changes phase BEFORE0f06/0ab6.
-            ShopEntryRules.ApplyWindowClose(Data, windowOwners);
+            ShopEntryRules.ApplyWindowClose(Data, windowClose);
             if (Word(0x5ae) != ushort.MaxValue)
             {
                 byte index = Map[(Position.Y * 64 + Position.X) * 3 + 2];
@@ -1769,10 +1769,10 @@ public sealed class OpeningGameSession
             {
             RequireInput();
             if (Word(0x5ae) > 7) throw new ArgumentException("No supported merchant is open.");
-            int[] windowOwners = ShopEntryRules.PreflightWindowClose(Data, items.Records, items.PlayerHandle);
+            WindowClosePlan windowClose = ShopEntryRules.PreflightWindowClose(Data, items.Records, items.PlayerHandle);
             byte index = Map[(Position.Y * 64 + Position.X) * 3 + 2];
             world.Player.Data[0x4eb6] = 1;
-            ShopEntryRules.ApplyWindowClose(Data, windowOwners);
+            ShopEntryRules.ApplyWindowClose(Data, windowClose);
             ShopEntryRules.Close(world.Player.Data, world.MapObjects[index]);
             ushort action = Word(0x32c); ItemStore.Put(world.Player.Data, 0x32c, 0);
             return action is >= 1 and <= 8 ? Move(action) : SnapshotCore("");

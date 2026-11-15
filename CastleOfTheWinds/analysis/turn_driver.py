@@ -112,6 +112,112 @@ class Win16MenuRegistry:
         return None
 
 
+class Win16InventoryWindows:
+    """Declared BEFORE presentation context; native procedures own all DS rows."""
+    def __init__(self, data, context):
+        self.windows={}; self.events=[]; self.destroyed=[]
+        self.parent=struct.unpack_from('<H',data,0x4d88)[0]
+        if not self.parent or context['parent']['handle']!=self.parent:
+            raise ValueError('Inventory window context must bind the actual nonzero4d88 parent HWND')
+        self.add(context['parent'],None)
+        count=struct.unpack_from('<H',data,0x4cbc)[0]
+        handles=[struct.unpack_from('<H',data,0x4b60+17*i)[0] for i in range(count)]
+        if len(set(handles))!=count or 0 in handles or self.parent in handles:
+            raise ValueError('Inventory rows require distinct actual nonzero child HWNDs')
+        supplied={spec['handle']:spec for spec in context['windows']}
+        if len(supplied)!=len(context['windows']) or set(supplied)!=set(handles):
+            raise ValueError('Window context must describe exactly the BEFORE row HWNDs')
+        for index,handle in enumerate(handles):
+            for field in ('scrollTop','maxScroll','visibleRows'):
+                value=supplied[handle].get(field,0)
+                if type(value) is not int or not 0<=value<=65535:
+                    raise ValueError('Declared inventory window extra words must be uint16')
+            self.add(supplied[handle],self.parent)
+            self.windows[handle]['words']={0:index,2:supplied[handle].get('scrollTop',0),
+                4:supplied[handle].get('maxScroll',0),6:supplied[handle].get('visibleRows',0)}
+
+    def add(self, spec, parent):
+        handle=spec['handle'];client=list(spec['clientRect']);outer=list(spec['windowRect']);origin=list(spec['clientOrigin'])
+        if (type(handle) is not int or not 0<handle<=65535 or len(client)!=4 or len(outer)!=4 or len(origin)!=2 or
+                any(type(v) is not int or not -32768<=v<=32767 for v in client+outer+origin) or client[:2]!=[0,0] or
+                client[2]<0 or client[3]<0 or outer[2]<outer[0] or outer[3]<outer[1]):
+            raise ValueError('Invalid declared Win16 inventory rectangle/handle')
+        insets=[origin[0]-outer[0],origin[1]-outer[1],outer[2]-origin[0]-client[2],outer[3]-origin[1]-client[3]]
+        if min(insets)<0:raise ValueError('Declared client area must be inside its window rectangle')
+        self.windows[handle]=dict(parent=parent,client=client,outer=outer,origin=origin,insets=insets,
+            iconic=bool(spec.get('iconic',False)),visible=bool(spec.get('visible',True)),alive=True,words={},scroll={})
+
+    def move(self, handle, x, y, width, height, flags=0):
+        window=self.windows[handle];old=list(window['outer']);origin=[0,0] if window['parent'] is None else self.windows[window['parent']]['origin']
+        left,top=(old[:2] if flags&2 else [origin[0]+x,origin[1]+y])
+        width,height=(old[2]-old[0],old[3]-old[1]) if flags&1 else (width,height)
+        window['outer']=[left,top,left+width,top+height]
+        a,b,c,d=window['insets'];window['origin']=[left+a,top+b]
+        window['client']=[0,0,max(0,width-a-c),max(0,height-b-d)]
+        callbacks=[]
+        if old[:2]!=[left,top]:callbacks.append((handle,3))
+        if old[2]-old[0]!=width or old[3]-old[1]!=height:callbacks.append((handle,5))
+        return callbacks
+
+    def dispatch(self, name, read, read_rect, write_rect):
+        def require_declared(handle):
+            if handle and handle not in self.windows:
+                raise NotImplementedError('Native inventory HWND API requires declared BEFORE window context for '+str(handle))
+        if name=='DESTROYWINDOW':
+            handle,=read(1);require_declared(handle);window=self.windows.get(handle)
+            if window is None or not window['alive']:return 2,0
+            if handle==self.parent:raise NotImplementedError('Native parent1018:0000 inventory-window destruction is outside child1020:0000 context')
+            return dict(purge=2,result=1,callbacks=[(handle,2)],destroy=handle)
+        if name=='GETWINDOWWORD':
+            index,handle=read(2);require_declared(handle);return 4,self.windows.get(handle,{}).get('words',{}).get(index,0)
+        if name=='SETWINDOWWORD':
+            value,index,handle=read(3);require_declared(handle);window=self.windows.get(handle)
+            if window is None:return 6,0
+            old=window['words'].get(index,0);window['words'][index]=value;return 6,old
+        if name in ('ISWINDOW','ISICONIC'):
+            handle,=read(1);require_declared(handle);window=self.windows.get(handle)
+            return 2,int(bool(window and window['alive'] and (name=='ISWINDOW' or window['iconic'])))
+        if name=='SHOWWINDOW':
+            command,handle=read(2);require_declared(handle);window=self.windows.get(handle)
+            if window is None:return 4,0
+            old=int(window['visible']);window['visible']=command!=0
+            if command in (1,9):window['iconic']=False
+            return 4,old
+        if name in ('GETCLIENTRECT','GETWINDOWRECT','CLIENTTOSCREEN'):
+            offset,selector,handle=read(3);window=self.windows.get(handle)
+            if window is None:raise ValueError('Inventory geometry API names an undeclared HWND')
+            if name=='CLIENTTOSCREEN':
+                point=read_rect(selector,offset,2);point=[point[i]+window['origin'][i] for i in range(2)]
+                write_rect(selector,offset,point)
+            else:write_rect(selector,offset,window['client' if name=='GETCLIENTRECT' else 'outer'])
+            return 6,1
+        if name=='INTERSECTRECT':
+            b,bs,a,ass,out,outs=read(6);first=read_rect(ass,a,4);second=read_rect(bs,b,4)
+            rectangle=[max(first[0],second[0]),max(first[1],second[1]),min(first[2],second[2]),min(first[3],second[3])]
+            nonempty=rectangle[0]<rectangle[2] and rectangle[1]<rectangle[3]
+            write_rect(outs,out,rectangle if nonempty else [0]*4);return 12,int(nonempty)
+        if name in ('MOVEWINDOW','SETWINDOWPOS'):
+            if name=='MOVEWINDOW':
+                repaint,height,width,y,x,handle=read(6);flags=0;purge=12
+            else:flags,height,width,y,x,after,handle=read(7);purge=14
+            if handle not in self.windows:raise ValueError('Inventory move API names an undeclared HWND')
+            signed=lambda v:v if v<32768 else v-65536
+            callbacks=self.move(handle,signed(x),signed(y),signed(width),signed(height),flags)
+            if callbacks:return dict(purge=purge,result=1,callbacks=callbacks)
+            return purge,1
+        if name=='SETSCROLLRANGE':
+            redraw,maximum,minimum,bar,handle=read(5)
+            require_declared(handle)
+            if handle in self.windows:self.windows[handle]['scroll'][bar]=(minimum,maximum)
+            return 10,1
+        if name=='SETSCROLLPOS':
+            redraw,position,bar,handle=read(4);require_declared(handle);window=self.windows.get(handle)
+            if window is None:return 8,0
+            old=window.setdefault('positions',{}).get(bar,0);window['positions'][bar]=position;return 8,old
+        if name=='DEFWINDOWPROC':return 10,0
+        return None
+
+
 def original_item_selection(state, selection):
     """Resolve original1028:04c4/1068:1522 selection without changing ownership."""
     if type(selection) is not int or not 0 <= selection <= 0xffff:
@@ -385,10 +491,34 @@ def step(request):
     original_hook = env['hook']
     ret = env['ret']
     use_menus = Win16MenuRegistry() if request.get('operation') == 'item-use-command' else None
+    inventory_windows = (Win16InventoryWindows(data,request['inventoryWindowContext'])
+        if 'inventoryWindowContext' in request else None)
+    window_callback_frames=[]
+    window_callback_results=[]
     cpu.hook_del(env['hook_handle'])
 
     def word(offset):
         return struct.unpack('<H', cpu.mem_read(0xd0000 + offset, 2))[0]
+
+    def start_window_callbacks(action):
+        # Preserve the suspended USER far-return frame. env.call is intentionally
+        # NOT used: it resetsSP/BP and would corrupt the original0f06 caller.
+        # Do not rewrite an already executed code slot: Unicorn may retain its
+        # translated block, which would replay an earlier HWND on later destroys.
+        used=env.setdefault('inventory_callback_slots',0)
+        offset=0xc000+used*256
+        if offset>=0xf000:raise NotImplementedError('Inventory callback trampoline code capacity exceeded')
+        env['inventory_callback_slots']=used+1
+        code=bytearray(b'\x55\x8b\xec\x53\x51\x52\x56\x57\x1e\x06')
+        for handle,message in action['callbacks']:
+            code += b'\x68'+struct.pack('<H',handle)+b'\x68'+struct.pack('<H',message)+b'\x6a\x00'*3
+            code += b'\x9a'+struct.pack('<HH',0,segments[4]['address']>>4)
+        finish=0xf0000+offset+len(code)
+        code += b'\x07\x1f\x5f\x5e\x5a\x59\x5b\x5d\xb8'+struct.pack('<H',action['result']&65535)+b'\xca'+struct.pack('<H',action['purge'])
+        if len(code)>256:raise ValueError('Inventory callback trampoline exceeds its bounded code slot')
+        cpu.mem_write(0xf0000+offset,bytes(code))
+        window_callback_frames.append(dict(finish=finish,action=action))
+        cpu.reg_write(UC_X86_REG_CS,0xf000);cpu.reg_write(UC_X86_REG_IP,offset)
 
     def item_selection_index(handle):
         player = word(0x4dea)
@@ -467,7 +597,15 @@ def step(request):
     def hook(cpu, address, size, user):
         nonlocal visibility_calls, refresh_calls, invalidation_calls, status_calls, sound_calls, drawing_calls, clock_index, animation_clock_calls, animation_pixel_calls
         nonlocal global_handle_next
-        if use_menus is not None:
+        if window_callback_frames and address==window_callback_frames[-1]['finish']:
+            action=window_callback_frames.pop()['action']
+            if 'destroy' in action:
+                handle=action['destroy'];inventory_windows.windows[handle]['alive']=False
+                inventory_windows.destroyed.append(handle)
+            count=word(0x4cbc)
+            window_callback_results.append(dict(callbacks=action['callbacks'],count=count,activeIndex=word(0x4914),
+                rows=bytes(cpu.mem_read(0xd4b60,(count+1)*17)).hex()))
+        if use_menus is not None or inventory_windows is not None:
             imported=env['stubs'].get(address)
             if imported is not None and imported[0]==3:
                 if machine['user_exports'] is None:
@@ -484,8 +622,16 @@ def step(request):
                 if name=='SETWINDOWTEXT':
                     offset,selector,window=read(3)
                     whole_use_window_text.append(dict(window=window,text=menu_text(selector,offset)))
-                handled=use_menus.dispatch(name,read,menu_text)
+                def read_rect(selector,offset,count):
+                    return list(struct.unpack('<'+'h'*count,cpu.mem_read((selector<<4)+offset,count*2)))
+                def write_rect(selector,offset,values):
+                    cpu.mem_write((selector<<4)+offset,struct.pack('<'+'H'*len(values),*(value&65535 for value in values)))
+                handled=(inventory_windows.dispatch(name,read,read_rect,write_rect) if inventory_windows is not None else None)
+                if isinstance(handled,dict):
+                    start_window_callbacks(handled);return
+                if handled is None and use_menus is not None:handled=use_menus.dispatch(name,read,menu_text)
                 if handled is not None:
+                    if name=='DEFWINDOWPROC':cpu.reg_write(UC_X86_REG_DX,0)
                     ret(*handled);return
         if request.get('operation') in ('merchant-sale', 'inventory-transfer'):
             imported = env['stubs'].get(address)
@@ -1248,6 +1394,29 @@ def step(request):
         if address != actual or pending_random:
             raise RuntimeError('Incomplete native RNG call trace')
         append_random_draw(before, bound, address)
+    inventory_selection_checks=[]
+    if inventory_windows is not None:
+        for check in request['inventoryWindowContext'].get('selectionChecks',[]):
+            handle=check['handle'];window=inventory_windows.windows.get(handle)
+            if window is None or not window['alive']:
+                raise ValueError('Selection proof must name a surviving declared HWND')
+            x,y=check['clientPoint']
+            if any(type(value) is not int or not -32768<=value<=32767 for value in (x,y)):
+                raise ValueError('Native0bb4 selection proof requires a signed16 client point')
+            command_context=cpu.context_save()
+            try:
+                env['call'](5,0x0bb4,[x&65535,y&65535,handle])
+                slot=cpu.reg_read(UC_X86_REG_AX)
+            finally:
+                cpu.context_restore(command_context)
+            row=window['words'][0];owner=word(0x4b60+17*row+15)
+            selected=0
+            if slot!=65535:
+                pointer=heap[owner][0];selected=struct.unpack('<H',cpu.mem_read(0xd0000+pointer+43+slot*5,2))[0]
+            inventory_selection_checks.append(dict(handle=handle,rowIndex=row,owner=owner,slot=slot,selectedHandle=selected,
+                columns=bytes(cpu.mem_read(0xd4b60+row*17+10,1))[0],scrollTop=window['words'].get(2,0),clientPoint=[x,y]))
+            if slot!=check['expectedSlot'] or selected!=check['expectedHandle']:
+                raise AssertionError(('Original1020:0bb4 semantic selection mismatch',inventory_selection_checks[-1],check))
     output_data = bytes(cpu.mem_read(0xd0000, 65536))
     cache_output = {'memory': {}, 'disk': {}}
     for index in range(22):
@@ -1293,6 +1462,9 @@ def step(request):
             synchronousModalAdapter='existing1030:019c headless dialog invokes original1030:0708 eligibility/index resolution when identifyIndex/cancelIdentify is declared')
         result_data['useCommandMenu']=use_command_menu
         result_data['nativeWindowTextCalls']=whole_use_window_text
+    if inventory_windows is not None:
+        result_data['inventoryWindowState']=dict(destroyed=inventory_windows.destroyed,callbacks=window_callback_results,
+            windows={str(handle):window for handle,window in inventory_windows.windows.items()},selectionChecks=inventory_selection_checks)
     if operation in ('merchant-sale', 'inventory-transfer'):
         result_data['oracleContract'] = 'whole-native-1020:0ed0'
     if magic_arrow_target is not None or request.get('operation') in ('item-use', 'item-use-selection', 'item-use-command') and request['input'].get('cancel'):

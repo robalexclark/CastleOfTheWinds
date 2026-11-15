@@ -192,6 +192,82 @@ class TurnDriverTest(unittest.TestCase):
                 self.assertIn(str(survivor),native['state']['records'])
                 self.assertTrue(native['oracleContract']['wholeInitialCommand'])
 
+    def test_window_close_compaction_layout_and_semantic_selection(self):
+        state,_=self.inventory_transfer_state(kind=1,subtype=0,with_belt=True)
+        carried=step(dict(operation='item-factory',state=state,input=dict(kind=16,subtype=1,mode=64,depth=8,attachToBag=True)))
+        carried_handle=carried['result'];state=carried['state']
+        made=step(dict(operation='item-factory',state=state,input=dict(kind=5,subtype=10,mode=6,depth=8,attachToBag=True)))
+        handle=made['result'];state=step(dict(operation='inventory-transfer',state=made['state'],input=dict(handle=handle,destination='hand')))['state']
+        record=bytearray.fromhex(state['records'][str(handle)]);struct.pack_into('<5H',record,12,0x1091,0,15,1,0)
+        state=dict(state,records=dict(state['records'],**{str(handle):record.hex()}));data=bytearray.fromhex(state['data'])
+        y,x=data[0x4d1c:0x4d1e];nx=x+1 if x<63 else x-1;action=3 if nx>x else 7
+        index=next(i for i in range(1,256) if struct.unpack_from('<H',data,0x4960+i*2)[0]==0)
+        obj=state['nextHandle'];state['nextHandle']=obj+2;state['records'][str(obj)]=bytes((0,0,0,0,0,12,0,0)).hex()
+        struct.pack_into('<H',data,0x4960+index*2,obj)
+        origin=0xce2+(y*64+x)*3;target=0xce2+(y*64+nx)*3
+        data[origin:origin+3]=bytes((1,0,0));data[target:target+3]=bytes((1,1,index));data[0x4d1e:0x4d20]=bytes((y,x))
+        for offset,value in ((0x4d88,1),(0x4d8a,0),(0x4cbc,0),(0x508,0)):struct.pack_into('<H',data,offset,value)
+        state=step(dict(operation='queued-movement',state=dict(state,data=data.hex()),input=dict(action=action)))['state']
+        data=bytes.fromhex(state['data']);player=bytes.fromhex(state['records'][str(struct.unpack_from('<H',data,0x4dea)[0])])
+        bag=struct.unpack_from('<H',player,108)[0];belt=struct.unpack_from('<H',player,63)[0];stock=struct.unpack_from('<H',data,0x52e)[0]
+        foreign=[]
+        for subtype in (1,2):
+            made=step(dict(operation='item-factory',state=state,input=dict(kind=16,subtype=subtype,mode=64,depth=8,attachToContainer=stock)))
+            foreign.append(made['result']);state=made['state']
+            self.assertEqual(struct.unpack_from('<H',bytes.fromhex(state['records'][str(made['result'])]),10)[0],stock)
+        for _ in range(4):state=step(dict(operation='item-factory',state=state,input=dict(kind=1,subtype=0,mode=64,depth=8,attachToBag=True)))['state']
+        for layout in (0,1):
+            for label,order,active,width,height,scroll in (
+                    ('first',[foreign[0],bag,belt,carried_handle],2,640,480,0),
+                    ('middle',[bag,foreign[0],belt,carried_handle],2,640,480,0),
+                    ('last',[bag,belt,carried_handle,foreign[0]],3,640,480,0),
+                    ('multi',[bag,foreign[0],belt,foreign[1]],3,640,480,0),
+                    ('sentinel',[bag,foreign[0],belt,foreign[1]],65535,640,480,0),
+                    ('scroll',[bag,foreign[0],belt,foreign[1]],2,100,100,1),
+                    ('only',[foreign[0]],0,640,480,0)):
+                with self.subTest(layout=layout,case=label):
+                    data=bytearray.fromhex(state['data']);count=len(order)
+                    before_height=80 if scroll else 320;before_top=60 if scroll else 140
+                    for row_index,owner in enumerate(order):
+                        row=bytearray(17);struct.pack_into('<H',row,0,10+row_index)
+                        bounds=[max(28+row_index*168,24),max(before_top,40),min(188+row_index*168,24+width),min(before_top+before_height,40+height)]
+                        if bounds[0]>=bounds[2] or bounds[1]>=bounds[3]:bounds=[0,0,0,0]
+                        struct.pack_into('<4h',row,2,*bounds)
+                        row[10]=2
+                        owner_count=struct.unpack_from('<H',bytes.fromhex(state['records'][str(owner)]),36)[0]
+                        struct.pack_into('<HH',row,13,0 if owner_count else 65535,owner)
+                        data[0x4b60+row_index*17:0x4b71+row_index*17]=row
+                    struct.pack_into('<H',data,0x4cbc,count);struct.pack_into('<H',data,0x4914,active);struct.pack_into('<H',data,0x1ca,layout)
+                    windows=[]
+                    for i,owner in enumerate(order):
+                        owner_count=struct.unpack_from('<H',bytes.fromhex(state['records'][str(owner)]),36)[0]
+                        visible=max(1,before_height//80);maximum=max(0,(owner_count+1)//2-visible)
+                        top=scroll if owner==bag else 0
+                        self.assertLessEqual(top,maximum)
+                        windows.append(dict(handle=10+i,clientRect=[0,0,160,before_height],windowRect=[24+i*168,before_top-20,192+i*168,before_top+before_height+4],
+                            clientOrigin=[28+i*168,before_top],scrollTop=top,maxScroll=maximum,visibleRows=visible))
+                    context=dict(parent=dict(handle=1,clientRect=[0,0,width,height],windowRect=[20,20,width+28,height+44],clientOrigin=[24,40]),windows=windows)
+                    survivors=[i for i,owner in enumerate(order) if owner not in foreign]
+                    if survivors:
+                        selected=survivors[0];owner=order[selected]
+                        # Desired slot is declared BEFORE native execution. Narrow layout
+                        # yields one column; layout OFF retains its two original columns.
+                        slot=scroll*(1 if layout and width==100 else 2)
+                        raw=bytes.fromhex(state['records'][str(owner)])
+                        expected=struct.unpack_from('<H',raw,43+slot*5)[0]
+                        context['selectionChecks']=[dict(handle=10+selected,clientPoint=[0,0],expectedSlot=slot,expectedHandle=expected)]
+                    request=dict(operation='item-use-command',state=dict(state,data=data.hex()),input=dict(selectionIndex=7),inventoryWindowContext=context)
+                    native,managed=self.compare(request,project_inventory_view=True)
+                    after=bytes.fromhex(managed['state']['data']);expected_active=active
+                    removed=[i for i,owner in enumerate(order) if owner in foreign]
+                    for i in reversed(removed):
+                        if i<=struct.unpack('<h',struct.pack('<H',expected_active))[0]:expected_active=(expected_active-1)&65535
+                    self.assertEqual(struct.unpack_from('<H',after,0x4cbc)[0],len(survivors))
+                    self.assertEqual(struct.unpack_from('<H',after,0x4914)[0],expected_active)
+                    self.assertEqual([struct.unpack_from('<H',after,0x4b60+i*17)[0] for i in range(len(survivors))],[10+i for i in survivors])
+                    self.assertEqual(native['inventoryWindowState']['destroyed'],[10+i for i in reversed(removed)])
+                    self.assertEqual(native['state']['records'],managed['state']['records'])
+
     def test_nonclosing_kind5_shop_use_preserves_live_inventory_windows(self):
         # A5 is a valid explicit factory producer, not evidence of random campaign
         # reachability (its random-selection threshold is zero).
@@ -275,24 +351,17 @@ class TurnDriverTest(unittest.TestCase):
                     self.assertEqual(bytes.fromhex(closed['state']['data'])[0x4b60+2*17+15:0x4b60+3*17],bytes(2))
                     continue
                 if branch=='closing-window-destroy':
-                    # Original1018:0f06 reaches a foreign-root window's destruction
-                    # callback; its logical registry effects are still unrecovered.
-                    # Original0f06 attempts real USER_DESTROYWINDOW for this
-                    # non-player-root ordinary row. Its callback is not shimmed.
-                    with self.assertRaisesRegex(RuntimeError,'DESTROYWINDOW'):
-                        step(request)
-                    for refusal_request in (request,dict(operation='merchant-close',state=state,input={})):
-                        # Public CloseMerchant shares1018:0f06; this managed-only
-                        # refusal assertion is not a second native parity comparison.
-                        refusal=self.managed_step(refusal_request)
-                        self.assertIn('1018:0f06',refusal['unsupported'])
-                        self.assertEqual(refusal['state']['data'],state['data'])
-                        self.assertEqual(refusal['state']['records'],state['records'])
-                        self.assertEqual(refusal['state']['nextHandle'],state['nextHandle'])
-                        empty_caches=dict(memory={},disk={})
-                        self.assertEqual(refusal['state'].get('levelCaches') or empty_caches,state.get('levelCaches') or empty_caches)
-                        self.assertEqual(refusal['messages'],[]);self.assertIsNone(refusal['storyPage'])
-                        self.assertEqual(refusal['randomDraws'],[]);self.assertEqual(refusal['evidenceReads'],[])
+                    # Same formerly unshimmed input: run the original destruction
+                    # callback with a declared BEFORE view context, not copied output.
+                    raw=bytes.fromhex(state['records'][str(bag)])
+                    context=dict(parent=dict(handle=1,clientRect=[0,0,640,480],windowRect=[20,20,668,524],clientOrigin=[24,40]),
+                        windows=[dict(handle=10+i,clientRect=[0,0,160,320],windowRect=[24+i*168,120,192+i*168,464],clientOrigin=[28+i*168,140]) for i in range(3)],
+                        selectionChecks=[dict(handle=10,clientPoint=[0,0],expectedSlot=0,expectedHandle=struct.unpack_from('<H',raw,43)[0])])
+                    for command in (request,dict(operation='merchant-close',state=state,input={})):
+                        command=dict(command,inventoryWindowContext=context)
+                        native,_=self.compare(command,project_inventory_view=True)
+                        self.assertEqual(struct.unpack_from('<H',bytes.fromhex(native['state']['data']),0x4cbc)[0],2)
+                        self.assertEqual(native['inventoryWindowState']['destroyed'],[12])
                     continue
                 native,managed=self.compare(request)
                 after=bytes.fromhex(native['state']['data'])
@@ -565,7 +634,7 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(normalized[empty_start + 40:empty_start + 45], bytes(5))
         self.assertEqual(normalized[active_start + 43:active_start + 45], b'\x04\x60')
 
-    def compare(self, request, managed_request=None, allowed_data_differences=(), allowed_freed_records=(), allowed_timed_tail_records=(), logical_heap_handles=False, split_multiline_messages=False, normalize_bitmap_handles=False, normalize_actor_refresh=False):
+    def compare(self, request, managed_request=None, allowed_data_differences=(), allowed_freed_records=(), allowed_timed_tail_records=(), logical_heap_handles=False, split_multiline_messages=False, normalize_bitmap_handles=False, normalize_actor_refresh=False, project_inventory_view=False):
         global DENY_EVIDENCE_WRITES
         allowed_freed_records = {int(handle) for handle in allowed_freed_records}
         allowed_timed_tail_records = {int(handle) for handle in allowed_timed_tail_records}
@@ -604,6 +673,26 @@ class TurnDriverTest(unittest.TestCase):
         # DS:6000-6fff handle words, 7000-dbff heap backing and e000-ffff stack are normalized via records/nextHandle.
         native_data = bytearray.fromhex(native['state']['data'])[:0x6000]
         managed_data = bytearray.fromhex(managed['state']['data'])[:0x6000]
+        if project_inventory_view:
+            context=request['inventoryWindowContext'];windows=native['inventoryWindowState']
+            before=bytes.fromhex(request['state']['data']);count=struct.unpack_from('<H',before,0x4cbc)[0]
+            after_count=struct.unpack_from('<H',managed_data,0x4cbc)[0]
+            for index in range(after_count):
+                hwnd=struct.unpack_from('<H',managed_data,0x4b60+index*17)[0]
+                self.assertEqual(windows['windows'][str(hwnd)]['words'][0],index)
+            checks=windows['selectionChecks'];self.assertEqual(len(checks),len(context.get('selectionChecks',[])))
+            for expected,actual in zip(context.get('selectionChecks',[]),checks):
+                self.assertEqual((actual['slot'],actual['selectedHandle']),(expected['expectedSlot'],expected['expectedHandle']))
+                index=actual['rowIndex'];owner=struct.unpack_from('<H',managed_data,0x4b60+index*17+15)[0]
+                self.assertEqual(actual['owner'],owner)
+                raw=bytes.fromhex(managed['state']['records'][str(owner)])
+                self.assertEqual(struct.unpack_from('<H',raw,43+actual['slot']*5)[0],actual['selectedHandle'])
+            # Tier C: original0956 client/screen rectangles and columns of records
+            # active BEFORE this command, including view-only intermediate tail.
+            # All other bytes (HWND/flags/selected slot/owner and logical tail) stay strict.
+            for index in range(count):
+                start=0x4b60+index*17+2
+                native_data[start:start+9]=bytes(9);managed_data[start:start+9]=bytes(9)
         if normalize_bitmap_handles:
             # Existing presentation contract: only native LOADBITMAP shim1234 versus
             # headless managed0 in the 24-word array owned by10a0:212a/20f2.

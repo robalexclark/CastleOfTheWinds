@@ -1415,9 +1415,9 @@ internal sealed class LevelWorld
             byte objectIndex = Data[cell + 2];
             if (Word(0x5ae) > 7 || objectIndex == 0 || !World.MapObjects.TryGetValue(objectIndex, out byte[]? merchantObject))
                 throw new NotSupportedException("Phase-two target transition requires closing the active merchant at the current tile."); // recovery-guard: e1-effect-105
-            int[] windowOwners = ShopEntryRules.PreflightWindowClose(Data, items.Records, items.PlayerHandle);
+            WindowClosePlan windowClose = ShopEntryRules.PreflightWindowClose(Data, items.Records, items.PlayerHandle);
             Data[0x4eb6] = 1;
-            ShopEntryRules.ApplyWindowClose(Data, windowOwners);
+            ShopEntryRules.ApplyWindowClose(Data, windowClose);
             ShopEntryRules.Close(Data, merchantObject);
         }
         else if (Data[0x4eb6] == 0)

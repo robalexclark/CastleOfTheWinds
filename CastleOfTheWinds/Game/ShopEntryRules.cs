@@ -2,21 +2,25 @@ using System.Buffers.Binary;
 
 namespace CastleOfTheWinds.Game;
 
+public readonly record struct WindowClosePlan(ReadOnlyMemory<byte> Rows, ushort Count, ushort ActiveIndex);
+
 public static class ShopEntryRules
 {
-    //1018:0f06: stage all logical owner clears before publishing any of them.
-    // Player-owned windows survive; nonplayer-root destruction also invokes its
-    // window procedure and remains a separate unrecovered lifecycle.
-    public static int[] PreflightWindowClose(ReadOnlySpan<byte> data, IReadOnlyDictionary<ushort, byte[]> records, ushort player)
+    //1018:0f06 and OBJLISTWNDPROC WM_DESTROY ->1028:03f0.
+    // Stage logical rows, including the original inactive-copy tail. Pixel layout
+    // belongs to the view; removal never frees inventory or item records.
+    public static WindowClosePlan PreflightWindowClose(ReadOnlySpan<byte> data, IReadOnlyDictionary<ushort, byte[]> records, ushort player)
     {
-        var clear = new List<int>();
-        for (int index = Word(data, 0x4cbc) - 1; index >= 0; index--)
+        int count = Word(data, 0x4cbc), remaining = count;
+        if (count * 17 > data.Length - 0x4b60)
+            throw new NotSupportedException("Native1018:0f06 window-row storage is unresolved."); // recovery-guard: e1-town-merchant-dispatch
+        byte[] rows = data.Slice(0x4b60, count * 17).ToArray();
+        ushort active = Word(data, 0x4914);
+        for (int index = count - 1; index >= 0; index--)
         {
-            int row = 0x4b60 + index * 17;
-            if (row + 17 > data.Length)
-                throw new NotSupportedException("Native1018:0f06 window-row storage is unresolved."); // recovery-guard: e1-town-merchant-dispatch
-            ushort owner = Word(data, row + 15);
-            if ((data[row + 11] & 1) != 0) { clear.Add(row + 15); continue; }
+            int row = index * 17;
+            ushort owner = Word(rows, row + 15);
+            if ((rows[row + 11] & 1) != 0) { Put(rows, row + 15, 0); continue; }
             if (owner == 0) continue;
             var seen = new HashSet<ushort>();
             while (true)
@@ -27,14 +31,17 @@ public static class ShopEntryRules
                 if (parent == 0) break;
                 owner = parent;
             }
-            if (owner != player)
-                throw new NotSupportedException("Native1018:0f06 closing inventory windows requires nonplayer-root window destruction."); // recovery-guard: e1-town-merchant-dispatch
+            if (owner == player) continue;
+            if (index <= unchecked((short)active)) active = unchecked((ushort)(active - 1));
+            rows.AsSpan((index + 1) * 17, (remaining - index - 1) * 17).CopyTo(rows.AsSpan(row));
+            remaining--;
         }
-        return clear.ToArray();
+        return new(rows, checked((ushort)remaining), active);
     }
-    public static void ApplyWindowClose(Span<byte> data, IReadOnlyList<int> ownerOffsets)
+    public static void ApplyWindowClose(Span<byte> data, WindowClosePlan plan)
     {
-        foreach (int offset in ownerOffsets) Put(data, offset, 0);
+        plan.Rows.Span.CopyTo(data.Slice(0x4b60));
+        Put(data, 0x4cbc, plan.Count); Put(data, 0x4914, plan.ActiveIndex);
     }
 
     // Episode I 1088:0704. mapObject is the resolved object under the player; callbacks execute original call boundaries in order.
