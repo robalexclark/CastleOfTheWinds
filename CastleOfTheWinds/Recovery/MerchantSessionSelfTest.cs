@@ -78,9 +78,9 @@ public static class MerchantSessionSelfTest
         ShopPurchaseMatchesNative(games[0], 6);
         ShopPurchaseMatchesNative(games[0], 1);
         OpeningShopOneMatchesNative(games[0]);
-        UnidentifiedSaleMatchesNative(games[0]);
+        UnidentifiedTransferCompositionMatchesNative(games[0]);
         MerchantIdentificationMatchesNative(games[0]);
-        Console.WriteLine("PASS episode-one connected merchants: shop zero transactions, shop one event4 entry and native stock purchases, shop four event15 entry, mode-two stock and transactions, shop seven/five/six purchases and sales, twelve unidentified sales, and shop two confirmation/identification fee transactions match recovered native behavior.");
+        Console.WriteLine("PASS episode-one connected merchants: shop zero transactions, shop one event4 entry and native stock purchases, shop four event15 entry, mode-two stock and transactions, shop seven/five/six purchases and sales, twelve unidentified low-level transfer compositions (not whole public sale callers), and shop two confirmation/identification fee transactions match recovered native behavior.");
     }
     static void MerchantIdentificationMatchesNative(NeImage image)
     {
@@ -226,7 +226,7 @@ public static class MerchantSessionSelfTest
         if (session.Snapshot().Merchant is not null || ItemStore.Word(items.Record(items.PlayerSlot(13)), 36) != 0)
             throw new InvalidOperationException("Shop-one close did not restore the input state.");
     }
-    static void UnidentifiedSaleMatchesNative(NeImage image)
+    static void UnidentifiedTransferCompositionMatchesNative(NeImage image)
     {
         string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..", "CastleOfTheWinds/evidence/ghidra/shop7-purchase-oracle-episode-1.json"));
         using var oracle = JsonDocument.Parse(File.ReadAllText(path)); var root = oracle.RootElement;
@@ -264,8 +264,20 @@ public static class MerchantSessionSelfTest
                 items.Contents(stock).Length != test.GetProperty("stockCountBefore").GetInt32() ||
                 ItemStore.Word(items.Record(items.PlayerSlot(13)), 36) != test.GetProperty("bagCountBefore").GetInt32())
                 throw new InvalidDataException($"Unidentified sale kind{kind}/{subtype} failed pre-sale state.");
-            var sold = session.Sell(handle);
             uint salePrice = test.GetProperty("salePrice").GetUInt32();
+            if (before.Bag.Single(entry => entry.Handle == handle).Price != salePrice)
+                throw new InvalidDataException("Historical unidentified quote differs from native1070:2a9c.");
+            // For ALL twelve rows check_shop7_purchase.py composes the helpers below;
+            // it never executes the 1020:0ed0 public sale caller (including its modal,
+            // identification and descriptor-counter branches). Preserve only that proven
+            // composition here; whole-caller junk behavior has separate native-driver coverage.
+            items.Remove(items.PlayerSlot(13), handle);
+            if (!items.Append(stock, handle)) throw new InvalidDataException("Historical transfer oracle stock insertion failed.");
+            foreach (var credit in CurrencyRules.PlanSaleCredit(salePrice))
+                items.CreditQuantity(credit.DenominationIndex, credit.Quantity);
+            typeof(OpeningGameSession).GetMethod("Advance", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+                .Invoke(session, [ActionCostRules.ScaleRatio(100, ItemStore.Word(session.Data, 0x4d16), ItemStore.Word(session.Data, 0x4d14))]);
+            var sold = session.Snapshot();
             if (sold.Wallet != test.GetProperty("walletAfter").GetUInt32() || sold.Wallet - before.Wallet != salePrice ||
                 sold.Clock != test.GetProperty("clockAfter").GetUInt32() || ItemStore.Read32(session.Data, 0x4eb2) != test.GetProperty("rngAfter").GetUInt32() ||
                 knowledgeOffset >= 0 && session.Data[knowledgeOffset] != test.GetProperty("knowledgeAfter").GetByte() ||
@@ -273,7 +285,7 @@ public static class MerchantSessionSelfTest
                 ItemStore.Word(items.Record(items.PlayerSlot(13)), 36) != test.GetProperty("bagCountAfter").GetInt32() ||
                 ItemStore.Word(items.Record(stock), 36) != test.GetProperty("stockCountAfter").GetInt32() ||
                 !items.Contents(stock).Contains(handle) || !items.Record(handle).AsSpan().SequenceEqual(Convert.FromHexString(test.GetProperty("itemHexAfter").GetString()!)))
-                throw new InvalidDataException($"Unidentified sale kind{kind}/{subtype} at merchant{merchant} differs from native transfer/credit/time.");
+                throw new InvalidDataException($"Unidentified sale kind{kind}/{subtype} at merchant{merchant} differs from the native helper transfer/credit/time composition.");
         }
     }
     static void ShopFourMatchesNative(NeImage image)

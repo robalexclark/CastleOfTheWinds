@@ -7324,13 +7324,15 @@
         "analysis/check_public_chapters.py",
         "analysis/test_recovery_gates.py",
         "JunkStoreSelfTest",
-        "OpeningHealthRestSelfTest"
+        "OpeningHealthRestSelfTest",
+        "MerchantSessionSelfTest"
       ],
       "missingOperations": [
         "1030:23b0 quantity-selection and splitting for item flags9 bit8 or quantity-purse source; container extraction refuses atomically before changing inventory and the native item-drop harness explicitly rejects this unvalidated modal branch.",
         "Native item-drop harness coverage does not yet recover1020:0ed0 actor-occupied destination handling,1028:07d0 allocation failure, or checked1068:0162 insertion failure/rollback; these fail explicitly in the development driver rather than claiming successful parity.",
         "Native1058:1700 aliases DS memory for null denomination handles. Factory16/13 produces four null slots, but its completed-usable-purse caller invariant remains unproved; frozen junk case07 remains unvalidated, not replaced or declared universally invalid.",
-        "Native1020:0ed0 post-action1038:1000/1058:1d72 warning is recovered for junk-sale completion; full drag/drop/equip/unequip/container-take caller-tail integration remains unestablished by older direct-core harnesses."
+        "Native1020:0ed0 post-action1038:1000/1058:1d72 warning is recovered for junk-sale completion; full drag/drop/equip/unequip/container-take caller-tail integration remains unestablished by older direct-core harnesses.",
+        "Native1020:0ed0 non-junk unidentified sale confirmation/1956 knowledge, merchant descriptor-counter and conditional reconditioning/discard branches remain unintegrated; the historical shop7 unidentified oracle executes only a helper composition."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "working-tree",
@@ -7348,7 +7350,8 @@
       "notes": [
         "Whole original1020:0ed0 executes in the native junk driver with only USER window/geometry APIs virtualized. Identical copied inputs supply rows from semantic owned-bag selection. Exact TierC exclusions are source selection4b6d..4b6e and destination selection4b7e..4b7f (row+13), and active-window4914..4915 (1020:087a). Row+15 container references4b6f/4b80, registry count4cbc, all logical inventory data/order/count, currency, knowledge, messages, clock and ordered RNG remain compared. Completed drag-context fields are explicitly adapted to the native completion boundary; public runtime state is never injected.",
         "Frozen junk corpus:10 complete native-produced inputs reserved before implementation, manifestSHA2567abfaa4fee30bfe9b05ce73d465b04cca6a32dce9bb90c0a9f5bd3af81383153. First validation stopped at case01: missing1038:1000/1058:1d72 warning. Original failure remains preserved; this consumed input was checked subsequently only as regression. The whole original predicate was already implemented by the health-rest helper, now shared without viewport/hostility/sleep/due filters; six unreserved visibility/range cases pass. Remaining9 inputs were run once:8matches,1unvalidated null-purse case07. No replacement or all10-pass claim. External corpus/reports are not runtime dependencies or committed fixtures.",
-        "Shared1058:16b6 wallet reading reports zero carried funds when player purse slot14 is absent, supporting junk-credit fallback and snapshots. Bank-only Pay/ApplyPayment without a purse is a separate unverified caller, not established by this change."
+        "Shared1058:16b6 wallet reading reports zero carried funds when player purse slot14 is absent, supporting junk-credit fallback and snapshots. Bank-only Pay/ApplyPayment without a purse is a separate unverified caller, not established by this change.",
+        "Canonical89d2 all failed at an older MerchantSessionSelfTest oracle: check_shop7_purchase.py212..223 manually calls pricing2a9c, remove06d4, append0162, credit19e0 and time10b8/0bb0, never whole1020:0ed0. Its two merchant3 rows expect stock insertion and unchanged knowledge, contradicting the newly recovered original junk caller. All12 unidentified rows are retained with every exact byte/stock/knowledge/money/time assertion as helper-composition regressions, without Session.Sell or a whole-sale fidelity claim. No fixture regenerated. Separate whole-caller junk tests remain authoritative for junk semantics; retail unidentified-caller debt is explicitly named."
       ]
     },
     {
