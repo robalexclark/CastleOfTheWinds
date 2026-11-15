@@ -1600,9 +1600,10 @@ def walk_to_public_event(prefix,target):
         if path:
             dx,dy=directions[path[0]-1]; next_cell=scene['cells'][(y+dy)*width+x+dx]
             if graphics[0x10f+next_cell['terrain']*4]==11 and state['health']<state['maximumHealth'] and not actor_within(prefix,state,4):
+                before_rest=dict(state)
                 state=rest_for_health(prefix)
                 if state['deathReason'] or state['area']!=area:return state
-                continue
+                if state!=before_rest:continue
         state=request(prefix+'/move',{'action':path[0] if path else event_action})
         if state['deathReason'] or state['area']!=area:return state
         if not path:return state

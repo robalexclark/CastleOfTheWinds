@@ -1,5 +1,6 @@
 """Small regressions for the recovery gates; no game captures are generated."""
 import copy
+import ast
 import io
 import json
 import os
@@ -21,6 +22,70 @@ from check_recovery_admissions import candidates, guards, check_admissions, chec
 
 
 class RecoveryGatesTest(unittest.TestCase):
+    def test_public_event_approach_moves_when_poison_makes_rest_a_noop(self):
+        self.assert_public_event_rest_outcome('noop')
+
+    def test_public_event_approach_refreshes_after_rest_and_returns_death_or_transition(self):
+        for outcome in ('advance', 'death', 'transition'):
+            with self.subTest(outcome=outcome):
+                self.assert_public_event_rest_outcome(outcome)
+
+    def assert_public_event_rest_outcome(self, outcome):
+        # Execute the real function without importing the executable campaign probe.
+        source = (ROOT / 'analysis/check_dungeon_entry_http.py').read_text()
+        function = next(node for node in ast.parse(source).body
+                        if isinstance(node, ast.FunctionDef) and node.name == 'walk_to_public_event')
+        state = {'area': 8, 'x': 0, 'y': 0, 'clock': 100,
+                 'health': 8, 'maximumHealth': 14, 'deathReason': None}
+        scene = {'width': 4, 'height': 1, 'objects': [],
+                 'cells': [{'terrain': terrain} for terrain in (0, 1, 0, 0)]}
+        graphics = bytearray(0x118)
+        graphics[0x10e] = 128
+        graphics[0x10f + 4] = 11  # Closed door immediately east of the player.
+        moves = []
+        rests = []
+        operations = []
+
+        def request(path, body=None):
+            if path.endswith('/scene'):
+                operations.append('scene')
+                return {'scene': scene}
+            if path.endswith('/move'):
+                operations.append('move')
+                moves.append(body['action'])
+                state['x'] += 1
+                state['clock'] += 100
+                if state['x'] == 3:
+                    state['area'] = 9
+                return dict(state)
+            return {'state': dict(state)}
+
+        def rest_for_health(prefix):
+            operations.append('rest')
+            rests.append(state['clock'])
+            if outcome != 'noop':
+                state['clock'] += 100
+                state['health'] = state['maximumHealth']
+            if outcome == 'death':state['deathReason'] = 'Poison'
+            if outcome == 'transition':state['area'] = 1
+            return dict(state)  # 'noop' models active poison without a carried cure.
+
+        namespace = {'request': request, 'directions': [(1, 0)], 'graphics': graphics,
+                     'route_to': lambda prefix, point, width, height, **kwargs:
+                         [1] * (point[0] - state['x']),
+                     'actor_within': lambda *args: False, 'rest_for_health': rest_for_health}
+        exec(compile(ast.Module(body=[function], type_ignores=[]), str(ROOT / 'analysis/check_dungeon_entry_http.py'), 'exec'), namespace)
+        result = namespace['walk_to_public_event']('/api/games/same-character', (3, 0))
+        self.assertTrue(rests)
+        if outcome in ('death', 'transition'):
+            self.assertEqual(moves, [])
+            self.assertEqual(result['deathReason'], 'Poison' if outcome == 'death' else None)
+            self.assertEqual(result['area'], 8 if outcome == 'death' else 1)
+            return
+        self.assertEqual(moves, [1, 1, 1])
+        self.assertEqual(result['area'], 9)
+        self.assertEqual(operations[:3], ['scene', 'rest', 'scene' if outcome == 'advance' else 'move'])
+
     def test_fresh_process_floor_check_detects_changed_contents_with_unchanged_membership(self):
         save = bytearray(226)
         struct.pack_into('<H', save, 28, 128)
