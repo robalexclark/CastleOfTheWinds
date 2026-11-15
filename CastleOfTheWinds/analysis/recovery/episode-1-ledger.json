@@ -6622,7 +6622,7 @@
       "id": "e1-hrungnir-amulet-use",
       "nativeSegment": "1068",
       "nativeAddress": "1522",
-      "routine": "Hrungnir amulet item-use branch (kind5/subtype10)",
+      "routine": "Kind5 immediate story item-use descriptors with partial native1522 lifecycle",
       "entryPoints": [
         "1068:1522"
       ],
@@ -6651,20 +6651,28 @@
         "analysis/test_turn_driver.py",
         "evidence/ghidra/episode-1-item-transfer/1028_04c4-FUN_1028_04c4.asm",
         "evidence/ghidra/episode-1-application-window-init/1000_019c-WNDPROC.asm",
-        "analysis/recovery/episode-1-original-item-selection-held-out-reservation.json"
+        "analysis/recovery/episode-1-original-item-selection-held-out-reservation.json",
+        "Recovery/OriginalItemFlowSelfTest.cs",
+        "Game/ItemEffectRecordRules.cs",
+        "evidence/ghidra/episode-1-equipment/1080_070a-FUN_1080_070a.asm",
+        "evidence/ghidra/episode-1-application-window-init/1068_1522-FUN_1068_1522.asm"
       ],
       "owningTests": [
         "HealingItemUseSelfTest",
         "BurnedTownEntryStorySelfTest",
-        "analysis/test_turn_driver.py"
+        "analysis/test_turn_driver.py",
+        "OriginalItemFlowSelfTest"
       ],
       "missingOperations": [
-        "1068:1522 property-driven kind5 use integration for valid named/identified/storage variants of effects0xa6 and0x91; current session admits only the factory header and populated effect profile."
+        "1068:1522 charged kind5 charge/value1070:2c00 continuation;1080:0000 scheduled kind5 descriptor producers at1068:1692;1080:070a immediate effects other than0xa6/0x91;1000:1e96/1020:1b56 non-phase1 item continuation; multi-window page15 ending with later queued pages;1088:1aee zero-count/page0 resource-window lifecycle."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "5c9a5c6a",
+      "lastVerifiedCommit": "8eae38b6",
       "knownDivergences": [
-        "Semantic audit corrected an overclaimed general status. MatchesHrungnirAmuletRecord requires factory bytes6..9 (including zero custom-name handle) and capacity<=13. Native1078:0808 kind5 naming accepts custom names,10b0:2190 serializes them, and1068:1522 does not inspect that handle before dispatch. Generic1068:0b7c supports full capacity nibble, but no high-capacity amulet producer is claimed. Canonical amulet/page15 HTTP ending remains verified; no gameplay guard was removed or added."
+        "Semantic audit corrected an overclaimed general status. MatchesHrungnirAmuletRecord requires factory bytes6..9 (including zero custom-name handle) and capacity<=13. Native1078:0808 kind5 naming accepts custom names,10b0:2190 serializes them, and1068:1522 does not inspect that handle before dispatch. Generic1068:0b7c supports full capacity nibble, but no high-capacity amulet producer is claimed. Canonical amulet/page15 HTTP ending remains verified; no gameplay guard was removed or added.",
+        "Factory-header/effect-list admissions replaced by native-format kind5 ordered immediateA6/91 descriptor execution: captured lowcount, live descriptor order, cooldown equality/future323 skip before dispatch, expired deadline refresh, whole-item firstdescriptor mutation including+20zero, actualparent consumption andone50cost. Other executing operations refuse by native address before publication; skipped/inactive effects do not refuse. Status remainscaptured-only, no general wholeUse claim.",
+        "Native1956(mode2) only sets record identification when modebit1 is present, andkind5 has no family knowledge table; therefore class40 unknownkind5 remains unknown. Native1aee creates a window and returns immediately; A6/91 item mutations occur in that caller order, not after story closure. Existing phase1 canonical ending remains covered; phase2/other non-phase1 now refuses by the exact missing window/shop continuation rather than admitting unproved phase-only behavior. FullgenericUse and allkind5 states are not declaredgeneral. Three factory/header SequenceEqual admission rows are removed only because the ordered operation-specific implementation replaces them.",
+        "Focused candidate after8eae38b6: analysis/test_turn_driver.py test_kind5_story_effects_follow_live_native_descriptor_order compares16original1068:1522 selection-entry variants (not fullWNDPROC),64ordered native draws total, and5named atomic negatives. Canonical first/activated cases also match. Atomic checks compare DS,records,nextHandle,empty-cache semantics,messages,story andRNG; nonempty-cache latefailure is not independently proven by this matrix. OriginalItemFlowSelfTest proves futuremenu disabling and original-array identity/retry; HealingItemUseSelfTest andcomposedBurnedTownEntryStorySelfTest remain green. No held-out claim or campaign acceptance is added."
       ],
       "notes": [
         "Recognizes the factory kind5/subtype10 amulet from kind/subtype, use flags, active effect entries and valid effect count/capacity; ignores only the unrelated stored 32-bit value and unused effect capacity slots. The held-out native case at value0x12345678 matches page12 activation, transformed item, clock and RNG.",

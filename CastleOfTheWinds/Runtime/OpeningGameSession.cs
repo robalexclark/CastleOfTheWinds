@@ -1138,6 +1138,79 @@ public sealed class OpeningGameSession
         return (parent, handle);
     });
 
+    OpeningSnapshot UseKindFiveItem(ushort parent, ushort handle, byte[] item)
+    {
+        int count = item[10] & 15;
+        if (!ItemEffectRecordRules.HasLayout(item, count)) throw new InvalidDataException("Invalid native item effect allocation.");
+        // Plan against a private copy: callbacks rewrite the FIRST descriptor, while
+        // 1522 captures the count once and reads each following descriptor live.
+        byte[] planned = item.ToArray();
+        var pages = new List<(ushort Count, ushort First)>();
+        var messages = new List<string>();
+        bool parchment = false;
+        uint now = ItemStore.Read32(Data, 0x3cfa);
+        if ((planned[8] & 4) == 0) messages.Add(OriginalTextRecovery.Read(image, 0x13c));
+        else
+        {
+            if ((planned[8] & 0x20) != 0)
+                throw new NotSupportedException("Native1068:1522 charged kind5 item requires1070:2c00 charge/value continuation."); // recovery-guard: e1-hrungnir-amulet-use
+            for (int index = 0; index < count; index++)
+            {
+                int offset = 12 + index * 10;
+                ushort word = ItemStore.Word(planned, offset);
+                if ((word & 0x1000) == 0) continue;
+                if ((word & 0x4000) != 0)
+                {
+                    if (ItemStore.Read32(planned, offset + 6) >= now)
+                    { messages.Add(OriginalTextRecovery.Read(image, 0x323)); continue; }
+                    ItemStore.Put32(planned, offset + 6, unchecked(now + (uint)(ItemStore.Word(planned, offset + 2) >> 2) * 36000));
+                }
+                if ((word & 0x8000) != 0)
+                    throw new NotSupportedException("Native1068:1692 kind5 scheduled descriptor requires1080:0000 producer continuation."); // recovery-guard: e1-hrungnir-amulet-use
+                ushort effect = (ushort)(word & 0x3ff);
+                if (effect == 0xa6)
+                {
+                    pages.Add((3, 12));
+                    ItemStore.Put(planned, 12, (ushort)((ItemStore.Word(planned, 12) & 0xfc00) | 0x91));
+                    ItemStore.Put(planned, 16, 15); ItemStore.Put(planned, 18, 1); ItemStore.Put(planned, 20, 0);
+                }
+                else if (effect == 0x91)
+                {
+                    ushort page = ItemStore.Word(planned, offset + 4);
+                    if (page == 10) page = 15;
+                    ushort pageCount = ItemStore.Word(planned, offset + 6);
+                    pages.Add((pageCount, page));
+                    if (page == 2) parchment = true;
+                    if (page == 15)
+                    {
+                        planned[8] &= 0xfb;
+                        ItemStore.Put(planned, 12, (ushort)(ItemStore.Word(planned, 12) & 0xfc00));
+                        ItemStore.Put(planned, 16, 0); ItemStore.Put(planned, 18, 0); ItemStore.Put(planned, 20, 0);
+                    }
+                }
+                else throw new NotSupportedException($"Native1080:070a kind5 immediate effect{effect:x} is not integrated with1068:1522."); // recovery-guard: e1-hrungnir-amulet-use
+            }
+        }
+        if (pages.Any(page => page.Count == 0 || page.First == 0))
+            throw new NotSupportedException("Native1088:1aee zero-count or page0 story-window lifecycle requires its original resource/window continuation."); // recovery-guard: e1-hrungnir-amulet-use
+        var sequence = pages.SelectMany(p => Enumerable.Range(p.First, p.Count)).ToArray();
+        if (sequence.Any(page => page > 15) || sequence.Take(Math.Max(0, sequence.Length - 1)).Contains(15))
+            throw new NotSupportedException("Native story-window ending with later pages requires the multi-window page15 continuation."); // recovery-guard: e1-hrungnir-amulet-use
+        if (Data[0x4eb6] != 1)
+            throw new NotSupportedException("Native1068:1522 kind5 item phase transition requires1000:1e96/1020:1b56 integration."); // recovery-guard: e1-hrungnir-amulet-use
+        WorldScheduler.RequireSupported(levels, items);
+        planned.CopyTo(item, 0);
+        if (pages.Count != 0) ItemStore.Put(Data, 0x4c28, 0);
+        foreach (var (pageCount, first) in pages)
+        { Data[0x4d2e + first] = 1; PresentStoryWindow(pageCount, first); }
+        if (parchment) Data[0x4eb7] |= 8;
+        // 1956(mode2) has no subtype knowledge table for kind5.
+        if ((item[8] & 0x10) != 0) { items.Remove(parent, handle); items.FreeInventory(handle); }
+        Advance(ActionCostRules.ScaleRatio(50, Word(0x4d16), Word(0x4d14)));
+        foreach (string message in messages.AsEnumerable().Reverse()) levels.PrependMessage(message);
+        return SnapshotCore("");
+    }
+
     OpeningSnapshot UseItem(Func<(ushort Parent, ushort Handle)> select)
     {
         lock (gate)
@@ -1147,6 +1220,7 @@ public sealed class OpeningGameSession
             RequireInput();
             var (parent, handle) = select();
             var item = items.Record(handle);
+            if (item[0] == 5) return UseKindFiveItem(parent, handle, item);
             bool detectObjects = IsDetectObjectsItem(item), detectTraps = IsDetectTrapsItem(item), detectMonstersScroll = IsDetectMonstersScroll(item), detectMonsters = IsDetectMonstersItem(item);
             bool elementalResistanceItem = ResistancePotionRules.TryRead(item, out ushort resistanceEffect);
             bool resistanceMixture = ResistancePotionRules.TryReadMixture(item, out ushort strongerResistance, out ushort weakerResistance);
@@ -1322,7 +1396,6 @@ public sealed class OpeningGameSession
                 return SnapshotCore("");
             }
             bool fixedRoomParchment = IsFixedRoomParchment(item);
-            bool hrungnirAmulet = IsHrungnirAmulet(item), activatedHrungnirAmulet = IsActivatedHrungnirAmulet(item);
             bool deferItemFinish = false;
             void FinishItemUse()
             {
@@ -1492,37 +1565,13 @@ public sealed class OpeningGameSession
                 PresentStoryPage(2);
                 message = "";
             }
-            else if (hrungnirAmulet)
-            {
-                WorldScheduler.RequireSupported(levels, items);
-                deferItemFinish = true;
-                ItemStore.Put(item, 12, (ushort)((ItemStore.Word(item, 12) & 0xfc00) | 0x91));
-                ItemStore.Put(item, 16, 15);
-                ItemStore.Put(item, 18, 1);
-                world.Player.Data[0x4d3a] = 1;
-                PresentStoryWindow(3, 12);
-                Advance(ActionCostRules.ScaleRatio(50, Word(0x4d16), Word(0x4d14)));
-                message = "";
-            }
-            else if (activatedHrungnirAmulet)
-            {
-                WorldScheduler.RequireSupported(levels, items);
-                deferItemFinish = true;
-                world.Player.Data[0x4d3d] = 1;
-                item[8] &= 0xfb;
-                ItemStore.Put(item, 12, (ushort)(ItemStore.Word(item, 12) & 0xfc00));
-                ItemStore.Put(item, 16, 0); ItemStore.Put(item, 18, 0); ItemStore.Put(item, 20, 0);
-                PresentStoryWindow(1, 15);
-                Advance(ActionCostRules.ScaleRatio(50, Word(0x4d16), Word(0x4d14)));
-                message = "";
-            }
             else throw new NotSupportedException("This item-use effect is still being reconstructed.");
             if (!deferItemFinish) FinishItemUse();
             return SnapshotCore(message);
             });
         }
     }
-    bool CanUseItem(ReadOnlySpan<byte> item) => ConsumedTargetScrollRules.TryRead(item, out _) || IsDetectObjectsItem(item) || IsDetectTrapsItem(item) || IsDetectMonstersItem(item) || IsShieldScrollItem(item) || IsLevitationItem(item) || IsMapMappingScroll(item) || IsRuneOfReturnScroll(item) || IsPhaseDoorScroll(item) || IsSpellLearningScroll(item, spellDefinitions) || IsGainLevelPotion(item) || IsWaterPotion(item) || HealingItemRules.TryRead(item, out _, out _) || ResistancePotionRules.TryRead(item, out _) || ResistancePotionRules.TryReadMixture(item, out _, out _) || InvisibilityPotionRules.Matches(item) || IsTrueSightPotion(item) || IsType102Potion(item) || IsHeroismPotion(item) || IsSpeedPotion(item) || IsBanishingFearPotion(item) || IsAttributeRestorePotion(item) || IsSingleAttributeRestorePotion(item) || IsAttributePotion(item) || ManaRestorationItemRules.TryRead(item, out _, out _) || CurePoisonItemRules.Matches(item) || IsFixedRoomParchment(item) || IsHrungnirAmulet(item) || IsActivatedHrungnirAmulet(item) || ChargedItemUseRules.IsSupported(item, itemDefinitions);
+    bool CanUseItem(ReadOnlySpan<byte> item) => ConsumedTargetScrollRules.TryRead(item, out _) || IsDetectObjectsItem(item) || IsDetectTrapsItem(item) || IsDetectMonstersItem(item) || IsShieldScrollItem(item) || IsLevitationItem(item) || IsMapMappingScroll(item) || IsRuneOfReturnScroll(item) || IsPhaseDoorScroll(item) || IsSpellLearningScroll(item, spellDefinitions) || IsGainLevelPotion(item) || IsWaterPotion(item) || HealingItemRules.TryRead(item, out _, out _) || ResistancePotionRules.TryRead(item, out _) || ResistancePotionRules.TryReadMixture(item, out _, out _) || InvisibilityPotionRules.Matches(item) || IsTrueSightPotion(item) || IsType102Potion(item) || IsHeroismPotion(item) || IsSpeedPotion(item) || IsBanishingFearPotion(item) || IsAttributeRestorePotion(item) || IsSingleAttributeRestorePotion(item) || IsAttributePotion(item) || ManaRestorationItemRules.TryRead(item, out _, out _) || CurePoisonItemRules.Matches(item) || IsFixedRoomParchment(item) || (item[0] == 5 && ItemEffectRecordRules.HasLayout(item, item[10] & 15)) || ChargedItemUseRules.IsSupported(item, itemDefinitions);
     static bool IsPhaseDoorScroll(ReadOnlySpan<byte> item) => item.Length == 22 && item[0] == 2 && item[1] == 6 &&
         item[8] == 0x54 && (item[9] & ~3) == 0 && item[10] == 0x11 && item[11] == 0 &&
         BinaryPrimitives.ReadUInt16LittleEndian(item[12..]) == 0x1069 && BinaryPrimitives.ReadUInt16LittleEndian(item[14..]) == 0 &&
@@ -1639,29 +1688,6 @@ public sealed class OpeningGameSession
         (item[8] & 4) != 0 && (item[10] & 15) == 1 && BinaryPrimitives.ReadUInt16LittleEndian(item[12..]) == 0x1091 &&
         BinaryPrimitives.ReadUInt16LittleEndian(item[14..]) == 0 && BinaryPrimitives.ReadUInt16LittleEndian(item[16..]) == 2 &&
         BinaryPrimitives.ReadUInt16LittleEndian(item[18..]) == 1 && BinaryPrimitives.ReadUInt16LittleEndian(item[20..]) == 0;
-    byte[] HrungnirAmuletRecord()
-    {
-        uint random = 0;
-        return EffectItemFactoryRules.Create(new(6, 10, 5, 8), itemDefinitions, ref random);
-    }
-    static bool MatchesHrungnirAmuletRecord(ReadOnlySpan<byte> item, byte[] expected)
-    {
-        int count = expected[10] & 15;
-        int capacity = item.Length >= 11 ? item[10] >> 4 : 0;
-        // Native use dispatch consumes the item flags and populated effects; value bytes do not select the amulet path.
-        return item.Length == 12 + capacity * 10 && capacity >= count && capacity <= 13 &&
-            (item[10] & 15) == count && item[..2].SequenceEqual(expected.AsSpan(0, 2)) &&
-            item[6..10].SequenceEqual(expected.AsSpan(6, 4)) && item[11] == expected[11] &&
-            item.Slice(12, count * 10).SequenceEqual(expected.AsSpan(12, count * 10));
-    }
-    bool IsHrungnirAmulet(ReadOnlySpan<byte> item) => MatchesHrungnirAmuletRecord(item, HrungnirAmuletRecord());
-    bool IsActivatedHrungnirAmulet(ReadOnlySpan<byte> item)
-    {
-        byte[] expected = HrungnirAmuletRecord();
-        ItemStore.Put(expected, 12, (ushort)((ItemStore.Word(expected, 12) & 0xfc00) | 0x91));
-        ItemStore.Put(expected, 16, 15); ItemStore.Put(expected, 18, 1);
-        return MatchesHrungnirAmuletRecord(item, expected);
-    }
     static bool IsBanishingFearPotion(ReadOnlySpan<byte> item) => item.Length == 22 && item[0] == 1 && item[1] == 7 &&
         (item[8] & 0x14) == 0x14 && (item[8] & 0xc0) == 0x40 && item[10] == 0x11 && item[11] == 0 &&
         BinaryPrimitives.ReadUInt16LittleEndian(item[12..]) == 0x1065 &&

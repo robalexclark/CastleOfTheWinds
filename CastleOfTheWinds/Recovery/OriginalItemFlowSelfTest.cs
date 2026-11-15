@@ -35,6 +35,7 @@ public static class OriginalItemFlowSelfTest
             items.Contents(items.PlayerSlot(13)).SequenceEqual(order) && !rejected.Bag.Single(item=>item.Handle==shieldHandle).CanEquip,
             "Two-handed/shield preflight changed state/order/time or advertised an illegal equip.");
         CheckCooldownAlias(games[0]);
+        CheckKindFiveAtomicity(games[0]);
         CheckSavedWater(games[0]);
         Console.WriteLine("PASS original item flow: bag Use rejected, explicit fixed7 transfers/menu/consumption, bag-icon reverse cost and zero-time equipment eligibility.");
     }
@@ -55,6 +56,32 @@ public static class OriginalItemFlowSelfTest
         session.TransferItem(handle,"hand");session.UseSelection(7);
         Require(!items.Records.ContainsKey(handle),"Inactive effect capacity was treated as gameplay data for Water.");
     }
+    static void CheckKindFiveAtomicity(NeImage image)
+    {
+        var session=new OpeningGameSession(image,[45,45,45,45],timeProvider:new Clock());
+        var items=(ItemStore)typeof(OpeningGameSession).GetField("items",BindingFlags.Instance|BindingFlags.NonPublic)!.GetValue(session)!;
+        uint random=0;
+        byte[] item=EffectItemFactoryRules.Create(new(6,10,5,8),ItemDataRecovery.ReadBuilderSegment(image),ref random);
+        ushort handle=items.Allocate(item);Require(items.InsertPlayer(7,handle),"Kind5 test hand setup failed.");
+        ItemStore.Put(item,12,(ushort)(ItemStore.Word(item,12)|0x4000));
+        ItemStore.Put32(item,18,ItemStore.Read32(session.Data,0x3cfa)+1);
+        byte[] before=session.Data.ToArray(),original=item.ToArray();
+        Require(session.Snapshot().UseMenu!.Single(entry=>entry.Handle==handle).Enabled==false,"Future cooldown was enabled.");
+        try {session.UseSelection(7);throw new InvalidDataException("Future cooldown selection was admitted.");}catch(ArgumentException){}
+        Require(session.Data.SequenceEqual(before)&&item.SequenceEqual(original),"Future cooldown refusal changed state.");
+        ItemStore.Put(item,12,0x10a6);ItemStore.Put32(item,18,0);
+        // The first callback would rewrite the first descriptor; a later unknown
+        // operation must not publish that mutation, a story or scheduler draws.
+        ItemStore.Put(item,22,0x13fe);
+        before=session.Data.ToArray();original=item.ToArray();
+        try {session.UseSelection(7);throw new InvalidDataException("Late kind5 operation was admitted.");}catch(NotSupportedException error)
+        {Require(error.Message.Contains("1080:070a",StringComparison.Ordinal),"Late refusal did not name its operation.");}
+        Require(session.Data.SequenceEqual(before)&&item.SequenceEqual(original)&&session.Snapshot().Story is null,"Late refusal published state or story.");
+        Require(ReferenceEquals(item,items.Record(handle)),"Rollback replaced the original item array.");
+        ItemStore.Put(item,22,0); // ordinary retry on the same source record
+        Require(session.UseSelection(7).Story?.Id==12&&ItemStore.Word(item,12)==0x1091,"Retry lost the live item or repeated a failed continuation.");
+    }
+
     static void CheckCooldownAlias(NeImage image)
     {
         var session=new OpeningGameSession(image,[45,45,45,45],timeProvider:new Clock());

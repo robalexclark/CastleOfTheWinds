@@ -140,6 +140,104 @@ class TurnDriverTest(unittest.TestCase):
         self.assertNotIn('error', response)
         return response
 
+    def test_kind5_story_effects_follow_live_native_descriptor_order(self):
+        source=dict(self.traces[0]['before'],records=dict(self.traces[0]['before']['records']))
+        data=bytearray.fromhex(source['data']);struct.pack_into('<H',data,0x5ae,65535)
+        source['data']=data.hex()
+        created=step(dict(operation='item-factory',state=source,
+            input=dict(kind=5,subtype=10,mode=6,depth=8,attachToBag=True)))
+        handle=created['result']
+        prepared=step(dict(operation='inventory-transfer',state=created['state'],input=dict(handle=handle,destination='hand')))
+        self.assertNotIn('error',prepared)
+        original=prepared['state'];template=bytes.fromhex(original['records'][str(handle)])
+        inactive=struct.pack('<5H',0x0333,0x4321,0x1234,0x5678,0x9abc)
+        a6=struct.pack('<5H',0x10a6,0,0,1,0)
+        page15=struct.pack('<5H',0x1091,0,15,1,0)
+        now=struct.unpack_from('<I',bytes.fromhex(original['data']),0x3cfa)[0]
+        cases=[
+            ('custom-name-cap14',[a6,inactive],14,'name'),
+            ('knowledge-bit-cleared-cap15',[a6,inactive],15,'known'),
+            ('class40-unknown-mode2-knowledge',[a6,inactive],2,'class40'),
+            ('first-argument20-is-cleared',[struct.pack('<5H',0x10a6,0,0,1,0x9876),inactive],2,None),
+            ('a6-second-mutates-inactive-first',[inactive,a6],2,None),
+            ('page15-second-mutates-inactive-first',[inactive,page15],2,None),
+            ('two-a6-live-order',[a6,a6,inactive],3,None),
+            ('equal-deadline-skips-then-a6',[struct.pack('<5H',0x5091,4,15,now&65535,now>>16),a6],2,None),
+            ('past-deadline-refreshes',[struct.pack('<5H',0x50a6,4,0,(now-1)&65535,(now-1)>>16),inactive],2,None),
+            ('past-second-deadline-refreshes',[inactive,struct.pack('<5H',0x50a6,4,0,(now-1)&65535,(now-1)>>16)],2,None),
+            ('equal-unknown-is-skipped',[struct.pack('<5H',0x53fe,4,0,now&65535,now>>16),a6],2,None),
+            ('equal-timed-is-skipped',[struct.pack('<5H',0xd0a6,4,0,now&65535,now>>16),a6],2,None),
+            ('page10-aliases-ending',[struct.pack('<5H',0x1091,0,10,1,0),inactive],2,None),
+            ('page2-sets-story-flag',[struct.pack('<5H',0x1091,0,2,1,0),inactive],2,None),
+            ('no-use-bit-skips-unknown',[struct.pack('<5H',0x13fe,0,0,0,0),inactive],2,'no-use'),
+            ('consumed-kind5',[a6,inactive],2,'consume'),
+        ]
+        for label,descriptors,capacity,variant in cases:
+            with self.subTest(case=label):
+                record=bytearray(template[:12])+bytearray(capacity*10)
+                record[10]=(capacity<<4)|len(descriptors)
+                record[12:12+len(descriptors)*10]=b''.join(descriptors)
+                record[12+len(descriptors)*10:]=bytes([0x5a])*(10*(capacity-len(descriptors)))
+                records=dict(original['records']);candidate=dict(original,records=records)
+                if variant=='known':record[9]^=1
+                if variant=='class40':
+                    record[8]=(record[8]&~0xc0)|0x40;record[9]&=~1
+                if variant=='no-use':
+                    record[8]&=~4;record[9]&=~1  # Unknown items remain in original04c4 Use menu.
+                if variant=='consume':record[8]|=0x10
+                if variant=='name':
+                    name=candidate['nextHandle'];candidate['nextHandle']=name+2
+                    records[str(name)]=b'Named native amulet\0'.hex();struct.pack_into('<H',record,6,name)
+                records[str(handle)]=record.hex()
+                native,managed=self.compare(dict(operation='item-use-selection',state=candidate,
+                    input=dict(selectionIndex=7,localDateTime='1993-08-07T14:22:09+00:00',
+                        animationClockCentiseconds=list(range(0,102400,100)))))
+                expected_windows=[] if variant=='no-use' else [(1,15)] if label in (
+                    'page15-second-mutates-inactive-first','page10-aliases-ending') else [(1,2)] if label=='page2-sets-story-flag' else [(3,12)]
+                if label=='two-a6-live-order':expected_windows*=2
+                self.assertEqual([(page['mode'],page['page']) for page in native['storyPages']],expected_windows)
+                self.assertEqual(managed['storyPage'],expected_windows[0][1] if expected_windows else None)
+                if variant=='consume':
+                    self.assertNotIn(str(handle),native['state']['records'])
+                    continue
+                after=bytes.fromhex(native['state']['records'][str(handle)])
+                if label=='a6-second-mutates-inactive-first':
+                    self.assertEqual(struct.unpack_from('<H',after,12)[0]&0x3ff,0x91)
+                    self.assertEqual(after[22:32],a6)
+                if label=='page15-second-mutates-inactive-first':
+                    self.assertEqual(struct.unpack_from('<H',after,12)[0]&0x3ff,0)
+                    self.assertEqual(after[22:32],page15)
+                if label in ('first-argument20-is-cleared','a6-second-mutates-inactive-first','page15-second-mutates-inactive-first'):
+                    self.assertEqual(after[20:22],bytes(2))
+                if label=='page2-sets-story-flag':
+                    self.assertTrue(bytes.fromhex(native['state']['data'])[0x4eb7]&8)
+                if label=='past-second-deadline-refreshes':
+                    self.assertEqual(struct.unpack_from('<I',after,28)[0],(now+36000)&0xffffffff)
+                self.assertEqual(managed['evidenceReads'],[])
+        # The original menu disables future deadlines before1522; do not label a
+        # forced direct1522 invocation with such a selection as public-use parity.
+        # Executed unsupported descriptors afterA6 must refuse before any mutation.
+        for label,descriptors in (
+                ('late-unknown',[a6,struct.pack('<5H',0x13fe,0,0,0,0)]),
+                ('late-timed',[a6,struct.pack('<5H',0x90a6,0,0,1,0)]),
+                ('ending-before-later-pages',[page15,a6]),
+                ('zero-page-count',[a6,struct.pack('<5H',0x1091,0,12,0,0)]),
+                ('page-zero',[a6,struct.pack('<5H',0x1091,0,0,1,0)])):
+            with self.subTest(refusal=label):
+                record=bytearray(template);record[12:32]=b''.join(descriptors)
+                candidate=dict(original,records=dict(original['records'],**{str(handle):record.hex()}))
+                result=self.managed_step(dict(operation='item-use-selection',state=candidate,input=dict(selectionIndex=7)))
+                self.assertIsNotNone(result['unsupported'])
+                self.assertEqual(result['state']['data'],candidate['data'])
+                self.assertEqual(result['state']['records'],candidate['records'])
+                self.assertEqual(result['state']['nextHandle'],candidate['nextHandle'])
+                empty_caches=dict(memory={},disk={})
+                self.assertEqual(result['state'].get('levelCaches') or empty_caches,candidate.get('levelCaches') or empty_caches)
+                self.assertEqual(result['messages'],[])
+                self.assertIsNone(result['storyPage'])
+                self.assertEqual(result['randomDraws'],[])
+                self.assertEqual(result['evidenceReads'],[])
+
     def test_canonical_amulet_first_and_activated_use_story_counts(self):
         source = dict(self.traces[0]['before'], records=dict(self.traces[0]['before']['records']))
         data = bytearray.fromhex(source['data'])

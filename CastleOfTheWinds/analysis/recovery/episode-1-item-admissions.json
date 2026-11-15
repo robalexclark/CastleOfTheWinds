@@ -32,30 +32,6 @@
       "expiresAt": "episode-1-items",
       "reviewedAtCommit": "812bd78f",
       "reason": "Delegated byte-loop implements the existing detection record restriction."
-    },
-    {
-      "path": "Runtime/OpeningGameSession.cs",
-      "statement": "(item[10] & 15) == count && item[..2].SequenceEqual(expected.AsSpan(0, 2)) &&",
-      "ledgerId": "e1-hrungnir-amulet-use",
-      "expiresAt": "episode-1-items",
-      "reviewedAtCommit": "812bd78f",
-      "reason": "Factory-profile amulet admission; general property-driven kind5 integration remains missing."
-    },
-    {
-      "path": "Runtime/OpeningGameSession.cs",
-      "statement": "item[6..10].SequenceEqual(expected.AsSpan(6, 4)) && item[11] == expected[11] &&",
-      "ledgerId": "e1-hrungnir-amulet-use",
-      "expiresAt": "episode-1-items",
-      "reviewedAtCommit": "812bd78f",
-      "reason": "Factory custom-name/flag bytes reject valid named amulets; native1522 does not inspect the name handle."
-    },
-    {
-      "path": "Runtime/OpeningGameSession.cs",
-      "statement": "item.Slice(12, count * 10).SequenceEqual(expected.AsSpan(12, count * 10));",
-      "ledgerId": "e1-hrungnir-amulet-use",
-      "expiresAt": "episode-1-items",
-      "reviewedAtCommit": "812bd78f",
-      "reason": "Only the factory populated effect profile is integrated; arbitrary valid property/effect variants remain missing."
     }
   ]
 }
