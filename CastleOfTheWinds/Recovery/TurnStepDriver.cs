@@ -153,7 +153,7 @@ internal static class TurnStepDriver
                 PlayerExpiryQueue.ApplyHealthEffect(data, mode == 0 ? parameter : unchecked((ushort)-parameter), flags);
                 return Result(data, records, next, 0, [], draws, evidenceReads);
             }
-            if (operation is not ("turn" or "player-door" or "queued-door" or "queued-movement" or "merchant-close" or "merchant-sale" or "bank-visit" or "player-search" or "health-rest" or "mana-rest" or "spell-phase-door" or "spell-immediate" or "spell-magic-arrow" or "spell-sleep-monster" or "spell-slow-monster" or "spell-haste-monster" or "spell-fireball" or "spell-ball-lightning" or "spell-cold-ball" or "spell-teleport-away" or "spell-clone-monster" or "spell-transmogrify" or "item-use" or "item-use-selection" or "item-drop" or "player-expiry" or "creature-melee" or "creature-effect-cleanup" or "queue-effect-insert" or "level-enter" or "equipment-transfer" or "container-open" or "container-take" or "inventory-transfer")) throw new ArgumentException("Unknown step operation.");
+            if (operation is not ("turn" or "player-door" or "queued-door" or "queued-movement" or "merchant-close" or "merchant-sale" or "bank-visit" or "player-search" or "health-rest" or "mana-rest" or "spell-phase-door" or "spell-immediate" or "spell-magic-arrow" or "spell-sleep-monster" or "spell-slow-monster" or "spell-haste-monster" or "spell-fireball" or "spell-ball-lightning" or "spell-cold-ball" or "spell-teleport-away" or "spell-clone-monster" or "spell-transmogrify" or "item-use" or "item-use-selection" or "item-use-command" or "item-drop" or "player-expiry" or "creature-melee" or "creature-effect-cleanup" or "queue-effect-insert" or "level-enter" or "equipment-transfer" or "container-open" or "container-take" or "inventory-transfer")) throw new ArgumentException("Unknown step operation.");
             var objects = new Dictionary<byte, byte[]>();
             var handles = new Dictionary<byte, ushort>();
             for (int index = 1; index < 256; index++)
@@ -300,9 +300,9 @@ internal static class TurnStepDriver
                     message.Split("\r\n", StringSplitOptions.RemoveEmptyEntries), draws, evidenceReads, equipmentUnsupported,
                     levelCaches: session.StepCachePayloads);
             }
-            if (request.TryGetProperty("operation", out var itemUseOperation) && itemUseOperation.GetString() is "item-use" or "item-use-selection")
+            if (request.TryGetProperty("operation", out var itemUseOperation) && itemUseOperation.GetString() is "item-use" or "item-use-selection" or "item-use-command")
             {
-                bool originalSelection = operation == "item-use-selection";
+                bool originalSelection = operation is "item-use-selection" or "item-use-command";
                 TimeProvider animationClock = input.TryGetProperty("animationClockCentiseconds", out var animationSamples)
                     ? new SampledAnimationClock(animationSamples.EnumerateArray().Select(sample => sample.GetInt32()).ToArray())
                     : new MissingAnimationClock();
@@ -310,6 +310,7 @@ internal static class TurnStepDriver
                     animationTimeProvider: animationClock);
                 session.RestoreStepCachePayloads(memoryCaches, diskCaches, nextCacheHandle, nextDiskCacheToken);
                 session.RestoreFreeObjectRecord(freeRecord!);
+                UseMenuView[]? beforeUseMenu = operation == "item-use-command" ? session.Snapshot().UseMenu : null;
                 string? itemUseUnsupported = null;
                 OpeningSnapshot? itemUseSnapshot = null;
                 string[] itemTargetPrompts = [];
@@ -318,7 +319,8 @@ internal static class TurnStepDriver
                 try
                 {
                     itemUseSnapshot = originalSelection
-                        ? session.UseSelection(input.GetProperty("selectionIndex").GetUInt16())
+                        ? operation == "item-use-command" ? session.UseSelection(input.GetProperty("selectionIndex").GetUInt16())
+                            : session.UseSelectionDispatch(input.GetProperty("selectionIndex").GetUInt16())
                         : session.UseBagComposition(input.GetProperty("handle").GetUInt16());
                     if (itemUseSnapshot.Casting is { Phase: "item-selection" } selection)
                     {
@@ -357,7 +359,7 @@ internal static class TurnStepDriver
                 string[] itemUseMessages = itemUseSnapshot?.Message.Split("\r\n", StringSplitOptions.RemoveEmptyEntries) ?? [];
                 return Result(session.Data.ToArray(), itemUseRecords, session.NextHandle, 0, itemUseMessages, draws,
                     evidenceReads, itemUseUnsupported, storyPage: itemUseSnapshot?.Story?.Id, levelCaches: session.StepCachePayloads,
-                    targetPrompts: resolveItemTarget ? itemTargetPrompts : null);
+                    targetPrompts: resolveItemTarget ? itemTargetPrompts : null, beforeUseMenu: beforeUseMenu);
             }
             if (request.TryGetProperty("operation", out var magicArrowOperation) && magicArrowOperation.GetString() is "spell-magic-arrow" or "spell-sleep-monster" or "spell-slow-monster" or "spell-haste-monster" or "spell-fireball" or "spell-ball-lightning" or "spell-cold-ball" or "spell-teleport-away" or "spell-clone-monster" or "spell-transmogrify")
             {
@@ -711,7 +713,7 @@ internal static class TurnStepDriver
     static object Result(byte[] data, IReadOnlyDictionary<ushort, byte[]> records, ushort next,
         ushort result, IReadOnlyList<string> messages, List<object> draws, List<string> evidenceReads,
         string? unsupported = null, ushort? storyPage = null, object? levelCaches = null,
-        IReadOnlyList<string>? targetPrompts = null)
+        IReadOnlyList<string>? targetPrompts = null, IReadOnlyList<UseMenuView>? beforeUseMenu = null)
     {
         var state = new Dictionary<string, object?>
         {
@@ -720,6 +722,6 @@ internal static class TurnStepDriver
             ["nextHandle"] = next
         };
         if (levelCaches is not null) state["levelCaches"] = levelCaches;
-        return new { state, result, messages, randomDraws = draws, evidenceReads, unsupported, storyPage, targetPrompts };
+        return new { state, result, messages, randomDraws = draws, evidenceReads, unsupported, storyPage, targetPrompts, beforeUseMenu };
     }
 }

@@ -25,6 +25,8 @@ internal sealed class LevelWorld
     bool? resumedSchedulerResult;
     MapPosition? queuedDoorTarget;
     int atomicDepth;
+    int deferredQueuedInputDepth;
+    internal bool IsItemCommandInput => deferredQueuedInputDepth != 0;
     List<string> combatMessages = new();
     internal IReadOnlyList<string> Messages => combatMessages;
     internal void ClearMessages() => combatMessages.Clear();
@@ -1849,6 +1851,29 @@ internal sealed class LevelWorld
         return result;
     });
 
+    // Original1522 schedules before WNDPROC1000:0ab7 invokes1038:04a4 once.
+    // The latter consumes its own queued chain AFTER each movement's scheduler.
+    internal SchedulerAdvance AdvanceItemCommand(ushort elapsed, bool finishInput) => RunAtomically(() =>
+    {
+        resumedSchedulerResult = null;
+        deferredQueuedInputDepth++;
+        SchedulerAdvance result;
+        try { result = WorldScheduler.Advance(this, items, elapsed, false, finishInput ? FinishItemCommandInput : null); }
+        finally { deferredQueuedInputDepth--; }
+        if (finishInput && !HasSpellChoice) FinishItemCommandInput();
+        return result;
+    });
+
+    void FinishItemCommandInput()
+    {
+        if (Word(0x32c) == 0) return;
+        string[] before = combatMessages.ToArray(); combatMessages.Clear();
+        deferredQueuedInputDepth++;
+        try { DispatchQueuedTimeCore(honorRepeatControl: true); }
+        finally { deferredQueuedInputDepth--; }
+        combatMessages.InsertRange(0, before);
+    }
+
     internal void QueueDoorAction(ushort action, MapPosition target)
     {
         if (action is not (11 or 22)) throw new ArgumentOutOfRangeException(nameof(action));
@@ -1947,6 +1972,16 @@ internal sealed class LevelWorld
     // queued duration under DS:4944 so Globs cannot enqueue the same paralysis while that time elapses.
     void DispatchQueuedTime()
     {
+        if (deferredQueuedInputDepth != 0) return;
+        DispatchQueuedTimeCore();
+    }
+    void DispatchQueuedTimeCore(bool honorRepeatControl = false)
+    {
+        void RequireRepeatControl()
+        {
+            if (honorRepeatControl && Word(0x330) != 0)
+                throw new NotSupportedException("Native1038:04a4 item-command repeat continuation requires1058:0ff6."); // recovery-guard: e1-hrungnir-amulet-use
+        }
         while (Word(0x32c) != 0 && !HasSpellChoice)
         {
             if (Word(0x32c) is 11 or 22)
@@ -1955,6 +1990,7 @@ internal sealed class LevelWorld
                 MapPosition target = queuedDoorTarget ?? throw new NotSupportedException("Queued door action requires its native cursor tile."); // recovery-guard: e1-calendar
                 ItemStore.Put(Data, 0x32c, 0); queuedDoorTarget = null;
                 ApplyDoorAction(action, target);
+                RequireRepeatControl();
                 continue;
             }
             if (Word(0x32c) is >= 1 and <= 10 or >= 43 and <= 50)
@@ -1963,6 +1999,7 @@ internal sealed class LevelWorld
                 if (dispatchQueuedMovement is null) throw new NotSupportedException($"Merchant-return movement {action} requires an active opening session."); // recovery-guard: e1-calendar
                 ItemStore.Put(Data, 0x32c, 0);
                 dispatchQueuedMovement(action);
+                RequireRepeatControl();
                 continue;
             }
             if (Word(0x32c) != 0x39) throw new NotSupportedException($"Queued action {Word(0x32c):#06x} continuation is still being recovered."); // recovery-guard: e1-calendar
@@ -1972,6 +2009,7 @@ internal sealed class LevelWorld
             ItemStore.Put(Data, 0x32c, 0); ItemStore.Put(Data, 0x32e, 0); ItemStore.Put(Data, 0x4944, 1);
             try { WorldScheduler.Advance(this, items, elapsed, false, DispatchQueuedTime); }
             finally { ItemStore.Put(Data, 0x4944, 0); }
+            RequireRepeatControl();
         }
     }
 

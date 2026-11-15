@@ -203,7 +203,7 @@ def use_original_item_and_compare(prefix,handle):
     before=http_request('/__dev/games/'+game_id+'/step-state')['state']
     result=http_request(prefix+'/items/use',{'selectionIndex':selection})
     after=http_request('/__dev/games/'+game_id+'/step-state')['state']
-    comparison=compare_public_step('item-use-selection',{'selectionIndex':selection,
+    comparison=compare_public_step('item-use-command',{'selectionIndex':selection,
         'animationClockCentiseconds':list(range(0,102400,100)),'localDateTime':test_now},
         before,expected_state=after,expected_messages=result['message'].split('\r\n') if result['message'] else [])
     if result['deathReason']:death_comparisons.append(comparison)
@@ -214,7 +214,7 @@ def use_original_item_and_compare(prefix,handle):
     return result
 
 def prepare_target_comparison_state(operation,inputs,state):
-    target_setup='target' in inputs and operation in ('item-use','item-use-selection','spell-magic-arrow')
+    target_setup='target' in inputs and operation in ('item-use','item-use-selection','item-use-command','spell-magic-arrow')
     merchant_setup=operation in ('queued-movement','merchant-close')
     if not target_setup and not merchant_setup:return state
     data=bytearray.fromhex(state['data'])
@@ -266,7 +266,7 @@ def _compare_public_step(operation,inputs,state,expected_state=None,expected_mes
     if managed['unsupported'] is not None or managed['evidenceReads']:
         raise AssertionError(('Managed refusal/runtime evidence lookup',managed['unsupported'],managed['evidenceReads']))
     if operation=='queued-movement':managed['messages']=[line for message in managed['messages'] for line in message.splitlines()]
-    if operation in ('spell-magic-arrow','item-use-selection') and native.get('targetPrompts')!=managed.get('targetPrompts'):
+    if operation in ('spell-magic-arrow','item-use-selection','item-use-command') and native.get('targetPrompts')!=managed.get('targetPrompts'):
         raise AssertionError(('Native/managed target-prompt mismatch',native.get('targetPrompts'),managed.get('targetPrompts')))
     for key in ('result','randomDraws','messages'):
         if operation=='health-rest' and key=='result':continue  # Native 1038:0f62 leaves AX from the ignored presentation call.
@@ -382,6 +382,13 @@ def _compare_public_step(operation,inputs,state,expected_state=None,expected_mes
         contract=native.get('oracleContract')
         if not contract or contract.get('name')!='original-item-selection-dispatch' or contract.get('originalSelectionPreserved') is not True or contract.get('wholeNativeCommand') is not False:
             raise AssertionError('Public item use must preserve original selection ownership')
+        result['oracleContract']=contract
+    if operation=='item-use-command':
+        contract=native.get('oracleContract')
+        if not contract or contract.get('name')!='original-wm-command-use' or contract.get('wholeInitialCommand') is not True or contract.get('wholeNativeCommand') is not True:
+            raise AssertionError('Public item use must execute the original initial WM_COMMAND lifecycle')
+        if ('target' in inputs or inputs.get('cancel')) and contract.get('wholeTargetLifecycle') is not False:
+            raise AssertionError('Existing target continuation must remain explicitly partial')
         result['oracleContract']=contract
     if transfer_context:
         result['inputContext']='before-ownership-derived Win16 selection; six documented Tier C selection bytes only'

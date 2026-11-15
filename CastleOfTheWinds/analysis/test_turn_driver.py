@@ -16,7 +16,7 @@ from pathlib import Path
 from unittest.mock import patch
 import turn_driver
 from turn_driver import step
-from campaign_route_rules import canonicalize_record_handles, is_container_record, is_cure_poison_item, is_synchronous_healing_item, normalize_native_bitmap_handles
+from campaign_route_rules import canonicalize_record_handles, is_container_record, is_cure_poison_item, is_synchronous_healing_item, normalize_native_bitmap_handles, normalize_actor_refresh_latch
 
 ROOT = Path(__file__).resolve().parents[1]
 DENY_EVIDENCE_WRITES = False
@@ -139,6 +139,109 @@ class TurnDriverTest(unittest.TestCase):
         response = json.loads(self.managed.stdout.readline())
         self.assertNotIn('error', response)
         return response
+
+    def test_whole_use_initial_command_with_existing_target_continuations(self):
+        state=dict(self.traces[0]['before'],records=dict(self.traces[0]['before']['records']))
+        data=bytearray.fromhex(state['data']);struct.pack_into('<H',data,0x5ae,65535)
+        struct.pack_into('<HH',data,0x412c,2048,2048);state['data']=data.hex()
+        made=step(dict(operation='item-factory',state=state,input=dict(kind=3,subtype=2,mode=64,depth=10,attachToBag=True)))
+        state=step(dict(operation='inventory-transfer',state=made['state'],input=dict(handle=made['result'],destination='hand')))['state']
+        for cancel in (True,False):
+            with self.subTest(cancel=cancel):
+                inputs=dict(selectionIndex=7)
+                if cancel:inputs['cancel']=True
+                else:inputs.update(target=[19,19],animationClockCentiseconds=list(range(0,102400,100)))
+                native,_=self.compare(dict(operation='item-use-command',state=state,input=inputs),normalize_actor_refresh=not cancel)
+                if not cancel:self.assertGreater(native['nativeActorRefreshCalls'],0)
+                self.assertTrue(native['oracleContract']['wholeInitialCommand'])
+                self.assertFalse(native['oracleContract']['wholeTargetLifecycle'])
+                if cancel:self.assertIn('Command Aborted.',native['messages'])
+                else:self.assertTrue(native['randomDraws'])
+
+    def test_whole_use_menu_refresh_preserves_surviving_belt_entry_and_tail(self):
+        for variant in ('retained-canonical','retained-class40','consumed-kind5','consumed-water','retained-canonical-future-unknown-belt'):
+            with self.subTest(variant=variant):
+                state,water=self.inventory_transfer_state(kind=1,subtype=0,with_belt=True)
+                made=step(dict(operation='item-factory',state=state,input=dict(kind=5,subtype=10,mode=6,depth=8,attachToBag=True)))
+                survivor=made['result']
+                state=step(dict(operation='inventory-transfer',state=made['state'],input=dict(handle=survivor,destination='belt',slot=0)))['state']
+                if variant=='consumed-water':handle=water
+                else:
+                    made=step(dict(operation='item-factory',state=state,input=dict(kind=5,subtype=10,mode=6,depth=8,attachToBag=True)))
+                    state=made['state'];handle=made['result']
+                    record=bytearray.fromhex(state['records'][str(handle)])
+                    struct.pack_into('<5H',record,12,0x1091,0,15,1,0);record[9]|=1
+                    if variant=='retained-class40':record[8]=(record[8]&~0xc0)|0x40
+                    if variant=='consumed-kind5':record[8]|=0x10
+                    state=dict(state,records=dict(state['records'],**{str(handle):record.hex()}))
+                state=step(dict(operation='inventory-transfer',state=state,input=dict(handle=handle,destination='hand')))['state']
+                data=bytearray.fromhex(state['data'])
+                if 'future' in variant:
+                    raw=bytearray.fromhex(state['records'][str(survivor)]);raw[9]&=~1
+                    struct.pack_into('<H',raw,12,0x50a6)
+                    struct.pack_into('<I',raw,18,struct.unpack_from('<I',data,0x3cfa)[0]+100000)
+                    state=dict(state,records=dict(state['records'],**{str(survivor):raw.hex()}))
+                struct.pack_into('<3H',data,0x4158,0xaaaa,0xbbbb,0xcccc)
+                state=dict(state,data=data.hex())
+                native,_=self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
+                after=bytes.fromhex(native['state']['data'])
+                expected=7 if variant.startswith('retained-canonical') else 15
+                self.assertEqual(struct.unpack_from('<3H',after,0x4158),(expected,15,0xcccc))
+                self.assertEqual([entry['selectionIndex'] for entry in native['useCommandMenu']['entries']],[7,15])
+                if variant.startswith('consumed'):self.assertNotIn(str(handle),native['state']['records'])
+                self.assertIn(str(survivor),native['state']['records'])
+                self.assertTrue(native['oracleContract']['wholeInitialCommand'])
+
+    def test_whole_kind5_use_command_preserves_phase_and_queued_order(self):
+        source=dict(self.traces[0]['before'],records=dict(self.traces[0]['before']['records']))
+        data=bytearray.fromhex(source['data']);struct.pack_into('<H',data,0x5ae,65535);source['data']=data.hex()
+        made=step(dict(operation='item-factory',state=source,input=dict(kind=5,subtype=10,mode=6,depth=8,attachToBag=True)))
+        handle=made['result']
+        original=step(dict(operation='inventory-transfer',state=made['state'],input=dict(handle=handle,destination='hand')))['state']
+        for phase,page,shop in ((1,12,False),(1,15,False),(2,15,False),(2,15,True),(2,10,True)):
+            with self.subTest(phase=phase,page=page,shop=shop):
+                candidate=dict(original,records=dict(original['records']));data=bytearray.fromhex(candidate['data'])
+                item=bytearray.fromhex(candidate['records'][str(handle)])
+                if page!=12:struct.pack_into('<5H',item,12,0x1091,0,page,1,0)
+                candidate['records'][str(handle)]=item.hex()
+                if shop:
+                    y,x=data[0x4d1c:0x4d1e];nx=x+1 if x<63 else x-1;action=3 if nx>x else 7
+                    index=next(i for i in range(1,256) if struct.unpack_from('<H',data,0x4960+i*2)[0]==0)
+                    obj=candidate['nextHandle'];candidate['nextHandle']=obj+2
+                    candidate['records'][str(obj)]=bytes((0,0,0,0,0,12,0,0)).hex()
+                    struct.pack_into('<H',data,0x4960+index*2,obj)
+                    origin=0xce2+(y*64+x)*3;target=0xce2+(y*64+nx)*3
+                    data[origin:origin+3]=bytes((1,0,0));data[target:target+3]=bytes((1,1,index))
+                    data[0x4d1e:0x4d20]=bytes((y,x))
+                    for offset,value in ((0x4d88,1),(0x4d8a,0),(0x4cbc,0),(0x508,0)):struct.pack_into('<H',data,offset,value)
+                    candidate['data']=data.hex()
+                    candidate=step(dict(operation='queued-movement',state=candidate,input=dict(action=action)))['state']
+                    data=bytearray.fromhex(candidate['data'])
+                    self.assertEqual(data[0x4eb6],2)
+                    self.assertEqual(struct.unpack_from('<H',data,0x5ae)[0],0)
+                    stock=struct.unpack_from('<H',data,0x52e)[0];self.assertNotEqual(stock,0)
+                else:
+                    data[0x4eb6]=phase;candidate['data']=data.hex()
+                clock=struct.unpack_from('<I',data,0x3cfa)[0]
+                if shop and page==15:
+                    partial,_=self.compare(dict(operation='item-use-selection',state=candidate,input=dict(selectionIndex=7)))
+                    self.assertEqual(len(partial['randomDraws']),4)
+                    self.assertNotEqual(struct.unpack_from('<H',bytes.fromhex(partial['state']['data']),0x32c)[0],0)
+                native,managed=self.compare(dict(operation='item-use-command',state=candidate,
+                    input=dict(selectionIndex=7,localDateTime='1993-08-07T14:22:09+00:00')))
+                contract=native['oracleContract'];self.assertTrue(contract['wholeNativeCommand'])
+                self.assertEqual(contract['nativeEntry'],'1000:019c')
+                after=bytes.fromhex(native['state']['data'])
+                self.assertEqual(after[0x4eb6],1)
+                self.assertEqual(native['storyPages'][0]['page'],12 if page==12 else 15)
+                self.assertEqual(managed['storyPage'],12 if page==12 else 15)
+                if shop:
+                    self.assertEqual(struct.unpack_from('<H',after,0x5ae)[0],65535)
+                    self.assertEqual(struct.unpack_from('<I',after,0x524)[0],clock)
+                    self.assertEqual(struct.unpack_from('<H',after,0x52e)[0],stock)
+                    self.assertEqual(struct.unpack_from('<H',after,0x32c)[0],0)
+                    self.assertEqual(len(native['randomDraws']),11)
+                    self.assertTrue(native['messages'])
 
     def test_kind5_story_effects_follow_live_native_descriptor_order(self):
         source=dict(self.traces[0]['before'],records=dict(self.traces[0]['before']['records']))
@@ -340,7 +443,7 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(normalized[empty_start + 40:empty_start + 45], bytes(5))
         self.assertEqual(normalized[active_start + 43:active_start + 45], b'\x04\x60')
 
-    def compare(self, request, managed_request=None, allowed_data_differences=(), allowed_freed_records=(), allowed_timed_tail_records=(), logical_heap_handles=False, split_multiline_messages=False, normalize_bitmap_handles=False):
+    def compare(self, request, managed_request=None, allowed_data_differences=(), allowed_freed_records=(), allowed_timed_tail_records=(), logical_heap_handles=False, split_multiline_messages=False, normalize_bitmap_handles=False, normalize_actor_refresh=False):
         global DENY_EVIDENCE_WRITES
         allowed_freed_records = {int(handle) for handle in allowed_freed_records}
         allowed_timed_tail_records = {int(handle) for handle in allowed_timed_tail_records}
@@ -357,6 +460,16 @@ class TurnDriverTest(unittest.TestCase):
                              'A composed helper oracle cannot validate the whole transfer caller')
         managed = self.managed_step(managed_request or request)
         self.assertIsNone(managed['unsupported'])
+        if request.get('operation') == 'item-use-command':
+            self.assertTrue(native['oracleContract']['wholeInitialCommand'])
+            if 'target' in request['input'] or request['input'].get('cancel'):
+                self.assertFalse(native['oracleContract']['wholeTargetLifecycle'])
+            entries=native['useCommandMenu']['entries']
+            for ordinal,entry in enumerate(entries):
+                self.assertEqual(entry['command'],0x77+ordinal)
+                self.assertTrue(entry['text'].startswith('&'+chr(65+ordinal)+': '))
+            self.assertEqual([(entry['selectionIndex'],entry['text'].split(': ',1)[1],entry['enabled']) for entry in entries],
+                [(entry['SelectionIndex'],entry['Name'],entry['Enabled']) for entry in managed['beforeUseMenu']])
         self.assertEqual(managed['evidenceReads'], [], 'Managed step performed a runtime evidence lookup')
         # 1038:0f62 leaves AX from its final Win16 presentation call; the player dispatcher ignores it.
         if request.get('operation') != 'health-rest':
@@ -373,6 +486,8 @@ class TurnDriverTest(unittest.TestCase):
             # Existing presentation contract: only native LOADBITMAP shim1234 versus
             # headless managed0 in the 24-word array owned by10a0:212a/20f2.
             normalize_native_bitmap_handles(native_data, managed_data)
+        if normalize_actor_refresh:
+            normalize_actor_refresh_latch(native_data, managed_data, native.get('nativeActorRefreshCalls', 0))
         native_records = {int(handle): bytearray.fromhex(record) for handle, record in native['state']['records'].items()}
         managed_records = {int(handle): bytearray.fromhex(record) for handle, record in managed['state']['records'].items()}
         native_next, managed_next = native['state']['nextHandle'], managed['state']['nextHandle']

@@ -28,6 +28,90 @@ ITEM_USE_ORACLE_CONTRACT = dict(
     originalSelection='player fixed slots0..14 or actual belt contents; not direct bag items')
 
 
+class Win16MenuRegistry:
+    """Opt-in USER menu objects; original04c4/0692 own mapping and eligibility."""
+    def __init__(self):
+        self.next_handle = 0x2000
+        self.menus = {}
+        self.window_menus = {}
+        self.main = self.create()
+        self.menus[self.main] = [dict(id=0x71+i, popup=False, flags=0, text='') for i in range(6)]
+
+    def create(self):
+        handle = self.next_handle; self.next_handle += 1
+        self.menus[handle] = []
+        return handle
+
+    def destroy(self, menu):
+        if menu not in self.menus:return False
+        for entry in list(self.menus[menu]):
+            if entry['popup']:self.destroy(entry['id'])
+        del self.menus[menu]
+        return True
+
+    def remove(self, found, destroy_popup):
+        entry=self.menus[found[0]].pop(found[1])
+        if destroy_popup and entry['popup']:self.destroy(entry['id'])
+
+    def locate(self, menu, key, by_position):
+        entries = self.menus.get(menu, [])
+        if by_position:
+            return (menu, key) if key < len(entries) else None
+        for index, entry in enumerate(entries):
+            if not entry['popup'] and entry['id'] == key:return menu, index
+            if entry['popup']:
+                found = self.locate(entry['id'], key, False)
+                if found:return found
+        return None
+
+    def dispatch(self, name, read, text):
+        if name == 'CREATEMENU':return 0, self.create()
+        if name == 'GETMENU':
+            window, = read(1)
+            return 2, self.window_menus.get(window, self.main)
+        if name == 'GETSUBMENU':
+            index, menu = read(2); entries=self.menus.get(menu, [])
+            return 4, entries[index]['id'] if index < len(entries) and entries[index]['popup'] else 0
+        if name == 'SETMENU':
+            menu, window = read(2);self.window_menus[window]=menu;return 4, 1
+        if name == 'DESTROYMENU':
+            menu,=read(1);return 2,int(self.destroy(menu))
+        if name in ('ENABLEMENUITEM','CHECKMENUITEM'):
+            flags,key,menu=read(3);found=self.locate(menu,key,bool(flags&0x400))
+            if not found:return 6,0xffff
+            entry=self.menus[found[0]][found[1]];old=entry['flags']
+            mask=3 if name=='ENABLEMENUITEM' else 8
+            entry['flags']=(old&~mask)|(flags&mask);return 6,old&mask
+        if name in ('REMOVEMENU','DELETEMENU'):
+            flags,key,menu=read(3);found=self.locate(menu,key,bool(flags&0x400))
+            if found:self.remove(found,name=='DELETEMENU')
+            return 6,int(found is not None)
+        if name in ('CHANGEMENU','INSERTMENU','APPENDMENU'):
+            if name=='APPENDMENU':
+                offset,selector,new_id,flags,menu=read(5);key=0;flags|=0x100;purge=10
+            elif name=='INSERTMENU':
+                offset,selector,new_id,flags,key,menu=read(6);purge=12
+            else:
+                flags,new_id,offset,selector,key,menu=read(6);purge=12
+            if menu not in self.menus:return purge,0
+            entries=self.menus[menu];found=self.locate(menu,key,bool(flags&0x400))
+            if flags&0x200 or flags&0x1000:
+                if found:self.remove(found,bool(flags&0x200))
+                return purge,int(found is not None)
+            entry=dict(id=new_id,popup=bool(flags&0x10),flags=flags&~0x400,text=text(selector,offset))
+            if flags&0x100:entries.append(entry)
+            elif flags&0x80:
+                if not found:return purge,0
+                self.menus[found[0]][found[1]]=entry
+            else:
+                owner=menu if flags&0x400 or not found else found[0]
+                entries=self.menus[owner]
+                index=key if flags&0x400 else found[1] if found else len(entries)
+                entries.insert(min(index,len(entries)),entry)
+            return purge,1
+        return None
+
+
 def original_item_selection(state, selection):
     """Resolve original1028:04c4/1068:1522 selection without changing ownership."""
     if type(selection) is not int or not 0 <= selection <= 0xffff:
@@ -188,6 +272,7 @@ def step(request):
         request = dict(request, state=apply_inventory_transfer_context(request['state'], transfer_context['before']))
     magic_arrow_target = None
     magic_arrow_prompts = []
+    whole_use_prompt_indices = []
     if request.get('operation') in ('spell-magic-arrow', 'spell-sleep-monster', 'spell-slow-monster', 'spell-haste-monster', 'spell-fireball', 'spell-ball-lightning', 'spell-cold-ball', 'spell-teleport-away', 'spell-clone-monster', 'spell-transmogrify'):
         inputs = request['input']
         target = inputs.get('target')
@@ -196,7 +281,7 @@ def step(request):
                 set(inputs) - {'target', 'animationClockCentiseconds', 'localDateTime', 'proceed', 'realTimeAnimation'}):
             raise ValueError('Magic Arrow requires an in-map target and optional pinned clock inputs')
         magic_arrow_target = target
-    if request.get('operation') in ('item-use', 'item-use-selection') and 'target' in request['input']:
+    if request.get('operation') in ('item-use', 'item-use-selection', 'item-use-command') and 'target' in request['input']:
         magic_arrow_target = request['input']['target']
     env = runpy.run_path(str(Path(__file__).with_name('native_episode_one.py')))
     cpu, segments = env['cpu'], env['segments']
@@ -298,6 +383,7 @@ def step(request):
     clock_index = 0
     original_hook = env['hook']
     ret = env['ret']
+    use_menus = Win16MenuRegistry() if request.get('operation') == 'item-use-command' else None
     cpu.hook_del(env['hook_handle'])
 
     def word(offset):
@@ -380,6 +466,22 @@ def step(request):
     def hook(cpu, address, size, user):
         nonlocal visibility_calls, refresh_calls, invalidation_calls, status_calls, sound_calls, drawing_calls, clock_index, animation_clock_calls, animation_pixel_calls
         nonlocal global_handle_next
+        if use_menus is not None:
+            imported=env['stubs'].get(address)
+            if imported is not None and imported[0]==3:
+                if machine['user_exports'] is None:
+                    import xml.etree.ElementTree as ET
+                    exports=ET.parse('/home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/Base/data/symbols/win16/user.exports').getroot()
+                    machine['user_exports']={int(e.attrib['ORDINAL']):e.attrib['NAME'] for e in exports}
+                args=0xd0000+cpu.reg_read(UC_X86_REG_SP)+4
+                def read(count):return struct.unpack('<'+'H'*count,cpu.mem_read(args,count*2))
+                def menu_text(selector,offset):
+                    if selector==offset==0:return ''
+                    pointer=(selector<<4)+offset
+                    return bytes(cpu.mem_read(pointer,512)).split(b'\0',1)[0].decode('latin1')
+                handled=use_menus.dispatch(machine['user_exports'][imported[1]],read,menu_text)
+                if handled is not None:
+                    ret(*handled);return
         if request.get('operation') in ('merchant-sale', 'inventory-transfer'):
             imported = env['stubs'].get(address)
             if imported is not None and imported[0] == 3:
@@ -517,6 +619,13 @@ def step(request):
             messages.append(bytes(cpu.mem_read(0xd0000 + pointer, min(4096, 65536-pointer))).split(b'\0')[0].decode('latin1'))
             ret(4)
             return
+        if (use_menus is not None and address == segments[9]['address'] + 0x298 and
+                ('target' in request['input'] or request['input'].get('cancel'))):
+            args=0xd0000+cpu.reg_read(UC_X86_REG_SP)+4
+            if struct.unpack('<2H',cpu.mem_read(args,4))[1]==0x206:
+                # Observe original prompt producer before its formatter00ca; queued
+                # return combat can append messages AFTER it within the whole caller.
+                whole_use_prompt_indices.append(len(messages))
         if address == segments[21]['address'] + 0x1e5c:
             slots = struct.unpack('<10h', cpu.mem_read(0xd081c, 20))
             cpu.mem_write(0xd081a, struct.pack('<H', max((index + 1 for index, slot in enumerate(slots) if slot >= 0), default=0)))
@@ -741,6 +850,8 @@ def step(request):
     cpu.hook_add(UC_HOOK_CODE, hook)
     operation = request.get('operation', 'turn')
     turn_result = None
+    use_command_menu = None
+    whole_initial_result = None
     if operation == 'container-open':
         handle = request['input']['container']
         if type(handle) is not int or handle not in heap:
@@ -936,6 +1047,44 @@ def step(request):
             env['call'](14, 0x0162, [1, inputs.get('containerSlot', 0xffff), inputs['attachToContainer'], created])
             if cpu.reg_read(UC_X86_REG_AX) != 1: raise ValueError('Factory item did not fit prepared container')
         cpu.reg_write(UC_X86_REG_AX, created)
+    elif operation == 'item-use-command':
+        inputs=request['input']
+        if set(inputs)-{'selectionIndex','animationClockCentiseconds','localDateTime','identifyIndex','cancelIdentify','target','cancel','realTimeAnimation'}:
+            raise ValueError('Whole initial1000:019c Use command takes selectionIndex, clocks and existing declared modal/target choices')
+        selection=inputs.get('selectionIndex')
+        original_item_selection(request['state'],selection)
+        # Real menu generation/naming writes4158; no input-derived table injection.
+        env['call'](6,0x04c4,[])
+        main=use_menus.window_menus.get(word(0x4cc0),use_menus.main)
+        root_entries=use_menus.menus[main]
+        if len(root_entries)<=5 or not root_entries[5]['popup']:
+            raise ValueError('Original04c4 did not create an eligible Use popup')
+        popup=root_entries[5]['id']
+        # WM_INITMENUPOPUP lParam low=5/high=0 invokes actual0692/073e.
+        env['call'](1,0x019c,[5,0,popup,0x117,word(0x4eae)])
+        entries=[]
+        for entry in use_menus.menus[popup]:
+            command=entry['id'];ordinal=command-0x77
+            physical=word(0x4158+ordinal*2)
+            entries.append(dict(command=command,selectionIndex=physical,enabled=not bool(entry['flags']&3),text=entry['text']))
+        chosen=next((entry for entry in entries if entry['selectionIndex']==selection),None)
+        if chosen is None:raise ValueError('Requested selection is absent from the original generated Use menu')
+        if not 0x77<=chosen['command']<=0x90:
+            raise ValueError('Native generated Use entry exceeds the original WNDPROC Use-command range77..90')
+        if not chosen['enabled']:raise ValueError('Original generated Use menu disables this selection')
+        use_command_menu=dict(entries=entries,selectedCommand=chosen['command'])
+        # Complete caller:1522 then ONE0ab7 CALL04a4;04a4 itself may consume
+        # replacement queued actions through its own original internal loop.
+        env['call'](1,0x019c,[0,0,chosen['command'],0x111,word(0x4eae)],instruction_budget=100_000_000)
+        whole_initial_result=cpu.reg_read(UC_X86_REG_AX)
+        resolve_item_target = word(0x98)==6 and word(0x32a)==0x29 and ('target' in inputs or inputs.get('cancel'))
+        if resolve_item_target:
+            for index in whole_use_prompt_indices:magic_arrow_prompts.append(messages[index])
+            for index in reversed(whole_use_prompt_indices):del messages[index]
+            # Initial WNDPROC has ALREADY executed0ab7. Reuse only the existing
+            # direct target/cancel continuation, never1522 or its epilogue again.
+            if inputs.get('cancel'):env['call'](8,0x04a4,[21])
+            else:env['call'](22,0x0332,[],instruction_budget=100_000_000)
     elif operation in ('item-use', 'item-use-selection'):
         # Keep original selection and the legacy bag composition distinct.
         if operation == 'item-use-selection':
@@ -1112,6 +1261,7 @@ def step(request):
                   nextHandle=machine['next_handle'], levelCaches=cache_output)
     result = 0 if operation in ('player-door', 'queued-door', 'queued-movement', 'health-rest', 'mana-rest', 'spell-phase-door', 'spell-immediate', 'spell-magic-arrow', 'spell-sleep-monster', 'spell-slow-monster', 'spell-haste-monster', 'spell-fireball', 'spell-ball-lightning', 'spell-cold-ball', 'spell-teleport-away', 'spell-clone-monster', 'spell-transmogrify', 'item-use', 'item-use-selection', 'player-expiry', 'creature-effect-cleanup', 'equipment-weight-effect', 'health-effect', 'creature-melee', 'creature-template-melee') else turn_result if operation == 'turn' else cpu.reg_read(UC_X86_REG_AX)
     if operation == 'level-enter': result = 0  # 0494 is void; its final refresh return is incidental.
+    if operation == 'item-use-command':result=whole_initial_result
     if operation == 'equipment-transfer': result = 0
     if operation in ('container-open', 'container-take', 'item-drop'): result = 0
     if operation in ('merchant-close', 'bank-deposit', 'bank-visit', 'merchant-sale', 'inventory-transfer'): result = 0
@@ -1130,9 +1280,16 @@ def step(request):
         result_data['oracleContract'] = dict(name='original-item-selection-dispatch',
             nativeEntry='1068:1522', originalSelectionPreserved=True, wholeNativeCommand=False,
             scope='original selection dispatch and existing target continuation; WNDPROC menu lifecycle not invoked')
+    if operation == 'item-use-command':
+        result_data['oracleContract']=dict(name='original-wm-command-use',nativeEntry='1000:019c',
+            menuGenerationEntry='1028:04c4',wholeNativeCommand=True,wholeInitialCommand=True,
+            wholeTargetLifecycle=False if 'target' in request['input'] or request['input'].get('cancel') else None,
+            scope='whole initial WM_INITMENUPOPUP/WM_COMMAND including declared synchronous modal choice; optional target/cancel uses existing direct continuation, not its whole WNDPROC lifecycle; story-window lifecycle separate',
+            synchronousModalAdapter='existing1030:019c headless dialog invokes original1030:0708 eligibility/index resolution when identifyIndex/cancelIdentify is declared')
+        result_data['useCommandMenu']=use_command_menu
     if operation in ('merchant-sale', 'inventory-transfer'):
         result_data['oracleContract'] = 'whole-native-1020:0ed0'
-    if magic_arrow_target is not None or request.get('operation') in ('item-use', 'item-use-selection') and request['input'].get('cancel'):
+    if magic_arrow_target is not None or request.get('operation') in ('item-use', 'item-use-selection', 'item-use-command') and request['input'].get('cancel'):
         result_data['targetPrompts'] = magic_arrow_prompts
     if allocation_trace is not None:
         result_data['localAllocationTrace'] = allocation_trace

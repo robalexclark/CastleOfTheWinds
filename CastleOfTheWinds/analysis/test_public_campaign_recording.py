@@ -691,6 +691,31 @@ class OriginalItemFlowTest(unittest.TestCase):
                     result=namespace['_compare_public_step']('inventory-transfer',inputs,state,expected_state=public)
                     self.assertEqual(result['status'],'native-managed-public-match')
 
+    def test_public_use_comparator_rejects_partial_initial_or_unlabelled_target(self):
+        from analysis import campaign_route_rules as rules
+        import subprocess
+        source=Path(__file__).with_name('check_dungeon_entry_http.py').read_text()
+        function=next(n for n in ast.parse(source).body if isinstance(n,ast.FunctionDef) and n.name=='_compare_public_step')
+        state=dict(data=bytes(65536).hex(),records={},nextHandle=0x6000)
+        response=dict(state=state,result=0,messages=[],randomDraws=[],unsupported=None,evidenceReads=[])
+        namespace=vars(rules).copy();namespace.update(ANALYSIS=Path(__file__).resolve().parent,
+            test_now='1993-08-07T14:22:09+00:00',json=json,subprocess=subprocess,step_comparison_diagnostic={},
+            prepare_target_comparison_state=lambda operation,inputs,state:state)
+        exec(compile(ast.Module(body=[function],type_ignores=[]),'<public-use-contract>','exec'),namespace)
+        whole=dict(name='original-wm-command-use',wholeInitialCommand=True,wholeNativeCommand=True)
+        cases=((dict(name='original-item-selection-dispatch',wholeNativeCommand=False),False,'initial WM_COMMAND'),
+               (whole,False,None),(whole,True,'explicitly partial'),
+               (dict(whole,wholeTargetLifecycle=False),True,None))
+        for contract,target,error in cases:
+            native=dict(response,oracleContract=contract)
+            outputs=[subprocess.CompletedProcess([],0,stdout=json.dumps(v)) for v in (native,response)]
+            inputs=dict(selectionIndex=7)
+            if target:inputs['target']=[1,1]
+            with self.subTest(contract=contract,target=target),patch.object(subprocess,'run',side_effect=outputs):
+                if error:
+                    with self.assertRaisesRegex(AssertionError,error):namespace['_compare_public_step']('item-use-command',inputs,state)
+                else:self.assertEqual(namespace['_compare_public_step']('item-use-command',inputs,state)['oracleContract'],contract)
+
     def test_campaign_compares_each_explicit_transfer_before_original_selection(self):
         source=Path(__file__).with_name('check_dungeon_entry_http.py').read_text()
         functions=[node for node in ast.parse(source).body if isinstance(node,ast.FunctionDef)
@@ -708,7 +733,7 @@ class OriginalItemFlowTest(unittest.TestCase):
         def compare(operation,inputs,before,**kwargs):
             comparisons.append((operation,inputs,before,kwargs['expected_state']))
             return dict(status='native-managed-public-match',randomDraws=0,
-                        oracleContract=dict(name='original-item-selection-dispatch'))
+                        oracleContract=dict(name='original-wm-command-use',wholeInitialCommand=True,wholeNativeCommand=True))
         namespace=dict(http_request=request,prepare_original_item_use=prepare_original_item_use,
                        compare_public_step=compare,death_comparisons=[],test_now='1993-08-07T14:22:09+00:00',
                        checkpoint_floor=lambda *args:None)
@@ -717,7 +742,7 @@ class OriginalItemFlowTest(unittest.TestCase):
         mutations=[(path,body) for path,body in calls if body is not None]
         self.assertEqual(mutations,[(prefix+'/items/transfer',dict(handle=42,destination='hand')),
                                     (prefix+'/items/use',dict(selectionIndex=7))])
-        self.assertEqual([c[0] for c in comparisons],['inventory-transfer','item-use-selection'])
+        self.assertEqual([c[0] for c in comparisons],['inventory-transfer','item-use-command'])
         self.assertEqual([(c[2]['stage'],c[3]['stage']) for c in comparisons],[(0,1),(2,3)])
         self.assertFalse(any(path.endswith('/scene') for path,_ in calls))
 

@@ -158,6 +158,8 @@ def prepare_original_item_use(send, prefix, state, handle):
 
 
 def open_ending_flow(base, save):
+    # Public flow only: native initial-command parity is asserted by the canonical
+    # use_original_item_and_compare helper, not claimed by this restart check.
     loaded = request(base, '/api/games/load', save, 'application/octet-stream')
     prefix = '/api/games/' + loaded['id']
     state = request(base, prefix)['state']

@@ -190,7 +190,7 @@ public sealed class OpeningGameSession
     public bool Supports(ushort action) => Supports(action, false);
     bool Supports(ushort action, bool queuedMovement)
     {
-        if (partOneEndingPhase is not null || churchOpen || bankDeposit is not null || junkSale is not null || !queuedMovement && casting is not null || story is not null || merchantIdentification is not null || levels.HasSpellChoice || world.Player.Data[0x4eb6] == 4 || action is not (>= 1 and <= 10 or >= 43 and <= 50)) return false;
+        if (partOneEndingPhase is not null || churchOpen || bankDeposit is not null || junkSale is not null || !queuedMovement && casting is not null || story is not null && !(queuedMovement && levels.IsItemCommandInput) || merchantIdentification is not null || levels.HasSpellChoice || world.Player.Data[0x4eb6] == 4 || action is not (>= 1 and <= 10 or >= 43 and <= 50)) return false;
         if (action is 9 or 10)
         {
             var stair = EvaluateStair(action);
@@ -1093,7 +1093,7 @@ public sealed class OpeningGameSession
             if ((ItemStore.Word(item, offset) & 0x5000) == 0x5000 && ItemStore.Read32(item, offset + 6) > ItemStore.Read32(Data, 0x3cfa)) return false;
         return true;
     }
-    UseMenuView[] ReadUseMenu()
+    UseMenuView[] ReadUseMenu(bool writeMapping = false)
     {
         List<UseMenuView> result = [];
         void Add(ushort selection, ushort handle)
@@ -1101,7 +1101,10 @@ public sealed class OpeningGameSession
             if (handle == 0) return;
             byte[] item = items.Record(handle);
             if ((item[8] & 4) != 0 || (item[9] & 1) == 0)
+            {
+                if (writeMapping) ItemStore.Put(Data, 0x4158 + result.Count * 2, selection); // Native1028:055f physical Use-menu mapping.
                 result.Add(new(selection, handle, ItemName(handle), UseCooldownReady(item)));
+            }
         }
         for (ushort slot = 0; slot < 15; slot++) Add(slot, items.PlayerSlot(slot));
         ushort belt = items.PlayerSlot(4);
@@ -1114,7 +1117,9 @@ public sealed class OpeningGameSession
     }
 
     // Original1028:04c4/1068:1522 selects equipment or the actual belt, never a bag alias.
-    public OpeningSnapshot UseSelection(ushort selectionIndex) => UseItem(() =>
+    public OpeningSnapshot UseSelection(ushort selectionIndex) => UseSelectedItem(selectionIndex, true);
+    internal OpeningSnapshot UseSelectionDispatch(ushort selectionIndex) => UseSelectedItem(selectionIndex, false);
+    OpeningSnapshot UseSelectedItem(ushort selectionIndex, bool wholeCommand) => UseItem(() =>
     {
         ushort parent = items.PlayerHandle;
         int slot = selectionIndex;
@@ -1135,10 +1140,11 @@ public sealed class OpeningGameSession
         if ((item[8] & 4) == 0 && (item[9] & 1) != 0)
             throw new ArgumentException("Original item selection is absent from the Use menu.", nameof(selectionIndex));
         if (!UseCooldownReady(item)) throw new ArgumentException("Original item selection is disabled by its active cooldown.", nameof(selectionIndex));
+        if (wholeCommand) _ = ReadUseMenu(writeMapping: true);
         return (parent, handle);
-    });
+    }, wholeCommand);
 
-    OpeningSnapshot UseKindFiveItem(ushort parent, ushort handle, byte[] item)
+    OpeningSnapshot UseKindFiveItem(ushort parent, ushort handle, byte[] item, bool wholeCommand)
     {
         int count = item[10] & 15;
         if (!ItemEffectRecordRules.HasLayout(item, count)) throw new InvalidDataException("Invalid native item effect allocation.");
@@ -1209,22 +1215,37 @@ public sealed class OpeningGameSession
         var sequence = pages.SelectMany(p => Enumerable.Range(p.First, p.Count)).ToArray();
         if (sequence.Any(page => page > 15) || sequence.Take(Math.Max(0, sequence.Length - 1)).Contains(15))
             throw new NotSupportedException("Native story-window ending with later pages requires the multi-window page15 continuation."); // recovery-guard: e1-hrungnir-amulet-use
-        if (Data[0x4eb6] != 1)
-            throw new NotSupportedException("Native1068:1522 kind5 phase transition requires1000:1e96 plus1000:0ab7 post-item queued-return and1020:1b56 refresh integration."); // recovery-guard: e1-hrungnir-amulet-use
+        bool closeShop = Data[0x4eb6] == 2 && pages.Any(page => page.First == 15);
+        if (Data[0x4eb6] != 1 && !closeShop)
+            throw new NotSupportedException("Native1068:1522 non-ending kind5 phase transition requires1020:1b56 inventory refresh or another1000:1e96 phase continuation."); // recovery-guard: e1-hrungnir-amulet-use
         WorldScheduler.RequireSupported(levels, items);
+        if (closeShop)
+        {
+            Data[0x4eb6] = 1; // Native1e96 changes phase BEFORE0ab6 closes the active shop.
+            if (Word(0x5ae) != ushort.MaxValue)
+            {
+                byte index = Map[(Position.Y * 64 + Position.X) * 3 + 2];
+                if (index == 0 || !world.MapObjects.TryGetValue(index, out byte[]? merchantObject))
+                    throw new NotSupportedException("Native1088:0ab6 item transition requires the active merchant map object."); // recovery-guard: e1-hrungnir-amulet-use
+                ShopEntryRules.Close(Data, merchantObject);
+            }
+        }
         planned.CopyTo(item, 0);
         if (pages.Count != 0) ItemStore.Put(Data, 0x4c28, 0);
         foreach (var (pageCount, first) in pages)
         { Data[0x4d2e + first] = 1; PresentStoryWindow(pageCount, first); }
         if (parchment) Data[0x4eb7] |= 8;
         // 1956(mode2) has no subtype knowledge table for kind5.
-        if ((item[8] & 0x10) != 0) { items.Remove(parent, handle); items.FreeInventory(handle); }
-        Advance(ActionCostRules.ScaleRatio(50, Word(0x4d16), Word(0x4d14)));
+        bool consumed = (item[8] & 0x10) != 0;
+        if (consumed) { items.Remove(parent, handle); items.FreeInventory(handle); }
+        if (wholeCommand && (consumed || (item[8] & 0xc0) == 0x40)) _ = ReadUseMenu(writeMapping: true);
+        levels.ClearMessages();
+        levels.AdvanceItemCommand(ActionCostRules.ScaleRatio(50, Word(0x4d16), Word(0x4d14)), wholeCommand);
         foreach (string message in messages.AsEnumerable().Reverse()) levels.PrependMessage(message);
         return SnapshotCore("");
     }
 
-    OpeningSnapshot UseItem(Func<(ushort Parent, ushort Handle)> select)
+    OpeningSnapshot UseItem(Func<(ushort Parent, ushort Handle)> select, bool wholeCommand = false)
     {
         lock (gate)
         {
@@ -1233,7 +1254,12 @@ public sealed class OpeningGameSession
             RequireInput();
             var (parent, handle) = select();
             var item = items.Record(handle);
-            if (item[0] == 5) return UseKindFiveItem(parent, handle, item);
+            if (item[0] == 5) return UseKindFiveItem(parent, handle, item, wholeCommand);
+            void ConsumeUsedItem()
+            {
+                items.Remove(parent, handle); items.FreeInventory(handle);
+                if (wholeCommand) _ = ReadUseMenu(writeMapping: true);
+            }
             bool detectObjects = IsDetectObjectsItem(item), detectTraps = IsDetectTrapsItem(item), detectMonstersScroll = IsDetectMonstersScroll(item), detectMonsters = IsDetectMonstersItem(item);
             bool elementalResistanceItem = ResistancePotionRules.TryRead(item, out ushort resistanceEffect);
             bool resistanceMixture = ResistancePotionRules.TryReadMixture(item, out ushort strongerResistance, out ushort weakerResistance);
@@ -1250,7 +1276,7 @@ public sealed class OpeningGameSession
             {
                 levels.BeginChargedTarget(scrollTarget);
                 world.Player.Data[0x3d7c + (item[1] >> 3)] |= (byte)(1 << (item[1] & 7));
-                items.Remove(parent, handle); items.FreeInventory(handle);
+                ConsumeUsedItem();
                 ItemStore.Put(world.Player.Data, 0x32e, ActionCostRules.ScaleRatio(100, Word(0x4d16), Word(0x4d14)));
                 string pending = OriginalTextRecovery.Read(image, 0x206);
                 casting = new(Guid.NewGuid(), "target", 0, Position.X, Position.Y, [], Text: pending, SpellIndex: scrollTarget);
@@ -1364,7 +1390,7 @@ public sealed class OpeningGameSession
                     else if (detectTraps) levels.RevealTraps();
                     else monsterMessage = levels.ApplyDetectMonsters(detectMonstersScroll ? (ushort)15 : (ushort)30);
                     world.Player.Data[knowledgeOffset] |= (byte)(1 << (item[1] & 7));
-                    items.Remove(parent, handle); items.FreeInventory(handle);
+                    ConsumeUsedItem();
                     Advance(ActionCostRules.ScaleRatio(100, Word(0x4d16), Word(0x4d14)));
                     if (monsterMessage is not null) levels.PrependMessage(monsterMessage);
                     else if (!detectMonsters) levels.PrependMessage(detectMessage);
@@ -1395,7 +1421,7 @@ public sealed class OpeningGameSession
                         PlayerExpiryQueue.Insert(world.Player.Data, items, 10);
                     }
                     world.Player.Data[knowledgeOffset] |= knowledgeBit;
-                    items.Remove(parent, handle); items.FreeInventory(handle);
+                    ConsumeUsedItem();
                     Advance(ActionCostRules.ScaleRatio(100, Word(0x4d16), Word(0x4d14)));
                     levels.PrependMessage(shieldMessage);
                 }
@@ -1418,7 +1444,7 @@ public sealed class OpeningGameSession
                     int knowledgeOffset = (item[0] == 1 ? 0x3d6c : 0x3d7c) + (item[1] >> 3);
                     world.Player.Data[knowledgeOffset] |= (byte)(1 << (item[1] & 7));
                 }
-                items.Remove(parent, handle); items.FreeInventory(handle);
+                ConsumeUsedItem();
                 Advance(ActionCostRules.ScaleRatio(fixedRoomParchment ? 0u : 100u, Word(0x4d16), Word(0x4d14)));
                 foreach (string progressionMessage in progressionMessages.Reverse()) levels.PrependMessage(progressionMessage);
             }

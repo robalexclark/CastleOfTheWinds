@@ -36,6 +36,7 @@ public static class OriginalItemFlowSelfTest
             "Two-handed/shield preflight changed state/order/time or advertised an illegal equip.");
         CheckCooldownAlias(games[0]);
         CheckKindFiveAtomicity(games[0]);
+        CheckKindFiveCommandBoundary(games[0]);
         CheckSavedWater(games[0]);
         Console.WriteLine("PASS original item flow: bag Use rejected, explicit fixed7 transfers/menu/consumption, bag-icon reverse cost and zero-time equipment eligibility.");
     }
@@ -56,6 +57,63 @@ public static class OriginalItemFlowSelfTest
         session.TransferItem(handle,"hand");session.UseSelection(7);
         Require(!items.Records.ContainsKey(handle),"Inactive effect capacity was treated as gameplay data for Water.");
     }
+    static void CheckKindFiveCommandBoundary(NeImage image)
+    {
+        var session=new OpeningGameSession(image,[45,45,45,45],timeProvider:new Clock());
+        var items=(ItemStore)typeof(OpeningGameSession).GetField("items",BindingFlags.Instance|BindingFlags.NonPublic)!.GetValue(session)!;
+        var levels=(LevelWorld)typeof(OpeningGameSession).GetField("levels",BindingFlags.Instance|BindingFlags.NonPublic)!.GetValue(session)!;
+        uint random=0;byte[] item=EffectItemFactoryRules.Create(new(6,10,5,8),ItemDataRecovery.ReadBuilderSegment(image),ref random);
+        ushort handle=items.Allocate(item);Require(items.InsertPlayer(7,handle),"Command-boundary hand setup failed.");
+        _ = session.EncodeApplicationSave();
+        Require(session.StepCachePayloads is not null,"Command-boundary test requires a real nonempty cache payload.");
+        ItemStore.Put(session.Data,0x32c,0x1234);
+        byte[] before=session.Data.ToArray();var records=items.Records.ToDictionary(p=>p.Key,p=>p.Value.ToArray());
+        ushort allocator=session.NextHandle;string caches=System.Text.Json.JsonSerializer.Serialize(session.StepCachePayloads);
+        var previousTrace=OriginalRandomRules.Trace;int draws=0;OriginalRandomRules.Trace=(_,_,_)=>draws++;
+        try
+        {
+            try {session.UseSelection(7);throw new InvalidDataException("Unrecovered item epilogue action was admitted.");}
+            catch(NotSupportedException error){Require(error.Message.Contains("Queued action",StringComparison.Ordinal),"Late queue refusal did not name its operation.");}
+        }
+        finally {OriginalRandomRules.Trace=previousTrace;}
+        Require(session.Data.SequenceEqual(before)&&items.Records.Count==records.Count&&records.All(p=>items.Record(p.Key).SequenceEqual(p.Value))&&
+            session.NextHandle==allocator&&System.Text.Json.JsonSerializer.Serialize(session.StepCachePayloads)==caches&&
+            session.Snapshot().Story is null&&!levels.IsItemCommandInput&&draws==0,"Late item epilogue refusal leaked state, RNG or deferral depth.");
+        ItemStore.Put(session.Data,0x32c,0x39);ItemStore.Put(session.Data,0x32e,10);ItemStore.Put(session.Data,0x330,1);
+        before=session.Data.ToArray();
+        try {session.UseSelection(7);throw new InvalidDataException("Unrecovered repeat-control continuation was admitted.");}
+        catch(NotSupportedException error){Require(error.Message.Contains("1058:0ff6",StringComparison.Ordinal),"Repeat refusal did not name its native operation.");}
+        Require(session.Data.SequenceEqual(before)&&records.All(p=>items.Record(p.Key).SequenceEqual(p.Value))&&!levels.IsItemCommandInput&&session.Snapshot().Story is null,"Repeat-control refusal leaked the item command.");
+        ItemStore.Put(session.Data,0x330,0);ItemStore.Put(session.Data,0x32e,0);
+        ItemStore.Put(session.Data,0x32c,0);uint clock=ItemStore.Read32(session.Data,0x3cfa);
+        Require(session.UseSelection(7).Clock==clock+50&&!levels.IsItemCommandInput,"Item epilogue retry repeated time or retained deferral.");
+        before=session.Data.ToArray();
+        try {session.MovePlayerInput(3);throw new InvalidDataException("Public movement bypassed the open story.");}
+        catch(NotSupportedException error){Require(error.Message.Contains("story",StringComparison.Ordinal),"Public story lock changed.");}
+        Require(session.Data.SequenceEqual(before),"Rejected public story input changed gameplay.");
+        while(session.Snapshot().Story is not null)session.CloseStory();
+        // A world-expiry level-up pauses the50 action. Its queued input must run
+        // after choosing a spell, exactly once, while the modeless story is open.
+        StartingSpellRecovery.ReadTable(image).AsSpan().CopyTo(session.Data.Slice(0x63a));
+        for(int i=0;i<10;i++)ItemStore.Put(session.Data,0x81c+i*2,ushort.MaxValue);
+        ItemStore.Put(session.Data,0x81a,0);ItemStore.Put(session.Data,0x4d04,1);ItemStore.Put32(session.Data,0x4d06,0);
+        session.Data[0x4c56]=11;session.Data[0x4c57]=4;session.Data[0x4c58]=9;
+        ItemStore.Put(session.Data,0x4de0,1);ItemStore.Put(session.Data,0x4de2,0x67);
+        ItemStore.Put(item,12,0x10a6);ItemStore.Put(item,16,0);ItemStore.Put(item,18,1);ItemStore.Put(item,20,0);
+        var start=session.Snapshot();
+        const ushort action=0x39;
+        ItemStore.Put(session.Data,0x32c,action);ItemStore.Put(session.Data,0x32e,10);
+        var pending=session.UseSelection(7);
+        Require(pending.SpellChoice is not null&&pending.X==start.X&&pending.Y==start.Y&&ItemStore.Word(session.Data,0x32c)==action&&!levels.IsItemCommandInput,"Level-up pause prematurely dispatched the item epilogue.");
+        while(session.Snapshot().Story is not null)session.CloseStory();
+        Require(ItemStore.Word(session.Data,0x32c)==action,"Closing the story prematurely dispatched a suspended item command.");
+        var resumed=session.ChooseSpell(pending.SpellChoice!.Choices[0].Index);
+        Require(resumed.SpellChoice is null&&ItemStore.Word(session.Data,0x32c)==0&&resumed.Clock==start.Clock+60&&ItemStore.Word(session.Data,0x32e)==0&&!levels.IsItemCommandInput,"Level-up resume did not finish the queued item input once.");
+        byte[] complete=session.Data.ToArray();
+        try {session.ChooseSpell(0);throw new InvalidDataException("Finished item continuation resumed twice.");}catch(ArgumentException){}
+        Require(session.Data.SequenceEqual(complete),"Repeated spell choice changed a finished item command.");
+    }
+
     static void CheckKindFiveAtomicity(NeImage image)
     {
         var session=new OpeningGameSession(image,[45,45,45,45],timeProvider:new Clock());
