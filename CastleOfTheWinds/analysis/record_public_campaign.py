@@ -116,7 +116,7 @@ class CampaignRecorder:
                            event['start'] <= now <= event['deadline'] for event in events)
         if not original and not continuation:
             raise RuntimeError('Total elapsed-time budget exhausted')
-        if sum(event['kind'] in ('create-intent', 'command-intent', 'observe-intent', 'save-intent', 'reload-intent') for event in events) >= profile['maxCommands']:
+        if sum(event['kind'] in ('create-intent', 'command-intent', 'save-intent', 'reload-intent') for event in events) >= profile['maxCommands']:
             raise RuntimeError('Total command budget exhausted')
         if reload and sum(event['kind'] == 'reload-intent' for event in events) >= profile['maxReloads']:
             raise RuntimeError('Total reload budget exhausted')

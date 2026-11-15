@@ -208,12 +208,24 @@ class RecorderTest(unittest.TestCase):
             self.recorder.continue_window(60)
             with self.assertRaisesRegex(RuntimeError, 'reload budget'):
                 self.recorder.budget(reload=True)
-            used = sum(event['kind'] in ('create-intent', 'command-intent', 'observe-intent',
+            used = sum(event['kind'] in ('create-intent', 'command-intent',
                                         'save-intent', 'reload-intent') for event in self.recorder.events())
             for _ in range(PROFILE['maxCommands'] - used):
                 self.recorder.append({'kind': 'command-intent'})
             with self.assertRaisesRegex(RuntimeError, 'command budget'):
                 CampaignRecorder(self.folder).budget()
+
+    def test_observations_do_not_spend_state_changing_command_budget(self):
+        self.recorder.create_game()
+        for _ in range(PROFILE['maxCommands']):
+            self.recorder.observe()
+        for _ in range(PROFILE['maxCommands'] - 1):
+            self.recorder.command('/move', {'action': 1})
+        with self.assertRaisesRegex(RuntimeError, 'command budget'):
+            self.recorder.command('/move', {'action': 1})
+        events = self.recorder.events()
+        self.assertEqual(sum(event['kind'] == 'observe-intent' for event in events), PROFILE['maxCommands'])
+        self.assertEqual(sum(event['kind'] == 'command-intent' for event in events), PROFILE['maxCommands'] - 1)
 
 
 if __name__ == '__main__':

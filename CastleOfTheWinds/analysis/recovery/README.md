@@ -255,3 +255,8 @@ identity to the same journal. The original manifest and consumed command/reload
 counters remain unchanged. A second window, corrupt checkpoint or duration above
 two hours refuses. This is an explicit continuation of the same character, not a
 new seed/build or a reset of the exhausted attempt.
+
+The `maxCommands` cap counts state-changing create/command/save/reload requests.
+Read-only state/scene observations remain journaled and subject to the same
+wall-clock window, but do not consume gameplay-command capacity. A regression
+keeps the command limit enforced after arbitrarily many observations.
