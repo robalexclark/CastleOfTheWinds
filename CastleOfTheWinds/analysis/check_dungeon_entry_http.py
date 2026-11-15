@@ -794,7 +794,7 @@ def hunt_until_level(prefix,level,target_level):
     target_lock=None
     phase_door_positions=set()
     emergency_phase_door_used=False
-    for actions in range(4096):
+    for actions in range(256):
         state=request(prefix)['state']
         if state['deathReason'] or state['level']>=target_level:return state,actions
         if state['area']!=level:raise AssertionError(('Public hunt left its floor',level,state['area']))
@@ -916,7 +916,7 @@ def hunt_until_level(prefix,level,target_level):
         state=request(prefix+'/move',{'action':attack},training_target_positions=training_positions)
         if state['deathReason']:return state,actions+1
         if campaign_poison_requires_town(prefix,state):return state,actions+1
-    return request(prefix)['state'],4096
+    return request(prefix)['state'],256
 
 def train_current_floor(prefix,level):
     state=request(prefix)['state']
@@ -961,6 +961,11 @@ def train_current_floor(prefix,level):
     print('PUBLIC_FLOOR_COMBAT_PROGRESSION','floor',level,'characterLevel',state['level'],'actions',actions,
           'targetLevel',target_level,'health',state['health'],'/',state['maximumHealth'],'death',state['deathReason'])
     if not state['deathReason'] and state['level']<target_level:
+        if actions>=256:
+            print('PUBLIC_CAMPAIGN_TRAINING_EXHAUSTED',json.dumps({'floor':level,
+                  'characterLevel':state['level'],'targetLevel':target_level,'actions':actions,
+                  'reason':'training-budget-exhausted'},separators=(',',':')),flush=True)
+            return state
         scene=request(prefix+'/scene')['scene']
         actors=[obj for obj in scene['objects'] if obj['state'][0] or obj['state'][1]]
         reachable_target=level<7 and actors and has_reachable_training_target(prefix,state)

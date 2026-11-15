@@ -43,17 +43,18 @@ round trip. No complete new-character campaign has reached that ending through
 the public interface. Campaigns at difficulties 1–3 are outstanding. The
 published build boots from supplied game files, but its current Episode II
 scene check expects an explicit refusal.
-One fixed difficulty-0 recorded public run reached generated area3, returned to
-town for armor and a hammer, then retreated and healed after an unfavorable
-floor3 fight. It later killed a Giant Rat and Giant Bat, explored to the down stair,
-and saved at full health. Its fixed two-hour budget expired at character level1,
-with no ending; the journal records incomplete acceptance and preserves its saves
-outside the repository.
+The recorded difficulty-0 character continued through the public HTTP API to
+area12 and character level4, returning the parchment and visiting the later
+campaign areas without prepared statistics. Four deaths matched native behavior
+before save reloads. The first additional two-hour window expired without an
+ending. Its area12 save independently preserves13 inactive floors, full nested
+inventory properties, spells, experience/story and timed effects across fresh
+HTTP processes. A revised bounded controller removes the exponential
+character-level-equals-depth farming target; its ending result remains pending.
 
-The latest aggregate passed in 500.612 seconds against a 593.94-second budget
-for the inactive-floor save-validation packet; its report records the pre-commit
-dirty tree based on `46f50789`. Managed all took 203.756 seconds and the native
-driver took 282.743 seconds, with the consumed clean-start reservation skipped.
+The latest aggregate passed in 503.113 seconds against a 593.94-second budget
+for the committed campaign-harness packet at `383d6626` (clean tree). Managed
+all took 205.141 seconds and the native driver took 282.289 seconds, with the consumed clean-start reservation skipped.
 Release build, managed all, native driver and prepared ending/save checks passed.
 Sixteen inactive floor payloads also match byte-for-byte after a fresh-process
 reload. The original page15 fixture has no inactive floors; that case does not

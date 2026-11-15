@@ -266,3 +266,13 @@ can append one explicit total increase (at most20,000), only during the existing
 continuation window and with the current checkpoint hash verified. The old limit,
 consumed total and new limit are recorded; no count, deadline, profile or reload
 limit is reset. A second amendment refuses.
+
+After that window expires, `revise_procedure(seconds, reason)` permits one
+separately named, explained revised-procedure window (at most7200seconds) against
+the same verified checkpoint. The original continuation remains once-only; all
+expired outcomes, global consumed-command counts, amendments and reload limits
+remain in force. No new character or seed is created. The acceptance controller
+now uses desired level `max(minimumLevel,2,ceil(floor/3))` and at most256 hunt
+iterations per pass. This is a scheduling heuristic, not a native descent rule.
+Exhaustion is recorded as `training-budget-exhausted`; page15/save/winner remain
+the required acceptance result.

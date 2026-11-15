@@ -169,13 +169,14 @@ def should_checkpoint_floor(rank, deepest_rank):
     return rank > deepest_rank
 
 def campaign_training_target(level, minimum_level, current_level, depth_scaled=False):
-    return max(minimum_level, level if depth_scaled else min(level, current_level + 1))
+    # Acceptance-controller scheduling heuristic, never a native descent requirement.
+    return max(minimum_level, 2, (level + 2) // 3) if depth_scaled else max(minimum_level, min(level, current_level + 1))
 
 def retain_campaign_target(current, candidates):
     return current if current in candidates else candidates[0] if candidates else None
 
 def campaign_depth_target_reached(level, minimum_level, current_level):
-    return current_level >= max(minimum_level, level)
+    return current_level >= campaign_training_target(level, minimum_level, current_level, depth_scaled=True)
 
 def has_poison_attack_descriptor(entity):
     if len(entity) < 34 or len(entity) < 34 + entity[18] * 4:

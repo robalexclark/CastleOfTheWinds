@@ -180,6 +180,103 @@ class RecorderTest(unittest.TestCase):
         self.assertEqual((self.folder / 'manifest.json').read_bytes(), manifest)
         self.assertEqual(self.recorder.events()[:-1], history)
 
+    def test_revised_procedure_preserves_history_caps_and_both_deadlines(self):
+        self.recorder.create_game()
+        saved = self.recorder.save()
+        self.recorder.reload()
+        manifest = (self.folder / 'manifest.json').read_bytes()
+        expired = self.recorder.manifest['startedAt'] + PROFILE['maxSeconds'] + 1
+        with patch('analysis.record_public_campaign.time.time', return_value=expired):
+            first = self.recorder.continue_window(60)
+            used = sum(event['kind'] in ('create-intent', 'command-intent', 'save-intent', 'reload-intent') for event in self.recorder.events())
+            for _ in range(PROFILE['maxCommands'] - used):
+                self.recorder.append({'kind': 'command-intent'})
+            self.recorder.increase_command_budget(20000)
+        history = self.recorder.events()
+        with patch('analysis.record_public_campaign.time.time', return_value=first['deadline'] + 1):
+            with self.assertRaisesRegex(RuntimeError, 'elapsed-time budget'):
+                self.recorder.budget()
+            revised = self.recorder.revise_procedure(7200, 'Replace exponential depth training with bounded native-backed progression')
+            self.assertEqual(revised['save'], saved['name'])
+            self.assertEqual(revised['saveSha256'], saved['sha256'])
+            self.assertEqual(revised['deadline'], revised['start'] + 7200)
+            reopened = CampaignRecorder(self.folder)
+            reopened.budget()
+            with self.assertRaisesRegex(RuntimeError, 'reload budget'):
+                reopened.budget(reload=True)
+            with self.assertRaisesRegex(RuntimeError, 'already has'):
+                reopened.revise_procedure(1, 'Another explained procedure revision')
+            with self.assertRaisesRegex(RuntimeError, 'already has'):
+                reopened.continue_window(1)
+            used = sum(event['kind'] in ('create-intent', 'command-intent', 'save-intent', 'reload-intent') for event in reopened.events())
+            for _ in range(20000 - used):
+                reopened.append({'kind': 'command-intent'})
+            with self.assertRaisesRegex(RuntimeError, 'command budget'):
+                reopened.budget()
+        self.assertEqual((self.folder / 'manifest.json').read_bytes(), manifest)
+        self.assertEqual(self.recorder.events()[:len(history)], history)
+        with patch('analysis.record_public_campaign.time.time', return_value=revised['deadline'] + 1):
+            with self.assertRaisesRegex(RuntimeError, 'elapsed-time budget'):
+                reopened.budget()
+        with patch('analysis.record_public_campaign.time.time', return_value=revised['start'] - 0.5):
+            with self.assertRaisesRegex(RuntimeError, 'elapsed-time budget'):
+                reopened.budget()
+
+    def test_revised_procedure_rejects_missing_active_or_corrupt_checkpoint(self):
+        reason = 'Correct the documented progression procedure without resetting this character'
+        with self.assertRaisesRegex(RuntimeError, 'expired continuation'):
+            self.recorder.revise_procedure(60, reason)
+        self.recorder.create_game()
+        saved = self.recorder.save()
+        expired = self.recorder.manifest['startedAt'] + PROFILE['maxSeconds'] + 1
+        with patch('analysis.record_public_campaign.time.time', return_value=expired):
+            first = self.recorder.continue_window(60)
+            with self.assertRaisesRegex(RuntimeError, 'not exhausted'):
+                self.recorder.revise_procedure(60, reason)
+        before = self.recorder.events()
+        with patch('analysis.record_public_campaign.time.time', return_value=first['deadline'] + 1):
+            (self.folder / 'saves' / saved['name']).write_bytes(b'corrupt')
+            with self.assertRaisesRegex(RuntimeError, 'hash'):
+                self.recorder.revise_procedure(60, reason)
+            self.assertEqual(self.recorder.events(), before)
+            with patch.object(self.recorder, 'pointer', return_value=None):
+                with self.assertRaisesRegex(RuntimeError, 'saved checkpoint'):
+                    self.recorder.revise_procedure(60, reason)
+            with patch.object(self.recorder, 'pointer', return_value={'save': '../outside.sav'}):
+                with self.assertRaisesRegex(ValueError, 'file in this run'):
+                    self.recorder.revise_procedure(60, reason)
+
+    def test_revised_procedure_rejects_invalid_duration_and_reason_without_events(self):
+        before = self.recorder.events()
+        for seconds in (0, -1, 7201, 1.5, True, float('inf'), float('nan')):
+            with self.subTest(seconds=seconds), self.assertRaises(ValueError):
+                self.recorder.revise_procedure(seconds, 'An explained correction to the progression procedure')
+        for reason in ('', '   ', 'retry', 'x' * 25, '1 2 333333333333333333333', None, True):
+            with self.subTest(reason=reason), self.assertRaisesRegex(ValueError, 'substantive'):
+                self.recorder.revise_procedure(60, reason)
+        self.assertEqual(self.recorder.events(), before)
+
+    def test_revised_procedure_does_not_amend_original_command_cap(self):
+        self.recorder.create_game()
+        self.recorder.save()
+        expired = self.recorder.manifest['startedAt'] + PROFILE['maxSeconds'] + 1
+        with patch('analysis.record_public_campaign.time.time', return_value=expired):
+            first = self.recorder.continue_window(1)
+        with patch('analysis.record_public_campaign.time.time', return_value=first['deadline']):
+            with self.assertRaisesRegex(RuntimeError, 'not exhausted'):
+                self.recorder.revise_procedure(1, 'Correct the documented progression procedure')
+        with patch('analysis.record_public_campaign.time.time', return_value=first['deadline'] + 1):
+            revised = self.recorder.revise_procedure(1, 'Correct the documented progression procedure')
+            used = sum(event['kind'] in ('create-intent', 'command-intent', 'save-intent', 'reload-intent') for event in self.recorder.events())
+            for _ in range(PROFILE['maxCommands'] - used):
+                self.recorder.append({'kind': 'command-intent'})
+            with self.assertRaisesRegex(RuntimeError, 'command budget'):
+                self.recorder.budget()
+            self.assertFalse(any(event['kind'] == 'command-budget-amendment' for event in self.recorder.events()))
+        with patch('analysis.record_public_campaign.time.time', return_value=revised['deadline'] + 1):
+            with self.assertRaisesRegex(RuntimeError, 'elapsed-time budget'):
+                self.recorder.budget()
+
     def test_continuation_requires_expiry_and_intact_saved_checkpoint(self):
         with self.assertRaisesRegex(RuntimeError, 'not exhausted'):
             self.recorder.continue_window(60)

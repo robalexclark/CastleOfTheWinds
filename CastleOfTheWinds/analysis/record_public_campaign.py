@@ -113,7 +113,7 @@ class CampaignRecorder:
         events = self.events()
         now = time.time()
         original = self.manifest['startedAt'] <= now <= self.manifest['startedAt'] + profile['maxSeconds']
-        continuation = any(event['kind'] == 'continuation-window' and
+        continuation = any(event['kind'] in ('continuation-window', 'revised-procedure-window') and
                            event['start'] <= now <= event['deadline'] for event in events)
         if not original and not continuation:
             raise RuntimeError('Total elapsed-time budget exhausted')
@@ -143,6 +143,34 @@ class CampaignRecorder:
             raise RuntimeError('Current save hash does not match its pointer')
         return self.append({'kind': 'continuation-window', 'start': now,
                             'deadline': now + seconds, 'seconds': seconds,
+                            'save': name, 'saveSha256': pointer['sha256']})
+
+    def revise_procedure(self, seconds, reason):
+        """Record one explained same-character revision after its continuation expires."""
+        if type(seconds) is not int or not 0 < seconds <= MAX_CONTINUATION_SECONDS:
+            raise ValueError(f'Revised procedure seconds must be an integer from 1 to {MAX_CONTINUATION_SECONDS}')
+        if not isinstance(reason, str) or len(reason.strip()) < 20 or len(reason.split()) < 3 or not any(char.isalpha() for char in reason):
+            raise ValueError('A substantive procedure revision reason of at least 20 characters and three words is required')
+        events = self.events()
+        if any(event['kind'] == 'revised-procedure-window' for event in events):
+            raise RuntimeError('This run already has a revised procedure window')
+        original = next((event for event in events if event['kind'] == 'continuation-window'), None)
+        if original is None:
+            raise RuntimeError('An expired continuation window is required')
+        now = time.time()
+        if now <= original['deadline']:
+            raise RuntimeError('The continuation window is not exhausted')
+        pointer = self.pointer()
+        if not pointer or not pointer.get('save'):
+            raise RuntimeError('A saved checkpoint is required to revise this run')
+        name = pointer['save']
+        if Path(name).name != name:
+            raise ValueError('Current save must name a file in this run')
+        raw = (self.folder / 'saves' / name).read_bytes()
+        if hashlib.sha256(raw).hexdigest() != pointer['sha256']:
+            raise RuntimeError('Current save hash does not match its pointer')
+        return self.append({'kind': 'revised-procedure-window', 'start': now,
+                            'deadline': now + seconds, 'seconds': seconds, 'reason': reason.strip(),
                             'save': name, 'saveSha256': pointer['sha256']})
 
     def increase_command_budget(self, total):

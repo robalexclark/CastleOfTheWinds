@@ -267,11 +267,49 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertEqual(campaign_training_target(10, 3, 3), 4)
         self.assertEqual(campaign_training_target(20, 3, 19), 20)
         self.assertEqual(campaign_training_target(10, 8, 3), 8)
-        self.assertEqual(campaign_training_target(3, 2, 1, depth_scaled=True), 3)
-        self.assertEqual(campaign_training_target(10, 3, 3, depth_scaled=True), 10)
-        self.assertEqual(campaign_training_target(10, 3, 10, depth_scaled=True), 10)
-        self.assertFalse(campaign_depth_target_reached(3, 2, 2))
-        self.assertTrue(campaign_depth_target_reached(3, 2, 3))
+        self.assertEqual(campaign_training_target(3, 2, 1, depth_scaled=True), 2)
+        self.assertEqual(campaign_training_target(10, 3, 3, depth_scaled=True), 4)
+        self.assertEqual(campaign_training_target(10, 3, 10, depth_scaled=True), 4)
+        self.assertEqual(campaign_training_target(16, 1, 1, depth_scaled=True), 6)
+        self.assertEqual(campaign_training_target(12, 1, 4, depth_scaled=True), 4)
+        for floor, expected in ((1,2),(3,2),(6,2),(7,3),(9,3),(10,4),(20,7)):
+            with self.subTest(floor=floor):
+                self.assertEqual(campaign_training_target(floor, 1, 1, depth_scaled=True), expected)
+                self.assertFalse(campaign_depth_target_reached(floor, 1, expected-1))
+                self.assertTrue(campaign_depth_target_reached(floor, 1, expected))
+        self.assertEqual(campaign_training_target(16, 8, 1, depth_scaled=True), 8)
+        self.assertFalse(campaign_depth_target_reached(16, 8, 7))
+        self.assertTrue(campaign_depth_target_reached(16, 8, 8))
+
+    def test_training_iteration_budget_is_bounded_and_not_classified_unreachable(self):
+        source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
+        nodes={node.name:node for node in ast.parse(source).body if isinstance(node,ast.FunctionDef)}
+        state={'area':16,'level':1,'health':14,'maximumHealth':14,'deathReason':None,
+               'story':{'id':7},'ending':None,'spells':[]}
+        closes=[]
+        def request(path,body=None):
+            if path.endswith('/story/close'):
+                closes.append(path)
+                return dict(state)
+            if path.endswith('/scene'):return {'scene':{'objects':[]}}
+            return {'state':dict(state)}
+        namespace={'request':request}
+        exec(compile(ast.Module(body=[nodes['hunt_until_level']],type_ignores=[]),'<actual-hunt>','exec'),namespace)
+        with patch('sys.stdout',new=io.StringIO()):
+            result,actions=namespace['hunt_until_level']('/api/games/same-character',16,6)
+        self.assertEqual(len(closes),256)
+        self.assertEqual(actions,256)
+        namespace.update({'http_request':lambda path:{'state':{}},
+                          'should_cast_campaign_shield':lambda *args:False,
+                          'has_player_shield':lambda *args:False,
+                          'campaign_training_target':campaign_training_target,'minimum_level':1,
+                          'os':os,'json':json,'campaign_poison_requires_town':lambda *args:False,
+                          'hunt_until_level':lambda *args:(result,actions)})
+        exec(compile(ast.Module(body=[nodes['train_current_floor']],type_ignores=[]),'<actual-training>','exec'),namespace)
+        with patch.dict(os.environ,{'COTW_DEPTH_SCALED_TRAINING':'1'}), patch('sys.stdout',new=io.StringIO()) as output:
+            self.assertEqual(namespace['train_current_floor']('/api/games/same-character',16),result)
+        self.assertIn('training-budget-exhausted',output.getvalue())
+        self.assertNotIn('UNREACHABLE',output.getvalue())
 
     def test_campaign_training_keeps_its_target_until_defeated_or_unavailable(self):
         self.assertEqual(retain_campaign_target((34,25),[(34,25),(19,19)]),(34,25))
@@ -305,9 +343,9 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertIn("'reason':'no-reachable-safe-creature-targets'",block)
         self.assertNotIn("PUBLIC_CAMPAIGN_TRAINING_BLOCKED",acceptance)
         self.assertFalse(campaign_depth_target_reached(3, 2, 1))
-        self.assertFalse(campaign_depth_target_reached(3, 2, 2))
+        self.assertTrue(campaign_depth_target_reached(3, 2, 2))
         self.assertTrue(campaign_depth_target_reached(3, 2, 3))
-        self.assertFalse(campaign_depth_target_reached(10, 8, 8))
+        self.assertTrue(campaign_depth_target_reached(10, 8, 8))
         self.assertTrue(campaign_depth_target_reached(10, 8, 10))
 
     def test_floor_training_avoids_poison_attacks_without_a_cure(self):
@@ -386,7 +424,7 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertIn('PUBLIC_TRAINING_ROUTE_STUCK',hunt)
         self.assertIn("'targetRoutes':target_routes",hunt)
         self.assertIn("'actors':[{'position'",hunt)
-        self.assertIn("return request(prefix)['state'],4096",hunt)
+        self.assertIn("return request(prefix)['state'],256",hunt)
         after_parchment=source.split('def continue_public_campaign_after_parchment',1)[1].split('\ndef continue_public_campaign_from_floor',1)[0]
         self.assertIn('train_current_floor(prefix,7)',after_parchment)
         self.assertIn('train_current_floor(prefix,8)',after_parchment)
@@ -1102,7 +1140,9 @@ class RecoveryGatesTest(unittest.TestCase):
         self.assertIn("'COTW_DIFFICULTY': '0'",acceptance)
         self.assertIn("'COTW_MIN_LEVEL_BEFORE_DESCENT': '1'",acceptance)
         self.assertIn("'COTW_DEPTH_SCALED_TRAINING': '1'",acceptance)
-        self.assertIn("'depthScaledTarget':'max(minimumLevel,floor)'",acceptance)
+        self.assertIn("'depthScaledTarget':'max(minimumLevel,2,(floor+2)//3)'",acceptance)
+        self.assertIn("'trainingIterationLimit':256",acceptance)
+        self.assertIn('not a native descent requirement',acceptance)
         self.assertIn("'connectorTrainingTarget':'max(minimumLevel,2)'",acceptance)
         self.assertIn("'attemptLimit':attempt_limit",acceptance)
         self.assertIn("attempt_limit=int(os.environ.get('COTW_ENDING_ACCEPTANCE_ATTEMPT_LIMIT','1'))",acceptance)
