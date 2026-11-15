@@ -6769,7 +6769,8 @@
       "entryPoints": [
         "1050:0494",
         "1050:0714",
-        "1040:0000 actions9/10"
+        "1040:0000 actions9/10",
+        "1050:097a"
       ],
       "callers": [
         "OpeningGameSession.UseStair",
@@ -6785,6 +6786,8 @@
         "e1-level-cache-transition"
       ],
       "evidenceReferences": [
+        "evidence/ghidra/episode-1-movement/1050_097a-FUN_1050_097a.c",
+        "evidence/ghidra/episode-1-movement/1050_09c4-FUN_1050_09c4.c",
         "evidence/ghidra/episode-1-opening-transitions/1050_0494-FUN_1050_0494.c",
         "evidence/ghidra/episode-1-opening-transitions/1050_0714-FUN_1050_0714.c",
         "evidence/ghidra/episode-1-opening-transitions/1040_0780-FUN_1040_0780.c",
@@ -6799,15 +6802,18 @@
         "analysis/recovery/episode-1-global-cache-arena-regression.json.gz"
       ],
       "owningTests": [
+        "DungeonEntrySelfTest",
+        "BurnedTownEntryStorySelfTest",
         "analysis/test_recovery_gates.py",
         "analysis/test_turn_driver.py"
       ],
       "missingOperations": [
-        "1050:0494 regeneration and zero-timestamp loaded-cache reconstruction, plus1050:0714 interactive catch-up continuation, remain incomplete; see e1-level-cache-transition. Remaining per-floor public route admissions do not establish general stair transitions."
+        "1050:0494 regeneration and zero-timestamp loaded-cache reconstruction, plus1050:0714 interactive catch-up continuation, remain incomplete; see e1-level-cache-transition. Fixed-area/story transition classes retain scoped source/destination restrictions; normal explicit procedural destinations now use operation preflight and current-metadata public authorization."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "working-tree",
+      "lastVerifiedCommit": "c8ec0d61d00d58c16f0f30c8508e87a8021e31ec",
       "knownDivergences": [
+        "Normal explicit procedural0494 entries0..5 now share the recovered memory/disk/miss-construction capability checks with random entryFFFF, independent of floor-pair admissions. Public CanEnterPlayerRoute/RequirePlayerRoute instead require an exact destination/entry pair in one of the current area's six native metadata records; unchanged OpeningGameSession.TryConnection and stair/event dispatch still require the actual source tile/coordinates. Direct level-enter driver calls loader RequireCanEnter, matching native0494 rather than pretending a public input. Existing wrong-entry/public-route and unchanged-state negatives remain. This does not recover fixed-area activation, regeneration, interactive catch-up or loaded-clock0 reconstruction.",
         "The public area3 stair-entry diagnostic matches map, clock, messages, 505 ordered RNG draws, retained logical record order/count/content, and level-cache payload. Native 10b0:1c8e allocates temporary 25-byte and 93-byte LocalAlloc records and frees them before destination construction; the Unicorn driver retains those freed numeric IDs in its monotonic nextHandle counter while C# serializes the cache into byte arrays. The differential canonicalizes retained heap handles by allocation order and compares record references, while requiring equal retained record count/order and cache bytes. It excludes only DS:0x0cc6-0x0ccb, the native temporary serialized-level buffer cursor/capacity/global handle, and DS:0x0cd4, the timezone initialization sentinel set by 1010:279a; timezone-dependent gameplay data remains compared. This is a development branch diagnostic, not held-out stair-transition coverage.",
         "Public stair transition comparisons now carry the memory-cache allocation cursor through the managed step state so subsequent native and managed heap handles remain aligned. The native step view has no cursor field when its default cursor is active; comparisons normalize only the equivalent defaults (0x4000,1) and continue checking non-default cursor values. Native area3 stair diagnostics established two temporary LocalAlloc calls at 10b0:1c8e/10b0:2d60; their process-local identities remain excluded by the range-specific justification above.",
         "The native step harness shims Win16 USER ordinal61 SCROLLWINDOW with its 14-byte argument pop and BOOL success result; its role is redrawing the client area after scrolling. Native movement can update only the viewport bounds when DUNGEONWNDPROC (1000:0b72) has initialized margins that the public HTTP session omits. The public differential therefore normalizes only DS:0x3d84, 0x4be8, 0x4dde and 0x3cf6, and retains exact comparison of player/map/actor/item/effect/clock/RNG/message state and all other data bytes. A focused regression proves unrelated health bytes remain mismatches. This is a range-specific presentation exclusion, not a gameplay admission.",
@@ -7217,11 +7223,12 @@
         "1050:0494 DS0486 procedural regeneration must discard memory/disk caches and construct; saved-clock stack locals are uninitialized on this branch, so caller/provenance evidence is still required before implementing its0714 continuation.",
         "1050:0714 interactive effect catch-up continuation remains unrecovered; entry refuses atomically rather than publishing before a spell-choice continuation completes.",
         "1050:0494 loaded-cache clock0 triggers1050:0694 construction after restoring a nonempty world. That loaded-cache-to-constructor continuation remains unrecovered and now refuses atomically for memory/disk cache loads.",
-        "1050:0494 explicit/fixed transition classes still have per-floor source restrictions. Recover remaining1050:097a connection/event and destination story/input conditions before replacing those ordinal admissions; normal cached/uncached procedural random entry is now recovered."
+        "1050:0494 fixed-area/story transition classes still have source/destination restrictions. Normal explicit procedural entries0..5 and random entryFFFF share recovered loader capabilities; remaining fixed destination constructors and story/input conditions require separate operation recovery."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "working-tree",
+      "lastVerifiedCommit": "c8ec0d61d00d58c16f0f30c8508e87a8021e31ec",
       "knownDivergences": [
+        "Normal explicit0494 loader comparisons cover cached and constructed6/10/14/20 under two clocks and difficulty0/3, disk14, and every entry0..5 in retained and constructed14, including unused metadata0,0 behavior. Full map, logical heap/cache payload, messages and ordered RNG match without new exclusions, captures or reservation replay. Regeneration, unresolved descriptors and orphan memory payloads refuse with unchanged complete state/RNG; DungeonEntrySelfTest verifies unsupported global callbacks leave source data/queue/allocator/cache untouched. Described procedural cache timestamp0 is now rejected by pure capability/preflight before source release; direct LevelWorld.Enter tests cover memory/disk zero-clock payloads and invalid entry6 without relying on a step-driver rollback. The defensive post-load zero-clock guard remains for other transition classes. Companion placement is unchanged and not newly parameterized by this packet.",
         "Native0494 entryFFFF dispatches1058:04f4(mode1). Cached procedural random arrivals now use metadata, resolved cache payload, regeneration state and supported callback conditions rather than the old floor-origin route restrictions. Native/managed comparisons cover memory cached6/10/14, disk cached14 and19\u2192construct20\u219219\u2192cached random20, including full gameplay, logical heap/cache payloads and ordered RNG. The level-enter driver pins its constructor clock to the existing fixed native instant; no admission depends on that clock.",
         "Native disk14 reached DOS INT21/AH42 seek, previously absent from the virtual cache harness. Seek now shares the fread descriptor cursor, supports native origins0/1/2 and signed32-bit offsets, and returns native offset/carry state. Existing disk Rune9 remains a regression. No extra comparison exclusions, fixtures or reservation changes.",
         "These are development regressions, not held-out or complete-campaign evidence. Regeneration, fixed-area callback catch-up, interactive resume continuation and other unproven route operations remain named limitations.",

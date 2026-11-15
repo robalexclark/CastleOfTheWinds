@@ -27,11 +27,12 @@ public static class DungeonEntrySelfTest
         levels.Enter(1, 0);
         levels.Enter(2, 0);
         if (!levels.CanEnter(3, 0)) throw new InvalidDataException("The generated area3 remains guarded.");
-        if (levels.CanEnter(6, 0) || !levels.CanEnter(6, ushort.MaxValue) || levels.CanEnterPlayerRoute(6, 0))
+        if (!levels.CanEnter(6, 0) || !levels.CanEnter(6, ushort.MaxValue) || levels.CanEnterPlayerRoute(6, 0))
             throw new InvalidDataException("Level6 random construction or the separate level5 stair route differs.");
         foreach (ushort guarded in Enumerable.Range(7, 13).Select(level => (ushort)level))
         {
-            if (levels.CanEnter(guarded, 0) || levels.CanEnter(guarded, ushort.MaxValue) != levels.IsProcedural(guarded))
+            if (levels.CanEnter(guarded, 0) != levels.IsProcedural(guarded) || levels.CanEnterPlayerRoute(guarded, 0) ||
+                levels.CanEnter(guarded, ushort.MaxValue) != levels.IsProcedural(guarded))
                 throw new InvalidDataException($"Level {guarded} random-entry metadata or explicit route differs.");
         }
         if (levels.CanEnter(21, 0) || levels.CanEnter(21, ushort.MaxValue))
@@ -74,10 +75,15 @@ public static class DungeonEntrySelfTest
         byte[] slowBefore = slowRecord.ToArray(), fastBefore = fastRecord.ToArray();
         ItemStore.Put(slowRecord, TimedEffectRules.HeaderBytes + 2, 31);
         byte[] unsupportedBefore = slowRecord.ToArray(), dataBefore = data.ToArray(); ushort nextHandle = store.NextHandle;
-        bool unsupportedEffectRefused = false;
-        try { levels.RequireCanEnter(2, 2); } catch (NotSupportedException) { unsupportedEffectRefused = true; }
-        if (!unsupportedEffectRefused || !data.SequenceEqual(dataBefore) || !slowRecord.SequenceEqual(unsupportedBefore) || store.NextHandle != nextHandle)
-            throw new InvalidDataException("Unsupported global timed damage did not refuse before transition mutation.");
+        string cacheBefore = System.Text.Json.JsonSerializer.Serialize(levels.StepCachePayloads);
+        foreach (var (destination, entry) in new (ushort, ushort)[] { (2, 2), (4, 0) })
+        {
+            bool unsupportedEffectRefused = false;
+            try { levels.RequireCanEnter(destination, entry); } catch (NotSupportedException) { unsupportedEffectRefused = true; }
+            if (!unsupportedEffectRefused || !data.SequenceEqual(dataBefore) || !slowRecord.SequenceEqual(unsupportedBefore) || store.NextHandle != nextHandle ||
+                System.Text.Json.JsonSerializer.Serialize(levels.StepCachePayloads) != cacheBefore)
+                throw new InvalidDataException("Unsupported global timed damage did not refuse before source/cache transition mutation.");
+        }
         slowBefore.CopyTo(slowRecord, 0);
         if (!levels.CanEnter(2, 2)) throw new InvalidDataException("Recovered slow/fast poison lists blocked a cached level transition.");
 
@@ -116,7 +122,7 @@ public static class DungeonEntrySelfTest
                     throw new InvalidDataException("Recorded level5 stair entry to level6 is guarded.");
                 byte[] beforeWrongEntry = data.ToArray(); string? wrongEntryRefusal = null;
                 try { levels.RequirePlayerRoute(6, 2); } catch (NotSupportedException error) { wrongEntryRefusal = error.Message; }
-                if (wrongEntryRefusal != "Level6 is connected only through level5's recorded down stairs." ||
+                if (wrongEntryRefusal != "Native1050:097a player transition requires a current metadata connection to the requested destination and entry." ||
                     !data.SequenceEqual(beforeWrongEntry) || levels.CanEnterPlayerRoute(6, 2))
                     throw new InvalidDataException("Level6 admitted an unrecorded player entry.");
                 levels.RequirePlayerRoute(destination, destinationEntry);
@@ -179,9 +185,11 @@ public static class DungeonEntrySelfTest
         try { levels.RequirePlayerRoute(6, ushort.MaxValue); } catch (NotSupportedException error) { level6RandomRefusal = error.Message; }
         if (level6RandomRefusal is not null || !data.SequenceEqual(level6RandomGuard))
             throw new InvalidDataException("Random level6 arrival preflight failed or mutated the current floor.");
+        CheckExplicitEntryRefusalBeforeSourceRelease(levels, store, data);
         WorldScheduler.RequireSupported(levels, store);
         foreach (ushort guarded in Enumerable.Range(7, 14).Select(level => (ushort)level))
-            if (levels.CanEnter(guarded, 0) || levels.CanEnter(guarded, ushort.MaxValue) != levels.IsProcedural(guarded))
+            if (levels.CanEnter(guarded, 0) != levels.IsProcedural(guarded) || levels.CanEnterPlayerRoute(guarded, 0) ||
+                levels.CanEnter(guarded, ushort.MaxValue) != levels.IsProcedural(guarded))
                 throw new InvalidDataException($"Level6 random-entry metadata or explicit connection to {guarded} differs.");
         if (levels.CanEnterPlayerRoute(20, 0))
             throw new InvalidDataException("Level20 admitted a player route from level3.");
@@ -212,5 +220,44 @@ public static class DungeonEntrySelfTest
             throw new InvalidDataException("Distinct sampled seeds produced an identical generated level.");
 
         Console.WriteLine("PASS dungeon entry: stairs reach levels3–6, procedural random arrivals preflight, wrong explicit links and unsupported fixed trap destinations refuse atomically.");
+    }
+    static void CheckExplicitEntryRefusalBeforeSourceRelease(LevelWorld levels, ItemStore store, byte[] data)
+    {
+        var original = System.Text.Json.JsonSerializer.SerializeToElement(levels.StepCachePayloads);
+        var memory = original.GetProperty("memory").EnumerateObject().ToDictionary(pair => byte.Parse(pair.Name), pair => Convert.FromHexString(pair.Value.GetString()!));
+        var disk = original.GetProperty("disk").EnumerateObject().ToDictionary(pair => ushort.Parse(pair.Name), pair => Convert.FromHexString(pair.Value.GetString()!));
+        ushort nextMemory = original.GetProperty("nextCacheHandle").GetUInt16(), nextDisk = original.GetProperty("nextDiskCacheToken").GetUInt16();
+        byte[] originalData = data.ToArray();
+        foreach (bool diskCache in new[] { false, true })
+        {
+            var preparedMemory = memory.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
+            var preparedDisk = disk.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
+            byte[] zeroClock = preparedMemory[5]; Array.Clear(zeroClock, 0, 4);
+            if (diskCache)
+            {
+                preparedMemory.Remove(5); preparedDisk.Add(nextDisk, zeroClock);
+                ItemStore.Put(data, 0x3d8c + 5 * 36, 0); ItemStore.Put(data, 0x3d8e + 5 * 36, nextDisk);
+            }
+            var tested = new LevelWorld(levels.World, store, levels.Image, levels.ObjectHandles,
+                readLocalClock: () => new DateTime(1993, 8, 7, 14, 22, 9));
+            tested.RestoreStepCachePayloads(preparedMemory, preparedDisk, nextMemory, diskCache ? checked((ushort)(nextDisk + 1)) : nextDisk);
+            byte[] before = data.ToArray(); var world = tested.World; ushort next = store.NextHandle;
+            var records = store.Records.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
+            string payloads = System.Text.Json.JsonSerializer.Serialize(tested.StepCachePayloads);
+            bool refused = false;
+            try { tested.Enter(5, 0); }
+            catch (NotSupportedException error) when (error.Message.Contains("zero-timestamp loaded cache", StringComparison.Ordinal)) { refused = true; }
+            if (!refused || tested.CanEnter(5, 0) || !data.SequenceEqual(before) || !ReferenceEquals(tested.World, world) || store.NextHandle != next ||
+                System.Text.Json.JsonSerializer.Serialize(tested.StepCachePayloads) != payloads || records.Count != store.Records.Count ||
+                records.Any(pair => !store.Records.TryGetValue(pair.Key, out var current) || !current.SequenceEqual(pair.Value)))
+                throw new InvalidDataException("Direct explicit entry released source/cache/heap before refusing a zero-timestamp destination.");
+            originalData.CopyTo(data, 0);
+        }
+        byte[] invalidBefore = data.ToArray(); string invalidCaches = System.Text.Json.JsonSerializer.Serialize(levels.StepCachePayloads);
+        bool invalidRefused = false;
+        try { levels.Enter(5, 6); } catch (ArgumentOutOfRangeException) { invalidRefused = true; }
+        if (!invalidRefused || levels.CanEnter(5, 6) || levels.CanEnterPlayerRoute(5, 6) || !data.SequenceEqual(invalidBefore) ||
+            System.Text.Json.JsonSerializer.Serialize(levels.StepCachePayloads) != invalidCaches)
+            throw new InvalidDataException("Invalid explicit entry6 was admitted or mutated transition state.");
     }
 }

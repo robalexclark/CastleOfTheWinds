@@ -475,7 +475,7 @@ internal static class TurnStepDriver
                 if (operation == "level-enter")
                 {
                     ushort destination = input.GetProperty("level").GetUInt16(), entry = input.GetProperty("entry").GetUInt16();
-                    levels.RunAtomically(() => { levels.RequirePlayerRoute(destination, entry); levels.Enter(destination, entry); return 0; });
+                    levels.RunAtomically(() => { levels.RequireCanEnter(destination, entry); levels.Enter(destination, entry); return 0; });
                 }
                 else if (operation == "player-door")
                 {

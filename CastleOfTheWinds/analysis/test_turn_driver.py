@@ -6664,6 +6664,68 @@ class TurnDriverTest(unittest.TestCase):
                     self.assertEqual(struct.unpack_from('<H', bytes.fromhex(native['state']['data']), 0x96)[0], destination)
                     self.assertIsNone(managed.get('unsupported'))
 
+    def test_normal_explicit_procedural_entries_match_native_loader(self):
+        with gzip.open(ROOT/'analysis/recovery/episode-1-global-cache-arena-regression.json.gz','rt') as stream:
+            original=json.load(stream)['state']
+        for destination in (6,10,14,20):
+            for cached in (False,True):
+                source=original
+                if cached and destination==20:
+                    entered=step(dict(operation='level-enter',state=source,input=dict(level=20,entry=65535)))
+                    source=step(dict(operation='level-enter',state=entered['state'],input=dict(level=16,entry=65535)))['state']
+                for difficulty,clock in ((0,'1993-08-07T14:22:09+00:00'),(3,'2026-11-14T23:59:59+00:00')):
+                    for entry in ((0,2) if destination==10 else (0,1)):
+                        with self.subTest(destination=destination,cached=cached,difficulty=difficulty,entry=entry):
+                            data=bytearray.fromhex(source['data']);struct.pack_into('<H',data,0x4c60,difficulty)
+                            caches=dict(source['levelCaches'],memory=dict(source['levelCaches']['memory']))
+                            if not cached:
+                                struct.pack_into('<HH',data,0x3d8c+destination*36,0,0)
+                                caches['memory'].pop(str(destination),None)
+                            state=dict(source,data=data.hex(),levelCaches=caches)
+                            native,managed=self.compare(dict(operation='level-enter',state=state,
+                                input=dict(level=destination,entry=entry,localDateTime=clock)),logical_heap_handles=True,
+                                allowed_data_differences=range(0x4140,0x4144))  # Existing stock-GDI selection latches.
+                            after=bytes.fromhex(native['state']['data']);point=0x3d92+destination*36+entry*4
+                            self.assertEqual(after[0x4d1c:0x4d1e],after[point:point+2])
+                            self.assertIsNone(managed['unsupported'])
+        #0494 consumes every explicit index0..5 directly, including unused0,0 rows;
+        #public stair/event callers separately authorize a live connection at its tile.
+        for cached in (False,True):
+            data=bytearray.fromhex(original['data'])
+            caches=dict(original['levelCaches'],memory=dict(original['levelCaches']['memory']))
+            if not cached:
+                struct.pack_into('<HH',data,0x3d8c+14*36,0,0);caches['memory'].pop('14')
+            state=dict(original,data=data.hex(),levelCaches=caches)
+            for entry in range(6):
+                with self.subTest(allEntries=entry,cached=cached):
+                    native,_=self.compare(dict(operation='level-enter',state=state,input=dict(level=14,entry=entry,
+                        localDateTime='1993-08-07T14:22:09+00:00')),logical_heap_handles=True,
+                        allowed_data_differences=range(0x4140,0x4144))  # Existing stock-GDI selection latches.
+                    after=bytes.fromhex(native['state']['data']);point=0x3d92+14*36+entry*4
+                    self.assertEqual(after[0x4d1c:0x4d1e],after[point:point+2])
+        data=bytearray.fromhex(original['data']);token=1
+        struct.pack_into('<HH',data,0x3d8c+14*36,0,token)
+        caches=dict(original['levelCaches'],memory=dict(original['levelCaches']['memory']))
+        caches.update(disk={str(token):caches['memory'].pop('14')},nextDiskCacheToken=2)
+        self.compare(dict(operation='level-enter',state=dict(original,data=data.hex(),levelCaches=caches),
+            input=dict(level=14,entry=2)),logical_heap_handles=True,
+            allowed_data_differences=(0x08fe,0x0a4e,0x0a4f,*range(0x4140,0x4144)))  # Existing disk CRT cursor/GDI fields.
+
+    def test_explicit_procedural_entry_preserves_named_atomic_operation_refusals(self):
+        with gzip.open(ROOT/'analysis/recovery/episode-1-global-cache-arena-regression.json.gz','rt') as stream:
+            original=json.load(stream)['state']
+        for scenario in ('regeneration','unresolved-disk','orphan-memory'):
+            with self.subTest(scenario=scenario):
+                data=bytearray.fromhex(original['data'])
+                caches=dict(original['levelCaches'],memory=dict(original['levelCaches']['memory']))
+                if scenario!='orphan-memory':caches['memory'].pop('14')
+                struct.pack_into('<HH',data,0x3d8c+14*36,0,1 if scenario=='unresolved-disk' else 0)
+                struct.pack_into('<H',data,0x486,int(scenario=='regeneration'))
+                state=dict(original,data=data.hex(),levelCaches=caches)
+                result=self.managed_step(dict(operation='level-enter',state=state,input=dict(level=14,entry=0)))
+                self.assertIn('regeneration' if scenario=='regeneration' else 'described level-cache payload',result['unsupported'])
+                self.assertEqual(result['state'],state);self.assertEqual(result['randomDraws'],[])
+
     def test_cached_random_level_arrivals_match_native(self):
         with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
             state = json.load(stream)['state']

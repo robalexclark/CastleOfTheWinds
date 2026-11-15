@@ -2325,60 +2325,38 @@ internal sealed class LevelWorld
         if (destination != Word(0x96)) Enter(destination, 0, 0, runeReturn: cachedDungeonReturn);
     }
 
-    bool IsProceduralRandomEntry(ushort level, ushort entry)
+    bool IsProceduralRandomEntry(ushort level, ushort entry) => entry == ushort.MaxValue && IsNormalProceduralEntry(level, entry);
+    byte[]? DescribedLevelCache(ushort level)
     {
-        if (entry != ushort.MaxValue || !IsProcedural(level) || Word(0x486) != 0) return false; // recovery-guard: e1-level-cache-transition
         ushort memory = Word(0x3d8c + level * 36), disk = Word(0x3d8e + level * 36);
+        return memory != 0 ? cache.GetValueOrDefault(level) : disk != 0 ? diskCache.GetValueOrDefault(disk) : null;
+    }
+    bool IsNormalProceduralEntry(ushort level, ushort entry)
+    {
+        if (entry > 5 && entry != ushort.MaxValue || !IsProcedural(level) || Word(0x486) != 0) return false; // recovery-guard: e1-level-cache-transition
+        ushort memory = Word(0x3d8c + level * 36), disk = Word(0x3d8e + level * 36);
+        byte[]? described = DescribedLevelCache(level);
+        if (described is not null && (described.Length < 4 || ItemStore.Read32(described, 0) == 0)) return false; // recovery-guard: e1-level-cache-transition
         // Native0494 tries the described memory cache, then disk, and constructs
         // only on a genuine miss. An unresolved descriptor is not a new floor.
         return memory != 0 ? cache.ContainsKey(level) : disk != 0 ? diskCache.ContainsKey(disk) : !cache.ContainsKey(level);
     }
-    internal bool CanEnterPlayerRoute(ushort level, ushort entry) => IsProceduralRandomEntry(level, entry) ? CanEnter(level, entry) :
-        (level != 6 || Word(0x96) == 5 && entry is 0 or 1) &&
-        (level != 10 || Word(0x96) == 9 && entry == 0 || Word(0x96) == 11 && (entry is 2 or 3) && HasCachedLevel(10)) &&
-        (level != 11 || Word(0x96) == 10 && (entry is 0 or 1) || Word(0x96) == 12 && (entry is 2 or 3) && HasCachedLevel(11)) &&
-        (level != 12 || Word(0x96) == 11 && (entry is 0 or 1) || Word(0x96) == 13 && (entry is 2 or 3) && HasCachedLevel(12)) &&
-        (level != 13 || Word(0x96) == 12 && (entry is 0 or 1) || Word(0x96) == 14 && (entry is 2 or 3) && HasCachedLevel(13)) &&
-        (level != 14 || Word(0x96) == 13 && (entry is 0 or 1) || Word(0x96) == 15 && (entry is 2 or 3) && HasCachedLevel(14)) &&
-        (level != 15 || Word(0x96) == 14 && (entry is 0 or 1) || Word(0x96) == 16 && (entry is 2 or 3) && HasCachedLevel(15)) &&
-        (level != 16 || Word(0x96) == 15 && (entry is 0 or 1) || Word(0x96) == 17 && (entry is 2 or 3) && HasCachedLevel(16)) &&
-        (level != 17 || Word(0x96) == 16 && (entry is 0 or 1) || Word(0x96) == 18 && (entry is 2 or 3) && HasCachedLevel(17)) &&
-        (level != 18 || Word(0x96) == 17 && (entry is 0 or 1) || Word(0x96) == 19 && (entry is 2 or 3) && HasCachedLevel(18)) &&
-        (level != 19 || Word(0x96) == 18 && (entry is 0 or 1) || Word(0x96) == 20 && (entry is 2 or 3) && HasCachedLevel(19)) &&
-        (level != 20 || Word(0x96) == 19 && (entry is 0 or 1)) && CanEnter(level, entry);
+    bool HasPlayerConnection(ushort level, ushort entry)
+    {
+        if (entry > 5 || Word(0x96) > 21) return false;
+        int metadata = 0x3d92 + Word(0x96) * 36;
+        for (int index = 0; index < 6; index++)
+            if (Data[metadata + index * 4 + 2] == level && Data[metadata + index * 4 + 3] == entry) return true;
+        return false;
+    }
+    // Native097a resolves the current connection record;0494 owns destination capability.
+    // The public caller additionally verifies the actual stair/event tile and its coordinates.
+    internal bool CanEnterPlayerRoute(ushort level, ushort entry) =>
+        (entry == ushort.MaxValue || HasPlayerConnection(level, entry)) && CanEnter(level, entry);
     internal void RequirePlayerRoute(ushort level, ushort entry)
     {
-        if (entry == ushort.MaxValue && IsProcedural(level)) { RequireCanEnter(level, entry); return; }
-        if (level == 6 && entry == ushort.MaxValue)
-            throw new NotSupportedException("Random trapdoor entry to level6 is outside the recovered player route.");
-        if (level == 6 && (Word(0x96) != 5 || entry is not (0 or 1)))
-            throw new NotSupportedException("Level6 is connected only through level5's recorded down stairs.");
-        if (level == 10 && entry == ushort.MaxValue)
-            throw new NotSupportedException("Random trapdoor entry to level10 is outside the recovered player route.");
-        if (level == 10 && !((Word(0x96) == 9 && entry == 0) ||
-            (Word(0x96) == 11 && (entry is 2 or 3) && HasCachedLevel(10))))
-            throw new NotSupportedException("Level10 is connected only through level9's down stair or level11's up stairs.");
-        if (level == 11 && !((Word(0x96) == 10 && (entry is 0 or 1)) ||
-            (Word(0x96) == 12 && (entry is 2 or 3) && HasCachedLevel(11))))
-            throw new NotSupportedException("Level11 is connected only through level10's down stairs or level12's up stairs.");
-        if (level == 12 && !((Word(0x96) == 11 && (entry is 0 or 1)) ||
-            (Word(0x96) == 13 && (entry is 2 or 3) && HasCachedLevel(12))))
-            throw new NotSupportedException("Level12 is connected only through level11's down stairs or level13's up stairs.");
-        if (level == 13 && !((Word(0x96) == 12 && entry is 0 or 1) ||
-            (Word(0x96) == 14 && entry is 2 or 3 && HasCachedLevel(13))))
-            throw new NotSupportedException("Level13 is connected through level12's down stairs or level14's cached up stairs.");
-        if (level == 14 && entry == ushort.MaxValue)
-            throw new NotSupportedException("Random trapdoor entry to level14 is outside the recovered player route.");
-        if (level == 14 && !((Word(0x96) == 13 && entry is 0 or 1) ||
-            (Word(0x96) == 15 && entry is 2 or 3 && HasCachedLevel(14))))
-            throw new NotSupportedException("Level14 is connected through level13's down stairs or level15's cached up stairs.");
-        if (level is >= 15 and <= 19 && entry == ushort.MaxValue)
-            throw new NotSupportedException($"Random trapdoor entry to level{level} is outside the recovered player route.");
-        if (level is >= 15 and <= 19 && !CanEnterPlayerRoute(level, entry)) RequireCanEnter(level, entry);
-        if (level == 20 && entry == ushort.MaxValue)
-            throw new NotSupportedException("Random trapdoor entry to level20 is outside the recovered player route.");
-        if (level == 20 && !(Word(0x96) == 19 && (entry is 0 or 1)))
-            throw new NotSupportedException("Level20 is connected only through level19's recorded down stairs.");
+        if (entry != ushort.MaxValue && !HasPlayerConnection(level, entry))
+            throw new NotSupportedException("Native1050:097a player transition requires a current metadata connection to the requested destination and entry."); // recovery-guard: e1-public-stair-transition
         RequireCanEnter(level, entry);
     }
 
@@ -2407,13 +2385,15 @@ internal sealed class LevelWorld
     bool CanEnter(ushort level, ushort entry, bool runeReturn)
     {
         ushort currentLevel = Word(0x96); bool fromDungeon = IsSupportedDungeon(currentLevel);
-        bool dungeonRoute = currentLevel is >= 3 and <= 6 && fromDungeon && level <= 6;
+        bool dungeonRoute = currentLevel is >= 3 and <= 6 && fromDungeon && level <= 2;
         bool runeReturnRoute = runeReturn && entry == 0 &&
             (HasCachedLevel(level) || currentLevel is >= 10 and <= 20 && level == 9 && IsFixedCampaignDungeon(9) &&
                 Word(0x3d8c + 9 * 36) == 0 && Word(0x3d8e + 9 * 36) == 0) &&
             (currentLevel <= 2 && level is >= 3 and <= 6 || currentLevel is >= 7 and <= 9 && level is >= 10 and <= 20 ||
              currentLevel is >= 10 and <= 20 && level == 9);
         bool proceduralRandomEntry = IsProceduralRandomEntry(level, entry);
+        bool normalProceduralEntry = IsNormalProceduralEntry(level, entry);
+        if (IsProcedural(level) && !normalProceduralEntry) return false; // recovery-guard: e1-level-cache-transition
         bool randomEntry = proceduralRandomEntry;
         byte storyFlags = Data[0x4eb7];
         bool burnedTownEntry = currentLevel == 1 && level == 21 && entry == 2 && (storyFlags & 8) != 0 && Data[0x3d94 + 36] == 21;
@@ -2423,34 +2403,13 @@ internal sealed class LevelWorld
             currentLevel == 8 && level == 7 && entry == 2 && HasCachedLevel(7) ||
             currentLevel == 8 && level == 9 && entry == 0 ||
             currentLevel == 9 && level == 8 && entry == 2 && HasCachedLevel(8);
-        bool level10StairRoute = currentLevel == 9 && level == 10 && entry == 0 ||
-            currentLevel == 10 && level == 9 && entry == 2 && HasCachedLevel(9);
-        bool level11StairRoute = currentLevel == 10 && level == 11 && (entry is 0 or 1) ||
-            currentLevel == 11 && level == 10 && (entry is 2 or 3) && HasCachedLevel(10);
-        bool level12StairRoute = currentLevel == 11 && level == 12 && (entry is 0 or 1) ||
-            currentLevel == 12 && level == 11 && (entry is 2 or 3) && HasCachedLevel(11);
-        bool level13StairRoute = currentLevel == 12 && level == 13 && (entry is 0 or 1) ||
-            currentLevel == 13 && level == 12 && (entry is 2 or 3) && HasCachedLevel(12);
-        bool level14StairRoute = currentLevel == 13 && level == 14 && (entry is 0 or 1) ||
-            currentLevel == 14 && level == 13 && (entry is 2 or 3) && HasCachedLevel(13);
-        bool level15StairRoute = currentLevel == 14 && level == 15 && (entry is 0 or 1) ||
-            currentLevel == 15 && level == 14 && (entry is 2 or 3) && HasCachedLevel(14);
-        bool level16StairRoute = currentLevel == 15 && level == 16 && (entry is 0 or 1) ||
-            currentLevel == 16 && level == 15 && (entry is 2 or 3) && HasCachedLevel(15);
-        bool level17StairRoute = currentLevel == 16 && level == 17 && (entry is 0 or 1) ||
-            currentLevel == 17 && level == 16 && (entry is 2 or 3) && HasCachedLevel(16) ||
-            currentLevel == 18 && level == 17 && (entry is 2 or 3) && HasCachedLevel(17);
-        bool level18StairRoute = currentLevel == 17 && level == 18 && (entry is 0 or 1) ||
-            currentLevel == 19 && level == 18 && (entry is 2 or 3) && HasCachedLevel(18);
-        bool level19StairRoute = currentLevel == 18 && level == 19 && (entry is 0 or 1);
-        bool level20StairRoute = currentLevel == 19 && level == 20 && (entry is 0 or 1) ||
-            currentLevel == 20 && level == 19 && (entry is 2 or 3) && HasCachedLevel(19);
+        bool fixedLevel9Return = currentLevel == 10 && level == 9 && entry == 2 && HasCachedLevel(9);
         bool parchmentPromptUnavailable = level == 1 && Word(0x3d86 + 36) == 1 && (storyFlags & 8) == 0 &&
             PlayerCarries(20, 1) && (presentMessageBox is null || presentStory is null);
         bool storyUnavailable = burnedTownEntry && (storyFlags & 16) == 0 && presentStory is null;
         bool supported = !HasSpellChoice && !parchmentPromptUnavailable && !storyUnavailable &&
         (level <= 2 || level is >= 3 and <= 6 && IsSupportedDungeon(level) || (level is >= 10 and <= 20) && IsSupportedDungeon(level) || level is >= 7 and <= 9 && IsFixedCampaignDungeon(level) || burnedTownEntry) &&
-        (dungeonRoute || proceduralRandomEntry || currentLevel <= 2 && level <= 5 || runeReturnRoute || burnedTownEntry || burnedTownReturn || fixedCampaignRoute || level10StairRoute || level11StairRoute || level12StairRoute || level13StairRoute || level14StairRoute || level15StairRoute || level16StairRoute || level17StairRoute || level18StairRoute || level19StairRoute || level20StairRoute) && (entry <= 5 || randomEntry) && CanReleaseSourceWorld();
+        (dungeonRoute || normalProceduralEntry || currentLevel <= 2 && level <= 2 || runeReturnRoute || burnedTownEntry || burnedTownReturn || fixedCampaignRoute || fixedLevel9Return) && (entry <= 5 || randomEntry) && CanReleaseSourceWorld();
         if (!supported) return false;
         // Native transitions leave the global timed-damage lists in DS; the scheduler owns their supported callbacks.
         try { WorldEffectQueue.RequireSupported(Data, items, image); PlayerExpiryQueue.RequireSupported(Data, items); TimedDamageQueue.RequireSupported(Data, items); return true; }
@@ -2459,39 +2418,18 @@ internal sealed class LevelWorld
 
     internal void RequireCanEnter(ushort level, ushort entry)
     {
-        if (entry == ushort.MaxValue && IsProcedural(level))
+        if (IsProcedural(level))
         {
+            if (entry > 5 && entry != ushort.MaxValue) throw new ArgumentOutOfRangeException(nameof(entry));
             if (Word(0x486) != 0) throw new NotSupportedException("Native1050:0494 procedural regeneration requires its cache invalidation and reconstruction continuation."); // recovery-guard: e1-level-cache-transition
-            if (!IsProceduralRandomEntry(level, entry)) throw new NotSupportedException("Native1050:0494 random arrival requires the described level-cache payload before loading."); // recovery-guard: e1-level-cache-transition
-            if (!CanEnter(level, entry)) throw new NotSupportedException("Procedural random arrival requires additional effect or scheduler integration."); // recovery-guard: e1-level-cache-transition
+            byte[]? described = DescribedLevelCache(level);
+            if (described is not null && described.Length >= 4 && ItemStore.Read32(described, 0) == 0)
+                throw new NotSupportedException("Native1050:0494 zero-timestamp loaded cache requires the1050:0694 reconstruction continuation before source release."); // recovery-guard: e1-level-cache-transition
+            if (!IsNormalProceduralEntry(level, entry)) throw new NotSupportedException("Native1050:0494 procedural entry requires the described level-cache payload before loading."); // recovery-guard: e1-level-cache-transition
+            if (!CanEnter(level, entry)) throw new NotSupportedException("Procedural entry requires additional effect or scheduler integration."); // recovery-guard: e1-level-cache-transition
             return;
         }
         if (level > 21) throw new NotSupportedException("Other campaign areas remain outside the connected route.");
-        if (level == 20 && (Word(0x96) != 19 || entry is not (0 or 1)))
-            throw new NotSupportedException("Level20 is connected only through level19's native down stairs.");
-        if (level == 10 && !((Word(0x96) == 9 && entry == 0) || (Word(0x96) == 11 && entry is 2 or 3)))
-            throw new NotSupportedException("Level10 is connected only through level9's down stair or level11's up stairs.");
-        if (level == 11 && !((Word(0x96) == 10 && entry is 0 or 1) || (Word(0x96) == 12 && entry is 2 or 3)))
-            throw new NotSupportedException("Level11 is connected only through level10's down stairs or level12's up stairs.");
-        if (level == 12 && !((Word(0x96) == 11 && entry is 0 or 1) || (Word(0x96) == 13 && entry is 2 or 3)))
-            throw new NotSupportedException("Level12 is connected only through its native stairs to levels11 and13.");
-        if (level == 13 && !((Word(0x96) == 12 && entry is 0 or 1) || (Word(0x96) == 14 && entry is 2 or 3 && HasCachedLevel(13))))
-            throw new NotSupportedException("Level13 is connected only through its native stairs to levels12 and14.");
-        if (level == 14 && !((Word(0x96) == 13 && entry is 0 or 1) || (Word(0x96) == 15 && entry is 2 or 3 && HasCachedLevel(14))))
-            throw new NotSupportedException("Level14 is connected only through its native stairs to levels13 and15.");
-        if (level == 15 && !((Word(0x96) == 14 && entry is 0 or 1) ||
-            (Word(0x96) == 16 && entry is 2 or 3 && HasCachedLevel(15))))
-            throw new NotSupportedException("Level15 is connected only through its native stairs to levels14 and16.");
-        if (level == 16 && !((Word(0x96) == 15 && entry is 0 or 1) || (Word(0x96) == 17 && entry is 2 or 3 && HasCachedLevel(16))))
-            throw new NotSupportedException("Level16 is connected through level15's down stairs or level17's cached up stairs.");
-        if (level == 17 && !((Word(0x96) == 16 && entry is 0 or 1) || (Word(0x96) == 18 && entry is 2 or 3 && HasCachedLevel(17))))
-            throw new NotSupportedException("Level17 is connected through level16's down stairs or level18's cached up stairs.");
-        if (level == 18 && !((Word(0x96) == 17 && entry is 0 or 1) ||
-            (Word(0x96) == 19 && entry is 2 or 3 && HasCachedLevel(18))))
-            throw new NotSupportedException("Level18 is connected through level17's down stairs or level19's cached up stairs.");
-        if (level == 19 && !((Word(0x96) == 18 && (entry is 0 or 1)) ||
-            (Word(0x96) == 20 && (entry is 2 or 3) && HasCachedLevel(19))))
-            throw new NotSupportedException("Level19 is connected through level18's down stairs or level20's cached up stairs.");
         if (Word(0x96) == 7 && level == 1 && entry is 2 or 3)
             throw new NotSupportedException("Level7's native town-return activation operation is unrecovered."); // recovery-guard: e1-level7-town-return
         if (level == 1 && Word(0x3d86 + 36) == 1 && (Data[0x4eb7] & 8) == 0 && PlayerCarries(20, 1) &&
