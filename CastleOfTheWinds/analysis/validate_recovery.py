@@ -16,7 +16,7 @@ def main():
     args = parser.parse_args()
     subprocess.run([sys.executable, str(ROOT / 'analysis/test_recovery_gates.py')], check=True)
     subprocess.run([sys.executable, str(ROOT / 'analysis/test_effect_dispatch.py')], check=True)
-    subprocess.run([sys.executable, '-m', 'unittest', 'analysis.test_public_campaign_recording'],
+    subprocess.run([sys.executable, '-m', 'unittest', 'analysis.test_public_campaign_recording', 'analysis.test_campaign_progress'],
                    check=True, cwd=ROOT)
     subprocess.run(['dotnet', 'build', str(ROOT), '-c', 'Release', '--nologo'], check=True)
     settings = json.loads((ROOT / 'analysis/recovery/suite-budgets.json').read_text())

@@ -265,6 +265,40 @@ def campaign_training_target(level, minimum_level, current_level, depth_scaled=F
     # Acceptance-controller scheduling heuristic, never a native descent requirement.
     return max(minimum_level, 2, (level + 2) // 3) if depth_scaled else max(minimum_level, min(level, current_level + 1))
 
+def campaign_descent_ready(area, terrain, current_level, minimum_level):
+    """Acceptance readiness only; ordinary road movement is not a dungeon down stair."""
+    return area < 3 or terrain != 19 or campaign_depth_target_reached(area, minimum_level, current_level)
+
+
+class CampaignTrainingProgress:
+    """Stop re-engaging an observed actor after all damage was lost without XP."""
+    def __init__(self):
+        self.experience = None
+        self.actors = {}
+
+    def select(self, identity, health, experience):
+        if experience != self.experience:
+            self.actors.clear()
+            self.experience = experience
+        self.actors.setdefault(identity, [health, health])
+
+    def observe(self, experience, health_by_identity):
+        if experience != self.experience:
+            self.actors.clear()
+            self.experience = experience
+            return None
+        for identity in list(self.actors):
+            if identity not in health_by_identity:
+                del self.actors[identity]
+                continue
+            baseline, minimum = self.actors[identity]
+            health = health_by_identity[identity]
+            if minimum < baseline and health >= baseline:
+                return identity
+            self.actors[identity][1] = min(minimum, health)
+        return None
+
+
 def retain_campaign_target(current, candidates):
     return current if current in candidates else candidates[0] if candidates else None
 

@@ -6,7 +6,7 @@ import hashlib,json,os,struct,subprocess,sys,time,urllib.request,urllib.error
 from pathlib import Path
 from collections import deque
 from check_public_save_restart import prepare_original_item_use
-from campaign_route_rules import inventory_transfer_context, apply_inventory_transfer_context
+from campaign_route_rules import inventory_transfer_context, apply_inventory_transfer_context, CampaignTrainingProgress, campaign_descent_ready
 from campaign_route_rules import is_recovery_town, town_service_events, campaign_recovery_sale_candidate, DIRECTIONS as directions, actor_safe, adjacent_actor_action, armor_protection_bonus, campaign_church_service, campaign_depth_target_reached, campaign_phase_door_position_is_new, campaign_recovery_funding_target, campaign_town_stair_order, can_rest_for_health, campaign_recovery_item_types, campaign_training_target, canonicalize_record_handles, choose_armor_upgrade, choose_retreat_action, choose_secret_route, floor_item_tiles, has_player_shield, has_timed_effect, is_container_record, is_cure_poison_item, is_mana_restoration_item, is_synchronous_healing_item, native_comparison_clock_matches, nearest_campaign_target_order, nearest_target_order, normalize_actor_refresh_latch, normalize_native_bitmap_handles, normalize_native_key_bindings, normalize_timed_queue_tail, retain_campaign_target, route_prefix_to_actor, safer_target_order, safer_training_target_order, secret_door_search_positions, should_cast_campaign_heal, should_cast_campaign_phase_door, should_cast_campaign_shield, should_refresh_final_floor, should_replace_campaign_checkpoint, should_retreat_for_poison, should_rest_for_mana, town_return_connectors, training_actor_positions as eligible_training_actor_positions, training_actor_profiles as eligible_training_actor_profiles
 BASE=os.environ.get('CASTLE_HTTP_BASE','http://127.0.0.1:5080')
 os.environ['CASTLE_HTTP_BASE']=BASE
@@ -474,6 +474,15 @@ def sell_carried_item(prefix, handle):
         result=request(prefix+'/merchant/sale/acknowledge',{})
     return result
 
+def stop_campaign_readiness(reason, state, **details):
+    outcome=dict(kind='campaign-readiness-stop', reason=reason, area=state['area'],
+                 level=state['level'], health=state['health'], mana=state['mana'], **details)
+    print('PUBLIC_CAMPAIGN_READINESS_STOP '+json.dumps(outcome,separators=(',',':')),flush=True)
+    if globals().get('campaign_recorder') is not None:
+        campaign_recorder.append(outcome)
+    raise SystemExit('Campaign readiness: '+reason)
+
+
 def request(path,body=None,expected=200,allow_close_combat=False,training_target_positions=None):
     global last_stair_comparison
     last_stair_comparison=None
@@ -499,6 +508,10 @@ def request(path,body=None,expected=200,allow_close_combat=False,training_target
                      spell['manaCost']<=player['mana']),None)
         shield_active=has_player_shield(dev_state)
         scene=http_request('/api/games/'+game_id+'/scene')['scene']
+        if body['action']==10 and os.environ.get('COTW_DEPTH_SCALED_TRAINING','1')=='1' and not campaign_descent_ready(
+                player['area'],scene['cells'][player['y']*scene['width']+player['x']]['terrain'],player['level'],minimum_level):
+            stop_campaign_readiness('below-depth-target-before-dungeon-descent',player,
+                                    targetLevel=campaign_training_target(player['area'],minimum_level,player['level'],True))
         safe_to_cast_shield=player['health']*4<=player['maximumHealth']*3 and not any(
             obj['state'][0] or obj['state'][1] for obj in scene['objects'])
         if should_cast_campaign_shield(shield is not None,shield_active,safe_to_cast_shield):
@@ -906,6 +919,7 @@ def hunt_until_level(prefix,level,target_level):
     target_lock=None
     phase_door_positions=set()
     emergency_phase_door_used=False
+    progress=CampaignTrainingProgress()
     for actions in range(256):
         state=request(prefix)['state']
         if state['deathReason'] or state['level']>=target_level:return state,actions
@@ -916,6 +930,21 @@ def hunt_until_level(prefix,level,target_level):
             if state['deathReason'] or state['ending'] is not None:return state,actions
             continue
         scene=request(prefix+'/scene')['scene'];actors=[obj for obj in scene['objects'] if obj['state'][0] or obj['state'][1]]
+        data,records,has_cure=training_actor_state(prefix,state)
+        experience=int.from_bytes(data[0x4d06:0x4d0a],'little',signed=True)
+        registry=records.get(int.from_bytes(data[0x4eba:0x4ebc],'little'),b'')
+        actor_health={}
+        actor_at={}
+        for index in range(int.from_bytes(registry[:2],'little')):
+            handle=int.from_bytes(registry[4+index*2:6+index*2],'little')
+            raw=records[handle]
+            identity=(handle,raw[1],int.from_bytes(raw[4:6],'little',signed=True))
+            actor_health[identity]=int.from_bytes(raw[2:4],'little',signed=True)
+            actor_at[(raw[23],raw[22])]=identity
+        stalled=progress.observe(experience,actor_health)
+        if stalled is not None:
+            stop_campaign_readiness('same-target-damage-reset-without-xp',state,
+                                    actorHandle=stalled[0],species=stalled[1],experience=experience)
         threatened=any(
                 max(abs(obj['position']['x']-state['x']),abs(obj['position']['y']-state['y']))<=4
                 for obj in actors)
@@ -937,7 +966,7 @@ def hunt_until_level(prefix,level,target_level):
                   'actions',actions,'targetLevel',target_level,flush=True)
             return state,actions
         game_id=prefix.split('/')[-1]
-        dev=http_request('/__dev/games/'+game_id+'/step-state')['state']
+        dev=dict(data=data.hex(),records={str(handle):raw.hex() for handle,raw in records.items()})
         shield=next((spell for spell in state['spells'] if spell['index']==5 and spell['canCast'] and
                      spell['manaCost']<=state['mana']),None)
         if (shield is not None and not has_player_shield(dev) and
@@ -946,7 +975,7 @@ def hunt_until_level(prefix,level,target_level):
             state=cast_shield(prefix)
             if state['deathReason']:return state,actions+1
             continue
-        training_profiles=training_actor_profiles(prefix,state)
+        training_profiles=eligible_training_actor_profiles(data,records,has_cure)
         training_positions=[actor[0] for actor in training_profiles]
         if not training_positions:return state,actions
         if should_rest_for_mana(state['mana'],state['maximumMana'],actor_within(prefix,state,4),
@@ -965,6 +994,8 @@ def hunt_until_level(prefix,level,target_level):
                          if (obj['position']['x'],obj['position']['y']) not in training_positions]
         training_positions=safer_training_target_order(training_profiles,(state['x'],state['y']),excluded_actors)
         target_lock=retain_campaign_target(target_lock,training_positions)
+        identity=actor_at.get(target_lock)
+        if identity is not None:progress.select(identity,actor_health[identity],experience)
         training_positions=[target_lock]+[target for target in training_positions if target!=target_lock]
         if can_rest_for_health(state,actors):
             rested=rest_for_health(prefix)
@@ -1078,7 +1109,7 @@ def train_current_floor(prefix,level,required_level=None):
             print('PUBLIC_CAMPAIGN_TRAINING_EXHAUSTED',json.dumps({'floor':level,
                   'characterLevel':state['level'],'targetLevel':target_level,'actions':actions,
                   'reason':'training-budget-exhausted'},separators=(',',':')),flush=True)
-            return state
+            stop_campaign_readiness('training-budget-exhausted',state,targetLevel=target_level,actions=actions)
         scene=request(prefix+'/scene')['scene']
         actors=[obj for obj in scene['objects'] if obj['state'][0] or obj['state'][1]]
         reachable_target=level<7 and actors and has_reachable_training_target(prefix,state)
@@ -1100,6 +1131,8 @@ def train_current_floor(prefix,level,required_level=None):
                   json.dumps({'floor':level,'characterLevel':state['level'],'targetLevel':target_level,
                               'reason':'all-safe-creatures-defeated-before-next-level'},
                              separators=(',',':')),flush=True)
+    if not state['deathReason'] and state['level']<target_level and level not in (7,8,9):
+        stop_campaign_readiness('training-exhausted-below-depth-target',state,targetLevel=target_level)
     return state
 
 def campaign_poison_requires_town(prefix,state):

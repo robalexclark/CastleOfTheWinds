@@ -449,7 +449,7 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
                 return dict(state)
             if path.endswith('/scene'):return {'scene':{'objects':[]}}
             return {'state':dict(state)}
-        namespace={'request':request}
+        namespace={'request':request,'CampaignTrainingProgress':__import__('campaign_route_rules').CampaignTrainingProgress}
         exec(compile(ast.Module(body=[nodes['hunt_until_level']],type_ignores=[]),'<actual-hunt>','exec'),namespace)
         with patch('sys.stdout',new=io.StringIO()):
             result,actions=namespace['hunt_until_level']('/api/games/same-character',16,6)
@@ -460,10 +460,12 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
                           'has_player_shield':lambda *args:False,
                           'campaign_training_target':campaign_training_target,'minimum_level':1,
                           'os':os,'json':json,'campaign_poison_requires_town':lambda *args:False,
-                          'hunt_until_level':lambda *args:(result,actions)})
+                          'hunt_until_level':lambda *args:(result,actions),
+                          'stop_campaign_readiness':lambda reason,*args,**kwargs:(_ for _ in ()).throw(SystemExit(reason))})
         exec(compile(ast.Module(body=[nodes['train_current_floor']],type_ignores=[]),'<actual-training>','exec'),namespace)
         with patch.dict(os.environ,{'COTW_DEPTH_SCALED_TRAINING':'1'}), patch('sys.stdout',new=io.StringIO()) as output:
-            self.assertEqual(namespace['train_current_floor']('/api/games/same-character',16),result)
+            with self.assertRaisesRegex(SystemExit,'training-budget-exhausted'):
+                namespace['train_current_floor']('/api/games/same-character',16)
         self.assertIn('training-budget-exhausted',output.getvalue())
         self.assertNotIn('UNREACHABLE',output.getvalue())
 

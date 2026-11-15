@@ -1,0 +1,82 @@
+"""Controller progression boundaries; no runtime inputs or captures."""
+import unittest
+import ast,json,os
+from pathlib import Path
+from unittest.mock import patch
+from analysis import campaign_route_rules as rules
+from analysis.campaign_route_rules import CampaignTrainingProgress, campaign_descent_ready
+
+class CampaignProgressTest(unittest.TestCase):
+    def test_damage_erased_without_xp_stops_same_actor_after_recovery(self):
+        progress=CampaignTrainingProgress();actor=(100,1,26);progress.select(actor,26,123)
+        self.assertIsNone(progress.observe(123,{actor:20}))
+        self.assertEqual(progress.observe(123,{actor:26}),actor)
+
+    def test_retained_wounds_xp_gain_and_other_actor_are_not_stalls(self):
+        actor=(100,1,26);other=(102,1,26);progress=CampaignTrainingProgress();progress.select(actor,26,123)
+        self.assertIsNone(progress.observe(123,{actor:20,other:26}))
+        self.assertIsNone(progress.observe(123,{actor:21,other:26}))
+        self.assertIsNone(progress.observe(140,{actor:26,other:26}))
+
+    def test_removed_actor_is_not_reused_handle_progress(self):
+        actor=(100,1,26);progress=CampaignTrainingProgress();progress.select(actor,26,123)
+        progress.observe(123,{actor:20});progress.observe(123,{})
+        self.assertIsNone(progress.observe(123,{actor:26}))
+
+    def test_only_actual_down_stair_is_guarded_not_surface_road_movement(self):
+        self.assertFalse(campaign_descent_ready(9,19,2,1))
+        self.assertTrue(campaign_descent_ready(9,19,3,1))
+        self.assertTrue(campaign_descent_ready(8,1,2,1))
+        self.assertTrue(campaign_descent_ready(2,19,1,1))
+
+    def functions(self,*names):
+        source=Path(__file__).with_name('check_dungeon_entry_http.py').read_text()
+        nodes=[n for n in ast.parse(source).body if isinstance(n,ast.FunctionDef) and n.name in names]
+        return compile(ast.Module(body=nodes,type_ignores=[]),'<actual-campaign-boundary>','exec')
+
+    def test_down_stair_refuses_before_post_and_records_named_readiness(self):
+        state=dict(area=9,x=0,y=0,level=2,health=25,maximumHealth=25,mana=3,spells=[])
+        calls=[];events=[]
+        def http(path,body=None,*args):
+            calls.append((path,body))
+            if path.endswith('/scene'):return dict(scene=dict(width=1,cells=[dict(terrain=19)],objects=[]))
+            return dict(state=state)
+        class Recorder:
+            def append(self,event):events.append(event)
+        n=vars(rules).copy();n.update(http_request=http,has_timed_effect=lambda *a:False,
+            has_player_shield=lambda *a:False,minimum_level=1,json=json,os=os,campaign_recorder=Recorder())
+        exec(self.functions('request','stop_campaign_readiness'),n)
+        with patch.dict(os.environ,COTW_DEPTH_SCALED_TRAINING='1'):
+            with self.assertRaisesRegex(SystemExit,'below-depth-target'):
+                n['request']('/api/games/g/move',dict(action=10))
+        self.assertFalse(any(body is not None for _,body in calls))
+        self.assertEqual(events[0]['reason'],'below-depth-target-before-dungeon-descent')
+
+    def test_exhausted_training_does_not_return_to_descent_caller(self):
+        state=dict(area=10,level=2,health=25,maximumHealth=25,mana=3,spells=[],deathReason=None)
+        def request(path):return dict(state=state) if not path.endswith('/scene') else dict(scene=dict(objects=[]))
+        n=vars(rules).copy();n.update(request=request,http_request=lambda *a:dict(state={}),minimum_level=1,
+            has_player_shield=lambda *a:False,campaign_poison_requires_town=lambda *a:False,hunt_until_level=lambda *a:(state,256),
+            json=json,os=os)
+        exec(self.functions('train_current_floor','stop_campaign_readiness'),n)
+        with self.assertRaisesRegex(SystemExit,'training-budget-exhausted'):
+            n['train_current_floor']('/api/games/g',10)
+
+    def test_hunter_stops_before_reengaging_actor_whose_damage_was_erased(self):
+        import struct
+        state=dict(area=9,level=2,health=25,mana=3,deathReason=None,story=None)
+        data=bytearray(65536);struct.pack_into('<i',data,0x4d06,123);struct.pack_into('<H',data,0x4eba,102)
+        actor=bytearray(38);actor[1]=1;struct.pack_into('<hh',actor,2,26,26);actor[22:24]=bytes((5,6))
+        records={102:struct.pack('<HHH',1,1,100),100:bytes(actor)}
+        progress=CampaignTrainingProgress();progress.select((100,1,26),26,123);progress.observe(123,{(100,1,26):20})
+        calls=[]
+        def request(path,body=None):
+            calls.append((path,body))
+            if path.endswith('/scene'):return dict(scene=dict(objects=[dict(state=[0,1],position=dict(x=6,y=5))]))
+            return dict(state=state)
+        n=vars(rules).copy();n.update(request=request,CampaignTrainingProgress=lambda:progress,
+            training_actor_state=lambda *a:(bytes(data),records,False),json=json)
+        exec(self.functions('hunt_until_level','stop_campaign_readiness'),n)
+        with self.assertRaisesRegex(SystemExit,'same-target-damage-reset-without-xp'):
+            n['hunt_until_level']('/api/games/g',9,3)
+        self.assertFalse(any(body is not None for _,body in calls))
