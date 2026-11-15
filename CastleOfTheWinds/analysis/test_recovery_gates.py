@@ -23,6 +23,41 @@ from check_recovery_admissions import candidates, guards, check_admissions, chec
 
 
 class RecoveryGatesTest(unittest.TestCase):
+    def test_movement_trap_transition_compares_logical_allocations_without_hiding_changes(self):
+        source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
+        function=next(node for node in ast.parse(source).body if isinstance(node,ast.FunctionDef)
+                      and node.name=='_compare_public_step')
+        namespace=globals().copy()
+        namespace.update(ANALYSIS=ROOT/'analysis',test_now='1993-08-07T14:22:09+00:00',
+                         step_comparison_diagnostic={},
+                         prepare_target_comparison_state=lambda operation,inputs,state:state)
+        exec(compile(ast.Module(body=[function],type_ignores=[]),'<actual-transition-comparator>','exec'),namespace)
+        before=bytearray(65536);struct.pack_into('<H',before,0x96,19)
+        state=dict(data=before.hex(),records={'24576':bytes(8).hex()},nextHandle=24578)
+        def response(handle,area=20,payload=bytes(8)):
+            data=bytearray(before);struct.pack_into('<H',data,0x96,area)
+            struct.pack_into('<H',data,0x4962,handle)
+            output=dict(data=data.hex(),records={**state['records'],str(handle):payload.hex()},nextHandle=handle+2)
+            return dict(state=output,result=0,randomDraws=[],messages=['You fall through a trap door!'],
+                        evidenceReads=[],unsupported=None)
+        native=response(0x6100);managed=response(0x6200)
+        def compare(n,m,public=None):
+            outputs=[subprocess.CompletedProcess([],0,stdout=json.dumps(v)) for v in (n,m)]
+            with patch.object(subprocess,'run',side_effect=outputs):
+                return namespace['_compare_public_step']('queued-movement',{'action':5},state,
+                                                        expected_state=public)
+        self.assertEqual(compare(native,managed,managed['state'])['status'],'native-managed-public-match')
+        with self.assertRaisesRegex(AssertionError,'gameplay-data mismatch'):
+            compare(response(0x6100,area=19),response(0x6200,area=19))
+        with self.assertRaisesRegex(AssertionError,'logical-record mismatch'):
+            compare(native,response(0x6200,payload=bytes((0,0,0,0,1,0,0,0))))
+        missing=copy.deepcopy(managed);del missing['state']['records'][str(0x6200)]
+        with self.assertRaisesRegex(AssertionError,'retained record count mismatch'):
+            compare(native,missing)
+        wrong_public=copy.deepcopy(managed['state']);wrong_public['nextHandle']+=2
+        with self.assertRaisesRegex(AssertionError,'public allocator mismatch'):
+            compare(native,managed,wrong_public)
+
     def test_inventory_transfers_supply_animation_clock_for_due_creatures(self):
         source = (ROOT / 'analysis/check_dungeon_entry_http.py').read_text()
         function = next(node for node in ast.parse(source).body if isinstance(node, ast.FunctionDef)
@@ -93,6 +128,30 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
             self.assertEqual(prepared['records'],state['records'])
         self.assertIs(prepare('item-use',{},state),state)
         self.assertIs(prepare('turn',{'target':[29,28]},state),state)
+
+    def test_retail_expected_adapter_uses_before_move_not_next_tile(self):
+        source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
+        functions=[node for node in ast.parse(source).body if isinstance(node,ast.FunctionDef)
+                   and node.name in ('prepare_target_comparison_state','_compare_public_step')]
+        namespace=globals().copy()
+        namespace.update(ANALYSIS=ROOT/'analysis',test_now='1993-08-07T14:22:09+00:00',
+                         graphics=bytearray(2048),step_comparison_diagnostic={})
+        exec(compile(ast.Module(body=functions,type_ignores=[]),'<actual-retail-comparator>','exec'),namespace)
+        before=bytearray(65536);before[0x4d1d]=12;before[0x4d1c]=4;before[0x4eb6]=1
+        struct.pack_into('<H',before,0x5ae,0xffff);struct.pack_into('<H',before,0x4962,0x6000)
+        # The move is ordinary12,4→11,5. Only its hypothetical NEXT southwest
+        # step would enter the identifier at10,6.
+        cell=0xce2+(6*64+10)*3;before[cell:cell+3]=bytes((1,1,1))
+        records={'24576':bytes((0,0,0,0,0,4,0,0)).hex()}
+        state=dict(data=before.hex(),records=records,nextHandle=24578)
+        after=bytearray(before);after[0x4d1d]=11;after[0x4d1c]=5
+        observed=dict(state,data=after.hex())
+        response=dict(state=observed,result=0,randomDraws=[],messages=[],evidenceReads=[],unsupported=None)
+        process=subprocess.CompletedProcess([],0,stdout=json.dumps(response))
+        with patch.object(subprocess,'run',return_value=process):
+            result=namespace['_compare_public_step']('queued-movement',{'action':6},state,expected_state=observed)
+        self.assertEqual(result['status'],'native-managed-public-match')
+        self.assertEqual(observed['data'],after.hex())
 
     def test_public_event_approach_moves_when_poison_makes_rest_a_noop(self):
         self.assert_public_event_rest_outcome('noop')

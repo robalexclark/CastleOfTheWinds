@@ -608,7 +608,10 @@ public static class BurnedTownEntryStorySelfTest
             {
                 if (steps == 64) throw new InvalidDataException($"{description} survived 64 player approaches.");
                 byte[] actor = sessionItems.Record(handle);
-                WalkDungeonRoute(session, games[0], new(actor[23], actor[22]), area, description, allowEncounters: true);
+                // Replan after each turn: the actor can leave its former tile, including a hidden wall.
+                ushort action = FindDungeonRoute(session, games[0], new(actor[23], actor[22]), allowEncounters: true)[0];
+                Require(session.MovePlayerInput(action).Area == area, $"{description} left its expected area.");
+                if (area == 20) while (session.Snapshot().Story is { Id: 7 or 8 }) session.CloseStory();
             }
         }
         void SearchAndCrossLevel20SecretDoor(MapPosition wall, MapPosition approach, string description)

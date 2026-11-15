@@ -248,7 +248,9 @@ def _compare_public_step(operation,inputs,state,expected_state=None,expected_mes
     native_records={int(handle):bytearray.fromhex(record) for handle,record in native['state']['records'].items()}
     managed_records={int(handle):bytearray.fromhex(record) for handle,record in managed['state']['records'].items()}
     native_next,managed_next=native['state']['nextHandle'],managed['state']['nextHandle']
-    if operation=='queued-movement' and inputs.get('action') in (9,10):
+    # Stairs and movement-triggered traps share the native level-entry allocator.
+    # Compare its logical allocation order for any actual floor transition.
+    if operation=='queued-movement' and native_data[0x96:0x98]!=bytes.fromhex(state['data'])[0x96:0x98]:
         initial_handles=set(map(int,state['records']))
         native_new=sorted(set(native_records)-initial_handles)
         managed_new=sorted(set(managed_records)-initial_handles)
@@ -312,7 +314,10 @@ def _compare_public_step(operation,inputs,state,expected_state=None,expected_mes
     if expected_state is not None:
         # Propagate only the supplied Win32 client dimensions / inventory HWND to
         # the copied expected snapshot. Both drivers retain them; no gameplay field is excluded.
-        expected_data=bytes.fromhex(prepare_target_comparison_state(operation,inputs,expected_state)['data'])[:0x6000]
+        # Retail setup is determined from the BEFORE command context. Repeating
+        # its target lookup at the new position would prepare a different next move.
+        expected_prepared=expected_state if operation in ('queued-movement','merchant-close') else prepare_target_comparison_state(operation,inputs,expected_state)
+        expected_data=bytes.fromhex(expected_prepared['data'])[:0x6000]
         if operation in ('queued-movement','merchant-close') and comparison_state['data'][0x4d88*2:0x4d8a*2]!=state['data'][0x4d88*2:0x4d8a*2]:
             expected_data=bytearray(expected_data)
             expected_data[0x4d88:0x4d8a]=bytes.fromhex(comparison_state['data'])[0x4d88:0x4d8a]
