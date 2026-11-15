@@ -195,6 +195,9 @@ class TurnDriverTest(unittest.TestCase):
             native = step(request)
         finally:
             DENY_EVIDENCE_WRITES = False
+        if request.get('operation') == 'item-use':
+            self.assertEqual(native['oracleContract'], turn_driver.ITEM_USE_ORACLE_CONTRACT)
+            self.assertFalse(native['oracleContract']['wholeNativeCommand'])
         managed = self.managed_step(managed_request or request)
         self.assertIsNone(managed['unsupported'])
         self.assertEqual(managed['evidenceReads'], [], 'Managed step performed a runtime evidence lookup')
@@ -288,7 +291,7 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(native_caches, managed_caches)
         return native, managed
 
-    def test_item_use_selects_bag_slot_not_logical_handle(self):
+    def test_bag_item_effect_dispatch_composition_selects_bag_slot_not_logical_handle(self):
         state = step(dict(operation='construct-dungeon', input=dict(seed=0x0c0ffee0, floor=3,
                      difficulty=0, attributes=[46, 46, 46, 46], purchases=0)))['state']
         data = bytearray.fromhex(state['data'])

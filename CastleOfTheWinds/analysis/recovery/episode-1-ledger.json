@@ -700,7 +700,9 @@
         "Game/ConsumedTargetScrollRules.cs",
         "analysis/native_episode_one.py",
         "analysis/check_dungeon_entry_http.py",
-        "analysis/test_recovery_gates.py"
+        "analysis/test_recovery_gates.py",
+        "evidence/ghidra/episode-1-item-transfer/1028_04c4-FUN_1028_04c4.asm",
+        "evidence/ghidra/episode-1-application-window-init/1000_019c-WNDPROC.asm"
       ],
       "owningTests": [
         "HealingItemUseSelfTest",
@@ -762,7 +764,8 @@
         "Public Chromium route 2026-11-10: a normal difficulty0 Phase Door character bought ordinary armor and gauntlets/bracers through the UI, reached generated area6 through public movement/stairs, picked up the factory-generated Potion and kind20/subtype1 parchment, and viewed story page2. The character then died to seven Kobold hits during Potion use while an actor was adjacent. No exact pre-use state or ordered RNG trace was captured, so this death is unclassified and is not regression evidence. To classify, capture the pre-use state and compare native item dispatch 1068:1522 plus scheduler callbacks 1058:0bb0; no fixture or held-out reservation was added.",
         "Held-out e1-hrungnir-amulet-noncanonical-value passed native 1068:1522 with item value 0x12345678: page12, transformed effect record retained the value, 50-unit action, unchanged RNG; managed admission and use match. Whole-record SequenceEqual admission checks for this amulet branch are removed; property checks cover the generated effect list and valid capacity encoding.",
         "Held-out e1-hrungnir-amulet-noncanonical-value passed native 1068:1522 at item value 0x12345678: page12, transformed effect record retained the value, 50-unit action and unchanged RNG; managed admission and use match. The amulet branch now checks descriptor properties and valid capacity rather than whole-record bytes.",
-        "Fixed-clock public campaign probe reached the synchronous healing-potion path, but native 1068:1522 consumed 311 ordered RNG draws while managed Use consumed 12. Explicit animation clock samples now let the native call complete; the divergence is unresolved item-use/scheduler behavior, not a valid-death match. Keep this path guarded pending recovery of the post-use native dispatch and scheduler calls."
+        "Fixed-clock public campaign probe reached the synchronous healing-potion path, but native 1068:1522 consumed 311 ordered RNG draws while managed Use consumed 12. Explicit animation clock samples now let the native call complete; the divergence is unresolved item-use/scheduler behavior, not a valid-death match. Keep this path guarded pending recovery of the post-use native dispatch and scheduler calls.",
+        "Oracle provenance correction: legacy turn_driver item-use is a bag-item effect-dispatch composition, not an untouched original Use command. Original1028:04c4 enumerates player fixed slots0..14 plus actual kind15 belt children; mapping4158 feeds WNDPROC1000:088a/088e directly into1068:1522. Native1558 resolves indices>=15 through player+3f; consumption1729 uses that parent and scheduler1776 runs before the harness restores its substituted bag. Due thief1090:2db9/2eb1 can observe the substitution. All historical bag-adapter comparisons retain their component assertions only; match-status compatibility does not establish original caller/ownership equivalence. Native outputs and public comparison summaries now declare oracleContract wholeNativeCommand=false. Public Use semantics and all admissions remain unchanged; original fixed-slot/belt command coverage and legitimate bag-to-eligible-slot transfer are separate missing validation work."
       ]
     },
     {
@@ -6629,7 +6632,9 @@
         "evidence/ghidra/episode-1-opening-transitions/1088_1aee-FUN_1088_1aee.c",
         "evidence/ghidra/episode-1-equipment/1080_070a-FUN_1080_070a.c",
         "analysis/turn_driver.py",
-        "analysis/test_turn_driver.py"
+        "analysis/test_turn_driver.py",
+        "evidence/ghidra/episode-1-item-transfer/1028_04c4-FUN_1028_04c4.asm",
+        "evidence/ghidra/episode-1-application-window-init/1000_019c-WNDPROC.asm"
       ],
       "owningTests": [
         "HealingItemUseSelfTest",
@@ -6646,7 +6651,8 @@
       ],
       "notes": [
         "Recognizes the factory kind5/subtype10 amulet from kind/subtype, use flags, active effect entries and valid effect count/capacity; ignores only the unrelated stored 32-bit value and unused effect capacity slots. The held-out native case at value0x12345678 matches page12 activation, transformed item, clock and RNG.",
-        "Native-driver presentation correction:1088:1aee receives page count, not a mode whitelist. Original1080:070a effect0xa6 requests count3/start12; the hook now accepts positive count and first page with count+first<=16, retaining only the original first-page history write. Factory-canonical first and activated item-use steps compare full gameplay/heap/messages/ordered RNG and pages12/count3 then15/count1. Offline replay of the preserved actual earned first-use public state matched native/managed/public with two ordered RNG draws. This was a harness presentation-count failure, not a gameplay mismatch; original failed campaign report retained outside source control. No campaign save or new fixture added; custom-name/storage admissions remain unresolved."
+        "Native-driver presentation correction:1088:1aee receives page count, not a mode whitelist. Original1080:070a effect0xa6 requests count3/start12; the hook now accepts positive count and first page with count+first<=16, retaining only the original first-page history write. Factory-canonical first and activated item-use steps compare full gameplay/heap/messages/ordered RNG and pages12/count3 then15/count1. Offline replay of the preserved actual earned first-use public state matched native/managed/public with two ordered RNG draws. This was a harness presentation-count failure, not a gameplay mismatch; original failed campaign report retained outside source control. No campaign save or new fixture added; custom-name/storage admissions remain unresolved.",
+        "Oracle provenance correction: legacy turn_driver item-use is a bag-item effect-dispatch composition, not an untouched original Use command. Original1028:04c4 enumerates player fixed slots0..14 plus actual kind15 belt children; mapping4158 feeds WNDPROC1000:088a/088e directly into1068:1522. Native1558 resolves indices>=15 through player+3f; consumption1729 uses that parent and scheduler1776 runs before the harness restores its substituted bag. Due thief1090:2db9/2eb1 can observe the substitution. All historical bag-adapter comparisons retain their component assertions only; match-status compatibility does not establish original caller/ownership equivalence. Native outputs and public comparison summaries now declare oracleContract wholeNativeCommand=false. Public Use semantics and all admissions remain unchanged; original fixed-slot/belt command coverage and legitimate bag-to-eligible-slot transfer are separate missing validation work."
       ]
     },
     {

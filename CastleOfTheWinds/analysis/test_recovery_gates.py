@@ -129,6 +129,30 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
         self.assertIs(prepare('item-use',{},state),state)
         self.assertIs(prepare('turn',{'target':[29,28]},state),state)
 
+    def test_bag_item_comparison_requires_explicit_composition_scope(self):
+        source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
+        function=next(node for node in ast.parse(source).body if isinstance(node,ast.FunctionDef)
+                      and node.name=='_compare_public_step')
+        namespace=globals().copy()
+        namespace.update(ANALYSIS=ROOT/'analysis',step_comparison_diagnostic={},
+                         prepare_target_comparison_state=lambda operation,inputs,state:state)
+        exec(compile(ast.Module(body=[function],type_ignores=[]),'<actual-item-comparator>','exec'),namespace)
+        state=dict(data=bytes(65536).hex(),records={},nextHandle=24576)
+        response=dict(state=state,result=0,randomDraws=[],messages=[],evidenceReads=[],unsupported=None)
+        contract=dict(name='bag-item-effect-dispatch-composition',wholeNativeCommand=False)
+        for scope in (None, contract, dict(contract,wholeNativeCommand=True)):
+            native=dict(response)
+            if scope is not None:native['oracleContract']=scope
+            outputs=[subprocess.CompletedProcess([],0,stdout=json.dumps(v)) for v in (native,response)]
+            with self.subTest(scope=scope),patch.object(subprocess,'run',side_effect=outputs):
+                if scope==contract:
+                    result=namespace['_compare_public_step']('item-use',{'handle':24576},state,expected_state=state)
+                    self.assertEqual(result['oracleContract'],contract)
+                    self.assertEqual(result['status'],'native-managed-public-match')
+                else:
+                    with self.assertRaisesRegex(AssertionError,'semantic adapter boundary'):
+                        namespace['_compare_public_step']('item-use',{'handle':24576},state,expected_state=state)
+
     def test_retail_expected_adapter_uses_before_move_not_next_tile(self):
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
         functions=[node for node in ast.parse(source).body if isinstance(node,ast.FunctionDef)

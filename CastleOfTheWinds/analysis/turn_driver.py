@@ -3,6 +3,10 @@
 Reuses the existing successful logical heap and presentation boundaries. Unknown
 imports/routines fail explicitly. This is a development harness, not a runtime
 engine or a claim that the inherited presentation shims are gameplay-independent.
+
+Legacy operation "item-use" is a bag-item effect-dispatch COMPOSITION, not an
+untouched original Use command. Its explicit oracleContract accompanies results;
+the request name remains compatible with existing campaign/component callers.
 """
 import contextlib
 from datetime import datetime, timezone
@@ -14,6 +18,13 @@ import sys
 from pathlib import Path
 from unicorn import UC_HOOK_CODE, UC_HOOK_INTR
 from unicorn.x86_const import UC_X86_REG_AX, UC_X86_REG_BP, UC_X86_REG_BX, UC_X86_REG_CS, UC_X86_REG_CX, UC_X86_REG_DX, UC_X86_REG_EFLAGS, UC_X86_REG_IP, UC_X86_REG_SP, UC_X86_REG_SS
+
+
+ITEM_USE_ORACLE_CONTRACT = dict(
+    name='bag-item-effect-dispatch-composition', wholeNativeCommand=False,
+    nativeEntry='1068:1522',
+    adapter='temporarily substitutes player slot4 with bag through dispatch and scheduler',
+    originalSelection='player fixed slots0..14 or actual belt contents; not direct bag items')
 
 
 def construct_development_dungeon(request):
@@ -862,6 +873,8 @@ def step(request):
             if cpu.reg_read(UC_X86_REG_AX) != 1: raise ValueError('Factory item did not fit bag')
         cpu.reg_write(UC_X86_REG_AX, created)
     elif operation == 'item-use':
+        # Semantic adapter, NOT original caller setup:1028:04c4/1000:088e use
+        # fixed slots/belt only. The substituted bag is visible to due actors.
         handle = request['input'].get('handle')
         if type(handle) is not int or handle not in heap:
             raise ValueError('Item-use handle must name a retained native record')
@@ -1034,6 +1047,8 @@ def step(request):
                 nativeSpellChoices=native_spell_choices,
                 nativeEffectDispatches=effect_dispatches,
                 nativeAnimationPixelCalls=animation_pixel_calls)
+    if operation == 'item-use':
+        result_data['oracleContract'] = dict(ITEM_USE_ORACLE_CONTRACT)
     if magic_arrow_target is not None or request.get('operation') == 'item-use' and request['input'].get('cancel'):
         result_data['targetPrompts'] = magic_arrow_prompts
     if allocation_trace is not None:

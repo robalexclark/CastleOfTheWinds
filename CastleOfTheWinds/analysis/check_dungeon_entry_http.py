@@ -181,7 +181,8 @@ def use_item_and_compare(prefix,handle):
                                    expected_messages=expected_messages)
     if result['deathReason']:death_comparisons.append(comparison)
     print('PUBLIC_ITEM_USE',handle,result['health'],'/',result['maximumHealth'],
-          result['deathReason'] or 'survived',comparison['status'],'RNG',comparison['randomDraws'])
+          result['deathReason'] or 'survived',comparison['status'],'RNG',comparison['randomDraws'],
+          comparison['oracleContract']['name'])
     if not result.get('deathReason'):checkpoint_floor(result,game_id)
     return result
 
@@ -332,6 +333,12 @@ def _compare_public_step(operation,inputs,state,expected_state=None,expected_mes
         raise AssertionError(('Native/public message mismatch',operation,native['messages'],expected_messages))
     result={'status':'native-managed-public-match' if expected_state is not None else 'native-managed-match',
             'randomDraws':len(native['randomDraws']),'messages':native['messages']}
+    if operation=='item-use':
+        # Match status is retained for legacy consumers; scope is component-only.
+        contract=native.get('oracleContract')
+        if not contract or contract.get('name')!='bag-item-effect-dispatch-composition' or contract.get('wholeNativeCommand') is not False:
+            raise AssertionError('Bag item comparison must declare its semantic adapter boundary')
+        result['oracleContract']=contract
     if return_states:result.update(nativeState=native['state'],managedState=managed['state'])
     return result
 
@@ -1316,7 +1323,7 @@ def search_secret_route(prefix,target,width,height,level,searched,scene,phase_do
                         state=use_item_and_compare(prefix,potion['handle'])
                         print('PUBLIC_POTION_USE',potion['name'],before_health,'->',state['health'],'mana',state['mana'])
                         if state['deathReason']:
-                            print('EXPECTED OUTCOME (campaign incomplete): native/managed/public item-use parity; '+state['deathReason'])
+                            print('EXPECTED OUTCOME (campaign incomplete): native-composition/managed/public item-effect parity (not whole native command); '+state['deathReason'])
                             return False
             x,y=door
             for _ in range(32):
