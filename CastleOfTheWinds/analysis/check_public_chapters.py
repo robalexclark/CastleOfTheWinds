@@ -123,6 +123,73 @@ def bank_deposit(base, prepared_save):
             'freshProcessCreditPreserved': True}
 
 
+
+def junk_store(base, prepared_save):
+    """Prepared shop-3 component only; no campaign acceptance claim."""
+    loaded=request(base,'/api/games/load',prepared_save,'application/octet-stream')
+    prefix='/api/games/'+loaded['id'];initial=loaded['state']
+    scene=request(base,prefix+'/scene')['scene']
+    store=next(obj['position'] for obj in scene['objects'] if obj['state'][5]>>2==6)
+    directions=((0,-1),(1,-1),(1,0),(1,1),(0,1),(-1,1),(-1,0),(-1,-1))
+    action=directions.index((store['x']-initial['x'],store['y']-initial['y']))+1
+    opened=request(base,prefix+'/move',{'action':action})
+    assert opened['merchant'] is not None and not opened['merchant']['stock']
+
+    def rejected(path,body,status,expected):
+        try:request(base,prefix+path,body)
+        except RuntimeError as error:
+            if f'HTTP {status}:' not in str(error):raise
+        else:raise AssertionError('Junk-store command unexpectedly succeeded: '+path)
+        if request(base,prefix)['state']!=expected:raise AssertionError('Rejected junk-store command mutated state: '+path)
+
+    rejected('/merchant/buy',{'handle':65534},400,opened)
+    # The two native-factory unknown Water potions were appended last in the prepared bag.
+    unknown=[item for item in opened['bag'] if item['canSell'] and 'potion' in item['name'].lower() and 'water' not in item['name'].lower()]
+    assert len(unknown)>=2
+    item,sibling=unknown[-2:];handle=item['handle'];sibling_handle=sibling['handle']
+    money_time=(opened['wallet'],opened['bank'],opened['clock'])
+    names=[entry['name'] for entry in opened['bag']]
+    quote=request(base,prefix+'/merchant/sell',{'handle':handle})
+    pending=quote['junkSale'];assert pending['handle']==handle and pending['price']>0
+    assert pending['title'] and pending['text'] and not pending['identificationNotice']
+    assert (quote['wallet'],quote['bank'],quote['clock'])==money_time
+    rejected('/move',{'action':1},409,quote);rejected('/save',None,409,quote)
+    rejected('/merchant/sale/acknowledge',{},400,quote)
+    declined=request(base,prefix+'/merchant/sale/resolve',{'proceed':False})
+    assert declined['junkSale'] is None and (declined['wallet'],declined['bank'],declined['clock'])==money_time
+    assert [entry['name'] for entry in declined['bag']]==names
+    rejected('/merchant/sale/resolve',{'proceed':False},400,declined)
+    quote=request(base,prefix+'/merchant/sell',{'handle':handle});price=quote['junkSale']['price']
+    assert price==pending['price']
+    receipt=request(base,prefix+'/merchant/sale/resolve',{'proceed':True})
+    assert receipt['junkSale']['identificationNotice'] and receipt['junkSale']['price']==price
+    assert receipt['junkSale']['handle']==handle and any(entry['handle']==handle for entry in receipt['bag'])
+    assert (receipt['wallet'],receipt['bank'],receipt['clock'])==money_time
+    known_sibling=next(entry for entry in receipt['bag'] if entry['handle']==sibling_handle)
+    assert 'water' in known_sibling['name'].lower() and known_sibling['name']!=sibling['name']
+    rejected('/move',{'action':1},409,receipt);rejected('/save',None,409,receipt)
+    rejected('/merchant/sale/resolve',{'proceed':True},400,receipt)
+    completed=request(base,prefix+'/merchant/sale/acknowledge',{})
+    assert completed['junkSale'] is None and all(entry['handle']!=handle for entry in completed['bag'])
+    assert all(entry['handle']!=handle for entry in completed['ground'])
+    assert completed['wallet']==money_time[0]+price and completed['bank']==money_time[1]
+    assert completed['clock']>money_time[2]
+    rejected('/merchant/sale/acknowledge',{},400,completed)
+    closed=request(base,prefix+'/merchant/close',{})
+    saved=request(base,prefix+'/save',binary_response=True)
+    process,fresh_base=start_server()
+    try:
+        restored=request(fresh_base,'/api/games/load',saved,'application/octet-stream')['state']
+        for key in ('area','x','y','clock','health','mana','wallet','bank','junkSale'):
+            if restored[key]!=closed[key]:raise AssertionError('Fresh-process junk-store save changed '+key)
+        assert [entry['name'] for entry in restored['bag']]==[entry['name'] for entry in closed['bag']]
+        assert any(entry['name']==known_sibling['name'] for entry in restored['bag'])
+    finally:stop_server(process)
+    return {'preparedComponentOnly':True,'noStockBuyRejected':True,'declinedSaleUnchanged':True,
+            'identificationBeforeCredit':True,'sharedSubtypeKnowledge':True,'modalCommandsAtomic':True,
+            'fixedQuote':price,'saleTime':completed['clock']-money_time[2],'freshProcessFundsAndKnowledgePreserved':True}
+
+
 def container_inventory(base, prepared_save):
     loaded = request(base, '/api/games/load', prepared_save, 'application/octet-stream')
     prefix = '/api/games/' + loaded['id']
@@ -207,6 +274,7 @@ def main():
     try:
         opening = opening_to_town(base)
         bank = bank_deposit(base, args.prepared_save.with_name('bank-deposit.sav').read_bytes())
+        junk = junk_store(base, args.prepared_save.with_name('junk-store.sav').read_bytes())
         containers = container_inventory(base, args.prepared_save.with_name('container-inventory.sav').read_bytes())
         ending = open_ending_flow(base, args.prepared_save.read_bytes())
         if ending['phase'] != 'save' or ending['page']['id'] != 15:
@@ -218,6 +286,7 @@ def main():
             'opening': opening,
             'containers': containers,
             'bank': bank,
+            'junkStore': junk,
             'preparedEnding': {
                 'page': ending['page']['id'], 'phase': ending['phase'],
                 'winnerText': ending['completed']['deathReason'],

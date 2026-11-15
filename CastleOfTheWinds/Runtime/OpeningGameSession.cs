@@ -22,9 +22,10 @@ public sealed record PartOneEndingView(string Phase, string Title, string Text);
 public sealed record ChurchServiceView(ushort Id, string Name, uint Price, bool Enabled = true);
 public sealed record ChurchView(string Name, ChurchServiceView[] Services, bool SelectingRemoveCurseTarget = false, ItemView[]? RemoveCurseTargets = null);
 public sealed record BankDepositView(string Title, string Text, bool Deposited);
+public sealed record JunkSaleView(ushort Handle, uint Price, string Title, string Text, bool IdentificationNotice);
 
 public sealed record OpeningSnapshot(short X, short Y, short Health, short MaximumHealth, short Mana, short MaximumMana,
-    ushort Level, uint Clock, int[] Calendar, int[] Attributes, bool Female, string Message, uint Wallet, uint Bank, MerchantView? Merchant, ItemView[] Bag, SpellView[] Spells, GearView[] Equipment, ushort Area, StoryView? Story, SpellChoiceView? SpellChoice, string? DeathReason, ItemView[] Ground, CastingView? Casting = null, PartOneEndingView? Ending = null, MerchantIdentificationView? Identification = null, ItemView[]? IdentifyTargets = null, ItemView[]? RemoveCurseTargets = null, ChurchView? Church = null, ContainerInventoryView? Container = null, BankDepositView? BankDeposit = null);
+    ushort Level, uint Clock, int[] Calendar, int[] Attributes, bool Female, string Message, uint Wallet, uint Bank, MerchantView? Merchant, ItemView[] Bag, SpellView[] Spells, GearView[] Equipment, ushort Area, StoryView? Story, SpellChoiceView? SpellChoice, string? DeathReason, ItemView[] Ground, CastingView? Casting = null, PartOneEndingView? Ending = null, MerchantIdentificationView? Identification = null, ItemView[]? IdentifyTargets = null, ItemView[]? RemoveCurseTargets = null, ChurchView? Church = null, ContainerInventoryView? Container = null, BankDepositView? BankDeposit = null, JunkSaleView? JunkSale = null);
 
 public sealed class OpeningGameSession
 {
@@ -51,6 +52,7 @@ public sealed class OpeningGameSession
     bool churchOpen;
     bool churchCurseSelectionOpen;
     (ushort BaseCost, bool Deposited)? bankDeposit;
+    (ushort Handle, uint Price, bool IdentificationNotice)? junkSale;
     readonly List<ushort> openContainers = [];
     Action? finishCast;
     ProjectileAnimation? projectile;
@@ -74,6 +76,7 @@ public sealed class OpeningGameSession
         if (merchantIdentification is not null) throw new NotSupportedException("Resolve the merchant identification prompt before continuing.");
         if (churchOpen) throw new NotSupportedException("Close the temple before continuing."); // recovery-guard: e1-church-modal-flow
         if (bankDeposit is not null) throw new NotSupportedException("Resolve the bank dialog before continuing."); // recovery-guard: e1-bank-deposit
+        if (junkSale is not null) throw new NotSupportedException("Resolve the junk-store sale before continuing."); // recovery-guard: e1-town-merchant-dispatch
     }
     internal Span<byte> Data => world.Player.Data;
     internal IReadOnlyDictionary<ushort, byte[]> ItemRecords => items.Records;
@@ -186,7 +189,7 @@ public sealed class OpeningGameSession
     public bool Supports(ushort action) => Supports(action, false);
     bool Supports(ushort action, bool queuedMovement)
     {
-        if (partOneEndingPhase is not null || churchOpen || bankDeposit is not null || !queuedMovement && casting is not null || story is not null || merchantIdentification is not null || levels.HasSpellChoice || world.Player.Data[0x4eb6] == 4 || action is not (>= 1 and <= 10 or >= 43 and <= 50)) return false;
+        if (partOneEndingPhase is not null || churchOpen || bankDeposit is not null || junkSale is not null || !queuedMovement && casting is not null || story is not null || merchantIdentification is not null || levels.HasSpellChoice || world.Player.Data[0x4eb6] == 4 || action is not (>= 1 and <= 10 or >= 43 and <= 50)) return false;
         if (action is 9 or 10)
         {
             var stair = EvaluateStair(action);
@@ -214,7 +217,7 @@ public sealed class OpeningGameSession
         if (index != 0 && world.MapObjects[index][5] >> 2 == 9 && Word(0x96) == 1 && ItemStore.Word(world.MapObjects[index], 6) == 1) return true;
         byte eventType = index == 0 ? (byte)0 : (byte)(world.MapObjects[index][5] >> 2);
         if (eventType == 5) return true;
-        return categories[Map[offset]] != 11 && index != 0 && (eventType is 1 or 2 or 3 or 4 or 8 or 12 or 13 or 14 or 15 or 16 or 17 or 18);
+        return categories[Map[offset]] != 11 && index != 0 && (eventType is 1 or 2 or 3 or 4 or 6 or 8 or 12 or 13 or 14 or 15 or 16 or 17 or 18);
     }
 
     OpeningSnapshot AtomicCommand(Func<OpeningSnapshot> operation)
@@ -225,6 +228,7 @@ public sealed class OpeningGameSession
         ushort[] previousContainers = openContainers.ToArray();
         var previousIdentification = merchantIdentification; var previousEnding = partOneEndingPhase; bool previousChurch = churchOpen, previousChurchCurseSelection = churchCurseSelectionOpen;
         var previousBankDeposit = bankDeposit;
+        var previousJunkSale = junkSale;
         int previousAnimationStart = animationStart, previousCompletedSequence = completedSequence;
         var previousCompletedCast = completedCast; var previousCompletedTargetCast = completedTargetCast;
         var previousCompletedTargetPosition = completedTargetPosition;
@@ -240,6 +244,7 @@ public sealed class OpeningGameSession
             churchOpen = previousChurch;
             churchCurseSelectionOpen = previousChurchCurseSelection;
             bankDeposit = previousBankDeposit;
+            junkSale = previousJunkSale;
             animationStart = previousAnimationStart; completedSequence = previousCompletedSequence;
             completedCast = previousCompletedCast; completedTargetCast = previousCompletedTargetCast;
             completedTargetPosition = previousCompletedTargetPosition;
@@ -360,8 +365,6 @@ public sealed class OpeningGameSession
                 byte failedIndex = Map[failedOffset + 2];
                 if (categories[Map[failedOffset]] == 11)
                     throw new NotSupportedException("This trap or its destination is outside the recovered dungeon route.");
-                if (failedIndex != 0 && world.MapObjects[failedIndex][5] >> 2 == 6)
-                    throw new NotSupportedException("1088:06e2 shop3 junk-store trading and identification is not recovered."); // recovery-guard: e1-town-merchant-dispatch
                 if (failedIndex != 0 && world.MapObjects[failedIndex][5] >> 2 == 7 && TryConnection(failedTarget, out ushort destination, out ushort entry))
                     levels.RequireCanEnter(destination, entry);
                 if (failedIndex != 0 && world.MapObjects[failedIndex][5] >> 2 == 19 && ItemStore.Word(world.MapObjects[failedIndex], 6) == 0x36b &&
@@ -392,7 +395,7 @@ public sealed class OpeningGameSession
             }
             string message = requireInput && plan.Route == PlayerStepRoute.Stopped ? "That way is blocked." : "";
             string? merchantNotice = null;
-            bool bankEntry = false;
+            bool entryQueuesReturn = false;
             bool categoryElevenTrapTypeTwelve = (plan.Flags & 1) != 0 && categories[plan.Terrain] == 11 && obj is not null && (obj[4] & 0x7f) == 12;
             ushort? scheduledElapsed = null;
             foreach (var request in movement.Requests)
@@ -406,11 +409,11 @@ public sealed class OpeningGameSession
                     {
                         BinaryPrimitives.WriteUInt16LittleEndian(world.Player.Data.AsSpan(0x330), 0);
                         int eventType = obj![5] >> 2;
-                        if (eventType is 1 or 3 or 4 or 15 or 16 or 17 or 18)
+                        if (eventType is 1 or 3 or 4 or 6 or 15 or 16 or 17 or 18)
                         {
-                            EnterMerchant(obj, eventType switch { 1 => (ushort)2, 3 => (ushort)0, 4 => (ushort)1,
+                            EnterMerchant(obj, eventType switch { 1 => (ushort)2, 3 => (ushort)0, 4 => (ushort)1, 6 => (ushort)3,
                                 15 => (ushort)4, 16 => (ushort)5, 17 => (ushort)6, _ => (ushort)7 });
-                            if (Word(0x508) != 0) merchantNotice = levels.Messages[^1];
+                            if (Word(0x508) != 0) { merchantNotice = levels.Messages[^1]; entryQueuesReturn = true; }
                         }
                         else if (eventType == 12)
                         {
@@ -424,9 +427,9 @@ public sealed class OpeningGameSession
                         }
                         else if (eventType == 2)
                         {
-                            bankEntry = true;
                             if (Word(0x508) != 0)
                             {
+                                entryQueuesReturn = true;
                                 merchantNotice = OriginalTextRecovery.Read(image, 0x2b5);
                                 ItemStore.Put(Data, 0x32c, ShopEntryRules.ReturnDirection(Data));
                             }
@@ -475,7 +478,7 @@ public sealed class OpeningGameSession
             }
             if (bankDeposit is null && scheduledElapsed is ushort elapsed)
             {
-                if (bankEntry) { levels.ClearMessages(); levels.AdvanceBeforeQueuedMovement(elapsed); }
+                if (entryQueuesReturn) { levels.ClearMessages(); levels.AdvanceBeforeQueuedMovement(elapsed); }
                 else Advance(elapsed);
             }
             // The native message window precedes the scheduled return step. Keep its
@@ -562,12 +565,13 @@ public sealed class OpeningGameSession
             {
             RequireInput();
             ushort shop = Word(0x5ae);
-            if (shop > 7 || !items.Contents(Word(0x52e + shop * 14)).Contains(handle)) throw new ArgumentException("Select an item currently offered by this merchant.", nameof(handle));
+            ushort stock = shop <= 7 ? Word(0x52e + shop * 14) : (ushort)0;
+            if (stock == 0 || !items.Contents(stock).Contains(handle)) throw new ArgumentException("Select an item currently offered by this merchant.", nameof(handle));
             uint price = BuyPrice(handle); var wallet = items.Wallet();
             if (unchecked(CurrencyRules.WalletTotal(wallet) + wallet.Bank) < price) return SnapshotCore(OriginalTextRecovery.Read(image, 599));
             // Validate the payment domain before changing ownership; the original caller also checks funds first.
             if (price != 0 && !CurrencyRules.TryPay(wallet, price, out _)) throw new InvalidOperationException("Payment preflight disagrees with affordability.");
-            ushort stock = Word(0x52e + shop * 14); items.Remove(stock, handle);
+            items.Remove(stock, handle);
             bool purchased = items.Append(items.PlayerSlot(13), handle);
             if (!purchased)
             {
@@ -593,6 +597,8 @@ public sealed class OpeningGameSession
     {
         var item = items.Record(handle);
         ushort shop = Word(0x5ae);
+        if (shop == 3) return item[0] is >= 1 and <= 20 && item[0] != 18 && (item[9] & 8) == 0 &&
+            ((item[9] & 128) == 0 || items.IsEmptyForSale(handle));
         // Native1070:2a9c quotes unknown kinds through its table/fallback arm; identification is not a sale precondition.
         return shop <= 7 && shop != 2 && item[0] is >= 1 and <= 20 && MerchantPricingRules.AcceptanceWeight(shop, item[0], shopDefinitions) != 0 &&
             (item[9] & 6) != 4 && ItemStore.Read32(item, 2) != 0;
@@ -659,6 +665,60 @@ public sealed class OpeningGameSession
             });
         }
     }
+    public OpeningSnapshot ResolveJunkSale(bool proceed)
+    {
+        lock (gate) return AtomicCommand(() =>
+        {
+            if (junkSale is not { IdentificationNotice: false } pending)
+                throw new ArgumentException("No junk-store sale decision is pending.");
+            if (!proceed) { junkSale = null; return SnapshotCore(""); }
+            byte[] item = items.Record(pending.Handle);
+            bool familyCanSkip = item[0] is 1 or 2 || item[0] is 3 or 4 && item[1] == 0;
+            if ((item[9] & 1) == 0 && !(familyCanSkip && MerchantIdentificationRules.IsKnown(item, Data)))
+            {
+                MerchantIdentificationRules.Apply(item, Data);
+                junkSale = (pending.Handle, pending.Price, true);
+                return SnapshotCore("");
+            }
+            return CompleteJunkSale(pending.Handle, pending.Price);
+        });
+    }
+    public OpeningSnapshot AcknowledgeJunkSale()
+    {
+        lock (gate) return AtomicCommand(() =>
+        {
+            if (junkSale is not { IdentificationNotice: true } pending)
+                throw new ArgumentException("No junk-store identification notice is pending.");
+            return CompleteJunkSale(pending.Handle, pending.Price);
+        });
+    }
+    OpeningSnapshot CompleteJunkSale(ushort handle, uint price)
+    {
+        ushort bag = items.PlayerSlot(13);
+        if (Word(0x5ae) != 3 || !items.Contents(bag).Contains(handle))
+            throw new ArgumentException("The pending junk-store item is no longer in your bag.");
+        int view = openContainers.IndexOf(handle);
+        if (view >= 0) openContainers.RemoveRange(view, openContainers.Count - view);
+        items.Remove(bag, handle);
+        List<string> notices = [];
+        foreach (var credit in CurrencyRules.PlanSaleCredit(price))
+        {
+            ushort[] ids = items.CreditQuantity(credit.DenominationIndex, credit.Quantity);
+            for (int index = 0; index < ids.Length; index++)
+            {
+                string text = OriginalTextRecovery.Read(image, ids[index]);
+                if (ids[index] is 0x2be or 0x2bd) text += index == 0 ? OriginalTextRecovery.Read(image, 0x278) :
+                    OriginalTextRecovery.Read(image, 0x42).Replace("%i", OriginalTextRecovery.Read(image, 0x1b1), StringComparison.Ordinal);
+                notices.Add(text);
+            }
+        }
+        // Native1020:0ed0 keeps the sold allocation alive through1058:19e0 credit/fallback allocation.
+        items.FreeInventory(handle);
+        junkSale = null;
+        Advance(ActionCostRules.ScaleRatio(100, Word(0x4d16), Word(0x4d14)));
+        if (levels.HasNearbyInterruptEntity()) levels.AppendMessage(0x3f8);
+        return SnapshotCore(string.Join("\r\n", notices));
+    }
     public OpeningSnapshot Sell(ushort handle)
     {
         lock (gate)
@@ -668,6 +728,18 @@ public sealed class OpeningGameSession
             RequireInput();
             ushort bag = items.PlayerSlot(13);
             if (Word(0x5ae) > 7 || !items.Contents(bag).Contains(handle)) throw new ArgumentException("Select an item in your bag while this merchant is open.", nameof(handle));
+            if (Word(0x5ae) == 3)
+            {
+                byte[] item = items.Record(handle);
+                if ((item[9] & 8) != 0)
+                    throw new NotSupportedException("Native1030:23b0 sale quantity selection is not recovered."); // recovery-guard: e1-container-transfer
+                if (MerchantPricingRules.AcceptanceWeight(3, item[0], shopDefinitions) == 0)
+                    return SnapshotCore(OriginalTextRecovery.Read(image, 0x271));
+                if ((item[9] & 128) != 0 && !items.IsEmptyForSale(handle))
+                    return SnapshotCore(OriginalTextRecovery.Read(image, 0x371));
+                junkSale = (handle, SellPrice(handle), false);
+                return SnapshotCore("");
+            }
             if (!CanSell(handle))
                 throw new NotSupportedException("This item's full sale/identification path is still being reconstructed.");
             uint price = SellPrice(handle); var credits = CurrencyRules.PlanSaleCredit(price);
@@ -1949,6 +2021,8 @@ public sealed class OpeningGameSession
                 throw new NotSupportedException("Close the temple before saving."); // recovery-guard: e1-church-modal-flow
             if (bankDeposit is not null)
                 throw new NotSupportedException("Resolve the bank dialog before saving."); // recovery-guard: e1-bank-deposit
+            if (junkSale is not null)
+                throw new NotSupportedException("Resolve the junk-store sale before saving."); // recovery-guard: e1-town-merchant-dispatch
             if (story is not null || pendingStories.Count != 0)
                 throw new NotSupportedException("Saving while a story page is open is not covered by the native window-state fixtures.");
             if (casting is not null || levels.HasSpellChoice)
@@ -2026,6 +2100,9 @@ public sealed class OpeningGameSession
             }).ToArray(), Word(0x96), story, levels.HasSpellChoice ? new(levels.PendingSpellLevel,
                 levels.PendingSpellChoices.Select(index => new SpellOptionView(index, OriginalTextRecovery.Read(image, Word(0x63a + index * 12)))).ToArray()) : null, deathReason, ground, casting,
             partOneEndingPhase is null ? null : new(partOneEndingPhase, OriginalTextRecovery.Read(image, 0x157), OriginalTextRecovery.Read(image, 0x34a)), identification, identifyTargets, removeCurseTargets, church, container,
-            bankDeposit is { } pendingBank ? new(OriginalTextRecovery.Read(image, 0x259), OriginalTextRecovery.Read(image, pendingBank.Deposited ? (ushort)0x25b : (ushort)0x25a), pendingBank.Deposited) : null);
+            bankDeposit is { } pendingBank ? new(OriginalTextRecovery.Read(image, 0x259), OriginalTextRecovery.Read(image, pendingBank.Deposited ? (ushort)0x25b : (ushort)0x25a), pendingBank.Deposited) : null,
+            junkSale is { } pendingSale ? new(pendingSale.Handle, pendingSale.Price, OriginalTextRecovery.Read(image, 0x270),
+                pendingSale.IdentificationNotice ? ItemName(pendingSale.Handle) : string.Concat(OriginalTextRecovery.Read(image, 0x26e), " ", pendingSale.Price, " ", OriginalTextRecovery.Read(image, 0x272)),
+                pendingSale.IdentificationNotice) : null);
     }
 }

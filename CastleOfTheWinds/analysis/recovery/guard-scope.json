@@ -51,7 +51,7 @@
         "end": "    internal string[] BumpAndAdvance(byte index)"
       },
       {
-        "start": "    bool HasNearbyRestInterruptEntity()",
+        "start": "    internal bool HasNearbyInterruptEntity()",
         "end": "    internal void SearchNearby()"
       },
       {

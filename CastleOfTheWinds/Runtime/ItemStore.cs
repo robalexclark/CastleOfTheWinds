@@ -369,10 +369,22 @@ internal sealed class ItemStore
     }
     public CurrencyWallet Wallet()
     {
-        var coins = Contents(PlayerSlot(14));
+        // Native1058:16b6 returns zero carried currency when the purse slot is empty.
+        ushort purse = PlayerSlot(14);
+        if (purse == 0) return new(0, 0, 0, 0, Read32(data, 0x4c62));
+        var coins = Contents(purse);
         if (coins.Length != 4) throw new InvalidDataException("Expected the four original denomination slots.");
         uint Quantity(ushort handle) => handle == 0 ? 0 : Read32(Record(handle), 18);
         return new(Quantity(coins[0]), Quantity(coins[1]), Quantity(coins[2]), Quantity(coins[3]), Read32(data, 0x4c62));
+    }
+    // Native1068:1d74 considers a purse empty by currency value, not by its persistent slots.
+    internal bool IsEmptyForSale(ushort handle)
+    {
+        byte[] record = Record(handle);
+        if (record[0] != 16 || record[1] != 13) return Contents(handle).All(child => child == 0);
+        RequirePurse(handle);
+        uint[] quantities = Contents(handle).Select(coin => Read32(Record(coin), 18)).ToArray();
+        return CurrencyRules.WalletTotal(new(quantities[0], quantities[1], quantities[2], quantities[3], 0)) == 0;
     }
     // Native1088:035c. The caller1088:02b4 performs its final load refresh after the notice.
     public void DepositAllCurrency()

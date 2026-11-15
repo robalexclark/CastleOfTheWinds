@@ -1880,7 +1880,7 @@ internal sealed class LevelWorld
             var advance = AdvanceTurns(50, true);
             if (advance.NativeResult)
             {
-                if (!HasNearbyRestInterruptEntity()) continue;
+                if (!HasNearbyInterruptEntity()) continue;
                 if (!HasSpellChoice) AppendMessage(0x27f);
                 return;
             }
@@ -1889,7 +1889,8 @@ internal sealed class LevelWorld
         }
     }
 
-    bool HasNearbyRestInterruptEntity()
+    // Native1038:1000 is shared by resting and the1020:0ed0 inventory-action continuation.
+    internal bool HasNearbyInterruptEntity()
     {
         ushort handle = Word(0x4eba);
         if (handle == 0) return false;

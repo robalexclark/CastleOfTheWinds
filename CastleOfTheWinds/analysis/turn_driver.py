@@ -230,6 +230,9 @@ def step(request):
             cpu.mem_write(0xd0000 + pointer, raw)
     draws, messages, story_pages = [], [], []
     posted_messages = []
+    # Virtual object-list window words used only by original1020:0ed0 hit testing
+    # and scroll/caption presentation. Gameplay container handles remain in DS.
+    sale_window_words = {(2, 0): 0, (3, 0): 1}
     allocation_trace = [] if request.get('traceLocalAllocations') else None
     scripted_spell_choices = request.get('input', {}).get('spellChoices', [])
     if not isinstance(scripted_spell_choices, list) or any(type(choice) is not int or not 0 <= choice < 36 for choice in scripted_spell_choices):
@@ -328,6 +331,28 @@ def step(request):
     def hook(cpu, address, size, user):
         nonlocal visibility_calls, refresh_calls, invalidation_calls, status_calls, sound_calls, drawing_calls, clock_index, animation_clock_calls, animation_pixel_calls
         nonlocal global_handle_next
+        if request.get('operation') == 'merchant-sale':
+            imported = env['stubs'].get(address)
+            if imported is not None and imported[0] == 3:
+                ordinal = imported[1]
+                sp = cpu.reg_read(UC_X86_REG_SP)
+                args = 0xd0000 + sp + 4
+                if ordinal == 191:  # CHILDWINDOWFROMPOINT: drop over merchant list HWND3.
+                    ret(6, 3); return
+                if ordinal == 133:  # GETWINDOWWORD(HWND,index).
+                    index, window = struct.unpack('<2H', cpu.mem_read(args, 4))
+                    ret(4, sale_window_words.get((window, index), 0)); return
+                if ordinal == 134:  # SETWINDOWWORD(HWND,index,value).
+                    value, index, window = struct.unpack('<3H', cpu.mem_read(args, 6))
+                    old = sale_window_words.get((window, index), 0)
+                    sale_window_words[window, index] = value
+                    ret(6, old); return
+                if ordinal == 33:  # GETCLIENTRECT(HWND,LPRECT): two original 80px columns.
+                    offset, selector, window = struct.unpack('<3H', cpu.mem_read(args, 6))
+                    cpu.mem_write((selector << 4) + offset, struct.pack('<4H', 0, 0, 160, 400))
+                    ret(6, 1); return
+                if ordinal == 71: ret(2, 0); return  # SHOWCURSOR.
+                if ordinal == 229: ret(2, 3); return  # GETTOPWINDOW: merchant is topmost.
         if env['stubs'].get(address) == (3, 60):  # USER GETACTIVEWINDOW: owner HWND only.
             ret(0, 1)
             return
@@ -706,6 +731,25 @@ def step(request):
             raise NotImplementedError('1020:0ed0 rejected floor insertion/drop rollback is not recovered')
         env['call'](12, 0x10b8, [100, 0])
         env['call'](12, 0x0bb0, [0, cpu.reg_read(UC_X86_REG_AX)])
+    elif operation == 'merchant-sale':
+        handle = request['input'].get('handle')
+        if word(0x5ae) != 3 or type(request['input'].get('proceed')) is not bool:
+            raise ValueError('Junk sale requires merchant3 and a yes/no decision')
+        player_pointer, bag, selected = item_selection_index(handle)
+        item = bytes(cpu.mem_read(0xd0000 + heap[handle][0], heap[handle][1]))
+        if item[9] & 8:
+            raise NotImplementedError('1030:23b0 quantity selection during sale is not recovered')
+        # This state is normally supplied by the original object-list windows and
+        # mouse-down selection. Execute the WHOLE original drag-release operation.
+        for index, window, container, flags in ((0, 2, bag, 0), (1, 3, 0, 1)):
+            row = bytearray(17)
+            struct.pack_into('<H', row, 0, window); row[10] = 2; row[11] = flags
+            struct.pack_into('<HH', row, 13, selected - 15 if index == 0 else 0xffff, container)
+            cpu.mem_write(0xd0000 + 0x4b60 + index * 17, bytes(row))
+        for offset, value in ((0x4cbc, 2), (0x4d88, 1), (0x4914, 0),
+                              (0x01c6, selected - 15), (0x01c8, selected - 15), (0x4d8c, handle), (0x4ebc, 1)):
+            cpu.mem_write(0xd0000 + offset, struct.pack('<H', value))
+        env['call'](5, 0x0ed0, [0, 0, 2])
     elif operation == 'bank-deposit':
         if request['input']:
             raise ValueError('Bank deposit takes no input')
@@ -980,7 +1024,7 @@ def step(request):
     if operation == 'level-enter': result = 0  # 0494 is void; its final refresh return is incidental.
     if operation == 'equipment-transfer': result = 0
     if operation in ('container-open', 'container-take', 'item-drop'): result = 0
-    if operation in ('merchant-close', 'bank-deposit', 'bank-visit'): result = 0
+    if operation in ('merchant-close', 'bank-deposit', 'bank-visit', 'merchant-sale'): result = 0
     result_data = dict(state=output, result=result, messages=messages, randomDraws=draws,
                 storyPages=story_pages,
                 postedMessages=posted_messages,

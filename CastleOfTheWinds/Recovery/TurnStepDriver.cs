@@ -153,7 +153,7 @@ internal static class TurnStepDriver
                 PlayerExpiryQueue.ApplyHealthEffect(data, mode == 0 ? parameter : unchecked((ushort)-parameter), flags);
                 return Result(data, records, next, 0, [], draws, evidenceReads);
             }
-            if (operation is not ("turn" or "player-door" or "queued-door" or "queued-movement" or "merchant-close" or "bank-visit" or "player-search" or "health-rest" or "mana-rest" or "spell-phase-door" or "spell-immediate" or "spell-magic-arrow" or "spell-sleep-monster" or "spell-slow-monster" or "spell-haste-monster" or "spell-fireball" or "spell-ball-lightning" or "spell-cold-ball" or "spell-teleport-away" or "spell-clone-monster" or "spell-transmogrify" or "item-use" or "item-drop" or "player-expiry" or "creature-melee" or "creature-effect-cleanup" or "queue-effect-insert" or "level-enter" or "equipment-transfer" or "container-open" or "container-take")) throw new ArgumentException("Unknown step operation.");
+            if (operation is not ("turn" or "player-door" or "queued-door" or "queued-movement" or "merchant-close" or "merchant-sale" or "bank-visit" or "player-search" or "health-rest" or "mana-rest" or "spell-phase-door" or "spell-immediate" or "spell-magic-arrow" or "spell-sleep-monster" or "spell-slow-monster" or "spell-haste-monster" or "spell-fireball" or "spell-ball-lightning" or "spell-cold-ball" or "spell-teleport-away" or "spell-clone-monster" or "spell-transmogrify" or "item-use" or "item-drop" or "player-expiry" or "creature-melee" or "creature-effect-cleanup" or "queue-effect-insert" or "level-enter" or "equipment-transfer" or "container-open" or "container-take")) throw new ArgumentException("Unknown step operation.");
             var objects = new Dictionary<byte, byte[]>();
             var handles = new Dictionary<byte, ushort>();
             for (int index = 1; index < 256; index++)
@@ -170,16 +170,54 @@ internal static class TurnStepDriver
                 throw new InvalidDataException("Unresolved free map-object handle.");
             var player = new RecoveredStartingPlayer(data, ItemStore.Word(data, 0x4dea), records, []);
             var world = new RecoveredOpeningGame(player, (short)ItemStore.Word(data, 0x482), (short)ItemStore.Word(data, 0x480), objects);
-            if (operation is "container-open" or "container-take" or "item-drop")
+            if (operation == "merchant-sale")
+            {
+                ushort handle = input.GetProperty("handle").GetUInt16();
+                byte[] inventory = records[ItemStore.Word(data, 0x4dea)];
+                ushort bag = ItemStore.Word(inventory, 108);
+                byte[] contents = records[bag];
+                int selected = Enumerable.Range(0, ItemStore.Word(contents, 36))
+                    .Single(index => ItemStore.Word(contents, 43 + index * 5) == handle);
+                for (int rowIndex = 0; rowIndex < 2; rowIndex++)
+                {
+                    int row = 0x4b60 + rowIndex * 17;
+                    data.AsSpan(row, 17).Clear(); ItemStore.Put(data, row, (ushort)(rowIndex + 2));
+                    data[row + 10] = 2; data[row + 11] = (byte)rowIndex;
+                    ItemStore.Put(data, row + 13, rowIndex == 0 ? (ushort)selected : (ushort)65535);
+                    ItemStore.Put(data, row + 15, rowIndex == 0 ? bag : (ushort)0);
+                }
+                ItemStore.Put(data, 0x4cbc, 2); ItemStore.Put(data, 0x4d88, 1); ItemStore.Put(data, 0x4914, 0);
+                ItemStore.Put(data, 0x1c6, (ushort)selected); ItemStore.Put(data, 0x1c8, (ushort)selected);
+                ItemStore.Put(data, 0x4d8c, handle); ItemStore.Put(data, 0x4ebc, 1);
+            }
+            if (operation is "container-open" or "container-take" or "item-drop" or "merchant-sale")
             {
                 var session = new OpeningGameSession(image, world, data[0x4d22] != 0, new DriverClock(), null, handles, next);
                 session.RestoreStepCachePayloads(memoryCaches, diskCaches, nextCacheHandle, nextDiskCacheToken);
                 session.RestoreFreeObjectRecord(freeRecord!);
                 OpeningSnapshot? snapshot = null; string? containerUnsupported = null;
+                List<string> saleMessages = [];
                 string before = JsonSerializer.Serialize(ExportState(session));
                 try
                 {
-                    if (operation == "item-drop") snapshot = session.Drop(input.GetProperty("handle").GetUInt16());
+                    if (operation == "merchant-sale")
+                    {
+                        snapshot = session.Sell(input.GetProperty("handle").GetUInt16());
+                        if (snapshot.JunkSale is { } confirmation)
+                        {
+                            saleMessages.Add(confirmation.Text);
+                            snapshot = session.ResolveJunkSale(input.GetProperty("proceed").GetBoolean());
+                            if (snapshot.JunkSale is { IdentificationNotice: true } notice)
+                            {
+                                saleMessages.Add(notice.Text);
+                                snapshot = session.AcknowledgeJunkSale();
+                            }
+                        }
+                        // Original0ed0 clears the completed mouse-drag state on Yes and No.
+                        ItemStore.Put(data, 0x98, 0); ItemStore.Put(data, 0x1c6, 65535); ItemStore.Put(data, 0x1c8, 65535);
+                        ItemStore.Put(data, 0x4d8c, 0); ItemStore.Put(data, 0x4ebc, 0);
+                    }
+                    else if (operation == "item-drop") snapshot = session.Drop(input.GetProperty("handle").GetUInt16());
                     else
                     {
                         snapshot = session.OpenContainer(input.GetProperty("container").GetUInt16());
@@ -197,7 +235,7 @@ internal static class TurnStepDriver
                 ushort free = ItemStore.Word(session.Data, 0x4960);
                 if (free != 0) exported.Add(free, session.FreeObjectRecord);
                 return Result(session.Data.ToArray(), exported, session.NextHandle, 0,
-                    snapshot?.Message.Split("\r\n", StringSplitOptions.RemoveEmptyEntries) ?? [], draws, evidenceReads,
+                    saleMessages.Concat(snapshot?.Message.Split("\r\n", StringSplitOptions.RemoveEmptyEntries) ?? []).ToArray(), draws, evidenceReads,
                     containerUnsupported, storyPage: snapshot?.Story?.Id, levelCaches: session.StepCachePayloads);
             }
             if (operation == "equipment-transfer")

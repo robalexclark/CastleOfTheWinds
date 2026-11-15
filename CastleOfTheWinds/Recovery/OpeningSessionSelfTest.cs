@@ -105,15 +105,6 @@ public static class OpeningSessionSelfTest
             session.MapObject(index)[5] = (byte)(kind << 2);
             ItemStore.Put(session.Data, 0x508, blocked ? (ushort)1 : (ushort)0);
             byte[] descriptors = session.Data.Slice(0x522, 112).ToArray();
-            if (kind == 6)
-            {
-                byte[] before = session.Data.ToArray();
-                Require(!session.Supports(7), "Unrecovered junk store was advertised as an empty retail shop.");
-                try { session.MovePlayerInput(7); throw new InvalidDataException("Unrecovered junk store entered."); }
-                catch (NotSupportedException error) when (error.Message.Contains("1088:06e2", StringComparison.Ordinal)) { }
-                Require(session.Data.SequenceEqual(before), "Junk-store refusal changed state.");
-                continue;
-            }
             Require(session.Supports(7), "Recovered retail/default event was not advertised.");
             var opened = session.MovePlayerInput(7);
             if (kind == 12 || blocked)
@@ -125,8 +116,8 @@ public static class OpeningSessionSelfTest
                         "Blocked retail entry lost its notice or native return step.");
                 continue;
             }
-            ushort shop = (ushort)(kind - 11);
-            Require(opened.Merchant?.Type == shop && opened.Merchant.Stock.Length == (shop == 5 ? 12 : shop == 6 ? 18 : 15),
+            ushort shop = kind == 6 ? (ushort)3 : (ushort)(kind - 11);
+            Require(opened.Merchant?.Type == shop && opened.Merchant.Stock.Length == (shop == 3 ? 0 : shop == 5 ? 12 : shop == 6 ? 18 : 15),
                 "Town retail event selected the wrong stock operation.");
             Require(session.Data[0x4eb6] == 2, "Retail entry did not enter inventory phase.");
             var closed = session.CloseMerchant();

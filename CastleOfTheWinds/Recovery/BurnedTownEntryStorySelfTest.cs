@@ -1177,6 +1177,35 @@ public static class BurnedTownEntryStorySelfTest
             string bankPath = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(endingOutput))!, "bank-deposit.sav");
             Directory.CreateDirectory(Path.GetDirectoryName(bankPath)!);
             File.WriteAllBytes(bankPath, bankSession.EncodeApplicationSave());
+            // A separate prepared public component, never new-character campaign evidence.
+            // bankSession is already a restored clone; leave the composed story session and bank save untouched.
+            var junkItems = Items(bankSession);
+            byte[] suppliedItemData = ItemDataRecovery.ReadBuilderSegment(games[0]);
+            byte[] suppliedSpells = StartingSpellRecovery.ReadTable(games[0]);
+            uint junkRandom = ItemStore.Read32(bankSession.Data, 0x4eb2);
+            for (int count = 0; count < 2; count++)
+            {
+                byte[] potion = ConsumableItemFactoryRules.Create(new ShopItemRequest(64, 0, 1,
+                    ItemStore.Word(bankSession.Data, 0x4d04)), suppliedItemData, suppliedSpells, ref junkRandom);
+                Require(potion[0] == 1 && potion[1] == 0 && (potion[9] & 1) == 0 &&
+                    !MerchantIdentificationRules.IsKnown(potion, bankSession.Data), "Prepared junk-store Water must be unknown.");
+                ushort potionHandle = junkItems.Allocate(potion);
+                Require(junkItems.Append(junkItems.PlayerSlot(13), potionHandle), "Could not append prepared junk-store Water.");
+            }
+            ItemStore.Put32(bankSession.Data, 0x4eb2, junkRandom);
+            var junk = bankSession.Scene().Scene.Objects.Single(obj => obj.State[5] >> 2 == 6);
+            MapPosition? junkApproach = null;
+            for (ushort action = 1; action <= 8 && junkApproach is null; action++)
+            {
+                var candidate = MovementRules.GetBoundedDestination(action, junk.Position, Levels(bankSession).World.Width, Levels(bankSession).World.Height, 0)!.Value.Position;
+                int cell = 0xce2 + (candidate.Y * 64 + candidate.X) * 3;
+                if ((bankSession.Data[cell + 1] & 1) != 0 || bankSession.Data[cell + 2] != 0) continue;
+                try { _ = FindDungeonRoute(bankSession, games[0], candidate); junkApproach = candidate; }
+                catch (InvalidDataException) { }
+            }
+            Require(junkApproach is not null, "Original town junk store has no public approach.");
+            WalkDungeonRoute(bankSession, games[0], junkApproach!.Value, 7, "junk-store component approach");
+            File.WriteAllBytes(Path.Combine(Path.GetDirectoryName(bankPath)!, "junk-store.sav"), bankSession.EncodeApplicationSave());
         }
         Require(!levels.CanEnter(1, 2) && !levels.CanEnter(1, 3), "Unrecovered level7 town-return links became enterable.");
         byte[] beforeTownReturn = session.Data.ToArray(); string? townReturnTwoRefusal = null, townReturnThreeRefusal = null;

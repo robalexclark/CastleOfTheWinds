@@ -7260,7 +7260,7 @@
       "id": "e1-container-transfer",
       "nativeSegment": "1020",
       "nativeAddress": "0ed0",
-      "routine": "Container opening, ordinary object-list transfer and whole bag-item floor drop",
+      "routine": "Inventory transfers, whole bag-item drop and junk-store sale",
       "entryPoints": [
         "1018:0cbe",
         "1020:061c",
@@ -7271,14 +7271,23 @@
         "1030:23b0",
         "1028:07d0",
         "1058:10b8",
-        "1058:0bb0"
+        "1058:0bb0",
+        "1020:0ed0 junk-store sale branch",
+        "1038:1000 post-transfer visibility predicate",
+        "1058:1d72 nearby-monster warning",
+        "1058:1700 purse value",
+        "1058:16b6 carried currency without a purse"
       ],
       "callers": [
         "OpeningGameSession.OpenContainer",
         "OpeningGameSession.BackContainer",
         "OpeningGameSession.TakeFromContainer",
         "OpeningGameSession.Drop",
-        "TurnStepDriver item-drop"
+        "TurnStepDriver item-drop",
+        "OpeningGameSession.Sell",
+        "OpeningGameSession.ResolveJunkSale",
+        "OpeningGameSession.AcknowledgeJunkSale",
+        "LevelWorld.HasNearbyInterruptEntity"
       ],
       "status": "captured-only",
       "dependencies": [
@@ -7303,21 +7312,28 @@
         "analysis/check_public_chapters.py",
         "Program.cs",
         "wwwroot/play.js",
-        "analysis/check_dungeon_entry_http.py"
+        "analysis/check_dungeon_entry_http.py",
+        "Recovery/JunkStoreSelfTest.cs",
+        "evidence/ghidra/episode-1-item-transfer/1020_0ed0-FUN_1020_0ed0.asm",
+        "analysis/recovery/decision-log.md"
       ],
       "owningTests": [
         "ContainerInventorySelfTest",
         "PlayerItemDropSelfTest",
         "analysis/test_turn_driver.py",
         "analysis/check_public_chapters.py",
-        "analysis/test_recovery_gates.py"
+        "analysis/test_recovery_gates.py",
+        "JunkStoreSelfTest",
+        "OpeningHealthRestSelfTest"
       ],
       "missingOperations": [
         "1030:23b0 quantity-selection and splitting for item flags9 bit8 or quantity-purse source; container extraction refuses atomically before changing inventory and the native item-drop harness explicitly rejects this unvalidated modal branch.",
-        "Native item-drop harness coverage does not yet recover1020:0ed0 actor-occupied destination handling,1028:07d0 allocation failure, or checked1068:0162 insertion failure/rollback; these fail explicitly in the development driver rather than claiming successful parity."
+        "Native item-drop harness coverage does not yet recover1020:0ed0 actor-occupied destination handling,1028:07d0 allocation failure, or checked1068:0162 insertion failure/rollback; these fail explicitly in the development driver rather than claiming successful parity.",
+        "Native1058:1700 aliases DS memory for null denomination handles. Factory16/13 produces four null slots, but its completed-usable-purse caller invariant remains unproved; frozen junk case07 remains unvalidated, not replaced or declared universally invalid.",
+        "Native1020:0ed0 post-action1038:1000/1058:1d72 warning is recovered for junk-sale completion; full drag/drop/equip/unequip/container-take caller-tail integration remains unestablished by older direct-core harnesses."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "90b3e31e86078144f63379960dae2da9359d5c53",
+      "lastVerifiedCommit": "working-tree",
       "knownDivergences": [
         "Browser stock-container Open advertised a command that the existing AccessibleContainer ownership boundary correctly rejected. Ground CanOpen now uses that same boundary; no stock-transfer or merchant guard is relaxed. The regression enters the ordinary shop, proves unpurchased stock refuses atomically without advertising Open, then buys a container and proves carried opening remains available while shopping. Quantity selection remains unrecovered; this is capability-view consistency, not promotion of container gameplay coverage.",
         "Harness-only item-drop operation now invokes public OpeningGameSession.Drop and the existing observed native ordinary inventory-window transaction core:1028:07d0 resolves/creates the floor list before1068:06d4 source removal, checked1068:0162 insertion, then100 units through1058:10b8/0bb0. Native1040:17f8 is intentionally not reused because forced-drop placement failure destroys the item;1068:1d74 is only a container-emptiness predicate. Existing empty/occupied floor states, low-health due-actor deaths and native-factory container items compare full data/heap/messages/ordered RNG without new captures or production changes. Quantity and placement-failure limitations above are development-harness boundaries, not new production guards; this does not establish general quantity Drop fidelity.",
@@ -7328,13 +7344,18 @@
         "Source-composed nested-container save exists only in the aggregate temporary directory. Public HTTP coverage verifies nested navigation, transfer100, existing Equip eligibility after extraction, stale/inaccessible rejection and fresh-process ownership without a campaign-output artifact dependency. No runtime save or state fixture is committed. Browser-host absence prevents visual validation.",
         "Native headless opening retains1028:0298..02a6 and executes03bf onward, omitting02a7..03be window creation/layout. HWND/geometry/scroll/caption are presentation, but DS4b60..4be7 window registry is NOT globally incidental: selected container (+0f..10), index (+0d..0e) and source-view bit (+0b) drive commands. The oracle substitutes explicit selected-container/open-window context under successful creation; native special-flag/page6 tail remains unchanged. Omitted HWND state DS0ce0..0ce1 and open-window count DS4cbc..4cbd are process-local; omitted caption/name queries allocate no logical item heap, mutate no knowledge, and consume no time/RNG. The combined take oracle assumes an already-open source with first-open story resolved; public special-open/story-close/take are tested as separate commands.",
         "Saved campaign chest at area17 contains a kind16/subtype9 special chest with nonquantity BattleAxe. Independent saved-state HTTP integration matched native movement7 draws, special page6 opening0 draws, and extraction/death22 draws. The first comparison lacked explicit DOS animation samples for a due Bandit; replayed identical inputs with corrected setup, preserving initial failure. Axe was extracted but actor died to a Gruesome Troll; this is valid death parity, not ending progress or a campaign checkpoint. Runtime save/report artifacts remain outsidegit."
+      ],
+      "notes": [
+        "Whole original1020:0ed0 executes in the native junk driver with only USER window/geometry APIs virtualized. Identical copied inputs supply rows from semantic owned-bag selection. Exact TierC exclusions are source selection4b6d..4b6e and destination selection4b7e..4b7f (row+13), and active-window4914..4915 (1020:087a). Row+15 container references4b6f/4b80, registry count4cbc, all logical inventory data/order/count, currency, knowledge, messages, clock and ordered RNG remain compared. Completed drag-context fields are explicitly adapted to the native completion boundary; public runtime state is never injected.",
+        "Frozen junk corpus:10 complete native-produced inputs reserved before implementation, manifestSHA2567abfaa4fee30bfe9b05ce73d465b04cca6a32dce9bb90c0a9f5bd3af81383153. First validation stopped at case01: missing1038:1000/1058:1d72 warning. Original failure remains preserved; this consumed input was checked subsequently only as regression. The whole original predicate was already implemented by the health-rest helper, now shared without viewport/hostility/sleep/due filters; six unreserved visibility/range cases pass. Remaining9 inputs were run once:8matches,1unvalidated null-purse case07. No replacement or all10-pass claim. External corpus/reports are not runtime dependencies or committed fixtures.",
+        "Shared1058:16b6 wallet reading reports zero carried funds when player purse slot14 is absent, supporting junk-credit fallback and snapshots. Bank-only Pay/ApplyPayment without a purse is a separate unverified caller, not established by this change."
       ]
     },
     {
       "id": "e1-town-merchant-dispatch",
       "nativeSegment": "1088",
       "nativeAddress": "0b70",
-      "routine": "Non-trap town merchant dispatch and unrecovered junk-store trading",
+      "routine": "Town retail and junk-store dispatch with partial inventory trading dependencies",
       "entryPoints": [
         "1088:0b70",
         "1088:063a",
@@ -7373,7 +7394,10 @@
         "evidence/ghidra/episode-1-item-transfer/1020_1b86-FUN_1020_1b86.asm",
         "evidence/ghidra/shop5-stock-oracle-episode-1.json",
         "evidence/ghidra/shop6-stock-oracle-episode-1.json",
-        "evidence/ghidra/shop7-stock-oracle-episode-1.json"
+        "evidence/ghidra/shop7-stock-oracle-episode-1.json",
+        "Recovery/JunkStoreSelfTest.cs",
+        "analysis/check_public_chapters.py",
+        "evidence/ghidra/episode-1-opening-events/1088_06e2-FUN_1088_06e2.asm"
       ],
       "owningTests": [
         "OpeningSessionSelfTest",
@@ -7381,15 +7405,17 @@
         "ShopFiveStockSelfTest",
         "ShopSixStockSelfTest",
         "ShopSevenStockSelfTest",
-        "analysis/test_turn_driver.py"
+        "analysis/test_turn_driver.py",
+        "JunkStoreSelfTest",
+        "analysis/check_public_chapters.py"
       ],
       "missingOperations": [
-        "1088:06e2 event6 shop3 Olaf's Junk Store: special buy-back/identification and quantity-dialog branches in1020:0ed0 remain unrecovered."
+        "Native1030:23b0 quantity selection and1058:1700 null-denomination purse/caller invariants remain unrecovered for junk trades; see e1-container-transfer."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "working-tree",
       "knownDivergences": [
-        "Retail dispatch is recovered; this entry remains partial for the separately refused06e2 junk-store trading operation. Bank02b4 is recovered by e1-bank-deposit. Native Win16 inventory-window creation is not a browser runtime dependency.",
+        "Retail and event6 junk-store entry/close are implemented through0704/0ab6. Junk sales preserve quote, identification notice, credit-before-free and post-action warning. This entry remains partial for unresolved inventory-transfer dependencies.",
         "Public retail comparison setup is derived only from the pre-command position. Recomputing the same move against the after-position incorrectly supplied HWND4d88 for a hypothetical next tile; the actual-function regression preserves ordinary moves and retains the exact process-local setup only when the real command enters retail."
       ],
       "notes": [
@@ -7397,7 +7423,8 @@
         "Full original queued movement now dispatches native0704, real07ee/090e factories, title5344, and logged POST WM_COMMAND68; the harness then executes original action51 and phase2 rather than assigning a phase byte. Native action52 closes and consumes the return movement. Component inputs use an existing inventory HWND (DS4d88) and zero native object-list window rows (4cbc);1020:0df0 then returns without row mutations. The public comparator supplies only copied HWND4d88=1 when the browser has no Win16 handle, propagating that same exact presentation word to the copied expected result; no public gameplay state is changed and no gameplay bytes are excluded.",
         "Shared native Win16 ABI purge fixes: SETWINDOWTEXT consumes6bytes (HWND plus far string); BRINGWINDOWTOTOP and DRAWMENUBAR consume2bytes each. Original callers prove the signatures; prior over-purge corrupted the saved DI/phase to97h. This was a harness defect, separately from the missing production shop dispatch.",
         "Native/managed regressions cover all implemented retail event mappings, charged-entry denial, inert non-trap12, original close/return and cached re-entry, comparing complete gameplay/heap/messages/ordered RNG. Public Supports/entry/stock counts/phase/close and atomic06e2 refusal are covered in OpeningSessionSelfTest. Offline component replay from the actual earned D3 frozen state reached all three native shop entries through ordinary inputs, matching shops5/6/7 stock counts12/18/15 and ordered entry RNG draw counts65/89/46. This is an offline component comparison, not an actual campaign merchant visit or a completed D3 campaign; no runtime save or new state fixture is committed.",
-        "Original title table1088:0064+3*2 selects text02c7, Olaf's Junk Store. The prior spell-learning label was incorrect;06e2 is only the shop3 wrapper. LearnSpell dialog1030:2308/10a8:066c belongs to level-up/scroll flows, not this town event. This corrects the named missing operation without admitting it."
+        "Original title table1088:0064+3*2 selects text02c7, Olaf's Junk Store. The prior spell-learning label was incorrect;06e2 is only the shop3 wrapper. LearnSpell dialog1030:2308/10a8:066c belongs to level-up/scroll flows, not this town event. This corrects the named missing operation without admitting it.",
+        "Event6 selects shop3 Olaf's Junk Store, without stock creation. Native1020:0ed0 accepts cursed/zero-value items, rejects nonempty containers, preserves the original quote through1956 identification, credits via1058:19e0 before freeing the item, then advances scaled100 time. No changes no game state/time. Completed empty purses use1058:1700 currency value. Charged retail entries now use the bank-proven schedule-before-return seam; four native due-actor regressions were red before correction (6vs4ordered draws)."
       ]
     },
     {
@@ -7444,7 +7471,7 @@
       ],
       "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "working-tree",
+      "lastVerifiedCommit": "9bc421a6f6c473f8d234d1a4315dfd740bb009e8",
       "knownDivergences": [
         "The browser preserves both original synchronous modal boundaries (confirmation and receipt) without reproducing Win16 window handles. Other gameplay inputs and saving refuse atomically while either is pending. Existing named scheduler/creature refusals remain dependencies; this entry does not declare their unrelated missing operations recovered."
       ],

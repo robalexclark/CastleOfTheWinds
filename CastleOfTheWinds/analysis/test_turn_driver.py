@@ -108,6 +108,10 @@ sys.addaudithook(evidence_write_guard)
 
 
 class TurnDriverTest(unittest.TestCase):
+    # Original1020:0ed0 updates row+13 selected indices (source and destination),
+    # and1020:087a assigns4914 active object-list window. These are Win16 list
+    # selection only: row+15 logical container handles/count/order remain compared.
+    JUNK_SALE_WINDOW_SELECTION_BYTES = {*range(0x4b6d,0x4b6f), *range(0x4b7e,0x4b80), *range(0x4914,0x4916)}
     @classmethod
     def setUpClass(cls):
         cls.managed = subprocess.Popen(['dotnet', str(ROOT / 'bin/Release/net10.0/CastleOfTheWinds.dll'),
@@ -1063,6 +1067,136 @@ class TurnDriverTest(unittest.TestCase):
             if action in (7, 49):
                 self.assertTrue(any('Evil Warrior' in message for message in native['messages']))
 
+    def junk_sale_state(self,kind=6,subtype=1,known=False):
+        source=self.traces[1]['before']
+        state=dict(source,records=dict(source['records']),nextHandle=max(map(int,source['records']))+2)
+        data=bytearray.fromhex(state['data']);x,y=data[0x4d1d],data[0x4d1c]
+        registry=bytes.fromhex(state['records'][str(struct.unpack_from('<H',data,0x4eba)[0])])
+        clock=struct.unpack_from('<I',data,0x3cfa)[0]
+        for index in range(struct.unpack_from('<H',registry)[0]):
+            actor=struct.unpack_from('<H',registry,4+index*2)[0];raw=bytearray.fromhex(state['records'][str(actor)])
+            struct.pack_into('<I',raw,14,clock+10000);state['records'][str(actor)]=raw.hex()
+        index=next(i for i in range(1,256) if struct.unpack_from('<H',data,0x4960+i*2)[0]==0)
+        handle=state['nextHandle'];state['nextHandle']+=2;obj=bytearray(8);obj[5]=6<<2;obj[6:8]=bytes((y,x+1))
+        state['records'][str(handle)]=obj.hex();struct.pack_into('<H',data,0x4960+index*2,handle)
+        offset=0xce2+(y*64+x)*3;data[offset:offset+3]=bytes((1,0,0));data[offset+3:offset+6]=bytes((1,1,index))
+        data[0x4d1e:0x4d20]=bytes((y,x));struct.pack_into('<H',data,0x5ae,65535)
+        struct.pack_into('<H',data,0x4d88,1);struct.pack_into('<H',data,0x4cbc,0);data[0x4eb6]=1;state['data']=data.hex()
+        entered=step(dict(operation='queued-movement',state=state,input=dict(action=3)))['state']
+        made=step(dict(operation='item-factory',state=entered,input=dict(kind=kind,subtype=subtype,mode=64,depth=4,attachToBag=True)))
+        handle=made['result'];state=made['state'];raw=bytearray.fromhex(state['records'][str(handle)])
+        if (kind,subtype)==(16,13):
+            # The factory returns an intermediate purse with four null slots.
+            # Complete its native denomination records before treating it as a
+            # usable empty purse:1058:1700 dereferences all four slot handles.
+            original_data=bytes.fromhex(source['data']);player=struct.unpack_from('<H',original_data,0x4dea)[0]
+            inventory=bytes.fromhex(source['records'][str(player)])
+            purse=bytes.fromhex(source['records'][str(struct.unpack_from('<H',inventory,113)[0])])
+            for index in range(4):
+                template=bytes.fromhex(source['records'][str(struct.unpack_from('<H',purse,43+index*5)[0])])
+                coin=bytearray(template);struct.pack_into('<I',coin,18,0)
+                child=state['nextHandle'];state['nextHandle']+=2;state['records'][str(child)]=coin.hex()
+                struct.pack_into('<H',raw,43+index*5,child)
+        raw[9]=(raw[9]|1) if known else (raw[9]&254);state['records'][str(handle)]=raw.hex()
+        return state,handle
+
+    def test_junk_sale_whole_native_modal_identification_credit_free_and_time(self):
+        for kind,subtype,known in ((6,1,False),(1,1,False),(3,2,False),(16,0,True),(16,13,True)):
+            for proceed in (False,True):
+                with self.subTest(kind=kind,subtype=subtype,known=known,proceed=proceed):
+                    state,handle=self.junk_sale_state(kind,subtype,known)
+                    before=bytes.fromhex(state['data']);clock=struct.unpack_from('<I',before,0x3cfa)[0]
+                    native,_=self.compare(dict(operation='merchant-sale',state=state,input=dict(handle=handle,proceed=proceed)),
+                        allowed_data_differences=self.JUNK_SALE_WINDOW_SELECTION_BYTES,split_multiline_messages=True)
+                    after=bytes.fromhex(native['state']['data'])
+                    self.assertEqual(handle not in map(int,native['state']['records']),proceed)
+                    self.assertEqual(struct.unpack_from('<I',after,0x3cfa)[0]>clock,proceed)
+                    self.assertEqual(native['randomDraws'],[])
+                    self.assertEqual(after[0x5ae:0x5b0],b'\x03\0')
+
+    def test_junk_sale_native_zero_value_and_cursed_items(self):
+        for property in ('zero-value','cursed'):
+            with self.subTest(property=property):
+                state,handle=self.junk_sale_state(6,1,True)
+                raw=bytearray.fromhex(state['records'][str(handle)])
+                if property=='zero-value':struct.pack_into('<I',raw,2,0)
+                else:raw[8]|=0x20
+                state['records'][str(handle)]=raw.hex()
+                native,_=self.compare(dict(operation='merchant-sale',state=state,input=dict(handle=handle,proceed=True)),
+                    allowed_data_differences=self.JUNK_SALE_WINDOW_SELECTION_BYTES,split_multiline_messages=True)
+                self.assertIn('25 C.P.',native['messages'][0]);self.assertNotIn(str(handle),native['state']['records'])
+                self.assertEqual(native['randomDraws'],[])
+
+    def test_junk_sale_native_post_action_monster_warning_complete_predicate(self):
+        for branch in ('none','lit-inactive','lit-active','hidden','unlit-far','unlit-boundary'):
+            with self.subTest(branch=branch):
+                state,handle=self.junk_sale_state(6,1,True)
+                data=bytearray.fromhex(state['data']);x,y=data[0x4d1d],data[0x4d1c]
+                registry=struct.unpack_from('<H',data,0x4eba)[0]
+                entries=bytearray.fromhex(state['records'][str(registry)])
+                actor=struct.unpack_from('<H',entries,4)[0]
+                # Keep a valid single mapped actor and retain unused allocated
+                # actor records as opaque heap records, rather than invent species.
+                actor_index=None
+                for index in range(1,256):
+                    object_handle=struct.unpack_from('<H',data,0x4960+index*2)[0]
+                    if not object_handle:continue
+                    obj=bytearray.fromhex(state['records'][str(object_handle)])
+                    if not struct.unpack_from('<H',obj)[0]:continue
+                    if struct.unpack_from('<H',obj)[0]==actor:actor_index=index
+                    else:obj[:2]=bytes(2);state['records'][str(object_handle)]=obj.hex()
+                self.assertIsNotNone(actor_index)
+                for cell in range(64*64):
+                    if data[0xce4+cell*3]==actor_index:data[0xce4+cell*3]=0
+                distance=2 if branch=='unlit-boundary' else 3
+                ax=x-distance
+                for xx in range(ax,x):
+                    offset=0xce2+(y*64+xx)*3;data[offset:offset+3]=bytes((1,0,0))
+                object_handle=struct.unpack_from('<H',data,0x4960+actor_index*2)[0]
+                obj=bytearray.fromhex(state['records'][str(object_handle)]);obj[6:8]=bytes((y,ax))
+                if branch=='none':obj[:2]=bytes(2)
+                state['records'][str(object_handle)]=obj.hex()
+                raw=bytearray.fromhex(state['records'][str(actor)]);raw[22:24]=bytes((y,ax))
+                raw[10]=1 if branch=='lit-active' else 0;state['records'][str(actor)]=raw.hex()
+                offset=0xce2+(y*64+ax)*3;data[offset+2]=actor_index
+                if branch.startswith('lit') or branch=='hidden':data[offset+1]|=4
+                if branch=='hidden':data[0xce2+(y*64+x-1)*3]=39
+                struct.pack_into('<H',entries,0,0 if branch=='none' else 1)
+                state['records'][str(registry)]=entries.hex();state['data']=data.hex()
+                native,_=self.compare(dict(operation='merchant-sale',state=state,input=dict(handle=handle,proceed=True)),
+                    allowed_data_differences=self.JUNK_SALE_WINDOW_SELECTION_BYTES,split_multiline_messages=True)
+                expected=branch in ('lit-inactive','lit-active','unlit-boundary')
+                self.assertEqual('You see a monster!' in native['messages'],expected)
+
+    def test_junk_sale_native_currency_fallback_and_free_order(self):
+        for fallback in ('no-purse','full-purse','full-purse-and-bag'):
+            with self.subTest(fallback=fallback):
+                state,handle=self.junk_sale_state(6,1,True)
+                data=bytearray.fromhex(state['data']);player=struct.unpack_from('<H',data,0x4dea)[0]
+                inventory=bytearray.fromhex(state['records'][str(player)])
+                purse=struct.unpack_from('<H',inventory,113)[0]
+                if fallback=='no-purse':
+                    wallet=bytes.fromhex(state['records'][str(purse)])
+                    struct.pack_into('<H',inventory,113,0)
+                    for offset in (12,16):struct.pack_into('<I',inventory,offset,struct.unpack_from('<I',inventory,offset)[0]-struct.unpack_from('<I',wallet,offset)[0])
+                    state['records'][str(player)]=inventory.hex()
+                else:
+                    wallet=bytearray.fromhex(state['records'][str(purse)])
+                    wallet[20:28]=wallet[12:20];state['records'][str(purse)]=wallet.hex()
+                if fallback=='full-purse-and-bag':
+                    bag=struct.unpack_from('<H',inventory,108)[0];contents=bytearray.fromhex(state['records'][str(bag)])
+                    tables=runpy.run_path(str(Path(__file__).with_name('native_episode_one.py')))['segments'][15]['original']
+                    weight,bulk=struct.unpack_from('<II',tables,0x454+13+4)
+                    struct.pack_into('<II',contents,20,struct.unpack_from('<I',contents,12)[0]-weight,
+                        struct.unpack_from('<I',contents,16)[0]-bulk)
+                    state['records'][str(bag)]=contents.hex()
+                native,_=self.compare(dict(operation='merchant-sale',state=state,input=dict(handle=handle,proceed=True),traceLocalAllocations=True),
+                    allowed_data_differences=self.JUNK_SALE_WINDOW_SELECTION_BYTES,split_multiline_messages=True)
+                self.assertNotIn(str(handle),native['state']['records'])
+                self.assertEqual(native['localAllocationTrace'][-1]['operation'],'free')
+                self.assertEqual(native['localAllocationTrace'][-1]['handle'],handle)
+                self.assertTrue(any('purse' in message.lower() for message in native['messages']))
+
     def bank_state(self, variant):
         source=self.traces[0]['before']
         state=dict(source,records=dict(source['records']),nextHandle=max(map(int,source['records']))+2)
@@ -1182,6 +1316,32 @@ class TurnDriverTest(unittest.TestCase):
                     numerator,denominator=struct.unpack_from('<HH',data,0x4d14)
                     per_step=(50*factor//100)*denominator//numerator
                     self.assertEqual(struct.unpack_from('<I',after,0x3cfa)[0],clock+2*per_step)
+
+    def test_blocked_retail_schedules_entry_before_queued_return_with_due_actors(self):
+        for event in (6,16,17,18):
+            with self.subTest(event=event):
+                state=self.bank_state('purse-mixed');data=bytearray.fromhex(state['data'])
+                x,y=data[0x4d1d],data[0x4d1c];clock=struct.unpack_from('<I',data,0x3cfa)[0]
+                registry=bytes.fromhex(state['records'][str(struct.unpack_from('<H',data,0x4eba)[0])])
+                for i in range(struct.unpack_from('<H',registry)[0]):
+                    handle=struct.unpack_from('<H',registry,4+i*2)[0]
+                    actor=bytearray.fromhex(state['records'][str(handle)])
+                    struct.pack_into('<I',actor,14,clock+1);state['records'][str(handle)]=actor.hex()
+                index=next(i for i in range(1,256) if struct.unpack_from('<H',data,0x4960+i*2)[0]==0)
+                handle=state['nextHandle'];state['nextHandle']+=2
+                obj=bytearray(8);obj[5]=event<<2;obj[6:8]=bytes((y,x+1))
+                state['records'][str(handle)]=obj.hex();struct.pack_into('<H',data,0x4960+index*2,handle)
+                origin=0xce2+(y*64+x)*3;data[origin:origin+3]=bytes((1,4,0))
+                data[origin+3:origin+6]=bytes((1,5,index));struct.pack_into('<H',data,0x508,1)
+                data[0x4eb6]=1;state['data']=data.hex()
+                native,_=self.compare(dict(operation='queued-movement',state=state,input=dict(action=3)),split_multiline_messages=True)
+                after=bytes.fromhex(native['state']['data'])
+                self.assertEqual((after[0x4d1d],after[0x4d1c]),(x+1,y))
+                self.assertGreater(after[origin+2],0)
+                self.assertGreater(len(native['randomDraws']),0)
+                self.assertIn('The charge around you prevents entry!',native['messages'])
+                self.assertEqual(native['postedMessages'],[])
+                self.assertEqual(struct.unpack_from('<H',after,0x5ae)[0],65535)
 
     def test_retail_event_dispatch_stock_and_native_default_twelve(self):
         for event, shop in ((1,2),(3,0),(4,1),(15,4),(16,5),(17,6),(18,7),(12,None)):
