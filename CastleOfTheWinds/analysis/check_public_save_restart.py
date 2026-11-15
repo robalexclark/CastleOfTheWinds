@@ -69,8 +69,34 @@ def stop_server(process):
 
 
 def cache_levels(save):
-    offset=struct.unpack_from('<H',save,28)[0]
-    return {level for level in range(22) if struct.unpack_from('<I',save,offset+level*4)[0]}
+    return set(cache_payloads(save))
+
+
+def cache_payloads(save):
+    table = struct.unpack_from('<H', save, 28)[0]
+    offsets = struct.unpack_from('<23I', save, table)
+    result = {}
+    for level, start in enumerate(offsets[:22]):
+        if not start:
+            continue
+        end = next((offset for offset in offsets[level + 1:] if offset), 0)
+        if not table + 23 * 4 <= start < end <= len(save):
+            raise AssertionError(f'Invalid saved floor{level} payload range')
+        result[level] = save[start:end]
+    return result
+
+
+def require_inactive_caches_preserved(before, after, active_level):
+    expected, actual = cache_payloads(before), cache_payloads(after)
+    # The active floor is reconstructed and serialized with fresh logical handles.
+    expected.pop(active_level, None)
+    actual.pop(active_level, None)
+    if expected.keys() != actual.keys():
+        raise AssertionError('Fresh-process save round-trip changed inactive floor membership')
+    for level, payload in expected.items():
+        if actual[level] != payload:
+            raise AssertionError(f'Fresh-process save round-trip changed inactive floor{level} contents')
+    return len(expected)
 
 
 def effect(save):
@@ -176,6 +202,8 @@ def main():
         if reloaded_scene['cells'] != source_scene['cells']:
             raise AssertionError('Fresh-process ending-save round-trip changed the area20 map')
         roundtripped_stream = request(roundtrip_base, reloaded_prefix + '/save', binary_response=True)
+        preserved_floors = require_inactive_caches_preserved(
+            first['stream'], roundtripped_stream, source_state['area'])
         for label,check in (('active effects',effect),('story flags',story_flags),('cached floors',cache_levels)):
             if check(roundtripped_stream)!=check(first['stream']):
                 raise AssertionError('Fresh-process save round-trip changed '+label)
@@ -202,6 +230,8 @@ def main():
         if native_scene['cells']!=original_scene['cells']:
             raise AssertionError('Original Episode I save fresh-process round-trip changed its map')
         native_stream_after=request(native_roundtrip_base,native_prefix+'/save',binary_response=True)
+        preserved_native_floors = require_inactive_caches_preserved(
+            original_stream, native_stream_after, original_state['area'])
         if story_flags(native_stream_after)!=story_flags(original_stream) or not cache_levels(native_stream_after).issuperset(cache_levels(original_stream)):
             raise AssertionError('Original Episode I save fresh-process round-trip lost story or floor-cache state')
 
@@ -229,6 +259,8 @@ def main():
             'cachedFloors': sorted(cache_levels(first['stream'])), 'effectRecord': effect(first['stream']),
             'storyFlagByte': story_flags(first['stream']), 'freshProcessMatched': True, 'saveRoundTrip': True,
             'originalSaveRoundTrip': True, 'nativeEffectSaveFreshProcess': True,
+            'inactiveFloorPayloadsMatched': preserved_floors,
+            'originalSaveInactiveFloorPayloadsMatched': preserved_native_floors,
             'timedEffectLists': [{'count': item[0], 'capacity': item[1]} if item else None
                                  for item in expected_effects],
             'timedEffectSaveBytes': len(effect_stream_after)}))

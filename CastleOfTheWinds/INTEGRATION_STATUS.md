@@ -49,13 +49,15 @@ and saved at full health. Its fixed two-hour budget expired at character level1,
 with no ending; the journal records incomplete acceptance and preserves its saves
 outside the repository.
 
-The latest aggregate passed in 498.668 seconds against a 593.94-second budget
-for the target-scroll/random-entry packet; its report records the pre-commit
-dirty tree based on `a82d6b8e`. Managed all took 203.039 seconds and the native
-driver took 281.181 seconds, with the consumed clean-start reservation skipped.
+The latest aggregate passed in 500.612 seconds against a 593.94-second budget
+for the inactive-floor save-validation packet; its report records the pre-commit
+dirty tree based on `46f50789`. Managed all took 203.756 seconds and the native
+driver took 282.743 seconds, with the consumed clean-start reservation skipped.
 Release build, managed all, native driver and prepared ending/save checks passed.
-It validates recovered components and the prepared ending; it does not
-establish campaign completion. HTTP Identify flows and JavaScript checks pass;
+Sixteen inactive floor payloads also match byte-for-byte after a fresh-process
+reload. The original page15 fixture has no inactive floors; that case does not
+prove original multi-floor fresh-process preservation. These checks validate
+recovered components and the prepared ending; they do not establish campaign completion. HTTP Identify flows and JavaScript checks pass;
 visual browser verification remains unavailable because no browser host is connected.
 
 The syntactic admission ratchet passes. The [recovery controls](analysis/recovery/README.md)

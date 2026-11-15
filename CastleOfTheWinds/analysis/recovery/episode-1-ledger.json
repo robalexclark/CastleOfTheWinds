@@ -6458,7 +6458,8 @@
       "owningTests": [
         "ApplicationSaveSelfTest",
         "analysis/test_turn_driver.py",
-        "analysis/check_public_save_restart.py"
+        "analysis/check_public_save_restart.py",
+        "analysis/test_recovery_gates.py"
       ],
       "missingOperations": [],
       "owner": "recovery-maintainer",
@@ -6470,7 +6471,8 @@
         "A public difficulty-0 level-6 C# save with one bag potion and equipped starter gear loaded in a fresh Release process with player fields, item names, map cells and actor roster positions matching. Actor scheduler words were rebased by the cold loader and are not compared with native elapsed-time resume.",
         "The public restart check uses DOTNET_USE_POLLING_FILE_WATCHER because long-running local Castle servers can exhaust the user inotify-instance limit and otherwise abort validation before serving requests. The HTTP save/load assertions are unchanged.",
         "Current player attributes in a native save may be permanently reduced below character-creation limits by spell overdraw. Restore uses a legal creation baseline only to initialize decoder scaffolding; NativeApplicationSaveReader then restores the saved mutable attributes. ApplicationSaveSelfTest covers a save/reload/save with a reduced attribute.",
-        "For managed saves whose combined floor-cache payloads would place the timed-effect block beyond its 16-bit offset field, the writer stores that block before the 32-bit cache payloads. The reader supports both this layout and the original cache-then-effects layout. ApplicationSaveSelfTest round-trips 18 Level20 cache payloads totaling more than 65KB. This layout has not been tested with the original executable."
+        "For managed saves whose combined floor-cache payloads would place the timed-effect block beyond its 16-bit offset field, the writer stores that block before the 32-bit cache payloads. The reader supports both this layout and the original cache-then-effects layout. ApplicationSaveSelfTest round-trips 18 Level20 cache payloads totaling more than 65KB. This layout has not been tested with the original executable.",
+        "Fresh-process HTTP gate now compares every inactive serialized floor payload byte-for-byte, not just cache membership, for both a composed C# ending save and an original Episode I save re-saved by C#. Active floor remains separately checked through rendered cells and player state because restoration legitimately reassigns logical handles. Regression proves same-membership content corruption is detected. Inventory assertions still compare names/prices rather than exhaustive nested properties; this is not full campaign save acceptance. Full aggregate500.612/593.94s verifies16 inactive payloads for the composed ending. Original page15 fixture has only its active floor, so its zero-inactive result is vacuous; original inactive-cache fresh-process coverage is not established by that case."
       ]
     },
     {
