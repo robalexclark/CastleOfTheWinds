@@ -1307,7 +1307,7 @@ public sealed class OpeningGameSession
                     {
                         byte[] chargedItem = items.Record(handle);
                         ItemStore.Put32(chargedItem, 2, unchecked(ItemStore.Read32(chargedItem, 2) - chargedUse.PerCharge));
-                        ItemStore.Put(chargedItem, 14, (ushort)((chargedUse.Charges - 1) << 2));
+                        ItemStore.Put(chargedItem, 14, unchecked((ushort)(ItemStore.Word(chargedItem, 14) - 4)));
                     }
                 }
                 void FinishChargedItem(bool deferForTarget = false, bool chargeAlreadyConsumed = false)

@@ -403,24 +403,31 @@ public static class ChargedItemUseSelfTest
                 throw new InvalidDataException("Identify staff cancel did not finish knowledge and action time.");
         }
         uint seed = 0; byte[] supported = ChargedItemFactoryRules.Create(new(64, 3, 3, 0), definitions, ref seed);
-        foreach (Action<byte[]> mutate in new Action<byte[]>[] { raw => raw[2]++, raw => raw[8] ^= 1, raw => raw[10] = 0x12, raw => raw[14] += 4, raw => raw[22]++ })
+        foreach (Action<byte[]> mutate in new Action<byte[]>[] { raw => raw[8] ^= 1, raw => raw[10] = 0x12, raw => raw[22]++ })
         {
             byte[] changed = supported.ToArray(); mutate(changed);
             if (!ChargedItemUseRules.TryRead(changed, definitions, out _)) continue;
-            throw new InvalidDataException("A malformed charged-item record was admitted.");
+            throw new InvalidDataException("An unsupported-or-invalid charged descriptor profile was admitted.");
         }
-        var guarded = new OpeningGameSession(image, [45, 45, 45, 45]); byte[] malformed = supported.ToArray(); malformed[14] += 4;
-        ushort malformedHandle = AttachItem(guarded, image, malformed);
-        if (guarded.SnapshotBagComposition().Bag.Single(entry => entry.Handle == malformedHandle).CanUse)
-            throw new InvalidDataException("Malformed charged-item record was offered as usable.");
+        byte[] repriced = supported.ToArray(); repriced[2]++;
+        if (!ChargedItemUseRules.IsSupported(repriced, definitions))
+            throw new InvalidDataException("A native-valid stored price was rejected.");
+        byte[] repricedCharge = supported.ToArray(); repricedCharge[14] += 4;
+        if (!ChargedItemUseRules.IsSupported(repricedCharge, definitions))
+            throw new InvalidDataException("A native-valid charge/price divergence was rejected.");
+        var guarded = new OpeningGameSession(image, [45, 45, 45, 45]); byte[] unsupported = supported.ToArray(); unsupported[26] ^= 1;
+        // This alternate argument is native-valid; its composition remains outside the recovered family.
+        ushort unsupportedHandle = AttachItem(guarded, image, unsupported);
+        if (guarded.SnapshotBagComposition().Bag.Single(entry => entry.Handle == unsupportedHandle).CanUse)
+            throw new InvalidDataException("An unrecovered charged descriptor family was offered as usable.");
         byte[] guardedData = guarded.Data.ToArray();
         var guardedRecords = guarded.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
-        bool refusedMalformed = false;
-        try { guarded.UseBagComposition(malformedHandle); }
-        catch (NotSupportedException error) when (error.Message == "This item-use effect is still being reconstructed.") { refusedMalformed = true; }
-        if (!refusedMalformed || !guarded.Data.SequenceEqual(guardedData) || guarded.ItemRecords.Count != guardedRecords.Count ||
+        bool refusedUnsupported = false;
+        try { guarded.UseBagComposition(unsupportedHandle); }
+        catch (NotSupportedException error) when (error.Message == "This item-use effect is still being reconstructed.") { refusedUnsupported = true; }
+        if (!refusedUnsupported || !guarded.Data.SequenceEqual(guardedData) || guarded.ItemRecords.Count != guardedRecords.Count ||
             guardedRecords.Any(pair => !guarded.ItemRecords.TryGetValue(pair.Key, out var raw) || !raw.SequenceEqual(pair.Value)))
-            throw new InvalidDataException("Malformed charged-item use did not refuse before mutation.");
+            throw new InvalidDataException("Unrecovered charged descriptor composition did not refuse before mutation.");
     }
 
     static ushort AttachItem(OpeningGameSession session, NeImage image, byte[] item)

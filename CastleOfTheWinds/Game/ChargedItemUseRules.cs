@@ -25,14 +25,12 @@ public static class ChargedItemUseRules
         int subtypeCount = item[0] == 3 ? 20 : 7, entry = (item[0] == 3 ? 0x22d1 : 0x1f77) + item[1] * 14;
         if (item[1] >= subtypeCount || entry + 14 > definitions.Length) return false;
         ushort effectKind = Word(definitions, entry), effectParameter = Word(definitions, entry + 2);
-        uint basePrice = BinaryPrimitives.ReadUInt32LittleEndian(definitions[(entry + 4)..]);
-        ushort perCharge = Word(definitions, entry + 8);
+        uint perCharge = BinaryPrimitives.ReadUInt32LittleEndian(definitions[(entry + 8)..]);
         int knowledgeOffset = (item[0] == 3 ? 0x4100 : 0x3d81) + (item[1] >> 3);
         byte knowledgeBit = (byte)(1 << (item[1] & 7));
         if (count == 0)
         {
-            if (effectKind != 0 || item[1] != 0 || item[8] != 0x40 || (item[9] & ~1) != 0 || item[11] != 0 ||
-                BinaryPrimitives.ReadUInt32LittleEndian(item[2..]) != basePrice) return false;
+            if (effectKind != 0 || item[1] != 0 || item[8] != 0x40 || (item[9] & ~1) != 0 || item[11] != 0) return false;
             use = new(0, 0, 0, perCharge, knowledgeOffset, knowledgeBit, Empty: true, Dead: false);
             return true;
         }
@@ -40,14 +38,12 @@ public static class ChargedItemUseRules
         // Spare descriptors do not change the recovered two-effect operation.
         if (effectKind == 0 || item[8] != 0x64 || item[9] is not (2 or 3) || count != 2 || item[11] != 0)
             return false;
-        if (Word(item, 12) != 0 || (Word(item, 14) & 3) != 0 || Word(item, 16) != 0 || Word(item, 18) != 0 || Word(item, 20) != 0)
+        if (Word(item, 12) != 0 || Word(item, 16) != 0 || Word(item, 18) != 0 || Word(item, 20) != 0)
             return false;
         ushort argument = item[0] == 3 && item[1] == 7 ? ushort.MaxValue : (ushort)0;
         if ((Word(item, 22) & 0x3ff) != effectKind || (Word(item, 24) & 3) != 0 || Word(item, 26) != effectParameter ||
             Word(item, 28) != argument || Word(item, 30) != argument) return false;
         ushort charges = (ushort)(Word(item, 14) >> 2);
-        uint price = BinaryPrimitives.ReadUInt32LittleEndian(item[2..]);
-        if (price != unchecked(basePrice + perCharge * (uint)charges)) return false;
         // Native1522 checks charge bits, not the identification flag at byte9.
         bool dead = charges == 0 && (item[9] & 1) != 0;
         use = new(effectKind, effectParameter, charges, perCharge, knowledgeOffset, knowledgeBit, Empty: false, Dead: dead);

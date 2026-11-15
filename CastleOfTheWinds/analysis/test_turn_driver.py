@@ -140,6 +140,33 @@ class TurnDriverTest(unittest.TestCase):
         self.assertNotIn('error', response)
         return response
 
+    def test_charged_native_price_debit_preserves_packed_low_bits(self):
+        source=dict(self.traces[0]['before'],records=dict(self.traces[0]['before']['records']))
+        data=bytearray.fromhex(source['data']);struct.pack_into('<H',data,0x5ae,65535);source['data']=data.hex()
+        executable=(ROOT.parent/'castwind/castle1/CASTLE1.EXE').read_bytes()
+        ne=struct.unpack_from('<I',executable,60)[0]
+        word=lambda offset:struct.unpack_from('<H',executable,offset)[0]
+        descriptor=ne+word(ne+34)+14*8
+        builder=executable[word(descriptor)<<word(ne+50):]
+        for kind,subtype in ((3,2),(4,2),(3,0),(4,0)):
+            rate=struct.unpack_from('<I',builder,(0x22d9 if kind==3 else 0x1f7f)+subtype*14)[0]
+            made=step(dict(operation='item-factory',state=source,input=dict(kind=kind,subtype=subtype,mode=64,depth=10,attachToBag=True)))
+            handle=made['result']
+            held=step(dict(operation='inventory-transfer',state=made['state'],input=dict(handle=handle,destination='hand')))['state']
+            for low in range(4):
+                for packed in ((low,) if subtype==0 else (low,4+low,8+low)):
+                    for price in dict.fromkeys((0,max(0,rate-1),rate,0xffffffff)):
+                        with self.subTest(kind=kind,packed=packed,price=price):
+                            state=dict(held,records=dict(held['records']))
+                            item=bytearray.fromhex(state['records'][str(handle)]);struct.pack_into('<H',item,14,packed);struct.pack_into('<I',item,2,price)
+                            state['records'][str(handle)]=item.hex()
+                            inputs=dict(selectionIndex=7)
+                            if packed>=4:inputs.update(dict(cancel=True) if kind==3 else dict(cancelIdentify=True))
+                            native,_=self.compare(dict(operation='item-use-command',state=state,input=inputs))
+                            after=bytes.fromhex(native['state']['records'][str(handle)])
+                            self.assertEqual(struct.unpack_from('<H',after,14)[0],packed-4 if packed>=4 else packed)
+                            self.assertEqual(struct.unpack_from('<I',after,2)[0],(price-rate)&0xffffffff if packed>=4 and subtype else price)
+
     def test_whole_use_initial_command_with_existing_target_continuations(self):
         state=dict(self.traces[0]['before'],records=dict(self.traces[0]['before']['records']))
         data=bytearray.fromhex(state['data']);struct.pack_into('<H',data,0x5ae,65535)
