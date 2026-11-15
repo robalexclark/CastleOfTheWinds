@@ -23,6 +23,11 @@ public static class HealingItemRules
     {
         if (!TryRead(item, out ushort percentage, out ushort minimum))
             throw new NotSupportedException("Only the six recovered healing items can be used.");
+        return Heal(health, maximum, percentage, minimum);
+    }
+
+    public static ushort Heal(ushort health, ushort maximum, ushort percentage, ushort minimum)
+    {
         int amount = Math.Max(minimum, unchecked((ushort)(maximum * percentage)) / 100);
         return Math.Min(unchecked((ushort)(health + amount)), maximum);
     }

@@ -140,6 +140,66 @@ class TurnDriverTest(unittest.TestCase):
         self.assertNotIn('error', response)
         return response
 
+    def test_property_consumable_ordered_healing_ignores_factory_profile(self):
+        source=dict(self.traces[0]['before'],records=dict(self.traces[0]['before']['records']))
+        data=bytearray.fromhex(source['data']);struct.pack_into('<H',data,0x5ae,65535);struct.pack_into('<H',data,0xb6,0);source['data']=data.hex()
+        for kind,subtype,animation in ((1,2,0),(2,5,0),(1,2,1),(2,5,1),(1,2,2)):
+            made=step(dict(operation='item-factory',state=source,input=dict(kind=kind,subtype=subtype,mode=6,depth=8,attachToBag=True)))
+            handle=made['result'];held=step(dict(operation='inventory-transfer',state=made['state'],input=dict(handle=handle,destination='hand')))['state']
+            state=dict(held,records=dict(held['records']))
+            item=bytearray.fromhex(state['records'][str(handle)])[:12]+bytearray(20)
+            item[10]=0x22;struct.pack_into('<I',item,2,0xabcdef01)
+            data=bytearray.fromhex(state['data']);struct.pack_into('<H',data,0xb6,animation if animation<2 else 0);struct.pack_into('<HH',data,0x4cfc,1,100)
+            if animation==2:struct.pack_into('<H',data,0x32a,1);state['data']=data.hex()
+            struct.pack_into('<5H',item,12,0x1064,0,7,3,0)
+            struct.pack_into('<5H',item,22,0x1064,0,11,4,0)
+            state['records'][str(handle)]=item.hex()
+            self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7,animationClockCentiseconds=list(range(0,102400,100)))))
+
+    def test_property_consumable_synchronous_effect_mixtures(self):
+        source=dict(self.traces[0]['before'],records=dict(self.traces[0]['before']['records']))
+        data=bytearray.fromhex(source['data']);struct.pack_into('<H',data,0x5ae,65535);struct.pack_into('<HHHH',data,0x4cfc,50,100,0,100);source['data']=data.hex()
+        effects=((114,7,3),(114,100,3),(114,20,7),(120,1,0),(101,0,0),(4,1,4),(35,1,0),(115,0,0))
+        for effect,arg0,arg1 in effects:
+            for animation in (0,1):
+                with self.subTest(effect=effect,animation=animation):
+                    made=step(dict(operation='item-factory',state=source,input=dict(kind=1,subtype=2,mode=6,depth=8,attachToBag=True)))
+                    handle=made['result'];held=step(dict(operation='inventory-transfer',state=made['state'],input=dict(handle=handle,destination='hand')))['state']
+                    state=dict(held,records=dict(held['records']))
+                    item=bytearray.fromhex(state['records'][str(handle)])[:12]+bytearray(20);item[10]=0x22
+                    struct.pack_into('<I',item,2,0xfedcba98)
+                    struct.pack_into('<5H',item,12,0x1000|effect,0,arg0,arg1,0)
+                    struct.pack_into('<5H',item,22,0x1064,0,11,4,0)
+                    state['records'][str(handle)]=item.hex()
+                    data=bytearray.fromhex(state['data']);struct.pack_into('<H',data,0xb6,animation)
+                    if effect==114 and arg0==100:struct.pack_into('<HH',data,0x4d00,0,1000)
+                    if effect==114 and arg0==20:struct.pack_into('<HH',data,0x4d00,0xffff,100)
+                    state['data']=data.hex()
+                    self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7,animationClockCentiseconds=list(range(0,102400,100)))))
+
+    def test_property_consumable_layout_cooldown_and_retention(self):
+        source=dict(self.traces[0]['before'],records=dict(self.traces[0]['before']['records']))
+        data=bytearray.fromhex(source['data']);struct.pack_into('<H',data,0x5ae,65535);struct.pack_into('<H',data,0xb6,0);struct.pack_into('<HHHH',data,0x4cfc,50,100,0,100);source['data']=data.hex()
+        for capacity in (2,14,15):
+            for consumed in (False,True):
+                for first in (('inactive','equal-unknown','past-heal','equal-only','inactive-only') if capacity==2 and not consumed else ('inactive','equal-unknown','past-heal')):
+                    with self.subTest(capacity=capacity,consumed=consumed,first=first):
+                        made=step(dict(operation='item-factory',state=source,input=dict(kind=1,subtype=2,mode=6,depth=8,attachToBag=True)))
+                        handle=made['result'];held=step(dict(operation='inventory-transfer',state=made['state'],input=dict(handle=handle,destination='hand')))['state']
+                        state=dict(held,records=dict(held['records']))
+                        item=bytearray.fromhex(state['records'][str(handle)])[:12]+bytearray([0xa7]*(capacity*10))
+                        item[10]=capacity*16+2;item[8]=0x54 if consumed else 0x44;item[9]|=1
+                        struct.pack_into('<I',item,2,0x13579bdf)
+                        name=state['nextHandle'];state['nextHandle']+=2;state['records'][str(name)]=b'Custom restorative\0'.hex();struct.pack_into('<H',item,6,name)
+                        now=struct.unpack_from('<I',bytes.fromhex(state['data']),0x3cfa)[0]
+                        struct.pack_into('<5H',item,12,0x03fe,0,0,0,0)
+                        if first not in ('inactive','inactive-only'):
+                            struct.pack_into('<5H',item,12,0x53fe if first in ('equal-unknown','equal-only') else 0x5064,8,7,0,0)
+                            struct.pack_into('<I',item,18,now if first in ('equal-unknown','equal-only') else now-1)
+                        struct.pack_into('<5H',item,22,0 if first in ('equal-only','inactive-only') else 0x1064,0,11,4,0)
+                        state['records'][str(handle)]=item.hex()
+                        self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
+
     def test_charged_native_price_debit_preserves_packed_low_bits(self):
         source=dict(self.traces[0]['before'],records=dict(self.traces[0]['before']['records']))
         data=bytearray.fromhex(source['data']);struct.pack_into('<H',data,0x5ae,65535);source['data']=data.hex()

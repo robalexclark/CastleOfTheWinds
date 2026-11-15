@@ -358,6 +358,7 @@ public static class HealingItemUseSelfTest
                 if (CurePoisonItemRules.Matches(changed)) throw new InvalidDataException("An unrecovered item action was admitted as poison cure.");
             }
             byte[] malformedPoison = poisonRecord.ToArray(); malformedPoison[2]++;
+            CheckSupportedPropertyVariant(games[0], malformedPoison); ItemStore.Put(malformedPoison,12,0x13fe);
             ushort malformedPoisonHandle = AttachItem(malformedPoisonSession, games[0], malformedPoison);
             if (malformedPoisonSession.SnapshotBagComposition().Bag.Single(item => item.Handle == malformedPoisonHandle).CanUse)
                 throw new InvalidDataException("A modified poison-cure record was admitted for use.");
@@ -933,10 +934,10 @@ public static class HealingItemUseSelfTest
             if (ResistancePotionRules.TryRead(malformed, out _)) throw new InvalidDataException($"Modified elemental resistance kind{kind} subtype{subtype} record was admitted.");
             ushort malformedHandle = AttachItem(guarded, image, malformed); byte[] dataBefore = guarded.Data.ToArray();
             var recordsBefore = guarded.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray()); bool refused = false;
-            if (guarded.SnapshotBagComposition().Bag.Single(entry => entry.Handle == malformedHandle).CanUse)
-                throw new InvalidDataException($"Modified elemental resistance kind{kind} subtype{subtype} record was offered as usable.");
+            if (guarded.SnapshotBagComposition().Bag.Single(entry => entry.Handle == malformedHandle).CanUse != (kind == 1))
+                throw new InvalidDataException($"Altered elemental resistance kind{kind} subtype{subtype} has incorrect operation classification.");
             try { guarded.UseBagComposition(malformedHandle); }
-            catch (NotSupportedException error) when (error.Message == "This item-use effect is still being reconstructed.") { refused = true; }
+            catch (NotSupportedException error) when (kind == 1 ? error.Message.Contains("1068:1692",StringComparison.Ordinal) : error.Message == "This item-use effect is still being reconstructed.") { refused = true; }
             if (!refused || !guarded.Data.SequenceEqual(dataBefore) || recordsBefore.Any(pair => !guarded.ItemRecords.TryGetValue(pair.Key, out var record) || !record.SequenceEqual(pair.Value)))
                 throw new InvalidDataException($"Modified elemental resistance kind{kind} subtype{subtype} record did not refuse before mutation.");
         }
@@ -1049,6 +1050,18 @@ public static class HealingItemUseSelfTest
         }
     }
 
+    static void CheckSupportedPropertyVariant(NeImage image, byte[] item)
+    {
+        // Retain former profile-negative inputs as native-valid positive compositions.
+        var session = new OpeningGameSession(image, [45,45,45,45], timeProvider: new OpeningCastingSelfTest.CastingClock());
+        ushort handle = AttachItem(session, image, item.ToArray()); var before = session.SnapshotBagComposition();
+        if (!before.Bag.Single(entry=>entry.Handle==handle).CanUse)
+            throw new InvalidDataException("Recovered property-driven consumable still requires a factory profile.");
+        var after = session.UseBagComposition(handle);
+        if (session.ItemRecords.ContainsKey(handle) || after.Clock != before.Clock + 100)
+            throw new InvalidDataException("Recovered property variant did not preserve native consumption/action cost.");
+    }
+
     static void CheckWaterPotionSession(NeImage image, byte[] definitions, byte[] spells, JsonElement root)
     {
         JsonElement trace = root.GetProperty("traces").EnumerateArray().Single(candidate => candidate.GetProperty("kind").GetByte() == 1 &&
@@ -1085,6 +1098,8 @@ public static class HealingItemUseSelfTest
             throw new InvalidDataException("Known Water potion does not follow the native property-based item-use path.");
 
         var guarded = new OpeningGameSession(image, [45, 45, 45, 45]); byte[] malformed = item.ToArray(); malformed[2]++;
+        CheckSupportedPropertyVariant(image, malformed);
+        malformed[8] |= 4; malformed[10] = 0x11; ItemStore.Put(malformed,12,0x13fe);
         ushort malformedHandle = AttachItem(guarded, image, malformed); byte[] guardedDataBefore = guarded.Data.ToArray();
         var recordsBefore = guarded.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray()); bool refused = false;
         if (guarded.SnapshotBagComposition().Bag.Single(entry => entry.Handle == malformedHandle).CanUse)
@@ -1127,10 +1142,10 @@ public static class HealingItemUseSelfTest
         if (ResistancePotionRules.TryReadMixture(malformed, out _, out _)) throw new InvalidDataException("Modified resistance-mixture record was admitted.");
         ushort malformedHandle = AttachItem(guarded, image, malformed); byte[] dataBefore = guarded.Data.ToArray();
         var recordsBefore = guarded.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray()); bool refused = false;
-        if (guarded.SnapshotBagComposition().Bag.Single(entry => entry.Handle == malformedHandle).CanUse)
-            throw new InvalidDataException("Modified resistance mixture was offered as usable.");
+        if (!guarded.SnapshotBagComposition().Bag.Single(entry => entry.Handle == malformedHandle).CanUse)
+            throw new InvalidDataException("Altered resistance mixture bypassed ordered operation classification.");
         try { guarded.UseBagComposition(malformedHandle); }
-        catch (NotSupportedException error) when (error.Message == "This item-use effect is still being reconstructed.") { refused = true; }
+        catch (NotSupportedException error) when (error.Message.Contains("1068:1692",StringComparison.Ordinal)) { refused = true; }
         if (!refused || !guarded.Data.SequenceEqual(dataBefore) || recordsBefore.Any(pair => !guarded.ItemRecords.TryGetValue(pair.Key, out var record) || !record.SequenceEqual(pair.Value)))
             throw new InvalidDataException("Modified resistance mixture did not refuse before mutation.");
     }
@@ -1466,6 +1481,7 @@ public static class HealingItemUseSelfTest
         }
         var guarded = new OpeningGameSession(image, [45, 45, 45, 45]); uint guardedRandom = 0;
         byte[] altered = ConsumableItemFactoryRules.Create(new(64, 34, 1, 0), definitions, spells, ref guardedRandom); altered[16]++;
+        CheckSupportedPropertyVariant(image, altered); ItemStore.Put(altered,12,0x13fe);
         ushort malformed = AttachItem(guarded, image, altered); byte[] dataBefore = guarded.Data.ToArray();
         var recordsBefore = guarded.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray()); bool refused = false;
         try { guarded.UseBagComposition(malformed); }
@@ -1561,6 +1577,7 @@ public static class HealingItemUseSelfTest
             ItemStore.Read32(session.Data, 0x4eb2) != randomBefore)
             throw new InvalidDataException("Opening session Potion of Restore Attributes use differs from native effect, message, identification, time or consumption.");
         byte[] malformed = item.ToArray(); malformed[16]++;
+        CheckSupportedPropertyVariant(image, malformed); ItemStore.Put(malformed,12,0x13fe);
         ushort malformedHandle = AttachItem(session, image, malformed); byte[] guardedData = session.Data.ToArray();
         var guardedRecords = session.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
         bool refused = false;
@@ -1767,10 +1784,13 @@ public static class HealingItemUseSelfTest
         bool refused = false;
         try { guardedSession.UseBagComposition(malformedHandle); }
         catch (NotSupportedException error) when (error.Message == "This item-use effect is still being reconstructed.") { refused = true; }
-        if (!refused || guardedSession.SnapshotBagComposition().Bag.Single(entry => entry.Handle == malformedHandle).CanUse ||
+        bool nameRefused = false;
+        try { guardedSession.SnapshotBagComposition(); }
+        catch (NotSupportedException error) when (error.Message.Contains("1078:0a94",StringComparison.Ordinal)) { nameRefused = true; }
+        if (!refused || !nameRefused ||
             !dataBefore.SequenceEqual(guardedSession.Data) || guardedSession.ItemRecords.Count != recordsBefore.Count ||
             recordsBefore.Any(pair => !guardedSession.ItemRecords.TryGetValue(pair.Key, out var raw) || !raw.SequenceEqual(pair.Value)))
-            throw new InvalidDataException("Malformed spell-learning scroll did not refuse before mutation.");
+            throw new InvalidDataException("Unresolved custom-name storage or unsupported spell-learning profile did not refuse before mutation.");
     }
 
     static void CheckDetectionSession(NeImage image, byte[] definitions, byte[] spells, byte kind, ushort subtype)

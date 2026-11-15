@@ -1144,7 +1144,7 @@ public sealed class OpeningGameSession
         return (parent, handle);
     }, wholeCommand);
 
-    OpeningSnapshot UseKindFiveItem(ushort parent, ushort handle, byte[] item, bool wholeCommand)
+    OpeningSnapshot UseOrderedImmediateItem(ushort parent, ushort handle, byte[] item, bool wholeCommand)
     {
         int count = item[10] & 15;
         if (!ItemEffectRecordRules.HasLayout(item, count)) throw new InvalidDataException("Invalid native item effect allocation.");
@@ -1186,8 +1186,58 @@ public sealed class OpeningGameSession
                     ItemStore.Put32(planned, offset + 6, unchecked(now + (uint)(ItemStore.Word(planned, offset + 2) >> 2) * 36000));
                 }
                 if ((word & 0x8000) != 0)
-                    throw new NotSupportedException("Native1068:1692 kind5 scheduled descriptor requires1080:0000 producer continuation."); // recovery-guard: e1-hrungnir-amulet-use
+                    throw new NotSupportedException("Native1068:1692 ordered item scheduled descriptor requires1080:0000 producer continuation."); // recovery-guard: e1-item-record-admission
                 ushort effect = (ushort)(word & 0x3ff);
+                if (item[0] is 1 or 2 && effect is 100 or 114 or 120 or 101 or 115 or >= 4 and <= 7 or >= 35 and <= 45)
+                {
+                    immediateExecuted = true;
+                    ItemStore.Put(Data, 0x4c28, handle);
+                    if (effect is >= 4 and <= 7)
+                        messages.AddRange(PlayerAttributeEffects.Apply(world.Player.Data, image, effect - 4,
+                            unchecked((short)ItemStore.Word(planned, offset + 4)), ItemStore.Word(planned, offset + 6), items));
+                    else if (effect == 115)
+                    {
+                        for (int attribute = 0; attribute < 4; attribute++)
+                        {
+                            int modifier = unchecked((sbyte)Data[0x4cf4 + attribute]);
+                            if (modifier < 0) messages.AddRange(PlayerAttributeEffects.Apply(world.Player.Data, image, attribute,
+                                (short)-modifier, flags: 2, items));
+                        }
+                    }
+                    else if (effect is >= 35 and <= 45)
+                    {
+                        string? notice = PlayerExpiryQueue.ApplyResistanceChange(world.Player.Data, image,
+                            new TimedEffect(0, effect, ItemStore.Word(planned, offset + 4), ItemStore.Word(planned, offset + 6), ItemStore.Word(planned, offset + 8)),
+                            CombatDataRecovery.ReadResistanceMessages(image));
+                        if (notice is not null) messages.Add(notice);
+                    }
+                    else if (effect == 100)
+                    {
+                        AdvanceHealingItemAnimationRandom();
+                        ItemStore.Put(Data, 0x4cfc, HealingItemRules.Heal(Word(0x4cfc), Word(0x4cfe),
+                            ItemStore.Word(planned, offset + 4), ItemStore.Word(planned, offset + 6)));
+                        messages.Add(OriginalTextRecovery.Read(image, 0x69).Replace("%i", OriginalTextRecovery.Read(image, 0x383), StringComparison.Ordinal));
+                    }
+                    else if (effect == 114)
+                    {
+                        short mana = ManaRestorationItemRules.Restore(unchecked((short)Word(0x4d00)), unchecked((short)Word(0x4d02)),
+                            ItemStore.Word(planned, offset + 4), ItemStore.Word(planned, offset + 6), out bool worked);
+                        if (worked)
+                        {
+                            AdvanceHealingItemAnimationRandom(); ItemStore.Put(Data, 0x4d00, unchecked((ushort)mana));
+                            messages.Add(OriginalTextRecovery.Read(image, 0x69).Replace("%i", OriginalTextRecovery.Read(image, 0x3c8), StringComparison.Ordinal));
+                        }
+                        else messages.Add(OriginalTextRecovery.Read(image, 0x3d4));
+                    }
+                    else if (effect == 120)
+                    {
+                        AdvanceHealingItemAnimationRandom(); levels.NeutralizePoison();
+                        messages.Add(OriginalTextRecovery.Read(image, 900));
+                    }
+                    else ItemStore.Put(Data, 0x4934, 0);
+                    ItemStore.Put(Data, 0x4c28, 0);
+                    continue;
+                }
                 if (effect == 0xa5)
                 {
                     immediateExecuted = true; // Original table087e ->10e0, with its invalidation local initialized0.
@@ -1213,7 +1263,7 @@ public sealed class OpeningGameSession
                         ItemStore.Put(planned, 16, 0); ItemStore.Put(planned, 18, 0); ItemStore.Put(planned, 20, 0);
                     }
                 }
-                else throw new NotSupportedException($"Native1080:070a kind5 immediate effect{effect:x} is not integrated with1068:1522."); // recovery-guard: e1-hrungnir-amulet-use
+                else throw new NotSupportedException($"Native1080:070a ordered item immediate effect{effect:x} is not integrated with1068:1522."); // recovery-guard: e1-item-record-admission
                 immediateExecuted = true;
             }
         }
@@ -1225,7 +1275,7 @@ public sealed class OpeningGameSession
         bool closeShop = Data[0x4eb6] == 2 && pages.Any(page => page.First == 15);
         WindowClosePlan windowClose = closeShop ? ShopEntryRules.PreflightWindowClose(Data, items.Records, items.PlayerHandle) : default;
         if (Data[0x4eb6] is not (1 or 2))
-            throw new NotSupportedException("Native1068:1522 kind5 phase transition requires another1000:1e96 phase continuation."); // recovery-guard: e1-hrungnir-amulet-use
+            throw new NotSupportedException("Native1068:1522 ordered item phase transition requires another1000:1e96 phase continuation."); // recovery-guard: e1-hrungnir-amulet-use
         WorldScheduler.RequireSupported(levels, items);
         if (closeShop)
         {
@@ -1244,7 +1294,9 @@ public sealed class OpeningGameSession
         foreach (var (pageCount, first) in pages)
         { Data[0x4d2e + first] = 1; PresentStoryWindow(pageCount, first); }
         if (parchment) Data[0x4eb7] |= 8;
-        // 1956(mode2) has no subtype knowledge table for kind5.
+        // Native1956(mode2) marks shared subtype knowledge, without marking the record.
+        if ((item[8] & 0xc0) == 0x40 && item[0] is 1 or 2)
+            Data[(item[0] == 1 ? 0x3d6c : 0x3d7c) + (item[1] >> 3)] |= (byte)(1 << (item[1] & 7));
         bool consumed = (item[8] & 0x10) != 0;
         if (consumed) { items.Remove(parent, handle); items.FreeInventory(handle); }
         if (wholeCommand && (consumed || (item[8] & 0xc0) == 0x40)) _ = ReadUseMenu(writeMapping: true);
@@ -1252,7 +1304,14 @@ public sealed class OpeningGameSession
         // captions from live inventory/wealth. Snapshot exposes the same owners
         // and current contents without rewriting native row identity/order/count.
         levels.ClearMessages();
-        levels.AdvanceItemCommand(ActionCostRules.ScaleRatio(50, Word(0x4d16), Word(0x4d14)), wholeCommand);
+        ushort elapsed = ActionCostRules.ScaleRatio(item[0] == 5 ? 50u : 100u, Word(0x4d16), Word(0x4d14));
+        if (Word(0x32a) != 0)
+        {
+            ItemStore.Put(Data, 0x32e, elapsed);
+            if (wholeCommand) levels.FinishItemCommandInput();
+        }
+        else levels.AdvanceItemCommand(elapsed, wholeCommand);
+        if (item[0] is 1 or 2) return SnapshotCore(string.Join("\r\n", messages));
         foreach (string message in messages.AsEnumerable().Reverse()) levels.PrependMessage(message);
         return SnapshotCore("");
     }
@@ -1266,7 +1325,7 @@ public sealed class OpeningGameSession
             RequireInput();
             var (parent, handle) = select();
             var item = items.Record(handle);
-            if (item[0] == 5) return UseKindFiveItem(parent, handle, item, wholeCommand);
+            if (item[0] == 5 || IsSynchronousConsumable(item)) return UseOrderedImmediateItem(parent, handle, item, wholeCommand);
             void ConsumeUsedItem()
             {
                 items.Remove(parent, handle); items.FreeInventory(handle);
@@ -1281,7 +1340,6 @@ public sealed class OpeningGameSession
             bool heroismPotion = IsHeroismPotion(item);
             bool speedPotion = IsSpeedPotion(item);
             bool gainLevelPotion = IsGainLevelPotion(item);
-            bool waterPotion = IsWaterPotion(item);
             bool learnSpell = IsSpellLearningScroll(item, spellDefinitions);
             bool charged = ChargedItemUseRules.TryRead(item, itemDefinitions, out var chargedUse);
             if (ConsumedTargetScrollRules.TryRead(item, out ushort scrollTarget))
@@ -1469,20 +1527,6 @@ public sealed class OpeningGameSession
                 levels.AwardExperienceToNextLevel(FinishItemUse);
                 message = "";
             }
-            else if (waterPotion)
-            {
-                WorldScheduler.RequireSupported(levels, items);
-                message = OriginalTextRecovery.Read(image, 0x13c);
-            }
-            else if (HealingItemRules.TryRead(item, out _, out _))
-            {
-                AdvanceHealingItemAnimationRandom();
-                ushort health = HealingItemRules.Heal(item, Word(0x4cfc), Word(0x4cfe));
-                string template = OriginalTextRecovery.Read(image, 0x69);
-                if (template != "You feel %i!") throw new InvalidDataException("Unsupported original healing-item message template.");
-                message = template.Replace("%i", OriginalTextRecovery.Read(image, 0x383), StringComparison.Ordinal);
-                ItemStore.Put(world.Player.Data, 0x4cfc, health);
-            }
             else if (elementalResistanceItem)
             {
                 WorldScheduler.RequireSupported(levels, items);
@@ -1518,23 +1562,6 @@ public sealed class OpeningGameSession
                 WorldScheduler.RequireSupported(levels, items);
                 message = levels.ApplySpeedPotion();
             }
-            else if (IsBanishingFearPotion(item))
-            {
-                ItemStore.Put(world.Player.Data, 0x4934, 0);
-                message = "";
-            }
-            else if (IsAttributeRestorePotion(item))
-            {
-                WorldScheduler.RequireSupported(levels, items);
-                var restored = new List<string>(4);
-                for (int attribute = 0; attribute < 4; attribute++)
-                {
-                    int modifier = unchecked((sbyte)world.Player.Data[0x4cf4 + attribute]);
-                    if (modifier < 0) restored.AddRange(PlayerAttributeEffects.Apply(world.Player.Data, image, attribute,
-                        unchecked((short)-modifier), flags: 2, items));
-                }
-                message = string.Join("\r\n", restored);
-            }
             else if (IsSingleAttributeRestorePotion(item))
             {
                 int attribute = item[1] - 23;
@@ -1547,13 +1574,6 @@ public sealed class OpeningGameSession
                 if (modifier2 < 0) restored.AddRange(PlayerAttributeEffects.Apply(world.Player.Data, image, attribute,
                     unchecked((short)-modifier2), flags: 2, items));
                 message = string.Join("\r\n", restored);
-            }
-            else if (IsAttributePotion(item))
-            {
-                WorldScheduler.RequireSupported(levels, items);
-                bool loss = item[1] < 38;
-                message = string.Join("\r\n", PlayerAttributeEffects.Apply(world.Player.Data, image, loss ? item[1] - 34 : item[1] - 38,
-                    loss ? (short)-4 : (short)4, flags: loss ? (ushort)4 : (ushort)1, items));
             }
             else if (learnSpell)
             {
@@ -1568,25 +1588,6 @@ public sealed class OpeningGameSession
                     : learned.Message == 0 ? "" : OriginalTextRecovery.Read(image, learned.Message);
             }
             else if (IsLevitationItem(item)) message = levels.ApplyLevitation(IsLevitationScroll(item) ? (ushort)15 : (ushort)30) ?? "";
-            else if (ManaRestorationItemRules.TryRead(item, out _, out _))
-            {
-                AdvanceHealingItemAnimationRandom();
-                short mana = ManaRestorationItemRules.Restore(item, unchecked((short)Word(0x4d00)), unchecked((short)Word(0x4d02)), out bool worked);
-                if (worked)
-                {
-                    string template = OriginalTextRecovery.Read(image, 0x69);
-                    if (template != "You feel %i!") throw new InvalidDataException("Unsupported original mana-restoration message template.");
-                    message = template.Replace("%i", OriginalTextRecovery.Read(image, 0x3c8), StringComparison.Ordinal);
-                }
-                else message = OriginalTextRecovery.Read(image, 0x3d4);
-                if (worked) ItemStore.Put(world.Player.Data, 0x4d00, unchecked((ushort)mana));
-            }
-            else if (CurePoisonItemRules.Matches(item))
-            {
-                AdvanceHealingItemAnimationRandom();
-                levels.NeutralizePoison();
-                message = OriginalTextRecovery.Read(image, 900);
-            }
             else if (IsMapMappingScroll(item))
             {
                 WorldScheduler.RequireSupported(levels, items);
@@ -1622,13 +1623,33 @@ public sealed class OpeningGameSession
             });
         }
     }
-    bool CanUseItem(ReadOnlySpan<byte> item) => ConsumedTargetScrollRules.TryRead(item, out _) || IsDetectObjectsItem(item) || IsDetectTrapsItem(item) || IsDetectMonstersItem(item) || IsShieldScrollItem(item) || IsLevitationItem(item) || IsMapMappingScroll(item) || IsRuneOfReturnScroll(item) || IsPhaseDoorScroll(item) || IsSpellLearningScroll(item, spellDefinitions) || IsGainLevelPotion(item) || IsWaterPotion(item) || HealingItemRules.TryRead(item, out _, out _) || ResistancePotionRules.TryRead(item, out _) || ResistancePotionRules.TryReadMixture(item, out _, out _) || InvisibilityPotionRules.Matches(item) || IsTrueSightPotion(item) || IsType102Potion(item) || IsHeroismPotion(item) || IsSpeedPotion(item) || IsBanishingFearPotion(item) || IsAttributeRestorePotion(item) || IsSingleAttributeRestorePotion(item) || IsAttributePotion(item) || ManaRestorationItemRules.TryRead(item, out _, out _) || CurePoisonItemRules.Matches(item) || IsFixedRoomParchment(item) || (item[0] == 5 && ItemEffectRecordRules.HasLayout(item, item[10] & 15)) || ChargedItemUseRules.IsSupported(item, itemDefinitions);
+    // Select a recovered operation family by descriptor properties, never price/name/subtype.
+    // Once any supported operation is selected, a later unknown executed descriptor must refuse atomically.
+    bool IsSynchronousConsumable(ReadOnlySpan<byte> item)
+    {
+        if (item.Length < 22 || item[0] is not (1 or 2) || !ItemEffectRecordRules.HasLayout(item, item[10] & 15)) return false;
+        if ((item[8] & 4) == 0 || (item[10] & 15) == 0) return true;
+        // Keep the existing recovered timed resistance compositions on their execution path.
+        if (ResistancePotionRules.TryRead(item, out _) || ResistancePotionRules.TryReadMixture(item, out _, out _)) return false;
+        bool recovered = false, active = false;
+        for (int i = 0; i < (item[10] & 15); i++)
+        {
+            int offset = 12 + i * 10;
+            ushort word = ItemStore.Word(item, offset);
+            if ((word & 0x1000) == 0) continue;
+            active = true;
+            if ((word & 0x4000) != 0 && ItemStore.Read32(item, offset + 6) >= ItemStore.Read32(Data, 0x3cfa))
+            { recovered = true; continue; }
+            if ((word & 0x9000) == 0x9000) continue; // Pure timed profiles stay separate; mixtures reach the ordered operation guard.
+            if ((word & 0x1000) != 0 && (word & 0x3ff) is 100 or 114 or 120 or 101 or 115 or >= 4 and <= 7 or >= 35 and <= 45) recovered = true;
+        }
+        return recovered || !active;
+    }
+    bool CanUseItem(ReadOnlySpan<byte> item) => IsSynchronousConsumable(item) || ConsumedTargetScrollRules.TryRead(item, out _) || IsDetectObjectsItem(item) || IsDetectTrapsItem(item) || IsDetectMonstersItem(item) || IsShieldScrollItem(item) || IsLevitationItem(item) || IsMapMappingScroll(item) || IsRuneOfReturnScroll(item) || IsPhaseDoorScroll(item) || IsSpellLearningScroll(item, spellDefinitions) || IsGainLevelPotion(item) || ResistancePotionRules.TryRead(item, out _) || ResistancePotionRules.TryReadMixture(item, out _, out _) || InvisibilityPotionRules.Matches(item) || IsTrueSightPotion(item) || IsType102Potion(item) || IsHeroismPotion(item) || IsSpeedPotion(item) || IsSingleAttributeRestorePotion(item) || IsFixedRoomParchment(item) || (item[0] == 5 && ItemEffectRecordRules.HasLayout(item, item[10] & 15)) || ChargedItemUseRules.IsSupported(item, itemDefinitions);
     static bool IsPhaseDoorScroll(ReadOnlySpan<byte> item) => item.Length == 22 && item[0] == 2 && item[1] == 6 &&
         item[8] == 0x54 && (item[9] & ~3) == 0 && item[10] == 0x11 && item[11] == 0 &&
         BinaryPrimitives.ReadUInt16LittleEndian(item[12..]) == 0x1069 && BinaryPrimitives.ReadUInt16LittleEndian(item[14..]) == 0 &&
         BinaryPrimitives.ReadUInt16LittleEndian(item[16..]) == 4 && BinaryPrimitives.ReadUInt32LittleEndian(item[18..]) == 0;
-    static bool IsWaterPotion(ReadOnlySpan<byte> item) => ItemEffectRecordRules.HasLayout(item, 0) && item[0] == 1 && item[1] == 0 &&
-        item[2..8].IndexOfAnyExcept((byte)0) < 0 && item[8] == 0x50 && (item[9] & ~3) == 0 && item[11] == 0;
     static bool IsDetectObjectsItem(ReadOnlySpan<byte> item) => item.Length == 22 &&
         BinaryPrimitives.ReadUInt16LittleEndian(item[2..]) == 1000 && BinaryPrimitives.ReadUInt32LittleEndian(item[4..]) == 0 &&
         item[8] == 0x54 && (item[9] & ~3) == 0 && item[10] == 0x11 && item[11] == 0 &&
@@ -1664,10 +1685,6 @@ public sealed class OpeningGameSession
         byte level = spells[index * 12 + 2];
         return BinaryPrimitives.ReadUInt32LittleEndian(item[2..]) == unchecked((ushort)(level * level * 400));
     }
-    static bool IsAttributeRestorePotion(ReadOnlySpan<byte> item) => item.Length == 22 && item[0] == 1 && item[1] == 29 &&
-        item[8] == 0x54 && (item[9] & ~3) == 0 && item[10] == 0x11 && item[11] == 0 &&
-        BinaryPrimitives.ReadUInt16LittleEndian(item[12..]) == 0x1073 && BinaryPrimitives.ReadUInt16LittleEndian(item[14..]) == 0 &&
-        BinaryPrimitives.ReadUInt16LittleEndian(item[16..]) == 1 && BinaryPrimitives.ReadUInt32LittleEndian(item[18..]) == 0;
     static bool IsGainLevelPotion(ReadOnlySpan<byte> item) => item.Length == 22 && item[0] == 1 && item[1] == 42 &&
         item[8] == 0x54 && (item[9] & ~3) == 0 && item[10] == 0x11 && item[11] == 0 &&
         BinaryPrimitives.ReadUInt16LittleEndian(item[12..]) == 0x1067 && BinaryPrimitives.ReadUInt16LittleEndian(item[14..]) == 0 &&
@@ -1711,12 +1728,6 @@ public sealed class OpeningGameSession
         item[8] == 0x54 && (item[9] & ~1) == 2 && item[10] == 0x11 && item[11] == 0 &&
         BinaryPrimitives.ReadUInt16LittleEndian(item[12..]) == 0x106e + item[1] - 23 && BinaryPrimitives.ReadUInt16LittleEndian(item[14..]) == 0 &&
         BinaryPrimitives.ReadUInt16LittleEndian(item[16..]) == 1 && BinaryPrimitives.ReadUInt32LittleEndian(item[18..]) == 0;
-    static bool IsAttributePotion(ReadOnlySpan<byte> item) => item.Length == 22 && item[0] == 1 && item[1] is >= 34 and <= 41 &&
-        BinaryPrimitives.ReadUInt32LittleEndian(item[2..]) == (item[1] < 38 ? 0u : 20000u) && item[6] == 0 && item[7] == 0 &&
-        item[8] == 0x54 && (item[9] & ~1) == 2 && item[10] == 0x11 && item[11] == 0 &&
-        BinaryPrimitives.ReadUInt16LittleEndian(item[12..]) == 0x1004 + ((item[1] - 34) & 3) && BinaryPrimitives.ReadUInt16LittleEndian(item[14..]) == 0 &&
-        BinaryPrimitives.ReadUInt16LittleEndian(item[16..]) == (item[1] < 38 ? 0xfffcu : 4u) &&
-        BinaryPrimitives.ReadUInt16LittleEndian(item[18..]) == (item[1] < 38 ? 4u : 1u) && BinaryPrimitives.ReadUInt16LittleEndian(item[20..]) == 0;
     static bool IsShieldScrollItem(ReadOnlySpan<byte> item) => item.Length == 22 && item[0] == 2 && item[1] == 4 &&
         item[8] == 0x54 && (item[9] & ~3) == 0 && item[10] == 0x11 && item[11] == 0 &&
         BinaryPrimitives.ReadUInt16LittleEndian(item[12..]) == 0x1069 && BinaryPrimitives.ReadUInt16LittleEndian(item[14..]) == 0 &&
@@ -1739,13 +1750,6 @@ public sealed class OpeningGameSession
         (item[8] & 4) != 0 && (item[10] & 15) == 1 && BinaryPrimitives.ReadUInt16LittleEndian(item[12..]) == 0x1091 &&
         BinaryPrimitives.ReadUInt16LittleEndian(item[14..]) == 0 && BinaryPrimitives.ReadUInt16LittleEndian(item[16..]) == 2 &&
         BinaryPrimitives.ReadUInt16LittleEndian(item[18..]) == 1 && BinaryPrimitives.ReadUInt16LittleEndian(item[20..]) == 0;
-    static bool IsBanishingFearPotion(ReadOnlySpan<byte> item) => item.Length == 22 && item[0] == 1 && item[1] == 7 &&
-        (item[8] & 0x14) == 0x14 && (item[8] & 0xc0) == 0x40 && item[10] == 0x11 && item[11] == 0 &&
-        BinaryPrimitives.ReadUInt16LittleEndian(item[12..]) == 0x1065 &&
-        BinaryPrimitives.ReadUInt16LittleEndian(item[14..]) == 0 &&
-        BinaryPrimitives.ReadUInt16LittleEndian(item[16..]) == 1 &&
-        BinaryPrimitives.ReadUInt16LittleEndian(item[18..]) == 0 &&
-        BinaryPrimitives.ReadUInt16LittleEndian(item[20..]) == 0;
     public OpeningSnapshot DrinkFromFountain()
     {
         lock (gate)
@@ -2284,6 +2288,15 @@ public sealed class OpeningGameSession
     string ItemName(ushort handle)
     {
         var item = items.Record(handle);
+        // Original1078:0808 cases1/2 return the custom string for naming mode0.
+        if (item[0] is 1 or 2 && ItemStore.Word(item, 6) is ushort name && name != 0)
+        {
+            if (!items.Records.TryGetValue(name, out byte[]? text))
+                throw new NotSupportedException("Native1078:0a94 custom-name handle requires unresolved DS-heap alias storage."); // recovery-guard: e1-item-record-admission
+            int end = Array.IndexOf(text, (byte)0);
+            if (end < 0) throw new NotSupportedException("Native1078:0a97 custom-name scan crosses its logical allocation into unresolved DS-heap alias storage."); // recovery-guard: e1-item-record-admission
+            return System.Text.Encoding.Latin1.GetString(text, 0, end);
+        }
         return item[0] switch
         {
             >= 6 and <= 11 => EquipmentNameRecovery.ReadBaseName(image, item),

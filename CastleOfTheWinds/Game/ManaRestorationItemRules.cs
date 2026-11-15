@@ -29,5 +29,16 @@ public static class ManaRestorationItemRules
         return (short)Math.Min(mana + amount, maximum);
     }
 
+    public static short Restore(short mana, short maximum, ushort percentage, ushort minimum, out bool worked)
+    {
+        worked = maximum >= 0;
+        if (!worked) return mana;
+        // Native1080:0bf4 IMUL followed by0bf9 CWD discards the high product word.
+        short proportional = (short)(unchecked((short)(maximum * (short)percentage)) / 100);
+        short amount = Math.Max(unchecked((short)minimum), proportional);
+        if (mana < 0 && percentage == 100) amount = unchecked((short)(maximum - mana));
+        return Math.Min(unchecked((short)(mana + amount)), maximum);
+    }
+
     static ushort Word(ReadOnlySpan<byte> data, int offset) => BinaryPrimitives.ReadUInt16LittleEndian(data[offset..]);
 }

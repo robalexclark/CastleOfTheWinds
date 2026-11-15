@@ -36,9 +36,39 @@ public static class OriginalItemFlowSelfTest
             "Two-handed/shield preflight changed state/order/time or advertised an illegal equip.");
         CheckCooldownAlias(games[0]);
         CheckKindFiveAtomicity(games[0]);
+        CheckConsumableAtomicity(games[0]);
         CheckKindFiveCommandBoundary(games[0]);
         CheckSavedWater(games[0]);
         Console.WriteLine("PASS original item flow: bag Use rejected, explicit fixed7 transfers/menu/consumption, bag-icon reverse cost and zero-time equipment eligibility.");
+    }
+    static void CheckConsumableAtomicity(NeImage image)
+    {
+        foreach (ushort[] words in new ushort[][] { [0x1064,0x13fe], [0x1064,0x9023], [0x9023,0x1064] })
+        {
+            var session=new OpeningGameSession(image,[45,45,45,45],timeProvider:new Clock());
+            var items=(ItemStore)typeof(OpeningGameSession).GetField("items",BindingFlags.Instance|BindingFlags.NonPublic)!.GetValue(session)!;
+            uint random=0; byte[] item=ConsumableItemFactoryRules.Create(new(64,2,1,0),ItemDataRecovery.ReadBuilderSegment(image),session.Data.Slice(0x63a,432),ref random);
+            Array.Resize(ref item,32);item[10]=0x22;
+            byte[] healing = item.AsSpan(12,10).ToArray();
+            for (int i=0;i<2;i++)
+            {
+                healing.CopyTo(item,12+i*10); ItemStore.Put(item,12+i*10,words[i]);
+                if (words[i]==0x9023) { ItemStore.Put(item,14+i*10,120); ItemStore.Put(item,16+i*10,0xffff); }
+            }
+            ushort handle=items.Allocate(item);Require(items.InsertPlayer(7,handle),"Consumable hand setup failed.");
+            _=session.EncodeApplicationSave(); Require(session.StepCachePayloads is not null,"Consumable refusal needs a nonempty cache.");
+            ItemStore.Put(session.Data,0x4cfc,1); // Earlier healing must actually change gameplay before a late refusal.
+            Require(session.SupportsBagComposition(handle) && session.Snapshot().UseMenu!.Single(entry=>entry.Handle==handle).Enabled,
+                "Mixed recovered/unrecovered descriptor lost native menu eligibility or bypassed shared classification.");
+            byte[] before=session.Data.ToArray();var refs=items.Records.ToDictionary(p=>p.Key,p=>p.Value);var records=refs.ToDictionary(p=>p.Key,p=>p.Value.ToArray());
+            ushort allocator=session.NextHandle;string caches=System.Text.Json.JsonSerializer.Serialize(session.StepCachePayloads);
+            int draws=0;var old=OriginalRandomRules.Trace;OriginalRandomRules.Trace=(_,_,_)=>draws++;
+            try { try {session.UseSelection(7);throw new InvalidDataException("Unknown executed descriptor was admitted.");}
+                catch(NotSupportedException error){Require(error.Message.Contains(words.Contains((ushort)0x9023) ? "1068:1692" : "1080:070a",StringComparison.Ordinal),"Consumable refusal did not name its operation.");}}
+            finally{OriginalRandomRules.Trace=old;}
+            Require(session.Data.SequenceEqual(before)&&items.Records.Count==records.Count&&records.All(p=>items.Record(p.Key).SequenceEqual(p.Value)&&ReferenceEquals(items.Record(p.Key),refs[p.Key]))&&session.NextHandle==allocator&&
+                System.Text.Json.JsonSerializer.Serialize(session.StepCachePayloads)==caches&&session.Snapshot().Story is null&&draws==0,"Late consumable refusal leaked state, cache, allocator, original record identity or RNG.");
+        }
     }
     static void CheckSavedWater(NeImage image)
     {

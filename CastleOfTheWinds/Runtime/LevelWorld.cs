@@ -1867,7 +1867,7 @@ internal sealed class LevelWorld
         return result;
     });
 
-    void FinishItemCommandInput()
+    internal void FinishItemCommandInput()
     {
         if (Word(0x32c) == 0) return;
         string[] before = combatMessages.ToArray(); combatMessages.Clear();
