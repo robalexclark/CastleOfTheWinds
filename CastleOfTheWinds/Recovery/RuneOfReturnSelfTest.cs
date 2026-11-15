@@ -127,8 +127,8 @@ public static class RuneOfReturnSelfTest
         if (native.TryGetProperty("itemValueOverride", out var itemValueOverride) && itemValueOverride.ValueKind == JsonValueKind.Number)
             BinaryPrimitives.WriteUInt32LittleEndian(item.AsSpan(2), itemValueOverride.GetUInt32());
         ushort handle = AttachItem(session, image, item);
-        if (!session.Snapshot().Bag.Single(entry => entry.Handle == handle).CanUse) throw new InvalidDataException("Property-based Rune of Return record was not admitted by the item-use list.");
-        var used = session.Use(handle);
+        if (!session.SnapshotBagComposition().Bag.Single(entry => entry.Handle == handle).CanUse) throw new InvalidDataException("Property-based Rune of Return record was not admitted by the item-use list.");
+        var used = session.UseBagComposition(handle);
         if (used.Message != afterUse.GetProperty("messages")[0].GetProperty("text").GetString() ||
             ItemStore.Read32(session.Data, 0x4eb2) != afterUse.GetProperty("random").GetUInt32() ||
             ItemStore.Read32(session.Data, 0x3cfa) != afterUse.GetProperty("clock").GetUInt32() ||
@@ -146,7 +146,7 @@ public static class RuneOfReturnSelfTest
         ushort handle = AttachItem(session, image, rune);
         uint helmRandom = 0; byte[] helm = PlainItemFactoryRules.Create(new(1, 8, 9, 0), definitions, ref helmRandom);
         _ = AttachItem(session, image, helm);
-        var used = session.Use(handle); JsonElement trace = FixtureTrace(image, "carried-helm-blocks-use"); JsonElement afterUse = trace.GetProperty("afterUse");
+        var used = session.UseBagComposition(handle); JsonElement trace = FixtureTrace(image, "carried-helm-blocks-use"); JsonElement afterUse = trace.GetProperty("afterUse");
         if (used.Message != afterUse.GetProperty("messages")[0].GetProperty("text").GetString() ||
             ItemStore.Read32(session.Data, 0x4eb2) != afterUse.GetProperty("random").GetUInt32() ||
             ItemStore.Word(session.Data, 0x508) != 0 || ItemStore.Word(session.Data, 0x4ce6) != 0 ||
@@ -168,7 +168,7 @@ public static class RuneOfReturnSelfTest
             }
             byte[] dataBefore = session.Data.ToArray(); var recordsBefore = session.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
             bool refused = false;
-            try { session.Use(handle); } catch (NotSupportedException) { refused = true; }
+            try { session.UseBagComposition(handle); } catch (NotSupportedException) { refused = true; }
             if (!refused || !session.Data.SequenceEqual(dataBefore) || session.ItemRecords.Count != recordsBefore.Count ||
                 recordsBefore.Any(pair => !session.ItemRecords.TryGetValue(pair.Key, out byte[]? record) || !record.SequenceEqual(pair.Value)))
                 throw new InvalidDataException("Rune of Return mutated an unsupported or destination-ambiguous use.");
@@ -180,7 +180,7 @@ public static class RuneOfReturnSelfTest
         var session = new OpeningGameSession(image, [45, 45, 45, 45], randomSeed: 0x6a09e667, timeProvider: TestClock);
         ItemStore.Put(session.Data, 0x96, 7);
         ushort handle = AttachItem(session, image, rune);
-        var used = session.Use(handle);
+        var used = session.UseBagComposition(handle);
         var levels = (LevelWorld)typeof(OpeningGameSession).GetField("levels", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(session)!;
         byte[] afterUse = session.Data.ToArray();
         levels.EnterRuneReturn(levels.RuneReturnDestination());

@@ -47,7 +47,7 @@ public static class ChargedItemUseSelfTest
                                 ItemStore.Put(session.MapObject((byte)index), 2, (ushort)detectionContents[index]);
                         }
                 }
-                var before = session.Snapshot();
+                var before = session.SnapshotBagComposition();
                 if (!before.Bag.Single(entry => entry.Handle == handle).CanUse)
                     throw new InvalidDataException($"Charged item kind{kind} subtype{subtype} was not offered as usable.");
                 byte knowledgeBefore = session.Data[knowledgeOffset];
@@ -56,13 +56,13 @@ public static class ChargedItemUseSelfTest
                 OpeningSnapshot result;
                 if (detection)
                 {
-                    var started = session.Use(handle); OpeningSnapshot final = started;
+                    var started = session.UseBagComposition(handle); OpeningSnapshot final = started;
                     if (started.Casting is not { SpellIndex: 1, Phase: "animation", Sequence: 0 } || started.Clock != clockBefore ||
                         !session.ItemRecords[handle].SequenceEqual(expectedBefore) || session.Data[knowledgeOffset] != knowledgeBefore)
                         throw new InvalidDataException($"Charged detection kind{kind} subtype{subtype} did not wait for its native ring.");
                     for (int sequence = 0; sequence < 12; sequence++)
                     {
-                        var frame = session.Snapshot().Casting!;
+                        var frame = session.SnapshotBagComposition().Casting!;
                         if (frame.Sequence != sequence) throw new InvalidDataException("Charged detection skipped a ring frame.");
                         clock.Advance(TimeSpan.FromMilliseconds(140));
                         final = session.AdvanceCast(frame.Id, frame.Sequence);
@@ -71,7 +71,7 @@ public static class ChargedItemUseSelfTest
                     }
                     result = final;
                 }
-                else result = session.Use(handle);
+                else result = session.UseBagComposition(handle);
                 string? itemAfter = use.GetProperty("itemAfterHex").GetString();
                 if (itemAfter is null ? session.ItemRecords.ContainsKey(handle) : !session.ItemRecords[handle].SequenceEqual(Convert.FromHexString(itemAfter)))
                     throw new InvalidDataException($"Charged item kind{kind} subtype{subtype} record differs from native after use.");
@@ -111,7 +111,7 @@ public static class ChargedItemUseSelfTest
         CheckUnsupportedChargedItems(games[0], definitions);
         CheckChargedSaveReload(games[0], definitions);
         CheckLateRefusalRetry(games[0], definitions);
-        Console.WriteLine($"PASS charged item use: {count} native uses cover empty wands, Detect Objects/Monsters/Traps, 40/60/100% healing, one- and two-charge wand/staff records, per-charge price reduction, kind3/4 knowledge bytes, zero-charge dead-wand mutation, elapsed time and detection RNG/maps.");
+        Console.WriteLine($"PASS explicit bag-component charged item use: {count} native uses cover empty wands, Detect Objects/Monsters/Traps, 40/60/100% healing, one- and two-charge wand/staff records, per-charge price reduction, kind3/4 knowledge bytes, zero-charge dead-wand mutation, elapsed time and detection RNG/maps.");
     }
 
     static void CheckChargedMagicArrowTarget(NeImage image, byte[] definitions)
@@ -135,7 +135,7 @@ public static class ChargedItemUseSelfTest
         ushort handle = AttachItem(session, image, Convert.FromHexString(use.GetProperty("itemBeforeHex").GetString()!));
         ushort mana = ItemStore.Word(session.Data, 0x4d00); uint random = ItemStore.Read32(session.Data, 0x4eb2);
         uint initialClock = ItemStore.Read32(session.Data, 0x3cfa);
-        OpeningSnapshot pending = session.Use(handle);
+        OpeningSnapshot pending = session.UseBagComposition(handle);
         CastingView target = pending.Casting ?? throw new InvalidDataException("Charged Magic Arrow did not open target selection.");
         JsonElement nativePending = use.GetProperty("pendingState"); byte[] nativePendingData = Convert.FromHexString(nativePending.GetProperty("data").GetString()!);
         if (target.Phase != "target" || target.SpellIndex != 3 || pending.Message != "Command Pending: Magic Spell..." ||
@@ -165,7 +165,7 @@ public static class ChargedItemUseSelfTest
         var canceledSession = new OpeningGameSession(image, [45, 45, 45, 45], timeProvider: new OpeningCastingSelfTest.CastingClock());
         ItemStore.Put(canceledSession.Data, 0x412c, 48 * 32); ItemStore.Put(canceledSession.Data, 0x412e, 40 * 32);
         ushort canceledHandle = AttachItem(canceledSession, image, Convert.FromHexString(use.GetProperty("itemBeforeHex").GetString()!));
-        CastingView canceledTarget = canceledSession.Use(canceledHandle).Casting!;
+        CastingView canceledTarget = canceledSession.UseBagComposition(canceledHandle).Casting!;
         OpeningSnapshot canceled = canceledSession.CancelTarget(canceledTarget.Id);
         if (canceled.Message != "Command Aborted." || canceledSession.Data[0x98] != 0 ||
             ItemStore.Word(canceledSession.Data, 0x830) != 0xffff || ItemStore.Word(canceledSession.Data, 0x32a) != 0 ||
@@ -195,7 +195,7 @@ public static class ChargedItemUseSelfTest
         ushort handle = AttachItem(session, image, Convert.FromHexString(use.GetProperty("itemBeforeHex").GetString()!));
         ushort mana = ItemStore.Word(session.Data, 0x4d00); uint random = ItemStore.Read32(session.Data, 0x4eb2);
         uint initialClock = ItemStore.Read32(session.Data, 0x3cfa);
-        OpeningSnapshot pending = session.Use(handle);
+        OpeningSnapshot pending = session.UseBagComposition(handle);
         CastingView target = pending.Casting ?? throw new InvalidDataException("Charged Light wand did not open target selection.");
         JsonElement nativePending = use.GetProperty("pendingState"); byte[] nativePendingData = Convert.FromHexString(nativePending.GetProperty("data").GetString()!);
         if (target.Phase != "target" || target.SpellIndex != 2 || pending.Message != "Command Pending: Magic Spell..." ||
@@ -221,7 +221,7 @@ public static class ChargedItemUseSelfTest
         var canceled = new OpeningGameSession(image, [45, 45, 45, 45], timeProvider: new OpeningCastingSelfTest.CastingClock());
         ItemStore.Put(canceled.Data, 0x412c, 48 * 32); ItemStore.Put(canceled.Data, 0x412e, 40 * 32);
         ushort canceledHandle = AttachItem(canceled, image, Convert.FromHexString(use.GetProperty("itemBeforeHex").GetString()!));
-        CastingView canceledTarget = canceled.Use(canceledHandle).Casting!;
+        CastingView canceledTarget = canceled.UseBagComposition(canceledHandle).Casting!;
         OpeningSnapshot cancel = canceled.CancelTarget(canceledTarget.Id);
         if (cancel.Message != "Command Aborted." || canceled.Data[0x98] != 0 ||
             ItemStore.Word(canceled.Data, 0x830) != 0xffff || ItemStore.Word(canceled.Data, 0x32a) != 0 ||
@@ -253,7 +253,7 @@ public static class ChargedItemUseSelfTest
         ushort handle = AttachItem(session, image, Convert.FromHexString(use.GetProperty("itemBeforeHex").GetString()!));
         ushort mana = ItemStore.Word(session.Data, 0x4d00); uint random = ItemStore.Read32(session.Data, 0x4eb2);
         uint initialClock = ItemStore.Read32(session.Data, 0x3cfa);
-        OpeningSnapshot pending = session.Use(handle);
+        OpeningSnapshot pending = session.UseBagComposition(handle);
         CastingView target = pending.Casting ?? throw new InvalidDataException($"Charged {spellName} wand did not open target selection.");
         JsonElement nativePending = use.GetProperty("pendingState"); byte[] nativePendingData = Convert.FromHexString(nativePending.GetProperty("data").GetString()!);
         if (target.Phase != "target" || target.SpellIndex != spellIndex || pending.Message != "Command Pending: Magic Spell..." ||
@@ -281,7 +281,7 @@ public static class ChargedItemUseSelfTest
         ItemStore.Put(canceled.Data, 0xb6, ItemStore.Word(nativeBefore, 0xb6));
         ItemStore.Put(canceled.Data, 0x412c, 48 * 32); ItemStore.Put(canceled.Data, 0x412e, 40 * 32);
         ushort canceledHandle = AttachItem(canceled, image, Convert.FromHexString(use.GetProperty("itemBeforeHex").GetString()!));
-        CastingView canceledTarget = canceled.Use(canceledHandle).Casting!;
+        CastingView canceledTarget = canceled.UseBagComposition(canceledHandle).Casting!;
         OpeningSnapshot cancel = canceled.CancelTarget(canceledTarget.Id);
         if (cancel.Message != "Command Aborted." || canceled.Data[0x98] != 0 ||
             ItemStore.Word(canceled.Data, 0x830) != 0xffff || ItemStore.Word(canceled.Data, 0x32a) != 0 ||
@@ -328,7 +328,7 @@ public static class ChargedItemUseSelfTest
             }
             OpeningSnapshot Prepare(OpeningGameSession session, ushort handle)
             {
-                OpeningSnapshot snapshot = session.Use(handle);
+                OpeningSnapshot snapshot = session.UseBagComposition(handle);
                 while (snapshot.Casting is { Phase: "animation", Sequence: < 11 } frame)
                     snapshot = session.AdvanceCast(frame.Id, frame.Sequence);
                 return snapshot;
@@ -342,7 +342,7 @@ public static class ChargedItemUseSelfTest
             bool refused = false;
             try { Finish(attempt.Session, pending); }
             catch (NotSupportedException error) when (error.Message == "Rune of Return selected a floor without a resolved cache payload.") { refused = true; }
-            if (!refused || JsonSerializer.Serialize(TurnStepDriver.ExportState(attempt.Session)) != before || attempt.Session.Snapshot().Casting != pending)
+            if (!refused || JsonSerializer.Serialize(TurnStepDriver.ExportState(attempt.Session)) != before || attempt.Session.SnapshotBagComposition().Casting != pending)
                 throw new InvalidDataException("Late charged action refusal did not restore the pending frame, heap and RNG.");
             attempt.Session.RestoreStepCachePayloads(memory, disk, 0x4008);
             Finish(attempt.Session, pending);
@@ -367,11 +367,11 @@ public static class ChargedItemUseSelfTest
             AttachItem(session, image, item);
             byte[] save = session.EncodeApplicationSave();
             var restored = OpeningGameSession.RestoreApplicationSave(image, save);
-            var target = restored.Snapshot().Bag.Single(entry => restored.ItemRecords[entry.Handle][0] == kind && restored.ItemRecords[entry.Handle][1] == subtype);
+            var target = restored.SnapshotBagComposition().Bag.Single(entry => restored.ItemRecords[entry.Handle][0] == kind && restored.ItemRecords[entry.Handle][1] == subtype);
             byte[] record = restored.ItemRecords[target.Handle];
             if (!target.CanUse || record.Length != (subtype == 0 ? 22 : 32))
                 throw new InvalidDataException("Saved identified charged item was not restored as a usable compact record.");
-            OpeningSnapshot used = restored.Use(target.Handle);
+            OpeningSnapshot used = restored.UseBagComposition(target.Handle);
             if (used.Casting is { Phase: "item-selection" } selection) restored.SelectIdentifyItem(selection.Id, null);
             else if (used.Casting is { Phase: "target" } selectionTarget) restored.CancelTarget(selectionTarget.Id);
         }
@@ -385,16 +385,16 @@ public static class ChargedItemUseSelfTest
             var session = new OpeningGameSession(image, [45, 45, 45, 45]); ushort handle = AttachItem(session, image, item);
             if (kind != 4 || subtype != 2)
             {
-                if (!session.Snapshot().Bag.Single(entry => entry.Handle == handle).CanUse)
+                if (!session.SnapshotBagComposition().Bag.Single(entry => entry.Handle == handle).CanUse)
                     throw new InvalidDataException($"Recovered charged producer kind{kind} subtype{subtype} was not offered for use.");
                 // Full native effect, charge, expiry and refusal comparisons live in the parameterized step suite.
                 continue;
             }
-            if (!session.Snapshot().Bag.Single(entry => entry.Handle == handle).CanUse)
+            if (!session.SnapshotBagComposition().Bag.Single(entry => entry.Handle == handle).CanUse)
                 throw new InvalidDataException("Recovered Identify staff was not offered for use.");
             uint beforeClock = ItemStore.Read32(session.Data, 0x3cfa);
             ushort beforeCharges = ItemStore.Word(session.ItemRecords[handle], 14);
-            OpeningSnapshot selection = session.Use(handle);
+            OpeningSnapshot selection = session.UseBagComposition(handle);
             if (selection.Casting is not { Phase: "item-selection" } pending ||
                 ItemStore.Word(session.ItemRecords[handle], 14) != beforeCharges - 4 || selection.Clock != beforeClock)
                 throw new InvalidDataException("Identify staff did not consume its charge before selection.");
@@ -411,12 +411,12 @@ public static class ChargedItemUseSelfTest
         }
         var guarded = new OpeningGameSession(image, [45, 45, 45, 45]); byte[] malformed = supported.ToArray(); malformed[14] += 4;
         ushort malformedHandle = AttachItem(guarded, image, malformed);
-        if (guarded.Snapshot().Bag.Single(entry => entry.Handle == malformedHandle).CanUse)
+        if (guarded.SnapshotBagComposition().Bag.Single(entry => entry.Handle == malformedHandle).CanUse)
             throw new InvalidDataException("Malformed charged-item record was offered as usable.");
         byte[] guardedData = guarded.Data.ToArray();
         var guardedRecords = guarded.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
         bool refusedMalformed = false;
-        try { guarded.Use(malformedHandle); }
+        try { guarded.UseBagComposition(malformedHandle); }
         catch (NotSupportedException error) when (error.Message == "This item-use effect is still being reconstructed.") { refusedMalformed = true; }
         if (!refusedMalformed || !guarded.Data.SequenceEqual(guardedData) || guarded.ItemRecords.Count != guardedRecords.Count ||
             guardedRecords.Any(pair => !guarded.ItemRecords.TryGetValue(pair.Key, out var raw) || !raw.SequenceEqual(pair.Value)))

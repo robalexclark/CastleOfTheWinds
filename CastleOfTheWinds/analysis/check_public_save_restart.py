@@ -125,16 +125,52 @@ def timed_effect_lists(state):
     return result
 
 
+def prepare_original_item_use(send, prefix, state, handle):
+    """Issue explicit ordinary transfers, then select the current original Use menu."""
+    area = state.get('area')
+    def interrupted():
+        return state.get('area') != area or any(state.get(key) for key in
+            ('deathReason', 'story', 'spellChoice', 'casting', 'ending', 'bankDeposit', 'junkSale', 'identification', 'church'))
+    def selection():
+        entry = next((item for item in state.get('useMenu', []) if item['handle'] == handle), None)
+        if entry is not None and not entry['enabled']:
+            raise AssertionError('The original Use menu entry is disabled.')
+        return entry
+    entry = selection()
+    if entry is not None:
+        return state, entry['selectionIndex']
+    if not any(item['handle'] == handle for item in state['bag']):
+        raise AssertionError('The requested item is neither in the original Use menu nor the bag.')
+    hand = next((item for item in state['equipment'] if item['slot'] == 7), None)
+    if hand is None:
+        raise AssertionError('The public snapshot does not expose the original free hand.')
+    if hand['handle']:
+        state = send(prefix + '/items/transfer', {'handle': hand['handle'], 'destination': 'bag'})
+        if interrupted(): return state, None
+        if next(item for item in state['equipment'] if item['slot'] == 7)['handle']:
+            raise AssertionError('The ordinary transfer did not empty the free hand.')
+    state = send(prefix + '/items/transfer', {'handle': handle, 'destination': 'hand'})
+    if interrupted(): return state, None
+    entry = selection()
+    if entry is None:
+        raise AssertionError('The ordinary transfer did not produce an original Use menu entry.')
+    return state, entry['selectionIndex']
+
+
 def open_ending_flow(base, save):
     loaded = request(base, '/api/games/load', save, 'application/octet-stream')
     prefix = '/api/games/' + loaded['id']
     state = request(base, prefix)['state']
     if state['area'] != 20:
         raise AssertionError(f'Pre-ending save loaded area{state["area"]}, expected area20')
-    amulet = next((item for item in state['bag'] if 'amulet' in item['name'].casefold()), None)
+    amulet = next((item for item in state.get('useMenu', []) + state['bag'] + state['equipment']
+                   if 'amulet' in item['name'].casefold()), None)
     if amulet is None:
         raise AssertionError('Pre-ending save did not restore Hrungnir\'s amulet')
-    state = request(base, prefix + '/items/use', {'handle': amulet['handle']})
+    state, selection = prepare_original_item_use(lambda path, body: request(base, path, body), prefix, state, amulet['handle'])
+    if selection is None:
+        raise AssertionError('The ordinary amulet transfer was interrupted before Use.')
+    state = request(base, prefix + '/items/use', {'selectionIndex': selection})
     if state['story'] is None or state['story']['id'] != 15:
         raise AssertionError(('Second amulet use did not open page15', state['story']))
     page = state['story']

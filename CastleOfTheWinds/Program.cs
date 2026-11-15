@@ -139,7 +139,12 @@ app.MapPost("/api/games", (GameCreation request) =>
     }
     catch (ArgumentException ex) { return Results.BadRequest(new { Message = ex.Message }); }
 });
-app.MapGet("/api/games/{id:guid}", (Guid id) => sessions.TryGetValue(id, out var session) ? Results.Ok(SessionResponse(id, session)) : Results.NotFound());
+app.MapGet("/api/games/{id:guid}", (Guid id) =>
+{
+    if (!sessions.TryGetValue(id, out var session)) return Results.NotFound();
+    try { return Results.Ok(SessionResponse(id, session)); }
+    catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
+});
 app.MapPost("/api/2/games", (EpisodeTwoGameCreation request) =>
 {
     if (request.Attributes is not { Length: 4 } || request.Attributes.Any(value => value is < 20 or > 72))
@@ -345,10 +350,23 @@ app.MapPost("/api/games/{id:guid}/items/get", (Guid id) =>
     try { return Results.Ok(session.Pickup()); }
     catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
 });
-app.MapPost("/api/games/{id:guid}/items/use", (Guid id, GamePurchase request) =>
+app.MapPost("/api/games/{id:guid}/items/use", (Guid id, GameItemUse request) =>
 {
     if (!sessions.TryGetValue(id, out var session)) return Results.NotFound();
-    try { return Results.Ok(session.Use(request.Handle)); }
+    try
+    {
+        if (request.SelectionIndex is not null && request.Handle is not null) return Results.BadRequest(new { Message = "Specify one original Use-menu selection." });
+        if (request.SelectionIndex is ushort selection) return Results.Ok(session.UseSelection(selection));
+        if (request.Handle is ushort handle) return Results.Ok(session.Use(handle));
+        return Results.BadRequest(new { Message = "Select an original Use-menu entry." });
+    }
+    catch (ArgumentException ex) { return Results.BadRequest(new { Message = ex.Message }); }
+    catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
+});
+app.MapPost("/api/games/{id:guid}/items/transfer", (Guid id, GameItemTransfer request) =>
+{
+    if (!sessions.TryGetValue(id, out var session)) return Results.NotFound();
+    try { return Results.Ok(session.TransferItem(request.Handle, request.Destination, request.Slot)); }
     catch (ArgumentException ex) { return Results.BadRequest(new { Message = ex.Message }); }
     catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
 });
@@ -626,6 +644,8 @@ public sealed record GameBankDepositConfirmation(bool? Proceed);
 public sealed record GameChurchServiceTarget(ushort? Handle);
 public sealed record GameDoorInteraction(ushort Action, int X, int Y);
 
+public sealed record GameItemUse(ushort? SelectionIndex = null, ushort? Handle = null);
+public sealed record GameItemTransfer(ushort Handle, string Destination, ushort? Slot = null);
 public sealed record GamePurchase(ushort Handle, ushort? Slot = null);
 public sealed record GameIdentificationConfirmation(bool? Proceed);
 public sealed record GameMapTarget(int? X, int? Y);

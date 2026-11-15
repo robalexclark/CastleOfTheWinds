@@ -16,6 +16,7 @@ import runpy
 import struct
 import sys
 from pathlib import Path
+from campaign_route_rules import inventory_transfer_context, apply_inventory_transfer_context
 from unicorn import UC_HOOK_CODE, UC_HOOK_INTR
 from unicorn.x86_const import UC_X86_REG_AX, UC_X86_REG_BP, UC_X86_REG_BX, UC_X86_REG_CS, UC_X86_REG_CX, UC_X86_REG_DX, UC_X86_REG_EFLAGS, UC_X86_REG_IP, UC_X86_REG_SP, UC_X86_REG_SS
 
@@ -179,6 +180,12 @@ def construct_development_dungeon(request):
 def step(request):
     if request.get('operation') == 'construct-dungeon':
         return construct_development_dungeon(request)
+    transfer_context = None
+    if request.get('operation') == 'inventory-transfer':
+        # Resolve native window context ONCE from original ownership. This same
+        # stdlib-only boundary is used by the public comparison projection.
+        transfer_context = inventory_transfer_context(request['state'], request['input'])
+        request = dict(request, state=apply_inventory_transfer_context(request['state'], transfer_context['before']))
     magic_arrow_target = None
     magic_arrow_prompts = []
     if request.get('operation') in ('spell-magic-arrow', 'spell-sleep-monster', 'spell-slow-monster', 'spell-haste-monster', 'spell-fireball', 'spell-ball-lightning', 'spell-cold-ball', 'spell-teleport-away', 'spell-clone-monster', 'spell-transmogrify'):
@@ -273,6 +280,8 @@ def step(request):
     # Virtual object-list window words used only by original1020:0ed0 hit testing
     # and scroll/caption presentation. Gameplay container handles remain in DS.
     sale_window_words = {(2, 0): 0, (3, 0): 1}
+    object_list_target_window = 3
+    inventory_target_slot = None
     allocation_trace = [] if request.get('traceLocalAllocations') else None
     scripted_spell_choices = request.get('input', {}).get('spellChoices', [])
     if not isinstance(scripted_spell_choices, list) or any(type(choice) is not int or not 0 <= choice < 36 for choice in scripted_spell_choices):
@@ -371,14 +380,20 @@ def step(request):
     def hook(cpu, address, size, user):
         nonlocal visibility_calls, refresh_calls, invalidation_calls, status_calls, sound_calls, drawing_calls, clock_index, animation_clock_calls, animation_pixel_calls
         nonlocal global_handle_next
-        if request.get('operation') == 'merchant-sale':
+        if request.get('operation') in ('merchant-sale', 'inventory-transfer'):
             imported = env['stubs'].get(address)
             if imported is not None and imported[0] == 3:
                 ordinal = imported[1]
                 sp = cpu.reg_read(UC_X86_REG_SP)
                 args = 0xd0000 + sp + 4
-                if ordinal == 191:  # CHILDWINDOWFROMPOINT: drop over merchant list HWND3.
-                    ret(6, 3); return
+                if ordinal == 191:  # CHILDWINDOWFROMPOINT: supplied semantic drop window.
+                    ret(6, object_list_target_window); return
+                if ordinal == 76:  # PTINRECT: semantic inventory-slot mouse hit only.
+                    # Original1020:0c2e still scans all15 original rectangle pointers;
+                    # original1068:0614, not this USER boundary, decides admissibility.
+                    x, y, rectangle, selector = struct.unpack('<4H', cpu.mem_read(args, 8))
+                    ret(8, int(inventory_target_slot is not None and selector == 0xd000 and
+                               rectangle == 0x1d4 + inventory_target_slot * 10)); return
                 if ordinal == 133:  # GETWINDOWWORD(HWND,index).
                     index, window = struct.unpack('<2H', cpu.mem_read(args, 4))
                     ret(4, sale_window_words.get((window, index), 0)); return
@@ -392,7 +407,7 @@ def step(request):
                     cpu.mem_write((selector << 4) + offset, struct.pack('<4H', 0, 0, 160, 400))
                     ret(6, 1); return
                 if ordinal == 71: ret(2, 0); return  # SHOWCURSOR.
-                if ordinal == 229: ret(2, 3); return  # GETTOPWINDOW: merchant is topmost.
+                if ordinal == 229: ret(2, object_list_target_window); return  # GETTOPWINDOW.
         if env['stubs'].get(address) == (3, 60):  # USER GETACTIVEWINDOW: owner HWND only.
             ret(0, 1)
             return
@@ -771,6 +786,16 @@ def step(request):
             raise NotImplementedError('1020:0ed0 rejected floor insertion/drop rollback is not recovered')
         env['call'](12, 0x10b8, [100, 0])
         env['call'](12, 0x0bb0, [0, cpu.reg_read(UC_X86_REG_AX)])
+    elif operation == 'inventory-transfer':
+        inputs = request['input'];handle = inputs.get('handle');destination = inputs.get('destination')
+        origin=transfer_context['sourceKind']
+        raw=bytes(cpu.mem_read(0xd0000+heap[handle][0],heap[handle][1]))
+        if raw[9]&8:raise NotImplementedError('1030:23b0 quantity selection during inventory transfer is not recovered')
+        object_list_target_window=3 if destination=='belt' else 1
+        inventory_target_slot=7 if destination=='hand' else 13 if destination=='bag' else inputs['slot'] if destination=='equipment' else None
+        x,y=(inputs['slot']%2*80+40,inputs['slot']//2*80+40) if destination=='belt' else (0,0)
+        source_window=1 if origin=='hand' else 2 if origin=='bag' else 3
+        env['call'](5,0x0ed0,[x,y,source_window])
     elif operation == 'merchant-sale':
         handle = request['input'].get('handle')
         shop = word(0x5ae)
@@ -1089,7 +1114,7 @@ def step(request):
     if operation == 'level-enter': result = 0  # 0494 is void; its final refresh return is incidental.
     if operation == 'equipment-transfer': result = 0
     if operation in ('container-open', 'container-take', 'item-drop'): result = 0
-    if operation in ('merchant-close', 'bank-deposit', 'bank-visit', 'merchant-sale'): result = 0
+    if operation in ('merchant-close', 'bank-deposit', 'bank-visit', 'merchant-sale', 'inventory-transfer'): result = 0
     result_data = dict(state=output, result=result, messages=messages, randomDraws=draws,
                 storyPages=story_pages,
                 postedMessages=posted_messages,
@@ -1105,7 +1130,7 @@ def step(request):
         result_data['oracleContract'] = dict(name='original-item-selection-dispatch',
             nativeEntry='1068:1522', originalSelectionPreserved=True, wholeNativeCommand=False,
             scope='original selection dispatch and existing target continuation; WNDPROC menu lifecycle not invoked')
-    if operation == 'merchant-sale':
+    if operation in ('merchant-sale', 'inventory-transfer'):
         result_data['oracleContract'] = 'whole-native-1020:0ed0'
     if magic_arrow_target is not None or request.get('operation') in ('item-use', 'item-use-selection') and request['input'].get('cancel'):
         result_data['targetPrompts'] = magic_arrow_prompts
