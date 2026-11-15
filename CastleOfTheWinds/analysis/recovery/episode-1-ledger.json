@@ -7347,8 +7347,8 @@
         "1030:23b0 quantity-selection and splitting for item flags9 bit8 or quantity-purse source; container extraction refuses atomically before changing inventory and the native item-drop harness explicitly rejects this unvalidated modal branch.",
         "Native item-drop harness coverage does not yet recover1020:0ed0 actor-occupied destination handling,1028:07d0 allocation failure, or checked1068:0162 insertion failure/rollback; these fail explicitly in the development driver rather than claiming successful parity.",
         "Native1058:1700 aliases DS memory for null denomination handles. Factory16/13 produces four null slots, but its completed-usable-purse caller invariant remains unproved; frozen junk case07 remains unvalidated, not replaced or declared universally invalid.",
-        "Native1020:0ed0 post-action1038:1000/1058:1d72 warning is recovered for junk-sale completion; full drag/drop/equip/unequip/container-take caller-tail integration remains unestablished by older direct-core harnesses.",
-        "Native1020:0ed0 non-junk unidentified sale confirmation/1956 knowledge, merchant descriptor-counter and conditional reconditioning/discard branches remain unintegrated; the historical shop7 unidentified oracle executes only a helper composition."
+        "Native1020:0ed0 post-action1038:1000/1058:1d72 warning is recovered for shared junk and ordinary retail sale completion; full non-sale drag/drop/equip/unequip/container-take caller-tail integration remains unestablished by older direct-core harnesses.",
+        "Native1020:0ed0 whole ordinary Buy and non-sale transfer branches, including1068:0614 equipment preflight,134c/1422 effects and1038:1000 continuation, remain outside the recovered sale caller. Ordinary retail sale confirmation,1068:1956 knowledge,052a descriptor-counter and1070:2c6a reconditioning/discard are separately integrated and validated. Historical shop7 unidentified traces remain helper-composition coverage only and do not establish those remaining callers."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "working-tree",
