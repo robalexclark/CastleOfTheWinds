@@ -22,6 +22,28 @@ from check_recovery_admissions import candidates, guards, check_admissions, chec
 
 
 class RecoveryGatesTest(unittest.TestCase):
+    def test_target_comparison_supplies_native_client_rectangle_without_mutating_public_state(self):
+        source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
+        function=next(node for node in ast.parse(source).body if isinstance(node,ast.FunctionDef)
+                      and node.name=='prepare_target_comparison_state')
+        namespace={'struct':struct}
+        exec(compile(ast.Module(body=[function],type_ignores=[]),'<actual-target-setup>','exec'),namespace)
+        data=bytearray(65536)
+        struct.pack_into('<HH',data,0x480,40,48)
+        state={'data':data.hex(),'records':{'1':'abcd'},'nextHandle':2}
+        original=copy.deepcopy(state)
+        prepare=namespace['prepare_target_comparison_state']
+        for operation in ('item-use','spell-magic-arrow'):
+            prepared=prepare(operation,{'target':[29,28]},state)
+            after=bytes.fromhex(prepared['data'])
+            self.assertEqual(struct.unpack_from('<HH',after,0x412c),(48*32,40*32))
+            self.assertEqual(after[:0x412c],data[:0x412c])
+            self.assertEqual(after[0x4130:],data[0x4130:])
+            self.assertEqual(state,original)
+            self.assertEqual(prepared['records'],state['records'])
+        self.assertIs(prepare('item-use',{},state),state)
+        self.assertIs(prepare('turn',{'target':[29,28]},state),state)
+
     def test_public_event_approach_moves_when_poison_makes_rest_a_noop(self):
         self.assert_public_event_rest_outcome('noop')
 

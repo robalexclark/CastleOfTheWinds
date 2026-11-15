@@ -698,7 +698,9 @@
         "evidence/ghidra/episode-2-equipment-transfer/1050_196c-FUN_1050_196c.asm",
         "evidence/ghidra/episode-2-item-use/1050_1538-FUN_1050_1538.asm",
         "Game/ConsumedTargetScrollRules.cs",
-        "analysis/native_episode_one.py"
+        "analysis/native_episode_one.py",
+        "analysis/check_dungeon_entry_http.py",
+        "analysis/test_recovery_gates.py"
       ],
       "owningTests": [
         "HealingItemUseSelfTest",
@@ -707,7 +709,8 @@
         "ChargedItemUseSelfTest",
         "OpeningIdentifySelfTest",
         "ItemEffectRecordSelfTest",
-        "SpellLearningSelfTest"
+        "SpellLearningSelfTest",
+        "analysis/test_recovery_gates.py"
       ],
       "missingOperations": [
         "1068:1522 remaining non-charged item-use branches and1080:070a caller-mode/effect-record handling beyond recovered factory profiles. Exact-price/template and CurePoison/DetectMonsters hex-profile restrictions remain temporary admissions; recover general property/effect dispatch before promoting this entry.",
@@ -752,7 +755,8 @@
         "Consumed target scrolls now parse one immediate105 descriptor from properties/native allocation layout, independent of price, subtype, identification and spare capacity.14 original rows (13 projectile/status plus Clairvoyance) compare pending/complete/cancel at2speed ratios. Consumption and family knowledge commit before targeting; successful completion double-scales deferred100 as original0332 does, cancellation does not advance. Seven original scroll producers0/2/12/13/17/24/32 remain unsupported; this is not complete consumable dispatch.",
         "Shop target setup now uses the original phase2 merchant-close rule. Native1000:0ab7 command epilogue runs queued return after1522 finishes setup/consumption and before a later0332 target click; public Use and native item-use driver now use that same boundary.12 shop/normal pending/complete/cancel comparisons preserve gameplay, heap, messages and RNG. Native INSERTMENU shim purge corrected10\u219212 from exact caller pushes at1000:1f8a\u20131f9f/1fd1\u20131fe3; old ABI corrupted savedSI and selector. No message workaround or new byte exclusion remains.",
         "Full-gate correction: the Shield negative changed effect5 to6, which now legitimately selects recovered Clairvoyance. It now uses unsupported descriptorFFFF to retain atomic refusal coverage. Native property-dispatch comparisons remain unchanged; no fixture was regenerated.",
-        "Expanded scoped admission enforcement now detects delegated MatchesExceptKnowledgeBit and variable-index byte-loop comparisons in the session and CurePoisonItemRules, plus sliced amulet SequenceEqual candidates. Seven existing reviewed statements have owned item-milestone expiry; empty old rows were a scanner blind spot, not zero record debt. Scalar price/property admissions and alternate code forms still require semantic review."
+        "Expanded scoped admission enforcement now detects delegated MatchesExceptKnowledgeBit and variable-index byte-loop comparisons in the session and CurePoisonItemRules, plus sliced amulet SequenceEqual candidates. Seven existing reviewed statements have owned item-milestone expiry; empty old rows were a scanner blind spot, not zero record debt. Scalar price/property admissions and alternate code forms still require semantic review.",
+        "Public targeted-use comparison prepares only Win32 client rectangle words DS412c/412e from original map dimensions in copied native/managed inputs and expected output. Browser snapshots have zero bounds; native1058:0066 otherwise rejects even valid cursor targets and10a8:0332 calls MessageBeep. Exact saved charged-wand replay now matches full state/messages and13 ordered RNG draws; public state and all gameplay ranges remain unchanged. No native API shim or exclusion was added."
       ],
       "notes": [
         "Public Chromium route 2026-11-10: a normal difficulty0 Phase Door character bought ordinary armor and gauntlets/bracers through the UI, reached generated area6 through public movement/stairs, picked up the factory-generated Potion and kind20/subtype1 parchment, and viewed story page2. The character then died to seven Kobold hits during Potion use while an actor was adjacent. No exact pre-use state or ordered RNG trace was captured, so this death is unclassified and is not regression evidence. To classify, capture the pre-use state and compare native item dispatch 1068:1522 plus scheduler callbacks 1058:0bb0; no fixture or held-out reservation was added.",

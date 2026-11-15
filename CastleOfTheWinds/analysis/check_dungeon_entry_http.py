@@ -180,6 +180,17 @@ def use_item_and_compare(prefix,handle):
     if not result.get('deathReason'):checkpoint_floor(result,game_id)
     return result
 
+def prepare_target_comparison_state(operation,inputs,state):
+    if 'target' not in inputs or operation not in ('item-use','spell-magic-arrow'):return state
+    data=bytearray.fromhex(state['data'])
+    height,width=struct.unpack_from('<HH',data,0x480)
+    if not 1<=width<=64 or not 1<=height<=64:
+        raise ValueError('Target comparison requires original map dimensions')
+    # Native1058:0066 validates the cursor against Win32 client pixel dimensions.
+    # Browser snapshots have no Win32 client; use the existing full-cast convention.
+    struct.pack_into('<HH',data,0x412c,width*32,height*32)
+    return dict(state,data=data.hex())
+
 def _compare_public_step(operation,inputs,state,expected_state=None,expected_messages=None,return_states=False):
     if operation=='unrecovered-player-input':
         raise NotImplementedError('Native step-driver operation is missing for public action '+str(inputs.get('action')))
@@ -187,7 +198,8 @@ def _compare_public_step(operation,inputs,state,expected_state=None,expected_mes
         inputs=dict(inputs)
         inputs.setdefault('animationClockCentiseconds',list(range(0,102400,100)))
         inputs.setdefault('localDateTime',test_now)
-    request_line=json.dumps({'operation':operation,'input':inputs,'state':state},separators=(',',':'))+'\n'
+    comparison_state=prepare_target_comparison_state(operation,inputs,state)
+    request_line=json.dumps({'operation':operation,'input':inputs,'state':comparison_state},separators=(',',':'))+'\n'
     native_process=subprocess.run([str(ANALYSIS/'venv/bin/python'),str(ANALYSIS/'turn_driver.py'),],input=request_line,
                                   text=True,capture_output=True,check=True)
     managed_process=subprocess.run(['dotnet',str(ANALYSIS.parent/'bin/Release/net10.0/CastleOfTheWinds.dll'),'--turn-driver'],
@@ -273,7 +285,9 @@ def _compare_public_step(operation,inputs,state,expected_state=None,expected_mes
     if native_next!=managed_next:
         raise AssertionError(('Native/managed allocator mismatch',operation))
     if expected_state is not None:
-        expected_data=bytes.fromhex(expected_state['data'])[:0x6000]
+        # Only the supplied Win32 client width/height differ from the browser snapshot.
+        # Both drivers retain these exact words; do not exclude any viewport/gameplay fields.
+        expected_data=bytes.fromhex(prepare_target_comparison_state(operation,inputs,expected_state)['data'])[:0x6000]
         if managed_public_data!=expected_data:raise AssertionError(('Managed step/public gameplay-data mismatch',operation,
             [(hex(i),managed_public_data[i],expected_data[i]) for i in range(len(expected_data))
              if managed_public_data[i]!=expected_data[i]][:32]))
