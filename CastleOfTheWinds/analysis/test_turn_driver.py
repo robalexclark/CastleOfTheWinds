@@ -135,6 +135,31 @@ class TurnDriverTest(unittest.TestCase):
         self.assertNotIn('error', response)
         return response
 
+    def test_canonical_amulet_first_and_activated_use_story_counts(self):
+        source = dict(self.traces[0]['before'], records=dict(self.traces[0]['before']['records']))
+        data = bytearray.fromhex(source['data'])
+        struct.pack_into('<H', data, 0x5ae, 0xffff)
+        source['data'] = data.hex()
+        created = step(dict(operation='item-factory', state=source,
+                            input=dict(kind=5, subtype=10, mode=6, depth=8, attachToBag=True)))
+        handle = created['result']
+        state = created['state']
+        # Independent dispatcher steps; public story-window close/lifecycle is covered by
+        # BurnedTownEntryStorySelfTest. Only the first page's history flag is set by 1aee.
+        for count, page in ((3, 12), (1, 15)):
+            with self.subTest(count=count, page=page):
+                native, managed = self.compare(dict(operation='item-use', state=state,
+                    input=dict(handle=handle, localDateTime='1993-08-07T14:22:09+00:00',
+                               animationClockCentiseconds=list(range(0,102400,100)))))
+                self.assertEqual([(p['mode'], p['page']) for p in native['storyPages']], [(count, page)])
+                self.assertEqual(managed['storyPage'], page)
+                after = bytes.fromhex(native['state']['data'])
+                self.assertEqual(after[0x4d2e + page], 1)
+                before = bytes.fromhex(state['data'])
+                for following in range(page + 1, page + count):
+                    self.assertEqual(after[0x4d2e + following], before[0x4d2e + following])
+                state = native['state']
+
     def test_cache_comparison_ignores_only_unused_container_slots(self):
         cache = bytearray(16)
         for _ in range(3): cache.extend(bytes((255, 0)) * 16 + bytes((16, 0)))

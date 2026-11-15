@@ -357,8 +357,11 @@ def step(request):
         if address == segments[17]['address'] + 0x1aee:
             sp = cpu.reg_read(UC_X86_REG_SP)
             mode, page, parent = struct.unpack('<3H', cpu.mem_read(0xd0000 + sp + 4, 6))
-            if mode not in (1, 2) or not 1 <= page < 16:
-                raise ValueError(f'Unsupported native story presentation mode/page: {mode}/{page}')
+            # 1088:1aee receives a page COUNT, not a two-value presentation mode.
+            # 1080:070a effect a6 requests three pages starting at 12. Preserve
+            # the original entry's single first-page history write below.
+            if mode < 1 or page < 1 or page + mode > 16:
+                raise ValueError(f'Invalid native story presentation count/page: {mode}/{page}')
             story_pages.append(dict(mode=mode, page=page, parent=parent))
             cpu.mem_write(0xd0000 + 0x4d2e + page, b'\x01')
             ret(6)
