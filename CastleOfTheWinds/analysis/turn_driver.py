@@ -273,6 +273,7 @@ def step(request):
     magic_arrow_target = None
     magic_arrow_prompts = []
     whole_use_prompt_indices = []
+    whole_use_window_text = []
     if request.get('operation') in ('spell-magic-arrow', 'spell-sleep-monster', 'spell-slow-monster', 'spell-haste-monster', 'spell-fireball', 'spell-ball-lightning', 'spell-cold-ball', 'spell-teleport-away', 'spell-clone-monster', 'spell-transmogrify'):
         inputs = request['input']
         target = inputs.get('target')
@@ -479,7 +480,11 @@ def step(request):
                     if selector==offset==0:return ''
                     pointer=(selector<<4)+offset
                     return bytes(cpu.mem_read(pointer,512)).split(b'\0',1)[0].decode('latin1')
-                handled=use_menus.dispatch(machine['user_exports'][imported[1]],read,menu_text)
+                name=machine['user_exports'][imported[1]]
+                if name=='SETWINDOWTEXT':
+                    offset,selector,window=read(3)
+                    whole_use_window_text.append(dict(window=window,text=menu_text(selector,offset)))
+                handled=use_menus.dispatch(name,read,menu_text)
                 if handled is not None:
                     ret(*handled);return
         if request.get('operation') in ('merchant-sale', 'inventory-transfer'):
@@ -1287,6 +1292,7 @@ def step(request):
             scope='whole initial WM_INITMENUPOPUP/WM_COMMAND including declared synchronous modal choice; optional target/cancel uses existing direct continuation, not its whole WNDPROC lifecycle; story-window lifecycle separate',
             synchronousModalAdapter='existing1030:019c headless dialog invokes original1030:0708 eligibility/index resolution when identifyIndex/cancelIdentify is declared')
         result_data['useCommandMenu']=use_command_menu
+        result_data['nativeWindowTextCalls']=whole_use_window_text
     if operation in ('merchant-sale', 'inventory-transfer'):
         result_data['oracleContract'] = 'whole-native-1020:0ed0'
     if magic_arrow_target is not None or request.get('operation') in ('item-use', 'item-use-selection', 'item-use-command') and request['input'].get('cancel'):

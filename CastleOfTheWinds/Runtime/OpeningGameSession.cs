@@ -1154,6 +1154,7 @@ public sealed class OpeningGameSession
         var pages = new List<(ushort Count, ushort First)>();
         var messages = new List<string>();
         bool parchment = false;
+        bool immediateExecuted = false;
         uint now = ItemStore.Read32(Data, 0x3cfa);
         if ((planned[8] & 4) == 0) messages.Add(OriginalTextRecovery.Read(image, 0x13c));
         else
@@ -1187,6 +1188,11 @@ public sealed class OpeningGameSession
                 if ((word & 0x8000) != 0)
                     throw new NotSupportedException("Native1068:1692 kind5 scheduled descriptor requires1080:0000 producer continuation."); // recovery-guard: e1-hrungnir-amulet-use
                 ushort effect = (ushort)(word & 0x3ff);
+                if (effect == 0xa5)
+                {
+                    immediateExecuted = true; // Original table087e ->10e0, with its invalidation local initialized0.
+                    continue;
+                }
                 if (effect == 0xa6)
                 {
                     pages.Add((3, 12));
@@ -1208,6 +1214,7 @@ public sealed class OpeningGameSession
                     }
                 }
                 else throw new NotSupportedException($"Native1080:070a kind5 immediate effect{effect:x} is not integrated with1068:1522."); // recovery-guard: e1-hrungnir-amulet-use
+                immediateExecuted = true;
             }
         }
         if (pages.Any(page => page.Count == 0 || page.First == 0))
@@ -1216,12 +1223,14 @@ public sealed class OpeningGameSession
         if (sequence.Any(page => page > 15) || sequence.Take(Math.Max(0, sequence.Length - 1)).Contains(15))
             throw new NotSupportedException("Native story-window ending with later pages requires the multi-window page15 continuation."); // recovery-guard: e1-hrungnir-amulet-use
         bool closeShop = Data[0x4eb6] == 2 && pages.Any(page => page.First == 15);
-        if (Data[0x4eb6] != 1 && !closeShop)
-            throw new NotSupportedException("Native1068:1522 non-ending kind5 phase transition requires1020:1b56 inventory refresh or another1000:1e96 phase continuation."); // recovery-guard: e1-hrungnir-amulet-use
+        int[] windowOwners = closeShop ? ShopEntryRules.PreflightWindowClose(Data, items.Records, items.PlayerHandle) : [];
+        if (Data[0x4eb6] is not (1 or 2))
+            throw new NotSupportedException("Native1068:1522 kind5 phase transition requires another1000:1e96 phase continuation."); // recovery-guard: e1-hrungnir-amulet-use
         WorldScheduler.RequireSupported(levels, items);
         if (closeShop)
         {
-            Data[0x4eb6] = 1; // Native1e96 changes phase BEFORE0ab6 closes the active shop.
+            Data[0x4eb6] = 1; // Native1e96 changes phase BEFORE0f06/0ab6.
+            ShopEntryRules.ApplyWindowClose(Data, windowOwners);
             if (Word(0x5ae) != ushort.MaxValue)
             {
                 byte index = Map[(Position.Y * 64 + Position.X) * 3 + 2];
@@ -1231,7 +1240,7 @@ public sealed class OpeningGameSession
             }
         }
         planned.CopyTo(item, 0);
-        if (pages.Count != 0) ItemStore.Put(Data, 0x4c28, 0);
+        if (immediateExecuted) ItemStore.Put(Data, 0x4c28, 0);
         foreach (var (pageCount, first) in pages)
         { Data[0x4d2e + first] = 1; PresentStoryWindow(pageCount, first); }
         if (parchment) Data[0x4eb7] |= 8;
@@ -1239,6 +1248,9 @@ public sealed class OpeningGameSession
         bool consumed = (item[8] & 0x10) != 0;
         if (consumed) { items.Remove(parent, handle); items.FreeInventory(handle); }
         if (wholeCommand && (consumed || (item[8] & 0xc0) == 0x40)) _ = ReadUseMenu(writeMapping: true);
+        // Remaining phase2 tail08fa/1b56 only invalidates windows and formats
+        // captions from live inventory/wealth. Snapshot exposes the same owners
+        // and current contents without rewriting native row identity/order/count.
         levels.ClearMessages();
         levels.AdvanceItemCommand(ActionCostRules.ScaleRatio(50, Word(0x4d16), Word(0x4d14)), wholeCommand);
         foreach (string message in messages.AsEnumerable().Reverse()) levels.PrependMessage(message);
@@ -1757,9 +1769,11 @@ public sealed class OpeningGameSession
             {
             RequireInput();
             if (Word(0x5ae) > 7) throw new ArgumentException("No supported merchant is open.");
+            int[] windowOwners = ShopEntryRules.PreflightWindowClose(Data, items.Records, items.PlayerHandle);
             byte index = Map[(Position.Y * 64 + Position.X) * 3 + 2];
-            ShopEntryRules.Close(world.Player.Data, world.MapObjects[index]);
             world.Player.Data[0x4eb6] = 1;
+            ShopEntryRules.ApplyWindowClose(Data, windowOwners);
+            ShopEntryRules.Close(world.Player.Data, world.MapObjects[index]);
             ushort action = Word(0x32c); ItemStore.Put(world.Player.Data, 0x32c, 0);
             return action is >= 1 and <= 8 ? Move(action) : SnapshotCore("");
             });

@@ -192,6 +192,128 @@ class TurnDriverTest(unittest.TestCase):
                 self.assertIn(str(survivor),native['state']['records'])
                 self.assertTrue(native['oracleContract']['wholeInitialCommand'])
 
+    def test_nonclosing_kind5_shop_use_preserves_live_inventory_windows(self):
+        # A5 is a valid explicit factory producer, not evidence of random campaign
+        # reachability (its random-selection threshold is zero).
+        for branch,placement,phase in (
+                ('explicit-a5','hand',1),('explicit-a5','belt',1),
+                ('explicit-a5','hand',2),('explicit-a5','belt',2),
+                ('a6','hand',2),('a6-reordered','hand',2),
+                ('empty-charge','hand',2),('no-use','hand',2),('a6-due','hand',2),
+                ('a6-active-shield-boundary','hand',2),('closing-window-owner-clear','hand',2),
+                ('closing-window-destroy','hand',2)):
+            with self.subTest(branch=branch,placement=placement,phase=phase):
+                state,water=self.inventory_transfer_state(kind=1,subtype=0,with_belt=True)
+                state=step(dict(operation='inventory-transfer',state=state,input=dict(handle=water,destination='belt',slot=0)))['state']
+                box=step(dict(operation='item-factory',state=state,input=dict(kind=16,subtype=1,mode=64,depth=8,attachToBag=True)))
+                box_handle=box['result']
+                state=box['state']
+                if branch=='a6-active-shield-boundary':
+                    scroll=step(dict(operation='item-factory',state=state,input=dict(kind=2,subtype=4,mode=64,depth=8,attachToBag=True)))
+                    state=step(dict(operation='inventory-transfer',state=scroll['state'],input=dict(handle=scroll['result'],destination='hand')))['state']
+                    state=step(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7,
+                        animationClockCentiseconds=list(range(0,102400,100)),localDateTime='1993-08-07T14:22:09+00:00')))['state']
+                made=step(dict(operation='item-factory',state=state,input=dict(kind=5,
+                    subtype=9 if branch=='explicit-a5' else 10,mode=64 if branch=='explicit-a5' else 6,depth=8,attachToBag=True)))
+                handle=made['result'];inputs=dict(handle=handle,destination=placement)
+                if placement=='belt':inputs['slot']=1
+                state=step(dict(operation='inventory-transfer',state=made['state'],input=inputs))['state']
+                record=bytearray.fromhex(state['records'][str(handle)])
+                if branch=='explicit-a5':self.assertEqual(struct.unpack_from('<H',record,12)[0]&0x3ff,0xa5)
+                if branch=='empty-charge':
+                    record[8]|=0x20;record[9]&=~1;struct.pack_into('<H',record,14,3)
+                if branch=='no-use':record[8]&=~4;record[9]&=~1
+                if branch.startswith('closing-window-'):struct.pack_into('<5H',record,22,0x1091,0,15,1,0)
+                state=dict(state,records=dict(state['records'],**{str(handle):record.hex()}))
+                data=bytearray.fromhex(state['data'])
+                if phase==2:
+                    y,x=data[0x4d1c:0x4d1e];nx=x+1 if x<63 else x-1;action=3 if nx>x else 7
+                    index=next(i for i in range(1,256) if struct.unpack_from('<H',data,0x4960+i*2)[0]==0)
+                    obj=state['nextHandle'];state['nextHandle']=obj+2
+                    state['records'][str(obj)]=bytes((0,0,0,0,0,12,0,0)).hex()
+                    struct.pack_into('<H',data,0x4960+index*2,obj)
+                    origin=0xce2+(y*64+x)*3;target=0xce2+(y*64+nx)*3
+                    data[origin:origin+3]=bytes((1,0,0));data[target:target+3]=bytes((1,1,index))
+                    data[0x4d1e:0x4d20]=bytes((y,x))
+                    for offset,value in ((0x4d88,1),(0x4d8a,0),(0x4cbc,0),(0x508,0)):struct.pack_into('<H',data,offset,value)
+                    state=step(dict(operation='queued-movement',state=dict(state,data=data.hex()),input=dict(action=action)))['state']
+                    data=bytearray.fromhex(state['data'])
+                    self.assertEqual(data[0x4eb6],2);self.assertEqual(struct.unpack_from('<H',data,0x5ae)[0],0)
+                player=bytes.fromhex(state['records'][str(struct.unpack_from('<H',data,0x4dea)[0])])
+                bag=struct.unpack_from('<H',player,43+13*5)[0];belt=struct.unpack_from('<H',player,43+4*5)[0]
+                self.assertEqual(struct.unpack_from('<H',bytes.fromhex(state['records'][str(box_handle)]),10)[0],bag)
+                owners=[bag,belt,box_handle]
+                if branch.startswith('closing-window-'):owners[2]=struct.unpack_from('<H',data,0x52e)[0]
+                if branch=='a6-reordered':owners.reverse()
+                rows=bytearray()
+                for index,owner in enumerate(owners):
+                    row=bytearray(17);struct.pack_into('<H',row,0,10+index)
+                    row[11]=int(branch=='a6-reordered' and index==1)
+                    if branch=='closing-window-owner-clear' and index==2:row[11]=1
+                    count=struct.unpack_from('<H',bytes.fromhex(state['records'][str(owner)]),36)[0]
+                    struct.pack_into('<HH',row,13,0 if count else 65535,owner);rows.extend(row)
+                data[0x4b60:0x4b60+len(rows)]=rows;struct.pack_into('<H',data,0x4cbc,len(owners))
+                now=struct.unpack_from('<I',data,0x3cfa)[0]
+                if branch=='a6-active-shield-boundary':
+                    self.assertEqual(struct.unpack_from('<HH',data,0x4e20),(3,0xfffa))
+                    struct.pack_into('<H',data,0x4e1e,1)  # Boundary of an actual native-produced Shield expiry.
+                    now=now//600*600+590;struct.pack_into('<I',data,0x3cfa,now)
+                if branch=='a6-due':
+                    roster=bytes.fromhex(state['records'][str(struct.unpack_from('<H',data,0x4eba)[0])])
+                    actor=struct.unpack_from('<H',roster,4)[0];raw=bytearray.fromhex(state['records'][str(actor)])
+                    struct.pack_into('<I',raw,14,now+1);state['records'][str(actor)]=raw.hex()
+                state=dict(state,data=data.hex());before_records=dict(state['records'])
+                request=dict(operation='item-use-command',state=state,input=dict(selectionIndex=7 if placement=='hand' else 16))
+                if branch=='closing-window-owner-clear':
+                    # Same previously refused input: the native two-byte owner clear
+                    # is now recovered, including the public merchant-close caller.
+                    native,_=self.compare(request)
+                    after=bytes.fromhex(native['state']['data'])
+                    self.assertEqual(after[0x4b60+2*17+15:0x4b60+3*17],bytes(2))
+                    self.assertEqual(native['storyPages'][-1]['page'],15)
+                    closed,_=self.compare(dict(operation='merchant-close',state=state,input={}))
+                    self.assertEqual(bytes.fromhex(closed['state']['data'])[0x4b60+2*17+15:0x4b60+3*17],bytes(2))
+                    continue
+                if branch=='closing-window-destroy':
+                    # Original1018:0f06 reaches a foreign-root window's destruction
+                    # callback; its logical registry effects are still unrecovered.
+                    # Original0f06 attempts real USER_DESTROYWINDOW for this
+                    # non-player-root ordinary row. Its callback is not shimmed.
+                    with self.assertRaisesRegex(RuntimeError,'DESTROYWINDOW'):
+                        step(request)
+                    for refusal_request in (request,dict(operation='merchant-close',state=state,input={})):
+                        # Public CloseMerchant shares1018:0f06; this managed-only
+                        # refusal assertion is not a second native parity comparison.
+                        refusal=self.managed_step(refusal_request)
+                        self.assertIn('1018:0f06',refusal['unsupported'])
+                        self.assertEqual(refusal['state']['data'],state['data'])
+                        self.assertEqual(refusal['state']['records'],state['records'])
+                        self.assertEqual(refusal['state']['nextHandle'],state['nextHandle'])
+                        empty_caches=dict(memory={},disk={})
+                        self.assertEqual(refusal['state'].get('levelCaches') or empty_caches,state.get('levelCaches') or empty_caches)
+                        self.assertEqual(refusal['messages'],[]);self.assertIsNone(refusal['storyPage'])
+                        self.assertEqual(refusal['randomDraws'],[]);self.assertEqual(refusal['evidenceReads'],[])
+                    continue
+                native,managed=self.compare(request)
+                after=bytes.fromhex(native['state']['data'])
+                self.assertEqual(after[0x4eb6],phase)
+                self.assertEqual(after[0x4b60:0x4b60+len(rows)],rows)
+                self.assertEqual(struct.unpack_from('<H',after,0x4cbc)[0],3)
+                factor,divisor=struct.unpack_from('<H',data,0x4d16)[0],struct.unpack_from('<H',data,0x4d14)[0]
+                self.assertEqual(struct.unpack_from('<I',after,0x3cfa)[0]-now,max(1,50*factor//divisor)&65535)
+                for owner in owners:self.assertEqual(native['state']['records'][str(owner)],before_records[str(owner)])
+                if phase==2:
+                    self.assertEqual(after[0x522:0x530],data[0x522:0x530])
+                    caption_windows={call['window'] for call in native['nativeWindowTextCalls']}
+                    self.assertTrue({10+i for i in range(3) if not rows[i*17+11]&1}<=caption_windows)
+                self.assertTrue(native['oracleContract']['wholeInitialCommand'])
+                self.assertEqual(managed['evidenceReads'],[])
+                if branch=='a6-active-shield-boundary':
+                    # Observed original inventory-phase behavior: clock advances,
+                    # but an active native-produced expiry is paused, not executed.
+                    self.assertEqual(after[0x4e1e:0x4e28],data[0x4e1e:0x4e28])
+                    self.assertNotIn('You feel less protected!',native['messages'])
+
     def test_whole_kind5_use_command_preserves_phase_and_queued_order(self):
         source=dict(self.traces[0]['before'],records=dict(self.traces[0]['before']['records']))
         data=bytearray.fromhex(source['data']);struct.pack_into('<H',data,0x5ae,65535);source['data']=data.hex()

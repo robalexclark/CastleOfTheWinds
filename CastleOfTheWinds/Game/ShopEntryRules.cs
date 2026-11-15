@@ -4,6 +4,39 @@ namespace CastleOfTheWinds.Game;
 
 public static class ShopEntryRules
 {
+    //1018:0f06: stage all logical owner clears before publishing any of them.
+    // Player-owned windows survive; nonplayer-root destruction also invokes its
+    // window procedure and remains a separate unrecovered lifecycle.
+    public static int[] PreflightWindowClose(ReadOnlySpan<byte> data, IReadOnlyDictionary<ushort, byte[]> records, ushort player)
+    {
+        var clear = new List<int>();
+        for (int index = Word(data, 0x4cbc) - 1; index >= 0; index--)
+        {
+            int row = 0x4b60 + index * 17;
+            if (row + 17 > data.Length)
+                throw new NotSupportedException("Native1018:0f06 window-row storage is unresolved."); // recovery-guard: e1-town-merchant-dispatch
+            ushort owner = Word(data, row + 15);
+            if ((data[row + 11] & 1) != 0) { clear.Add(row + 15); continue; }
+            if (owner == 0) continue;
+            var seen = new HashSet<ushort>();
+            while (true)
+            {
+                if (!seen.Add(owner) || !records.TryGetValue(owner, out byte[]? record) || record.Length < 12)
+                    throw new NotSupportedException("Native1018:0f06 inventory-window owner ancestry is unresolved."); // recovery-guard: e1-town-merchant-dispatch
+                ushort parent = Word(record, 10);
+                if (parent == 0) break;
+                owner = parent;
+            }
+            if (owner != player)
+                throw new NotSupportedException("Native1018:0f06 closing inventory windows requires nonplayer-root window destruction."); // recovery-guard: e1-town-merchant-dispatch
+        }
+        return clear.ToArray();
+    }
+    public static void ApplyWindowClose(Span<byte> data, IReadOnlyList<int> ownerOffsets)
+    {
+        foreach (int offset in ownerOffsets) Put(data, offset, 0);
+    }
+
     // Episode I 1088:0704. mapObject is the resolved object under the player; callbacks execute original call boundaries in order.
     public static void Enter(ushort shop, Span<byte> data, Span<byte> mapObject, ReadOnlySpan<ushort> titleIds,
         Func<ushort, ushort> createStock, Action<ushort> restock, Func<ushort, ushort> allocateTitle,
