@@ -333,9 +333,13 @@ def main():
     seen_failures = set()
     previous_live_state = None
     try:
-        if args.resume or args.retry_harness and recorder and recorder.pointer():
+        if args.resume or (args.retry_harness and recorder and recorder.pointer()):
             save_path=deepest_save_path
-            if not save_path.is_file():raise FileNotFoundError(save_path)
+            if not save_path.is_file():
+                if recorder and args.retry_harness:
+                    return report_result(started,budget,1,'recorded-checkpoint-required',
+                        'A character was already created; harness retry requires its recorded native checkpoint.')
+                raise FileNotFoundError(save_path)
             loaded_meta=json.loads(save_path.with_suffix('.sav.json').read_text())
             loaded_request=urllib.request.Request(address+'/api/games/load',data=save_path.read_bytes(),
                 headers={'Content-Type':'application/octet-stream'})

@@ -171,6 +171,65 @@ class RecorderTest(unittest.TestCase):
         self.assertEqual(resumed['creations'],1)
 
 
+    def test_precreation_harness_failure_retries_same_run_and_creates_only_once(self):
+        from analysis import accept_episode_one_ending as ending
+        import subprocess,os,sys,urllib.error,urllib.request
+        run=self.folder.parent/'precreation/run';log=run.parent/'attempt.jsonl'
+        argv=['accept_episode_one_ending.py','--run',str(run),'--artifact-dir',str(run.parent/'artifacts'),'--attempt-log',str(log)]
+        def failed(*args,**kwargs):
+            recorder=CampaignRecorder(kwargs['env']['COTW_CAMPAIGN_RECORDER_DIR'])
+            Handler.failures['/__dev/step-config']=(404,b'no clock')
+            with self.assertRaises(urllib.error.HTTPError) as failure:self.read_recorded(recorder,recorder.base+'/__dev/step-config')
+            failure.exception.close()
+            Handler.failures.clear()
+            return subprocess.CompletedProcess(args[0],1,stdout='',stderr='Clock harness failed before creation')
+        with patch.object(ending,'start_server',return_value=(unittest.mock.Mock(),self.recorder.base)),patch.object(ending.subprocess,'run',side_effect=failed),patch.object(sys,'argv',argv),patch.dict(os.environ,{'COTW_ENDING_ACCEPTANCE_BUDGET_SECONDS':'7200'}),contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(ending.main(),1)
+        original=json.loads((run/'manifest.json').read_text())
+        self.assertIsNone(CampaignRecorder(run).pointer())
+        def retry(*args,**kwargs):
+            self.assertNotIn('COTW_CONTINUE_GAME_ID',kwargs['env'])
+            recorder=CampaignRecorder(kwargs['env']['COTW_CAMPAIGN_RECORDER_DIR'])
+            self.read_recorded(recorder,recorder.base+'/__dev/step-config')
+            body={key:recorder.manifest['profile'][key] for key in ('attributes','female','startingSpell','difficulty')}
+            self.read_recorded(recorder,urllib.request.Request(recorder.base+'/api/games',data=json.dumps(body).encode()))
+            recorder.save()
+            return subprocess.CompletedProcess(args[0],1,stdout='PUBLIC_CAMPAIGN_READINESS_STOP {}\n',stderr='')
+        with patch.object(ending,'start_server',return_value=(unittest.mock.Mock(),self.recorder.base)),patch.object(ending.subprocess,'run',side_effect=retry),patch.object(sys,'argv',argv+['--retry-harness']),patch.dict(os.environ,{'COTW_ENDING_ACCEPTANCE_BUDGET_SECONDS':'7200'}),contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(ending.main(),1)
+        report=json.loads((run.parent/'final-report.json').read_text())
+        self.assertEqual(report['creations'],1)
+        self.assertEqual(json.loads((run/'manifest.json').read_text()),original)
+        self.assertEqual(sum(method=='POST' and path=='/api/games' for method,path,_ in Handler.calls),1)
+        self.assertEqual(sum(method=='POST' and path=='/api/games/load' for method,path,_ in Handler.calls),0)
+
+    def test_ambiguous_create_intent_cannot_retry_creation_without_pointer(self):
+        import urllib.request
+        body={key:PROFILE[key] for key in ('attributes','female','startingSpell','difficulty')}
+        self.recorder.append(dict(kind='create-intent',body=body))
+        with self.assertRaisesRegex(RuntimeError,'second character'):
+            self.recorder.recorded_urlopen(urllib.request.Request(self.recorder.base+'/api/games',data=json.dumps(body).encode()))
+        self.assertEqual(Handler.calls,[])
+
+    def test_harness_retry_after_creation_without_checkpoint_refuses_recreation(self):
+        from analysis import accept_episode_one_ending as ending
+        import subprocess,os,sys
+        run=self.folder.parent/'no-save/run';log=run.parent/'attempt.jsonl'
+        argv=['accept_episode_one_ending.py','--run',str(run),'--artifact-dir',str(run.parent/'artifacts'),'--attempt-log',str(log)]
+        def failed(*args,**kwargs):
+            CampaignRecorder(kwargs['env']['COTW_CAMPAIGN_RECORDER_DIR']).create_game()
+            return subprocess.CompletedProcess(args[0],1,stdout='',stderr='Harness failed after creation before save')
+        with patch.object(ending,'start_server',return_value=(unittest.mock.Mock(),self.recorder.base)),patch.object(ending.subprocess,'run',side_effect=failed),patch.object(sys,'argv',argv),patch.dict(os.environ,{'COTW_ENDING_ACCEPTANCE_BUDGET_SECONDS':'7200'}),contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(ending.main(),1)
+        with patch.object(ending,'start_server',return_value=(unittest.mock.Mock(),self.recorder.base)),patch.object(ending.subprocess,'run') as controller,patch.object(sys,'argv',argv+['--retry-harness']),patch.dict(os.environ,{'COTW_ENDING_ACCEPTANCE_BUDGET_SECONDS':'7200'}),contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(ending.main(),1)
+        controller.assert_not_called()
+        report=json.loads((run.parent/'final-report.json').read_text())
+        self.assertEqual(report['result'],'recorded-checkpoint-required')
+        self.assertEqual(report['creations'],1)
+        self.assertEqual(sum(method=='POST' and path=='/api/games' for method,path,_ in Handler.calls),1)
+        self.assertEqual(sum(method=='POST' and path=='/api/games/load' for method,path,_ in Handler.calls),0)
+
     def test_fresh_wrapper_timeout_finalizes_report_and_closes_owned_host(self):
         from analysis import accept_episode_one_ending as ending
         import subprocess,os,sys
