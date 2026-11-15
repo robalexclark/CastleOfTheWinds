@@ -38,7 +38,8 @@
       "subtype": 9,
       "mode": 64,
       "beltSubtype": 4,
-      "selectionIndex": 17
+      "selectionIndex": 17,
+      "preValidationCorrection": "Reserved subtype9 remains untouched; the Cure label was incorrect. Source CurePoisonItemRules/native table identifies Cure as subtype11. This input has not been run and is not silently replaced."
     },
     {
       "id": "belt-detect-objects-charged-slot0",
@@ -56,6 +57,14 @@
       "beltSubtype": 4,
       "selectionIndex": 15,
       "source": "entity-thief-handler-episode-1 traces[0].before"
+    },
+    {
+      "id": "belt-cure-subtype11-slot2",
+      "kind": 1,
+      "subtype": 11,
+      "mode": 64,
+      "beltSubtype": 4,
+      "selectionIndex": 17
     }
   ]
 }
