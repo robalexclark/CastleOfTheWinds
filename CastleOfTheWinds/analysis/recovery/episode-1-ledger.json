@@ -6924,7 +6924,8 @@
         "DungeonEntrySelfTest",
         "BurnedTownEntryStorySelfTest",
         "analysis/test_recovery_gates.py",
-        "analysis/test_turn_driver.py"
+        "analysis/test_turn_driver.py",
+        "analysis/test_town_recovery_integration.py"
       ],
       "missingOperations": [
         "1050:0494 regeneration and zero-timestamp loaded-cache reconstruction, plus1050:0714 interactive catch-up continuation, remain incomplete; see e1-level-cache-transition. Fixed-area/story transition classes retain scoped source/destination restrictions; normal explicit procedural destinations now use operation preflight and current-metadata public authorization."

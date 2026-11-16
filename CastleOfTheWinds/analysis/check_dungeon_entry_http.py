@@ -918,9 +918,11 @@ def checkpoint_floor(state,game_id):
     print('DEEPEST_FLOOR_SAVE '+json.dumps({'rank':rank,'area':area,'bytes':len(data)}),flush=True)
 stair_connectivity={}
 
-def route_to(prefix,target,width=48,height=40,allow_doors=False,open_secret=None,allow_actors=False,allow_events=False,avoid_traps=True,avoid_actor_distance=0):
+def route_to(prefix,target,width=None,height=None,allow_doors=False,open_secret=None,allow_actors=False,allow_events=False,avoid_traps=True,avoid_actor_distance=0):
     """Terrain BFS for public movement; scene flags can hide traversable cells."""
     state=request(prefix)['state'];scene=request(prefix+'/scene')['scene'];cells=scene['cells']
+    if width is None:width=scene['width']
+    if height is None:height=scene['height']
     actors={(o['position']['x'],o['position']['y']) for o in scene['objects'] if o['state'][0] or o['state'][1]}
     objects={o['index']:o['state'] for o in scene['objects']}
     targets={target} if isinstance(target,tuple) else set(target)

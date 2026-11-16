@@ -34,6 +34,25 @@ def scene():
     return result
 
 class TownRecoveryIntegrationTest(unittest.TestCase):
+    def test_route_uses_actual_scene_dimensions_when_omitted(self):
+        for width,height,origin,target in ((64,64,(45,24),(57,41)),(24,24,(0,0),(23,23))):
+            with self.subTest(width=width,height=height):
+                current={'width':width,'height':height,'objects':[],
+                         'cells':[{'terrain':1,'flags':0,'objectIndex':0} for _ in range(width*height)]}
+                before=copy.deepcopy(current)
+                request=lambda path:{'scene':current} if path.endswith('/scene') else {'state':{'area':19,'x':origin[0],'y':origin[1]}}
+                route=actual('route_to',request=request,deque=deque,directions=DIRECTIONS,
+                             graphics=graphics(),is_recovery_town=is_recovery_town)
+                path=route('/api/games/same',target)
+                self.assertIsNotNone(path)
+                self.assertEqual(len(path),max(abs(target[0]-origin[0]),abs(target[1]-origin[1])))
+                point=origin
+                for action in path:
+                    dx,dy=DIRECTIONS[action-1];point=(point[0]+dx,point[1]+dy)
+                self.assertEqual(point,target)
+                self.assertEqual(route('/api/games/same',target,width,height),path)
+                self.assertEqual(current,before)
+
     def test_services_come_from_current_native_records_not_old_town_coordinates(self):
         result=town_service_events(scene(),graphics())
         self.assertEqual(result,{'church':[(13,15)],'bank':[(17,19)],'merchants':[(5,(6,8)),(6,(2,4)),(7,(9,10))]})
