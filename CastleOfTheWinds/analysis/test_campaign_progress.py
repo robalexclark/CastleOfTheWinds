@@ -71,8 +71,9 @@ class CampaignProgressTest(unittest.TestCase):
         class Recorder:
             def append(self,event):events.append(event)
         n=vars(rules).copy();n.update(http_request=http,has_timed_effect=lambda *a:False,
-            has_player_shield=lambda *a:False,minimum_level=1,json=json,os=os,campaign_recorder=Recorder())
-        exec(self.functions('request','stop_campaign_readiness'),n)
+            has_player_shield=lambda *a:False,minimum_level=1,json=json,os=os,campaign_recorder=Recorder(),
+            church_visits={},church_visit_session=None)
+        exec(self.functions('request','stop_campaign_readiness','reset_church_visit_session'),n)
         with patch.dict(os.environ,COTW_DEPTH_SCALED_TRAINING='1'):
             with self.assertRaisesRegex(SystemExit,'below-depth-target'):
                 n['request']('/api/games/g/move',dict(action=10))
@@ -90,8 +91,8 @@ class CampaignProgressTest(unittest.TestCase):
             def reached_next_policy(*args):raise PassedGate()
             n=vars(rules).copy();n.update(http_request=http,has_timed_effect=lambda *a:False,
                 has_player_shield=lambda *a:False,minimum_level=1,json=json,os=os,
-                should_cast_campaign_shield=reached_next_policy)
-            exec(self.functions('request','stop_campaign_readiness'),n)
+                should_cast_campaign_shield=reached_next_policy,church_visits={},church_visit_session=None)
+            exec(self.functions('request','stop_campaign_readiness','reset_church_visit_session'),n)
             with patch.dict(os.environ,COTW_DEPTH_SCALED_TRAINING='1'),self.assertRaises(PassedGate):
                 n['request']('/api/games/g/move',dict(action=10))
 
