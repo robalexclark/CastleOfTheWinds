@@ -67,6 +67,7 @@ public sealed class OpeningGameSession
     ushort? churchEntryBaseCost;
     ushort churchEnabledServices;
     bool churchCurseSelectionOpen;
+    ushort churchCursePreviousMode;
     (ushort ServiceId, Func<OpeningSnapshot> Complete)? churchConfirmation;
     (ushort BaseCost, bool Deposited)? bankDeposit;
     (ushort Handle, uint Price, bool IdentificationNotice)? junkSale;
@@ -270,6 +271,7 @@ public sealed class OpeningGameSession
         var previousCasting = casting; var previousFinishCast = finishCast; var previousProjectile = projectile;
         ushort[] previousContainers = openContainers.ToArray();
         var previousIdentification = merchantIdentification; var previousEnding = partOneEndingPhase; bool previousChurch = churchOpen, previousChurchCurseSelection = churchCurseSelectionOpen;
+        ushort previousChurchCurseMode = churchCursePreviousMode;
         var previousBankDeposit = bankDeposit;
         var previousChurchEntryBaseCost = churchEntryBaseCost;
         ushort previousChurchEnabledServices = churchEnabledServices;
@@ -294,6 +296,7 @@ public sealed class OpeningGameSession
             merchantIdentification = previousIdentification; partOneEndingPhase = previousEnding;
             churchOpen = previousChurch;
             churchCurseSelectionOpen = previousChurchCurseSelection;
+            churchCursePreviousMode = previousChurchCurseMode;
             bankDeposit = previousBankDeposit;
             churchEntryBaseCost = previousChurchEntryBaseCost;
             churchEnabledServices = previousChurchEnabledServices;
@@ -726,20 +729,15 @@ public sealed class OpeningGameSession
     {
         return levels.IdentifyTargets().Select(handle => new ItemView(handle, ItemName(handle), 0)).ToArray();
     }
-    ItemView[] RemoveCurseSpellTargets()
+    ItemView[] RemoveCurseChoices() => levels.RemoveCurseTargets().Select(choice =>
     {
-        if (world.Player.Data[0x63e + 17 * 12] >= 0xfe) return [];
-        var targets = new List<ItemView>();
-        for (int slot = 0; slot < 15; slot++)
-        {
-            ushort handle = items.PlayerSlot(slot);
-            if (handle == 0) continue;
-            byte[] item = items.Record(handle);
-            if (item.Length < 10) throw new InvalidDataException("Truncated carried item record.");
-            if ((item[9] & 6) == 4) targets.Add(new(handle, ItemName(handle), 0));
-        }
-        return targets.ToArray();
-    }
+        string label = OriginalTextRecovery.Read(image, choice.Format);
+        label = choice.Format == 0x40
+            ? label.Replace("%i", OriginalTextRecovery.Read(image, Word(0x1d2 + choice.Slot * 10)))
+            : label.Replace("%d", (choice.Slot + 1).ToString(System.Globalization.CultureInfo.InvariantCulture));
+        return new ItemView(choice.Handle, label.Replace("%s", ItemName(choice.Handle)), 0);
+    }).ToArray();
+    ItemView[] RemoveCurseSpellTargets() => world.Player.Data[0x63e + 17 * 12] >= 0xfe ? [] : RemoveCurseChoices();
     public OpeningSnapshot Identify(ushort handle)
     {
         lock (gate)
@@ -1963,6 +1961,8 @@ public sealed class OpeningGameSession
                     if (id >= 0xd3) churchEnabledServices &= unchecked((ushort)~(1 << (id - 0xcc)));
                     if (id == 0xd0)
                     {
+                        churchCursePreviousMode = Word(0x3d66);
+                        ItemStore.Put(Data, 0x3d66, 25);
                         churchCurseSelectionOpen = true;
                         return SnapshotCore("");
                     }
@@ -2038,7 +2038,13 @@ public sealed class OpeningGameSession
             return AtomicCommand(() =>
             {
                 if (!churchOpen || !churchCurseSelectionOpen) throw new ArgumentException("No temple Remove Curse item selection is open.");
-                if (handle is ushort selected) levels.ApplyRemoveCurseTarget(selected);
+                if (handle is ushort selected)
+                {
+                    if (!levels.RemoveCurseTargets().Any(choice => choice.Handle == selected))
+                        throw new ArgumentException("Choose an eligible carried item for Remove Curse.");
+                    levels.ApplyRemoveCurseTarget(selected);
+                }
+                ItemStore.Put(Data, 0x3d66, churchCursePreviousMode);
                 churchCurseSelectionOpen = false;
                 return SnapshotCore("");
             });
@@ -2484,7 +2490,7 @@ public sealed class OpeningGameSession
         if (churchOpen) churchServices = churchServices.Select(service => service with
             { Enabled = (churchEnabledServices & (1 << (service.Id - 0xcc))) != 0 }).ToArray();
         ItemView[] churchCurseTargets = churchCurseSelectionOpen
-            ? Enumerable.Range(0, 15).Select(items.PlayerSlot).Where(handle => handle != 0).Select(handle => new ItemView(handle, ItemName(handle), 0)).ToArray()
+            ? RemoveCurseChoices()
             : [];
         ChurchConfirmationView? churchQuestion = churchConfirmation is { } confirmation
             ? new(confirmation.ServiceId, OriginalTextRecovery.Read(image, 0x3ff)) : null;

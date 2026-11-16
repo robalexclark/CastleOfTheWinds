@@ -506,7 +506,7 @@ def step(request):
     inventory_windows = (Win16InventoryWindows(data,request['inventoryWindowContext'])
         if 'inventoryWindowContext' in request else None)
     church_dialog = {'context':None,'enabled':{},'ended':False,'confirmationPending':False,
-                     'confirmationIndex':0} if request.get('operation') in ('queued-movement','church-visit') else None
+                     'confirmationIndex':0,'selector':None,'selectionIndex':0,'selectors':[]} if request.get('operation') in ('queued-movement','church-visit') else None
     window_callback_frames=[]
     window_callback_results=[]
     cpu.hook_del(env['hook_handle'])
@@ -679,8 +679,8 @@ def step(request):
                     ret(6, 1); return
                 if ordinal == 71: ret(2, 0); return  # SHOWCURSOR.
                 if ordinal == 229: ret(2, object_list_target_window); return  # GETTOPWINDOW.
-        if env['stubs'].get(address) == (3, 60):  # USER GETACTIVEWINDOW: owner HWND only.
-            ret(0, 1)
+        if env['stubs'].get(address) == (3, 60):  # USER GETACTIVEWINDOW: declared active dialog/owner.
+            ret(0,0x7002 if church_dialog and church_dialog.get('selectorCallback') else 0x7001 if church_dialog and church_dialog.get('activeCallback') else 1)
             return
         if env['stubs'].get(address) == (3, 110):  # USER POSTMESSAGE(HWND,UINT,WPARAM,LPARAM).
             sp = cpu.reg_read(UC_X86_REG_SP)
@@ -841,6 +841,9 @@ def step(request):
                 if module==1 and ordinal==51:
                     return_ip,return_cs=struct.unpack('<HH',cpu.mem_read(0xd0000+sp,4))
                     instance,offset,selector=church_args(3)
+                    if ((return_cs,return_ip)==(segments[6]['address']>>4,0x1c2) and
+                        (offset,selector)==(0x210,segments[6]['address']>>4) and instance==word(0x3d28)):
+                        cpu.reg_write(UC_X86_REG_DX,selector);ret(6,offset);return
                     if ((return_cs,return_ip)!=(segments[17]['address']>>4,0x5d1) or
                         (offset,selector)!=(0xa38,segments[6]['address']>>4) or instance!=word(0x3d28)):
                         raise NotImplementedError('Unrecovered MakeProcInstance caller outside1088:059c temple entry')
@@ -848,6 +851,9 @@ def step(request):
                 if module==1 and ordinal==52 and church_dialog['context'] is not None:
                     return_ip,return_cs=struct.unpack('<HH',cpu.mem_read(0xd0000+sp,4))
                     offset,selector=church_args(2)
+                    if ((return_cs,return_ip)==(segments[6]['address']>>4,0x1f8) and
+                        (offset,selector)==(0x210,segments[6]['address']>>4)):
+                        ret(4);return
                     if (return_cs,return_ip)!=(segments[17]['address']>>4,0x5fb) or (offset,selector)!=(0xa38,segments[6]['address']>>4):
                         raise ValueError('Unexpected temple procedure instance release')
                     ret(4);return
@@ -859,13 +865,36 @@ def step(request):
                     if name=='DIALOGBOX':
                         return_ip,return_cs=struct.unpack('<HH',cpu.mem_read(0xd0000+sp,4))
                         offset,selector,parent,resource,resource_selector,instance=church_args(6)
+                        if ((return_cs,return_ip)==(segments[6]['address']>>4,0x1eb) and
+                            (offset,selector,parent,resource,resource_selector,instance)==
+                            (0x210,segments[6]['address']>>4,0x7001,0x131,0,word(0x3d28))):
+                            if word(0x3d66)!=25:raise ValueError('Unexpected nested selector mode')
+                            church_dialog['selector']=dict(context=cpu.context_save(),entries=[],ended=False,result=None,selected=-1)
+                            cpu.reg_write(UC_X86_REG_CS,segments[1]['address']>>4);cpu.reg_write(UC_X86_REG_IP,0xf000)
+                            return
                         if ((return_cs,return_ip)!=(segments[17]['address']>>4,0x5f4) or
                             (offset,selector,resource,resource_selector)!=(0xa38,segments[6]['address']>>4,0x136,0) or
                             parent!=word(0x4eae) or instance!=word(0x3d28)):
-                            raise NotImplementedError('Unrecovered dialog outside temple resource136')
+                            raise NotImplementedError(('Unrecovered dialog outside temple resource136',hex(return_cs),hex(return_ip),church_args(6)))
                         church_dialog['context']=cpu.context_save()
                         cpu.reg_write(UC_X86_REG_CS,segments[1]['address']>>4);cpu.reg_write(UC_X86_REG_IP,0xf000)
                         return
+                    if church_dialog.get('selectorCallback'):
+                        selector=church_dialog['selector']
+                        if name=='SENDDLGITEMMESSAGE':
+                            low,high,param,message,control,window=church_args(6)
+                            if window!=0x7002 or control!=100:raise ValueError('Undeclared Remove Curse list')
+                            if message==0x401:
+                                pointer=(high<<4)+low
+                                label=bytes(cpu.mem_read(pointer,1024)).split(b'\0',1)[0].decode('latin1')
+                                selector['entries'].append(label);cpu.reg_write(UC_X86_REG_DX,0);ret(12,len(selector['entries'])-1);return
+                            if message==0x409:
+                                cpu.reg_write(UC_X86_REG_DX,65535 if selector['selected']<0 else 0);ret(12,selector['selected']&65535);return
+                            raise NotImplementedError('Unrecovered Remove Curse list message')
+                        if name=='ENDDIALOG':
+                            result,window=church_args(2)
+                            if window!=0x7002:raise ValueError('Undeclared Remove Curse selector completion')
+                            selector.update(ended=True,result=result);ret(4,1);return
                     if church_dialog.get('activeCallback'):
                         if name=='GETDLGITEM':
                             control,window=church_args(2)
@@ -1200,6 +1229,9 @@ def step(request):
             raise ValueError('Temple visit requires an ordinary entry action and close decision')
         if not isinstance(request['input'].get('confirmations',[]),list) or any(type(value) is not bool for value in request['input'].get('confirmations',[])):
             raise ValueError('Temple confirmations must be explicit Yes/No decisions')
+        decisions=request['input'].get('removeCurseSelections',[])
+        if not isinstance(decisions,list) or any(value is not None and (type(value) is not int or not 0<=value<=65535) for value in decisions):
+            raise ValueError('Remove Curse selections must be filtered indices or null Cancel')
         env['call'](8,0x04a4,[request['input']['action']])
     elif operation == 'bank-visit':
         if type(request['input'].get('proceed')) is not bool or request['input'].get('action') not in (*range(1,9), *range(43,51)):
@@ -1513,6 +1545,45 @@ def step(request):
             finally:church_dialog['activeCallback']=False
             if cpu.reg_read(UC_X86_REG_IP)!=0xf000 and not church_dialog['confirmationPending']:
                 raise RuntimeError('Temple callback did not return')
+        def remove_curse_selector():
+            selector=church_dialog['selector']
+            def callback(message,command=0):
+                sentinel=segments[1]['address']+0xf000
+                cpu.mem_write(0xdf800,struct.pack('<7H',0xf000,segments[1]['address']>>4,0,0,command,message,0x7002))
+                cpu.reg_write(UC_X86_REG_SP,0xf800);cpu.reg_write(UC_X86_REG_BP,0xfc00)
+                cpu.reg_write(UC_X86_REG_CS,segments[6]['address']>>4);cpu.reg_write(UC_X86_REG_IP,0x210)
+                church_dialog['selectorCallback']=True
+                try:cpu.emu_start(segments[6]['address']+0x210,sentinel,count=10_000_000)
+                finally:church_dialog['selectorCallback']=False
+                if cpu.reg_read(UC_X86_REG_IP)!=0xf000:raise RuntimeError('Remove Curse callback did not return')
+            callback(0x110)
+            # Resolve each real list row using original0708, preserving its caller
+            # registers/stack and proving this diagnostic does not mutate gameplay.
+            selector['eligibleHandles']=[]
+            for row in range(len(selector['entries'])):
+                saved=cpu.context_save();stack=bytes(cpu.mem_read(0xdf400,0xc00));game=bytes(cpu.mem_read(0xd0000,0x6000))
+                cpu.mem_write(0xdf800,struct.pack('<5H',0xf000,segments[1]['address']>>4,25,row,0x7002))
+                cpu.reg_write(UC_X86_REG_SP,0xf800);cpu.reg_write(UC_X86_REG_BP,0xfc00)
+                cpu.reg_write(UC_X86_REG_CS,segments[6]['address']>>4);cpu.reg_write(UC_X86_REG_IP,0x708)
+                cpu.emu_start(segments[6]['address']+0x708,segments[1]['address']+0xf000,count=1_000_000)
+                if cpu.reg_read(UC_X86_REG_IP)!=0xf000:raise RuntimeError('Selector index diagnostic did not return')
+                selector['eligibleHandles'].append(cpu.reg_read(UC_X86_REG_AX))
+                if bytes(cpu.mem_read(0xd0000,0x6000))!=game:raise RuntimeError('Selector diagnostic changed gameplay data')
+                cpu.mem_write(0xdf800,stack);cpu.context_restore(saved)
+            decisions=request['input'].get('removeCurseSelections',[]);index=church_dialog['selectionIndex']
+            if index==len(decisions):return False
+            choice=decisions[index];church_dialog['selectionIndex']+=1
+            if choice is not None and choice>=len(selector['entries']):raise ValueError('Remove Curse index is not a native list entry')
+            selector['selected']=-1 if choice is None else choice
+            callback(0x111,2 if choice is None else 1)
+            if not selector['ended']:raise RuntimeError('Remove Curse choice did not end selector')
+            church_dialog['selectors'].append(dict(entries=list(selector['entries']),eligibleHandles=selector['eligibleHandles'],result=selector['result']))
+            cpu.context_restore(selector['context']);ret(12,selector['result'])
+            church_dialog['selector']=None;church_dialog['activeCallback']=True
+            try:cpu.emu_start((cpu.reg_read(UC_X86_REG_CS)<<4)+cpu.reg_read(UC_X86_REG_IP),segments[1]['address']+0xf000,count=10_000_000)
+            finally:church_dialog['activeCallback']=False
+            if cpu.reg_read(UC_X86_REG_IP)!=0xf000:raise RuntimeError('Temple Remove Curse continuation did not return')
+            return True
         church_callback(0x110)
         if operation=='church-visit':
             services=request['input'].get('services',[])
@@ -1525,6 +1596,12 @@ def step(request):
                         raise ValueError('Resolve the pending Temple question before another service or Exit')
                     break
                 church_callback(0x111,0xaf)
+                if church_dialog['selector'] is not None and not remove_curse_selector():
+                    if service_index!=len(services)-1 or request['input'].get('close',True):
+                        raise ValueError('Resolve pending Remove Curse before another service or Exit')
+                    break
+            if church_dialog['selectionIndex']!=len(request['input'].get('removeCurseSelections',[])):
+                raise ValueError('Unused Remove Curse selector decisions')
             if church_dialog['confirmationIndex']!=len(request['input'].get('confirmations',[])):
                 raise ValueError('Unused Temple confirmation decisions')
             if request['input'].get('close',True):
@@ -1605,9 +1682,13 @@ def step(request):
     if church_dialog is not None and church_dialog['context'] is not None:
         result_data['templeDialog']=dict(selectedService=word(0xcc2),closed=church_dialog['ended'],
             confirmationPending=church_dialog['confirmationPending'],
+            removeCursePending=church_dialog['selector'] is not None,
+            removeCurseEntries=church_dialog['selector']['entries'] if church_dialog['selector'] else [],
+            removeCurseEligibleHandles=church_dialog['selector'].get('eligibleHandles',[]) if church_dialog['selector'] else [],
+            removeCurseSelectors=church_dialog['selectors'],
             enabledServices=[i for i in range(0xcc,0xd8) if church_dialog['enabled'].get(i,True)],
             nativeEntry='1088:059c',callback='1030:0a38',wholeCallerCompleted=church_dialog['ended'],
-            scope='original movement caller suspended at resource136; original init/service/Exit callbacks; original caller resumes only after Exit')
+            scope='original movement caller suspended at resource136; original init/service/Exit and declared resource131 selector0210 callbacks; original caller resumes only after Exit; unselected-OK question is not supplied by this selection-or-Cancel envelope')
     if operation=='currency-change':
         result_data['oracleContract']=dict(name='original-currency-helper',
             nativeEntry={'pay':'1058:176a','credit':'1058:18f6','collect':'1068:179a'}[request['input']['mode']],

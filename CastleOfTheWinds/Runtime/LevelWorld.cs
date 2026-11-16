@@ -1113,21 +1113,35 @@ internal sealed class LevelWorld
     internal bool BeginClairvoyanceSpell(bool continueOverdraw) => BeginImmediateSpell(6, continueOverdraw, null);
     internal bool BeginIdentifySpell(ushort handle, bool continueOverdraw) => BeginImmediateSpell(10, continueOverdraw, null, identifyTarget: handle);
     internal bool BeginIdentifySelection(bool continueOverdraw, Action select) => BeginImmediateSpell(10, continueOverdraw, null, selectIdentify: select);
+    IEnumerable<(ushort Handle, int Slot, ushort Format)> SelectorCarriedItems()
+    {
+        for (int slot = 0; slot < 15; slot++)
+        {
+            ushort handle = items.PlayerSlot(slot);
+            if (handle != 0) yield return (handle, slot, 0x40);
+        }
+        IEnumerable<(ushort Handle, int Slot, ushort Format)> Container(ushort handle, byte kind, bool capacity, ushort format)
+        {
+            if (handle == 0) yield break;
+            byte[] record = items.Record(handle);
+            if (record[0] != kind) yield break;
+            int count = ItemStore.Word(record, capacity ? 38 : 36);
+            for (int index = 0; index < count; index++)
+            {
+                ushort child = ItemStore.Word(record, 43 + index * 5);
+                if (child != 0) yield return (child, index, format);
+            }
+        }
+        foreach (var item in Container(items.PlayerSlot(4), 15, true, 0x41)) yield return item;
+        foreach (var item in Container(items.PlayerSlot(13), 16, false, 0x63)) yield return item;
+    }
+    internal (ushort Handle, int Slot, ushort Format)[] RemoveCurseTargets() => SelectorCarriedItems()
+        .Where(choice => ItemSelectionRules.CanRemoveCurse(items.Record(choice.Handle))).ToArray();
     internal ushort[] IdentifyTargets()
     {
         var targets = new List<ushort>();
         void Add(ushort handle) { if (handle != 0 && ItemSelectionRules.CanIdentify(items.Record(handle), Data)) targets.Add(handle); }
-        for (int slot = 0; slot < 15; slot++) Add(items.PlayerSlot(slot));
-        void Container(ushort handle, byte kind, bool capacity)
-        {
-            if (handle == 0) return;
-            byte[] record = items.Record(handle);
-            if (record[0] != kind) return;
-            int count = ItemStore.Word(record, capacity ? 38 : 36);
-            for (int index = 0; index < count; index++) Add(ItemStore.Word(record, 43 + index * 5));
-        }
-        Container(items.PlayerSlot(4), 15, true);
-        Container(items.PlayerSlot(13), 16, false);
+        foreach (var choice in SelectorCarriedItems()) Add(choice.Handle);
         int cell = (Data[0x4d1c] * 64 + Data[0x4d1d]) * 3;
         byte mapObject = Data[0xce2 + cell + 2];
         if (mapObject != 0)
@@ -1174,9 +1188,8 @@ internal sealed class LevelWorld
         }
         if (index == 17)
         {
-            if (identifyTarget is not ushort handle || !IsCarried(handle)) throw new ArgumentException("Choose a carried cursed item for Remove Curse.", nameof(identifyTarget));
-            if ((items.Record(handle)[9] & 6) != 4)
-                throw new NotSupportedException("Remove Curse is recovered only for identified cursed carried items.");
+            if (identifyTarget is not ushort handle || !RemoveCurseTargets().Any(choice => choice.Handle == handle))
+                throw new ArgumentException("Choose an eligible carried item for Remove Curse.", nameof(identifyTarget));
         }
         uint random = ItemStore.Read32(Data, 0x4eb2);
         var debit = SpellCastingRules.DebitMana(unchecked((short)Word(0x4d00)), unchecked((sbyte)Data[0x63e + index * 12]), continueOverdraw, ref random);
@@ -1300,8 +1313,7 @@ internal sealed class LevelWorld
 
     bool IsCarried(ushort target)
     {
-        for (int slot = 0; slot < 15; slot++) if (items.PlayerSlot(slot) == target) return true;
-        return false;
+        return SelectorCarriedItems().Any(choice => choice.Handle == target);
     }
 
     // Native10a8:2006 uses1058:0724, whose terrain predicate differs from trap floor placement.

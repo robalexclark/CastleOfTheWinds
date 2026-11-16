@@ -2697,6 +2697,64 @@ class TurnDriverTest(unittest.TestCase):
                 self.assertEqual(native['randomDraws'],[])
                 self.assertEqual(0xd3 in native['templeDialog']['enabledServices'],not any(confirmations))
 
+    def test_temple_remove_curse_original_nested_selector_callbacks(self):
+        def prepared(with_targets):
+            state=self.temple_entry_state();data=bytes.fromhex(state['data'])
+            player=struct.unpack_from('<H',data,0x4dea)[0];root=bytes.fromhex(state['records'][str(player)])
+            weapon=struct.unpack_from('<H',root,53)[0]
+            if not with_targets:return state,[]
+            made=step(dict(operation='item-factory',state=state,input=dict(kind=15,subtype=3,mode=64,depth=3,attachToBag=True)))
+            state=step(dict(operation='equipment-transfer',state=made['state'],input=dict(activate=True,slot=4,handle=made['result'])))['state']
+            belt_item=step(dict(operation='item-factory',state=state,input=dict(kind=1,subtype=0,mode=64,depth=3,attachToBag=True)))
+            state=step(dict(operation='inventory-transfer',state=belt_item['state'],input=dict(handle=belt_item['result'],destination='belt',slot=1)))['state']
+            bag_item=step(dict(operation='item-factory',state=state,input=dict(kind=1,subtype=0,mode=64,depth=3,attachToBag=True)))
+            state=dict(bag_item['state'],records=dict(bag_item['state']['records']))
+            handles=[weapon,belt_item['result'],bag_item['result']]
+            for handle in handles:
+                raw=bytearray.fromhex(state['records'][str(handle)]);raw[9]=(raw[9]&~7)|5;state['records'][str(handle)]=raw.hex()
+            # Known cursed nested contents and unknown cursed direct children
+            # are excluded by the original mode25 traversal/known-bit predicate.
+            box=step(dict(operation='item-factory',state=state,input=dict(kind=16,subtype=1,mode=64,depth=3,attachToBag=True)))
+            state=step(dict(operation='inventory-transfer',state=box['state'],input=dict(handle=box['result'],destination='hand')))['state']
+            nested=step(dict(operation='item-factory',state=state,input=dict(kind=1,subtype=0,mode=64,depth=3,attachToBag=True)))
+            state=step(dict(operation='inventory-transfer',state=nested['state'],input=dict(handle=nested['result'],destination='hand')))['state']
+            box_record=bytes.fromhex(state['records'][str(box['result'])])
+            self.assertEqual(struct.unpack_from('<HH',box_record,36),(1,1))
+            self.assertEqual(struct.unpack_from('<H',box_record,43)[0],nested['result'])
+            state=step(dict(operation='inventory-transfer',state=state,input=dict(handle=box['result'],destination='bag')))['state']
+            unknown=step(dict(operation='item-factory',state=state,input=dict(kind=1,subtype=0,mode=64,depth=3,attachToBag=True)))
+            state=dict(unknown['state'],records=dict(unknown['state']['records']))
+            for handle,flags in ((nested['result'],5),(unknown['result'],4)):
+                raw=bytearray.fromhex(state['records'][str(handle)]);raw[9]=(raw[9]&~7)|flags;state['records'][str(handle)]=raw.hex()
+            return state,handles
+        for populated,choices,services,close in ((False,[],[0xd0],False),(False,[None],[0xd0],True),
+                (True,[],[0xd0],False),(True,[None],[0xd0],False),(True,[None],[0xd0],True),
+                (True,[0],[0xd0],True),(True,[1],[0xd0],True),(True,[2],[0xd0],False),
+                (True,[0,0],[0xd0,0xd0],True)):
+            with self.subTest(populated=populated,choices=choices,close=close):
+                state,handles=prepared(populated)
+                native,managed=self.compare(dict(operation='church-visit',state=state,input=dict(action=3,
+                    services=services,close=close,removeCurseSelections=choices)),
+                    logical_heap_handles=True,split_multiline_messages=True,
+                    normalize_bitmap_handles=True,normalize_actor_refresh=True)
+                dialog=native['templeDialog'];pending=not choices
+                self.assertEqual(dialog['removeCursePending'],pending)
+                self.assertEqual(struct.unpack_from('<H',bytes.fromhex(native['state']['data']),0x3d66)[0],25 if pending else 0)
+                observed=dialog['removeCurseEligibleHandles'] if pending else dialog['removeCurseSelectors'][0]['eligibleHandles']
+                self.assertEqual(observed,handles)
+                native_selector = dict(eligibleHandles=dialog['removeCurseEligibleHandles'],entries=dialog['removeCurseEntries']) if pending else dialog['removeCurseSelectors'][-1]
+                managed_targets=managed['churchRemoveCurseTargets']
+                self.assertEqual([target['Handle'] for target in managed_targets],native_selector['eligibleHandles'])
+                self.assertEqual([target['Name'] for target in managed_targets],native_selector['entries'])
+                for selection in dialog['removeCurseSelectors']:
+                    if selection['result']:
+                        self.assertEqual(bytes.fromhex(native['state']['records'][str(selection['result'])])[9]&7,7)
+                self.assertIsNone(managed.get('unsupported'))
+        state,_=prepared(False)
+        for invalid in ([True],[-1],[65536],[0]):
+            with self.subTest(invalid=invalid),self.assertRaisesRegex(ValueError,'selection|index'):
+                step(dict(operation='church-visit',state=state,input=dict(action=3,services=[0xd0],close=False,removeCurseSelections=invalid)))
+
     def test_temple_attribute_questions_all_four_services_and_funds(self):
         for attribute in range(4):
             for proceed,funded in ((False,True),(True,True),(True,False)):

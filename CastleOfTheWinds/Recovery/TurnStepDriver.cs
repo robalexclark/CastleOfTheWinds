@@ -568,6 +568,7 @@ internal static class TurnStepDriver
                 string? queueUnsupported = null;
                 OpeningSnapshot? queueSnapshot = null;
                 List<string> modalMessages = [];
+                ItemView[]? churchRemoveCurseTargets = null;
                 try
                 {
                     queueSnapshot = closeMerchant ? session.CloseMerchant() : queueOperation.GetString() == "player-search"
@@ -587,7 +588,13 @@ internal static class TurnStepDriver
                     {
                         bool[] confirmations = input.TryGetProperty("confirmations", out var answers)
                             ? answers.EnumerateArray().Select(answer => answer.GetBoolean()).ToArray() : [];
-                        int confirmationIndex = 0, serviceIndex = 0;
+                        var selections = input.TryGetProperty("removeCurseSelections", out var selectionInput)
+                            ? selectionInput.EnumerateArray().ToArray() : [];
+                        foreach (var selection in selections)
+                            if (selection.ValueKind != JsonValueKind.Null &&
+                                (selection.ValueKind != JsonValueKind.Number || !selection.TryGetUInt16(out _)))
+                                throw new ArgumentException("Remove Curse selections must be filtered indices or null Cancel.");
+                        int confirmationIndex = 0, selectionIndex = 0, serviceIndex = 0;
                         if (input.TryGetProperty("services", out var services))
                             foreach (var service in services.EnumerateArray())
                             {
@@ -608,8 +615,30 @@ internal static class TurnStepDriver
                                 while (queueSnapshot.Casting is { Phase: "animation" } animation && frames++ < 512)
                                     queueSnapshot = session.AdvanceCast(animation.Id, animation.Sequence);
                                 if (queueSnapshot.Casting is { Phase: "animation" }) throw new InvalidOperationException("Temple animation exceeded512 frames.");
+                                if (queueSnapshot.Church is { SelectingRemoveCurseTarget:true } selector)
+                                {
+                                    churchRemoveCurseTargets = selector.RemoveCurseTargets ?? [];
+                                    if (selectionIndex == selections.Length)
+                                    {
+                                        if (serviceIndex != services.GetArrayLength() || !input.TryGetProperty("close", out var pendingSelectionClose) || pendingSelectionClose.GetBoolean())
+                                            throw new ArgumentException("Resolve pending Remove Curse before another service or Exit.");
+                                        break;
+                                    }
+                                    var selection = selections[selectionIndex++];
+                                    ushort? handle = null;
+                                    if (selection.ValueKind != JsonValueKind.Null)
+                                    {
+                                        ushort index = selection.GetUInt16();
+                                        if (index >= churchRemoveCurseTargets.Length)
+                                            throw new ArgumentException("Remove Curse index is not a native list entry.");
+                                        handle = churchRemoveCurseTargets[index].Handle;
+                                    }
+                                    queueSnapshot = session.ResolveChurchRemoveCurseTarget(handle);
+                                }
                                 if (queueSnapshot.Message.Length != 0) modalMessages.Add(queueSnapshot.Message);
                             }
+                        if (selectionIndex != selections.Length)
+                            throw new ArgumentException("Unused Remove Curse selector decisions.");
                         if (confirmationIndex != confirmations.Length)
                             throw new ArgumentException("Unused Temple confirmation decisions.");
                         queueSnapshot = session.Snapshot();
@@ -641,7 +670,7 @@ internal static class TurnStepDriver
                 ushort freeObjectHandle = ItemStore.Word(session.Data, 0x4960);
                 if (freeObjectHandle != 0) queueRecords.Add(freeObjectHandle, session.FreeObjectRecord);
                 return Result(session.Data.ToArray(), queueRecords, session.NextHandle, 0, queueMessages, draws,
-                    evidenceReads, queueUnsupported, queueSnapshot.Story?.Id, session.StepCachePayloads);
+                    evidenceReads, queueUnsupported, queueSnapshot.Story?.Id, session.StepCachePayloads, churchRemoveCurseTargets: churchRemoveCurseTargets);
             }
             var items = new ItemStore(world, image, next);
             Func<DateTime>? readLocalClock = null;
@@ -825,7 +854,7 @@ internal static class TurnStepDriver
     static object Result(byte[] data, IReadOnlyDictionary<ushort, byte[]> records, ushort next,
         ushort result, IReadOnlyList<string> messages, List<object> draws, List<string> evidenceReads,
         string? unsupported = null, ushort? storyPage = null, object? levelCaches = null,
-        IReadOnlyList<string>? targetPrompts = null, IReadOnlyList<UseMenuView>? beforeUseMenu = null, object? inventoryTransferTail = null)
+        IReadOnlyList<string>? targetPrompts = null, IReadOnlyList<UseMenuView>? beforeUseMenu = null, object? inventoryTransferTail = null, IReadOnlyList<ItemView>? churchRemoveCurseTargets = null)
     {
         var state = new Dictionary<string, object?>
         {
@@ -834,7 +863,7 @@ internal static class TurnStepDriver
             ["nextHandle"] = next
         };
         if (levelCaches is not null) state["levelCaches"] = levelCaches;
-        return new { state, result, messages, randomDraws = draws, evidenceReads, unsupported, storyPage, targetPrompts, beforeUseMenu, inventoryTransferTail,
+        return new { state, result, messages, randomDraws = draws, evidenceReads, unsupported, storyPage, targetPrompts, beforeUseMenu, inventoryTransferTail, churchRemoveCurseTargets,
             animationClockReads = animationClockReads.Value };
     }
 }

@@ -217,6 +217,7 @@ def compare_church_visit(prefix,result,close=False):
     if not isinstance(context['before'],AnimationClockState):
         raise NotImplementedError('Native2470 Temple visit requires the actual observed animation-clock input trace.')
     inputs={'action':context['action'],'services':list(context['services']),'close':close,'confirmations':list(context['confirmations'])}
+    if context.get('removeCurseSelections'):inputs['removeCurseSelections']=list(context['removeCurseSelections'])
     if result.get('spellChoice'):
         result,choices=select_pending_spells(prefix.split('/')[-1],result)
         inputs['spellChoices']=choices
@@ -235,11 +236,11 @@ def begin_church_visit(prefix,before,action,before_message,result):
         raise NotImplementedError('Native2470 Temple visit requires the actual observed animation-clock input trace.')
     if prefix in church_visits:raise RuntimeError('An original temple visit is already pending.')
     if result.get('church') is None:raise RuntimeError('Temple entry did not open the original dialog.')
-    church_visits[prefix]={'before':before,'action':action,'beforeMessage':before_message,'services':[],'confirmations':[],
+    church_visits[prefix]={'before':before,'action':action,'beforeMessage':before_message,'services':[],'confirmations':[],'removeCurseSelections':[],
                            'messages':result['message'].split('\r\n') if result.get('message') else []}
     return compare_church_visit(prefix,result)
 
-def church_visit(prefix,*,action=None,service=None,close=False,proceed=None):
+def church_visit(prefix,*,action=None,service=None,close=False,proceed=None,remove_curse=None):
     """One recorded original Temple caller, shared by manual and automatic clients."""
     reset_church_visit_session(prefix)
     if action is not None:
@@ -258,6 +259,18 @@ def church_visit(prefix,*,action=None,service=None,close=False,proceed=None):
     if context is None:raise RuntimeError('Untracked temple visit: original PREENTRY state/action required for1088:059c.')
     if not isinstance(context['before'],AnimationClockState):
         raise NotImplementedError('Native2470 Temple visit requires the actual observed animation-clock input trace.')
+    if remove_curse is not None:
+        if service is not None or close or proceed is not None:raise ValueError('Remove Curse target selection is a separate command.')
+        handle=remove_curse['handle']
+        current=http_request(prefix)['state']
+        church=current.get('church') or {}
+        if not church.get('selectingRemoveCurseTarget'):raise ValueError('No Remove Curse selector is pending.')
+        choices=church.get('removeCurseTargets',[])
+        selection=None if handle is None else next((i for i,item in enumerate(choices) if item['handle']==handle),-1)
+        if selection == -1:raise ValueError('Choose an eligible Remove Curse target.')
+        result=http_request(prefix+'/church/service/target',{'handle':handle})
+        context.setdefault('removeCurseSelections',[]).append(selection)
+        return compare_church_visit(prefix,result)
     if proceed is not None:
         if type(proceed) is not bool or service is not None or close:raise ValueError('Temple confirmation requires an explicit separate Yes/No decision.')
         result=http_request(prefix+'/church/service/confirm',{'proceed':proceed})
@@ -269,7 +282,6 @@ def church_visit(prefix,*,action=None,service=None,close=False,proceed=None):
         result=http_request(prefix+'/church/close',{})
         return compare_church_visit(prefix,result,True)
     if type(service) is not int:raise ValueError('An actual Temple service ID is required.')
-    if service==0xd0:raise NotImplementedError('Whole temple Remove Curse target continuation1030:0a38 is not scripted.')
     result=http_request(prefix+'/church/service',{'id':service})
     context['services'].append(service)
     question=(result.get('church') or {}).get('confirmation')
@@ -658,6 +670,8 @@ def request(path,body=None,expected=200,allow_close_combat=False,training_target
         reset_church_visit_session(prefix)
         if path.endswith('/church/service') and body is not None:
             return church_visit(prefix,service=body['id'])
+        if path.endswith('/church/service/target') and body is not None:
+            return church_visit(prefix,remove_curse=body)
         if path.endswith('/church/service/confirm') and body is not None:
             return church_visit(prefix,proceed=body['proceed'])
         if path.endswith('/church/close'):

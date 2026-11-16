@@ -229,6 +229,36 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
                                     ['Original question','Original question']))
         self.assertEqual([body for path,body in calls if path.endswith('/confirm')],[{'proceed':False},{'proceed':True}])
 
+    def test_church_remove_curse_records_index_or_explicit_cancel(self):
+        prefix='/api/games/one';proofs=[];calls=[]
+        before=AnimationClockState({'data':'original','records':{}},{'start':0,'end':0,'samples':[]},'one')
+        pending={'selectingRemoveCurseTarget':True,'removeCurseTargets':[{'handle':42},{'handle':77}]}
+        def transport(path,body=None):
+            calls.append((path,body))
+            if path.startswith('/__dev/'):return {'state':before}
+            if path==prefix:return {'state':{'church':pending}}
+            return {'church':pending if path.endswith('/service') else {},'message':''}
+        def compare(operation,inputs,state,expected_state,expected_messages):
+            self.assertIs(state,before);proofs.append(copy.deepcopy(inputs))
+            return {'status':'native-managed-public-match','randomDraws':0}
+        namespace=dict(church_visits={prefix:{'before':before,'action':5,'services':[],'confirmations':[],'messages':[]}},
+            church_visit_session=prefix,http_request=transport,AnimationClockState=AnimationClockState,
+            compare_public_step=compare,death_comparisons=[],finish_church_service_animation=lambda prefix,result:result)
+        for name in ('reset_church_visit_session','compare_church_visit','church_visit'):
+            exec(compile(ast.Module(body=[FUNCTIONS[name]],type_ignores=[]),'<actual-church-client>','exec'),namespace)
+        request=actual('request',**{**namespace,'last_stair_comparison':None})
+        with contextlib.redirect_stdout(io.StringIO()):
+            for handle in (77,None):
+                request(prefix+'/church/service',{'id':0xd0})
+                request(prefix+'/church/service/target',{'handle':handle})
+        self.assertEqual(proofs[-1]['removeCurseSelections'],[1,None])
+        self.assertEqual(proofs[-1]['services'],[0xd0,0xd0])
+        count=len(calls)
+        with self.assertRaisesRegex(ValueError,'eligible'):
+            request(prefix+'/church/service/target',{'handle':99})
+        self.assertEqual(calls[count:],[(prefix,None)])
+        self.assertEqual(proofs[-1]['removeCurseSelections'],[1,None])
+
     def test_unexpected_public_temple_entry_message_is_compared_not_discarded(self):
         raw={'data':'original','records':{'1':'unchanged'}}
         before=AnimationClockState(raw,{'start':0,'end':0,'samples':[]},'one')

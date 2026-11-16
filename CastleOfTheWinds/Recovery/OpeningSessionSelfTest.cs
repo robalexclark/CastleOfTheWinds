@@ -333,20 +333,23 @@ public static class OpeningSessionSelfTest
         (OpeningGameSession Session, ItemStore Items, ushort Cursed, ushort Plain, OpeningSnapshot Dialog) PrepareCurseService(bool funds, bool addPlain)
         {
             var targetSession = new OpeningGameSession(image, [72, 45, 72, 41], randomSeed: 0x10203040, timeProvider: CleanStartClock());
-            ItemStore.Put32(targetSession.Data, 0x4c62, funds ? 3500u : 0u);
+            ItemStore.Put32(targetSession.Data, 0x4c62, funds ? 6000u : 0u);
             var targetItems = (ItemStore)typeof(OpeningGameSession).GetField("items", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(targetSession)!;
             ushort cursed = targetItems.Allocate(cursedRecord.ToArray());
-            int cursedSlot = Enumerable.Range(0, 13).First(slot => targetItems.PlayerSlot(slot) == 0);
-            ItemStore.Put(targetItems.Record(targetItems.PlayerHandle), 43 + cursedSlot * 5, cursed);
+            ushort originalWeapon = targetItems.PlayerSlot(2), pack = targetItems.PlayerSlot(13);
+            targetItems.Remove(targetItems.PlayerHandle, originalWeapon);
+            Require(targetItems.Append(pack, originalWeapon) && targetItems.InsertPlayer(2, cursed),
+                "Remove Curse preparation failed to equip its native cursed weapon.");
             ushort plain = 0;
             if (addPlain)
             {
                 byte[] ordinary = cursedRecord.ToArray(); ordinary[9] = 1;
                 plain = targetItems.Allocate(ordinary);
-                int plainSlot = Enumerable.Range(0, 13).First(slot => targetItems.PlayerSlot(slot) == 0);
-                ItemStore.Put(targetItems.Record(targetItems.PlayerHandle), 43 + plainSlot * 5, plain);
+                Require(targetItems.Append(pack, plain), "Remove Curse preparation failed to pack its ordinary weapon.");
             }
             for (int i = 0; i < 4; i++) targetSession.MovePlayerInput(5);
+            if (funds && addPlain && Environment.GetEnvironmentVariable("COTW_PREPARED_ENDING_SAVE_PATH") is { Length: > 0 } cursePath)
+                File.WriteAllBytes(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(cursePath))!, "temple-remove-curse.sav"), targetSession.EncodeApplicationSave());
             var dialog = targetSession.MovePlayerInput(5);
             return (targetSession, targetItems, cursed, plain, dialog);
         }
@@ -355,10 +358,10 @@ public static class OpeningSessionSelfTest
         var paidSelection = curseCancel.UseChurchService(0xd0);
         ItemView[] selectedTargets = paidSelection.Church?.RemoveCurseTargets ?? [];
         Require(paidSelection.Church is { SelectingRemoveCurseTarget: true } &&
-                selectedTargets.Select(item => item.Handle).Contains(cancelCursed) &&
-                selectedTargets.Select(item => item.Handle).Contains(plainTarget) &&
-                paidSelection.Wallet + paidSelection.Bank == 2500,
-            $"Remove Curse did not charge before opening the native item selector over carried inventory: church={paidSelection.Church?.SelectingRemoveCurseTarget}, targets=[{string.Join(',', selectedTargets.Select(item => $"{item.Handle:x4}:{item.Name}"))}], expected=[{cancelCursed:x4},{plainTarget:x4}], wallet={paidSelection.Wallet}+{paidSelection.Bank}.");
+                selectedTargets.Any(item => item.Handle == cancelCursed && item.Name.StartsWith("Weapon: ", StringComparison.Ordinal)) &&
+                !selectedTargets.Select(item => item.Handle).Contains(plainTarget) &&
+                paidSelection.Wallet + paidSelection.Bank == 5000 && ItemStore.Word(curseCancel.Data, 0x3d66) == 25,
+            $"Remove Curse did not charge before opening the native item selector over carried inventory: church={paidSelection.Church?.SelectingRemoveCurseTarget}, targets=[{string.Join(',', selectedTargets.Select(item => $"{item.Handle:x4}:{item.Name}"))}], expected=[{cancelCursed:x4}], wallet={paidSelection.Wallet}+{paidSelection.Bank}.");
         byte[] beforeSelectorSave = curseCancel.Data.ToArray();
         try { curseCancel.EncodeApplicationSave(); throw new InvalidDataException("A pending native Remove Curse selector was saved."); }
         catch (NotSupportedException ex) when (ex.Message.Contains("Close the temple", StringComparison.Ordinal)) { }
@@ -366,19 +369,33 @@ public static class OpeningSessionSelfTest
             "Refusing a save during Remove Curse selection changed its payment or modal state.");
         try { curseCancel.ResolveChurchRemoveCurseTarget(0xffff); throw new InvalidDataException("The temple accepted an item outside carried inventory."); }
         catch (ArgumentException) { }
-        Require(curseCancel.Snapshot().Church?.SelectingRemoveCurseTarget == true && curseCancel.Snapshot().Wallet + curseCancel.Snapshot().Bank == 2500,
+        Require(curseCancel.Snapshot().Church?.SelectingRemoveCurseTarget == true && curseCancel.Snapshot().Wallet + curseCancel.Snapshot().Bank == 5000,
             "A refused target cleared the selector or rolled back the native service payment.");
-        var plainResult = curseCancel.ResolveChurchRemoveCurseTarget(plainTarget);
-        Require(!plainResult.Church!.SelectingRemoveCurseTarget && cancelItems.Record(plainTarget)[9] == 1 &&
-                plainResult.Wallet + plainResult.Bank == 2500 && plainResult.Clock == curseClock && ItemStore.Read32(curseCancel.Data, 0x4eb2) == curseRandom,
-            "The native no-op target path changed an uncursed item, clock or RNG after charging.");
+        try { curseCancel.ResolveChurchRemoveCurseTarget(plainTarget); throw new InvalidDataException("The temple accepted an ordinary item excluded by mode25."); }
+        catch (ArgumentException) { }
+        Require(curseCancel.Data.SequenceEqual(beforeSelectorSave) && cancelItems.Record(plainTarget)[9] == 1,
+            "Rejecting an ordinary item changed the paid selector state.");
+        try { curseCancel.CloseChurch(); throw new InvalidDataException("The temple closed during its nested selector."); }
+        catch (ArgumentException) { }
+        var cancelled = curseCancel.ResolveChurchRemoveCurseTarget(null);
+        Require(!cancelled.Church!.SelectingRemoveCurseTarget && cancelled.Wallet + cancelled.Bank == 5000 &&
+                cancelled.Clock == curseClock && ItemStore.Read32(curseCancel.Data, 0x4eb2) == curseRandom &&
+                ItemStore.Word(curseCancel.Data, 0x3d66) == 0,
+            "Cancelling Remove Curse refunded its fee, changed time/RNG or retained selector mode25.");
+        var repeated = curseCancel.UseChurchService(0xd0);
+        Require(repeated.Church!.SelectingRemoveCurseTarget && repeated.Wallet + repeated.Bank == 2500 &&
+                ItemStore.Word(curseCancel.Data, 0x3d66) == 25,
+            "Repeating Remove Curse did not charge again and reopen mode25.");
+        curseCancel.ResolveChurchRemoveCurseTarget(cancelCursed);
+        curseCancel.CloseChurch();
+        Require(curseCancel.EncodeApplicationSave().Length > 0, "Resolved Remove Curse did not permit the Temple's normal close/save flow.");
 
         var (curseApply, applyItems, applyTarget, _, applyDialog) = PrepareCurseService(true, false);
         var applyPaid = curseApply.UseChurchService(0xd0);
         var appliedCurse = curseApply.ResolveChurchRemoveCurseTarget(applyTarget);
         Require(applyPaid.Church?.SelectingRemoveCurseTarget == true && applyItems.Record(applyTarget)[9] == 7 &&
-                appliedCurse.Wallet + appliedCurse.Bank == 2500 && appliedCurse.Clock == applyDialog.Clock &&
-                ItemStore.Read32(curseApply.Data, 0x4eb2) == curseRandom,
+                appliedCurse.Wallet + appliedCurse.Bank == 5000 && appliedCurse.Clock == applyDialog.Clock &&
+                ItemStore.Read32(curseApply.Data, 0x4eb2) == curseRandom && ItemStore.Word(curseApply.Data, 0x3d66) == 0,
             "The native Remove Curse item selection did not apply its flag mask without time or RNG cost.");
 
         var (insufficientCurse, _, _, _, insufficientDialog) = PrepareCurseService(false, false);

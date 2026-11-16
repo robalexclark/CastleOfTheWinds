@@ -71,6 +71,34 @@ try:
     restored_confirmation=public.request(base,'/api/games/load',confirmation_save,'application/octet-stream')['state']
     assert restored_confirmation['church'] is None and restored_confirmation['wallet']+restored_confirmation['bank']==funds-3000
     print('PASS prepared public Temple temporary attribute restoration: pending, No, Yes, atomic guards, one payment and save/load.')
+    curse_component=Path(os.environ['COTW_PREPARED_ENDING_SAVE_PATH']).with_name('temple-remove-curse.sav')
+    curse_game=public.request(base,'/api/games/load',curse_component.read_bytes(),'application/octet-stream')
+    curse_prefix='/api/games/'+curse_game['id']
+    state=public.request(base,curse_prefix+'/move',{'action':5})
+    curse_funds=state['wallet']+state['bank']; curse_clock=state['clock']
+    state=public.request(base,curse_prefix+'/church/service',{'id':0xd0})
+    assert state['church']['selectingRemoveCurseTarget']
+    targets=state['church']['removeCurseTargets']
+    assert len(targets)==1 and targets[0]['name']
+    target=targets[0]['handle']
+    assert targets[0]['name'].startswith('Weapon: ') and not next(item for item in state['equipment'] if item['handle']==target)['canRemove']
+    assert state['wallet']+state['bank']==curse_funds-2500
+    for endpoint,body,status in (('/church/close',{},400),('/church/service',{'id':0xd0},400),('/church/service/target',{'handle':65535},400),('/save',None,409),('/move',{'action':5},409)):
+        expect_conflict(base+curse_prefix+endpoint,body,status)
+        assert public.request(base,curse_prefix)['state']==state
+    state=public.request(base,curse_prefix+'/church/service/target',{'handle':None})
+    assert not state['church']['selectingRemoveCurseTarget'] and state['wallet']+state['bank']==curse_funds-2500 and state['clock']==curse_clock
+    state=public.request(base,curse_prefix+'/church/service',{'id':0xd0})
+    assert state['church']['selectingRemoveCurseTarget'] and state['wallet']+state['bank']==curse_funds-5000
+    state=public.request(base,curse_prefix+'/church/service/target',{'handle':target})
+    assert not state['church']['selectingRemoveCurseTarget'] and state['clock']==curse_clock
+    assert next(item for item in state['equipment'] if item['handle']==target)['canRemove']
+    expect_conflict(base+curse_prefix+'/church/service/target',{'handle':target},400)
+    state=public.request(base,curse_prefix+'/church/close',{})
+    curse_save=public.request(base,curse_prefix+'/save',binary_response=True)
+    restored_curse=public.request(base,'/api/games/load',curse_save,'application/octet-stream')['state']
+    assert restored_curse['church'] is None and restored_curse['wallet']+restored_curse['bank']==curse_funds-5000 and restored_curse['bag']==state['bag'] and restored_curse['equipment']==state['equipment']
+    print('PASS prepared public Temple Remove Curse: filtered target, cancel retains fee, repeated payment, atomic modal guards and save/load.')
     # Prepared component emitted by the existing managed Temple self-test, never campaign evidence.
     component=Path(os.environ['COTW_PREPARED_ENDING_SAVE_PATH']).with_name('temple-healing.sav')
     prepared=public.request(base,'/api/games/load',component.read_bytes(),'application/octet-stream')
