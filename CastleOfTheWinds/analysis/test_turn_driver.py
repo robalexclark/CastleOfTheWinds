@@ -110,8 +110,10 @@ sys.addaudithook(evidence_write_guard)
 class TurnDriverTest(unittest.TestCase):
     # Original1020:0ed0 updates row+13 selected indices (source and destination),
     # and1020:087a assigns4914 active object-list window. These are Win16 list
-    # selection only: row+15 logical container handles/count/order remain compared.
-    JUNK_SALE_WINDOW_SELECTION_BYTES = {*range(0x4b6d,0x4b6f), *range(0x4b7e,0x4b80), *range(0x4914,0x4916)}
+    # selection debt of inventory-transfer only (e1-container-transfer,1020:1890),
+    # not incidental/Tier C; merchant-sale now compares these strictly.
+    # Row+15 logical container handles/count/order remain compared.
+    INVENTORY_TRANSFER_WINDOW_SELECTION_BYTES = {*range(0x4b6d,0x4b6f), *range(0x4b7e,0x4b80), *range(0x4914,0x4916)}
     @classmethod
     def setUpClass(cls):
         cls.managed = subprocess.Popen(['dotnet', str(ROOT / 'bin/Release/net10.0/CastleOfTheWinds.dll'),
@@ -1753,12 +1755,12 @@ class TurnDriverTest(unittest.TestCase):
                     inp=dict(handle=handle,destination=destination)
                     if destination=='belt':inp['slot']=1
                     native,_=self.compare(dict(operation='inventory-transfer',state=state,input=inp),
-                        allowed_data_differences=self.JUNK_SALE_WINDOW_SELECTION_BYTES,split_multiline_messages=True)
+                        allowed_data_differences=self.INVENTORY_TRANSFER_WINDOW_SELECTION_BYTES,split_multiline_messages=True)
                     middle=bytes.fromhex(native['state']['data'])
                     factor,divisor=struct.unpack_from('<H',before,0x4d16)[0],struct.unpack_from('<H',before,0x4d14)[0]
                     self.assertEqual(struct.unpack_from('<I',middle,0x3cfa)[0]-start,max(1,100*factor//divisor)&65535)
                     reverse,_=self.compare(dict(operation='inventory-transfer',state=native['state'],input=dict(handle=handle,destination='bag')),
-                        allowed_data_differences=self.JUNK_SALE_WINDOW_SELECTION_BYTES,split_multiline_messages=True)
+                        allowed_data_differences=self.INVENTORY_TRANSFER_WINDOW_SELECTION_BYTES,split_multiline_messages=True)
                     end=bytes.fromhex(reverse['state']['data'])
                     self.assertEqual(struct.unpack_from('<I',end,0x3cfa)[0]-struct.unpack_from('<I',middle,0x3cfa)[0],max(1,(50 if destination=='hand' else 100)*factor//divisor)&65535)
 
@@ -1786,7 +1788,7 @@ class TurnDriverTest(unittest.TestCase):
                     belt=struct.unpack_from('<H',inventory,63)[0];raw=bytearray.fromhex(state['records'][str(belt)])
                     raw[20:28]=raw[12:20];state['records'][str(belt)]=raw.hex()
                 native,_=self.compare(dict(operation='inventory-transfer',state=state,input=inp),
-                    allowed_data_differences=self.JUNK_SALE_WINDOW_SELECTION_BYTES,split_multiline_messages=True)
+                    allowed_data_differences=self.INVENTORY_TRANSFER_WINDOW_SELECTION_BYTES,split_multiline_messages=True)
                 after=bytes.fromhex(native['state']['data']);elapsed=struct.unpack_from('<I',after,0x3cfa)[0]-struct.unpack_from('<I',before,0x3cfa)[0]
                 self.assertEqual(elapsed,0 if branch=='occupied-hand' else 50 if branch=='cursed-hand' else 100)
                 if branch in ('occupied-belt','full-belt'):
@@ -1801,7 +1803,7 @@ class TurnDriverTest(unittest.TestCase):
                 data=bytes.fromhex(state['data']);player=struct.unpack_from('<H',data,0x4dea)[0]
                 root=bytes.fromhex(state['records'][str(player)]);target=player if destination=='hand' else struct.unpack_from('<H',root,63)[0]
                 native,_=self.compare(dict(operation='inventory-transfer',state=state,input=dict(handle=handle,destination=destination,**({'slot':2} if destination=='belt' else {}))),
-                    allowed_data_differences=self.JUNK_SALE_WINDOW_SELECTION_BYTES,split_multiline_messages=True)
+                    allowed_data_differences=self.INVENTORY_TRANSFER_WINDOW_SELECTION_BYTES,split_multiline_messages=True)
                 self.assertEqual(struct.unpack_from('<H',bytes.fromhex(native['state']['records'][str(handle)]),10)[0],target)
 
     def test_inventory_transfer_native_equipment_conflict_preflight_preserves_bag_order_time(self):
@@ -1819,7 +1821,7 @@ class TurnDriverTest(unittest.TestCase):
                 made=step(dict(operation='item-factory',state=state,input=dict(kind=6 if target==2 else 8,subtype=17 if target==2 else 1,mode=64,depth=3,attachToBag=True)))
                 state=made['state'];handle=made['result'];before=bytes.fromhex(state['data'])
                 native,_=self.compare(dict(operation='inventory-transfer',state=state,input=dict(handle=handle,destination='equipment',slot=target)),
-                    allowed_data_differences=self.JUNK_SALE_WINDOW_SELECTION_BYTES,split_multiline_messages=True)
+                    allowed_data_differences=self.INVENTORY_TRANSFER_WINDOW_SELECTION_BYTES,split_multiline_messages=True)
                 self.assertEqual(native['state']['records'][str(bag)],state['records'][str(bag)])
                 self.assertEqual(bytes.fromhex(native['state']['data'])[0x3cfa:0x3cfe],before[0x3cfa:0x3cfe])
                 self.assertEqual(native['randomDraws'],[])
@@ -1837,7 +1839,7 @@ class TurnDriverTest(unittest.TestCase):
                 if capacity:raw[12:]=bytes((0xa7,))*(len(raw)-12)
                 state['records'][str(handle)]=raw.hex()
                 held,_=self.compare(dict(operation='inventory-transfer',state=state,input=dict(handle=handle,destination='hand')),
-                    allowed_data_differences=self.JUNK_SALE_WINDOW_SELECTION_BYTES,split_multiline_messages=True)
+                    allowed_data_differences=self.INVENTORY_TRANSFER_WINDOW_SELECTION_BYTES,split_multiline_messages=True)
                 before=bytes.fromhex(held['state']['data'])
                 native,_=self.compare(dict(operation='item-use-selection',state=held['state'],input=dict(selectionIndex=7)),split_multiline_messages=True)
                 after=bytes.fromhex(native['state']['data'])
@@ -1888,7 +1890,7 @@ class TurnDriverTest(unittest.TestCase):
                     state,handle=self.junk_sale_state(kind,subtype,True,shop=shop)
                     before=bytes.fromhex(state['data']);clock=struct.unpack_from('<I',before,0x3cfa)[0]
                     native,_=self.compare(dict(operation='merchant-sale',state=state,input=dict(handle=handle,proceed=proceed)),
-                        allowed_data_differences=self.JUNK_SALE_WINDOW_SELECTION_BYTES,split_multiline_messages=True)
+                        split_multiline_messages=True)
                     self.assertEqual(native['oracleContract'],'whole-native-1020:0ed0')
                     self.assertTrue(any('Take it?' in message for message in native['messages']))
                     self.assertEqual(struct.unpack_from('<I',bytes.fromhex(native['state']['data']),0x3cfa)[0]>clock,proceed)
@@ -1910,7 +1912,7 @@ class TurnDriverTest(unittest.TestCase):
                 if branch=='known-zero-refusal':struct.pack_into('<I',raw,2,0)
                 state['data']=data.hex();state['records'][str(handle)]=raw.hex()
                 native,_=self.compare(dict(operation='merchant-sale',state=state,input=dict(handle=handle,proceed=True)),
-                    allowed_data_differences=self.JUNK_SALE_WINDOW_SELECTION_BYTES,split_multiline_messages=True)
+                    split_multiline_messages=True)
                 after=bytes.fromhex(native['state']['data'])
                 refused=branch.endswith('refusal')
                 self.assertEqual(any('Take it?' in text for text in native['messages']),not refused)
@@ -1930,7 +1932,7 @@ class TurnDriverTest(unittest.TestCase):
                     struct.pack_into('<H',raw,14,(packed&3)|(charges<<2))
                     state['records'][str(handle)]=raw.hex()
                     native,_=self.compare(dict(operation='merchant-sale',state=state,input=dict(handle=handle,proceed=True)),
-                        allowed_data_differences=self.JUNK_SALE_WINDOW_SELECTION_BYTES,split_multiline_messages=True)
+                        split_multiline_messages=True)
                     bounds=[draw['bound'] for draw in native['randomDraws']]
                     if charges<5:self.assertEqual(bounds[:2],[8 if kind==3 else 3,100])
                     else:self.assertEqual(bounds,[])
@@ -1941,7 +1943,7 @@ class TurnDriverTest(unittest.TestCase):
         raw=bytearray.fromhex(state['records'][str(stock)]);raw[20:28]=raw[12:20]
         state['records'][str(stock)]=raw.hex()
         native,_=self.compare(dict(operation='merchant-sale',state=state,input=dict(handle=handle,proceed=True)),
-            allowed_data_differences=self.JUNK_SALE_WINDOW_SELECTION_BYTES,split_multiline_messages=True)
+            split_multiline_messages=True)
         after=bytes.fromhex(native['state']['data'])
         self.assertIn(str(handle),native['state']['records'])
         inventory=bytes.fromhex(state['records'][str(struct.unpack_from('<H',before,0x4dea)[0])])
@@ -1964,7 +1966,7 @@ class TurnDriverTest(unittest.TestCase):
                     state,handle=self.junk_sale_state(kind,subtype,known)
                     before=bytes.fromhex(state['data']);clock=struct.unpack_from('<I',before,0x3cfa)[0]
                     native,_=self.compare(dict(operation='merchant-sale',state=state,input=dict(handle=handle,proceed=proceed)),
-                        allowed_data_differences=self.JUNK_SALE_WINDOW_SELECTION_BYTES,split_multiline_messages=True)
+                        split_multiline_messages=True)
                     after=bytes.fromhex(native['state']['data'])
                     self.assertEqual(handle not in map(int,native['state']['records']),proceed)
                     self.assertEqual(struct.unpack_from('<I',after,0x3cfa)[0]>clock,proceed)
@@ -1980,7 +1982,7 @@ class TurnDriverTest(unittest.TestCase):
                 else:raw[8]|=0x20
                 state['records'][str(handle)]=raw.hex()
                 native,_=self.compare(dict(operation='merchant-sale',state=state,input=dict(handle=handle,proceed=True)),
-                    allowed_data_differences=self.JUNK_SALE_WINDOW_SELECTION_BYTES,split_multiline_messages=True)
+                    split_multiline_messages=True)
                 self.assertIn('25 C.P.',native['messages'][0]);self.assertNotIn(str(handle),native['state']['records'])
                 self.assertEqual(native['randomDraws'],[])
 
@@ -2021,7 +2023,7 @@ class TurnDriverTest(unittest.TestCase):
                 struct.pack_into('<H',entries,0,0 if branch=='none' else 1)
                 state['records'][str(registry)]=entries.hex();state['data']=data.hex()
                 native,_=self.compare(dict(operation='merchant-sale',state=state,input=dict(handle=handle,proceed=True)),
-                    allowed_data_differences=self.JUNK_SALE_WINDOW_SELECTION_BYTES,split_multiline_messages=True)
+                    split_multiline_messages=True)
                 expected=branch in ('lit-inactive','lit-active','unlit-boundary')
                 self.assertEqual('You see a monster!' in native['messages'],expected)
 
@@ -2048,11 +2050,84 @@ class TurnDriverTest(unittest.TestCase):
                         struct.unpack_from('<I',contents,16)[0]-bulk)
                     state['records'][str(bag)]=contents.hex()
                 native,_=self.compare(dict(operation='merchant-sale',state=state,input=dict(handle=handle,proceed=True),traceLocalAllocations=True),
-                    allowed_data_differences=self.JUNK_SALE_WINDOW_SELECTION_BYTES,split_multiline_messages=True)
+                    split_multiline_messages=True)
                 self.assertNotIn(str(handle),native['state']['records'])
                 self.assertEqual(native['localAllocationTrace'][-1]['operation'],'free')
                 self.assertEqual(native['localAllocationTrace'][-1]['handle'],handle)
                 self.assertTrue(any('purse' in message.lower() for message in native['messages']))
+
+    def test_sale_virtual_window_selection_yes_no_first_last_empty_nonempty(self):
+        for proceed in (False,True):
+            for empty in (False,True):
+                for first in (False,True):
+                    with self.subTest(proceed=proceed,empty=empty,first=first):
+                        state,handle=self.junk_sale_state(6,1,True,shop=5)
+                        if empty:
+                            made=step(dict(operation='item-factory',state=state,input=dict(kind=16,subtype=1,mode=64,depth=4)))
+                            state=made['state'];data=bytearray.fromhex(state['data'])
+                            struct.pack_into('<H',data,0x52e+5*14,made['result']);state=dict(state,data=data.hex())
+                        data=bytes.fromhex(state['data']);player=struct.unpack_from('<H',data,0x4dea)[0]
+                        inventory=bytes.fromhex(state['records'][str(player)]);bag=struct.unpack_from('<H',inventory,108)[0]
+                        raw=bytearray.fromhex(state['records'][str(bag)]);count=struct.unpack_from('<H',raw,36)[0]
+                        slots=[bytes(raw[43+i*5:48+i*5]) for i in range(count)]
+                        moved=next(slot for slot in slots if struct.unpack_from('<H',slot)[0]==handle)
+                        slots.remove(moved);slots.insert(0,moved) if first else slots.append(moved)
+                        for i,slot in enumerate(slots):raw[43+i*5:48+i*5]=slot
+                        state=dict(state,records=dict(state['records'],**{str(bag):raw.hex()}))
+                        native,_=self.compare(dict(operation='merchant-sale',state=state,input=dict(handle=handle,proceed=proceed)),split_multiline_messages=True)
+                        after=bytes.fromhex(native['state']['data']);selected=0 if first else count-1
+                        self.assertEqual(struct.unpack_from('<H',after,0x4914)[0],1 if proceed else 0)
+                        self.assertEqual(struct.unpack_from('<H',after,0x4b7e)[0],0 if proceed else 65535)
+                        self.assertEqual(struct.unpack_from('<H',after,0x4b6d)[0],65535 if proceed and count==1 else selected-(1 if proceed and not first else 0))
+
+    def test_currency_callers_preserve_or_refresh_native_cached_load(self):
+        # Each whole native currency helper starts from the same existing native
+        # record shape. A deliberately stale cached factor distinguishes callers
+        # which ignore044a's PLAYER flag from179a's explicit1ce4 refresh.
+        for mode,amount,index,variant in (
+                ('pay',1,0,'ordinary'),('pay',27,0,'ordinary'),
+                ('credit',1,0,'ordinary'),('credit',9,1,'ordinary'),
+                ('credit',999,2,'ordinary'),('credit',1,0,'weightless'),
+                ('credit',9,0,'full-purse'),('credit',9,0,'no-purse'),
+                ('collect',5,0,'ordinary'),('collect',100,1,'ordinary'),
+                ('collect',5,0,'weightless')):
+            with self.subTest(mode=mode,amount=amount,index=index,variant=variant):
+                source=self.traces[0]['before']
+                state=dict(source,records=dict(source['records']),nextHandle=max(map(int,source['records']))+2)
+                if (mode,amount) in (('pay',27),('credit',999)):
+                    pd=bytes.fromhex(state['data']);pr=bytes.fromhex(state['records'][str(struct.unpack_from('<H',pd,0x4dea)[0])]);br=bytes.fromhex(state['records'][str(struct.unpack_from('<H',pr,108)[0])])
+                    leather=next(struct.unpack_from('<H',br,43+i*5)[0] for i in range(struct.unpack_from('<H',br,36)[0])
+                        if bytes.fromhex(state['records'][str(struct.unpack_from('<H',br,43+i*5)[0])])[:2]==bytes((7,1)))
+                    state=step(dict(operation='equipment-transfer',state=state,input=dict(activate=True,slot=0,handle=leather)))['state']
+                    made=step(dict(operation='item-factory',state=state,input=dict(kind=7,subtype=3,mode=64,depth=4,attachToBag=True)))
+                    state=made['state']
+                    pd=bytes.fromhex(state['data']);pr=bytes.fromhex(state['records'][str(struct.unpack_from('<H',pd,0x4dea)[0])]);br=bytes.fromhex(state['records'][str(struct.unpack_from('<H',pr,108)[0])])
+                    self.assertIn(made['result'],[struct.unpack_from('<H',br,43+i*5)[0] for i in range(struct.unpack_from('<H',br,36)[0])])
+                data=bytearray.fromhex(state['data']);player=struct.unpack_from('<H',data,0x4dea)[0]
+                inventory=bytearray.fromhex(state['records'][str(player)])
+                if (mode,amount) in (('pay',27),('credit',999)):
+                    self.assertGreaterEqual(struct.unpack_from('<I',inventory,12)[0],struct.unpack_from('<I',inventory,20)[0]//2)
+                purse=struct.unpack_from('<H',inventory,113)[0]
+                wallet=bytearray.fromhex(state['records'][str(purse)])
+                coin=struct.unpack_from('<H',wallet,43+index*5)[0]
+                struct.pack_into('<H',data,0x4d18,321)
+                if variant=='weightless':wallet[9]|=0x10
+                if variant=='full-purse':
+                    struct.pack_into('<II',wallet,20,struct.unpack_from('<I',wallet,12)[0],struct.unpack_from('<I',wallet,16)[0])
+                if variant=='no-purse':struct.pack_into('<H',inventory,113,0)
+                state['records'][str(player)]=inventory.hex();state['records'][str(purse)]=wallet.hex();state['data']=data.hex()
+                inputs=dict(mode=mode,amount=amount)
+                if mode=='credit':inputs['index']=index
+                if mode=='collect':
+                    raw=bytearray.fromhex(state['records'][str(coin)]);struct.pack_into('<I',raw,18,amount)
+                    incoming=state['nextHandle'];state['nextHandle']+=2;state['records'][str(incoming)]=raw.hex()
+                    inputs=dict(mode=mode,handle=incoming)
+                native,_=self.compare(dict(operation='currency-change',state=state,input=inputs))
+                result=bytes.fromhex(native['state']['data'])
+                self.assertEqual(native['randomDraws'],[])
+                if mode=='pay' or mode=='credit' and variant not in ('no-purse','full-purse'):
+                    self.assertEqual(struct.unpack_from('<H',result,0x4d18)[0],321)
+                else:self.assertNotEqual(struct.unpack_from('<H',result,0x4d18)[0],321)
 
     def bank_state(self, variant):
         source=self.traces[0]['before']

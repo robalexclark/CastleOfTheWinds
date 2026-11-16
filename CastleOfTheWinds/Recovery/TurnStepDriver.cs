@@ -76,6 +76,42 @@ internal static class TurnStepDriver
                 object? caches = state.TryGetProperty("levelCaches", out var savedCaches) ? savedCaches.Clone() : null;
                 return Result(data, records, next, result, [], draws, evidenceReads, levelCaches: caches);
             }
+            if (operation == "currency-change")
+            {
+                var currencyPlayer = new RecoveredStartingPlayer(data, ItemStore.Word(data, 0x4dea), records, []);
+                var currencyWorld = new RecoveredOpeningGame(currencyPlayer, (short)ItemStore.Word(data, 0x482),
+                    (short)ItemStore.Word(data, 0x480), new Dictionary<byte, byte[]>());
+                var currencyItems = new ItemStore(currencyWorld, image, next);
+                List<string> messages = [];
+                ushort result = 0;
+                switch (input.GetProperty("mode").GetString())
+                {
+                    case "pay":
+                        if (!currencyItems.Pay(input.GetProperty("amount").GetUInt32())) throw new ArgumentException("Native176a requires affordable payment.");
+                        break;
+                    case "credit":
+                        ushort[] ids = currencyItems.CreditQuantity(input.GetProperty("index").GetInt32(), input.GetProperty("amount").GetUInt32());
+                        for (int index=0; index<ids.Length; index++)
+                        {
+                            string text = OriginalTextRecovery.Read(image, ids[index]);
+                            if (ids[index] is 0x2bd or 0x2be) text += index == 0 ? OriginalTextRecovery.Read(image, 0x278) :
+                                OriginalTextRecovery.Read(image, 0x42).Replace("%i", OriginalTextRecovery.Read(image, 0x1b1), StringComparison.Ordinal);
+                            messages.Add(text);
+                        }
+                        break;
+                    case "collect":
+                        result = currencyItems.CollectQuantity(input.GetProperty("handle").GetUInt16(), (id, container) =>
+                        {
+                            string text = OriginalTextRecovery.Read(image, id);
+                            if (id is 0x2bd or 0x2be) text += TableItemNameRecovery.ReadBaseName(image, currencyItems.Record(container), data);
+                            messages.Add(text);
+                        }) ? (ushort)1 : (ushort)0;
+                        break;
+                    default: throw new ArgumentException("Unknown native currency operation.");
+                }
+                object? caches = state.TryGetProperty("levelCaches", out var savedCaches) ? savedCaches.Clone() : null;
+                return Result(data, currencyItems.Records, currencyItems.NextHandle, result, messages.ToArray(), draws, evidenceReads, levelCaches: caches);
+            }
             if (operation == "bank-deposit")
             {
                 if (input.EnumerateObject().Any()) throw new ArgumentException("Bank deposit takes no input.");
@@ -172,6 +208,7 @@ internal static class TurnStepDriver
             var world = new RecoveredOpeningGame(player, (short)ItemStore.Word(data, 0x482), (short)ItemStore.Word(data, 0x480), objects);
             if (operation == "merchant-sale")
             {
+                if (data[0x4eb6] != 2) throw new ArgumentException("Native1020:0ed0 sale view context requires the active merchant phase.");
                 ushort handle = input.GetProperty("handle").GetUInt16();
                 byte[] inventory = records[ItemStore.Word(data, 0x4dea)];
                 ushort bag = ItemStore.Word(inventory, 108);
@@ -228,6 +265,7 @@ internal static class TurnStepDriver
                     if (operation == "merchant-sale")
                     {
                         snapshot = session.Sell(input.GetProperty("handle").GetUInt16());
+                        bool acceptedSale = false;
                         if (snapshot.JunkSale is { } confirmation)
                         {
                             saleMessages.Add(confirmation.Text);
@@ -237,6 +275,17 @@ internal static class TurnStepDriver
                                 saleMessages.Add(notice.Text);
                                 snapshot = session.AcknowledgeJunkSale();
                             }
+                            acceptedSale = input.GetProperty("proceed").GetBoolean();
+                        }
+                        if (acceptedSale)
+                        {
+                            // Original0ed0:182f/185d selects destination row1/slot0;
+                            //18bd clamps the source selection once after removal/restoration.
+                            ItemStore.Put(data, 0x4914, 1);
+                            if (ItemStore.Word(data, 0x4b7e) == 65535) ItemStore.Put(data, 0x4b7e, 0);
+                            ushort owner = ItemStore.Word(data, 0x4b6f), selected = ItemStore.Word(data, 0x4b6d);
+                            int count = owner == 0 ? 0 : ItemStore.Word(session.ItemRecords[owner], 36);
+                            ItemStore.Put(data, 0x4b6d, owner == 0 || count == 0 ? (ushort)65535 : selected >= count ? unchecked((ushort)(selected - 1)) : selected);
                         }
                         // Original0ed0 clears the completed mouse-drag state on Yes and No.
                         ItemStore.Put(data, 0x98, 0); ItemStore.Put(data, 0x1c6, 65535); ItemStore.Put(data, 0x1c8, 65535);

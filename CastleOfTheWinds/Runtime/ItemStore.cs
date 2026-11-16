@@ -435,15 +435,18 @@ internal sealed class ItemStore
     public bool Pay(uint amount)
     {
         if (!CurrencyRules.TryPay(Wallet(), amount, out var payment)) return false;
-        ApplyPayment(payment); return true;
+        ApplyPayment(payment, refreshPlayerLoad: false); return true;
     }
-    void ApplyPayment(CurrencyPayment payment)
+    void ApplyPayment(CurrencyPayment payment, bool refreshPlayerLoad)
     {
         ushort wallet = PlayerSlot(14); var coins = Contents(wallet);
         uint[] values = [payment.Wallet.Ones, payment.Wallet.Tens, payment.Wallet.Hundreds, payment.Wallet.Thousands];
         for (int i = 0; i < 4; i++) Put32(Record(coins[i]), 18, values[i]);
         Put32(data, 0x4c62, payment.Wallet.Bank);
-        foreach (var adjustment in payment.Adjustments) ChangeTotals(wallet, adjustment.Add, adjustment.Amount);
+        // Native044a reports reaching the player, but its caller decides whether1ce4 runs.
+        foreach (var adjustment in payment.Adjustments)
+            ChangeTotals(wallet, adjustment.Add, adjustment.Amount, adjustment.Amount, recalculatePlayerLoad: false);
+        if (refreshPlayerLoad) RefreshPlayerLoad();
     }
     // Episode I 1058:18f6: a rejected wallet credit becomes a loose item, then is freed if the bag rejects it.
     public ushort[] CreditQuantity(int index, uint quantity)
@@ -456,7 +459,7 @@ internal sealed class ItemStore
             if (Word(Record(wallet), 43 + index * 5) == 0) return [];
             var handles = Chain(wallet);
             var admission = InventoryEntryRules.Check(Capacities(handles), new(quantity, quantity), Array.IndexOf(handles, player), (data[0x4eb7] & 128) != 0);
-            if (admission.Allowed) { ApplyPayment(CurrencyRules.CreditAdmitted(Wallet(), index, quantity)); return []; }
+            if (admission.Allowed) { ApplyPayment(CurrencyRules.CreditAdmitted(Wallet(), index, quantity), refreshPlayerLoad: false); return []; }
             if (admission.Message != 0) messages.Add(admission.Message);
             messages.Add(0x32e);
         }
@@ -491,7 +494,7 @@ internal sealed class ItemStore
             ChangeTotals(wallet, true, contribution.Weight, contribution.Word10);
             return true;
         }
-        ApplyPayment(CurrencyRules.CreditAdmitted(Wallet(), coin[1] - 1, Read32(coin, 18)));
+        ApplyPayment(CurrencyRules.CreditAdmitted(Wallet(), coin[1] - 1, Read32(coin, 18)), refreshPlayerLoad: true);
         return true;
     }
     public void CreditAdmittedQuantity(int index, uint quantity)
@@ -501,7 +504,7 @@ internal sealed class ItemStore
         var handles = Chain(wallet); var capacities = Capacities(handles);
         if (!InventoryEntryRules.Check(capacities, new(quantity, quantity), Array.IndexOf(handles, player), false).Allowed)
             throw new NotSupportedException("Coin credit requires the original overflow/fallback item path.");
-        ApplyPayment(CurrencyRules.CreditAdmitted(Wallet(), index, quantity));
+        ApplyPayment(CurrencyRules.CreditAdmitted(Wallet(), index, quantity), refreshPlayerLoad: false);
     }
     public void ChangeTotals(ushort container, bool add, uint quantity)
         => ChangeTotals(container, add, quantity, quantity);

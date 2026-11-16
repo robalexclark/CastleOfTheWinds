@@ -3,6 +3,7 @@ namespace CastleOfTheWinds.Game;
 public readonly record struct CurrencyWallet(uint Ones, uint Tens, uint Hundreds, uint Thousands, uint Bank);
 public readonly record struct CurrencyCredit(int DenominationIndex, uint Quantity);
 public readonly record struct CurrencyAdjustment(bool Add, uint Amount);
+// Refresh records native1020:1c96 purse-view invalidation, not1068:1ce4 player-load recalculation.
 public readonly record struct CurrencyPayment(CurrencyWallet Wallet, CurrencyAdjustment[] Adjustments, bool Refresh);
 
 public static class CurrencyRules

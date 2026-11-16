@@ -16,7 +16,7 @@ import runpy
 import struct
 import sys
 from pathlib import Path
-from campaign_route_rules import inventory_transfer_context, apply_inventory_transfer_context
+from campaign_route_rules import MERCHANT_SALE_ADAPTER_LIMITATION, merchant_sale_context, inventory_transfer_context, apply_inventory_transfer_context
 from unicorn import UC_HOOK_CODE, UC_HOOK_INTR
 from unicorn.x86_const import UC_X86_REG_AX, UC_X86_REG_BP, UC_X86_REG_BX, UC_X86_REG_CS, UC_X86_REG_CX, UC_X86_REG_DX, UC_X86_REG_EFLAGS, UC_X86_REG_IP, UC_X86_REG_SP, UC_X86_REG_SS
 
@@ -1072,15 +1072,26 @@ def step(request):
             raise NotImplementedError('1030:23b0 quantity selection during sale is not recovered')
         # This state is normally supplied by the original object-list windows and
         # mouse-down selection. Execute the WHOLE original drag-release operation.
-        for index, window, container, flags in ((0, 2, bag, 0), (1, 3, stock, 1)):
-            row = bytearray(17)
-            struct.pack_into('<H', row, 0, window); row[10] = 2; row[11] = flags
-            struct.pack_into('<HH', row, 13, selected - 15 if index == 0 else 0xffff, container)
-            cpu.mem_write(0xd0000 + 0x4b60 + index * 17, bytes(row))
-        for offset, value in ((0x4cbc, 2), (0x4d88, 1), (0x4914, 0),
-                              (0x01c6, selected - 15), (0x01c8, selected - 15), (0x4d8c, handle), (0x4ebc, 1)):
-            cpu.mem_write(0xd0000 + offset, struct.pack('<H', value))
+        context=merchant_sale_context(request['state'],request['input'])
+        for offset,value in context['before'].items():cpu.mem_write(0xd0000+offset,value)
         env['call'](5, 0x0ed0, [0, 0, 2])
+    elif operation == 'currency-change':
+        inputs=request['input'];mode=inputs.get('mode')
+        if mode not in ('pay','credit','collect'):raise ValueError('Unknown original currency operation')
+        if mode=='collect':
+            handle=inputs.get('handle');player_pointer=heap[word(0x4dea)][0]
+            purse=struct.unpack('<H',cpu.mem_read(0xd0000+player_pointer+113,2))[0]
+            if type(handle) is not int or handle not in heap or not purse:
+                raise ValueError('Currency collect requires an actual purse and coin handle')
+            env['call'](14,0x179a,[purse,handle])
+        else:
+            amount=inputs.get('amount')
+            if type(amount) is not int or not 0<=amount<=0xffffffff:raise ValueError('Currency amount must be uint32')
+            if mode=='pay':env['call'](12,0x176a,[amount&65535,amount>>16])
+            else:
+                index=inputs.get('index')
+                if type(index) is not int or not 0<=index<4:raise ValueError('Currency denomination must be0..3')
+                env['call'](12,0x18f6,[index,amount&65535,amount>>16])
     elif operation == 'bank-deposit':
         if request['input']:
             raise ValueError('Bank deposit takes no input')
@@ -1439,6 +1450,7 @@ def step(request):
     if operation == 'equipment-transfer': result = 0
     if operation in ('container-open', 'container-take', 'item-drop'): result = 0
     if operation in ('merchant-close', 'bank-deposit', 'bank-visit', 'merchant-sale', 'inventory-transfer'): result = 0
+    if operation=='currency-change' and request['input']['mode']!='collect':result=0
     result_data = dict(state=output, result=result, messages=messages, randomDraws=draws,
                 storyPages=story_pages,
                 postedMessages=posted_messages,
@@ -1448,6 +1460,10 @@ def step(request):
                 nativeSpellChoices=native_spell_choices,
                 nativeEffectDispatches=effect_dispatches,
                 nativeAnimationPixelCalls=animation_pixel_calls)
+    if operation=='currency-change':
+        result_data['oracleContract']=dict(name='original-currency-helper',
+            nativeEntry={'pay':'1058:176a','credit':'1058:18f6','collect':'1068:179a'}[request['input']['mode']],
+            wholeNativeCommand=False,scope='complete original currency helper; caller admission and UI/scheduler envelope are separate')
     if operation == 'item-use':
         result_data['oracleContract'] = dict(ITEM_USE_ORACLE_CONTRACT)
     if operation == 'item-use-selection':
@@ -1467,6 +1483,8 @@ def step(request):
             windows={str(handle):window for handle,window in inventory_windows.windows.items()},selectionChecks=inventory_selection_checks)
     if operation in ('merchant-sale', 'inventory-transfer'):
         result_data['oracleContract'] = 'whole-native-1020:0ed0'
+    if operation=='merchant-sale':
+        result_data['comparisonAdapterLimitations']=[MERCHANT_SALE_ADAPTER_LIMITATION]
     if magic_arrow_target is not None or request.get('operation') in ('item-use', 'item-use-selection', 'item-use-command') and request['input'].get('cancel'):
         result_data['targetPrompts'] = magic_arrow_prompts
     if allocation_trace is not None:

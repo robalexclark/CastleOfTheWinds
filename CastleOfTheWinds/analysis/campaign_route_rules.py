@@ -4,12 +4,66 @@ import struct
 
 DIRECTIONS = ((0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1))
 
+MERCHANT_SALE_ADAPTER_LIMITATION = ('Managed/public sale adapter lacks original1020:1890-18d4 pre-time source-count capture before191c->1058:0bb0 inventory-changing callbacks. Active phase2 qualifies the input envelope, not actor inactivity. Strict logical selection comparisons must fail any resulting difference; no fields are excluded.')
+
+def merchant_sale_context(state, inputs):
+    """Declare the original bag/merchant object-list envelope from BEFORE ownership.
+
+    These rows exist only in comparison copies, never in the public session.
+    Logical owner/selection fields remain strict; no native output is copied.
+    Active phase2 is an envelope qualifier, never a promise of paused actors.
+    """
+    data=bytes.fromhex(state['data']);records=state['records']
+    word=lambda raw,offset:struct.unpack_from('<H',raw,offset)[0]
+    handle=inputs.get('handle');shop=word(data,0x5ae)
+    if type(handle) is not int or not 0<handle<=65535 or type(inputs.get('proceed')) is not bool:
+        raise ValueError('Sale context requires an item handle and explicit yes/no decision')
+    if shop not in (0,1,3,4,5,6,7):raise ValueError('Sale context requires an actual retail or junk merchant')
+    if data[0x4eb6]!=2:raise ValueError('Original sale comparison context requires an active phase2 merchant')
+    player=bytes.fromhex(records[str(word(data,0x4dea))]);bag=word(player,108)
+    if not bag or str(bag) not in records:raise ValueError('Sale context requires an actual bag')
+    raw=bytes.fromhex(records[str(bag)]);count=word(raw,36)
+    slots=[word(raw,43+i*5) for i in range(count)]
+    if slots.count(handle)!=1:raise ValueError('Sale context requires unique direct bag ownership')
+    index=slots.index(handle);stock=0 if shop==3 else word(data,0x52e+shop*14)
+    if shop!=3 and (not stock or str(stock) not in records):raise ValueError('Sale context requires actual merchant stock')
+    rows=bytearray(34)
+    for row,owner in ((0,bag),(1,stock)):
+        start=row*17;struct.pack_into('<H',rows,start,row+2);rows[start+10]=2;rows[start+11]=row
+        struct.pack_into('<HH',rows,start+13,index if row==0 else 65535,owner)
+    before={0x4b60:bytes(rows),0x4cbc:struct.pack('<H',2),0x4d88:struct.pack('<H',1),0x4914:bytes(2),
+            0x1c6:struct.pack('<H',index),0x1c8:struct.pack('<H',index),0x4d8c:struct.pack('<H',handle),0x4ebc:struct.pack('<H',1)}
+    return dict(before=before,bagHandle=bag,stockHandle=stock,sourceIndex=index)
+
+
+def merchant_sale_after_context(context, state, entered_yes_tail):
+    """Original0ed0 selection reducer, using this side's actual source count.
+
+    A failed append still reaches the Yes tail; it must not be confused with
+    successful sale/credit. Cancel and early refusal leave selections unchanged.
+    Development limitation: this side's final count is used, while original1890
+    captures it before191c scheduler callbacks. Strict comparison intentionally
+    fails if a callback changes the relevant count/selection; never mask it.
+    """
+    if type(entered_yes_tail) is not bool:raise ValueError('Sale completion requires explicit entered-Yes-tail classification')
+    before=context['before'];rows=bytearray(before[0x4b60]);index=context['sourceIndex']
+    if entered_yes_tail:
+        raw=bytes.fromhex(state['records'][str(context['bagHandle'])]);count=struct.unpack_from('<H',raw,36)[0]
+        selected=65535 if count==0 else index-1 if index>=count else index
+        struct.pack_into('<H',rows,13,selected);struct.pack_into('<H',rows,30,0)
+    after={0x4b60:bytes(rows),0x4cbc:before[0x4cbc],0x4d88:before[0x4d88],0x4914:struct.pack('<H',1 if entered_yes_tail else 0),
+           0x1c6:struct.pack('<H',65535),0x1c8:struct.pack('<H',65535)}
+    return after
+
+
 def inventory_transfer_context(state, inputs):
     """Map semantic transfer input to original1020:0ed0 Win16 selection context.
 
     Resolve ownership ONCE from before-state. Row+15 handles retain their exact
     actual container meaning; this map never changes heap ownership or viewport.
-    Row selections+13 and4914 are the existing six process-local Tier C bytes.
+    Row selections+13 and4914 are logical UI state. Their retained six-byte
+    comparison allowance is unresolved1020:1890 pre-time mapping debt
+    (e1-container-transfer), not incidental/Tier C state.
     """
     data=bytes.fromhex(state['data'])
     records=state['records']

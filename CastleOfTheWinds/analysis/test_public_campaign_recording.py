@@ -66,6 +66,70 @@ class PendingItemHistoryTests(unittest.TestCase):
         with patch.object(subprocess,'run',side_effect=outputs),self.assertRaisesRegex(AssertionError,'Native/public message mismatch'):
             namespace['_compare_public_step']('item-use-command',{'selectionIndex':7},before,expected_state=state,expected_messages=full)
 
+class MerchantSaleContextTests(unittest.TestCase):
+    def prepared(self):
+        data=bytearray(65536);data[0x4eb6]=2;struct.pack_into('<H',data,0x4dea,100);struct.pack_into('<H',data,0x5ae,5);struct.pack_into('<H',data,0x52e+5*14,400)
+        player=bytearray(118);player[9]=128;struct.pack_into('<HH',player,36,15,15);struct.pack_into('<H',player,108,200)
+        bag=bytearray(53);bag[9]=128;struct.pack_into('<H',bag,10,100);struct.pack_into('<HH',bag,36,2,2);struct.pack_into('<H',bag,43,300);struct.pack_into('<H',bag,48,302)
+        stock=bytearray(43);stock[0]=16;stock[9]=128
+        return dict(data=data.hex(),records={'100':player.hex(),'200':bag.hex(),'300':bytes(22).hex(),'302':bytes(22).hex(),'400':stock.hex()},nextHandle=500)
+
+    def test_before_owned_context_and_strict_selection_public_projection(self):
+        from analysis import campaign_route_rules as rules
+        import subprocess
+        source=Path(__file__).with_name('check_dungeon_entry_http.py').read_text()
+        function=next(n for n in ast.parse(source).body if isinstance(n,ast.FunctionDef) and n.name=='_compare_public_step')
+        namespace=vars(rules).copy();namespace.update(ANALYSIS=Path(__file__).resolve().parent,test_now='1993-08-07T14:22:09+00:00',json=json,subprocess=subprocess,step_comparison_diagnostic={},prepare_target_comparison_state=lambda op,inputs,state:state)
+        exec(compile(ast.Module(body=[function],type_ignores=[]),'<whole-public-sale>','exec'),namespace)
+        for yes,remaining,selected in ((False,2,1),(True,2,1),(True,1,0),(True,0,65535)):
+            before=self.prepared();inputs={'handle':302,'proceed':yes};context=rules.merchant_sale_context(before,inputs)
+            public=dict(before,records=dict(before['records']));raw=bytearray.fromhex(public['records']['200']);struct.pack_into('<H',raw,36,remaining);public['records']['200']=raw.hex()
+            expected=rules.apply_inventory_transfer_context(public,context['before']);data=bytearray.fromhex(expected['data'])
+            struct.pack_into('<H',data,0x4914,1 if yes else 0);struct.pack_into('<H',data,0x4b7e,0 if yes else 65535);struct.pack_into('<H',data,0x4b6d,selected)
+            for offset in (0x1c6,0x1c8):struct.pack_into('<H',data,offset,65535)
+            for offset in (0x4d8c,0x4ebc):struct.pack_into('<H',data,offset,0)
+            expected=dict(expected,data=data.hex());response=dict(state=expected,result=0,messages=['quote'],randomDraws=[],unsupported=None,evidenceReads=[])
+            native=dict(response,oracleContract='whole-native-1020:0ed0')
+            for wrong in (False,True):
+                altered=bytearray(data)
+                if wrong:altered[0x4b7e]^=1
+                driver=dict(response,state=dict(expected,data=altered.hex()));native_driver=dict(native,state=driver['state'])
+                outputs=[subprocess.CompletedProcess([],0,stdout=json.dumps(v)) for v in (native_driver,driver)]
+                with self.subTest(yes=yes,count=remaining,wrong=wrong),patch.object(subprocess,'run',side_effect=outputs):
+                    if wrong:
+                        with self.assertRaisesRegex(AssertionError,'Managed step/public gameplay-data mismatch'):namespace['_compare_public_step']('merchant-sale',inputs,before,expected_state=public,expected_messages=['quote'] if yes else ['quote','old'],sale_entered_yes_tail=yes,sale_before_message='old')
+                    else:namespace['_compare_public_step']('merchant-sale',inputs,before,expected_state=public,expected_messages=['quote'] if yes else ['quote','old'],sale_entered_yes_tail=yes,sale_before_message='old')
+        before=self.prepared();inputs={'handle':302,'proceed':False};context=rules.merchant_sale_context(before,inputs)
+        expected=rules.apply_inventory_transfer_context(before,rules.merchant_sale_after_context(context,before,False))
+        driver=dict(state=expected,result=0,messages=['quote'],randomDraws=[],unsupported=None,evidenceReads=[])
+        native=dict(driver,oracleContract='whole-native-1020:0ed0')
+        outputs=[subprocess.CompletedProcess([],0,stdout=json.dumps(v)) for v in (native,driver)]
+        with patch.object(subprocess,'run',side_effect=outputs),self.assertRaisesRegex(AssertionError,'Native/public message mismatch'):
+            namespace['_compare_public_step']('merchant-sale',inputs,before,expected_state=before,expected_messages=['quote','wrong old line'],sale_entered_yes_tail=False,sale_before_message='old')
+        self.assertEqual(bytes.fromhex(before['data'])[0x4cbc:0x4cbe],bytes(2))
+
+    def test_whole_sale_helper_resolves_then_acknowledges_before_comparing(self):
+        source=Path(__file__).with_name('check_dungeon_entry_http.py').read_text();function=next(n for n in ast.parse(source).body if isinstance(n,ast.FunctionDef) and n.name=='sell_carried_item')
+        for proceed,notice in ((False,False),(True,False),(True,True)):
+            calls=[];compared=[];dev_count=0
+            def http(path,body=None):
+                nonlocal dev_count
+                calls.append((path,body))
+                if path=='/api/games/g':return {'state':{'message':'old'}}
+                if path.endswith('/step-state'):dev_count+=1;return {'state':{'stage':dev_count}}
+                if path.endswith('/merchant/sell'):return {'message':'old','junkSale':{'text':'quote','identificationNotice':False,'handle':302}}
+                if path.endswith('/resolve') and notice:return {'message':'old','junkSale':{'text':'identified','identificationNotice':True}}
+                return {'message':'new' if proceed else 'old','junkSale':None,'deathReason':None}
+            def compare(*args,**kwargs):
+                self.assertEqual(dev_count,2);self.assertEqual(args[0],'merchant-sale');compared.append(kwargs)
+                return dict(status='native-managed-public-match',randomDraws=0)
+            ns=dict(http_request=http,compare_public_step=compare,death_comparisons=[])
+            exec(compile(ast.Module(body=[function],type_ignores=[]),'<complete-sale-helper>','exec'),ns)
+            with contextlib.redirect_stdout(io.StringIO()):ns['sell_carried_item']('/api/games/g',302,proceed)
+            self.assertEqual([p.rsplit('/',1)[-1] for p,b in calls if b is not None],['sell','resolve']+(['acknowledge'] if notice else []))
+            self.assertEqual(compared[0]['sale_entered_yes_tail'],proceed)
+            self.assertEqual(compared[0]['expected_messages'],['quote']+(['identified'] if notice else [])+(['new'] if proceed else ['old']))
+
 
 PROFILE = {
     'attributes': [72, 50, 50, 50], 'female': False, 'startingSpell': 0,

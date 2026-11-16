@@ -6,7 +6,7 @@ import hashlib,json,os,struct,subprocess,sys,time,urllib.request,urllib.error
 from pathlib import Path
 from collections import deque
 from check_public_save_restart import prepare_original_item_use
-from campaign_route_rules import pending_item_target_public_messages, inventory_transfer_context, apply_inventory_transfer_context, CampaignTrainingProgress, campaign_descent_ready
+from campaign_route_rules import MERCHANT_SALE_ADAPTER_LIMITATION, merchant_sale_context, merchant_sale_after_context, pending_item_target_public_messages, inventory_transfer_context, apply_inventory_transfer_context, CampaignTrainingProgress, campaign_descent_ready
 from campaign_route_rules import is_recovery_town, town_service_events, campaign_recovery_sale_candidate, DIRECTIONS as directions, actor_safe, adjacent_actor_action, armor_protection_bonus, campaign_church_service, campaign_depth_target_reached, campaign_phase_door_position_is_new, campaign_recovery_funding_target, campaign_town_stair_order, can_rest_for_health, campaign_recovery_item_types, campaign_training_target, canonicalize_record_handles, choose_armor_upgrade, choose_retreat_action, choose_secret_route, floor_item_tiles, has_player_shield, has_timed_effect, is_container_record, is_cure_poison_item, is_mana_restoration_item, is_synchronous_healing_item, native_comparison_clock_matches, nearest_campaign_target_order, nearest_target_order, normalize_actor_refresh_latch, normalize_native_bitmap_handles, normalize_native_key_bindings, normalize_timed_queue_tail, retain_campaign_target, route_prefix_to_actor, safer_target_order, safer_training_target_order, secret_door_search_positions, should_cast_campaign_heal, should_cast_campaign_phase_door, should_cast_campaign_shield, should_refresh_final_floor, should_replace_campaign_checkpoint, should_retreat_for_poison, should_rest_for_mana, town_return_connectors, training_actor_positions as eligible_training_actor_positions, training_actor_profiles as eligible_training_actor_profiles
 BASE=os.environ.get('CASTLE_HTTP_BASE','http://127.0.0.1:5080')
 os.environ['CASTLE_HTTP_BASE']=BASE
@@ -163,9 +163,9 @@ def cast_magic_arrow_at_adjacent_actor(prefix,state,allowed_targets=None):
           comparison['status'],'RNG',comparison['randomDraws'])
     return cast
 
-def compare_public_step(operation,inputs,state,expected_state=None,expected_messages=None,return_states=False,pending_item_history=None):
+def compare_public_step(operation,inputs,state,expected_state=None,expected_messages=None,return_states=False,pending_item_history=None,sale_entered_yes_tail=None,sale_before_message=None):
     try:
-        return _compare_public_step(operation,inputs,state,expected_state,expected_messages,return_states,pending_item_history=pending_item_history)
+        return _compare_public_step(operation,inputs,state,expected_state,expected_messages,return_states,pending_item_history=pending_item_history,sale_entered_yes_tail=sale_entered_yes_tail,sale_before_message=sale_before_message)
     except Exception as error:
         diagnostic={'operation':operation,'input':inputs,'error':str(error),'state':state,
                     'publicAfterStep':expected_state,**step_comparison_diagnostic}
@@ -248,15 +248,16 @@ def prepare_target_comparison_state(operation,inputs,state):
             struct.pack_into('<H',data,0x4d88,1)
     return dict(state,data=data.hex()) if data.hex()!=state['data'] else state
 
-def _compare_public_step(operation,inputs,state,expected_state=None,expected_messages=None,return_states=False,pending_item_history=None):
+def _compare_public_step(operation,inputs,state,expected_state=None,expected_messages=None,return_states=False,pending_item_history=None,sale_entered_yes_tail=None,sale_before_message=None):
     if operation=='unrecovered-player-input':
         raise NotImplementedError('Native step-driver operation is missing for public action '+str(inputs.get('action')))
-    if operation in ('queued-movement','health-rest','mana-rest','spell-magic-arrow','container-take','item-drop','inventory-transfer'):
+    if operation in ('queued-movement','health-rest','mana-rest','spell-magic-arrow','container-take','item-drop','inventory-transfer','merchant-sale'):
         inputs=dict(inputs)
         inputs.setdefault('animationClockCentiseconds',list(range(0,102400,100)))
         inputs.setdefault('localDateTime',test_now)
     transfer_context=inventory_transfer_context(state,inputs) if operation=='inventory-transfer' else None
-    comparison_state=(apply_inventory_transfer_context(state,transfer_context['before']) if transfer_context
+    sale_context=merchant_sale_context(state,inputs) if operation=='merchant-sale' else None
+    comparison_state=(apply_inventory_transfer_context(state,(sale_context or transfer_context)['before']) if sale_context or transfer_context
                       else prepare_target_comparison_state(operation,inputs,state))
     request_line=json.dumps({'operation':operation,'input':inputs,'state':comparison_state},separators=(',',':'))+'\n'
     native_process=subprocess.run([str(ANALYSIS/'venv/bin/python'),str(ANALYSIS/'turn_driver.py'),],input=request_line,
@@ -317,8 +318,9 @@ def _compare_public_step(operation,inputs,state,expected_state=None,expected_mes
         # Spell cast comparisons exclude only GDI stock-selection bytes, not gameplay state.
         native_data[0x4140:0x4144]=managed_data[0x4140:0x4144]
     if transfer_context:
-        # Existing whole1020:0ed0 Tier C selection contract: row+13 indices and
-        #4914 active window index. Actual row+15 container references stay strict.
+        # Retained partial inventory-transfer adapter allowance: row+13 and4914
+        # are unresolved logical UI mapping (1020:1890; e1-container-transfer),
+        # not incidental/Tier C. Actual row+15 references remain strict.
         for offset in (0x4b6d,0x4b6e,0x4b7e,0x4b7f,0x4914,0x4915):
             native_data[offset]=managed_data[offset]=0
     normalize_native_bitmap_handles(native_data,managed_data)
@@ -356,6 +358,8 @@ def _compare_public_step(operation,inputs,state,expected_state=None,expected_mes
         # its target lookup at the new position would prepare a different next move.
         expected_prepared=expected_state if operation in ('queued-movement','merchant-close','inventory-transfer') else prepare_target_comparison_state(operation,inputs,expected_state)
         if transfer_context:expected_prepared=apply_inventory_transfer_context(expected_state,transfer_context['after'])
+        if sale_context:
+            expected_prepared=apply_inventory_transfer_context(expected_state,merchant_sale_after_context(sale_context,expected_state,sale_entered_yes_tail))
         expected_data=bytearray.fromhex(expected_prepared['data'])[:0x6000]
         if transfer_context:
             managed_public_data=bytearray(managed_public_data)
@@ -376,13 +380,21 @@ def _compare_public_step(operation,inputs,state,expected_state=None,expected_mes
         if 'target' in inputs or inputs.get('cancel'):
             raise AssertionError('Pending item history projection covers only initial target setup')
         public_messages=pending_item_target_public_messages(operation,state,native,managed,pending_item_history)
+    if (expected_messages is not None and public_messages!=expected_messages and sale_context and
+            sale_entered_yes_tail is False and isinstance(sale_before_message,str)):
+        known=sale_before_message.split('\r\n') if sale_before_message else []
+        if len(known)+len(native['messages'])>30:raise NotImplementedError('Unvalidated1048:00ca sale history transport may evict known BEFORE lines')
+        original=bytes.fromhex(state['data']);after=bytes.fromhex(native['state']['data'])
+        if native['randomDraws'] or original[0x3cfa:0x3cfe]!=after[0x3cfa:0x3cfe]:
+            raise AssertionError('Sale without Yes tail unexpectedly advanced gameplay')
+        public_messages=native['messages']+known
     if expected_messages is not None and public_messages!=expected_messages:
         raise AssertionError(('Native/public message mismatch',operation,public_messages,expected_messages))
     result={'status':'native-managed-public-match' if expected_state is not None else 'native-managed-match',
             'randomDraws':len(native['randomDraws']),'messages':native['messages']}
     result['messageComparison']='emission-delta'
     if public_messages!=native['messages']:
-        result['messageComparison']='pending-target-known-history'
+        result['messageComparison']='sale-no-tail-known-history' if sale_context else 'pending-target-known-history'
         result['retainedBefore']=len(public_messages)-len(native['messages'])
         result['publicMessages']=public_messages
     if operation=='item-use':
@@ -403,8 +415,13 @@ def _compare_public_step(operation,inputs,state,expected_state=None,expected_mes
         if ('target' in inputs or inputs.get('cancel')) and contract.get('wholeTargetLifecycle') is not False:
             raise AssertionError('Existing target continuation must remain explicitly partial')
         result['oracleContract']=contract
+    if sale_context:
+        if native.get('oracleContract')!='whole-native-1020:0ed0':raise AssertionError('Sale requires whole original drag-release caller')
+        result['oracleContract']=native['oracleContract']
+        result['comparisonAdapterLimitations']=[MERCHANT_SALE_ADAPTER_LIMITATION]
+        result['inputContext']='BEFORE-derived bag/merchant rows; logical selection reducer strict, no excluded bytes'
     if transfer_context:
-        result['inputContext']='before-ownership-derived Win16 selection; six documented Tier C selection bytes only'
+        result['inputContext']='before-ownership-derived selection; unresolved six-byte logical UI adapter debt (e1-container-transfer, 1020:1890)'
     if return_states:result.update(nativeState=native['state'],managedState=managed['state'])
     return result
 
@@ -480,11 +497,32 @@ def rest_for_mana(prefix):
     if not result.get('deathReason'):checkpoint_floor(result,game_id)
     return result
 
-def sell_carried_item(prefix, handle):
-    result=request(prefix+'/merchant/sell',{'handle':handle})
-    if result.get('junkSale'):result=request(prefix+'/merchant/sale/resolve',{'proceed':True})
-    if result.get('junkSale',{} ) and result['junkSale']['identificationNotice']:
-        result=request(prefix+'/merchant/sale/acknowledge',{})
+def sell_carried_item(prefix, handle, proceed=True):
+    if type(proceed) is not bool:raise ValueError('Sale decision must be explicit yes/no')
+    game_id=prefix.split('/')[-1]
+    before_public=http_request(prefix)['state']
+    before=http_request('/__dev/games/'+game_id+'/step-state')['state']
+    result=http_request(prefix+'/merchant/sell',{'handle':handle})
+    modal=[];entered_yes_tail=False
+    if result.get('junkSale'):
+        if result['junkSale']['identificationNotice']:raise AssertionError('Sale must begin with a decision quote')
+        if result['junkSale']['handle']!=handle:raise AssertionError('Sale quote names another item')
+        if result['message']!=before_public['message']:raise AssertionError('Sale quote changed the retained BEFORE message block')
+        modal.append(result['junkSale']['text'])
+        result=http_request(prefix+'/merchant/sale/resolve',{'proceed':proceed})
+        entered_yes_tail=proceed
+        if result.get('junkSale'):
+            if not proceed or not result['junkSale']['identificationNotice']:raise AssertionError('Unexpected sale modal continuation')
+            if result['message']!=before_public['message']:raise AssertionError('Sale identification notice changed retained BEFORE history')
+            modal.append(result['junkSale']['text'])
+            result=http_request(prefix+'/merchant/sale/acknowledge',{})
+    if result.get('junkSale'):raise AssertionError('Whole sale comparison cannot run while a modal is pending')
+    after=http_request('/__dev/games/'+game_id+'/step-state')['state']
+    comparison=compare_public_step('merchant-sale',{'handle':handle,'proceed':proceed},before,expected_state=after,
+        expected_messages=modal+(result['message'].split('\r\n') if result['message'] else []),
+        sale_entered_yes_tail=entered_yes_tail,sale_before_message=before_public['message'])
+    if result.get('deathReason'):death_comparisons.append(comparison)
+    print('PUBLIC_ITEM_SALE',handle,'yes-tail',entered_yes_tail,comparison['status'],'RNG',comparison['randomDraws'])
     return result
 
 def stop_campaign_readiness(reason, state, **details):
