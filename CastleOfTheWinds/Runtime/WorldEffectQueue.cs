@@ -90,6 +90,23 @@ internal static class WorldEffectQueue
         (>= 96 and <= 99) or 102 or (>= 107 and <= 109) or (>= 116 and <= 119) or
         (>= 121 and <= 123) or 128 or 129 or (>= 135 and <= 139) or (>= 146 and <= 165);
 
+    // Original1080:0b7e ->10a8:01e0: nested070a uses only the spell index.
+    internal static bool TryMapRecoveryProducer(TimedEffect producer, out TimedEffect callback)
+    {
+        callback = producer;
+        if (producer.Type != 105) return false;
+        callback = producer.Parameter switch
+        {
+            0 => producer with { Type = 100, Parameter = 20, Arg0 = 8, Arg1 = 0 },
+            14 => producer with { Type = 100, Parameter = 40, Arg0 = 16, Arg1 = 0 },
+            27 => producer with { Type = 100, Parameter = 60, Arg0 = 24, Arg1 = 0 },
+            30 => producer with { Type = 100, Parameter = 100, Arg0 = 32, Arg1 = 0 },
+            12 => producer with { Type = 120, Parameter = 0, Arg0 = 0, Arg1 = 0 },
+            _ => producer
+        };
+        return callback.Type != producer.Type;
+    }
+
     static bool ResistanceChange(TimedEffect effect) => effect.Type is >= 0x23 and <= 0x2d or 0x3d or 0x3e or 0x3f or 0x46 or 0x47 or 0x48 or 0x49 or 0x5d;
     static bool Supported(TimedEffect effect) => effect.Type is 0x0d or 0x0e or 0x19 or 0x1a or 0x20 or 0x39 or 0x3a or 0x3c or 0x40 or 0x5c or 0x5f or 0x64 or 0x65 or 0x67 or 0x68 or 0x69 or 0x6a or 0x78 or 0x7c or 0x7d or 0x7e or >= 0x6e and <= 0x72 or 0x73 or 0x8c or 0x8d or 0x8e or 0x8f or 0x90 || ResistanceChange(effect) || IsNativeNoOp(effect.Type);
 
@@ -228,18 +245,13 @@ internal static class WorldEffectQueue
                     (ushort)(effect.Parameter - 0x12), unchecked((ushort)(ItemStore.Word(data, 0x4d04) + 10))));
                 return;
             }
-            // Native 10a8:01e0 maps indices0 and0x0e to healing callbacks with different limits.
-            if (effect.Type == 0x69)
+            if (TryMapRecoveryProducer(effect, out var recovery)) effect = recovery;
+            else if (effect.Type == 0x69)
                 effect = effect.Parameter switch
                 {
-                    0 => effect with { Type = 0x64, Parameter = 20, Arg0 = 8 },
                     1 => effect with { Type = 0x5c },
                     9 => effect with { Type = 0x5f },
-                    0x0c => effect with { Type = 0x78, Parameter = 0, Arg0 = 0, Arg1 = 0 },
-                    0x0e => effect with { Type = 0x64, Parameter = 40, Arg0 = 16 },
                     0x1a => effect with { Type = 0x7e },
-                    0x1b => effect with { Type = 0x64, Parameter = 60, Arg0 = 24 },
-                    0x1e => effect with { Type = 0x64, Parameter = 100, Arg0 = 32 },
                     _ => effect
                 };
             if (effect.Type == 0x90 || IsNativeNoOp(effect.Type)) return;

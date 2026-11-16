@@ -13,6 +13,7 @@ public static class HealingItemUseSelfTest
         CheckAnimationRandom();
         CheckVisibleHealingAnimationSession(games[0]);
         CheckRenderedItemContinuation(games[0]);
+        CheckRenderedItemContinuation(games[0], recoveryProducer: true);
         string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..", "CastleOfTheWinds/evidence/ghidra/healing-item-use-episode-1.json.gz"));
         using var file = File.OpenRead(path); using var input = new GZipStream(file, CompressionMode.Decompress); using var oracle = JsonDocument.Parse(input);
         var root = oracle.RootElement;
@@ -360,12 +361,14 @@ public static class HealingItemUseSelfTest
             }
             byte[] malformedPoison = poisonRecord.ToArray(); malformedPoison[2]++;
             CheckSupportedPropertyVariant(games[0], malformedPoison); ItemStore.Put(malformedPoison,12,0x13fe); CheckSupportedPropertyVariant(games[0], malformedPoison); ItemStore.Put(malformedPoison,12,0x1069);
+            bool recoveredProducer = WorldEffectQueue.TryMapRecoveryProducer(new TimedEffect(0,105,ItemStore.Word(malformedPoison,16),0,0), out _);
+            if (recoveredProducer) { CheckSupportedPropertyVariant(games[0], malformedPoison); ItemStore.Put(malformedPoison,16,10); }
             ushort malformedPoisonHandle = AttachItem(malformedPoisonSession, games[0], malformedPoison);
             if (malformedPoisonSession.SnapshotBagComposition().Bag.Single(item => item.Handle == malformedPoisonHandle).CanUse)
                 throw new InvalidDataException("A modified poison-cure record was admitted for use.");
             byte[] poisonGuardedData = malformedPoisonSession.Data.ToArray(); var poisonGuardedRecords = malformedPoisonSession.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray()); bool poisonRefused = false;
             try { UseComponentItem(malformedPoisonSession, malformedPoisonHandle); }
-            catch (NotSupportedException error) when (error.Message == "This item-use effect is still being reconstructed.") { poisonRefused = true; }
+            catch (NotSupportedException error) when (recoveredProducer ? error.Message.Contains("blocking Identify",StringComparison.Ordinal) : error.Message == "This item-use effect is still being reconstructed.") { poisonRefused = true; }
             if (!poisonRefused || !malformedPoisonSession.Data.SequenceEqual(poisonGuardedData) || malformedPoisonSession.ItemRecords.Count != poisonGuardedRecords.Count ||
                 poisonGuardedRecords.Any(pair => !malformedPoisonSession.ItemRecords.TryGetValue(pair.Key, out var raw) || !raw.SequenceEqual(pair.Value)))
                 throw new InvalidDataException("Modified poison-cure use did not refuse before changing game state.");
@@ -440,12 +443,14 @@ public static class HealingItemUseSelfTest
                 trace.GetProperty("kind").GetByte() == levitationKind && trace.GetProperty("subtype").GetUInt16() == levitationSubtype).GetProperty("itemHex").GetString()!);
             malformedLevitation[16]++;
             if (levitationKind == 1) { CheckSupportedPropertyVariant(games[0], malformedLevitation); continue; }
+            CheckSupportedPropertyVariant(games[0], malformedLevitation); // Original11+1 is the now-recovered cure producer12.
+            ItemStore.Put(malformedLevitation,16,10);
             ushort malformedLevitationHandle = AttachItem(session, games[0], malformedLevitation);
             if (session.SnapshotBagComposition().Bag.Single(item => item.Handle == malformedLevitationHandle).CanUse)
                 throw new InvalidDataException("A modified Levitation item record was admitted for use.");
             guardedData = session.Data.ToArray(); guardedRecords = session.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray()); refused = false;
             try { UseComponentItem(session, malformedLevitationHandle); }
-            catch (NotSupportedException error) when (error.Message == "This item-use effect is still being reconstructed.") { refused = true; }
+            catch (NotSupportedException error) when (error.Message.Contains("blocking Identify", StringComparison.Ordinal)) { refused = true; }
             if (!refused || !session.Data.SequenceEqual(guardedData) || session.ItemRecords.Count != guardedRecords.Count ||
                 guardedRecords.Any(pair => !session.ItemRecords.TryGetValue(pair.Key, out var raw) || !raw.SequenceEqual(pair.Value)))
                 throw new InvalidDataException("Modified Levitation use did not refuse before changing game state.");
@@ -601,7 +606,7 @@ public static class HealingItemUseSelfTest
         Console.WriteLine($"PASS explicit bag-component item use (not native menu ownership): {count} native traces cover Distillation of Water, Potion of Blindness (native type102 no-op), Heroism, Elixir of Speed, elemental resistance potions and scrolls, four resistance-mixture potions, Gain Level, healing, Shield, Phase Door and spell-learning scrolls, fear/attribute restoration, four single-attribute restore potions and eight attribute potions, Invisibility and True Sight, Levitation potion/scroll, mana restoration, Neutralize Poison potion/scroll, Detect Monsters potion/scroll, Detect Objects, Detect Traps potion/scroll, Map Quadrant/Map Level scrolls, the level-six story parchment and Hrungnir's amulet, including reveal, expiry, page state, spell-choice deferral, messages, timed-list cleanup, item retention/consumption, time, detection RNG and Phase Door relocation on native-save levels3–5.");
     }
 
-    static void CheckRenderedItemContinuation(NeImage image)
+    static void CheckRenderedItemContinuation(NeImage image, bool recoveryProducer = false)
     {
         var clock = new OpeningCastingSelfTest.CastingClock();
         var session = new OpeningGameSession(image, [45,45,45,45], animationTimeProvider: clock);
@@ -618,7 +623,8 @@ public static class HealingItemUseSelfTest
         uint random = 0;
         byte[] factory = ConsumableItemFactoryRules.Create(new(64,2,1,0), ItemDataRecovery.ReadBuilderSegment(image), StartingSpellRecovery.ReadTable(image), ref random);
         byte[] item = factory[..12].Concat(new byte[20]).ToArray(); item[10] = 0x22;
-        ItemStore.Put(item,12,0x5064); ItemStore.Put(item,14,4); ItemStore.Put(item,16,7); ItemStore.Put32(item,18,0);
+        ItemStore.Put(item,12,recoveryProducer ? (ushort)0x5069 : (ushort)0x5064); ItemStore.Put(item,14,4);
+        ItemStore.Put(item,16,recoveryProducer ? (ushort)0 : (ushort)7); ItemStore.Put32(item,18,0);
         ItemStore.Put(item,22,0x1069); ItemStore.Put(item,26,10); // A real blocking producer, not an out-of-table no-op.
         ushort handle = items.Allocate(item);
         if (!items.InsertPlayer(7,handle)) throw new InvalidDataException("Animation hand setup failed.");
@@ -1196,12 +1202,14 @@ public static class HealingItemUseSelfTest
         var guarded = new OpeningGameSession(image, [45, 45, 45, 45], animationTimeProvider: new AdvancingAnimationClock()); byte[] malformed = item.ToArray(); malformed[2]++;
         CheckSupportedPropertyVariant(image, malformed);
         malformed[8] |= 4; malformed[10] = 0x11; ItemStore.Put(malformed,12,0x13fe); CheckSupportedPropertyVariant(image, malformed); ItemStore.Put(malformed,12,0x1069);
+        CheckSupportedPropertyVariant(image, malformed); // Preserve the former105/0 control as a recovered producer.
+        ItemStore.Put(malformed,16,10);
         ushort malformedHandle = AttachItem(guarded, image, malformed); byte[] guardedDataBefore = guarded.Data.ToArray();
         var recordsBefore = guarded.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray()); bool refused = false;
         if (guarded.SnapshotBagComposition().Bag.Single(entry => entry.Handle == malformedHandle).CanUse)
             throw new InvalidDataException("Modified Distillation of Water was offered as usable.");
         try { UseComponentItem(guarded, malformedHandle); }
-        catch (NotSupportedException error) when (error.Message == "This item-use effect is still being reconstructed.") { refused = true; }
+        catch (NotSupportedException error) when (error.Message.Contains("blocking Identify", StringComparison.Ordinal)) { refused = true; }
         if (!refused || !guarded.Data.SequenceEqual(guardedDataBefore) || recordsBefore.Any(pair => !guarded.ItemRecords.TryGetValue(pair.Key, out var raw) || !raw.SequenceEqual(pair.Value)))
             throw new InvalidDataException("Modified Distillation of Water did not refuse before mutation.");
     }
@@ -1869,7 +1877,7 @@ public static class HealingItemUseSelfTest
         if ((ItemStore.Word(item, 12) & 0x3ff) != 105)
         {
             // Original2096 is synchronous presentation-only. Direct callbacks now
-            // finish through the native ordered item boundary;105 retains its cursor.
+            // finish through the native ordered item boundary; legacy105 detection uses its existing ring frames.
             if (started.Casting is not null || started.Message != detectMessage ||
                 started.Clock - clockBefore != ActionCostRules.ScaleRatio(100, ItemStore.Word(session.Data, 0x4d16), ItemStore.Word(session.Data, 0x4d14)) ||
                 ItemStore.Read32(session.Data, 0x4eb2) != expectedRandom || session.Data[knowledgeOffset] != (byte)(knowledgeBefore | (1 << (subtype & 7))) ||

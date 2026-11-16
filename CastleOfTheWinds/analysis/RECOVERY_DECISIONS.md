@@ -1,5 +1,14 @@
 # Recovery decisions
 
+## 2026-11-16: five shared nonmodal105 recovery producers
+
+- Recover only01e0 indices0/14/27/30 (nested100 healing20/8,40/16,60/24,100/32) and12 (nested120 poison cure). Original070a:0b7e..0b89 passes(0,Parameter); nested070a forces message1/reverse0 and ignores the outer argument tuple. There is no mana/learning lookup, extra cost, target cursor or merchant-close in these arms;01e0's1e2e tail is inert in the supplied binary.
+- Extract the existing world-effect mapping into one pure shared normalization and feed its local tuple into the existing ordered100/120 callbacks/rendered2470 continuation. Do not rewrite source or queue descriptors, duplicate effect arithmetic or add another interpreter. Generic use eligibility and execution accept the same five operations independently of names/value/storage/profile.
+- Strict whole-native development checks cover animations on/off, arbitrary ignored arguments, custom name/value/capacity14/sparebytes/zero mana, low16 multiplication and signed/overmaximum health boundaries, both poison queues, real phase2 merchant retention, compound healing/cure/target order, cooldown-skipped modal control, and scheduled allocation-false normal tail. The allocation-warning proof retains the existing post-scripted-OK boundary.
+- Preserve explicit former105/0 controls as positive native regressions; use actual blocking105/10 for their late-atomic controls. The original chargedkind5 factory control has parameter1 (Detection), not0: its first attempted relabel as a positive failed on the still-unintegrated operation, and the SAME original negative was retained unchanged. No producer1 implementation or passing-input substitution was made.
+- C# cross-frame rollback is exercised for both direct100 and nested105/0 with source-array identity, nonempty genuine floor cache, pending stories, UI, ordered RNG and retry semantics. Modal10/17, other105 producers, scheduled-player105 and the previously named rendering/modal/window boundaries remain partial. No fixture, reservation, campaign action or status promotion.
+
+
 ## 2026-11-16: native one-second particle animation and ordered-item continuation
 
 - Original2470:24f2 and228a:230f use start+100 centiseconds, not start. Same subsecond factory/hold/wholeUse input exposed3008 native versus308 managed RNG draws before the correction; subsecond/midnight healing and Shield now compare strict state/messages/ordered RNG.

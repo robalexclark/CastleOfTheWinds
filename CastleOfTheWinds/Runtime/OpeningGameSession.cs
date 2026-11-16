@@ -1273,22 +1273,25 @@ public sealed class OpeningGameSession
                     continue;
                 }
                 ushort effect = (ushort)(word & 0x3ff);
+                var callback = new TimedEffect(0, effect, ItemStore.Word(planned, offset + 4), ItemStore.Word(planned, offset + 6), ItemStore.Word(planned, offset + 8));
+                if (WorldEffectQueue.TryMapRecoveryProducer(callback, out var recovery)) callback = recovery;
+                effect = callback.Type;
                 if (PlayerExpiryQueue.SupportsScalar(effect) || WorldEffectQueue.IsEpisodeOneNoOp(effect))
                 {
                     immediateExecuted = true;
                     ItemStore.Put(Data, 0x4c28, handle);
                     if (!WorldEffectQueue.IsEpisodeOneNoOp(effect)) PlayerExpiryQueue.ApplyScalar(world.Player.Data, image, items,
-                        new TimedEffect(0, effect, ItemStore.Word(planned, offset+4), ItemStore.Word(planned, offset+6), ItemStore.Word(planned, offset+8)), messages.Add);
+                        new TimedEffect(0, effect, callback.Parameter, callback.Arg0, callback.Arg1), messages.Add);
                     ItemStore.Put(Data, 0x4c28, 0);
                     continue;
                 }
-                else if (effect == 105 && WorldEffectQueue.IsTargetSpell(ItemStore.Word(planned, offset+4)))
+                else if (effect == 105 && WorldEffectQueue.IsTargetSpell(callback.Parameter))
                 {
                     // Original01e0/07b4 RETURNS with globals032a/0830 pending.
                     //1522 keeps executing descriptors, then consumes/stores032e now.
                     immediateExecuted = true;
                     ItemStore.Put(Data, 0x4c28, handle);
-                    levels.BeginChargedTarget(ItemStore.Word(planned, offset+4));
+                    levels.BeginChargedTarget(callback.Parameter);
                     targetProduced = true;
                     messages.Add(OriginalTextRecovery.Read(image, 0x206));
                     ItemStore.Put(Data, 0x4c28, 0);
@@ -1296,7 +1299,7 @@ public sealed class OpeningGameSession
                 }
                 else if (effect == 105)
                 {
-                    ushort producer = ItemStore.Word(planned, offset+4);
+                    ushort producer = callback.Parameter;
                     string missingOperation = producer == 10
                         ? "Native1080:070a/10a8:1308/1030:019c blocking Identify inside ordered1068:1522 requires its modal return continuation."
                         : $"Native1080:070a/10a8:01e0 non-target producer{producer} is not integrated with ordered1068:1522.";
@@ -1330,13 +1333,13 @@ public sealed class OpeningGameSession
                     else if (effect is >= 35 and <= 45 or 61 or 62 or 63 or 70 or 71 or 72 or 73)
                     {
                         string? notice = PlayerExpiryQueue.ApplyResistanceChange(world.Player.Data, image,
-                            new TimedEffect(0, effect, ItemStore.Word(planned, offset + 4), ItemStore.Word(planned, offset + 6), ItemStore.Word(planned, offset + 8)),
+                            new TimedEffect(0, effect, callback.Parameter, callback.Arg0, callback.Arg1),
                             CombatDataRecovery.ReadResistanceMessages(image));
                         if (notice is not null) messages.Add(notice);
                     }
                     else if (effect == 100)
                     {
-                        ushort percent = ItemStore.Word(planned, offset + 4), minimum = ItemStore.Word(planned, offset + 6);
+                        ushort percent = callback.Parameter, minimum = callback.Arg0;
                         string notice = OriginalTextRecovery.Read(image, 0x69).Replace("%i", OriginalTextRecovery.Read(image, 0x383), StringComparison.Ordinal);
                         void Apply() => ItemStore.Put(Data, 0x4cfc, HealingItemRules.Heal(Word(0x4cfc), Word(0x4cfe), percent, minimum));
                         if (Word(0xb6) != 0 && Data[0x4eb6] == 1) return AnimateItem(index + 1, Apply, notice);
@@ -1345,7 +1348,7 @@ public sealed class OpeningGameSession
                     else if (effect == 114)
                     {
                         short mana = ManaRestorationItemRules.Restore(unchecked((short)Word(0x4d00)), unchecked((short)Word(0x4d02)),
-                            ItemStore.Word(planned, offset + 4), ItemStore.Word(planned, offset + 6), out bool worked);
+                            callback.Parameter, callback.Arg0, out bool worked);
                         if (worked)
                         {
                             string notice = OriginalTextRecovery.Read(image, 0x69).Replace("%i", OriginalTextRecovery.Read(image, 0x3c8), StringComparison.Ordinal);
@@ -1730,7 +1733,8 @@ public sealed class OpeningGameSession
                 if (PlayerExpiryQueue.SupportsItemProducer(new TimedEffect(0,(ushort)(word&0x3ff),0,0,0))) recovered = true;
                 continue;
             }
-            if ((word & 0x3ff) == 105 && WorldEffectQueue.IsTargetSpell(ItemStore.Word(item, offset+4)) || PlayerExpiryQueue.SupportsScalar((ushort)(word & 0x3ff)) || PlayerExpiryQueue.SupportsContextualItem((ushort)(word & 0x3ff)) || WorldEffectQueue.IsEpisodeOneNoOp((ushort)(word & 0x3ff)) || (word & 0x3ff) is 100 or 114 or 120 or 101 or 115 or >= 35 and <= 45 or 60 or 61 or 62 or 63 or 70 or 71 or 72 or 73) recovered = true;
+            if ((word & 0x3ff) == 105 && (WorldEffectQueue.IsTargetSpell(ItemStore.Word(item, offset+4)) ||
+                WorldEffectQueue.TryMapRecoveryProducer(new TimedEffect(0,105,ItemStore.Word(item,offset+4),0,0), out _)) || PlayerExpiryQueue.SupportsScalar((ushort)(word & 0x3ff)) || PlayerExpiryQueue.SupportsContextualItem((ushort)(word & 0x3ff)) || WorldEffectQueue.IsEpisodeOneNoOp((ushort)(word & 0x3ff)) || (word & 0x3ff) is 100 or 114 or 120 or 101 or 115 or >= 35 and <= 45 or 60 or 61 or 62 or 63 or 70 or 71 or 72 or 73) recovered = true;
         }
         return recovered || !active;
     }

@@ -284,6 +284,8 @@ class TurnDriverTest(unittest.TestCase):
         raw=bytearray(template[:12])+bytearray(20);raw[10]=0x22
         struct.pack_into('<5H',raw,12,0x105c,0,0,0,0);struct.pack_into('<5H',raw,22,0x1069,0,0,0,0)
         candidate=dict(original,records=dict(original['records'],**{str(handle):raw.hex()}))
+        self.compare(dict(operation='item-use-selection',state=candidate,input=dict(selectionIndex=7,animationClockCentiseconds=list(range(0,10000,100)))))
+        struct.pack_into('<H',raw,26,10);candidate=dict(original,records=dict(original['records'],**{str(handle):raw.hex()}))
         refused=self.managed_step(dict(operation='item-use-selection',state=candidate,input=dict(selectionIndex=7)))
         self.assertIn('1080:070a',refused['unsupported'])
         for field in ('data','records','nextHandle','levelCaches'):self.assertEqual(refused['state'].get(field),candidate.get(field))
@@ -383,6 +385,83 @@ class TurnDriverTest(unittest.TestCase):
             for i,word in enumerate(words):struct.pack_into('<5H',raw,12+i*10,word,120 if word==0x9023 else 0,65535 if word==0x9023 else 20,8,0)
             state['records'][str(handle)]=raw.hex();data=bytearray.fromhex(state['data']);struct.pack_into('<H',data,0x4cfc,1);struct.pack_into('<H',data,0xb6,0);state['data']=data.hex()
             self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
+
+    def test_ordered_nonmodal_recovery_spell_producers_share_native_callbacks(self):
+        source,handle=self.inventory_transfer_state(1,2)
+        source=step(dict(operation='inventory-transfer',state=source,input=dict(handle=handle,destination='hand')))['state']
+        for producer in (0,14,27,30,12):
+            for animation in (0,1):
+                with self.subTest(producer=producer,animation=animation):
+                    state=dict(source,records=dict(source['records']));data=bytearray.fromhex(state['data'])
+                    struct.pack_into('<H',data,0xb6,animation);struct.pack_into('<HH',data,0x4cfc,50,100);struct.pack_into('<H',data,0x4d00,0)
+                    item=bytearray.fromhex(state['records'][str(handle)])[:12]+bytearray([0xa7]*140)
+                    item[10]=0xe2;item[9]|=1;struct.pack_into('<I',item,2,0x89abcdef)
+                    name=state['nextHandle'];state['nextHandle']+=2;state['records'][str(name)]=b'Ordinary recovery producer\0'.hex();struct.pack_into('<H',item,6,name)
+                    struct.pack_into('<5H',item,12,0x1069,0,producer,0xffff,0x8765)
+                    struct.pack_into('<5H',item,22,0x1003,0,2,0x4321,0x89ab)
+                    state['records'][str(handle)]=item.hex();state['data']=data.hex()
+                    native,_=self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7,animationClockCentiseconds=list(range(0,10000,10)))))
+                    after=bytes.fromhex(native['state']['data'])
+                    self.assertEqual(after[0x4d00:0x4d02],data[0x4d00:0x4d02])
+                    self.assertNotIn(str(handle),native['state']['records'])
+                    self.assertEqual(native['nativeAnimationClockCalls'],11 if animation else 0)
+
+    def test_recovery_spell_producer_arithmetic_cure_and_merchant_boundaries(self):
+        source,handle=self.inventory_transfer_state(1,2)
+        source=step(dict(operation='inventory-transfer',state=source,input=dict(handle=handle,destination='hand')))['state']
+        cases=[(p,h,m) for p in (0,14,27,30) for h,m in ((1,100),(65535,100),(30000,32767))]+[(12,50,100)]
+        for producer,health,maximum in cases:
+            with self.subTest(producer=producer,health=health,maximum=maximum):
+                state=dict(source,records=dict(source['records']));data=bytearray.fromhex(state['data'])
+                struct.pack_into('<H',data,0xb6,0);struct.pack_into('<HH',data,0x4cfc,health,maximum)
+                item=bytearray.fromhex(state['records'][str(handle)]);item[10]=(item[10]&0xf0)|1
+                struct.pack_into('<5H',item,12,0x1069,0,producer,0xffff,0xffff)
+                state['records'][str(handle)]=item.hex()
+                if producer==12:
+                    for pointer in (0x504,0x506):
+                        queue=state['nextHandle'];state['nextHandle']+=2;struct.pack_into('<H',data,pointer,queue)
+                        entries=[(10,32,3,0,0),(20,32,5,0,0)]
+                        state['records'][str(queue)]=(struct.pack('<HH',2,2)+b''.join(struct.pack('<5H',*entry) for entry in entries)).hex()
+                state['data']=data.hex()
+                native,_=self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
+                if producer==12:self.assertEqual(bytes.fromhex(native['state']['data'])[0x504:0x508],bytes(4))
+        shop,handle=self.junk_sale_state(kind=1,subtype=2,shop=0)
+        shop=step(dict(operation='inventory-transfer',state=shop,input=dict(handle=handle,destination='hand')))['state']
+        for producer in (0,14,27,30,12):
+            with self.subTest(shopProducer=producer):
+                state=dict(shop,records=dict(shop['records']));data=bytearray.fromhex(state['data']);struct.pack_into('<H',data,0xb6,1)
+                struct.pack_into('<H',data,0x4d00,0);item=bytearray.fromhex(state['records'][str(handle)]);item[10]=(item[10]&0xf0)|1
+                struct.pack_into('<5H',item,12,0x1069,0,producer,0xffff,0xabcd);state['records'][str(handle)]=item.hex();state['data']=data.hex()
+                native,_=self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
+                after=bytes.fromhex(native['state']['data'])
+                self.assertEqual(after[0x4eb6],2);self.assertEqual(after[0x522:0x530],data[0x522:0x530])
+                self.assertEqual(after[0x5ae:0x5b2],data[0x5ae:0x5b2]);self.assertEqual(after[0x4d00:0x4d02],data[0x4d00:0x4d02])
+                self.assertEqual(native['nativeAnimationClockCalls'],0)
+
+    def test_nonmodal_recovery_producer_mixtures_keep_native_order(self):
+        source,handle=self.inventory_transfer_state(1,2)
+        source=step(dict(operation='inventory-transfer',state=source,input=dict(handle=handle,destination='hand')))['state']
+        for label,effects in (
+                ('two-heals',[(0x1069,0,0),(0x1069,30,0)]),
+                ('target-heal',[(0x1069,3,0),(0x1069,27,0)]),
+                ('heal-cure',[(0x1069,14,0),(0x1069,12,0)]),
+                ('skipped-identify',[(0x1069,0,0),(0x5069,10,0)]),
+                ('scheduled-false',[(0x1069,0,0),(0x9023,65535,8),(0x1069,30,0)])):
+            with self.subTest(label=label):
+                state=dict(source,records=dict(source['records']))
+                if label=='scheduled-false':state=step(dict(operation='queue-effect-insert',state=state,input=dict(queue='player',duration=10,type=35,parameter=1,arg0=0,arg1=0)))['state']
+                data=bytearray.fromhex(state['data']);struct.pack_into('<H',data,0xb6,1);struct.pack_into('<HH',data,0x4cfc,50,100)
+                item=bytearray.fromhex(state['records'][str(handle)])[:12]+bytearray(10*len(effects));item[10]=len(effects)*17
+                for i,(word,param,duration) in enumerate(effects):
+                    struct.pack_into('<5H',item,12+i*10,word,duration,param,0xffff,0x1234)
+                    if word&0x4000:struct.pack_into('<I',item,18+i*10,struct.unpack_from('<I',data,0x3cfa)[0])
+                state['records']=dict(state['records'],**{str(handle):item.hex()});state['data']=data.hex()
+                inputs=dict(selectionIndex=7,animationClockCentiseconds=list(range(0,10000,10)))
+                if label=='target-heal':inputs['cancel']=True
+                request=dict(operation='item-use-command',state=state,input=inputs)
+                if label=='scheduled-false':request['scheduledQueueAllocationOutcomes']=[False,False]
+                native,_=self.compare(request)
+                self.assertEqual(native['nativeAnimationClockCalls'],22 if label in ('two-heals','heal-cure') else 11)
 
     def test_healing_animation_uses_full_second_and_midnight_clock_samples(self):
         state,handle=self.inventory_transfer_state(1,2)
@@ -836,6 +915,7 @@ class TurnDriverTest(unittest.TestCase):
             ('page15-second-mutates-inactive-first',[inactive,page15],2,None),
             ('two-a6-live-order',[a6,a6,inactive],3,None),
             ('a6-then-default-noop',[a6,struct.pack('<5H',0x13fe,0,0,0,0)],2,None),
+            ('a6-then-recovered-heal',[a6,struct.pack('<5H',0x1069,0,0,0,0)],2,None),
             ('equal-deadline-skips-then-a6',[struct.pack('<5H',0x5091,4,15,now&65535,now>>16),a6],2,None),
             ('past-deadline-refreshes',[struct.pack('<5H',0x50a6,4,0,(now-1)&65535,(now-1)>>16),inactive],2,None),
             ('past-second-deadline-refreshes',[inactive,struct.pack('<5H',0x50a6,4,0,(now-1)&65535,(now-1)>>16)],2,None),
@@ -893,7 +973,7 @@ class TurnDriverTest(unittest.TestCase):
         # forced direct1522 invocation with such a selection as public-use parity.
         # Executed unsupported descriptors afterA6 must refuse before any mutation.
         for label,descriptors in (
-                ('late-unintegrated',[a6,struct.pack('<5H',0x1069,0,0,0,0)]),
+                ('late-unintegrated',[a6,struct.pack('<5H',0x1069,0,10,0,0)]),
                 ('late-timed',[a6,struct.pack('<5H',0x90a6,0,0,1,0)]),
                 ('ending-before-later-pages',[page15,a6]),
                 ('zero-page-count',[a6,struct.pack('<5H',0x1091,0,12,0,0)]),
