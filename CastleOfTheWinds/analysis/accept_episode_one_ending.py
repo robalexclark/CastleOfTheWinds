@@ -269,7 +269,7 @@ def main():
         'kind':'harness-retry' if args.retry_harness else 'new-character' if not args.resume else 'deepest-save-resume',
         'difficulty':args.difficulty,'fixedClock':fixed_now,'attributes':json.loads(fixed_attributes),
         'startingSpell':4,'preferredSpell':5,'depthScaledTraining':True,
-        'depthScaledTarget':'max(minimumLevel,2,(floor+2)//3)','connectorTrainingTarget':'max(minimumLevel,2)',
+        'depthScaledTarget':'max(minimumLevel,2,(nativeDepth+2)//3)','connectorTrainingTarget':'max(minimumLevel,2)',
         'trainingPolicy':'controller scheduling heuristic; not a native descent requirement',
         'trainingIterationLimit':256,'trainingBudgetOutcome':'training-budget-exhausted',
         'minimumLevelBeforeDescent':1,

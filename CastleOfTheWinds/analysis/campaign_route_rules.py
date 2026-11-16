@@ -315,13 +315,20 @@ def campaign_recovery_sale_candidate(raw):
     return word&0x3ff==({6:13,7:3}[raw[0]]) and word&0x5000==0
 
 
-def campaign_training_target(level, minimum_level, current_level, depth_scaled=False):
-    # Acceptance-controller scheduling heuristic, never a native descent requirement.
-    return max(minimum_level, 2, (level + 2) // 3) if depth_scaled else max(minimum_level, min(level, current_level + 1))
+def native_depth(data, area):
+    """Episode I metadata depth, distinct from its overland/map area identifier."""
+    if len(data) != 65536 or type(area) is not int or not 0 <= area <= 21:
+        raise ValueError('Native depth requires a complete Episode I data segment and area0..21')
+    return struct.unpack_from('<H', data, 0x3d88 + area * 36)[0]
 
-def campaign_descent_ready(area, terrain, current_level, minimum_level):
+
+def campaign_training_target(depth, minimum_level, current_level, depth_scaled=False):
+    # Acceptance-controller scheduling heuristic, never a native descent requirement.
+    return max(minimum_level, 2, (depth + 2) // 3) if depth_scaled else max(minimum_level, min(depth, current_level + 1))
+
+def campaign_descent_ready(area, terrain, current_level, minimum_level, depth):
     """Acceptance readiness only; ordinary road movement is not a dungeon down stair."""
-    return area < 3 or terrain != 19 or campaign_depth_target_reached(area, minimum_level, current_level)
+    return area < 3 or terrain != 19 or campaign_depth_target_reached(depth, minimum_level, current_level)
 
 
 class CampaignTrainingProgress:
@@ -356,8 +363,8 @@ class CampaignTrainingProgress:
 def retain_campaign_target(current, candidates):
     return current if current in candidates else candidates[0] if candidates else None
 
-def campaign_depth_target_reached(level, minimum_level, current_level):
-    return current_level >= campaign_training_target(level, minimum_level, current_level, depth_scaled=True)
+def campaign_depth_target_reached(depth, minimum_level, current_level):
+    return current_level >= campaign_training_target(depth, minimum_level, current_level, depth_scaled=True)
 
 def has_poison_attack_descriptor(entity):
     if len(entity) < 34 or len(entity) < 34 + entity[18] * 4:

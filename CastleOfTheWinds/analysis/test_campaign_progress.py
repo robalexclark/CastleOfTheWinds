@@ -1,12 +1,38 @@
 """Controller progression boundaries; no runtime inputs or captures."""
 import unittest
-import ast,json,os
+import ast,json,os,struct
 from pathlib import Path
 from unittest.mock import patch
 from analysis import campaign_route_rules as rules
 from analysis.campaign_route_rules import CampaignTrainingProgress, campaign_descent_ready
 
 class CampaignProgressTest(unittest.TestCase):
+    def depth_data(self):
+        data=bytearray(65536)
+        for area,depth in enumerate((0,0,0,1,2,2,3,0,0,3,3,4,4,5,5,6,6,7,7,8,8,0)):
+            struct.pack_into('<H',data,0x3d88+area*36,depth)
+        return data
+
+    def test_metadata_depth_is_not_area_and_fixed_maps_keep_native_values(self):
+        data=self.depth_data()
+        for area,depth,target in ((7,0,2),(8,0,2),(9,3,2),(10,3,2),(20,8,3)):
+            self.assertEqual(rules.native_depth(data,area),depth)
+            self.assertEqual(rules.campaign_training_target(depth,1,1,True),target)
+        struct.pack_into('<H',data,0x3d88+10*36,12)
+        self.assertEqual(rules.native_depth(data,10),12) # Metadata, never a hardcoded area map.
+        for raw,area in ((b'',0),(data,-1),(data,22),(data,True)):
+            with self.assertRaises(ValueError):rules.native_depth(raw,area)
+
+    def test_area10_level2_training_uses_actual_depth3_without_hunting(self):
+        state=dict(area=10,level=2,health=25,maximumHealth=25,mana=3,spells=[],deathReason=None)
+        def request(path):return dict(state=state) if not path.endswith('/scene') else dict(scene=dict(objects=[]))
+        n=vars(rules).copy();n.update(request=request,http_request=lambda *a:dict(state=dict(data=self.depth_data().hex())),
+            minimum_level=1,has_player_shield=lambda *a:False,campaign_poison_requires_town=lambda *a:False,
+            hunt_until_level=lambda *a:self.fail('Area10depth3 must not demand area-based level4'),json=json,os=os)
+        exec(self.functions('train_current_floor','stop_campaign_readiness'),n)
+        with patch.dict(os.environ,COTW_DEPTH_SCALED_TRAINING='1'):
+            self.assertEqual(n['train_current_floor']('/api/games/g',10),state)
+
     def test_damage_erased_without_xp_stops_same_actor_after_recovery(self):
         progress=CampaignTrainingProgress();actor=(100,1,26);progress.select(actor,26,123)
         self.assertIsNone(progress.observe(123,{actor:20}))
@@ -24,10 +50,10 @@ class CampaignProgressTest(unittest.TestCase):
         self.assertIsNone(progress.observe(123,{actor:26}))
 
     def test_only_actual_down_stair_is_guarded_not_surface_road_movement(self):
-        self.assertFalse(campaign_descent_ready(9,19,2,1))
-        self.assertTrue(campaign_descent_ready(9,19,3,1))
-        self.assertTrue(campaign_descent_ready(8,1,2,1))
-        self.assertTrue(campaign_descent_ready(2,19,1,1))
+        self.assertTrue(campaign_descent_ready(9,19,2,1,3))
+        self.assertTrue(campaign_descent_ready(9,19,3,1,3))
+        self.assertTrue(campaign_descent_ready(8,1,2,1,0))
+        self.assertTrue(campaign_descent_ready(2,19,1,1,0))
 
     def functions(self,*names):
         source=Path(__file__).with_name('check_dungeon_entry_http.py').read_text()
@@ -35,10 +61,11 @@ class CampaignProgressTest(unittest.TestCase):
         return compile(ast.Module(body=nodes,type_ignores=[]),'<actual-campaign-boundary>','exec')
 
     def test_down_stair_refuses_before_post_and_records_named_readiness(self):
-        state=dict(area=9,x=0,y=0,level=2,health=25,maximumHealth=25,mana=3,spells=[])
+        state=dict(area=20,x=0,y=0,level=2,health=25,maximumHealth=25,mana=3,spells=[])
         calls=[];events=[]
         def http(path,body=None,*args):
             calls.append((path,body))
+            if '/__dev/' in path:return dict(state=dict(data=self.depth_data().hex()))
             if path.endswith('/scene'):return dict(scene=dict(width=1,cells=[dict(terrain=19)],objects=[]))
             return dict(state=state)
         class Recorder:
@@ -52,15 +79,31 @@ class CampaignProgressTest(unittest.TestCase):
         self.assertFalse(any(body is not None for _,body in calls))
         self.assertEqual(events[0]['reason'],'below-depth-target-before-dungeon-descent')
 
+    def test_area9_and10_level2_pass_actual_down_stair_readiness_gate(self):
+        class PassedGate(Exception):pass
+        for area in (9,10):
+            state=dict(area=area,x=0,y=0,level=2,health=25,maximumHealth=25,mana=3,spells=[])
+            def http(path,body=None,*args):
+                if '/__dev/' in path:return dict(state=dict(data=self.depth_data().hex()))
+                if path.endswith('/scene'):return dict(scene=dict(width=1,cells=[dict(terrain=19)],objects=[]))
+                return dict(state=state)
+            def reached_next_policy(*args):raise PassedGate()
+            n=vars(rules).copy();n.update(http_request=http,has_timed_effect=lambda *a:False,
+                has_player_shield=lambda *a:False,minimum_level=1,json=json,os=os,
+                should_cast_campaign_shield=reached_next_policy)
+            exec(self.functions('request','stop_campaign_readiness'),n)
+            with patch.dict(os.environ,COTW_DEPTH_SCALED_TRAINING='1'),self.assertRaises(PassedGate):
+                n['request']('/api/games/g/move',dict(action=10))
+
     def test_exhausted_training_does_not_return_to_descent_caller(self):
-        state=dict(area=10,level=2,health=25,maximumHealth=25,mana=3,spells=[],deathReason=None)
+        state=dict(area=20,level=2,health=25,maximumHealth=25,mana=3,spells=[],deathReason=None)
         def request(path):return dict(state=state) if not path.endswith('/scene') else dict(scene=dict(objects=[]))
-        n=vars(rules).copy();n.update(request=request,http_request=lambda *a:dict(state={}),minimum_level=1,
+        n=vars(rules).copy();n.update(request=request,http_request=lambda *a:dict(state=dict(data=self.depth_data().hex())),minimum_level=1,
             has_player_shield=lambda *a:False,campaign_poison_requires_town=lambda *a:False,hunt_until_level=lambda *a:(state,256),
             json=json,os=os)
         exec(self.functions('train_current_floor','stop_campaign_readiness'),n)
         with self.assertRaisesRegex(SystemExit,'training-budget-exhausted'):
-            n['train_current_floor']('/api/games/g',10)
+            n['train_current_floor']('/api/games/g',20)
 
     def test_hunter_stops_before_reengaging_actor_whose_damage_was_erased(self):
         import struct

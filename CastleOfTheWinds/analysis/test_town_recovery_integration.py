@@ -5,7 +5,7 @@ import contextlib
 import io
 import json
 import struct
-from campaign_route_rules import DIRECTIONS
+from campaign_route_rules import DIRECTIONS, native_depth
 from pathlib import Path
 import unittest
 from campaign_route_rules import campaign_recovery_sale_candidate, is_synchronous_healing_item, is_mana_restoration_item, is_cure_poison_item, campaign_church_service, campaign_training_target, is_recovery_town, town_service_events
@@ -13,6 +13,10 @@ from campaign_route_rules import campaign_recovery_sale_candidate, is_synchronou
 SOURCE=Path(__file__).with_name('check_dungeon_entry_http.py').read_text()
 FUNCTIONS={node.name:node for node in ast.parse(SOURCE).body if isinstance(node,ast.FunctionDef)}
 def actual(name, **namespace):
+    if name=='progress_before_final_floor':
+        data=bytearray(65536);struct.pack_into('<H',data,0x3d88+20*36,8)
+        namespace.setdefault('http_request',lambda path:{'state':{'data':data.hex()}})
+        namespace.setdefault('native_depth',native_depth)
     exec(compile(ast.Module(body=[FUNCTIONS[name]],type_ignores=[]),'<actual-controller>','exec'),namespace)
     return namespace[name]
 
@@ -148,7 +152,7 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         self.assertEqual(transactions,[6,5,7]);self.assertEqual(visited,[(6,8),(9,10)])
 
     def test_resumed_undertrained20_reaches_town_services_without_entering_boss_flow(self):
-        state={'area':20,'level':4,'deathReason':None};calls=[]
+        state={'area':20,'level':2,'deathReason':None};calls=[]
         def retreat(prefix,current):calls.append('retreat');return dict(current,area=7)
         def service(name):return lambda prefix,current:calls.append(name) or current
         progression=actual('progress_before_final_floor',campaign_training_target=campaign_training_target,minimum_level=1,json=json,
@@ -158,15 +162,21 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         self.assertEqual(calls,['retreat','close','church','shop','church','rest'])
         self.assertIn('resume-cached-floor-progression-after-town-recovery',output.getvalue())
 
+    def test_final_area_level3_meets_native_depth8_target_without_retreat(self):
+        state={'area':20,'level':3,'deathReason':None}
+        progression=actual('progress_before_final_floor',campaign_training_target=campaign_training_target,
+            minimum_level=1,retreat_to_town=lambda *args:self.fail('Area ID must not demand level7'))
+        self.assertIs(progression('/api/games/same',state),state)
+
     def test_resumed20_never_calls_boss_flow_below_depth_target(self):
-        state={'area':20,'level':4,'deathReason':None}
+        state={'area':20,'level':2,'deathReason':None}
         calls=[]
         continuation=actual('continue_public_campaign_from_floor',progress_before_final_floor=lambda prefix,current:calls.append('progression'),
             finish_public_part_one=lambda *args:self.fail('Under-target resumed state entered the boss flow.'))
         self.assertIsNone(continuation('/api/games/same',state));self.assertEqual(calls,['progression'])
 
     def test_recovery_outcome_never_trains_boss_cluster_or_invents_old_town_exit(self):
-        state={'area':20,'level':4,'deathReason':None}
+        state={'area':20,'level':2,'deathReason':None}
         progression=actual('progress_before_final_floor',campaign_training_target=campaign_training_target,minimum_level=1,json=json,
             retreat_to_town=lambda prefix,current:dict(current,area=8),is_recovery_town=is_recovery_town)
         with contextlib.redirect_stdout(io.StringIO()) as output:self.assertIsNone(progression('/api/games/same',state))
@@ -227,7 +237,7 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         cure[12]=0xff;self.assertFalse(is_cure_poison_item(cure))
 
     def test_no_safe_progression_has_explicit_incomplete_outcome(self):
-        state={'area':20,'level':4,'deathReason':None}
+        state={'area':20,'level':2,'deathReason':None}
         progression=actual('progress_before_final_floor',campaign_training_target=campaign_training_target,minimum_level=1,json=json,
             retreat_to_town=lambda prefix,current:current,is_recovery_town=is_recovery_town)
         with contextlib.redirect_stdout(io.StringIO()) as output:self.assertIsNone(progression('/api/games/same',state))

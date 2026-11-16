@@ -418,7 +418,7 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
                         secret.index("request(prefix+'/move',{'action':42})"))
         self.assertNotIn("if actor_within(prefix,state,4):return True",secret)
 
-    def test_campaign_training_target_tracks_dungeon_depth(self):
+    def test_campaign_training_target_legacy_mode_and_native_depth_arithmetic(self):
         self.assertEqual(campaign_training_target(3, 3, 2), 3)
         self.assertEqual(campaign_training_target(10, 3, 3), 4)
         self.assertEqual(campaign_training_target(20, 3, 19), 20)
@@ -428,11 +428,11 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
         self.assertEqual(campaign_training_target(10, 3, 10, depth_scaled=True), 4)
         self.assertEqual(campaign_training_target(16, 1, 1, depth_scaled=True), 6)
         self.assertEqual(campaign_training_target(12, 1, 4, depth_scaled=True), 4)
-        for floor, expected in ((1,2),(3,2),(6,2),(7,3),(9,3),(10,4),(20,7)):
-            with self.subTest(floor=floor):
-                self.assertEqual(campaign_training_target(floor, 1, 1, depth_scaled=True), expected)
-                self.assertFalse(campaign_depth_target_reached(floor, 1, expected-1))
-                self.assertTrue(campaign_depth_target_reached(floor, 1, expected))
+        for depth, expected in ((0,2),(1,2),(3,2),(6,2),(7,3),(9,3),(10,4),(20,7)):
+            with self.subTest(depth=depth):
+                self.assertEqual(campaign_training_target(depth, 1, 1, depth_scaled=True), expected)
+                self.assertFalse(campaign_depth_target_reached(depth, 1, expected-1))
+                self.assertTrue(campaign_depth_target_reached(depth, 1, expected))
         self.assertEqual(campaign_training_target(16, 8, 1, depth_scaled=True), 8)
         self.assertFalse(campaign_depth_target_reached(16, 8, 7))
         self.assertTrue(campaign_depth_target_reached(16, 8, 8))
@@ -455,7 +455,9 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
             result,actions=namespace['hunt_until_level']('/api/games/same-character',16,6)
         self.assertEqual(len(closes),256)
         self.assertEqual(actions,256)
-        namespace.update({'http_request':lambda path:{'state':{}},
+        depth_data=bytearray(65536);__import__('struct').pack_into('<H',depth_data,0x3d88+16*36,6)
+        namespace.update({'http_request':lambda path:{'state':{'data':depth_data.hex()}},
+                          'native_depth':__import__('campaign_route_rules').native_depth,
                           'should_cast_campaign_shield':lambda *args:False,
                           'has_player_shield':lambda *args:False,
                           'campaign_training_target':campaign_training_target,'minimum_level':1,
@@ -560,8 +562,8 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
         self.assertIn("'COTW_TOWN_RECOVERY_ON_POISON': '1'",acceptance)
         self.assertNotIn("env['COTW_RETREAT_TO_TOWN']='1'",acceptance)
         self.assertIn('state=train_current_floor(prefix,level)',source)
-        self.assertIn("depth_scaled=os.environ.get('COTW_DEPTH_SCALED_TRAINING','1')=='1'",source)
-        self.assertIn("target_level=campaign_training_target(level,minimum_level,state['level'],",source)
+        self.assertIn("scaled=os.environ.get('COTW_DEPTH_SCALED_TRAINING','1')=='1'",source)
+        self.assertIn("target_level=campaign_training_target(depth if scaled else level,minimum_level,state['level'],",source)
         area2_entry=source.split('def enter_area3_from_area2',1)[1].split('\ndef ',1)[0]
         self.assertIn('connector_training_level=2',area2_entry)
         self.assertIn('state=train_current_floor(prefix,connector_training_level)',area2_entry)
@@ -1333,7 +1335,7 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
         self.assertIn("'COTW_DIFFICULTY': str(args.difficulty)",acceptance)
         self.assertIn("'COTW_MIN_LEVEL_BEFORE_DESCENT': '1'",acceptance)
         self.assertIn("'COTW_DEPTH_SCALED_TRAINING': '1'",acceptance)
-        self.assertIn("'depthScaledTarget':'max(minimumLevel,2,(floor+2)//3)'",acceptance)
+        self.assertIn("'depthScaledTarget':'max(minimumLevel,2,(nativeDepth+2)//3)'",acceptance)
         self.assertIn("'trainingIterationLimit':256",acceptance)
         self.assertIn('not a native descent requirement',acceptance)
         self.assertIn("'connectorTrainingTarget':'max(minimumLevel,2)'",acceptance)
