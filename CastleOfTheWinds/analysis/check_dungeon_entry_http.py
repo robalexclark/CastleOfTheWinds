@@ -201,6 +201,84 @@ def use_item_and_compare(prefix,handle):
         raise ValueError('Public campaign differential only drives recovered healing, mana and poison-cure items.')
     return use_original_item_and_compare(prefix,handle)
 
+church_visits={}
+church_visit_session=None
+
+def reset_church_visit_session(prefix):
+    global church_visit_session
+    if prefix!=church_visit_session:
+        church_visits.clear()
+        church_visit_session=prefix
+
+def compare_church_visit(prefix,result,close=False):
+    context=church_visits.get(prefix)
+    if context is None:raise RuntimeError('Untracked temple visit: original PREENTRY state/action required for1088:059c.')
+    if not isinstance(context['before'],AnimationClockState):
+        raise NotImplementedError('Native2470 Temple visit requires the actual observed animation-clock input trace.')
+    inputs={'action':context['action'],'services':list(context['services']),'close':close}
+    if result.get('spellChoice'):
+        result,choices=select_pending_spells(prefix.split('/')[-1],result)
+        inputs['spellChoices']=choices
+    after=http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']
+    messages=list(context['messages'])
+    if close and result.get('message'):messages.extend(result['message'].split('\r\n'))
+    proof=compare_public_step('church-visit',inputs,context['before'],expected_state=after,expected_messages=messages)
+    if result.get('deathReason'):death_comparisons.append(proof)
+    print('PUBLIC_CHURCH_VISIT',inputs,proof['status'],'RNG',proof['randomDraws'],flush=True)
+    if close:del church_visits[prefix]
+    return result
+
+def begin_church_visit(prefix,before,action,before_message,result):
+    reset_church_visit_session(prefix)
+    if not isinstance(before,AnimationClockState):
+        raise NotImplementedError('Native2470 Temple visit requires the actual observed animation-clock input trace.')
+    if prefix in church_visits:raise RuntimeError('An original temple visit is already pending.')
+    if result.get('church') is None:raise RuntimeError('Temple entry did not open the original dialog.')
+    church_visits[prefix]={'before':before,'action':action,'beforeMessage':before_message,'services':[],
+                           'messages':result['message'].split('\r\n') if result.get('message') else []}
+    return compare_church_visit(prefix,result)
+
+def church_visit(prefix,*,action=None,service=None,close=False):
+    """One recorded original Temple caller, shared by manual and automatic clients."""
+    reset_church_visit_session(prefix)
+    if action is not None:
+        if type(action) is not int or action not in (*range(1,9),*range(43,51)):
+            raise ValueError('Temple entry requires an ordinary movement action.')
+        if service is not None or close:raise ValueError('Temple entry is separate from service/Exit.')
+        public_before=http_request(prefix)['state']
+        if public_before.get('church') is not None:raise RuntimeError('Temple entry requires a closed dialog.')
+        before=http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']
+        if not isinstance(before,AnimationClockState):
+            raise NotImplementedError('Native2470 Temple visit requires the actual observed animation-clock input trace.')
+        before.animation_clock_samples_to(before)
+        result=http_request(prefix+'/move',{'action':action})
+        return begin_church_visit(prefix,before,action,public_before.get('message',''),result)
+    context=church_visits.get(prefix)
+    if context is None:raise RuntimeError('Untracked temple visit: original PREENTRY state/action required for1088:059c.')
+    if not isinstance(context['before'],AnimationClockState):
+        raise NotImplementedError('Native2470 Temple visit requires the actual observed animation-clock input trace.')
+    if close:
+        if service is not None:raise ValueError('Temple service and Exit are separate commands.')
+        result=http_request(prefix+'/church/close',{})
+        return compare_church_visit(prefix,result,True)
+    if type(service) is not int:raise ValueError('An actual Temple service ID is required.')
+    if service==0xd0:raise NotImplementedError('Whole temple Remove Curse target continuation1030:0a38 is not scripted.')
+    result=http_request(prefix+'/church/service',{'id':service})
+    context['services'].append(service)
+    result=finish_church_service_animation(prefix,result)
+    if result.get('casting'):raise NotImplementedError('Unrecovered temple service continuation1030:0a38.')
+    if result.get('message'):context['messages'].extend(result['message'].split('\r\n'))
+    return compare_church_visit(prefix,result)
+
+def finish_church_service_animation(prefix,state):
+    # Match the browser's rendered batches; no synthetic animation clock.
+    for _ in range(512):
+        frame=state.get('casting')
+        if not frame or frame.get('phase')!='animation':return state
+        time.sleep(1/60)
+        state=request(prefix+'/spells/frame',{'castId':frame['id'],'sequence':frame['sequence']})
+    raise AssertionError('Temple healing animation did not finish within512 rendered frames')
+
 def use_original_item_and_compare(prefix,handle):
     game_id=prefix.split('/')[-1]
     state=http_request(prefix)['state']
@@ -262,6 +340,9 @@ def prepare_target_comparison_state(operation,inputs,state):
     return dict(state,data=data.hex()) if data.hex()!=state['data'] else state
 
 def _compare_public_step(operation,inputs,state,expected_state=None,expected_messages=None,return_states=False,pending_item_history=None,sale_entered_yes_tail=None,sale_before_message=None):
+    if operation=='church-visit' and not isinstance(state,AnimationClockState):
+        raise NotImplementedError('Native2470 Temple visit requires the actual observed animation-clock input trace.')
+    if operation=='church-visit':state.animation_clock_samples_to(state)
     if operation=='unrecovered-player-input':
         raise NotImplementedError('Native step-driver operation is missing for public action '+str(inputs.get('action')))
     if hasattr(state,'animation_clock_samples_to') and expected_state is not None:
@@ -564,6 +645,15 @@ def stop_campaign_readiness(reason, state, **details):
 def request(path,body=None,expected=200,allow_close_combat=False,training_target_positions=None):
     global last_stair_comparison
     last_stair_comparison=None
+    if path in ('/api/games','/api/games/load'):
+        reset_church_visit_session(None)
+    elif path.startswith('/api/games/'):
+        prefix='/api/games/'+path.split('/')[3]
+        reset_church_visit_session(prefix)
+        if path.endswith('/church/service') and body is not None:
+            return church_visit(prefix,service=body['id'])
+        if path.endswith('/church/close'):
+            return church_visit(prefix,close=True)
     if path.endswith('/move') and body is not None and body.get('action')==59:
         return rest_for_health('/api/games/'+path.split('/')[3])
     if path.endswith('/move') and body is not None and body.get('action')==80:
@@ -730,6 +820,7 @@ def request(path,body=None,expected=200,allow_close_combat=False,training_target
                 player=result
                 if player['health']*2<=player['maximumHealth']:return player
             else:raise AssertionError('Sixteen adjacent attacks did not clear before the planned public action.')
+        pre_public_message=http_request('/api/games/'+game_id)['state'].get('message','')
         pre_state=http_request('/__dev/games/'+game_id+'/step-state')['state']
     try:
         result=http_request(path,body,expected)
@@ -756,6 +847,8 @@ def request(path,body=None,expected=200,allow_close_combat=False,training_target
                 print(label,
                       json.dumps(diagnostic,separators=(',',':')),flush=True)
         raise
+    if pre_state is not None and path.endswith('/move') and isinstance(result,dict) and result.get('church') is not None:
+        return begin_church_visit('/api/games/'+game_id,pre_state,body['action'],pre_public_message,result)
     spell_choices=[]
     if isinstance(result,dict) and result.get('spellChoice'):
         result,spell_choices=select_pending_spells(path.split('/')[3],result)
@@ -1323,7 +1416,9 @@ def enter_area3():
             state=request(prefix+'/move',{'action':entry})
             if state['church'] is None:continue
             service=campaign_church_service(state['church']['services'],False,state['wallet']+state['bank'])
-            if service is not None:state=request(prefix+'/church/service',{'id':service['id']})
+            if service is not None:
+                state=request(prefix+'/church/service',{'id':service['id']})
+                state=finish_church_service_animation(prefix,state)
             state=request(prefix+'/church/close',{})
             break
     while state['health']<state['maximumHealth']:
@@ -1887,7 +1982,9 @@ def use_town_poison_service(prefix,state):
             if state.get('bankDeposit') is not None or state.get('merchant') is not None:return state
             continue
         service=campaign_church_service(state['church']['services'],True,state['wallet']+state['bank'])
-        if service is not None:state=request(prefix+'/church/service',{'id':service['id']})
+        if service is not None:
+            state=request(prefix+'/church/service',{'id':service['id']})
+            state=finish_church_service_animation(prefix,state)
         state=request(prefix+'/church/close',{})
         break
     return state

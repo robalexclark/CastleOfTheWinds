@@ -30,6 +30,10 @@
 <section id="story" hidden role="dialog" aria-modal="true" aria-labelledby="story-title"><h2 id="story-title">History</h2><div id="story-text"></div><button id="close-story" type="button">Done</button></section>
 <section id="bank-deposit" hidden role="dialog" aria-modal="true" aria-labelledby="bank-title"><h2 id="bank-title"></h2><p id="bank-text"></p><button id="bank-yes" type="button">Yes</button> <button id="bank-no" type="button">No</button><button id="bank-close" type="button">OK</button></section>
 <section id="junk-sale" hidden role="dialog" aria-modal="true" aria-labelledby="junk-title"><h2 id="junk-title"></h2><p id="junk-text"></p><button id="junk-yes" type="button">Yes</button> <button id="junk-no" type="button">No</button><button id="junk-acknowledge" type="button">OK</button></section>
+<section id="church" hidden role="dialog" aria-modal="true" aria-labelledby="church-name">
+<h2 id="church-name"></h2><p id="church-description">Choose a service or leave the temple.</p><div id="church-services"></div>
+<p><button id="close-church" type="button">Leave temple</button></p>
+</section>
 <section id="game" hidden aria-label="Opening area">
 <div class="statusbar" aria-label="Character status"><span id="health"></span><span id="mana"></span><span id="level"></span><span id="time"></span><span id="position"></span><span id="funds"></span></div>
 <div class="viewport" id="viewport"><canvas id="scene" tabindex="0" role="application" aria-label="Castle of the Winds map. Use arrow keys to move; Home, Page Up, End and Page Down move diagonally.">The game requires canvas support.</canvas></div>
@@ -43,10 +47,7 @@
 <table><thead><tr><th scope="col">Item</th><th scope="col">Price</th><th scope="col">Purchase</th></tr></thead><tbody id="stock"></tbody></table>
 <p><button id="close-merchant" type="button">Leave shop</button></p>
 </section>
-<section id="church" hidden role="dialog" aria-modal="true" aria-labelledby="church-name">
-<h2 id="church-name"></h2><p id="church-description">Choose a service or leave the temple.</p><div id="church-services"></div>
-<p><button id="close-church" type="button">Leave temple</button></p>
-</section>
+
 <section id="ground" hidden aria-label="Items on the ground"><h2>On the ground</h2><ul id="ground-list"></ul></section>
 <div id="target-controls" hidden><p>Click a tile, or use arrow keys and Enter to target. Escape cancels.</p><button id="cancel-target" type="button">Cancel spell</button></div>
 <div id="spells" aria-label="Learned spells"></div><button id="resume-cast" type="button" hidden>Resume casting</button>

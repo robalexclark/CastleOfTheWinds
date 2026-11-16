@@ -2614,6 +2614,82 @@ class TurnDriverTest(unittest.TestCase):
         struct.pack_into('<H',data,0x5ae,0xffff)
         state['data']=data.hex();return state
 
+    def temple_entry_state(self, full=False, due=False, blocked=False):
+        state=self.bank_state('purse-mixed');data=bytearray.fromhex(state['data'])
+        x,y=data[0x4d1d],data[0x4d1c];clock=struct.unpack_from('<I',data,0x3cfa)[0]
+        roster=bytes.fromhex(state['records'][str(struct.unpack_from('<H',data,0x4eba)[0])])
+        for i in range(struct.unpack_from('<H',roster)[0]):
+            handle=struct.unpack_from('<H',roster,4+i*2)[0];actor=bytearray.fromhex(state['records'][str(handle)])
+            struct.pack_into('<I',actor,14,clock+(1 if due else 10000));state['records'][str(handle)]=actor.hex()
+        index=next(i for i in range(1,256) if struct.unpack_from('<H',data,0x4960+i*2)[0]==0)
+        handle=state['nextHandle'];state['nextHandle']+=2
+        obj=bytearray(8);obj[5]=5<<2;obj[6:8]=bytes((y,x+1))
+        state['records'][str(handle)]=obj.hex();struct.pack_into('<H',data,0x4960+index*2,handle)
+        data[0xce2+(y*64+x+1)*3:0xce2+(y*64+x+1)*3+3]=bytes((1,5,index))
+        data[0xce2+(y*64+x)*3:0xce2+(y*64+x)*3+3]=bytes((1,4,0))
+        maximum=struct.unpack_from('<H',data,0x4cfe)[0]
+        struct.pack_into('<H',data,0x4cfc,maximum+1 if full=='over' else maximum if full else maximum-1)
+        struct.pack_into('<H',data,0x508,int(blocked));data[0x4eb6]=1
+        state['data']=data.hex();return state
+
+    def test_temple_original_init_exit_paid_healing_and_return_scheduler(self):
+        for full,due,blocked,services,close in ((False,False,False,[],False),(True,False,False,[],False),
+                (False,False,False,[],True),(False,True,False,[],True),(False,True,True,[],True),
+                (False,False,False,[0xcc],True),(False,False,False,[0xcd],True),
+                (False,False,False,[0xce],True),(False,False,False,[0xcf],True),
+                (False,False,False,[0xcc,0xcc],False),('over',False,False,[0xcc],True)):
+            with self.subTest(full=full,due=due,blocked=blocked,services=services,close=close):
+                state=self.temple_entry_state(full,due,blocked)
+                request=dict(operation='church-visit',state=state,input=dict(action=3,services=services,close=close,
+                    animationClockCentiseconds=list(range(0,102400,100))))
+                native,managed=self.compare(request,split_multiline_messages=True)
+                before=bytes.fromhex(state['data']);after=bytes.fromhex(native['state']['data'])
+                if not blocked:
+                    self.assertEqual(native['templeDialog']['selectedService'],services[-1] if services else 0xd0 if full is True else 0xcc)
+                    self.assertEqual(native['templeDialog']['wholeCallerCompleted'],close)
+                    if not close:
+                        self.assertEqual(after[0x3cfa:0x3cfe],before[0x3cfa:0x3cfe])
+                        self.assertEqual(after[0x32c:0x32e],before[0x32c:0x32e])
+                if services:
+                    self.assertEqual(len(native['randomDraws']),300*len(services))
+                    self.assertEqual(native['nativeAnimationClockCalls'],2*len(services))
+                    self.assertEqual(len(native['messages']),len(services))
+
+    def test_temple_poison_cure_keeps_initialized_control_and_native_animation(self):
+        state=self.temple_entry_state();data=bytearray.fromhex(state['data'])
+        handle=state['nextHandle'];state['nextHandle']+=2
+        state['records'][str(handle)]=struct.pack('<7H',1,1,8,32,1,2,3).hex()
+        struct.pack_into('<H',data,0x504,handle);state['data']=data.hex()
+        native,_=self.compare(dict(operation='church-visit',state=state,input=dict(action=3,close=False,
+            services=[0xd1,0xd1],animationClockCentiseconds=[0,40,100,400,500])))
+        self.assertEqual(len(native['randomDraws']),900)
+        self.assertEqual(native['nativeAnimationClockCalls'],5)
+        self.assertEqual(bytes.fromhex(native['state']['data'])[0x504:0x508],bytes(4))
+        self.assertIn(0xd1,native['templeDialog']['enabledServices'])
+
+    def test_temple_nonanimated_services_and_confirmation_refusal(self):
+        def attribute_drain(state,flags):
+            data=bytearray.fromhex(state['data'])
+            struct.pack_into('<5H',data,0x4e1e,1,4,0xffff,flags,0)
+            state['data']=data.hex()
+            return step(dict(operation='player-expiry',state=state,input=dict(elapsed=1)))['state']
+        for service in (0xd2,0xd3,0xd7):
+            with self.subTest(service=service):
+                state=self.temple_entry_state()
+                if service==0xd3:state=attribute_drain(state,4)
+                if service==0xd7:state=step(dict(operation='health-effect',state=state,input=dict(mode=0,flags=5,parameter=0xfffd)))['state']
+                native,_=self.compare(dict(operation='church-visit',state=state,
+                    input=dict(action=3,services=[service],close=False)))
+                self.assertEqual(native['nativeAnimationClockCalls'],0)
+        state=attribute_drain(self.temple_entry_state(),2)
+        # This native branch asks Yes/No before payment. Until that public modal is
+        # integrated, refusal must preserve the whole already-open dialog state.
+        result=self.managed_step(dict(operation='church-visit',state=state,input=dict(action=3,services=[0xd3],close=False)))
+        prefix=self.managed_step(dict(operation='church-visit',state=state,input=dict(action=3,close=False)))
+        self.assertIn('confirmation',result['unsupported'])
+        self.assertEqual(result['state'],prefix['state'])
+        self.assertEqual(result['randomDraws'],prefix['randomDraws'])
+
     def test_bank_deposit_native_nested_fixed_variable_purses_and_wrap(self):
         for variant in ('original','purse-mixed','variable','fixed','purse-nested','weightless','bulkless','wrap'):
             with self.subTest(variant=variant):

@@ -83,6 +83,27 @@ class RecoveryGatesTest(unittest.TestCase):
                                  original.get('animationClockCentiseconds', list(range(0, 102400, 100))))
                 self.assertEqual(payloads[-1]['input']['localDateTime'], namespace['test_now'])
 
+    def test_church_controls_and_existing_animation_loop_remain_accessible(self):
+        html=(ROOT/'wwwroot/play.html').read_text()
+        self.assertLess(html.index('id="church"'),html.index('id="game"'))
+        script=r'''
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const source=fs.readFileSync(process.argv[1],'utf8'),nodes=new Map();
+function element(){return {children:[],style:{},dataset:{},append(x){this.children.push(x)},replaceChildren(){this.children=[]},setAttribute(){},addEventListener(){}};}
+const document={getElementById(id){if(!nodes.has(id))nodes.set(id,element());return nodes.get(id)},createElement:element};
+const state={wallet:0,bank:0,bag:[],equipment:[],spells:[],church:{name:'Temple',services:[{id:204,name:'Heal',price:500,enabled:true}]}};
+const context={document,state,moving:false,game:{},canvas:{style:{}},targetCell:null,controls(){},drawContainerInventory(){},drawJunkSale(){},inventoryBlocked(){return true}};
+vm.createContext(context);vm.runInContext(source.slice(source.indexOf('function renderInventory()'),source.indexOf('function drawJunkSale()')),context);
+context.renderInventory();assert.equal(context.game.inert,true);assert.equal(nodes.get('load-save').disabled,true);assert.equal(nodes.get('close-church').disabled,false);assert.equal(nodes.get('church-services').children[0].disabled,false);
+state.casting={phase:'animation',spellIndex:0};context.renderInventory();
+assert.equal(context.game.inert,false);assert.equal(nodes.get('load-save').disabled,true);assert.equal(nodes.get('church').hidden,true);assert.equal(nodes.get('viewport').hidden,false);assert.equal(nodes.get('resume-cast').hidden,false);assert.equal(nodes.get('close-church').disabled,true);assert.equal(nodes.get('church-services').children[0].disabled,true);
+state.casting=null;const church=state.church;state.church=null;context.renderInventory();assert.equal(nodes.get('load-save').disabled,false);state.church=church;state.church.selectingRemoveCurseTarget=true;state.church.removeCurseTargets=[];context.renderInventory();assert.equal(nodes.get('close-church').disabled,true);
+let resumed=0;context.id='game';context.request=async()=>({area:7,church:{},casting:{phase:'animation'}});context.resumeCasting=async()=>{resumed++};context.draw=()=>{};context.focusGame=()=>{};context.message={};
+vm.runInContext(source.slice(source.indexOf('async function trade('),source.indexOf('function paintSpellFrame(')),context);
+state.church.selectingRemoveCurseTarget=false;context.trade('service',{id:204},'church').then(()=>assert.equal(resumed,1)).catch(error=>{console.error(error);process.exitCode=1});
+'''
+        subprocess.run(['node','-e',script,str(ROOT/'wwwroot/play.js')],check=True,cwd=ROOT)
+
     def test_browser_container_controls_use_current_handles_and_modal_guards(self):
         script = r'''
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
@@ -2084,7 +2105,7 @@ class ValidationBudgetTest(unittest.TestCase):
                 (root / 'bin/Release').mkdir(parents=True)
                 (root / 'analysis/recovery/suite-budgets.json').write_text(
                     json.dumps({'limitsSeconds': {'evidence': 254.08}}))
-                outcomes = [subprocess.CompletedProcess([], 0) for _ in range(5)]
+                outcomes = [subprocess.CompletedProcess([], 0) for _ in range(6)]
                 outcomes.append(subprocess.CompletedProcess([], native_code))
                 with patch.object(validate_recovery, 'ROOT', root), \
                      patch('sys.argv', ['validate_recovery.py', '--suite', 'evidence']), \
@@ -2093,7 +2114,9 @@ class ValidationBudgetTest(unittest.TestCase):
                      patch('sys.stdout', new_callable=io.StringIO), \
                      patch('sys.stderr', new_callable=io.StringIO):
                     self.assertEqual(validate_recovery.main(), native_code)
-                    self.assertEqual(run.call_count, 6)
+                    self.assertEqual(run.call_count, 7)
+                    self.assertEqual(run.call_args_list[1].args[0][1], str(root / 'analysis/test_town_recovery_integration.py'))
+                    self.assertTrue(run.call_args_list[1].kwargs['check'])
                     self.assertEqual(run.call_args.args[0][1], str(root / 'analysis/test_turn_driver.py'))
                     self.assertLessEqual(run.call_args.kwargs['timeout'], 254.08)
                 report = json.loads((root / 'bin/Release/recovery-validation.json').read_text())
@@ -2126,7 +2149,7 @@ class ValidationBudgetTest(unittest.TestCase):
                     expected=0 if branch=='stable' else 7 if branch.endswith('with-failure') else 1
                     self.assertEqual(validate_recovery.main(),expected)
                     self.assertEqual(events[:2],[('git','rev-parse'),('git','status')])
-                    self.assertEqual(len(commands),0 if branch=='dirty-start' else 5)
+                    self.assertEqual(len(commands),0 if branch=='dirty-start' else 6)
                     report=json.loads((root/'bin/Release/recovery-validation.json').read_text())
                     self.assertEqual(report['sourceCommit'],'tested-start')
                     self.assertEqual(report['sourceCommitAtEnd'],state['head'])
@@ -2146,7 +2169,7 @@ class ValidationBudgetTest(unittest.TestCase):
             (root / 'bin/Release').mkdir(parents=True)
             (root / 'analysis/recovery/suite-budgets.json').write_text(
                 json.dumps({'limitsSeconds': {'default': 0.01}}))
-            outcomes = [subprocess.CompletedProcess([], 0) for _ in range(4)]
+            outcomes = [subprocess.CompletedProcess([], 0) for _ in range(5)]
             outcomes.append(subprocess.TimeoutExpired(['dotnet'], 0.01))
             with patch.object(validate_recovery, 'ROOT', root), \
                  patch('sys.argv', ['validate_recovery.py']), \

@@ -6982,10 +6982,15 @@
         "evidence/ghidra/episode-1-opening-events/1040_113e-FUN_1040_113e.c",
         "evidence/ghidra/episode-1-movement/1040_0000-FUN_1040_0000.c",
         "Runtime/OpeningGameSession.cs",
-        "evidence/ghidra/episode-1-church/1030_0a38-CHURCHDLGPROC.txt"
+        "evidence/ghidra/episode-1-church/1030_0a38-CHURCHDLGPROC.txt",
+        "Recovery/TurnStepDriver.cs",
+        "analysis/turn_driver.py",
+        "analysis/test_turn_driver.py",
+        "analysis/check_church_dialog_http.py"
       ],
       "owningTests": [
-        "OpeningSessionSelfTest"
+        "OpeningSessionSelfTest",
+        "analysis/test_turn_driver.py"
       ],
       "missingOperations": [],
       "owner": "recovery-maintainer",
@@ -7012,16 +7017,22 @@
       "evidenceReferences": [
         "evidence/ghidra/episode-1-church/1030_0a38-CHURCHDLGPROC.txt",
         "Game/SpellCastingRules.cs",
-        "Runtime/OpeningGameSession.cs"
+        "Runtime/OpeningGameSession.cs",
+        "Recovery/TurnStepDriver.cs",
+        "analysis/turn_driver.py",
+        "analysis/test_turn_driver.py",
+        "analysis/check_church_dialog_http.py"
       ],
       "owningTests": [
-        "OpeningSessionSelfTest"
+        "OpeningSessionSelfTest",
+        "analysis/test_turn_driver.py"
       ],
       "missingOperations": [],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "working-tree",
       "knownDivergences": [
-        "The four healing choices match native IDs, fixed copper costs and minimum/percentage health increments. Attribute restoration services0xd3-0xd6 are tracked separately as e1-church-attribute-restoration; remaining native services are tracked by e1-church-services."
+        "The four healing choices match native IDs, fixed copper costs and minimum/percentage health increments. Attribute restoration services0xd3-0xd6 are tracked separately as e1-church-attribute-restoration; remaining native services are tracked by e1-church-services.",
+        "2026-11-16: paid CC..CF healing runs native2470 through existing rendered-frame continuation before the callback heals and emits its notice; payment precedes animation, time remains deferred until Exit. Initialized healing availability is sticky for the dialog, including repeat healing at full health. Prepared public HTTP observed56 actual clock inputs replay16500 ordered native/managed draws with strict logical state/heap parity; this is a component, not campaign completion."
       ]
     },
     {
@@ -7035,7 +7046,7 @@
       "callers": [
         "1088:059c DialogBox resource0x0136"
       ],
-      "status": "general",
+      "status": "captured-only",
       "dependencies": [
         "e1-effect-110",
         "e1-effect-111",
@@ -7048,13 +7059,20 @@
         "evidence/ghidra/episode-1-timed-effects/1080_070a-FUN_1080_070a.c",
         "evidence/ghidra/episode-1-attribute-effects/1080_118e-FUN_1080_118e.c",
         "Runtime/OpeningGameSession.cs",
-        "Runtime/PlayerAttributeEffects.cs"
+        "Runtime/PlayerAttributeEffects.cs",
+        "Recovery/TurnStepDriver.cs",
+        "analysis/turn_driver.py",
+        "analysis/test_turn_driver.py",
+        "analysis/check_church_dialog_http.py"
       ],
       "owningTests": [
         "OpeningSessionSelfTest",
-        "LastingAttributeEffectSelfTest"
+        "LastingAttributeEffectSelfTest",
+        "analysis/test_turn_driver.py"
       ],
-      "missingOperations": [],
+      "missingOperations": [
+        "1030:0cdc conditional Yes/No attribute-restoration confirmation for Modifier4==0; cancellation precedes payment. This whole-dialog branch is not supplied by the direct restoration effect helper."
+      ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "working-tree",
       "knownDivergences": [
@@ -7072,7 +7090,7 @@
       "callers": [
         "1088:059c DialogBox resource0x0136"
       ],
-      "status": "general",
+      "status": "captured-only",
       "dependencies": [
         "e1-opening-cabin-event",
         "e1-player-expiry"
@@ -7086,19 +7104,25 @@
         "analysis/test_turn_driver.py",
         "evidence/ghidra/episode-1-equipment/10a8_01e0-FUN_10a8_01e0.c",
         "evidence/ghidra/episode-1-starter-casting/10a8_136c-FUN_10a8_136c.c",
-        "evidence/ghidra/remove-curse-spell-cast-episode-1.json.gz"
+        "evidence/ghidra/remove-curse-spell-cast-episode-1.json.gz",
+        "Recovery/TurnStepDriver.cs",
+        "analysis/turn_driver.py",
+        "analysis/check_church_dialog_http.py"
       ],
       "owningTests": [
         "OpeningSessionSelfTest",
         "analysis/test_turn_driver.py"
       ],
-      "missingOperations": [],
+      "missingOperations": [
+        "1030:0cdc conditional Yes/No attribute-restoration confirmation for Modifier4==0; cancellation precedes payment. This whole-dialog branch is not supplied by the direct restoration effect helper."
+      ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "4abe5497",
       "knownDivergences": [
         "Native command0xd0 charges2500 before opening selector mode25; selection cancellation keeps the payment, and 10a8:136c applies byte9|=7 only when (byte9&6)==4. Public HTTP flow exposes carried-item selection and cancellation through the temple dialog.",
         "Services0xd1/0xd2 use shared poison-queue and Rune of Return rules; commands0xd3-0xd6 restore signed player-attribute modifiers.",
-        "Native command0xd7 is enabled when DS:4d2a is nonzero, costs3000, and calls 1080:070a mode0/type10 with flags5 and the 16-bit negation of DS:4d2a. Shared type10 application changes current and maximum health and adds the signed delta to DS:4d2a without time, RNG or message effects. Public church tests cover six signed drain values, disabled-after-use, no-drain refusal, insufficient funds and unchanged clock/RNG; the direct native/managed callback test covers both modes, flags and signed-word boundaries."
+        "Native command0xd7 is enabled when DS:4d2a is nonzero, costs3000, and calls 1080:070a mode0/type10 with flags5 and the 16-bit negation of DS:4d2a. Shared type10 application changes current and maximum health and adds the signed delta to DS:4d2a without time, RNG or message effects. Public church tests cover six signed drain values, disabled-after-use, no-drain refusal, insufficient funds and unchanged clock/RNG; the direct native/managed callback test covers both modes, flags and signed-word boundaries.",
+        "2026-11-16: D1 poison cure also runs2470 before mutation. Its initialized control remains enabled after success, unlike D3..D7 which disable after payment. The whole original entry/init/service/Exit development adapter executes callback arithmetic/payment/queues; interactive nested confirmation and Remove Curse input envelopes remain partial. Prior general status overstated the conditional confirmation branch."
       ]
     },
     {
@@ -7113,27 +7137,38 @@
         "OpeningGameSession.RequireInput",
         "OpeningGameSession.SaveApplicationSave"
       ],
-      "status": "stub",
+      "status": "captured-only",
       "dependencies": [
         "e1-church-services"
       ],
       "evidenceReferences": [
         "evidence/ghidra/episode-1-church/1030_0a38-CHURCHDLGPROC.txt",
         "Runtime/OpeningGameSession.cs",
-        "Recovery/OpeningSessionSelfTest.cs"
+        "Recovery/OpeningSessionSelfTest.cs",
+        "Recovery/TurnStepDriver.cs",
+        "analysis/turn_driver.py",
+        "analysis/test_turn_driver.py",
+        "analysis/check_church_dialog_http.py",
+        "analysis/check_dungeon_entry_http.py",
+        "analysis/test_town_recovery_integration.py"
       ],
       "owningTests": [
         "OpeningSessionSelfTest",
-        "analysis/check_church_dialog_http.py"
+        "analysis/check_church_dialog_http.py",
+        "analysis/test_turn_driver.py",
+        "analysis/test_town_recovery_integration.py"
       ],
       "missingOperations": [
-        "1030:0a38 modal dialog interaction and native window-state continuation beyond the tested HTTP service, atomic modal guard, close, and post-close save/load flow."
+        "1030:0cdc conditional attribute-restoration Yes/No confirmation when Modifier4 is zero, before payment; public invocation refuses atomically.",
+        "1030:0a38 nested Remove Curse selector mode25 and its whole DialogBox input envelope beyond existing separately recovered public selection callbacks; no whole nested-modal oracle claim."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "c2116e955aa1540b8b9b24294e480f88ae2875d3",
       "knownDivergences": [
         "Native 1030:0a38 is a modal DialogBox loop. Public HTTP regression now verifies temple entry, service availability, atomic input/save refusal while open, payment and Rune callback, close, and save/load after close; it does not compare native control/window presentation.",
-        "Native HWND, control focus and in-dialog window selection are process-local presentation state, outside the faithfulness target. Native Save As cannot run while the modal DialogBox is active, so the save guard is expected; native modal command/continuation semantics beyond the verified public service lifecycle remain unverified."
+        "Native HWND, control focus and in-dialog window selection are process-local presentation state, outside the faithfulness target. Native Save As cannot run while the modal DialogBox is active, so the save guard is expected; native modal command/continuation semantics beyond the verified public service lifecycle remain unverified.",
+        "2026-11-16: original1088:059c entry suspends at resource136 DialogBox; original1030:0a38 INIT initializesDS0cc2 and sticky enabled controls. Exit resumes05fb\u21921040:113e/032c, then original entry-time and queued-return scheduler. Public stores unscaled entry cost and defers it until Atomic CloseChurch, matching the original ordering. Native bounded MakeProcInstance/FreeProcInstance identity and pure control adapter do not return success for an unexecuted dialog.",
+        "Canonical church_visit retains the original PREENTRY snapshot/action and actual observed clock suffix through selected service IDs and Exit/death. Initial and service prefixes disclose the suspended caller; Exit completes it. Missing context or trace fails closed before a scripted service; raw transport is not whole-visit acceptance. Actual prepared shared-client entry/service/Exit comparisons preserve all logical data, heap, messages and ordered RNG without generated clock inputs."
       ]
     },
     {

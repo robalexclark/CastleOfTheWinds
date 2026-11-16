@@ -63,6 +63,8 @@ public sealed class OpeningGameSession
     (ushort Handle, uint Fee)? merchantIdentification;
     string? partOneEndingPhase;
     bool churchOpen;
+    ushort? churchEntryBaseCost;
+    ushort churchEnabledServices;
     bool churchCurseSelectionOpen;
     (ushort BaseCost, bool Deposited)? bankDeposit;
     (ushort Handle, uint Price, bool IdentificationNotice)? junkSale;
@@ -267,6 +269,8 @@ public sealed class OpeningGameSession
         ushort[] previousContainers = openContainers.ToArray();
         var previousIdentification = merchantIdentification; var previousEnding = partOneEndingPhase; bool previousChurch = churchOpen, previousChurchCurseSelection = churchCurseSelectionOpen;
         var previousBankDeposit = bankDeposit;
+        var previousChurchEntryBaseCost = churchEntryBaseCost;
+        ushort previousChurchEnabledServices = churchEnabledServices;
         var previousJunkSale = junkSale;
         int previousAnimationStart = animationStart, previousCompletedSequence = completedSequence;
         var previousCompletedCast = completedCast; var previousCompletedTargetCast = completedTargetCast;
@@ -287,6 +291,8 @@ public sealed class OpeningGameSession
             churchOpen = previousChurch;
             churchCurseSelectionOpen = previousChurchCurseSelection;
             bankDeposit = previousBankDeposit;
+            churchEntryBaseCost = previousChurchEntryBaseCost;
+            churchEnabledServices = previousChurchEnabledServices;
             junkSale = previousJunkSale;
             animationStart = previousAnimationStart; completedSequence = previousCompletedSequence;
             completedCast = previousCompletedCast; completedTargetCast = previousCompletedTargetCast;
@@ -508,8 +514,28 @@ public sealed class OpeningGameSession
                         }
                         else if (eventType == 5)
                         {
-                            if (Word(0x508) != 0) message = OriginalTextRecovery.Read(image, 0x2b5);
-                            else churchOpen = true;
+                            if (Word(0x508) != 0)
+                            {
+                                entryQueuesReturn = true;
+                                merchantNotice = OriginalTextRecovery.Read(image, 0x2b5);
+                                ItemStore.Put(Data, 0x32c, ShopEntryRules.ReturnDirection(Data));
+                            }
+                            else
+                            {
+                                churchOpen = true;
+                                churchEntryBaseCost = checked((ushort)(50 + plan.DoorCost));
+                                churchEnabledServices = 0xfff;
+                                bool fullHealth = Word(0x4cfc) == Word(0x4cfe);
+                                if (fullHealth) churchEnabledServices &= 0xff0;
+                                ItemStore.Put(Data, 0xcc2, fullHealth ? (ushort)0xd0 : (ushort)0xcc);
+                                for (int attribute = 0; attribute < 4; attribute++)
+                                    if (unchecked((sbyte)Data[0x4cf0 + attribute]) >= 0 && unchecked((sbyte)Data[0x4cf4 + attribute]) >= 0)
+                                        churchEnabledServices &= unchecked((ushort)~(1 << (7 + attribute)));
+                                if (Word(0x4d2a) == 0) churchEnabledServices &= 0x7ff;
+                                if (!TimedDamageQueue.ContainsType(Data, items, TimedDamageQueue.SlowPointer, TimedDamageQueue.Damage32) &&
+                                    !TimedDamageQueue.ContainsType(Data, items, TimedDamageQueue.FastPointer, TimedDamageQueue.Damage32))
+                                    churchEnabledServices &= 0xfdf;
+                            }
                         }
                         else if (eventType == 2)
                         {
@@ -562,7 +588,7 @@ public sealed class OpeningGameSession
                     else scheduledElapsed = request.First;
                 }
             }
-            if (bankDeposit is null && scheduledElapsed is ushort elapsed)
+            if (bankDeposit is null && !churchOpen && scheduledElapsed is ushort elapsed)
             {
                 if (entryQueuesReturn) { levels.ClearMessages(); levels.AdvanceBeforeQueuedMovement(elapsed); }
                 else Advance(elapsed);
@@ -1850,13 +1876,20 @@ public sealed class OpeningGameSession
     }
     public OpeningSnapshot CloseChurch()
     {
-        lock (gate)
+        lock (gate) return AtomicCommand(() =>
         {
             if (!churchOpen) throw new ArgumentException("No temple dialog is open.");
+            if (casting is not null) throw new ArgumentException("Finish the temple service animation before leaving."); // recovery-guard: e1-church-modal-flow
             if (churchCurseSelectionOpen) throw new ArgumentException("Choose or cancel the Remove Curse item selection first.");
             churchOpen = false;
+            ushort baseCost = churchEntryBaseCost ?? throw new InvalidDataException("Missing temple entry cost.");
+            churchEntryBaseCost = null;
+            ItemStore.Put(Data, 0x32c, ShopEntryRules.ReturnDirection(Data));
+            ushort elapsed = ActionCostRules.ScaleRatio(ActionCostRules.ScalePercent(baseCost, Word(0x4d18)), Word(0x4d16), Word(0x4d14));
+            levels.ClearMessages();
+            levels.AdvanceBeforeQueuedMovement(elapsed);
             return SnapshotCore("");
-        }
+        });
     }
     public OpeningSnapshot UseChurchService(ushort id)
     {
@@ -1865,13 +1898,15 @@ public sealed class OpeningGameSession
             return AtomicCommand(() =>
             {
                 if (!churchOpen) throw new ArgumentException("No temple dialog is open.");
+                if (casting is not null) throw new ArgumentException("Finish the pending temple service animation."); // recovery-guard: e1-church-modal-flow
                 if (churchCurseSelectionOpen) throw new ArgumentException("Choose or cancel the pending Remove Curse item selection.");
+                if (id is < 0xcc or > 0xd7 || (churchEnabledServices & (1 << (id - 0xcc))) == 0)
+                    throw new ArgumentException("Temple service is unavailable."); // recovery-guard: e1-church-modal-flow
+                ItemStore.Put(Data, 0xcc2, id);
                 int attribute = id is >= 0xd3 and <= 0xd6 ? id - 0xd3 : -1;
                 bool healing = id is >= 0xcc and <= 0xcf;
                 bool neutralizePoison = id == 0xd1;
                 bool restoreDrainedHealth = id == 0xd7;
-                bool slowPoison = neutralizePoison && TimedDamageQueue.ContainsType(Data, items, TimedDamageQueue.SlowPointer, TimedDamageQueue.Damage32);
-                bool fastPoison = neutralizePoison && TimedDamageQueue.ContainsType(Data, items, TimedDamageQueue.FastPointer, TimedDamageQueue.Damage32);
                 (ushort Minimum, ushort Percent, uint Price) service = id switch
                 {
                     0xcc => (8, 20, 500), 0xcd => (16, 40, 900),
@@ -1882,19 +1917,19 @@ public sealed class OpeningGameSession
                     0xd7 => (0, 0, 3000),
                     _ => throw new ArgumentOutOfRangeException(nameof(id), "Unknown temple service ID.")
                 };
-                if (neutralizePoison && !slowPoison && !fastPoison)
-                    throw new ArgumentException("Neutralize Poison is unavailable without poison.");
                 if (restoreDrainedHealth && Word(0x4d2a) == 0)
                     throw new ArgumentException("Drained hit-point restoration is unavailable without a drain.");
                 if (id == 0xd2) PlayerExpiryQueue.RequireSupported(Data.ToArray(), items);
-                if (healing && Word(0x4cfc) >= Word(0x4cfe)) throw new ArgumentException("Healing is unavailable at full health.");
                 if (attribute >= 0 && unchecked((sbyte)Data[0x4cf0 + attribute]) >= 0 &&
                     unchecked((sbyte)Data[0x4cf4 + attribute]) >= 0)
                     throw new ArgumentException("Attribute restoration is unavailable.");
+                if (attribute >= 0 && Data[0x4cf0 + attribute] == 0)
+                    throw new NotSupportedException("Native1030:0cdc attribute-restoration confirmation requires its Yes/No modal return before payment."); // recovery-guard: e1-church-modal-flow
                 var wallet = items.Wallet();
                 if (unchecked(CurrencyRules.WalletTotal(wallet) + wallet.Bank) < service.Price)
                     return SnapshotCore(OriginalTextRecovery.Read(image, 599));
                 if (!items.Pay(service.Price)) throw new InvalidDataException("Admitted temple payment lost its funds.");
+                if (id >= 0xd3) churchEnabledServices &= unchecked((ushort)~(1 << (id - 0xcc)));
                 if (id == 0xd0)
                 {
                     churchCurseSelectionOpen = true;
@@ -1911,8 +1946,11 @@ public sealed class OpeningGameSession
                 }
                 if (neutralizePoison)
                 {
-                    levels.NeutralizePoison();
-                    return SnapshotCore(OriginalTextRecovery.Read(image, 900));
+                    return AnimateService(() =>
+                    {
+                        levels.NeutralizePoison();
+                        return SnapshotCore(OriginalTextRecovery.Read(image, 900));
+                    });
                 }
                 if (id == 0xd2)
                 {
@@ -1926,12 +1964,29 @@ public sealed class OpeningGameSession
                     PlayerExpiryQueue.ApplyHealthEffect(world.Player.Data, unchecked((ushort)-Word(0x4d2a)), 5);
                     return SnapshotCore("");
                 }
-                ushort health = SpellCastingRules.HealWounds(Word(0x4cfc), Word(0x4cfe), service.Minimum, service.Percent);
-                ItemStore.Put(world.Player.Data, 0x4cfc, health);
                 string template = OriginalTextRecovery.Read(image, 0x69);
                 if (template != "You feel %i!") throw new InvalidDataException("Unsupported original healing message template.");
-                return SnapshotCore(template.Replace("%i", OriginalTextRecovery.Read(image, 0x383), StringComparison.Ordinal));
-            });
+                string notice = template.Replace("%i", OriginalTextRecovery.Read(image, 0x383), StringComparison.Ordinal);
+                OpeningSnapshot FinishHealing()
+                {
+                    ushort health = SpellCastingRules.HealWounds(Word(0x4cfc), Word(0x4cfe), service.Minimum, service.Percent);
+                    ItemStore.Put(Data, 0x4cfc, health);
+                    return SnapshotCore(notice);
+                }
+                return AnimateService(FinishHealing);
+
+                OpeningSnapshot AnimateService(Func<OpeningSnapshot> finish)
+                {
+                    if (Word(0xb6) == 0 || Data[0x4eb6] != 1) return finish();
+                    // Original070a types100/120 call2470 before their service callback returns.
+                    orderedItemAnimating = true;
+                    finishCast = () => { itemAnimationResult = finish(); orderedItemAnimating = false; };
+                    animationStart = EffectAnimationClock();
+                    casting = new(Guid.NewGuid(), "animation", 0, Position.X, Position.Y, [], SpellIndex: 0);
+                    NextCastingFrame();
+                    return SnapshotCore("");
+                }
+            }, itemCommand: true);
         }
     }
     public OpeningSnapshot ResolveChurchRemoveCurseTarget(ushort? handle)
@@ -2384,6 +2439,8 @@ public sealed class OpeningGameSession
                 unchecked((sbyte)Data[0x4cf0 + attribute]) < 0 || unchecked((sbyte)Data[0x4cf4 + attribute]) < 0)),
             new(0xd7, "Restore Drained Hit Points", 3000, Word(0x4d2a) != 0)
         ] : [];
+        if (churchOpen) churchServices = churchServices.Select(service => service with
+            { Enabled = (churchEnabledServices & (1 << (service.Id - 0xcc))) != 0 }).ToArray();
         ItemView[] churchCurseTargets = churchCurseSelectionOpen
             ? Enumerable.Range(0, 15).Select(items.PlayerSlot).Where(handle => handle != 0).Select(handle => new ItemView(handle, ItemName(handle), 0)).ToArray()
             : [];

@@ -191,7 +191,7 @@ internal static class TurnStepDriver
                 PlayerExpiryQueue.ApplyHealthEffect(data, mode == 0 ? parameter : unchecked((ushort)-parameter), flags);
                 return Result(data, records, next, 0, [], draws, evidenceReads);
             }
-            if (operation is not ("turn" or "player-door" or "queued-door" or "queued-movement" or "merchant-close" or "merchant-sale" or "bank-visit" or "player-search" or "health-rest" or "mana-rest" or "spell-phase-door" or "spell-immediate" or "spell-magic-arrow" or "spell-sleep-monster" or "spell-slow-monster" or "spell-haste-monster" or "spell-fireball" or "spell-ball-lightning" or "spell-cold-ball" or "spell-teleport-away" or "spell-clone-monster" or "spell-transmogrify" or "item-use" or "item-use-selection" or "item-use-command" or "item-drop" or "player-expiry" or "creature-melee" or "creature-effect-cleanup" or "queue-effect-insert" or "level-enter" or "equipment-transfer" or "container-open" or "container-take" or "inventory-transfer")) throw new ArgumentException("Unknown step operation.");
+            if (operation is not ("turn" or "player-door" or "queued-door" or "queued-movement" or "merchant-close" or "merchant-sale" or "bank-visit" or "church-visit" or "player-search" or "health-rest" or "mana-rest" or "spell-phase-door" or "spell-immediate" or "spell-magic-arrow" or "spell-sleep-monster" or "spell-slow-monster" or "spell-haste-monster" or "spell-fireball" or "spell-ball-lightning" or "spell-cold-ball" or "spell-teleport-away" or "spell-clone-monster" or "spell-transmogrify" or "item-use" or "item-use-selection" or "item-use-command" or "item-drop" or "player-expiry" or "creature-melee" or "creature-effect-cleanup" or "queue-effect-insert" or "level-enter" or "equipment-transfer" or "container-open" or "container-take" or "inventory-transfer")) throw new ArgumentException("Unknown step operation.");
             var objects = new Dictionary<byte, byte[]>();
             var handles = new Dictionary<byte, ushort>();
             for (int index = 1; index < 256; index++)
@@ -548,14 +548,18 @@ internal static class TurnStepDriver
                 return Result(session.Data.ToArray(), restRecords, session.NextHandle, 0,
                     session.Messages.ToArray(), draws, evidenceReads, levelCaches: session.StepCachePayloads);
             }
-            if (request.TryGetProperty("operation", out var queueOperation) && queueOperation.GetString() is "queued-movement" or "player-search" or "merchant-close" or "bank-visit")
+            if (request.TryGetProperty("operation", out var queueOperation) && queueOperation.GetString() is "queued-movement" or "player-search" or "merchant-close" or "bank-visit" or "church-visit")
             {
                 bool closeMerchant = queueOperation.GetString() == "merchant-close";
                 ushort action = closeMerchant ? (ushort)0 : input.GetProperty("action").GetUInt16();
                 if (queueOperation.GetString() == "player-search" && action != 42) throw new ArgumentOutOfRangeException(nameof(action));
                 var sessionClock = input.TryGetProperty("localDateTime", out var localDateTime)
                     ? DateTimeOffset.Parse(localDateTime.GetString()!) : (DateTimeOffset?)null;
-                var session = new OpeningGameSession(image, world, data[0x4d22] != 0, new DriverClock(sessionClock), null, handles, next);
+                TimeProvider queueAnimationClock = input.TryGetProperty("animationClockCentiseconds", out var queueAnimationSamples)
+                    ? new SampledAnimationClock(queueAnimationSamples.EnumerateArray().Select(sample => sample.GetInt32()).ToArray())
+                    : new MissingAnimationClock();
+                var session = new OpeningGameSession(image, world, data[0x4d22] != 0, new DriverClock(sessionClock), null, handles, next,
+                    animationTimeProvider: queueAnimationClock);
                 ItemStore.Put(data, 0x495e, viewportWidth); ItemStore.Put(data, 0x4d68, viewportHeight);
                 session.RestoreStepCachePayloads(memoryCaches, diskCaches, nextCacheHandle, nextDiskCacheToken);
                 session.RestoreFreeObjectRecord(freeRecord!);
@@ -576,6 +580,22 @@ internal static class TurnStepDriver
                             modalMessages.Add(receipt.Text);
                             queueSnapshot = session.CloseBankDeposit();
                         }
+                    }
+                    if (queueOperation.GetString() == "church-visit" && queueSnapshot.Church is not null)
+                    {
+                        if (input.TryGetProperty("services", out var services))
+                            foreach (var service in services.EnumerateArray())
+                            {
+                                queueSnapshot = session.UseChurchService(service.GetUInt16());
+                                int frames = 0;
+                                while (queueSnapshot.Casting is { Phase: "animation" } animation && frames++ < 512)
+                                    queueSnapshot = session.AdvanceCast(animation.Id, animation.Sequence);
+                                if (queueSnapshot.Casting is { Phase: "animation" }) throw new InvalidOperationException("Temple animation exceeded512 frames.");
+                                if (queueSnapshot.Message.Length != 0) modalMessages.Add(queueSnapshot.Message);
+                            }
+                        queueSnapshot = session.Snapshot();
+                        if (!input.TryGetProperty("close", out var closeChurch) || closeChurch.GetBoolean())
+                            queueSnapshot = session.CloseChurch();
                     }
                 }
                 catch (NotSupportedException error) { queueUnsupported = error.Message; }

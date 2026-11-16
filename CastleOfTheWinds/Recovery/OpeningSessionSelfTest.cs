@@ -81,6 +81,7 @@ public static class OpeningSessionSelfTest
         SpentHighwayEventIsRepeatable(games[0]);
         UnsupportedGroundItemRefusesBeforeMovement(games[0]);
         OpeningTempleOffersRecoveredHealingServices(games[0]);
+        TempleExitRefusalRestoresModalState(games[0]);
         OccupiedGeneratedStairUsesEncounterPath(games[0]);
         CheckAmuletWeightEquipment(games[0]);
         CheckGeneralEquipmentSlots(games[0]);
@@ -142,12 +143,22 @@ public static class OpeningSessionSelfTest
 
     static void OpeningTempleOffersRecoveredHealingServices(NeImage image)
     {
+        var templeAnimationClock = new MutableClock(DateTimeOffset.UnixEpoch);
         var session = new OpeningGameSession(image, [72, 45, 72, 41], randomSeed: 0x10203040,
-            timeProvider: CleanStartClock());
+            timeProvider: CleanStartClock(), animationTimeProvider: templeAnimationClock);
         ItemStore.Put(session.Data, 0x4cfc, unchecked((ushort)(ItemStore.Word(session.Data, 0x4cfe) - 10)));
         for (int i = 0; i < 4; i++) session.MovePlayerInput(5);
         Require(session.Snapshot() is { Area: 0, X: 13, Y: 21 }, "The opening cabin event test did not reach the native event approach.");
+        if (Environment.GetEnvironmentVariable("COTW_PREPARED_ENDING_SAVE_PATH") is { Length: > 0 } endingPath)
+        {
+            string path = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(endingPath))!, "temple-healing.sav");
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllBytes(path, session.EncodeApplicationSave());
+        }
+        uint beforeEntryClock = session.Snapshot().Clock;
         var opened = session.MovePlayerInput(5);
+        Require(opened.Clock == beforeEntryClock && ItemStore.Word(session.Data, 0xcc2) == 0xcc,
+            "Temple entry advanced time or omitted the original dialog selection before Exit.");
         Require(opened.Church is { Name: "Temple of Odin", Services.Length: 12 } && opened.Church.Services[0] == new ChurchServiceView(0xcc, "Heal Minor Wounds", 500) &&
                 opened.Church.Services.Single(service => service.Id == 0xd0) is { Enabled: true, Price: 2500 } &&
                 opened.Church.Services.Single(service => service.Id == 0xd1) is { Enabled: false, Price: 1800 } &&
@@ -160,6 +171,19 @@ public static class OpeningSessionSelfTest
             "Refusing a save during the temple modal changed the session or closed the dialog.");
         ushort beforeHealth = unchecked((ushort)opened.Health); uint beforeWallet = opened.Wallet;
         var healed = session.UseChurchService(0xcc);
+        var pendingHealing = healed.Casting ?? throw new InvalidDataException("Temple healing omitted its native2470 animation.");
+        byte[] pendingHealingData = session.Data.ToArray();
+        try { session.CloseChurch(); throw new InvalidDataException("The temple closed during a pending healing callback."); }
+        catch (ArgumentException) { }
+        try { session.UseChurchService(0xcc); throw new InvalidDataException("A pending healing callback charged twice."); }
+        catch (ArgumentException) { }
+        Require(session.Data.SequenceEqual(pendingHealingData) && session.Snapshot().Casting?.Id == pendingHealing.Id,
+            "An unrelated temple command changed the pending healing state.");
+        templeAnimationClock.Advance(TimeSpan.FromSeconds(1));
+        healed = session.AdvanceCast(pendingHealing.Id, pendingHealing.Sequence);
+        byte[] completedHealingData = session.Data.ToArray();
+        session.AdvanceCast(pendingHealing.Id, pendingHealing.Sequence);
+        Require(session.Data.SequenceEqual(completedHealingData), "A retried healing frame charged or applied its callback twice.");
         Require(healed.Church is not null && healed.Health > beforeHealth && healed.Wallet == beforeWallet - 500,
             "The temple's minor-wounds service did not charge and heal while keeping the native dialog open.");
         uint walletWithoutPoison = healed.Wallet;
@@ -174,9 +198,9 @@ public static class OpeningSessionSelfTest
             var drained = new OpeningGameSession(image, [72, 45, 72, 41], randomSeed: 0x10203040, timeProvider: CleanStartClock());
             ItemStore.Put32(drained.Data, 0x4c62, 5000);
             for (int i = 0; i < 4; i++) drained.MovePlayerInput(5);
-            drained.MovePlayerInput(5);
             ItemStore.Put(drained.Data, 0x4cfc, 0x7ff0); ItemStore.Put(drained.Data, 0x4cfe, 0x8000);
             ItemStore.Put(drained.Data, 0x4d2a, drain);
+            drained.MovePlayerInput(5);
             var drainedDialog = drained.Snapshot();
             Require(drainedDialog.Church?.Services.Length == 12 &&
                     drainedDialog.Church.Services.Single(service => service.Id == 0xd7) is { Enabled: true, Price: 3000 },
@@ -200,10 +224,11 @@ public static class OpeningSessionSelfTest
 
         var unaffordable = new OpeningGameSession(image, [72, 45, 72, 41], randomSeed: 0x10203040, timeProvider: CleanStartClock());
         for (int i = 0; i < 4; i++) unaffordable.MovePlayerInput(5);
-        unaffordable.MovePlayerInput(5);
         ItemStore.Put(unaffordable.Data, 0x4d2a, unchecked((ushort)-3));
+        unaffordable.MovePlayerInput(5);
         var unaffordableDialog = unaffordable.Snapshot();
         byte[] unaffordableBefore = unaffordable.Data.ToArray();
+        ItemStore.Put(unaffordableBefore, 0xcc2, 0xd7); // Native radio selection precedes the funds check.
         var refusedRestoration = unaffordable.UseChurchService(0xd7);
         Require(refusedRestoration.Message == OriginalTextRecovery.Read(image, 599) &&
                 unaffordable.Data.SequenceEqual(unaffordableBefore) &&
@@ -211,7 +236,9 @@ public static class OpeningSessionSelfTest
             "Insufficient funds partially applied drained-hit-point restoration.");
         unaffordable.CloseChurch();
 
-        var poison = new OpeningGameSession(image, [72, 45, 72, 41], randomSeed: 0x10203040, timeProvider: CleanStartClock());
+        var poisonAnimationClock = new MutableClock(DateTimeOffset.UnixEpoch);
+        var poison = new OpeningGameSession(image, [72, 45, 72, 41], randomSeed: 0x10203040, timeProvider: CleanStartClock(),
+            animationTimeProvider: poisonAnimationClock);
         var poisonItems = (ItemStore)typeof(OpeningGameSession).GetField("items", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(poison)!;
         byte[] poisonData = poison.Data.ToArray();
         TimedDamageQueue.Insert(poisonData, poisonItems, TimedDamageQueue.SlowPointer, new(8, TimedDamageQueue.Damage32, 1, 2, 3));
@@ -225,12 +252,17 @@ public static class OpeningSessionSelfTest
             "Native poison-list records did not enable Neutralize Poison.");
         ushort slowHandle = ItemStore.Word(poison.Data, TimedDamageQueue.SlowPointer);
         var poisonResult = poison.UseChurchService(0xd1);
+        var poisonAnimation = poisonResult.Casting ?? throw new InvalidDataException("Temple poison cure omitted native2470.");
+        Require(TimedDamageQueue.ContainsType(poison.Data, poisonItems, TimedDamageQueue.SlowPointer, TimedDamageQueue.Damage32),
+            "Temple poison cure applied before its animation returned.");
+        poisonAnimationClock.Advance(TimeSpan.FromSeconds(1));
+        poisonResult = poison.AdvanceCast(poisonAnimation.Id, poisonAnimation.Sequence);
         Require(poisonResult.Message == OriginalTextRecovery.Read(image, 900) && poisonResult.Wallet + poisonResult.Bank == 4700 &&
                 TimedDamageQueue.ContainsType(poison.Data, poisonItems, TimedDamageQueue.SlowPointer, 0x90) &&
                 !TimedDamageQueue.ContainsType(poison.Data, poisonItems, TimedDamageQueue.SlowPointer, TimedDamageQueue.Damage32) &&
                 ItemStore.Word(poison.Data, TimedDamageQueue.SlowPointer) == slowHandle &&
-                ItemStore.Word(poison.Data, TimedDamageQueue.FastPointer) == 0 && poisonResult.Church?.Services.Single(service => service.Id == 0xd1).Enabled == false,
-            "Neutralize Poison did not charge, clear both poison queues, preserve other effects and disable after success.");
+                ItemStore.Word(poison.Data, TimedDamageQueue.FastPointer) == 0 && poisonResult.Church?.Services.Single(service => service.Id == 0xd1).Enabled == true,
+            "Neutralize Poison did not preserve the original initialized control availability while clearing poison.");
 
         var rune = new OpeningGameSession(image, [72, 45, 72, 41], randomSeed: 0x10203040, timeProvider: CleanStartClock());
         for (int i = 0; i < 4; i++) rune.MovePlayerInput(5);
@@ -491,6 +523,34 @@ public static class OpeningSessionSelfTest
         Require(session.Snapshot().Area == 2, "Clean-start native-comparison route missed the first dungeon floor.");
         DriveCleanStartToFloor(image, session, floor);
         return session;
+    }
+
+    static void TempleExitRefusalRestoresModalState(NeImage image)
+    {
+        var session = new OpeningGameSession(image, [72, 45, 72, 41], timeProvider: CleanStartClock());
+        for (int i = 0; i < 5; i++) session.MovePlayerInput(5);
+        Require(session.Snapshot().Church is not null, "Temple rollback test did not enter the original dialog.");
+        session.Data[0x4c56] = 11; session.Data[0x4c57] = 4; session.Data[0x4c58] = 9;
+        ItemStore.Put32(session.Data, 0x3cfa, ItemStore.Read32(session.Data, 0x3cfa) / 600 * 600 + 590);
+        for (int i = 0; i < 5; i++) ItemStore.Put(session.Data, 0x4e1e + i * 2, i switch { 0 => 1, 1 => 127, _ => 0 });
+        byte[] before = session.Data.ToArray();
+        var records = session.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
+        ushort next = session.NextHandle;
+        const BindingFlags fields = BindingFlags.Instance | BindingFlags.NonPublic;
+        object? cost = typeof(OpeningGameSession).GetField("churchEntryBaseCost", fields)!.GetValue(session);
+        object? enabled = typeof(OpeningGameSession).GetField("churchEnabledServices", fields)!.GetValue(session);
+        NotSupportedException? refusal = null;
+        try { session.CloseChurch(); } catch (NotSupportedException error) { refusal = error; }
+        Require(refusal?.Message.Contains("Rune of Return has no cached dungeon destination") == true &&
+            session.Data.SequenceEqual(before) && next == session.NextHandle &&
+            records.Count == session.ItemRecords.Count && records.All(pair => session.ItemRecords[pair.Key].SequenceEqual(pair.Value)) &&
+            session.Snapshot().Church is not null &&
+            Equals(cost, typeof(OpeningGameSession).GetField("churchEntryBaseCost", fields)!.GetValue(session)) &&
+            Equals(enabled, typeof(OpeningGameSession).GetField("churchEnabledServices", fields)!.GetValue(session)),
+            "Refused Temple Exit lost its modal, deferred cost, controls, heap or scheduler state.");
+        ItemStore.Put(session.Data, 0x4e1e, 0);
+        Require(session.CloseChurch().Church is null && session.EncodeApplicationSave().Length != 0,
+            "Temple Exit retry did not retain its deferred continuation and save flow.");
     }
 
     static TimeProvider CleanStartClock() => new FixedClock(new DateTimeOffset(1993, 8, 7, 14, 22, 9, TimeSpan.Zero));

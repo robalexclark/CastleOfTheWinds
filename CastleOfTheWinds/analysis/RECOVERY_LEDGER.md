@@ -4,7 +4,7 @@ Generated from analysis/recovery/episode-*-ledger.json. Do not edit counts by ha
 
 ## Episode 1
 
-general: 162, captured-only: 25, stub: 12, not-started: 0
+general: 160, captured-only: 28, stub: 11, not-started: 0
 
 | ID | Native entry | Routine | Status | Missing operations |
 | --- | --- | --- | --- | --- |
@@ -197,9 +197,9 @@ general: 162, captured-only: 25, stub: 12, not-started: 0
 | e1-public-stair-transition | 1050:0494 | Episode I stair transition and destination floor resume | captured-only | 1050:0494 regeneration and zero-timestamp loaded-cache reconstruction, plus1050:0714 interactive catch-up continuation, remain incomplete; see e1-level-cache-transition. Fixed-area/story transition classes retain scoped source/destination restrictions; normal explicit procedural destinations now use operation preflight and current-metadata public authorization. |
 | e1-opening-cabin-event | 1088:059c | Opening cabin event type5 handler | general |  |
 | e1-church-healing | 1030:0a38 | CHURCHDLGPROC healing command IDs 0xcc-0xcf | general |  |
-| e1-church-attribute-restoration | 1030:0a38 | CHURCHDLGPROC attribute restoration command IDs 0xd3-0xd6 | general |  |
-| e1-church-services | 1030:0a38 | CHURCHDLGPROC service commands0xd0-0xd7 | general |  |
-| e1-church-modal-flow | 1030:0a38 | CHURCHDLGPROC modal input and save boundary | stub | 1030:0a38 modal dialog interaction and native window-state continuation beyond the tested HTTP service, atomic modal guard, close, and post-close save/load flow. |
+| e1-church-attribute-restoration | 1030:0a38 | CHURCHDLGPROC attribute restoration command IDs 0xd3-0xd6 | captured-only | 1030:0cdc conditional Yes/No attribute-restoration confirmation for Modifier4==0; cancellation precedes payment. This whole-dialog branch is not supplied by the direct restoration effect helper. |
+| e1-church-services | 1030:0a38 | CHURCHDLGPROC service commands0xd0-0xd7 | captured-only | 1030:0cdc conditional Yes/No attribute-restoration confirmation for Modifier4==0; cancellation precedes payment. This whole-dialog branch is not supplied by the direct restoration effect helper. |
+| e1-church-modal-flow | 1030:0a38 | CHURCHDLGPROC modal input and save boundary | captured-only | 1030:0cdc conditional attribute-restoration Yes/No confirmation when Modifier4 is zero, before payment; public invocation refuses atomically.; 1030:0a38 nested Remove Curse selector mode25 and its whole DialogBox input envelope beyond existing separately recovered public selection callbacks; no whole nested-modal oracle claim. |
 | e1-spell-dispatch | 10a8:01e0 | Episode I spell-cast dispatcher | captured-only | 10a8:01e0 exhaustive per-index dispatch status accounting and remaining target/effect continuations; enabled learned indices now route through recovered handlers, while branch limitations below remain explicit.; 10a8:3266 dereferences the zero handle if1098:0e20 returns allocation failure; native null-handle continuation remains undefined and managed refuses atomically.; 10a8:0808 area-projectile centers at storage edges0/63: recover native out-of-map neighbor behavior before removing the shared atomic target refusal; independent level-up prompt continuation matrix for new area descriptors remains unverified.; 1088:0000 failure leaves CreateTraps368c output local uninitialized if the map-object table is initially full; recover caller stack provenance before admitting that eligible allocation state.; 10a8:34fa/1058:062a may select a wrapped out-of-map actor coordinate; recover1090:18fe continuation for that invalid-coordinate branch before admission. |
 | e1-animation-rng-loop | 10a8:2470 | Shared particle animation gameplay RNG loop | general |  |
 | e1-player-movement-post-action-event-order | 1040:0000 | Ordinary movement cost scheduling and post-turn tile-event dispatch | general |  |

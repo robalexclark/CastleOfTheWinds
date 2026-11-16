@@ -2,10 +2,11 @@
 import ast
 from collections import deque
 import contextlib
+import copy
 import io
 import json
 import struct
-from campaign_route_rules import DIRECTIONS, native_depth
+from campaign_route_rules import DIRECTIONS, native_depth, AnimationClockState
 from pathlib import Path
 import unittest
 from campaign_route_rules import campaign_recovery_sale_candidate, is_synchronous_healing_item, is_mana_restoration_item, is_cure_poison_item, campaign_church_service, campaign_training_target, is_recovery_town, town_service_events
@@ -127,10 +128,109 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         def walk(prefix,target):
             self.assertEqual(target,(13,15));state['church']={'services':[{'id':0xd1,'price':1800,'enabled':True}]};return dict(state)
         church=actual('use_town_poison_service',is_recovery_town=is_recovery_town,town_service_events=town_service_events,graphics=graphics(),close_recovery_modals=lambda prefix,current:current,
-            request=request,http_request=lambda path:{'state':{}},has_timed_effect=lambda *args:True,walk_to_public_event=walk,campaign_church_service=campaign_church_service)
+            request=request,http_request=lambda path:{'state':{}},has_timed_effect=lambda *args:True,walk_to_public_event=walk,campaign_church_service=campaign_church_service,finish_church_service_animation=lambda prefix,current:current)
         church('/api/games/same',state)
         self.assertIn(('/api/games/same/church/service',{'id':0xd1}),calls)
         self.assertIn(('/api/games/same/church/close',{}),calls)
+
+    def test_original_church_visit_prefix_service_exit_and_session_lifetime(self):
+        calls=[];proofs=[];stage=['before'];prefix='/api/games/one'
+        raw={'data':'original','records':{'1':'untouched'},'nextHandle':2}
+        before=AnimationClockState(raw,{'start':0,'end':0,'samples':[]},'one')
+        original=copy.deepcopy(before)
+        def transport(path,body=None,expected=200):
+            calls.append((path,body))
+            if path.startswith('/__dev/'):
+                samples=[] if stage[0] in ('before','entry') else [10,20]
+                return {'state':AnimationClockState(dict(raw),{'start':0,'end':len(samples),'samples':samples},'one')}
+            if path==prefix:return {'state':{'church':None,'message':'Known BEFORE line'}}
+            if path.endswith('/move'):stage[0]='entry';return {'church':{},'message':'','deathReason':None}
+            if path.endswith('/church/service'):
+                stage[0]='service';return {'church':{},'casting':{'phase':'animation','id':'paid','sequence':0},'message':''}
+            if path.endswith('/spells/frame'):
+                stage[0]='finished';return {'church':{},'casting':None,'message':'Healed','deathReason':None}
+            if path.endswith('/church/close'):
+                stage[0]='closed';return {'church':None,'casting':None,'message':'A guard hits you!','deathReason':'guard'}
+            if path=='/api/games/two':return {'state':{'church':None}}
+            self.fail(path)
+        def compare(operation,inputs,state,expected_state,expected_messages):
+            self.assertEqual(operation,'church-visit');self.assertEqual(state,original)
+            self.assertEqual(state.animation_clock_samples_to(expected_state),[] if stage[0]=='entry' else [10,20])
+            proofs.append((copy.deepcopy(inputs),list(expected_messages)))
+            return {'status':'native-managed-public-match','randomDraws':2}
+        class Clock:
+            @staticmethod
+            def sleep(value):self.assertEqual(value,1/60)
+        namespace=dict(church_visits={},church_visit_session=None,http_request=transport,request=transport,AnimationClockState=AnimationClockState,
+                       compare_public_step=compare,death_comparisons=[],time=Clock)
+        for name in ('reset_church_visit_session','compare_church_visit','begin_church_visit','church_visit','finish_church_service_animation'):
+            exec(compile(ast.Module(body=[FUNCTIONS[name]],type_ignores=[]),'<actual-church-client>','exec'),namespace)
+        visit=namespace['church_visit']
+        request=actual('request',**{**namespace,'last_stair_comparison':None})
+        namespace['request']=request
+        with contextlib.redirect_stdout(io.StringIO()):
+            visit(prefix,action=5);stored=namespace['church_visits'][prefix]
+            self.assertEqual(stored['beforeMessage'],'Known BEFORE line')
+            request(prefix+'/church/service',{'id':0xcc});result=request(prefix+'/church/close',{})
+        self.assertEqual(proofs,[({'action':5,'services':[],'close':False},[]),
+                                ({'action':5,'services':[0xcc],'close':False},['Healed']),
+                                ({'action':5,'services':[0xcc],'close':True},['Healed','A guard hits you!'])])
+        self.assertEqual(len(namespace['death_comparisons']),1);self.assertNotIn(prefix,namespace['church_visits'])
+        self.assertEqual(before,original);self.assertEqual(result['deathReason'],'guard')
+        count=len(calls)
+        with self.assertRaisesRegex(RuntimeError,'PREENTRY'):visit(prefix,close=True)
+        self.assertEqual(len(calls),count)
+        namespace['church_visits'][prefix]=stored
+        request('/api/games/two')
+        self.assertEqual(namespace['church_visits'],{})
+        self.assertEqual(len(proofs),3)
+
+    def test_unexpected_public_temple_entry_message_is_compared_not_discarded(self):
+        raw={'data':'original','records':{'1':'unchanged'}}
+        before=AnimationClockState(raw,{'start':0,'end':0,'samples':[]},'one')
+        original=copy.deepcopy(before);observed=[]
+        def compare(operation,inputs,state,expected_state,expected_messages):
+            observed.append(expected_messages)
+            self.assertEqual(state,original)
+            if expected_messages:raise AssertionError('Native/public message mismatch')
+            return {'status':'native-managed-public-match','randomDraws':0}
+        namespace=dict(church_visits={},church_visit_session=None,AnimationClockState=AnimationClockState,
+                       http_request=lambda path:{'state':before},compare_public_step=compare,death_comparisons=[])
+        for name in ('reset_church_visit_session','compare_church_visit','begin_church_visit'):
+            exec(compile(ast.Module(body=[FUNCTIONS[name]],type_ignores=[]),'<actual-church-message>','exec'),namespace)
+        with self.assertRaisesRegex(AssertionError,'message mismatch'):
+            namespace['begin_church_visit']('/api/games/one',before,5,'Known BEFORE line',
+                                            {'church':{},'message':'Unexpected public entry line'})
+        self.assertEqual(observed,[['Unexpected public entry line']])
+        self.assertEqual(before,original)
+
+    def test_church_missing_observed_clock_refuses_before_entry_or_native_claim(self):
+        calls=[]
+        def transport(path,body=None):
+            calls.append((path,body))
+            return {'state':{'church':None,'message':''}}
+        visit=actual('church_visit',reset_church_visit_session=lambda prefix:None,
+                     http_request=transport,AnimationClockState=AnimationClockState)
+        with self.assertRaisesRegex(NotImplementedError,'Native2470.*actual observed'):
+            visit('/api/games/one',action=5)
+        self.assertTrue(all(body is None for _,body in calls))
+        compare=actual('_compare_public_step',AnimationClockState=AnimationClockState)
+        with self.assertRaisesRegex(NotImplementedError,'Native2470.*actual observed'):
+            compare('church-visit',{'action':5,'services':[204],'close':False},{'data':'00'})
+
+    def test_church_service_frames_finish_before_close_without_synthetic_clock(self):
+        calls=[]
+        class Clock:
+            @staticmethod
+            def sleep(value):calls.append(('sleep',value))
+        def request(path,body):
+            calls.append((path,body))
+            return {'church':{},'casting':({'phase':'animation','id':'paid','sequence':1} if body['sequence']==0 else None)}
+        finish=actual('finish_church_service_animation',request=request,time=Clock)
+        result=finish('/api/games/same',{'church':{},'casting':{'phase':'animation','id':'paid','sequence':0}})
+        self.assertIsNone(result['casting'])
+        self.assertEqual(calls,[('sleep',1/60),('/api/games/same/spells/frame',{'castId':'paid','sequence':0}),('sleep',1/60),('/api/games/same/spells/frame',{'castId':'paid','sequence':1})])
+        self.assertEqual(finish('/api/games/same',{'casting':None}),{'casting':None})
 
     def test_town7_shops_use_discovered_positions_and_shared_transaction_body(self):
         state={'area':7,'wallet':30,'deathReason':None,'merchant':None};visited=[];transactions=[]

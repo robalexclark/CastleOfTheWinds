@@ -1,21 +1,24 @@
 """Exercise the Episode I temple modal through the public HTTP API."""
 import json
+import os
+from pathlib import Path
+import time
 import urllib.error
 import urllib.request
 
 import check_public_save_restart as public
 
 
-def expect_conflict(url, body=None):
+def expect_conflict(url, body=None, status=409):
     data = None if body is None else json.dumps(body).encode()
     request = urllib.request.Request(url, data=data,
         headers={'Content-Type': 'application/json'} if data is not None else {})
     try:
         urllib.request.urlopen(request, timeout=10)
     except urllib.error.HTTPError as error:
-        if error.code == 409:
+        if error.code == status:
             return
-        raise AssertionError(f'{url} returned HTTP {error.code}, expected 409') from error
+        raise AssertionError(f'{url} returned HTTP {error.code}, expected {status}') from error
     raise AssertionError(f'{url} unexpectedly succeeded while the temple modal was open')
 
 
@@ -46,6 +49,45 @@ try:
     restored = public.request(base, '/api/games/' + loaded['id'])['state']
     assert restored['church'] is None and restored['wallet'] == state['wallet']
     assert restored['area'] == state['area'] and restored['bag'] == state['bag']
+    # Prepared component emitted by the existing managed Temple self-test, never campaign evidence.
+    component=Path(os.environ['COTW_PREPARED_ENDING_SAVE_PATH']).with_name('temple-healing.sav')
+    prepared=public.request(base,'/api/games/load',component.read_bytes(),'application/octet-stream')
+    healing_prefix='/api/games/'+prepared['id']
+    initial=prepared['state']
+    before_entry=public.request(base,'/__dev/games/'+prepared['id']+'/step-state')
+    state=public.request(base,healing_prefix+'/move',{'action':5})
+    assert state['church'] is not None and state['clock']==initial['clock']
+    after_entry=state
+    funds=state['wallet']+state['bank']; health=state['health']
+    state=public.request(base,healing_prefix+'/church/service',{'id':0xcc})
+    after_service=state
+    assert state['casting']['phase']=='animation' and state['church'] is not None
+    assert state['wallet']+state['bank']==funds-500 and state['clock']==initial['clock']
+    for endpoint,body,status in (('/church/close',{},400),('/church/service',{'id':0xcc},400),('/save',None,409)):
+        expect_conflict(base+healing_prefix+endpoint,body,status)
+        assert public.request(base,healing_prefix)['state']==state
+    for _ in range(512):
+        frame=state.get('casting')
+        if not frame:break
+        assert frame['phase']=='animation'
+        time.sleep(1/60)
+        state=public.request(base,healing_prefix+'/spells/frame',{'castId':frame['id'],'sequence':frame['sequence']})
+        assert state['church'] is not None and state['clock']==initial['clock']
+    else:raise AssertionError('Temple paid healing did not finish within512 rendered frames')
+    assert state['health']>health and state['wallet']+state['bank']==funds-500
+    after_animation=state
+    state=public.request(base,healing_prefix+'/church/close',{})
+    after_close=public.request(base,'/__dev/games/'+prepared['id']+'/step-state')
+    component.with_name('temple-healing-public-proof.json').write_text(json.dumps({
+        'classification':'prepared-public-component-not-campaign','beforeEntryDev':before_entry,
+        'afterCloseDev':after_close,'initial':initial,'afterEntry':after_entry,
+        'afterService':after_service,'afterAnimation':after_animation,'completed':state},indent=2))
+    assert state['church'] is None and state['casting'] is None
+    assert (state['x'],state['y'])==(initial['x'],initial['y']) and state['clock']>initial['clock']
+    healed_save=public.request(base,healing_prefix+'/save',binary_response=True)
+    healed=public.request(base,'/api/games/load',healed_save,'application/octet-stream')['state']
+    assert healed['health']==state['health'] and healed['wallet']==state['wallet']
+    print('PASS prepared public Temple paid healing: rendered frames, pending guards, deferred close and save/load.')
     print('PASS public temple flow: modal input/save guards, paid Rune service, close, and save/load.')
 finally:
     public.stop_server(process)

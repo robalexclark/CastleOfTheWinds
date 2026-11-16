@@ -45,6 +45,7 @@ def main():
         return finish(1, 0)
     try:
         subprocess.run([sys.executable, str(ROOT / 'analysis/test_recovery_gates.py')], check=True)
+        subprocess.run([sys.executable, str(ROOT / 'analysis/test_town_recovery_integration.py')], check=True)
         subprocess.run([sys.executable, str(ROOT / 'analysis/test_effect_dispatch.py')], check=True)
         recording_test = 'analysis/test_public_campaign_recording.py'
         subprocess.run([sys.executable, '-m', 'unittest', recording_test.removesuffix('.py').replace('/', '.'), 'analysis.test_campaign_progress'],

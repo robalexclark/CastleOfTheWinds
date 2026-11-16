@@ -505,6 +505,7 @@ def step(request):
     use_menus = Win16MenuRegistry() if request.get('operation') == 'item-use-command' else None
     inventory_windows = (Win16InventoryWindows(data,request['inventoryWindowContext'])
         if 'inventoryWindowContext' in request else None)
+    church_dialog = {'context':None,'enabled':{},'ended':False} if request.get('operation') in ('queued-movement','church-visit') else None
     window_callback_frames=[]
     window_callback_results=[]
     cpu.hook_del(env['hook_handle'])
@@ -833,6 +834,64 @@ def step(request):
             return
         if address in env['stubs']:
             module, ordinal = env['stubs'][address]
+            if church_dialog is not None:
+                sp=cpu.reg_read(UC_X86_REG_SP);args=0xd0000+sp+4
+                def church_args(count):return struct.unpack('<'+'H'*count,cpu.mem_read(args,count*2))
+                if module==1 and ordinal==51:
+                    return_ip,return_cs=struct.unpack('<HH',cpu.mem_read(0xd0000+sp,4))
+                    instance,offset,selector=church_args(3)
+                    if ((return_cs,return_ip)!=(segments[17]['address']>>4,0x5d1) or
+                        (offset,selector)!=(0xa38,segments[6]['address']>>4) or instance!=word(0x3d28)):
+                        raise NotImplementedError('Unrecovered MakeProcInstance caller outside1088:059c temple entry')
+                    cpu.reg_write(UC_X86_REG_DX,selector);ret(6,offset);return
+                if module==1 and ordinal==52 and church_dialog['context'] is not None:
+                    return_ip,return_cs=struct.unpack('<HH',cpu.mem_read(0xd0000+sp,4))
+                    offset,selector=church_args(2)
+                    if (return_cs,return_ip)!=(segments[17]['address']>>4,0x5fb) or (offset,selector)!=(0xa38,segments[6]['address']>>4):
+                        raise ValueError('Unexpected temple procedure instance release')
+                    ret(4);return
+                if module==3:
+                    if machine['user_exports'] is None:
+                        import xml.etree.ElementTree as ET
+                        machine['user_exports']={int(e.attrib['ORDINAL']):e.attrib['NAME'] for e in ET.parse('/home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/Base/data/symbols/win16/user.exports').getroot()}
+                    name=machine['user_exports'][ordinal]
+                    if name=='DIALOGBOX':
+                        return_ip,return_cs=struct.unpack('<HH',cpu.mem_read(0xd0000+sp,4))
+                        offset,selector,parent,resource,resource_selector,instance=church_args(6)
+                        if ((return_cs,return_ip)!=(segments[17]['address']>>4,0x5f4) or
+                            (offset,selector,resource,resource_selector)!=(0xa38,segments[6]['address']>>4,0x136,0) or
+                            parent!=word(0x4eae) or instance!=word(0x3d28)):
+                            raise NotImplementedError('Unrecovered dialog outside temple resource136')
+                        church_dialog['context']=cpu.context_save()
+                        cpu.reg_write(UC_X86_REG_CS,segments[1]['address']>>4);cpu.reg_write(UC_X86_REG_IP,0xf000)
+                        return
+                    if church_dialog.get('activeCallback'):
+                        if name=='GETDLGITEM':
+                            control,window=church_args(2)
+                            if window!=0x7001 or control not in (*range(0xcc,0xd8),0xaf,2):
+                                raise ValueError('Undeclared temple control')
+                            ret(4,0x9000+control);return
+                        if name=='ENABLEWINDOW':
+                            enabled,control=church_args(2)
+                            if not 0x9000<=control<0xa000:raise ValueError('Undeclared temple control HWND')
+                            church_dialog['enabled'][control-0x9000]=bool(enabled);ret(4,1);return
+                        if name=='CHECKRADIOBUTTON':
+                            selected,last,first,window=church_args(4)
+                            if window!=0x7001:raise ValueError('Undeclared temple radio group HWND')
+                            ret(8,1);return
+                        if name=='SENDDLGITEMMESSAGE':
+                            low,high,param,message,control,window=church_args(6)
+                            if (low,high,message,window)!=(1,0,0x404,0x7001) or (control,param) not in ((0xaf,0),(2,1)):
+                                raise NotImplementedError('Unrecovered temple control message beyond BM_SETSTYLE')
+                            cpu.reg_write(UC_X86_REG_DX,0);ret(12);return
+                        if name=='SETFOCUS':
+                            control,=church_args(1)
+                            if control!=0x9002:raise ValueError('Undeclared temple focus control')
+                            ret(2);return
+                        if name=='ENDDIALOG':
+                            result,window=church_args(2)
+                            if (result,window)!=(0,0x7001):raise ValueError('Undeclared temple dialog completion')
+                            church_dialog['ended']=True;ret(4,1);return
             if module == 1 and ordinal == 97 and disk_files:  # GETTEMPFILENAME for an existing temporary level cache.
                 sp = cpu.reg_read(UC_X86_REG_SP)
                 output_offset, output_segment, token, prefix_offset, prefix_segment, drive = struct.unpack('<6H', cpu.mem_read(0xd0000 + sp + 4, 12))
@@ -1122,6 +1181,10 @@ def step(request):
         if request['input']:
             raise ValueError('Bank deposit takes no input')
         env['call'](18, 0x035c, [])
+    elif operation == 'church-visit':
+        if request['input'].get('action') not in (*range(1,9),*range(43,51)) or type(request['input'].get('close',True)) is not bool:
+            raise ValueError('Temple visit requires an ordinary entry action and close decision')
+        env['call'](8,0x04a4,[request['input']['action']])
     elif operation == 'bank-visit':
         if type(request['input'].get('proceed')) is not bool or request['input'].get('action') not in (*range(1,9), *range(43,51)):
             raise ValueError('Bank visit requires the yes/no decision')
@@ -1422,6 +1485,30 @@ def step(request):
         env['call'](17, 0, [arg0, arg1, parameter, effect_type, duration, pending, current])
     else:
         raise ValueError('Unknown step operation')
+    if church_dialog is not None and church_dialog['context'] is not None:
+        def church_callback(message,command=0):
+            # Separate callback stack preserves the suspended original DialogBox caller.
+            sentinel=segments[1]['address']+0xf000
+            cpu.mem_write(0xdf000,struct.pack('<7H',0xf000,segments[1]['address']>>4,0,0,command,message,0x7001))
+            cpu.reg_write(UC_X86_REG_SP,0xf000);cpu.reg_write(UC_X86_REG_BP,0xf800)
+            cpu.reg_write(UC_X86_REG_CS,segments[6]['address']>>4);cpu.reg_write(UC_X86_REG_IP,0xa38)
+            church_dialog['activeCallback']=True
+            try:cpu.emu_start(segments[6]['address']+0xa38,sentinel,count=10_000_000)
+            finally:church_dialog['activeCallback']=False
+            if cpu.reg_read(UC_X86_REG_IP)!=0xf000:raise RuntimeError('Temple callback did not return')
+        church_callback(0x110)
+        if operation=='church-visit':
+            for service in request['input'].get('services',[]):
+                if type(service) is not int or not 0xcc<=service<=0xd7 or church_dialog['enabled'].get(service,True) is False:
+                    raise ValueError('Disabled or invalid temple service')
+                church_callback(0x111,service)
+                church_callback(0x111,0xaf)
+            if request['input'].get('close',True):
+                church_callback(0x111,2)
+                if not church_dialog['ended']:raise RuntimeError('Temple Exit did not end original dialog')
+                cpu.context_restore(church_dialog['context']);ret(12,0)
+                cpu.emu_start((cpu.reg_read(UC_X86_REG_CS)<<4)+cpu.reg_read(UC_X86_REG_IP),segments[1]['address']+0xf000,count=100_000_000)
+                if cpu.reg_read(UC_X86_REG_IP)!=0xf000:raise RuntimeError('Temple entry continuation did not return')
     if len(native_spell_choices) != len(scripted_spell_choices):
         raise ValueError('Unused scripted spell-choice inputs')
     # The sentinel stops emulation before its hook can observe the final RNG return.
@@ -1475,7 +1562,7 @@ def step(request):
     if operation == 'item-use-command':result=whole_initial_result
     if operation == 'equipment-transfer': result = 0
     if operation in ('container-open', 'container-take', 'item-drop'): result = 0
-    if operation in ('merchant-close', 'bank-deposit', 'bank-visit', 'merchant-sale', 'inventory-transfer'): result = 0
+    if operation in ('merchant-close', 'bank-deposit', 'bank-visit', 'church-visit', 'merchant-sale', 'inventory-transfer'): result = 0
     if operation=='currency-change' and request['input']['mode']!='collect':result=0
     result_data = dict(state=output, result=result, messages=messages, randomDraws=draws,
                 storyPages=story_pages,
@@ -1491,6 +1578,11 @@ def step(request):
                     verifiedCallerReturns=['10a0:1f85','10a0:2095'],
                     scope='simple-icon pure presentation wait only; no gameplay/RNG/event pump; return AX unused',
                     excluded='other callers and direct DOS clocks, including2470/228a, execute unchanged'))
+    if church_dialog is not None and church_dialog['context'] is not None:
+        result_data['templeDialog']=dict(selectedService=word(0xcc2),closed=church_dialog['ended'],
+            enabledServices=[i for i in range(0xcc,0xd8) if church_dialog['enabled'].get(i,True)],
+            nativeEntry='1088:059c',callback='1030:0a38',wholeCallerCompleted=church_dialog['ended'],
+            scope='original movement caller suspended at resource136; original init/service/Exit callbacks; original caller resumes only after Exit')
     if operation=='currency-change':
         result_data['oracleContract']=dict(name='original-currency-helper',
             nativeEntry={'pay':'1058:176a','credit':'1058:18f6','collect':'1068:179a'}[request['input']['mode']],
