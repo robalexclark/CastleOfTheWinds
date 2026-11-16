@@ -6918,14 +6918,17 @@
         "analysis/recovery/episode-1-public-stair-entry-scheduler.json",
         "analysis/test_turn_driver.py",
         "analysis/check_dungeon_entry_http.py",
-        "analysis/recovery/episode-1-global-cache-arena-regression.json.gz"
+        "analysis/recovery/episode-1-global-cache-arena-regression.json.gz",
+        "Game/OriginalRandomRules.cs",
+        "evidence/ghidra/episode-1-movement/1088_0b70-FUN_1088_0b70.c"
       ],
       "owningTests": [
         "DungeonEntrySelfTest",
         "BurnedTownEntryStorySelfTest",
         "analysis/test_recovery_gates.py",
         "analysis/test_turn_driver.py",
-        "analysis/test_town_recovery_integration.py"
+        "analysis/test_town_recovery_integration.py",
+        "TurnDriverSelfTest"
       ],
       "missingOperations": [
         "1050:0494 regeneration and zero-timestamp loaded-cache reconstruction, plus1050:0714 interactive catch-up continuation, remain incomplete; see e1-level-cache-transition. Fixed-area/story transition classes retain scoped source/destination restrictions; normal explicit procedural destinations now use operation preflight and current-metadata public authorization."
@@ -6951,7 +6954,8 @@
         "Status audit: previous general status exceeded the public route coverage. First-dungeon stair and retained-cache comparisons remain regressions, but unresolved0494/0714 operations and per-floor origin restrictions require captured-only status until their replacements are recovered.",
         "Acceptance harness-only fix for a real area8 recovery route: a poison-skipped rest returned unchanged state, but walk_to_public_event unconditionally retried it512times. Actual-function regression proves no-op falls through to ordinary movement, advancing rest refreshes, and death/area changes remain terminal. This does not recover or fabricate the hypothesized Level7 town activation; no native gameplay guard changed.",
         "Acceptance-only training correction after native experience-curve review: desired hero level is max(minimum,2,ceil(floor/3)), with256hunt iterations; exhausted training records its cap rather than declaring unreachable/native mismatch. This is controller scheduling, never a native descent admission or game rule; ending acceptance still requires page15/save/winner.",
-        "Transition structural canonicalization also applies to actual area changes through ordinary trapdoor movement, not only explicit stair action9/10. The earned D2 area19\u219220 trap11 transition retained135 records and718 ordered draws; comparing retained allocation order and references resolves process-local handle gaps while retaining strict record count/order/content and all gameplay words. Original failure remains outsidegit; no capture or fixture added."
+        "Transition structural canonicalization also applies to actual area changes through ordinary trapdoor movement, not only explicit stair action9/10. The earned D2 area19\u219220 trap11 transition retained135 records and718 ordered draws; comparing retained allocation order and references resolves process-local handle gaps while retaining strict record count/order/content and all gameplay words. Original failure remains outsidegit; no capture or fixture added.",
+        "Trapdoor kind11 destination checks now use the same pure RNG calculation without reporting speculative draws; only the committed1088:0b70 path emits1058:0314 draws. The actual floor11-to13 trace had native15 versus managed19 solely because two capability checks repeated the two-draw prefix; corrected replay retains the exact previous managed gameplay state with15 matching draws. A synthesized whole queued-movement regression covers native two-draw offsets2/3 on the existing arena, with unchanged logical heap/cache comparison and no new output exclusions or capture. This is instrumentation correction, not broader transition completion."
       ],
       "notes": [
         "2026-11-11 public Level4-to-5 transition comparison harness correction: queued action10 exposed that analysis/campaign_route_rules.py canonicalized a container definition word at record offset16 as a heap handle when its value collided with live handle0x61a8. ContainerFactoryRules and ItemStore show that live child handles occupy odd-offset slots beginning at43; definition-derived property words are data. The comparator preserves kind16 words at offsets12-34 and kind15 words at2,4,12-26, while still canonicalizing child slots and other native handle fields. The comparator now remaps only live child references, with a focused collision regression in analysis/test_recovery_gates.py. Replayed the same public HTTP build/instant/attributes/gear/action path: the Level4 stair transition comparison passed; the run later died to a Walking Corpse on Level5 with native/managed/public parity (six ordered RNG draws for the fatal adjacent action). This is a harness false-positive correction and a valid incomplete run, not a campaign pass. No production gameplay rule, seed admission, or fixture changed.",

@@ -11,10 +11,16 @@ public static class OriginalRandomRules
     // Episode I 1058:0314: advance even when bound is zero.
     public static RandomStep Next(uint state, ushort bound)
     {
-        uint next = unchecked(state * 69069 + 1);
-        var result = new RandomStep(next, (ushort)(((next >> 16) * bound) >> 16));
+        var result = Preview(state, bound);
         Trace?.Invoke(state, bound, result);
         return result;
+    }
+
+    // Capability checks predict a destination without committing a gameplay draw.
+    internal static RandomStep Preview(uint state, ushort bound)
+    {
+        uint next = unchecked(state * 69069 + 1);
+        return new(next, (ushort)(((next >> 16) * bound) >> 16));
     }
 }
 

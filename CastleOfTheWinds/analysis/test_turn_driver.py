@@ -6419,6 +6419,34 @@ class TurnDriverTest(unittest.TestCase):
                 else:
                     self.compare(request, logical_heap_handles=True, allowed_data_differences=range(0x4140, 0x4144))
 
+    def test_queued_trapdoor_multidraw_preflight_does_not_emit_random_prefix(self):
+        # Synthesized ordinary trap on the existing original-produced level arena.
+        # Seeds exercise two native destination draws (offset2 and offset3), not
+        # acceptance-state matching or a production seed/position admission.
+        with gzip.open(ROOT/'analysis/recovery/episode-1-global-cache-arena-regression.json.gz','rt') as stream:
+            original=json.load(stream)['state']
+        for seed,destination in ((31096,18),(31092,19)):
+            with self.subTest(seed=seed,destination=destination):
+                state=dict(original,records=dict(original['records']))
+                data=bytearray.fromhex(state['data']);x,y=data[0x4d1d],data[0x4d1c]
+                self.assertEqual(struct.unpack_from('<H',data,0x96)[0],16)
+                cell=0xce2+((y+1)*64+x)*3
+                self.assertEqual(data[cell+2],0)
+                index=next(i for i in range(1,256) if struct.unpack_from('<H',data,0x4960+i*2)[0]==0)
+                handle=state['nextHandle'];state['nextHandle']+=2
+                state['records'][str(handle)]=bytes((0,0,0,0,11,0,0,0)).hex()
+                struct.pack_into('<H',data,0x4960+index*2,handle)
+                data[cell:cell+3]=bytes((34,3,index))
+                struct.pack_into('<I',data,0x4eb2,seed)
+                state['data']=data.hex()
+                native,managed=self.compare(dict(operation='queued-movement',state=state,
+                    input=dict(action=5,localDateTime='1993-08-07T14:22:09+00:00')),
+                    logical_heap_handles=True,split_multiline_messages=True,
+                    normalize_bitmap_handles=True,normalize_actor_refresh=True)
+                self.assertEqual(struct.unpack_from('<H',bytes.fromhex(native['state']['data']),0x96)[0],destination)
+                self.assertEqual([draw['bound'] for draw in native['randomDraws'][:2]],[2,2])
+                self.assertEqual(native['randomDraws'],managed['randomDraws'])
+
     def test_create_traps_trapdoor_override_and_storage_edges_match_native(self):
         with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
             original = json.load(stream)['state']

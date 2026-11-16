@@ -22,6 +22,8 @@ public static class TurnDriverSelfTest
         OriginalRandomRules.Trace = outside;
         try
         {
+            if (OriginalRandomRules.Preview(1, 0) != new RandomStep(69070, 0) || leaked || OriginalRandomRules.Trace != outside)
+                throw new InvalidDataException("RNG capability preview emitted a gameplay draw or changed the observer.");
             var output = JsonSerializer.SerializeToElement(TurnStepDriver.Step(games[0], request));
             if (output.GetProperty("evidenceReads").GetArrayLength() != 0)
                 throw new InvalidDataException("A random step read runtime evidence.");

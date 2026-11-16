@@ -473,7 +473,7 @@ internal sealed class LevelWorld
         if (kind == 11)
         {
             uint trapdoorRandom = ItemStore.Read32(Data, 0x4eb2);
-            return TryTrapdoorDestination(Word(0x96), ref trapdoorRandom, out ushort destinationLevel) && CanEnterPlayerRoute(destinationLevel, ushort.MaxValue);
+            return TryTrapdoorDestination(Word(0x96), ref trapdoorRandom, out ushort destinationLevel, OriginalRandomRules.Preview) && CanEnterPlayerRoute(destinationLevel, ushort.MaxValue);
         }
         if (kind == 4 && ItemStore.Read32(items.Record(World.Player.InventoryHandle), 0x14) == 0) return false;
         if (kind != 3 || Word(0x492e) != 0 && image.Data(image.Segments[17])[0x18f8 + kind] == 0) return true;
@@ -485,7 +485,7 @@ internal sealed class LevelWorld
     {
         if (index == 0 || !World.MapObjects.TryGetValue(index, out var trap) || (trap[4] & 0x7f) != 11) return;
         uint random = ItemStore.Read32(Data, 0x4eb2);
-        if (TryTrapdoorDestination(Word(0x96), ref random, out ushort level)) RequirePlayerRoute(level, ushort.MaxValue);
+        if (TryTrapdoorDestination(Word(0x96), ref random, out ushort level, OriginalRandomRules.Preview)) RequirePlayerRoute(level, ushort.MaxValue);
     }
     internal string[] TriggerTrap(byte index)
     {
@@ -675,18 +675,19 @@ internal sealed class LevelWorld
         }
         destination = last.GetValueOrDefault(); return last.HasValue;
     }
-    internal static bool TryTrapdoorDestination(ushort level, ref uint random, out ushort destination)
+    internal static bool TryTrapdoorDestination(ushort level, ref uint random, out ushort destination, RandomStepProvider? next = null)
     {
+        next ??= OriginalRandomRules.Next;
         ushort offset = 1;
         if (level is not (5 or 19))
         {
-            var first = OriginalRandomRules.Next(random, 2); random = first.State;
+            var first = next(random, 2); random = first.State;
             if (first.Value != 0)
             {
                 offset = 2;
                 if (level is not (4 or 18))
                 {
-                    var second = OriginalRandomRules.Next(random, 2); random = second.State;
+                    var second = next(random, 2); random = second.State;
                     if (second.Value != 0) offset = 3;
                 }
             }
