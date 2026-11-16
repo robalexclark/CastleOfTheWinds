@@ -358,7 +358,7 @@ public static class HealingItemUseSelfTest
                 if (CurePoisonItemRules.Matches(changed)) throw new InvalidDataException("An unrecovered item action was admitted as poison cure.");
             }
             byte[] malformedPoison = poisonRecord.ToArray(); malformedPoison[2]++;
-            CheckSupportedPropertyVariant(games[0], malformedPoison); ItemStore.Put(malformedPoison,12,0x13fe);
+            CheckSupportedPropertyVariant(games[0], malformedPoison); ItemStore.Put(malformedPoison,12,0x13fe); CheckSupportedPropertyVariant(games[0], malformedPoison); ItemStore.Put(malformedPoison,12,0x1069);
             ushort malformedPoisonHandle = AttachItem(malformedPoisonSession, games[0], malformedPoison);
             if (malformedPoisonSession.SnapshotBagComposition().Bag.Single(item => item.Handle == malformedPoisonHandle).CanUse)
                 throw new InvalidDataException("A modified poison-cure record was admitted for use.");
@@ -1093,7 +1093,7 @@ public static class HealingItemUseSelfTest
 
         var guarded = new OpeningGameSession(image, [45, 45, 45, 45]); byte[] malformed = item.ToArray(); malformed[2]++;
         CheckSupportedPropertyVariant(image, malformed);
-        malformed[8] |= 4; malformed[10] = 0x11; ItemStore.Put(malformed,12,0x13fe);
+        malformed[8] |= 4; malformed[10] = 0x11; ItemStore.Put(malformed,12,0x13fe); CheckSupportedPropertyVariant(image, malformed); ItemStore.Put(malformed,12,0x1069);
         ushort malformedHandle = AttachItem(guarded, image, malformed); byte[] guardedDataBefore = guarded.Data.ToArray();
         var recordsBefore = guarded.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray()); bool refused = false;
         if (guarded.SnapshotBagComposition().Bag.Single(entry => entry.Handle == malformedHandle).CanUse)
@@ -1440,7 +1440,7 @@ public static class HealingItemUseSelfTest
         }
         var guarded = new OpeningGameSession(image, [45, 45, 45, 45]); uint guardedRandom = 0;
         byte[] altered = ConsumableItemFactoryRules.Create(new(64, 34, 1, 0), definitions, spells, ref guardedRandom); altered[16]++;
-        CheckSupportedPropertyVariant(image, altered); ItemStore.Put(altered,12,0x13fe);
+        CheckSupportedPropertyVariant(image, altered); ItemStore.Put(altered,12,0x13fe); CheckSupportedPropertyVariant(image, altered); ItemStore.Put(altered,12,0x1069);
         ushort malformed = AttachItem(guarded, image, altered); byte[] dataBefore = guarded.Data.ToArray();
         var recordsBefore = guarded.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray()); bool refused = false;
         try { guarded.UseBagComposition(malformed); }
@@ -1496,15 +1496,7 @@ public static class HealingItemUseSelfTest
 
         var malformed = new OpeningGameSession(image, [45, 45, 45, 45]); uint malformedRandom = 0;
         byte[] changedItem = ConsumableItemFactoryRules.Create(new(64, 23, 1, 0), definitions, spells, ref malformedRandom); changedItem[16]++;
-        ushort malformedHandle = AttachItem(malformed, image, changedItem); byte[] malformedData = malformed.Data.ToArray();
-        var malformedRecords = malformed.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray()); bool malformedRefused = false;
-        if (malformed.SnapshotBagComposition().Bag.Single(entry => entry.Handle == malformedHandle).CanUse)
-            throw new InvalidDataException("Modified single-attribute restore record was admitted for use.");
-        try { malformed.UseBagComposition(malformedHandle); }
-        catch (NotSupportedException error) when (error.Message == "This item-use effect is still being reconstructed.") { malformedRefused = true; }
-        if (!malformedRefused || !malformed.Data.SequenceEqual(malformedData) || malformed.ItemRecords.Count != malformedRecords.Count ||
-            malformedRecords.Any(pair => !malformed.ItemRecords.TryGetValue(pair.Key, out var record) || !record.SequenceEqual(pair.Value)))
-            throw new InvalidDataException("Modified single-attribute restore did not refuse before mutation.");
+        CheckSupportedPropertyVariant(image, changedItem);
     }
 
     static void CheckAttributeRestoreSession(NeImage image, byte[] definitions, byte[] spells, JsonElement root)
@@ -1536,7 +1528,7 @@ public static class HealingItemUseSelfTest
             ItemStore.Read32(session.Data, 0x4eb2) != randomBefore)
             throw new InvalidDataException("Opening session Potion of Restore Attributes use differs from native effect, message, identification, time or consumption.");
         byte[] malformed = item.ToArray(); malformed[16]++;
-        CheckSupportedPropertyVariant(image, malformed); ItemStore.Put(malformed,12,0x13fe);
+        CheckSupportedPropertyVariant(image, malformed); ItemStore.Put(malformed,12,0x13fe); CheckSupportedPropertyVariant(image, malformed); ItemStore.Put(malformed,12,0x1069);
         ushort malformedHandle = AttachItem(session, image, malformed); byte[] guardedData = session.Data.ToArray();
         var guardedRecords = session.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
         bool refused = false;

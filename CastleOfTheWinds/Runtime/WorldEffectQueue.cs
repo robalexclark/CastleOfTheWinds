@@ -84,6 +84,7 @@ internal static class WorldEffectQueue
             EntityDataRecovery.ReadTemplates(image).ContainsKey((byte)effect.Arg0);
     }
 
+    internal static bool IsEpisodeOneNoOp(ushort type) => type == 0 || type > 166 || IsNativeNoOp(type);
     internal static bool IsNativeNoOp(ushort type) => type is 8 or 9 or (>= 15 and <= 24) or (>= 27 and <= 31) or
         33 or 34 or (>= 46 and <= 55) or 59 or (>= 65 and <= 69) or (>= 74 and <= 91) or 94 or
         (>= 96 and <= 99) or 102 or (>= 107 and <= 109) or (>= 116 and <= 119) or

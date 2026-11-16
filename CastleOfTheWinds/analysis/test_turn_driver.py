@@ -142,6 +142,30 @@ class TurnDriverTest(unittest.TestCase):
         self.assertNotIn('error', response)
         return response
 
+    def test_shared_scalar_items_follow_native_immediate_and_scheduled_callbacks(self):
+        for effect,param,arg0,arg1 in ((1,65535,0,0),(1,32768,0,0),(2,2,0,0),(2,32767,0,0),(3,65535,0,0),(10,2,5,0),(12,65535,1,0),(13,0x1234,0x4567,0x89ab),(14,0x100,0x202,3),(25,0,0,0),(26,0,0,0),(56,65535,0,0),(64,2,0,0),(4,1,4,0),(110,1,0,0),(111,1,0,0),(112,1,0,0),(113,1,0,0),(0x3fe,0xabcd,0x1234,0x5678)):
+            with self.subTest(effect=effect):
+                state,handle=self.inventory_transfer_state(1,2)
+                state=step(dict(operation='inventory-transfer',state=state,input=dict(handle=handle,destination='hand')))['state']
+                state=dict(state,records=dict(state['records']));data=bytearray.fromhex(state['data']);raw=bytearray.fromhex(state['records'][str(handle)])
+                raw=raw[:22]+bytearray([0x5a]*130);raw[10]=0xe1;struct.pack_into('<I',raw,2,0x89abcdef)
+                name=state['nextHandle'];state['records'][str(name)]=b'An earned scalar item\0'.hex();state['nextHandle']=name+2;struct.pack_into('<H',raw,6,name)
+                struct.pack_into('<5H',raw,12,0x1000|effect,0,param,arg0,arg1)
+                if effect in range(110,114):data[0x4cf0+effect-110]=254;data[0x4cf4+effect-110]=253
+                state['data']=data.hex();state['records'][str(handle)]=raw.hex()
+                self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
+
+    def test_shared_scalar_scheduled_expiry_and_default_noop_boundaries(self):
+        for effect,param,arg0,arg1 in ((1,65535,0,0),(2,2,0,0),(3,65535,0,0),(4,1,4,0),(4,65436,4,0),(5,65535,2,0),(6,1,8,0),(7,1,4,0),(10,2,5,0),(12,65535,1,0),(13,0x1234,0x4567,0x89ab),(14,0x100,0x202,3),(25,0,0,0),(26,0,0,0),(56,65535,0,0),(64,2,0,0),(0,0xffff,0xabcd,0x1234),(0x3fe,0xffff,0xabcd,0x1234),(0x3ff,0xffff,0xabcd,0x1234)):
+            with self.subTest(effect=effect):
+                state,handle=self.inventory_transfer_state(1,2)
+                state=step(dict(operation='inventory-transfer',state=state,input=dict(handle=handle,destination='hand')))['state']
+                state=dict(state,records=dict(state['records']));raw=bytearray.fromhex(state['records'][str(handle)])[:22];raw[10]=0x11
+                struct.pack_into('<5H',raw,12,0x9000|effect,40,param,arg0,arg1);state['records'][str(handle)]=raw.hex()
+                native,_=self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
+                expired,_=self.compare(dict(operation='player-expiry',state=native['state'],input=dict(elapsed=10)))
+                if effect==4 and param==65436:self.assertEqual(bytes.fromhex(expired['state']['data'])[0x4eb6],4)
+
     def test_scheduled_item_producer_success_uses_native_delta_queue(self):
         for current_duration in (0,10,30,40):
             with self.subTest(current_duration=current_duration):
@@ -608,6 +632,7 @@ class TurnDriverTest(unittest.TestCase):
             ('a6-second-mutates-inactive-first',[inactive,a6],2,None),
             ('page15-second-mutates-inactive-first',[inactive,page15],2,None),
             ('two-a6-live-order',[a6,a6,inactive],3,None),
+            ('a6-then-default-noop',[a6,struct.pack('<5H',0x13fe,0,0,0,0)],2,None),
             ('equal-deadline-skips-then-a6',[struct.pack('<5H',0x5091,4,15,now&65535,now>>16),a6],2,None),
             ('past-deadline-refreshes',[struct.pack('<5H',0x50a6,4,0,(now-1)&65535,(now-1)>>16),inactive],2,None),
             ('past-second-deadline-refreshes',[inactive,struct.pack('<5H',0x50a6,4,0,(now-1)&65535,(now-1)>>16)],2,None),
@@ -630,6 +655,7 @@ class TurnDriverTest(unittest.TestCase):
                     record[8]=(record[8]&~0xc0)|0x40;record[9]&=~1
                 if variant=='no-use':
                     record[8]&=~4;record[9]&=~1  # Unknown items remain in original04c4 Use menu.
+                if variant=='noop':struct.pack_into('<H',record,22,0x13fe)
                 if variant=='consume':record[8]|=0x10
                 if variant=='name':
                     name=candidate['nextHandle'];candidate['nextHandle']=name+2
@@ -664,7 +690,7 @@ class TurnDriverTest(unittest.TestCase):
         # forced direct1522 invocation with such a selection as public-use parity.
         # Executed unsupported descriptors afterA6 must refuse before any mutation.
         for label,descriptors in (
-                ('late-unknown',[a6,struct.pack('<5H',0x13fe,0,0,0,0)]),
+                ('late-unintegrated',[a6,struct.pack('<5H',0x1069,0,0,0,0)]),
                 ('late-timed',[a6,struct.pack('<5H',0x90a6,0,0,1,0)]),
                 ('ending-before-later-pages',[page15,a6]),
                 ('zero-page-count',[a6,struct.pack('<5H',0x1091,0,12,0,0)]),
@@ -695,7 +721,7 @@ class TurnDriverTest(unittest.TestCase):
         inactive=struct.pack('<5H',0x0333,0,0,0,0)
         cases=[(str(packed),packed,'ordinary') for packed in (*range(8),65535)]
         cases += [('equal-deadline',4,'equal'),('activated',7,'activated'),('consumed-positive',7,'consume'),
-                  ('consumed-empty',3,'consume'),('unknown-no-use',7,'no-use')]
+                  ('consumed-empty',3,'consume'),('unknown-no-use',7,'no-use'),('late-default-noop',7,'noop')]
         for label,packed,variant in cases:
             with self.subTest(case=label):
                 record=bytearray(template);record[8]|=0x20;record[9]&=~1
@@ -708,6 +734,7 @@ class TurnDriverTest(unittest.TestCase):
                 if variant=='equal':
                     struct.pack_into('<H',record,12,0x50a6);struct.pack_into('<I',record,18,now)
                 if variant=='activated':struct.pack_into('<5H',record,12,0x1091,packed,15,1,0)
+                if variant=='noop':struct.pack_into('<H',record,22,0x13fe)
                 if variant=='consume':record[8]|=0x10
                 if variant=='no-use':record[8]&=~4
                 candidate=dict(original,records=dict(original['records'],**{str(handle):record.hex()}))
@@ -729,7 +756,7 @@ class TurnDriverTest(unittest.TestCase):
         # Charge debit and first-descriptor rewrites must both roll back on a later
         # actually executed missing callback; this is not a native parity claim.
         record=bytearray(template);record[8]|=0x20;struct.pack_into('<H',record,14,7)
-        struct.pack_into('<H',record,22,0x13fe)
+        struct.pack_into('<H',record,22,0x1069)
         candidate=dict(original,records=dict(original['records'],**{str(handle):record.hex()}))
         result=self.managed_step(dict(operation='item-use-selection',state=candidate,input=dict(selectionIndex=7)))
         self.assertIsNotNone(result['unsupported'])

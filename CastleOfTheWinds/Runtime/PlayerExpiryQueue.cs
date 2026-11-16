@@ -40,7 +40,7 @@ internal static class PlayerExpiryQueue
     static bool Speed(TimedEffect effect, bool episodeTwo = false) => effect.Type == 60 && (!episodeTwo || effect.Parameter == 0xffce && effect.Arg0 == 0 && effect.Arg1 == 0);
     static bool Fastness(TimedEffect effect, bool episodeTwo = false) => effect.Type == 64 && (!episodeTwo || effect.Parameter == 0xffce && effect.Arg0 == 0 && effect.Arg1 == 0);
     static bool RuneOfReturn(TimedEffect effect) => effect.Type == 127 && effect.Parameter == 0 && effect.Arg0 == 0 && effect.Arg1 == 0;
-    static bool Supported(TimedEffect effect, bool episodeTwo = false) => Shield(effect) || DetectObjects(effect) || DetectTraps(effect) || DetectMonsters(effect, episodeTwo) || Levitation(effect, episodeTwo) || Resistance(effect, episodeTwo) || Invisibility(effect, episodeTwo) || TrueSight(effect, episodeTwo) || Type102(effect) || Speed(effect, episodeTwo) || Fastness(effect, episodeTwo) || RuneOfReturn(effect) || !episodeTwo && (effect.Type is >= 1 and <= 7 or 10 or 11 or 12 or 13 or 14 or 25 or 26 or 56 or 57 or 58 || WorldEffectQueue.IsNativeNoOp(effect.Type));
+    static bool Supported(TimedEffect effect, bool episodeTwo = false) => Shield(effect) || DetectObjects(effect) || DetectTraps(effect) || DetectMonsters(effect, episodeTwo) || Levitation(effect, episodeTwo) || Resistance(effect, episodeTwo) || Invisibility(effect, episodeTwo) || TrueSight(effect, episodeTwo) || Type102(effect) || Speed(effect, episodeTwo) || Fastness(effect, episodeTwo) || RuneOfReturn(effect) || !episodeTwo && (SupportsScalar(effect.Type) || effect.Type is 11 or 57 or 58 || WorldEffectQueue.IsEpisodeOneNoOp(effect.Type));
     internal static void RequireSupportedEpisodeTwoEffect(TimedEffect effect)
     {
         if (!Supported(effect, episodeTwo: true)) throw new NotSupportedException($"C2 equipment expiry effect {effect.Type}/{effect.Parameter:x4}/{effect.Arg0:x4}/{effect.Arg1:x4} is not recovered."); // recovery-guard: e2-player-expiry
@@ -202,7 +202,30 @@ internal static class PlayerExpiryQueue
         }
         else foreach (string text in PlayerAttributeEffects.Apply(data, image, effect.Kind - 4, delta, effect.Arg0, items)) message(text);
     }
-    internal static bool SupportsItemProducer(TimedEffect effect) => effect.Type is >= 35 and <= 39 or 60 or 61 or 62 or 63 or 70 or 71 or 72 or 73 or 102;
+    // Native070a→118e scalar arms. No queue publication or interactive producer.
+    internal static bool SupportsScalar(ushort type) => type is >= 1 and <= 7 or 10 or 12 or 13 or 14 or 25 or 26 or 56 or 64 or >= 110 and <= 113;
+    internal static void ApplyScalar(byte[] data, NeImage image, ItemStore items, TimedEffect effect, Action<string> message)
+    {
+        ushort type = effect.Type;
+        if (type is >= 1 and <= 7 or 10 or 12 or 64)
+            ApplyEquipmentImmediate(data, image, items, new(type, effect.Parameter, effect.Arg0, effect.Arg1, 0, 1, 0, false), message);
+        else if (type == 13)
+        { ItemStore.Put(data, 0x90, effect.Arg1); ItemStore.Put(data, 0x92, effect.Arg0); ItemStore.Put(data, 0x94, effect.Parameter); }
+        else if (type == 14) CombatBonusRules.ApplyCustom(data, effect.Parameter, effect.Arg0, effect.Arg1);
+        else if (type is 25 or 26) CombatBonusRules.Apply(data, type, remove: false);
+        else if (type == 56) ItemStore.Put(data, 0x4d0e, unchecked((ushort)(ItemStore.Word(data, 0x4d0e) + effect.Parameter)));
+        else if (type is >= 110 and <= 113)
+        {
+            int attribute = type - 110;
+            foreach (var (offset, flags) in new[] { (0x4cf0, (ushort)4), (0x4cf4, (ushort)2) })
+            {
+                int modifier = unchecked((sbyte)data[offset + attribute]);
+                if (modifier < 0) foreach (string text in PlayerAttributeEffects.Apply(data, image, attribute, (short)-modifier, flags, items)) message(text);
+            }
+        }
+        else throw new ArgumentOutOfRangeException(nameof(effect));
+    }
+    internal static bool SupportsItemProducer(TimedEffect effect) => SupportsScalar(effect.Type) || WorldEffectQueue.IsEpisodeOneNoOp(effect.Type) || effect.Type is >= 35 and <= 39 or 60 or 61 or 62 or 63 or 70 or 71 or 72 or 73;
     // Native1080:0000 storage only. Failure after an earlier-head swap keeps that
     // publication but leaves the pending delta bytes untouched.
     internal static bool TryInsertItemEffect(byte[] data, ItemStore items, TimedEffect effect, Action memoryWarning)
@@ -265,62 +288,13 @@ internal static class PlayerExpiryQueue
     internal static string[] Advance(byte[] data, ItemStore items, NeImage image, ushort elapsed, Action? expireRuneOfReturn = null, Func<bool, string>? revealMap = null)
     {
         var (current, pending) = Read(data, items); int previousCount = pending.Count;
-        string? shieldText = null; ushort[]? resistanceMessages = null; List<string> messages = [];
+        ushort[]? resistanceMessages = null; List<string> messages = [];
         ExpiringEffectRules.Advance(ref current, pending, elapsed, effect =>
         {
-            if (WorldEffectQueue.IsNativeNoOp(effect.Type)) return;
-            if (effect.Type is 1 or 2)
-            {
-                int offset = effect.Type == 1 ? 0x4d10 : 0x4d12;
-                ItemStore.Put(data, offset, unchecked((ushort)(ItemStore.Word(data, offset) + effect.Parameter)));
-            }
-            else if (effect.Type == 3)
-            {
-                short delta = unchecked((short)effect.Parameter);
-                ItemStore.Put(data, 0x4d0e, unchecked((ushort)(ItemStore.Word(data, 0x4d0e) + delta)));
-                string template = OriginalTextRecovery.Read(image, 0x69);
-                if (template != "You feel %i!") throw new InvalidDataException("Unsupported original defense-effect template.");
-                messages.Add(template.Replace("%i", OriginalTextRecovery.Read(image, delta < 1 ? (ushort)0x370 : (ushort)0x36f), StringComparison.Ordinal));
-            }
-            else if (effect.Type is >= 4 and <= 7)
-                messages.AddRange(PlayerAttributeEffects.Apply(data, image, effect.Type - 4,
-                    unchecked((short)effect.Parameter), effect.Arg0, items));
-            else if (effect.Type == 10)
-            {
-                ApplyHealthEffect(data, effect.Parameter, effect.Arg0);
-            }
+            if (WorldEffectQueue.IsEpisodeOneNoOp(effect.Type)) return;
+            if (SupportsScalar(effect.Type)) ApplyScalar(data, image, items, effect, messages.Add);
             else if (effect.Type == 11)
                 ItemStore.Put(data, 0x4d04, unchecked((ushort)(ItemStore.Word(data, 0x4d04) + effect.Parameter)));
-            else if (effect.Type == 12)
-            {
-                short delta = unchecked((short)effect.Parameter);
-                ItemStore.Put(data, 0x4d00, unchecked((ushort)(ItemStore.Word(data, 0x4d00) + delta)));
-                if ((effect.Arg0 & 1) != 0) ItemStore.Put(data, 0x4d02, unchecked((ushort)(ItemStore.Word(data, 0x4d02) + delta)));
-                messages.Add(OriginalTextRecovery.Read(image, delta < 1 ? (ushort)0x28f : (ushort)0x3c7) +
-                    " " + OriginalTextRecovery.Read(image, 0x1ad));
-            }
-            else if (effect.Type == 13)
-            {
-                ItemStore.Put(data, 0x90, effect.Arg1); ItemStore.Put(data, 0x92, effect.Arg0); ItemStore.Put(data, 0x94, effect.Parameter);
-            }
-            else if (effect.Type == 14)
-            {
-                CombatBonusRules.ApplyCustom(data, effect.Parameter, effect.Arg0, effect.Arg1);
-            }
-            else if (effect.Type == 25)
-                CombatBonusRules.Apply(data, effect.Type, remove: false);
-            else if (effect.Type == 26)
-                CombatBonusRules.Apply(data, effect.Type, remove: false);
-            else if (Shield(effect))
-            {
-                if (shieldText is null)
-                {
-                    string template = OriginalTextRecovery.Read(image, 0x69);
-                    if (template != "You feel %i!") throw new InvalidDataException("Unsupported original Shield expiry template.");
-                    shieldText = template.Replace("%i", OriginalTextRecovery.Read(image, 0x370), StringComparison.Ordinal);
-                }
-                ItemStore.Put(data, 0x4d0e, unchecked((ushort)(ItemStore.Word(data, 0x4d0e) - 6))); messages.Add(shieldText);
-            }
             else if (RuneOfReturn(effect))
             {
                 if (expireRuneOfReturn is null) throw new NotSupportedException("Rune of Return expiry requires a level-transition handler."); // recovery-guard: e1-player-expiry
@@ -328,13 +302,8 @@ internal static class PlayerExpiryQueue
             }
             else if (DetectObjects(effect)) messages.Add(RevealObjects(data, items, image));
             else if (DetectTraps(effect)) messages.Add(RevealTraps(data, image));
-            else if (Type102(effect)) { } // Native1080:070a has no 0x66 case.
             else if (Speed(effect))
                 messages.Add(ApplySpeedChange(data, image, effect, fastness: false));
-            else if (Fastness(effect))
-                messages.Add(ApplySpeedChange(data, image, effect, fastness: true));
-            else if (effect.Type == 56)
-                ItemStore.Put(data, 0x4d0e, unchecked((ushort)(ItemStore.Word(data, 0x4d0e) + effect.Parameter)));
             else if (effect.Type == 57)
                 messages.Add(ChangeInventoryWeight(data, items, image, remove: false));
             else if (effect.Type == 58)

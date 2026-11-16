@@ -35,6 +35,7 @@ public static class OriginalItemFlowSelfTest
             items.Contents(items.PlayerSlot(13)).SequenceEqual(order) && !rejected.Bag.Single(item=>item.Handle==shieldHandle).CanEquip,
             "Two-handed/shield preflight changed state/order/time or advertised an illegal equip.");
         CheckCooldownAlias(games[0]);
+        CheckKindFiveDefaultNoop(games[0]);
         CheckKindFiveAtomicity(games[0]);
         CheckConsumableAtomicity(games[0]);
         CheckKindFiveCommandBoundary(games[0]);
@@ -43,7 +44,7 @@ public static class OriginalItemFlowSelfTest
     }
     static void CheckConsumableAtomicity(NeImage image)
     {
-        foreach (ushort[] words in new ushort[][] { [0x1064,0x13fe], [0x1064,0x9069], [0x9069,0x1064] })
+        foreach (ushort[] words in new ushort[][] { [0x1064,0x13fe], [0x1064,0x1069], [0x1064,0x9069], [0x9069,0x1064] })
         {
             var session=new OpeningGameSession(image,[45,45,45,45],timeProvider:new Clock());
             var items=(ItemStore)typeof(OpeningGameSession).GetField("items",BindingFlags.Instance|BindingFlags.NonPublic)!.GetValue(session)!;
@@ -60,6 +61,7 @@ public static class OriginalItemFlowSelfTest
             ItemStore.Put(session.Data,0x4cfc,1); // Earlier healing must actually change gameplay before a late refusal.
             Require(session.SupportsBagComposition(handle) && session.Snapshot().UseMenu!.Single(entry=>entry.Handle==handle).Enabled,
                 "Mixed recovered/unrecovered descriptor lost native menu eligibility or bypassed shared classification.");
+            if (words.Contains((ushort)0x13fe)) { Require(session.UseSelection(7).Casting is null && !session.ItemRecords.ContainsKey(handle),"Native default no-op did not preserve earlier healing/consumption."); continue; }
             byte[] before=session.Data.ToArray();var refs=items.Records.ToDictionary(p=>p.Key,p=>p.Value);var records=refs.ToDictionary(p=>p.Key,p=>p.Value.ToArray());
             ushort allocator=session.NextHandle;string caches=System.Text.Json.JsonSerializer.Serialize(session.StepCachePayloads);
             int draws=0;var old=OriginalRandomRules.Trace;OriginalRandomRules.Trace=(_,_,_)=>draws++;
@@ -144,6 +146,17 @@ public static class OriginalItemFlowSelfTest
         Require(session.Data.SequenceEqual(complete),"Repeated spell choice changed a finished item command.");
     }
 
+    static void CheckKindFiveDefaultNoop(NeImage image)
+    {
+        var session = new OpeningGameSession(image,[45,45,45,45],timeProvider:new Clock());
+        var items=(ItemStore)typeof(OpeningGameSession).GetField("items",BindingFlags.Instance|BindingFlags.NonPublic)!.GetValue(session)!;
+        uint random=0;byte[] item=EffectItemFactoryRules.Create(new(6,10,5,8),ItemDataRecovery.ReadBuilderSegment(image),ref random);
+        item[8]|=0x20;ItemStore.Put(item,14,7);ItemStore.Put32(item,18,0);ItemStore.Put(item,22,0x13fe);
+        ushort handle=items.Allocate(item);Require(items.InsertPlayer(7,handle),"Default-noop hand setup failed.");
+        Require(session.UseSelection(7).Story?.Id==12&&ItemStore.Word(item,12)==0x1091&&ItemStore.Word(item,14)==3,
+            "Original executed default no-op did not retain the preceding callback/one charge debit.");
+    }
+
     static void CheckKindFiveAtomicity(NeImage image)
     {
         var session=new OpeningGameSession(image,[45,45,45,45],timeProvider:new Clock());
@@ -161,7 +174,7 @@ public static class OriginalItemFlowSelfTest
         item[8] |= 0x20; ItemStore.Put(item,14,7);
         // The first callback would rewrite the first descriptor; a later unknown
         // operation must not publish that mutation, a story or scheduler draws.
-        ItemStore.Put(item,22,0x13fe);
+        ItemStore.Put(item,22,0x1069);
         before=session.Data.ToArray();original=item.ToArray();
         try {session.UseSelection(7);throw new InvalidDataException("Late kind5 operation was admitted.");}catch(NotSupportedException error)
         {Require(error.Message.Contains("1080:070a",StringComparison.Ordinal),"Late refusal did not name its operation.");}

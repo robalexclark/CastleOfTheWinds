@@ -1195,16 +1195,21 @@ public sealed class OpeningGameSession
                     continue;
                 }
                 ushort effect = (ushort)(word & 0x3ff);
-                if (effect is 100 or 114 or 120 or 101 or 115 or >= 4 and <= 7 or >= 35 and <= 45 or 60 or 61 or 62 or 63 or 70 or 71 or 72 or 73 or 102)
+                if (PlayerExpiryQueue.SupportsScalar(effect) || WorldEffectQueue.IsEpisodeOneNoOp(effect))
                 {
                     immediateExecuted = true;
                     ItemStore.Put(Data, 0x4c28, handle);
-                    if (effect == 102) { } // Native070a has no66 dispatch case.
-                    else if (effect == 60) messages.Add(PlayerExpiryQueue.ApplySpeedChange(world.Player.Data,image,
+                    if (!WorldEffectQueue.IsEpisodeOneNoOp(effect)) PlayerExpiryQueue.ApplyScalar(world.Player.Data, image, items,
+                        new TimedEffect(0, effect, ItemStore.Word(planned, offset+4), ItemStore.Word(planned, offset+6), ItemStore.Word(planned, offset+8)), messages.Add);
+                    ItemStore.Put(Data, 0x4c28, 0);
+                    continue;
+                }
+                else if (effect is 100 or 114 or 120 or 101 or 115 or >= 35 and <= 45 or 60 or 61 or 62 or 63 or 70 or 71 or 72 or 73)
+                {
+                    immediateExecuted = true;
+                    ItemStore.Put(Data, 0x4c28, handle);
+                    if (effect == 60) messages.Add(PlayerExpiryQueue.ApplySpeedChange(world.Player.Data,image,
                         new TimedEffect(0,effect,ItemStore.Word(planned,offset+4),0,0),fastness:false));
-                    else if (effect is >= 4 and <= 7)
-                        messages.AddRange(PlayerAttributeEffects.Apply(world.Player.Data, image, effect - 4,
-                            unchecked((short)ItemStore.Word(planned, offset + 4)), ItemStore.Word(planned, offset + 6), items));
                     else if (effect == 115)
                     {
                         for (int attribute = 0; attribute < 4; attribute++)
@@ -1246,11 +1251,6 @@ public sealed class OpeningGameSession
                     }
                     else ItemStore.Put(Data, 0x4934, 0);
                     ItemStore.Put(Data, 0x4c28, 0);
-                    continue;
-                }
-                if (effect == 0xa5)
-                {
-                    immediateExecuted = true; // Original table087e ->10e0, with its invalidation local initialized0.
                     continue;
                 }
                 if (effect == 0xa6)
@@ -1342,13 +1342,8 @@ public sealed class OpeningGameSession
                 if (wholeCommand) _ = ReadUseMenu(writeMapping: true);
             }
             bool detectObjects = IsDetectObjectsItem(item), detectTraps = IsDetectTrapsItem(item), detectMonstersScroll = IsDetectMonstersScroll(item), detectMonsters = IsDetectMonstersItem(item);
-            bool elementalResistanceItem = ResistancePotionRules.TryRead(item, out ushort resistanceEffect);
-            bool resistanceMixture = ResistancePotionRules.TryReadMixture(item, out ushort strongerResistance, out ushort weakerResistance);
-            bool invisibilityPotion = InvisibilityPotionRules.Matches(item);
-            bool trueSightPotion = IsTrueSightPotion(item);
-            bool timed102Potion = IsType102Potion(item);
-            bool heroismPotion = IsHeroismPotion(item);
-            bool speedPotion = IsSpeedPotion(item);
+            ushort resistanceEffect = 0;
+            bool elementalResistanceItem = item[0] == 2 && ResistancePotionRules.TryRead(item, out resistanceEffect);
             bool gainLevelPotion = IsGainLevelPotion(item);
             bool learnSpell = IsSpellLearningScroll(item, spellDefinitions);
             bool charged = ChargedItemUseRules.TryRead(item, itemDefinitions, out var chargedUse);
@@ -1540,50 +1535,7 @@ public sealed class OpeningGameSession
             else if (elementalResistanceItem)
             {
                 WorldScheduler.RequireSupported(levels, items);
-                message = item[0] == 2 ? levels.ApplyResistanceScroll(resistanceEffect) : levels.ApplyResistancePotion(resistanceEffect);
-            }
-            else if (resistanceMixture)
-            {
-                WorldScheduler.RequireSupported(levels, items);
-                message = levels.ApplyResistanceMixture(strongerResistance, weakerResistance);
-            }
-            else if (invisibilityPotion)
-            {
-                WorldScheduler.RequireSupported(levels, items);
-                levels.ApplyInvisibilityPotion(); message = "";
-            }
-            else if (trueSightPotion)
-            {
-                WorldScheduler.RequireSupported(levels, items);
-                levels.ApplyTrueSightPotion(); message = "";
-            }
-            else if (timed102Potion)
-            {
-                WorldScheduler.RequireSupported(levels, items);
-                PlayerExpiryQueue.InsertType102(world.Player.Data, items, 30); message = "";
-            }
-            else if (heroismPotion)
-            {
-                WorldScheduler.RequireSupported(levels, items);
-                levels.ApplyHeroismPotion(); message = "";
-            }
-            else if (speedPotion)
-            {
-                WorldScheduler.RequireSupported(levels, items);
-                message = levels.ApplySpeedPotion();
-            }
-            else if (IsSingleAttributeRestorePotion(item))
-            {
-                int attribute = item[1] - 23;
-                WorldScheduler.RequireSupported(levels, items);
-                var restored = new List<string>(2);
-                int modifier4 = unchecked((sbyte)world.Player.Data[0x4cf0 + attribute]);
-                if (modifier4 < 0) restored.AddRange(PlayerAttributeEffects.Apply(world.Player.Data, image, attribute,
-                    unchecked((short)-modifier4), flags: 4, items));
-                int modifier2 = unchecked((sbyte)world.Player.Data[0x4cf4 + attribute]);
-                if (modifier2 < 0) restored.AddRange(PlayerAttributeEffects.Apply(world.Player.Data, image, attribute,
-                    unchecked((short)-modifier2), flags: 2, items));
-                message = string.Join("\r\n", restored);
+                message = levels.ApplyResistanceScroll(resistanceEffect);
             }
             else if (learnSpell)
             {
@@ -1597,7 +1549,7 @@ public sealed class OpeningGameSession
                 message = learned.NewlyLearned ? ProgressionTextRecovery.Read(image, new(ExperienceCall.LearnMessage, learned.NameId))
                     : learned.Message == 0 ? "" : OriginalTextRecovery.Read(image, learned.Message);
             }
-            else if (IsLevitationItem(item)) message = levels.ApplyLevitation(IsLevitationScroll(item) ? (ushort)15 : (ushort)30) ?? "";
+            else if (IsLevitationScroll(item)) message = levels.ApplyLevitation(15) ?? "";
             else if (IsMapMappingScroll(item))
             {
                 WorldScheduler.RequireSupported(levels, items);
@@ -1653,11 +1605,11 @@ public sealed class OpeningGameSession
                 if (PlayerExpiryQueue.SupportsItemProducer(new TimedEffect(0,(ushort)(word&0x3ff),0,0,0))) recovered = true;
                 continue;
             }
-            if ((word & 0x1000) != 0 && (word & 0x3ff) is 100 or 114 or 120 or 101 or 115 or >= 4 and <= 7 or >= 35 and <= 45 or 60 or 61 or 62 or 63 or 70 or 71 or 72 or 73 or 102) recovered = true;
+            if (PlayerExpiryQueue.SupportsScalar((ushort)(word & 0x3ff)) || WorldEffectQueue.IsEpisodeOneNoOp((ushort)(word & 0x3ff)) || (word & 0x3ff) is 100 or 114 or 120 or 101 or 115 or >= 35 and <= 45 or 60 or 61 or 62 or 63 or 70 or 71 or 72 or 73) recovered = true;
         }
         return recovered || !active;
     }
-    bool CanUseItem(ReadOnlySpan<byte> item) => IsSynchronousConsumable(item) || ConsumedTargetScrollRules.TryRead(item, out _) || IsDetectObjectsItem(item) || IsDetectTrapsItem(item) || IsDetectMonstersItem(item) || IsShieldScrollItem(item) || IsLevitationItem(item) || IsMapMappingScroll(item) || IsRuneOfReturnScroll(item) || IsPhaseDoorScroll(item) || IsSpellLearningScroll(item, spellDefinitions) || IsGainLevelPotion(item) || ResistancePotionRules.TryRead(item, out _) || ResistancePotionRules.TryReadMixture(item, out _, out _) || InvisibilityPotionRules.Matches(item) || IsTrueSightPotion(item) || IsType102Potion(item) || IsHeroismPotion(item) || IsSpeedPotion(item) || IsSingleAttributeRestorePotion(item) || IsFixedRoomParchment(item) || (item[0] == 5 && ItemEffectRecordRules.HasLayout(item, item[10] & 15)) || ChargedItemUseRules.IsSupported(item, itemDefinitions);
+    bool CanUseItem(ReadOnlySpan<byte> item) => IsSynchronousConsumable(item) || ConsumedTargetScrollRules.TryRead(item, out _) || IsDetectObjectsItem(item) || IsDetectTrapsItem(item) || IsDetectMonstersItem(item) || IsShieldScrollItem(item) || IsLevitationScroll(item) || IsMapMappingScroll(item) || IsRuneOfReturnScroll(item) || IsPhaseDoorScroll(item) || IsSpellLearningScroll(item, spellDefinitions) || IsGainLevelPotion(item) || (item[0] == 2 && ResistancePotionRules.TryRead(item, out _)) || IsFixedRoomParchment(item) || (item[0] == 5 && ItemEffectRecordRules.HasLayout(item, item[10] & 15)) || ChargedItemUseRules.IsSupported(item, itemDefinitions);
     static bool IsPhaseDoorScroll(ReadOnlySpan<byte> item) => item.Length == 22 && item[0] == 2 && item[1] == 6 &&
         item[8] == 0x54 && (item[9] & ~3) == 0 && item[10] == 0x11 && item[11] == 0 &&
         BinaryPrimitives.ReadUInt16LittleEndian(item[12..]) == 0x1069 && BinaryPrimitives.ReadUInt16LittleEndian(item[14..]) == 0 &&
@@ -1702,31 +1654,6 @@ public sealed class OpeningGameSession
         BinaryPrimitives.ReadUInt16LittleEndian(item[12..]) == 0x1067 && BinaryPrimitives.ReadUInt16LittleEndian(item[14..]) == 0 &&
         BinaryPrimitives.ReadUInt16LittleEndian(item[16..]) == 1 && BinaryPrimitives.ReadUInt16LittleEndian(item[18..]) == 1 &&
         BinaryPrimitives.ReadUInt16LittleEndian(item[20..]) == 0;
-    static bool IsTrueSightPotion(ReadOnlySpan<byte> item) => ItemEffectRecordRules.HasLayout(item, 2) && item[0] == 1 && item[1] == 9 &&
-        item[8] == 0x54 && (item[9] & ~3) == 0 && item[11] == 0 &&
-        BinaryPrimitives.ReadUInt16LittleEndian(item[12..]) == 0x9049 && BinaryPrimitives.ReadUInt16LittleEndian(item[14..]) == 0x78 &&
-        BinaryPrimitives.ReadUInt16LittleEndian(item[16..]) == 0xffff && item[18..22].IndexOfAnyExcept((byte)0) < 0 &&
-        BinaryPrimitives.ReadUInt16LittleEndian(item[22..]) == 0x1049 && BinaryPrimitives.ReadUInt16LittleEndian(item[24..]) == 0 &&
-        BinaryPrimitives.ReadUInt16LittleEndian(item[26..]) == 1 &&
-        item[28..].IndexOfAnyExcept((byte)0) < 0;
-    static bool IsType102Potion(ReadOnlySpan<byte> item) => ItemEffectRecordRules.HasLayout(item, 2) && item[0] == 1 && item[1] == 3 &&
-        item[8] == 0x54 && (item[9] & ~3) == 0 && item[11] == 0 &&
-        BinaryPrimitives.ReadUInt16LittleEndian(item[12..]) == 0x9066 && BinaryPrimitives.ReadUInt16LittleEndian(item[14..]) == 0x78 &&
-        BinaryPrimitives.ReadUInt16LittleEndian(item[16..]) == 0xffff && item[18..22].IndexOfAnyExcept((byte)0) < 0 &&
-        BinaryPrimitives.ReadUInt16LittleEndian(item[22..]) == 0x1066 && BinaryPrimitives.ReadUInt16LittleEndian(item[24..]) == 0 &&
-        BinaryPrimitives.ReadUInt16LittleEndian(item[26..]) == 1 && item[28..].IndexOfAnyExcept((byte)0) < 0;
-    static bool IsHeroismPotion(ReadOnlySpan<byte> item) => ItemEffectRecordRules.HasLayout(item, 2) && item[0] == 1 && item[1] == 14 &&
-        item[8] == 0x54 && (item[9] & ~3) == 0 && item[11] == 0 &&
-        BinaryPrimitives.ReadUInt16LittleEndian(item[12..]) == 0x903d && BinaryPrimitives.ReadUInt16LittleEndian(item[14..]) == 0x78 &&
-        BinaryPrimitives.ReadUInt16LittleEndian(item[16..]) == 0xffff && item[18..22].IndexOfAnyExcept((byte)0) < 0 &&
-        BinaryPrimitives.ReadUInt16LittleEndian(item[22..]) == 0x103d && BinaryPrimitives.ReadUInt16LittleEndian(item[24..]) == 0 &&
-        BinaryPrimitives.ReadUInt16LittleEndian(item[26..]) == 1 && item[28..].IndexOfAnyExcept((byte)0) < 0;
-    static bool IsSpeedPotion(ReadOnlySpan<byte> item) => ItemEffectRecordRules.HasLayout(item, 2) && item[0] == 1 && item[1] == 15 &&
-        item[8] == 0x54 && (item[9] & ~3) == 0 && item[11] == 0 &&
-        BinaryPrimitives.ReadUInt16LittleEndian(item[12..]) == 0x903c && BinaryPrimitives.ReadUInt16LittleEndian(item[14..]) == 0x78 &&
-        BinaryPrimitives.ReadUInt16LittleEndian(item[16..]) == 0xffce && item[18..22].IndexOfAnyExcept((byte)0) < 0 &&
-        BinaryPrimitives.ReadUInt16LittleEndian(item[22..]) == 0x103c && BinaryPrimitives.ReadUInt16LittleEndian(item[24..]) == 0 &&
-        BinaryPrimitives.ReadUInt16LittleEndian(item[26..]) == 0x32 && item[28..].IndexOfAnyExcept((byte)0) < 0;
     static bool MatchesExceptKnowledgeBit(ReadOnlySpan<byte> item, ReadOnlySpan<byte> expected)
     {
         int count = expected[10] & 15, populated = 12 + count * 10;
@@ -1735,26 +1662,14 @@ public sealed class OpeningGameSession
             if (index is not (9 or 10) && item[index] != expected[index]) return false;
         return item[populated..].IndexOfAnyExcept((byte)0) < 0;
     }
-    static bool IsSingleAttributeRestorePotion(ReadOnlySpan<byte> item) => item.Length == 22 && item[0] == 1 && item[1] is >= 23 and <= 26 &&
-        BinaryPrimitives.ReadUInt16LittleEndian(item[2..]) == 4000 && BinaryPrimitives.ReadUInt32LittleEndian(item[4..]) == 0 &&
-        item[8] == 0x54 && (item[9] & ~1) == 2 && item[10] == 0x11 && item[11] == 0 &&
-        BinaryPrimitives.ReadUInt16LittleEndian(item[12..]) == 0x106e + item[1] - 23 && BinaryPrimitives.ReadUInt16LittleEndian(item[14..]) == 0 &&
-        BinaryPrimitives.ReadUInt16LittleEndian(item[16..]) == 1 && BinaryPrimitives.ReadUInt32LittleEndian(item[18..]) == 0;
     static bool IsShieldScrollItem(ReadOnlySpan<byte> item) => item.Length == 22 && item[0] == 2 && item[1] == 4 &&
         item[8] == 0x54 && (item[9] & ~3) == 0 && item[10] == 0x11 && item[11] == 0 &&
         BinaryPrimitives.ReadUInt16LittleEndian(item[12..]) == 0x1069 && BinaryPrimitives.ReadUInt16LittleEndian(item[14..]) == 0 &&
         BinaryPrimitives.ReadUInt16LittleEndian(item[16..]) == 5 && BinaryPrimitives.ReadUInt32LittleEndian(item[18..]) == 0;
-    static bool IsLevitationPotion(ReadOnlySpan<byte> item) => ItemEffectRecordRules.HasLayout(item, 2) && item[0] == 1 && item[1] == 1 &&
-        item[8] == 0x54 && (item[9] & ~3) == 0 && item[11] == 0 &&
-        BinaryPrimitives.ReadUInt16LittleEndian(item[12..]) == 0x903e && BinaryPrimitives.ReadUInt16LittleEndian(item[14..]) == 0x78 &&
-        BinaryPrimitives.ReadUInt16LittleEndian(item[16..]) == 0xffff && item[18..22].IndexOfAnyExcept((byte)0) < 0 &&
-        BinaryPrimitives.ReadUInt16LittleEndian(item[22..]) == 0x103e && BinaryPrimitives.ReadUInt16LittleEndian(item[24..]) == 0 &&
-        BinaryPrimitives.ReadUInt16LittleEndian(item[26..]) == 1 && item[28..].IndexOfAnyExcept((byte)0) < 0;
     static bool IsLevitationScroll(ReadOnlySpan<byte> item) => item.Length == 22 && item[0] == 2 && item[1] == 11 &&
         item[8] == 0x54 && (item[9] & ~3) == 0 && item[10] == 0x11 && item[11] == 0 &&
         BinaryPrimitives.ReadUInt16LittleEndian(item[12..]) == 0x1069 && BinaryPrimitives.ReadUInt16LittleEndian(item[14..]) == 0 &&
         BinaryPrimitives.ReadUInt16LittleEndian(item[16..]) == 11 && BinaryPrimitives.ReadUInt32LittleEndian(item[18..]) == 0;
-    static bool IsLevitationItem(ReadOnlySpan<byte> item) => IsLevitationPotion(item) || IsLevitationScroll(item);
     static bool IsRuneOfReturnScroll(ReadOnlySpan<byte> item) => item.Length == 22 && item[0] == 2 && item[1] == 10 &&
         item[8] == 0x54 && (item[9] & ~3) == 0 && item[10] == 0x11 && item[11] == 0 &&
         BinaryPrimitives.ReadUInt16LittleEndian(item[12..]) == 0x107e && item[14..].IndexOfAnyExcept((byte)0) < 0;
