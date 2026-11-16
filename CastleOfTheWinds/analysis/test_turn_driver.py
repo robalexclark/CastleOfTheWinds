@@ -142,6 +142,14 @@ class TurnDriverTest(unittest.TestCase):
         self.assertNotIn('error', response)
         return response
 
+    def test_native_zero_type_expiry_remains_valid_scheduler_input(self):
+        state=dict(self.traces[0]['before'],records=dict(self.traces[0]['before']['records']))
+        data=bytearray.fromhex(state['data']);data[0x4d28]=17
+        struct.pack_into('<5H',data,0x4e1e,1,0,0,0,0);state['data']=data.hex()
+        native,_=self.compare(dict(operation='turn',state=state,input=dict(elapsed=25,stop=False)))
+        self.assertEqual(bytes.fromhex(native['state']['data'])[0x4e1e:0x4e28],data[0x4e1e:0x4e28])
+        self.compare(dict(operation='player-expiry',state=native['state'],input=dict(elapsed=1)))
+
     def test_shared_scalar_items_follow_native_immediate_and_scheduled_callbacks(self):
         for effect,param,arg0,arg1 in ((1,65535,0,0),(1,32768,0,0),(2,2,0,0),(2,32767,0,0),(3,65535,0,0),(10,2,5,0),(12,65535,1,0),(13,0x1234,0x4567,0x89ab),(14,0x100,0x202,3),(25,0,0,0),(26,0,0,0),(56,65535,0,0),(64,2,0,0),(4,1,4,0),(110,1,0,0),(111,1,0,0),(112,1,0,0),(113,1,0,0),(0x3fe,0xabcd,0x1234,0x5678)):
             with self.subTest(effect=effect):

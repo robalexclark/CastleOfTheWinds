@@ -14,12 +14,21 @@ public static class WorldSchedulerBoundarySelfTest
         {
             initial.CopyTo(data, 0);
             if (offset == 0x4c53) data[offset] = 255; else ItemStore.Put(data, offset, 1);
+            // Remaining1/type0 is a native no-op, not an invalid callback. Keep the
+            // same storage boundary, with real unintegrated105 as the refusal control.
+            if (offset == 0x4e1e) ItemStore.Put(data, 0x4e20, 105);
             byte[] before = data.ToArray(); bool rejected = false;
             try { levels.AdvanceTurns(25); } catch (NotSupportedException) { rejected = true; } catch (ArgumentOutOfRangeException) { rejected = true; } catch (InvalidDataException) when (offset == 0x4ce6) { rejected = true; }
             if (!rejected || !data.SequenceEqual(before) || records.Count != items.Records.Count || records.Any(p => !p.Value.SequenceEqual(items.Record(p.Key))))
                 throw new InvalidDataException($"Rejected scheduler state at {offset:x} mutated clock, penalty, data or ownership.");
             checks++;
         }
+        initial.CopyTo(data, 0); ItemStore.Put(data, 0x4e1e, 1);
+        uint clock = ItemStore.Read32(data, 0x3cfa);
+        levels.AdvanceTurns(25);
+        if (ItemStore.Read32(data, 0x3cfa) != clock + 25 || ItemStore.Word(data, 0x4e1e) != 1 || ItemStore.Word(data, 0x4e20) != 0 ||
+            records.Count != items.Records.Count || records.Any(p => !p.Value.SequenceEqual(items.Record(p.Key))))
+            throw new InvalidDataException("Native duration1/type0 no-op scheduler state was not accepted without changing its queue/ownership.");
         initial.CopyTo(data, 0); ItemStore.Put(data, 0x4de0, 10); ItemStore.Put(data, 0x4de2, 0xa6); ItemStore.Put(data, 0x4de4, 0x1234); ItemStore.Put(data, 0x4de6, 1);
         byte[] malformed = data.ToArray(); bool rejectedTuple = false;
         try { levels.AdvanceTurns(6000); } catch (NotSupportedException error) when (error.Message.Contains("world-effect callback", StringComparison.Ordinal)) { rejectedTuple = true; }
