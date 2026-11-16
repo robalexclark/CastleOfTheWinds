@@ -121,9 +121,16 @@ class CampaignRecorder:
         if hashlib.sha256(raw).hexdigest()!=checkpoint['sha256']:
             raise ValueError('Parent checkpoint hash does not match its frozen report')
         events=parent.events();prior=parent.manifest.get('lineage',{})
-        if not any(e['kind'] in ('save-snapshot','parent-import') and
+        if not any(e['kind'] in ('save-snapshot','parent-import','ancestor-import') and
                    e.get('name',e.get('save'))==checkpoint['save'] and e.get('sha256')==checkpoint['sha256'] for e in events):
             raise ValueError('Parent checkpoint is not bound to an actual recorded save event')
+        for imported in (e for e in events if e['kind']=='ancestor-import'):
+            source, imported_raw, digest = parent._verified_ancestor(imported['sourceReport'], imported['sourceSave'])
+            if (digest != imported['sha256'] or
+                    Path(imported['save']).name != imported['save'] or
+                    (parent.folder/'saves'/imported['save']).read_bytes() != imported_raw or
+                    source['lineage']['parentReportSha256'] != imported['sourceReportSha256']):
+                raise ValueError('Ancestor import provenance differs from recorded save')
         original_body=next((e['body'] for e in events if e['kind']=='create-intent'),prior.get('originalCreateBody'))
         if not original_body:raise ValueError('Parent lineage has no original character input')
         for key in ('attributes','female','startingSpell','difficulty'):
@@ -171,6 +178,82 @@ class CampaignRecorder:
         recorder.append(dict(kind='parent-import',save=name,sha256=lineage['checkpointSha256'],
                              parentReportSha256=lineage['parentReportSha256'],lineage=lineage))
         return recorder
+
+    def _verified_ancestor(self, report_path, save_name):
+        """Reload an actual checkpoint ancestor through the frozen report chain.
+
+        This imports recorded bytes, never creates a character or resets a budget.
+        The selected save must precede the frozen checkpoint by save-parent links;
+        another branch in the same journal is not sufficient provenance.
+        """
+        if not isinstance(save_name, str) or Path(save_name).name != save_name:
+            raise ValueError('Ancestor save must be a local recorded name')
+        wanted = Path(report_path).resolve()
+        current = self
+        seen = set()
+        source = None
+        identity = self.manifest['profile']
+        while current.manifest.get('lineage'):
+            lineage = current.manifest['lineage']
+            path = Path(lineage['parentReport']).resolve()
+            if path in seen:
+                raise ValueError('Cyclic ancestor report chain')
+            seen.add(path)
+            # Reopen to verify every bound artifact, including the current link.
+            current = type(self)(current.folder)
+            candidate = type(self).linked_parent(path)
+            if not candidate['report'].get('manifestSha256'):
+                raise ValueError('Ancestor report must bind its manifest hash')
+            for key in ('attributes', 'female', 'startingSpell', 'difficulty', 'fixedClock'):
+                if candidate['parent'].manifest['profile'][key] != identity[key]:
+                    raise ValueError('Ancestor profile differs: ' + key)
+            if path == wanted:
+                source = candidate
+            current = candidate['parent']
+        if source is None:
+            raise ValueError('Report is outside the current frozen ancestor chain')
+        events = source['parent'].events()
+        saves = {}
+        for event in events:
+            if event['kind'] == 'save-snapshot':
+                saves.setdefault(event['sha256'], []).append(event)
+        digest = source['checkpoint']['sha256']
+        selected = None
+        visited = set()
+        while digest in saves and digest not in visited:
+            visited.add(digest)
+            selected = next((e for e in saves[digest] if e['name'] == save_name), None)
+            if selected is not None:
+                break
+            digest = next((e.get('parentSha256') for e in saves[digest]
+                           if e.get('parentSha256') != digest), None)
+        if selected is None:
+            raise ValueError('Save is not an ancestor of the frozen checkpoint')
+        raw = (source['parent'].folder / 'saves' / save_name).read_bytes()
+        digest = hashlib.sha256(raw).hexdigest()
+        if digest != selected['sha256']:
+            raise ValueError('Ancestor save hash changed')
+        return source, raw, digest
+
+    def reload_ancestor(self, report_path, save_name, reason):
+        if not isinstance(reason, str) or not reason.strip():
+            raise ValueError('Ancestor reload requires a reason')
+        source, raw, digest = self._verified_ancestor(report_path, save_name)
+        wanted = Path(report_path).resolve()
+        self.budget(reload=True)  # No imports, pointer changes or HTTP if exhausted.
+        name = 'ancestor-' + digest + '.sav'
+        destination = self.folder / 'saves' / name
+        if destination.exists():
+            if destination.read_bytes() != raw:
+                raise ValueError('Imported ancestor bytes changed')
+        else:
+            durable_write(destination, raw, exclusive=True)
+        self.append(dict(kind='ancestor-import', save=name, sha256=digest,
+                         sourceReport=str(wanted), sourceSave=save_name,
+                         sourceReportSha256=source['lineage']['parentReportSha256'],
+                         reason=reason))
+        atomic_pointer(self.pointer_path, dict(self.pointer(), save=name, sha256=digest))
+        return self.reload()
 
     def reload_recorded_bytes(self, raw, reason):
         digest=hashlib.sha256(raw).hexdigest()

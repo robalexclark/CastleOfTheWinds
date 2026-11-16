@@ -709,6 +709,84 @@ class RecorderTest(unittest.TestCase):
             attributes=self.recorder.manifest['profile']['attributes'],difficulty=self.recorder.manifest['profile']['difficulty'],journalSHA256=hashlib.sha256(self.recorder.journal_path.read_bytes()).hexdigest())))
         return report
 
+    def ancestor_setup(self):
+        report=self.frozen_parent(historical=True)
+        doc=json.loads(report.read_text())
+        doc['manifestSha256']=hashlib.sha256((self.folder/'manifest.json').read_bytes()).hexdigest()
+        report.write_text(json.dumps(doc))
+        child=CampaignRecorder.create_linked(self.folder.parent/'ancestor-child/run',report,self.recorder.base,10,2,60)
+        return report,doc['checkpoint']['save'],child
+
+    def test_verified_ancestor_reload_and_future_link_preserve_accounting(self):
+        report,name,child=self.ancestor_setup()
+        manifest=(child.folder/'manifest.json').read_bytes()
+        before=len(Handler.calls)
+        child.reload_ancestor(report,name,'Return to actually earned upstairs')
+        self.assertEqual(len(Handler.calls),before+1)
+        self.assertEqual((child.folder/'manifest.json').read_bytes(),manifest)
+        self.assertEqual(child.manifest['lineage']['previousBudgetIntents'],2455)
+        self.assertEqual(child.manifest['lineage']['previousReloads'],3)
+        self.assertEqual(sum(e['kind']=='reload-intent' for e in child.events()),1)
+        self.assertEqual(child.events()[-4]['kind'],'ancestor-import')
+        frozen=child.folder.parent/'final-report.json'
+        frozen.write_text(json.dumps(dict(result='incomplete',winner=False,checkpoint=child.pointer(),
+            manifestSha256=hashlib.sha256(manifest).hexdigest(),
+            journalSHA256=hashlib.sha256(child.journal_path.read_bytes()).hexdigest())))
+        proof=CampaignRecorder.linked_parent(frozen)
+        self.assertEqual(proof['lineage']['previousBudgetIntents'],2456)
+        self.assertEqual(proof['lineage']['previousReloads'],4)
+        self.assertEqual(proof['lineage']['originalOutcome'],'incomplete-original-cap')
+        grandchild=CampaignRecorder.create_linked(self.folder.parent/'grandchild/run',frozen,child.base,2,1,30)
+        grandchild.reload_ancestor(report,name,'Verified original grandparent')
+        self.assertEqual(sum(e['kind']=='reload-intent' for e in grandchild.events()),1)
+        imported=next(e for e in child.events() if e['kind']=='ancestor-import')
+        (child.folder/'saves'/imported['save']).write_bytes(b'tampered import')
+        with self.assertRaises(ValueError):CampaignRecorder.linked_parent(frozen)
+
+    def test_ancestor_rejects_unrelated_report_or_unrecorded_save(self):
+        report,name,child=self.ancestor_setup();before=len(Handler.calls);events=child.events()
+        unrelated=report.parent/'unrelated.json';unrelated.write_bytes(report.read_bytes())
+        for path,save in ((unrelated,name),(report,'not-recorded.sav')):
+            with self.assertRaises(ValueError):child.reload_ancestor(path,save,'Recovery')
+        self.assertEqual(child.events(),events);self.assertEqual(len(Handler.calls),before)
+
+    def test_ancestor_rejects_tampered_save_and_report_chain(self):
+        report,name,child=self.ancestor_setup();before=len(Handler.calls);events=child.events()
+        save=self.folder/'saves'/name;original=save.read_bytes();save.write_bytes(b'changed')
+        with self.assertRaises(ValueError):child.reload_ancestor(report,name,'Recovery')
+        save.write_bytes(original)
+        report.write_bytes(report.read_bytes()+b' ')
+        with self.assertRaises(ValueError):child.reload_ancestor(report,name,'Recovery')
+        self.assertEqual(child.events(),events);self.assertEqual(len(Handler.calls),before)
+
+    def test_ancestor_command_limit_preserves_pointer_and_imports(self):
+        report,name,child=self.ancestor_setup()
+        for _ in range(10):child.append(dict(kind='command-intent'))
+        events=child.events();pointer=child.pointer();calls=len(Handler.calls)
+        with self.assertRaisesRegex(RuntimeError,'command budget'):
+            child.reload_ancestor(report,name,'Recovery')
+        self.assertEqual(child.events(),events);self.assertEqual(child.pointer(),pointer)
+        self.assertEqual(len(Handler.calls),calls)
+
+    def test_ancestor_rejects_changed_current_profile(self):
+        report,name,child=self.ancestor_setup();before=len(Handler.calls)
+        child.manifest['profile']['attributes']=[20,20,20,20]
+        (child.folder/'manifest.json').write_text(json.dumps(child.manifest))
+        with self.assertRaisesRegex(ValueError,'profile differs'):
+            child.reload_ancestor(report,name,'Recovery')
+        self.assertEqual(len(Handler.calls),before)
+        self.assertFalse(any(e['kind']=='ancestor-import' for e in child.events()))
+
+    def test_ancestor_budget_refusal_has_no_import_or_pointer_mutation(self):
+        report,name,child=self.ancestor_setup()
+        for _ in range(2):child.append(dict(kind='reload-intent'))
+        before=child.events();pointer=child.pointer();calls=len(Handler.calls)
+        with self.assertRaisesRegex(RuntimeError,'reload budget'):child.reload_ancestor(report,name,'Recovery')
+        self.assertEqual(child.events(),before);self.assertEqual(child.pointer(),pointer)
+        self.assertEqual(len(Handler.calls),calls)
+        with patch('analysis.record_public_campaign.time.time',return_value=child.manifest['startedAt']+61):
+            with self.assertRaises(RuntimeError):child.reload_ancestor(report,name,'Recovery')
+
     def test_linked_initial_reload_and_wrapper_preserve_exact_cumulative_offsets(self):
         import argparse
         from analysis import accept_episode_one_ending as ending

@@ -6535,6 +6535,9 @@
         "Recorded acceptance distinguishes state-changing create/command/save/reload requests from read-only observations for maxCommands; both remain journaled and elapsed-time-bounded. A previously recorded observation-induced cap stop is retained as a harness outcome, not a gameplay failure; continuation uses the same live state and existing window/caps.",
         "Measured same-character acceptance can append one command-budget total increase, capped20000 and only within its existing continuation window after the old command allowance is exhausted and checkpoint integrity verified. All consumed inputs, original manifest, time deadline and reload cap persist. This is harness bookkeeping; area12/level3 progress and matched deaths do not establish ending completion.",
         "Actual area12/character4 campaign disk save39817bytes independently preserved13inactive cache payloads, full nested inventory properties, learned spells, XP/story and timed-effect records across fresh HTTP processes. One explained revised-procedure window retains all previous counters/history after the first window exhausted; native rules and initial character remain unchanged. Still no new-character ending proof."
+      ],
+      "notes": [
+        "Recorder-only verified ancestor reload: reload_ancestor checks the full frozen report/manifest/journal/checkpoint chain and actual save-parent ancestry, retains original identity, counters and outcome, and records ancestor-import before a budgeted native-save load. Existing reload_recorded_bytes admission is unchanged. Synthetic tests cover nested ancestry, unrelated/tampered provenance and exhausted budgets; no campaign completion or native gameplay status promotion."
       ]
     },
     {
