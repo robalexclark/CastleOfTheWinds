@@ -8,6 +8,7 @@ import argparse
 import hashlib
 import json
 import os
+import urllib.error
 from pathlib import Path
 
 from check_public_save_restart import open_ending_flow, request, start_server, stop_server
@@ -282,6 +283,38 @@ def original_item_requests(base, save):
     return dict(preparedComponent=True,rejectedRequests=len(rejected),unchangedState=True)
 
 
+def quantity_selection(base, prepared_save):
+    loaded=request(base,'/api/games/load',prepared_save,'application/octet-stream')
+    prefix='/api/games/'+loaded['id']; initial=loaded['state']
+    source=next(item for item in initial['bag'] if item['name'].startswith('10 pieces of '))
+    state=request(base,prefix+'/items/transfer',{'handle':source['handle'],'destination':'hand'})
+    assert state['quantitySelection']['maximum']==10 and state['quantitySelection']['defaultText']=='10'
+    for endpoint,body,status in (('/items/quantity/resolve',{},400),('/items/quantity/resolve',{'text':3},400),('/move',{'action':1},409),('/items/drop',{'handle':source['handle']},409),('/save',None,409)):
+        try:
+            request(base,prefix+endpoint,body)
+        except RuntimeError as error:
+            assert isinstance(error.__cause__, urllib.error.HTTPError) and error.__cause__.code==status,(endpoint,str(error),status)
+        else:raise AssertionError('Pending quantity command unexpectedly succeeded: '+endpoint)
+        assert request(base,prefix)['state']==state
+    cancelled=request(base,prefix+'/items/quantity/resolve',{'text':None})
+    assert cancelled['quantitySelection'] is None and cancelled['clock']==initial['clock'] and cancelled['bag']==initial['bag']
+    request(base,prefix+'/items/transfer',{'handle':source['handle'],'destination':'hand'})
+    partial=request(base,prefix+'/items/quantity/resolve',{'text':'3coins'})
+    assert partial['quantitySelection'] is None and partial['clock']==initial['clock']+100
+    hand=next(slot for slot in partial['equipment'] if slot['slot']==7)
+    assert hand['handle'] and hand['name']==source['name'].replace('10 pieces','3 pieces',1)
+    assert any(item['name']==source['name'].replace('10 pieces','7 pieces',1) for item in partial['bag'])
+    saved=request(base,prefix+'/save',binary_response=True)
+    process,fresh_base=start_server()
+    try:
+        restored=request(fresh_base,'/api/games/load',saved,'application/octet-stream')['state']
+        assert restored['quantitySelection'] is None and restored['clock']==partial['clock']
+        assert next(slot for slot in restored['equipment'] if slot['slot']==7)['name']==hand['name']
+        assert [item['name'] for item in restored['bag']]==[item['name'] for item in partial['bag']]
+    finally:stop_server(process)
+    return {'preparedComponent':True,'cancelRetainsSource':True,'partialTransfer':True,'freshProcessOwnershipPreserved':True}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--prepared-save', type=Path,
@@ -299,6 +332,7 @@ def main():
         bank = bank_deposit(base, args.prepared_save.with_name('bank-deposit.sav').read_bytes())
         junk = junk_store(base, args.prepared_save.with_name('junk-store.sav').read_bytes())
         containers = container_inventory(base, args.prepared_save.with_name('container-inventory.sav').read_bytes())
+        quantities = quantity_selection(base, args.prepared_save.with_name('quantity-selection.sav').read_bytes())
         item_requests = original_item_requests(base, args.prepared_save.read_bytes())
         ending = open_ending_flow(base, args.prepared_save.read_bytes())
         if ending['phase'] != 'save' or ending['page']['id'] != 15:
@@ -309,6 +343,7 @@ def main():
             'result': 'bounded-public-chapters-pass',
             'opening': opening,
             'containers': containers,
+            'quantitySelection': quantities,
             'originalItemRequests': item_requests,
             'bank': bank,
             'junkStore': junk,

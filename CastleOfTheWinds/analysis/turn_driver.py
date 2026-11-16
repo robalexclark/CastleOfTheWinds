@@ -507,6 +507,7 @@ def step(request):
         if 'inventoryWindowContext' in request else None)
     church_dialog = {'context':None,'enabled':{},'ended':False,'confirmationPending':False,
                      'confirmationIndex':0,'selector':None,'selectionIndex':0,'selectors':[]} if request.get('operation') in ('queued-movement','church-visit') else None
+    quantity_dialog=dict(context=None,core=False,started=False,ended=False,result=None,removeOriginal=False,text='',defaultText=None,callback=False) if request.get('operation') in ('inventory-transfer','merchant-sale','quantity-select') else None
     window_callback_frames=[]
     window_callback_results=[]
     cpu.hook_del(env['hook_handle'])
@@ -623,6 +624,56 @@ def step(request):
             count=word(0x4cbc)
             window_callback_results.append(dict(callbacks=action['callbacks'],count=count,activeIndex=word(0x4914),
                 rows=bytes(cpu.mem_read(0xd4b60,(count+1)*17)).hex()))
+        imported=env['stubs'].get(address)
+        if quantity_dialog is not None and imported is not None:
+            sp=cpu.reg_read(UC_X86_REG_SP);args=0xd0000+sp+4
+            def quantity_args(count):return struct.unpack('<'+'H'*count,cpu.mem_read(args,count*2))
+            caller=struct.unpack('<2H',cpu.mem_read(0xd0000+sp,4))
+            if imported==(1,51) and caller==(0x11d5,segments[4]['address']>>4):
+                instance,offset,selector=quantity_args(3)
+                if (instance,offset,selector)!=(word(0x3d28),0x23b0,segments[6]['address']>>4):raise ValueError('Unexpected quantity procedure instance')
+                cpu.reg_write(UC_X86_REG_DX,selector);ret(6,offset);return
+            if imported==(1,52) and caller==(0x1236,segments[4]['address']>>4):
+                if quantity_args(2)!=(0x23b0,segments[6]['address']>>4):raise ValueError('Unexpected quantity procedure release')
+                ret(4);return
+            if imported[0]==3:
+                if machine['user_exports'] is None:
+                    import xml.etree.ElementTree as ET
+                    machine['user_exports']={int(e.attrib['ORDINAL']):e.attrib['NAME'] for e in ET.parse('/home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/Base/data/symbols/win16/user.exports').getroot()}
+                name=machine['user_exports'][imported[1]]
+                if name=='DIALOGBOX' and caller==(0x122c,segments[4]['address']>>4):
+                    offset,selector,parent,resource,resource_selector,instance=quantity_args(6)
+                    if (offset,selector,parent,resource,resource_selector,instance)!=(0x23b0,segments[6]['address']>>4,1,0x137,0,word(0x3d28)):
+                        raise ValueError('Unexpected original quantity resource137 dialog')
+                    quantity_dialog.update(context=cpu.context_save(),started=True)
+                    cpu.reg_write(UC_X86_REG_CS,segments[1]['address']>>4);cpu.reg_write(UC_X86_REG_IP,0xf000);return
+                if quantity_dialog['callback']:
+                    if name=='SETDLGITEMTEXT':
+                        offset,selector,control,window=quantity_args(4)
+                        if (control,window)!=(105,0x7003):raise ValueError('Undeclared number edit control')
+                        text=bytes(cpu.mem_read((selector<<4)+offset,256)).split(b'\0',1)[0].decode('latin1')
+                        quantity_dialog['text']=text
+                        if quantity_dialog['defaultText'] is None:quantity_dialog['defaultText']=text
+                        ret(8,1);return
+                    if name=='GETDLGITEMTEXT':
+                        count,offset,selector,control,window=quantity_args(5)
+                        if (count,control,window)!=(256,105,0x7003):raise ValueError('Undeclared number edit read')
+                        raw=quantity_dialog['text'].encode('latin1').split(b'\0',1)[0][:count-1]
+                        cpu.mem_write((selector<<4)+offset,raw+b'\0');ret(10,len(raw));return
+                    if name=='GETCURSORPOS':
+                        offset,selector=quantity_args(2);cpu.mem_write((selector<<4)+offset,struct.pack('<2h',0,0));ret(4);return
+                    if name=='GETCLIENTRECT':
+                        offset,selector,window=quantity_args(3)
+                        if window!=0x7003:raise ValueError('Undeclared number dialog rectangle')
+                        cpu.mem_write((selector<<4)+offset,struct.pack('<4h',0,0,160,80));ret(6,1);return
+                    if name=='SETWINDOWPOS':
+                        flags,height,width,y,x,after,window=quantity_args(7)
+                        if window!=0x7003 or flags!=5:raise ValueError('Undeclared number dialog placement')
+                        ret(14,1);return
+                    if name=='ENDDIALOG':
+                        result,window=quantity_args(2)
+                        if window!=0x7003:raise ValueError('Undeclared number dialog completion')
+                        quantity_dialog.update(ended=True,result=result,removeOriginal=bool(result) and bool(word(0x3d68)));ret(4,1);return
         if use_menus is not None or inventory_windows is not None:
             imported=env['stubs'].get(address)
             if imported is not None and imported[0]==3:
@@ -1072,6 +1123,10 @@ def step(request):
                     cpu.reg_write(UC_X86_REG_DX, size >> 16)
                     ret(2, size & 0xffff)
                 return
+            if module==1 and ordinal==10:
+                handle=struct.unpack('<H',cpu.mem_read(0xd0000+cpu.reg_read(UC_X86_REG_SP)+4,2))[0]
+                if handle not in heap:raise ValueError('LocalSize requires an actual retained local allocation')
+                ret(2,heap[handle][1]);return
             if module == 1 and ordinal in (5, 6, 7):
                 sp = cpu.reg_read(UC_X86_REG_SP)
                 args = 0xd0000 + sp + 4
@@ -1180,7 +1235,7 @@ def step(request):
         inputs = request['input'];handle = inputs.get('handle');destination = inputs.get('destination')
         origin=transfer_context['sourceKind']
         raw=bytes(cpu.mem_read(0xd0000+heap[handle][0],heap[handle][1]))
-        if raw[9]&8:raise NotImplementedError('1030:23b0 quantity selection during inventory transfer is not recovered')
+
         object_list_target_window=3 if destination=='belt' else 1
         inventory_target_slot=7 if destination=='hand' else 13 if destination=='bag' else inputs['slot'] if destination=='equipment' else None
         x,y=(inputs['slot']%2*80+40,inputs['slot']//2*80+40) if destination=='belt' else (0,0)
@@ -1196,13 +1251,22 @@ def step(request):
             raise ValueError('Retail sale requires the merchant stock record')
         player_pointer, bag, selected = item_selection_index(handle)
         item = bytes(cpu.mem_read(0xd0000 + heap[handle][0], heap[handle][1]))
-        if item[9] & 8:
-            raise NotImplementedError('1030:23b0 quantity selection during sale is not recovered')
+
         # This state is normally supplied by the original object-list windows and
         # mouse-down selection. Execute the WHOLE original drag-release operation.
         context=merchant_sale_context(request['state'],request['input'])
         for offset,value in context['before'].items():cpu.mem_write(0xd0000+offset,value)
         env['call'](5, 0x0ed0, [0, 0, 2])
+    elif operation=='quantity-select':
+        handle=request['input']['handle'];source=request['input']['sourceContainer']
+        if 'restoreToSource' in request['input'] and type(request['input']['restoreToSource']) is not bool:raise ValueError('Quantity restoreToSource must be boolean')
+        if handle not in heap or source not in heap:raise ValueError('Quantity core requires retained owned records')
+        raw=bytes(cpu.mem_read(0xd0000+heap[handle][0],heap[handle][1]));parent=bytes(cpu.mem_read(0xd0000+heap[source][0],heap[source][1]))
+        if not raw[9]&8 or len(parent)<40 or not parent[9]&128:raise ValueError('Quantity core requires actual quantity child/container')
+        children=[struct.unpack_from('<H',parent,43+i*5)[0] for i in range(struct.unpack_from('<H',parent,36)[0])]
+        if handle not in children:raise ValueError('Quantity source does not own the selected child')
+        cpu.mem_write(0xd3d66,struct.pack('<3H',handle,int(parent[:2]==bytes((16,13))),source))
+        quantity_dialog.update(core=True,started=True)
     elif operation == 'currency-change':
         inputs=request['input'];mode=inputs.get('mode')
         if mode not in ('pay','credit','collect'):raise ValueError('Unknown original currency operation')
@@ -1533,6 +1597,39 @@ def step(request):
         env['call'](17, 0, [arg0, arg1, parameter, effect_type, duration, pending, current])
     else:
         raise ValueError('Unknown step operation')
+    if quantity_dialog is not None and not quantity_dialog['started'] and 'quantityText' in request['input']:
+        raise ValueError('Unused quantity decision: original operation did not open resource137')
+    if quantity_dialog is not None and quantity_dialog['started']:
+        quantity_dialog.update(sourceHandle=word(0x3d66),sourceContainer=word(0x3d6a),purseSource=bool(word(0x3d68)))
+        def quantity_callback(message,command=0):
+            # Original caller e000 and other modal callbacks f000 remain untouched.
+            cpu.mem_write(0xdf800,struct.pack('<7H',0xf000,segments[1]['address']>>4,0,0,command,message,0x7003))
+            cpu.reg_write(UC_X86_REG_SP,0xf800);cpu.reg_write(UC_X86_REG_BP,0xfc00)
+            cpu.reg_write(UC_X86_REG_CS,segments[6]['address']>>4);cpu.reg_write(UC_X86_REG_IP,0x23b0)
+            quantity_dialog['callback']=True
+            try:cpu.emu_start(segments[6]['address']+0x23b0,segments[1]['address']+0xf000,count=10_000_000)
+            finally:quantity_dialog['callback']=False
+            if cpu.reg_read(UC_X86_REG_IP)!=0xf000:raise RuntimeError('Number callback did not return')
+        quantity_callback(0x110)
+        if 'quantityText' in request['input']:
+            text=request['input']['quantityText']
+            if text is not None and type(text) is not str:raise ValueError('quantityText must be explicit text or null Cancel')
+            if text is not None:quantity_dialog['text']=text
+            quantity_callback(0x111,2 if text is None else 1)
+            if not quantity_dialog['ended']:raise RuntimeError('Number choice did not end original dialog')
+            if quantity_dialog['core'] and request['input'].get('restoreToSource',False):
+                selected=quantity_dialog['result']
+                quantity_dialog['restoreResult']=0
+                if selected:
+                    source=quantity_dialog['sourceContainer'];raw=bytes(cpu.mem_read(0xd0000+heap[source][0],heap[source][1]))
+                    children=[struct.unpack_from('<H',raw,43+j*5)[0] for j in range(struct.unpack_from('<H',raw,36)[0])]
+                    source_slot=children.index(quantity_dialog['sourceHandle'])
+                    env['call'](14,0x0162,[0,source_slot,source,selected])
+                    quantity_dialog['restoreResult']=cpu.reg_read(UC_X86_REG_AX)
+            if not quantity_dialog['core']:
+                cpu.context_restore(quantity_dialog['context']);ret(12,quantity_dialog['result'])
+                cpu.emu_start((cpu.reg_read(UC_X86_REG_CS)<<4)+cpu.reg_read(UC_X86_REG_IP),segments[1]['address']+0xf000,count=100_000_000)
+                if cpu.reg_read(UC_X86_REG_IP)!=0xf000:raise RuntimeError('Original quantity transfer continuation did not return')
     if church_dialog is not None and church_dialog['context'] is not None:
         def church_callback(message,command=0):
             # Separate callback stack preserves the suspended original DialogBox caller.
@@ -1665,6 +1762,7 @@ def step(request):
     if operation in ('container-open', 'container-take', 'item-drop'): result = 0
     if operation in ('merchant-close', 'bank-deposit', 'bank-visit', 'church-visit', 'merchant-sale', 'inventory-transfer'): result = 0
     if operation=='currency-change' and request['input']['mode']!='collect':result=0
+    if operation=='quantity-select':result=quantity_dialog.get('restoreResult',quantity_dialog['result'] or 0)
     result_data = dict(state=output, result=result, messages=messages, randomDraws=draws,
                 storyPages=story_pages,
                 postedMessages=posted_messages,
@@ -1689,6 +1787,14 @@ def step(request):
             enabledServices=[i for i in range(0xcc,0xd8) if church_dialog['enabled'].get(i,True)],
             nativeEntry='1088:059c',callback='1030:0a38',wholeCallerCompleted=church_dialog['ended'],
             scope='original movement caller suspended at resource136; original init/service/Exit and declared resource131 selector0210 callbacks; original caller resumes only after Exit; unselected-OK question is not supplied by this selection-or-Cancel envelope')
+    if quantity_dialog is not None and quantity_dialog['started']:
+        result_data['quantityDialog']=dict(sourceHandle=quantity_dialog['sourceHandle'],sourceContainer=quantity_dialog['sourceContainer'],
+            purseSource=quantity_dialog['purseSource'],defaultText=quantity_dialog['defaultText'],pending=not quantity_dialog['ended'],
+            selectedHandle=quantity_dialog['result'] or 0,removeOriginal=quantity_dialog['removeOriginal'],nativeCallback='1030:23b0',resource=0x137,
+            scope='original INIT/OK/Cancel, edit105 max255-byte text; cursor/centering API arguments are presentation only')
+    if operation=='quantity-select':
+        result_data['oracleContract']=dict(name='original-number-dialog-callback',nativeEntry='1030:23b0',wholeNativeCommand=False,
+            scope='caller globals explicitly bound to actual quantity child/source; original callback and optional explicit0162 restoration composition only, not subsequent0ed0 transfer')
     if operation=='currency-change':
         result_data['oracleContract']=dict(name='original-currency-helper',
             nativeEntry={'pay':'1058:176a','credit':'1058:18f6','collect':'1068:179a'}[request['input']['mode']],

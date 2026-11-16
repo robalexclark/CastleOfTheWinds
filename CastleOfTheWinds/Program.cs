@@ -363,6 +363,16 @@ app.MapPost("/api/games/{id:guid}/items/use", (Guid id, GameItemUse request) =>
     catch (ArgumentException ex) { return Results.BadRequest(new { Message = ex.Message }); }
     catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
 });
+app.MapPost("/api/games/{id:guid}/items/quantity/resolve", (Guid id, JsonElement request) =>
+{
+    if (!sessions.TryGetValue(id, out var session)) return Results.NotFound();
+    if (request.ValueKind != JsonValueKind.Object || !request.TryGetProperty("text", out var text) ||
+        text.ValueKind is not (JsonValueKind.String or JsonValueKind.Null))
+        return Results.BadRequest(new { Message = "Enter quantity text or explicitly cancel with null." });
+    try { return Results.Ok(session.ResolveQuantitySelection(text.ValueKind == JsonValueKind.Null ? null : text.GetString())); }
+    catch (ArgumentException ex) { return Results.BadRequest(new { Message = ex.Message }); }
+    catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
+});
 app.MapPost("/api/games/{id:guid}/items/transfer", (Guid id, GameItemTransfer request) =>
 {
     if (!sessions.TryGetValue(id, out var session)) return Results.NotFound();

@@ -47,23 +47,24 @@ public static class ContainerInventorySelfTest
         Require(special.Story?.Id == 6 && session.Data[0x4d34] == 1 && (store.Record(chest)[8] & 8) == 0, "Special container did not open story page6.");
         Require(session.CloseStory().Story is null, "Container story page did not close.");
         Require(session.Snapshot().Container?.Handle == chest, "Story closure lost the open container.");
-        // The quantity modal is an explicit unresolved operation; refusal must
-        // retain the same open view, record ownership and clock.
-        store.Record(weapon)[9] |= 8;
-        store.Remove(bag, weapon); Require(store.Append(chest, weapon, false), "Quantity refusal setup failed.");
-        byte[] savedData = session.Data.ToArray(); byte[] savedRecord = store.Record(chest).ToArray();
-        try { session.TakeFromContainer(weapon); throw new InvalidDataException("Unrecovered quantity modal was admitted."); }
-        catch (NotSupportedException error) when (error.Message.Contains("1030:23b0")) { }
-        Require(session.Data.SequenceEqual(savedData) && store.Record(chest).SequenceEqual(savedRecord) && session.Snapshot().Container?.Handle == chest,
-            "Refused container command changed gameplay or navigation.");
-        store.Record(weapon)[9] &= 247;
+        store.Remove(bag, weapon); Require(store.Append(chest, weapon, false), "Quantity preparation failed.");
+        ushort quantity = store.Allocate(QuantityItemRules.Create(1, 7));
+        Require(store.Append(chest, quantity, false), "Quantity item could not be placed in its container.");
+        byte[] savedRecord = store.Record(chest).ToArray(); uint quantityClock = session.Snapshot().Clock;
+        var pending = session.TakeFromContainer(quantity);
+        Require(pending.QuantitySelection is { Maximum: 7 } && store.Record(chest).SequenceEqual(savedRecord) &&
+            pending.Clock == quantityClock && pending.Container?.Handle == chest, "Quantity entry moved its item or lost the open view.");
+        var cancelled = session.ResolveQuantitySelection(null);
+        Require(cancelled.QuantitySelection is null && store.Record(chest).SequenceEqual(savedRecord) && cancelled.Clock == quantityClock,
+            "Quantity Cancel changed ownership or time.");
+        store.Remove(chest, quantity); store.FreeInventory(quantity);
         ItemStore.Put32(store.Record(bag), 20, 0); ItemStore.Put32(store.Record(bag), 24, 0);
         uint failedClock = session.Snapshot().Clock;
         session.TakeFromContainer(nested);
         Require(store.Contents(chest).SequenceEqual(new[] { weapon, nested }) && session.Snapshot().Clock == failedClock + 100,
             "Failed variable-container transfer did not restore at the end and charge100.");
         CheckMerchantContainerCapabilities(image);
-        Console.WriteLine("PASS public container navigation, ordinary extraction, special story and atomic quantity refusal.");
+        Console.WriteLine("PASS public container navigation, ordinary extraction, special story and pending quantity cancellation.");
     }
     static void CheckMerchantContainerCapabilities(NeImage image)
     {

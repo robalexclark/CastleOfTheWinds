@@ -366,7 +366,7 @@ internal sealed class ItemStore
     public bool Insert(ushort destination, int slot, ushort item, bool check = true, Action<ushort>? message = null, bool recalculatePlayerLoad = true)
     {
         var record = Record(destination); ValidateContainer(record);
-        if (record[0] == 16 && record[1] == 13) throw new NotSupportedException("Currency-purse insertion requires its stacking path.");
+        if (record[0] == 16 && record[1] == 13) return AppendPurse(destination, item, message);
         var handles = Chain(destination); var capacities = Capacities(handles); int playerIndex = Array.IndexOf(handles, player);
         ushort weapon = playerIndex == 0 ? PlayerSlot(2) : (ushort)0;
         byte? weaponSubtype = weapon == 0 ? null : Record(weapon)[1];
@@ -528,6 +528,39 @@ internal sealed class ItemStore
         if (!InventoryEntryRules.Check(capacities, new(quantity, quantity), Array.IndexOf(handles, player), false).Allowed)
             throw new NotSupportedException("Coin credit requires the original overflow/fallback item path.");
         ApplyPayment(CurrencyRules.CreditAdmitted(Wallet(), index, quantity), refreshPlayerLoad: false);
+    }
+    internal void BeginQuantitySelection(ushort source, ushort handle)
+    {
+        byte[] item = Record(handle), parent = Record(source);
+        if (item.Length < 22 || (item[9] & 8) == 0 || !Contents(source).Contains(handle))
+            throw new ArgumentException("Choose a quantity item in its current container.", nameof(handle));
+        Put(data, 0x3d66, handle);
+        Put(data, 0x3d68, parent[0] == 16 && parent[1] == 13 ? (ushort)1 : (ushort)0);
+        Put(data, 0x3d6a, source);
+    }
+    internal (ushort Handle, bool RemoveOriginal) SelectQuantity(string? text)
+    {
+        ushort original = Word(data, 0x3d66), source = Word(data, 0x3d6a);
+        byte[] item = Record(original);
+        uint available = Read32(item, 18), quantity = text is null ? 0 : QuantitySelectionRules.Parse(text);
+        if (quantity == 0 || quantity > available) return (0, false);
+        if (quantity == available && Word(data, 0x3d68) == 0)
+        {
+            Put(data, 0x3d68, 1);
+            return (original, true);
+        }
+        // Native23b0 copies the complete allocation, including its custom-name handle alias.
+        byte[] split = item.ToArray();
+        ushort handle = Allocate(split);
+        uint price = Read32(item, 2), remaining = available - quantity;
+        Put32(item, 18, remaining); Put32(split, 18, quantity);
+        Put32(split, 2, QuantitySelectionRules.PortionPrice(price, quantity, available));
+        Put32(item, 2, QuantitySelectionRules.PortionPrice(price, remaining, available));
+        var contribution = ItemContributionRules.Read(split, tables);
+        ChangeTotals(source, false, contribution.Weight, contribution.Word10, recalculatePlayerLoad: false);
+        RefreshPlayerLoad();
+        Put(data, 0x3d68, 0);
+        return (handle, false);
     }
     public void ChangeTotals(ushort container, bool add, uint quantity)
         => ChangeTotals(container, add, quantity, quantity);

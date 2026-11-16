@@ -191,6 +191,34 @@ internal static class TurnStepDriver
                 PlayerExpiryQueue.ApplyHealthEffect(data, mode == 0 ? parameter : unchecked((ushort)-parameter), flags);
                 return Result(data, records, next, 0, [], draws, evidenceReads);
             }
+            if (operation == "quantity-select")
+            {
+                var quantityWorld = new RecoveredOpeningGame(new RecoveredStartingPlayer(data, ItemStore.Word(data, 0x4dea), records, []), 0, 0, new Dictionary<byte, byte[]>());
+                var quantityItems = new ItemStore(quantityWorld, image, next);
+                ushort source = input.GetProperty("sourceContainer").GetUInt16(), handle = input.GetProperty("handle").GetUInt16();
+                quantityItems.BeginQuantitySelection(source, handle);
+                bool purse = ItemStore.Word(data, 0x3d68) != 0;
+                string defaultText = ItemStore.Read32(quantityItems.Record(handle), 18).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                bool pending = !input.TryGetProperty("quantityText", out var quantityText);
+                if (!pending && quantityText.ValueKind is not (JsonValueKind.String or JsonValueKind.Null))
+                    throw new ArgumentException("Quantity text must be a string or null Cancel.");
+                var selected = pending ? (Handle: (ushort)0, RemoveOriginal: false) : quantityItems.SelectQuantity(quantityText.GetString());
+                ushort quantityResult = selected.Handle;
+                List<string> quantityMessages = [];
+                if (input.TryGetProperty("restoreToSource", out var restore) && restore.GetBoolean())
+                {
+                    if (pending || selected.Handle == 0 || selected.RemoveOriginal)
+                        throw new ArgumentException("Restoration requires a selected detached split.");
+                    int index = Array.IndexOf(quantityItems.Contents(source), handle);
+                    void Notice(ushort id) => quantityMessages.Add(OriginalTextRecovery.Read(image, id));
+                    quantityResult = ((quantityItems.Record(source)[9] & 64) != 0
+                        ? quantityItems.Insert(source, index, selected.Handle, check: false, message: Notice)
+                        : quantityItems.Append(source, selected.Handle, false, Notice)) ? (ushort)1 : (ushort)0;
+                }
+                return Result(data, quantityItems.Records, quantityItems.NextHandle, quantityResult, quantityMessages, draws, evidenceReads,
+                    quantityDialog: new { sourceHandle = handle, sourceContainer = source, purseSource = purse, defaultText,
+                        selectedHandle = selected.Handle, removeOriginal = selected.RemoveOriginal, pending });
+            }
             if (operation is not ("turn" or "player-door" or "queued-door" or "queued-movement" or "merchant-close" or "merchant-sale" or "bank-visit" or "church-visit" or "player-search" or "health-rest" or "mana-rest" or "spell-phase-door" or "spell-immediate" or "spell-magic-arrow" or "spell-sleep-monster" or "spell-slow-monster" or "spell-haste-monster" or "spell-fireball" or "spell-ball-lightning" or "spell-cold-ball" or "spell-teleport-away" or "spell-clone-monster" or "spell-transmogrify" or "item-use" or "item-use-selection" or "item-use-command" or "item-drop" or "player-expiry" or "creature-melee" or "creature-effect-cleanup" or "queue-effect-insert" or "level-enter" or "equipment-transfer" or "container-open" or "container-take" or "inventory-transfer")) throw new ArgumentException("Unknown step operation.");
             var objects = new Dictionary<byte, byte[]>();
             var handles = new Dictionary<byte, ushort>();
@@ -261,12 +289,35 @@ internal static class TurnStepDriver
                 session.RestoreFreeObjectRecord(freeRecord!);
                 OpeningSnapshot? snapshot = null; string? containerUnsupported = null;
                 List<string> saleMessages = [];
+                object? quantityDialog = null;
+                OpeningSnapshot ResolveQuantity(OpeningSnapshot current)
+                {
+                    bool supplied = input.TryGetProperty("quantityText", out var text);
+                    if (current.QuantitySelection is not { } prompt)
+                    {
+                        if (supplied) throw new ArgumentException("Unused quantity decision.");
+                        return current;
+                    }
+                    ushort source = ItemStore.Word(data, 0x3d6a);
+                    bool purse = ItemStore.Word(data, 0x3d68) != 0;
+                    if (supplied)
+                    {
+                        if (text.ValueKind is not (JsonValueKind.String or JsonValueKind.Null))
+                            throw new ArgumentException("Quantity text must be a string or null Cancel.");
+                        current = session.ResolveQuantitySelection(text.GetString());
+                    }
+                    var selected = session.LastQuantitySelection;
+                    quantityDialog = new { sourceHandle = prompt.Handle, sourceContainer = source, purseSource = purse,
+                        defaultText = prompt.DefaultText, selectedHandle = selected?.Handle ?? 0,
+                        removeOriginal = selected?.RemoveOriginal ?? false, pending = current.QuantitySelection is not null };
+                    return current;
+                }
                 string before = JsonSerializer.Serialize(ExportState(session));
                 try
                 {
                     if (operation == "merchant-sale")
                     {
-                        snapshot = session.Sell(input.GetProperty("handle").GetUInt16());
+                        snapshot = ResolveQuantity(session.Sell(input.GetProperty("handle").GetUInt16()));
                         bool acceptedSale = false;
                         if (snapshot.JunkSale is { } confirmation)
                         {
@@ -289,9 +340,12 @@ internal static class TurnStepDriver
                             int count = owner == 0 ? 0 : ItemStore.Word(session.ItemRecords[owner], 36);
                             ItemStore.Put(data, 0x4b6d, owner == 0 || count == 0 ? (ushort)65535 : selected >= count ? unchecked((ushort)(selected - 1)) : selected);
                         }
-                        // Original0ed0 clears the completed mouse-drag state on Yes and No.
-                        ItemStore.Put(data, 0x98, 0); ItemStore.Put(data, 0x1c6, 65535); ItemStore.Put(data, 0x1c8, 65535);
-                        ItemStore.Put(data, 0x4d8c, 0); ItemStore.Put(data, 0x4ebc, 0);
+                        // Original0ed0 retains drag state until its number dialog returns.
+                        if (snapshot.QuantitySelection is null)
+                        {
+                            ItemStore.Put(data, 0x98, 0); ItemStore.Put(data, 0x1c6, 65535); ItemStore.Put(data, 0x1c8, 65535);
+                            ItemStore.Put(data, 0x4d8c, 0); ItemStore.Put(data, 0x4ebc, 0);
+                        }
                     }
                     else if (operation == "inventory-transfer")
                     {
@@ -301,15 +355,19 @@ internal static class TurnStepDriver
                         snapshot=input.GetProperty("destination").GetString()=="equipment"
                             ? session.Equip(input.GetProperty("handle").GetUInt16())
                             : session.TransferItem(input.GetProperty("handle").GetUInt16(),input.GetProperty("destination").GetString()!,input.TryGetProperty("slot",out var transferSlot)?transferSlot.GetUInt16():null);
-                        ItemStore.Put(data,0x98,0);ItemStore.Put(data,0x1c6,65535);
-                        if(!transferFromHand || session.LastTransferTail?.ReachedUiTail != true)ItemStore.Put(data,0x1c8,65535);
-                        ItemStore.Put(data,0x4d8c,0);ItemStore.Put(data,0x4ebc,0);
+                        snapshot = ResolveQuantity(snapshot);
+                        if (snapshot.QuantitySelection is null)
+                        {
+                            ItemStore.Put(data,0x98,0);ItemStore.Put(data,0x1c6,65535);
+                            if(!transferFromHand || session.LastTransferTail?.ReachedUiTail != true)ItemStore.Put(data,0x1c8,65535);
+                            ItemStore.Put(data,0x4d8c,0);ItemStore.Put(data,0x4ebc,0);
+                        }
                     }
-                    else if (operation == "item-drop") snapshot = session.Drop(input.GetProperty("handle").GetUInt16());
+                    else if (operation == "item-drop") snapshot = ResolveQuantity(session.Drop(input.GetProperty("handle").GetUInt16()));
                     else
                     {
                         snapshot = session.OpenContainer(input.GetProperty("container").GetUInt16());
-                        if (operation == "container-take") snapshot = session.TakeFromContainer(input.GetProperty("handle").GetUInt16());
+                        if (operation == "container-take") snapshot = ResolveQuantity(session.TakeFromContainer(input.GetProperty("handle").GetUInt16()));
                     }
                 }
                 catch (NotSupportedException error)
@@ -324,7 +382,7 @@ internal static class TurnStepDriver
                 if (free != 0) exported.Add(free, session.FreeObjectRecord);
                 return Result(session.Data.ToArray(), exported, session.NextHandle, 0,
                     saleMessages.Concat(snapshot?.Message.Split("\r\n", StringSplitOptions.RemoveEmptyEntries) ?? []).ToArray(), draws, evidenceReads,
-                    containerUnsupported, storyPage: snapshot?.Story?.Id, levelCaches: session.StepCachePayloads, inventoryTransferTail: session.LastTransferTail);
+                    containerUnsupported, storyPage: snapshot?.Story?.Id, levelCaches: session.StepCachePayloads, inventoryTransferTail: session.LastTransferTail, quantityDialog: quantityDialog);
             }
             if (operation == "equipment-transfer")
             {
@@ -854,7 +912,7 @@ internal static class TurnStepDriver
     static object Result(byte[] data, IReadOnlyDictionary<ushort, byte[]> records, ushort next,
         ushort result, IReadOnlyList<string> messages, List<object> draws, List<string> evidenceReads,
         string? unsupported = null, ushort? storyPage = null, object? levelCaches = null,
-        IReadOnlyList<string>? targetPrompts = null, IReadOnlyList<UseMenuView>? beforeUseMenu = null, object? inventoryTransferTail = null, IReadOnlyList<ItemView>? churchRemoveCurseTargets = null)
+        IReadOnlyList<string>? targetPrompts = null, IReadOnlyList<UseMenuView>? beforeUseMenu = null, object? inventoryTransferTail = null, IReadOnlyList<ItemView>? churchRemoveCurseTargets = null, object? quantityDialog = null)
     {
         var state = new Dictionary<string, object?>
         {
@@ -863,7 +921,7 @@ internal static class TurnStepDriver
             ["nextHandle"] = next
         };
         if (levelCaches is not null) state["levelCaches"] = levelCaches;
-        return new { state, result, messages, randomDraws = draws, evidenceReads, unsupported, storyPage, targetPrompts, beforeUseMenu, inventoryTransferTail, churchRemoveCurseTargets,
+        return new { state, result, messages, randomDraws = draws, evidenceReads, unsupported, storyPage, targetPrompts, beforeUseMenu, inventoryTransferTail, churchRemoveCurseTargets, quantityDialog,
             animationClockReads = animationClockReads.Value };
     }
 }

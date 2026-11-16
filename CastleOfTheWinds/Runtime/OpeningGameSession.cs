@@ -24,10 +24,11 @@ public sealed record ChurchConfirmationView(ushort ServiceId, string Text);
 public sealed record ChurchView(string Name, ChurchServiceView[] Services, bool SelectingRemoveCurseTarget = false, ItemView[]? RemoveCurseTargets = null, ChurchConfirmationView? Confirmation = null);
 public sealed record BankDepositView(string Title, string Text, bool Deposited);
 public sealed record UseMenuView(ushort SelectionIndex, ushort Handle, string Name, bool Enabled);
+public sealed record QuantitySelectionView(ushort Handle, string Name, uint Maximum, string DefaultText);
 public sealed record JunkSaleView(ushort Handle, uint Price, string Title, string Text, bool IdentificationNotice);
 
 public sealed record OpeningSnapshot(short X, short Y, short Health, short MaximumHealth, short Mana, short MaximumMana,
-    ushort Level, uint Clock, int[] Calendar, int[] Attributes, bool Female, string Message, uint Wallet, uint Bank, MerchantView? Merchant, ItemView[] Bag, SpellView[] Spells, GearView[] Equipment, ushort Area, StoryView? Story, SpellChoiceView? SpellChoice, string? DeathReason, ItemView[] Ground, CastingView? Casting = null, PartOneEndingView? Ending = null, MerchantIdentificationView? Identification = null, ItemView[]? IdentifyTargets = null, ItemView[]? RemoveCurseTargets = null, ChurchView? Church = null, ContainerInventoryView? Container = null, BankDepositView? BankDeposit = null, JunkSaleView? JunkSale = null, UseMenuView[]? UseMenu = null);
+    ushort Level, uint Clock, int[] Calendar, int[] Attributes, bool Female, string Message, uint Wallet, uint Bank, MerchantView? Merchant, ItemView[] Bag, SpellView[] Spells, GearView[] Equipment, ushort Area, StoryView? Story, SpellChoiceView? SpellChoice, string? DeathReason, ItemView[] Ground, CastingView? Casting = null, PartOneEndingView? Ending = null, MerchantIdentificationView? Identification = null, ItemView[]? IdentifyTargets = null, ItemView[]? RemoveCurseTargets = null, ChurchView? Church = null, ContainerInventoryView? Container = null, BankDepositView? BankDeposit = null, JunkSaleView? JunkSale = null, UseMenuView[]? UseMenu = null, QuantitySelectionView? QuantitySelection = null);
 
 public sealed class OpeningGameSession
 {
@@ -70,7 +71,9 @@ public sealed class OpeningGameSession
     ushort churchCursePreviousMode;
     (ushort ServiceId, Func<OpeningSnapshot> Complete)? churchConfirmation;
     (ushort BaseCost, bool Deposited)? bankDeposit;
-    (ushort Handle, uint Price, bool IdentificationNotice)? junkSale;
+    (ushort Handle, uint Price, bool IdentificationNotice, bool RemoveOriginal)? junkSale;
+    (QuantitySelectionView View, Func<ushort, bool, OpeningSnapshot> Complete)? quantitySelection;
+    internal (ushort Handle, bool RemoveOriginal)? LastQuantitySelection { get; private set; }
     readonly List<ushort> openContainers = [];
     Action? finishCast;
     bool orderedItemAnimating;
@@ -118,6 +121,7 @@ public sealed class OpeningGameSession
         if (merchantIdentification is not null) throw new NotSupportedException("Resolve the merchant identification prompt before continuing.");
         if (churchOpen) throw new NotSupportedException("Close the temple before continuing."); // recovery-guard: e1-church-modal-flow
         if (bankDeposit is not null) throw new NotSupportedException("Resolve the bank dialog before continuing."); // recovery-guard: e1-bank-deposit
+        if (quantitySelection is not null) throw new NotSupportedException("Resolve the quantity selection before continuing."); // recovery-guard: e1-container-transfer
         if (junkSale is not null) throw new NotSupportedException("Resolve the pending sale before continuing."); // recovery-guard: e1-town-merchant-dispatch
     }
     internal Span<byte> Data => world.Player.Data;
@@ -233,7 +237,7 @@ public sealed class OpeningGameSession
     public bool Supports(ushort action) => Supports(action, false);
     bool Supports(ushort action, bool queuedMovement)
     {
-        if (partOneEndingPhase is not null || churchOpen || bankDeposit is not null || junkSale is not null || !queuedMovement && casting is not null || story is not null && !(queuedMovement && levels.IsItemCommandInput) || merchantIdentification is not null || levels.HasSpellChoice || world.Player.Data[0x4eb6] == 4 || action is not (>= 1 and <= 10 or >= 43 and <= 50)) return false;
+        if (partOneEndingPhase is not null || churchOpen || bankDeposit is not null || junkSale is not null || quantitySelection is not null || !queuedMovement && casting is not null || story is not null && !(queuedMovement && levels.IsItemCommandInput) || merchantIdentification is not null || levels.HasSpellChoice || world.Player.Data[0x4eb6] == 4 || action is not (>= 1 and <= 10 or >= 43 and <= 50)) return false;
         if (action is 9 or 10)
         {
             var stair = EvaluateStair(action);
@@ -277,6 +281,8 @@ public sealed class OpeningGameSession
         ushort previousChurchEnabledServices = churchEnabledServices;
         var previousChurchConfirmation = churchConfirmation;
         var previousJunkSale = junkSale;
+        var previousQuantitySelection = quantitySelection;
+        var previousQuantityResult = LastQuantitySelection;
         var previousTransferTail = LastTransferTail;
         int previousAnimationStart = animationStart, previousCompletedSequence = completedSequence;
         var previousCompletedCast = completedCast; var previousCompletedTargetCast = completedTargetCast;
@@ -302,6 +308,8 @@ public sealed class OpeningGameSession
             churchEnabledServices = previousChurchEnabledServices;
             churchConfirmation = previousChurchConfirmation;
             junkSale = previousJunkSale;
+            quantitySelection = previousQuantitySelection;
+            LastQuantitySelection = previousQuantityResult;
             LastTransferTail = previousTransferTail;
             animationStart = previousAnimationStart; completedSequence = previousCompletedSequence;
             completedCast = previousCompletedCast; completedTargetCast = previousCompletedTargetCast;
@@ -672,6 +680,28 @@ public sealed class OpeningGameSession
         return MerchantPricingRules.Buy(ItemStore.Read32(items.Record(handle), 2),
             unchecked((short)Word(0x528 + shop * 14)), Word(0x4c60), Word(0xaa));
     }
+    OpeningSnapshot BeginQuantitySelection(ushort source, ushort handle, Func<ushort, bool, OpeningSnapshot> complete)
+    {
+        byte[] item = items.Record(handle);
+        if ((item[9] & 8) == 0) return complete(handle, true);
+        items.BeginQuantitySelection(source, handle);
+        LastQuantitySelection = null;
+        uint maximum = ItemStore.Read32(item, 18);
+        quantitySelection = (new(handle, ItemName(handle), maximum,
+            maximum.ToString(System.Globalization.CultureInfo.InvariantCulture)), complete);
+        return SnapshotCore("");
+    }
+    public OpeningSnapshot ResolveQuantitySelection(string? text)
+    {
+        lock (gate) return AtomicCommand(() =>
+        {
+            var pending = quantitySelection ?? throw new ArgumentException("No quantity selection is pending.");
+            var selected = items.SelectQuantity(text);
+            LastQuantitySelection = selected;
+            quantitySelection = null;
+            return selected.Handle == 0 ? SnapshotCore("") : pending.Complete(selected.Handle, selected.RemoveOriginal);
+        });
+    }
     public OpeningSnapshot Buy(ushort handle)
     {
         lock (gate)
@@ -682,29 +712,32 @@ public sealed class OpeningGameSession
             ushort shop = Word(0x5ae);
             ushort stock = shop <= 7 ? Word(0x52e + shop * 14) : (ushort)0;
             if (stock == 0 || !items.Contents(stock).Contains(handle)) throw new ArgumentException("Select an item currently offered by this merchant.", nameof(handle));
-            uint price = BuyPrice(handle); var wallet = items.Wallet();
-            if (unchecked(CurrencyRules.WalletTotal(wallet) + wallet.Bank) < price) return SnapshotCore(OriginalTextRecovery.Read(image, 599));
-            // Validate the payment domain before changing ownership; the original caller also checks funds first.
-            if (price != 0 && !CurrencyRules.TryPay(wallet, price, out _)) throw new InvalidOperationException("Payment preflight disagrees with affordability.");
-            items.Remove(stock, handle);
-            bool purchased = items.Append(items.PlayerSlot(13), handle);
-            if (!purchased)
+            return BeginQuantitySelection(stock, handle, (selected, removeOriginal) =>
             {
-                if (!items.Append(stock, handle, false)) throw new InvalidDataException("Original merchant restoration failed.");
-            }
-            else if (price != 0 && !items.Pay(price)) throw new InvalidDataException("Admitted purchase lost its funds.");
-            if (purchased)
-            {
-                byte[] item = items.Record(handle);
-                int knowledge = item[0] switch { 1 => 0x3d6c, 2 => 0x3d7c, 3 => 0x4100, 4 => 0x3d81, _ => -1 };
-                if (knowledge >= 0)
+                uint price = BuyPrice(selected); var wallet = items.Wallet();
+                if (unchecked(CurrencyRules.WalletTotal(wallet) + wallet.Bank) < price) return SnapshotCore(OriginalTextRecovery.Read(image, 599));
+                // Validate the payment domain before changing ownership; the original caller also checks funds first.
+                if (price != 0 && !CurrencyRules.TryPay(wallet, price, out _)) throw new InvalidOperationException("Payment preflight disagrees with affordability.");
+                if (removeOriginal) items.Remove(stock, selected);
+                bool purchased = items.Append(items.PlayerSlot(13), selected);
+                if (!purchased)
                 {
-                    knowledge += item[1] >> 3;
-                    Data[knowledge] |= (byte)(1 << (item[1] & 7));
+                    if (!items.Append(stock, selected, false)) throw new InvalidDataException("Original merchant restoration failed.");
                 }
-            }
-            Advance(ActionCostRules.ScaleRatio(100, Word(0x4d16), Word(0x4d14)));
-            return SnapshotCore(purchased ? "Added to your bag." : "Your bag cannot hold that item.");
+                else if (price != 0 && !items.Pay(price)) throw new InvalidDataException("Admitted purchase lost its funds.");
+                if (purchased)
+                {
+                    byte[] item = items.Record(selected);
+                    int knowledge = item[0] switch { 1 => 0x3d6c, 2 => 0x3d7c, 3 => 0x4100, 4 => 0x3d81, _ => -1 };
+                    if (knowledge >= 0)
+                    {
+                        knowledge += item[1] >> 3;
+                        Data[knowledge] |= (byte)(1 << (item[1] & 7));
+                    }
+                }
+                Advance(ActionCostRules.ScaleRatio(100, Word(0x4d16), Word(0x4d14)));
+                return SnapshotCore(purchased ? "Added to your bag." : "Your bag cannot hold that item.");
+            });
             });
         }
     }
@@ -712,7 +745,7 @@ public sealed class OpeningGameSession
     {
         var item = items.Record(handle);
         ushort shop = Word(0x5ae);
-        if (shop > 7 || shop == 2 || item[0] is < 1 or > 20 || (item[9] & 8) != 0 ||
+        if (shop > 7 || shop == 2 || item[0] is < 1 or > 20 ||
             MerchantPricingRules.AcceptanceWeight(shop, item[0], shopDefinitions) == 0 ||
             (item[9] & 128) != 0 && !items.IsEmptyForSale(handle)) return false;
         return shop == 3 || (!MerchantIdentificationRules.IsKnown(item, Data)
@@ -788,10 +821,10 @@ public sealed class OpeningGameSession
             if ((item[9] & 1) == 0 && !(familyCanSkip && MerchantIdentificationRules.IsKnown(item, Data)))
             {
                 MerchantIdentificationRules.Apply(item, Data);
-                junkSale = (pending.Handle, pending.Price, true);
+                junkSale = (pending.Handle, pending.Price, true, pending.RemoveOriginal);
                 return SnapshotCore("");
             }
-            return CompleteJunkSale(pending.Handle, pending.Price);
+            return CompleteJunkSale(pending.Handle, pending.Price, pending.RemoveOriginal);
         });
     }
     public OpeningSnapshot AcknowledgeJunkSale()
@@ -800,13 +833,13 @@ public sealed class OpeningGameSession
         {
             if (junkSale is not { IdentificationNotice: true } pending)
                 throw new ArgumentException("No sale identification notice is pending.");
-            return CompleteJunkSale(pending.Handle, pending.Price);
+            return CompleteJunkSale(pending.Handle, pending.Price, pending.RemoveOriginal);
         });
     }
-    OpeningSnapshot CompleteJunkSale(ushort handle, uint price)
+    OpeningSnapshot CompleteJunkSale(ushort handle, uint price, bool removeOriginal)
     {
         ushort bag = items.PlayerSlot(13);
-        if (Word(0x5ae) > 7 || !items.Contents(bag).Contains(handle))
+        if (Word(0x5ae) > 7 || removeOriginal && !items.Contents(bag).Contains(handle))
             throw new ArgumentException("The pending sale item is no longer in your bag.");
         ushort shop = Word(0x5ae);
         byte[] item = items.Record(handle);
@@ -832,7 +865,7 @@ public sealed class OpeningGameSession
         }
         int view = openContainers.IndexOf(handle);
         if (view >= 0) openContainers.RemoveRange(view, openContainers.Count - view);
-        items.Remove(bag, handle);
+        if (removeOriginal) items.Remove(bag, handle);
         bool sold = discard || items.Append(Word(0x52e + shop * 14), handle, message: id => notices.Add(OriginalTextRecovery.Read(image, id)));
         if (!sold && !items.Append(bag, handle, false)) throw new InvalidDataException("Original sale restoration failed.");
         if (sold) foreach (var credit in CurrencyRules.PlanSaleCredit(price))
@@ -863,24 +896,25 @@ public sealed class OpeningGameSession
             ushort bag = items.PlayerSlot(13);
             if (Word(0x5ae) > 7 || !items.Contents(bag).Contains(handle)) throw new ArgumentException("Select an item in your bag while this merchant is open.", nameof(handle));
             ushort shop = Word(0x5ae);
-            byte[] item = items.Record(handle);
-            if ((item[9] & 8) != 0)
-                throw new NotSupportedException("Native1030:23b0 sale quantity selection is not recovered."); // recovery-guard: e1-container-transfer
-            if (shop == 2 || MerchantPricingRules.AcceptanceWeight(shop, item[0], shopDefinitions) == 0)
-                return SnapshotCore(OriginalTextRecovery.Read(image, 0x271));
-            if ((item[9] & 128) != 0 && !items.IsEmptyForSale(handle))
-                return SnapshotCore(OriginalTextRecovery.Read(image, 0x371));
-            if (shop != 3)
+            return BeginQuantitySelection(bag, handle, (selected, removeOriginal) =>
             {
-                if (!MerchantIdentificationRules.IsKnown(item, Data))
+                byte[] item = items.Record(selected);
+                if (shop == 2 || MerchantPricingRules.AcceptanceWeight(shop, item[0], shopDefinitions) == 0)
+                    return SnapshotCore(OriginalTextRecovery.Read(image, 0x271));
+                if ((item[9] & 128) != 0 && !items.IsEmptyForSale(selected))
+                    return SnapshotCore(OriginalTextRecovery.Read(image, 0x371));
+                if (shop != 3)
                 {
-                    if ((Word(0x52a + shop * 14) & 7) >= 4) return SnapshotCore(OriginalTextRecovery.Read(image, 0x3f2));
+                    if (!MerchantIdentificationRules.IsKnown(item, Data))
+                    {
+                        if ((Word(0x52a + shop * 14) & 7) >= 4) return SnapshotCore(OriginalTextRecovery.Read(image, 0x3f2));
+                    }
+                    else if ((item[9] & 6) == 4 || ItemStore.Read32(item, 2) == 0)
+                        return SnapshotCore(OriginalTextRecovery.Read(image, 0x277));
                 }
-                else if ((item[9] & 6) == 4 || ItemStore.Read32(item, 2) == 0)
-                    return SnapshotCore(OriginalTextRecovery.Read(image, 0x277));
-            }
-            junkSale = (handle, SellPrice(handle), false);
-            return SnapshotCore("");
+                junkSale = (selected, SellPrice(selected), false, removeOriginal);
+                return SnapshotCore("");
+            });
             });
         }
     }
@@ -1009,12 +1043,13 @@ public sealed class OpeningGameSession
     }
     public OpeningSnapshot CloseContainer()
     {
-        lock (gate) { openContainers.Clear(); return SnapshotCore(""); }
+        lock (gate) { if (quantitySelection is not null) RequireInput(); openContainers.Clear(); return SnapshotCore(""); }
     }
     public OpeningSnapshot BackContainer()
     {
         lock (gate)
         {
+            if (quantitySelection is not null) RequireInput();
             if (openContainers.Count != 0) openContainers.RemoveAt(openContainers.Count - 1);
             return SnapshotCore("");
         }
@@ -1029,9 +1064,7 @@ public sealed class OpeningGameSession
             ushort source = openContainers[^1], bag = items.PlayerSlot(13);
             if (bag == 0 || source == bag || !items.Contents(source).Contains(handle))
                 throw new ArgumentException("Choose a contained item to move into your bag.", nameof(handle));
-            byte[] raw = items.Record(handle), sourceRecord = items.Record(source);
-            if ((raw[9] & 8) != 0 || sourceRecord[0] == 16 && sourceRecord[1] == 13)
-                throw new NotSupportedException("1030:23b0 quantity selection and purse-source transfer are not recovered."); // recovery-guard: e1-container-transfer
+            byte[] sourceRecord = items.Record(source);
             var visited = new HashSet<ushort>();
             bool ContainsBag(ushort item)
             {
@@ -1040,20 +1073,24 @@ public sealed class OpeningGameSession
                 return (items.Record(item)[9] & 128) != 0 && items.Contents(item).Any(child => child != 0 && ContainsBag(child));
             }
             if (ContainsBag(handle)) throw new ArgumentException("A container cannot be moved inside itself.", nameof(handle));
-            WorldScheduler.RequireSupported(levels, items);
-            int slot = Array.IndexOf(items.Contents(source), handle);
-            var messages = new List<string>();
-            items.Remove(source, handle);
-            var admission = items.Admission(bag, handle);
-            bool inserted = items.Append(bag, handle, message: text => messages.Add(OriginalTextRecovery.Read(image, text) +
-                (text is 0x2bd or 0x2be ? ItemName(admission.FailedContainer) : "")));
-            if (!inserted)
+            return BeginQuantitySelection(source, handle, (selected, removeOriginal) =>
             {
-                bool restored = (sourceRecord[9] & 64) != 0 ? items.Insert(source, slot, handle, check: false) : items.Append(source, handle, false);
-                if (!restored) throw new InvalidDataException("Container transfer could not restore its source item.");
-            }
-            Advance(ActionCostRules.ScaleRatio(100, Word(0x4d16), Word(0x4d14)));
-            return SnapshotCore(string.Join("\r\n", messages));
+                WorldScheduler.RequireSupported(levels, items);
+                int slot = Array.IndexOf(items.Contents(source), handle);
+                var messages = new List<string>();
+                if (removeOriginal) items.Remove(source, selected);
+                var admission = items.Admission(bag, selected);
+                void Notice(ushort text) => messages.Add(OriginalTextRecovery.Read(image, text) +
+                    (text is 0x2bd or 0x2be ? ItemName(admission.FailedContainer) : ""));
+                bool inserted = items.Append(bag, selected, message: Notice);
+                if (!inserted)
+                {
+                    bool restored = (sourceRecord[9] & 64) != 0 ? items.Insert(source, slot, selected, check: false, message: Notice) : items.Append(source, selected, false, Notice);
+                    if (!restored && removeOriginal) throw new InvalidDataException("Container transfer could not restore its source item.");
+                }
+                Advance(ActionCostRules.ScaleRatio(100, Word(0x4d16), Word(0x4d14)));
+                return SnapshotCore(string.Join("\r\n", messages));
+            });
         });
     }
     public OpeningSnapshot Pickup()
@@ -1081,14 +1118,17 @@ public sealed class OpeningGameSession
             WorldScheduler.RequireSupported(levels, items);
             if (!levels.CanDropInventoryItemAtPlayer())
                 throw new NotSupportedException("The current floor tile cannot accept a dropped item.");
-            items.Remove(bag, handle);
-            if (!levels.DropInventoryItemAtPlayer(handle))
+            return BeginQuantitySelection(bag, handle, (selected, removeOriginal) =>
             {
-                if (!items.Append(bag, handle, false)) throw new InvalidDataException("Dropped item could not be restored to the bag.");
-                throw new NotSupportedException("The current floor tile cannot accept a dropped item.");
-            }
-            Advance(ActionCostRules.ScaleRatio(100, Word(0x4d16), Word(0x4d14)));
-            return SnapshotCore("");
+                if (removeOriginal) items.Remove(bag, selected);
+                if (!levels.DropInventoryItemAtPlayer(selected))
+                {
+                    if (!items.Append(bag, selected, false)) throw new InvalidDataException("Dropped item could not be restored to the bag.");
+                    throw new NotSupportedException("The current floor tile cannot accept a dropped item.");
+                }
+                Advance(ActionCostRules.ScaleRatio(100, Word(0x4d16), Word(0x4d14)));
+                return SnapshotCore("");
+            });
             });
         }
     }
@@ -1122,7 +1162,6 @@ public sealed class OpeningGameSession
                 return SnapshotCore(message);
             }
             byte[] item = items.Record(handle);
-            if ((item[9] & 8) != 0) throw new NotSupportedException("Native1030:23b0 transfer quantity selection is not recovered."); // recovery-guard: e1-container-transfer
             ushort target; int targetSlot = -1;
             if (destination == "hand")
             {
@@ -1158,24 +1197,28 @@ public sealed class OpeningGameSession
             if ((item[9] & 128) != 0)
                 for (ushort ancestor = target; ancestor != 0; ancestor = ItemStore.Word(items.Record(ancestor), 10))
                     if (ancestor == handle) return Early(OriginalTextRecovery.Read(image, 0x2e4));
-            List<string> notices = [];
-            items.Remove(source, handle);
-            var admission = items.Admission(target, handle);
-            void Notice(ushort id) => notices.Add(OriginalTextRecovery.Read(image, id) +
-                (id is 0x2bd or 0x2be ? ItemName(admission.FailedContainer) : ""));
-            bool moved = targetSlot >= 0 ? items.Insert(target, targetSlot, handle, message: Notice) : items.Append(target, handle, message: Notice);
-            if (!moved)
+            return BeginQuantitySelection(source, handle, (selected, removeOriginal) =>
             {
-                bool fixedSource = (items.Record(source)[9] & 64) != 0;
-                bool restored = fixedSource ? items.Insert(source, sourceSlot, handle, false) : items.Append(source, handle, false);
-                if (!restored) throw new InvalidDataException("Original transfer restoration failed.");
-            }
-            // Original18ba reads this count before191c can run inventory-changing callbacks.
-            PublishTransferTail(new(handle, destination, true, source, ItemStore.Word(items.Record(source), 36), fromHand,
-                destination == "bag" || destination == "hand" && target != items.PlayerHandle));
-            Advance(ActionCostRules.ScaleRatio(fromHand && destination == "bag" ? 50u : 100u, Word(0x4d16), Word(0x4d14)));
-            if (levels.HasNearbyInterruptEntity()) levels.AppendMessage(0x3f8);
-            return SnapshotCore(string.Join("\r\n", notices));
+                List<string> notices = [];
+                if (removeOriginal) items.Remove(source, selected);
+                var admission = items.Admission(target, selected);
+                void Notice(ushort id) => notices.Add(OriginalTextRecovery.Read(image, id) +
+                    (id is 0x2bd or 0x2be ? ItemName(admission.FailedContainer) : ""));
+                bool moved = targetSlot >= 0 ? items.Insert(target, targetSlot, selected, message: Notice) : items.Append(target, selected, message: Notice);
+                if (!moved)
+                {
+                    bool fixedSource = (items.Record(source)[9] & 64) != 0;
+                    bool restored = fixedSource ? items.Insert(source, sourceSlot, selected, false, Notice) : items.Append(source, selected, false, Notice);
+                    // Original16a4 reports but ignores failed restoration of a detached split into its occupied fixed slot.
+                    if (!restored && removeOriginal) throw new InvalidDataException("Original transfer restoration failed.");
+                }
+                // Original18ba reads this count before191c can run inventory-changing callbacks.
+                PublishTransferTail(new(selected, destination, true, source, ItemStore.Word(items.Record(source), 36), fromHand,
+                    destination == "bag" || destination == "hand" && target != items.PlayerHandle));
+                Advance(ActionCostRules.ScaleRatio(fromHand && destination == "bag" ? 50u : 100u, Word(0x4d16), Word(0x4d14)));
+                if (levels.HasNearbyInterruptEntity()) levels.AppendMessage(0x3f8);
+                return SnapshotCore(string.Join("\r\n", notices));
+            });
         });
     }
 
@@ -2417,6 +2460,8 @@ public sealed class OpeningGameSession
                 throw new NotSupportedException("Close the temple before saving."); // recovery-guard: e1-church-modal-flow
             if (bankDeposit is not null)
                 throw new NotSupportedException("Resolve the bank dialog before saving."); // recovery-guard: e1-bank-deposit
+            if (quantitySelection is not null)
+                throw new NotSupportedException("Resolve the quantity selection before saving."); // recovery-guard: e1-container-transfer
             if (junkSale is not null)
                 throw new NotSupportedException("Resolve the junk-store sale before saving."); // recovery-guard: e1-town-merchant-dispatch
             if (story is not null || pendingStories.Count != 0)
@@ -2516,6 +2561,6 @@ public sealed class OpeningGameSession
             bankDeposit is { } pendingBank ? new(OriginalTextRecovery.Read(image, 0x259), OriginalTextRecovery.Read(image, pendingBank.Deposited ? (ushort)0x25b : (ushort)0x25a), pendingBank.Deposited) : null,
             junkSale is { } pendingSale ? new(pendingSale.Handle, pendingSale.Price, OriginalTextRecovery.Read(image, 0x270),
                 pendingSale.IdentificationNotice ? ItemName(pendingSale.Handle) : string.Concat(OriginalTextRecovery.Read(image, 0x26e), " ", pendingSale.Price, " ", OriginalTextRecovery.Read(image, 0x272)),
-                pendingSale.IdentificationNotice) : null, ReadUseMenu());
+                pendingSale.IdentificationNotice) : null, ReadUseMenu(), quantitySelection?.View);
     }
 }

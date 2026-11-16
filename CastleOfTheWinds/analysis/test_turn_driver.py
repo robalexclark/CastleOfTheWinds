@@ -1483,14 +1483,20 @@ class TurnDriverTest(unittest.TestCase):
         raw=bytearray.fromhex(quantity['records'][str(child)]);raw[9]|=8
         quantity['records'][str(child)]=raw.hex()
         request=dict(operation='container-take',state=quantity,input=dict(container=container,handle=child))
-        # This is a named missing modal operation, not a claimed native-success comparison.
+        # The combined native container-take caller is still partial; quantity-select
+        # separately proves the original modal core. No whole-take success is claimed.
         with self.assertRaisesRegex(NotImplementedError,'1030:23b0'):step(request)
-        refused=self.managed_step(request)
-        self.assertIn('1030:23b0',refused['unsupported'])
-        self.assertEqual(refused['state']['data'],quantity['data'])
-        self.assertEqual(refused['state']['records'],quantity['records'])
-        self.assertEqual(refused['state']['nextHandle'],quantity['nextHandle'])
-        self.assertEqual(refused['randomDraws'],[])
+        pending=self.managed_step(request)
+        self.assertIsNone(pending['unsupported'])
+        self.assertTrue(pending['quantityDialog']['pending'])
+        self.assertEqual(pending['state']['records'],quantity['records'])
+        self.assertEqual(bytes.fromhex(pending['state']['data'])[0x3cfa:0x3cfe],bytes.fromhex(quantity['data'])[0x3cfa:0x3cfe])
+        cancelled=self.managed_step(dict(request,input=dict(container=container,handle=child,quantityText=None)))
+        self.assertFalse(cancelled['quantityDialog']['pending'])
+        self.assertEqual(cancelled['state']['records'],quantity['records'])
+        self.assertEqual(bytes.fromhex(cancelled['state']['data'])[0x3cfa:0x3cfe],bytes.fromhex(quantity['data'])[0x3cfa:0x3cfe])
+        self.assertEqual(cancelled['state']['nextHandle'],quantity['nextHandle'])
+        self.assertEqual(cancelled['randomDraws'],[])
 
     def test_public_whole_bag_item_drop_matches_native_floor_and_due_turns(self):
         with gzip.open(ROOT/'evidence/ghidra/player-two-handed-sword-episode-1.json.gz','rt') as stream:
@@ -2503,6 +2509,153 @@ class TurnDriverTest(unittest.TestCase):
                         self.assertEqual(struct.unpack_from('<H',after,0x4914)[0],1 if proceed else 0)
                         self.assertEqual(struct.unpack_from('<H',after,0x4b7e)[0],0 if proceed else 65535)
                         self.assertEqual(struct.unpack_from('<H',after,0x4b6d)[0],65535 if proceed and count==1 else selected-(1 if proceed and not first else 0))
+
+    def quantity_selection_state(self,purse=False,price=17,whole=False):
+        if whole:
+            state,handle=self.inventory_transfer_state(18,2)
+            data=bytes.fromhex(state['data']);player=struct.unpack_from('<H',data,0x4dea)[0]
+            source=struct.unpack_from('<H',bytes.fromhex(state['records'][str(player)]),108)[0]
+            state=dict(state,records=dict(state['records']));raw=bytearray.fromhex(state['records'][str(handle)])
+            struct.pack_into('<I',raw,2,price);state['records'][str(handle)]=raw.hex()
+            return state,source,handle
+        state=self.bank_state('purse-mixed' if purse else 'variable')
+        data=bytes.fromhex(state['data']);player=struct.unpack_from('<H',data,0x4dea)[0]
+        parent=bytes.fromhex(state['records'][str(player)])
+        source=struct.unpack_from('<H',parent,113 if purse else 108)[0]
+        container=bytes.fromhex(state['records'][str(source)])
+        handle=struct.unpack_from('<H',container,43)[0]
+        state=dict(state,records=dict(state['records']))
+        raw=bytearray.fromhex(state['records'][str(handle)]);struct.pack_into('<I',raw,2,price)
+        state['records'][str(handle)]=raw.hex()
+        return state,source,handle
+
+    def test_quantity_original_number_callback_bounds_prices_purse_and_parser(self):
+        absent=object()
+        cases=((False,absent,17),(False,None,17),(False,'0',17),(False,'24',17),(False,'23',17),
+            (False,'5',17),(False,'13',0xffffffff),(False,'  +5tail',17),
+            (False,'4294967297',17),(False,'-4294967295',17),(False,'-1',17),
+            (False,' '*254+'12',17),(False,'0'*255+'1',17),(True,'240',0),(True,'1',0),(True,None,0))
+        for purse,text,price in cases:
+            with self.subTest(purse=purse,text='pending' if text is absent else text,price=price):
+                state,source,handle=self.quantity_selection_state(purse,price)
+                inputs=dict(handle=handle,sourceContainer=source)
+                if text is not absent:inputs['quantityText']=text
+                before=bytes.fromhex(state['records'][str(handle)]);quantity=struct.unpack_from('<I',before,18)[0]
+                native,managed=self.compare(dict(operation='quantity-select',state=state,input=inputs),logical_heap_handles=True)
+                self.assertEqual(native['oracleContract']['nativeEntry'],'1030:23b0')
+                for field in ('sourceHandle','sourceContainer','purseSource','defaultText','pending','selectedHandle','removeOriginal'):
+                    self.assertEqual(native['quantityDialog'][field],managed['quantityDialog'][field],field)
+                selected=native['result'];self.assertEqual(native['randomDraws'],[])
+                if selected and selected!=handle:
+                    original=bytes.fromhex(native['state']['records'][str(handle)])
+                    clone=bytes.fromhex(native['state']['records'][str(selected)])
+                    count=struct.unpack_from('<I',clone,18)[0]
+                    self.assertEqual(struct.unpack_from('<I',original,18)[0],quantity-count)
+                    self.assertEqual(struct.unpack_from('<I',clone,2)[0],((price*count)&0xffffffff)//quantity)
+                    self.assertEqual(struct.unpack_from('<I',original,2)[0],((price*(quantity-count))&0xffffffff)//quantity)
+                    self.assertFalse(native['quantityDialog']['removeOriginal'])
+                elif selected:
+                    self.assertEqual(native['state']['records'][str(handle)],state['records'][str(handle)])
+                    self.assertTrue(native['quantityDialog']['removeOriginal'])
+                else:self.assertEqual(native['state']['records'],state['records'])
+
+    def test_quantity_purse_clone_restoration_uses_original_0162_merge(self):
+        for text in ('5','240'):
+            with self.subTest(text=text):
+                state,source,handle=self.quantity_selection_state(purse=True,price=0)
+                native,managed=self.compare(dict(operation='quantity-select',state=state,
+                    input=dict(handle=handle,sourceContainer=source,quantityText=text,restoreToSource=True)),logical_heap_handles=True)
+                selected=native['quantityDialog']['selectedHandle']
+                self.assertNotEqual(selected,handle)
+                self.assertEqual(native['result'],1)
+                self.assertNotIn(str(selected),native['state']['records'])
+                self.assertEqual(native['state']['records'],state['records'])
+                self.assertEqual(native['randomDraws'],[])
+                self.assertEqual(native['result'],managed['result'])
+
+    def test_quantity_whole_inventory_transfer_and_failed_insertion_tail(self):
+        absent=object()
+        for branch in ('pending','cancel','zero','tooLarge','all','partial'):
+            with self.subTest(branch=branch):
+                state,source,handle=self.quantity_selection_state(whole=True)
+                available=struct.unpack_from('<I',bytes.fromhex(state['records'][str(handle)]),18)[0]
+                text={'pending':absent,'cancel':None,'zero':'0','tooLarge':str(available+1),'all':str(available),'partial':'5'}[branch]
+                inputs=dict(handle=handle,destination='hand')
+                if text is not absent:inputs['quantityText']=text
+                native,managed=self.compare(dict(operation='inventory-transfer',state=state,input=inputs),
+                    logical_heap_handles=True,split_multiline_messages=True,normalize_actor_refresh=True,normalize_bitmap_handles=True)
+                for field in ('pending','selectedHandle','removeOriginal','defaultText'):
+                    self.assertEqual(native['quantityDialog'][field],managed['quantityDialog'][field],field)
+                selected=native['quantityDialog']['selectedHandle']
+                if selected:
+                    data=bytes.fromhex(native['state']['data']);player=struct.unpack_from('<H',data,0x4dea)[0]
+                    self.assertEqual(struct.unpack_from('<H',bytes.fromhex(native['state']['records'][str(player)]),78)[0],selected)
+        state,source,handle=self.quantity_selection_state(whole=True)
+        belt=step(dict(operation='item-factory',state=state,input=dict(kind=15,subtype=3,mode=64,depth=3,attachToBag=True)))
+        state=step(dict(operation='equipment-transfer',state=belt['state'],input=dict(activate=True,slot=4,handle=belt['result'])))['state']
+        occupied=step(dict(operation='item-factory',state=state,input=dict(kind=1,subtype=0,mode=64,depth=3,attachToContainer=belt['result'],containerSlot=0)))
+        state=occupied['state']
+        native,_=self.compare(dict(operation='inventory-transfer',state=state,input=dict(handle=handle,destination='belt',slot=0,quantityText='5')),
+            logical_heap_handles=True,split_multiline_messages=True,normalize_actor_refresh=True,normalize_bitmap_handles=True)
+        bag=bytes.fromhex(native['state']['records'][str(source)]);count=struct.unpack_from('<H',bag,36)[0]
+        self.assertEqual(struct.unpack_from('<H',bag,43+(count-1)*5)[0],native['quantityDialog']['selectedHandle'])
+
+    def test_quantity_fixed_source_failed_insert_retains_detached_split_and_cost(self):
+        for source_kind in ('hand','belt'):
+            with self.subTest(source_kind=source_kind):
+                state,handle=self.inventory_transfer_state(18,2,with_belt=source_kind=='belt')
+                quantity=struct.unpack_from('<I',bytes.fromhex(state['records'][str(handle)]),18)[0]
+                hold=dict(handle=handle,destination=source_kind,quantityText=str(quantity))
+                if source_kind=='belt':hold['slot']=1
+                state=step(dict(operation='inventory-transfer',state=state,input=hold))['state']
+                data=bytes.fromhex(state['data']);player=struct.unpack_from('<H',data,0x4dea)[0]
+                root=bytes.fromhex(state['records'][str(player)]);bag=struct.unpack_from('<H',root,108)[0]
+                owner=player if source_kind=='hand' else struct.unpack_from('<H',root,63)[0]
+                source_slot=7 if source_kind=='hand' else 1
+                self.assertEqual(struct.unpack_from('<H',bytes.fromhex(state['records'][str(owner)]),43+source_slot*5)[0],handle)
+                state=dict(state,records=dict(state['records']));full=bytearray.fromhex(state['records'][str(bag)])
+                struct.pack_into('<II',full,20,0,0);state['records'][str(bag)]=full.hex()
+                before_clock=struct.unpack_from('<I',data,0x3cfa)[0]
+                native,managed=self.compare(dict(operation='inventory-transfer',state=state,input=dict(handle=handle,destination='bag',quantityText='5')),
+                    logical_heap_handles=True,split_multiline_messages=True,normalize_actor_refresh=True,normalize_bitmap_handles=True)
+                selected=native['quantityDialog']['selectedHandle']
+                self.assertNotEqual(selected,handle);self.assertIn(str(selected),native['state']['records'])
+                self.assertEqual(struct.unpack_from('<I',bytes.fromhex(native['state']['records'][str(handle)]),18)[0],quantity-5)
+                self.assertEqual(struct.unpack_from('<H',bytes.fromhex(native['state']['records'][str(owner)]),43+source_slot*5)[0],handle)
+                bag_after=bytes.fromhex(native['state']['records'][str(bag)])
+                self.assertNotIn(selected,[struct.unpack_from('<H',bag_after,43+j*5)[0] for j in range(struct.unpack_from('<H',bag_after,36)[0])])
+                cost=(50 if source_kind=='hand' else 100)*struct.unpack_from('<H',data,0x4d16)[0]//struct.unpack_from('<H',data,0x4d14)[0]
+                self.assertEqual(struct.unpack_from('<I',bytes.fromhex(native['state']['data']),0x3cfa)[0]-before_clock,max(1,cost)&65535)
+                self.assertTrue(any("It's too heavy" in text for text in native['messages']))
+                self.assertEqual(native['randomDraws'],managed['randomDraws'])
+
+    def test_quantity_split_precedes_sale_refusal_and_no_decision(self):
+        for quantity_variant in (False,True):
+            for proceed in (False,True):
+                with self.subTest(quantity_variant=quantity_variant,proceed=proceed):
+                    state,handle=self.junk_sale_state(6 if quantity_variant else 18,1,True)
+                    state=dict(state,records=dict(state['records']))
+                    if quantity_variant:
+                        # Mechanical branch input, not a claim the original random
+                        # factory produces quantity Daggers. Header/layout are retained;
+                        # native quantity flag controls the independent dialog operator.
+                        raw=bytearray.fromhex(state['records'][str(handle)]);raw[9]|=8
+                        struct.pack_into('<I',raw,18,23);struct.pack_into('<I',raw,2,23000)
+                        state['records'][str(handle)]=raw.hex()
+                    old_quantity=struct.unpack_from('<I',bytes.fromhex(state['records'][str(handle)]),18)[0]
+                    native,managed=self.compare(dict(operation='merchant-sale',state=state,input=dict(handle=handle,proceed=proceed,quantityText='5')),
+                        logical_heap_handles=True,split_multiline_messages=True,normalize_actor_refresh=True,normalize_bitmap_handles=True)
+                    selected=native['quantityDialog']['selectedHandle']
+                    self.assertNotEqual(selected,handle)
+                    self.assertEqual(struct.unpack_from('<I',bytes.fromhex(native['state']['records'][str(handle)]),18)[0],old_quantity-5)
+                    if not quantity_variant or not proceed:
+                        # Native does not silently restore/free an already accepted
+                        # split when the later merchant refuses or user declines.
+                        self.assertIn(str(selected),native['state']['records'])
+                    else:self.assertNotIn(str(selected),native['state']['records'])
+                    if not quantity_variant:self.assertIn("We don't buy those...",native['messages'])
+                    else:self.assertTrue(any('Take it?' in text for text in native['messages']))
+                    self.assertEqual(native['quantityDialog']['selectedHandle'],managed['quantityDialog']['selectedHandle'])
 
     def test_currency_callers_preserve_or_refresh_native_cached_load(self):
         # Each whole native currency helper starts from the same existing native
