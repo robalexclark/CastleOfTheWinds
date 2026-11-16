@@ -20,6 +20,12 @@ public static class OriginalItemFlowSelfTest
         var held = session.TransferItem(handle, "hand");
         Require(held.Equipment.Single(item=>item.Slot==7).Handle==handle && held.Clock==initial.Clock+100 &&
             held.UseMenu!.Single(item=>item.Handle==handle) is { SelectionIndex:7, Enabled:true }, "Bag-to-hand did not create the native selection/time.");
+        byte[] beforeSameHand=session.Data.ToArray();
+        var sameHand=session.TransferItem(handle,"hand");
+        Require(sameHand.Clock==held.Clock && session.Data.SequenceEqual(beforeSameHand) &&
+            session.LastTransferTail is { ReachedUiTail:false, FromHand:true } current && current.Handle==handle &&
+            current.SourceOwner==items.PlayerHandle && current.SourceCount==ItemStore.Word(items.Record(items.PlayerHandle),36),
+            "Same-session early transfer reused a previous successful UI-tail outcome.");
         var returned = session.TransferItem(handle,"bag");
         Require(returned.Clock==held.Clock+50 && returned.Equipment.Single(item=>item.Slot==7).Handle==0 && returned.UseMenu!.All(item=>item.Handle!=handle), "Hand-to-bag icon timing or eligibility differs.");
         held=session.TransferItem(handle,"hand");
@@ -34,6 +40,7 @@ public static class OriginalItemFlowSelfTest
         Require(rejected.Message==OriginalTextRecovery.Read(games[0],0x2dc) && session.Data.SequenceEqual(before) &&
             items.Contents(items.PlayerSlot(13)).SequenceEqual(order) && !rejected.Bag.Single(item=>item.Handle==shieldHandle).CanEquip,
             "Two-handed/shield preflight changed state/order/time or advertised an illegal equip.");
+        CheckTransferSelection();
         CheckCooldownAlias(games[0]);
         CheckKindFiveDefaultNoop(games[0]);
         CheckKindFiveAtomicity(games[0]);
@@ -55,6 +62,30 @@ public static class OriginalItemFlowSelfTest
             result=session.AdvanceCast(pending.Id,pending.Sequence);
         return result;
     }
+    static void CheckTransferSelection()
+    {
+        byte[] data = new byte[65536];
+        void Put(int offset, ushort value) => ItemStore.Put(data, offset, value);
+        void Check(ushort selected, ushort count, ushort owner, ushort expected)
+        {
+            Put(0x4cbc,2); Put(0x4914,0); Put(0x4b6d,selected); Put(0x4b6f,owner); Put(0x4b7e,65535);
+            InventoryTransferSelectionRules.Apply(data,true,false,false,true,count);
+            Require(ItemStore.Word(data,0x4b6d)==expected && ItemStore.Word(data,0x4914)==1 && ItemStore.Word(data,0x4b7e)==0,
+                "Native pre-time source selection, signed comparison or destination-list activation differs.");
+        }
+        Check(2,2,100,1); Check(65535,2,100,65535); Check(1,4,100,1); // fixed capacity, including an empty slot
+        Check(0,0,100,65535); Check(1,4,0,65535);
+        Put(0x4914,65535); Put(0x4b6d,3); byte[] before=(byte[])data.Clone();
+        InventoryTransferSelectionRules.Apply(data,false,true,false,false,15);
+        Require(data.SequenceEqual(before),"Early transfer rejection changed selection.");
+        InventoryTransferSelectionRules.Apply(data,true,true,true,false,15);
+        Require(data.SequenceEqual(before),"Bag-icon destination activated an object list.");
+        Put(0x4914,7); before=(byte[])data.Clone();
+        try { InventoryTransferSelectionRules.Apply(data,true,false,false,true,2); throw new InvalidDataException("Undeclared source row accepted."); }
+        catch(ArgumentException) { }
+        Require(data.SequenceEqual(before),"Rejected selection context mutated data.");
+    }
+
     static void CheckConsumableAtomicity(NeImage image)
     {
         foreach (ushort[] words in new ushort[][] { [0x1064,0x13fe], [0x1064,0x1069], [0x1069,0x1069], [0x1064,0x9069], [0x9069,0x1064] })

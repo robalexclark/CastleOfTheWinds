@@ -10,6 +10,7 @@ class AnimationClockState(dict):
         super().__init__(state)
         self.animation_clock_trace = trace
         self.animation_clock_session = session
+        self.inventory_transfer_tail = None
 
     def animation_clock_samples_to(self, after):
         before=self.animation_clock_trace
@@ -83,9 +84,8 @@ def inventory_transfer_context(state, inputs):
 
     Resolve ownership ONCE from before-state. Row+15 handles retain their exact
     actual container meaning; this map never changes heap ownership or viewport.
-    Row selections+13 and4914 are logical UI state. Their retained six-byte
-    comparison allowance is unresolved1020:1890 pre-time mapping debt
-    (e1-container-transfer), not incidental/Tier C state.
+    Row selections+13 and4914 are logical UI state, compared without exclusions.
+    Their reducer consumes the actual pre-scheduler transfer outcome.
     """
     data=bytes.fromhex(state['data'])
     records=state['records']
@@ -137,7 +137,44 @@ def inventory_transfer_context(state, inputs):
     # 0098/4d8c/4ebc remain strict public/native outputs, never projected here.
     after.update({0x1c6:struct.pack('<H',0xffff),0x1c8:struct.pack('<H',7 if source=='hand' else 0xffff)})
     return dict(before=before,after=after,sourceKind=source,sourceIndex=index,
-                bagHandle=bag,beltHandle=actual_belt)
+                bagHandle=bag,beltHandle=actual_belt,playerHandle=player,handle=handle,destination=destination)
+
+
+def inventory_transfer_after_context(context, outcome):
+    """Original179f–18da selection, using immutable PRE-191c source count.
+
+    No moved/success inference: failed insertion/restoration still reaches tail.
+    This projection declares virtual Win16 input context; it never copies native
+    output, and does not replace actual public heap/callback changes.
+    """
+    if not isinstance(outcome,dict):raise ValueError('Missing pre-scheduler inventory-transfer outcome')
+    outcome={key[0].lower()+key[1:]:value for key,value in outcome.items()}
+    if outcome.get('handle')!=context['handle'] or outcome.get('destination')!=context['destination']:
+        raise ValueError('Inventory-transfer outcome does not belong to this request')
+    source=context['sourceKind']
+    owner=context['bagHandle'] if source=='bag' else context['beltHandle'] if source=='belt' else context['playerHandle']
+    if outcome.get('sourceOwner')!=owner or outcome.get('fromHand')!=(source=='hand'):
+        raise ValueError('Inventory-transfer outcome has the wrong actual source owner')
+    if type(outcome.get('reachedUiTail')) is not bool or type(outcome.get('targetIsIcon')) is not bool or type(outcome.get('sourceCount')) is not int or not 0<=outcome['sourceCount']<=65535:
+        raise ValueError('Invalid pre-scheduler inventory-transfer outcome')
+    after=dict(context['after']);rows=bytearray(context['before'][0x4b60])
+    tail=outcome['reachedUiTail'];source=context['sourceKind']
+    if tail:
+        if not outcome['targetIsIcon']:
+            is_list=context['destination']=='belt'
+            after[0x4914]=struct.pack('<H',1 if is_list else 0xffff)
+            if not is_list:after[0x4156]=struct.pack('<H',7)
+            elif struct.unpack_from('<H',rows,30)[0]==0xffff:struct.pack_into('<H',rows,30,0)
+        if source!='hand':
+            row=0 if source=='bag' else 17
+            selected=struct.unpack_from('<h',rows,row+13)[0]
+            owner=struct.unpack_from('<H',rows,row+15)[0];count=outcome['sourceCount']
+            signed_count=count if count<32768 else count-65536
+            value=0xffff if not owner or not count else (selected-1)&0xffff if selected>=signed_count else selected&0xffff
+            struct.pack_into('<H',rows,row+13,value)
+    after[0x4b60]=bytes(rows)
+    after[0x1c8]=struct.pack('<H',7 if source=='hand' and tail else 0xffff)
+    return after
 
 
 def apply_inventory_transfer_context(state,writes):

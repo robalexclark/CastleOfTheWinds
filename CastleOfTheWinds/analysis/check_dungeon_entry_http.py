@@ -6,7 +6,7 @@ import hashlib,json,os,struct,subprocess,sys,time,urllib.request,urllib.error
 from pathlib import Path
 from collections import deque
 from check_public_save_restart import prepare_original_item_use
-from campaign_route_rules import AnimationClockState, MERCHANT_SALE_ADAPTER_LIMITATION, merchant_sale_context, merchant_sale_after_context, pending_item_target_public_messages, inventory_transfer_context, apply_inventory_transfer_context, CampaignTrainingProgress, campaign_descent_ready, native_depth
+from campaign_route_rules import AnimationClockState, MERCHANT_SALE_ADAPTER_LIMITATION, merchant_sale_context, merchant_sale_after_context, pending_item_target_public_messages, inventory_transfer_context, inventory_transfer_after_context, apply_inventory_transfer_context, CampaignTrainingProgress, campaign_descent_ready, native_depth
 from campaign_route_rules import is_recovery_town, town_service_events, campaign_recovery_sale_candidate, DIRECTIONS as directions, actor_safe, adjacent_actor_action, armor_protection_bonus, campaign_church_service, campaign_depth_target_reached, campaign_phase_door_position_is_new, campaign_recovery_funding_target, campaign_town_stair_order, can_rest_for_health, campaign_recovery_item_types, campaign_training_target, canonicalize_record_handles, choose_armor_upgrade, choose_retreat_action, choose_secret_route, floor_item_tiles, has_player_shield, has_timed_effect, is_container_record, is_cure_poison_item, is_mana_restoration_item, is_synchronous_healing_item, native_comparison_clock_matches, nearest_campaign_target_order, nearest_target_order, normalize_actor_refresh_latch, normalize_native_bitmap_handles, normalize_native_key_bindings, normalize_timed_queue_tail, retain_campaign_target, route_prefix_to_actor, safer_target_order, safer_training_target_order, secret_door_search_positions, should_cast_campaign_heal, should_cast_campaign_phase_door, should_cast_campaign_shield, should_refresh_final_floor, should_replace_campaign_checkpoint, should_retreat_for_poison, should_rest_for_mana, town_return_connectors, training_actor_positions as eligible_training_actor_positions, training_actor_profiles as eligible_training_actor_profiles
 BASE=os.environ.get('CASTLE_HTTP_BASE','http://127.0.0.1:5080')
 os.environ['CASTLE_HTTP_BASE']=BASE
@@ -48,6 +48,7 @@ def http_request(path,body=None,expected=200):
         if '/step-state' in path and isinstance(result,dict):
             if 'animationClockTrace' not in result:raise ValueError('Actual animation-clock input trace is missing from public host')
             result['state']=AnimationClockState(result['state'],result['animationClockTrace'],path.split('/')[3])
+            result['state'].inventory_transfer_tail=result.get('inventoryTransferTail')
         return result
     except json.JSONDecodeError:
         if status>=400:return None
@@ -425,12 +426,6 @@ def _compare_public_step(operation,inputs,state,expected_state=None,expected_mes
     if operation in ('spell-phase-door','spell-immediate','spell-magic-arrow'):
         # Spell cast comparisons exclude only GDI stock-selection bytes, not gameplay state.
         native_data[0x4140:0x4144]=managed_data[0x4140:0x4144]
-    if transfer_context:
-        # Retained partial inventory-transfer adapter allowance: row+13 and4914
-        # are unresolved logical UI mapping (1020:1890; e1-container-transfer),
-        # not incidental/Tier C. Actual row+15 references remain strict.
-        for offset in (0x4b6d,0x4b6e,0x4b7e,0x4b7f,0x4914,0x4915):
-            native_data[offset]=managed_data[offset]=0
     normalize_native_bitmap_handles(native_data,managed_data)
     if operation=='queued-movement':normalize_native_key_bindings(native_data,managed_data)
     normalize_actor_refresh_latch(native_data,managed_data,native.get('nativeActorRefreshCalls',0))
@@ -465,14 +460,17 @@ def _compare_public_step(operation,inputs,state,expected_state=None,expected_mes
         # Retail setup is determined from the BEFORE command context. Repeating
         # its target lookup at the new position would prepare a different next move.
         expected_prepared=expected_state if operation in ('queued-movement','merchant-close','inventory-transfer') else prepare_target_comparison_state(operation,inputs,expected_state)
-        if transfer_context:expected_prepared=apply_inventory_transfer_context(expected_state,transfer_context['after'])
+        if transfer_context:
+            public_tail=getattr(expected_state,'inventory_transfer_tail',None)
+            if public_tail!=managed.get('inventoryTransferTail'):
+                # JSON casing differs between CLI default and HTTP web serializers.
+                normalize_tail=lambda tail:{key[0].lower()+key[1:]:value for key,value in tail.items()} if isinstance(tail,dict) else tail
+                if normalize_tail(public_tail)!=normalize_tail(managed.get('inventoryTransferTail')):
+                    raise AssertionError('Managed/public pre-scheduler inventory-transfer outcome mismatch')
+            expected_prepared=apply_inventory_transfer_context(expected_state,inventory_transfer_after_context(transfer_context,public_tail))
         if sale_context:
             expected_prepared=apply_inventory_transfer_context(expected_state,merchant_sale_after_context(sale_context,expected_state,sale_entered_yes_tail))
         expected_data=bytearray.fromhex(expected_prepared['data'])[:0x6000]
-        if transfer_context:
-            managed_public_data=bytearray(managed_public_data)
-            for offset in (0x4b6d,0x4b6e,0x4b7e,0x4b7f,0x4914,0x4915):
-                managed_public_data[offset]=expected_data[offset]=0
         if operation in ('queued-movement','merchant-close') and comparison_state['data'][0x4d88*2:0x4d8a*2]!=state['data'][0x4d88*2:0x4d8a*2]:
             expected_data=bytearray(expected_data)
             expected_data[0x4d88:0x4d8a]=bytes.fromhex(comparison_state['data'])[0x4d88:0x4d8a]
@@ -529,7 +527,7 @@ def _compare_public_step(operation,inputs,state,expected_state=None,expected_mes
         result['comparisonAdapterLimitations']=[MERCHANT_SALE_ADAPTER_LIMITATION]
         result['inputContext']='BEFORE-derived bag/merchant rows; logical selection reducer strict, no excluded bytes'
     if transfer_context:
-        result['inputContext']='before-ownership-derived selection; unresolved six-byte logical UI adapter debt (e1-container-transfer, 1020:1890)'
+        result['inputContext']='Tier B public Win16-context projection; BEFORE ownership and actual pre-scheduler tail/count; all logical selections strict'
     if return_states:result.update(nativeState=native['state'],managedState=managed['state'])
     return result
 

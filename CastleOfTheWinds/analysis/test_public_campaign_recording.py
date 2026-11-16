@@ -14,7 +14,7 @@ from unittest.mock import patch
 
 from analysis.record_public_campaign import CampaignRecorder
 from analysis.check_public_save_restart import prepare_original_item_use
-from analysis.campaign_route_rules import inventory_transfer_context, apply_inventory_transfer_context, pending_item_target_public_messages
+from analysis.campaign_route_rules import inventory_transfer_context, inventory_transfer_after_context, apply_inventory_transfer_context, pending_item_target_public_messages
 
 
 class AnimationClockInputTests(unittest.TestCase):
@@ -1131,6 +1131,24 @@ class OriginalItemFlowTest(unittest.TestCase):
         with self.assertRaisesRegex(NotImplementedError,'without an actual bag'):
             inventory_transfer_context(no_bag,dict(handle=42,destination='hand'))
 
+    def test_transfer_outcome_is_pre_scheduler_and_bound_to_actual_request(self):
+        data=bytearray(65536);struct.pack_into('<H',data,0x4dea,100)
+        player=bytearray(120);struct.pack_into('<H',player,108,102)
+        bag=bytearray(50);bag[9]=128;struct.pack_into('<HH',bag,36,2,2);struct.pack_into('<HH',bag,43,41,0)
+        struct.pack_into('<H',bag,48,42)
+        before=dict(data=data.hex(),records={'100':player.hex(),'102':bag.hex(),'42':bytes(22).hex()})
+        context=inventory_transfer_context(before,dict(handle=42,destination='hand'))
+        tail=dict(handle=42,destination='hand',reachedUiTail=True,sourceOwner=102,sourceCount=1,fromHand=False,targetIsIcon=False)
+        projected=inventory_transfer_after_context(context,tail)
+        self.assertEqual(struct.unpack_from('<H',projected[0x4b60],13)[0],0)
+        # Final callback state/count is deliberately not an argument to this reducer.
+        self.assertEqual(struct.unpack_from('<H',projected[0x4914])[0],65535)
+        for changed in (dict(tail,handle=41),dict(tail,sourceOwner=999),dict(tail,sourceCount=-1)):
+            with self.assertRaises(ValueError):inventory_transfer_after_context(context,changed)
+        early=inventory_transfer_after_context(context,dict(tail,reachedUiTail=False))
+        self.assertEqual(early[0x4b60],context['before'][0x4b60])
+        self.assertEqual(early[0x4914],context['before'][0x4914])
+
     def test_transfer_comparator_keeps_logical_refs_viewport_and_heap_strict(self):
         from analysis import campaign_route_rules as rules
         import subprocess
@@ -1141,15 +1159,18 @@ class OriginalItemFlowTest(unittest.TestCase):
         bag=bytearray(45);bag[9]=128;struct.pack_into('<HH',bag,36,1,1);struct.pack_into('<H',bag,43,42)
         state=dict(data=data.hex(),records={'100':player.hex(),'102':bag.hex(),'42':bytes(22).hex()},nextHandle=104)
         inputs=dict(handle=42,destination='hand');context=inventory_transfer_context(state,inputs)
-        post=apply_inventory_transfer_context(state,context['after'])
-        response=dict(state=post,result=0,messages=[],randomDraws=[],unsupported=None,evidenceReads=[])
+        tail=dict(handle=42,destination='hand',reachedUiTail=True,sourceOwner=102,sourceCount=0,fromHand=False,targetIsIcon=False)
+        post=apply_inventory_transfer_context(state,inventory_transfer_after_context(context,tail))
+        response=dict(state=post,result=0,messages=[],randomDraws=[],unsupported=None,evidenceReads=[],inventoryTransferTail=tail)
         namespace=vars(rules).copy();namespace.update(ANALYSIS=Path(__file__).resolve().parent,
             test_now='1993-08-07T14:22:09+00:00',json=json,subprocess=subprocess,step_comparison_diagnostic={})
         exec(compile(ast.Module(body=[function],type_ignores=[]),'<actual-transfer-comparator>','exec'),namespace)
         for change,error in ((None,None),('row','gameplay-data mismatch'),('viewport','gameplay-data mismatch'),
-                             ('heap','logical-container mismatch'),('public-owner','logical-record mismatch')):
-            native=json.loads(json.dumps(response));public=json.loads(json.dumps(state))
-            raw=bytearray.fromhex(native['state']['data']);struct.pack_into('<H',raw,0x4b6d,65534)
+                             ('heap','logical-container mismatch'),('public-owner','logical-record mismatch'),('selection','gameplay-data mismatch')):
+            native=json.loads(json.dumps(response));public=rules.AnimationClockState(json.loads(json.dumps(state)),None)
+            public.inventory_transfer_tail=tail
+            raw=bytearray.fromhex(native['state']['data'])
+            if change=='selection':struct.pack_into('<H',raw,0x4b6d,65534)
             if change=='row':raw[0x4b6f]^=1
             if change=='viewport':raw[0x3d84]^=1
             native['state']['data']=raw.hex()
@@ -1165,6 +1186,7 @@ class OriginalItemFlowTest(unittest.TestCase):
                 else:
                     result=namespace['_compare_public_step']('inventory-transfer',inputs,state,expected_state=public)
                     self.assertEqual(result['status'],'native-managed-public-match')
+                    self.assertIn('Tier B public Win16-context projection',result['inputContext'])
 
     def test_public_use_comparator_rejects_partial_initial_or_unlabelled_target(self):
         from analysis import campaign_route_rules as rules

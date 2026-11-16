@@ -272,6 +272,7 @@ public sealed class OpeningGameSession
         var previousChurchEntryBaseCost = churchEntryBaseCost;
         ushort previousChurchEnabledServices = churchEnabledServices;
         var previousJunkSale = junkSale;
+        var previousTransferTail = LastTransferTail;
         int previousAnimationStart = animationStart, previousCompletedSequence = completedSequence;
         var previousCompletedCast = completedCast; var previousCompletedTargetCast = completedTargetCast;
         var previousCompletedTargetPosition = completedTargetPosition;
@@ -294,6 +295,7 @@ public sealed class OpeningGameSession
             churchEntryBaseCost = previousChurchEntryBaseCost;
             churchEnabledServices = previousChurchEnabledServices;
             junkSale = previousJunkSale;
+            LastTransferTail = previousTransferTail;
             animationStart = previousAnimationStart; completedSequence = previousCompletedSequence;
             completedCast = previousCompletedCast; completedTargetCast = previousCompletedTargetCast;
             completedTargetPosition = previousCompletedTargetPosition;
@@ -1088,6 +1090,14 @@ public sealed class OpeningGameSession
             });
         }
     }
+    internal sealed record TransferTail(ushort Handle, string Destination, bool ReachedUiTail, ushort SourceOwner, ushort SourceCount, bool FromHand, bool TargetIsIcon);
+    internal TransferTail? LastTransferTail { get; private set; }
+    internal Action<TransferTail>? TransferTailObserver { get; set; }
+    void PublishTransferTail(TransferTail tail)
+    {
+        LastTransferTail = tail;
+        TransferTailObserver?.Invoke(tail);
+    }
     // Original1020:0ed0 ordinary direct bag / free-hand / actual-belt transfer.
     public OpeningSnapshot TransferItem(ushort handle, string destination, ushort? slot = null)
     {
@@ -1104,6 +1114,11 @@ public sealed class OpeningGameSession
             else if (bag != 0 && Array.IndexOf(items.Contents(bag), handle) is int bagIndex && bagIndex >= 0) { source = bag; sourceSlot = bagIndex; }
             else if (belt != 0 && items.Record(belt)[0] == 15 && Array.IndexOf(items.Contents(belt), handle) is int beltIndex && beltIndex >= 0) { source = belt; sourceSlot = beltIndex; }
             else throw new ArgumentException("Select an item in your bag, free hand or actual belt.", nameof(handle));
+            OpeningSnapshot Early(string message)
+            {
+                PublishTransferTail(new(handle, destination, false, source, ItemStore.Word(items.Record(source), 36), fromHand, false));
+                return SnapshotCore(message);
+            }
             byte[] item = items.Record(handle);
             if ((item[9] & 8) != 0) throw new NotSupportedException("Native1030:23b0 transfer quantity selection is not recovered."); // recovery-guard: e1-container-transfer
             ushort target; int targetSlot = -1;
@@ -1111,18 +1126,18 @@ public sealed class OpeningGameSession
             {
                 if (slot is not null && slot != 7) throw new ArgumentException("The free hand is fixed slot7.", nameof(slot));
                 target = items.PlayerHandle; targetSlot = 7;
-                if (fromHand) return SnapshotCore("");
+                if (fromHand) return Early("");
                 ushort held = items.PlayerSlot(7);
                 if (held != 0)
                 {
                     byte[] heldItem = items.Record(held);
-                    if ((heldItem[9] & 128) == 0 || heldItem[0] == 15) return SnapshotCore("");
+                    if ((heldItem[9] & 128) == 0 || heldItem[0] == 15) return Early("");
                     target = held; targetSlot = -1;
                 }
                 else
                 {
                     var eligible = CheckPlayerSlot(7, item);
-                    if (!eligible.Allowed) return SnapshotCore(eligible.Message == 0 ? "" : OriginalTextRecovery.Read(image, eligible.Message));
+                    if (!eligible.Allowed) return Early(eligible.Message == 0 ? "" : OriginalTextRecovery.Read(image, eligible.Message));
                 }
             }
             else if (destination == "bag")
@@ -1137,10 +1152,10 @@ public sealed class OpeningGameSession
                 target = belt; targetSlot = slot.Value;
             }
             else throw new ArgumentException("Select hand, bag or belt.", nameof(destination));
-            if (source == target && (targetSlot < 0 || targetSlot == sourceSlot)) return SnapshotCore("");
+            if (source == target && (targetSlot < 0 || targetSlot == sourceSlot)) return Early("");
             if ((item[9] & 128) != 0)
                 for (ushort ancestor = target; ancestor != 0; ancestor = ItemStore.Word(items.Record(ancestor), 10))
-                    if (ancestor == handle) return SnapshotCore(OriginalTextRecovery.Read(image, 0x2e4));
+                    if (ancestor == handle) return Early(OriginalTextRecovery.Read(image, 0x2e4));
             List<string> notices = [];
             items.Remove(source, handle);
             var admission = items.Admission(target, handle);
@@ -1153,6 +1168,9 @@ public sealed class OpeningGameSession
                 bool restored = fixedSource ? items.Insert(source, sourceSlot, handle, false) : items.Append(source, handle, false);
                 if (!restored) throw new InvalidDataException("Original transfer restoration failed.");
             }
+            // Original18ba reads this count before191c can run inventory-changing callbacks.
+            PublishTransferTail(new(handle, destination, true, source, ItemStore.Word(items.Record(source), 36), fromHand,
+                destination == "bag" || destination == "hand" && target != items.PlayerHandle));
             Advance(ActionCostRules.ScaleRatio(fromHand && destination == "bag" ? 50u : 100u, Word(0x4d16), Word(0x4d14)));
             if (levels.HasNearbyInterruptEntity()) levels.AppendMessage(0x3f8);
             return SnapshotCore(string.Join("\r\n", notices));

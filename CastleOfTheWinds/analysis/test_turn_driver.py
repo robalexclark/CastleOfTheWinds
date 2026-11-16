@@ -108,12 +108,6 @@ sys.addaudithook(evidence_write_guard)
 
 
 class TurnDriverTest(unittest.TestCase):
-    # Original1020:0ed0 updates row+13 selected indices (source and destination),
-    # and1020:087a assigns4914 active object-list window. These are Win16 list
-    # selection debt of inventory-transfer only (e1-container-transfer,1020:1890),
-    # not incidental/Tier C; merchant-sale now compares these strictly.
-    # Row+15 logical container handles/count/order remain compared.
-    INVENTORY_TRANSFER_WINDOW_SELECTION_BYTES = {*range(0x4b6d,0x4b6f), *range(0x4b7e,0x4b80), *range(0x4914,0x4916)}
     @classmethod
     def setUpClass(cls):
         cls.managed = subprocess.Popen(['dotnet', str(ROOT / 'bin/Release/net10.0/CastleOfTheWinds.dll'),
@@ -2173,14 +2167,26 @@ class TurnDriverTest(unittest.TestCase):
                     inp=dict(handle=handle,destination=destination)
                     if destination=='belt':inp['slot']=1
                     native,_=self.compare(dict(operation='inventory-transfer',state=state,input=inp),
-                        allowed_data_differences=self.INVENTORY_TRANSFER_WINDOW_SELECTION_BYTES,split_multiline_messages=True)
+                        split_multiline_messages=True)
                     middle=bytes.fromhex(native['state']['data'])
                     factor,divisor=struct.unpack_from('<H',before,0x4d16)[0],struct.unpack_from('<H',before,0x4d14)[0]
                     self.assertEqual(struct.unpack_from('<I',middle,0x3cfa)[0]-start,max(1,100*factor//divisor)&65535)
                     reverse,_=self.compare(dict(operation='inventory-transfer',state=native['state'],input=dict(handle=handle,destination='bag')),
-                        allowed_data_differences=self.INVENTORY_TRANSFER_WINDOW_SELECTION_BYTES,split_multiline_messages=True)
+                        split_multiline_messages=True)
                     end=bytes.fromhex(reverse['state']['data'])
                     self.assertEqual(struct.unpack_from('<I',end,0x3cfa)[0]-struct.unpack_from('<I',middle,0x3cfa)[0],max(1,(50 if destination=='hand' else 100)*factor//divisor)&65535)
+
+    def test_inventory_transfer_same_hand_early_and_same_belt_empty_slot_selection(self):
+        state,handle=self.inventory_transfer_state(with_belt=True)
+        first,_=self.compare(dict(operation='inventory-transfer',state=state,input=dict(handle=handle,destination='hand')),split_multiline_messages=True)
+        same,_=self.compare(dict(operation='inventory-transfer',state=first['state'],input=dict(handle=handle,destination='hand')),split_multiline_messages=True)
+        self.assertEqual(struct.unpack_from('<H',bytes.fromhex(same['state']['data']),0x1c8)[0],65535)
+        self.assertEqual(same['state']['records'],first['state']['records'])
+        belt,_=self.compare(dict(operation='inventory-transfer',state=same['state'],input=dict(handle=handle,destination='belt',slot=0)),split_multiline_messages=True)
+        shifted,_=self.compare(dict(operation='inventory-transfer',state=belt['state'],input=dict(handle=handle,destination='belt',slot=1)),split_multiline_messages=True)
+        data=bytes.fromhex(shifted['state']['data'])
+        self.assertEqual(struct.unpack_from('<H',data,0x4b7e)[0],0) # valid now-empty slot, not nonempty-item count
+        self.assertEqual(struct.unpack_from('<H',data,0x4914)[0],1)
 
     def test_inventory_transfer_native_occupied_and_capacity_failure_restore_order(self):
         for branch in ('occupied-hand','occupied-belt','full-belt','cursed-hand'):
@@ -2206,7 +2212,7 @@ class TurnDriverTest(unittest.TestCase):
                     belt=struct.unpack_from('<H',inventory,63)[0];raw=bytearray.fromhex(state['records'][str(belt)])
                     raw[20:28]=raw[12:20];state['records'][str(belt)]=raw.hex()
                 native,_=self.compare(dict(operation='inventory-transfer',state=state,input=inp),
-                    allowed_data_differences=self.INVENTORY_TRANSFER_WINDOW_SELECTION_BYTES,split_multiline_messages=True)
+                    split_multiline_messages=True)
                 after=bytes.fromhex(native['state']['data']);elapsed=struct.unpack_from('<I',after,0x3cfa)[0]-struct.unpack_from('<I',before,0x3cfa)[0]
                 self.assertEqual(elapsed,0 if branch=='occupied-hand' else 50 if branch=='cursed-hand' else 100)
                 if branch in ('occupied-belt','full-belt'):
@@ -2221,7 +2227,7 @@ class TurnDriverTest(unittest.TestCase):
                 data=bytes.fromhex(state['data']);player=struct.unpack_from('<H',data,0x4dea)[0]
                 root=bytes.fromhex(state['records'][str(player)]);target=player if destination=='hand' else struct.unpack_from('<H',root,63)[0]
                 native,_=self.compare(dict(operation='inventory-transfer',state=state,input=dict(handle=handle,destination=destination,**({'slot':2} if destination=='belt' else {}))),
-                    allowed_data_differences=self.INVENTORY_TRANSFER_WINDOW_SELECTION_BYTES,split_multiline_messages=True)
+                    split_multiline_messages=True)
                 self.assertEqual(struct.unpack_from('<H',bytes.fromhex(native['state']['records'][str(handle)]),10)[0],target)
 
     def test_inventory_transfer_native_equipment_conflict_preflight_preserves_bag_order_time(self):
@@ -2239,7 +2245,7 @@ class TurnDriverTest(unittest.TestCase):
                 made=step(dict(operation='item-factory',state=state,input=dict(kind=6 if target==2 else 8,subtype=17 if target==2 else 1,mode=64,depth=3,attachToBag=True)))
                 state=made['state'];handle=made['result'];before=bytes.fromhex(state['data'])
                 native,_=self.compare(dict(operation='inventory-transfer',state=state,input=dict(handle=handle,destination='equipment',slot=target)),
-                    allowed_data_differences=self.INVENTORY_TRANSFER_WINDOW_SELECTION_BYTES,split_multiline_messages=True)
+                    split_multiline_messages=True)
                 self.assertEqual(native['state']['records'][str(bag)],state['records'][str(bag)])
                 self.assertEqual(bytes.fromhex(native['state']['data'])[0x3cfa:0x3cfe],before[0x3cfa:0x3cfe])
                 self.assertEqual(native['randomDraws'],[])
@@ -2257,7 +2263,7 @@ class TurnDriverTest(unittest.TestCase):
                 if capacity:raw[12:]=bytes((0xa7,))*(len(raw)-12)
                 state['records'][str(handle)]=raw.hex()
                 held,_=self.compare(dict(operation='inventory-transfer',state=state,input=dict(handle=handle,destination='hand')),
-                    allowed_data_differences=self.INVENTORY_TRANSFER_WINDOW_SELECTION_BYTES,split_multiline_messages=True)
+                    split_multiline_messages=True)
                 before=bytes.fromhex(held['state']['data'])
                 native,_=self.compare(dict(operation='item-use-selection',state=held['state'],input=dict(selectionIndex=7)),split_multiline_messages=True)
                 after=bytes.fromhex(native['state']['data'])

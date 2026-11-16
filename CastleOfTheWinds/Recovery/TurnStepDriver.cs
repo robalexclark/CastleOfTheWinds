@@ -296,11 +296,13 @@ internal static class TurnStepDriver
                     else if (operation == "inventory-transfer")
                     {
                         bool transferFromHand = ItemStore.Word(session.ItemRecords[ItemStore.Word(data,0x4dea)],78) == input.GetProperty("handle").GetUInt16();
+                        session.TransferTailObserver = tail => InventoryTransferSelectionRules.Apply(data, tail.ReachedUiTail, tail.FromHand,
+                            tail.TargetIsIcon, tail.Destination == "belt", tail.SourceCount);
                         snapshot=input.GetProperty("destination").GetString()=="equipment"
                             ? session.Equip(input.GetProperty("handle").GetUInt16())
                             : session.TransferItem(input.GetProperty("handle").GetUInt16(),input.GetProperty("destination").GetString()!,input.TryGetProperty("slot",out var transferSlot)?transferSlot.GetUInt16():null);
                         ItemStore.Put(data,0x98,0);ItemStore.Put(data,0x1c6,65535);
-                        if(!transferFromHand)ItemStore.Put(data,0x1c8,65535);
+                        if(!transferFromHand || session.LastTransferTail?.ReachedUiTail != true)ItemStore.Put(data,0x1c8,65535);
                         ItemStore.Put(data,0x4d8c,0);ItemStore.Put(data,0x4ebc,0);
                     }
                     else if (operation == "item-drop") snapshot = session.Drop(input.GetProperty("handle").GetUInt16());
@@ -322,7 +324,7 @@ internal static class TurnStepDriver
                 if (free != 0) exported.Add(free, session.FreeObjectRecord);
                 return Result(session.Data.ToArray(), exported, session.NextHandle, 0,
                     saleMessages.Concat(snapshot?.Message.Split("\r\n", StringSplitOptions.RemoveEmptyEntries) ?? []).ToArray(), draws, evidenceReads,
-                    containerUnsupported, storyPage: snapshot?.Story?.Id, levelCaches: session.StepCachePayloads);
+                    containerUnsupported, storyPage: snapshot?.Story?.Id, levelCaches: session.StepCachePayloads, inventoryTransferTail: session.LastTransferTail);
             }
             if (operation == "equipment-transfer")
             {
@@ -757,6 +759,7 @@ internal static class TurnStepDriver
             ["state"] = state,
             ["actions"] = Enumerable.Range(1, 8).Select(action => (ushort)action).Where(session.Supports).ToArray()
         };
+        if (session.LastTransferTail is { } transferTail) result["inventoryTransferTail"] = transferTail;
         if (session.ReadAnimationClockTrace() is { } animationTrace) result["animationClockTrace"] = animationTrace;
         return result;
     }
@@ -805,7 +808,7 @@ internal static class TurnStepDriver
     static object Result(byte[] data, IReadOnlyDictionary<ushort, byte[]> records, ushort next,
         ushort result, IReadOnlyList<string> messages, List<object> draws, List<string> evidenceReads,
         string? unsupported = null, ushort? storyPage = null, object? levelCaches = null,
-        IReadOnlyList<string>? targetPrompts = null, IReadOnlyList<UseMenuView>? beforeUseMenu = null)
+        IReadOnlyList<string>? targetPrompts = null, IReadOnlyList<UseMenuView>? beforeUseMenu = null, object? inventoryTransferTail = null)
     {
         var state = new Dictionary<string, object?>
         {
@@ -814,7 +817,7 @@ internal static class TurnStepDriver
             ["nextHandle"] = next
         };
         if (levelCaches is not null) state["levelCaches"] = levelCaches;
-        return new { state, result, messages, randomDraws = draws, evidenceReads, unsupported, storyPage, targetPrompts, beforeUseMenu,
+        return new { state, result, messages, randomDraws = draws, evidenceReads, unsupported, storyPage, targetPrompts, beforeUseMenu, inventoryTransferTail,
             animationClockReads = animationClockReads.Value };
     }
 }
