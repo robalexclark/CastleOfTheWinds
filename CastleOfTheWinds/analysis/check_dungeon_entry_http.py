@@ -216,7 +216,7 @@ def compare_church_visit(prefix,result,close=False):
     if context is None:raise RuntimeError('Untracked temple visit: original PREENTRY state/action required for1088:059c.')
     if not isinstance(context['before'],AnimationClockState):
         raise NotImplementedError('Native2470 Temple visit requires the actual observed animation-clock input trace.')
-    inputs={'action':context['action'],'services':list(context['services']),'close':close}
+    inputs={'action':context['action'],'services':list(context['services']),'close':close,'confirmations':list(context['confirmations'])}
     if result.get('spellChoice'):
         result,choices=select_pending_spells(prefix.split('/')[-1],result)
         inputs['spellChoices']=choices
@@ -235,17 +235,17 @@ def begin_church_visit(prefix,before,action,before_message,result):
         raise NotImplementedError('Native2470 Temple visit requires the actual observed animation-clock input trace.')
     if prefix in church_visits:raise RuntimeError('An original temple visit is already pending.')
     if result.get('church') is None:raise RuntimeError('Temple entry did not open the original dialog.')
-    church_visits[prefix]={'before':before,'action':action,'beforeMessage':before_message,'services':[],
+    church_visits[prefix]={'before':before,'action':action,'beforeMessage':before_message,'services':[],'confirmations':[],
                            'messages':result['message'].split('\r\n') if result.get('message') else []}
     return compare_church_visit(prefix,result)
 
-def church_visit(prefix,*,action=None,service=None,close=False):
+def church_visit(prefix,*,action=None,service=None,close=False,proceed=None):
     """One recorded original Temple caller, shared by manual and automatic clients."""
     reset_church_visit_session(prefix)
     if action is not None:
         if type(action) is not int or action not in (*range(1,9),*range(43,51)):
             raise ValueError('Temple entry requires an ordinary movement action.')
-        if service is not None or close:raise ValueError('Temple entry is separate from service/Exit.')
+        if service is not None or close or proceed is not None:raise ValueError('Temple entry is separate from service/Exit/confirmation.')
         public_before=http_request(prefix)['state']
         if public_before.get('church') is not None:raise RuntimeError('Temple entry requires a closed dialog.')
         before=http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']
@@ -258,6 +258,12 @@ def church_visit(prefix,*,action=None,service=None,close=False):
     if context is None:raise RuntimeError('Untracked temple visit: original PREENTRY state/action required for1088:059c.')
     if not isinstance(context['before'],AnimationClockState):
         raise NotImplementedError('Native2470 Temple visit requires the actual observed animation-clock input trace.')
+    if proceed is not None:
+        if type(proceed) is not bool or service is not None or close:raise ValueError('Temple confirmation requires an explicit separate Yes/No decision.')
+        result=http_request(prefix+'/church/service/confirm',{'proceed':proceed})
+        context['confirmations'].append(proceed)
+        if result.get('message'):context['messages'].extend(result['message'].split('\r\n'))
+        return compare_church_visit(prefix,result)
     if close:
         if service is not None:raise ValueError('Temple service and Exit are separate commands.')
         result=http_request(prefix+'/church/close',{})
@@ -266,6 +272,8 @@ def church_visit(prefix,*,action=None,service=None,close=False):
     if service==0xd0:raise NotImplementedError('Whole temple Remove Curse target continuation1030:0a38 is not scripted.')
     result=http_request(prefix+'/church/service',{'id':service})
     context['services'].append(service)
+    question=(result.get('church') or {}).get('confirmation')
+    if question:context['messages'].append(question['text'])
     result=finish_church_service_animation(prefix,result)
     if result.get('casting'):raise NotImplementedError('Unrecovered temple service continuation1030:0a38.')
     if result.get('message'):context['messages'].extend(result['message'].split('\r\n'))
@@ -650,6 +658,8 @@ def request(path,body=None,expected=200,allow_close_combat=False,training_target
         reset_church_visit_session(prefix)
         if path.endswith('/church/service') and body is not None:
             return church_visit(prefix,service=body['id'])
+        if path.endswith('/church/service/confirm') and body is not None:
+            return church_visit(prefix,proceed=body['proceed'])
         if path.endswith('/church/close'):
             return church_visit(prefix,close=True)
     if path.endswith('/move') and body is not None and body.get('action')==59:

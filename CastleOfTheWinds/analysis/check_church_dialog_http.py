@@ -49,6 +49,28 @@ try:
     restored = public.request(base, '/api/games/' + loaded['id'])['state']
     assert restored['church'] is None and restored['wallet'] == state['wallet']
     assert restored['area'] == state['area'] and restored['bag'] == state['bag']
+    confirmation_component=Path(os.environ['COTW_PREPARED_ENDING_SAVE_PATH']).with_name('temple-confirmation.sav')
+    confirmation_game=public.request(base,'/api/games/load',confirmation_component.read_bytes(),'application/octet-stream')
+    confirmation_prefix='/api/games/'+confirmation_game['id']
+    state=public.request(base,confirmation_prefix+'/move',{'action':5})
+    funds=state['wallet']+state['bank']; initial_clock=state['clock']
+    state=public.request(base,confirmation_prefix+'/church/service',{'id':0xd4})
+    assert state['church']['confirmation']['serviceId']==0xd4 and state['church']['confirmation']['text']
+    for endpoint,body,status in (('/church/close',{},400),('/church/service',{'id':0xd4},400),('/church/service/confirm',{},400),('/save',None,409)):
+        expect_conflict(base+confirmation_prefix+endpoint,body,status)
+        assert public.request(base,confirmation_prefix)['state']==state
+    state=public.request(base,confirmation_prefix+'/church/service/confirm',{'proceed':False})
+    assert state['church']['confirmation'] is None and state['wallet']+state['bank']==funds and state['clock']==initial_clock
+    state=public.request(base,confirmation_prefix+'/church/service',{'id':0xd4})
+    state=public.request(base,confirmation_prefix+'/church/service/confirm',{'proceed':True})
+    assert state['church']['confirmation'] is None and state['wallet']+state['bank']==funds-3000 and state['clock']==initial_clock
+    assert not next(service for service in state['church']['services'] if service['id']==0xd4)['enabled']
+    expect_conflict(base+confirmation_prefix+'/church/service/confirm',{'proceed':True},400)
+    public.request(base,confirmation_prefix+'/church/close',{})
+    confirmation_save=public.request(base,confirmation_prefix+'/save',binary_response=True)
+    restored_confirmation=public.request(base,'/api/games/load',confirmation_save,'application/octet-stream')['state']
+    assert restored_confirmation['church'] is None and restored_confirmation['wallet']+restored_confirmation['bank']==funds-3000
+    print('PASS prepared public Temple temporary attribute restoration: pending, No, Yes, atomic guards, one payment and save/load.')
     # Prepared component emitted by the existing managed Temple self-test, never campaign evidence.
     component=Path(os.environ['COTW_PREPARED_ENDING_SAVE_PATH']).with_name('temple-healing.sav')
     prepared=public.request(base,'/api/games/load',component.read_bytes(),'application/octet-stream')

@@ -20,7 +20,8 @@ public sealed record MerchantView(ushort Type, string Name, ItemView[] Stock);
 public sealed record MerchantIdentificationView(ushort Handle, string Title, string Text, uint Fee);
 public sealed record PartOneEndingView(string Phase, string Title, string Text);
 public sealed record ChurchServiceView(ushort Id, string Name, uint Price, bool Enabled = true);
-public sealed record ChurchView(string Name, ChurchServiceView[] Services, bool SelectingRemoveCurseTarget = false, ItemView[]? RemoveCurseTargets = null);
+public sealed record ChurchConfirmationView(ushort ServiceId, string Text);
+public sealed record ChurchView(string Name, ChurchServiceView[] Services, bool SelectingRemoveCurseTarget = false, ItemView[]? RemoveCurseTargets = null, ChurchConfirmationView? Confirmation = null);
 public sealed record BankDepositView(string Title, string Text, bool Deposited);
 public sealed record UseMenuView(ushort SelectionIndex, ushort Handle, string Name, bool Enabled);
 public sealed record JunkSaleView(ushort Handle, uint Price, string Title, string Text, bool IdentificationNotice);
@@ -66,6 +67,7 @@ public sealed class OpeningGameSession
     ushort? churchEntryBaseCost;
     ushort churchEnabledServices;
     bool churchCurseSelectionOpen;
+    (ushort ServiceId, Func<OpeningSnapshot> Complete)? churchConfirmation;
     (ushort BaseCost, bool Deposited)? bankDeposit;
     (ushort Handle, uint Price, bool IdentificationNotice)? junkSale;
     readonly List<ushort> openContainers = [];
@@ -271,6 +273,7 @@ public sealed class OpeningGameSession
         var previousBankDeposit = bankDeposit;
         var previousChurchEntryBaseCost = churchEntryBaseCost;
         ushort previousChurchEnabledServices = churchEnabledServices;
+        var previousChurchConfirmation = churchConfirmation;
         var previousJunkSale = junkSale;
         var previousTransferTail = LastTransferTail;
         int previousAnimationStart = animationStart, previousCompletedSequence = completedSequence;
@@ -294,6 +297,7 @@ public sealed class OpeningGameSession
             bankDeposit = previousBankDeposit;
             churchEntryBaseCost = previousChurchEntryBaseCost;
             churchEnabledServices = previousChurchEnabledServices;
+            churchConfirmation = previousChurchConfirmation;
             junkSale = previousJunkSale;
             LastTransferTail = previousTransferTail;
             animationStart = previousAnimationStart; completedSequence = previousCompletedSequence;
@@ -1897,6 +1901,7 @@ public sealed class OpeningGameSession
         lock (gate) return AtomicCommand(() =>
         {
             if (!churchOpen) throw new ArgumentException("No temple dialog is open.");
+            if (churchConfirmation is not null) throw new ArgumentException("Answer the temple confirmation before leaving."); // recovery-guard: e1-church-modal-flow
             if (casting is not null) throw new ArgumentException("Finish the temple service animation before leaving."); // recovery-guard: e1-church-modal-flow
             if (churchCurseSelectionOpen) throw new ArgumentException("Choose or cancel the Remove Curse item selection first.");
             churchOpen = false;
@@ -1916,6 +1921,7 @@ public sealed class OpeningGameSession
             return AtomicCommand(() =>
             {
                 if (!churchOpen) throw new ArgumentException("No temple dialog is open.");
+                if (churchConfirmation is not null) throw new ArgumentException("Answer the pending temple confirmation first."); // recovery-guard: e1-church-modal-flow
                 if (casting is not null) throw new ArgumentException("Finish the pending temple service animation."); // recovery-guard: e1-church-modal-flow
                 if (churchCurseSelectionOpen) throw new ArgumentException("Choose or cancel the pending Remove Curse item selection.");
                 if (id is < 0xcc or > 0xd7 || (churchEnabledServices & (1 << (id - 0xcc))) == 0)
@@ -1942,56 +1948,64 @@ public sealed class OpeningGameSession
                     unchecked((sbyte)Data[0x4cf4 + attribute]) >= 0)
                     throw new ArgumentException("Attribute restoration is unavailable.");
                 if (attribute >= 0 && Data[0x4cf0 + attribute] == 0)
-                    throw new NotSupportedException("Native1030:0cdc attribute-restoration confirmation requires its Yes/No modal return before payment."); // recovery-guard: e1-church-modal-flow
-                var wallet = items.Wallet();
-                if (unchecked(CurrencyRules.WalletTotal(wallet) + wallet.Bank) < service.Price)
-                    return SnapshotCore(OriginalTextRecovery.Read(image, 599));
-                if (!items.Pay(service.Price)) throw new InvalidDataException("Admitted temple payment lost its funds.");
-                if (id >= 0xd3) churchEnabledServices &= unchecked((ushort)~(1 << (id - 0xcc)));
-                if (id == 0xd0)
                 {
-                    churchCurseSelectionOpen = true;
+                    churchConfirmation = (id, CompleteService);
                     return SnapshotCore("");
                 }
-                if (attribute >= 0)
+                return CompleteService();
+
+                OpeningSnapshot CompleteService()
                 {
-                    List<string> messages = [];
-                    sbyte modifier4 = unchecked((sbyte)Data[0x4cf0 + attribute]);
-                    sbyte modifier2 = unchecked((sbyte)Data[0x4cf4 + attribute]);
-                    if (modifier4 < 0) messages.AddRange(PlayerAttributeEffects.Apply(world.Player.Data, image, attribute, (short)-modifier4, flags: 4, items: items));
-                    if (modifier2 < 0) messages.AddRange(PlayerAttributeEffects.Apply(world.Player.Data, image, attribute, (short)-modifier2, flags: 2, items: items));
-                    return SnapshotCore(string.Join("\r\n", messages));
-                }
-                if (neutralizePoison)
-                {
-                    return AnimateService(() =>
+                    var wallet = items.Wallet();
+                    if (unchecked(CurrencyRules.WalletTotal(wallet) + wallet.Bank) < service.Price)
+                        return SnapshotCore(OriginalTextRecovery.Read(image, 599));
+                    if (!items.Pay(service.Price)) throw new InvalidDataException("Admitted temple payment lost its funds.");
+                    if (id >= 0xd3) churchEnabledServices &= unchecked((ushort)~(1 << (id - 0xcc)));
+                    if (id == 0xd0)
                     {
-                        levels.NeutralizePoison();
-                        return SnapshotCore(OriginalTextRecovery.Read(image, 900));
-                    });
+                        churchCurseSelectionOpen = true;
+                        return SnapshotCore("");
+                    }
+                    if (attribute >= 0)
+                    {
+                        List<string> messages = [];
+                        sbyte modifier4 = unchecked((sbyte)Data[0x4cf0 + attribute]);
+                        sbyte modifier2 = unchecked((sbyte)Data[0x4cf4 + attribute]);
+                        if (modifier4 < 0) messages.AddRange(PlayerAttributeEffects.Apply(world.Player.Data, image, attribute, (short)-modifier4, flags: 4, items: items));
+                        if (modifier2 < 0) messages.AddRange(PlayerAttributeEffects.Apply(world.Player.Data, image, attribute, (short)-modifier2, flags: 2, items: items));
+                        return SnapshotCore(string.Join("\r\n", messages));
+                    }
+                    if (neutralizePoison)
+                    {
+                        return AnimateService(() =>
+                        {
+                            levels.NeutralizePoison();
+                            return SnapshotCore(OriginalTextRecovery.Read(image, 900));
+                        });
+                    }
+                    if (id == 0xd2)
+                    {
+                        uint random = ItemStore.Read32(Data, 0x4eb2);
+                        string message = OriginalTextRecovery.Read(image, levels.ApplyRuneOfReturnEffect(ref random));
+                        ItemStore.Put32(Data, 0x4eb2, random);
+                        return SnapshotCore(message);
+                    }
+                    if (restoreDrainedHealth)
+                    {
+                        PlayerExpiryQueue.ApplyHealthEffect(world.Player.Data, unchecked((ushort)-Word(0x4d2a)), 5);
+                        return SnapshotCore("");
+                    }
+                    string template = OriginalTextRecovery.Read(image, 0x69);
+                    if (template != "You feel %i!") throw new InvalidDataException("Unsupported original healing message template.");
+                    string notice = template.Replace("%i", OriginalTextRecovery.Read(image, 0x383), StringComparison.Ordinal);
+                    OpeningSnapshot FinishHealing()
+                    {
+                        ushort health = SpellCastingRules.HealWounds(Word(0x4cfc), Word(0x4cfe), service.Minimum, service.Percent);
+                        ItemStore.Put(Data, 0x4cfc, health);
+                        return SnapshotCore(notice);
+                    }
+                    return AnimateService(FinishHealing);
                 }
-                if (id == 0xd2)
-                {
-                    uint random = ItemStore.Read32(Data, 0x4eb2);
-                    string message = OriginalTextRecovery.Read(image, levels.ApplyRuneOfReturnEffect(ref random));
-                    ItemStore.Put32(Data, 0x4eb2, random);
-                    return SnapshotCore(message);
-                }
-                if (restoreDrainedHealth)
-                {
-                    PlayerExpiryQueue.ApplyHealthEffect(world.Player.Data, unchecked((ushort)-Word(0x4d2a)), 5);
-                    return SnapshotCore("");
-                }
-                string template = OriginalTextRecovery.Read(image, 0x69);
-                if (template != "You feel %i!") throw new InvalidDataException("Unsupported original healing message template.");
-                string notice = template.Replace("%i", OriginalTextRecovery.Read(image, 0x383), StringComparison.Ordinal);
-                OpeningSnapshot FinishHealing()
-                {
-                    ushort health = SpellCastingRules.HealWounds(Word(0x4cfc), Word(0x4cfe), service.Minimum, service.Percent);
-                    ItemStore.Put(Data, 0x4cfc, health);
-                    return SnapshotCore(notice);
-                }
-                return AnimateService(FinishHealing);
 
                 OpeningSnapshot AnimateService(Func<OpeningSnapshot> finish)
                 {
@@ -2006,6 +2020,16 @@ public sealed class OpeningGameSession
                 }
             }, itemCommand: true);
         }
+    }
+    public OpeningSnapshot ResolveChurchServiceConfirmation(bool proceed)
+    {
+        lock (gate) return AtomicCommand(() =>
+        {
+            if (!churchOpen || churchConfirmation is not { } pending)
+                throw new ArgumentException("No temple service confirmation is pending."); // recovery-guard: e1-church-modal-flow
+            churchConfirmation = null;
+            return proceed ? pending.Complete() : SnapshotCore("");
+        }, itemCommand: true);
     }
     public OpeningSnapshot ResolveChurchRemoveCurseTarget(ushort? handle)
     {
@@ -2462,7 +2486,9 @@ public sealed class OpeningGameSession
         ItemView[] churchCurseTargets = churchCurseSelectionOpen
             ? Enumerable.Range(0, 15).Select(items.PlayerSlot).Where(handle => handle != 0).Select(handle => new ItemView(handle, ItemName(handle), 0)).ToArray()
             : [];
-        ChurchView? church = churchOpen ? new("Temple of Odin", churchServices, churchCurseSelectionOpen, churchCurseTargets) : null;
+        ChurchConfirmationView? churchQuestion = churchConfirmation is { } confirmation
+            ? new(confirmation.ServiceId, OriginalTextRecovery.Read(image, 0x3ff)) : null;
+        ChurchView? church = churchOpen ? new("Temple of Odin", churchServices, churchCurseSelectionOpen, churchCurseTargets, churchQuestion) : null;
         return new(Position.X, Position.Y, unchecked((short)Word(0x4cfc)), unchecked((short)Word(0x4cfe)), unchecked((short)Word(0x4d00)), unchecked((short)Word(0x4d02)),
             Word(0x4d04), ItemStore.Read32(Data, 0x3cfa), Data.Slice(0x4c52, 7).ToArray().Select(value => (int)value).ToArray(), Data.Slice(0x4cec, 4).ToArray().Select(value => (int)value).ToArray(), female, message,
             CurrencyRules.WalletTotal(wallet), wallet.Bank, merchant, bagItems.Select(handle =>

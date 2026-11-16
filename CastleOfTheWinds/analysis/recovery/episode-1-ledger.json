@@ -7047,7 +7047,7 @@
       "callers": [
         "1088:059c DialogBox resource0x0136"
       ],
-      "status": "captured-only",
+      "status": "general",
       "dependencies": [
         "e1-effect-110",
         "e1-effect-111",
@@ -7071,13 +7071,12 @@
         "LastingAttributeEffectSelfTest",
         "analysis/test_turn_driver.py"
       ],
-      "missingOperations": [
-        "1030:0cdc conditional Yes/No attribute-restoration confirmation for Modifier4==0; cancellation precedes payment. This whole-dialog branch is not supplied by the direct restoration effect helper."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "working-tree",
       "knownDivergences": [
-        "Commands0xd3-0xd6 charge3000 copper and restore negative Modifier4 and Modifier2 values for Strength, Intelligence, Constitution or Dexterity; the public dialog exposes only currently available restoration buttons. Native window-control enablement is represented by the Enabled field, not pixel-exact dialog behavior."
+        "Commands0xd3-0xd6 charge3000 copper and restore negative Modifier4 and Modifier2 values for Strength, Intelligence, Constitution or Dexterity; the public dialog exposes only currently available restoration buttons. Native window-control enablement is represented by the Enabled field, not pixel-exact dialog behavior.",
+        "2026-11-16: original1030:0cdc calls1058:1d72 style4 when selected attribute Modifier4==0. Pending and No leave funds, modifiers and time unchanged; No retains enabled controls. Yes runs original funds/payment/restoration, disabling only after payment. Native original wrapper and all four attribute services compare through pending/No/Yes/retry/insufficient-funds branches; public exposes an explicit modal decision. No default answer or copied native output."
       ]
     },
     {
@@ -7091,7 +7090,7 @@
       "callers": [
         "1088:059c DialogBox resource0x0136"
       ],
-      "status": "captured-only",
+      "status": "general",
       "dependencies": [
         "e1-opening-cabin-event",
         "e1-player-expiry"
@@ -7114,16 +7113,15 @@
         "OpeningSessionSelfTest",
         "analysis/test_turn_driver.py"
       ],
-      "missingOperations": [
-        "1030:0cdc conditional Yes/No attribute-restoration confirmation for Modifier4==0; cancellation precedes payment. This whole-dialog branch is not supplied by the direct restoration effect helper."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "4abe5497",
+      "lastVerifiedCommit": "working-tree",
       "knownDivergences": [
         "Native command0xd0 charges2500 before opening selector mode25; selection cancellation keeps the payment, and 10a8:136c applies byte9|=7 only when (byte9&6)==4. Public HTTP flow exposes carried-item selection and cancellation through the temple dialog.",
         "Services0xd1/0xd2 use shared poison-queue and Rune of Return rules; commands0xd3-0xd6 restore signed player-attribute modifiers.",
         "Native command0xd7 is enabled when DS:4d2a is nonzero, costs3000, and calls 1080:070a mode0/type10 with flags5 and the 16-bit negation of DS:4d2a. Shared type10 application changes current and maximum health and adds the signed delta to DS:4d2a without time, RNG or message effects. Public church tests cover six signed drain values, disabled-after-use, no-drain refusal, insufficient funds and unchanged clock/RNG; the direct native/managed callback test covers both modes, flags and signed-word boundaries.",
-        "2026-11-16: D1 poison cure also runs2470 before mutation. Its initialized control remains enabled after success, unlike D3..D7 which disable after payment. The whole original entry/init/service/Exit development adapter executes callback arithmetic/payment/queues; interactive nested confirmation and Remove Curse input envelopes remain partial. Prior general status overstated the conditional confirmation branch."
+        "2026-11-16: D1 poison cure also runs2470 before mutation. Its initialized control remains enabled after success, unlike D3..D7 which disable after payment. The whole original entry/init/service/Exit development adapter executes callback arithmetic/payment/queues; interactive nested confirmation and Remove Curse input envelopes remain partial. Prior general status overstated the conditional confirmation branch.",
+        "2026-11-16: original1030:0cdc calls1058:1d72 style4 when selected attribute Modifier4==0. Pending and No leave funds, modifiers and time unchanged; No retains enabled controls. Yes runs original funds/payment/restoration, disabling only after payment. Native original wrapper and all four attribute services compare through pending/No/Yes/retry/insufficient-funds branches; public exposes an explicit modal decision. No default answer or copied native output."
       ]
     },
     {
@@ -7160,16 +7158,16 @@
         "analysis/test_town_recovery_integration.py"
       ],
       "missingOperations": [
-        "1030:0cdc conditional attribute-restoration Yes/No confirmation when Modifier4 is zero, before payment; public invocation refuses atomically.",
         "1030:0a38 nested Remove Curse selector mode25 and its whole DialogBox input envelope beyond existing separately recovered public selection callbacks; no whole nested-modal oracle claim."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "c2116e955aa1540b8b9b24294e480f88ae2875d3",
+      "lastVerifiedCommit": "working-tree",
       "knownDivergences": [
         "Native 1030:0a38 is a modal DialogBox loop. Public HTTP regression now verifies temple entry, service availability, atomic input/save refusal while open, payment and Rune callback, close, and save/load after close; it does not compare native control/window presentation.",
         "Native HWND, control focus and in-dialog window selection are process-local presentation state, outside the faithfulness target. Native Save As cannot run while the modal DialogBox is active, so the save guard is expected; native modal command/continuation semantics beyond the verified public service lifecycle remain unverified.",
         "2026-11-16: original1088:059c entry suspends at resource136 DialogBox; original1030:0a38 INIT initializesDS0cc2 and sticky enabled controls. Exit resumes05fb\u21921040:113e/032c, then original entry-time and queued-return scheduler. Public stores unscaled entry cost and defers it until Atomic CloseChurch, matching the original ordering. Native bounded MakeProcInstance/FreeProcInstance identity and pure control adapter do not return success for an unexecuted dialog.",
-        "Canonical church_visit retains the original PREENTRY snapshot/action and actual observed clock suffix through selected service IDs and Exit/death. Initial and service prefixes disclose the suspended caller; Exit completes it. Missing context or trace fails closed before a scripted service; raw transport is not whole-visit acceptance. Actual prepared shared-client entry/service/Exit comparisons preserve all logical data, heap, messages and ordered RNG without generated clock inputs."
+        "Canonical church_visit retains the original PREENTRY snapshot/action and actual observed clock suffix through selected service IDs and Exit/death. Initial and service prefixes disclose the suspended caller; Exit completes it. Missing context or trace fails closed before a scripted service; raw transport is not whole-visit acceptance. Actual prepared shared-client entry/service/Exit comparisons preserve all logical data, heap, messages and ordered RNG without generated clock inputs.",
+        "2026-11-16: original1030:0cdc calls1058:1d72 style4 when selected attribute Modifier4==0. Pending and No leave funds, modifiers and time unchanged; No retains enabled controls. Yes runs original funds/payment/restoration, disabling only after payment. Native original wrapper and all four attribute services compare through pending/No/Yes/retry/insufficient-funds branches; public exposes an explicit modal decision. No default answer or copied native output."
       ]
     },
     {

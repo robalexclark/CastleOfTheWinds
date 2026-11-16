@@ -191,9 +191,9 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
             visit(prefix,action=5);stored=namespace['church_visits'][prefix]
             self.assertEqual(stored['beforeMessage'],'Known BEFORE line')
             request(prefix+'/church/service',{'id':0xcc});result=request(prefix+'/church/close',{})
-        self.assertEqual(proofs,[({'action':5,'services':[],'close':False},[]),
-                                ({'action':5,'services':[0xcc],'close':False},['Healed']),
-                                ({'action':5,'services':[0xcc],'close':True},['Healed','A guard hits you!'])])
+        self.assertEqual(proofs,[({'action':5,'services':[],'close':False,'confirmations':[]},[]),
+                                ({'action':5,'services':[0xcc],'close':False,'confirmations':[]},['Healed']),
+                                ({'action':5,'services':[0xcc],'close':True,'confirmations':[]},['Healed','A guard hits you!'])])
         self.assertEqual(len(namespace['death_comparisons']),1);self.assertNotIn(prefix,namespace['church_visits'])
         self.assertEqual(before,original);self.assertEqual(result['deathReason'],'guard')
         count=len(calls)
@@ -203,6 +203,31 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         request('/api/games/two')
         self.assertEqual(namespace['church_visits'],{})
         self.assertEqual(len(proofs),3)
+
+    def test_church_confirmation_records_explicit_decisions_and_original_prompt(self):
+        prefix='/api/games/one';proofs=[];calls=[]
+        before=AnimationClockState({'data':'original','records':{}},{'start':0,'end':0,'samples':[]},'one')
+        def transport(path,body=None):
+            calls.append((path,body))
+            if path.startswith('/__dev/'):return {'state':before}
+            if path.endswith('/confirm'):return {'church':{'confirmation':None},'message':''}
+            return {'church':{'confirmation':{'text':'Original question'}},'message':''}
+        def compare(operation,inputs,state,expected_state,expected_messages):
+            self.assertEqual(state,before);proofs.append((copy.deepcopy(inputs),list(expected_messages)))
+            return {'status':'native-managed-public-match','randomDraws':0}
+        namespace=dict(church_visits={prefix:{'before':before,'action':5,'services':[],'confirmations':[],'messages':[]}},
+            church_visit_session=prefix,http_request=transport,AnimationClockState=AnimationClockState,
+            compare_public_step=compare,death_comparisons=[],finish_church_service_animation=lambda prefix,result:result)
+        for name in ('reset_church_visit_session','compare_church_visit','church_visit'):
+            exec(compile(ast.Module(body=[FUNCTIONS[name]],type_ignores=[]),'<actual-church-client>','exec'),namespace)
+        request=actual('request',**{**namespace,'last_stair_comparison':None})
+        with contextlib.redirect_stdout(io.StringIO()):
+            for proceed in (False,True):
+                request(prefix+'/church/service',{'id':0xd4})
+                request(prefix+'/church/service/confirm',{'proceed':proceed})
+        self.assertEqual(proofs[-1],({'action':5,'services':[0xd4,0xd4],'close':False,'confirmations':[False,True]},
+                                    ['Original question','Original question']))
+        self.assertEqual([body for path,body in calls if path.endswith('/confirm')],[{'proceed':False},{'proceed':True}])
 
     def test_unexpected_public_temple_entry_message_is_compared_not_discarded(self):
         raw={'data':'original','records':{'1':'unchanged'}}

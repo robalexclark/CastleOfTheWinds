@@ -507,6 +507,14 @@ app.MapPost("/api/games/{id:guid}/church/service/target", (Guid id, GameChurchSe
     catch (ArgumentException ex) { return Results.BadRequest(new { Message = ex.Message }); }
     catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
 });
+app.MapPost("/api/games/{id:guid}/church/service/confirm", (Guid id, GameChurchConfirmation request) =>
+{
+    if (!sessions.TryGetValue(id, out var session)) return Results.NotFound();
+    if (request.Proceed is not bool proceed) return Results.BadRequest(new { Message = "Choose Yes or No." });
+    try { return Results.Ok(session.ResolveChurchServiceConfirmation(proceed)); }
+    catch (ArgumentException ex) { return Results.BadRequest(new { Message = ex.Message }); }
+    catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
+});
 app.MapPost("/api/games/{id:guid}/church/close", (Guid id) =>
 {
     if (!sessions.TryGetValue(id, out var session)) return Results.NotFound();
@@ -646,6 +654,7 @@ public sealed record GameMove(ushort Action);
 public sealed record GameChurchService(ushort Id);
 public sealed record GameBankDepositConfirmation(bool? Proceed);
 public sealed record GameChurchServiceTarget(ushort? Handle);
+public sealed record GameChurchConfirmation(bool? Proceed);
 public sealed record GameDoorInteraction(ushort Action, int X, int Y);
 
 public sealed record GameItemUse(ushort? SelectionIndex = null, ushort? Handle = null);

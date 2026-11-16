@@ -505,7 +505,8 @@ def step(request):
     use_menus = Win16MenuRegistry() if request.get('operation') == 'item-use-command' else None
     inventory_windows = (Win16InventoryWindows(data,request['inventoryWindowContext'])
         if 'inventoryWindowContext' in request else None)
-    church_dialog = {'context':None,'enabled':{},'ended':False} if request.get('operation') in ('queued-movement','church-visit') else None
+    church_dialog = {'context':None,'enabled':{},'ended':False,'confirmationPending':False,
+                     'confirmationIndex':0} if request.get('operation') in ('queued-movement','church-visit') else None
     window_callback_frames=[]
     window_callback_results=[]
     cpu.hook_del(env['hook_handle'])
@@ -943,6 +944,19 @@ def step(request):
                 pointer = text_selector * 16 + text_offset
                 messages.append(bytes(cpu.mem_read(pointer, min(4096, 0x100000 - pointer))).split(b'\0')[0].decode('latin1'))
                 style = struct.unpack('<H', cpu.mem_read(0xd0000 + sp + 4, 2))[0] & 0xf
+                if church_dialog is not None and church_dialog.get('activeCallback') and style == 4:
+                    caller=struct.unpack('<2H',cpu.mem_read(0xd0000+sp,4))
+                    if caller!=(0x1daf,segments[11]['address']>>4) or not 0xd3<=word(0xcc2)<=0xd6:
+                        raise NotImplementedError('Unrecovered Temple question outside1030:0cdc ->1058:1d72')
+                    answers=request['input'].get('confirmations',[])
+                    index=church_dialog['confirmationIndex']
+                    if index==len(answers):
+                        church_dialog['confirmationPending']=True
+                        cpu.emu_stop()  # Original MessageBox reached; no return or payment yet.
+                        return
+                    church_dialog['confirmationIndex']+=1
+                    ret(12,6 if answers[index] else 7)
+                    return
                 ret(12, (6 if request.get('input', {}).get('proceed', True) else 7) if style in (3, 4) else 1)
                 return
             if module == 3 and ordinal == 17:  # GETCURSORPOS: provide the requested map tile's center.
@@ -1184,6 +1198,8 @@ def step(request):
     elif operation == 'church-visit':
         if request['input'].get('action') not in (*range(1,9),*range(43,51)) or type(request['input'].get('close',True)) is not bool:
             raise ValueError('Temple visit requires an ordinary entry action and close decision')
+        if not isinstance(request['input'].get('confirmations',[]),list) or any(type(value) is not bool for value in request['input'].get('confirmations',[])):
+            raise ValueError('Temple confirmations must be explicit Yes/No decisions')
         env['call'](8,0x04a4,[request['input']['action']])
     elif operation == 'bank-visit':
         if type(request['input'].get('proceed')) is not bool or request['input'].get('action') not in (*range(1,9), *range(43,51)):
@@ -1495,14 +1511,22 @@ def step(request):
             church_dialog['activeCallback']=True
             try:cpu.emu_start(segments[6]['address']+0xa38,sentinel,count=10_000_000)
             finally:church_dialog['activeCallback']=False
-            if cpu.reg_read(UC_X86_REG_IP)!=0xf000:raise RuntimeError('Temple callback did not return')
+            if cpu.reg_read(UC_X86_REG_IP)!=0xf000 and not church_dialog['confirmationPending']:
+                raise RuntimeError('Temple callback did not return')
         church_callback(0x110)
         if operation=='church-visit':
-            for service in request['input'].get('services',[]):
+            services=request['input'].get('services',[])
+            for service_index,service in enumerate(services):
                 if type(service) is not int or not 0xcc<=service<=0xd7 or church_dialog['enabled'].get(service,True) is False:
                     raise ValueError('Disabled or invalid temple service')
                 church_callback(0x111,service)
+                if church_dialog['confirmationPending']:
+                    if service_index!=len(services)-1 or request['input'].get('close',True):
+                        raise ValueError('Resolve the pending Temple question before another service or Exit')
+                    break
                 church_callback(0x111,0xaf)
+            if church_dialog['confirmationIndex']!=len(request['input'].get('confirmations',[])):
+                raise ValueError('Unused Temple confirmation decisions')
             if request['input'].get('close',True):
                 church_callback(0x111,2)
                 if not church_dialog['ended']:raise RuntimeError('Temple Exit did not end original dialog')
@@ -1580,6 +1604,7 @@ def step(request):
                     excluded='other callers and direct DOS clocks, including2470/228a, execute unchanged'))
     if church_dialog is not None and church_dialog['context'] is not None:
         result_data['templeDialog']=dict(selectedService=word(0xcc2),closed=church_dialog['ended'],
+            confirmationPending=church_dialog['confirmationPending'],
             enabledServices=[i for i in range(0xcc,0xd8) if church_dialog['enabled'].get(i,True)],
             nativeEntry='1088:059c',callback='1030:0a38',wholeCallerCompleted=church_dialog['ended'],
             scope='original movement caller suspended at resource136; original init/service/Exit callbacks; original caller resumes only after Exit')

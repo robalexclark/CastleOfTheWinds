@@ -2673,7 +2673,7 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(bytes.fromhex(native['state']['data'])[0x504:0x508],bytes(4))
         self.assertIn(0xd1,native['templeDialog']['enabledServices'])
 
-    def test_temple_nonanimated_services_and_confirmation_refusal(self):
+    def test_temple_nonanimated_services_and_confirmation(self):
         def attribute_drain(state,flags):
             data=bytearray.fromhex(state['data'])
             struct.pack_into('<5H',data,0x4e1e,1,4,0xffff,flags,0)
@@ -2688,13 +2688,54 @@ class TurnDriverTest(unittest.TestCase):
                     input=dict(action=3,services=[service],close=False)))
                 self.assertEqual(native['nativeAnimationClockCalls'],0)
         state=attribute_drain(self.temple_entry_state(),2)
-        # This native branch asks Yes/No before payment. Until that public modal is
-        # integrated, refusal must preserve the whole already-open dialog state.
-        result=self.managed_step(dict(operation='church-visit',state=state,input=dict(action=3,services=[0xd3],close=False)))
-        prefix=self.managed_step(dict(operation='church-visit',state=state,input=dict(action=3,close=False)))
-        self.assertIn('confirmation',result['unsupported'])
-        self.assertEqual(result['state'],prefix['state'])
-        self.assertEqual(result['randomDraws'],prefix['randomDraws'])
+        for confirmations in ([],[False],[True],[False,True]):
+            with self.subTest(confirmations=confirmations):
+                services=[0xd3]*max(1,len(confirmations))
+                native,managed=self.compare(dict(operation='church-visit',state=state,input=dict(
+                    action=3,services=services,confirmations=confirmations,close=False)))
+                self.assertEqual(native['templeDialog']['confirmationPending'],not confirmations)
+                self.assertEqual(native['randomDraws'],[])
+                self.assertEqual(0xd3 in native['templeDialog']['enabledServices'],not any(confirmations))
+
+    def test_temple_attribute_questions_all_four_services_and_funds(self):
+        for attribute in range(4):
+            for proceed,funded in ((False,True),(True,True),(True,False)):
+                with self.subTest(attribute=attribute,proceed=proceed,funded=funded):
+                    state=self.temple_entry_state();data=bytearray.fromhex(state['data'])
+                    if not funded:
+                        state=step(dict(operation='bank-deposit',state=state,input={}))['state']
+                        data=bytearray.fromhex(state['data'])
+                    struct.pack_into('<5H',data,0x4e1e,1,4+attribute,0xfffc,2,0)
+                    if not funded:struct.pack_into('<I',data,0x4c62,0)
+                    state['data']=data.hex()
+                    state=step(dict(operation='player-expiry',state=state,input=dict(elapsed=1)))['state']
+                    native,_=self.compare(dict(operation='church-visit',state=state,input=dict(
+                        action=3,services=[0xd3+attribute],confirmations=[proceed],close=True)))
+                    after=bytes.fromhex(native['state']['data'])
+                    self.assertEqual(after[0x4cf4+attribute],0 if proceed and funded else 252)
+                    self.assertTrue(native['templeDialog']['wholeCallerCompleted'])
+
+    def test_temple_attribute_confirmation_exact_payment_and_positive_modifier(self):
+        for modifier4 in (0,3):
+            for attribute in range(4):
+                with self.subTest(attribute=attribute,modifier4=modifier4):
+                    state=step(dict(operation='bank-deposit',state=self.temple_entry_state(),input={}))['state']
+                    data=bytearray.fromhex(state['data'])
+                    struct.pack_into('<I',data,0x4c62,3000)
+                    struct.pack_into('<5H',data,0x4e1e,1,4+attribute,0xfffc,2,0)
+                    state['data']=data.hex()
+                    state=step(dict(operation='player-expiry',state=state,input=dict(elapsed=1)))['state']
+                    if modifier4:
+                        data=bytearray.fromhex(state['data'])
+                        struct.pack_into('<5H',data,0x4e1e,1,4+attribute,modifier4,4,0)
+                        state['data']=data.hex()
+                        state=step(dict(operation='player-expiry',state=state,input=dict(elapsed=1)))['state']
+                    native,_=self.compare(dict(operation='church-visit',state=state,input=dict(action=3,
+                        services=[0xd3+attribute],confirmations=[True] if modifier4==0 else [],close=True)))
+                    after=bytes.fromhex(native['state']['data'])
+                    self.assertEqual(after[0x4cf4+attribute],0)
+                    self.assertEqual(after[0x4cf0+attribute],modifier4)
+                    self.assertEqual(struct.unpack_from('<I',after,0x4c62)[0],0)
 
     def test_bank_deposit_native_nested_fixed_variable_purses_and_wrap(self):
         for variant in ('original','purse-mixed','variable','fixed','purse-nested','weightless','bulkless','wrap'):

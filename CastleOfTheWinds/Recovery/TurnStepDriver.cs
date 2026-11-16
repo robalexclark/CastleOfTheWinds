@@ -585,16 +585,33 @@ internal static class TurnStepDriver
                     }
                     if (queueOperation.GetString() == "church-visit" && queueSnapshot.Church is not null)
                     {
+                        bool[] confirmations = input.TryGetProperty("confirmations", out var answers)
+                            ? answers.EnumerateArray().Select(answer => answer.GetBoolean()).ToArray() : [];
+                        int confirmationIndex = 0, serviceIndex = 0;
                         if (input.TryGetProperty("services", out var services))
                             foreach (var service in services.EnumerateArray())
                             {
+                                serviceIndex++;
                                 queueSnapshot = session.UseChurchService(service.GetUInt16());
+                                if (queueSnapshot.Church?.Confirmation is { } question)
+                                {
+                                    modalMessages.Add(question.Text);
+                                    if (confirmationIndex == confirmations.Length)
+                                    {
+                                        if (serviceIndex != services.GetArrayLength() || !input.TryGetProperty("close", out var pendingClose) || pendingClose.GetBoolean())
+                                            throw new ArgumentException("Resolve the pending Temple question before another service or Exit.");
+                                        break;
+                                    }
+                                    queueSnapshot = session.ResolveChurchServiceConfirmation(confirmations[confirmationIndex++]);
+                                }
                                 int frames = 0;
                                 while (queueSnapshot.Casting is { Phase: "animation" } animation && frames++ < 512)
                                     queueSnapshot = session.AdvanceCast(animation.Id, animation.Sequence);
                                 if (queueSnapshot.Casting is { Phase: "animation" }) throw new InvalidOperationException("Temple animation exceeded512 frames.");
                                 if (queueSnapshot.Message.Length != 0) modalMessages.Add(queueSnapshot.Message);
                             }
+                        if (confirmationIndex != confirmations.Length)
+                            throw new ArgumentException("Unused Temple confirmation decisions.");
                         queueSnapshot = session.Snapshot();
                         if (!input.TryGetProperty("close", out var closeChurch) || closeChurch.GetBoolean())
                             queueSnapshot = session.CloseChurch();

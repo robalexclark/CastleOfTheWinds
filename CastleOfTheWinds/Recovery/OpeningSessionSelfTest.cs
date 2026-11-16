@@ -295,6 +295,35 @@ public static class OpeningSessionSelfTest
             "The temple's restore-intelligence service did not clear both modifiers, charge 3000 and keep the dialog open.");
         Require(restoration.CloseChurch().Church is null, "The attribute-restoration temple dialog did not close.");
 
+        var temporary = new OpeningGameSession(image, [72, 45, 72, 41], randomSeed: 0x10203040, timeProvider: CleanStartClock());
+        byte[] temporaryData = temporary.Data.ToArray();
+        PlayerAttributeEffects.Apply(temporaryData, image, 1, -3, flags: 2);
+        temporaryData.CopyTo(temporary.Data);
+        ItemStore.Put32(temporary.Data, 0x4c62, 5000);
+        for (int i = 0; i < 4; i++) temporary.MovePlayerInput(5);
+        if (Environment.GetEnvironmentVariable("COTW_PREPARED_ENDING_SAVE_PATH") is { Length: > 0 } confirmationPath)
+            File.WriteAllBytes(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(confirmationPath))!, "temple-confirmation.sav"), temporary.EncodeApplicationSave());
+        temporary.MovePlayerInput(5);
+        byte[] beforeQuestion = temporary.Data.ToArray();
+        ItemStore.Put(beforeQuestion, 0xcc2, 0xd4);
+        var question = temporary.UseChurchService(0xd4);
+        Require(question.Church?.Confirmation?.Text == OriginalTextRecovery.Read(image, 0x3ff) && temporary.Data.SequenceEqual(beforeQuestion),
+            "Temporary restoration must ask before payment, attribute changes or elapsed time.");
+        try { temporary.CloseChurch(); throw new InvalidDataException("Temple closed during confirmation."); }
+        catch (ArgumentException) { }
+        try { temporary.EncodeApplicationSave(); throw new InvalidDataException("Temple saved during confirmation."); }
+        catch (NotSupportedException) { }
+        var declined = temporary.ResolveChurchServiceConfirmation(false);
+        Require(declined.Church?.Confirmation is null && temporary.Data.SequenceEqual(beforeQuestion) &&
+            declined.Church!.Services.Single(service => service.Id == 0xd4).Enabled, "Declining restoration changed payment, attributes or availability.");
+        temporary.UseChurchService(0xd4);
+        var accepted = temporary.ResolveChurchServiceConfirmation(true);
+        Require(temporary.Data[0x4cf5] == 0 && accepted.Wallet + accepted.Bank == declined.Wallet + declined.Bank - 3000 &&
+            !accepted.Church!.Services.Single(service => service.Id == 0xd4).Enabled, "Confirmed restoration did not charge once and disable its service.");
+        try { temporary.ResolveChurchServiceConfirmation(true); throw new InvalidDataException("Temple charged a duplicate confirmation."); }
+        catch (ArgumentException) { }
+        temporary.CloseChurch();
+
         string removeCursePath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..", "CastleOfTheWinds/evidence/ghidra/remove-curse-spell-cast-episode-1.json.gz"));
         using var removeCurseFile = File.OpenRead(removeCursePath); using var removeCurseZip = new GZipStream(removeCurseFile, CompressionMode.Decompress);
         using var removeCurseOracle = JsonDocument.Parse(removeCurseZip);
