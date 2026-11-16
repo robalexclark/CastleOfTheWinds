@@ -399,20 +399,14 @@ public static class HealingItemUseSelfTest
         CheckSupportedPropertyVariant(games[0], malformedType102);
         byte[] malformedDetection = Convert.FromHexString(root.GetProperty("traces").EnumerateArray().First(trace => trace.GetProperty("kind").GetByte() == 1 && trace.GetProperty("subtype").GetUInt16() == 5).GetProperty("itemHex").GetString()!);
         malformedDetection[16]++;
-        ushort malformedDetectionHandle = AttachItem(session, games[0], malformedDetection);
-        if (session.SnapshotBagComposition().Bag.Single(item => item.Handle == malformedDetectionHandle).CanUse)
-            throw new InvalidDataException("A modified Detect Objects item record was admitted for use.");
+        CheckSupportedPropertyVariant(games[0], malformedDetection);
         byte[] guardedData = session.Data.ToArray(); var guardedRecords = session.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray()); bool refused = false;
-        try { session.UseBagComposition(malformedDetectionHandle); }
-        catch (NotSupportedException error) when (error.Message == "This item-use effect is still being reconstructed.") { refused = true; }
-        if (!refused || !session.Data.SequenceEqual(guardedData) || session.ItemRecords.Count != guardedRecords.Count ||
-            guardedRecords.Any(pair => !session.ItemRecords.TryGetValue(pair.Key, out var raw) || !raw.SequenceEqual(pair.Value)))
-            throw new InvalidDataException("Modified Detect Objects use did not refuse before changing game state.");
         foreach (var (trapKind, trapSubtype) in new[] { ((byte)1, (ushort)8), ((byte)2, (ushort)9) })
         {
             byte[] malformedTrap = Convert.FromHexString(root.GetProperty("traces").EnumerateArray().First(trace =>
                 trace.GetProperty("kind").GetByte() == trapKind && trace.GetProperty("subtype").GetUInt16() == trapSubtype).GetProperty("itemHex").GetString()!);
             malformedTrap[16]++;
+            if (trapKind == 1) { CheckSupportedPropertyVariant(games[0], malformedTrap); continue; }
             ushort malformedTrapHandle = AttachItem(session, games[0], malformedTrap);
             if (session.SnapshotBagComposition().Bag.Single(item => item.Handle == malformedTrapHandle).CanUse)
                 throw new InvalidDataException("A modified Detect Traps item record was admitted for use.");
@@ -428,6 +422,7 @@ public static class HealingItemUseSelfTest
             byte[] malformedMonster = Convert.FromHexString(root.GetProperty("traces").EnumerateArray().First(trace =>
                 trace.GetProperty("kind").GetByte() == monsterKind && trace.GetProperty("subtype").GetUInt16() == monsterSubtype).GetProperty("itemHex").GetString()!);
             malformedMonster[16]++;
+            if (monsterKind == 1) { CheckSupportedPropertyVariant(games[0], malformedMonster); continue; }
             ushort malformedMonsterHandle = AttachItem(session, games[0], malformedMonster);
             if (session.SnapshotBagComposition().Bag.Single(item => item.Handle == malformedMonsterHandle).CanUse)
                 throw new InvalidDataException("A modified Detect Monsters item record was admitted for use.");
@@ -1579,13 +1574,7 @@ public static class HealingItemUseSelfTest
             throw new InvalidDataException("Map scroll property variant did not reveal the map, identify and consume, and charge100 units.");
 
         byte[] malformed = item.ToArray(); malformed[16]++;
-        ushort malformedHandle = AttachItem(session, image, malformed); byte[] guardedData = session.Data.ToArray();
-        var guardedRecords = session.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray()); bool refused = false;
-        try { session.UseBagComposition(malformedHandle); }
-        catch (NotSupportedException error) when (error.Message == "This item-use effect is still being reconstructed.") { refused = true; }
-        if (!refused || session.SnapshotBagComposition().Bag.Single(entry => entry.Handle == malformedHandle).CanUse || !guardedData.SequenceEqual(session.Data) ||
-            session.ItemRecords.Count != guardedRecords.Count || guardedRecords.Any(pair => !session.ItemRecords.TryGetValue(pair.Key, out var raw) || !raw.SequenceEqual(pair.Value)))
-            throw new InvalidDataException("A modified map scroll did not refuse before mutation.");
+        CheckSupportedPropertyVariant(image, malformed);
     }
 
     static void CheckLevitationScrollSession(NeImage image, byte[] definitions, byte[] spells)
@@ -1770,6 +1759,20 @@ public static class HealingItemUseSelfTest
             new(session.Data[0x4d1d], session.Data[0x4d1c]), expectedRandom);
         if (random != 0 || !before.Bag.Single(entry => entry.Handle == handle).CanUse) throw new InvalidDataException("Native detection item was not offered as usable.");
         var started = session.UseBagComposition(handle);
+        if ((ItemStore.Word(item, 12) & 0x3ff) != 105)
+        {
+            // Original2096 is synchronous presentation-only. Direct callbacks now
+            // finish through the native ordered item boundary;105 retains its cursor.
+            if (started.Casting is not null || started.Message != detectMessage ||
+                started.Clock - clockBefore != ActionCostRules.ScaleRatio(100, ItemStore.Word(session.Data, 0x4d16), ItemStore.Word(session.Data, 0x4d14)) ||
+                ItemStore.Read32(session.Data, 0x4eb2) != expectedRandom || session.Data[knowledgeOffset] != (byte)(knowledgeBefore | (1 << (subtype & 7))) ||
+                started.Bag.Any(entry => entry.Handle == handle) || session.ItemRecords.ContainsKey(handle) ||
+                detectMonsters && (ItemStore.Word(session.Data, 0x4942) != 1 ||
+                    !session.Data.Slice(0x4e1e, 10).SequenceEqual(Convert.FromHexString("1e005d00ffff00000000"))) ||
+                !session.Data.Slice(0xce2, expectedMap.Length).SequenceEqual(expectedMap))
+                throw new InvalidDataException("Direct detection callback differs from native map, counter, timer, message, identification, RNG, time or consumption.");
+            return;
+        }
         if (started.Casting is not { SpellIndex: 1, Phase: "animation", Sequence: 0 } || started.Clock != clockBefore ||
             ItemStore.Read32(session.Data, 0x4eb2) != randomBefore || session.Data[knowledgeOffset] != knowledgeBefore ||
             started.Bag.All(entry => entry.Handle != handle))

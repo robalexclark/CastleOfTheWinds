@@ -1311,7 +1311,7 @@ def step(request):
         elapsed = inputs.get('elapsed')
         if set(inputs) - {'elapsed', 'animationClockCentiseconds'} or type(elapsed) is not int or not 0 <= elapsed <= 65535:
             raise ValueError('Player expiry requires an unsigned elapsed time')
-        env['call'](17, 0x02e4, [elapsed, word(0x4ce6), 0x4e1e])
+        env['call'](17, 0x02e4, [elapsed, 0x4ce6, 0x4e1e])
     elif operation == 'turn':
         elapsed, stop = request['input']['elapsed'], request['input']['stop']
         if type(elapsed) is not int or not 0 <= elapsed <= 65535 or not isinstance(stop, bool):

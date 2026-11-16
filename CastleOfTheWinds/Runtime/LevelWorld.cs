@@ -1722,7 +1722,7 @@ internal sealed class LevelWorld
         combatMessages.Add(OriginalTextRecovery.Read(image, 0x2b4));
         EnterRuneReturn(destination);
         ItemStore.Put(Data, 0x508, 0);
-    }, RevealMap));
+    }, RevealMap, RevealObjects));
     internal void RecoverNegativeAttributes()
     {
         for (int attribute = 0; attribute < 4; attribute++)

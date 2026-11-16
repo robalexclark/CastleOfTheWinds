@@ -142,6 +142,59 @@ class TurnDriverTest(unittest.TestCase):
         self.assertNotIn('error', response)
         return response
 
+    def test_contextual_item_callbacks_reuse_native_map_and_detection_operations(self):
+        for effect,param,animation in ((58,1,0),(58,65535,0),(92,0,1),(93,1,1),(93,65535,0),(95,0,1)):
+            with self.subTest(effect=effect,parameter=param):
+                state,handle=self.inventory_transfer_state(1,2)
+                state=step(dict(operation='inventory-transfer',state=state,input=dict(handle=handle,destination='hand')))['state']
+                state=dict(state,records=dict(state['records']));data=bytearray.fromhex(state['data']);raw=bytearray.fromhex(state['records'][str(handle)])[:22]
+                struct.pack_into('<H',data,0xb6,animation);raw[10]=0x11
+                struct.pack_into('<5H',raw,12,0x1000|effect,0,param,0x1234,0x5678)
+                state['data']=data.hex();state['records'][str(handle)]=raw.hex()
+                native,_=self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7,animationClockCentiseconds=list(range(0,102400,100)))))
+                self.assertEqual(native['nativeDrawingCalls'],1 if effect in (92,95) or effect==93 and param==1 else 0)
+
+    def test_contextual_items_preserve_real_cached_map_objects_trap_rng_and_order(self):
+        with gzip.open(ROOT/'analysis/recovery/episode-1-global-cache-arena-regression.json.gz','rt') as stream:source=json.load(stream)['state']
+        data=bytearray.fromhex(source['data']);clock=struct.unpack_from('<I',data,0x3cfa)[0];records=dict(source['records'])
+        registry=bytes.fromhex(records[str(struct.unpack_from('<H',data,0x4eba)[0])])
+        for index in range(struct.unpack_from('<H',registry)[0]):
+            actor=struct.unpack_from('<H',registry,4+index*2)[0];raw=bytearray.fromhex(records[str(actor)]);struct.pack_into('<I',raw,14,clock+100000);records[str(actor)]=raw.hex()
+        source=dict(source,records=records)
+        made=step(dict(operation='item-factory',state=source,input=dict(kind=1,subtype=2,mode=64,depth=3,attachToBag=True)))
+        handle=made['result'];original=step(dict(operation='inventory-transfer',state=made['state'],input=dict(handle=handle,destination='hand')))['state']
+        template=bytes.fromhex(original['records'][str(handle)])
+        cases=(('mixture',[(58,1),(92,0),(95,0)]),('reverse',[(95,0),(92,0),(58,0)]),
+               ('scheduled',[(0x8000|58,1),(0x8000|92,0),(0x8000|95,0)]),
+               ('counter',[(93,2),(93,65535)]),('scheduled-counter',[(0x805d,65535),(93,1)]),
+               ('cooled-bridge',[(0x4069,0),(95,0)]),('allocation-false',[(92,0),(0x8000|95,0),(58,0)]))
+        for label,effects in cases:
+            with self.subTest(case=label):
+                candidate=dict(original,records=dict(original['records']));data=bytearray.fromhex(candidate['data']);struct.pack_into('<H',data,0xb6,1)
+                raw=bytearray(template[:12])+bytearray([0x5a]*140);raw[10]=0xe0|len(effects);struct.pack_into('<I',raw,2,0x89abcdef)
+                name=candidate['nextHandle'];candidate['records'][str(name)]=b'A contextual item\0'.hex();candidate['nextHandle']=name+2;struct.pack_into('<H',raw,6,name)
+                for i,(effect,param) in enumerate(effects):
+                    struct.pack_into('<5H',raw,12+i*10,0x1000|effect,40 if effect&0x8000 else 0,param,0x1234,0x5678)
+                    if effect&0x4000:struct.pack_into('<I',raw,18+i*10,struct.unpack_from('<I',data,0x3cfa)[0])
+                candidate['records'][str(handle)]=raw.hex();candidate['data']=data.hex()
+                if label=='allocation-false':candidate=step(dict(operation='queue-effect-insert',state=candidate,input=dict(queue='player',duration=5,type=35,parameter=65535,arg0=0,arg1=0)))['state']
+                request=dict(operation='item-use-command',state=candidate,input=dict(selectionIndex=7,animationClockCentiseconds=list(range(0,102400,100))))
+                if label=='allocation-false':request['scheduledQueueAllocationOutcomes']=[False,False]
+                native,_=self.compare(request)
+                if label in ('mixture','reverse'):self.assertGreater(len(native['randomDraws']),0,'Real far traps must exercise native RNG.')
+                if label=='scheduled-counter':
+                    after=bytes.fromhex(native['state']['data']);self.assertEqual(struct.unpack_from('<H',after,0x4ce6)[0],0,'Direct93 must not insert a second timer.')
+                if label in ('scheduled','scheduled-counter'):self.compare(dict(operation='player-expiry',state=native['state'],input=dict(elapsed=10,animationClockCentiseconds=list(range(0,102400,100)))))
+        # Real map mutation precedes an unintegrated105; atomic refusal retains the
+        # nonempty cached floors, all original allocations and source context.
+        raw=bytearray(template[:12])+bytearray(20);raw[10]=0x22
+        struct.pack_into('<5H',raw,12,0x105c,0,0,0,0);struct.pack_into('<5H',raw,22,0x1069,0,0,0,0)
+        candidate=dict(original,records=dict(original['records'],**{str(handle):raw.hex()}))
+        refused=self.managed_step(dict(operation='item-use-selection',state=candidate,input=dict(selectionIndex=7)))
+        self.assertIn('1080:070a',refused['unsupported'])
+        for field in ('data','records','nextHandle','levelCaches'):self.assertEqual(refused['state'].get(field),candidate.get(field))
+        self.assertEqual(refused['randomDraws'],[]);self.assertEqual(refused['messages'],[])
+
     def test_native_zero_type_expiry_remains_valid_scheduler_input(self):
         state=dict(self.traces[0]['before'],records=dict(self.traces[0]['before']['records']))
         data=bytearray.fromhex(state['data']);data[0x4d28]=17

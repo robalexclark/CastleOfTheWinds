@@ -1,5 +1,5 @@
 {
-  "scope": "Reviewed syntactic record-comparison candidates in OpeningGameSession, InvisibilityPotionRules and CurePoisonItemRules. Includes direct/slice SequenceEqual, MatchesExceptKnowledgeBit delegation and variable-index byte loops. Price/property checks, other files, aliases and alternative forms still require semantic review; these existing debts do not authorize new admissions.",
+  "scope": "Reviewed syntactic record-comparison candidates in OpeningGameSession, InvisibilityPotionRules and CurePoisonItemRules. Includes direct/slice SequenceEqual, MatchesExceptKnowledgeBit delegation and variable-index byte loops. Price/property checks, other files, aliases and alternative forms still require semantic review; these existing debts do not authorize new admissions. Remaining CurePoison comparisons are E1 component recognizers after shared property dispatch; other runtime price/shape/modal admissions still require semantic audit.",
   "rows": [
     {
       "path": "Game/CurePoisonItemRules.cs",
@@ -7,7 +7,7 @@
       "ledgerId": "e1-item-record-admission",
       "expiresAt": "episode-1-items",
       "reviewedAtCommit": "812bd78f",
-      "reason": "Existing Cure Poison whole-record templates, including stored price/name/layout, restrict native1068:1522 type120 use."
+      "reason": "Retained CurePoison component/evidence recognizer; Episode I production Use already dispatches recovered120 by properties. This syntactic row does not assert a current E1 runtime admission or general item lifecycle."
     },
     {
       "path": "Game/CurePoisonItemRules.cs",
@@ -15,23 +15,7 @@
       "ledgerId": "e1-item-record-admission",
       "expiresAt": "episode-1-items",
       "reviewedAtCommit": "812bd78f",
-      "reason": "Delegated byte-loop implements the existing Cure Poison template restriction."
-    },
-    {
-      "path": "Runtime/OpeningGameSession.cs",
-      "statement": "static bool IsDetectMonstersItem(ReadOnlySpan<byte> item) => MatchesExceptKnowledgeBit(item, DetectMonstersItem) || IsDetectMonstersScroll(item);",
-      "ledgerId": "e1-item-record-admission",
-      "expiresAt": "episode-1-items",
-      "reviewedAtCommit": "812bd78f",
-      "reason": "Existing Detect Monsters potion template restricts native1068:1522 type93 use."
-    },
-    {
-      "path": "Runtime/OpeningGameSession.cs",
-      "statement": "if (index is not (9 or 10) && item[index] != expected[index]) return false;",
-      "ledgerId": "e1-item-record-admission",
-      "expiresAt": "episode-1-items",
-      "reviewedAtCommit": "812bd78f",
-      "reason": "Delegated byte-loop implements the existing detection record restriction."
+      "reason": "Retained CurePoison component/evidence recognizer; Episode I production Use already dispatches recovered120 by properties. This syntactic row does not assert a current E1 runtime admission or general item lifecycle."
     }
   ]
 }

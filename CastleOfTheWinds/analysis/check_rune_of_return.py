@@ -88,8 +88,8 @@ def run_case(name, source_level, seed=0x6a09e667, cached_floors=(), blocker_at_u
     if blocker_at_expiry: add_helm_blocker()
     expiry_messages = []
     if word(0x4e1e) != 0:
-        before = len(messages); queue = word(0x4ce6)
-        call(17, 0x02e4, [10, queue, 0x4e1e])
+        before = len(messages)
+        call(17, 0x02e4, [10, 0x4ce6, 0x4e1e])
         expiry_messages = messages[before:]
     after_expiry = dict(level=word(0x96), random=dword(0x4eb2), clock=dword(0x3cfa), pendingFlag=word(0x508), current=data(0x4e1e, 10).hex(),
                         queueHandle=word(0x4ce6), messages=expiry_messages, transitionArgs=[list(args) for args in transition_args],

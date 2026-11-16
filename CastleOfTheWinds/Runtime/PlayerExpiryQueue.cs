@@ -225,7 +225,23 @@ internal static class PlayerExpiryQueue
         }
         else throw new ArgumentOutOfRangeException(nameof(effect));
     }
-    internal static bool SupportsItemProducer(TimedEffect effect) => SupportsScalar(effect.Type) || WorldEffectQueue.IsEpisodeOneNoOp(effect.Type) || effect.Type is >= 35 and <= 39 or 60 or 61 or 62 or 63 or 70 or 71 or 72 or 73;
+    internal static bool SupportsContextualItem(ushort type) => type is 58 or 92 or 93 or 95;
+    // Native070a context callbacks;2096 is presentation-only (no gameplay/RNG writes).
+    // The descriptor producer, never this dispatcher, owns timer insertion.
+    internal static string? ApplyContextualItem(byte[] data, ItemStore items, NeImage image, TimedEffect effect, Func<bool,string>? revealMap, Action? revealObjects = null)
+    {
+        if (effect.Type == 92 && revealObjects is not null)
+        { revealObjects(); return OriginalTextRecovery.Read(image, 0x379); }
+        return effect.Type switch
+        {
+            58 => revealMap is null ? throw new NotSupportedException("Map reveal callback requires a level handler.") : revealMap(effect.Parameter != 1), // recovery-guard: e1-player-expiry
+            92 => RevealObjects(data, items, image),
+            93 => ApplyResistanceChange(data, image, effect, CombatDataRecovery.ReadResistanceMessages(image)),
+            95 => RevealTraps(data, image),
+            _ => throw new ArgumentOutOfRangeException(nameof(effect))
+        };
+    }
+    internal static bool SupportsItemProducer(TimedEffect effect) => SupportsScalar(effect.Type) || SupportsContextualItem(effect.Type) || WorldEffectQueue.IsEpisodeOneNoOp(effect.Type) || effect.Type is >= 35 and <= 39 or 60 or 61 or 62 or 63 or 70 or 71 or 72 or 73;
     // Native1080:0000 storage only. Failure after an earlier-head swap keeps that
     // publication but leaves the pending delta bytes untouched.
     internal static bool TryInsertItemEffect(byte[] data, ItemStore items, TimedEffect effect, Action memoryWarning)
@@ -285,7 +301,7 @@ internal static class PlayerExpiryQueue
         }
         Put(data, currentOffset, current);
     }
-    internal static string[] Advance(byte[] data, ItemStore items, NeImage image, ushort elapsed, Action? expireRuneOfReturn = null, Func<bool, string>? revealMap = null)
+    internal static string[] Advance(byte[] data, ItemStore items, NeImage image, ushort elapsed, Action? expireRuneOfReturn = null, Func<bool, string>? revealMap = null, Action? revealObjects = null)
     {
         var (current, pending) = Read(data, items); int previousCount = pending.Count;
         ushort[]? resistanceMessages = null; List<string> messages = [];
@@ -300,17 +316,15 @@ internal static class PlayerExpiryQueue
                 if (expireRuneOfReturn is null) throw new NotSupportedException("Rune of Return expiry requires a level-transition handler."); // recovery-guard: e1-player-expiry
                 expireRuneOfReturn();
             }
-            else if (DetectObjects(effect)) messages.Add(RevealObjects(data, items, image));
-            else if (DetectTraps(effect)) messages.Add(RevealTraps(data, image));
+            else if (SupportsContextualItem(effect.Type))
+            {
+                string? message = ApplyContextualItem(data, items, image, effect, revealMap, revealObjects);
+                if (message is not null) messages.Add(message);
+            }
             else if (Speed(effect))
                 messages.Add(ApplySpeedChange(data, image, effect, fastness: false));
             else if (effect.Type == 57)
                 messages.Add(ChangeInventoryWeight(data, items, image, remove: false));
-            else if (effect.Type == 58)
-            {
-                if (revealMap is null) throw new NotSupportedException("Map reveal expiry requires a level handler."); // recovery-guard: e1-player-expiry
-                messages.Add(revealMap(effect.Parameter != 1));
-            }
             else
             {
                 resistanceMessages ??= CombatDataRecovery.ReadResistanceMessages(image);
