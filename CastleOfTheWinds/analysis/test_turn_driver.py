@@ -142,6 +142,100 @@ class TurnDriverTest(unittest.TestCase):
         self.assertNotIn('error', response)
         return response
 
+    def test_ordered_target_producers_finish_item_and_continue_descriptors_without_cursor(self):
+        for index in (2,3,6,7,13,15,16,23,24,28,29,31,33,34,35):
+            with self.subTest(index=index):
+                state,handle=self.inventory_transfer_state(1,2)
+                state=step(dict(operation='inventory-transfer',state=state,input=dict(handle=handle,destination='hand')))['state']
+                state=dict(state,records=dict(state['records']));data=bytearray.fromhex(state['data']);struct.pack_into('<H',data,0x4d00,0)
+                raw=bytearray.fromhex(state['records'][str(handle)])[:12]+bytearray([0x5a]*140);raw[10]=0xe2;struct.pack_into('<I',raw,2,0x89abcdef)
+                name=state['nextHandle'];state['records'][str(name)]=b'A targeting item\0'.hex();state['nextHandle']=name+2;struct.pack_into('<H',raw,6,name)
+                struct.pack_into('<5H',raw,12,0x1069,0,index,0x1234,0x5678)
+                struct.pack_into('<5H',raw,22,0x1003,0,1,0x1111,0x2222)
+                state['data']=data.hex();state['records'][str(handle)]=raw.hex()
+                native,_=self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
+                after=bytes.fromhex(native['state']['data']);self.assertNotIn(str(handle),native['state']['records'])
+                self.assertEqual(struct.unpack_from('<HH',after,0x32a),(0x29,0));self.assertEqual(struct.unpack_from('<H',after,0x32e)[0],100)
+                self.assertEqual(struct.unpack_from('<H',after,0x830)[0],index);self.assertEqual(struct.unpack_from('<H',after,0x4c28)[0],0)
+                self.assertEqual(after[0x4d00:0x4d02],bytes(2));self.assertEqual(after[0x3cfa:0x3cfe],data[0x3cfa:0x3cfe])
+
+    def test_ordered_target_producer_mixtures_pending_overwrite_and_continuations(self):
+        cases=(('target-then-scalar',1,[(105,2),(3,1)],False),('ordinary-client',1,[(105,2),(3,1)],False),('last-target-wins',1,[(105,2),(105,6)],True),
+            ('scheduled-after-target',1,[(105,2),(0x8023,65535),(3,1)],True),
+            ('cooldown-skipped-target',1,[(0x4069,3),(105,2)],True),('kind5-cost50',5,[(105,2),(3,1)],True),
+            ('blocking-identify',1,[(105,2),(105,10)],None),('scheduled105',1,[(105,2),(0x8069,2)],None))
+        for label,kind,effects,cancel in cases:
+            with self.subTest(case=label):
+                state,handle=self.inventory_transfer_state(kind,10 if kind==5 else 2)
+                state=step(dict(operation='inventory-transfer',state=state,input=dict(handle=handle,destination='hand')))['state']
+                state=dict(state,records=dict(state['records']));data=bytearray.fromhex(state['data']);struct.pack_into('<H',data,0x4d00,0);struct.pack_into('<HH',data,0x412c,2048,2048)
+                if label=='ordinary-client':struct.pack_into('<HH',data,0x412c,struct.unpack_from('<H',data,0x495e)[0]*32,struct.unpack_from('<H',data,0x4d68)[0]*32)
+                raw=bytearray.fromhex(state['records'][str(handle)])[:12]+bytearray(10*len(effects));raw[10]=(len(effects)<<4)|len(effects)
+                for i,(effect,param) in enumerate(effects):
+                    struct.pack_into('<5H',raw,12+i*10,0x1000|effect,40 if effect&0x8000 else 0,param,0x1234,0x5678)
+                    if effect&0x4000:struct.pack_into('<I',raw,18+i*10,struct.unpack_from('<I',data,0x3cfa)[0])
+                state['data']=data.hex();state['records'][str(handle)]=raw.hex()
+                if cancel is None:
+                    refused=self.managed_step(dict(operation='item-use-selection',state=state,input=dict(selectionIndex=7)))
+                    self.assertIn('1030:019c' if label=='blocking-identify' else '1080:0332',refused['unsupported'])
+                    for field in ('data','records','nextHandle'):self.assertEqual(refused['state'][field],state[field])
+                    self.assertEqual(refused['messages'],[]);self.assertEqual(refused['randomDraws'],[])
+                    continue
+                initial,_=self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
+                after=bytes.fromhex(initial['state']['data']);self.assertEqual(struct.unpack_from('<H',after,0x32e)[0],50 if kind==5 else 100)
+                self.assertEqual(struct.unpack_from('<H',after,0x830)[0],6 if label=='last-target-wins' else 2)
+                inputs=dict(selectionIndex=7,animationClockCentiseconds=list(range(0,102400,100)))
+                if cancel:inputs['cancel']=True
+                else:inputs['target']=[data[0x4d1d],data[0x4d1c]]
+                native,_=self.compare(dict(operation='item-use-command',state=state,input=inputs))
+                self.assertTrue(native['oracleContract']['wholeInitialCommand']);self.assertFalse(native['oracleContract']['wholeTargetLifecycle'])
+                self.assertEqual(len(native['targetPrompts']),2 if label=='last-target-wins' else 1)
+
+    def test_ordered_target_item_phase_two_closes_real_shop_before_queued_return(self):
+        for kind,subtype,mode in ((1,2,64),(5,10,6)):
+            with self.subTest(kind=kind):
+                source=dict(self.traces[0]['before'],records=dict(self.traces[0]['before']['records']))
+                data=bytearray.fromhex(source['data']);struct.pack_into('<H',data,0x5ae,65535);source['data']=data.hex()
+                made=step(dict(operation='item-factory',state=source,input=dict(kind=kind,subtype=subtype,mode=mode,depth=8,attachToBag=True)))
+                handle=made['result'];candidate=step(dict(operation='inventory-transfer',state=made['state'],input=dict(handle=handle,destination='hand')))['state']
+                candidate=dict(candidate,records=dict(candidate['records']));data=bytearray.fromhex(candidate['data'])
+                item=bytearray.fromhex(candidate['records'][str(handle)])[:12]+bytearray(20);item[10]=0x22
+                struct.pack_into('<5H',item,12,0x1069,0,3,0x1234,0x5678);struct.pack_into('<5H',item,22,0x1003,0,1,0,0)
+                candidate['records'][str(handle)]=item.hex()
+                y,x=data[0x4d1c:0x4d1e];nx=x+1 if x<63 else x-1;action=3 if nx>x else 7
+                index=next(i for i in range(1,256) if struct.unpack_from('<H',data,0x4960+i*2)[0]==0)
+                obj=candidate['nextHandle'];candidate['nextHandle']=obj+2;candidate['records'][str(obj)]=bytes((0,0,0,0,0,12,0,0)).hex()
+                struct.pack_into('<H',data,0x4960+index*2,obj)
+                origin=0xce2+(y*64+x)*3;target=0xce2+(y*64+nx)*3
+                data[origin:origin+3]=bytes((1,0,0));data[target:target+3]=bytes((1,1,index));data[0x4d1e:0x4d20]=bytes((y,x))
+                for offset,value in ((0x4d88,1),(0x4d8a,0),(0x4cbc,0),(0x508,0)):struct.pack_into('<H',data,offset,value)
+                candidate['data']=data.hex();candidate=step(dict(operation='queued-movement',state=candidate,input=dict(action=action)))['state']
+                data=bytearray.fromhex(candidate['data']);self.assertEqual(data[0x4eb6],2);struct.pack_into('<H',data,0x4d00,0);candidate['data']=data.hex()
+                stock=struct.unpack_from('<H',data,0x52e)[0];self.assertNotEqual(stock,0)
+                native,_=self.compare(dict(operation='item-use-command',state=candidate,input=dict(selectionIndex=7,localDateTime='1993-08-07T14:22:09+00:00')))
+                after=bytes.fromhex(native['state']['data']);self.assertEqual(after[0x4eb6],1);self.assertEqual(struct.unpack_from('<H',after,0x5ae)[0],65535)
+                self.assertEqual(struct.unpack_from('<H',after,0x52e)[0],stock);self.assertEqual(struct.unpack_from('<H',after,0x32c)[0],0)
+                self.assertEqual(struct.unpack_from('<H',after,0x32a)[0],0x29);self.assertEqual(struct.unpack_from('<H',after,0x830)[0],3)
+                self.assertEqual(struct.unpack_from('<H',after,0x32e)[0],50 if kind==5 else 100)
+                self.assertEqual(str(handle) in native['state']['records'],kind==5)
+
+    def test_former_attribute_item_controls_distinguish_native_targets_from_other_producers(self):
+        for subtype in (29,34):
+            with self.subTest(subtype=subtype):
+                state,handle=self.inventory_transfer_state(1,subtype)
+                state=step(dict(operation='inventory-transfer',state=state,input=dict(handle=handle,destination='hand')))['state']
+                raw=bytearray.fromhex(state['records'][str(handle)]);raw[16]=(raw[16]+1)&255;struct.pack_into('<H',raw,12,0x1069)
+                state=dict(state,records=dict(state['records'],**{str(handle):raw.hex()}))
+                if subtype==34:
+                    self.assertEqual(struct.unpack_from('<H',raw,16)[0],65533)
+                    refused=self.managed_step(dict(operation='item-use-selection',state=state,input=dict(selectionIndex=7)))
+                    self.assertIsNotNone(refused['unsupported'])
+                    for field in ('data','records','nextHandle'):self.assertEqual(refused['state'][field],state[field])
+                    continue
+                self.assertEqual(struct.unpack_from('<H',raw,16)[0],2)
+                native,_=self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
+                self.assertNotIn(str(handle),native['state']['records']);self.assertEqual(struct.unpack_from('<H',bytes.fromhex(native['state']['data']),0x830)[0],2)
+
     def test_contextual_item_callbacks_reuse_native_map_and_detection_operations(self):
         for effect,param,animation in ((58,1,0),(58,65535,0),(92,0,1),(93,1,1),(93,65535,0),(95,0,1)):
             with self.subTest(effect=effect,parameter=param):
@@ -5255,7 +5349,7 @@ class TurnDriverTest(unittest.TestCase):
                         logical_heap_handles=True, allowed_data_differences=() if (kind, subtype) == (1, 6) else range(0x4140, 0x4144))
                 else:
                     refused = self.managed_step(dict(operation='item-use', state=identified['state'], input=dict(handle=handle)))
-                    self.assertEqual(refused['unsupported'], 'This item-use effect is still being reconstructed.')
+                    self.assertIn('1030:019c', refused['unsupported'])
                     for field in ('data', 'records', 'nextHandle'):
                         self.assertEqual(refused['state'][field], identified['state'][field])
                     self.assertEqual(normalize_level_caches(refused['state'].get('levelCaches') or {'memory': {}, 'disk': {}}),

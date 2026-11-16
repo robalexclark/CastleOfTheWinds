@@ -367,6 +367,7 @@ internal static class TurnStepDriver
                 string? itemUseUnsupported = null;
                 OpeningSnapshot? itemUseSnapshot = null;
                 string[] itemTargetPrompts = [];
+                string[] initialItemMessages = [];
                 bool cancelItemTarget = input.TryGetProperty("cancel", out var itemCancel) && itemCancel.GetBoolean();
                 bool resolveItemTarget = input.TryGetProperty("target", out _) || cancelItemTarget;
                 try
@@ -384,7 +385,13 @@ internal static class TurnStepDriver
                     if (itemUseSnapshot.Casting is { Phase: "target" } target &&
                         resolveItemTarget)
                     {
-                        itemTargetPrompts = [target.Text ?? string.Empty];
+                        // Initial1522 may emit several prompts and scalar notices before
+                        // its last pending target. Preserve every initial non-prompt event.
+                        string prompt = target.Text ?? string.Empty;
+                        string[] initialMessages = itemUseSnapshot.Message.Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
+                        itemTargetPrompts = initialMessages.Where(text => text == prompt).ToArray();
+                        if (itemTargetPrompts.Length == 0) itemTargetPrompts = [prompt];
+                        initialItemMessages = initialMessages.Where(text => text != prompt).ToArray();
                         string beforeTarget = JsonSerializer.Serialize(ExportState(session)); int beforeDraws = draws.Count;
                         try
                         {
@@ -409,7 +416,7 @@ internal static class TurnStepDriver
                 foreach (var pair in session.ObjectHandles) itemUseRecords.Add(pair.Value, session.MapObject(pair.Key).ToArray());
                 ushort itemUseFreeHandle = ItemStore.Word(session.Data, 0x4960);
                 if (itemUseFreeHandle != 0) itemUseRecords.Add(itemUseFreeHandle, session.FreeObjectRecord);
-                string[] itemUseMessages = itemUseSnapshot?.Message.Split("\r\n", StringSplitOptions.RemoveEmptyEntries) ?? [];
+                string[] itemUseMessages = initialItemMessages.Concat(itemUseSnapshot?.Message.Split("\r\n", StringSplitOptions.RemoveEmptyEntries) ?? []).ToArray();
                 return Result(session.Data.ToArray(), itemUseRecords, session.NextHandle, 0, itemUseMessages, draws,
                     evidenceReads, itemUseUnsupported, storyPage: itemUseSnapshot?.Story?.Id, levelCaches: session.StepCachePayloads,
                     targetPrompts: resolveItemTarget ? itemTargetPrompts : null, beforeUseMenu: beforeUseMenu);

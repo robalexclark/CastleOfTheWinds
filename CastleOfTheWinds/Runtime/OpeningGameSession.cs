@@ -1155,7 +1155,7 @@ public sealed class OpeningGameSession
         var pages = new List<(ushort Count, ushort First)>();
         var messages = new List<string>();
         bool parchment = false;
-        bool immediateExecuted = false;
+        bool immediateExecuted = false, targetProduced = false;
         uint now = ItemStore.Read32(Data, 0x3cfa);
         if ((planned[8] & 4) == 0) messages.Add(OriginalTextRecovery.Read(image, 0x13c));
         else
@@ -1203,6 +1203,26 @@ public sealed class OpeningGameSession
                         new TimedEffect(0, effect, ItemStore.Word(planned, offset+4), ItemStore.Word(planned, offset+6), ItemStore.Word(planned, offset+8)), messages.Add);
                     ItemStore.Put(Data, 0x4c28, 0);
                     continue;
+                }
+                else if (effect == 105 && WorldEffectQueue.IsTargetSpell(ItemStore.Word(planned, offset+4)))
+                {
+                    // Original01e0/07b4 RETURNS with globals032a/0830 pending.
+                    //1522 keeps executing descriptors, then consumes/stores032e now.
+                    immediateExecuted = true;
+                    ItemStore.Put(Data, 0x4c28, handle);
+                    levels.BeginChargedTarget(ItemStore.Word(planned, offset+4));
+                    targetProduced = true;
+                    messages.Add(OriginalTextRecovery.Read(image, 0x206));
+                    ItemStore.Put(Data, 0x4c28, 0);
+                    continue;
+                }
+                else if (effect == 105)
+                {
+                    ushort producer = ItemStore.Word(planned, offset+4);
+                    string missingOperation = producer == 10
+                        ? "Native1080:070a/10a8:1308/1030:019c blocking Identify inside ordered1068:1522 requires its modal return continuation."
+                        : $"Native1080:070a/10a8:01e0 non-target producer{producer} is not integrated with ordered1068:1522.";
+                    throw new NotSupportedException(missingOperation); // recovery-guard: e1-item-record-admission
                 }
                 else if (PlayerExpiryQueue.SupportsContextualItem(effect))
                 {
@@ -1329,6 +1349,7 @@ public sealed class OpeningGameSession
         {
             ItemStore.Put(Data, 0x32e, elapsed);
             if (wholeCommand) levels.FinishItemCommandInput();
+            else if (targetProduced) levels.FinishItemTargetInput(); // Existing legacy target-dispatch composition, not a whole caller claim.
         }
         else levels.AdvanceItemCommand(elapsed, wholeCommand);
         if (item[0] is 1 or 2) return SnapshotCore(string.Join("\r\n", messages));
@@ -1357,17 +1378,6 @@ public sealed class OpeningGameSession
             bool gainLevelPotion = IsGainLevelPotion(item);
             bool learnSpell = IsSpellLearningScroll(item, spellDefinitions);
             bool charged = ChargedItemUseRules.TryRead(item, itemDefinitions, out var chargedUse);
-            if (ConsumedTargetScrollRules.TryRead(item, out ushort scrollTarget))
-            {
-                levels.BeginChargedTarget(scrollTarget);
-                world.Player.Data[0x3d7c + (item[1] >> 3)] |= (byte)(1 << (item[1] & 7));
-                ConsumeUsedItem();
-                ItemStore.Put(world.Player.Data, 0x32e, ActionCostRules.ScaleRatio(100, Word(0x4d16), Word(0x4d14)));
-                string pending = OriginalTextRecovery.Read(image, 0x206);
-                casting = new(Guid.NewGuid(), "target", 0, Position.X, Position.Y, [], Text: pending, SpellIndex: scrollTarget);
-                levels.FinishItemTargetInput();
-                return SnapshotCore(pending);
-            }
             if (charged)
             {
                 if (!ChargedItemUseRules.IsSupported(item, itemDefinitions))
@@ -1583,7 +1593,14 @@ public sealed class OpeningGameSession
                 PresentStoryPage(2);
                 message = "";
             }
-            else throw new NotSupportedException("This item-use effect is still being reconstructed.");
+            else
+            {
+                bool blockingIdentify = (item[8]&4)!=0 && ItemEffectRecordRules.HasLayout(item,item[10]&15) &&
+                    Enumerable.Range(0,item[10]&15).Any(i => (ItemStore.Word(item,12+i*10)&0x93ff)==0x1069 && ItemStore.Word(item,16+i*10)==10);
+                string missingOperation = blockingIdentify ? "Native1080:070a/10a8:1308/1030:019c blocking Identify inside ordered1068:1522 requires its modal return continuation."
+                    : "This item-use effect is still being reconstructed.";
+                throw new NotSupportedException(missingOperation); // recovery-guard: e1-item-record-admission
+            }
             if (!deferItemFinish) FinishItemUse();
             return SnapshotCore(message);
             });
@@ -1609,11 +1626,11 @@ public sealed class OpeningGameSession
                 if (PlayerExpiryQueue.SupportsItemProducer(new TimedEffect(0,(ushort)(word&0x3ff),0,0,0))) recovered = true;
                 continue;
             }
-            if (PlayerExpiryQueue.SupportsScalar((ushort)(word & 0x3ff)) || PlayerExpiryQueue.SupportsContextualItem((ushort)(word & 0x3ff)) || WorldEffectQueue.IsEpisodeOneNoOp((ushort)(word & 0x3ff)) || (word & 0x3ff) is 100 or 114 or 120 or 101 or 115 or >= 35 and <= 45 or 60 or 61 or 62 or 63 or 70 or 71 or 72 or 73) recovered = true;
+            if ((word & 0x3ff) == 105 && WorldEffectQueue.IsTargetSpell(ItemStore.Word(item, offset+4)) || PlayerExpiryQueue.SupportsScalar((ushort)(word & 0x3ff)) || PlayerExpiryQueue.SupportsContextualItem((ushort)(word & 0x3ff)) || WorldEffectQueue.IsEpisodeOneNoOp((ushort)(word & 0x3ff)) || (word & 0x3ff) is 100 or 114 or 120 or 101 or 115 or >= 35 and <= 45 or 60 or 61 or 62 or 63 or 70 or 71 or 72 or 73) recovered = true;
         }
         return recovered || !active;
     }
-    bool CanUseItem(ReadOnlySpan<byte> item) => IsSynchronousConsumable(item) || ConsumedTargetScrollRules.TryRead(item, out _) || IsDetectTrapsScroll(item) || IsDetectMonstersScroll(item) || IsShieldScrollItem(item) || IsLevitationScroll(item) || IsRuneOfReturnScroll(item) || IsPhaseDoorScroll(item) || IsSpellLearningScroll(item, spellDefinitions) || IsGainLevelPotion(item) || (item[0] == 2 && ResistancePotionRules.TryRead(item, out _)) || IsFixedRoomParchment(item) || (item[0] == 5 && ItemEffectRecordRules.HasLayout(item, item[10] & 15)) || ChargedItemUseRules.IsSupported(item, itemDefinitions);
+    bool CanUseItem(ReadOnlySpan<byte> item) => IsSynchronousConsumable(item) || IsDetectTrapsScroll(item) || IsDetectMonstersScroll(item) || IsShieldScrollItem(item) || IsLevitationScroll(item) || IsRuneOfReturnScroll(item) || IsPhaseDoorScroll(item) || IsSpellLearningScroll(item, spellDefinitions) || IsGainLevelPotion(item) || (item[0] == 2 && ResistancePotionRules.TryRead(item, out _)) || IsFixedRoomParchment(item) || (item[0] == 5 && ItemEffectRecordRules.HasLayout(item, item[10] & 15)) || ChargedItemUseRules.IsSupported(item, itemDefinitions);
     static bool IsPhaseDoorScroll(ReadOnlySpan<byte> item) => item.Length == 22 && item[0] == 2 && item[1] == 6 &&
         item[8] == 0x54 && (item[9] & ~3) == 0 && item[10] == 0x11 && item[11] == 0 &&
         BinaryPrimitives.ReadUInt16LittleEndian(item[12..]) == 0x1069 && BinaryPrimitives.ReadUInt16LittleEndian(item[14..]) == 0 &&
@@ -1899,7 +1916,7 @@ public sealed class OpeningGameSession
         QueueStory(new(textId, OriginalTextRecovery.Read(image, textId), OriginalTextRecovery.Read(image, titleId)));
     void BeginWorldEffectTarget(ushort index)
     {
-        if (index is not (2 or 3 or 6 or 7 or 13 or 15 or 16 or 23 or 24 or 28 or 29 or 31 or 33 or 34 or 35)) throw new NotSupportedException($"World-effect target spell {index} is not recovered."); // recovery-guard: e1-effect-105
+        if (!WorldEffectQueue.IsTargetSpell(index)) throw new NotSupportedException($"World-effect target spell {index} is not recovered."); // recovery-guard: e1-effect-105
         casting = new(Guid.NewGuid(), "target", 0, Position.X, Position.Y, [], Text: OriginalTextRecovery.Read(image, 0x206), SpellIndex: index);
     }
     void QueueStory(StoryView view)

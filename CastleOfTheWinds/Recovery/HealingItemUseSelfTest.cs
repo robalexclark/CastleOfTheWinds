@@ -412,7 +412,7 @@ public static class HealingItemUseSelfTest
                 throw new InvalidDataException("A modified Detect Traps item record was admitted for use.");
             guardedData = session.Data.ToArray(); guardedRecords = session.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray()); refused = false;
             try { session.UseBagComposition(malformedTrapHandle); }
-            catch (NotSupportedException error) when (error.Message == "This item-use effect is still being reconstructed.") { refused = true; }
+            catch (NotSupportedException error) when (error.Message.Contains("1030:019c",StringComparison.Ordinal)) { refused = true; }
             if (!refused || !session.Data.SequenceEqual(guardedData) || session.ItemRecords.Count != guardedRecords.Count ||
                 guardedRecords.Any(pair => !session.ItemRecords.TryGetValue(pair.Key, out var raw) || !raw.SequenceEqual(pair.Value)))
                 throw new InvalidDataException("Modified Detect Traps use did not refuse before changing game state.");
@@ -1051,6 +1051,16 @@ public static class HealingItemUseSelfTest
             throw new InvalidDataException($"Recovered property variant {item[0]}/{item[1]} did not preserve consumption/action cost: retained={session.ItemRecords.ContainsKey(handle)} elapsed={after.Clock-before.Clock} factor={ItemStore.Word(session.Data,0x4d16)}/{ItemStore.Word(session.Data,0x4d14)}.");
     }
 
+    static void CheckSupportedTargetVariant(NeImage image, byte[] item)
+    {
+        var session = new OpeningGameSession(image,[45,45,45,45],timeProvider:new OpeningCastingSelfTest.CastingClock());
+        ushort handle=AttachItem(session,image,item.ToArray());var before=session.SnapshotBagComposition();ushort mana=ItemStore.Word(session.Data,0x4d00);
+        var after=session.UseBagComposition(handle);
+        if (after.Casting is not { Phase:"target" } || after.Casting.SpellIndex!=ItemStore.Word(item,16) || session.ItemRecords.ContainsKey(handle) ||
+            after.Clock!=before.Clock || ItemStore.Word(session.Data,0x32e)!=100 || ItemStore.Word(session.Data,0x4d00)!=mana)
+            throw new InvalidDataException("Former105 target control did not consume immediately, preserve mana and defer only target time.");
+    }
+
     static void CheckWaterPotionSession(NeImage image, byte[] definitions, byte[] spells, JsonElement root)
     {
         JsonElement trace = root.GetProperty("traces").EnumerateArray().Single(candidate => candidate.GetProperty("kind").GetByte() == 1 &&
@@ -1523,12 +1533,12 @@ public static class HealingItemUseSelfTest
             ItemStore.Read32(session.Data, 0x4eb2) != randomBefore)
             throw new InvalidDataException("Opening session Potion of Restore Attributes use differs from native effect, message, identification, time or consumption.");
         byte[] malformed = item.ToArray(); malformed[16]++;
-        CheckSupportedPropertyVariant(image, malformed); ItemStore.Put(malformed,12,0x13fe); CheckSupportedPropertyVariant(image, malformed); ItemStore.Put(malformed,12,0x1069);
+        CheckSupportedPropertyVariant(image, malformed); ItemStore.Put(malformed,12,0x13fe); CheckSupportedPropertyVariant(image, malformed); ItemStore.Put(malformed,12,0x1069); CheckSupportedTargetVariant(image, malformed); ItemStore.Put(malformed,16,10);
         ushort malformedHandle = AttachItem(session, image, malformed); byte[] guardedData = session.Data.ToArray();
         var guardedRecords = session.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
         bool refused = false;
         try { session.UseBagComposition(malformedHandle); }
-        catch (NotSupportedException error) when (error.Message == "This item-use effect is still being reconstructed.") { refused = true; }
+        catch (NotSupportedException error) when (error.Message.Contains("1030:019c",StringComparison.Ordinal)) { refused = true; }
         if (!refused || session.SnapshotBagComposition().Bag.Single(entry => entry.Handle == malformedHandle).CanUse || !guardedData.SequenceEqual(session.Data) ||
             guardedRecords.Any(pair => !session.ItemRecords.TryGetValue(pair.Key, out var record) || !record.SequenceEqual(pair.Value)))
             throw new InvalidDataException("A modified Potion of Restore Attributes did not refuse before mutation.");

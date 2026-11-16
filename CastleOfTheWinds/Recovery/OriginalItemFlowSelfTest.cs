@@ -44,7 +44,7 @@ public static class OriginalItemFlowSelfTest
     }
     static void CheckConsumableAtomicity(NeImage image)
     {
-        foreach (ushort[] words in new ushort[][] { [0x1064,0x13fe], [0x1064,0x1069], [0x1064,0x9069], [0x9069,0x1064] })
+        foreach (ushort[] words in new ushort[][] { [0x1064,0x13fe], [0x1064,0x1069], [0x1069,0x1069], [0x1064,0x9069], [0x9069,0x1064] })
         {
             var session=new OpeningGameSession(image,[45,45,45,45],timeProvider:new Clock());
             var items=(ItemStore)typeof(OpeningGameSession).GetField("items",BindingFlags.Instance|BindingFlags.NonPublic)!.GetValue(session)!;
@@ -54,6 +54,7 @@ public static class OriginalItemFlowSelfTest
             for (int i=0;i<2;i++)
             {
                 healing.CopyTo(item,12+i*10); ItemStore.Put(item,12+i*10,words[i]);
+                if (words[i]==0x1069) ItemStore.Put(item,16+i*10,words[0]==0x1069&&i==0 ? (ushort)3 : (ushort)10);
                 if (words[i]==0x9069) { ItemStore.Put(item,14+i*10,120); ItemStore.Put(item,16+i*10,0xffff); }
             }
             ushort handle=items.Allocate(item);Require(items.InsertPlayer(7,handle),"Consumable hand setup failed.");
@@ -69,7 +70,7 @@ public static class OriginalItemFlowSelfTest
                 catch(NotSupportedException error){Require(error.Message.Contains(words.Contains((ushort)0x9069) ? "1080:0332" : "1080:070a",StringComparison.Ordinal),"Consumable refusal did not name its operation.");}}
             finally{OriginalRandomRules.Trace=old;}
             Require(session.Data.SequenceEqual(before)&&items.Records.Count==records.Count&&records.All(p=>items.Record(p.Key).SequenceEqual(p.Value)&&ReferenceEquals(items.Record(p.Key),refs[p.Key]))&&session.NextHandle==allocator&&
-                System.Text.Json.JsonSerializer.Serialize(session.StepCachePayloads)==caches&&session.Snapshot().Story is null&&draws==0,"Late consumable refusal leaked state, cache, allocator, original record identity or RNG.");
+                System.Text.Json.JsonSerializer.Serialize(session.StepCachePayloads)==caches&&session.Snapshot().Story is null&&session.Snapshot().Casting is null&&draws==0,"Late consumable refusal leaked state, cache, allocator, original record identity or RNG.");
         }
     }
     static void CheckSavedWater(NeImage image)
