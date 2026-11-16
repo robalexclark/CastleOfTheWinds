@@ -202,7 +202,7 @@ class CampaignRecorder:
             # Reopen to verify every bound artifact, including the current link.
             current = type(self)(current.folder)
             candidate = type(self).linked_parent(path)
-            if not candidate['report'].get('manifestSha256'):
+            if path == wanted and not candidate['report'].get('manifestSha256'):
                 raise ValueError('Ancestor report must bind its manifest hash')
             for key in ('attributes', 'female', 'startingSpell', 'difficulty', 'fixedClock'):
                 if candidate['parent'].manifest['profile'][key] != identity[key]:

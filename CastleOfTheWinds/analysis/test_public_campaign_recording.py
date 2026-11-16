@@ -826,6 +826,32 @@ class RecorderTest(unittest.TestCase):
         (child.folder/'saves'/imported['save']).write_bytes(b'tampered import')
         with self.assertRaises(ValueError):CampaignRecorder.linked_parent(frozen)
 
+    def test_bound_selected_ancestor_allows_verified_older_legacy_report(self):
+        legacy=self.frozen_parent(historical=True)
+        self.assertNotIn('manifestSha256',json.loads(legacy.read_text()))
+        child=CampaignRecorder.create_linked(self.folder.parent/'legacy-child/run',legacy,self.recorder.base,10,2,60)
+        child.save()
+        frozen=child.folder.parent/'final-report.json'
+        frozen.write_text(json.dumps(dict(result='incomplete',winner=False,checkpoint=child.pointer(),
+            manifestSha256=hashlib.sha256((child.folder/'manifest.json').read_bytes()).hexdigest(),
+            journalSHA256=hashlib.sha256(child.journal_path.read_bytes()).hexdigest())))
+        grandchild=CampaignRecorder.create_linked(self.folder.parent/'legacy-grandchild/run',frozen,child.base,2,1,30)
+        before=len(Handler.calls)
+        grandchild.reload_ancestor(frozen,child.pointer()['save'],'Bound source over verified legacy lineage')
+        self.assertEqual(len(Handler.calls),before+1)
+        self.assertEqual(sum(e['kind']=='reload-intent'for e in grandchild.events()),1)
+        self.assertEqual(grandchild.manifest['lineage']['previousBudgetIntents'],2456)
+        self.assertEqual(grandchild.manifest['lineage']['previousReloads'],3)
+        events=grandchild.events();before=len(Handler.calls)
+        with self.assertRaisesRegex(ValueError,'must bind its manifest hash'):
+            grandchild.reload_ancestor(legacy,self.recorder.pointer()['save'],'Legacy source still forbidden')
+        self.assertEqual(len(Handler.calls),before)
+        self.assertEqual(grandchild.events(),events)
+        # Older links are still cryptographically checked despite legacy report shape.
+        manifest=self.folder/'manifest.json';manifest.write_bytes(manifest.read_bytes()+b' ')
+        with self.assertRaisesRegex(ValueError,'artifact hash changed'):
+            grandchild._verified_ancestor(frozen,child.pointer()['save'])
+
     def test_ancestor_rejects_unrelated_report_or_unrecorded_save(self):
         report,name,child=self.ancestor_setup();before=len(Handler.calls);events=child.events()
         unrelated=report.parent/'unrelated.json';unrelated.write_bytes(report.read_bytes())
