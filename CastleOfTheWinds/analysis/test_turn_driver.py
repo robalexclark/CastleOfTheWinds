@@ -1346,6 +1346,21 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(native['messages'], ['Nothing happens...'])
         self.assertEqual(native['state']['records'], managed['state']['records'])
 
+    def test_phase_and_teleport_partial_animation_need_no_setup_clock(self):
+        for index in (4,25):
+            with self.subTest(index=index):
+                original=self.phase_door_traces[0]['before']
+                state=dict(original,records=dict(original['records']),nextHandle=max(map(int,original['records']))+2)
+                data=bytearray.fromhex(state['data']);data[0x63e+index*12]=3
+                struct.pack_into('<HHH',data,0x4cfc,1000,100,100)
+                struct.pack_into('<H',data,0x5ae,65535);struct.pack_into('<H',data,0xb6,1);state['data']=data.hex()
+                # Existing oracle skips3854 cosmetic pixels/waits; this does not
+                # claim the complete native1cb4 real-time polling lifecycle.
+                native,managed=self.compare(dict(operation='spell-immediate',state=state,input=dict(index=index)))
+                self.assertEqual(native['nativeAnimationClockCalls'],0)
+                self.assertEqual(managed['animationClockReads'],0)
+                self.assertGreater(len(native['randomDraws']),0)
+
     def test_phase_door_step_matches_native_overdraw_death(self):
         trace = self.phase_door_traces[3]
         state = dict(trace['before'], records=dict(trace['before']['records']))

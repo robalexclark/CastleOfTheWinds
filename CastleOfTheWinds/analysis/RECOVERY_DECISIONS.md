@@ -1,5 +1,12 @@
 # Recovery decisions
 
+## 2026-11-16: remove unused Phase Door/Teleport setup-clock input
+
+- Keep this separate from the five recovery-producer packet. `BeginCasting.Phase` assigned `animationStart` although Phase Door4/Teleport25 use fixed frame sequences and their asynchronous waits use a separate local timestamp. Original11bc/1f96→3854→37cc has no corresponding phase-start clock read.
+- Remove only that unused read. Both SAME animation-enabled sample-free native/managed cases failed on the missing artificial clock input before the fix and pass afterward with zero clock calls on both sides and strict gameplay/heap/messages/RNG comparison; no new output mask or input clock was introduced.
+- The existing native3854 shim still omits cosmetic pixel-copy/1cb4 waits. Public asynchronous frame waits remain unchanged; this does not recover their complete native polling lifecycle or promote spell dispatch to general.
+
+
 ## 2026-11-16: five shared nonmodal105 recovery producers
 
 - Recover only01e0 indices0/14/27/30 (nested100 healing20/8,40/16,60/24,100/32) and12 (nested120 poison cure). Original070a:0b7e..0b89 passes(0,Parameter); nested070a forces message1/reverse0 and ignores the outer argument tuple. There is no mana/learning lookup, extra cost, target cursor or merchant-close in these arms;01e0's1e2e tail is inert in the supplied binary.

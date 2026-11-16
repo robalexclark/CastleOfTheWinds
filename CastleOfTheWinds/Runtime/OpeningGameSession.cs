@@ -2157,7 +2157,7 @@ public sealed class OpeningGameSession
         return null;
         void Phase(bool appearing, Action finish)
         {
-            finishCast = finish; animationStart = AnimationClock();
+            finishCast = finish;
             casting = new(castId, "animation", appearing ? 16 : 0, Position.X, Position.Y, [], SpellIndex: index, Appearing: appearing);
             NextCastingFrame();
         }
