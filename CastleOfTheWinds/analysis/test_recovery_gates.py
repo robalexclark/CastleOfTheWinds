@@ -68,6 +68,7 @@ class RecoveryGatesTest(unittest.TestCase):
             payloads.append(json.loads(kwargs['input']))
             raise InterruptedError('captured native input')
         namespace = {'json': json, 'subprocess': subprocess, 'ANALYSIS': ROOT / 'analysis',
+                     'step_comparison_diagnostic': {},
                      'test_now': '1993-08-07T14:22:09+00:00',
                      'prepare_target_comparison_state': lambda operation, inputs, state: state}
         exec(compile(ast.Module(body=[function], type_ignores=[]), '<actual-public-comparator>', 'exec'), namespace)

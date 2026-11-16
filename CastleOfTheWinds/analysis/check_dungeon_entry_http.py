@@ -278,13 +278,16 @@ def _compare_public_step(operation,inputs,state,expected_state=None,expected_mes
     sale_context=merchant_sale_context(state,inputs) if operation=='merchant-sale' else None
     comparison_state=(apply_inventory_transfer_context(state,(sale_context or transfer_context)['before']) if sale_context or transfer_context
                       else prepare_target_comparison_state(operation,inputs,state))
-    request_line=json.dumps({'operation':operation,'input':inputs,'state':comparison_state},separators=(',',':'))+'\n'
+    effective_request={'operation':operation,'input':inputs,'state':comparison_state}
+    step_comparison_diagnostic.clear()
+    step_comparison_diagnostic['effectiveRequest']=effective_request
+    request_line=json.dumps(effective_request,separators=(',',':'))+'\n'
     native_process=subprocess.run([str(ANALYSIS/'venv/bin/python'),str(ANALYSIS/'turn_driver.py'),],input=request_line,
                                   text=True,capture_output=True,check=True)
     managed_process=subprocess.run(['dotnet',str(ANALYSIS.parent/'bin/Release/net10.0/CastleOfTheWinds.dll'),'--turn-driver'],
                                    input=request_line,text=True,capture_output=True,check=True)
     native=json.loads(native_process.stdout);managed=json.loads(managed_process.stdout)
-    step_comparison_diagnostic.clear();step_comparison_diagnostic.update(native=native,managed=managed)
+    step_comparison_diagnostic.update(native=native,managed=managed)
     if 'error' in native or 'error' in managed:raise AssertionError(('Step-driver error',native,managed))
     if hasattr(state,'animation_clock_samples_to') and expected_state is not None:
         count=len(state.animation_clock_samples_to(expected_state))

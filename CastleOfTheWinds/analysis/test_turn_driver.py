@@ -1405,6 +1405,36 @@ class TurnDriverTest(unittest.TestCase):
         native,managed=self.compare(request,logical_heap_handles=True,allowed_data_differences={0x4142})
         self.assertEqual(native['state']['records'],managed['state']['records'])
 
+    def test_simple_icon_projectile_wait_is_presentation_only(self):
+        from unittest.mock import patch
+        self.assertTrue(turn_driver.is_simple_icon_presentation_wait(0x1234,0x1f85,0x1234))
+        self.assertTrue(turn_driver.is_simple_icon_presentation_wait(0x1234,0x2095,0x1234))
+        self.assertFalse(turn_driver.is_simple_icon_presentation_wait(0x1235,0x1f85,0x1234))
+        self.assertFalse(turn_driver.is_simple_icon_presentation_wait(0x1234,0x224f,0x1234))
+        for trace_index in (49,54):  # Y-major and X-major native simple-icon branches.
+            with self.subTest(trace=trace_index):
+                trace=self.magic_arrow_traces[trace_index]
+                state=dict(trace['before'],records=dict(trace['before']['records']))
+                state['nextHandle']=max(map(int,state['records']))+2
+                data=bytearray.fromhex(state['data']);struct.pack_into('<H',data,0x5ae,65535);state['data']=data.hex()
+                request=dict(operation='spell-magic-arrow',state=state,input=dict(target=trace['target'],
+                    proceed=trace['proceed'],localDateTime='1993-08-07T14:22:09+00:00'))
+                native,_=self.compare(request,logical_heap_handles=True,allowed_data_differences={0x4142})
+                self.assertGreater(native['nativePresentationWaitSkips'],0)
+                self.assertEqual(native['nativeAnimationClockCalls'],0)
+                # Execute the SAME original wait with controlled explicit clock inputs.
+                # This is a test-only predicate override, never a request/gameplay option.
+                original_request=dict(request,input=dict(request['input'],animationClockCentiseconds=list(range(0,102400,100))))
+                with patch.object(turn_driver,'is_simple_icon_presentation_wait',return_value=False):
+                    original=step(original_request)
+                self.assertGreater(original['nativeAnimationClockCalls'],0)
+                # As in compare(), native stack/backing bytes are not logical DS.
+                self.assertEqual(original['state']['data'][:0xc000],native['state']['data'][:0xc000])
+                for key in ('records','nextHandle','levelCaches'):
+                    self.assertEqual(original['state'].get(key),native['state'].get(key),key)
+                for key in ('messages','randomDraws','storyPages','result','targetPrompts'):
+                    self.assertEqual(original.get(key),native.get(key),key)
+
     def test_container_open_and_nested_take_match_native(self):
         source=dict(self.traces[0]['before'],records=dict(self.traces[0]['before']['records']))
         source['nextHandle']=max(map(int,source['records']))+2

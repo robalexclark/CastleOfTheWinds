@@ -28,6 +28,12 @@ ITEM_USE_ORACLE_CONTRACT = dict(
     originalSelection='player fixed slots0..14 or actual belt contents; not direct bag items')
 
 
+def is_simple_icon_presentation_wait(return_cs, return_ip, projectile_cs):
+    # Original10a0:1e02 calls10a8:1cb4 at1f80/2090. Both branches
+    # overwrite AX before use; the whole wait1cb4..1da6 changes only stack/time.
+    return return_cs == projectile_cs and return_ip in (0x1f85, 0x2095)
+
+
 class Win16MenuRegistry:
     """Opt-in USER menu objects; original04c4/0692 own mapping and eligibility."""
     def __init__(self):
@@ -488,7 +494,7 @@ def step(request):
     visibility_calls = refresh_calls = invalidation_calls = status_calls = sound_calls = drawing_calls = 0
     pending_random = []
     trace_rng_call_sites = request.get('traceRngCallSites', False)
-    animation_clock_calls = animation_pixel_calls = 0
+    animation_clock_calls = animation_pixel_calls = presentation_wait_skips = 0
     effect_dispatches = []
     clock_samples = request.get('input', {}).get('animationClockCentiseconds')
     if clock_samples is not None and (not clock_samples or any(type(value) is not int or not 0 <= value < 8640000 for value in clock_samples)):
@@ -601,7 +607,7 @@ def step(request):
         draws.append(draw)
 
     def hook(cpu, address, size, user):
-        nonlocal visibility_calls, refresh_calls, invalidation_calls, status_calls, sound_calls, drawing_calls, clock_index, animation_clock_calls, animation_pixel_calls
+        nonlocal visibility_calls, refresh_calls, invalidation_calls, status_calls, sound_calls, drawing_calls, clock_index, animation_clock_calls, animation_pixel_calls, presentation_wait_skips
         nonlocal global_handle_next, queue_allocation_return
         if queue_allocation_outcomes is not None:
             if address==segments[16]['address']:
@@ -748,6 +754,13 @@ def step(request):
             drawing_calls += 1  # GDI-only animation; 10a8:2096 does not write gameplay state.
             ret(6)
             return
+        if address == segments[21]['address'] + 0x1cb4:
+            sp = cpu.reg_read(UC_X86_REG_SP)
+            return_ip, return_cs = struct.unpack('<HH', cpu.mem_read(0xd0000 + sp, 4))
+            if is_simple_icon_presentation_wait(return_cs, return_ip, segments[20]['address'] >> 4):
+                presentation_wait_skips += 1
+                ret(2)  # Exact RETF2 boundary; unknown callers retain original clock waits.
+                return
         if address == segments[2]['address'] + 0xa38:
             animation_clock_calls += 1
             if clock_samples is None:
@@ -1472,7 +1485,12 @@ def step(request):
                 nativeSoundCalls=sound_calls, nativeAnimationClockCalls=animation_clock_calls,
                 nativeSpellChoices=native_spell_choices,
                 nativeEffectDispatches=effect_dispatches,
-                nativeAnimationPixelCalls=animation_pixel_calls)
+                nativeAnimationPixelCalls=animation_pixel_calls,
+                nativePresentationWaitSkips=presentation_wait_skips,
+                presentationWaitContract=dict(nativeRange='10a8:1cb4–1da6',
+                    verifiedCallerReturns=['10a0:1f85','10a0:2095'],
+                    scope='simple-icon pure presentation wait only; no gameplay/RNG/event pump; return AX unused',
+                    excluded='other callers and direct DOS clocks, including2470/228a, execute unchanged'))
     if operation=='currency-change':
         result_data['oracleContract']=dict(name='original-currency-helper',
             nativeEntry={'pay':'1058:176a','credit':'1058:18f6','collect':'1068:179a'}[request['input']['mode']],

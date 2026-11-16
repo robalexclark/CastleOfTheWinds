@@ -18,6 +18,30 @@ from analysis.campaign_route_rules import inventory_transfer_context, apply_inve
 
 
 class AnimationClockInputTests(unittest.TestCase):
+    def test_comparison_failure_keeps_effective_request_and_clears_stale_results(self):
+        import subprocess
+        from analysis import campaign_route_rules as rules
+        source=Path(__file__).with_name('check_dungeon_entry_http.py').read_text()
+        functions=[n for n in ast.parse(source).body if isinstance(n,ast.FunctionDef)
+                   and n.name in ('_compare_public_step','prepare_target_comparison_state')]
+        namespace=dict(json=json,struct=struct,subprocess=subprocess,ANALYSIS=Path('/tmp'),
+            test_now='fixed',step_comparison_diagnostic=dict(native='stale',managed='stale'))
+        exec(compile(ast.Module(body=functions,type_ignores=[]),'<effective-request>','exec'),namespace)
+        data=bytearray(65536);struct.pack_into('<HH',data,0x480,32,64)
+        before=rules.AnimationClockState(dict(data=data.hex()),dict(start=0,end=1,samples=[90]),'same')
+        after=rules.AnimationClockState(dict(data=data.hex()),dict(start=0,end=3,samples=[90,110,210]),'same')
+        with patch.object(subprocess,'run',side_effect=OSError('native process unavailable')) as run:
+            with self.assertRaisesRegex(OSError,'native process unavailable'):
+                namespace['_compare_public_step']('spell-magic-arrow',dict(target=[5,6],
+                    animationClockCentiseconds=[0,100]),before,expected_state=after)
+        diagnostic=namespace['step_comparison_diagnostic']
+        self.assertEqual(set(diagnostic),{'effectiveRequest'})
+        request=diagnostic['effectiveRequest']
+        self.assertEqual(request,json.loads(run.call_args.kwargs['input']))
+        self.assertEqual(request['input']['animationClockCentiseconds'],[110,210])
+        self.assertEqual(struct.unpack_from('<HH',bytes.fromhex(request['state']['data']),0x412c),(2048,1024))
+        self.assertEqual(struct.unpack_from('<HH',bytes.fromhex(before['data']),0x412c),(0,0))
+
     def test_actual_clock_suffix_is_separate_from_game_state(self):
         from analysis.campaign_route_rules import AnimationClockState
         before=AnimationClockState({'data':'unchanged'},dict(start=0,end=2,samples=[100,110]),'same')
