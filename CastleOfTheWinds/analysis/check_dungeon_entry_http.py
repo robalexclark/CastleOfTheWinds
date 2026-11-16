@@ -1146,17 +1146,18 @@ def train_current_floor(prefix,level,required_level=None):
     state=request(prefix)['state']
     if state['deathReason']:return state
     dev=http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']
+    depth=native_depth(bytes.fromhex(dev['data']),state['area'])
+    scaled=os.environ.get('COTW_DEPTH_SCALED_TRAINING','1')=='1'
+    target_level=campaign_training_target(depth if scaled else level,minimum_level,state['level'],
+                                         depth_scaled=scaled)
+    if required_level is not None:target_level=max(target_level,required_level)
+    if state['level']>=target_level and not campaign_poison_requires_town(prefix,state):return state
     shield=next((spell for spell in state['spells'] if spell['index']==5 and spell['canCast'] and
                  spell['manaCost']<=state['mana']),None)
     actors=[obj for obj in request(prefix+'/scene')['scene']['objects'] if obj['state'][0] or obj['state'][1]]
     if should_cast_campaign_shield(shield is not None,has_player_shield(dev),bool(actors)):
         state=cast_shield(prefix)
         if state['deathReason']:return state
-    depth=native_depth(bytes.fromhex(dev['data']),state['area'])
-    scaled=os.environ.get('COTW_DEPTH_SCALED_TRAINING','1')=='1'
-    target_level=campaign_training_target(depth if scaled else level,minimum_level,state['level'],
-                                         depth_scaled=scaled)
-    if required_level is not None:target_level=max(target_level,required_level)
     actions=0
     if not campaign_poison_requires_town(prefix,state):
         if state['level']>=target_level:return state

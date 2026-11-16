@@ -472,6 +472,58 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
         self.assertIn('training-budget-exhausted',output.getvalue())
         self.assertNotIn('UNREACHABLE',output.getvalue())
 
+    def test_training_shield_is_paid_only_when_training_is_scheduled(self):
+        source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
+        node=next(n for n in ast.parse(source).body if isinstance(n,ast.FunctionDef) and n.name=='train_current_floor')
+        rules=__import__('campaign_route_rules')
+        for current,required,scheduled,poisoned,expires in ((4,None,False,False,False),(2,None,True,False,False),
+                (4,5,True,False,False),(4,None,False,True,False),(4,None,False,True,True)):
+            with self.subTest(current=current,required=required,poisoned=poisoned,expires=expires):
+                data=bytearray(65536)
+                __import__('struct').pack_into('<H',data,0x3d88+18*36,7)
+                state={'area':18,'level':current,'health':42,'maximumHealth':42,'mana':2,'wallet':8,
+                       'deathReason':None,'spells':[{'index':5,'canCast':True,'manaCost':1}]}
+                before=dict(state); calls=[]; poison=[poisoned]
+                def request(path,body=None):
+                    if path.endswith('/scene'):
+                        calls.append('scene')
+                        return {'scene':{'objects':[{'state':[1,0]}]}}
+                    return {'state':state}
+                def shield(prefix):
+                    calls.append('shield');state['mana']-=1
+                    if expires:poison[0]=False
+                    return state
+                def hunt(prefix,area,target):
+                    calls.append('hunt');state['level']=target
+                    return state,1
+                def retreat(prefix,value):
+                    calls.append('town');return dict(value,area=7)
+                namespace=dict(request=request,http_request=lambda path:{'state':{'data':data.hex()}},
+                    native_depth=rules.native_depth,campaign_training_target=campaign_training_target,
+                    minimum_level=1,os=os,should_cast_campaign_shield=should_cast_campaign_shield,
+                    has_player_shield=lambda dev:False,cast_shield=shield,
+                    campaign_poison_requires_town=lambda *args:poison[0],hunt_until_level=hunt,
+                    retreat_to_town=retreat,is_recovery_town=lambda area:area==7,json=json)
+                exec(compile(ast.Module(body=[node],type_ignores=[]),'<actual-training>','exec'),namespace)
+                with patch.dict(os.environ,{'COTW_DEPTH_SCALED_TRAINING':'1'}),patch('sys.stdout',new=io.StringIO()):
+                    if poisoned and not expires:
+                        with self.assertRaises(SystemExit):
+                            namespace['train_current_floor']('/api/games/same-character',18,required)
+                    else:result=namespace['train_current_floor']('/api/games/same-character',18,required)
+                if expires:
+                    self.assertEqual(calls,['scene','shield'])
+                    self.assertEqual(result['mana'],1)
+                elif poisoned:
+                    self.assertEqual(calls,['scene','shield','town'])
+                    self.assertEqual(state['mana'],1)
+                elif scheduled:
+                    self.assertEqual(calls,['scene','shield','hunt'])
+                    self.assertEqual(result['mana'],1)
+                else:
+                    self.assertEqual(calls,[])
+                    self.assertEqual(result,before)
+                self.assertEqual(data[0x4eb2:0x4eb6],bytes(4))
+
     def test_campaign_training_keeps_its_target_until_defeated_or_unavailable(self):
         self.assertEqual(retain_campaign_target((34,25),[(34,25),(19,19)]),(34,25))
         self.assertEqual(retain_campaign_target((34,25),[(19,19)]),(19,19))
