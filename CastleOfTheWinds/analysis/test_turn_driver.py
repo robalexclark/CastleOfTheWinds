@@ -5179,8 +5179,8 @@ class TurnDriverTest(unittest.TestCase):
     def test_identified_consumable_controls_and_empty_charged_records(self):
         with gzip.open(ROOT / 'evidence/ghidra/sleep-monster-cast-episode-1.json.gz', 'rt') as stream:
             source = next(case for case in json.load(stream)['traces'] if any('fall asleep' in text for text in case['texts']))['before']
-        supported = [(1, 2), (1, 7), (1, 10), (1, 13), (1, 16), (1, 27), (2, 5), (2, 31), (3, 0), (4, 0)]
-        for kind, subtype in supported + [(1, 6), (2, 12)]:
+        supported = [(1, 2), (1, 6), (1, 7), (1, 10), (1, 13), (1, 16), (1, 27), (2, 5), (2, 31), (3, 0), (4, 0)]
+        for kind, subtype in supported + [(2, 12)]:
             with self.subTest(kind=kind, subtype=subtype):
                 state = dict(source, records=dict(source['records']))
                 data = bytearray.fromhex(state['data'])
@@ -5193,13 +5193,13 @@ class TurnDriverTest(unittest.TestCase):
                 if (kind, subtype) in supported:
                     self.compare(dict(operation='item-use', state=state,
                         input=dict(handle=handle, animationClockCentiseconds=list(range(0, 102400, 100)))),
-                        logical_heap_handles=True, allowed_data_differences=range(0x4140, 0x4144))
+                        logical_heap_handles=True, allowed_data_differences=() if (kind, subtype) == (1, 6) else range(0x4140, 0x4144))
                 identified, managed = self.compare(dict(operation='item-identify', state=state, input=dict(handle=handle)),
                     logical_heap_handles=True)
                 if (kind, subtype) in supported:
                     self.compare(dict(operation='item-use', state=identified['state'],
                         input=dict(handle=handle, animationClockCentiseconds=list(range(0, 102400, 100)))),
-                        logical_heap_handles=True, allowed_data_differences=range(0x4140, 0x4144))
+                        logical_heap_handles=True, allowed_data_differences=() if (kind, subtype) == (1, 6) else range(0x4140, 0x4144))
                 else:
                     refused = self.managed_step(dict(operation='item-use', state=identified['state'], input=dict(handle=handle)))
                     self.assertEqual(refused['unsupported'], 'This item-use effect is still being reconstructed.')
