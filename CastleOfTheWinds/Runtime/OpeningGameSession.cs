@@ -88,6 +88,7 @@ public sealed class OpeningGameSession
         levels.RestoreStepCachePayloads(memory, disk, nextCacheHandle, nextDiskCacheToken);
     internal byte[] FreeObjectRecord => levels.FreeObjectRecord;
     internal void RestoreFreeObjectRecord(byte[] record) => levels.RestoreFreeObjectRecord(record);
+    internal void ConfigureScheduledQueueAllocationOutcome(Func<bool,int,bool> outcome) => items.ScheduledQueueAllocationOutcome = outcome;
     internal ushort NextHandle => items.NextHandle;
     internal IReadOnlyList<string> Messages => levels.Messages;
     internal Span<byte> MapObject(byte index) => world.MapObjects[index];
@@ -1186,13 +1187,22 @@ public sealed class OpeningGameSession
                     ItemStore.Put32(planned, offset + 6, unchecked(now + (uint)(ItemStore.Word(planned, offset + 2) >> 2) * 36000));
                 }
                 if ((word & 0x8000) != 0)
-                    throw new NotSupportedException("Native1068:1692 ordered item scheduled descriptor requires1080:0000 producer continuation."); // recovery-guard: e1-item-record-admission
+                {
+                    var scheduled = new TimedEffect((ushort)(ItemStore.Word(planned, offset+2)>>2), (ushort)(word&0x3ff),
+                        ItemStore.Word(planned,offset+4),ItemStore.Word(planned,offset+6),ItemStore.Word(planned,offset+8));
+                    if (!PlayerExpiryQueue.TryInsertItemEffect(world.Player.Data, items, scheduled,
+                        () => messages.Add(System.Text.Encoding.Latin1.GetString(Data.Slice(0x4b6, Data[0x4b6..].IndexOf((byte)0)))))) break;
+                    continue;
+                }
                 ushort effect = (ushort)(word & 0x3ff);
-                if (item[0] is 1 or 2 && effect is 100 or 114 or 120 or 101 or 115 or >= 4 and <= 7 or >= 35 and <= 45)
+                if (effect is 100 or 114 or 120 or 101 or 115 or >= 4 and <= 7 or >= 35 and <= 45 or 60 or 61 or 62 or 63 or 70 or 71 or 72 or 73 or 102)
                 {
                     immediateExecuted = true;
                     ItemStore.Put(Data, 0x4c28, handle);
-                    if (effect is >= 4 and <= 7)
+                    if (effect == 102) { } // Native070a has no66 dispatch case.
+                    else if (effect == 60) messages.Add(PlayerExpiryQueue.ApplySpeedChange(world.Player.Data,image,
+                        new TimedEffect(0,effect,ItemStore.Word(planned,offset+4),0,0),fastness:false));
+                    else if (effect is >= 4 and <= 7)
                         messages.AddRange(PlayerAttributeEffects.Apply(world.Player.Data, image, effect - 4,
                             unchecked((short)ItemStore.Word(planned, offset + 4)), ItemStore.Word(planned, offset + 6), items));
                     else if (effect == 115)
@@ -1204,7 +1214,7 @@ public sealed class OpeningGameSession
                                 (short)-modifier, flags: 2, items));
                         }
                     }
-                    else if (effect is >= 35 and <= 45)
+                    else if (effect is >= 35 and <= 45 or 61 or 62 or 63 or 70 or 71 or 72 or 73)
                     {
                         string? notice = PlayerExpiryQueue.ApplyResistanceChange(world.Player.Data, image,
                             new TimedEffect(0, effect, ItemStore.Word(planned, offset + 4), ItemStore.Word(planned, offset + 6), ItemStore.Word(planned, offset + 8)),
@@ -1629,8 +1639,6 @@ public sealed class OpeningGameSession
     {
         if (item.Length < 22 || item[0] is not (1 or 2) || !ItemEffectRecordRules.HasLayout(item, item[10] & 15)) return false;
         if ((item[8] & 4) == 0 || (item[10] & 15) == 0) return true;
-        // Keep the existing recovered timed resistance compositions on their execution path.
-        if (ResistancePotionRules.TryRead(item, out _) || ResistancePotionRules.TryReadMixture(item, out _, out _)) return false;
         bool recovered = false, active = false;
         for (int i = 0; i < (item[10] & 15); i++)
         {
@@ -1640,8 +1648,12 @@ public sealed class OpeningGameSession
             active = true;
             if ((word & 0x4000) != 0 && ItemStore.Read32(item, offset + 6) >= ItemStore.Read32(Data, 0x3cfa))
             { recovered = true; continue; }
-            if ((word & 0x9000) == 0x9000) continue; // Pure timed profiles stay separate; mixtures reach the ordered operation guard.
-            if ((word & 0x1000) != 0 && (word & 0x3ff) is 100 or 114 or 120 or 101 or 115 or >= 4 and <= 7 or >= 35 and <= 45) recovered = true;
+            if ((word & 0x9000) == 0x9000)
+            {
+                if (PlayerExpiryQueue.SupportsItemProducer(new TimedEffect(0,(ushort)(word&0x3ff),0,0,0))) recovered = true;
+                continue;
+            }
+            if ((word & 0x1000) != 0 && (word & 0x3ff) is 100 or 114 or 120 or 101 or 115 or >= 4 and <= 7 or >= 35 and <= 45 or 60 or 61 or 62 or 63 or 70 or 71 or 72 or 73 or 102) recovered = true;
         }
         return recovered || !active;
     }

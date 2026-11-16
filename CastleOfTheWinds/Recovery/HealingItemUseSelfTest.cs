@@ -396,21 +396,13 @@ public static class HealingItemUseSelfTest
             ItemStore.Read32(session.Data, 0x4eb2) != type102RandomBefore || type102Used.Bag.Any(entry => entry.Handle == type102Handle) || session.ItemRecords.ContainsKey(type102Handle))
             throw new InvalidDataException("Opening session type-102 potion use differs from native timer, identification, time or consumption.");
         byte[] malformedType102 = type102Item.ToArray(); malformedType102[14]++;
-        ushort malformedType102Handle = AttachItem(session, games[0], malformedType102);
-        if (session.SnapshotBagComposition().Bag.Single(entry => entry.Handle == malformedType102Handle).CanUse)
-            throw new InvalidDataException("A modified type-102 potion record was admitted for use.");
-        byte[] guardedData = session.Data.ToArray(); var guardedRecords = session.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray()); bool refused = false;
-        try { session.UseBagComposition(malformedType102Handle); }
-        catch (NotSupportedException error) when (error.Message == "This item-use effect is still being reconstructed.") { refused = true; }
-        if (!refused || !session.Data.SequenceEqual(guardedData) || session.ItemRecords.Count != guardedRecords.Count ||
-            guardedRecords.Any(pair => !session.ItemRecords.TryGetValue(pair.Key, out var raw) || !raw.SequenceEqual(pair.Value)))
-            throw new InvalidDataException("Modified type-102 item use did not refuse before changing game state.");
+        CheckSupportedPropertyVariant(games[0], malformedType102);
         byte[] malformedDetection = Convert.FromHexString(root.GetProperty("traces").EnumerateArray().First(trace => trace.GetProperty("kind").GetByte() == 1 && trace.GetProperty("subtype").GetUInt16() == 5).GetProperty("itemHex").GetString()!);
         malformedDetection[16]++;
         ushort malformedDetectionHandle = AttachItem(session, games[0], malformedDetection);
         if (session.SnapshotBagComposition().Bag.Single(item => item.Handle == malformedDetectionHandle).CanUse)
             throw new InvalidDataException("A modified Detect Objects item record was admitted for use.");
-        guardedData = session.Data.ToArray(); guardedRecords = session.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray()); refused = false;
+        byte[] guardedData = session.Data.ToArray(); var guardedRecords = session.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray()); bool refused = false;
         try { session.UseBagComposition(malformedDetectionHandle); }
         catch (NotSupportedException error) when (error.Message == "This item-use effect is still being reconstructed.") { refused = true; }
         if (!refused || !session.Data.SequenceEqual(guardedData) || session.ItemRecords.Count != guardedRecords.Count ||
@@ -451,6 +443,7 @@ public static class HealingItemUseSelfTest
             byte[] malformedLevitation = Convert.FromHexString(root.GetProperty("traces").EnumerateArray().First(trace =>
                 trace.GetProperty("kind").GetByte() == levitationKind && trace.GetProperty("subtype").GetUInt16() == levitationSubtype).GetProperty("itemHex").GetString()!);
             malformedLevitation[16]++;
+            if (levitationKind == 1) { CheckSupportedPropertyVariant(games[0], malformedLevitation); continue; }
             ushort malformedLevitationHandle = AttachItem(session, games[0], malformedLevitation);
             if (session.SnapshotBagComposition().Bag.Single(item => item.Handle == malformedLevitationHandle).CanUse)
                 throw new InvalidDataException("A modified Levitation item record was admitted for use.");
@@ -932,6 +925,7 @@ public static class HealingItemUseSelfTest
 
             var guarded = new OpeningGameSession(image, [45, 45, 45, 45]); byte[] malformed = item.ToArray(); malformed[16]++;
             if (ResistancePotionRules.TryRead(malformed, out _)) throw new InvalidDataException($"Modified elemental resistance kind{kind} subtype{subtype} record was admitted.");
+            if (kind == 1) { CheckSupportedPropertyVariant(image, malformed); continue; }
             ushort malformedHandle = AttachItem(guarded, image, malformed); byte[] dataBefore = guarded.Data.ToArray();
             var recordsBefore = guarded.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray()); bool refused = false;
             if (guarded.SnapshotBagComposition().Bag.Single(entry => entry.Handle == malformedHandle).CanUse != (kind == 1))
@@ -1058,8 +1052,8 @@ public static class HealingItemUseSelfTest
         if (!before.Bag.Single(entry=>entry.Handle==handle).CanUse)
             throw new InvalidDataException("Recovered property-driven consumable still requires a factory profile.");
         var after = session.UseBagComposition(handle);
-        if (session.ItemRecords.ContainsKey(handle) || after.Clock != before.Clock + 100)
-            throw new InvalidDataException("Recovered property variant did not preserve native consumption/action cost.");
+        if (session.ItemRecords.ContainsKey(handle) || after.Clock != before.Clock + ActionCostRules.ScaleRatio(100, ItemStore.Word(session.Data, 0x4d16), ItemStore.Word(session.Data, 0x4d14)))
+            throw new InvalidDataException($"Recovered property variant {item[0]}/{item[1]} did not preserve consumption/action cost: retained={session.ItemRecords.ContainsKey(handle)} elapsed={after.Clock-before.Clock} factor={ItemStore.Word(session.Data,0x4d16)}/{ItemStore.Word(session.Data,0x4d14)}.");
     }
 
     static void CheckWaterPotionSession(NeImage image, byte[] definitions, byte[] spells, JsonElement root)
@@ -1140,14 +1134,7 @@ public static class HealingItemUseSelfTest
         var guarded = new OpeningGameSession(image, [45, 45, 45, 45]); uint seed = 0;
         byte[] malformed = ConsumableItemFactoryRules.Create(new(64, 30, 1, 0), definitions, spells, ref seed); malformed[16]++;
         if (ResistancePotionRules.TryReadMixture(malformed, out _, out _)) throw new InvalidDataException("Modified resistance-mixture record was admitted.");
-        ushort malformedHandle = AttachItem(guarded, image, malformed); byte[] dataBefore = guarded.Data.ToArray();
-        var recordsBefore = guarded.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray()); bool refused = false;
-        if (!guarded.SnapshotBagComposition().Bag.Single(entry => entry.Handle == malformedHandle).CanUse)
-            throw new InvalidDataException("Altered resistance mixture bypassed ordered operation classification.");
-        try { guarded.UseBagComposition(malformedHandle); }
-        catch (NotSupportedException error) when (error.Message.Contains("1068:1692",StringComparison.Ordinal)) { refused = true; }
-        if (!refused || !guarded.Data.SequenceEqual(dataBefore) || recordsBefore.Any(pair => !guarded.ItemRecords.TryGetValue(pair.Key, out var record) || !record.SequenceEqual(pair.Value)))
-            throw new InvalidDataException("Modified resistance mixture did not refuse before mutation.");
+        CheckSupportedPropertyVariant(image, malformed);
     }
 
     static void CheckInvisibilityPotionSession(NeImage image, byte[] definitions, byte[] spells, JsonElement root)
@@ -1186,14 +1173,7 @@ public static class HealingItemUseSelfTest
         byte[] truncatedStorage = item.ToArray(); truncatedStorage[10] = 0x42;
         if (InvisibilityPotionRules.Matches(invalidCapacity) || InvisibilityPotionRules.Matches(truncatedStorage))
             throw new InvalidDataException("Malformed Invisibility potion effect storage was admitted.");
-        ushort malformedHandle = AttachItem(guarded, image, malformed); byte[] dataBefore = guarded.Data.ToArray();
-        var recordsBefore = guarded.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray()); bool refused = false;
-        if (guarded.SnapshotBagComposition().Bag.Single(entry => entry.Handle == malformedHandle).CanUse)
-            throw new InvalidDataException("Modified Invisibility potion was offered as usable.");
-        try { guarded.UseBagComposition(malformedHandle); }
-        catch (NotSupportedException error) when (error.Message == "This item-use effect is still being reconstructed.") { refused = true; }
-        if (!refused || !guarded.Data.SequenceEqual(dataBefore) || recordsBefore.Any(pair => !guarded.ItemRecords.TryGetValue(pair.Key, out var record) || !record.SequenceEqual(pair.Value)))
-            throw new InvalidDataException("Modified Invisibility potion did not refuse before mutation.");
+        CheckSupportedPropertyVariant(image, malformed);
     }
 
     static void CheckTrueSightPotionSession(NeImage image, byte[] definitions, byte[] spells, JsonElement root)
@@ -1217,14 +1197,7 @@ public static class HealingItemUseSelfTest
         if (!sessionMatches) throw new InvalidDataException("Opening session True Sight potion differs from native effect, expiry, identification, time or consumption.");
 
         var guarded = new OpeningGameSession(image, [45, 45, 45, 45]); byte[] malformed = item.ToArray(); malformed[14]++;
-        ushort malformedHandle = AttachItem(guarded, image, malformed); byte[] dataBefore = guarded.Data.ToArray();
-        var recordsBefore = guarded.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray()); bool refused = false;
-        if (guarded.SnapshotBagComposition().Bag.Single(entry => entry.Handle == malformedHandle).CanUse)
-            throw new InvalidDataException("Modified True Sight potion was offered as usable.");
-        try { guarded.UseBagComposition(malformedHandle); }
-        catch (NotSupportedException error) when (error.Message == "This item-use effect is still being reconstructed.") { refused = true; }
-        if (!refused || !guarded.Data.SequenceEqual(dataBefore) || recordsBefore.Any(pair => !guarded.ItemRecords.TryGetValue(pair.Key, out var record) || !record.SequenceEqual(pair.Value)))
-            throw new InvalidDataException("Modified True Sight potion did not refuse before mutation.");
+        CheckSupportedPropertyVariant(image, malformed);
     }
 
     static void CheckGainLevelProgression(JsonElement trace)
@@ -1266,14 +1239,7 @@ public static class HealingItemUseSelfTest
         if (!sessionMatches) throw new InvalidDataException("Opening session Heroism potion differs from native status, timer, identification, time or consumption.");
 
         var guarded = new OpeningGameSession(image, [45, 45, 45, 45]); byte[] malformed = item.ToArray(); malformed[14]++;
-        ushort malformedHandle = AttachItem(guarded, image, malformed); byte[] dataBefore = guarded.Data.ToArray();
-        var recordsBefore = guarded.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray()); bool refused = false;
-        if (guarded.SnapshotBagComposition().Bag.Single(entry => entry.Handle == malformedHandle).CanUse)
-            throw new InvalidDataException("A modified Heroism potion record was admitted for use.");
-        try { guarded.UseBagComposition(malformedHandle); }
-        catch (NotSupportedException error) when (error.Message == "This item-use effect is still being reconstructed.") { refused = true; }
-        if (!refused || !guarded.Data.SequenceEqual(dataBefore) || recordsBefore.Any(pair => !guarded.ItemRecords.TryGetValue(pair.Key, out var record) || !record.SequenceEqual(pair.Value)))
-            throw new InvalidDataException("Modified Heroism potion use did not refuse before mutation.");
+        CheckSupportedPropertyVariant(image, malformed);
     }
 
     static void CheckSpeedPotionSession(NeImage image, byte[] definitions, byte[] spells, JsonElement root)
@@ -1304,14 +1270,7 @@ public static class HealingItemUseSelfTest
         if (!sessionMatches) throw new InvalidDataException("Opening session Elixir of Speed differs from native divisor, timer, message, identification, 66-unit cost, RNG or consumption.");
 
         var guarded = new OpeningGameSession(image, [45, 45, 45, 45]); byte[] malformed = item.ToArray(); malformed[14]++;
-        ushort malformedHandle = AttachItem(guarded, image, malformed); byte[] dataBefore = guarded.Data.ToArray();
-        var recordsBefore = guarded.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray()); bool refused = false;
-        if (guarded.SnapshotBagComposition().Bag.Single(entry => entry.Handle == malformedHandle).CanUse)
-            throw new InvalidDataException("Modified Elixir of Speed was offered as usable.");
-        try { guarded.UseBagComposition(malformedHandle); }
-        catch (NotSupportedException error) when (error.Message == "This item-use effect is still being reconstructed.") { refused = true; }
-        if (!refused || !guarded.Data.SequenceEqual(dataBefore) || recordsBefore.Any(pair => !guarded.ItemRecords.TryGetValue(pair.Key, out var record) || !record.SequenceEqual(pair.Value)))
-            throw new InvalidDataException("Modified Elixir of Speed did not refuse before mutation.");
+        CheckSupportedPropertyVariant(image, malformed);
     }
 
     static bool IsGainLevelPotionRecord(ReadOnlySpan<byte> item) => item.Length == 22 && item[0] == 1 && item[1] == 42 &&

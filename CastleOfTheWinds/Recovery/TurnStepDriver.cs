@@ -359,6 +359,10 @@ internal static class TurnStepDriver
                     animationTimeProvider: animationClock);
                 session.RestoreStepCachePayloads(memoryCaches, diskCaches, nextCacheHandle, nextDiskCacheToken);
                 session.RestoreFreeObjectRecord(freeRecord!);
+                Queue<bool>? allocationOutcomes = request.TryGetProperty("scheduledQueueAllocationOutcomes", out var outcomes)
+                    ? new Queue<bool>(outcomes.EnumerateArray().Select(value=>value.GetBoolean())) : null;
+                if (allocationOutcomes is not null) session.ConfigureScheduledQueueAllocationOutcome((_,_)=>
+                    allocationOutcomes.TryDequeue(out bool succeeds) ? succeeds : throw new ArgumentException("Missing scheduled queue allocation outcome."));
                 UseMenuView[]? beforeUseMenu = operation == "item-use-command" ? session.Snapshot().UseMenu : null;
                 string? itemUseUnsupported = null;
                 OpeningSnapshot? itemUseSnapshot = null;

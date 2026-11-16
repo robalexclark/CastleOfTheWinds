@@ -202,6 +202,38 @@ internal static class PlayerExpiryQueue
         }
         else foreach (string text in PlayerAttributeEffects.Apply(data, image, effect.Kind - 4, delta, effect.Arg0, items)) message(text);
     }
+    internal static bool SupportsItemProducer(TimedEffect effect) => effect.Type is >= 35 and <= 39 or 60 or 61 or 62 or 63 or 70 or 71 or 72 or 73 or 102;
+    // Native1080:0000 storage only. Failure after an earlier-head swap keeps that
+    // publication but leaves the pending delta bytes untouched.
+    internal static bool TryInsertItemEffect(byte[] data, ItemStore items, TimedEffect effect, Action memoryWarning)
+    {
+        if (!SupportsItemProducer(effect))
+            throw new NotSupportedException($"Native1080:0332 item expiry callback{effect.Type:x} requires additional integration."); // recovery-guard: e1-player-expiry
+        var (current, pending) = Read(data, items);
+        if (current.Remaining == 0) { Put(data, 0x4e1e, effect); return true; }
+        if (effect.Remaining < current.Remaining) Put(data, 0x4e1e, effect);
+        ushort handle = ItemStore.Word(data, 0x4ce6), capacity;
+        if (handle == 0)
+        {
+            if (!items.TryAllocateScheduledQueue(14, out handle))
+            {
+                memoryWarning(); items.ClearNativeMessageHistory();
+                if (!items.TryAllocateScheduledQueue(14, out handle)) return false;
+            }
+            ItemStore.Put(data, 0x4ce6, handle); ItemStore.Put(items.Record(handle), 2, 1);
+        }
+        byte[] raw = items.Record(handle); capacity = ItemStore.Word(raw, 2);
+        if (pending.Count == capacity)
+        {
+            ushort grown = unchecked((ushort)(capacity + 4));
+            if (!items.TryResizeScheduledQueue(handle, 4 + grown * 10)) return false;
+            raw = items.Record(handle); ItemStore.Put(raw, 2, grown);
+        }
+        ExpiringEffectRules.Insert(ref current, pending, effect);
+        ItemStore.Put(raw, 0, checked((ushort)pending.Count));
+        for (int i=0;i<pending.Count;i++) Put(raw, 4+i*10, pending[i]);
+        Put(data, 0x4e1e, current); return true;
+    }
     internal static void InsertEquipmentEffect(byte[] data, ItemStore items, EquipmentEffect effect)
     {
         if (!SupportsEquipmentEffect(effect)) throw new NotSupportedException("This scheduled equipment effect needs additional expiry integration."); // recovery-guard: e1-player-expiry

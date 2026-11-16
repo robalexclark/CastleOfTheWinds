@@ -142,6 +142,69 @@ class TurnDriverTest(unittest.TestCase):
         self.assertNotIn('error', response)
         return response
 
+    def test_scheduled_item_producer_success_uses_native_delta_queue(self):
+        for current_duration in (0,10,30,40):
+            with self.subTest(current_duration=current_duration):
+                state,handle=self.inventory_transfer_state(1,18)
+                state=step(dict(operation='inventory-transfer',state=state,input=dict(handle=handle,destination='hand')))['state']
+                if current_duration:
+                    state=step(dict(operation='queue-effect-insert',state=state,input=dict(queue='player',duration=current_duration,type=35,parameter=65535,arg0=0,arg1=0)))['state']
+                self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
+
+    def test_scheduled_item_producer_properties_and_native_failures(self):
+        cases=('pure','zero','cooldown','noop102','growth','retry-success','alloc-later-fail','alloc-earlier-fail','realloc-later-fail','realloc-earlier-fail','prior-immediate-fail')
+        for case in cases:
+            with self.subTest(case=case):
+                state,handle=self.inventory_transfer_state(1,18)
+                state=step(dict(operation='inventory-transfer',state=state,input=dict(handle=handle,destination='hand')))['state']
+                current=40 if case in ('retry-success','alloc-earlier-fail','realloc-earlier-fail') else 10
+                if case not in ('pure','zero','cooldown','noop102'):
+                    state=step(dict(operation='queue-effect-insert',state=state,input=dict(queue='player',duration=current,type=36,parameter=65535,arg0=0,arg1=0)))['state']
+                if case in ('growth','realloc-later-fail','realloc-earlier-fail'):
+                    state=step(dict(operation='queue-effect-insert',state=state,input=dict(queue='player',duration=80,type=37,parameter=65535,arg0=0,arg1=0)))['state']
+                state=dict(state,records=dict(state['records']))
+                data=bytearray.fromhex(state['data']);raw=bytearray.fromhex(state['records'][str(handle)])
+                count=1 if case in ('pure','zero') else 3 if case=='prior-immediate-fail' else 2;raw=(raw+bytearray(10))[:12+count*10];raw[10]=(count<<4)|count
+                struct.pack_into('<I',raw,2,0xabcdef01)
+                struct.pack_into('<5H',raw,12,0x9023,3 if case=='zero' else 123,65534,0x1234,0x5678)
+                if count==2:struct.pack_into('<5H',raw,22,0x1023,0,2,0,0)
+                if case=='prior-immediate-fail':
+                    struct.pack_into('<5H',raw,12,0x1023,0,5,0,0);struct.pack_into('<5H',raw,22,0x9023,120,65535,0,0);struct.pack_into('<5H',raw,32,0x1023,0,2,0,0)
+                if case=='cooldown':
+                    struct.pack_into('<H',raw,12,0xd023);struct.pack_into('<I',raw,18,struct.unpack_from('<I',data,0x3cfa)[0]-1)
+                if case=='noop102':
+                    struct.pack_into('<5H',raw,12,0x9066,20,0x1234,0x4567,0x89ab)
+                    struct.pack_into('<5H',raw,22,0x1066,0,0xabcd,0xffff,0x1111)
+                old_pending=struct.unpack_from('<H',data,0x4ce6)[0]
+                old_bytes=state['records'].get(str(old_pending))
+                history=[]
+                if case in ('retry-success','alloc-later-fail','alloc-earlier-fail','prior-immediate-fail'):
+                    for offset in (0x3d2a,0x3d64):
+                        h=state['nextHandle'];state['nextHandle']+=2;history.append(h)
+                        state['records'][str(h)]=b'old history\0'.hex();struct.pack_into('<H',data,offset,h)
+                state['records'][str(handle)]=raw.hex();state['data']=data.hex()
+                request=dict(operation='item-use-command',state=state,input=dict(selectionIndex=7))
+                if case=='retry-success':request['scheduledQueueAllocationOutcomes']=[False,True]
+                if case.startswith('alloc-') or case=='prior-immediate-fail':request['scheduledQueueAllocationOutcomes']=[False,False]
+                if case.startswith('realloc-'):request['scheduledQueueAllocationOutcomes']=[False]
+                native,_=self.compare(request)
+                self.assertNotIn(str(handle),native['state']['records'])
+                after=bytes.fromhex(native['state']['data'])
+                self.assertGreater(struct.unpack_from('<I',after,0x3cfa)[0],struct.unpack_from('<I',data,0x3cfa)[0])
+                for h in history:self.assertNotIn(str(h),native['state']['records'])
+                if case.startswith('realloc-'):self.assertEqual(native['state']['records'][str(old_pending)],old_bytes)
+                if case=='prior-immediate-fail':self.assertEqual(struct.unpack_from('<H',after,0x4918)[0],(struct.unpack_from('<H',data,0x4918)[0]+5)&65535)
+                if case.startswith(('alloc-','realloc-')):self.assertEqual(struct.unpack_from('<H',after,0x4918)[0],struct.unpack_from('<H',data,0x4918)[0])
+
+    def test_scheduled_healing_mixtures_replace_old_refusals(self):
+        for words in ((0x1064,0x9023),(0x9023,0x1064)):
+            state,handle=self.inventory_transfer_state(1,2)
+            state=step(dict(operation='inventory-transfer',state=state,input=dict(handle=handle,destination='hand')))['state']
+            state=dict(state,records=dict(state['records']));raw=bytearray.fromhex(state['records'][str(handle)])[:12]+bytearray(20);raw[10]=0x22
+            for i,word in enumerate(words):struct.pack_into('<5H',raw,12+i*10,word,120 if word==0x9023 else 0,65535 if word==0x9023 else 20,8,0)
+            state['records'][str(handle)]=raw.hex();data=bytearray.fromhex(state['data']);struct.pack_into('<H',data,0x4cfc,1);struct.pack_into('<H',data,0xb6,0);state['data']=data.hex()
+            self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
+
     def test_property_consumable_ordered_healing_ignores_factory_profile(self):
         source=dict(self.traces[0]['before'],records=dict(self.traces[0]['before']['records']))
         data=bytearray.fromhex(source['data']);struct.pack_into('<H',data,0x5ae,65535);struct.pack_into('<H',data,0xb6,0);source['data']=data.hex()

@@ -475,6 +475,12 @@ def step(request):
     object_list_target_window = 3
     inventory_target_slot = None
     allocation_trace = [] if request.get('traceLocalAllocations') else None
+    queue_allocation_outcomes=request.get('scheduledQueueAllocationOutcomes')
+    if queue_allocation_outcomes is not None:
+        if not isinstance(queue_allocation_outcomes,list) or any(type(x)is not bool for x in queue_allocation_outcomes):raise ValueError('Invalid scheduled queue allocation outcomes')
+        queue_allocation_outcomes=list(queue_allocation_outcomes)
+    queue_allocation_return=None
+
     scripted_spell_choices = request.get('input', {}).get('spellChoices', [])
     if not isinstance(scripted_spell_choices, list) or any(type(choice) is not int or not 0 <= choice < 36 for choice in scripted_spell_choices):
         raise ValueError('Scripted spell choices must be valid spell indices')
@@ -596,7 +602,11 @@ def step(request):
 
     def hook(cpu, address, size, user):
         nonlocal visibility_calls, refresh_calls, invalidation_calls, status_calls, sound_calls, drawing_calls, clock_index, animation_clock_calls, animation_pixel_calls
-        nonlocal global_handle_next
+        nonlocal global_handle_next, queue_allocation_return
+        if queue_allocation_outcomes is not None:
+            if address==segments[16]['address']:
+                sp=cpu.reg_read(UC_X86_REG_SP);ip,cs=struct.unpack('<2H',cpu.mem_read(0xd0000+sp,4));queue_allocation_return=cs*16+ip
+            elif address==queue_allocation_return:queue_allocation_return=None
         if window_callback_frames and address==window_callback_frames[-1]['finish']:
             action=window_callback_frames.pop()['action']
             if 'destroy' in action:
@@ -950,6 +960,9 @@ def step(request):
             if module == 1 and ordinal in (5, 6, 7):
                 sp = cpu.reg_read(UC_X86_REG_SP)
                 args = 0xd0000 + sp + 4
+                if ordinal in (5,6) and queue_allocation_return is not None and queue_allocation_outcomes is not None:
+                    if not queue_allocation_outcomes:raise ValueError('Missing scheduled queue allocation outcome')
+                    if not queue_allocation_outcomes.pop(0):ret(4 if ordinal==5 else 6,0);return
                 if ordinal == 5:
                     length, flags = struct.unpack('<2H', cpu.mem_read(args, 4))
                     if flags != 0x42:

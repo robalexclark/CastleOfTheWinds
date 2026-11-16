@@ -177,6 +177,29 @@ internal sealed class ItemStore
         }
         return Search(player);
     }
+    // Logical native queue allocation outcomes; development drivers may supply
+    // environmental results without treating handle exhaustion as allocation failure.
+    internal Func<bool, int, bool>? ScheduledQueueAllocationOutcome { get; set; }
+    internal bool TryAllocateScheduledQueue(int size, out ushort handle)
+    {
+        handle = 0;
+        if (ScheduledQueueAllocationOutcome?.Invoke(false, size) == false) return false;
+        handle = Allocate(new byte[size]); return true;
+    }
+    internal bool TryResizeScheduledQueue(ushort handle, int size)
+    {
+        if (ScheduledQueueAllocationOutcome?.Invoke(true, size) == false) return false;
+        Resize(handle, size); return true;
+    }
+    internal void ClearNativeMessageHistory()
+    {
+        for (int offset = 0x3d2a; offset < 0x3d66; offset += 2)
+        {
+            ushort handle = Word(data, offset);
+            if (handle != 0) Free(handle);
+            Put(data, offset, 0);
+        }
+    }
     public void Resize(ushort handle, int size)
     {
         if (size is < 1 or > ushort.MaxValue) throw new ArgumentOutOfRangeException(nameof(size));
