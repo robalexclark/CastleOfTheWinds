@@ -1,5 +1,12 @@
 # Recovery decisions
 
+## 2026-11-16: stop fabricating Phase Door comparison-clock inputs
+
+- Remove only the three legacy100cs clock-range fields from `cast_phase_door` success/HTTP-failure/frame-failure comparisons. Their setup needs no clock after8d040620; the common exact observed-effect-clock override remains active for real gameplay expiry inputs.
+- The SAME preserved played D1 Phase Door step was verified offline against native and8d with10 identical ordered RNG draws, zero adapter clock reads, identical raw gameplay bytes, complete managed/public65536-byte data, heap, allocator and caches, plus actual final HTTP messages. No public replay or state mutation occurred.
+- Actual public DOS polling samples were not captured. Omitting the legacy comparison range is justified only by the original zero-clock adapter and source-proven unused setup read under the existing3854 cosmetic-wait boundary; it is not an empty observed-clock trace or full1cb4 timing proof. Actual-function tests inspect all three helper branches and retain observed-input mismatch/eviction rejection.
+
+
 ## 2026-11-16: remove unused Phase Door/Teleport setup-clock input
 
 - Keep this separate from the five recovery-producer packet. `BeginCasting.Phase` assigned `animationStart` although Phase Door4/Teleport25 use fixed frame sequences and their asynchronous waits use a separate local timestamp. Original11bc/1f96→3854→37cc has no corresponding phase-start clock read.

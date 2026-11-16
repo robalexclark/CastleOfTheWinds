@@ -1346,7 +1346,7 @@ def cast_phase_door(prefix):
               for offset in (0x480,0x482,0x495e,0x4d68,0x3d84,0x4be8,0x4dde,0x3cf6)},separators=(',',':')),flush=True)
         try:
             comparison=compare_public_step('spell-phase-door',{'index':4,
-                'animationClockCentiseconds':list(range(0,102400,100)),'localDateTime':test_now},before)
+                'localDateTime':test_now},before)
             print('PHASE_DOOR_HTTP_FAILURE_DIFFERENTIAL',json.dumps(comparison,separators=(',',':')),flush=True)
         except Exception as comparison_error:
             native=step_comparison_diagnostic.get('native',{});managed=step_comparison_diagnostic.get('managed',{})
@@ -1371,7 +1371,7 @@ def cast_phase_door(prefix):
     except AssertionError as error:
         try:
             comparison=compare_public_step('spell-phase-door',{'index':4,
-                'animationClockCentiseconds':list(range(0,102400,100)),'localDateTime':test_now},before)
+                'localDateTime':test_now},before)
             print('PHASE_DOOR_FRAME_FAILURE_DIFFERENTIAL',json.dumps(comparison,separators=(',',':')),flush=True)
         except Exception as comparison_error:
             native=step_comparison_diagnostic.get('native',{});managed=step_comparison_diagnostic.get('managed',{})
@@ -1385,7 +1385,7 @@ def cast_phase_door(prefix):
     if state['casting'] is not None:raise AssertionError('Phase Door animation did not complete through the public endpoint')
     after=http_request('/__dev/games/'+game_id+'/step-state')['state']
     comparison=compare_public_step('spell-phase-door',{'index':4,
-        'animationClockCentiseconds':list(range(0,102400,100)),'localDateTime':test_now},before,expected_state=after)
+        'localDateTime':test_now},before,expected_state=after)
     public_messages=state['message'].split('\r\n') if state['message'] else []
     managed_messages=comparison['messages'][1:] if confirmation and comparison['messages'][:1]==[confirmation] else comparison['messages']
     if public_messages!=managed_messages:

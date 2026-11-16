@@ -52,6 +52,29 @@ class AnimationClockInputTests(unittest.TestCase):
             self.assertEqual(actual['input']['animationClockCentiseconds'],[100,200])
             self.assertEqual(actual['state'],{})
 
+    def test_phase_caller_uses_no_synthetic_clock_on_success_or_failure(self):
+        source=Path(__file__).with_name('check_dungeon_entry_http.py').read_text()
+        function=next(n for n in ast.parse(source).body if isinstance(n,ast.FunctionDef) and n.name=='cast_phase_door')
+        for branch in ('success','http-failure','frame-failure'):
+            with self.subTest(branch=branch):
+                calls=[];before=dict(data=bytes(65536).hex())
+                def http(path,body=None):return dict(state=before)
+                def request(path,body):
+                    if branch=='http-failure' or path.endswith('/spells/frame'):raise AssertionError('actual HTTP refusal')
+                    return dict(casting=dict(phase='animation',id='cast',sequence=0) if branch=='frame-failure' else None,
+                                deathReason=None,message='')
+                def compare(operation,inputs,state,**kwargs):
+                    calls.append((operation,inputs))
+                    return dict(status='native-managed-public-match',messages=[],randomDraws=10)
+                ns=dict(http_request=http,request=request,compare_public_step=compare,json=json,test_now='pinned',
+                        step_comparison_diagnostic={},checkpoint_floor=lambda *args:None,death_comparisons=[])
+                exec(compile(ast.Module(body=[function],type_ignores=[]),'<actual-phase-caller>','exec'),ns)
+                with contextlib.redirect_stdout(io.StringIO()):
+                    if branch=='success':ns['cast_phase_door']('/api/games/g')
+                    else:
+                        with self.assertRaisesRegex(AssertionError,'actual HTTP refusal'):ns['cast_phase_door']('/api/games/g')
+                self.assertEqual(calls,[('spell-phase-door',dict(index=4,localDateTime='pinned'))])
+
 
 class PendingItemHistoryTests(unittest.TestCase):
     def test_exact_retained_history_and_rejection_boundaries(self):
