@@ -14,14 +14,45 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--suite', choices=('default', 'contract', 'regression', 'evidence', 'all'), default='default')
     args = parser.parse_args()
-    subprocess.run([sys.executable, str(ROOT / 'analysis/test_recovery_gates.py')], check=True)
-    subprocess.run([sys.executable, str(ROOT / 'analysis/test_effect_dispatch.py')], check=True)
-    recording_test = 'analysis/test_public_campaign_recording.py'
-    subprocess.run([sys.executable, '-m', 'unittest', recording_test.removesuffix('.py').replace('/', '.'), 'analysis.test_campaign_progress'],
-                   check=True, cwd=ROOT)
-    subprocess.run(['dotnet', 'build', str(ROOT), '-c', 'Release', '--nologo'], check=True)
+    source_commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
+    source_status = subprocess.check_output(['git', 'status', '--porcelain'], cwd=ROOT, text=True).strip()
     settings = json.loads((ROOT / 'analysis/recovery/suite-budgets.json').read_text())
     budget = settings['limitsSeconds'][args.suite]
+
+    def finish(code, elapsed, timed_out=False):
+        end_commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
+        end_status = subprocess.check_output(['git', 'status', '--porcelain'], cwd=ROOT, text=True).strip()
+        errors = []
+        if source_status: errors.append('worktree dirty at validation start')
+        if end_status: errors.append('worktree dirty at validation end')
+        if end_commit != source_commit: errors.append('HEAD changed during validation')
+        if end_status != source_status: errors.append('worktree changed during validation')
+        if errors:
+            print('FAIL source integrity: ' + '; '.join(errors), file=sys.stderr)
+        if code == 0 and (errors or elapsed > budget): code = 1
+        report = dict(suite=args.suite, elapsedSeconds=round(elapsed, 3), budgetSeconds=budget,
+                      exitCode=code, withinBudget=not timed_out and elapsed <= budget,
+                      sourceCommit=source_commit, worktreeClean=not end_status,
+                      sourceCommitAtEnd=end_commit, worktreeCleanAtStart=not source_status,
+                      sourceUnchanged=not errors, sourceIntegrityErrors=errors)
+        path = ROOT / 'bin/Release/recovery-validation.json'
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(report, indent=2) + '\n')
+        print(json.dumps(report))
+        return code
+
+    if source_status:
+        return finish(1, 0)
+    try:
+        subprocess.run([sys.executable, str(ROOT / 'analysis/test_recovery_gates.py')], check=True)
+        subprocess.run([sys.executable, str(ROOT / 'analysis/test_effect_dispatch.py')], check=True)
+        recording_test = 'analysis/test_public_campaign_recording.py'
+        subprocess.run([sys.executable, '-m', 'unittest', recording_test.removesuffix('.py').replace('/', '.'), 'analysis.test_campaign_progress'],
+                       check=True, cwd=ROOT)
+        subprocess.run(['dotnet', 'build', str(ROOT), '-c', 'Release', '--nologo'], check=True)
+    except subprocess.CalledProcessError as error:
+        print(f'FAIL validation prerequisite: {error}', file=sys.stderr)
+        return finish(1, 0)
     prepared_ending_dir = tempfile.TemporaryDirectory(prefix='cotw-prepared-ending-') if args.suite == 'all' else None
     validation_env = dict(os.environ)
     if prepared_ending_dir is not None:
@@ -78,14 +109,7 @@ def main():
         if prepared_ending_dir is not None:
             prepared_ending_dir.cleanup()
     elapsed = time.monotonic() - started
-    source_commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
-    worktree_clean = not subprocess.check_output(['git', 'status', '--porcelain'], cwd=ROOT, text=True).strip()
-    report = dict(suite=args.suite, elapsedSeconds=round(elapsed, 3), budgetSeconds=budget,
-                  exitCode=code, withinBudget=not timed_out and elapsed <= budget,
-                  sourceCommit=source_commit, worktreeClean=worktree_clean)
-    (ROOT / 'bin/Release/recovery-validation.json').write_text(json.dumps(report, indent=2) + '\n')
-    print(json.dumps(report))
-    return code if code else (0 if elapsed <= budget else 1)
+    return finish(code, elapsed, timed_out)
 
 
 if __name__ == '__main__':

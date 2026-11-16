@@ -2036,7 +2036,7 @@ class ValidationBudgetTest(unittest.TestCase):
                 with patch.object(validate_recovery, 'ROOT', root), \
                      patch('sys.argv', ['validate_recovery.py', '--suite', 'evidence']), \
                      patch.object(validate_recovery.subprocess, 'run', side_effect=outcomes) as run, \
-                     patch.object(validate_recovery.subprocess, 'check_output', side_effect=['test-commit\n', '']), \
+                     patch.object(validate_recovery.subprocess, 'check_output', side_effect=['test-commit\n', '', 'test-commit\n', '']), \
                      patch('sys.stdout', new_callable=io.StringIO), \
                      patch('sys.stderr', new_callable=io.StringIO):
                     self.assertEqual(validate_recovery.main(), native_code)
@@ -2047,6 +2047,44 @@ class ValidationBudgetTest(unittest.TestCase):
                 self.assertEqual(report['exitCode'], native_code)
                 self.assertEqual(report['sourceCommit'], 'test-commit')
                 self.assertTrue(report['worktreeClean'])
+
+    def test_validation_pins_starting_source_and_rejects_midrun_changes(self):
+        for branch in ('stable','head-changed','dirty-end','dirty-start','head-changed-with-failure'):
+            with self.subTest(branch=branch), tempfile.TemporaryDirectory() as directory:
+                root=Path(directory);(root/'analysis/recovery').mkdir(parents=True)
+                (root/'analysis/recovery/suite-budgets.json').write_text(json.dumps({'limitsSeconds':{'contract':675}}))
+                state=dict(head='tested-start',status=' M source.py' if branch=='dirty-start' else '')
+                events=[];commands=[]
+                def git(command,**kwargs):
+                    events.append(('git',command[1]))
+                    return state['head']+'\n' if command[1]=='rev-parse' else state['status']
+                def run(command,**kwargs):
+                    events.append(('run',command[0]));commands.append(command)
+                    if len(commands)==2:
+                        if branch.startswith('head-changed'):state['head']='different-end'
+                        if branch=='dirty-end':state['status']=' M source.py'
+                    code=7 if branch=='head-changed-with-failure' and '--self-test' in command else 0
+                    return subprocess.CompletedProcess(command,code)
+                with patch.object(validate_recovery,'ROOT',root), \
+                     patch('sys.argv',['validate_recovery.py','--suite','contract']), \
+                     patch.object(validate_recovery.subprocess,'check_output',side_effect=git), \
+                     patch.object(validate_recovery.subprocess,'run',side_effect=run), \
+                     patch('sys.stdout',new_callable=io.StringIO),patch('sys.stderr',new_callable=io.StringIO) as errors:
+                    expected=0 if branch=='stable' else 7 if branch.endswith('with-failure') else 1
+                    self.assertEqual(validate_recovery.main(),expected)
+                    self.assertEqual(events[:2],[('git','rev-parse'),('git','status')])
+                    self.assertEqual(len(commands),0 if branch=='dirty-start' else 5)
+                    report=json.loads((root/'bin/Release/recovery-validation.json').read_text())
+                    self.assertEqual(report['sourceCommit'],'tested-start')
+                    self.assertEqual(report['sourceCommitAtEnd'],state['head'])
+                    self.assertEqual(report['exitCode'],expected)
+                    self.assertEqual(report['budgetSeconds'],675)
+                    self.assertEqual(report['sourceUnchanged'],branch=='stable')
+                    self.assertEqual(report['worktreeCleanAtStart'],branch!='dirty-start')
+                    if branch=='stable':self.assertEqual(report['sourceIntegrityErrors'],[])
+                    else:self.assertIn('FAIL source integrity',errors.getvalue())
+                    if branch.startswith('head-changed'):
+                        self.assertIn('HEAD changed during validation',report['sourceIntegrityErrors'])
 
     def test_timeout_is_failure_and_writes_report(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -2060,7 +2098,7 @@ class ValidationBudgetTest(unittest.TestCase):
             with patch.object(validate_recovery, 'ROOT', root), \
                  patch('sys.argv', ['validate_recovery.py']), \
                  patch.object(validate_recovery.subprocess, 'run', side_effect=outcomes) as run, \
-                 patch.object(validate_recovery.subprocess, 'check_output', side_effect=['test-commit\n', '']), \
+                 patch.object(validate_recovery.subprocess, 'check_output', side_effect=['test-commit\n', '', 'test-commit\n', '']), \
                  patch('sys.stdout', new_callable=io.StringIO), \
                  patch('sys.stderr', new_callable=io.StringIO):
                 self.assertEqual(validate_recovery.main(), 1)

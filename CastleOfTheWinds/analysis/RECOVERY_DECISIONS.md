@@ -1,5 +1,12 @@
 # Recovery decisions
 
+## 2026-11-16: bind validation results to the starting source
+
+- Capture HEAD and porcelain status before any validation command or build. Reject a dirty start explicitly with a failure report; recheck HEAD/status when writing every normal completion, timeout or prerequisite-failure report. `sourceCommit` identifies the tested starting commit, with end commit/start cleanliness/integrity errors reported separately.
+- A later clean/green phase cannot overwrite a changed-source failure; preserve an already failing suite's nonzero code. The original commands, categories,675-second aggregate budget and post-build budget-clock boundary remain unchanged.
+- Mocked execution covers stable clean success, a mid-run HEAD change followed by green phases, dirty ending, dirty start with no commands, and a changed-source run retaining suite code7; existing native-failure and timeout tests remain. These are start/end checks, not a continuous filesystem watcher: exclusive source/build coordination is still required to exclude transient edits restored before the final check. No gameplay/native operation or status promotion is introduced.
+
+
 ## 2026-11-16: stop fabricating Phase Door comparison-clock inputs
 
 - Remove only the three legacy100cs clock-range fields from `cast_phase_door` success/HTTP-failure/frame-failure comparisons. Their setup needs no clock after8d040620; the common exact observed-effect-clock override remains active for real gameplay expiry inputs.
