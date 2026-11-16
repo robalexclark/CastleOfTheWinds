@@ -42,11 +42,24 @@ public static class OriginalItemFlowSelfTest
         CheckSavedWater(games[0]);
         Console.WriteLine("PASS original item flow: bag Use rejected, explicit fixed7 transfers/menu/consumption, bag-icon reverse cost and zero-time equipment eligibility.");
     }
+    sealed class FrameClock : TimeProvider
+    {
+        int reads;
+        public override DateTimeOffset GetUtcNow() => DateTimeOffset.UnixEpoch.AddSeconds(reads++);
+        public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
+    }
+    static OpeningSnapshot UseRendered(OpeningGameSession session, ushort selection)
+    {
+        var result=session.UseSelection(selection);
+        for(int frame=0;result.Casting is {Phase:"animation",SpellIndex:0} pending&&frame<512;frame++)
+            result=session.AdvanceCast(pending.Id,pending.Sequence);
+        return result;
+    }
     static void CheckConsumableAtomicity(NeImage image)
     {
         foreach (ushort[] words in new ushort[][] { [0x1064,0x13fe], [0x1064,0x1069], [0x1069,0x1069], [0x1064,0x9069], [0x9069,0x1064] })
         {
-            var session=new OpeningGameSession(image,[45,45,45,45],timeProvider:new Clock());
+            var session=new OpeningGameSession(image,[45,45,45,45],timeProvider:new Clock(),animationTimeProvider:new FrameClock());
             var items=(ItemStore)typeof(OpeningGameSession).GetField("items",BindingFlags.Instance|BindingFlags.NonPublic)!.GetValue(session)!;
             uint random=0; byte[] item=ConsumableItemFactoryRules.Create(new(64,2,1,0),ItemDataRecovery.ReadBuilderSegment(image),session.Data.Slice(0x63a,432),ref random);
             Array.Resize(ref item,32);item[10]=0x22;
@@ -62,11 +75,11 @@ public static class OriginalItemFlowSelfTest
             ItemStore.Put(session.Data,0x4cfc,1); // Earlier healing must actually change gameplay before a late refusal.
             Require(session.SupportsBagComposition(handle) && session.Snapshot().UseMenu!.Single(entry=>entry.Handle==handle).Enabled,
                 "Mixed recovered/unrecovered descriptor lost native menu eligibility or bypassed shared classification.");
-            if (words.Contains((ushort)0x13fe)) { Require(session.UseSelection(7).Casting is null && !session.ItemRecords.ContainsKey(handle),"Native default no-op did not preserve earlier healing/consumption."); continue; }
+            if (words.Contains((ushort)0x13fe)) { Require(UseRendered(session,7).Casting is null && !session.ItemRecords.ContainsKey(handle),"Native default no-op did not preserve earlier healing/consumption."); continue; }
             byte[] before=session.Data.ToArray();var refs=items.Records.ToDictionary(p=>p.Key,p=>p.Value);var records=refs.ToDictionary(p=>p.Key,p=>p.Value.ToArray());
             ushort allocator=session.NextHandle;string caches=System.Text.Json.JsonSerializer.Serialize(session.StepCachePayloads);
             int draws=0;var old=OriginalRandomRules.Trace;OriginalRandomRules.Trace=(_,_,_)=>draws++;
-            try { try {session.UseSelection(7);throw new InvalidDataException("Unknown executed descriptor was admitted.");}
+            try { try {UseRendered(session,7);throw new InvalidDataException("Unknown executed descriptor was admitted.");}
                 catch(NotSupportedException error){Require(error.Message.Contains(words.Contains((ushort)0x9069) ? "1080:0332" : "1080:070a",StringComparison.Ordinal),"Consumable refusal did not name its operation.");}}
             finally{OriginalRandomRules.Trace=old;}
             Require(session.Data.SequenceEqual(before)&&items.Records.Count==records.Count&&records.All(p=>items.Record(p.Key).SequenceEqual(p.Value)&&ReferenceEquals(items.Record(p.Key),refs[p.Key]))&&session.NextHandle==allocator&&

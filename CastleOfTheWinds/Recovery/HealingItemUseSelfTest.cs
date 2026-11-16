@@ -12,6 +12,7 @@ public static class HealingItemUseSelfTest
     {
         CheckAnimationRandom();
         CheckVisibleHealingAnimationSession(games[0]);
+        CheckRenderedItemContinuation(games[0]);
         string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..", "CastleOfTheWinds/evidence/ghidra/healing-item-use-episode-1.json.gz"));
         using var file = File.OpenRead(path); using var input = new GZipStream(file, CompressionMode.Decompress); using var oracle = JsonDocument.Parse(input);
         var root = oracle.RootElement;
@@ -31,7 +32,7 @@ public static class HealingItemUseSelfTest
             if (!item.SequenceEqual(nativeItem) || random != trace.GetProperty("factoryRandomAfter").GetUInt32()) throw new InvalidDataException($"Healing item kind{kind} subtype{subtype} factory record/RNG differs from native: managed={Convert.ToHexStringLower(item)}, native={Convert.ToHexStringLower(nativeItem)}.");
             if (knowledgeByte.ValueKind == JsonValueKind.Number)
             {
-                var variantSession = new OpeningGameSession(games[0], [45, 45, 45, 45]);
+                var variantSession = new OpeningGameSession(games[0], [45, 45, 45, 45], animationTimeProvider: new AdvancingAnimationClock());
                 ushort variantHandle = AttachItem(variantSession, games[0], item.ToArray());
                 if (!variantSession.SnapshotBagComposition().Bag.Single(entry => entry.Handle == variantHandle).CanUse)
                     throw new InvalidDataException($"Factory kind{kind}/subtype{subtype} stopped being usable when only its knowledge bit changed.");
@@ -347,7 +348,7 @@ public static class HealingItemUseSelfTest
             byte[] changed = manaRecord.ToArray(); mutate(changed);
             if (ManaRestorationItemRules.TryRead(changed, out _, out _)) throw new InvalidDataException("An unrecovered item action was admitted as mana restoration.");
         }
-        var malformedPoisonSession = new OpeningGameSession(games[0], [45, 45, 45, 45]);
+        var malformedPoisonSession = new OpeningGameSession(games[0], [45, 45, 45, 45], animationTimeProvider: new AdvancingAnimationClock());
         foreach (var (poisonKind, poisonSubtype) in new[] { ((byte)1, (ushort)11), ((byte)2, (ushort)15) })
         {
             byte[] poisonRecord = Convert.FromHexString(root.GetProperty("traces").EnumerateArray().First(trace =>
@@ -363,19 +364,19 @@ public static class HealingItemUseSelfTest
             if (malformedPoisonSession.SnapshotBagComposition().Bag.Single(item => item.Handle == malformedPoisonHandle).CanUse)
                 throw new InvalidDataException("A modified poison-cure record was admitted for use.");
             byte[] poisonGuardedData = malformedPoisonSession.Data.ToArray(); var poisonGuardedRecords = malformedPoisonSession.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray()); bool poisonRefused = false;
-            try { malformedPoisonSession.UseBagComposition(malformedPoisonHandle); }
+            try { UseComponentItem(malformedPoisonSession, malformedPoisonHandle); }
             catch (NotSupportedException error) when (error.Message == "This item-use effect is still being reconstructed.") { poisonRefused = true; }
             if (!poisonRefused || !malformedPoisonSession.Data.SequenceEqual(poisonGuardedData) || malformedPoisonSession.ItemRecords.Count != poisonGuardedRecords.Count ||
                 poisonGuardedRecords.Any(pair => !malformedPoisonSession.ItemRecords.TryGetValue(pair.Key, out var raw) || !raw.SequenceEqual(pair.Value)))
                 throw new InvalidDataException("Modified poison-cure use did not refuse before changing game state.");
         }
-        var session = new OpeningGameSession(games[0], [45, 45, 45, 45]); uint sessionRandom = 0;
+        var session = new OpeningGameSession(games[0], [45, 45, 45, 45], animationTimeProvider: new AdvancingAnimationClock()); uint sessionRandom = 0;
         byte[] sessionItem = ConsumableItemFactoryRules.Create(new(64, 31, 2, 0), definitions, spells, ref sessionRandom);
         ushort handle = AttachItem(session, games[0], sessionItem), duplicate = AttachItem(session, games[0], sessionItem.ToArray()); var before = session.SnapshotBagComposition();
         uint expectedSessionRandom = ItemStore.Word(session.Data, 0xb6) != 0 && session.Data[0x4eb6] == 1
-            ? HealingItemAnimationRules.AdvanceRandom(0, () => 0) : 0;
+            ? HealingItemAnimationRules.AdvanceRandom(0, OneBatchClock()) : 0;
         byte sessionKnowledgeBefore = session.Data[0x3d7c + (31 >> 3)];
-        var used = session.UseBagComposition(handle);
+        var used = UseComponentItem(session, handle);
         if (!before.Bag.Single(item => item.Handle == handle).CanUse || before.Health != before.MaximumHealth || used.Health != before.Health ||
             before.Bag.Single(item => item.Handle == duplicate).Name != "A Scroll" ||
             used.Bag.Single(item => item.Handle == duplicate).Name != "Scroll of Heal Medium Wounds" ||
@@ -388,7 +389,7 @@ public static class HealingItemUseSelfTest
         BinaryPrimitives.WriteUInt32LittleEndian(type102Item.AsSpan(2), 0x12345678);
         ushort type102Handle = AttachItem(session, games[0], type102Item); var type102Before = session.SnapshotBagComposition();
         byte type102KnowledgeBefore = session.Data[0x3d6c]; uint type102RandomBefore = ItemStore.Read32(session.Data, 0x4eb2);
-        var type102Used = session.UseBagComposition(type102Handle);
+        var type102Used = UseComponentItem(session, type102Handle);
         if (!type102Before.Bag.Single(entry => entry.Handle == type102Handle).CanUse || type102Used.Message.Length != 0 || type102Used.Health != type102Before.Health ||
             session.Data[0x3d6c] != (byte)(type102KnowledgeBefore | 8) ||
             !session.Data.Slice(0x4e1e, 10).SequenceEqual(Convert.FromHexString("1e006600ffff00000000")) || ItemStore.Word(session.Data, 0x4ce6) != 0 ||
@@ -411,7 +412,7 @@ public static class HealingItemUseSelfTest
             if (session.SnapshotBagComposition().Bag.Single(item => item.Handle == malformedTrapHandle).CanUse)
                 throw new InvalidDataException("A modified Detect Traps item record was admitted for use.");
             guardedData = session.Data.ToArray(); guardedRecords = session.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray()); refused = false;
-            try { session.UseBagComposition(malformedTrapHandle); }
+            try { UseComponentItem(session, malformedTrapHandle); }
             catch (NotSupportedException error) when (error.Message.Contains("1030:019c",StringComparison.Ordinal)) { refused = true; }
             if (!refused || !session.Data.SequenceEqual(guardedData) || session.ItemRecords.Count != guardedRecords.Count ||
                 guardedRecords.Any(pair => !session.ItemRecords.TryGetValue(pair.Key, out var raw) || !raw.SequenceEqual(pair.Value)))
@@ -427,7 +428,7 @@ public static class HealingItemUseSelfTest
             if (session.SnapshotBagComposition().Bag.Single(item => item.Handle == malformedMonsterHandle).CanUse)
                 throw new InvalidDataException("A modified Detect Monsters item record was admitted for use.");
             guardedData = session.Data.ToArray(); guardedRecords = session.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray()); refused = false;
-            try { session.UseBagComposition(malformedMonsterHandle); }
+            try { UseComponentItem(session, malformedMonsterHandle); }
             catch (NotSupportedException error) when (error.Message == "This item-use effect is still being reconstructed.") { refused = true; }
             if (!refused || !session.Data.SequenceEqual(guardedData) || session.ItemRecords.Count != guardedRecords.Count ||
                 guardedRecords.Any(pair => !session.ItemRecords.TryGetValue(pair.Key, out var raw) || !raw.SequenceEqual(pair.Value)))
@@ -443,7 +444,7 @@ public static class HealingItemUseSelfTest
             if (session.SnapshotBagComposition().Bag.Single(item => item.Handle == malformedLevitationHandle).CanUse)
                 throw new InvalidDataException("A modified Levitation item record was admitted for use.");
             guardedData = session.Data.ToArray(); guardedRecords = session.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray()); refused = false;
-            try { session.UseBagComposition(malformedLevitationHandle); }
+            try { UseComponentItem(session, malformedLevitationHandle); }
             catch (NotSupportedException error) when (error.Message == "This item-use effect is still being reconstructed.") { refused = true; }
             if (!refused || !session.Data.SequenceEqual(guardedData) || session.ItemRecords.Count != guardedRecords.Count ||
                 guardedRecords.Any(pair => !session.ItemRecords.TryGetValue(pair.Key, out var raw) || !raw.SequenceEqual(pair.Value)))
@@ -454,7 +455,7 @@ public static class HealingItemUseSelfTest
         if (session.SnapshotBagComposition().Bag.Single(item => item.Handle == malformedHandle).CanUse)
             throw new InvalidDataException("A modified parchment record was admitted for use.");
         guardedData = session.Data.ToArray(); guardedRecords = session.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray()); refused = false;
-        try { session.UseBagComposition(malformedHandle); }
+        try { UseComponentItem(session, malformedHandle); }
         catch (NotSupportedException error) when (error.Message == "This item-use effect is still being reconstructed.") { refused = true; }
         if (!refused || !session.Data.SequenceEqual(guardedData) || session.ItemRecords.Count != guardedRecords.Count ||
             guardedRecords.Any(pair => !session.ItemRecords.TryGetValue(pair.Key, out var raw) || !raw.SequenceEqual(pair.Value)))
@@ -467,10 +468,10 @@ public static class HealingItemUseSelfTest
         CheckLevitationScrollSession(games[0], definitions, spells);
         CheckDetectMonstersScrollSession(games[0], definitions, spells, root);
         CheckPoisonScrollSession(games[0], definitions, spells);
-        var cureSession = new OpeningGameSession(games[0], [45, 45, 45, 45]); uint cureRandom = 0;
+        var cureSession = new OpeningGameSession(games[0], [45, 45, 45, 45], animationTimeProvider: new AdvancingAnimationClock()); uint cureRandom = 0;
         byte[] cureItem = ConsumableItemFactoryRules.Create(new(64, 7, 1, 0), definitions, spells, ref cureRandom);
         ushort cureHandle = AttachItem(cureSession, games[0], cureItem), cureDuplicate = AttachItem(cureSession, games[0], cureItem.ToArray()); var cureBefore = cureSession.SnapshotBagComposition();
-        var cured = cureSession.UseBagComposition(cureHandle);
+        var cured = UseComponentItem(cureSession, cureHandle);
         if (!cureBefore.Bag.Single(item => item.Handle == cureHandle).CanUse || cured.Health != cureBefore.Health ||
             ItemStore.Word(cureSession.Data, 0x4934) != 0 ||
             cureBefore.Bag.Single(item => item.Handle == cureDuplicate).Name != "A Potion" ||
@@ -479,12 +480,12 @@ public static class HealingItemUseSelfTest
             cured.Message.Length != 0 || cured.Bag.Any(item => item.Handle == cureHandle) || cureSession.ItemRecords.ContainsKey(cureHandle) ||
             ItemStore.Read32(cureSession.Data, 0x4eb2) != 0)
             throw new InvalidDataException("Opening session type-101 potion use differs from native resistance removal and identification.");
-        var levitationSession = new OpeningGameSession(games[0], [45, 45, 45, 45]); uint levitationRandom = 0;
+        var levitationSession = new OpeningGameSession(games[0], [45, 45, 45, 45], animationTimeProvider: new AdvancingAnimationClock()); uint levitationRandom = 0;
         byte[] levitationItem = ConsumableItemFactoryRules.Create(new(64, 1, 1, 0), definitions, spells, ref levitationRandom);
         BinaryPrimitives.WriteUInt32LittleEndian(levitationItem.AsSpan(2), 0x12345678);
         ushort levitationHandle = AttachItem(levitationSession, games[0], levitationItem), levitationDuplicate = AttachItem(levitationSession, games[0], levitationItem.ToArray());
         var levitationBefore = levitationSession.SnapshotBagComposition(); byte levitationKnowledge = levitationSession.Data[0x3d6c];
-        var levitated = levitationSession.UseBagComposition(levitationHandle);
+        var levitated = UseComponentItem(levitationSession, levitationHandle);
         string knownLevitationName = TableItemNameRecovery.ReadBaseName(games[0], levitationSession.ItemRecords[levitationDuplicate], levitationSession.Data);
         var levitationStart = ResistanceEffectRules.Change(11, 0, 1, 1, CombatDataRecovery.ReadResistanceMessages(games[0]));
         if (!levitationBefore.Bag.Single(item => item.Handle == levitationHandle).CanUse ||
@@ -500,7 +501,7 @@ public static class HealingItemUseSelfTest
             throw new InvalidDataException("Opening session Levitation use differs from native effect, expiry, identification, time or consumption.");
         foreach (ushort subtype in new ushort[] { 12, 17, 28 })
         {
-            var manaSession = new OpeningGameSession(games[0], [45, 45, 45, 45]); uint manaRandom = 0;
+            var manaSession = new OpeningGameSession(games[0], [45, 45, 45, 45], animationTimeProvider: new AdvancingAnimationClock()); uint manaRandom = 0;
             byte[] manaItem = ConsumableItemFactoryRules.Create(new(64, subtype, 1, 0), definitions, spells, ref manaRandom);
             ushort manaHandle = AttachItem(manaSession, games[0], manaItem), manaDuplicate = AttachItem(manaSession, games[0], manaItem.ToArray()); var manaBeforeSnapshot = manaSession.SnapshotBagComposition();
             short expectedMana = ManaRestorationItemRules.Restore(manaItem, manaBeforeSnapshot.Mana, manaBeforeSnapshot.MaximumMana, out bool sessionManaWorked);
@@ -509,8 +510,8 @@ public static class HealingItemUseSelfTest
                 : OriginalTextRecovery.Read(games[0], 0x3d4);
             int knowledgeOffset = 0x3d6c + (subtype >> 3); byte manaKnowledgeBefore = manaSession.Data[knowledgeOffset];
             uint expectedManaRandom = ItemStore.Word(manaSession.Data, 0xb6) != 0 && manaSession.Data[0x4eb6] == 1
-                ? HealingItemAnimationRules.AdvanceRandom(0, () => 0) : 0;
-            var restored = manaSession.UseBagComposition(manaHandle);
+                ? HealingItemAnimationRules.AdvanceRandom(0, OneBatchClock()) : 0;
+            var restored = UseComponentItem(manaSession, manaHandle);
             string identifiedManaName = TableItemNameRecovery.ReadBaseName(games[0], manaSession.ItemRecords[manaDuplicate], manaSession.Data);
             if (!manaBeforeSnapshot.Bag.Single(item => item.Handle == manaHandle).CanUse || restored.Mana != expectedMana || restored.Message != expectedManaMessage ||
                 manaBeforeSnapshot.Bag.Single(item => item.Handle == manaDuplicate).Name != "A Potion" ||
@@ -521,14 +522,14 @@ public static class HealingItemUseSelfTest
                 ItemStore.Read32(manaSession.Data, 0x4eb2) != expectedManaRandom)
                 throw new InvalidDataException($"Opening session subtype{subtype} mana potion use differs from native effect 114 and shared subtype identification.");
         }
-        var poisonSession = new OpeningGameSession(games[0], [45, 45, 45, 45]); uint poisonRandom = 0;
+        var poisonSession = new OpeningGameSession(games[0], [45, 45, 45, 45], animationTimeProvider: new AdvancingAnimationClock()); uint poisonRandom = 0;
         byte[] poisonItem = ConsumableItemFactoryRules.Create(new(64, 11, 1, 0), definitions, spells, ref poisonRandom);
         poisonItem[9] = 0;
         ushort poisonHandle = AttachItem(poisonSession, games[0], poisonItem), poisonDuplicate = AttachItem(poisonSession, games[0], poisonItem.ToArray()); var poisonBefore = poisonSession.SnapshotBagComposition();
         byte poisonKnowledgeBefore = poisonSession.Data[0x3d6c + (11 >> 3)];
         uint expectedPoisonRandom = ItemStore.Word(poisonSession.Data, 0xb6) != 0 && poisonSession.Data[0x4eb6] == 1
-            ? HealingItemAnimationRules.AdvanceRandom(0, () => 0) : 0;
-        var curedPoison = poisonSession.UseBagComposition(poisonHandle);
+            ? HealingItemAnimationRules.AdvanceRandom(0, OneBatchClock()) : 0;
+        var curedPoison = UseComponentItem(poisonSession, poisonHandle);
         if (!poisonBefore.Bag.Single(item => item.Handle == poisonHandle).CanUse ||
             poisonBefore.Bag.Single(item => item.Handle == poisonDuplicate).Name != "A Potion" ||
             curedPoison.Bag.Single(item => item.Handle == poisonDuplicate).Name != TableItemNameRecovery.ReadBaseName(games[0], poisonSession.ItemRecords[poisonDuplicate], poisonSession.Data) ||
@@ -537,11 +538,11 @@ public static class HealingItemUseSelfTest
             curedPoison.Bag.Any(item => item.Handle == poisonHandle) || poisonSession.ItemRecords.ContainsKey(poisonHandle) ||
             ItemStore.Read32(poisonSession.Data, 0x4eb2) != expectedPoisonRandom)
             throw new InvalidDataException("Opening session subtype-11 poison cure differs from native effect 120 and timed-list removal.");
-        var parchmentSession = new OpeningGameSession(games[0], [45, 45, 45, 45]);
+        var parchmentSession = new OpeningGameSession(games[0], [45, 45, 45, 45], animationTimeProvider: new AdvancingAnimationClock());
         ushort parchmentHandle = AttachItem(parchmentSession, games[0], Kind20ItemFactoryRules.Create(1)); var parchmentBefore = parchmentSession.SnapshotBagComposition();
         byte parchmentHistoryBefore = parchmentSession.Data[0x4d30], parchmentFlagsBefore = parchmentSession.Data[0x4eb7], parchmentKnowledgeBefore = parchmentSession.Data[0x3d7c];
         uint parchmentRandomBefore = ItemStore.Read32(parchmentSession.Data, 0x4eb2);
-        var parchmentUsed = parchmentSession.UseBagComposition(parchmentHandle);
+        var parchmentUsed = UseComponentItem(parchmentSession, parchmentHandle);
         if (!parchmentBefore.Bag.Single(item => item.Handle == parchmentHandle).CanUse || parchmentUsed.Story?.Id != 2 ||
             parchmentUsed.Story.Text != StoryTextRecovery.Read(games[0], 2, false) || parchmentUsed.Message.Length != 0 ||
             parchmentSession.Data[0x4d30] != 1 || parchmentSession.Data[0x4eb7] != (byte)(parchmentFlagsBefore | 8) ||
@@ -551,14 +552,14 @@ public static class HealingItemUseSelfTest
             parchmentSession.CloseStory().Story is not null)
             throw new InvalidDataException("Level-six parchment use differs from native page, history, flag, consumption or one-unit time behavior.");
         if (parchmentHistoryBefore != 0) throw new InvalidDataException("Parchment story history did not begin clear.");
-        var amuletSession = new OpeningGameSession(games[0], [45, 45, 45, 45]); uint amuletRandom = 0;
+        var amuletSession = new OpeningGameSession(games[0], [45, 45, 45, 45], animationTimeProvider: new AdvancingAnimationClock()); uint amuletRandom = 0;
         byte[] amulet = EffectItemFactoryRules.Create(new(6, 10, 5, 8), definitions, ref amuletRandom);
         ushort amuletHandle = AttachItem(amuletSession, games[0], amulet); var amuletBefore = amuletSession.SnapshotBagComposition();
         uint amuletRandomBefore = ItemStore.Read32(amuletSession.Data, 0x4eb2);
         var amuletTrace = root.GetProperty("traces").EnumerateArray().Single(trace =>
             trace.GetProperty("kind").GetByte() == 5 && trace.GetProperty("subtype").GetUInt16() == 10 &&
             !trace.TryGetProperty("branchId", out _));
-        var amuletUsed = amuletSession.UseBagComposition(amuletHandle); byte[] amuletAfterRecord = amuletSession.ItemRecords[amuletHandle];
+        var amuletUsed = UseComponentItem(amuletSession, amuletHandle); byte[] amuletAfterRecord = amuletSession.ItemRecords[amuletHandle];
         byte[] nativeAmuletAfter = Convert.FromHexString(amuletTrace.GetProperty("itemAfterHex").GetString()!);
         if (!amuletBefore.Bag.Single(item => item.Handle == amuletHandle).CanUse || amuletBefore.Bag.Single(item => item.Handle == amuletHandle).Name != TableItemNameRecovery.ReadBaseName(games[0], amulet, amuletSession.Data) ||
             amuletUsed.Story?.Id != 12 || amuletUsed.Story.Text != StoryTextRecovery.Read(games[0], 12, false) || amuletUsed.Message.Length != 0 ||
@@ -571,7 +572,7 @@ public static class HealingItemUseSelfTest
             page14.Story?.Id != 14 || page14.Story.Text != StoryTextRecovery.Read(games[0], 14, false) || firstWindowClosed.Story is not null)
             throw new InvalidDataException("Hrungnir's native page12 window did not advance through pages13 and14.");
         byte[] sessionFinalAmulet = Convert.FromHexString(amuletTrace.GetProperty("secondActivation").GetProperty("itemAfterHex").GetString()!);
-        var secondAmuletUsed = amuletSession.UseBagComposition(amuletHandle);
+        var secondAmuletUsed = UseComponentItem(amuletSession, amuletHandle);
         if (secondAmuletUsed.Story?.Id != 15 || secondAmuletUsed.Story.Text != StoryTextRecovery.Read(games[0], 15, false) ||
             secondAmuletUsed.Clock - firstWindowClosed.Clock != ActionCostRules.ScaleRatio(50, ItemStore.Word(amuletSession.Data, 0x4d16), ItemStore.Word(amuletSession.Data, 0x4d14)) ||
             amuletSession.Data[0x4d3d] != 1 || !amuletSession.ItemRecords[amuletHandle].SequenceEqual(sessionFinalAmulet) ||
@@ -586,7 +587,7 @@ public static class HealingItemUseSelfTest
         if ((page15Save[178] & 2) == 0 || (importedWinner.Player.Data[0x4e20] & 2) == 0)
             throw new InvalidDataException("The page15 Save As stream did not carry the Part One winner bit into Episode Two.");
         byte[] guardedAmuletData = amuletSession.Data.ToArray(), guardedAmulet = amuletSession.ItemRecords[amuletHandle].ToArray(); bool itemUseRefused = false;
-        try { amuletSession.UseBagComposition(amuletHandle); } catch (NotSupportedException ex) when (ex.Message == "Resolve the Part One ending before continuing.") { itemUseRefused = true; }
+        try { UseComponentItem(amuletSession, amuletHandle); } catch (NotSupportedException ex) when (ex.Message == "Resolve the Part One ending before continuing.") { itemUseRefused = true; }
         if (!itemUseRefused || !amuletSession.Data.SequenceEqual(guardedAmuletData) || !amuletSession.ItemRecords[amuletHandle].SequenceEqual(guardedAmulet))
             throw new InvalidDataException("Item use was not refused while the Part One ending save was pending.");
         foreach (var (kind, subtype) in new[] { ((byte)1, (ushort)4), ((byte)2, (ushort)8), ((byte)1, (ushort)5), ((byte)2, (ushort)7), ((byte)1, (ushort)8), ((byte)2, (ushort)9) })
@@ -600,12 +601,107 @@ public static class HealingItemUseSelfTest
         Console.WriteLine($"PASS explicit bag-component item use (not native menu ownership): {count} native traces cover Distillation of Water, Potion of Blindness (native type102 no-op), Heroism, Elixir of Speed, elemental resistance potions and scrolls, four resistance-mixture potions, Gain Level, healing, Shield, Phase Door and spell-learning scrolls, fear/attribute restoration, four single-attribute restore potions and eight attribute potions, Invisibility and True Sight, Levitation potion/scroll, mana restoration, Neutralize Poison potion/scroll, Detect Monsters potion/scroll, Detect Objects, Detect Traps potion/scroll, Map Quadrant/Map Level scrolls, the level-six story parchment and Hrungnir's amulet, including reveal, expiry, page state, spell-choice deferral, messages, timed-list cleanup, item retention/consumption, time, detection RNG and Phase Door relocation on native-save levels3–5.");
     }
 
+    static void CheckRenderedItemContinuation(NeImage image)
+    {
+        var clock = new OpeningCastingSelfTest.CastingClock();
+        var session = new OpeningGameSession(image, [45,45,45,45], animationTimeProvider: clock);
+        const System.Reflection.BindingFlags fields = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+        var items = (ItemStore)typeof(OpeningGameSession).GetField("items", fields)!.GetValue(session)!;
+        var levels = (LevelWorld)typeof(OpeningGameSession).GetField("levels", fields)!.GetValue(session)!;
+        var cached = OpeningSessionSelfTest.CreateCleanStartFloorSession(image, 0, [45,45,45,45], 0, 3);
+        var cachedItems = (ItemStore)typeof(OpeningGameSession).GetField("items", fields)!.GetValue(cached)!;
+        var cachedLevels = (LevelWorld)typeof(OpeningGameSession).GetField("levels", fields)!.GetValue(cached)!;
+        byte[] payload = LevelStorage.Encode(cached.Data, cachedLevels.World.MapObjects, index => cachedLevels.ObjectHandles[index], cachedItems.Record);
+        cached.Data.Slice(0x3d86 + 3 * 36, 36).CopyTo(session.Data[(0x3d86 + 3 * 36)..]);
+        ItemStore.Put(session.Data, 0x3d8c + 3 * 36, 0x4006);
+        session.RestoreStepCachePayloads(new Dictionary<byte,byte[]> { [3] = payload }, new Dictionary<ushort,byte[]>(), 0x4008);
+        uint random = 0;
+        byte[] factory = ConsumableItemFactoryRules.Create(new(64,2,1,0), ItemDataRecovery.ReadBuilderSegment(image), StartingSpellRecovery.ReadTable(image), ref random);
+        byte[] item = factory[..12].Concat(new byte[20]).ToArray(); item[10] = 0x22;
+        ItemStore.Put(item,12,0x5064); ItemStore.Put(item,14,4); ItemStore.Put(item,16,7); ItemStore.Put32(item,18,0);
+        ItemStore.Put(item,22,0x1069); ItemStore.Put(item,26,10); // A real blocking producer, not an out-of-table no-op.
+        ushort handle = items.Allocate(item);
+        if (!items.InsertPlayer(7,handle)) throw new InvalidDataException("Animation hand setup failed.");
+        ItemStore.Put(session.Data,0xb6,1);
+        if (ItemStore.Read32(session.Data,0x3cfa)==0) ItemStore.Put32(session.Data,0x3cfa,1);
+        string before = JsonSerializer.Serialize(TurnStepDriver.ExportState(session));
+        var references = session.ItemRecords.ToDictionary(pair=>pair.Key,pair=>pair.Value);
+        int emitted = 0; var previous = OriginalRandomRules.Trace;
+        OriginalRandomRules.Trace = (_,_,_) => emitted++;
+        try
+        {
+            var started = session.UseSelection(7);
+            if (started.Casting is not { Phase:"animation", SpellIndex:0 } frame || ItemStore.Word(session.Data,0x4c28)!=handle ||
+                ItemStore.Read32(item,18)!=unchecked(ItemStore.Read32(session.Data,0x3cfa)+36000) || !session.ItemRecords.ContainsKey(handle) || emitted!=0)
+                throw new InvalidDataException("Rendered item did not retain native context/live cooldown/source before callback return.");
+            string pending = JsonSerializer.Serialize(TurnStepDriver.ExportState(session));
+            try { session.Move(1); throw new InvalidDataException("Movement interrupted item animation."); } catch(NotSupportedException) { }
+            if (JsonSerializer.Serialize(TurnStepDriver.ExportState(session))!=pending || session.Snapshot().Casting!=frame || emitted!=0)
+                throw new InvalidDataException("Unrelated input rolled back the pending item command.");
+            clock.Advance(TimeSpan.FromMilliseconds(10));
+            var second = session.AdvanceCast(frame.Id,frame.Sequence);
+            string secondState = JsonSerializer.Serialize(TurnStepDriver.ExportState(session));
+            _ = session.AdvanceCast(frame.Id,frame.Sequence);
+            try { session.AdvanceCast(frame.Id,99); throw new InvalidDataException("Out-of-order animation frame was accepted."); } catch(ArgumentException) { }
+            if (JsonSerializer.Serialize(TurnStepDriver.ExportState(session))!=secondState || emitted!=0)
+                throw new InvalidDataException("Repeated/out-of-order frame changed item state or leaked RNG.");
+            clock.Advance(TimeSpan.FromSeconds(1));
+            try { session.AdvanceCast(second.Casting!.Id,second.Casting.Sequence); throw new InvalidDataException("Late blocking producer was accepted."); }
+            catch(NotSupportedException error) when(error.Message.Contains("blocking Identify",StringComparison.Ordinal)) { }
+            if (JsonSerializer.Serialize(TurnStepDriver.ExportState(session))!=before || session.Snapshot().Casting is not null || emitted!=0 ||
+                references.Any(pair=>!ReferenceEquals(pair.Value,session.ItemRecords[pair.Key])))
+                throw new InvalidDataException("Late animation refusal did not restore command-start state, nonempty cache, arrays and RNG.");
+            Action restore = levels.CaptureRollback();
+            ((List<(ushort Count,ushort Page)>)levels.PendingStoryPages).Add((1,12)); restore();
+            if (levels.PendingStoryPages.Count!=0) throw new InvalidDataException("World rollback retained newly queued story pages.");
+            ItemStore.Put(item,22,0x1064); ItemStore.Put(item,26,7); ItemStore.Put(item,28,3);
+            var first = session.UseSelection(7);
+            clock.Advance(TimeSpan.FromSeconds(1));
+            var next = session.AdvanceCast(first.Casting!.Id,first.Casting.Sequence);
+            if(next.Casting is not {Phase:"animation"} || next.Casting.Id==first.Casting.Id || emitted!=0)
+                throw new InvalidDataException("Second native animation did not suspend its own callback.");
+            string nextState=JsonSerializer.Serialize(TurnStepDriver.ExportState(session));
+            _=session.AdvanceCast(first.Casting.Id,first.Casting.Sequence);
+            if(JsonSerializer.Serialize(TurnStepDriver.ExportState(session))!=nextState||emitted!=0)
+                throw new InvalidDataException("Retried completed frame changed the next descriptor animation.");
+            clock.Advance(TimeSpan.FromSeconds(1));
+            var finished=session.AdvanceCast(next.Casting.Id,next.Casting.Sequence);
+            if(finished.Casting is not null||session.ItemRecords.ContainsKey(handle)||ItemStore.Word(session.Data,0x4c28)!=0||emitted!=600||
+                finished.Message.Split("You feel healthier!",StringSplitOptions.None).Length!=3)
+                throw new InvalidDataException("Rendered descriptor continuation did not finalize once with ordered notices/RNG.");
+        }
+        finally { OriginalRandomRules.Trace=previous; }
+    }
+
+    static OpeningSnapshot UseComponentItem(OpeningGameSession session, ushort handle)
+    {
+        var result = session.UseBagComposition(handle);
+        for (int frame = 0; result.Casting is { Phase: "animation", SpellIndex: 0 } pending && frame < 512; frame++)
+            result = session.AdvanceCast(pending.Id, pending.Sequence);
+        if (result.Casting is { Phase: "animation", SpellIndex: 0 })
+            throw new InvalidDataException("Component animation clock did not reach the native one-second deadline.");
+        return result;
+    }
+
+    sealed class AdvancingAnimationClock : TimeProvider
+    {
+        DateTimeOffset now = new(1993, 8, 7, 14, 22, 9, TimeSpan.Zero);
+        public override DateTimeOffset GetUtcNow() { var result = now; now += TimeSpan.FromSeconds(1); return result; }
+        public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
+    }
+
+    static Func<int> OneBatchClock()
+    {
+        int value = -100;
+        return () => value += 100;
+    }
+
     static void CheckAnimationRandom()
     {
         var bounds = new List<ushort>(300);
         OriginalRandomRules.Trace = (_, bound, _) => bounds.Add(bound);
         uint actual;
-        try { actual = HealingItemAnimationRules.AdvanceRandom(0x12345678, () => 0); }
+        try { actual = HealingItemAnimationRules.AdvanceRandom(0x12345678, OneBatchClock()); }
         finally { OriginalRandomRules.Trace = null; }
         uint expected = 0x12345678;
         for (int particle = 0; particle < 100; particle++)
@@ -618,17 +714,18 @@ public static class HealingItemUseSelfTest
         uint twoBatches = expected;
         for (int draw = 0; draw < 300; draw++) twoBatches = OriginalRandomRules.Next(twoBatches, new ushort[] { 32, 32, 8 }[draw % 3]).State;
         if (actual != twoBatches || sampleIndex != samples.Length)
-            throw new InvalidDataException("Native healing animation must draw another batch until its DOS clock reaches the start time.");
+            throw new InvalidDataException("Native healing animation must draw another batch until its DOS clock reaches the one-second deadline.");
 
         int clockReads = 0;
-        actual = HealingItemAnimationRules.AdvanceRandom(0x12345678, () => clockReads++ == 0 ? 8_639_999 : 0);
-        if (actual != expected || clockReads != 2)
+        int[] midnight = [8_639_950, 0, 50];
+        actual = HealingItemAnimationRules.AdvanceRandom(0x12345678, () => midnight[clockReads++]);
+        if (actual != twoBatches || clockReads != 3)
             throw new InvalidDataException("Native healing animation clock rollover differs from DOS centisecond behavior.");
     }
 
     static void CheckVisibleHealingAnimationSession(NeImage image)
     {
-        var clock = new OpeningCastingSelfTest.CastingClock();
+        var clock = new AdvancingAnimationClock();
         var session = new OpeningGameSession(image, [45, 45, 45, 45], animationTimeProvider: clock);
         ItemStore.Put(session.Data, 0xb6, 1); ItemStore.Put(session.Data, 0x4cfc, 1);
         uint initialRandom = 0x12345678; ItemStore.Put32(session.Data, 0x4eb2, initialRandom);
@@ -641,10 +738,10 @@ public static class HealingItemUseSelfTest
         try
         {
             OriginalRandomRules.Trace = (_, bound, _) => bounds.Add(bound);
-            used = session.UseBagComposition(handle);
+            used = UseComponentItem(session, handle);
         }
         finally { OriginalRandomRules.Trace = previousTrace; }
-        uint expected = HealingItemAnimationRules.AdvanceRandom(initialRandom, () => 0);
+        uint expected = HealingItemAnimationRules.AdvanceRandom(initialRandom, OneBatchClock());
         if (factoryRandom != 0 || used.Health <= 1 || used.Bag.Any(item => item.Handle == handle) ||
             ItemStore.Read32(session.Data, 0x4eb2) != expected || bounds.Count != 300 ||
             bounds.Where((bound, index) => bound != new ushort[] { 32, 32, 8 }[index % 3]).Any())
@@ -901,13 +998,13 @@ public static class HealingItemUseSelfTest
         {
             JsonElement trace = root.GetProperty("traces").EnumerateArray().Single(candidate => candidate.GetProperty("kind").GetByte() == kind &&
                 candidate.GetProperty("subtype").GetUInt16() == subtype && candidate.GetProperty("resistanceInitial").GetInt32() == 0);
-            var session = new OpeningGameSession(image, [45, 45, 45, 45]); uint random = trace.GetProperty("factoryRandomBefore").GetUInt32();
+            var session = new OpeningGameSession(image, [45, 45, 45, 45], animationTimeProvider: new AdvancingAnimationClock()); uint random = trace.GetProperty("factoryRandomBefore").GetUInt32();
             byte[] item = ConsumableItemFactoryRules.Create(new(64, subtype, kind, 0), definitions, spells, ref random);
             if (!item.SequenceEqual(Convert.FromHexString(trace.GetProperty("itemHex").GetString()!)) || random != trace.GetProperty("factoryRandomAfter").GetUInt32())
                 throw new InvalidDataException($"Elemental resistance kind{kind} subtype{subtype} factory record differs from native.");
             ushort handle = AttachItem(session, image, item), duplicate = AttachItem(session, image, item.ToArray()); var before = session.SnapshotBagComposition();
             int knowledgeOffset = (kind == 1 ? 0x3d6c : 0x3d7c) + (subtype >> 3); byte knowledge = session.Data[knowledgeOffset]; uint worldRandom = ItemStore.Read32(session.Data, 0x4eb2);
-            var used = session.UseBagComposition(handle); JsonElement[] values = trace.GetProperty("resistanceValuesAfter").EnumerateArray().ToArray();
+            var used = UseComponentItem(session, handle); JsonElement[] values = trace.GetProperty("resistanceValuesAfter").EnumerateArray().ToArray();
             bool stateMatches = values.Select((value, index) => ItemStore.Word(session.Data, 0x4918 + index * 2) == value.GetUInt16()).All(match => match) &&
                 session.Data.Slice(0x4e1e, 10).SequenceEqual(Convert.FromHexString(trace.GetProperty("resistanceExpiry").GetProperty("currentBefore").GetString()!));
             bool sessionMatches = before.Bag.Single(entry => entry.Handle == handle).CanUse && stateMatches &&
@@ -918,14 +1015,14 @@ public static class HealingItemUseSelfTest
                 ItemStore.Read32(session.Data, 0x4eb2) == worldRandom && used.Bag.Any(entry => entry.Handle == duplicate);
             if (!sessionMatches) throw new InvalidDataException($"Opening session elemental resistance kind{kind} subtype{subtype} differs from native state, message, identification, time or consumption.");
 
-            var guarded = new OpeningGameSession(image, [45, 45, 45, 45]); byte[] malformed = item.ToArray(); malformed[16]++;
+            var guarded = new OpeningGameSession(image, [45, 45, 45, 45], animationTimeProvider: new AdvancingAnimationClock()); byte[] malformed = item.ToArray(); malformed[16]++;
             if (ResistancePotionRules.TryRead(malformed, out _)) throw new InvalidDataException($"Modified elemental resistance kind{kind} subtype{subtype} record was admitted.");
             if (kind == 1) { CheckSupportedPropertyVariant(image, malformed); continue; }
             ushort malformedHandle = AttachItem(guarded, image, malformed); byte[] dataBefore = guarded.Data.ToArray();
             var recordsBefore = guarded.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray()); bool refused = false;
             if (guarded.SnapshotBagComposition().Bag.Single(entry => entry.Handle == malformedHandle).CanUse != (kind == 1))
                 throw new InvalidDataException($"Altered elemental resistance kind{kind} subtype{subtype} has incorrect operation classification.");
-            try { guarded.UseBagComposition(malformedHandle); }
+            try { UseComponentItem(guarded, malformedHandle); }
             catch (NotSupportedException error) when (kind == 1 ? error.Message.Contains("1068:1692",StringComparison.Ordinal) : error.Message == "This item-use effect is still being reconstructed.") { refused = true; }
             if (!refused || !guarded.Data.SequenceEqual(dataBefore) || recordsBefore.Any(pair => !guarded.ItemRecords.TryGetValue(pair.Key, out var record) || !record.SequenceEqual(pair.Value)))
                 throw new InvalidDataException($"Modified elemental resistance kind{kind} subtype{subtype} record did not refuse before mutation.");
@@ -947,7 +1044,7 @@ public static class HealingItemUseSelfTest
             throw new InvalidDataException("Phase Door scroll factory record differs from the native use trace.");
         BinaryPrimitives.WriteUInt32LittleEndian(item.AsSpan(2), 0x12345678);
 
-        var session = new OpeningGameSession(image, [45, 45, 45, 45], randomSeed: trace.GetProperty("randomBefore").GetUInt32());
+        var session = new OpeningGameSession(image, [45, 45, 45, 45], randomSeed: trace.GetProperty("randomBefore").GetUInt32(), animationTimeProvider: new AdvancingAnimationClock());
         ushort handle = AttachItem(session, image, item), duplicate = AttachItem(session, image, item.ToArray());
         var before = session.SnapshotBagComposition(); int mapLength = ItemStore.Word(nativeBefore, 0x480) * 192;
         byte[] nativeMap = nativeAfter.AsSpan(0xce2, mapLength).ToArray();
@@ -956,7 +1053,7 @@ public static class HealingItemUseSelfTest
             session.Data[0x4d1c] != nativeBefore[0x4d1c] || session.Data[0x4d1d] != nativeBefore[0x4d1d])
             throw new InvalidDataException("Phase Door scroll session does not start from the native fixture state.");
 
-        var used = session.UseBagComposition(handle);
+        var used = UseComponentItem(session, handle);
         bool nativeResultMatches = nativeAfter[0x4d1c] == session.Data[0x4d1c] && nativeAfter[0x4d1d] == session.Data[0x4d1d] &&
             nativeAfter[0x4d1e] == session.Data[0x4d1e] && nativeAfter[0x4d1f] == session.Data[0x4d1f] &&
             new[] { 0x3d84, 0x4be8, 0x4dde, 0x3cf6 }.All(offset => ItemStore.Word(nativeAfter, offset) == ItemStore.Word(session.Data, offset)) &&
@@ -972,12 +1069,12 @@ public static class HealingItemUseSelfTest
             ItemStore.Read32(session.Data, 0x4eb2) != trace.GetProperty("randomAfter").GetUInt32() || !presentationMatches)
             throw new InvalidDataException("Phase Door scroll relocation, RNG, map, identification, time or consumption differs from native.");
 
-        var guarded = new OpeningGameSession(image, [45, 45, 45, 45]); byte[] malformed = item.ToArray(); malformed[16]++;
+        var guarded = new OpeningGameSession(image, [45, 45, 45, 45], animationTimeProvider: new AdvancingAnimationClock()); byte[] malformed = item.ToArray(); malformed[16]++;
         ushort malformedHandle = AttachItem(guarded, image, malformed); byte[] dataBefore = guarded.Data.ToArray();
         var recordsBefore = guarded.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray()); bool refused = false;
         if (guarded.SnapshotBagComposition().Bag.Single(entry => entry.Handle == malformedHandle).CanUse)
             throw new InvalidDataException("Modified Phase Door scroll was offered as usable.");
-        try { guarded.UseBagComposition(malformedHandle); }
+        try { UseComponentItem(guarded, malformedHandle); }
         catch (NotSupportedException error) when (error.Message == "This item-use effect is still being reconstructed.") { refused = true; }
         if (!refused || !guarded.Data.SequenceEqual(dataBefore) || recordsBefore.Count != guarded.ItemRecords.Count ||
             recordsBefore.Any(pair => !guarded.ItemRecords.TryGetValue(pair.Key, out var record) || !record.SequenceEqual(pair.Value)))
@@ -1000,12 +1097,12 @@ public static class HealingItemUseSelfTest
             factoryRandom != trace.GetProperty("factoryRandomAfter").GetUInt32())
             throw new InvalidDataException("Phase Door knowledge-flag factory record differs from native trace.");
 
-        var session = new OpeningGameSession(image, [45, 45, 45, 45], randomSeed: trace.GetProperty("randomBefore").GetUInt32());
+        var session = new OpeningGameSession(image, [45, 45, 45, 45], randomSeed: trace.GetProperty("randomBefore").GetUInt32(), animationTimeProvider: new AdvancingAnimationClock());
         ushort handle = AttachItem(session, image, item);
         if (!session.SnapshotBagComposition().Bag.Single(entry => entry.Handle == handle).CanUse)
             throw new InvalidDataException("Phase Door knowledge-flag variant was not admitted.");
         uint clockBefore = session.SnapshotBagComposition().Clock;
-        var used = session.UseBagComposition(handle);
+        var used = UseComponentItem(session, handle);
         bool stateMatches = new[] { 0x3d84, 0x4be8, 0x4dde, 0x3cf6, 0x4d1c, 0x4d1e, 0x4c56 }
             .All(offset => ItemStore.Word(session.Data, offset) == ItemStore.Word(nativeAfter, offset)) &&
             ItemStore.Read32(session.Data, 0x4eb2) == ItemStore.Read32(nativeAfter, 0x4eb2) &&
@@ -1030,7 +1127,7 @@ public static class HealingItemUseSelfTest
             byte knowledgeBefore = session.Data[0x3d7c];
             ushort elapsed = ActionCostRules.ScaleRatio(100, ItemStore.Word(session.Data, 0x4d16), ItemStore.Word(session.Data, 0x4d14));
             byte[] mapBefore = session.Data.Slice(0xce2, 0x3000).ToArray();
-            var used = session.UseBagComposition(handle);
+            var used = UseComponentItem(session, handle);
             if (factoryRandom != 0 || !before.Bag.Single(entry => entry.Handle == handle).CanUse || used.Area != level ||
                 used.X == before.X && used.Y == before.Y || used.Clock - before.Clock != elapsed ||
                 ItemStore.Read32(session.Data, 0x4eb2) == randomBefore || session.Data.Slice(0xce2, 0x3000).SequenceEqual(mapBefore) ||
@@ -1042,20 +1139,20 @@ public static class HealingItemUseSelfTest
     static void CheckSupportedPropertyVariant(NeImage image, byte[] item)
     {
         // Retain former profile-negative inputs as native-valid positive compositions.
-        var session = new OpeningGameSession(image, [45,45,45,45], timeProvider: new OpeningCastingSelfTest.CastingClock());
+        var session = new OpeningGameSession(image, [45,45,45,45], timeProvider: new OpeningCastingSelfTest.CastingClock(), animationTimeProvider: new AdvancingAnimationClock());
         ushort handle = AttachItem(session, image, item.ToArray()); var before = session.SnapshotBagComposition();
         if (!before.Bag.Single(entry=>entry.Handle==handle).CanUse)
             throw new InvalidDataException("Recovered property-driven consumable still requires a factory profile.");
-        var after = session.UseBagComposition(handle);
+        var after = UseComponentItem(session, handle);
         if (session.ItemRecords.ContainsKey(handle) || after.Clock != before.Clock + ActionCostRules.ScaleRatio(100, ItemStore.Word(session.Data, 0x4d16), ItemStore.Word(session.Data, 0x4d14)))
             throw new InvalidDataException($"Recovered property variant {item[0]}/{item[1]} did not preserve consumption/action cost: retained={session.ItemRecords.ContainsKey(handle)} elapsed={after.Clock-before.Clock} factor={ItemStore.Word(session.Data,0x4d16)}/{ItemStore.Word(session.Data,0x4d14)}.");
     }
 
     static void CheckSupportedTargetVariant(NeImage image, byte[] item)
     {
-        var session = new OpeningGameSession(image,[45,45,45,45],timeProvider:new OpeningCastingSelfTest.CastingClock());
+        var session = new OpeningGameSession(image,[45,45,45,45],timeProvider:new OpeningCastingSelfTest.CastingClock(), animationTimeProvider: new AdvancingAnimationClock());
         ushort handle=AttachItem(session,image,item.ToArray());var before=session.SnapshotBagComposition();ushort mana=ItemStore.Word(session.Data,0x4d00);
-        var after=session.UseBagComposition(handle);
+        var after=UseComponentItem(session, handle);
         if (after.Casting is not { Phase:"target" } || after.Casting.SpellIndex!=ItemStore.Word(item,16) || session.ItemRecords.ContainsKey(handle) ||
             after.Clock!=before.Clock || ItemStore.Word(session.Data,0x32e)!=100 || ItemStore.Word(session.Data,0x4d00)!=mana)
             throw new InvalidDataException("Former105 target control did not consume immediately, preserve mana and defer only target time.");
@@ -1065,12 +1162,12 @@ public static class HealingItemUseSelfTest
     {
         JsonElement trace = root.GetProperty("traces").EnumerateArray().Single(candidate => candidate.GetProperty("kind").GetByte() == 1 &&
             candidate.GetProperty("subtype").GetUInt16() == 0 && candidate.GetProperty("knowledgeByte").ValueKind == JsonValueKind.Null);
-        var session = new OpeningGameSession(image, [45, 45, 45, 45]); uint random = 0;
+        var session = new OpeningGameSession(image, [45, 45, 45, 45], animationTimeProvider: new AdvancingAnimationClock()); uint random = 0;
         byte[] item = ConsumableItemFactoryRules.Create(new(64, 0, 1, 0), definitions, spells, ref random);
         ushort handle = AttachItem(session, image, item), duplicate = AttachItem(session, image, item.ToArray()); var before = session.SnapshotBagComposition();
         int knowledgeOffset = 0x3d6c; byte knowledge = session.Data[knowledgeOffset]; uint worldRandom = ItemStore.Read32(session.Data, 0x4eb2);
         uint beforeClock = before.Clock; byte[] dataBefore = session.Data.ToArray(); byte[] effectBefore = session.Data.Slice(0x4e1e, 10).ToArray();
-        string message = OriginalTextRecovery.Read(image, 0x13c); var used = session.UseBagComposition(handle);
+        string message = OriginalTextRecovery.Read(image, 0x13c); var used = UseComponentItem(session, handle);
         int[] changedOffsets = Enumerable.Range(0, session.Data.Length).Where(offset => dataBefore[offset] != session.Data[offset]).ToArray();
         bool sessionMatches = random == trace.GetProperty("factoryRandomAfter").GetUInt32() &&
             item.SequenceEqual(Convert.FromHexString(trace.GetProperty("itemHex").GetString()!)) &&
@@ -1085,10 +1182,10 @@ public static class HealingItemUseSelfTest
 
         JsonElement knownTrace = root.GetProperty("traces").EnumerateArray().Single(candidate => candidate.GetProperty("kind").GetByte() == 1 &&
             candidate.GetProperty("subtype").GetUInt16() == 0 && candidate.GetProperty("knowledgeByte").ValueKind == JsonValueKind.Number && candidate.GetProperty("knowledgeByte").GetByte() == 2);
-        var knownSession = new OpeningGameSession(image, [45, 45, 45, 45]); uint knownRandom = 0;
+        var knownSession = new OpeningGameSession(image, [45, 45, 45, 45], animationTimeProvider: new AdvancingAnimationClock()); uint knownRandom = 0;
         byte[] knownItem = ConsumableItemFactoryRules.Create(new(64, 0, 1, 0), definitions, spells, ref knownRandom); knownItem[9] = 2;
         ushort knownHandle = AttachItem(knownSession, image, knownItem); var knownBefore = knownSession.SnapshotBagComposition(); uint knownRng = ItemStore.Read32(knownSession.Data, 0x4eb2);
-        var knownUsed = knownSession.UseBagComposition(knownHandle);
+        var knownUsed = UseComponentItem(knownSession, knownHandle);
         if (!knownItem.SequenceEqual(Convert.FromHexString(knownTrace.GetProperty("itemHex").GetString()!)) ||
             !knownBefore.Bag.Single(entry => entry.Handle == knownHandle).CanUse || knownUsed.Message != message ||
             knownUsed.Bag.Any(entry => entry.Handle == knownHandle) || knownSession.ItemRecords.ContainsKey(knownHandle) ||
@@ -1096,14 +1193,14 @@ public static class HealingItemUseSelfTest
             ItemStore.Read32(knownSession.Data, 0x4eb2) != knownRng || (knownSession.Data[knowledgeOffset] & 1) == 0)
             throw new InvalidDataException("Known Water potion does not follow the native property-based item-use path.");
 
-        var guarded = new OpeningGameSession(image, [45, 45, 45, 45]); byte[] malformed = item.ToArray(); malformed[2]++;
+        var guarded = new OpeningGameSession(image, [45, 45, 45, 45], animationTimeProvider: new AdvancingAnimationClock()); byte[] malformed = item.ToArray(); malformed[2]++;
         CheckSupportedPropertyVariant(image, malformed);
         malformed[8] |= 4; malformed[10] = 0x11; ItemStore.Put(malformed,12,0x13fe); CheckSupportedPropertyVariant(image, malformed); ItemStore.Put(malformed,12,0x1069);
         ushort malformedHandle = AttachItem(guarded, image, malformed); byte[] guardedDataBefore = guarded.Data.ToArray();
         var recordsBefore = guarded.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray()); bool refused = false;
         if (guarded.SnapshotBagComposition().Bag.Single(entry => entry.Handle == malformedHandle).CanUse)
             throw new InvalidDataException("Modified Distillation of Water was offered as usable.");
-        try { guarded.UseBagComposition(malformedHandle); }
+        try { UseComponentItem(guarded, malformedHandle); }
         catch (NotSupportedException error) when (error.Message == "This item-use effect is still being reconstructed.") { refused = true; }
         if (!refused || !guarded.Data.SequenceEqual(guardedDataBefore) || recordsBefore.Any(pair => !guarded.ItemRecords.TryGetValue(pair.Key, out var raw) || !raw.SequenceEqual(pair.Value)))
             throw new InvalidDataException("Modified Distillation of Water did not refuse before mutation.");
@@ -1115,11 +1212,11 @@ public static class HealingItemUseSelfTest
         {
             JsonElement trace = root.GetProperty("traces").EnumerateArray().Single(candidate => candidate.GetProperty("kind").GetByte() == 1 &&
                 candidate.GetProperty("subtype").GetUInt16() == subtype);
-            var session = new OpeningGameSession(image, [45, 45, 45, 45]); uint factoryRandom = trace.GetProperty("factoryRandomBefore").GetUInt32();
+            var session = new OpeningGameSession(image, [45, 45, 45, 45], animationTimeProvider: new AdvancingAnimationClock()); uint factoryRandom = trace.GetProperty("factoryRandomBefore").GetUInt32();
             byte[] item = ConsumableItemFactoryRules.Create(new(64, subtype, 1, 0), definitions, spells, ref factoryRandom);
             ushort handle = AttachItem(session, image, item), duplicate = AttachItem(session, image, item.ToArray()); var before = session.SnapshotBagComposition();
             int knowledgeOffset = 0x3d6c + (subtype >> 3); byte knowledge = session.Data[knowledgeOffset]; uint random = ItemStore.Read32(session.Data, 0x4eb2);
-            var used = session.UseBagComposition(handle); JsonElement expiry = trace.GetProperty("resistanceMixtureExpiry");
+            var used = UseComponentItem(session, handle); JsonElement expiry = trace.GetProperty("resistanceMixtureExpiry");
             JsonElement[] values = trace.GetProperty("resistanceValuesAfter").EnumerateArray().ToArray();
             ushort queue = ItemStore.Word(session.Data, 0x4ce6);
             bool sessionMatches = ResistancePotionRules.TryReadMixture(item, out _, out _) &&
@@ -1136,7 +1233,7 @@ public static class HealingItemUseSelfTest
             if (!sessionMatches) throw new InvalidDataException($"Opening session resistance-mixture subtype{subtype} differs from native use, both effects, expiry queue, identification, time, RNG or consumption.");
         }
 
-        var guarded = new OpeningGameSession(image, [45, 45, 45, 45]); uint seed = 0;
+        var guarded = new OpeningGameSession(image, [45, 45, 45, 45], animationTimeProvider: new AdvancingAnimationClock()); uint seed = 0;
         byte[] malformed = ConsumableItemFactoryRules.Create(new(64, 30, 1, 0), definitions, spells, ref seed); malformed[16]++;
         if (ResistancePotionRules.TryReadMixture(malformed, out _, out _)) throw new InvalidDataException("Modified resistance-mixture record was admitted.");
         CheckSupportedPropertyVariant(image, malformed);
@@ -1146,11 +1243,11 @@ public static class HealingItemUseSelfTest
     {
         JsonElement trace = root.GetProperty("traces").EnumerateArray().Single(candidate => candidate.GetProperty("kind").GetByte() == 1 &&
             candidate.GetProperty("subtype").GetUInt16() == 13);
-        var session = new OpeningGameSession(image, [45, 45, 45, 45]); uint random = 0;
+        var session = new OpeningGameSession(image, [45, 45, 45, 45], animationTimeProvider: new AdvancingAnimationClock()); uint random = 0;
         byte[] item = ConsumableItemFactoryRules.Create(new(64, 13, 1, 0), definitions, spells, ref random);
         ushort handle = AttachItem(session, image, item), duplicate = AttachItem(session, image, item.ToArray()); var before = session.SnapshotBagComposition();
         int knowledgeOffset = 0x3d6c + (13 >> 3); byte knowledge = session.Data[knowledgeOffset]; uint worldRandom = ItemStore.Read32(session.Data, 0x4eb2);
-        var used = session.UseBagComposition(handle); JsonElement[] values = trace.GetProperty("resistanceValuesAfter").EnumerateArray().ToArray();
+        var used = UseComponentItem(session, handle); JsonElement[] values = trace.GetProperty("resistanceValuesAfter").EnumerateArray().ToArray();
         bool stateMatches = values.Length == 22 && values.Select((value, index) => ItemStore.Word(session.Data, 0x4918 + index * 2) == value.GetUInt16()).All(match => match) &&
             session.Data.Slice(0x4e1e, 10).SequenceEqual(Convert.FromHexString(trace.GetProperty("invisibilityExpiry").GetProperty("currentBefore").GetString()!));
         bool sessionMatches = random == 0 && before.Bag.Single(entry => entry.Handle == handle).CanUse && stateMatches && used.Message == "" &&
@@ -1162,17 +1259,17 @@ public static class HealingItemUseSelfTest
         byte[] propertyVariant = item.ToArray(); Array.Resize(ref propertyVariant, 52);
         BinaryPrimitives.WriteUInt32LittleEndian(propertyVariant.AsSpan(2), 0x12345678);
         propertyVariant[9] = 3; propertyVariant[10] = 0x42; propertyVariant[51] = 0xa5;
-        var variantSession = new OpeningGameSession(image, [45, 45, 45, 45]);
+        var variantSession = new OpeningGameSession(image, [45, 45, 45, 45], animationTimeProvider: new AdvancingAnimationClock());
         ushort variantHandle = AttachItem(variantSession, image, propertyVariant);
         var variantBefore = variantSession.SnapshotBagComposition(); uint variantRandom = ItemStore.Read32(variantSession.Data, 0x4eb2);
-        var variantUsed = variantSession.UseBagComposition(variantHandle);
+        var variantUsed = UseComponentItem(variantSession, variantHandle);
         if (!variantBefore.Bag.Single(entry => entry.Handle == variantHandle).CanUse || variantUsed.Message != "" ||
             !variantUsed.Bag.All(entry => entry.Handle != variantHandle) || variantSession.ItemRecords.ContainsKey(variantHandle) ||
             variantUsed.Clock - variantBefore.Clock != 100 || ItemStore.Read32(variantSession.Data, 0x4eb2) != variantRandom ||
             !variantSession.Data.Slice(0x4e1e, 10).SequenceEqual(Convert.FromHexString(trace.GetProperty("invisibilityExpiry").GetProperty("currentBefore").GetString()!)))
             throw new InvalidDataException("Property-equivalent Potion of Invisibility did not apply and consume its two effect records.");
 
-        var guarded = new OpeningGameSession(image, [45, 45, 45, 45]); byte[] malformed = item.ToArray(); malformed[14]++;
+        var guarded = new OpeningGameSession(image, [45, 45, 45, 45], animationTimeProvider: new AdvancingAnimationClock()); byte[] malformed = item.ToArray(); malformed[14]++;
         if (InvisibilityPotionRules.Matches(malformed)) throw new InvalidDataException("Modified Invisibility potion record was admitted.");
         byte[] invalidCapacity = item.ToArray(); invalidCapacity[10] = 0x12;
         byte[] truncatedStorage = item.ToArray(); truncatedStorage[10] = 0x42;
@@ -1186,12 +1283,12 @@ public static class HealingItemUseSelfTest
         JsonElement trace = root.GetProperty("traces").EnumerateArray().Single(candidate => candidate.GetProperty("kind").GetByte() == 1 &&
             candidate.GetProperty("subtype").GetUInt16() == 9 && candidate.GetProperty("knowledgeByte").ValueKind == JsonValueKind.Null &&
             candidate.TryGetProperty("itemValueOverride", out var value) && value.ValueKind == JsonValueKind.Number);
-        var session = new OpeningGameSession(image, [45, 45, 45, 45]); uint random = 0;
+        var session = new OpeningGameSession(image, [45, 45, 45, 45], animationTimeProvider: new AdvancingAnimationClock()); uint random = 0;
         byte[] item = ConsumableItemFactoryRules.Create(new(64, 9, 1, 0), definitions, spells, ref random);
         BinaryPrimitives.WriteUInt32LittleEndian(item.AsSpan(2), trace.GetProperty("itemValueOverride").GetUInt32());
         ushort handle = AttachItem(session, image, item), duplicate = AttachItem(session, image, item.ToArray()); var before = session.SnapshotBagComposition();
         int knowledgeOffset = 0x3d6c + (9 >> 3); byte knowledge = session.Data[knowledgeOffset]; uint worldRandom = ItemStore.Read32(session.Data, 0x4eb2);
-        var used = session.UseBagComposition(handle); JsonElement[] values = trace.GetProperty("resistanceValuesAfter").EnumerateArray().ToArray();
+        var used = UseComponentItem(session, handle); JsonElement[] values = trace.GetProperty("resistanceValuesAfter").EnumerateArray().ToArray();
         bool stateMatches = values.Length == 22 && values.Select((value, index) => ItemStore.Word(session.Data, 0x4918 + index * 2) == value.GetUInt16()).All(match => match) &&
             session.Data.Slice(0x4e1e, 10).SequenceEqual(Convert.FromHexString(trace.GetProperty("trueSightExpiry").GetProperty("currentBefore").GetString()!));
         string knownName = TableItemNameRecovery.ReadBaseName(image, session.ItemRecords[duplicate], session.Data);
@@ -1201,7 +1298,7 @@ public static class HealingItemUseSelfTest
             used.Bag.Single(entry => entry.Handle == duplicate).Name == knownName && knownName != "A Potion";
         if (!sessionMatches) throw new InvalidDataException("Opening session True Sight potion differs from native effect, expiry, identification, time or consumption.");
 
-        var guarded = new OpeningGameSession(image, [45, 45, 45, 45]); byte[] malformed = item.ToArray(); malformed[14]++;
+        var guarded = new OpeningGameSession(image, [45, 45, 45, 45], animationTimeProvider: new AdvancingAnimationClock()); byte[] malformed = item.ToArray(); malformed[14]++;
         CheckSupportedPropertyVariant(image, malformed);
     }
 
@@ -1229,11 +1326,11 @@ public static class HealingItemUseSelfTest
             candidate.GetProperty("subtype").GetUInt16() == 14 && candidate.GetProperty("heroismInitial").GetInt32() == 0 &&
             candidate.GetProperty("knowledgeByte").ValueKind == JsonValueKind.Null &&
             (!candidate.TryGetProperty("itemValueOverride", out var value) || value.ValueKind == JsonValueKind.Null));
-        var session = new OpeningGameSession(image, [45, 45, 45, 45]); uint random = 0;
+        var session = new OpeningGameSession(image, [45, 45, 45, 45], animationTimeProvider: new AdvancingAnimationClock()); uint random = 0;
         byte[] item = ConsumableItemFactoryRules.Create(new(64, 14, 1, 0), definitions, spells, ref random);
         ushort handle = AttachItem(session, image, item), duplicate = AttachItem(session, image, item.ToArray()); var before = session.SnapshotBagComposition();
         int knowledgeOffset = 0x3d6c + (14 >> 3); byte knowledge = session.Data[knowledgeOffset]; uint worldRandom = ItemStore.Read32(session.Data, 0x4eb2);
-        var used = session.UseBagComposition(handle); JsonElement[] values = trace.GetProperty("resistanceValuesAfter").EnumerateArray().ToArray();
+        var used = UseComponentItem(session, handle); JsonElement[] values = trace.GetProperty("resistanceValuesAfter").EnumerateArray().ToArray();
         string knownName = TableItemNameRecovery.ReadBaseName(image, session.ItemRecords[duplicate], session.Data);
         bool sessionMatches = random == trace.GetProperty("factoryRandomAfter").GetUInt32() && before.Bag.Single(entry => entry.Handle == handle).CanUse &&
             used.Message.Length == 0 && values.Select((value, index) => ItemStore.Word(session.Data, 0x4918 + index * 2) == value.GetUInt16()).All(match => match) &&
@@ -1243,7 +1340,7 @@ public static class HealingItemUseSelfTest
             !session.ItemRecords.ContainsKey(handle) && used.Clock - before.Clock == 100 && ItemStore.Read32(session.Data, 0x4eb2) == worldRandom;
         if (!sessionMatches) throw new InvalidDataException("Opening session Heroism potion differs from native status, timer, identification, time or consumption.");
 
-        var guarded = new OpeningGameSession(image, [45, 45, 45, 45]); byte[] malformed = item.ToArray(); malformed[14]++;
+        var guarded = new OpeningGameSession(image, [45, 45, 45, 45], animationTimeProvider: new AdvancingAnimationClock()); byte[] malformed = item.ToArray(); malformed[14]++;
         CheckSupportedPropertyVariant(image, malformed);
     }
 
@@ -1252,7 +1349,7 @@ public static class HealingItemUseSelfTest
         JsonElement trace = root.GetProperty("traces").EnumerateArray().Single(candidate => candidate.GetProperty("kind").GetByte() == 1 &&
             candidate.GetProperty("subtype").GetUInt16() == 15 && candidate.GetProperty("knowledgeByte").ValueKind == JsonValueKind.Null &&
             candidate.TryGetProperty("itemValueOverride", out var value) && value.ValueKind == JsonValueKind.Number);
-        var session = new OpeningGameSession(image, [45, 45, 45, 45]); uint factoryRandom = trace.GetProperty("factoryRandomBefore").GetUInt32();
+        var session = new OpeningGameSession(image, [45, 45, 45, 45], animationTimeProvider: new AdvancingAnimationClock()); uint factoryRandom = trace.GetProperty("factoryRandomBefore").GetUInt32();
         byte[] item = ConsumableItemFactoryRules.Create(new(64, 15, 1, 0), definitions, spells, ref factoryRandom);
         BinaryPrimitives.WriteUInt32LittleEndian(item.AsSpan(2), trace.GetProperty("itemValueOverride").GetUInt32());
         if (!IsSpeedPotionRecord(item) || !item.SequenceEqual(Convert.FromHexString(trace.GetProperty("itemHex").GetString()!)) ||
@@ -1261,7 +1358,7 @@ public static class HealingItemUseSelfTest
         ushort handle = AttachItem(session, image, item), duplicate = AttachItem(session, image, item.ToArray()); var before = session.SnapshotBagComposition();
         int knowledgeOffset = 0x3d6c + (15 >> 3); byte knowledge = session.Data[knowledgeOffset]; uint worldRandom = ItemStore.Read32(session.Data, 0x4eb2);
         ushort speedBefore = ItemStore.Word(session.Data, 0x4d14);
-        var used = session.UseBagComposition(handle); JsonElement expiry = trace.GetProperty("speedExpiry");
+        var used = UseComponentItem(session, handle); JsonElement expiry = trace.GetProperty("speedExpiry");
         bool sessionMatches = factoryRandom == trace.GetProperty("factoryRandomAfter").GetUInt32() &&
             before.Bag.Single(entry => entry.Handle == handle).CanUse && speedBefore == trace.GetProperty("speedInitial").GetUInt16() &&
             used.Message == trace.GetProperty("messages")[0].GetProperty("text").GetString() &&
@@ -1274,7 +1371,7 @@ public static class HealingItemUseSelfTest
             ItemStore.Read32(session.Data, 0x4eb2) == worldRandom;
         if (!sessionMatches) throw new InvalidDataException("Opening session Elixir of Speed differs from native divisor, timer, message, identification, 66-unit cost, RNG or consumption.");
 
-        var guarded = new OpeningGameSession(image, [45, 45, 45, 45]); byte[] malformed = item.ToArray(); malformed[14]++;
+        var guarded = new OpeningGameSession(image, [45, 45, 45, 45], animationTimeProvider: new AdvancingAnimationClock()); byte[] malformed = item.ToArray(); malformed[14]++;
         CheckSupportedPropertyVariant(image, malformed);
     }
 
@@ -1302,13 +1399,13 @@ public static class HealingItemUseSelfTest
     {
         JsonElement trace = root.GetProperty("traces").EnumerateArray().Single(candidate => candidate.GetProperty("kind").GetByte() == 1 &&
             candidate.GetProperty("subtype").GetUInt16() == 14 && candidate.TryGetProperty("itemValueOverride", out var value) && value.ValueKind == JsonValueKind.Number);
-        var session = new OpeningGameSession(image, [45, 45, 45, 45]); uint factoryRandom = trace.GetProperty("factoryRandomBefore").GetUInt32();
+        var session = new OpeningGameSession(image, [45, 45, 45, 45], animationTimeProvider: new AdvancingAnimationClock()); uint factoryRandom = trace.GetProperty("factoryRandomBefore").GetUInt32();
         byte[] item = ConsumableItemFactoryRules.Create(new(64, 14, 1, 0), definitions, spells, ref factoryRandom);
         BinaryPrimitives.WriteUInt32LittleEndian(item.AsSpan(2), trace.GetProperty("itemValueOverride").GetUInt32());
         if (!IsHeroismPotionRecord(item) || !item.SequenceEqual(Convert.FromHexString(trace.GetProperty("itemHex").GetString()!)) ||
             factoryRandom != trace.GetProperty("factoryRandomAfter").GetUInt32())
             throw new InvalidDataException("Heroism property variant did not match the original factory record and native value input.");
-        ushort handle = AttachItem(session, image, item); var before = session.SnapshotBagComposition(); var used = session.UseBagComposition(handle);
+        ushort handle = AttachItem(session, image, item); var before = session.SnapshotBagComposition(); var used = UseComponentItem(session, handle);
         JsonElement[] values = trace.GetProperty("resistanceValuesAfter").EnumerateArray().ToArray();
         if (!before.Bag.Single(entry => entry.Handle == handle).CanUse || used.Message.Length != 0 ||
             !values.Select((value, index) => ItemStore.Word(session.Data, 0x4918 + index * 2) == value.GetUInt16()).All(match => match) ||
@@ -1323,7 +1420,7 @@ public static class HealingItemUseSelfTest
     {
         JsonElement trace = root.GetProperty("traces").EnumerateArray().Single(candidate => candidate.GetProperty("kind").GetByte() == 1 &&
             candidate.GetProperty("subtype").GetUInt16() == 42 && candidate.TryGetProperty("itemValueOverride", out var value) && value.ValueKind == JsonValueKind.Number);
-        var session = new OpeningGameSession(image, [45, 45, 45, 45], randomSeed: trace.GetProperty("randomBefore").GetUInt32());
+        var session = new OpeningGameSession(image, [45, 45, 45, 45], randomSeed: trace.GetProperty("randomBefore").GetUInt32(), animationTimeProvider: new AdvancingAnimationClock());
         PrepareGainLevelData(session.Data, trace, nativeSpellTable: true);
         uint factoryRandom = trace.GetProperty("factoryRandomBefore").GetUInt32();
         byte[] item = ConsumableItemFactoryRules.Create(new(64, 42, 1, 0), definitions, spells, ref factoryRandom);
@@ -1331,7 +1428,7 @@ public static class HealingItemUseSelfTest
         if (!IsGainLevelPotionRecord(item) || !item.SequenceEqual(Convert.FromHexString(trace.GetProperty("itemHex").GetString()!)) ||
             factoryRandom != trace.GetProperty("factoryRandomAfter").GetUInt32())
             throw new InvalidDataException("Gain Level property variant did not match the original factory record and native value input.");
-        ushort handle = AttachItem(session, image, item); var before = session.SnapshotBagComposition(); var used = session.UseBagComposition(handle);
+        ushort handle = AttachItem(session, image, item); var before = session.SnapshotBagComposition(); var used = UseComponentItem(session, handle);
         if (!before.Bag.Single(entry => entry.Handle == handle).CanUse || used.SpellChoice is not null ||
             used.Level != trace.GetProperty("playerLevelAfter").GetUInt16() || ItemStore.Read32(session.Data, 0x4d06) != trace.GetProperty("experienceAfter").GetUInt32() ||
             ItemStore.Read32(session.Data, 0x4d0a) != trace.GetProperty("bestExperienceAfter").GetUInt32() ||
@@ -1348,7 +1445,7 @@ public static class HealingItemUseSelfTest
         JsonElement trace = root.GetProperty("traces").EnumerateArray().Single(candidate => candidate.GetProperty("kind").GetByte() == 1 &&
             candidate.GetProperty("subtype").GetUInt16() == 42 && candidate.GetProperty("knowledgeByte").ValueKind == JsonValueKind.Null &&
             (!candidate.TryGetProperty("itemValueOverride", out var value) || value.ValueKind == JsonValueKind.Null));
-        var session = new OpeningGameSession(image, [45, 45, 45, 45], randomSeed: trace.GetProperty("randomBefore").GetUInt32());
+        var session = new OpeningGameSession(image, [45, 45, 45, 45], randomSeed: trace.GetProperty("randomBefore").GetUInt32(), animationTimeProvider: new AdvancingAnimationClock());
         PrepareGainLevelData(session.Data, trace, nativeSpellTable: true);
         uint factoryRandom = trace.GetProperty("factoryRandomBefore").GetUInt32();
         byte[] item = ConsumableItemFactoryRules.Create(new(64, 42, 1, 0), definitions, spells, ref factoryRandom);
@@ -1356,7 +1453,7 @@ public static class HealingItemUseSelfTest
             throw new InvalidDataException("Potion of Gain Level factory record or RNG differs from native.");
         ushort handle = AttachItem(session, image, item), duplicate = AttachItem(session, image, item.ToArray()); var before = session.SnapshotBagComposition();
         int knowledgeOffset = 0x3d6c + (42 >> 3); byte knowledge = session.Data[knowledgeOffset];
-        var used = session.UseBagComposition(handle);
+        var used = UseComponentItem(session, handle);
         bool matches = before.Bag.Single(entry => entry.Handle == handle).CanUse && used.Message == trace.GetProperty("messages")[0].GetProperty("text").GetString() &&
             used.SpellChoice is null && used.Level == trace.GetProperty("playerLevelAfter").GetUInt16() &&
             ItemStore.Read32(session.Data, 0x4d06) == trace.GetProperty("experienceAfter").GetUInt32() &&
@@ -1372,12 +1469,12 @@ public static class HealingItemUseSelfTest
             !session.ItemRecords.ContainsKey(handle) && used.Clock - before.Clock == 100 && used.Bag.Any(entry => entry.Handle == duplicate);
         if (!matches) throw new InvalidDataException("Opening session Potion of Gain Level differs from native progression, message, identification, time or consumption.");
 
-        var pending = new OpeningGameSession(image, [45, 45, 45, 45], randomSeed: trace.GetProperty("randomBefore").GetUInt32());
+        var pending = new OpeningGameSession(image, [45, 45, 45, 45], randomSeed: trace.GetProperty("randomBefore").GetUInt32(), animationTimeProvider: new AdvancingAnimationClock());
         PrepareGainLevelData(pending.Data, trace, nativeSpellTable: false);
         uint pendingFactoryRandom = 0; byte[] pendingItem = ConsumableItemFactoryRules.Create(new(64, 42, 1, 0), definitions, spells, ref pendingFactoryRandom);
         ushort pendingHandle = AttachItem(pending, image, pendingItem); var pendingBefore = pending.SnapshotBagComposition();
         int pendingKnowledgeOffset = 0x3d6c + (42 >> 3); byte pendingKnowledge = pending.Data[pendingKnowledgeOffset];
-        var waiting = pending.UseBagComposition(pendingHandle);
+        var waiting = UseComponentItem(pending, pendingHandle);
         if (waiting.SpellChoice is null || waiting.SpellChoice.Choices.Length == 0 || waiting.Clock != pendingBefore.Clock ||
             !waiting.Bag.Any(entry => entry.Handle == pendingHandle) || !pending.ItemRecords.ContainsKey(pendingHandle) ||
             pending.Data[pendingKnowledgeOffset] != pendingKnowledge || ItemStore.Read32(pending.Data, 0x4d0a) != trace.GetProperty("bestExperienceBefore").GetUInt32())
@@ -1389,11 +1486,11 @@ public static class HealingItemUseSelfTest
             throw new InvalidDataException("Potion of Gain Level did not finish its deferred item action after the spell choice.");
 
         byte[] malformed = item.ToArray(); malformed[14]++;
-        var guarded = new OpeningGameSession(image, [45, 45, 45, 45]); ushort malformedHandle = AttachItem(guarded, image, malformed);
+        var guarded = new OpeningGameSession(image, [45, 45, 45, 45], animationTimeProvider: new AdvancingAnimationClock()); ushort malformedHandle = AttachItem(guarded, image, malformed);
         byte[] beforeData = guarded.Data.ToArray(); var beforeItems = guarded.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
         bool refused = false;
         if (guarded.SnapshotBagComposition().Bag.Single(entry => entry.Handle == malformedHandle).CanUse) throw new InvalidDataException("Modified Gain Level potion was offered as usable.");
-        try { guarded.UseBagComposition(malformedHandle); }
+        try { UseComponentItem(guarded, malformedHandle); }
         catch (NotSupportedException error) when (error.Message == "This item-use effect is still being reconstructed.") { refused = true; }
         if (!refused || !guarded.Data.SequenceEqual(beforeData) || beforeItems.Any(pair => !guarded.ItemRecords.TryGetValue(pair.Key, out var record) || !record.SequenceEqual(pair.Value)))
             throw new InvalidDataException("Modified Gain Level potion did not refuse before mutation.");
@@ -1423,7 +1520,7 @@ public static class HealingItemUseSelfTest
         {
             JsonElement trace = root.GetProperty("traces").EnumerateArray().Single(candidate =>
                 candidate.GetProperty("kind").GetByte() == 1 && candidate.GetProperty("subtype").GetUInt16() == subtype);
-            var session = new OpeningGameSession(image, [45, 45, 45, 45]); uint factoryRandom = 0;
+            var session = new OpeningGameSession(image, [45, 45, 45, 45], animationTimeProvider: new AdvancingAnimationClock()); uint factoryRandom = 0;
             byte[] item = ConsumableItemFactoryRules.Create(new(64, subtype, 1, 0), definitions, spells, ref factoryRandom);
             ushort handle = AttachItem(session, image, item), duplicate = AttachItem(session, image, item.ToArray());
             Convert.FromHexString(trace.GetProperty("attributesBeforeHex").GetString()!).CopyTo(session.Data[0x4ce8..]);
@@ -1431,7 +1528,7 @@ public static class HealingItemUseSelfTest
             ItemStore.Put32(session.ItemRecords[player], 20, trace.GetProperty("playerCapacityBefore").GetUInt32());
             var before = session.SnapshotBagComposition(); int knowledgeOffset = 0x3d6c + (subtype >> 3);
             byte knowledge = session.Data[knowledgeOffset]; uint random = ItemStore.Read32(session.Data, 0x4eb2);
-            var used = session.UseBagComposition(handle); byte[] nativeAfter = Convert.FromHexString(trace.GetProperty("attributesAfterHex").GetString()!);
+            var used = UseComponentItem(session, handle); byte[] nativeAfter = Convert.FromHexString(trace.GetProperty("attributesAfterHex").GetString()!);
             string knownName = TableItemNameRecovery.ReadBaseName(image, session.ItemRecords[duplicate], session.Data);
             if (factoryRandom != 0 || !before.Bag.Single(entry => entry.Handle == handle).CanUse ||
                 !session.Data.Slice(0x4ce8, nativeAfter.Length).SequenceEqual(nativeAfter) ||
@@ -1443,12 +1540,12 @@ public static class HealingItemUseSelfTest
                 ItemStore.Read32(session.Data, 0x4eb2) != random)
                 throw new InvalidDataException($"Opening session attribute potion subtype{subtype} differs from native effect, capacity, message, identification, consumption or time.");
         }
-        var guarded = new OpeningGameSession(image, [45, 45, 45, 45]); uint guardedRandom = 0;
+        var guarded = new OpeningGameSession(image, [45, 45, 45, 45], animationTimeProvider: new AdvancingAnimationClock()); uint guardedRandom = 0;
         byte[] altered = ConsumableItemFactoryRules.Create(new(64, 34, 1, 0), definitions, spells, ref guardedRandom); altered[16]++;
         CheckSupportedPropertyVariant(image, altered); ItemStore.Put(altered,12,0x13fe); CheckSupportedPropertyVariant(image, altered); ItemStore.Put(altered,12,0x1069);
         ushort malformed = AttachItem(guarded, image, altered); byte[] dataBefore = guarded.Data.ToArray();
         var recordsBefore = guarded.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray()); bool refused = false;
-        try { guarded.UseBagComposition(malformed); }
+        try { UseComponentItem(guarded, malformed); }
         catch (NotSupportedException error) when (error.Message == "This item-use effect is still being reconstructed.") { refused = true; }
         if (!refused || guarded.SnapshotBagComposition().Bag.Single(entry => entry.Handle == malformed).CanUse || !guarded.Data.SequenceEqual(dataBefore) ||
             recordsBefore.Any(pair => !guarded.ItemRecords.TryGetValue(pair.Key, out var record) || !record.SequenceEqual(pair.Value)))
@@ -1464,7 +1561,7 @@ public static class HealingItemUseSelfTest
                 candidate.GetProperty("restoredAttribute").GetInt32() == subtype - 23 &&
                 candidate.GetProperty("modifier4").EnumerateArray().Any(value => value.GetInt32() < 0) &&
                 candidate.GetProperty("modifiers").EnumerateArray().Any(value => value.GetInt32() < 0));
-            var session = new OpeningGameSession(image, [45, 45, 45, 45]); uint random = 0;
+            var session = new OpeningGameSession(image, [45, 45, 45, 45], animationTimeProvider: new AdvancingAnimationClock()); uint random = 0;
             byte[] item = ConsumableItemFactoryRules.Create(new(64, subtype, 1, 0), definitions, spells, ref random);
             ushort handle = AttachItem(session, image, item), duplicate = AttachItem(session, image, item.ToArray());
             Convert.FromHexString(trace.GetProperty("attributesBeforeHex").GetString()!).CopyTo(session.Data[0x4ce8..]);
@@ -1473,7 +1570,7 @@ public static class HealingItemUseSelfTest
             var before = session.SnapshotBagComposition(); int knowledgeOffset = 0x3d6c + (subtype >> 3);
             byte knowledge = session.Data[knowledgeOffset]; uint worldRandom = ItemStore.Read32(session.Data, 0x4eb2);
             string expectedMessage = string.Join("\r\n", trace.GetProperty("messages").EnumerateArray().Select(message => message.GetProperty("text").GetString()));
-            var used = session.UseBagComposition(handle); byte[] nativeAfter = Convert.FromHexString(trace.GetProperty("attributesAfterHex").GetString()!);
+            var used = UseComponentItem(session, handle); byte[] nativeAfter = Convert.FromHexString(trace.GetProperty("attributesAfterHex").GetString()!);
             string knownName = TableItemNameRecovery.ReadBaseName(image, session.ItemRecords[duplicate], session.Data);
             bool attributesMatch = session.Data.Slice(0x4ce8, nativeAfter.Length).SequenceEqual(nativeAfter);
             bool capacityMatches = ItemStore.Read32(session.ItemRecords[player], 20) == trace.GetProperty("playerCapacityAfter").GetUInt32();
@@ -1487,11 +1584,11 @@ public static class HealingItemUseSelfTest
                 throw new InvalidDataException($"Opening session attribute-restoration potion subtype{subtype} differs from native: attributes={attributesMatch}, capacity={capacityMatches}, message={messageMatches} ('{used.Message}' vs '{expectedMessage}'), identification={identificationMatches}, consumed={consumptionMatches}, time={used.Clock - before.Clock}/{ActionCostRules.ScaleRatio(100, ItemStore.Word(session.Data, 0x4d16), ItemStore.Word(session.Data, 0x4d14))}.");
         }
 
-        var restoreSession = new OpeningGameSession(image, [45, 45, 45, 45]); uint factoryRandom = 0;
+        var restoreSession = new OpeningGameSession(image, [45, 45, 45, 45], animationTimeProvider: new AdvancingAnimationClock()); uint factoryRandom = 0;
         byte[] itemToUse = ConsumableItemFactoryRules.Create(new(64, 23, 1, 0), definitions, spells, ref factoryRandom);
         ushort restoreHandle = AttachItem(restoreSession, image, itemToUse);
         restoreSession.Data[0x4cf0] = unchecked((byte)-3); restoreSession.Data[0x4cf4] = unchecked((byte)-5); restoreSession.Data[0x4cf5] = unchecked((byte)-1);
-        var beforeUse = restoreSession.SnapshotBagComposition(); var restoredUse = restoreSession.UseBagComposition(restoreHandle);
+        var beforeUse = restoreSession.SnapshotBagComposition(); var restoredUse = UseComponentItem(restoreSession, restoreHandle);
         string restoreMessage = AttributePotionMessage(image, 0, 4);
         if (restoreSession.Data[0x4cf0] != 0 || restoreSession.Data[0x4cf4] != 0 || restoreSession.Data[0x4cf5] != 255 ||
             restoredUse.Message != string.Join("\r\n", restoreMessage, restoreMessage) ||
@@ -1499,7 +1596,7 @@ public static class HealingItemUseSelfTest
             restoredUse.Bag.Any(entry => entry.Handle == restoreHandle) || restoreSession.ItemRecords.ContainsKey(restoreHandle))
             throw new InvalidDataException("Single-attribute restore with an unrelated negative Modifier2 did not match use, time, message, consumption or attribute state.");
 
-        var malformed = new OpeningGameSession(image, [45, 45, 45, 45]); uint malformedRandom = 0;
+        var malformed = new OpeningGameSession(image, [45, 45, 45, 45], animationTimeProvider: new AdvancingAnimationClock()); uint malformedRandom = 0;
         byte[] changedItem = ConsumableItemFactoryRules.Create(new(64, 23, 1, 0), definitions, spells, ref malformedRandom); changedItem[16]++;
         CheckSupportedPropertyVariant(image, changedItem);
     }
@@ -1510,7 +1607,7 @@ public static class HealingItemUseSelfTest
             candidate.GetProperty("kind").GetByte() == 1 && candidate.GetProperty("subtype").GetUInt16() == 29 &&
             candidate.GetProperty("modifiers").EnumerateArray().Select(value => value.GetInt32()).SequenceEqual(new[] { 0, -30, 0, 0 }) &&
             candidate.TryGetProperty("itemValueOverride", out var value) && value.ValueKind == JsonValueKind.Number);
-        var session = new OpeningGameSession(image, [45, 45, 45, 45]); uint random = 0;
+        var session = new OpeningGameSession(image, [45, 45, 45, 45], animationTimeProvider: new AdvancingAnimationClock()); uint random = 0;
         byte[] item = ConsumableItemFactoryRules.Create(new(64, 29, 1, 0), definitions, spells, ref random);
         BinaryPrimitives.WriteUInt32LittleEndian(item.AsSpan(2), trace.GetProperty("itemValueOverride").GetUInt32());
         ushort handle = AttachItem(session, image, item), duplicate = AttachItem(session, image, item.ToArray());
@@ -1518,7 +1615,7 @@ public static class HealingItemUseSelfTest
         staged.AsSpan(0x4ce8, 0x34).CopyTo(session.Data[0x4ce8..]);
         var before = session.SnapshotBagComposition(); uint clockBefore = before.Clock, randomBefore = ItemStore.Read32(session.Data, 0x4eb2);
         int knowledgeOffset = 0x3d6c + (29 >> 3); byte knowledgeBefore = session.Data[knowledgeOffset];
-        var used = session.UseBagComposition(handle); byte[] nativeAfter = Convert.FromHexString(trace.GetProperty("attributesAfterHex").GetString()!);
+        var used = UseComponentItem(session, handle); byte[] nativeAfter = Convert.FromHexString(trace.GetProperty("attributesAfterHex").GetString()!);
         string expectedMessage = trace.GetProperty("messages").EnumerateArray().Select(message => message.GetProperty("text").GetString()!).Aggregate((left, right) => left + "\r\n" + right);
         string expectedName = TableItemNameRecovery.ReadBaseName(image, session.ItemRecords[duplicate], session.Data);
         if (random != 0 || !before.Bag.Single(entry => entry.Handle == handle).CanUse ||
@@ -1537,7 +1634,7 @@ public static class HealingItemUseSelfTest
         ushort malformedHandle = AttachItem(session, image, malformed); byte[] guardedData = session.Data.ToArray();
         var guardedRecords = session.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
         bool refused = false;
-        try { session.UseBagComposition(malformedHandle); }
+        try { UseComponentItem(session, malformedHandle); }
         catch (NotSupportedException error) when (error.Message.Contains("1030:019c",StringComparison.Ordinal)) { refused = true; }
         if (!refused || session.SnapshotBagComposition().Bag.Single(entry => entry.Handle == malformedHandle).CanUse || !guardedData.SequenceEqual(session.Data) ||
             guardedRecords.Any(pair => !session.ItemRecords.TryGetValue(pair.Key, out var record) || !record.SequenceEqual(pair.Value)))
@@ -1546,7 +1643,7 @@ public static class HealingItemUseSelfTest
 
     static void CheckMapScrollSession(NeImage image, byte[] definitions, byte[] spells, byte subtype)
     {
-        var session = new OpeningGameSession(image, [45, 45, 45, 45]); uint factoryRandom = 0;
+        var session = new OpeningGameSession(image, [45, 45, 45, 45], animationTimeProvider: new AdvancingAnimationClock()); uint factoryRandom = 0;
         byte[] item = ConsumableItemFactoryRules.Create(new(64, subtype, 2, 0), definitions, spells, ref factoryRandom);
         ushort handle = AttachItem(session, image, item), duplicate = AttachItem(session, image, item.ToArray()); var before = session.SnapshotBagComposition();
         int width = ItemStore.Word(session.Data, 0x482), height = ItemStore.Word(session.Data, 0x480);
@@ -1554,7 +1651,7 @@ public static class HealingItemUseSelfTest
         MapMappingRules.Reveal(expectedMap, width, height, new(before.X, before.Y), image.Data(image.Segments[20]), subtype == 38);
         int knowledgeOffset = 0x3d7c + (subtype >> 3); byte knowledge = session.Data[knowledgeOffset];
         uint randomBefore = ItemStore.Read32(session.Data, 0x4eb2), clockBefore = ItemStore.Read32(session.Data, 0x3cfa);
-        var used = session.UseBagComposition(handle);
+        var used = UseComponentItem(session, handle);
         if (factoryRandom != 0 || !before.Bag.Single(entry => entry.Handle == handle).CanUse ||
             before.Bag.Single(entry => entry.Handle == duplicate).Name != "A Scroll" ||
             used.Bag.Single(entry => entry.Handle == duplicate).Name != TableItemNameRecovery.ReadBaseName(image, session.ItemRecords[duplicate], session.Data) ||
@@ -1565,7 +1662,7 @@ public static class HealingItemUseSelfTest
             ItemStore.Read32(session.Data, 0x4eb2) != randomBefore || used.Bag.Any(entry => entry.Handle == handle) || session.ItemRecords.ContainsKey(handle))
             throw new InvalidDataException($"Opening session Map {(subtype == 18 ? "Quadrant" : "Level")} scroll differs from native map reveal, identification, message, time or consumption.");
 
-        var variantSession = new OpeningGameSession(image, [45, 45, 45, 45]);
+        var variantSession = new OpeningGameSession(image, [45, 45, 45, 45], animationTimeProvider: new AdvancingAnimationClock());
         uint variantFactoryRandom = 0; byte[] variantItem = ConsumableItemFactoryRules.Create(new(64, subtype, 2, 0), definitions, spells, ref variantFactoryRandom);
         BinaryPrimitives.WriteUInt32LittleEndian(variantItem.AsSpan(2), 0x12345678);
         ushort variantHandle = AttachItem(variantSession, image, variantItem); var variantBefore = variantSession.SnapshotBagComposition();
@@ -1574,7 +1671,7 @@ public static class HealingItemUseSelfTest
         MapMappingRules.Reveal(variantMap, variantWidth, variantHeight, new(variantBefore.X, variantBefore.Y), image.Data(image.Segments[20]), subtype == 38);
         int variantKnowledgeOffset = 0x3d7c + (subtype >> 3); byte variantKnowledge = variantSession.Data[variantKnowledgeOffset];
         uint variantClock = ItemStore.Read32(variantSession.Data, 0x3cfa), variantRandom = ItemStore.Read32(variantSession.Data, 0x4eb2);
-        var variantUsed = variantSession.UseBagComposition(variantHandle);
+        var variantUsed = UseComponentItem(variantSession, variantHandle);
         if (variantFactoryRandom != 0 || !variantBefore.Bag.Single(entry => entry.Handle == variantHandle).CanUse ||
             !variantSession.Data.Slice(0xce2, variantMap.Length).SequenceEqual(variantMap) ||
             variantSession.Data[variantKnowledgeOffset] != (byte)(variantKnowledge | (1 << (subtype & 7))) ||
@@ -1589,12 +1686,12 @@ public static class HealingItemUseSelfTest
 
     static void CheckLevitationScrollSession(NeImage image, byte[] definitions, byte[] spells)
     {
-        var session = new OpeningGameSession(image, [45, 45, 45, 45]); uint random = 0;
+        var session = new OpeningGameSession(image, [45, 45, 45, 45], animationTimeProvider: new AdvancingAnimationClock()); uint random = 0;
         byte[] item = ConsumableItemFactoryRules.Create(new(64, 11, 2, 0), definitions, spells, ref random);
         BinaryPrimitives.WriteUInt32LittleEndian(item.AsSpan(2), 0x12345678);
         ushort handle = AttachItem(session, image, item), duplicate = AttachItem(session, image, item.ToArray()); var before = session.SnapshotBagComposition();
         byte knowledge = session.Data[0x3d7d]; var start = ResistanceEffectRules.Change(11, 0, 1, 1, CombatDataRecovery.ReadResistanceMessages(image));
-        var used = session.UseBagComposition(handle);
+        var used = UseComponentItem(session, handle);
         if (random != 0 || !before.Bag.Single(entry => entry.Handle == handle).CanUse || before.Bag.Single(entry => entry.Handle == duplicate).Name != "A Scroll" ||
             used.Bag.Single(entry => entry.Handle == duplicate).Name != TableItemNameRecovery.ReadBaseName(image, session.ItemRecords[duplicate], session.Data) ||
             session.Data[0x3d7d] != (byte)(knowledge | 8) || ItemStore.Word(session.Data, 0x492e) != unchecked((ushort)start.Value) ||
@@ -1609,12 +1706,12 @@ public static class HealingItemUseSelfTest
         JsonElement trace = root.GetProperty("traces").EnumerateArray().Single(candidate => candidate.GetProperty("kind").GetByte() == 2 &&
             candidate.GetProperty("subtype").GetUInt16() == 8 && candidate.TryGetProperty("itemValueOverride", out var value) && value.ValueKind == JsonValueKind.Number);
         var clock = new OpeningCastingSelfTest.CastingClock();
-        var session = new OpeningGameSession(image, [45, 45, 45, 45], randomSeed: trace.GetProperty("randomBefore").GetUInt32(), timeProvider: clock);
+        var session = new OpeningGameSession(image, [45, 45, 45, 45], randomSeed: trace.GetProperty("randomBefore").GetUInt32(), timeProvider: clock, animationTimeProvider: clock);
         uint factoryRandom = trace.GetProperty("factoryRandomBefore").GetUInt32();
         byte[] item = ConsumableItemFactoryRules.Create(new(64, 8, 2, 0), definitions, spells, ref factoryRandom);
         BinaryPrimitives.WriteUInt32LittleEndian(item.AsSpan(2), trace.GetProperty("itemValueOverride").GetUInt32());
         ushort handle = AttachItem(session, image, item); var before = session.SnapshotBagComposition();
-        var used = session.UseBagComposition(handle);
+        var used = UseComponentItem(session, handle);
         for (int frame = 0; used.Casting is not null && frame < 12; frame++)
         {
             clock.Advance(TimeSpan.FromSeconds(2));
@@ -1634,14 +1731,14 @@ public static class HealingItemUseSelfTest
 
     static void CheckPoisonScrollSession(NeImage image, byte[] definitions, byte[] spells)
     {
-        var session = new OpeningGameSession(image, [45, 45, 45, 45]); uint random = 0;
+        var session = new OpeningGameSession(image, [45, 45, 45, 45], animationTimeProvider: new AdvancingAnimationClock()); uint random = 0;
         byte[] item = ConsumableItemFactoryRules.Create(new(64, 15, 2, 0), definitions, spells, ref random);
         item[9] = 0;
         ushort handle = AttachItem(session, image, item), duplicate = AttachItem(session, image, item.ToArray()); var before = session.SnapshotBagComposition();
         int knowledgeOffset = 0x3d7c + (15 >> 3); byte knowledge = session.Data[knowledgeOffset];
         uint expectedRandom = ItemStore.Word(session.Data, 0xb6) != 0 && session.Data[0x4eb6] == 1
-            ? HealingItemAnimationRules.AdvanceRandom(0, () => 0) : 0;
-        var used = session.UseBagComposition(handle);
+            ? HealingItemAnimationRules.AdvanceRandom(0, OneBatchClock()) : 0;
+        var used = UseComponentItem(session, handle);
         if (random != 0 || !before.Bag.Single(entry => entry.Handle == handle).CanUse || before.Bag.Single(entry => entry.Handle == duplicate).Name != "A Scroll" ||
             used.Bag.Single(entry => entry.Handle == duplicate).Name != TableItemNameRecovery.ReadBaseName(image, session.ItemRecords[duplicate], session.Data) ||
             session.Data[knowledgeOffset] != (byte)(knowledge | 0x80) || used.Message != OriginalTextRecovery.Read(image, 900) ||
@@ -1653,7 +1750,7 @@ public static class HealingItemUseSelfTest
     static void CheckShieldScrollSession(NeImage image, byte[] definitions, byte[] spells)
     {
         var clock = new OpeningCastingSelfTest.CastingClock();
-        var session = new OpeningGameSession(image, [45, 45, 45, 45], randomSeed: 0x12345678, timeProvider: clock);
+        var session = new OpeningGameSession(image, [45, 45, 45, 45], randomSeed: 0x12345678, timeProvider: clock, animationTimeProvider: clock);
         uint factoryRandom = 0;
         byte[] item = ConsumableItemFactoryRules.Create(new(64, 4, 2, 0), definitions, spells, ref factoryRandom);
         BinaryPrimitives.WriteUInt32LittleEndian(item.AsSpan(2), 0x12345678);
@@ -1662,7 +1759,7 @@ public static class HealingItemUseSelfTest
         ushort actionCost = ActionCostRules.ScaleRatio(100, ItemStore.Word(session.Data, 0x4d16), ItemStore.Word(session.Data, 0x4d14));
         bool animates = ItemStore.Word(session.Data, 0xb6) != 0 && session.Data[0x4eb6] == 1;
         uint animatedRandom = randomBefore; SpellAnimationRules.Batch(false, 0, 0, ref animatedRandom);
-        var started = session.UseBagComposition(handle);
+        var started = UseComponentItem(session, handle);
         if (factoryRandom != 0 || !before.Bag.Single(entry => entry.Handle == handle).CanUse ||
             (started.Casting is { Phase: "animation", Sequence: 0, SpellIndex: 5 }) != animates ||
             animates && (started.Clock != before.Clock || session.Data[0x3d7c] != knowledge || !started.Bag.Any(entry => entry.Handle == handle) ||
@@ -1686,7 +1783,7 @@ public static class HealingItemUseSelfTest
         ushort malformedHandle = AttachItem(session, image, malformed); byte[] guardedData = session.Data.ToArray();
         var guardedRecords = session.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
         bool refused = false;
-        try { session.UseBagComposition(malformedHandle); }
+        try { UseComponentItem(session, malformedHandle); }
         catch (NotSupportedException error) when (error.Message == "This item-use effect is still being reconstructed.") { refused = true; }
         if (!refused || !guardedData.SequenceEqual(session.Data) || session.SnapshotBagComposition().Bag.Single(entry => entry.Handle == malformedHandle).CanUse ||
             session.ItemRecords.Count != guardedRecords.Count || guardedRecords.Any(pair => !session.ItemRecords.TryGetValue(pair.Key, out var raw) || !raw.SequenceEqual(pair.Value)))
@@ -1700,11 +1797,11 @@ public static class HealingItemUseSelfTest
         const ushort spellIndex = 2;
         if (random != 0x55567c66 || BinaryPrimitives.ReadUInt16LittleEndian(item.AsSpan(16)) != spellIndex)
             throw new InvalidDataException("Seeded spell-learning scroll factory record differs from native.");
-        var session = new OpeningGameSession(image, [45, 45, 45, 45], startingSpell: 1, randomSeed: random);
+        var session = new OpeningGameSession(image, [45, 45, 45, 45], startingSpell: 1, randomSeed: random, animationTimeProvider: new AdvancingAnimationClock());
         ushort handle = AttachItem(session, image, item), duplicate = AttachItem(session, image, item.ToArray());
         var before = session.SnapshotBagComposition(); byte knowledge = session.Data[0x3d7c];
         ushort actionCost = ActionCostRules.ScaleRatio(100, ItemStore.Word(session.Data, 0x4d16), ItemStore.Word(session.Data, 0x4d14));
-        var learned = session.UseBagComposition(handle);
+        var learned = UseComponentItem(session, handle);
         string learnedName = learned.Bag.Single(entry => entry.Handle == duplicate).Name;
         string expectedName = TableItemNameRecovery.ReadBaseName(image, session.ItemRecords[duplicate], session.Data);
         string expectedMessage = ProgressionTextRecovery.Read(image, new(ExperienceCall.LearnMessage, StartingSpellRecovery.ReadChoices(image)[spellIndex].NameId));
@@ -1717,10 +1814,10 @@ public static class HealingItemUseSelfTest
             learned.Clock - before.Clock != actionCost || ItemStore.Read32(session.Data, 0x4eb2) != random)
             throw new InvalidDataException($"Opening session Scroll of Spell Learning differs from native: usable={before.Bag.Single(entry => entry.Handle == handle).CanUse}, message='{learned.Message}' expected '{expectedMessage}', name='{learnedName}' expected '{expectedName}', cost={session.Data[0x63e + spellIndex * 12]}, slots={ItemStore.Word(session.Data, 0x81c)}/{ItemStore.Word(session.Data, 0x81e)}, spell{spellIndex}={learned.Spells.Any(spell => spell.Index == spellIndex && spell.CanCast)}, knowledge={session.Data[0x3d7c]:x2}/{(byte)(knowledge | 2):x2}, clock={learned.Clock - before.Clock}/{actionCost}, itemPresent={learned.Bag.Any(entry => entry.Handle == handle) || session.ItemRecords.ContainsKey(handle)}, rng={ItemStore.Read32(session.Data, 0x4eb2)}.");
 
-        var knownSession = new OpeningGameSession(image, [45, 45, 45, 45], startingSpell: spellIndex, randomSeed: random);
+        var knownSession = new OpeningGameSession(image, [45, 45, 45, 45], startingSpell: spellIndex, randomSeed: random, animationTimeProvider: new AdvancingAnimationClock());
         ushort knownHandle = AttachItem(knownSession, image, item); var knownBefore = knownSession.SnapshotBagComposition();
         byte[] knownTable = knownSession.Data.Slice(0x63a, 432).ToArray(), knownSlots = knownSession.Data.Slice(0x81c, 20).ToArray();
-        var alreadyKnown = knownSession.UseBagComposition(knownHandle);
+        var alreadyKnown = UseComponentItem(knownSession, knownHandle);
         if (alreadyKnown.Message != OriginalTextRecovery.Read(image, 0x209) ||
             !knownTable.SequenceEqual(knownSession.Data.Slice(0x63a, 432).ToArray()) ||
             !knownSlots.SequenceEqual(knownSession.Data.Slice(0x81c, 20).ToArray()) ||
@@ -1729,10 +1826,10 @@ public static class HealingItemUseSelfTest
             throw new InvalidDataException("Already-learned Scroll of Spell Learning differs from the native refusal message and item/time costs.");
 
         byte[] malformed = item.ToArray(); malformed[6]++;
-        var guardedSession = new OpeningGameSession(image, [45, 45, 45, 45]); ushort malformedHandle = AttachItem(guardedSession, image, malformed);
+        var guardedSession = new OpeningGameSession(image, [45, 45, 45, 45], animationTimeProvider: new AdvancingAnimationClock()); ushort malformedHandle = AttachItem(guardedSession, image, malformed);
         byte[] dataBefore = guardedSession.Data.ToArray(); var recordsBefore = guardedSession.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
         bool refused = false;
-        try { guardedSession.UseBagComposition(malformedHandle); }
+        try { UseComponentItem(guardedSession, malformedHandle); }
         catch (NotSupportedException error) when (error.Message == "This item-use effect is still being reconstructed.") { refused = true; }
         bool nameRefused = false;
         try { guardedSession.SnapshotBagComposition(); }
@@ -1745,7 +1842,7 @@ public static class HealingItemUseSelfTest
 
     static void CheckDetectionSession(NeImage image, byte[] definitions, byte[] spells, byte kind, ushort subtype)
     {
-        var clock = new OpeningCastingSelfTest.CastingClock(); var session = new OpeningGameSession(image, [45, 45, 45, 45], randomSeed: 0x12345678, timeProvider: clock);
+        var clock = new OpeningCastingSelfTest.CastingClock(); var session = new OpeningGameSession(image, [45, 45, 45, 45], randomSeed: 0x12345678, timeProvider: clock, animationTimeProvider: clock);
         uint randomBefore = ItemStore.Read32(session.Data, 0x4eb2); uint clockBefore = ItemStore.Read32(session.Data, 0x3cfa);
         uint random = 0; byte[] item = ConsumableItemFactoryRules.Create(new(64, subtype, kind, 0), definitions, spells, ref random);
         ushort handle = AttachItem(session, image, item); var before = session.SnapshotBagComposition();
@@ -1768,7 +1865,7 @@ public static class HealingItemUseSelfTest
         else if (detectTraps) expectedRandom = ObjectDetectionRules.RevealTraps(expectedMap, width, height, image.Data(image.Segments[20]),
             new(session.Data[0x4d1d], session.Data[0x4d1c]), expectedRandom);
         if (random != 0 || !before.Bag.Single(entry => entry.Handle == handle).CanUse) throw new InvalidDataException("Native detection item was not offered as usable.");
-        var started = session.UseBagComposition(handle);
+        var started = UseComponentItem(session, handle);
         if ((ItemStore.Word(item, 12) & 0x3ff) != 105)
         {
             // Original2096 is synchronous presentation-only. Direct callbacks now
@@ -1866,9 +1963,9 @@ public static class HealingItemUseSelfTest
         uint random = 0;
         byte[] amulet = EffectItemFactoryRules.Create(new(6, 10, 5, 8), definitions, ref random);
         BinaryPrimitives.WriteUInt32LittleEndian(amulet.AsSpan(2), 0x12345678);
-        var session = new OpeningGameSession(image, [45, 45, 45, 45]);
+        var session = new OpeningGameSession(image, [45, 45, 45, 45], animationTimeProvider: new AdvancingAnimationClock());
         ushort handle = AttachItem(session, image, amulet);
-        if (!session.SnapshotBagComposition().Bag.Single(item => item.Handle == handle).CanUse || session.UseBagComposition(handle).Story is not { Id: 12 })
+        if (!session.SnapshotBagComposition().Bag.Single(item => item.Handle == handle).CanUse || UseComponentItem(session, handle).Story is not { Id: 12 })
             throw new InvalidDataException("A valid Hrungnir amulet was not admitted and used from its effect properties when only its stored value changed.");
     }
 

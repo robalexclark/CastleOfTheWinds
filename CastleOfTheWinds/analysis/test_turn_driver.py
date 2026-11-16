@@ -384,6 +384,54 @@ class TurnDriverTest(unittest.TestCase):
             state['records'][str(handle)]=raw.hex();data=bytearray.fromhex(state['data']);struct.pack_into('<H',data,0x4cfc,1);struct.pack_into('<H',data,0xb6,0);state['data']=data.hex()
             self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
 
+    def test_healing_animation_uses_full_second_and_midnight_clock_samples(self):
+        state,handle=self.inventory_transfer_state(1,2)
+        state=step(dict(operation='inventory-transfer',state=state,input=dict(handle=handle,destination='hand')))['state']
+        state=dict(state,records=dict(state['records']))
+        data=bytearray.fromhex(state['data']);struct.pack_into('<H',data,0xb6,1);struct.pack_into('<HH',data,0x4cfc,50,100)
+        state['data']=data.hex();raw=bytearray.fromhex(state['records'][str(handle)])
+        raw[10]=(raw[10]&0xf0)|1;struct.pack_into('<5H',raw,12,0x1064,0,7,3,0)
+        state['records'][str(handle)]=raw.hex()
+        for start in (0,8_639_950):
+            with self.subTest(start=start):
+                samples=[(start+offset)%8_640_000 for offset in range(0,110,10)]
+                native,managed=self.compare(dict(operation='item-use-command',state=state,
+                    input=dict(selectionIndex=7,animationClockCentiseconds=samples)))
+                self.assertEqual(native['nativeAnimationClockCalls'],11)
+                self.assertEqual(native['randomDraws'][:3000],managed['randomDraws'][:3000])
+                self.assertGreaterEqual(len(native['randomDraws']),3000)
+
+    def test_shield_animation_uses_full_second_subsecond_and_midnight(self):
+        for start in (0,8_639_950):
+            state=dict(self.traces[0]['before'],records=dict(self.traces[0]['before']['records']))
+            data=bytearray.fromhex(state['data']);struct.pack_into('<H',data,0xb6,1);data[0x4eb6]=1
+            struct.pack_into('<5H',data,0x4de0,1,105,5,0,0)
+            struct.pack_into('<H',data,0x4e1e,0);struct.pack_into('<H',data,0x4ce6,0);state['data']=data.hex()
+            samples=[(start+offset)%8_640_000 for offset in range(0,110,10)]
+            with self.subTest(start=start):
+                native,_=self.compare(dict(state=state,input=dict(elapsed=600,stop=False,animationClockCentiseconds=samples)))
+                self.assertEqual(native['nativeAnimationClockCalls'],11)
+                self.assertEqual(native['nativeAnimationPixelCalls'],0)
+                self.assertGreaterEqual(len(native['randomDraws']),2000)
+
+    def test_rendered_item_animation_preserves_descriptor_and_target_order(self):
+        source,handle=self.inventory_transfer_state(1,2)
+        source=step(dict(operation='inventory-transfer',state=source,input=dict(handle=handle,destination='hand')))['state']
+        for effects in ((105,100),(100,105),(100,100)):
+            for cancel in ((False,True) if 105 in effects else (False,)):
+                with self.subTest(effects=effects,cancel=cancel):
+                    state=dict(source,records=dict(source['records']));data=bytearray.fromhex(state['data'])
+                    struct.pack_into('<H',data,0xb6,1);struct.pack_into('<HH',data,0x4cfc,50,100);state['data']=data.hex()
+                    item=bytearray.fromhex(state['records'][str(handle)])[:12]+bytearray(20);item[10]=0x22
+                    for i,effect in enumerate(effects):struct.pack_into('<5H',item,12+i*10,0x1000|effect,0,3 if effect==105 else 7,3,0)
+                    state['records'][str(handle)]=item.hex()
+                    inputs=dict(selectionIndex=7,animationClockCentiseconds=list(range(0,10000,10)))
+                    if cancel:inputs['cancel']=True
+                    native,managed=self.compare(dict(operation='item-use-command',state=state,input=inputs))
+                    self.assertEqual(native['oracleContract']['wholeInitialCommand'],True)
+                    if cancel:self.assertEqual(native['oracleContract']['wholeTargetLifecycle'],False)
+                    self.assertEqual(native['nativeAnimationClockCalls'],22 if effects==(100,100) else 11)
+
     def test_property_consumable_ordered_healing_ignores_factory_profile(self):
         source=dict(self.traces[0]['before'],records=dict(self.traces[0]['before']['records']))
         data=bytearray.fromhex(source['data']);struct.pack_into('<H',data,0x5ae,65535);struct.pack_into('<H',data,0xb6,0);source['data']=data.hex()

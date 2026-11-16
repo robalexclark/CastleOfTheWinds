@@ -158,8 +158,10 @@ internal sealed class LevelWorld
         nextDiskCacheToken = restoredNextDiskCacheToken;
     }
     readonly Func<DateTime> readLocalClock;
+    readonly Func<int>? readAnimationClock;
     int AnimationClock()
     {
+        if (readAnimationClock is not null) return readAnimationClock();
         var now = readLocalClock();
         return ((now.Hour * 60 + now.Minute) * 60 + now.Second) * 100 + now.Millisecond / 10;
     }
@@ -173,11 +175,12 @@ internal sealed class LevelWorld
     public LevelWorld(RecoveredOpeningGame world, ItemStore items, NeImage image, IReadOnlyDictionary<byte, ushort>? objectHandles = null,
         Func<DateTime>? readLocalClock = null, Action<ushort, ushort>? presentStory = null, StartupTimeZone? startupTimeZone = null,
         Action<ushort, ushort>? presentMessageBox = null, Action<ushort>? beginTargetSpell = null,
-        Action<ushort>? dispatchQueuedMovement = null)
+        Action<ushort>? dispatchQueuedMovement = null, Func<int>? readAnimationClock = null)
     {
         World = world; this.items = items; this.image = image; this.readLocalClock = readLocalClock ?? (() => DateTime.Now); this.presentStory = presentStory;
         this.startupTimeZone = startupTimeZone ?? StartupClockRules.CompiledDefault; this.presentMessageBox = presentMessageBox; this.beginTargetSpell = beginTargetSpell;
         this.dispatchQueuedMovement = dispatchQueuedMovement;
+        this.readAnimationClock = readAnimationClock;
         handles = objectHandles?.ToDictionary(pair => pair.Key, pair => pair.Value) ?? world.MapObjects.Keys.ToDictionary(index => index, index => (ushort)(0x6000 + world.Player.Items.Count * 2 + (index - 1) * 2));
         ushort freeObject = Word(0x4960);
         WriteObjectTable();
@@ -1781,9 +1784,8 @@ internal sealed class LevelWorld
         var encounter = finishEncounter; finishEncounter = null; encounter?.Invoke();
     }
     // shortcut: callers must include their own external presentation state until all command paths use this checkpoint.
-    internal T RunAtomically<T>(Func<T> operation)
+    internal Action CaptureRollback()
     {
-        if (atomicDepth != 0) return operation();
         var previousWorld = World;
         byte[] data = Data.ToArray();
         var savedItems = items.Checkpoint();
@@ -1801,18 +1803,8 @@ internal sealed class LevelWorld
         MapPosition? savedQueuedDoorTarget = queuedDoorTarget;
         var savedExperienceState = experience?.Checkpoint();
         var previousMessages = combatMessages; string[] savedMessages = combatMessages.ToArray();
-        var trace = OriginalRandomRules.Trace;
-        List<(uint Before, ushort Bound, RandomStep Result)>? draws = trace is null ? null : [];
-        if (draws is not null) OriginalRandomRules.Trace = (before, bound, result) => draws.Add((before, bound, result));
-        atomicDepth++;
-        try
-        {
-            var result = operation();
-            OriginalRandomRules.Trace = trace;
-            if (draws is not null) foreach (var draw in draws) trace!(draw.Before, draw.Bound, draw.Result);
-            return result;
-        }
-        catch (NotSupportedException)
+        var savedStoryPages = pendingStoryPages.ToArray();
+        return () =>
         {
             data.CopyTo(previousWorld.Player.Data, 0);
             items.Restore(savedItems);
@@ -1831,6 +1823,28 @@ internal sealed class LevelWorld
             queuedDoorTarget = savedQueuedDoorTarget;
             if (savedExperienceState is { } state) savedExperience!.Restore(state);
             previousMessages.Clear(); previousMessages.AddRange(savedMessages); combatMessages = previousMessages;
+            pendingStoryPages.Clear(); pendingStoryPages.AddRange(savedStoryPages);
+        };
+    }
+
+    internal T RunAtomically<T>(Func<T> operation)
+    {
+        if (atomicDepth != 0) return operation();
+        Action rollback = CaptureRollback();
+        var trace = OriginalRandomRules.Trace;
+        List<(uint Before, ushort Bound, RandomStep Result)>? draws = trace is null ? null : [];
+        if (draws is not null) OriginalRandomRules.Trace = (before, bound, result) => draws.Add((before, bound, result));
+        atomicDepth++;
+        try
+        {
+            var result = operation();
+            OriginalRandomRules.Trace = trace;
+            if (draws is not null) foreach (var draw in draws) trace!(draw.Before, draw.Bound, draw.Result);
+            return result;
+        }
+        catch (NotSupportedException)
+        {
+            rollback();
             throw;
         }
         finally { OriginalRandomRules.Trace = trace; atomicDepth--; }

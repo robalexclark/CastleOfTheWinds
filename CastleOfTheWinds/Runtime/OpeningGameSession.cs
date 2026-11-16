@@ -47,6 +47,18 @@ public sealed class OpeningGameSession
     readonly Queue<StoryView> pendingStories = new();
     readonly TimeProvider timeProvider;
     readonly TimeProvider animationTimeProvider;
+    List<int>? animationClockSamples;
+    long animationClockSampleStart;
+    internal void EnableAnimationClockTrace() { lock (gate) animationClockSamples ??= []; }
+    internal object? ReadAnimationClockTrace()
+    {
+        lock (gate) return animationClockSamples is null ? null : new
+        {
+            start = animationClockSampleStart,
+            end = animationClockSampleStart + animationClockSamples.Count,
+            samples = animationClockSamples.ToArray()
+        };
+    }
     CastingView? casting;
     (ushort Handle, uint Fee)? merchantIdentification;
     string? partOneEndingPhase;
@@ -56,6 +68,15 @@ public sealed class OpeningGameSession
     (ushort Handle, uint Price, bool IdentificationNotice)? junkSale;
     readonly List<ushort> openContainers = [];
     Action? finishCast;
+    bool orderedItemAnimating;
+    OpeningSnapshot? itemAnimationResult;
+    Action? itemCommandRollback;
+    List<(uint Before, ushort Bound, RandomStep Result)>? itemCommandDraws;
+    Action<uint, ushort, RandomStep>? itemCommandTrace;
+    sealed record ItemUseProgress(int NextIndex, int Count, byte[] Planned,
+        (ushort Count, ushort First)[] Pages, string[] Messages, bool Parchment, bool ImmediateExecuted, bool TargetProduced,
+        CastingView? PendingTarget);
+
     ProjectileAnimation? projectile;
     int animationStart;
     Guid? completedCast;
@@ -66,6 +87,21 @@ public sealed class OpeningGameSession
     {
         var now = animationTimeProvider.GetLocalNow();
         return ((now.Hour * 60 + now.Minute) * 60 + now.Second) * 100 + now.Millisecond / 10;
+    }
+    int EffectAnimationClock()
+    {
+        int sample = AnimationClock();
+        lock (gate) if (animationClockSamples is not null)
+        {
+            // Diagnostic input history is bounded; replay callers must reject an evicted prefix.
+            if (animationClockSamples.Count == 1_000_000)
+            {
+                animationClockSamples.RemoveRange(0, 500_000);
+                animationClockSampleStart += 500_000;
+            }
+            animationClockSamples.Add(sample);
+        }
+        return sample;
     }
     void RequireInput()
     {
@@ -119,7 +155,8 @@ public sealed class OpeningGameSession
         items = new(initial, image, nextHandle);
         levels = new(initial, items, image, objectHandles, readLocalClock: () => this.timeProvider.GetLocalNow().DateTime,
             presentStory: PresentStoryWindow, startupTimeZone: startupTimeZone ?? StartupClockRules.CompiledDefault,
-            presentMessageBox: PresentMessageBox, beginTargetSpell: BeginWorldEffectTarget, dispatchQueuedMovement: DispatchQueuedMovement);
+            presentMessageBox: PresentMessageBox, beginTargetSpell: BeginWorldEffectTarget, dispatchQueuedMovement: DispatchQueuedMovement,
+            readAnimationClock: EffectAnimationClock);
         liveGraphics = new(image);
         itemDefinitions = ItemDataRecovery.ReadBuilderSegment(image); spellDefinitions = StartingSpellRecovery.ReadTable(image); titleIds = ShopDataRecovery.ReadTitleIds(image);
         shopDefinitions = image.Data(image.Segments[17]);
@@ -222,7 +259,7 @@ public sealed class OpeningGameSession
         return categories[Map[offset]] != 11 && index != 0 && (eventType is 1 or 2 or 3 or 4 or 6 or 8 or 12 or 13 or 14 or 15 or 16 or 17 or 18);
     }
 
-    OpeningSnapshot AtomicCommand(Func<OpeningSnapshot> operation)
+    Action CapturePresentationRollback()
     {
         StoryView? previousStory = story;
         StoryView[] previousPending = pendingStories.ToArray();
@@ -234,8 +271,12 @@ public sealed class OpeningGameSession
         int previousAnimationStart = animationStart, previousCompletedSequence = completedSequence;
         var previousCompletedCast = completedCast; var previousCompletedTargetCast = completedTargetCast;
         var previousCompletedTargetPosition = completedTargetPosition;
-        try { return levels.RunAtomically(operation); }
-        catch (NotSupportedException)
+        bool previousOrderedAnimation = orderedItemAnimating;
+        var previousItemAnimationResult = itemAnimationResult;
+        var previousItemRollback = itemCommandRollback;
+        var previousItemDraws = itemCommandDraws;
+        var previousItemTrace = itemCommandTrace;
+        return () =>
         {
             story = previousStory;
             pendingStories.Clear();
@@ -250,8 +291,51 @@ public sealed class OpeningGameSession
             animationStart = previousAnimationStart; completedSequence = previousCompletedSequence;
             completedCast = previousCompletedCast; completedTargetCast = previousCompletedTargetCast;
             completedTargetPosition = previousCompletedTargetPosition;
+            orderedItemAnimating = previousOrderedAnimation; itemAnimationResult = previousItemAnimationResult;
+            itemCommandRollback = previousItemRollback; itemCommandDraws = previousItemDraws; itemCommandTrace = previousItemTrace;
+        };
+    }
+
+    OpeningSnapshot AtomicCommand(Func<OpeningSnapshot> operation, bool itemCommand = false, bool itemContinuation = false)
+    {
+        Action rollbackPresentation = CapturePresentationRollback();
+        Action? rollbackCommand = itemContinuation ? itemCommandRollback : null;
+        if (itemCommand && rollbackCommand is null)
+        {
+            Action rollbackWorld = levels.CaptureRollback();
+            rollbackCommand = () => { rollbackWorld(); rollbackPresentation(); };
+        }
+        var trace = OriginalRandomRules.Trace;
+        List<(uint Before, ushort Bound, RandomStep Result)>? draws = trace is null ? null : [];
+        if (draws is not null) OriginalRandomRules.Trace = (before, bound, result) => draws.Add((before, bound, result));
+        try
+        {
+            var result = levels.RunAtomically(operation);
+            if (orderedItemAnimating)
+            {
+                itemCommandRollback ??= rollbackCommand ?? throw new InvalidOperationException("Ordered item animation lacks its command checkpoint.");
+                if (draws is not null)
+                {
+                    itemCommandTrace ??= trace;
+                    itemCommandDraws = [.. itemCommandDraws ?? [], .. draws];
+                }
+            }
+            else
+            {
+                var listener = itemCommandTrace ?? trace;
+                if (itemCommandDraws is not null) foreach (var draw in itemCommandDraws) listener!(draw.Before, draw.Bound, draw.Result);
+                if (draws is not null) foreach (var draw in draws) listener!(draw.Before, draw.Bound, draw.Result);
+                itemCommandRollback = null; itemCommandDraws = null; itemCommandTrace = null;
+            }
+            return result;
+        }
+        catch (NotSupportedException)
+        {
+            rollbackPresentation();
+            rollbackCommand?.Invoke(); // Command-start restore must run AFTER the nested per-frame rollback.
             throw;
         }
+        finally { OriginalRandomRules.Trace = trace; }
     }
 
     internal OpeningSnapshot MovePlayerInput(ushort action)
@@ -515,12 +599,6 @@ public sealed class OpeningGameSession
     }
 
     void Advance(ushort elapsed) { levels.ClearMessages(); levels.AdvanceTurns(elapsed); }
-    void AdvanceHealingItemAnimationRandom()
-    {
-        if (Word(0xb6) != 0 && world.Player.Data[0x4eb6] == 1)
-            ItemStore.Put32(world.Player.Data, 0x4eb2,
-                HealingItemAnimationRules.AdvanceRandom(ItemStore.Read32(Data, 0x4eb2), AnimationClock));
-    }
 
     public RecoveredSceneGraphics Scene()
     {
@@ -1145,22 +1223,22 @@ public sealed class OpeningGameSession
         return (parent, handle);
     }, wholeCommand);
 
-    OpeningSnapshot UseOrderedImmediateItem(ushort parent, ushort handle, byte[] item, bool wholeCommand)
+    OpeningSnapshot UseOrderedImmediateItem(ushort parent, ushort handle, byte[] item, bool wholeCommand, ItemUseProgress? progress = null)
     {
-        int count = item[10] & 15;
-        if (!ItemEffectRecordRules.HasLayout(item, count)) throw new InvalidDataException("Invalid native item effect allocation.");
+        int count = progress?.Count ?? (item[10] & 15);
+        if (!ItemEffectRecordRules.HasLayout(item, item[10] & 15)) throw new InvalidDataException("Invalid native item effect allocation.");
         // Plan against a private copy: callbacks rewrite the FIRST descriptor, while
         // 1522 captures the count once and reads each following descriptor live.
-        byte[] planned = item.ToArray();
-        var pages = new List<(ushort Count, ushort First)>();
-        var messages = new List<string>();
-        bool parchment = false;
-        bool immediateExecuted = false, targetProduced = false;
+        byte[] planned = progress?.Planned.ToArray() ?? item.ToArray();
+        var pages = progress?.Pages.ToList() ?? new List<(ushort Count, ushort First)>();
+        var messages = progress?.Messages.ToList() ?? new List<string>();
+        bool parchment = progress?.Parchment ?? false;
+        bool immediateExecuted = progress?.ImmediateExecuted ?? false, targetProduced = progress?.TargetProduced ?? false;
         uint now = ItemStore.Read32(Data, 0x3cfa);
-        if ((planned[8] & 4) == 0) messages.Add(OriginalTextRecovery.Read(image, 0x13c));
+        if (progress is null && (planned[8] & 4) == 0) messages.Add(OriginalTextRecovery.Read(image, 0x13c));
         else
         {
-            if ((planned[8] & 0x20) != 0)
+            if (progress is null && (planned[8] & 0x20) != 0)
             {
                 ushort packed = ItemStore.Word(planned, 14);
                 if ((packed & 0xfffc) == 0)
@@ -1175,7 +1253,7 @@ public sealed class OpeningGameSession
                     // Native1070:2c00 returns without touching value for kinds other than3/4.
                 }
             }
-            for (int index = 0; index < count; index++)
+            for (int index = progress?.NextIndex ?? 0; index < count; index++)
             {
                 int offset = 12 + index * 10;
                 ushort word = ItemStore.Word(planned, offset);
@@ -1258,10 +1336,11 @@ public sealed class OpeningGameSession
                     }
                     else if (effect == 100)
                     {
-                        AdvanceHealingItemAnimationRandom();
-                        ItemStore.Put(Data, 0x4cfc, HealingItemRules.Heal(Word(0x4cfc), Word(0x4cfe),
-                            ItemStore.Word(planned, offset + 4), ItemStore.Word(planned, offset + 6)));
-                        messages.Add(OriginalTextRecovery.Read(image, 0x69).Replace("%i", OriginalTextRecovery.Read(image, 0x383), StringComparison.Ordinal));
+                        ushort percent = ItemStore.Word(planned, offset + 4), minimum = ItemStore.Word(planned, offset + 6);
+                        string notice = OriginalTextRecovery.Read(image, 0x69).Replace("%i", OriginalTextRecovery.Read(image, 0x383), StringComparison.Ordinal);
+                        void Apply() => ItemStore.Put(Data, 0x4cfc, HealingItemRules.Heal(Word(0x4cfc), Word(0x4cfe), percent, minimum));
+                        if (Word(0xb6) != 0 && Data[0x4eb6] == 1) return AnimateItem(index + 1, Apply, notice);
+                        Apply(); messages.Add(notice);
                     }
                     else if (effect == 114)
                     {
@@ -1269,15 +1348,18 @@ public sealed class OpeningGameSession
                             ItemStore.Word(planned, offset + 4), ItemStore.Word(planned, offset + 6), out bool worked);
                         if (worked)
                         {
-                            AdvanceHealingItemAnimationRandom(); ItemStore.Put(Data, 0x4d00, unchecked((ushort)mana));
-                            messages.Add(OriginalTextRecovery.Read(image, 0x69).Replace("%i", OriginalTextRecovery.Read(image, 0x3c8), StringComparison.Ordinal));
+                            string notice = OriginalTextRecovery.Read(image, 0x69).Replace("%i", OriginalTextRecovery.Read(image, 0x3c8), StringComparison.Ordinal);
+                            void Apply() => ItemStore.Put(Data, 0x4d00, unchecked((ushort)mana));
+                            if (Word(0xb6) != 0 && Data[0x4eb6] == 1) return AnimateItem(index + 1, Apply, notice);
+                            Apply(); messages.Add(notice);
                         }
                         else messages.Add(OriginalTextRecovery.Read(image, 0x3d4));
                     }
                     else if (effect == 120)
                     {
-                        AdvanceHealingItemAnimationRandom(); levels.NeutralizePoison();
-                        messages.Add(OriginalTextRecovery.Read(image, 900));
+                        string notice = OriginalTextRecovery.Read(image, 900);
+                        if (Word(0xb6) != 0 && Data[0x4eb6] == 1) return AnimateItem(index + 1, () => levels.NeutralizePoison(), notice);
+                        levels.NeutralizePoison(); messages.Add(notice);
                     }
                     else ItemStore.Put(Data, 0x4934, 0);
                     ItemStore.Put(Data, 0x4c28, 0);
@@ -1307,6 +1389,7 @@ public sealed class OpeningGameSession
                 immediateExecuted = true;
             }
         }
+        orderedItemAnimating = false;
         if (pages.Any(page => page.Count == 0 || page.First == 0))
             throw new NotSupportedException("Native1088:1aee zero-count or page0 story-window lifecycle requires its original resource/window continuation."); // recovery-guard: e1-hrungnir-amulet-use
         var sequence = pages.SelectMany(p => Enumerable.Range(p.First, p.Count)).ToArray();
@@ -1347,6 +1430,7 @@ public sealed class OpeningGameSession
         ushort elapsed = ActionCostRules.ScaleRatio(item[0] == 5 ? 50u : 100u, Word(0x4d16), Word(0x4d14));
         if (Word(0x32a) != 0)
         {
+            if (casting is null && progress?.PendingTarget is { } pendingTarget) casting = pendingTarget;
             ItemStore.Put(Data, 0x32e, elapsed);
             if (wholeCommand) levels.FinishItemCommandInput();
             else if (targetProduced) levels.FinishItemTargetInput(); // Existing legacy target-dispatch composition, not a whole caller claim.
@@ -1355,6 +1439,26 @@ public sealed class OpeningGameSession
         if (item[0] is 1 or 2) return SnapshotCore(string.Join("\r\n", messages));
         foreach (string message in messages.AsEnumerable().Reverse()) levels.PrependMessage(message);
         return SnapshotCore("");
+
+        OpeningSnapshot AnimateItem(int nextIndex, Action apply, string notice)
+        {
+            planned.CopyTo(items.Record(handle), 0); // Charge/cooldown writes precede native2470 entry.
+            var resume = new ItemUseProgress(nextIndex, count, planned.ToArray(), pages.ToArray(), messages.ToArray(), parchment, immediateExecuted, targetProduced,
+                casting is { Phase: "target" } target ? target : progress?.PendingTarget);
+            orderedItemAnimating = true;
+            finishCast = () =>
+            {
+                apply();
+                ItemStore.Put(Data, 0x4c28, 0); // Original16cf only after the synchronous070a callback returns.
+                casting = resume.PendingTarget;
+                itemAnimationResult = UseOrderedImmediateItem(parent, handle, items.Record(handle), wholeCommand,
+                    resume with { Messages = [.. resume.Messages, notice] });
+            };
+            animationStart = EffectAnimationClock();
+            casting = new(Guid.NewGuid(), "animation", 0, Position.X, Position.Y, [], SpellIndex: 0);
+            NextCastingFrame();
+            return SnapshotCore(string.Join("\r\n", messages));
+        }
     }
 
     OpeningSnapshot UseItem(Func<(ushort Parent, ushort Handle)> select, bool wholeCommand = false)
@@ -1521,7 +1625,7 @@ public sealed class OpeningGameSession
                 }
                 if (apply && Word(0xb6) != 0 && world.Player.Data[0x4eb6] == 1)
                 {
-                    finishCast = Finish; animationStart = AnimationClock();
+                    finishCast = Finish; animationStart = EffectAnimationClock();
                     casting = new(Guid.NewGuid(), "animation", 0, Position.X, Position.Y, [], SpellIndex: 5);
                     NextCastingFrame();
                 }
@@ -1603,7 +1707,7 @@ public sealed class OpeningGameSession
             }
             if (!deferItemFinish) FinishItemUse();
             return SnapshotCore(message);
-            });
+            }, itemCommand: true);
         }
     }
     // Select a recovered operation family by descriptor properties, never price/name/subtype.
@@ -2005,7 +2109,7 @@ public sealed class OpeningGameSession
     {
         void Animate(Action finish)
         {
-            finishCast = finish; animationStart = AnimationClock();
+            finishCast = finish; animationStart = index is 1 or 9 ? AnimationClock() : EffectAnimationClock();
             casting = new(castId, "animation", 0, Position.X, Position.Y, [], SpellIndex: index);
             NextCastingFrame();
         }
@@ -2170,22 +2274,27 @@ public sealed class OpeningGameSession
         {
             return AtomicCommand(() =>
             {
-            if (casting is null && completedCast == castId && completedSequence == sequence) return SnapshotCore("");
+            if (completedCast == castId && completedSequence == sequence) return SnapshotCore("");
             if (casting is not { Phase: "animation" } pending || pending.Id != castId)
                 throw new ArgumentException("No matching spell animation is pending.");
             if (pending.Sequence > 0 && sequence == pending.Sequence - 1) return SnapshotCore("");
             if (sequence != pending.Sequence) throw new ArgumentException("This animation frame is out of order.");
-            if (pending.SpellIndex is 3 or 7 or 13 or 15 or 16 or 28 or 29 ? pending.Sequence + 1 < projectile!.Pixels.Length : pending.SpellIndex is 4 or 25 ? pending.Sequence % 16 < 15 : pending.SpellIndex is 1 or 9 ? pending.Sequence < 11 : SpellAnimationRules.Continue(animationStart, AnimationClock()))
+            if (pending.SpellIndex is 3 or 7 or 13 or 15 or 16 or 28 or 29 ? pending.Sequence + 1 < projectile!.Pixels.Length : pending.SpellIndex is 4 or 25 ? pending.Sequence % 16 < 15 : pending.SpellIndex is 1 or 9 ? pending.Sequence < 11 : SpellAnimationRules.Continue(animationStart, EffectAnimationClock()))
             {
                 casting = pending with { Sequence = pending.Sequence + 1 }; NextCastingFrame();
             }
             else
             {
                 var finish = finishCast!; finishCast = null; casting = null; finish();
-                if (casting is null) { completedCast = castId; completedSequence = sequence; }
+                completedCast = castId; completedSequence = sequence;
+                if (itemAnimationResult is { } resumed)
+                {
+                    itemAnimationResult = null;
+                    return resumed;
+                }
             }
             return SnapshotCore("");
-            });
+            }, itemContinuation: orderedItemAnimating);
         }
     }
     public OpeningSnapshot Snapshot() { lock (gate) return SnapshotCore(""); }

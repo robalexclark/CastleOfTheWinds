@@ -629,8 +629,12 @@ if (Environment.GetEnvironmentVariable("COTW_DEV_STEP_STATE") == "1")
             ? Results.Json(new { utcNow = timeProvider.GetUtcNow(), startupTimeZone.OffsetSeconds, startupTimeZone.HasDaylight })
             : Results.NotFound());
     app.MapGet("/__dev/games/{id:guid}/step-state", (HttpContext context, Guid id) =>
-        context.Connection.RemoteIpAddress is { } address && System.Net.IPAddress.IsLoopback(address) && sessions.TryGetValue(id, out var session)
-            ? Results.Json(TurnStepDriver.ExportState(session)) : Results.NotFound());
+    {
+        if (context.Connection.RemoteIpAddress is not { } address || !System.Net.IPAddress.IsLoopback(address) || !sessions.TryGetValue(id, out var session))
+            return Results.NotFound();
+        session.EnableAnimationClockTrace();
+        return Results.Json(TurnStepDriver.ExportState(session));
+    });
 }
 #endif
 app.Run();

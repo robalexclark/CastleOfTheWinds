@@ -17,6 +17,42 @@ from analysis.check_public_save_restart import prepare_original_item_use
 from analysis.campaign_route_rules import inventory_transfer_context, apply_inventory_transfer_context, pending_item_target_public_messages
 
 
+class AnimationClockInputTests(unittest.TestCase):
+    def test_actual_clock_suffix_is_separate_from_game_state(self):
+        from analysis.campaign_route_rules import AnimationClockState
+        before=AnimationClockState({'data':'unchanged'},dict(start=0,end=2,samples=[100,110]),'same')
+        after=AnimationClockState({'data':'after'},dict(start=0,end=5,samples=[100,110,120,130,200]),'same')
+        self.assertEqual(before.animation_clock_samples_to(after),[120,130,200])
+        self.assertEqual(json.loads(json.dumps(before)),{'data':'unchanged'})
+        self.assertEqual(after.animation_clock_samples_to(after),[])
+        evicted=AnimationClockState({},dict(start=3,end=5,samples=[130,200]),'same')
+        with self.assertRaisesRegex(ValueError,'evicted'):before.animation_clock_samples_to(evicted)
+        changed=AnimationClockState({},dict(start=0,end=5,samples=[100,110,120,130,200]),'other')
+        with self.assertRaisesRegex(ValueError,'changed session'):before.animation_clock_samples_to(changed)
+        with self.assertRaisesRegex(ValueError,'missing'):before.animation_clock_samples_to({})
+        for trace in (dict(start=0,end=6,samples=[1]),dict(start=0,end=1,samples=[-1]),dict(start=0,end=1,samples=[True])):
+            with self.assertRaises(ValueError):before.animation_clock_samples_to(AnimationClockState({},trace,'same'))
+
+    def test_async_partial_clock_lifecycle_cannot_accept_unused_samples(self):
+        import subprocess
+        from analysis.campaign_route_rules import AnimationClockState
+        source=Path(__file__).with_name('check_dungeon_entry_http.py').read_text()
+        function=next(n for n in ast.parse(source).body if isinstance(n,ast.FunctionDef) and n.name=='_compare_public_step')
+        namespace=dict(json=json,subprocess=subprocess,ANALYSIS=Path('/tmp'),test_now='fixed',step_comparison_diagnostic={},
+                       prepare_target_comparison_state=lambda op,inputs,state:state)
+        exec(compile(ast.Module(body=[function],type_ignores=[]),'<actual-clock-comparator>','exec'),namespace)
+        before=AnimationClockState({},dict(start=0,end=0,samples=[]),'same')
+        after=AnimationClockState({},dict(start=0,end=2,samples=[100,200]),'same')
+        outputs=[subprocess.CompletedProcess([],0,stdout=json.dumps(v)) for v in
+                 (dict(nativeAnimationClockCalls=1),dict(animationClockReads=2))]
+        with patch.object(subprocess,'run',side_effect=outputs) as run:
+            with self.assertRaisesRegex(AssertionError,'not consumed exactly'):
+                namespace['_compare_public_step']('item-use-command',dict(selectionIndex=7,animationClockCentiseconds=[0,100]),before,expected_state=after)
+            actual=json.loads(run.call_args_list[0].kwargs['input'])
+            self.assertEqual(actual['input']['animationClockCentiseconds'],[100,200])
+            self.assertEqual(actual['state'],{})
+
+
 class PendingItemHistoryTests(unittest.TestCase):
     def test_exact_retained_history_and_rejection_boundaries(self):
         data=bytearray(65536);after=bytearray(data)

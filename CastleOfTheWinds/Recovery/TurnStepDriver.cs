@@ -7,6 +7,7 @@ namespace CastleOfTheWinds.Recovery;
 // Development-only JSON-lines boundary. It never reads native comparison evidence.
 internal static class TurnStepDriver
 {
+    static readonly AsyncLocal<int> animationClockReads = new();
     internal static void Run(NeImage image)
     {
         string? line;
@@ -26,6 +27,7 @@ internal static class TurnStepDriver
 
     internal static object Step(NeImage image, JsonElement request)
     {
+        animationClockReads.Value = 0;
         if (request.TryGetProperty("operation", out var saveOperation) && saveOperation.GetString() == "application-save-state")
         {
             byte[] save = Convert.FromBase64String(request.GetProperty("input").GetProperty("save").GetString()!);
@@ -376,6 +378,8 @@ internal static class TurnStepDriver
                         ? operation == "item-use-command" ? session.UseSelection(input.GetProperty("selectionIndex").GetUInt16())
                             : session.UseSelectionDispatch(input.GetProperty("selectionIndex").GetUInt16())
                         : session.UseBagComposition(input.GetProperty("handle").GetUInt16());
+                    for (int frame = 0; itemUseSnapshot.Casting is { Phase: "animation" } initialAnimation && frame < 512; frame++)
+                        itemUseSnapshot = session.AdvanceCast(initialAnimation.Id, initialAnimation.Sequence);
                     if (itemUseSnapshot.Casting is { Phase: "item-selection" } selection)
                     {
                         ushort? selected = input.TryGetProperty("cancelIdentify", out var cancelIdentify) && cancelIdentify.GetBoolean()
@@ -611,6 +615,7 @@ internal static class TurnStepDriver
                 readLocalClock = () =>
                 {
                     if (sampleIndex == samples.Length) throw new InvalidOperationException("Animation clock sample stream exhausted.");
+                    animationClockReads.Value++;
                     return DateTime.UnixEpoch.AddMilliseconds(samples[sampleIndex++] * 10L);
                 };
             }
@@ -727,7 +732,13 @@ internal static class TurnStepDriver
             ["nextHandle"] = session.NextHandle
         };
         if (session.StepCachePayloads is { } caches) state["levelCaches"] = caches;
-        return new { state, actions = Enumerable.Range(1, 8).Select(action => (ushort)action).Where(session.Supports).ToArray() };
+        var result = new Dictionary<string, object?>
+        {
+            ["state"] = state,
+            ["actions"] = Enumerable.Range(1, 8).Select(action => (ushort)action).Where(session.Supports).ToArray()
+        };
+        if (session.ReadAnimationClockTrace() is { } animationTrace) result["animationClockTrace"] = animationTrace;
+        return result;
     }
 
     sealed class DriverClock(DateTimeOffset? now = null) : TimeProvider
@@ -745,6 +756,7 @@ internal static class TurnStepDriver
             if (samples.Length == 0 || samples.Any(sample => sample is < 0 or >= 8_640_000))
                 throw new ArgumentException("Animation clock samples must be DOS centiseconds within one day.");
             if (index == samples.Length) throw new InvalidOperationException("Animation clock sample stream exhausted.");
+            animationClockReads.Value++;
             return DateTime.UnixEpoch.AddMilliseconds(samples[index++] * 10L);
         }
         public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
@@ -782,6 +794,7 @@ internal static class TurnStepDriver
             ["nextHandle"] = next
         };
         if (levelCaches is not null) state["levelCaches"] = levelCaches;
-        return new { state, result, messages, randomDraws = draws, evidenceReads, unsupported, storyPage, targetPrompts, beforeUseMenu };
+        return new { state, result, messages, randomDraws = draws, evidenceReads, unsupported, storyPage, targetPrompts, beforeUseMenu,
+            animationClockReads = animationClockReads.Value };
     }
 }

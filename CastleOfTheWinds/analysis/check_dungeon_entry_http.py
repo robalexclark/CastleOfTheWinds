@@ -6,7 +6,7 @@ import hashlib,json,os,struct,subprocess,sys,time,urllib.request,urllib.error
 from pathlib import Path
 from collections import deque
 from check_public_save_restart import prepare_original_item_use
-from campaign_route_rules import MERCHANT_SALE_ADAPTER_LIMITATION, merchant_sale_context, merchant_sale_after_context, pending_item_target_public_messages, inventory_transfer_context, apply_inventory_transfer_context, CampaignTrainingProgress, campaign_descent_ready, native_depth
+from campaign_route_rules import AnimationClockState, MERCHANT_SALE_ADAPTER_LIMITATION, merchant_sale_context, merchant_sale_after_context, pending_item_target_public_messages, inventory_transfer_context, apply_inventory_transfer_context, CampaignTrainingProgress, campaign_descent_ready, native_depth
 from campaign_route_rules import is_recovery_town, town_service_events, campaign_recovery_sale_candidate, DIRECTIONS as directions, actor_safe, adjacent_actor_action, armor_protection_bonus, campaign_church_service, campaign_depth_target_reached, campaign_phase_door_position_is_new, campaign_recovery_funding_target, campaign_town_stair_order, can_rest_for_health, campaign_recovery_item_types, campaign_training_target, canonicalize_record_handles, choose_armor_upgrade, choose_retreat_action, choose_secret_route, floor_item_tiles, has_player_shield, has_timed_effect, is_container_record, is_cure_poison_item, is_mana_restoration_item, is_synchronous_healing_item, native_comparison_clock_matches, nearest_campaign_target_order, nearest_target_order, normalize_actor_refresh_latch, normalize_native_bitmap_handles, normalize_native_key_bindings, normalize_timed_queue_tail, retain_campaign_target, route_prefix_to_actor, safer_target_order, safer_training_target_order, secret_door_search_positions, should_cast_campaign_heal, should_cast_campaign_phase_door, should_cast_campaign_shield, should_refresh_final_floor, should_replace_campaign_checkpoint, should_retreat_for_poison, should_rest_for_mana, town_return_connectors, training_actor_positions as eligible_training_actor_positions, training_actor_profiles as eligible_training_actor_profiles
 BASE=os.environ.get('CASTLE_HTTP_BASE','http://127.0.0.1:5080')
 os.environ['CASTLE_HTTP_BASE']=BASE
@@ -43,7 +43,12 @@ def http_request(path,body=None,expected=200):
     except urllib.error.HTTPError as error:status,payload=error.code,error.read()
     assert status==expected,(path,status,payload)
     if not payload.strip():return None
-    try:return json.loads(payload)
+    try:
+        result=json.loads(payload)
+        if '/step-state' in path and isinstance(result,dict):
+            if 'animationClockTrace' not in result:raise ValueError('Actual animation-clock input trace is missing from public host')
+            result['state']=AnimationClockState(result['state'],result['animationClockTrace'],path.split('/')[3])
+        return result
     except json.JSONDecodeError:
         if status>=400:return None
         raise
@@ -204,6 +209,14 @@ def use_original_item_and_compare(prefix,handle):
     before_public=http_request(prefix)['state']
     before=http_request('/__dev/games/'+game_id+'/step-state')['state']
     result=http_request(prefix+'/items/use',{'selectionIndex':selection})
+    for frame_number in range(512):
+        frame=result.get('casting')
+        if not frame or frame.get('phase')!='animation' or frame.get('spellIndex')!=0:break
+        # The browser paints one particle batch before requestAnimationFrame.
+        # This component client uses a display-frame cadence, never a synthetic game clock.
+        time.sleep(1/60)
+        result=http_request(prefix+'/spells/frame',{'castId':frame['id'],'sequence':frame['sequence']})
+    else:raise AssertionError('Ordered item animation did not finish within512 rendered frames')
     after=http_request('/__dev/games/'+game_id+'/step-state')['state']
     comparison=compare_public_step('item-use-command',{'selectionIndex':selection,
         'animationClockCentiseconds':list(range(0,102400,100)),'localDateTime':test_now},
@@ -251,9 +264,15 @@ def prepare_target_comparison_state(operation,inputs,state):
 def _compare_public_step(operation,inputs,state,expected_state=None,expected_messages=None,return_states=False,pending_item_history=None,sale_entered_yes_tail=None,sale_before_message=None):
     if operation=='unrecovered-player-input':
         raise NotImplementedError('Native step-driver operation is missing for public action '+str(inputs.get('action')))
+    if hasattr(state,'animation_clock_samples_to') and expected_state is not None:
+        samples=state.animation_clock_samples_to(expected_state)
+        inputs=dict(inputs)
+        inputs.pop('animationClockCentiseconds',None)
+        if samples:inputs['animationClockCentiseconds']=samples
     if operation in ('queued-movement','health-rest','mana-rest','spell-magic-arrow','container-take','item-drop','inventory-transfer','merchant-sale'):
         inputs=dict(inputs)
-        inputs.setdefault('animationClockCentiseconds',list(range(0,102400,100)))
+        if not hasattr(state,'animation_clock_samples_to'):
+            inputs.setdefault('animationClockCentiseconds',list(range(0,102400,100)))
         inputs.setdefault('localDateTime',test_now)
     transfer_context=inventory_transfer_context(state,inputs) if operation=='inventory-transfer' else None
     sale_context=merchant_sale_context(state,inputs) if operation=='merchant-sale' else None
@@ -267,6 +286,11 @@ def _compare_public_step(operation,inputs,state,expected_state=None,expected_mes
     native=json.loads(native_process.stdout);managed=json.loads(managed_process.stdout)
     step_comparison_diagnostic.clear();step_comparison_diagnostic.update(native=native,managed=managed)
     if 'error' in native or 'error' in managed:raise AssertionError(('Step-driver error',native,managed))
+    if hasattr(state,'animation_clock_samples_to') and expected_state is not None:
+        count=len(state.animation_clock_samples_to(expected_state))
+        if native.get('nativeAnimationClockCalls',0)!=count or managed.get('animationClockReads',0)!=count:
+            raise AssertionError(('Actual animation-clock input trace was not consumed exactly',count,
+                                  native.get('nativeAnimationClockCalls'),managed.get('animationClockReads')))
     if managed['unsupported'] is not None or managed['evidenceReads']:
         raise AssertionError(('Managed refusal/runtime evidence lookup',managed['unsupported'],managed['evidenceReads']))
     if operation=='queued-movement':managed['messages']=[line for message in managed['messages'] for line in message.splitlines()]

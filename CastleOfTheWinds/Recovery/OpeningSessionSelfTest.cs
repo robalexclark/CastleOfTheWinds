@@ -1149,7 +1149,7 @@ public static class OpeningSessionSelfTest
             session.PresentStoryPage(11);
             throw new NotSupportedException("Test refusal after presentation.");
         };
-        try { atomicInput.Invoke(session, [operation]); throw new InvalidDataException("Expected input refusal."); }
+        try { atomicInput.Invoke(session, [operation, false, false]); throw new InvalidDataException("Expected input refusal."); }
         catch (TargetInvocationException error) when (error.InnerException is NotSupportedException) { }
         Require(session.Snapshot().Story?.Id == 7 && session.CloseStory().Story?.Id == 10 && session.CloseStory().Story is null,
             "Refused input changed the existing story queue.");

@@ -4,6 +4,28 @@ import struct
 
 DIRECTIONS = ((0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1))
 
+class AnimationClockState(dict):
+    """Game-state mapping with separate, nonserialized observed animation inputs."""
+    def __init__(self, state, trace, session=None):
+        super().__init__(state)
+        self.animation_clock_trace = trace
+        self.animation_clock_session = session
+
+    def animation_clock_samples_to(self, after):
+        before=self.animation_clock_trace
+        following=getattr(after,'animation_clock_trace',None)
+        if not isinstance(before,dict) or not isinstance(following,dict):
+            raise ValueError('Actual animation-clock input trace is missing')
+        if self.animation_clock_session != getattr(after,'animation_clock_session',None):
+            raise ValueError('Actual animation-clock input trace changed session')
+        start,end,samples=following.get('start'),following.get('end'),following.get('samples')
+        cursor=before.get('end')
+        if (type(start) is not int or type(end) is not int or type(cursor) is not int or
+                not isinstance(samples,list) or end-start!=len(samples) or not start<=cursor<=end or
+                any(type(value) is not int or not 0<=value<8640000 for value in samples)):
+            raise ValueError('Actual animation-clock input trace is invalid or its prefix was evicted')
+        return samples[cursor-start:]
+
 MERCHANT_SALE_ADAPTER_LIMITATION = ('Managed/public sale adapter lacks original1020:1890-18d4 pre-time source-count capture before191c->1058:0bb0 inventory-changing callbacks. Active phase2 qualifies the input envelope, not actor inactivity. Strict logical selection comparisons must fail any resulting difference; no fields are excluded.')
 
 def merchant_sale_context(state, inputs):

@@ -1,5 +1,14 @@
 # Recovery decisions
 
+## 2026-11-16: native one-second particle animation and ordered-item continuation
+
+- Original2470:24f2 and228a:230f use start+100 centiseconds, not start. Same subsecond factory/hold/wholeUse input exposed3008 native versus308 managed RNG draws before the correction; subsecond/midnight healing and Shield now compare strict state/messages/ordered RNG.
+- Do not mistake deadline arithmetic for a complete renderer: the first real System-clock CPU loop produced928908 batch-clock reads in one second; an earlier run evicted the one-million-sample buffer and explicitly refused replay. The oversized native replay was stopped, not counted as passing.
+- Ordered item100/114/120 now use the existing rendered100-particle Casting-frame flow. The synchronous callback suspends the item loop; its continuation preserves live4c28/charge/cooldown/source identity, resumes remaining descriptors and performs the original finalizer once. Nonmodal105 target producers still return immediately. Immutable progress and command-start rollback preserve full heap/cache/UI/story/allocator state and buffer diagnostic RNG until success; unrelated refused movement preserves the pending frame.
+- Existing dev step-state exports bounded actual particle-clock input history with monotonic offsets outside gameplay data. Public comparisons replay exact suffixes and require complete native/managed consumption; missing/evicted/session-changed/unused input is a failure. The actual component ordinaryHold/Use proof completed54 rendered batches/55 System-clock reads/16200 matching ordered draws in2.911s; it is not a campaign result. No synthetic clock fitting, output mask, new fixture or reservation was used.
+- World-callback rendered animation, async1cb4/projectile/Phase polling input, and buffered modeless story-page timing before a particle animation remain named partial boundaries. No new105 producer, scheduler framework or generality promotion is included.
+
+
 ## 2026-11-07: general gameplay recovery
 
 The approved revision supersedes the earlier campaign ledger roadmap.
