@@ -14,9 +14,9 @@ public static class WorldSchedulerBoundarySelfTest
         {
             initial.CopyTo(data, 0);
             if (offset == 0x4c53) data[offset] = 255; else ItemStore.Put(data, offset, 1);
-            // Remaining1/type0 is a native no-op, not an invalid callback. Keep the
-            // same storage boundary, with real unintegrated105 as the refusal control.
+            // Type0 is a native no-op in both queues; unresolved callbacks remain the refusal controls.
             if (offset == 0x4e1e) ItemStore.Put(data, 0x4e20, 105);
+            if (offset == 0x4de0) ItemStore.Put(data, 0x4de2, 0x7f);
             byte[] before = data.ToArray(); bool rejected = false;
             try { levels.AdvanceTurns(25); } catch (NotSupportedException) { rejected = true; } catch (ArgumentOutOfRangeException) { rejected = true; } catch (InvalidDataException) when (offset == 0x4ce6) { rejected = true; }
             if (!rejected || !data.SequenceEqual(before) || records.Count != items.Records.Count || records.Any(p => !p.Value.SequenceEqual(items.Record(p.Key))))

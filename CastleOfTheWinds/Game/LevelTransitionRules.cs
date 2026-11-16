@@ -13,7 +13,7 @@ public static class LevelTransitionRules
 {
     // Episode I 1050:0494, explicit connections; the owner preserves any detached companion through save/free.
     // Storage, graphics and world construction remain callback-owned; this method preserves native loader order.
-    public static void Enter(Span<byte> data, ushort level, ushort connection, Func<LevelTransitionRequest, uint> call, ushort companion = 0)
+    public static Action? Enter(Span<byte> data, ushort level, ushort connection, Func<LevelTransitionRequest, uint> call, ushort companion = 0, Func<bool>? suspendAfterEntry = null)
     {
         if (data.Length != 65536) throw new ArgumentException("Expected original data segment.", nameof(data));
         if (level > 21 || connection > 5 && connection != ushort.MaxValue) throw new ArgumentOutOfRangeException(nameof(level));
@@ -50,8 +50,14 @@ public static class LevelTransitionRules
         }
         call(new(LevelTransitionCall.Position, x, y));
         call(new(LevelTransitionCall.EnterStory, level, Value: saved));
-        if (companion != 0) call(new(LevelTransitionCall.PlaceCompanion, x, y, companion));
-        call(new(LevelTransitionCall.Refresh, 4));
+        void Complete()
+        {
+            if (companion != 0) call(new(LevelTransitionCall.PlaceCompanion, x, y, companion));
+            call(new(LevelTransitionCall.Refresh, 4));
+        }
+        if (suspendAfterEntry?.Invoke() == true) return Complete;
+        Complete();
+        return null;
     }
     static ushort Word(ReadOnlySpan<byte> data, int offset) => BinaryPrimitives.ReadUInt16LittleEndian(data[offset..]);
     static void Put(Span<byte> data, int offset, ushort value) => BinaryPrimitives.WriteUInt16LittleEndian(data[offset..], value);

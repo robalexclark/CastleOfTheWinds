@@ -223,6 +223,7 @@ public static class SelfTest
         Run("regression", nameof(LevelResumeSelfTest), () => LevelResumeSelfTest.Run());
         Run("regression", nameof(DungeonResumeSelfTest), () => DungeonResumeSelfTest.Run());
         Run("regression", nameof(DungeonResumeWorldSelfTest), () => DungeonResumeWorldSelfTest.Run(games));
+        Run("regression", nameof(CachedEntryChoiceSelfTest), () => CachedEntryChoiceSelfTest.Run(games));
         Run("regression", nameof(EntityActivationSelfTest), () => EntityActivationSelfTest.Run(games));
         Run("regression", nameof(EntityGraphicsSelfTest), () => EntityGraphicsSelfTest.Run(games));
         Run("regression", nameof(ItemGraphicsSelfTest), () => ItemGraphicsSelfTest.Run(games));

@@ -19,9 +19,22 @@ internal sealed class LevelWorld
     Action? finishExperience;
     Action? finishEncounter;
     Action? schedulerContinuation;
+    sealed record CachedEntry(ushort RemainingTicks, bool ResumeAfterCallback, Action CompleteActors,
+        Action? CompleteTransition = null, Action? CompleteCaller = null);
+    CachedEntry? cachedEntry;
+    internal bool HasCachedEntryContinuation => cachedEntry is not null;
+    internal void AfterEntry(Action complete)
+    {
+        if (cachedEntry is null) complete();
+        else
+        {
+            Action? previous = cachedEntry.CompleteCaller;
+            cachedEntry = cachedEntry with { CompleteCaller = previous is null ? complete : () => { previous(); complete(); } };
+        }
+    }
     ushort remainingWorldEffectTicks;
     bool worldEffectSuspended;
-    bool resumeWorldEffectAtCurrent;
+    bool resumeWorldEffectAfterCallback;
     bool? resumedSchedulerResult;
     MapPosition? queuedDoorTarget;
     int atomicDepth;
@@ -579,7 +592,7 @@ internal sealed class LevelWorld
                 if (!TryTrapdoorDestination(Word(0x96), ref random, out ushort level) || !CanEnterPlayerRoute(level, ushort.MaxValue))
                     throw new NotSupportedException("This trapdoor destination is not recovered.");
                 ItemStore.Put32(Data, 0x4eb2, random);
-                Enter(level, ushort.MaxValue);
+                Enter(level, ushort.MaxValue, 0, runeReturn: false, allowInteractiveEntry: false);
                 messageId = 0x233; transitioned = true;
                 break;
             case 12:
@@ -1761,18 +1774,52 @@ internal sealed class LevelWorld
         });
         return health;
     }
-    internal (short Health, bool Suspended) AdvanceWorldEffects(ushort elapsed, short health, bool resumeAtCurrent = false)
+    (string[] Messages, short Health, bool Suspended, ushort RemainingElapsed, bool ResumeAfterCallback) RunWorldEffects(
+        ushort elapsed, short health, bool resumeAfterCallback = false, bool canPauseExperience = true)
     {
         var result = WorldEffectQueue.Advance(Data, items, image, elapsed, health, AnimationClock,
-            AwardExperienceToNextLevel, () => HasSpellChoice, resumeAtCurrent, RevealMap, RevealObjects, ApplyPhaseDoorEffect,
+            (complete, precedingMessages) =>
+            {
+                combatMessages.AddRange(precedingMessages);
+                AwardExperienceToNextLevel(complete);
+                if (!canPauseExperience && HasSpellChoice)
+                    throw new NotSupportedException("Native1050:0714 interactive entry inside Rune expiry, trapdoor or a suspended scheduler requires its outer callback continuation."); // recovery-guard: e1-level-cache-transition
+            }, () => HasSpellChoice, resumeAfterCallback, RevealMap, RevealObjects, ApplyPhaseDoorEffect,
             SummonCreatureEffect, beginTargetSpell is null ? null : BeginWorldEffectTarget);
         combatMessages.AddRange(result.Messages);
+        return result;
+    }
+    internal (short Health, bool Suspended) AdvanceWorldEffects(ushort elapsed, short health, bool resumeAfterCallback = false)
+    {
+        var result = RunWorldEffects(elapsed, health, resumeAfterCallback);
         if (result.Suspended)
         {
             remainingWorldEffectTicks = result.RemainingElapsed; worldEffectSuspended = true;
-            resumeWorldEffectAtCurrent = result.ResumeAtCurrent;
+            resumeWorldEffectAfterCallback = result.ResumeAfterCallback;
         }
         return (result.Health, result.Suspended);
+    }
+    void BeginCachedEntry(ushort ticks, Action completeActors, bool canPause)
+    {
+        var result = ticks == 0 ? default : RunWorldEffects(ticks, unchecked((short)Word(0x4cfc)), canPauseExperience: canPause);
+        if (!result.Suspended) { completeActors(); return; }
+        cachedEntry = new(result.RemainingElapsed, result.ResumeAfterCallback, completeActors);
+        finishExperience = ResumeCachedEntry;
+    }
+    void ResumeCachedEntry()
+    {
+        var pending = cachedEntry ?? throw new InvalidOperationException("No cached entry is suspended.");
+        var result = RunWorldEffects(pending.RemainingTicks, unchecked((short)Word(0x4cfc)), pending.ResumeAfterCallback);
+        if (result.Suspended)
+        {
+            cachedEntry = pending with { RemainingTicks = result.RemainingElapsed, ResumeAfterCallback = result.ResumeAfterCallback };
+            finishExperience = ResumeCachedEntry;
+            return;
+        }
+        pending.CompleteActors();
+        cachedEntry = null;
+        pending.CompleteTransition!();
+        pending.CompleteCaller?.Invoke();
     }
     internal void SetSchedulerContinuation(Func<bool> resumeCalendar, Action publish, Action? afterResume)
     {
@@ -1782,7 +1829,7 @@ internal sealed class LevelWorld
             if (worldEffectSuspended)
             {
                 ushort ticks = remainingWorldEffectTicks; remainingWorldEffectTicks = 0; worldEffectSuspended = false;
-                bool resumeCurrent = resumeWorldEffectAtCurrent; resumeWorldEffectAtCurrent = false;
+                bool resumeCurrent = resumeWorldEffectAfterCallback; resumeWorldEffectAfterCallback = false;
                 _ = AdvanceWorldEffects(ticks, unchecked((short)Word(0x4cfc)), resumeCurrent);
             }
             if (HasSpellChoice || worldEffectSuspended) { if (HasSpellChoice) finishExperience = ResumeSchedulerContinuation; return; }
@@ -1809,9 +1856,10 @@ internal sealed class LevelWorld
         var savedDiskCache = diskCache.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
         ushort savedNextCache = nextCacheHandle, savedNextDiskCache = nextDiskCacheToken;
         var savedExperience = experience; var savedFinishExperience = finishExperience; var savedFinishEncounter = finishEncounter;
+        var savedCachedEntry = cachedEntry;
         var savedSchedulerContinuation = schedulerContinuation; ushort savedWorldEffectTicks = remainingWorldEffectTicks;
         bool savedWorldEffectSuspended = worldEffectSuspended;
-        bool savedResumeWorldEffectAtCurrent = resumeWorldEffectAtCurrent;
+        bool savedResumeWorldEffectAfterCallback = resumeWorldEffectAfterCallback;
         bool? savedResumedSchedulerResult = resumedSchedulerResult;
         MapPosition? savedQueuedDoorTarget = queuedDoorTarget;
         var savedExperienceState = experience?.Checkpoint();
@@ -1829,9 +1877,10 @@ internal sealed class LevelWorld
             diskCache.Clear(); foreach (var (key, value) in savedDiskCache) diskCache.Add(key, value);
             nextCacheHandle = savedNextCache; nextDiskCacheToken = savedNextDiskCache;
             experience = savedExperience; finishExperience = savedFinishExperience; finishEncounter = savedFinishEncounter;
+            cachedEntry = savedCachedEntry;
             schedulerContinuation = savedSchedulerContinuation; remainingWorldEffectTicks = savedWorldEffectTicks;
             worldEffectSuspended = savedWorldEffectSuspended;
-            resumeWorldEffectAtCurrent = savedResumeWorldEffectAtCurrent;
+            resumeWorldEffectAfterCallback = savedResumeWorldEffectAfterCallback;
             resumedSchedulerResult = savedResumedSchedulerResult;
             queuedDoorTarget = savedQueuedDoorTarget;
             if (savedExperienceState is { } state) savedExperience!.Restore(state);
@@ -2507,7 +2556,7 @@ internal sealed class LevelWorld
         (dungeonRoute || normalProceduralEntry || currentLevel <= 2 && level <= 2 || runeReturnRoute || burnedTownEntry || burnedTownReturn || fixedCampaignRoute || fixedLevel9Return) && (entry <= 5 || randomEntry) && CanReleaseSourceWorld();
         if (!supported) return false;
         // Native transitions leave the global timed-damage lists in DS; the scheduler owns their supported callbacks.
-        try { WorldEffectQueue.RequireSupported(Data, items, image); PlayerExpiryQueue.RequireSupported(Data, items); TimedDamageQueue.RequireSupported(Data, items); return true; }
+        try { WorldEffectQueue.RequireSupported(Data, items, image, canPauseExperience: true); PlayerExpiryQueue.RequireSupported(Data, items); TimedDamageQueue.RequireSupported(Data, items); return true; }
         catch (Exception error) when (error is NotSupportedException or InvalidDataException) { return false; }
     }
 
@@ -2536,14 +2585,14 @@ internal sealed class LevelWorld
     }
 
     public void Enter(ushort level, ushort entry, ushort companion = 0) => Enter(level, entry, companion, runeReturn: false);
-    void Enter(ushort level, ushort entry, ushort companion, bool runeReturn)
+    void Enter(ushort level, ushort entry, ushort companion, bool runeReturn, bool allowInteractiveEntry = true)
     {
         if (runeReturn)
         {
             if (!CanEnter(level, entry, runeReturn: true)) throw new NotSupportedException("Rune of Return cached-floor transition requires additional world-state integration."); // recovery-guard: e1-player-expiry
         }
         else RequireCanEnter(level, entry);
-        LevelTransitionRules.Enter(Data, level, entry, request =>
+        Action? completeTransition = LevelTransitionRules.Enter(Data, level, entry, request =>
         {
             switch (request.Kind)
             {
@@ -2657,32 +2706,32 @@ internal sealed class LevelWorld
                     if (Word(0x3d86 + level * 36) is 0 or 4)
                         ShopStockOwnershipRules.Transfer(Data, World.MapObjects, false);
                     ApplyCampaignEntryStory(level);
+                    bool canPauseEntry = allowInteractiveEntry && !runeReturn && schedulerContinuation is null;
                     if (IsProcedural(level))
                     {
                         var resumed = World.MapObjects.ToDictionary(pair => pair.Key, pair => pair.Value);
-                        DungeonLevelResumeBuilder.Resume(image, Data, items, resumed, handles, request.Value, combatMessages, AnimationClock, RevealMap,
-                            ApplyPhaseDoorEffect);
+                        var resume = DungeonLevelResumeBuilder.Begin(image, Data, items, resumed, handles, request.Value);
                         World = World with { MapObjects = resumed };
+                        BeginCachedEntry(resume.EffectTicks, resume.Complete, canPauseEntry);
                     }
-                    else if (request.Value != 0)
+                    else
                     {
                         uint now = ItemStore.Read32(Data, 0x3cfa);
-                        ushort ticks = unchecked((ushort)((now - Math.Min(request.Value, now)) / 600));
-                        if (ticks != 0)
+                        ushort ticks = request.Value == 0 ? (ushort)0 : unchecked((ushort)((now - Math.Min(request.Value, now)) / 600));
+                        void CompleteActors()
                         {
-                            var catchUp = AdvanceWorldEffects(ticks, unchecked((short)Word(0x4cfc)));
-                            if (catchUp.Suspended || HasSpellChoice)
-                                throw new NotSupportedException("Cached fixed-area effect catch-up requires an interactive entry continuation."); // recovery-guard: e1-level-cache-transition
+                            ushort registry = Word(0x4eba);
+                            if (request.Value != 0 && registry != 0)
+                            {
+                                byte[] actors = items.Record(registry);
+                                for (int index = 0; index < ItemStore.Word(actors, 0); index++)
+                                    LevelResumeRules.ResumeEntity(items.Record(ItemStore.Word(actors, 4 + index * 2)), request.Value, now);
+                            }
+                            Data[0x4eb7] &= 127; ItemStore.Put(Data, 0x484, 0);
                         }
-                        ushort registry = Word(0x4eba);
-                        if (registry != 0)
-                        {
-                            byte[] actors = items.Record(registry);
-                            for (int index = 0; index < ItemStore.Word(actors, 0); index++)
-                                LevelResumeRules.ResumeEntity(items.Record(ItemStore.Word(actors, 4 + index * 2)), request.Value, now);
-                        }
+                        BeginCachedEntry(ticks, CompleteActors, canPauseEntry);
                     }
-                    Data[0x4eb7] &= 127; ItemStore.Put(Data, 0x484, 0); break;
+                    break;
                 case LevelTransitionCall.PlaceCompanion:
                     PlaceStairCompanion(checked((ushort)request.Value), new((short)request.A, (short)request.B)); break;
                 case LevelTransitionCall.FindRandomEntry:
@@ -2699,7 +2748,9 @@ internal sealed class LevelWorld
                     return ((uint)(ushort)entry.Value.X) | ((uint)(ushort)entry.Value.Y << 16);
             }
             return 0;
-        }, companion);
+        }, companion, () => cachedEntry is not null);
+        if (completeTransition is not null)
+            cachedEntry = cachedEntry! with { CompleteTransition = completeTransition };
     }
 
     void ApplyCampaignEntryStory(ushort level)

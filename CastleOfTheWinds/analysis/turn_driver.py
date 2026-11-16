@@ -491,6 +491,7 @@ def step(request):
     if not isinstance(scripted_spell_choices, list) or any(type(choice) is not int or not 0 <= choice < 36 for choice in scripted_spell_choices):
         raise ValueError('Scripted spell choices must be valid spell indices')
     native_spell_choices = []
+    pending_spell_choice = None
     visibility_calls = refresh_calls = invalidation_calls = status_calls = sound_calls = drawing_calls = 0
     pending_random = []
     trace_rng_call_sites = request.get('traceRngCallSites', False)
@@ -610,6 +611,7 @@ def step(request):
         draws.append(draw)
 
     def hook(cpu, address, size, user):
+        nonlocal pending_spell_choice
         nonlocal visibility_calls, refresh_calls, invalidation_calls, status_calls, sound_calls, drawing_calls, clock_index, animation_clock_calls, animation_pixel_calls, presentation_wait_skips
         nonlocal global_handle_next, queue_allocation_return
         if queue_allocation_outcomes is not None:
@@ -862,7 +864,7 @@ def step(request):
             cpu.reg_write(UC_X86_REG_IP, return_ip)
             return
         if address == segments[11]['address'] + 0x14ac:
-            if len(native_spell_choices) == len(scripted_spell_choices):
+            if len(native_spell_choices) == len(scripted_spell_choices) and request['operation'] != 'level-enter':
                 raise ValueError('Native level-up requires another scripted spell choice')
             level = word(0x4d04)
             tier = max(1, level >> 1)
@@ -871,6 +873,8 @@ def step(request):
             for index in range(32):
                 if table[index * 12 + 2] > tier: break
                 if table[index * 12 + 4] == 255: choices.append(index)
+            if len(native_spell_choices) == len(scripted_spell_choices):
+                return  # Execute original MakeProcInstance/DialogBox, stopping at its blocking boundary.
             choice = scripted_spell_choices[len(native_spell_choices)]
             if choice not in choices:
                 raise ValueError(f'Spell {choice} is not an eligible native level-up choice: {choices}')
@@ -886,6 +890,28 @@ def step(request):
             return
         if address in env['stubs']:
             module, ordinal = env['stubs'][address]
+            if request['operation']=='level-enter':
+                sp=cpu.reg_read(UC_X86_REG_SP)
+                return_ip,return_cs=struct.unpack('<2H',cpu.mem_read(0xd0000+sp,4))
+                if module==1 and ordinal==51 and (return_cs,return_ip)==(segments[11]['address']>>4,0x14bd):
+                    instance,offset,selector=struct.unpack('<3H',cpu.mem_read(0xd0000+sp+4,6))
+                    if (instance,offset,selector)!=(word(0x3d28),0x2308,segments[6]['address']>>4):
+                        raise ValueError('Unexpected native level-up dialog procedure')
+                    cpu.reg_write(UC_X86_REG_DX,selector);ret(6,offset);return
+                if module==3 and (return_cs,return_ip)==(segments[11]['address']>>4,0x14e2):
+                    import xml.etree.ElementTree as ET
+                    if machine['user_exports'] is None:
+                        machine['user_exports']={int(e.attrib['ORDINAL']):e.attrib['NAME'] for e in ET.parse('/home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/Base/data/symbols/win16/user.exports').getroot()}
+                    if machine['user_exports'][ordinal]=='DIALOGBOX':
+                        args=struct.unpack('<6H',cpu.mem_read(0xd0000+sp+4,12))
+                        if args!=(0x2308,segments[6]['address']>>4,1,0x133,0,word(0x3d28)):
+                            raise ValueError('Unexpected native level-up dialog boundary')
+                        table=bytes(cpu.mem_read(0xd063a,432));choices=[]
+                        for index in range(32):
+                            if table[index*12+2]>max(1,word(0x4d04)>>1):break
+                            if table[index*12+4]==255:choices.append(index)
+                        pending_spell_choice=dict(level=word(0x4d04),choices=choices,context=cpu.context_save(),address=address)
+                        cpu.emu_stop();return
             if church_dialog is not None:
                 sp=cpu.reg_read(UC_X86_REG_SP);args=0xd0000+sp+4
                 def church_args(count):return struct.unpack('<'+'H'*count,cpu.mem_read(args,count*2))
@@ -1325,7 +1351,13 @@ def step(request):
         level, entry = request['input'].get('level'), request['input'].get('entry')
         if type(level) is not int or not 0 <= level <= 21 or type(entry) is not int or entry not in (*range(6), 65535):
             raise ValueError('Invalid level transition input')
-        env['call'](11, 0x0494, [0, entry, level], instruction_budget=100_000_000)
+        try:
+            env['call'](11, 0x0494, [0, entry, level], instruction_budget=100_000_000)
+        except RuntimeError:
+            if pending_spell_choice is None or ((cpu.reg_read(UC_X86_REG_CS)<<4)+cpu.reg_read(UC_X86_REG_IP))!=pending_spell_choice['address']:
+                raise
+            # CPU remains at the actual blocking DialogBox import; no callback/default choice or caller tail ran.
+
     elif operation == 'player-door':
         inputs = request['input']
         action, x, y = inputs.get('action'), inputs.get('x'), inputs.get('y')
@@ -1777,6 +1809,10 @@ def step(request):
                     verifiedCallerReturns=['10a0:1f85','10a0:2095'],
                     scope='simple-icon pure presentation wait only; no gameplay/RNG/event pump; return AX unused',
                     excluded='other callers and direct DOS clocks, including2470/228a, execute unchanged'))
+    if operation=='level-enter':
+        result_data['pendingSpellChoice']=({k:pending_spell_choice[k] for k in ('level','choices')} if pending_spell_choice else None)
+        result_data['nativeEntrySuspended']=pending_spell_choice is not None
+        result_data['entryContract']=dict(nativeEntry='1050:0494/0714',wholeCallerCompleted=pending_spell_choice is None,pendingBoundary='1058:1398 resource133 DialogBox before presentation INIT; CPU retained, no default choice')
     if church_dialog is not None and church_dialog['context'] is not None:
         result_data['templeDialog']=dict(selectedService=word(0xcc2),closed=church_dialog['ended'],
             confirmationPending=church_dialog['confirmationPending'],

@@ -26,44 +26,41 @@ public static class ExpiringEffectRules
         => Advance(ref current, pending, elapsed, apply, null, false, out _, out _, out _);
 
     public static bool Advance(ref TimedEffect current, List<TimedEffect> pending, ushort elapsed, Action<TimedEffect> apply,
-        Func<bool>? suspendAfterCallback, bool resumeAtCurrent, out ushort remainingElapsed, out bool suspended, out bool hasResumableCurrent)
+        Func<bool>? suspendAfterCallback, bool resumeAfterCallback, out ushort remainingElapsed, out bool suspended, out bool resumeAfterCallbackRequired)
     {
         ArgumentNullException.ThrowIfNull(pending);
         ArgumentNullException.ThrowIfNull(apply);
-        bool released = false; remainingElapsed = 0; suspended = false; hasResumableCurrent = false;
-        while (current.Remaining != 0 || resumeAtCurrent)
+        bool released = false; remainingElapsed = 0; suspended = false; resumeAfterCallbackRequired = false;
+        bool callbackCompleted = resumeAfterCallback;
+        while (current.Remaining != 0 || callbackCompleted)
         {
-            if (current.Remaining != 0 && elapsed < current.Remaining)
+            if (!callbackCompleted)
             {
-                current = current with { Remaining = (ushort)(current.Remaining - elapsed) };
-                return released;
-            }
-            if (current.Remaining != 0)
-            {
+                if (elapsed < current.Remaining)
+                {
+                    current = current with { Remaining = (ushort)(current.Remaining - elapsed) };
+                    return released;
+                }
                 elapsed = (ushort)(elapsed - current.Remaining);
                 current = current with { Remaining = 0 };
             }
-            resumeAtCurrent = false;
             do
             {
-                apply(current);
-                if (suspendAfterCallback?.Invoke() == true)
+                if (!callbackCompleted)
                 {
-                    if (pending.Count != 0)
+                    apply(current);
+                    if (suspendAfterCallback?.Invoke() == true)
                     {
-                        current = pending[0]; pending.RemoveAt(0);
-                        hasResumableCurrent = true;
-                        if (pending.Count == 0) released = true;
+                        remainingElapsed = elapsed; suspended = true; resumeAfterCallbackRequired = true;
+                        return released;
                     }
-                    remainingElapsed = elapsed; suspended = true;
-                    return released;
                 }
-                if (pending.Count == 0) break;
-                current = pending[0];
-                pending.RemoveAt(0);
+                callbackCompleted = false;
+                if (pending.Count == 0) return released;
+                current = pending[0]; pending.RemoveAt(0);
                 if (pending.Count == 0) released = true;
             } while (current.Remaining == 0);
-            if (elapsed == 0 || current.Remaining == 0) return released;
+            if (elapsed == 0) return released;
         }
         return released;
     }

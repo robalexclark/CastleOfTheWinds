@@ -589,7 +589,15 @@
         "analysis/recovery/episode-1-mixed-calendar-effects-held-out-reservation.json",
         "analysis/recovery/episode-1-mixed-expiry-callbacks-held-out-reservation.json",
         "analysis/recovery/episode-1-world-effect-19-held-out-reservation.json",
-        "analysis/recovery/episode-1-world-effect-1a-held-out-reservation.json"
+        "analysis/recovery/episode-1-world-effect-1a-held-out-reservation.json",
+        "Recovery/CachedEntryChoiceSelfTest.cs",
+        "Game/LevelTransitionRules.cs",
+        "Game/ExpiringEffectRules.cs",
+        "Runtime/LevelWorld.cs",
+        "Runtime/OpeningGameSession.cs",
+        "Recovery/TurnStepDriver.cs",
+        "analysis/turn_driver.py",
+        "analysis/check_public_chapters.py"
       ],
       "owningTests": [
         "DungeonResumeWorldSelfTest",
@@ -597,13 +605,16 @@
         "ItemStoreSelfTest",
         "ObjectDetectionSelfTest",
         "ShieldSchedulerSelfTest",
-        "analysis/test_turn_driver.py"
+        "analysis/test_turn_driver.py",
+        "CachedEntryChoiceSelfTest",
+        "WorldEffectContinuationSelfTest",
+        "analysis/check_public_chapters.py"
       ],
       "missingOperations": [
         "1080:070a remaining non-no-op callback cases and valid world-queue producer tuples beyond recovered types 0x23-0x2d, 0x39-0x3c, 0x3e, 0x40, 0x46-0x49, 0x5c, 0x5d, 0x78, producer-backed 0x7c tuple (0,0), and producer reachability for callback0x7d."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "c88adc2",
+      "lastVerifiedCommit": "working-tree",
       "knownDivergences": [
         "DS:4154 pending list and DS:4de0 current entry",
         "Current owning tests cover generic queue storage and supported-state validation; complete native entity-expiry comparisons remain pending.",
@@ -641,7 +652,8 @@
         "Held-out mixed-event corpus covers one due creature with simultaneous fast and slow type0x20 queue expiry, player shield expiry, world fastness expiry and midnight rollover across eight floor/difficulty/build strata; 58 ordered RNG draws match. This does not close general calendar dispatch or producer coverage.",
         "The new reserved mixed-expiry matrix passes 48 combinations with player/world queue promotion, both type32 damage lists and six world callbacks across eight floor/difficulty/build strata; broader producer tuple and callback coverage remains open.",
         "World expiry callback0x19 now reuses CombatBonusRules.Apply for its fixed three-row table. Four reserved current-effect scheduler cases match state, records, messages and ordered RNG; effect producer combinations remain under e1-effect-25.",
-        "World expiry callback0x1a now uses CombatBonusRules.Apply for its fixed (4,0x303,0) row. Four reserved current-effect scheduler cases match state, records, messages and ordered RNG; equipment producer combinations remain under e1-effect-26."
+        "World expiry callback0x1a now uses CombatBonusRules.Apply for its fixed (4,0x303,0) row. Four reserved current-effect scheduler cases match state, records, messages and ordered RNG; equipment producer combinations remain under e1-effect-26.",
+        "2026-11-16: original1080:0309 zeros current delay before0332/070a; pending133/1398 spell choice blocks before0332 successor promotion/count decrement/free. Managed suspension now retains the expired current and intact successor queue; ResumeAfterCallback skips the already-awarded callback, then promotes successors including tied zero delays. Fixed/procedural1050:0714 cached entry uses one immutable, checkpointed continuation: destination/spawn prefix once; world expiry/choices; live-registry actor healing/rebase; entry-flag clear;0494 companion/refresh; caller stair/movement time once. Whole native pending and completed0494 comparisons cover both floor kinds and earlier no-op/healing callbacks, with exact logical heap/cache/messages/RNG. Preceding world-effect notices are published before experience messages; normal area-entry movement retains these through its deferred time. Public prepared near-stair Save/fresh-processLoad/input/choice/Save tests are component evidence, not new-character campaign acceptance. No fixture, seed admission or frozen-reservation replay. Existing type0/out-of-range dispatcher no-op handling is shared by world queue validation and dispatch. Rune/active-scheduler nested entry and separate zero-clock/regeneration constructors remain named limitations."
       ]
     },
     {
@@ -4132,23 +4144,38 @@
         "evidence/ghidra/episode-1-kill-progression/1058_1398-FUN_1058_1398.asm",
         "evidence/ghidra/episode-1-kill-progression/1058_1398-FUN_1058_1398.c",
         "Game/ExperienceRules.cs",
-        "Game/ExperienceProgress.cs"
+        "Game/ExperienceProgress.cs",
+        "Recovery/CachedEntryChoiceSelfTest.cs",
+        "Game/LevelTransitionRules.cs",
+        "Game/ExpiringEffectRules.cs",
+        "Runtime/DungeonLevelResumeBuilder.cs",
+        "Runtime/LevelWorld.cs",
+        "Runtime/WorldEffectQueue.cs",
+        "Runtime/OpeningGameSession.cs",
+        "Recovery/TurnStepDriver.cs",
+        "analysis/test_turn_driver.py",
+        "analysis/turn_driver.py",
+        "analysis/check_public_chapters.py"
       ],
       "owningTests": [
         "analysis/test_turn_driver.py",
         "ExperienceFlowSelfTest",
-        "WorldEffectContinuationSelfTest"
+        "WorldEffectContinuationSelfTest",
+        "CachedEntryChoiceSelfTest",
+        "ExpiringEffectSelfTest",
+        "analysis/check_public_chapters.py"
       ],
       "missingOperations": [
-        "DungeonLevelResumeBuilder catch-up has no interactive continuation for the 1058:1398 spell-choice dialog; that cached-floor expiry path remains explicitly guarded.",
+        "1050:0714 interactive entry nested inside Rune expiry, trapdoor1088:0b70 case11 or an already suspended scheduler needs its owning outer native callback continuation; normal fixed/procedural cached entry now preserves103 callback/queue ownership through1058:1398 and resumes entry/caller tails once.",
         "Recover the reachable timed-effect record combinations that dispatch 0x67 through the generic item/equipment record interpreter; static callsites pass record-driven types and current evidence proves only the kind1/subtype42 Potion of Gain Level route."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": null,
+      "lastVerifiedCommit": "working-tree",
       "knownDivergences": [
         "The live scheduler uses ExperienceProgress and resumes remaining world-effect ordering and calendar phases after each spell choice; WorldEffectContinuationSelfTest and the scripted native turn-driver differential cover this flow.",
         "Native differential covers no-choice awards across two callback argument tuples and a scripted eligible spell choice; it compares state, logical heap records, ordered messages, RNG draws and the resumed return value. Native DialogBox and window-message presentation remain shims.",
-        "The known producer is kind1/subtype42 Potion of Gain Level through 1068:07c2 -> 1068:1522 -> 1080:070a; static 1080:0000 callers include record-driven effect types, so other reachable 0x67 records remain unenumerated. DungeonLevelResumeBuilder catch-up remains guarded because its synchronous expiry path cannot resume 1058:1398 spell selection."
+        "The known producer is kind1/subtype42 Potion of Gain Level through 1068:07c2 -> 1068:1522 -> 1080:070a; static 1080:0000 callers include record-driven effect types, so other reachable 0x67 records remain unenumerated. DungeonLevelResumeBuilder catch-up remains guarded because its synchronous expiry path cannot resume 1058:1398 spell selection.",
+        "2026-11-16: original1080:0309 zeros current delay before0332/070a; pending133/1398 spell choice blocks before0332 successor promotion/count decrement/free. Managed suspension now retains the expired current and intact successor queue; ResumeAfterCallback skips the already-awarded callback, then promotes successors including tied zero delays. Fixed/procedural1050:0714 cached entry uses one immutable, checkpointed continuation: destination/spawn prefix once; world expiry/choices; live-registry actor healing/rebase; entry-flag clear;0494 companion/refresh; caller stair/movement time once. Whole native pending and completed0494 comparisons cover both floor kinds and earlier no-op/healing callbacks, with exact logical heap/cache/messages/RNG. Preceding world-effect notices are published before experience messages; normal area-entry movement retains these through its deferred time. Public prepared near-stair Save/fresh-processLoad/input/choice/Save tests are component evidence, not new-character campaign acceptance. No fixture, seed admission or frozen-reservation replay. Existing type0/out-of-range dispatcher no-op handling is shared by world queue validation and dispatch. Rune/active-scheduler nested entry and separate zero-clock/regeneration constructors remain named limitations."
       ]
     },
     {
@@ -6932,7 +6959,7 @@
         "TurnDriverSelfTest"
       ],
       "missingOperations": [
-        "1050:0494 regeneration and zero-timestamp loaded-cache reconstruction, plus1050:0714 interactive catch-up continuation, remain incomplete; see e1-level-cache-transition. Fixed-area/story transition classes retain scoped source/destination restrictions; normal explicit procedural destinations now use operation preflight and current-metadata public authorization."
+        "1050:0494 regeneration and zero-timestamp loaded-cache reconstruction, plus1050:0714 interactive entry nested inside Rune/active scheduler callbacks, remain incomplete; see e1-level-cache-transition. Fixed-area/story transition classes retain scoped source/destination restrictions; normal explicit procedural destinations now use operation preflight and current-metadata public authorization."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "working-tree",
@@ -7391,7 +7418,12 @@
         "evidence/ghidra/episode-1-dungeon/1000_0b72-DUNGEONWNDPROC.c",
         "evidence/ghidra/episode-1-application-window-init/1000_019c-WNDPROC.c",
         "evidence/ghidra/episode-1-opening-transitions/1050_0664-FUN_1050_0664.c",
-        "Game/ShopStockOwnershipRules.cs"
+        "Game/ShopStockOwnershipRules.cs",
+        "Recovery/CachedEntryChoiceSelfTest.cs",
+        "Game/ExpiringEffectRules.cs",
+        "Runtime/WorldEffectQueue.cs",
+        "Runtime/OpeningGameSession.cs",
+        "analysis/check_public_chapters.py"
       ],
       "owningTests": [
         "analysis/test_turn_driver.py",
@@ -7399,16 +7431,20 @@
         "PositionSelfTest",
         "PhaseDoorCastSelfTest",
         "DungeonEntrySelfTest",
-        "DungeonTransitionSelfTest"
+        "DungeonTransitionSelfTest",
+        "CachedEntryChoiceSelfTest",
+        "ExpiringEffectSelfTest",
+        "WorldEffectContinuationSelfTest",
+        "analysis/check_public_chapters.py"
       ],
       "missingOperations": [
         "1050:0494 DS0486 procedural regeneration must discard memory/disk caches and construct; saved-clock stack locals are uninitialized on this branch, so caller/provenance evidence is still required before implementing its0714 continuation.",
-        "1050:0714 interactive effect catch-up continuation remains unrecovered; entry refuses atomically rather than publishing before a spell-choice continuation completes.",
+        "1050:0714 ->1080:02e4/0332 interactive entry nested inside a Rune/PlayerExpiry callback, trapdoor1088:0b70 case11 or an already suspended scheduler still requires the owning outer native callback continuation; these compositions retain the existing experience-pause refusal before publication.",
         "1050:0494 loaded-cache clock0 triggers1050:0694 construction after restoring a nonempty world. That loaded-cache-to-constructor continuation remains unrecovered and now refuses atomically for memory/disk cache loads.",
         "1050:0494 fixed-area/story transition classes still have source/destination restrictions. Normal explicit procedural entries0..5 and random entryFFFF share recovered loader capabilities; remaining fixed destination constructors and story/input conditions require separate operation recovery."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "c8ec0d61d00d58c16f0f30c8508e87a8021e31ec",
+      "lastVerifiedCommit": "working-tree",
       "knownDivergences": [
         "Normal explicit0494 loader comparisons cover cached and constructed6/10/14/20 under two clocks and difficulty0/3, disk14, and every entry0..5 in retained and constructed14, including unused metadata0,0 behavior. Full map, logical heap/cache payload, messages and ordered RNG match without new exclusions, captures or reservation replay. Regeneration, unresolved descriptors and orphan memory payloads refuse with unchanged complete state/RNG; DungeonEntrySelfTest verifies unsupported global callbacks leave source data/queue/allocator/cache untouched. Described procedural cache timestamp0 is now rejected by pure capability/preflight before source release; direct LevelWorld.Enter tests cover memory/disk zero-clock payloads and invalid entry6 without relying on a step-driver rollback. The defensive post-load zero-clock guard remains for other transition classes. Companion placement is unchanged and not newly parameterized by this packet.",
         "Native0494 entryFFFF dispatches1058:04f4(mode1). Cached procedural random arrivals now use metadata, resolved cache payload, regeneration state and supported callback conditions rather than the old floor-origin route restrictions. Native/managed comparisons cover memory cached6/10/14, disk cached14 and19\u2192construct20\u219219\u2192cached random20, including full gameplay, logical heap/cache payloads and ordered RNG. The level-enter driver pins its constructor clock to the existing fixed native instant; no admission depends on that clock.",
@@ -7423,7 +7459,8 @@
         "Native10a0:212a/214b skips null CSb1 level graphics descriptors, preserving current409e..40ad keys. Transition LoadGraphics and application-save restore now preserve those keys too; prior unconditional read fromcodeoffset0 produced code-byte garbage. Native table has non-null pointers only for0/1/7/21; no startup-table initialization was missing. Graphics keys remain compared without exclusion. Static building-terrain renderer likewise assumes a descriptor, but no ordinary procedural building-anchor producer was established, so no speculative renderer change was made.",
         "Boundary check retains ResumeEntity minimum38: all51 shipped actor templates haveattackcount>=1, and native cachewriter1e5d..1e79/loader2077..20a2 use minimum38 even forcount0/1. The34-byte opaque orphan test is deliberately unmapped and never enters cached actor restoration; it does not justify weakening the cache-format guard.",
         "Composed transition source1050:0664 and destination1050:0714 select1088:1910/1998 merchant-stock ownership transfer by area metadata type0 or4, not by area index0. LevelWorld now applies that same predicate in both callbacks: departure moves descriptors into cached map-object inventories before save/free; entry restores descriptors and clears object ownership. Shop ranges remain the native area-index selection (area0 shops0..3, otherwise4..9). This fixes ordinary Town7 departure/return without adding a Town7 position/seed admission or changing other transition limitations. Active application saves independently serialize nonzero descriptor inventories through NativeApplicationSavePrefix and restore through NativeApplicationSaveReader; cached town inventories remain owned by their cache payload.",
-        "Owning analysis/test_turn_driver.py test_type_four_town_stock_ownership_departure_and_cached_return composes native Town7 plus four original merchant-generated stocks, compares whole departure to8 and cached return to7 including logical heap/cache ownership, and asserts descriptor clearing/restoration and cleared map-object stock aliases. It fails against the previous5fab94ae binary at the four descriptor stock words and passes the corrected callbacks. The preserved actual request also matches after the fix. These are composed/native regression results, not a new campaign, held-out corpus or fresh-process merchant-stock validation."
+        "Owning analysis/test_turn_driver.py test_type_four_town_stock_ownership_departure_and_cached_return composes native Town7 plus four original merchant-generated stocks, compares whole departure to8 and cached return to7 including logical heap/cache ownership, and asserts descriptor clearing/restoration and cleared map-object stock aliases. It fails against the previous5fab94ae binary at the four descriptor stock words and passes the corrected callbacks. The preserved actual request also matches after the fix. These are composed/native regression results, not a new campaign, held-out corpus or fresh-process merchant-stock validation.",
+        "2026-11-16: original1080:0309 zeros current delay before0332/070a; pending133/1398 spell choice blocks before0332 successor promotion/count decrement/free. Managed suspension now retains the expired current and intact successor queue; ResumeAfterCallback skips the already-awarded callback, then promotes successors including tied zero delays. Fixed/procedural1050:0714 cached entry uses one immutable, checkpointed continuation: destination/spawn prefix once; world expiry/choices; live-registry actor healing/rebase; entry-flag clear;0494 companion/refresh; caller stair/movement time once. Whole native pending and completed0494 comparisons cover both floor kinds and earlier no-op/healing callbacks, with exact logical heap/cache/messages/RNG. Preceding world-effect notices are published before experience messages; normal area-entry movement retains these through its deferred time. Public prepared near-stair Save/fresh-processLoad/input/choice/Save tests are component evidence, not new-character campaign acceptance. No fixture, seed admission or frozen-reservation replay. Existing type0/out-of-range dispatcher no-op handling is shared by world queue validation and dispatch. Rune/active-scheduler nested entry and separate zero-clock/regeneration constructors remain named limitations."
       ]
     },
     {

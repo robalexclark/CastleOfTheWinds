@@ -8639,6 +8639,81 @@ class TurnDriverTest(unittest.TestCase):
             logical_heap_handles=True, allowed_data_differences=range(0x4140, 0x4144))
         self.assertEqual(struct.unpack_from('<H', bytes.fromhex(native['state']['data']), 0x4154)[0], 0)
 
+    def test_cached_entry_spell_choice_retains_expired_current_and_pending_until_return(self):
+        with gzip.open(ROOT/'analysis/recovery/episode-1-global-cache-arena-regression.json.gz','rt') as stream:
+            original=json.load(stream)['state']
+        for destination in (9,10):
+            for initial_type in (0x67,0,100):
+                with self.subTest(destination=destination,initial_type=initial_type):
+                    source=(step(dict(operation='level-enter',state=original,input=dict(level=10,entry=65535)))['state']
+                        if destination==9 else original)
+                    data=bytearray.fromhex(source['data']);now=struct.unpack_from('<I',data,0x3cfa)[0]
+                    struct.pack_into('<HII',data,0x4d04,1,0,0)
+                    if initial_type==100:
+                        struct.pack_into('<H',data,0xb6,0)  # Native animation option OFF, no manufactured clock input.
+                        struct.pack_into('<H',data,0x4cfc,1)
+                    cached=bytearray.fromhex(source['levelCaches']['memory'][str(destination)])
+                    self.assertEqual(struct.unpack_from('<H',cached,14)[0],0)
+                    # The second shape first completes a no-op, pops its zero-delay
+                    # progression successor, then blocks inside that successor.
+                    pending=[(0,0,0,0,0)] if initial_type==0x67 else [(0,0x67,0,0,0),(0,0,0,0,0)]
+                    struct.pack_into('<I6H',cached,0,now-6000,1,initial_type,20 if initial_type==100 else 0,8 if initial_type==100 else 0,0,1)
+                    queue=struct.pack('<2H',len(pending),len(pending))+b''.join(struct.pack('<5H',*row) for row in pending)
+                    cached[16:16]=queue
+                    caches=dict(source['levelCaches'],memory=dict(source['levelCaches']['memory']))
+                    caches['memory'][str(destination)]=cached.hex()
+                    state=dict(source,data=data.hex(),levelCaches=caches)
+                    request=dict(operation='level-enter',state=state,input=dict(level=destination,entry=2 if destination==9 else 65535))
+                    native=step(request);after=bytes.fromhex(native['state']['data'])
+                    self.assertTrue(native['nativeEntrySuspended'])
+                    self.assertFalse(native['entryContract']['wholeCallerCompleted'])
+                    self.assertEqual(native['pendingSpellChoice'],dict(level=2,choices=[0,1,2,3,4]))
+                    self.assertEqual(struct.unpack_from('<5H',after,0x4de0),(0,0x67,0,0,0))
+                    pointer=struct.unpack_from('<H',after,0x4154)[0]
+                    pending_raw=bytes.fromhex(native['state']['records'][str(pointer)])
+                    self.assertEqual(struct.unpack_from('<H',pending_raw)[0],1)
+                    self.assertEqual(struct.unpack_from('<5H',pending_raw,4),(0,0,0,0,0))
+                    self.assertEqual(struct.unpack_from('<H',after,0x484)[0],1)
+                    self.assertTrue(after[0x4eb7]&0x80)
+                    # Compare complete native ownership/heap/RNG at the modal boundary,
+                    # then rerun the SAME before-state with its actual eligible choice.
+                    _,managed=self.compare(request,logical_heap_handles=True,
+                        allowed_data_differences=range(0x4140,0x4144))  # Existing entry GDI latches only.
+                    self.assertEqual(managed['pendingSpellChoice'],native['pendingSpellChoice'])
+                    completed,_=self.compare(dict(request,input=dict(request['input'],spellChoices=[0])),
+                        logical_heap_handles=True,allowed_data_differences=range(0x4140,0x4144))
+                    self.assertFalse(completed['nativeEntrySuspended'])
+                    final=bytes.fromhex(completed['state']['data'])
+                    self.assertEqual(struct.unpack_from('<H',final,0x4154)[0],0)
+                    self.assertEqual(struct.unpack_from('<H',final,0x484)[0],0)
+                    self.assertFalse(final[0x4eb7]&0x80)
+
+    def test_queued_stair_cached_spell_choice_completes_outer_cost_once(self):
+        with gzip.open(ROOT/'analysis/recovery/episode-1-global-cache-arena-regression.json.gz','rt') as stream:
+            source=json.load(stream)['state']
+        source=step(dict(operation='level-enter',state=source,input=dict(level=10,entry=65535)))['state']
+        source=step(dict(operation='level-enter',state=source,input=dict(level=9,entry=2)))['state']
+        data=bytearray.fromhex(source['data']);now=struct.unpack_from('<I',data,0x3cfa)[0]
+        struct.pack_into('<HII',data,0x4d04,1,0,0)
+        cached=bytearray.fromhex(source['levelCaches']['memory']['10'])
+        self.assertEqual(struct.unpack_from('<H',cached,14)[0],0)
+        struct.pack_into('<I6H',cached,0,now-6000,1,0x67,0,0,0,1)
+        cached[16:16]=struct.pack('<7H',1,1,0,0,0,0,0)
+        caches=dict(source['levelCaches'],memory=dict(source['levelCaches']['memory']))
+        caches['memory']['10']=cached.hex()
+        request=dict(operation='queued-movement',state=dict(source,data=data.hex(),levelCaches=caches),
+            input=dict(action=10,spellChoices=[0]))
+        native,managed=self.compare(request,logical_heap_handles=True,
+            allowed_data_differences=range(0x4140,0x4144))  # Existing entry GDI latches only.
+        after=bytes.fromhex(native['state']['data'])
+        self.assertEqual(struct.unpack_from('<H',after,0x96)[0],10)
+        self.assertEqual(native['nativeSpellChoices'],[0])
+        self.assertEqual(struct.unpack_from('<H',after,0x4154)[0],0)
+        percent=max(1,50*struct.unpack_from('<H',data,0x4d18)[0]//100)&0xffff
+        cost=max(1,percent*struct.unpack_from('<H',data,0x4d16)[0]//struct.unpack_from('<H',data,0x4d14)[0])&0xffff
+        self.assertEqual(struct.unpack_from('<I',after,0x3cfa)[0],now+cost)
+        self.assertIsNone(managed['pendingSpellChoice'])
+
     def test_cached_fixed_floor_interactive_catch_up_refuses_atomically(self):
         with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
             state = json.load(stream)['state']

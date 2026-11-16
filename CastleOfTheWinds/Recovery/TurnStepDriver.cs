@@ -768,6 +768,12 @@ internal static class TurnStepDriver
                 {
                     ushort destination = input.GetProperty("level").GetUInt16(), entry = input.GetProperty("entry").GetUInt16();
                     levels.RunAtomically(() => { levels.RequireCanEnter(destination, entry); levels.Enter(destination, entry); return 0; });
+                    if (input.TryGetProperty("spellChoices", out var entryChoices))
+                        foreach (int choice in entryChoices.EnumerateArray().Select(value => value.GetInt32()))
+                        {
+                            if (!levels.HasSpellChoice) throw new ArgumentException("No pending entry spell choice for the scripted selection.");
+                            levels.RunAtomically(() => levels.ChooseLevelUpSpell(choice));
+                        }
                 }
                 else if (operation == "player-door")
                 {
@@ -836,7 +842,8 @@ internal static class TurnStepDriver
             foreach (var pair in levels.ObjectHandles) outputRecords.Add(pair.Value, levels.World.MapObjects[pair.Key]);
             if (levels.FreeObjectHandle != 0) outputRecords.Add(levels.FreeObjectHandle, levels.FreeObjectRecord);
             return Result(data, outputRecords, items.NextHandle, nativeResult, levels.Messages.ToArray(), draws, evidenceReads, unsupported,
-                levelCaches: levels.StepCachePayloads);
+                levelCaches: levels.StepCachePayloads, pendingSpellChoice: levels.HasSpellChoice
+                    ? new { level = levels.PendingSpellLevel, choices = levels.PendingSpellChoices } : null);
         }
         finally
         {
@@ -912,7 +919,7 @@ internal static class TurnStepDriver
     static object Result(byte[] data, IReadOnlyDictionary<ushort, byte[]> records, ushort next,
         ushort result, IReadOnlyList<string> messages, List<object> draws, List<string> evidenceReads,
         string? unsupported = null, ushort? storyPage = null, object? levelCaches = null,
-        IReadOnlyList<string>? targetPrompts = null, IReadOnlyList<UseMenuView>? beforeUseMenu = null, object? inventoryTransferTail = null, IReadOnlyList<ItemView>? churchRemoveCurseTargets = null, object? quantityDialog = null)
+        IReadOnlyList<string>? targetPrompts = null, IReadOnlyList<UseMenuView>? beforeUseMenu = null, object? inventoryTransferTail = null, IReadOnlyList<ItemView>? churchRemoveCurseTargets = null, object? quantityDialog = null, object? pendingSpellChoice = null)
     {
         var state = new Dictionary<string, object?>
         {
@@ -921,7 +928,7 @@ internal static class TurnStepDriver
             ["nextHandle"] = next
         };
         if (levelCaches is not null) state["levelCaches"] = levelCaches;
-        return new { state, result, messages, randomDraws = draws, evidenceReads, unsupported, storyPage, targetPrompts, beforeUseMenu, inventoryTransferTail, churchRemoveCurseTargets, quantityDialog,
+        return new { state, result, messages, randomDraws = draws, evidenceReads, unsupported, storyPage, targetPrompts, beforeUseMenu, inventoryTransferTail, churchRemoveCurseTargets, quantityDialog, pendingSpellChoice,
             animationClockReads = animationClockReads.Value };
     }
 }

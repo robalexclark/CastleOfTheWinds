@@ -315,6 +315,30 @@ def quantity_selection(base, prepared_save):
     return {'preparedComponent':True,'cancelRetainsSource':True,'partialTransfer':True,'freshProcessOwnershipPreserved':True}
 
 
+def cached_entry_choice(base, prepared_save):
+    # Load in an independent process before taking the ordinary public down stair.
+    process,fresh_base=start_server()
+    try:
+        loaded=request(fresh_base,'/api/games/load',prepared_save,'application/octet-stream')
+        prefix='/api/games/'+loaded['id']; before=loaded['state']
+        assert before['area']==9 and before['spellChoice'] is None
+        pending=request(fresh_base,prefix+'/move',{'action':10})
+        assert pending['area']==10 and pending['spellChoice'] is not None and pending['clock']==before['clock']
+        try:request(fresh_base,prefix+'/save',binary_response=True)
+        except RuntimeError as error:assert isinstance(error.__cause__,urllib.error.HTTPError) and error.__cause__.code==409
+        else:raise AssertionError('Pending cached entry admitted Save As')
+        assert request(fresh_base,prefix)['state']==pending
+        completed=request(fresh_base,prefix+'/spells/learn',{'index':pending['spellChoice']['choices'][0]['index']})
+        assert completed['spellChoice'] is None and completed['area']==10 and completed['clock']>before['clock']
+        saved=request(fresh_base,prefix+'/save',binary_response=True)
+    finally:stop_server(process)
+    loaded=request(base,'/api/games/load',saved,'application/octet-stream')['state']
+    for field in ('area','clock','level','health','mana'):
+        assert loaded[field]==completed[field],field
+    assert loaded['spellChoice'] is None
+    return {'preparedComponent':True,'ordinaryStairPaused':True,'choiceResumedEntry':True,'freshProcessSaveLoad':True,'callerTime':completed['clock']-before['clock']}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--prepared-save', type=Path,
@@ -332,6 +356,7 @@ def main():
         bank = bank_deposit(base, args.prepared_save.with_name('bank-deposit.sav').read_bytes())
         junk = junk_store(base, args.prepared_save.with_name('junk-store.sav').read_bytes())
         containers = container_inventory(base, args.prepared_save.with_name('container-inventory.sav').read_bytes())
+        cached_entry = cached_entry_choice(base, args.prepared_save.with_name('cached-entry-choice.sav').read_bytes())
         quantities = quantity_selection(base, args.prepared_save.with_name('quantity-selection.sav').read_bytes())
         item_requests = original_item_requests(base, args.prepared_save.read_bytes())
         ending = open_ending_flow(base, args.prepared_save.read_bytes())
@@ -344,6 +369,7 @@ def main():
             'opening': opening,
             'containers': containers,
             'quantitySelection': quantities,
+            'cachedEntryChoice': cached_entry,
             'originalItemRequests': item_requests,
             'bank': bank,
             'junkStore': junk,

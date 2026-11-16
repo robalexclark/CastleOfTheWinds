@@ -108,7 +108,7 @@ internal static class WorldEffectQueue
     }
 
     static bool ResistanceChange(TimedEffect effect) => effect.Type is >= 0x23 and <= 0x2d or 0x3d or 0x3e or 0x3f or 0x46 or 0x47 or 0x48 or 0x49 or 0x5d;
-    static bool Supported(TimedEffect effect) => effect.Type is 0x0d or 0x0e or 0x19 or 0x1a or 0x20 or 0x39 or 0x3a or 0x3c or 0x40 or 0x5c or 0x5f or 0x64 or 0x65 or 0x67 or 0x68 or 0x69 or 0x6a or 0x78 or 0x7c or 0x7d or 0x7e or >= 0x6e and <= 0x72 or 0x73 or 0x8c or 0x8d or 0x8e or 0x8f or 0x90 || ResistanceChange(effect) || IsNativeNoOp(effect.Type);
+    static bool Supported(TimedEffect effect) => effect.Type is 0x0d or 0x0e or 0x19 or 0x1a or 0x20 or 0x39 or 0x3a or 0x3c or 0x40 or 0x5c or 0x5f or 0x64 or 0x65 or 0x67 or 0x68 or 0x69 or 0x6a or 0x78 or 0x7c or 0x7d or 0x7e or >= 0x6e and <= 0x72 or 0x73 or 0x8c or 0x8d or 0x8e or 0x8f or 0x90 || ResistanceChange(effect) || IsEpisodeOneNoOp(effect.Type);
 
     static TimedEffect Effect(byte[] raw, int offset) => new(ItemStore.Word(raw, offset), ItemStore.Word(raw, offset + 2),
         ItemStore.Word(raw, offset + 4), ItemStore.Word(raw, offset + 6), ItemStore.Word(raw, offset + 8));
@@ -119,18 +119,18 @@ internal static class WorldEffectQueue
         for (int i = 0; i < values.Length; i++) ItemStore.Put(raw, offset + i * 2, values[i]);
     }
 
-    internal static (string[] Messages, short Health, bool Suspended, ushort RemainingElapsed, bool ResumeAtCurrent) Advance(byte[] data,
+    internal static (string[] Messages, short Health, bool Suspended, ushort RemainingElapsed, bool ResumeAfterCallback) Advance(byte[] data,
         ItemStore items, NeImage image, ushort elapsed, short health, Func<int>? animationClock = null,
-        Action<Action>? awardNextLevel = null, Func<bool>? hasPendingSpellChoice = null, bool resumeAtCurrent = false,
+        Action<Action, IReadOnlyList<string>>? awardNextLevel = null, Func<bool>? hasPendingSpellChoice = null, bool resumeAfterCallback = false,
         Func<bool, string>? revealMap = null, Action? revealObjects = null, Action? phaseDoor = null,
         Func<TimedEffect, string?>? summonCreature = null, Action<ushort>? beginTargetSpell = null)
     {
         var (current, pending) = Read(data, items, image, awardNextLevel is not null);
-        if (resumeAtCurrent && current.Type == 0x69 && current.Parameter is not (0 or 1 or 2 or 3 or 4 or 5 or 6 or 7 or 8 or 9 or 0x0b or 0x0c or 0x0d or 0x0e or 0x0f or 0x10 or >= 0x12 and <= 0x16 or 0x17 or 0x18 or 0x1a or 0x1b or 0x1c or 0x1d or 0x1e or 0x1f or 0x21 or 0x22 or 0x23))
+        if (resumeAfterCallback && current.Type == 0x69 && current.Parameter is not (0 or 1 or 2 or 3 or 4 or 5 or 6 or 7 or 8 or 9 or 0x0b or 0x0c or 0x0d or 0x0e or 0x0f or 0x10 or >= 0x12 and <= 0x16 or 0x17 or 0x18 or 0x1a or 0x1b or 0x1c or 0x1d or 0x1e or 0x1f or 0x21 or 0x22 or 0x23))
             throw new NotSupportedException("World-effect callback 0x69 index needs additional integration."); // recovery-guard: e1-effect-105
         if ((current.Remaining != 0 && current.Type == 0x69 && IsTargetSpell(current.Parameter) || pending.Any(effect => effect.Type == 0x69 && IsTargetSpell(effect.Parameter))) && beginTargetSpell is null)
             throw new NotSupportedException("World-effect Light targeting requires an active input handler."); // recovery-guard: e1-effect-105
-        if (resumeAtCurrent && !SupportedSpeciesSelector(current, image))
+        if (resumeAfterCallback && !SupportedSpeciesSelector(current, image))
             throw new NotSupportedException("World effect 0x7c has an unrecovered species/group selector."); // recovery-guard: e1-effect-124
         if ((current.Remaining != 0 && current.Type == 0x69 && current.Parameter == 4 || pending.Any(effect => effect.Type == 0x69 && effect.Parameter == 4)) && phaseDoor is null)
             throw new NotSupportedException("World-effect Phase Door requires an active level handler."); // recovery-guard: e1-world-expiry
@@ -145,10 +145,10 @@ internal static class WorldEffectQueue
         if ((current.Remaining != 0 && current.Type == 0x69 && current.Parameter == 5 || pending.Any(effect => effect.Type == 0x69 && effect.Parameter == 5)))
             PlayerExpiryQueue.RequireSupported(data, items);
         if ((current.Remaining != 0 && (current.Type == 0x78 || current.Type == 0x69 && current.Parameter == 0x0c) ||
-             resumeAtCurrent && current.Type == 0x69 && current.Parameter == 0x0c ||
+             resumeAfterCallback && current.Type == 0x69 && current.Parameter == 0x0c ||
              pending.Any(effect => effect.Type == 0x78 || effect.Type == 0x69 && effect.Parameter == 0x0c)))
             TimedDamageQueue.RequireSupported(data, items);
-        if ((current.Remaining != 0 && current.Type is 0x7c or 0x7d || resumeAtCurrent && current.Type is 0x7c or 0x7d ||
+        if ((current.Remaining != 0 && current.Type is 0x7c or 0x7d || resumeAfterCallback && current.Type is 0x7c or 0x7d ||
             pending.Any(effect => effect.Type is 0x7c or 0x7d)) && summonCreature is null)
             throw new NotSupportedException("World-effect creature summoning requires the active level handler."); // recovery-guard: e1-world-expiry
         int previousCount = pending.Count; List<string> messages = [];
@@ -165,7 +165,7 @@ internal static class WorldEffectQueue
             } while (SpellAnimationRules.Continue(start, readAnimationClock()));
             ItemStore.Put32(data, 0x4eb2, random);
         }
-        bool suspended; ushort remainingElapsed; bool hasResumableCurrent;
+        bool suspended; ushort remainingElapsed; bool resumeAfterCallbackRequired;
         ExpiringEffectRules.Advance(ref current, pending, elapsed, effect =>
         {
             if (effect.Type is 0x7c or 0x7d)
@@ -254,7 +254,7 @@ internal static class WorldEffectQueue
                     0x1a => effect with { Type = 0x7e },
                     _ => effect
                 };
-            if (effect.Type == 0x90 || IsNativeNoOp(effect.Type)) return;
+            if (effect.Type == 0x90 || IsEpisodeOneNoOp(effect.Type)) return;
             if (effect.Type == 0x69 && effect.Parameter == 0x0b)
             {
                 string? notice = PlayerExpiryQueue.ApplyLevitationSpell(data, items, image, 15, messageMode: 0);
@@ -381,7 +381,11 @@ internal static class WorldEffectQueue
                         messages.Add(ProgressionTextRecovery.Read(image, request));
                 };
                 if (awardNextLevel is null) ExperienceRules.AwardToNextLevelWithoutSpellChoice(data, notify);
-                else awardNextLevel(() => { });
+                else
+                {
+                    awardNextLevel(() => { }, messages);
+                    messages.Clear();
+                }
                 health = unchecked((short)ItemStore.Word(data, 0x4cfc));
                 return;
             }
@@ -454,7 +458,7 @@ internal static class WorldEffectQueue
                 string phrase = OriginalTextRecovery.Read(image, text);
                 messages.Add(narrative[..token] + phrase + narrative[(token + 2)..]);
             }
-        }, hasPendingSpellChoice, resumeAtCurrent, out remainingElapsed, out suspended, out hasResumableCurrent);
+        }, hasPendingSpellChoice, resumeAfterCallback, out remainingElapsed, out suspended, out resumeAfterCallbackRequired);
         ushort handle = ItemStore.Word(data, QueuePointer);
         if (handle != 0 && previousCount != pending.Count)
         {
@@ -468,7 +472,7 @@ internal static class WorldEffectQueue
             }
         }
         Put(data, LocalEffect, current);
-        return (messages.ToArray(), health, suspended, remainingElapsed, hasResumableCurrent);
+        return (messages.ToArray(), health, suspended, remainingElapsed, resumeAfterCallbackRequired);
     }
 
     internal static bool IsTargetSpell(ushort index) => index is 2 or 3 or 6 or 7 or 13 or 15 or 16 or 23 or 24 or 28 or 29 or 31 or 33 or 34 or 35;

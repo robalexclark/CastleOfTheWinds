@@ -504,7 +504,7 @@ public sealed class OpeningGameSession
             }
             string message = requireInput && plan.Route == PlayerStepRoute.Stopped ? "That way is blocked." : "";
             string? merchantNotice = null;
-            bool entryQueuesReturn = false;
+            bool entryQueuesReturn = false, enteredLevel = false;
             bool categoryElevenTrapTypeTwelve = (plan.Flags & 1) != 0 && categories[plan.Terrain] == 11 && obj is not null && (obj[4] & 0x7f) == 12;
             ushort? scheduledElapsed = null;
             foreach (var request in movement.Requests)
@@ -568,7 +568,7 @@ public sealed class OpeningGameSession
                         {
                             if (!TryConnection(target, out ushort destination, out ushort entry)) throw new InvalidDataException("Unresolved area connection.");
                             levels.RequireCanEnter(destination, entry);
-                            levels.Enter(destination, entry);
+                            levels.Enter(destination, entry); enteredLevel = true;
                         }
                         else if (obj[5] >> 2 == 19)
                         {
@@ -585,8 +585,8 @@ public sealed class OpeningGameSession
                                     ItemStore.Put(Data, 0x4d00, unchecked((ushort)(Word(0x4d00) + 1)));
                             }
                             ItemStore.Put(Data, 0x4cfc, Word(0x4cfe));
-                            levels.Enter(destination, entry);
-                            story = new(0x36b, OriginalTextRecovery.Read(image, 0x36b), OriginalTextRecovery.Read(image, 0x157));
+                            levels.Enter(destination, entry); enteredLevel = true;
+                            levels.AfterEntry(() => story = new(0x36b, OriginalTextRecovery.Read(image, 0x36b), OriginalTextRecovery.Read(image, 0x157)));
                         }
                         else if (obj[5] >> 2 == 9)
                         {
@@ -607,8 +607,12 @@ public sealed class OpeningGameSession
             }
             if (bankDeposit is null && !churchOpen && scheduledElapsed is ushort elapsed)
             {
-                if (entryQueuesReturn) { levels.ClearMessages(); levels.AdvanceBeforeQueuedMovement(elapsed); }
-                else Advance(elapsed);
+                levels.AfterEntry(() =>
+                {
+                    if (entryQueuesReturn) { levels.ClearMessages(); levels.AdvanceBeforeQueuedMovement(elapsed); }
+                    else if (enteredLevel) levels.AdvanceTurns(elapsed);
+                    else Advance(elapsed);
+                });
             }
             // The native message window precedes the scheduled return step. Keep its
             // notice when Advance/queued movement starts a new combat message batch.
@@ -636,8 +640,11 @@ public sealed class OpeningGameSession
         levels.RequireCanEnter(destination, entry);
         ushort companion = levels.DetachStairCompanion(action == 9);
         levels.Enter(destination, entry, companion);
-        ushort stairElapsed = ActionCostRules.ScalePercent(50, Word(0x4d18));
-        levels.AdvanceTurns(ActionCostRules.ScaleRatio(stairElapsed, Word(0x4d16), Word(0x4d14)));
+        levels.AfterEntry(() =>
+        {
+            ushort stairElapsed = ActionCostRules.ScalePercent(50, Word(0x4d18));
+            levels.AdvanceTurns(ActionCostRules.ScaleRatio(stairElapsed, Word(0x4d16), Word(0x4d14)));
+        });
         return SnapshotCore("");
     }
 

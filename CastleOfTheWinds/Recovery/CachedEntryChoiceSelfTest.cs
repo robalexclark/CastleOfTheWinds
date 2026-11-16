@@ -1,0 +1,72 @@
+using System.IO.Compression;
+using System.Reflection;
+using System.Text.Json;
+using CastleOfTheWinds.Game;
+using CastleOfTheWinds.Runtime;
+
+namespace CastleOfTheWinds.Recovery;
+
+public static class CachedEntryChoiceSelfTest
+{
+    public static void Run(NeImage[] games)
+    {
+        string evidence = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..", "CastleOfTheWinds/analysis/recovery/episode-1-global-cache-arena-regression.json.gz"));
+        using var file = File.OpenRead(evidence); using var gzip = new GZipStream(file, CompressionMode.Decompress);
+        using var json = JsonDocument.Parse(gzip); var source = json.RootElement.GetProperty("state");
+        byte[] data = Convert.FromHexString(source.GetProperty("data").GetString()!);
+        var records = source.GetProperty("records").EnumerateObject().ToDictionary(p => ushort.Parse(p.Name), p => Convert.FromHexString(p.Value.GetString()!));
+        var objects = new Dictionary<byte, byte[]>(); var handles = new Dictionary<byte, ushort>();
+        for (int index = 1; index < 256; index++)
+        {
+            ushort handle = ItemStore.Word(data, 0x4960 + index * 2);
+            if (handle == 0) continue;
+            objects.Add((byte)index, records[handle]); handles.Add((byte)index, handle); records.Remove(handle);
+        }
+        ushort free = ItemStore.Word(data, 0x4960); byte[] freeRecord = free == 0 ? new byte[8] : records[free];
+        if (free != 0) records.Remove(free);
+        var player = new RecoveredStartingPlayer(data, ItemStore.Word(data, 0x4dea), records, []);
+        var world = new RecoveredOpeningGame(player, (short)ItemStore.Word(data, 0x482), (short)ItemStore.Word(data, 0x480), objects);
+        var session = new OpeningGameSession(games[0], world, false, new Clock(), null, handles, source.GetProperty("nextHandle").GetUInt16());
+        session.RestoreFreeObjectRecord(freeRecord);
+        var caches = source.GetProperty("levelCaches");
+        session.RestoreStepCachePayloads(caches.GetProperty("memory").EnumerateObject().ToDictionary(p => byte.Parse(p.Name), p => Convert.FromHexString(p.Value.GetString()!)),
+            caches.GetProperty("disk").EnumerateObject().ToDictionary(p => ushort.Parse(p.Name), p => Convert.FromHexString(p.Value.GetString()!)),
+            caches.GetProperty("nextCacheHandle").GetUInt16(), caches.GetProperty("nextDiskCacheToken").GetUInt16());
+        var levels = (LevelWorld)typeof(OpeningGameSession).GetField("levels", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(session)!;
+        levels.Enter(10, 0); levels.Enter(9, 2);
+        while (session.Snapshot().Story is not null) session.CloseStory();
+        ItemStore.Put(data, 0x4d04, 1); ItemStore.Put32(data, 0x4d06, 0); ItemStore.Put32(data, 0x4d0a, 0);
+        var memory = (Dictionary<ushort, byte[]>)typeof(LevelWorld).GetField("cache", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(levels)!;
+        byte[] old = memory[10]; Require(ItemStore.Word(old, 14) == 0, "Cached-entry preparation expected an empty pending queue.");
+        byte[] cached = new byte[old.Length + 14]; old.AsSpan(0, 16).CopyTo(cached); old.AsSpan(16).CopyTo(cached.AsSpan(30));
+        uint now = ItemStore.Read32(data, 0x3cfa); ItemStore.Put32(cached, 0, now - 6000);
+        ItemStore.Put(cached, 4, 1); ItemStore.Put(cached, 6, 0x67);
+        for (int offset = 8; offset <= 12; offset += 2) ItemStore.Put(cached, offset, 0);
+        ItemStore.Put(cached, 14, 1); ItemStore.Put(cached, 16, 1); ItemStore.Put(cached, 18, 1); memory[10] = cached;
+        byte[] save = session.EncodeApplicationSave();
+        if (Environment.GetEnvironmentVariable("COTW_PREPARED_ENDING_SAVE_PATH") is { Length: > 0 } path)
+            File.WriteAllBytes(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(path))!, "cached-entry-choice.sav"), save);
+        session = OpeningGameSession.RestoreApplicationSave(games[0], save, timeProvider: new Clock());
+        now = session.Snapshot().Clock;
+        ushort stairTime = ActionCostRules.ScaleRatio(ActionCostRules.ScalePercent(50, ItemStore.Word(session.Data, 0x4d18)), ItemStore.Word(session.Data, 0x4d16), ItemStore.Word(session.Data, 0x4d14));
+        var pending = session.MovePlayerInput(10);
+        Require(pending.Area == 10 && pending.SpellChoice is not null && pending.Clock == now &&
+            ItemStore.Word(session.Data, 0x484) == 1 && (session.Data[0x4eb7] & 128) != 0 && ItemStore.Word(session.Data, 0x4154) != 0 &&
+            ItemStore.Word(session.Data, 0x4de2) == 0x67, "Public stair input did not suspend cached expiry before its entry/caller tail.");
+        try { session.EncodeApplicationSave(); throw new InvalidDataException("Pending cached entry allowed Save As."); } catch (NotSupportedException) { }
+        var completed = session.ChooseSpell(pending.SpellChoice!.Choices[0].Index);
+        Require(completed.SpellChoice is null && completed.Clock == now + stairTime && ItemStore.Word(session.Data, 0x4154) == 0 &&
+            ItemStore.Word(session.Data, 0x484) == 0 && (session.Data[0x4eb7] & 128) == 0,
+            "Completing cached entry duplicated time or retained queue/entry state.");
+        var restored = OpeningGameSession.RestoreApplicationSave(games[0], session.EncodeApplicationSave(), timeProvider: new Clock()).Snapshot();
+        Require(restored.Area == completed.Area && restored.Clock == completed.Clock && restored.Level == completed.Level,
+            "Completed cached entry did not survive application save/reload.");
+        Console.WriteLine("PASS prepared cached-entry stair: pending expiry ownership, spell selection, one caller time charge and save/reload.");
+    }
+    sealed class Clock : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => new(1993, 8, 7, 14, 22, 9, TimeSpan.Zero);
+        public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
+    }
+    static void Require(bool condition, string message) { if (!condition) throw new InvalidDataException(message); }
+}

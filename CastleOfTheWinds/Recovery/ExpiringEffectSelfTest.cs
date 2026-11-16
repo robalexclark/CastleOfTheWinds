@@ -55,10 +55,10 @@ public static class ExpiringEffectSelfTest
         bool releasedAtPause = ExpiringEffectRules.Advance(ref suspendedCurrent, suspendedPending, 10,
             effect => resumedInvocations.Add(effect.Type), () => !suspensionUsed && (suspensionUsed = true),
             false, out ushort remaining, out bool suspended, out bool resumeCurrent);
-        Require(suspended && !releasedAtPause && resumeCurrent && remaining == 8 && suspendedCurrent.Type == 11 && suspendedCurrent.Remaining == 3 &&
-            suspendedPending.Count == 1 && resumedInvocations.SequenceEqual(new ushort[] { 10 }), "Expiry suspension did not preserve the next relative delay.");
+        Require(suspended && !releasedAtPause && resumeCurrent && remaining == 8 && suspendedCurrent.Type == 10 && suspendedCurrent.Remaining == 0 &&
+            suspendedPending.Count == 2 && resumedInvocations.SequenceEqual(new ushort[] { 10 }), "Expiry suspension promoted or removed a successor before callback return.");
         bool releasedAfterResume = ExpiringEffectRules.Advance(ref suspendedCurrent, suspendedPending, remaining,
-            effect => resumedInvocations.Add(effect.Type));
+            effect => resumedInvocations.Add(effect.Type), null, resumeCurrent, out _, out _, out _);
         Require(releasedAfterResume && resumedInvocations.SequenceEqual(new ushort[] { 10, 11, 12 }), "Expiry resume changed callback order or lost elapsed time.");
         suspendedCurrent = new(1, 20, 0, 0, 0); suspendedPending = [new(0, 21, 0, 0, 0)]; resumedInvocations.Clear(); suspensionUsed = false;
         _ = ExpiringEffectRules.Advance(ref suspendedCurrent, suspendedPending, 1, effect => resumedInvocations.Add(effect.Type),
