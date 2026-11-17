@@ -185,7 +185,7 @@ public static class DungeonEntrySelfTest
         try { levels.RequirePlayerRoute(6, ushort.MaxValue); } catch (NotSupportedException error) { level6RandomRefusal = error.Message; }
         if (level6RandomRefusal is not null || !data.SequenceEqual(level6RandomGuard))
             throw new InvalidDataException("Random level6 arrival preflight failed or mutated the current floor.");
-        CheckExplicitEntryRefusalBeforeSourceRelease(levels, store, data);
+        CheckExplicitEntryFailureRollback(levels, store, data);
         WorldScheduler.RequireSupported(levels, store);
         foreach (ushort guarded in Enumerable.Range(7, 14).Select(level => (ushort)level))
             if (levels.CanEnter(guarded, 0) != levels.IsProcedural(guarded) || levels.CanEnterPlayerRoute(guarded, 0) ||
@@ -221,7 +221,7 @@ public static class DungeonEntrySelfTest
 
         Console.WriteLine("PASS dungeon entry: stairs reach levels3–6, procedural random arrivals preflight, wrong explicit links and unsupported fixed trap destinations refuse atomically.");
     }
-    static void CheckExplicitEntryRefusalBeforeSourceRelease(LevelWorld levels, ItemStore store, byte[] data)
+    static void CheckExplicitEntryFailureRollback(LevelWorld levels, ItemStore store, byte[] data)
     {
         var original = System.Text.Json.JsonSerializer.SerializeToElement(levels.StepCachePayloads);
         var memory = original.GetProperty("memory").EnumerateObject().ToDictionary(pair => byte.Parse(pair.Name), pair => Convert.FromHexString(pair.Value.GetString()!));
@@ -244,13 +244,19 @@ public static class DungeonEntrySelfTest
             byte[] before = data.ToArray(); var world = tested.World; ushort next = store.NextHandle;
             var records = store.Records.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
             string payloads = System.Text.Json.JsonSerializer.Serialize(tested.StepCachePayloads);
-            bool refused = false;
-            try { tested.Enter(5, 0); }
-            catch (NotSupportedException error) when (error.Message.Contains("zero-timestamp loaded cache", StringComparison.Ordinal)) { refused = true; }
-            if (!refused || tested.CanEnter(5, 0) || !data.SequenceEqual(before) || !ReferenceEquals(tested.World, world) || store.NextHandle != next ||
+            bool refused = false; int draws = 0;
+            var trace = OriginalRandomRules.Trace;
+            try
+            {
+                OriginalRandomRules.Trace = (_, _, _) => draws++;
+                try { tested.Enter(5, 0); }
+                catch (NotSupportedException error) when (error.Message.Contains("no unused exit", StringComparison.Ordinal)) { refused = true; }
+            }
+            finally { OriginalRandomRules.Trace = trace; }
+            if (!refused || draws != 0 || !tested.CanEnter(5, 0) || !data.SequenceEqual(before) || !ReferenceEquals(tested.World, world) || store.NextHandle != next ||
                 System.Text.Json.JsonSerializer.Serialize(tested.StepCachePayloads) != payloads || records.Count != store.Records.Count ||
                 records.Any(pair => !store.Records.TryGetValue(pair.Key, out var current) || !current.SequenceEqual(pair.Value)))
-                throw new InvalidDataException("Direct explicit entry released source/cache/heap before refusing a zero-timestamp destination.");
+                throw new InvalidDataException("Direct explicit entry retained changes after native1050:0f16 nonterminating room-exit refusal.");
             originalData.CopyTo(data, 0);
         }
         byte[] invalidBefore = data.ToArray(); string invalidCaches = System.Text.Json.JsonSerializer.Serialize(levels.StepCachePayloads);

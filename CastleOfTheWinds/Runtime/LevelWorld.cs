@@ -2586,6 +2586,8 @@ internal sealed class LevelWorld
 
     public void Enter(ushort level, ushort entry, ushort companion = 0) => Enter(level, entry, companion, runeReturn: false);
     void Enter(ushort level, ushort entry, ushort companion, bool runeReturn, bool allowInteractiveEntry = true)
+        => RunAtomically(() => { EnterCore(level, entry, companion, runeReturn, allowInteractiveEntry); return 0; });
+    void EnterCore(ushort level, ushort entry, ushort companion, bool runeReturn, bool allowInteractiveEntry)
     {
         if (runeReturn)
         {
