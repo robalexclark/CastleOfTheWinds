@@ -3847,6 +3847,14 @@ class TurnDriverTest(unittest.TestCase):
                     result, _ = self.compare(request)
                     self.assertEqual(len(result['randomDraws']), 1)
 
+    def test_omitted_operation_matches_explicit_turn_through_native_api_hooks(self):
+        trace=self.traces[0]
+        request=dict(state=trace['before'],input=dict(elapsed=trace['elapsed'],stop=trace['stop']))
+        default_native,default_managed=self.compare(request)
+        explicit_native,explicit_managed=self.compare(dict(request,operation='turn'))
+        self.assertEqual(default_native,explicit_native)
+        self.assertEqual(default_managed,explicit_managed)
+
     def test_existing_default_creature_turns_compare_messages_heap_and_every_rng_draw(self):
         for index, trace in enumerate(self.traces):
             with self.subTest(index=index, species=trace['species']):

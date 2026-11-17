@@ -864,7 +864,7 @@ def step(request):
             cpu.reg_write(UC_X86_REG_IP, return_ip)
             return
         if address == segments[11]['address'] + 0x14ac:
-            if len(native_spell_choices) == len(scripted_spell_choices) and request['operation'] != 'level-enter':
+            if len(native_spell_choices) == len(scripted_spell_choices) and request.get('operation','turn') != 'level-enter':
                 raise ValueError('Native level-up requires another scripted spell choice')
             level = word(0x4d04)
             tier = max(1, level >> 1)
@@ -890,7 +890,7 @@ def step(request):
             return
         if address in env['stubs']:
             module, ordinal = env['stubs'][address]
-            if request['operation']=='level-enter':
+            if request.get('operation','turn')=='level-enter':
                 sp=cpu.reg_read(UC_X86_REG_SP)
                 return_ip,return_cs=struct.unpack('<2H',cpu.mem_read(0xd0000+sp,4))
                 if module==1 and ordinal==51 and (return_cs,return_ip)==(segments[11]['address']>>4,0x14bd):
