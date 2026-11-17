@@ -1,0 +1,948 @@
+{
+  "schemaVersion": 1,
+  "reservationId": "episode-1-rune-same-floor-before-implementation",
+  "createdUtc": "2026-11-17T06:27:01.227049+00:00",
+  "baselineCommit": "e2d485db2c28288cef3c0d7387508ae23a4e7952",
+  "baselineExpectedPrefix": "e2d485db",
+  "owner": "completion_audit",
+  "purpose": "Independent held-out validation for whole same-floor Rune producer and expiry completion; no campaign or general scheduler claim.",
+  "secrecy": {
+    "implementationAgentsMayReadCases": false,
+    "releaseAfter": "implementation and development matrix frozen, before held-out execution",
+    "reportBeforeRelease": [
+      "manifestSha256",
+      "caseCount",
+      "dimensionNames"
+    ]
+  },
+  "frozen": true,
+  "retireOrReplaceFailures": false,
+  "existingFrozen12Touched": false,
+  "selectedWithoutExecution": true,
+  "evidenceGenerationAllowed": false,
+  "sourceReferences": [
+    {
+      "path": "analysis/check_opening_world.py",
+      "sha256": "81d242d04439716a5bd61b1ff1252f6cbea8b36efa3d913d4876eda82c3fa6f8"
+    },
+    {
+      "path": "analysis/native_episode_one.py",
+      "sha256": "e988a4598a925401572a2c23d8cde08726bc12bf51ab82c428a59e11a57d01a4"
+    },
+    {
+      "path": "analysis/test_turn_driver.py",
+      "sha256": "04230df57b0105eac8e98498eda5ff9a5a8f4e9e3e3daffed7c5b4d5762bef66"
+    },
+    {
+      "path": "analysis/check_church_dialog_http.py",
+      "sha256": "cf5f7883316987f99990348fdfdcc9ec089d16035d9dd2ea1dfef1cbd179fa1d"
+    },
+    {
+      "path": "analysis/check_rune_of_return.py",
+      "sha256": "6552900bb48b7b2b444d3e74d48b98ec0ed35f4802f0c4acf23a717e5a53c46e"
+    },
+    {
+      "path": "evidence/ghidra/identify-spell-cast-episode-1.json.gz",
+      "sha256": "608f4436203311c765457192a47b690b154ba951fc15d64622984da9cb00c08e"
+    },
+    {
+      "path": "evidence/ghidra/episode-1-timed-effects/1080_070a-FUN_1080_070a.asm",
+      "sha256": "c19f42a90fea61b59495004df36eca6b5bb29d0b2d9e345b55f8f4866f603314"
+    }
+  ],
+  "recipes": {
+    "native-fixed-area-constructor": {
+      "source": "analysis/check_opening_world.py original constructor sequence, not the fixture-writing main",
+      "nativeEntries": [
+        "1000:3194..32f7",
+        "1050:0000",
+        "1050:0494"
+      ],
+      "method": "Reconstruct the existing successful native New Game/level-table/opening constructor recipe with reserved attributes/clock; obtain requested fixed0/1/2 by original1050:0494 and coherent original map/object/player state. Export only in memory. Set reserved difficulty and RNG before producer. Never run capture writers."
+    },
+    "existing-native-fixed2-with-original-fixed-entry": {
+      "source": "evidence/ghidra/identify-spell-cast-episode-1.json.gz /traces/0/before",
+      "method": "Read original valid fixed2 state, normalize nextHandle as existing test loader does, use original1050:0494 to construct the requested shipped fixed area. Do not relabel area/map bytes. Retain coherent heap/map/cache metadata, then reserved difficulty/RNG before producer."
+    },
+    "queueLayouts": {
+      "empty": "No other player effect record.",
+      "prior-native-noop": "Insert a native-supported type0 record through1080:0000 before producer with duration1; do not write synthetic queue bytes.",
+      "following-native-noop": "After native126 producer inserts Rune127, insert supported type0 through1080:0000 at current Rune remaining duration plus1; verify original promotion/free after Rune expires."
+    },
+    "producers": {
+      "native1080:070a/type126": "Invoke original070a with the native126 tuple(0,0,0,0,0,126); this generates Rune delay via original0314 and queue insertion0000. Compare producer and expiry separately and composed.",
+      "temple-service-D2": "Use actual original opening Temple approach and church-visit serviceD2; assert sufficient initial funds; close normally, then ordinary wait/movement until its produced Rune expires. No raw fee or queue fabrication.",
+      "factory-kind2-subtype10-scroll": "Original1068:07c2 constructs kind2/subtype10 in ordinary usable mode; insert into legitimate inventory and invoke whole native item-use command, including menu/mapping and finalizer. Continue ordinary inputs to expiry.",
+      "learned-spell26": "Teach through original effect104, restore legitimate mana capacity through original progression helper if needed, invoke original10a8:00e4 index26 with explicit overdraw choice when required; retain actual mana/clock/queue outputs and advance to expiry."
+    },
+    "positiveCaches": "Create caches through original1050:0494 and existing native cache writer/reader paths; no descriptor-only markers. If a specified existing helper cannot express a recipe, record a named harness limitation and keep the case reserved/unvalidated; do not replace it."
+  },
+  "validationContract": {
+    "executeReservedCasesOnce": "Run after implementation/development tests frozen; any rerun must retain identical specification and document harness-only correction.",
+    "inputRules": [
+      "Assert actual source area/map consistency and descriptor conditions before comparing.",
+      "Do not derive seeds, attributes or clock values from passing results.",
+      "Do not use implementation output as expected native state.",
+      "Do not run campaign acceptance or reset D1 allowance.",
+      "Do not read, replay or edit existing frozen12 reservation."
+    ],
+    "tierA": [
+      "complete logical gameplay data",
+      "map and object records",
+      "player/equipment/inventory",
+      "world/player effect queues and promotion",
+      "native clock/calendar",
+      "ordered messages",
+      "ordered RNG draws/count",
+      "Rune0508 clearance",
+      "input continuation and command costs",
+      "fresh-process application save roundtrip in public whole-Temple case"
+    ],
+    "tierB": [
+      "logical heap identity/order/count and actual allocation/free effects",
+      "real memory/disk cache payloads and metadata"
+    ],
+    "tierC": "Only existing explicitly documented range-specific presentation exclusions; no new masks to obtain parity.",
+    "sameFloorExpected": [
+      "destination remains current valid fixed area",
+      "no1050:0494 destination load at expiry",
+      "original2b3 use and2b4 expiry notices unless native Helm branch is explicitly tested",
+      "native current/pending queue ownership and flags complete exactly once",
+      "no payment, mana, item or elapsed-time refund/duplication",
+      "normal input and save become available after completion"
+    ],
+    "failureClassification": [
+      "genuine gameplay mismatch: retain case, add regression/ledger and fix rule",
+      "valid native outcome: compare actual outcome, retain case",
+      "harness limitation: name address/operation, keep unvalidated until fixed; never retire or rotate"
+    ],
+    "completionMetric": "validated cases /24 plus zero gameplay mismatches; fixture/pass counts are not completion"
+  },
+  "cases": [
+    {
+      "id": "e1-rune-heldout-01",
+      "status": "reserved-not-run",
+      "kind": "same-floor-expiry",
+      "sourceRecipe": "native-fixed-area-constructor",
+      "area": 0,
+      "difficulty": 0,
+      "attributes": [
+        60,
+        60,
+        40,
+        40
+      ],
+      "fixedClockUtc": "1996-02-29T00:00:17+00:00",
+      "timezone": "UTC",
+      "rngState": 1562024753,
+      "producer": "native1080:070a/type126",
+      "queueLayout": "empty",
+      "preparation": {
+        "phase": 1,
+        "shallowCacheDescriptors": "all-zero",
+        "deepCacheDescriptors": "all-zero",
+        "resolvePendingUi": "explicit-original-choice-only",
+        "sourceCharacter": "new-native-inventory-or-declared-existing-native-state",
+        "excludeUnrelatedDueActors": true
+      },
+      "control": null,
+      "expectedDestination": "same-current-area",
+      "expectedOutcome": "complete-native-managed-gameplay-and-structural-parity",
+      "validationAttempt": null,
+      "limitations": []
+    },
+    {
+      "id": "e1-rune-heldout-02",
+      "status": "reserved-not-run",
+      "kind": "same-floor-expiry",
+      "sourceRecipe": "native-fixed-area-constructor",
+      "area": 0,
+      "difficulty": 1,
+      "attributes": [
+        40,
+        60,
+        60,
+        40
+      ],
+      "fixedClockUtc": "2000-12-31T19:47:23+00:00",
+      "timezone": "UTC",
+      "rngState": 3354756961,
+      "producer": "native1080:070a/type126",
+      "queueLayout": "prior-native-noop",
+      "preparation": {
+        "phase": 1,
+        "shallowCacheDescriptors": "all-zero",
+        "deepCacheDescriptors": "all-zero",
+        "resolvePendingUi": "explicit-original-choice-only",
+        "sourceCharacter": "new-native-inventory-or-declared-existing-native-state",
+        "excludeUnrelatedDueActors": true
+      },
+      "control": null,
+      "expectedDestination": "same-current-area",
+      "expectedOutcome": "complete-native-managed-gameplay-and-structural-parity",
+      "validationAttempt": null,
+      "limitations": []
+    },
+    {
+      "id": "e1-rune-heldout-03",
+      "status": "reserved-not-run",
+      "kind": "same-floor-expiry",
+      "sourceRecipe": "native-fixed-area-constructor",
+      "area": 0,
+      "difficulty": 2,
+      "attributes": [
+        45,
+        45,
+        45,
+        45
+      ],
+      "fixedClockUtc": "1998-06-12T07:13:58+00:00",
+      "timezone": "UTC",
+      "rngState": 1733119342,
+      "producer": "native1080:070a/type126",
+      "queueLayout": "following-native-noop",
+      "preparation": {
+        "phase": 1,
+        "shallowCacheDescriptors": "all-zero",
+        "deepCacheDescriptors": "all-zero",
+        "resolvePendingUi": "explicit-original-choice-only",
+        "sourceCharacter": "new-native-inventory-or-declared-existing-native-state",
+        "excludeUnrelatedDueActors": true
+      },
+      "control": null,
+      "expectedDestination": "same-current-area",
+      "expectedOutcome": "complete-native-managed-gameplay-and-structural-parity",
+      "validationAttempt": null,
+      "limitations": []
+    },
+    {
+      "id": "e1-rune-heldout-04",
+      "status": "reserved-not-run",
+      "kind": "same-floor-expiry",
+      "sourceRecipe": "native-fixed-area-constructor",
+      "area": 0,
+      "difficulty": 3,
+      "attributes": [
+        72,
+        45,
+        72,
+        41
+      ],
+      "fixedClockUtc": "1994-02-28T23:59:41+00:00",
+      "timezone": "UTC",
+      "rngState": 748032050,
+      "producer": "native1080:070a/type126",
+      "queueLayout": "empty",
+      "preparation": {
+        "phase": 1,
+        "shallowCacheDescriptors": "all-zero",
+        "deepCacheDescriptors": "all-zero",
+        "resolvePendingUi": "explicit-original-choice-only",
+        "sourceCharacter": "new-native-inventory-or-declared-existing-native-state",
+        "excludeUnrelatedDueActors": true
+      },
+      "control": null,
+      "expectedDestination": "same-current-area",
+      "expectedOutcome": "complete-native-managed-gameplay-and-structural-parity",
+      "validationAttempt": null,
+      "limitations": []
+    },
+    {
+      "id": "e1-rune-heldout-05",
+      "status": "reserved-not-run",
+      "kind": "same-floor-expiry",
+      "sourceRecipe": "native-fixed-area-constructor",
+      "area": 1,
+      "difficulty": 0,
+      "attributes": [
+        60,
+        60,
+        40,
+        40
+      ],
+      "fixedClockUtc": "1996-02-29T00:00:17+00:00",
+      "timezone": "UTC",
+      "rngState": 402987034,
+      "producer": "native1080:070a/type126",
+      "queueLayout": "prior-native-noop",
+      "preparation": {
+        "phase": 1,
+        "shallowCacheDescriptors": "all-zero",
+        "deepCacheDescriptors": "all-zero",
+        "resolvePendingUi": "explicit-original-choice-only",
+        "sourceCharacter": "new-native-inventory-or-declared-existing-native-state",
+        "excludeUnrelatedDueActors": true
+      },
+      "control": null,
+      "expectedDestination": "same-current-area",
+      "expectedOutcome": "complete-native-managed-gameplay-and-structural-parity",
+      "validationAttempt": null,
+      "limitations": []
+    },
+    {
+      "id": "e1-rune-heldout-06",
+      "status": "reserved-not-run",
+      "kind": "same-floor-expiry",
+      "sourceRecipe": "native-fixed-area-constructor",
+      "area": 1,
+      "difficulty": 1,
+      "attributes": [
+        40,
+        60,
+        60,
+        40
+      ],
+      "fixedClockUtc": "2000-12-31T19:47:23+00:00",
+      "timezone": "UTC",
+      "rngState": 2646597484,
+      "producer": "native1080:070a/type126",
+      "queueLayout": "following-native-noop",
+      "preparation": {
+        "phase": 1,
+        "shallowCacheDescriptors": "all-zero",
+        "deepCacheDescriptors": "all-zero",
+        "resolvePendingUi": "explicit-original-choice-only",
+        "sourceCharacter": "new-native-inventory-or-declared-existing-native-state",
+        "excludeUnrelatedDueActors": true
+      },
+      "control": null,
+      "expectedDestination": "same-current-area",
+      "expectedOutcome": "complete-native-managed-gameplay-and-structural-parity",
+      "validationAttempt": null,
+      "limitations": []
+    },
+    {
+      "id": "e1-rune-heldout-07",
+      "status": "reserved-not-run",
+      "kind": "same-floor-expiry",
+      "sourceRecipe": "native-fixed-area-constructor",
+      "area": 1,
+      "difficulty": 2,
+      "attributes": [
+        45,
+        45,
+        45,
+        45
+      ],
+      "fixedClockUtc": "1998-06-12T07:13:58+00:00",
+      "timezone": "UTC",
+      "rngState": 112456091,
+      "producer": "native1080:070a/type126",
+      "queueLayout": "empty",
+      "preparation": {
+        "phase": 1,
+        "shallowCacheDescriptors": "all-zero",
+        "deepCacheDescriptors": "all-zero",
+        "resolvePendingUi": "explicit-original-choice-only",
+        "sourceCharacter": "new-native-inventory-or-declared-existing-native-state",
+        "excludeUnrelatedDueActors": true
+      },
+      "control": null,
+      "expectedDestination": "same-current-area",
+      "expectedOutcome": "complete-native-managed-gameplay-and-structural-parity",
+      "validationAttempt": null,
+      "limitations": []
+    },
+    {
+      "id": "e1-rune-heldout-08",
+      "status": "reserved-not-run",
+      "kind": "same-floor-expiry",
+      "sourceRecipe": "native-fixed-area-constructor",
+      "area": 1,
+      "difficulty": 3,
+      "attributes": [
+        72,
+        45,
+        72,
+        41
+      ],
+      "fixedClockUtc": "1994-02-28T23:59:41+00:00",
+      "timezone": "UTC",
+      "rngState": 3282355930,
+      "producer": "native1080:070a/type126",
+      "queueLayout": "prior-native-noop",
+      "preparation": {
+        "phase": 1,
+        "shallowCacheDescriptors": "all-zero",
+        "deepCacheDescriptors": "all-zero",
+        "resolvePendingUi": "explicit-original-choice-only",
+        "sourceCharacter": "new-native-inventory-or-declared-existing-native-state",
+        "excludeUnrelatedDueActors": true
+      },
+      "control": null,
+      "expectedDestination": "same-current-area",
+      "expectedOutcome": "complete-native-managed-gameplay-and-structural-parity",
+      "validationAttempt": null,
+      "limitations": []
+    },
+    {
+      "id": "e1-rune-heldout-09",
+      "status": "reserved-not-run",
+      "kind": "same-floor-expiry",
+      "sourceRecipe": "native-fixed-area-constructor",
+      "area": 2,
+      "difficulty": 0,
+      "attributes": [
+        60,
+        60,
+        40,
+        40
+      ],
+      "fixedClockUtc": "1996-02-29T00:00:17+00:00",
+      "timezone": "UTC",
+      "rngState": 3328173886,
+      "producer": "native1080:070a/type126",
+      "queueLayout": "following-native-noop",
+      "preparation": {
+        "phase": 1,
+        "shallowCacheDescriptors": "all-zero",
+        "deepCacheDescriptors": "all-zero",
+        "resolvePendingUi": "explicit-original-choice-only",
+        "sourceCharacter": "new-native-inventory-or-declared-existing-native-state",
+        "excludeUnrelatedDueActors": true
+      },
+      "control": null,
+      "expectedDestination": "same-current-area",
+      "expectedOutcome": "complete-native-managed-gameplay-and-structural-parity",
+      "validationAttempt": null,
+      "limitations": []
+    },
+    {
+      "id": "e1-rune-heldout-10",
+      "status": "reserved-not-run",
+      "kind": "same-floor-expiry",
+      "sourceRecipe": "native-fixed-area-constructor",
+      "area": 2,
+      "difficulty": 1,
+      "attributes": [
+        40,
+        60,
+        60,
+        40
+      ],
+      "fixedClockUtc": "2000-12-31T19:47:23+00:00",
+      "timezone": "UTC",
+      "rngState": 4189607799,
+      "producer": "native1080:070a/type126",
+      "queueLayout": "empty",
+      "preparation": {
+        "phase": 1,
+        "shallowCacheDescriptors": "all-zero",
+        "deepCacheDescriptors": "all-zero",
+        "resolvePendingUi": "explicit-original-choice-only",
+        "sourceCharacter": "new-native-inventory-or-declared-existing-native-state",
+        "excludeUnrelatedDueActors": true
+      },
+      "control": null,
+      "expectedDestination": "same-current-area",
+      "expectedOutcome": "complete-native-managed-gameplay-and-structural-parity",
+      "validationAttempt": null,
+      "limitations": []
+    },
+    {
+      "id": "e1-rune-heldout-11",
+      "status": "reserved-not-run",
+      "kind": "same-floor-expiry",
+      "sourceRecipe": "native-fixed-area-constructor",
+      "area": 2,
+      "difficulty": 2,
+      "attributes": [
+        45,
+        45,
+        45,
+        45
+      ],
+      "fixedClockUtc": "1998-06-12T07:13:58+00:00",
+      "timezone": "UTC",
+      "rngState": 4063547160,
+      "producer": "native1080:070a/type126",
+      "queueLayout": "prior-native-noop",
+      "preparation": {
+        "phase": 1,
+        "shallowCacheDescriptors": "all-zero",
+        "deepCacheDescriptors": "all-zero",
+        "resolvePendingUi": "explicit-original-choice-only",
+        "sourceCharacter": "new-native-inventory-or-declared-existing-native-state",
+        "excludeUnrelatedDueActors": true
+      },
+      "control": null,
+      "expectedDestination": "same-current-area",
+      "expectedOutcome": "complete-native-managed-gameplay-and-structural-parity",
+      "validationAttempt": null,
+      "limitations": []
+    },
+    {
+      "id": "e1-rune-heldout-12",
+      "status": "reserved-not-run",
+      "kind": "same-floor-expiry",
+      "sourceRecipe": "native-fixed-area-constructor",
+      "area": 2,
+      "difficulty": 3,
+      "attributes": [
+        72,
+        45,
+        72,
+        41
+      ],
+      "fixedClockUtc": "1994-02-28T23:59:41+00:00",
+      "timezone": "UTC",
+      "rngState": 1347205937,
+      "producer": "native1080:070a/type126",
+      "queueLayout": "following-native-noop",
+      "preparation": {
+        "phase": 1,
+        "shallowCacheDescriptors": "all-zero",
+        "deepCacheDescriptors": "all-zero",
+        "resolvePendingUi": "explicit-original-choice-only",
+        "sourceCharacter": "new-native-inventory-or-declared-existing-native-state",
+        "excludeUnrelatedDueActors": true
+      },
+      "control": null,
+      "expectedDestination": "same-current-area",
+      "expectedOutcome": "complete-native-managed-gameplay-and-structural-parity",
+      "validationAttempt": null,
+      "limitations": []
+    },
+    {
+      "id": "e1-rune-heldout-13",
+      "status": "reserved-not-run",
+      "kind": "whole-producer-through-expiry",
+      "sourceRecipe": "native-fixed-area-constructor",
+      "area": 0,
+      "difficulty": 1,
+      "attributes": [
+        60,
+        60,
+        40,
+        40
+      ],
+      "fixedClockUtc": "1996-02-29T00:00:17+00:00",
+      "timezone": "UTC",
+      "rngState": 3127701051,
+      "producer": "temple-service-D2",
+      "queueLayout": "empty",
+      "preparation": {
+        "phase": 1,
+        "shallowCacheDescriptors": "all-zero",
+        "deepCacheDescriptors": "all-zero",
+        "resolvePendingUi": "explicit-original-choice-only",
+        "sourceCharacter": "new-native-inventory-or-declared-existing-native-state",
+        "excludeUnrelatedDueActors": true
+      },
+      "control": null,
+      "expectedDestination": "same-current-area",
+      "expectedOutcome": "complete-native-managed-gameplay-and-structural-parity",
+      "validationAttempt": null,
+      "limitations": []
+    },
+    {
+      "id": "e1-rune-heldout-14",
+      "status": "reserved-not-run",
+      "kind": "whole-producer-through-expiry",
+      "sourceRecipe": "native-fixed-area-constructor",
+      "area": 0,
+      "difficulty": 2,
+      "attributes": [
+        40,
+        60,
+        60,
+        40
+      ],
+      "fixedClockUtc": "2000-12-31T19:47:23+00:00",
+      "timezone": "UTC",
+      "rngState": 2279687229,
+      "producer": "temple-service-D2",
+      "queueLayout": "following-native-noop",
+      "preparation": {
+        "phase": 1,
+        "shallowCacheDescriptors": "all-zero",
+        "deepCacheDescriptors": "all-zero",
+        "resolvePendingUi": "explicit-original-choice-only",
+        "sourceCharacter": "new-native-inventory-or-declared-existing-native-state",
+        "excludeUnrelatedDueActors": true
+      },
+      "control": null,
+      "expectedDestination": "same-current-area",
+      "expectedOutcome": "complete-native-managed-gameplay-and-structural-parity",
+      "validationAttempt": null,
+      "limitations": []
+    },
+    {
+      "id": "e1-rune-heldout-15",
+      "status": "reserved-not-run",
+      "kind": "whole-producer-through-expiry",
+      "sourceRecipe": "native-fixed-area-constructor",
+      "area": 2,
+      "difficulty": 1,
+      "attributes": [
+        45,
+        45,
+        45,
+        45
+      ],
+      "fixedClockUtc": "1998-06-12T07:13:58+00:00",
+      "timezone": "UTC",
+      "rngState": 3170830510,
+      "producer": "factory-kind2-subtype10-scroll",
+      "queueLayout": "empty",
+      "preparation": {
+        "phase": 1,
+        "shallowCacheDescriptors": "all-zero",
+        "deepCacheDescriptors": "all-zero",
+        "resolvePendingUi": "explicit-original-choice-only",
+        "sourceCharacter": "new-native-inventory-or-declared-existing-native-state",
+        "excludeUnrelatedDueActors": true
+      },
+      "control": null,
+      "expectedDestination": "same-current-area",
+      "expectedOutcome": "complete-native-managed-gameplay-and-structural-parity",
+      "validationAttempt": null,
+      "limitations": []
+    },
+    {
+      "id": "e1-rune-heldout-16",
+      "status": "reserved-not-run",
+      "kind": "whole-producer-through-expiry",
+      "sourceRecipe": "native-fixed-area-constructor",
+      "area": 2,
+      "difficulty": 2,
+      "attributes": [
+        72,
+        45,
+        72,
+        41
+      ],
+      "fixedClockUtc": "1994-02-28T23:59:41+00:00",
+      "timezone": "UTC",
+      "rngState": 2568297054,
+      "producer": "factory-kind2-subtype10-scroll",
+      "queueLayout": "following-native-noop",
+      "preparation": {
+        "phase": 1,
+        "shallowCacheDescriptors": "all-zero",
+        "deepCacheDescriptors": "all-zero",
+        "resolvePendingUi": "explicit-original-choice-only",
+        "sourceCharacter": "new-native-inventory-or-declared-existing-native-state",
+        "excludeUnrelatedDueActors": true
+      },
+      "control": null,
+      "expectedDestination": "same-current-area",
+      "expectedOutcome": "complete-native-managed-gameplay-and-structural-parity",
+      "validationAttempt": null,
+      "limitations": []
+    },
+    {
+      "id": "e1-rune-heldout-17",
+      "status": "reserved-not-run",
+      "kind": "whole-producer-through-expiry",
+      "sourceRecipe": "native-fixed-area-constructor",
+      "area": 2,
+      "difficulty": 1,
+      "attributes": [
+        60,
+        60,
+        40,
+        40
+      ],
+      "fixedClockUtc": "1996-02-29T00:00:17+00:00",
+      "timezone": "UTC",
+      "rngState": 673920239,
+      "producer": "learned-spell26",
+      "queueLayout": "empty",
+      "preparation": {
+        "phase": 1,
+        "shallowCacheDescriptors": "all-zero",
+        "deepCacheDescriptors": "all-zero",
+        "resolvePendingUi": "explicit-original-choice-only",
+        "sourceCharacter": "new-native-inventory-or-declared-existing-native-state",
+        "excludeUnrelatedDueActors": true
+      },
+      "control": null,
+      "expectedDestination": "same-current-area",
+      "expectedOutcome": "complete-native-managed-gameplay-and-structural-parity",
+      "validationAttempt": null,
+      "limitations": []
+    },
+    {
+      "id": "e1-rune-heldout-18",
+      "status": "reserved-not-run",
+      "kind": "whole-producer-through-expiry",
+      "sourceRecipe": "native-fixed-area-constructor",
+      "area": 2,
+      "difficulty": 2,
+      "attributes": [
+        40,
+        60,
+        60,
+        40
+      ],
+      "fixedClockUtc": "2000-12-31T19:47:23+00:00",
+      "timezone": "UTC",
+      "rngState": 965703517,
+      "producer": "learned-spell26",
+      "queueLayout": "following-native-noop",
+      "preparation": {
+        "phase": 1,
+        "shallowCacheDescriptors": "all-zero",
+        "deepCacheDescriptors": "all-zero",
+        "resolvePendingUi": "explicit-original-choice-only",
+        "sourceCharacter": "new-native-inventory-or-declared-existing-native-state",
+        "excludeUnrelatedDueActors": true
+      },
+      "control": null,
+      "expectedDestination": "same-current-area",
+      "expectedOutcome": "complete-native-managed-gameplay-and-structural-parity",
+      "validationAttempt": null,
+      "limitations": []
+    },
+    {
+      "id": "e1-rune-heldout-19",
+      "status": "reserved-not-run",
+      "kind": "same-floor-boundary-control",
+      "sourceRecipe": "existing-native-fixed2-with-original-fixed-entry",
+      "area": 7,
+      "difficulty": 0,
+      "attributes": [
+        45,
+        45,
+        45,
+        45
+      ],
+      "fixedClockUtc": "1998-06-12T07:13:58+00:00",
+      "timezone": "UTC",
+      "rngState": 187821245,
+      "producer": "native1080:070a/type126",
+      "queueLayout": "empty",
+      "preparation": {
+        "phase": 1,
+        "shallowCacheDescriptors": "all-zero",
+        "deepCacheDescriptors": "all-zero",
+        "resolvePendingUi": "explicit-original-choice-only",
+        "sourceCharacter": "new-native-inventory-or-declared-existing-native-state",
+        "excludeUnrelatedDueActors": true
+      },
+      "control": null,
+      "expectedDestination": "same-current-area",
+      "expectedOutcome": "complete-native-managed-gameplay-and-structural-parity",
+      "validationAttempt": null,
+      "limitations": []
+    },
+    {
+      "id": "e1-rune-heldout-20",
+      "status": "reserved-not-run",
+      "kind": "same-floor-boundary-control",
+      "sourceRecipe": "existing-native-fixed2-with-original-fixed-entry",
+      "area": 8,
+      "difficulty": 1,
+      "attributes": [
+        72,
+        45,
+        72,
+        41
+      ],
+      "fixedClockUtc": "1994-02-28T23:59:41+00:00",
+      "timezone": "UTC",
+      "rngState": 3798716888,
+      "producer": "native1080:070a/type126",
+      "queueLayout": "empty",
+      "preparation": {
+        "phase": 1,
+        "shallowCacheDescriptors": "all-zero",
+        "deepCacheDescriptors": "all-zero",
+        "resolvePendingUi": "explicit-original-choice-only",
+        "sourceCharacter": "new-native-inventory-or-declared-existing-native-state",
+        "excludeUnrelatedDueActors": true
+      },
+      "control": null,
+      "expectedDestination": "same-current-area",
+      "expectedOutcome": "complete-native-managed-gameplay-and-structural-parity",
+      "validationAttempt": null,
+      "limitations": []
+    },
+    {
+      "id": "e1-rune-heldout-21",
+      "status": "reserved-not-run",
+      "kind": "same-floor-boundary-control",
+      "sourceRecipe": "existing-native-fixed2-with-original-fixed-entry",
+      "area": 9,
+      "difficulty": 2,
+      "attributes": [
+        60,
+        60,
+        40,
+        40
+      ],
+      "fixedClockUtc": "1996-02-29T00:00:17+00:00",
+      "timezone": "UTC",
+      "rngState": 2093781389,
+      "producer": "native1080:070a/type126",
+      "queueLayout": "empty",
+      "preparation": {
+        "phase": 1,
+        "shallowCacheDescriptors": "all-zero",
+        "deepCacheDescriptors": "all-zero",
+        "resolvePendingUi": "explicit-original-choice-only",
+        "sourceCharacter": "new-native-inventory-or-declared-existing-native-state",
+        "excludeUnrelatedDueActors": true
+      },
+      "control": null,
+      "expectedDestination": "same-current-area",
+      "expectedOutcome": "complete-native-managed-gameplay-and-structural-parity",
+      "validationAttempt": null,
+      "limitations": []
+    },
+    {
+      "id": "e1-rune-heldout-22",
+      "status": "reserved-not-run",
+      "kind": "same-floor-boundary-control",
+      "sourceRecipe": "existing-native-fixed2-with-original-fixed-entry",
+      "area": 21,
+      "difficulty": 2,
+      "attributes": [
+        40,
+        60,
+        60,
+        40
+      ],
+      "fixedClockUtc": "2000-12-31T19:47:23+00:00",
+      "timezone": "UTC",
+      "rngState": 3208605084,
+      "producer": "native1080:070a/type126",
+      "queueLayout": "empty",
+      "preparation": {
+        "phase": 1,
+        "shallowCacheDescriptors": "all-zero",
+        "deepCacheDescriptors": "all-zero",
+        "resolvePendingUi": "explicit-original-choice-only",
+        "sourceCharacter": "new-native-inventory-or-declared-existing-native-state",
+        "excludeUnrelatedDueActors": true
+      },
+      "control": null,
+      "expectedDestination": "same-current-area",
+      "expectedOutcome": "complete-native-managed-gameplay-and-structural-parity",
+      "validationAttempt": null,
+      "limitations": []
+    },
+    {
+      "id": "e1-rune-heldout-23",
+      "status": "reserved-not-run",
+      "kind": "positive-shallow-cache-control",
+      "sourceRecipe": "native-fixed-area-constructor",
+      "area": 2,
+      "difficulty": 0,
+      "attributes": [
+        45,
+        45,
+        45,
+        45
+      ],
+      "fixedClockUtc": "1998-06-12T07:13:58+00:00",
+      "timezone": "UTC",
+      "rngState": 4238530557,
+      "producer": "factory-kind2-subtype10-scroll",
+      "queueLayout": "empty",
+      "preparation": {
+        "phase": 1,
+        "shallowCacheDescriptors": "all-zero",
+        "deepCacheDescriptors": "all-zero",
+        "resolvePendingUi": "explicit-original-choice-only",
+        "sourceCharacter": "new-native-inventory-or-declared-existing-native-state",
+        "excludeUnrelatedDueActors": true
+      },
+      "control": {
+        "cacheRecipe": "original1050:0494 construct3, then5, return2; retain real cache payloads",
+        "highestCachedFloor": 5,
+        "expectedDestination": 5,
+        "cacheStorage": "memory"
+      },
+      "expectedDestination": 5,
+      "expectedOutcome": "complete-native-managed-gameplay-and-structural-parity",
+      "validationAttempt": null,
+      "limitations": []
+    },
+    {
+      "id": "e1-rune-heldout-24",
+      "status": "reserved-not-run",
+      "kind": "positive-shallow-cache-control",
+      "sourceRecipe": "native-fixed-area-constructor",
+      "area": 1,
+      "difficulty": 3,
+      "attributes": [
+        72,
+        45,
+        72,
+        41
+      ],
+      "fixedClockUtc": "1994-02-28T23:59:41+00:00",
+      "timezone": "UTC",
+      "rngState": 258182124,
+      "producer": "native1080:070a/type126",
+      "queueLayout": "empty",
+      "preparation": {
+        "phase": 1,
+        "shallowCacheDescriptors": "all-zero",
+        "deepCacheDescriptors": "all-zero",
+        "resolvePendingUi": "explicit-original-choice-only",
+        "sourceCharacter": "new-native-inventory-or-declared-existing-native-state",
+        "excludeUnrelatedDueActors": true
+      },
+      "control": {
+        "cacheRecipe": "original1050:0494 construct3, then6, return1; move highest cache through native writer/reader disk representation",
+        "highestCachedFloor": 6,
+        "expectedDestination": 6,
+        "cacheStorage": "disk"
+      },
+      "expectedDestination": 6,
+      "expectedOutcome": "complete-native-managed-gameplay-and-structural-parity",
+      "validationAttempt": null,
+      "limitations": []
+    }
+  ],
+  "validationAttempts": [],
+  "validationReadiness": {
+    "reviewedUtc": "2026-11-17T06:45:12.333198+00:00",
+    "originalReservationSha256": "50cf7559524b46cfb85262441d6ebebad3e3aa753fd241cc82c80f6863fe7956",
+    "immutableCaseSpecificationsSha256": "8256798da6ed0007bbcb6fc1b9888e8b3ad96c58fb99a4953a9d2836ba6c64e9",
+    "implementationReview": {
+      "baselineCommit": "e2d485db2c28288cef3c0d7387508ae23a4e7952",
+      "path": "Runtime/LevelWorld.cs",
+      "workingDiffSha256": "8c0f4435b97da07f3e046498876571ca3764883c29f81ddae2d2b7c7594814cc",
+      "result": "Static review matches original valid-area selector and recovered same-floor gameplay tail; not a held-out execution result."
+    },
+    "reservedCaseCount": 24,
+    "executedCaseCount": 0,
+    "validatedCaseCount": 0,
+    "existingInterfaceExecutableCaseCount": 0,
+    "status": "unexecuted-named-harness-limitations",
+    "caseStatusesChanged": false,
+    "casesRetiredOrReplaced": false,
+    "failureRotationAllowed": false,
+    "nativeOrManagedReservedCasesExecuted": false,
+    "sourceFixturesCreatedOrModified": false,
+    "existingFrozen12Accessed": false,
+    "missingHarnessOperations": [
+      {
+        "nativeAddress": "1000:3194..32f7 ->1050:0000/0494",
+        "operation": "Fresh fixed-world native construction and state export with reserved attributes and startup-clock inputs.",
+        "limitation": "The original constructor recipe exists, but the shared JSON interface has no such exporter. The procedural construct-dungeon wrapper is a different source and accesses other reservations; it must not be substituted."
+      },
+      {
+        "nativeAddress": "1080:070a case126 ->1080:0000",
+        "operation": "Direct native126 producer and corresponding managed callback over the same state/RNG interface.",
+        "limitation": "The shared JSON drivers expose producer callers and queue operations, not this exact direct callback. Replacing the invocation with a scroll or world-queue wrapper would change the reserved input."
+      },
+      {
+        "nativeAddress": "1050:0494 and native level-cache writer/reader",
+        "operation": "Actual native memory-to-disk cache spill specified by the reserved recipe.",
+        "limitation": "Existing disk tests move complete native-written payloads into virtual disk input storage; they do not execute a native spill. That is not substituted for the specified operation."
+      },
+      {
+        "nativeAddress": "1000:3194..32f7 / original new-character construction",
+        "operation": "Reconstruct reserved attribute profiles for immutable existing native source states.",
+        "limitation": "Some fixed-source recipes specify attributes differing from their retained source. Raw attribute-byte replacement would leave derived state unproved; no such replacement has been made."
+      }
+    ],
+    "futureExecutionRule": "Keep every original case and status intact. Execute only after exact recipe support is verified; record unresolved recipes as named unvalidated limitations, not passes. Do not infer generality or campaign completion from development comparisons.",
+    "promotion": "No general-status promotion from this reservation; zero held-out cases validated."
+  }
+}

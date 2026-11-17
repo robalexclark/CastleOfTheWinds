@@ -631,6 +631,7 @@ public static class OpeningSessionSelfTest
         session.Data[0x4c56] = 11; session.Data[0x4c57] = 4; session.Data[0x4c58] = 9;
         ItemStore.Put32(session.Data, 0x3cfa, ItemStore.Read32(session.Data, 0x3cfa) / 600 * 600 + 590);
         for (int i = 0; i < 5; i++) ItemStore.Put(session.Data, 0x4e1e + i * 2, i switch { 0 => 1, 1 => 127, _ => 0 });
+        DeclareIncompleteRuneCache(session.Data);
         byte[] before = session.Data.ToArray();
         var records = session.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
         ushort next = session.NextHandle;
@@ -639,13 +640,14 @@ public static class OpeningSessionSelfTest
         object? enabled = typeof(OpeningGameSession).GetField("churchEnabledServices", fields)!.GetValue(session);
         NotSupportedException? refusal = null;
         try { session.CloseChurch(); } catch (NotSupportedException error) { refusal = error; }
-        Require(refusal?.Message.Contains("Rune of Return has no cached dungeon destination") == true &&
+        Require(refusal?.Message.Contains("Rune of Return selected a floor without a resolved cache payload") == true &&
             session.Data.SequenceEqual(before) && next == session.NextHandle &&
             records.Count == session.ItemRecords.Count && records.All(pair => session.ItemRecords[pair.Key].SequenceEqual(pair.Value)) &&
             session.Snapshot().Church is not null &&
             Equals(cost, typeof(OpeningGameSession).GetField("churchEntryBaseCost", fields)!.GetValue(session)) &&
             Equals(enabled, typeof(OpeningGameSession).GetField("churchEnabledServices", fields)!.GetValue(session)),
             "Refused Temple Exit lost its modal, deferred cost, controls, heap or scheduler state.");
+        ItemStore.Put(session.Data, 0x3d8c + 3 * 36, 0);
         ItemStore.Put(session.Data, 0x4e1e, 0);
         Require(session.CloseChurch().Church is null && session.EncodeApplicationSave().Length != 0,
             "Temple Exit retry did not retain its deferred continuation and save flow.");
@@ -1178,6 +1180,11 @@ public static class OpeningSessionSelfTest
             "Refused ending snapshot changed the completion phase, game or heap state.");
     }
 
+    // Deliberately incomplete test state: the native cache descriptor exists, but its
+    // payload has not been restored. Exercise the existing cache validation, not a
+    // refusal of an ordinary Rune expiry without a cached dungeon destination.
+    static void DeclareIncompleteRuneCache(Span<byte> data) => ItemStore.Put(data, 0x3d8c + 3 * 36, 1);
+
     static void RuneRefusalRestoresSpellChoice(NeImage image)
     {
         var session = new OpeningGameSession(image, [45, 45, 45, 45]);
@@ -1188,16 +1195,18 @@ public static class OpeningSessionSelfTest
         int selected = choice.Choices[0].Index;
         session.Data[0x4c56] = 11; session.Data[0x4c57] = 4; session.Data[0x4c58] = 9;
         for (int i = 0; i < 5; i++) ItemStore.Put(session.Data, 0x4e1e + i * 2, i switch { 0 => 1, 1 => 127, _ => 0 });
+        DeclareIncompleteRuneCache(session.Data);
         byte[] beforeData = session.Data.ToArray();
         var beforeItems = session.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
         NotSupportedException? refusal = null;
         try { session.ChooseSpell(selected); } catch (NotSupportedException error) { refusal = error; }
         var pending = session.Snapshot().SpellChoice;
-        Require(refusal?.Message.Contains("Rune of Return has no cached dungeon destination") == true &&
+        Require(refusal?.Message.Contains("Rune of Return selected a floor without a resolved cache payload") == true &&
                 session.Data.SequenceEqual(beforeData) && beforeItems.Count == session.ItemRecords.Count &&
                 beforeItems.All(pair => session.ItemRecords.TryGetValue(pair.Key, out var value) && value.SequenceEqual(pair.Value)) &&
                 pending is not null && pending.Choices.Select(value => value.Index).SequenceEqual(choice.Choices.Select(value => value.Index)),
             "Refused spell choice changed game, heap or pending choices.");
+        ItemStore.Put(session.Data, 0x3d8c + 3 * 36, 0);
         ItemStore.Put(session.Data, 0x4e1e, 0);
         Require(session.ChooseSpell(selected).SpellChoice is null,
             "Spell choice continuation was not restored after refusal.");
@@ -1211,17 +1220,19 @@ public static class OpeningSessionSelfTest
         var casting = session.CastSpell(0).Casting ?? throw new InvalidDataException("Healing animation did not start.");
         session.Data[0x4c56] = 11; session.Data[0x4c57] = 4; session.Data[0x4c58] = 9;
         for (int i = 0; i < 5; i++) ItemStore.Put(session.Data, 0x4e1e + i * 2, i switch { 0 => 1, 1 => 127, _ => 0 });
+        DeclareIncompleteRuneCache(session.Data);
         byte[] beforeData = session.Data.ToArray();
         var beforeItems = session.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
         clock.Advance(TimeSpan.FromSeconds(2));
         NotSupportedException? refusal = null;
         try { session.AdvanceCast(casting.Id, casting.Sequence); } catch (NotSupportedException error) { refusal = error; }
         var pending = session.Snapshot().Casting;
-        Require(refusal?.Message.Contains("Rune of Return has no cached dungeon destination") == true &&
+        Require(refusal?.Message.Contains("Rune of Return selected a floor without a resolved cache payload") == true &&
                 session.Data.SequenceEqual(beforeData) && beforeItems.Count == session.ItemRecords.Count &&
                 beforeItems.All(pair => session.ItemRecords.TryGetValue(pair.Key, out var value) && value.SequenceEqual(pair.Value)) &&
                 pending?.Id == casting.Id && pending.Sequence == casting.Sequence,
             "Refused animation completion changed casting, game or heap state.");
+        ItemStore.Put(session.Data, 0x3d8c + 3 * 36, 0);
         ItemStore.Put(session.Data, 0x4e1e, 0);
         Require(session.AdvanceCast(casting.Id, casting.Sequence).Casting is null,
             "Animation continuation was not restored after refusal.");
@@ -1243,6 +1254,7 @@ public static class OpeningSessionSelfTest
             else data[0x63e + 11 * 12] = 1;
             data[0x4c56] = 11; data[0x4c57] = 4; data[0x4c58] = 9;
             for (int i = 0; i < 5; i++) ItemStore.Put(data, 0x4e1e + i * 2, i switch { 0 => 1, 1 => 127, _ => 0 });
+            DeclareIncompleteRuneCache(data);
             byte[] beforeData = data.ToArray(); ushort beforeNext = items.NextHandle;
             var beforeItems = items.Records.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
             var beforeObjects = levels.World.MapObjects.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
@@ -1254,8 +1266,8 @@ public static class OpeningSessionSelfTest
                 else session.CastSpell(11);
             }
             catch (NotSupportedException error) { refusal = error; }
-            Require(refusal?.Message.Contains("Rune of Return has no cached dungeon destination") == true,
-                "Casting did not reach the unsupported Rune transition.");
+            Require(refusal?.Message.Contains("Rune of Return selected a floor without a resolved cache payload") == true,
+                "Casting did not reach the incomplete described Rune cache validation.");
             var afterCasting = session.Snapshot().Casting;
             Require(session.Data.SequenceEqual(beforeData) && items.NextHandle == beforeNext &&
                     beforeItems.Count == items.Records.Count && beforeItems.All(pair => items.Records.TryGetValue(pair.Key, out var value) && value.SequenceEqual(pair.Value)) &&
@@ -1282,6 +1294,7 @@ public static class OpeningSessionSelfTest
             byte[] data = levels.World.Player.Data;
             data[0x4c56] = 11; data[0x4c57] = 4; data[0x4c58] = 9;
             for (int i = 0; i < 5; i++) ItemStore.Put(data, 0x4e1e + i * 2, i switch { 0 => 1, 1 => 127, _ => 0 });
+            DeclareIncompleteRuneCache(data);
             byte[] beforeData = data.ToArray();
             ushort beforeNext = items.NextHandle;
             var beforeItems = items.Records.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
@@ -1294,8 +1307,8 @@ public static class OpeningSessionSelfTest
                 else session.UseBagComposition(handle);
             }
             catch (NotSupportedException error) { refusal = error; }
-            Require(refusal?.Message.Contains("Rune of Return has no cached dungeon destination") == true,
-                $"{command} did not reach the unsupported Rune transition.");
+            Require(refusal?.Message.Contains("Rune of Return selected a floor without a resolved cache payload") == true,
+                $"{command} did not reach the incomplete described Rune cache validation.");
             Require(session.Data.SequenceEqual(beforeData) && items.NextHandle == beforeNext &&
                     beforeItems.Count == items.Records.Count && beforeItems.All(pair => items.Records.TryGetValue(pair.Key, out var value) && value.SequenceEqual(pair.Value)) &&
                     beforeObjects.Count == levels.World.MapObjects.Count && beforeObjects.All(pair => levels.World.MapObjects.TryGetValue(pair.Key, out var value) && value.SequenceEqual(pair.Value)) &&
@@ -1342,13 +1355,14 @@ public static class OpeningSessionSelfTest
         Require(action != 0, "No plain movement tile for the Rune refusal test.");
         data[0x4c56] = 11; data[0x4c57] = 4; data[0x4c58] = 9;
         for (int i = 0; i < 5; i++) ItemStore.Put(data, 0x4e1e + i * 2, i switch { 0 => 1, 1 => 127, _ => 0 });
+        DeclareIncompleteRuneCache(data);
         byte[] beforeData = data.ToArray();
         var beforeItems = items.Records.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
         var beforeObjects = levels.World.MapObjects.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
         NotSupportedException? refusal = null;
         try { session.MovePlayerInput(action); } catch (NotSupportedException error) { refusal = error; }
-        Require(refusal?.Message.Contains("Rune of Return has no cached dungeon destination") == true,
-            "Movement did not reach the unsupported Rune transition.");
+        Require(refusal?.Message.Contains("Rune of Return selected a floor without a resolved cache payload") == true,
+            "Movement did not reach the incomplete described Rune cache validation.");
         Require(session.Data.SequenceEqual(beforeData) && beforeItems.Count == items.Records.Count &&
                 beforeItems.All(pair => items.Records.TryGetValue(pair.Key, out var value) && value.SequenceEqual(pair.Value)) &&
                 beforeObjects.Count == levels.World.MapObjects.Count &&

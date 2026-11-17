@@ -1766,8 +1766,25 @@ internal sealed class LevelWorld
         }
         ushort destination = RuneReturnDestination();
         combatMessages.Add(OriginalTextRecovery.Read(image, 0x2b4));
+        if (Data[0x4eb6] == 2)
+        {
+            WindowClosePlan windowClose = ShopEntryRules.PreflightWindowClose(Data, items.Records, items.PlayerHandle);
+            byte[]? merchantObject = null;
+            if (Word(0x5ae) != ushort.MaxValue)
+            {
+                byte index = Data[0xce2 + (Data[0x4d1c] * 64 + Data[0x4d1d]) * 3 + 2];
+                if (Word(0x5ae) > 7 || index == 0 || !World.MapObjects.TryGetValue(index, out merchantObject))
+                    throw new NotSupportedException("Native1000:1e96 Rune transition requires the active merchant map object."); // recovery-guard: e1-player-expiry
+            }
+            Data[0x4eb6] = 1;
+            ShopEntryRules.ApplyWindowClose(Data, windowClose);
+            if (merchantObject is not null) ShopEntryRules.Close(Data, merchantObject);
+        }
         EnterRuneReturn(destination);
         ItemStore.Put(Data, 0x508, 0);
+        ItemStore.Put(Data, 0x330, 0);
+        if (Word(0x98) == 1) ItemStore.Put(Data, 0x98, 0);
+        if (Word(0xb6) != 0) Data[0x4d1a] &= 0xfe;
     }, RevealMap, RevealObjects));
     internal void RecoverNegativeAttributes()
     {
@@ -2449,23 +2466,20 @@ internal sealed class LevelWorld
 
     internal ushort RuneReturnDestination()
     {
-        ushort current = Word(0x96); int destination;
+        ushort current = Word(0x96); int destination = current;
         if (current < 3)
         {
-            destination = 0;
             for (int floor = 3; floor <= 6; floor++)
                 if (Word(0x3d8c + floor * 36) != 0 || Word(0x3d8e + floor * 36) != 0) destination = floor;
-            if (destination == 0) throw new NotSupportedException("Rune of Return has no cached dungeon destination yet."); // recovery-guard: e1-player-expiry
         }
         else if (current < 7) destination = 2;
         else if (current < 10)
         {
-            destination = current;
             for (int floor = 10; floor <= 20; floor++)
                 if (Word(0x3d8c + floor * 36) != 0 || Word(0x3d8e + floor * 36) != 0) destination = floor;
         }
         else if (current < 21) destination = 9;
-        else throw new NotSupportedException("Rune of Return is outside the recovered level range."); // recovery-guard: e1-player-expiry
+        else if (current != 21) throw new NotSupportedException("Rune of Return is outside the recovered level range."); // recovery-guard: e1-player-expiry
         return (ushort)destination;
     }
 

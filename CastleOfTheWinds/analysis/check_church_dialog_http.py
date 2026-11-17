@@ -1,6 +1,7 @@
 """Exercise the Episode I temple modal through the public HTTP API."""
 import json
 import os
+import struct
 from pathlib import Path
 import time
 import urllib.error
@@ -44,7 +45,38 @@ try:
     state = public.request(base, prefix + '/church/close', {})
     assert state['church'] is None
 
+    # Ordinary paid Rune expiry without a visited dungeon stays in this town.
+    # Search advances the scheduler even when health/mana rest would be a no-op.
+    rune_area = state['area']
+    for _ in range(3):
+        rune_raw = public.request(base, '/__dev/games/' + game['id'] + '/step-state')['state']
+        rune_data = bytes.fromhex(rune_raw['data'])
+        if struct.unpack_from('<H', rune_data, 0x508)[0] == 0:
+            break
+        state = public.request(base, prefix + '/move', {'action': 42})
+        assert state['area'] == rune_area and state['church'] is None
+    else:
+        raise AssertionError('Ordinary Temple Rune did not expire within three search turns')
+    assert struct.unpack_from('<H', rune_data, 0x508)[0] == 0
+    assert struct.unpack_from('<H', rune_data, 0x4e1e)[0] == 0
+    assert all(effect is None or effect[0] == 0 for effect in public.timed_effect_lists(rune_raw))
+    assert state['area'] == rune_area
+
     save = public.request(base, prefix + '/save', binary_response=True)
+    rune_process, rune_base = public.start_server()
+    try:
+        rune_loaded = public.request(rune_base, '/api/games/load', save, 'application/octet-stream')
+        rune_restored = public.request(rune_base, '/api/games/' + rune_loaded['id'])['state']
+        assert rune_restored['area'] == rune_area and rune_restored['wallet'] == state['wallet']
+        assert rune_restored['bag'] == state['bag'] and rune_restored['clock'] == state['clock']
+        rune_reloaded_raw = public.request(rune_base, '/__dev/games/' + rune_loaded['id'] + '/step-state')['state']
+        rune_reloaded_data = bytes.fromhex(rune_reloaded_raw['data'])
+        assert struct.unpack_from('<H', rune_reloaded_data, 0x508)[0] == 0
+        assert struct.unpack_from('<H', rune_reloaded_data, 0x4e1e)[0] == 0
+        assert all(effect is None or effect[0] == 0 for effect in public.timed_effect_lists(rune_reloaded_raw))
+    finally:
+        public.stop_server(rune_process)
+    print('PASS ordinary public Temple Rune: paid purchase, same-town expiry, cleared flag/queues and fresh-process save/load.')
     loaded = public.request(base, '/api/games/load', save, 'application/octet-stream')
     restored = public.request(base, '/api/games/' + loaded['id'])['state']
     assert restored['church'] is None and restored['wallet'] == state['wallet']

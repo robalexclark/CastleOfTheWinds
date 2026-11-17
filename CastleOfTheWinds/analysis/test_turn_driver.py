@@ -9224,7 +9224,7 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(response['messages'], [])
         self.assertEqual(response['evidenceReads'], [])
 
-    def test_rune_transition_refusal_restores_turn_state(self):
+    def test_rune_no_cached_dungeon_keeps_same_floor_during_original_turn(self):
         state = dict(self.traces[0]['before'])
         data = bytearray.fromhex(state['data'])
         struct.pack_into('<H', data, 0x96, 0)
@@ -9233,12 +9233,67 @@ class TurnDriverTest(unittest.TestCase):
         data[0x4c57], data[0x4c58] = 4, 9
         struct.pack_into('<5H', data, 0x4e1e, 1, 127, 0, 0, 0)
         state['data'] = data.hex()
-        response = self.managed_step(dict(state=state, input=dict(elapsed=600, stop=False)))
-        self.assertIn('Rune of Return has no cached dungeon destination', response['unsupported'])
-        self.assertEqual(response['state'], state)
-        self.assertEqual(response['randomDraws'], [])
-        self.assertEqual(response['messages'], [])
-        self.assertEqual(response['evidenceReads'], [])
+        native,_=self.compare(dict(state=state,input=dict(elapsed=600,stop=False)))
+        self.assertEqual(struct.unpack_from('<H',bytes.fromhex(native['state']['data']),0x96)[0],0)
+        self.assertEqual(bytes.fromhex(native['state']['data'])[0x508],0)
+        self.assertTrue(native['messages'])
+
+    def test_rune_no_cache_opening_areas_expire_without_reloading_world(self):
+        with gzip.open(ROOT/'analysis/recovery/episode-1-global-cache-arena-regression.json.gz','rt') as stream:
+            source=json.load(stream)['state']
+        source=step(dict(operation='level-enter',state=source,input=dict(level=6,entry=65535)))['state']
+        second=step(dict(operation='level-enter',state=source,input=dict(level=2,entry=0)))['state']
+        first=step(dict(operation='level-enter',state=second,input=dict(level=1,entry=0)))['state']
+        town=step(dict(operation='level-enter',state=first,input=dict(level=0,entry=0)))['state']
+        burned_data=bytearray.fromhex(first['data']);burned_data[0x4eb7]|=24
+        struct.pack_into('<H',burned_data,0x3d94+36,21)
+        burned=step(dict(operation='level-enter',state=dict(first,data=burned_data.hex()),input=dict(level=21,entry=2)))['state']
+        for area,state in ((0,town),(1,first),(2,second),(21,burned)):
+            with self.subTest(area=area):
+                data=bytearray.fromhex(state['data']);data[0x4dee:0x4e1e]=bytes(48)
+                memory=dict(state['levelCaches']['memory'])
+                for floor in range(3,7):
+                    struct.pack_into('<HH',data,0x3d8c+floor*36,0,0);memory.pop(str(floor),None)
+                struct.pack_into('<5H',data,0x4e1e,1,127,0,0,0);data[0x508]=1
+                state=dict(state,data=data.hex(),levelCaches=dict(state['levelCaches'],memory=memory))
+                native,_=self.compare(dict(operation='player-expiry',state=state,input=dict(elapsed=1)),normalize_bitmap_handles=True)
+                after=bytes.fromhex(native['state']['data'])
+                self.assertEqual(struct.unpack_from('<H',after,0x96)[0],area)
+                self.assertEqual(after[0xce2:0x3ce2],data[0xce2:0x3ce2])
+                self.assertEqual(after[0x508],0)
+                self.assertEqual(native['state']['records'],state['records'])
+                self.assertEqual(native['state']['levelCaches'],state['levelCaches'])
+                self.assertEqual(native['randomDraws'],[])
+
+    def test_rune_same_floor_gameplay_tail_and_real_merchant_close(self):
+        merchant,_=self.junk_sale_state(6,1,True,shop=1)
+        ordinary=step(dict(operation='merchant-close',state=merchant,input={}))['state']
+        for phase2,animation,input_state in ((False,a,i) for a in (0,1) for i in (0,1,2)):
+            with self.subTest(phase2=phase2,animation=animation,input=input_state):
+                data=bytearray.fromhex(ordinary['data'])
+                for floor in range(3,7):self.assertEqual(struct.unpack_from('<HH',data,0x3d8c+floor*36),(0,0))
+                struct.pack_into('<5H',data,0x4e1e,1,127,0,0,0);data[0x508]=1
+                struct.pack_into('<H',data,0x330,3);struct.pack_into('<H',data,0x98,input_state)
+                struct.pack_into('<H',data,0xb6,animation);data[0x4d1a]|=1
+                state=dict(ordinary,data=data.hex())
+                native,_=self.compare(dict(operation='player-expiry',state=state,input=dict(elapsed=1)))
+                after=bytes.fromhex(native['state']['data'])
+                self.assertEqual(struct.unpack_from('<H',after,0x330)[0],0)
+                self.assertEqual(struct.unpack_from('<H',after,0x98)[0],0 if input_state==1 else input_state)
+                self.assertEqual(after[0x4d1a]&1,0 if animation else 1)
+                self.assertEqual(after[0x508],0)
+        data=bytearray.fromhex(merchant['data'])
+        self.assertEqual(data[0x4eb6],2);self.assertEqual(struct.unpack_from('<H',data,0x4cbc)[0],0)
+        struct.pack_into('<5H',data,0x4e1e,1,127,0,0,0);data[0x508]=1
+        state=dict(merchant,data=data.hex())
+        native,_=self.compare(dict(operation='player-expiry',state=state,input=dict(elapsed=1)))
+        after=bytes.fromhex(native['state']['data'])
+        self.assertEqual(struct.unpack_from('<H',after,0x96)[0],struct.unpack_from('<H',data,0x96)[0])
+        self.assertEqual(after[0x4eb6],1)
+        self.assertEqual(struct.unpack_from('<H',after,0x5ae)[0],65535)
+        self.assertNotEqual(struct.unpack_from('<H',after,0x32c)[0],0)
+        self.assertEqual(after[0x508],0)
+        self.assertEqual(native['randomDraws'],[])
 
     def test_cached_fixed_floor_effect_catch_up_matches_native(self):
         with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:

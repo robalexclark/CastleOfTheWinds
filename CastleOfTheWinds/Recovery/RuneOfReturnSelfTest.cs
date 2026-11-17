@@ -60,6 +60,7 @@ public static class RuneOfReturnSelfTest
         CheckCarriedHelmUse(games[0], definitions, rune);
         CheckUnsupportedUseRefuses(games[0], rune);
         CheckUncachedFixedFloorUse(games[0], rune);
+        CheckOpeningNoCacheExpiry(games[0]);
         CheckExpiryTransitions(games[0], definitions);
         CheckDeepDungeonExpiryTransitions(games[0]);
         Console.WriteLine("PASS Rune of Return: native selector targets through floor20, Helm guards and live cached-floor returns through floor20.");
@@ -167,6 +168,22 @@ public static class RuneOfReturnSelfTest
                 ItemStore.Put(session.Data, 0x3d8c + 6 * 36, 0x400c);
             }
             byte[] dataBefore = session.Data.ToArray(); var recordsBefore = session.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
+            if (!guardedFloor6)
+            {
+                // Preserve the original no-cache area0 input as a successful use.
+                // Native0d62 initializes DI=current; absent3..6 cache hits keep it.
+                var used = session.UseBagComposition(handle);
+                var levels = (LevelWorld)typeof(OpeningGameSession).GetField("levels", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(session)!;
+                if (session.ItemRecords.ContainsKey(handle) || ItemStore.Word(session.Data,0x508) != 1 ||
+                    ItemStore.Word(session.Data,0x4e20) != 127 || levels.RuneReturnDestination() != 0 ||
+                    used.Message != OriginalTextRecovery.Read(image,0x2b3))
+                    throw new InvalidDataException("Uncached opening Rune use did not preserve the native same-floor destination.");
+                levels.AdvancePlayerExpiry(ItemStore.Word(session.Data,0x4e1e));
+                if (ItemStore.Word(session.Data,0x96) != 0 || ItemStore.Word(session.Data,0x508) != 0 ||
+                    !levels.Messages.Contains(OriginalTextRecovery.Read(image,0x2b4)))
+                    throw new InvalidDataException("Uncached opening Rune expiry did not finish on its original floor.");
+                continue;
+            }
             bool refused = false;
             try { session.UseBagComposition(handle); } catch (NotSupportedException) { refused = true; }
             if (!refused || !session.Data.SequenceEqual(dataBefore) || session.ItemRecords.Count != recordsBefore.Count ||
@@ -187,6 +204,43 @@ public static class RuneOfReturnSelfTest
         if (used.Message != OriginalTextRecovery.Read(image, 0x2b3) || ItemStore.Word(session.Data, 0x96) != 7 ||
             ItemStore.Word(session.Data, 0x508) != 1 || session.ItemRecords.ContainsKey(handle) || !session.Data.SequenceEqual(afterUse))
             throw new InvalidDataException("Uncached level7 Rune of Return should consume and schedule normally, then expire without reloading the current floor.");
+    }
+
+    static void CheckOpeningNoCacheExpiry(NeImage image)
+    {
+        foreach (ushort area in new ushort[] { 0,1,2,21 })
+        {
+            var world = OpeningGameRecovery.Create(image,[45,45,45,45]);
+            var items = new ItemStore(world,image);
+            var levels = new LevelWorld(world,items,image,readLocalClock:ReadLocalClock);
+            world.Player.Data[0x4eb6]=1;
+            if (area >= 1) levels.Enter(1,0);
+            if (area == 2) levels.Enter(2,0);
+            if (area == 21)
+            {
+                world.Player.Data[0x4eb7] |= 24; ItemStore.Put(world.Player.Data,0x3d94+36,21);
+                levels.Enter(21,2);
+            }
+            byte[] data=world.Player.Data;
+            for (int floor=3;floor<=6;floor++)
+                if (ItemStore.Word(data,0x3d8c+floor*36)!=0 || ItemStore.Word(data,0x3d8e+floor*36)!=0)
+                    throw new InvalidDataException("No-cache Rune preparation unexpectedly visited a dungeon.");
+            PlayerExpiryQueue.InsertRuneOfReturn(data,items,1);ItemStore.Put(data,0x508,1);
+            ushort inputState=area==1?(ushort)1:area==0?(ushort)0:(ushort)2;
+            bool animation=(area&1)!=0;
+            ItemStore.Put(data,0x330,3);ItemStore.Put(data,0x98,inputState);
+            ItemStore.Put(data,0xb6,animation?(ushort)1:(ushort)0);data[0x4d1a]|=1;
+            byte[] map=data.AsSpan(0xce2,0x3000).ToArray();
+            var records=items.Records.ToDictionary(pair=>pair.Key,pair=>pair.Value);
+            if (levels.RuneReturnDestination()!=area) throw new InvalidDataException("No-cache Rune destination did not retain its current opening area.");
+            levels.AdvancePlayerExpiry(1);
+            if (ItemStore.Word(data,0x96)!=area || ItemStore.Word(data,0x508)!=0 || ItemStore.Word(data,0x330)!=0 ||
+                ItemStore.Word(data,0x98)!=(inputState==1?0:inputState) || (data[0x4d1a]&1)!=(animation?0:1) ||
+                !map.AsSpan().SequenceEqual(data.AsSpan(0xce2,0x3000)) || items.Records.Count!=records.Count ||
+                records.Any(pair=>!items.Records.TryGetValue(pair.Key,out var record) || !ReferenceEquals(record,pair.Value)) ||
+                !levels.Messages.Contains(OriginalTextRecovery.Read(image,0x2b4)))
+                throw new InvalidDataException("No-cache Rune expiry reloaded or replaced its current opening world.");
+        }
     }
 
     static void CheckExpiryTransitions(NeImage image, byte[] definitions)

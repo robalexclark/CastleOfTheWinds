@@ -463,13 +463,18 @@
         "evidence/ghidra/episode-1-timed-effects/10a8_2e56-FUN_10a8_2e56.c",
         "evidence/ghidra/episode-1-scroll-mapping/10a8_2f12-FUN_10a8_2f12.c",
         "Runtime/PlayerExpiryQueue.cs",
-        "analysis/recovery/episode-1-mixed-calendar-effects-held-out-reservation.json"
+        "analysis/recovery/episode-1-mixed-calendar-effects-held-out-reservation.json",
+        "analysis/recovery/episode-1-rune-same-floor-held-out-reservation.json",
+        "Recovery/OpeningSessionSelfTest.cs",
+        "analysis/check_church_dialog_http.py",
+        "Runtime/LevelWorld.cs"
       ],
       "owningTests": [
         "ShieldQueueSelfTest",
         "RuneOfReturnSelfTest",
         "OpeningSessionSelfTest",
-        "analysis/test_turn_driver.py"
+        "analysis/test_turn_driver.py",
+        "analysis/check_church_dialog_http.py"
       ],
       "missingOperations": [
         "Producers for remaining player-effect records and level-transition expiry cases.",
@@ -498,7 +503,8 @@
         "Native 1080:070a starts the level7\u20139 Rune selector with the current area and leaves it unchanged when no cached floor10\u201320 exists; managed same-level fallback now schedules and expires without reloading the current map. Native differential branch: fixed-floor7-with-no-deep-cache-keeps-current-level.",
         "Direct 1080:02e4 Rune expiry now enters a real cached floor through native 1050:0494 and managed LevelWorld in two existing area16-to9 states. Native 1040:0444 retains client viewport dimensions larger than the destination map: one 27x28 source recenters, while one 64x64 source preserves its bounds. Managed entry positioning matches both. Excluded ranges are DS:4140-4143 Win16 GDI occupancy latches and, for the second state, DS:0cc6-0ccb temporary 10b0:1c8e cache-writer scratch.",
         "Native 1080:02e4 Rune expiry from area16 now matches managed area9 entry with a disk-cache hit and with no floor9 cache, where native 1050:0494 constructs fixed floor9 through 1050:0694. The disk case has no RNG draws; the constructor case has ten ordered draws. Full gameplay data, messages, logical heap and cache payloads match after range-specific CRT stream bookkeeping/GDI latch exclusions in the disk case. Other destination ranges and producers remain open.",
-        "Rune scroll1068:1522 now preflights the same destination/cache checks as expiry EnterRuneReturn, without ordinary-stair origin restrictions. Native07c2 mode0 supplies real scrolls; complete use and actual expiry compare16-to9 and9-to-cached16, including item consumption, full state/heap/cache/messages and ordered RNG. Missing payload still refuses before item consumption or RNG, with exact exported-state rollback. A carried Helm bypasses the destination preflight even without the selected cache payload and suppresses the bound2 delay roll; due actors can still draw during the native100-unit item time. Ordinary route guards and unresolved cache construction remain unchanged."
+        "Rune scroll1068:1522 now preflights the same destination/cache checks as expiry EnterRuneReturn, without ordinary-stair origin restrictions. Native07c2 mode0 supplies real scrolls; complete use and actual expiry compare16-to9 and9-to-cached16, including item consumption, full state/heap/cache/messages and ordered RNG. Missing payload still refuses before item consumption or RNG, with exact exported-state rollback. A carried Helm bypasses the destination preflight even without the selected cache payload and suppresses the bound2 delay roll; due actors can still draw during the native100-unit item time. Ordinary route guards and unresolved cache construction remain unchanged.",
+        "2026-11-17: original1080:0d62 initializes DI to current area. No shallow cache in areas0/1/2 and valid area21 retain that area; the false no-cache refusal is removed only for this recovered branch. Same-floor expiry executes2b4, phase2 inventory/merchant closure through existing1000:1e96/ShopEntryRules, clears0508 and0330, clears0098 only when1, and clears4d1a bit0 when00b6 enables refresh. Helm early exit remains separate. Native direct expiry/whole turn compares valid fixed areas0/1/2/21, six input/repeat/refresh combinations and actual phase2 merchant closure with queued return; existing cache/Helm/dangling-payload controls remain. Public ordinary TempleD2 purchase, expiry and fresh-process save/load pass. No new byte exclusions or gameplay-message normalization. Rollback tests retain all assertions using explicitly incomplete cache descriptors and the existing unresolved-payload guard, rather than a valid no-cache refusal. New24-case reservation was fixed before implementation but remains0/24 executed or validated due named developer-harness gaps; cases were not replaced. No general-status promotion or full arbitrary Win16 message-queue claim."
       ],
       "notes": [
         "Scheduled item producer1068:1692\u21921080:0000 now shares native delta insertion for recovered non-queue-mutating callbacks35..39/60..63/70..73/102. Tests cover captured-count/live cooldown arguments, zero/equal/earlier/later, duplicate/growth and native allocation/reallocation false after scripted OK acknowledgement. Initial1058:1f58 failure publishes earlier current, emits DS4b6/titleDSb8/style10 warning, frees/clears30history handles, retries once; false stops descriptors but preserves earlier immediate mutation and normal identification/consume/time tail. Allocation outcomes are an internal test seam, not handle exhaustion/OOM admissions. Blocking USERMESSAGEBOX continuation/presentation remains unmodeled (text projection only); no full failure-modal fidelity claim. Other expiry callbacks and queue-mutating callback/pop integration remain named dependencies; no status promotion.",
@@ -5057,7 +5063,7 @@
       "callers": [
         "1080:070a"
       ],
-      "status": "stub",
+      "status": "captured-only",
       "dependencies": [
         "e1-player-expiry"
       ],
@@ -5070,23 +5076,31 @@
         "analysis/check_rune_of_return.py",
         "analysis/test_turn_driver.py",
         "evidence/ghidra/rune-of-return-episode-1.json.gz",
-        "analysis/recovery/episode-1-rune-return-expiry-held-out-reservation.json"
+        "analysis/recovery/episode-1-rune-return-expiry-held-out-reservation.json",
+        "analysis/recovery/episode-1-rune-same-floor-held-out-reservation.json",
+        "Recovery/OpeningSessionSelfTest.cs",
+        "analysis/check_church_dialog_http.py",
+        "Runtime/LevelWorld.cs"
       ],
       "owningTests": [
         "analysis/test_effect_dispatch.py",
         "analysis/test_recovery_gates.py",
         "analysis/test_turn_driver.py",
-        "RuneOfReturnSelfTest"
+        "RuneOfReturnSelfTest",
+        "OpeningSessionSelfTest",
+        "analysis/check_church_dialog_http.py"
       ],
       "missingOperations": [
-        "1080:070a case 0x7f -> 1050:0494: compare cache loading and construction for remaining selector ranges (areas0-2 to floors3-6 and areas7-9 to floors10-20) and their command producers."
+        "1080:070a case 0x7f -> 1050:0494: compare cache loading and construction for remaining selector ranges (areas0-2 to floors3-6 and areas7-9 to floors10-20) and their command producers.",
+        "1080:070a/type126 -> type127 -> 1050:0494 complete producer/expiry validation across independently reserved native fixed-state constructors and actual native memory-to-disk cache spill remains unavailable through the shared harness; the24 fixed reservation inputs remain unexecuted, not replaced by composition proxies."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "1b21d39",
+      "lastVerifiedCommit": "working-tree",
       "knownDivergences": [
         "Held-out native expiry comparisons cover six cases across shallow, fixed-area and deep-dungeon selectors, including the Helm blocker; message, pending flag, effect clearing, destination, transition arguments, RNG and clock match.",
         "Managed live cache transitions restore generated floor3/6/10/20 and fixed floor9 payloads. The earlier Rune oracle intercepts 1050:0494. Direct native 1080:02e4 comparisons now cover area16 to floor9 via memory cache (two viewport states), disk cache and fixed-floor construction on a cache miss. Gameplay, messages, ordered RNG, logical heap and cache payload match. Excluded ranges are documented GDI latches DS:4140-4143, temporary native cache-writer scratch DS:0cc6-0ccb in one memory state, and CRT stream bookkeeping DS:08fe and DS:0a4e-0a4f in the disk state. A chained native area16-to9-to16 expiry also matches the fixed-to-deep memory-cache selector with zero RNG draws; shallow selectors and full command producers remain unverified.",
-        "Learned spell26 now produces Rune through native10a8:01e0\u21921080:070a effect0x7e. Full cast and actual area16\u21929 expiry compare including overdraw and Helm blocking; unsupported dangling cache payload still refuses atomically. Other selector ranges remain open."
+        "Learned spell26 now produces Rune through native10a8:01e0\u21921080:070a effect0x7e. Full cast and actual area16\u21929 expiry compare including overdraw and Helm blocking; unsupported dangling cache payload still refuses atomically. Other selector ranges remain open.",
+        "2026-11-17: original1080:0d62 initializes DI to current area. No shallow cache in areas0/1/2 and valid area21 retain that area; the false no-cache refusal is removed only for this recovered branch. Same-floor expiry executes2b4, phase2 inventory/merchant closure through existing1000:1e96/ShopEntryRules, clears0508 and0330, clears0098 only when1, and clears4d1a bit0 when00b6 enables refresh. Helm early exit remains separate. Native direct expiry/whole turn compares valid fixed areas0/1/2/21, six input/repeat/refresh combinations and actual phase2 merchant closure with queued return; existing cache/Helm/dangling-payload controls remain. Public ordinary TempleD2 purchase, expiry and fresh-process save/load pass. No new byte exclusions or gameplay-message normalization. Rollback tests retain all assertions using explicitly incomplete cache descriptors and the existing unresolved-payload guard, rather than a valid no-cache refusal. New24-case reservation was fixed before implementation but remains0/24 executed or validated due named developer-harness gaps; cases were not replaced. No general-status promotion or full arbitrary Win16 message-queue claim."
       ]
     },
     {
