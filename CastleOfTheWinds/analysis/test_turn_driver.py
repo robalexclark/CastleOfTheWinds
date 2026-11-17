@@ -170,10 +170,30 @@ class TurnDriverTest(unittest.TestCase):
                     if effect&0x4000:struct.pack_into('<I',raw,18+i*10,struct.unpack_from('<I',data,0x3cfa)[0])
                 state['data']=data.hex();state['records'][str(handle)]=raw.hex()
                 if cancel is None:
-                    refused=self.managed_step(dict(operation='item-use-selection',state=state,input=dict(selectionIndex=7)))
-                    self.assertIn('1030:019c' if label=='blocking-identify' else '1080:0332',refused['unsupported'])
-                    for field in ('data','records','nextHandle'):self.assertEqual(refused['state'][field],state[field])
-                    self.assertEqual(refused['messages'],[]);self.assertEqual(refused['randomDraws'],[])
+                    if label=='blocking-identify':
+                        # Preserve the original partial1522 request as a recovered
+                        # pending modal; its earlier target must not consume the item.
+                        pending=self.managed_step(dict(operation='item-use-selection',state=state,input=dict(selectionIndex=7)))
+                        self.assertIsNone(pending['unsupported'])
+                        pending_data=bytes.fromhex(pending['state']['data'])
+                        self.assertEqual(struct.unpack_from('<H',pending_data,0x3d66)[0],15)
+                        self.assertEqual(struct.unpack_from('<H',pending_data,0x4c28)[0],handle)
+                        self.assertEqual(pending_data[0x3cfa:0x3cfe],data[0x3cfa:0x3cfe])
+                        self.assertIn(str(handle),pending['state']['records'])
+                        self.assertEqual(pending['randomDraws'],[])
+                        # Same state/selection through actual whole resource131 INIT.
+                        self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
+                        # Existing explicit partial-dialog Cancel contract remains
+                        # a native1522 composition, not a full Win16 modal claim.
+                        completed,_=self.compare(dict(operation='item-use-selection',state=state,
+                            input=dict(selectionIndex=7,cancelIdentify=True)))
+                        self.assertNotIn(str(handle),completed['state']['records'])
+                        self.assertEqual(struct.unpack_from('<H',bytes.fromhex(completed['state']['data']),0x32e)[0],100)
+                    else:
+                        refused=self.managed_step(dict(operation='item-use-selection',state=state,input=dict(selectionIndex=7)))
+                        self.assertIn('1080:0332',refused['unsupported'])
+                        for field in ('data','records','nextHandle'):self.assertEqual(refused['state'][field],state[field])
+                        self.assertEqual(refused['messages'],[]);self.assertEqual(refused['randomDraws'],[])
                     continue
                 initial,_=self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
                 after=bytes.fromhex(initial['state']['data']);self.assertEqual(struct.unpack_from('<H',after,0x32e)[0],50 if kind==5 else 100)
@@ -5863,13 +5883,21 @@ class TurnDriverTest(unittest.TestCase):
                         input=dict(handle=handle, animationClockCentiseconds=list(range(0, 102400, 100)))),
                         logical_heap_handles=True, allowed_data_differences=() if (kind, subtype) == (1, 6) else range(0x4140, 0x4144))
                 else:
-                    refused = self.managed_step(dict(operation='item-use', state=identified['state'], input=dict(handle=handle)))
-                    self.assertIn('1030:019c', refused['unsupported'])
-                    for field in ('data', 'records', 'nextHandle'):
-                        self.assertEqual(refused['state'][field], identified['state'][field])
-                    self.assertEqual(normalize_level_caches(refused['state'].get('levelCaches') or {'memory': {}, 'disk': {}}),
-                        normalize_level_caches(identified['state'].get('levelCaches') or {'memory': {}, 'disk': {}}))
-                    self.assertEqual(refused['randomDraws'], [])
+                    # The SAME original identified105/index10 scroll now pauses
+                    # inside the recovered selector, retaining ownership and time.
+                    pending=self.managed_step(dict(operation='item-use',state=identified['state'],input=dict(handle=handle)))
+                    self.assertIsNone(pending['unsupported'])
+                    after=bytes.fromhex(pending['state']['data']);before=bytes.fromhex(identified['state']['data'])
+                    self.assertEqual(struct.unpack_from('<H',after,0x3d66)[0],15)
+                    self.assertEqual(struct.unpack_from('<H',after,0x4c28)[0],handle)
+                    self.assertEqual(after[0x3cfa:0x3cfe],before[0x3cfa:0x3cfe])
+                    self.assertEqual(pending['state']['records'],identified['state']['records'])
+                    self.assertEqual(pending['randomDraws'],[])
+                    # Explicit legacy bag-composition Cancel invokes native1308
+                    # and1522 tail through the already-declared partial adapter.
+                    completed,_=self.compare(dict(operation='item-use',state=identified['state'],
+                        input=dict(handle=handle,cancelIdentify=True)),logical_heap_handles=True)
+                    self.assertNotIn(str(handle),completed['state']['records'])
 
     def test_remaining_immediate_charged_producers_match_native(self):
         with gzip.open(ROOT / 'evidence/ghidra/sleep-monster-cast-episode-1.json.gz', 'rt') as stream:

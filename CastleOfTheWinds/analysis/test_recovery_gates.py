@@ -2105,7 +2105,7 @@ class ValidationBudgetTest(unittest.TestCase):
                 (root / 'bin/Release').mkdir(parents=True)
                 (root / 'analysis/recovery/suite-budgets.json').write_text(
                     json.dumps({'limitsSeconds': {'evidence': 254.08}}))
-                outcomes = [subprocess.CompletedProcess([], 0) for _ in range(6)]
+                outcomes = [subprocess.CompletedProcess([], 0) for _ in range(7)]
                 outcomes.append(subprocess.CompletedProcess([], native_code))
                 with patch.object(validate_recovery, 'ROOT', root), \
                      patch('sys.argv', ['validate_recovery.py', '--suite', 'evidence']), \
@@ -2114,15 +2114,31 @@ class ValidationBudgetTest(unittest.TestCase):
                      patch('sys.stdout', new_callable=io.StringIO), \
                      patch('sys.stderr', new_callable=io.StringIO):
                     self.assertEqual(validate_recovery.main(), native_code)
-                    self.assertEqual(run.call_count, 7)
+                    self.assertEqual(run.call_count, 8)
                     self.assertEqual(run.call_args_list[1].args[0][1], str(root / 'analysis/test_town_recovery_integration.py'))
                     self.assertTrue(run.call_args_list[1].kwargs['check'])
+                    self.assertEqual(run.call_args_list[4].args[0], ['node', str(root / 'analysis/check_play_controls.cjs')])
+                    self.assertTrue(run.call_args_list[4].kwargs['check'])
                     self.assertEqual(run.call_args.args[0][1], str(root / 'analysis/test_turn_driver.py'))
                     self.assertLessEqual(run.call_args.kwargs['timeout'], 254.08)
                 report = json.loads((root / 'bin/Release/recovery-validation.json').read_text())
                 self.assertEqual(report['exitCode'], native_code)
                 self.assertEqual(report['sourceCommit'], 'test-commit')
                 self.assertTrue(report['worktreeClean'])
+
+    def test_browser_control_prerequisite_failure_stops_validation(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory); (root / 'analysis/recovery').mkdir(parents=True)
+            (root / 'analysis/recovery/suite-budgets.json').write_text(json.dumps({'limitsSeconds': {'contract': 675}}))
+            browser = ['node', str(root / 'analysis/check_play_controls.cjs')]
+            outcomes = [subprocess.CompletedProcess([], 0) for _ in range(4)] + [subprocess.CalledProcessError(7, browser)]
+            with patch.object(validate_recovery, 'ROOT', root), patch('sys.argv', ['validate_recovery.py', '--suite', 'contract']), \
+                    patch.object(validate_recovery.subprocess, 'run', side_effect=outcomes) as run, \
+                    patch.object(validate_recovery.subprocess, 'check_output', side_effect=['test-commit', '', 'test-commit', '']), \
+                    patch('sys.stdout', new_callable=io.StringIO), patch('sys.stderr', new_callable=io.StringIO):
+                self.assertEqual(validate_recovery.main(), 1)
+                self.assertEqual(run.call_args.args[0], browser)
+            self.assertEqual(json.loads((root / 'bin/Release/recovery-validation.json').read_text())['exitCode'], 1)
 
     def test_validation_pins_starting_source_and_rejects_midrun_changes(self):
         for branch in ('stable','head-changed','dirty-end','dirty-start','head-changed-with-failure'):
@@ -2149,7 +2165,7 @@ class ValidationBudgetTest(unittest.TestCase):
                     expected=0 if branch=='stable' else 7 if branch.endswith('with-failure') else 1
                     self.assertEqual(validate_recovery.main(),expected)
                     self.assertEqual(events[:2],[('git','rev-parse'),('git','status')])
-                    self.assertEqual(len(commands),0 if branch=='dirty-start' else 6)
+                    self.assertEqual(len(commands),0 if branch=='dirty-start' else 7)
                     report=json.loads((root/'bin/Release/recovery-validation.json').read_text())
                     self.assertEqual(report['sourceCommit'],'tested-start')
                     self.assertEqual(report['sourceCommitAtEnd'],state['head'])
@@ -2169,7 +2185,7 @@ class ValidationBudgetTest(unittest.TestCase):
             (root / 'bin/Release').mkdir(parents=True)
             (root / 'analysis/recovery/suite-budgets.json').write_text(
                 json.dumps({'limitsSeconds': {'default': 0.01}}))
-            outcomes = [subprocess.CompletedProcess([], 0) for _ in range(5)]
+            outcomes = [subprocess.CompletedProcess([], 0) for _ in range(6)]
             outcomes.append(subprocess.TimeoutExpired(['dotnet'], 0.01))
             with patch.object(validate_recovery, 'ROOT', root), \
                  patch('sys.argv', ['validate_recovery.py']), \

@@ -1397,6 +1397,8 @@ public sealed class OpeningGameSession
                 }
                 else if (effect == 105 && callback.Parameter == 10)
                 {
+                    if (pages.Count != 0)
+                        throw new NotSupportedException("Native1088:1aee modeless story followed by1030:019c requires its stacked-window modal continuation."); // recovery-guard: e1-hrungnir-amulet-use
                     immediateExecuted = true;
                     planned.CopyTo(items.Record(handle), 0);
                     ItemStore.Put(Data, 0x4c28, handle);
