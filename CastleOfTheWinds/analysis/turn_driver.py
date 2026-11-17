@@ -1916,6 +1916,8 @@ def step(request):
             result_data[name]=dict(pending=pending,entries=selector_dialog['entries'] if pending else [],
                 eligibleHandles=selector_dialog['eligibleHandles'] if pending else [],mode=mode if pending else 0,
                 completedSelectors=len(completed),selectorResults=completed,wholeCallerCompleted=selector_dialog is None and pending_spell_choice is None)
+    if operation=='equipment-transfer':
+        result_data['oracleContract']='native-only-equipment-setup-composition'
     if operation=='spell-immediate' and request['input']['index']==17:
         result_data['oracleContract']=dict(name='original-learned-remove-curse-controller',nativeEntry='10a8:00e4',wholeNativeCommand=False,
             scope='original mana, scheduler and01e0/136c/resource131 callbacks; pendingSpellChoice marks resource133 before INIT; removeCurseDialog marks131 after INIT; outerWNDPROC excluded')

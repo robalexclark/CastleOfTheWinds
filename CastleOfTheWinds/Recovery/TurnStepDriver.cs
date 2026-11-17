@@ -219,7 +219,7 @@ internal static class TurnStepDriver
                     quantityDialog: new { sourceHandle = handle, sourceContainer = source, purseSource = purse, defaultText,
                         selectedHandle = selected.Handle, removeOriginal = selected.RemoveOriginal, pending });
             }
-            if (operation is not ("turn" or "player-door" or "queued-door" or "queued-movement" or "merchant-close" or "merchant-sale" or "merchant-buy" or "bank-visit" or "church-visit" or "player-search" or "health-rest" or "mana-rest" or "spell-phase-door" or "spell-immediate" or "spell-magic-arrow" or "spell-sleep-monster" or "spell-slow-monster" or "spell-haste-monster" or "spell-fireball" or "spell-ball-lightning" or "spell-cold-ball" or "spell-teleport-away" or "spell-clone-monster" or "spell-transmogrify" or "item-use" or "item-use-selection" or "item-use-command" or "item-drop" or "player-expiry" or "creature-melee" or "creature-effect-cleanup" or "queue-effect-insert" or "level-enter" or "equipment-transfer" or "container-open" or "container-take" or "inventory-transfer")) throw new ArgumentException("Unknown step operation.");
+            if (operation is not ("turn" or "player-door" or "queued-door" or "queued-movement" or "merchant-close" or "merchant-sale" or "merchant-buy" or "bank-visit" or "church-visit" or "player-search" or "health-rest" or "mana-rest" or "spell-phase-door" or "spell-immediate" or "spell-magic-arrow" or "spell-sleep-monster" or "spell-slow-monster" or "spell-haste-monster" or "spell-fireball" or "spell-ball-lightning" or "spell-cold-ball" or "spell-teleport-away" or "spell-clone-monster" or "spell-transmogrify" or "item-use" or "item-use-selection" or "item-use-command" or "item-drop" or "player-expiry" or "creature-melee" or "creature-effect-cleanup" or "queue-effect-insert" or "level-enter" or "container-open" or "container-take" or "inventory-transfer")) throw new ArgumentException("Unknown step operation.");
             var objects = new Dictionary<byte, byte[]>();
             var handles = new Dictionary<byte, ushort>();
             for (int index = 1; index < 256; index++)
@@ -451,33 +451,6 @@ internal static class TurnStepDriver
                 return Result(session.Data.ToArray(), exported, session.NextHandle, 0,
                     saleMessages.Concat(snapshot?.Purchase is not null ? [] : snapshot?.Message.Split("\r\n", StringSplitOptions.RemoveEmptyEntries) ?? []).ToArray(), draws, evidenceReads,
                     containerUnsupported, storyPage: snapshot?.Story?.Id, levelCaches: session.StepCachePayloads, inventoryTransferTail: session.LastTransferTail, quantityDialog: quantityDialog, purchaseDialog: purchaseDialog);
-            }
-            if (operation == "equipment-transfer")
-            {
-                var session = new OpeningGameSession(image, world, data[0x4d22] != 0, new DriverClock(), null, handles, next);
-                session.RestoreStepCachePayloads(memoryCaches, diskCaches, nextCacheHandle, nextDiskCacheToken);
-                session.RestoreFreeObjectRecord(freeRecord!);
-                bool activate = input.GetProperty("activate").GetBoolean();
-                string before = JsonSerializer.Serialize(ExportState(session));
-                OpeningSnapshot? snapshot = null; string? equipmentUnsupported = null;
-                try { snapshot = activate ? session.Equip(input.GetProperty("handle").GetUInt16()) : session.Unequip(input.GetProperty("slot").GetUInt16()); }
-                catch (NotSupportedException error)
-                {
-                    equipmentUnsupported = error.Message;
-                    if (JsonSerializer.Serialize(ExportState(session)) != before || draws.Count != 0)
-                        throw new InvalidDataException("Equipment refusal changed gameplay state or RNG.");
-                }
-                var exported = session.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value);
-                foreach (var pair in session.ObjectHandles) exported.Add(pair.Value, session.MapObject(pair.Key).ToArray());
-                ushort free = ItemStore.Word(session.Data, 0x4960);
-                if (free != 0) exported.Add(free, session.FreeObjectRecord);
-                string message = snapshot?.Message ?? "";
-                string prefix = activate ? "Equipped." : "Moved to your bag.";
-                // These two HTTP confirmations are presentation; retain all native effect/combat text.
-                if (message.StartsWith(prefix, StringComparison.Ordinal)) message = message[prefix.Length..].TrimStart();
-                return Result(session.Data.ToArray(), exported, session.NextHandle, 0,
-                    message.Split("\r\n", StringSplitOptions.RemoveEmptyEntries), draws, evidenceReads, equipmentUnsupported,
-                    levelCaches: session.StepCachePayloads);
             }
             if (request.TryGetProperty("operation", out var itemUseOperation) && itemUseOperation.GetString() is "item-use" or "item-use-selection" or "item-use-command")
             {

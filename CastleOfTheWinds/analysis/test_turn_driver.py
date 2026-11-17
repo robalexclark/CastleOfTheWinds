@@ -6684,23 +6684,24 @@ class TurnDriverTest(unittest.TestCase):
                 if curse:
                     raw[9] = 4; struct.pack_into('<H', raw, 16, 0xfffb)  # Valid negative protection enchantment (-1)*5.
                     state['records'][str(handle)] = raw.hex()
-                native, managed = self.compare(dict(operation='equipment-transfer', state=state,
-                    input=dict(handle=handle, slot=11, activate=True)), logical_heap_handles=True,
+                native, managed = self.compare(dict(operation='inventory-transfer', state=state,
+                    input=dict(handle=handle, destination='equipment', slot=11)), logical_heap_handles=True,
                     allowed_data_differences=range(0x4140, 0x4144))
                 after = bytes.fromhex(native['state']['data'])
                 player = struct.unpack_from('<H', after, 0x4dea)[0]
                 self.assertEqual(struct.unpack_from('<H', bytes.fromhex(native['state']['records'][str(player)]), 43 + 11 * 5)[0], handle)
                 if subtype == 6:
                     self.assertEqual(struct.unpack_from('<H', after, 0x4d0e)[0], struct.unpack_from('<H', bytes.fromhex(state['data']), 0x4d0e)[0])
-                if curse:
-                    result = self.managed_step(dict(operation='equipment-transfer', state=native['state'], input=dict(slot=11, activate=False)))
-                    self.assertEqual(result['unsupported'], 'The equipped item cannot be removed.')
-                    self.assertEqual(result['randomDraws'], [])  # Driver asserts complete exported-state rollback too.
-                    continue
-                native, managed = self.compare(dict(operation='equipment-transfer', state=native['state'],
-                    input=dict(slot=11, activate=False)), logical_heap_handles=True,
+                equipped = native['state']
+                native, managed = self.compare(dict(operation='inventory-transfer', state=equipped,
+                    input=dict(handle=handle, destination='bag')), logical_heap_handles=True,
                     allowed_data_differences=range(0x4140, 0x4144))
-                self.assertEqual(struct.unpack_from('<H', bytes.fromhex(native['state']['records'][str(player)]), 43 + 11 * 5)[0], 0)
+                self.assertEqual(struct.unpack_from('<H', bytes.fromhex(native['state']['records'][str(player)]), 43 + 11 * 5)[0], handle if curse else 0)
+                if curse:
+                    self.assertEqual(native['randomDraws'], [])
+                    self.assertEqual(native['messages'], ["It's cursed! You can't move it!"])
+                    self.assertEqual(native['state']['records'],equipped['records'])
+                    self.assertEqual(bytes.fromhex(native['state']['data'])[0x3cfa:0x3cfe],bytes.fromhex(equipped['data'])[0x3cfa:0x3cfe])
 
     def test_consumed_target_scroll_native_producers_match(self):
         with gzip.open(ROOT / 'evidence/ghidra/sleep-monster-cast-episode-1.json.gz', 'rt') as stream:
