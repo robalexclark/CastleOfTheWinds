@@ -11,13 +11,21 @@
   "completionRule": "All12 obligations must be verified with their stated evidence scope; passing components or ledger percentages do not substitute for campaign acceptance.",
   "protocol": {
     "id": "episode-1-five-day-acceptance-v1",
-    "state": "draft-awaiting-controller-freeze",
-    "sourceCommit": "d3518991f641ea13f638490f517bd049714aeccc",
+    "state": "frozen",
+    "sourceCommit": "460ddbba4f9c7822559fc56b75662452835195e1",
     "controller": {
       "path": "analysis/accept_episode_one_ending.py",
-      "sha256": null,
+      "sha256": "4c51a54acaddf7e7e174d61f2a8eefb21d449b24008d4602de349e8422fdd9fa",
       "freezeRequiredBeforeExecution": true,
-      "files": {},
+      "files": {
+        "analysis/accept_episode_one_ending.py": "4c51a54acaddf7e7e174d61f2a8eefb21d449b24008d4602de349e8422fdd9fa",
+        "analysis/record_public_campaign.py": "ff249aeacd00f46bbb18516cc78c8cd4b0721daa9c01ff39884381c48464456e",
+        "analysis/check_dungeon_entry_http.py": "99df43ac024798968b406323cdd987238c6d1ad640d6fef959db9df0f43d8f7e",
+        "analysis/campaign_route_rules.py": "bfb0b59611c755184d6cebc3b642a37fae0d77a312bda4abb061e11c580e7241",
+        "analysis/turn_driver.py": "653001f7947b965b17c9dc0bde7af582844028a051811d8b1e56ddfa40395bc5",
+        "analysis/check_public_save_restart.py": "96f7d507ea37b007f6ed0720f4387bb08822fbcbc61cd0f83face3c300a9f634",
+        "bin/Release/net10.0/CastleOfTheWinds.dll": "62a49574f8d25e7416081928fc13de2b567a562505cb6f4b6a7949161228d2cd"
+      },
       "environment": {}
     },
     "profiles": [
@@ -207,7 +215,15 @@
       "executionDirectory": "Controller must resolve --run to exactly the case runDirectory; no second fresh directory or linked budget reset."
     },
     "phaseStartedUtc": "2026-11-17T00:00:00Z",
-    "phaseDeadlineUtc": "2026-11-23T23:59:59Z"
+    "phaseDeadlineUtc": "2026-11-23T23:59:59Z",
+    "freezeEvidence": {
+      "candidateCommit": "460ddbba4f9c7822559fc56b75662452835195e1",
+      "gateResult": "exit0,clean,sourceUnchanged",
+      "gateReportSha256": "f7c998fe8f91dd7a8d9f05a73944f78af92ef63d2491417d761f946d960d6446",
+      "budgetedSeconds": 594.526,
+      "totalWallSeconds": 647.873,
+      "note": "Retain tested candidate binaries; board-only freeze commit does not authorize a rebuild."
+    }
   },
   "obligations": [
     {
