@@ -22,16 +22,17 @@ internal static class DungeonLevelBuilder
         NeImage image, RecoveredOpeningGame current, ItemStore items, Func<uint> sampleSeed)
     {
         byte[] data = current.Player.Data;
-        if (current.MapObjects.Count != 0 || ItemStore.Word(data, 0x4eba) != 0)
-            throw new ArgumentException("Release prior map objects and registry before dungeon construction.");
-        var handles = new Dictionary<byte, ushort>();
+        var handles = current.MapObjects.ToDictionary(pair => pair.Key,
+            pair => ItemStore.Word(data, 0x4960 + pair.Key * 2));
+        if (handles.Values.Any(handle => handle == 0) || ItemStore.Word(data, 0x4960) != 0)
+            throw new ArgumentException("Dungeon construction requires resolved map objects and an empty object free list.");
         void PopulateFixedRoom(byte[] descriptor, (MapPosition Origin, short Width, short Height) room,
             IDictionary<byte, byte[]> objects, Func<(byte Index, byte[] Record)> allocate, ref uint random)
             => FixedDungeonRoomBuilder.Populate(image, data, items, objects, handles, descriptor, room, allocate, ref random);
         var terrain = DungeonTerrainBuilder.Create(image, data, sampleSeed, (index, record) =>
         {
             ushort handle = items.ReserveHandle(); handles.Add(index, handle); ItemStore.Put(data, 0x4960 + index * 2, handle);
-        }, false, PopulateFixedRoom);
+        }, false, PopulateFixedRoom, current.MapObjects);
         var objects = terrain.ToDictionary(pair => pair.Key, pair => pair.Value);
         uint random = ItemStore.Read32(data, 0x4eb2);
         DungeonItemPopulationBuilder.Populate(image, data, items, objects, handles, ref random);

@@ -117,14 +117,14 @@ internal sealed class LevelWorld
     {
         var restored = LevelStorage.Decode(stored, items.Allocate, items.RegisterEntity, out int used);
         if (!LevelStorage.HasValidNativePadding(stored, used)) throw new InvalidDataException("Trailing level cache records.");
+        // Native loaders overwrite the table without freeing an earlier zero-clock load.
+        foreach (var (index, record) in World.MapObjects) items.RetainMapObject(handles[index], record);
         restored.Map.CopyTo(Data, 0xce2); restored.LocalState.CopyTo(Data, 0x4de0);
         ItemStore.Put(Data, 0x4154, restored.EffectQueueHandle);
         handles = restored.ObjectHandles.ToDictionary(pair => pair.Key, pair => pair.Value);
         foreach (ushort handle in handles.Values) items.Free(handle); // Object records now belong to World, not ItemStore.
         World = World with { Width = (short)Word(0x482), Height = (short)Word(0x480), MapObjects = restored.Objects };
-        ushort freeObject = Word(0x4960);
         WriteObjectTable();
-        ItemStore.Put(Data, 0x4960, freeObject);
         return restored.SavedClock;
     }
     internal void RestoreApplicationSave(byte level, byte[] activeCache,
@@ -2480,10 +2480,13 @@ internal sealed class LevelWorld
         if (entry > 5 && entry != ushort.MaxValue || !IsProcedural(level) || Word(0x486) != 0) return false; // recovery-guard: e1-level-cache-transition
         ushort memory = Word(0x3d8c + level * 36), disk = Word(0x3d8e + level * 36);
         byte[]? described = DescribedLevelCache(level);
-        if (described is not null && (described.Length < 4 || ItemStore.Read32(described, 0) == 0)) return false; // recovery-guard: e1-level-cache-transition
+        if (described is not null && described.Length < 4) return false; // recovery-guard: e1-level-cache-transition
         // Native0494 tries the described memory cache, then disk, and constructs
-        // only on a genuine miss. An unresolved descriptor is not a new floor.
-        return memory != 0 ? cache.ContainsKey(level) : disk != 0 ? diskCache.ContainsKey(disk) : !cache.ContainsKey(level);
+        // after zero clocks or a genuine miss. An unresolved descriptor is not a new floor.
+        if (memory != 0 && !cache.ContainsKey(level)) return false; // recovery-guard: e1-level-cache-transition
+        if (memory == 0 || ItemStore.Read32(cache[level], 0) == 0)
+            return disk != 0 ? diskCache.TryGetValue(disk, out var payload) && payload.Length >= 4 : memory != 0 || !cache.ContainsKey(level); // recovery-guard: e1-level-cache-transition
+        return true;
     }
     bool HasPlayerConnection(ushort level, ushort entry)
     {
@@ -2566,9 +2569,6 @@ internal sealed class LevelWorld
         {
             if (entry > 5 && entry != ushort.MaxValue) throw new ArgumentOutOfRangeException(nameof(entry));
             if (Word(0x486) != 0) throw new NotSupportedException("Native1050:0494 procedural regeneration requires its cache invalidation and reconstruction continuation."); // recovery-guard: e1-level-cache-transition
-            byte[]? described = DescribedLevelCache(level);
-            if (described is not null && described.Length >= 4 && ItemStore.Read32(described, 0) == 0)
-                throw new NotSupportedException("Native1050:0494 zero-timestamp loaded cache requires the1050:0694 reconstruction continuation before source release."); // recovery-guard: e1-level-cache-transition
             if (!IsNormalProceduralEntry(level, entry)) throw new NotSupportedException("Native1050:0494 procedural entry requires the described level-cache payload before loading."); // recovery-guard: e1-level-cache-transition
             if (!CanEnter(level, entry)) throw new NotSupportedException("Procedural entry requires additional effect or scheduler integration."); // recovery-guard: e1-level-cache-transition
             return;
@@ -2635,8 +2635,8 @@ internal sealed class LevelWorld
                     if (handle == 0) return 0;
                     if (!cache.TryGetValue(level, out var memoryStored)) throw new InvalidDataException("Memory level-cache handle has no session payload.");
                     uint memoryClock = RestoreCachedLevel(memoryStored);
-                    if (memoryClock == 0)
-                        throw new NotSupportedException("Native 1050:0494 zero-timestamp loaded cache requires the 1050:0694 reconstruction continuation."); // recovery-guard: e1-level-cache-transition
+                    if (memoryClock == 0 && !IsProcedural(level))
+                        throw new NotSupportedException("Native1050:0494 zero-timestamp loaded cache requires the1050:0694 fixed-map reconstruction continuation."); // recovery-guard: e1-level-cache-transition
                     cache.Remove(level); ItemStore.Put(Data, cacheOffset, 0); return memoryClock;
                 }
                 case LevelTransitionCall.LoadDisk:
@@ -2645,8 +2645,8 @@ internal sealed class LevelWorld
                     if (token == 0) return 0;
                     if (!diskCache.TryGetValue(token, out var diskStored)) throw new InvalidDataException("Temporary level-cache token has no session payload.");
                     uint diskClock = RestoreCachedLevel(diskStored);
-                    if (diskClock == 0)
-                        throw new NotSupportedException("Native 1050:0494 zero-timestamp loaded cache requires the 1050:0694 reconstruction continuation."); // recovery-guard: e1-level-cache-transition
+                    if (diskClock == 0 && !IsProcedural(level))
+                        throw new NotSupportedException("Native1050:0494 zero-timestamp loaded cache requires the1050:0694 fixed-map reconstruction continuation."); // recovery-guard: e1-level-cache-transition
                     diskCache.Remove(token); ItemStore.Put(Data, cacheOffset, 0); return diskClock;
                 }
                 case LevelTransitionCall.Construct:

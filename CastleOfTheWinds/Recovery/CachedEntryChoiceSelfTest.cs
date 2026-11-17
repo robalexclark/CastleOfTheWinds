@@ -61,7 +61,22 @@ public static class CachedEntryChoiceSelfTest
         var restored = OpeningGameSession.RestoreApplicationSave(games[0], session.EncodeApplicationSave(), timeProvider: new Clock()).Snapshot();
         Require(restored.Area == completed.Area && restored.Clock == completed.Clock && restored.Level == completed.Level,
             "Completed cached entry did not survive application save/reload.");
-        Console.WriteLine("PASS prepared cached-entry stair: pending expiry ownership, spell selection, one caller time charge and save/reload.");
+        session = OpeningGameSession.RestoreApplicationSave(games[0], save, timeProvider: new Clock());
+        levels = (LevelWorld)typeof(OpeningGameSession).GetField("levels", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(session)!;
+        memory = (Dictionary<ushort, byte[]>)typeof(LevelWorld).GetField("cache", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(levels)!;
+        byte[] zeroClock = old.ToArray(); zeroClock.AsSpan(0, 14).Clear(); memory[10] = zeroClock;
+        byte[] zeroSave = session.EncodeApplicationSave();
+        if (Environment.GetEnvironmentVariable("COTW_PREPARED_ENDING_SAVE_PATH") is { Length: > 0 } zeroPath)
+            File.WriteAllBytes(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(zeroPath))!, "zero-clock-cache.sav"), zeroSave);
+        session = OpeningGameSession.RestoreApplicationSave(games[0], zeroSave, timeProvider: new Clock());
+        var reconstructed = session.MovePlayerInput(10);
+        Require(reconstructed.Area == 10 && reconstructed.SpellChoice is null, "Zero-clock cached public stair did not complete reconstruction.");
+        byte[] reconstructedMap = session.Data.Slice(0xce2, 0x3000).ToArray();
+        var reconstructedLoad = OpeningGameSession.RestoreApplicationSave(games[0], session.EncodeApplicationSave(), timeProvider: new Clock());
+        Require(reconstructedLoad.Snapshot().Area == reconstructed.Area && reconstructedLoad.Snapshot().Clock == reconstructed.Clock &&
+            reconstructedMap.AsSpan().SequenceEqual(reconstructedLoad.Data.Slice(0xce2, 0x3000)),
+            "Zero-clock reconstructed map did not survive application save/reload.");
+        Console.WriteLine("PASS prepared cached-entry stair: pending expiry ownership, spell selection, one caller time charge, zero-clock reconstruction and save/reload.");
     }
     sealed class Clock : TimeProvider
     {

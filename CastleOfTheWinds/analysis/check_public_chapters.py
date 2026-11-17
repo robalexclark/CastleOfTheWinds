@@ -339,6 +339,35 @@ def cached_entry_choice(base, prepared_save):
     return {'preparedComponent':True,'ordinaryStairPaused':True,'choiceResumedEntry':True,'freshProcessSaveLoad':True,'callerTime':completed['clock']-before['clock']}
 
 
+def zero_clock_cache(base, prepared_save):
+    process,fresh_base=start_server()
+    try:
+        loaded=request(fresh_base,'/api/games/load',prepared_save,'application/octet-stream')
+        prefix='/api/games/'+loaded['id']; before=loaded['state']
+        assert before['area']==9
+        completed=request(fresh_base,prefix+'/move',{'action':10})
+        assert completed['area']==10 and completed['spellChoice'] is None and completed['clock']>before['clock']
+        scene=request(fresh_base,prefix+'/scene')['scene']
+        saved=request(fresh_base,prefix+'/save',binary_response=True)
+    finally:stop_server(process)
+    restored=request(base,'/api/games/load',saved,'application/octet-stream')
+    for field in ('area','clock','level','health','mana'):
+        assert restored['state'][field]==completed[field],field
+    after=request(base,'/api/games/'+restored['id']+'/scene')['scene']
+    # Native saves reallocate actor/inventory handles; retain their alias topology,
+    # object order/positions and all non-pointer bytes, plus the full remaining scene.
+    def logical_scene(value):
+        value=json.loads(json.dumps(value)); handles={}
+        for obj in value['objects']:
+            for offset in (0,2):
+                handle=obj['state'][offset] | obj['state'][offset+1]<<8
+                logical=handles.setdefault(handle,len(handles)+1) if handle else 0
+                obj['state'][offset:offset+2]=[logical&255,logical>>8]
+        return value
+    assert logical_scene(after)==logical_scene(scene)
+    return {'preparedComponent':True,'ordinaryStairReconstructed':True,'freshProcessSaveLoad':True}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--prepared-save', type=Path,
@@ -357,6 +386,7 @@ def main():
         junk = junk_store(base, args.prepared_save.with_name('junk-store.sav').read_bytes())
         containers = container_inventory(base, args.prepared_save.with_name('container-inventory.sav').read_bytes())
         cached_entry = cached_entry_choice(base, args.prepared_save.with_name('cached-entry-choice.sav').read_bytes())
+        zero_cache = zero_clock_cache(base, args.prepared_save.with_name('zero-clock-cache.sav').read_bytes())
         quantities = quantity_selection(base, args.prepared_save.with_name('quantity-selection.sav').read_bytes())
         item_requests = original_item_requests(base, args.prepared_save.read_bytes())
         ending = open_ending_flow(base, args.prepared_save.read_bytes())
@@ -370,6 +400,7 @@ def main():
             'containers': containers,
             'quantitySelection': quantities,
             'cachedEntryChoice': cached_entry,
+            'zeroClockCache': zero_cache,
             'originalItemRequests': item_requests,
             'bank': bank,
             'junkStore': junk,

@@ -12,12 +12,12 @@ internal static class DungeonTerrainBuilder
     // Native1050:0a3a terrain stage; item/creature/additional-trap population follows separately.
     public static IReadOnlyDictionary<byte, byte[]> Create(NeImage image, byte[] data, uint seed,
         Action<byte, byte[]>? objectCreated = null, bool clearGenerationFlag = true,
-        FixedDungeonRoomPopulator? fixedRoomPopulator = null)
-        => Create(image, data, () => seed, objectCreated, clearGenerationFlag, fixedRoomPopulator);
+        FixedDungeonRoomPopulator? fixedRoomPopulator = null, IReadOnlyDictionary<byte, byte[]>? inheritedObjects = null)
+        => Create(image, data, () => seed, objectCreated, clearGenerationFlag, fixedRoomPopulator, inheritedObjects);
 
     public static IReadOnlyDictionary<byte, byte[]> Create(NeImage image, byte[] data, Func<uint> sampleSeed,
         Action<byte, byte[]>? objectCreated = null, bool clearGenerationFlag = true,
-        FixedDungeonRoomPopulator? fixedRoomPopulator = null)
+        FixedDungeonRoomPopulator? fixedRoomPopulator = null, IReadOnlyDictionary<byte, byte[]>? inheritedObjects = null)
     {
         ArgumentNullException.ThrowIfNull(sampleSeed);
         if (image.Sha256 != "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0") throw new NotSupportedException("Dungeon generation requires the supplied episode-one image.");
@@ -28,10 +28,23 @@ internal static class DungeonTerrainBuilder
         ushort fixedRoomPointer = ItemStore.Word(code, 0x67 + level * 36);
         if (fixedRoomPointer != 0 && level is not (6 or 10 or 13 or 15 or 17 or 20)) throw new NotSupportedException("Fixed quest rooms outside levels6,10,13,15,17 and20 need additional construction.");
         short width = (short)ItemStore.Word(data, 0x482), height = (short)ItemStore.Word(data, 0x480);
-        if (width is < 24 or > 64 || height is < 24 or > 64 || data.AsSpan(0xce2, 0x3000).ContainsAnyExcept((byte)0) || data.AsSpan(0x4960, 512).ContainsAnyExcept((byte)0))
-            throw new ArgumentException("Terrain construction requires an empty bounded dungeon map/object table.");
+        if (width is < 24 or > 64 || height is < 24 or > 64)
+            throw new ArgumentException("Terrain construction requires a bounded dungeon map.");
+        if (inheritedObjects is null && (data.AsSpan(0xce2, 0x3000).ContainsAnyExcept((byte)0) ||
+            data.AsSpan(0x4960, 512).ContainsAnyExcept((byte)0)))
+            throw new ArgumentException("Terrain construction requires an empty map or explicit inherited objects.");
         if (width != data[metadata + 11] || height != data[metadata + 10]) throw new ArgumentException("Map dimensions differ from level metadata.");
-        var objects = new Dictionary<byte, byte[]>();
+        var objects = inheritedObjects?.ToDictionary(pair => pair.Key, pair => pair.Value) ?? new Dictionary<byte, byte[]>();
+        for (int index = 1; index < 256; index++)
+            if ((ItemStore.Word(data, 0x4960 + index * 2) != 0) != objects.ContainsKey((byte)index) ||
+                objects.TryGetValue((byte)index, out var record) && record.Length != 8)
+                throw new ArgumentException("Dungeon map-object table does not match its records.");
+        for (int cell = 0; cell < height * 64; cell++)
+        {
+            byte index = data[0xce2 + cell * 3 + 2];
+            if (index != 0 && !objects.ContainsKey(index))
+                throw new ArgumentException("Dungeon map references an unresolved object.");
+        }
         (byte Index, byte[] Record) Allocate()
         {
             bool[] occupied = new bool[256]; foreach (byte index in objects.Keys) occupied[index] = true;

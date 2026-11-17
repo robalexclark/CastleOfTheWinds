@@ -205,6 +205,11 @@ internal sealed class ItemStore
         if (size is < 1 or > ushort.MaxValue) throw new ArgumentOutOfRangeException(nameof(size));
         var record = Record(handle); Array.Resize(ref record, size); records[handle] = record;
     }
+    internal void RetainMapObject(ushort handle, byte[] record)
+    {
+        if (handle == 0 || record.Length != 8 || !records.TryAdd(handle, record))
+            throw new InvalidDataException("Cannot retain an invalid or already-owned map object.");
+    }
     public void Free(ushort handle)
     {
         if (!records.Remove(handle)) throw new InvalidDataException("Cannot release an unresolved item.");

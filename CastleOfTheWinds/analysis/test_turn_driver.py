@@ -8739,6 +8739,93 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(response['state'], state)
         self.assertEqual(response['randomDraws'], [])
 
+    def test_zero_timestamp_cache_fallback_preserves_native_world_heap_ownership(self):
+        with gzip.open(ROOT/'analysis/recovery/episode-1-global-cache-arena-regression.json.gz','rt') as stream:
+            original=json.load(stream)['state']
+        level=14;clock='1993-08-07T14:22:09+00:00';controls={}
+        for scenario in ('positive-memory','zero-memory-constructor','zero-disk-constructor','both-zero-constructor','zero-memory-positive-disk'):
+            for queued in (False,True):
+                for entry in (0,65535):
+                    with self.subTest(scenario=scenario,queued=queued,entry=entry):
+                        data=bytearray.fromhex(original['data']);now=struct.unpack_from('<I',data,0x3cfa)[0]
+                        base=bytes.fromhex(original['levelCaches']['memory'][str(level)])
+                        def payload(timestamp,parameter,delay):
+                            raw=bytearray(base)
+                            struct.pack_into('<I6H',raw,0,timestamp,3,0x40,parameter,0,0,int(queued))
+                            if queued:raw[16:16]=struct.pack('<7H',1,1,delay,0,parameter,2,3)
+                            return raw.hex()
+                        memory=payload(now if scenario=='positive-memory' else 0,7,4)
+                        disk=payload(now if scenario=='zero-memory-positive-disk' else 0,9,6)
+                        caches=dict(original['levelCaches'],memory=dict(original['levelCaches']['memory']),disk={})
+                        if scenario=='zero-disk-constructor':
+                            caches['memory'].pop(str(level));struct.pack_into('<H',data,0x3d8c+level*36,0)
+                        else:caches['memory'][str(level)]=memory
+                        if scenario in ('zero-disk-constructor','both-zero-constructor','zero-memory-positive-disk'):
+                            struct.pack_into('<H',data,0x3d8e+level*36,1)
+                            caches.update(disk={'1':disk},nextDiskCacheToken=2)
+                        state=dict(original,data=data.hex(),levelCaches=caches)
+                        request=dict(operation='level-enter',state=state,input=dict(level=level,entry=entry,localDateTime=clock))
+                        native=step(request);after=bytes.fromhex(native['state']['data'])
+                        self.assertEqual(struct.unpack_from('<I',after,0x3cfa)[0],now)
+                        self.assertEqual(struct.unpack_from('<2H',after,0x3d8c+level*36),(0,0))
+                        self.assertNotIn(str(level),native['state']['levelCaches']['memory'])
+                        self.assertEqual(native['state']['levelCaches']['disk'],{})
+                        registry=struct.unpack_from('<H',after,0x4eba)[0]
+                        rr=bytes.fromhex(native['state']['records'][str(registry)])
+                        table=struct.unpack_from('<256H',after,0x4960)
+                        if scenario=='positive-memory':controls[queued,entry]=native
+                        else:
+                            control=controls[queued,entry];before_after=bytes.fromhex(control['state']['data'])
+                            self.assertEqual(registry,struct.unpack_from('<H',before_after,0x4eba)[0])
+                            self.assertTrue(set(control['state']['records']).issubset(native['state']['records']))
+                            if scenario in ('zero-memory-constructor','zero-disk-constructor'):
+                                old_table=struct.unpack_from('<256H',before_after,0x4960)
+                                for index,handle in enumerate(old_table):
+                                    if handle:self.assertEqual(table[index],handle)
+                                self.assertGreater(struct.unpack_from('<H',rr)[0],7)
+                                self.assertGreater(len(native['randomDraws']),len(control['randomDraws']))
+                                for cell in range(64*64):
+                                    index=before_after[0xce2+cell*3+2]
+                                    if index:self.assertEqual(after[0xce2+cell*3+2],index)
+                        expected_count=7 if scenario=='positive-memory' else 14 if scenario=='zero-memory-positive-disk' else None
+                        if expected_count is not None:self.assertEqual(struct.unpack_from('<H',rr)[0],expected_count)
+                        if scenario=='zero-memory-positive-disk':
+                            # Both complete restores allocate. The second restore APPENDS
+                            # to the SAME registry; first actors stay registered but unmapped.
+                            actors=struct.unpack_from('<14H',rr,4)
+                            table=struct.unpack_from('<256H',after,0x4960)
+                            mapped={struct.unpack_from('<H',bytes.fromhex(native['state']['records'][str(h)]))[0] for h in table if h}
+                            self.assertTrue(set(actors[:7]).isdisjoint(mapped))
+                            self.assertTrue(set(actors[7:]).issubset(mapped))
+                        if queued:
+                            pointer=struct.unpack_from('<H',after,0x4154)[0]
+                            active=bytes.fromhex(native['state']['records'][str(pointer)])
+                            expected_parameter=8 if scenario in ('zero-disk-constructor','both-zero-constructor','zero-memory-positive-disk') else 6
+                            self.assertEqual(struct.unpack_from('<5H',active,4),(6 if expected_parameter==8 else 4,0,expected_parameter,2,3))
+                        # Existing disk CRT bookkeeping and entry GDI latches only;
+                        # all restored/orphaned records, registry and queue remain strict.
+                        allowed=(*range(0x4140,0x4144),)
+                        if caches['disk']:allowed=(0x08fe,0x0a4e,0x0a4f,*allowed)
+                        self.compare(request,logical_heap_handles=True,allowed_data_differences=allowed)
+
+    def test_zero_timestamp_memory_with_unresolved_disk_descriptor_refuses_atomically(self):
+        with gzip.open(ROOT/'analysis/recovery/episode-1-global-cache-arena-regression.json.gz','rt') as stream:
+            original=json.load(stream)['state']
+        data=bytearray.fromhex(original['data']);level=14
+        struct.pack_into('<H',data,0x3d8e+level*36,1)
+        cached=bytearray.fromhex(original['levelCaches']['memory'][str(level)])
+        struct.pack_into('<I',cached,0,0)
+        caches=dict(original['levelCaches'],memory=dict(original['levelCaches']['memory']),disk={})
+        caches['memory'][str(level)]=cached.hex()
+        state=dict(original,data=data.hex(),levelCaches=caches)
+        request=dict(operation='level-enter',state=state,input=dict(level=level,entry=0,localDateTime='1993-08-07T14:22:09+00:00'))
+        managed=self.managed_step(request)
+        self.assertIn('described level-cache payload',managed['unsupported'])
+        self.assertEqual(managed['state'],state)
+        self.assertEqual(managed['messages'],[])
+        self.assertEqual(managed['randomDraws'],[])
+        self.assertEqual(managed['evidenceReads'],[])
+
     def test_zero_timestamp_loaded_cache_refuses_native_0494_0694_continuation_atomically(self):
         with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
             state = json.load(stream)['state']
