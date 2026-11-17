@@ -80,12 +80,23 @@
         "profileId": "A",
         "difficulty": 0,
         "stage": "first",
-        "status": "unexecuted",
-        "recordedIntents": 275,
-        "loads": 0,
-        "executionSeconds": 41.19463276863098,
-        "attempts": [],
-        "result": null,
+        "status": "failed",
+        "recordedIntents": 276,
+        "loads": 1,
+        "executionSeconds": 41.979772090911865,
+        "attempts": [
+          {
+            "index": 1,
+            "outcome": "subprocess-failed",
+            "classification": "harness-bug",
+            "detail": "Safe-target enumeration rejected the cleared area2 creature registry before any dungeon progression.",
+            "winner": false
+          }
+        ],
+        "result": {
+          "report": "/home/robin/.local/state/cotw/readiness-v2/A/D0/final-report.json",
+          "sha256": "faeb364c9f9942650c9409577494868ee63c9b8eb31e5721ca1a8146b6f2515c"
+        },
         "evidence": [
           "Inherited consumption from sealed failed v1 A/D0; v2 itself remains unexecuted."
         ],
@@ -112,7 +123,8 @@
         "attempts": [],
         "result": null,
         "evidence": [],
-        "runDirectory": "/home/robin/.local/state/cotw/readiness-v2/A/D1/run"
+        "runDirectory": "/home/robin/.local/state/cotw/readiness-v2/A/D1/run",
+        "blockedBy": "A/D0 has no ending or fresh-process persistence proof."
       },
       {
         "id": "A/D2",
@@ -250,5 +262,12 @@
     "reviewComplete": false,
     "zeroAdmissionsEstablished": false,
     "note": "Original board bounded audit remains historical. Immediate104 and126 producer integrations supersede their corresponding legacy recognizers; remaining105,103 and charged record-profile restrictions and wider semantic scopes remain open."
+  },
+  "phaseReview": {
+    "outcome": "gameplay-packets-delivered-campaign-blocked-by-harness",
+    "campaignsCompletedThisProtocol": 0,
+    "engineMismatchReported": false,
+    "noFurtherCampaignExecutionThisPhase": true,
+    "fullPortCompletionClaimed": false
   }
 }

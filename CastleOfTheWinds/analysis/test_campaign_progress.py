@@ -13,6 +13,20 @@ class CampaignProgressTest(unittest.TestCase):
             struct.pack_into('<H',data,0x3d88+area*36,depth)
         return data
 
+    def test_training_null_native_registry_is_an_empty_floor(self):
+        data=bytearray(65536)
+        for has_cure in (False,True):
+            with self.subTest(has_cure=has_cure):
+                self.assertEqual(rules.training_actor_profiles(data,{},has_cure),[])
+                self.assertEqual(rules.training_actor_positions(data,{},has_cure),[])
+
+    def test_training_nonzero_registry_must_be_present_and_complete(self):
+        data=bytearray(65536);struct.pack_into('<H',data,0x4eba,100)
+        for records in ({},{100:b'\0\0'},{100:struct.pack('<HH',1,1)}):
+            with self.subTest(records=records),self.assertRaisesRegex(ValueError,'[Tt]runcated creature registry'):
+                rules.training_actor_profiles(data,records,False)
+        self.assertEqual(rules.training_actor_profiles(data,{100:bytes(4)},False),[])
+
     def test_metadata_depth_is_not_area_and_fixed_maps_keep_native_values(self):
         data=self.depth_data()
         for area,depth,target in ((7,0,2),(8,0,2),(9,3,2),(10,3,2),(20,8,3)):

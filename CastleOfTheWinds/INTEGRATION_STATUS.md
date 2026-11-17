@@ -35,8 +35,11 @@ remain unexecuted. No replacement trial or policy amendment has been made.
 
 The v2 policy permits descent after the level target or freshly verified safe-target
 exhaustion. It is a separately recorded same-character continuation, with sealed
-v1 artifacts and cumulative counters. V1 has not been rewritten. The v2 board
-remains non-executable until its new candidate passes the full gate and is frozen.
+v1 artifacts and cumulative counters. V1 has not been rewritten. V2 froze clean candidate889b6c0a after the full gate passed in506.140s/900s.
+Its one continuation failed immediately in safe-target enumeration after loading
+the sealed checkpoint:276 cumulative intents,1 load,41.980 active seconds.
+No ending or dungeon progress resulted; A/D1 remains blocked. The failure is
+classified as a harness defect, with no further campaign execution this phase.
 
 Immediate spell-learning104 and Rune126 item integration use the recovered
 callbacks through the ordered descriptor loop. Their scoped native comparisons

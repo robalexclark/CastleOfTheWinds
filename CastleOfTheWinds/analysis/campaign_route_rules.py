@@ -440,7 +440,9 @@ def has_poison_attack_descriptor(entity):
     return any(5 <= entity[35 + index * 4] >> 1 <= 7 for index in range(entity[18]))
 
 def training_actor_profiles(data, records, has_cure):
-    registry=records.get(struct.unpack_from('<H',data,0x4eba)[0])
+    registry_handle=struct.unpack_from('<H',data,0x4eba)[0]
+    if registry_handle==0:return []
+    registry=records.get(registry_handle)
     if registry is None or len(registry)<4:raise ValueError('Missing or truncated creature registry.')
     count=struct.unpack_from('<H',registry)[0]
     if len(registry)<4+count*2:raise ValueError('Truncated creature registry.')
