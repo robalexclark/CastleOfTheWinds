@@ -76,7 +76,7 @@ public sealed class OpeningGameSession
     internal (ushort Handle, bool RemoveOriginal)? LastQuantitySelection { get; private set; }
     readonly List<ushort> openContainers = [];
     Action? finishCast;
-    (Func<string, OpeningSnapshot>? Complete, bool RefreshMenu)? identifySelection;
+    (Func<string, OpeningSnapshot>? Complete, bool RefreshMenu)? itemSelection;
     bool orderedItemPending;
     OpeningSnapshot? itemAnimationResult;
     Action? itemCommandRollback;
@@ -275,7 +275,7 @@ public sealed class OpeningGameSession
         StoryView? previousStory = story;
         StoryView[] previousPending = pendingStories.ToArray();
         var previousCasting = casting; var previousFinishCast = finishCast; var previousProjectile = projectile;
-        var previousIdentifySelection = identifySelection;
+        var previousItemSelection = itemSelection;
         ushort[] previousContainers = openContainers.ToArray();
         var previousIdentification = merchantIdentification; var previousEnding = partOneEndingPhase; bool previousChurch = churchOpen, previousChurchCurseSelection = churchCurseSelectionOpen;
         ushort previousChurchCurseMode = churchCursePreviousMode;
@@ -301,7 +301,7 @@ public sealed class OpeningGameSession
             pendingStories.Clear();
             foreach (var pending in previousPending) pendingStories.Enqueue(pending);
             casting = previousCasting; finishCast = previousFinishCast; projectile = previousProjectile;
-            identifySelection = previousIdentifySelection;
+            itemSelection = previousItemSelection;
             openContainers.Clear(); openContainers.AddRange(previousContainers);
             merchantIdentification = previousIdentification; partOneEndingPhase = previousEnding;
             churchOpen = previousChurch;
@@ -1395,7 +1395,7 @@ public sealed class OpeningGameSession
                     ItemStore.Put(Data, 0x4c28, 0);
                     continue;
                 }
-                else if (effect == 105 && callback.Parameter == 10)
+                else if (effect == 105 && callback.Parameter is 10 or 17)
                 {
                     if (pages.Count != 0)
                         throw new NotSupportedException("Native1088:1aee modeless story followed by1030:019c requires its stacked-window modal continuation."); // recovery-guard: e1-hrungnir-amulet-use
@@ -1405,11 +1405,11 @@ public sealed class OpeningGameSession
                     var resume = new ItemUseProgress(index + 1, count, planned.ToArray(), pages.ToArray(), messages.ToArray(),
                         parchment, immediateExecuted, targetProduced, casting is { Phase: "target" } target ? target : progress?.PendingTarget);
                     orderedItemPending = true;
-                    BeginIdentifyItemSelection(Guid.NewGuid(), notice =>
+                    BeginItemSelection(Guid.NewGuid(), callback.Parameter, notice =>
                     {
                         ItemStore.Put(Data, 0x4c28, 0);
                         casting = resume.PendingTarget;
-                        // Identify may mutate the source itself;1522 reads the live record after1308 returns.
+                        // Both selectors can mutate the source;1522 resumes from its live record.
                         return UseOrderedImmediateItem(parent, handle, items.Record(handle), wholeCommand,
                             resume with { Planned = items.Record(handle).ToArray(), Messages = notice.Length == 0 ? resume.Messages : [.. resume.Messages, notice] });
                     }, refreshMenu: wholeCommand);
@@ -1641,7 +1641,7 @@ public sealed class OpeningGameSession
                     // family knowledge and action100 follow even when selection is cancelled.
                     ConsumeCharge();
                     ItemStore.Put(Data, 0x4c28, handle);
-                    BeginIdentifyItemSelection(Guid.NewGuid(), refreshMenu: wholeCommand);
+                    BeginItemSelection(Guid.NewGuid(), 10, refreshMenu: wholeCommand);
                     finishCast = () => { ItemStore.Put(Data, 0x4c28, 0); FinishChargedItem(chargeAlreadyConsumed: true); };
                     return SnapshotCore("");
                 }
@@ -1842,7 +1842,7 @@ public sealed class OpeningGameSession
                 if (PlayerExpiryQueue.SupportsItemProducer(new TimedEffect(0,(ushort)(word&0x3ff),0,0,0))) recovered = true;
                 continue;
             }
-            if ((word & 0x3ff) == 105 && (WorldEffectQueue.IsTargetSpell(ItemStore.Word(item, offset+4)) || ItemStore.Word(item, offset+4) == 10 ||
+            if ((word & 0x3ff) == 105 && (WorldEffectQueue.IsTargetSpell(ItemStore.Word(item, offset+4)) || ItemStore.Word(item, offset+4) is 10 or 17 ||
                 WorldEffectQueue.TryMapRecoveryProducer(new TimedEffect(0,105,ItemStore.Word(item,offset+4),0,0), out _)) || PlayerExpiryQueue.SupportsScalar((ushort)(word & 0x3ff)) || PlayerExpiryQueue.SupportsContextualItem((ushort)(word & 0x3ff)) || WorldEffectQueue.IsEpisodeOneNoOp((ushort)(word & 0x3ff)) || (word & 0x3ff) is 100 or 114 or 120 or 101 or 115 or >= 35 and <= 45 or 60 or 61 or 62 or 63 or 70 or 71 or 72 or 73) recovered = true;
         }
         return recovered || !active;
@@ -2236,25 +2236,33 @@ public sealed class OpeningGameSession
             });
         }
     }
-    public OpeningSnapshot SelectIdentifyItem(Guid castId, ushort? handle)
+    public OpeningSnapshot SelectIdentifyItem(Guid castId, ushort? handle) => SelectItemTarget(castId, handle, 10);
+    public OpeningSnapshot SelectRemoveCurseItem(Guid castId, ushort? handle) => SelectItemTarget(castId, handle, 17);
+    OpeningSnapshot SelectItemTarget(Guid castId, ushort? handle, int spellIndex)
     {
         lock (gate)
         {
             return AtomicCommand(() =>
             {
-                if (casting is not { Phase: "item-selection", SpellIndex: 10 } pending || pending.Id != castId)
-                    throw new ArgumentException("No matching Identify selection is pending.");
-                if (handle is ushort selected && !levels.IdentifyTargets().Contains(selected))
-                    throw new ArgumentException("Choose an eligible Identify item.", nameof(handle));
-                var selection = identifySelection;
-                ItemStore.Put(Data, 0x3d66, 0); // Original1030:01f8 clears selector mode before1308 resumes.
-                identifySelection = null;
+                string name = spellIndex == 10 ? "Identify" : "Remove Curse";
+                if (casting is not { Phase: "item-selection" } pending || pending.Id != castId || pending.SpellIndex != spellIndex)
+                    throw new ArgumentException($"No matching {name} selection is pending.");
+                if (handle is ushort selected && !(spellIndex == 10 ? levels.IdentifyTargets().Contains(selected) :
+                    levels.RemoveCurseTargets().Any(choice => choice.Handle == selected)))
+                    throw new ArgumentException($"Choose an eligible {name} item.", nameof(handle));
+                var selection = itemSelection;
+                ItemStore.Put(Data, 0x3d66, 0); // Original1030:01f8 clears selector mode before its caller resumes.
+                itemSelection = null;
                 string message = "";
                 if (handle is ushort target)
                 {
-                    levels.IdentifySelectedItem(target);
-                    message = ItemName(target);
-                    if (selection?.RefreshMenu == true) _ = ReadUseMenu(writeMapping: true);
+                    if (spellIndex == 10)
+                    {
+                        levels.IdentifySelectedItem(target);
+                        message = ItemName(target);
+                        if (selection?.RefreshMenu == true) _ = ReadUseMenu(writeMapping: true);
+                    }
+                    else levels.ApplyRemoveCurseTarget(target);
                 }
                 Action? finish = finishCast;
                 casting = null; finishCast = null;
@@ -2264,11 +2272,11 @@ public sealed class OpeningGameSession
             }, itemContinuation: orderedItemPending);
         }
     }
-    void BeginIdentifyItemSelection(Guid castId, Func<string, OpeningSnapshot>? complete = null, bool refreshMenu = false)
+    void BeginItemSelection(Guid castId, int spellIndex, Func<string, OpeningSnapshot>? complete = null, bool refreshMenu = false)
     {
-        identifySelection = (complete, refreshMenu);
-        ItemStore.Put(Data, 0x3d66, 15);
-        casting = new(castId, "item-selection", 0, Position.X, Position.Y, [], SpellIndex: 10);
+        itemSelection = (complete, refreshMenu);
+        ItemStore.Put(Data, 0x3d66, spellIndex == 10 ? (ushort)15 : (ushort)25);
+        casting = new(castId, "item-selection", 0, Position.X, Position.Y, [], SpellIndex: spellIndex);
     }
     public OpeningSnapshot ConfirmCast(Guid castId, bool proceed)
     {
@@ -2300,7 +2308,7 @@ public sealed class OpeningGameSession
             {
                 levels.BeginIdentifySelection(proceed, () =>
                 {
-                    BeginIdentifyItemSelection(castId);
+                    BeginItemSelection(castId, 10);
                     finishCast = null;
                 });
                 return null;
@@ -2547,7 +2555,7 @@ public sealed class OpeningGameSession
             ? new(pending.Handle, OriginalTextRecovery.Read(image, 0x24f), string.Concat(OriginalTextRecovery.Read(image, 0x26d), " ", pending.Fee, " ", OriginalTextRecovery.Read(image, 0x250)), pending.Fee)
             : null;
         ItemView[] identifyTargets = IdentifySpellTargets();
-        ItemView[] removeCurseTargets = RemoveCurseSpellTargets();
+        ItemView[] removeCurseTargets = casting is { Phase: "item-selection", SpellIndex: 17 } ? RemoveCurseChoices() : RemoveCurseSpellTargets();
         ChurchServiceView[] churchServices = churchOpen ? [
             new(0xcc, "Heal Minor Wounds", 500, Word(0x4cfc) < Word(0x4cfe)),
             new(0xcd, "Heal Medium Wounds", 900, Word(0x4cfc) < Word(0x4cfe)),

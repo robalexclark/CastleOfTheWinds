@@ -68,11 +68,12 @@ function renderInventory(){
  }
  const spells=document.getElementById('spells');spells.replaceChildren();
  if(state.casting?.phase==='item-selection'){
-  const selection=document.createElement('select');selection.id='identify-item';selection.setAttribute('aria-label','Identify item');
+  const removeCurse=state.casting.spellIndex===17,label=removeCurse?'Remove Curse':'Identify';
+  const selection=document.createElement('select');selection.id='identify-item';selection.setAttribute('aria-label',label+' item');
   selection.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();selectIdentify(null);}});
-  for(const item of state.identifyTargets||[]){const option=document.createElement('option');option.value=String(item.handle);option.textContent=item.name;selection.append(option);}
-  const choose=document.createElement('button');choose.textContent='Identify';choose.disabled=moving||!selection.options.length;choose.addEventListener('click',()=>selectIdentify(Number(selection.value)));
-  const cancel=document.createElement('button');cancel.textContent='Cancel Identify';cancel.disabled=moving;cancel.addEventListener('click',()=>selectIdentify(null));
+  for(const item of (removeCurse?state.removeCurseTargets:state.identifyTargets)||[]){const option=document.createElement('option');option.value=String(item.handle);option.textContent=item.name;selection.append(option);}
+  const choose=document.createElement('button');choose.textContent=label;choose.disabled=moving||!selection.options.length;choose.addEventListener('click',()=>selectIdentify(Number(selection.value)));
+  const cancel=document.createElement('button');cancel.textContent='Cancel '+label;cancel.disabled=moving;cancel.addEventListener('click',()=>selectIdentify(null));
   spells.append(selection,choose,cancel);
  }
  for(const spell of state.spells||[]){const entry=document.createElement('p');entry.textContent=`${spell.name} (${spell.manaCost} mana) `;if(spell.canCast){let target=null;if(spell.index===17){target=document.createElement('select');target.setAttribute('aria-label','Remove Curse target');for(const item of state.removeCurseTargets||[]){const option=document.createElement('option');option.value=String(item.handle);option.textContent=item.name;target.append(option);}entry.append(target);}const button=document.createElement('button');button.type='button';button.textContent='Cast';button.setAttribute('aria-label',`Cast ${spell.name}`);button.disabled=moving||!!state.casting||!!state.deathReason||!!state.merchant||!!state.story||!!state.spellChoice;button.addEventListener('click',()=>castSpell(spell.index,target?Number(target.value):undefined));entry.append(button);}spells.append(entry);}
@@ -130,8 +131,8 @@ async function resumeCasting(){
  finally{moving=false;phasePixels=null;draw();focusGame();}
 }
 async function selectIdentify(handle){
- if(moving||state?.casting?.phase!=='item-selection')return;const previousClock=state.clock;moving=true;draw();
- try{state=await request(`/api/games/${id}/spells/identify`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({castId:state.casting.id,handle})});if(state.area===2&&state.clock!==previousClock)await loadScene(2);message.textContent=state.deathReason||state.message||' ';}
+ if(moving||state?.casting?.phase!=='item-selection')return;const previousClock=state.clock,route=state.casting.spellIndex===17?'remove-curse':'identify';moving=true;draw();
+ try{state=await request(`/api/games/${id}/spells/${route}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({castId:state.casting.id,handle})});if(state.area===2&&state.clock!==previousClock)await loadScene(2);message.textContent=state.deathReason||state.message||' ';}
  catch(error){message.textContent=error.message;}
  finally{moving=false;draw();focusGame();}
  if(state?.casting?.phase==='animation')return resumeCasting();

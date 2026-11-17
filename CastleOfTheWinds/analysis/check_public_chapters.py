@@ -416,6 +416,52 @@ def ordered_identify(base, prepared_save):
     return {'preparedComponent':True,'outcomes':outcomes}
 
 
+def ordered_remove_curse(base, prepared_save):
+    outcomes=[]
+    for cancel in (False,True):
+        loaded=request(base,'/api/games/load',prepared_save,'application/octet-stream')
+        prefix='/api/games/'+loaded['id']; initial=loaded['state']
+        source=next(slot for slot in initial['equipment'] if slot['slot']==7)['handle']
+        before=request(base,'/__dev/games/'+loaded['id']+'/step-state')['state']
+        assert bytes.fromhex(before['records'][str(source)])[9]==5
+        pending=request(base,prefix+'/items/use',{'selectionIndex':7})
+        assert pending['casting']['phase']=='item-selection' and pending['casting']['spellIndex']==17
+        assert any(item['handle']==source for item in pending['removeCurseTargets'])
+        assert pending['clock']==initial['clock']
+        cast_id=pending['casting']['id']; canonical=request(base,prefix)['state']
+        pending_dev=request(base,'/__dev/games/'+loaded['id']+'/step-state')['state']
+        for endpoint,body,status in (('/spells/identify',{'castId':cast_id,'handle':source},400),('/spells/remove-curse',{'castId':'00000000-0000-0000-0000-000000000000','handle':source},400),('/spells/remove-curse',{'castId':cast_id,'handle':65535},400),('/save',None,409),('/move',{'action':1},409)):
+            try:request(base,prefix+endpoint,body)
+            except RuntimeError as error:assert isinstance(error.__cause__,urllib.error.HTTPError) and error.__cause__.code==status,(endpoint,str(error))
+            else:raise AssertionError('Remove Curse admitted invalid/pending input: '+endpoint)
+            assert request(base,prefix)['state']==canonical
+            assert request(base,'/__dev/games/'+loaded['id']+'/step-state')['state']==pending_dev
+        completed=request(base,prefix+'/spells/remove-curse',{'castId':cast_id,'handle':None if cancel else source})
+        for _ in range(512):
+            frame=completed.get('casting')
+            if not frame or frame['phase']!='animation':break
+            time.sleep(1/60)
+            completed=request(base,prefix+'/spells/frame',{'castId':frame['id'],'sequence':frame['sequence']})
+        else:raise AssertionError('Remove Curse did not finish following healing within512 frames')
+        assert completed['casting'] is None and completed['clock']==initial['clock']+50
+        assert next(slot for slot in completed['equipment'] if slot['slot']==7)['handle']==source
+        assert 'amulet' not in completed['message'].lower()
+        after=request(base,'/__dev/games/'+loaded['id']+'/step-state')['state']
+        assert bytes.fromhex(after['records'][str(source)])[9]==(5 if cancel else 7)
+        assert bytes.fromhex(after['data'])[0x3d6c:0x3d84]==bytes.fromhex(before['data'])[0x3d6c:0x3d84]
+        saved=request(base,prefix+'/save',binary_response=True)
+        process,fresh_base=start_server()
+        try:
+            restored=request(fresh_base,'/api/games/load',saved,'application/octet-stream')
+            assert restored['state']['casting'] is None and restored['state']['clock']==completed['clock']
+            restored_source=next(slot for slot in restored['state']['equipment'] if slot['slot']==7)['handle']
+            restored_dev=request(fresh_base,'/__dev/games/'+restored['id']+'/step-state')['state']
+            assert bytes.fromhex(restored_dev['records'][str(restored_source)])[9]==(5 if cancel else 7)
+        finally:stop_server(process)
+        outcomes.append({'cancel':cancel,'sourceFlags':5 if cancel else 7,'callerTime':completed['clock']-initial['clock'],'freshProcessSaveLoad':True})
+    return {'preparedComponent':True,'outcomes':outcomes}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--prepared-save', type=Path,
@@ -435,6 +481,7 @@ def main():
         containers = container_inventory(base, args.prepared_save.with_name('container-inventory.sav').read_bytes())
         cached_entry = cached_entry_choice(base, args.prepared_save.with_name('cached-entry-choice.sav').read_bytes())
         zero_cache = zero_clock_cache(base, args.prepared_save.with_name('zero-clock-cache.sav').read_bytes())
+        remove_curse = ordered_remove_curse(base, args.prepared_save.with_name('ordered-remove-curse.sav').read_bytes())
         identify = ordered_identify(base, args.prepared_save.with_name('ordered-identify.sav').read_bytes())
         quantities = quantity_selection(base, args.prepared_save.with_name('quantity-selection.sav').read_bytes())
         item_requests = original_item_requests(base, args.prepared_save.read_bytes())
@@ -449,6 +496,7 @@ def main():
             'containers': containers,
             'quantitySelection': quantities,
             'orderedIdentify': identify,
+            'orderedRemoveCurse': remove_curse,
             'cachedEntryChoice': cached_entry,
             'zeroClockCache': zero_cache,
             'originalItemRequests': item_requests,

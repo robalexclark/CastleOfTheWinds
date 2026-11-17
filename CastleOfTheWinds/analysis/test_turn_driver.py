@@ -6051,6 +6051,105 @@ class TurnDriverTest(unittest.TestCase):
         state=dict(state,data=data.hex(),records=records)
         return state,source_handle,raw
 
+    def test_ordered_remove_curse_actual_mode25_source_other_cancel_and_empty(self):
+        state,handle,raw=self.ordered_identify_state()
+        raw=bytearray(raw);struct.pack_into('<5H',raw,12,0x1069,0,17,0xabcd,0xfedc);raw[9]=(raw[9]&0xf8)|5
+        state=dict(state,records=dict(state['records'],**{str(handle):raw.hex()}))
+        for decision in ('pending','cancel','source-alias','other','empty-pending','empty-cancel','source-animated'):
+            with self.subTest(decision=decision):
+                candidate=dict(state,records=dict(state['records']));inputs=dict(selectionIndex=7);target=handle
+                if decision=='other':
+                    data=bytes.fromhex(state['data']);player=struct.unpack_from('<H',data,0x4dea)[0]
+                    player_raw=bytes.fromhex(state['records'][str(player)])
+                    target=next(struct.unpack_from('<H',player_raw,43+i*5)[0] for i in range(7) if struct.unpack_from('<H',player_raw,43+i*5)[0])
+                    target_raw=bytearray.fromhex(candidate['records'][str(target)]);target_raw[9]=(target_raw[9]&0xf8)|5
+                    candidate['records'][str(target)]=target_raw.hex()
+                if decision.startswith('empty'):
+                    empty_source=bytearray(raw);empty_source[9]=(empty_source[9]&0xf8)|1;candidate['records'][str(handle)]=empty_source.hex()
+                if decision in ('cancel','empty-cancel'):inputs['cancelRemoveCurse']=True
+                elif decision in ('source-alias','other','source-animated'):inputs['removeCurseIndex']=0
+                if decision=='source-animated':
+                    animated=bytearray.fromhex(candidate['data']);struct.pack_into('<H',animated,0xb6,1);candidate['data']=animated.hex()
+                    inputs['animationClockCentiseconds']=[0,100]
+                request=dict(operation='item-use-command',state=candidate,input=inputs)
+                native=step(request);after=bytes.fromhex(native['state']['data']);before=bytes.fromhex(candidate['data'])
+                pending=decision in ('pending','empty-pending');dialog=native['removeCurseDialog']
+                self.assertEqual(dialog['pending'],pending);self.assertEqual(dialog['mode'],25 if pending else 0)
+                self.assertEqual(dialog['wholeCallerCompleted'],not pending)
+                self.assertEqual(struct.unpack_from('<H',after,0x4c28)[0],handle if pending else 0)
+                self.assertEqual(struct.unpack_from('<H',after,0x3d66)[0],25 if pending else 0)
+                self.assertEqual(struct.unpack_from('<I',after,0x3cfa)[0]-struct.unpack_from('<I',before,0x3cfa)[0],0 if pending else 50)
+                if decision=='source-animated':self.assertEqual(len(native['randomDraws']),300)
+                else:self.assertEqual(native['randomDraws'],[])
+                self.assertEqual(native['nativeEffectDispatches'],[105] if pending else [105,100])
+                self.assertEqual(native['messages'],[] if pending else ['You feel healthier!'])
+                self.assertEqual(bytes.fromhex(native['state']['records'][str(handle)])[10:],raw[10:])
+                if pending:
+                    self.assertEqual(dialog['eligibleHandles'],[] if decision=='empty-pending' else [handle])
+                    self.assertEqual(dialog['entries'],[] if decision=='empty-pending' else ['Free Hand: Cursed Amulet of Kings'])
+                if decision in ('source-alias','other','source-animated'):
+                    before_target=bytes.fromhex(candidate['records'][str(target)]);after_target=bytes.fromhex(native['state']['records'][str(target)])
+                    expected=bytearray(before_target);expected[9]|=7;self.assertEqual(after_target,expected)
+                elif pending:self.assertEqual(native['state']['records'],candidate['records'])
+                else:self.assertEqual(native['state']['records'][str(handle)],candidate['records'][str(handle)])
+                _,managed=self.compare(request)
+                self.assertEqual({k:v for k,v in dialog.items() if k!='selectorResults'},managed['removeCurseDialog'])
+
+    def test_ordered_remove_curse_consumption_and_live_selector_modes(self):
+        for kind in (1,2):
+            for cancel in (False,True):
+                with self.subTest(kind=kind,cancel=cancel):
+                    state,handle,raw=self.ordered_identify_state(kind=kind,subtype=0)
+                    raw=bytearray(raw);raw[9]=(raw[9]&0xf8)|5;struct.pack_into('<H',raw,16,17)
+                    state=dict(state,records=dict(state['records'],**{str(handle):raw.hex()}))
+                    native,managed=self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7,
+                        **({'cancelRemoveCurse':True} if cancel else {'removeCurseIndex':0}))))
+                    self.assertNotIn(str(handle),native['state']['records'])
+                    before=bytes.fromhex(state['data']);after=bytes.fromhex(native['state']['data'])
+                    self.assertEqual(struct.unpack_from('<I',after,0x3cfa)[0]-struct.unpack_from('<I',before,0x3cfa)[0],100)
+                    self.assertEqual(native['removeCurseDialog']['completedSelectors'],1)
+                    self.assertEqual({k:v for k,v in native['removeCurseDialog'].items() if k!='selectorResults'},managed['removeCurseDialog'])
+        for reverse in (False,True):
+            with self.subTest(reverse=reverse):
+                state,handle,template=self.ordered_identify_state()
+                raw=bytearray(template[:12])+bytearray(30);raw[10]=0x33;raw[9]=(raw[9]&0xf8)|(5 if reverse else 4)
+                struct.pack_into('<5H',raw,12,0x1069,0,17 if reverse else 10,0xabcd,0xfedc)
+                struct.pack_into('<5H',raw,22,0x1069,0,10 if reverse else 17,0x1234,0x9876)
+                struct.pack_into('<5H',raw,32,0x1064,0,20,8,0)
+                state=dict(state,records=dict(state['records'],**{str(handle):raw.hex()}))
+                native,managed=self.compare(dict(operation='item-use-command',state=state,
+                    input=dict(selectionIndex=7,identifySelections=[None] if reverse else [0],removeCurseSelections=[0])))
+                self.assertEqual(native['nativeEffectDispatches'],[105,105,100])
+                result=bytes.fromhex(native['state']['records'][str(handle)])
+                self.assertEqual(result[9]&7,7);self.assertEqual(result[10:],raw[10:])
+                for key in ('identifyDialog','removeCurseDialog'):
+                    self.assertEqual(native[key]['completedSelectors'],1)
+                    self.assertEqual({k:v for k,v in native[key].items() if k!='selectorResults'},managed[key])
+
+        # One original-profile target producer precedes the blocking curse
+        # selector; its target must survive the modal and be cancelled afterward.
+        state,handle,template=self.ordered_identify_state()
+        raw=bytearray(template[:12])+bytearray(30);raw[10]=0x33;raw[9]=(raw[9]&0xf8)|5
+        struct.pack_into('<5H',raw,12,0x1069,0,3,0xabcd,0xfedc)
+        struct.pack_into('<5H',raw,22,0x1069,0,17,0x1234,0x9876)
+        struct.pack_into('<5H',raw,32,0x1064,0,20,8,0)
+        state=dict(state,records=dict(state['records'],**{str(handle):raw.hex()}))
+        native,managed=self.compare(dict(operation='item-use-command',state=state,
+            input=dict(selectionIndex=7,removeCurseIndex=0,cancel=True)))
+        before=bytes.fromhex(state['data']);after=bytes.fromhex(native['state']['data'])
+        self.assertEqual(native['nativeEffectDispatches'][:3],[105,105,100])
+        self.assertEqual(bytes.fromhex(native['state']['records'][str(handle)])[9]&7,7)
+        self.assertEqual(bytes.fromhex(native['state']['records'][str(handle)])[10:],raw[10:])
+        # Native1522 stores kind5 cost50 while032a is pending; action21
+        # cancels without advancing0bb0 and leaves that deferred word unchanged.
+        self.assertEqual(after[0x3cfa:0x3cfe],before[0x3cfa:0x3cfe])
+        self.assertEqual(struct.unpack_from('<H',after,0x32e)[0],50)
+        self.assertEqual(struct.unpack_from('<H',after,0x32a)[0],0)
+        self.assertEqual(after[0x4d00:0x4d02],before[0x4d00:0x4d02])
+        self.assertEqual(native['targetPrompts'],managed['targetPrompts']);self.assertEqual(len(native['targetPrompts']),1)
+        self.assertFalse(native['oracleContract']['wholeTargetLifecycle'])
+        self.assertEqual({k:v for k,v in native['removeCurseDialog'].items() if k!='selectorResults'},managed['removeCurseDialog'])
+
     def test_ordered_identify_uses_actual_resource131_pending_select_and_cancel_callbacks(self):
         state,source_handle,raw=self.ordered_identify_state()
         records=state['records'];data=bytearray.fromhex(state['data']);player=struct.unpack_from('<H',data,0x4dea)[0]

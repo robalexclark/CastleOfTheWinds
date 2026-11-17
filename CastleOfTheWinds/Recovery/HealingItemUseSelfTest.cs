@@ -14,6 +14,7 @@ public static class HealingItemUseSelfTest
         CheckVisibleHealingAnimationSession(games[0]);
         CheckRenderedItemContinuation(games[0]);
         CheckRenderedItemContinuation(games[0], recoveryProducer: true);
+        CheckOrderedRemoveCurse(games[0]);
         string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..", "CastleOfTheWinds/evidence/ghidra/healing-item-use-episode-1.json.gz"));
         using var file = File.OpenRead(path); using var input = new GZipStream(file, CompressionMode.Decompress); using var oracle = JsonDocument.Parse(input);
         var root = oracle.RootElement;
@@ -689,6 +690,63 @@ public static class HealingItemUseSelfTest
                 throw new InvalidDataException("Rendered descriptor continuation did not finalize once with ordered notices/RNG.");
         }
         finally { OriginalRandomRules.Trace=previous; }
+    }
+
+    static void CheckOrderedRemoveCurse(NeImage image)
+    {
+        foreach (var (cancel, empty) in new[] { (false, false), (true, false), (true, true) })
+        {
+            var session = new OpeningGameSession(image, [45, 45, 45, 45], timeProvider: new CachedEntryClock());
+            var items = (ItemStore)typeof(OpeningGameSession).GetField("items", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(session)!;
+            uint random = 0;
+            byte[] factory = EffectItemFactoryRules.Create(new(6, 10, 5, 8), ItemDataRecovery.ReadBuilderSegment(image), ref random);
+            byte[] item = factory[..12].Concat(new byte[20]).ToArray(); item[8] = 4; item[9] = empty ? (byte)7 : (byte)5; item[10] = 0x22;
+            ItemStore.Put(item, 12, 0x1069); ItemStore.Put(item, 16, 17);
+            ItemStore.Put(item, 22, 0x1064); ItemStore.Put(item, 26, 20); ItemStore.Put(item, 28, 8);
+            ushort handle = items.Allocate(item);
+            if (!items.InsertPlayer(7, handle)) throw new InvalidDataException("Remove Curse source hand setup failed.");
+            ItemStore.Put(session.Data, 0xb6, 0); ItemStore.Put(session.Data, 0x4cfc, 1);
+            if (!cancel && Environment.GetEnvironmentVariable("COTW_PREPARED_ENDING_SAVE_PATH") is { Length: > 0 } path)
+                File.WriteAllBytes(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(path))!, "ordered-remove-curse.sav"), session.EncodeApplicationSave());
+            uint before = session.Snapshot().Clock;
+            byte[] descriptors = item[10..].ToArray(), knowledge = session.Data.Slice(0x3d6c, 32).ToArray();
+            var pending = session.UseSelection(7);
+            if (pending.Casting is not { Phase: "item-selection", SpellIndex: 17 } selection || pending.Clock != before ||
+                ItemStore.Word(session.Data, 0x3d66) != 25 || ItemStore.Word(session.Data, 0x4c28) != handle ||
+                pending.RemoveCurseTargets?.Length != (empty ? 0 : 1))
+                throw new InvalidDataException("Item Remove Curse did not expose its native selector independently of learned spells.");
+            string state = JsonSerializer.Serialize(TurnStepDriver.ExportState(session));
+            foreach (Action invalid in new Action[]
+            {
+                () => session.SelectIdentifyItem(selection.Id, handle),
+                () => session.SelectRemoveCurseItem(Guid.NewGuid(), handle),
+                () => session.SelectRemoveCurseItem(selection.Id, ushort.MaxValue)
+            })
+            {
+                try { invalid(); throw new InvalidDataException("Invalid Remove Curse selection was accepted."); } catch (ArgumentException) { }
+                if (JsonSerializer.Serialize(TurnStepDriver.ExportState(session)) != state)
+                    throw new InvalidDataException("Invalid Remove Curse selection changed the pending command.");
+            }
+            try { session.Move(1); throw new InvalidDataException("Movement interrupted Remove Curse."); } catch (NotSupportedException) { }
+            try { session.EncodeApplicationSave(); throw new InvalidDataException("Pending Remove Curse allowed saving."); } catch (NotSupportedException) { }
+            if (JsonSerializer.Serialize(TurnStepDriver.ExportState(session)) != state)
+                throw new InvalidDataException("Blocked input changed pending Remove Curse state.");
+            var completed = session.SelectRemoveCurseItem(selection.Id, cancel ? null : handle);
+            if (completed.Casting is not null || completed.Clock - before != 50 || ItemStore.Word(session.Data, 0x3d66) != 0 ||
+                ItemStore.Word(session.Data, 0x4c28) != 0 || item[9] != (cancel && !empty ? 5 : 7) ||
+                !descriptors.AsSpan().SequenceEqual(item.AsSpan(10)) || !knowledge.AsSpan().SequenceEqual(session.Data.Slice(0x3d6c, 32)) ||
+                completed.Message != "You feel healthier!")
+                throw new InvalidDataException("Remove Curse changed knowledge/descriptors, added a notice, or duplicated its caller tail.");
+            var reloaded = OpeningGameSession.RestoreApplicationSave(image, session.EncodeApplicationSave()).Snapshot();
+            if (reloaded.Clock != completed.Clock || reloaded.Equipment.Single(slot => slot.Slot == 7).Name != completed.Equipment.Single(slot => slot.Slot == 7).Name)
+                throw new InvalidDataException("Completed Remove Curse source did not survive save/reload.");
+        }
+    }
+
+    sealed class CachedEntryClock : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => new(1993, 8, 7, 14, 22, 9, TimeSpan.Zero);
+        public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
     }
 
     static void CheckIdentifyVariant(OpeningGameSession session, ushort handle)

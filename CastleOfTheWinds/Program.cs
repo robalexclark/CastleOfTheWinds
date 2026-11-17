@@ -569,6 +569,14 @@ app.MapPost("/api/games/{id:guid}/spells/identify", (Guid id, GameIdentifySelect
     catch (ArgumentException ex) { return Results.BadRequest(new { Message = ex.Message }); }
     catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
 });
+app.MapPost("/api/games/{id:guid}/spells/remove-curse", (Guid id, GameIdentifySelection request) =>
+{
+    if (!sessions.TryGetValue(id, out var session)) return Results.NotFound();
+    if (request.CastId is not Guid castId) return Results.BadRequest(new { Message = "Choose the pending Remove Curse selection." });
+    try { return Results.Ok(session.SelectRemoveCurseItem(castId, request.Handle)); }
+    catch (ArgumentException ex) { return Results.BadRequest(new { Message = ex.Message }); }
+    catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
+});
 app.MapPost("/api/games/{id:guid}/spells/confirm", (Guid id, GameCastConfirmation request) =>
 {
     if (!sessions.TryGetValue(id, out var session)) return Results.NotFound();

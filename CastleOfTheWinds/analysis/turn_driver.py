@@ -493,6 +493,7 @@ def step(request):
     native_spell_choices = []
     selector_dialog = None
     identify_selectors = []
+    remove_curse_selectors = []
     pending_spell_choice = None
     visibility_calls = refresh_calls = invalidation_calls = status_calls = sound_calls = drawing_calls = 0
     pending_random = []
@@ -1208,18 +1209,24 @@ def step(request):
                 return
         original_hook(cpu, address, size, user)
 
-    # Headless modal choice: execute the original1030:0708 filtered-index resolver.
-    # Only the dialog presentation is replaced; native eligibility and source order remain live.
-    if request.get('operation','turn') != 'item-use-command' and ('identifyIndex' in request['input'] or request['input'].get('cancelIdentify')):
-        if request['input'].get('cancelIdentify'):
-            selector = b'\xc7\x06\x66\x3d\x00\x00\x31\xc0\xca\x02\x00'
-        else:
-            index = request['input']['identifyIndex']
-            if type(index) is not int or not 0 <= index <= 65535:
-                raise ValueError('Invalid Identify selection index')
-            selector = (b'\xc7\x06\x66\x3d\x0f\x00\x6a\x00\x68' + struct.pack('<H', index) + b'\x6a\x0f\x9a' +
-                        struct.pack('<HH', 0x0708, segments[6]['address'] >> 4) + b'\xc7\x06\x66\x3d\x00\x00\xca\x02\x00')
-        cpu.mem_write(segments[6]['address'] + 0x019c, selector)
+    # Explicit partial component choices retain the existing headless selector
+    # contract; whole item commands execute real resource131 callbacks below.
+    if request.get('operation','turn') != 'item-use-command':
+        identify_choice='identifyIndex' in request['input'] or request['input'].get('cancelIdentify')
+        curse_choice='removeCurseIndex' in request['input'] or request['input'].get('cancelRemoveCurse')
+        if identify_choice and curse_choice:
+            raise NotImplementedError('Mixed selector modes require the whole item-use-command callback envelope')
+        if identify_choice or curse_choice:
+            mode=15 if identify_choice else 25
+            if request['input'].get('cancelIdentify' if identify_choice else 'cancelRemoveCurse'):
+                selector=b'\xc7\x06\x66\x3d\x00\x00\x31\xc0\xca\x02\x00'
+            else:
+                index=request['input']['identifyIndex' if identify_choice else 'removeCurseIndex']
+                if type(index)is not int or not 0<=index<=65535:raise ValueError('Invalid selector index')
+                selector=(b'\xc7\x06\x66\x3d'+struct.pack('<H',mode)+b'\x6a\x00\x68'+struct.pack('<H',index)+
+                    b'\x6a'+bytes([mode])+b'\x9a'+struct.pack('<HH',0x0708,segments[6]['address']>>4)+
+                    b'\xc7\x06\x66\x3d\x00\x00\xca\x02\x00')
+            cpu.mem_write(segments[6]['address']+0x019c,selector)
     cpu.hook_add(UC_HOOK_CODE, hook)
     def selector_callback(message,command=0):
         sentinel=segments[1]['address']+0xf000
@@ -1495,7 +1502,7 @@ def step(request):
         cpu.reg_write(UC_X86_REG_AX, created)
     elif operation == 'item-use-command':
         inputs=request['input']
-        if set(inputs)-{'selectionIndex','animationClockCentiseconds','localDateTime','identifyIndex','cancelIdentify','identifySelections','target','cancel','realTimeAnimation'}:
+        if set(inputs)-{'selectionIndex','animationClockCentiseconds','localDateTime','identifyIndex','cancelIdentify','identifySelections','removeCurseSelections','removeCurseIndex','cancelRemoveCurse','target','cancel','realTimeAnimation'}:
             raise ValueError('Whole initial1000:019c Use command takes selectionIndex, clocks and existing declared modal/target choices')
         selection=inputs.get('selectionIndex')
         original_item_selection(request['state'],selection)
@@ -1522,15 +1529,17 @@ def step(request):
         # Complete caller:1522 then ONE0ab7 CALL04a4;04a4 itself may consume
         # replacement queued actions through its own original internal loop.
         env['call'](1,0x019c,[0,0,chosen['command'],0x111,word(0x4eae)],instruction_budget=100_000_000)
-        decisions=inputs.get('identifySelections', [None] if inputs.get('cancelIdentify') else [inputs['identifyIndex']] if 'identifyIndex' in inputs else [])
-        if not isinstance(decisions,list) or any(choice is not None and (type(choice)is not int or not 0<=choice<=65535) for choice in decisions):
-            raise ValueError('Identify selections must be zero-based indices or null Cancel')
-        decision_index=0
+        decisions={15:inputs.get('identifySelections',[None] if inputs.get('cancelIdentify') else [inputs['identifyIndex']] if 'identifyIndex' in inputs else []),
+            25:inputs.get('removeCurseSelections',[None] if inputs.get('cancelRemoveCurse') else [inputs['removeCurseIndex']] if 'removeCurseIndex' in inputs else [])}
+        for choices in decisions.values():
+            if not isinstance(choices,list) or any(choice is not None and (type(choice)is not int or not 0<=choice<=65535) for choice in choices):
+                raise ValueError('Selector decisions must be zero-based indices or null Cancel')
+        decision_indices={15:0,25:0};completed_selectors={15:identify_selectors,25:remove_curse_selectors}
         while selector_dialog is not None:
-            initialize_selector()
-            if decision_index==len(decisions):break
-            identify_selectors.append(complete_selector(decisions[decision_index]));decision_index+=1
-        if decision_index!=len(decisions):raise ValueError('Unused Identify selector decisions')
+            initialize_selector();mode=selector_dialog['mode'];index=decision_indices[mode]
+            if index==len(decisions[mode]):break
+            completed_selectors[mode].append(complete_selector(decisions[mode][index]));decision_indices[mode]+=1
+        if any(decision_indices[mode]!=len(choices) for mode,choices in decisions.items()):raise ValueError('Unused selector decisions')
         # A suspended void command has not returned; INIT callback AX is not its result.
         whole_initial_result=0 if selector_dialog is not None else cpu.reg_read(UC_X86_REG_AX)
         resolve_item_target = selector_dialog is None and word(0x98)==6 and word(0x32a)==0x29 and ('target' in inputs or inputs.get('cancel'))
@@ -1545,7 +1554,7 @@ def step(request):
         # Keep original selection and the legacy bag composition distinct.
         if operation == 'item-use-selection':
             inputs = request['input']
-            if set(inputs) - {'selectionIndex', 'target', 'cancel', 'animationClockCentiseconds', 'localDateTime', 'realTimeAnimation', 'identifyIndex', 'cancelIdentify'}:
+            if set(inputs) - {'selectionIndex', 'target', 'cancel', 'animationClockCentiseconds', 'localDateTime', 'realTimeAnimation', 'identifyIndex', 'cancelIdentify', 'removeCurseIndex', 'cancelRemoveCurse'}:
                 raise ValueError('Original item selection takes selectionIndex and optional use/clock inputs')
             selection = inputs.get('selectionIndex')
             _, handle = original_item_selection(request['state'], selection)
@@ -1842,10 +1851,11 @@ def step(request):
                     scope='simple-icon pure presentation wait only; no gameplay/RNG/event pump; return AX unused',
                     excluded='other callers and direct DOS clocks, including2470/228a, execute unchanged'))
     if operation=='item-use-command':
-        result_data['identifyDialog']=dict(pending=selector_dialog is not None,
-            entries=selector_dialog['entries'] if selector_dialog else [],eligibleHandles=selector_dialog['eligibleHandles'] if selector_dialog else [],
-            mode=selector_dialog['mode'] if selector_dialog else 0,completedSelectors=len(identify_selectors),selectorResults=identify_selectors,
-            wholeCallerCompleted=selector_dialog is None)
+        for mode,name,completed in ((15,'identifyDialog',identify_selectors),(25,'removeCurseDialog',remove_curse_selectors)):
+            pending=selector_dialog is not None and selector_dialog['mode']==mode
+            result_data[name]=dict(pending=pending,entries=selector_dialog['entries'] if pending else [],
+                eligibleHandles=selector_dialog['eligibleHandles'] if pending else [],mode=mode if pending else 0,
+                completedSelectors=len(completed),selectorResults=completed,wholeCallerCompleted=selector_dialog is None)
     if operation=='level-enter':
         result_data['pendingSpellChoice']=({k:pending_spell_choice[k] for k in ('level','choices')} if pending_spell_choice else None)
         result_data['nativeEntrySuspended']=pending_spell_choice is not None
