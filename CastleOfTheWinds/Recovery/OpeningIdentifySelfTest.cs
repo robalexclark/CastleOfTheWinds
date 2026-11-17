@@ -65,6 +65,7 @@ public static class OpeningIdentifySelfTest
         Console.WriteLine("PASS Episode I Identify: native target identification/name, charged selection/cancel and atomic invalid-target refusal.");
         CheckRemoveCurse(games[0]);
         CheckLearnedRemoveCurseModal(games[0]);
+        CheckLearnedRemoveCurseLevelChoice(games[0]);
     }
 
     static void CheckRemoveCurse(NeImage image)
@@ -151,6 +152,49 @@ public static class OpeningIdentifySelfTest
                 throw new InvalidDataException("Learned Remove Curse did not survive save/reload.");
         }
     }
+    static void CheckLearnedRemoveCurseLevelChoice(NeImage image)
+    {
+        foreach (bool cancel in new[] { true, false })
+        {
+            var session = new OpeningGameSession(image, [45, 45, 45, 45], timeProvider: new FixedClock());
+            const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+            var items = (ItemStore)typeof(OpeningGameSession).GetField("items", flags)!.GetValue(session)!;
+            var levels = (LevelWorld)typeof(OpeningGameSession).GetField("levels", flags)!.GetValue(session)!;
+            ItemStore.Put(session.Data, 0x4de0, 1); ItemStore.Put(session.Data, 0x4de2, 104); ItemStore.Put(session.Data, 0x4de4, 17);
+            levels.AdvanceTurns(600);
+            ushort target = items.PlayerSlot(2); byte[] targetRecord = items.Record(target);
+            targetRecord[9] = (byte)((targetRecord[9] & 0xf8) | 5);
+            ItemStore.Put(session.Data, 0x4d00, 20); ItemStore.Put(session.Data, 0x4d02, 20);
+            for (int offset = 0x4de0; offset < 0x4dea; offset += 2) ItemStore.Put(session.Data, offset, 0);
+            ItemStore.Put(session.Data, 0x4de0, 1); ItemStore.Put(session.Data, 0x4de2, 103);
+            if (cancel && Environment.GetEnvironmentVariable("COTW_PREPARED_ENDING_SAVE_PATH") is { Length: > 0 } path)
+                File.WriteAllBytes(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(path))!, "learned-remove-curse-level-choice.sav"), session.EncodeApplicationSave());
+            OpeningSnapshot before = session.Snapshot();
+            ushort cost = ActionCostRules.ScaleRatio(600, ItemStore.Word(session.Data, 0x4d16), ItemStore.Word(session.Data, 0x4d14));
+            OpeningSnapshot pending = session.CastSpell(17);
+            if (pending.SpellChoice is not { Level: 2 } choice || pending.Casting is not null || pending.Message.Contains("interrupted", StringComparison.OrdinalIgnoreCase) ||
+                pending.Mana != pending.MaximumMana || pending.Clock < before.Clock || pending.Clock > before.Clock + cost)
+                throw new InvalidDataException("Learned Remove Curse lost its outer cast or falsely interrupted at the world103 spell choice.");
+            string unchanged = JsonSerializer.Serialize(TurnStepDriver.ExportState(session));
+            var originalArrays = session.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value);
+            try { session.ChooseSpell(int.MaxValue); throw new InvalidDataException("Invalid spell choice resumed the learned cast."); } catch (ArgumentException) { }
+            if (JsonSerializer.Serialize(TurnStepDriver.ExportState(session)) != unchanged ||
+                originalArrays.Any(pair => !ReferenceEquals(pair.Value, session.ItemRecords[pair.Key])) ||
+                session.Snapshot().SpellChoice?.Choices[0].Index != choice.Choices[0].Index)
+                throw new InvalidDataException("Rejected XP spell choice changed state, item array identity or the suspended learned cast.");
+            OpeningSnapshot selection = session.ChooseSpell(choice.Choices[0].Index);
+            if (selection.SpellChoice is not null || selection.Casting is not { Phase: "item-selection", SpellIndex: 17 } modal ||
+                selection.Clock != before.Clock + cost || selection.Mana != selection.MaximumMana || ItemStore.Word(session.Data, 0x3d66) != 25 ||
+                ItemStore.Word(session.Data, 0x4c28) != 0 || (targetRecord[9] & 7) != 5)
+                throw new InvalidDataException("Completing the XP choice did not resume learned Remove Curse exactly once with its live mana refill.");
+            OpeningSnapshot completed = session.SelectRemoveCurseItem(modal.Id, cancel ? null : target);
+            if (completed.Casting is not null || completed.SpellChoice is not null || completed.Clock != selection.Clock || completed.Mana != selection.Mana ||
+                (targetRecord[9] & 7) != (cancel ? 5 : 7))
+                throw new InvalidDataException("Learned Remove Curse resolution after XP duplicated its mana/time or changed Cancel semantics.");
+        }
+        Console.WriteLine("PASS learned Remove Curse XP continuation: original104 teaching, world103 spell choice, atomic invalid choice, one cast cost and post-choice selector Cancel/select.");
+    }
+
     sealed class FixedClock : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => new(1993, 8, 7, 14, 22, 9, TimeSpan.Zero);

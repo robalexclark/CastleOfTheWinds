@@ -578,7 +578,7 @@ internal static class TurnStepDriver
                     (operation == "spell-immediate" && !immediateSpells.Contains(spellIndex)) ||
                     input.EnumerateObject().Any(property => property.Name switch
                     {
-                        "index" or "animationClockCentiseconds" or "localDateTime" or "proceed" or "realTimeAnimation" => false,
+                        "index" or "animationClockCentiseconds" or "localDateTime" or "proceed" or "realTimeAnimation" or "spellChoices" => false,
                         "identifyIndex" or "cancelIdentify" => spellIndex == 17,
                         "removeCurseIndex" or "cancelRemoveCurse" => spellIndex != 17,
                         _ => true
@@ -604,6 +604,12 @@ internal static class TurnStepDriver
                     confirmation = pending.Text;
                     snapshot = session.ConfirmCast(pending.Id, !input.TryGetProperty("proceed", out var proceed) || proceed.GetBoolean());
                 }
+                if (input.TryGetProperty("spellChoices", out var castChoices))
+                    foreach (int choice in castChoices.EnumerateArray().Select(value => value.GetInt32()))
+                    {
+                        if (snapshot.SpellChoice is null) throw new ArgumentException("No pending casting spell choice for the scripted selection.");
+                        snapshot = session.ChooseSpell(choice);
+                    }
                 int completedRemoveCurseSelectors = 0;
                 if (snapshot.Casting is { Phase: "item-selection", SpellIndex: 10 } selection)
                 {
@@ -632,13 +638,14 @@ internal static class TurnStepDriver
                     .Concat(snapshot.Message.Split("\r\n", StringSplitOptions.RemoveEmptyEntries)).ToArray();
                 return Result(session.Data.ToArray(), spellRecords, session.NextHandle, 0, spellMessages, draws,
                     evidenceReads, unsupported: spellUnsupported, levelCaches: session.StepCachePayloads,
+                    pendingSpellChoice: snapshot.SpellChoice is { } spellChoice ? new { level = spellChoice.Level, choices = spellChoice.Choices.Select(choice => choice.Index).ToArray() } : null,
                     removeCurseDialog: spellIndex == 17 ? new
                     {
                         pending = snapshot.Casting is { Phase: "item-selection", SpellIndex: 17 },
                         entries = snapshot.Casting is { Phase: "item-selection", SpellIndex: 17 } ? snapshot.RemoveCurseTargets!.Select(item => item.Name).ToArray() : [],
                         eligibleHandles = snapshot.Casting is { Phase: "item-selection", SpellIndex: 17 } ? snapshot.RemoveCurseTargets!.Select(item => item.Handle).ToArray() : [],
                         mode = snapshot.Casting is { Phase: "item-selection", SpellIndex: 17 } ? ItemStore.Word(session.Data, 0x3d66) : 0,
-                        completedSelectors = completedRemoveCurseSelectors, wholeCallerCompleted = snapshot.Casting is null
+                        completedSelectors = completedRemoveCurseSelectors, wholeCallerCompleted = snapshot.Casting is null && snapshot.SpellChoice is null
                     } : null);
             }
             if (operation == "mana-rest")

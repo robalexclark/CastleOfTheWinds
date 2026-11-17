@@ -17,6 +17,7 @@ internal sealed class LevelWorld
     ushort nextDiskCacheToken = 1;
     ExperienceProgress? experience;
     Action? finishExperience;
+    Action<bool>? finishSpellAfterScheduler;
     Action? finishEncounter;
     Action? schedulerContinuation;
     sealed record CachedEntry(ushort RemainingTicks, bool ResumeAfterCallback, Action CompleteActors,
@@ -1260,68 +1261,84 @@ internal sealed class LevelWorld
             if (Word(0xb6) != 0 && Data[0x4eb6] == 1) animate!(Relocate); else Relocate();
             return true;
         }
-        if (spellTime > 100 && !AdvanceTurns(ActionCostRules.ScaleRatio(spellTime, Word(0x4d16), Word(0x4d14)), true).NativeResult)
+        if (spellTime > 100)
         {
-            combatMessages.Add(OriginalTextRecovery.Read(image, 0x27f)); return true;
-        }
-        if (index == 6)
-        {
-            Data[0x4eb6] = 1;
-            ItemStore.Put(Data, 0x4eac, Word(0x3d74)); ItemStore.Put(Data, 0x32a, 0x29);
-            ItemStore.Put(Data, 0x830, 6); ItemStore.Put(Data, 0x98, 6); ItemStore.Put(Data, 0x32e, 0);
-            return true;
-        }
-        if (index is 10 or 17)
-        {
-            if (selectItem is not null) selectItem();
-            else if (index == 10 && itemTarget is ushort handle) IdentifySelectedItem(handle);
-            else ApplyRemoveCurseTarget(itemTarget!.Value);
-            return true;
-        }
-        bool apply = index != 5 || PlayerExpiryQueue.CountShields(Data, items) < 5;
-        void Finish()
-        {
-            if (!apply) combatMessages.Add(limit);
-            else
+            var advance = AdvanceTurns(ActionCostRules.ScaleRatio(spellTime, Word(0x4d16), Word(0x4d14)), true);
+            if (schedulerContinuation is not null)
             {
-                if (index == 1)
-                    RevealObjects();
-                else if (index == 9) RevealTraps();
-                else if (index is 0 or 14 or 27 or 30)
+                finishSpellAfterScheduler = completed =>
                 {
-                    (ushort Minimum, ushort Percent) heal = index switch { 0 => (8, 20), 14 => (16, 40), 27 => (24, 60), _ => (32, 100) };
-                    ItemStore.Put(Data, 0x4cfc, SpellCastingRules.HealWounds(Word(0x4cfc), Word(0x4cfe), heal.Minimum, heal.Percent));
-                }
-                else if (index == 8)
-                {
-                    string? notice = ApplyDetectMonsters(unchecked((ushort)(Word(0x4d04) + 15)));
-                    if (notice is not null) combatMessages.Add(notice);
-                }
-                else if (index == 11)
-                {
-                    string? notice = ApplyLevitationSpell(unchecked((ushort)(Word(0x4d04) + 15)));
-                    if (notice is not null) combatMessages.Add(notice);
-                }
-                else if (index is >= 18 and <= 20)
-                    combatMessages.Add(ApplyResistanceSpell((ushort)(index - 18), unchecked((ushort)(Word(0x4d04) + 10))));
-                else if (index == 32) CreateAdjacentTraps();
-                else if (index == 12) NeutralizePoison();
-                else if (index == 26)
-                {
-                    uint runeRandom = ItemStore.Read32(Data, 0x4eb2);
-                    ushort notice = ApplyRuneOfReturnEffect(ref runeRandom);
-                    ItemStore.Put32(Data, 0x4eb2, runeRandom);
-                    combatMessages.Add(OriginalTextRecovery.Read(image, notice));
-                }
-                else ItemStore.Put(Data, 0x4d0e, unchecked((ushort)(Word(0x4d0e) + 6)));
-                if (applied.Length != 0) combatMessages.Add(applied);
-                if (index == 5) PlayerExpiryQueue.Insert(Data, items, unchecked((ushort)(Word(0x4d04) + 10)));
+                    CompleteAfterCasting(completed);
+                    if (completed && index == 6) beginTargetSpell?.Invoke(6);
+                };
+                return true;
             }
-            // Native casting finishes its effect and time charge even after fatal overdraw.
-            if (spellTime <= 100) AdvanceTurns(ActionCostRules.ScaleRatio(spellTime, Word(0x4d16), Word(0x4d14)));
+            return CompleteAfterCasting(advance.NativeResult);
         }
-        if (apply && animate is not null && Word(0xb6) != 0 && Data[0x4eb6] == 1) animate(Finish); else Finish();
-        return true;
+        return CompleteAfterCasting(true);
+
+        bool CompleteAfterCasting(bool completed)
+        {
+            if (!completed) { combatMessages.Add(OriginalTextRecovery.Read(image, 0x27f)); return true; }
+            if (index == 6)
+            {
+                Data[0x4eb6] = 1;
+                ItemStore.Put(Data, 0x4eac, Word(0x3d74)); ItemStore.Put(Data, 0x32a, 0x29);
+                ItemStore.Put(Data, 0x830, 6); ItemStore.Put(Data, 0x98, 6); ItemStore.Put(Data, 0x32e, 0);
+                return true;
+            }
+            if (index is 10 or 17)
+            {
+                if (selectItem is not null) selectItem();
+                else if (index == 10 && itemTarget is ushort handle) IdentifySelectedItem(handle);
+                else ApplyRemoveCurseTarget(itemTarget!.Value);
+                return true;
+            }
+            bool apply = index != 5 || PlayerExpiryQueue.CountShields(Data, items) < 5;
+            void Finish()
+            {
+                if (!apply) combatMessages.Add(limit);
+                else
+                {
+                    if (index == 1)
+                        RevealObjects();
+                    else if (index == 9) RevealTraps();
+                    else if (index is 0 or 14 or 27 or 30)
+                    {
+                        (ushort Minimum, ushort Percent) heal = index switch { 0 => (8, 20), 14 => (16, 40), 27 => (24, 60), _ => (32, 100) };
+                        ItemStore.Put(Data, 0x4cfc, SpellCastingRules.HealWounds(Word(0x4cfc), Word(0x4cfe), heal.Minimum, heal.Percent));
+                    }
+                    else if (index == 8)
+                    {
+                        string? notice = ApplyDetectMonsters(unchecked((ushort)(Word(0x4d04) + 15)));
+                        if (notice is not null) combatMessages.Add(notice);
+                    }
+                    else if (index == 11)
+                    {
+                        string? notice = ApplyLevitationSpell(unchecked((ushort)(Word(0x4d04) + 15)));
+                        if (notice is not null) combatMessages.Add(notice);
+                    }
+                    else if (index is >= 18 and <= 20)
+                        combatMessages.Add(ApplyResistanceSpell((ushort)(index - 18), unchecked((ushort)(Word(0x4d04) + 10))));
+                    else if (index == 32) CreateAdjacentTraps();
+                    else if (index == 12) NeutralizePoison();
+                    else if (index == 26)
+                    {
+                        uint runeRandom = ItemStore.Read32(Data, 0x4eb2);
+                        ushort notice = ApplyRuneOfReturnEffect(ref runeRandom);
+                        ItemStore.Put32(Data, 0x4eb2, runeRandom);
+                        combatMessages.Add(OriginalTextRecovery.Read(image, notice));
+                    }
+                    else ItemStore.Put(Data, 0x4d0e, unchecked((ushort)(Word(0x4d0e) + 6)));
+                    if (applied.Length != 0) combatMessages.Add(applied);
+                    if (index == 5) PlayerExpiryQueue.Insert(Data, items, unchecked((ushort)(Word(0x4d04) + 10)));
+                }
+                // Native casting finishes its effect and time charge even after fatal overdraw.
+                if (spellTime <= 100) AdvanceTurns(ActionCostRules.ScaleRatio(spellTime, Word(0x4d16), Word(0x4d14)));
+            }
+            if (apply && animate is not null && Word(0xb6) != 0 && Data[0x4eb6] == 1) animate(Finish); else Finish();
+            return true;
+        }
     }
 
     bool IsCarried(ushort target)
@@ -1834,7 +1851,14 @@ internal sealed class LevelWorld
             }
             if (HasSpellChoice || worldEffectSuspended) { if (HasSpellChoice) finishExperience = ResumeSchedulerContinuation; return; }
             schedulerContinuation = null;
-            resumedSchedulerResult = resumeCalendar(); publish(); afterResume?.Invoke(); FinishEncounterIfReady();
+            bool nativeResult = resumeCalendar(); resumedSchedulerResult = nativeResult;
+            publish(); afterResume?.Invoke();
+            if (!HasSpellChoice && schedulerContinuation is null)
+            {
+                var finish = finishSpellAfterScheduler; finishSpellAfterScheduler = null;
+                finish?.Invoke(nativeResult);
+            }
+            FinishEncounterIfReady();
         };
     }
     void ResumeSchedulerContinuation() => schedulerContinuation?.Invoke();
@@ -1856,6 +1880,7 @@ internal sealed class LevelWorld
         var savedDiskCache = diskCache.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
         ushort savedNextCache = nextCacheHandle, savedNextDiskCache = nextDiskCacheToken;
         var savedExperience = experience; var savedFinishExperience = finishExperience; var savedFinishEncounter = finishEncounter;
+        var savedFinishSpell = finishSpellAfterScheduler;
         var savedCachedEntry = cachedEntry;
         var savedSchedulerContinuation = schedulerContinuation; ushort savedWorldEffectTicks = remainingWorldEffectTicks;
         bool savedWorldEffectSuspended = worldEffectSuspended;
@@ -1877,6 +1902,7 @@ internal sealed class LevelWorld
             diskCache.Clear(); foreach (var (key, value) in savedDiskCache) diskCache.Add(key, value);
             nextCacheHandle = savedNextCache; nextDiskCacheToken = savedNextDiskCache;
             experience = savedExperience; finishExperience = savedFinishExperience; finishEncounter = savedFinishEncounter;
+            finishSpellAfterScheduler = savedFinishSpell;
             cachedEntry = savedCachedEntry;
             schedulerContinuation = savedSchedulerContinuation; remainingWorldEffectTicks = savedWorldEffectTicks;
             worldEffectSuspended = savedWorldEffectSuspended;

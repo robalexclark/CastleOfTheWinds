@@ -2330,7 +2330,7 @@ public sealed class OpeningGameSession
         if (index is 2 or 3 or 6 or 7 or 13 or 15 or 16 or 23 or 24 or 28 or 29 or 31 or 33 or 34 or 35)
         {
             if (index is 28 or 29 ? levels.BeginAreaBallSpell(index, proceed) : index == 2 ? levels.BeginLightSpell(proceed) : index == 3 ? levels.BeginMagicArrowSpell(proceed) : index == 6 ? levels.BeginClairvoyanceSpell(proceed) : index == 7 ? levels.BeginColdBoltSpell(proceed) : index == 13 ? levels.BeginColdBallSpell(proceed) : index == 15 ? levels.BeginFireBoltSpell(proceed) : index == 16 ? levels.BeginLightningBoltSpell(proceed) : index == 31 ? levels.BeginTransmogrifySpell(proceed) : index == 35 ? levels.BeginCloneMonsterSpell(proceed) : index == 34 ? levels.BeginTeleportAwaySpell(proceed) : index == 33 ? levels.BeginHasteMonsterSpell(proceed) : index == 24 ? levels.BeginSlowMonsterSpell(proceed) : levels.BeginSleepMonsterSpell(proceed))
-                casting = new(castId, "target", 0, Position.X, Position.Y, [], Text: OriginalTextRecovery.Read(image, 0x206), SpellIndex: index);
+                if (Word(0x32a) != 0 && Word(0x830) == index) casting = new(castId, "target", 0, Position.X, Position.Y, [], Text: OriginalTextRecovery.Read(image, 0x206), SpellIndex: index);
         }
         else if (index is 0 or 14 or 27 or 30) levels.BeginHealingSpell(index, proceed, Animate);
         else if (index == 1) levels.BeginDetectSpell(proceed, Animate);

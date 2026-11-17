@@ -498,6 +498,34 @@ def learned_remove_curse(base, prepared_save, empty_save):
     return {'preparedComponent':True,'outcomes':outcomes}
 
 
+def learned_remove_curse_level_choice(base, prepared_save):
+    loaded=request(base,'/api/games/load',prepared_save,'application/octet-stream')
+    prefix='/api/games/'+loaded['id']; initial=loaded['state']
+    interrupted=request(base,prefix+'/spells/cast',{'index':17})
+    assert interrupted['spellChoice'] is not None and interrupted['casting'] is None
+    assert interrupted['level']==initial['level']+1
+    canonical=request(base,prefix)['state']
+    try:request(base,prefix+'/save',binary_response=True)
+    except RuntimeError as error:assert isinstance(error.__cause__,urllib.error.HTTPError) and error.__cause__.code==409
+    else:raise AssertionError('Casting-time level choice admitted Save As')
+    assert request(base,prefix)['state']==canonical
+    pending=request(base,prefix+'/spells/learn',{'index':interrupted['spellChoice']['choices'][0]['index']})
+    assert pending['spellChoice'] is None and pending['casting']['phase']=='item-selection' and pending['casting']['spellIndex']==17
+    assert pending['clock']==initial['clock']+600 and pending['mana']==pending['maximumMana']
+    assert 'interrupted' not in pending['message'].lower()
+    completed=request(base,prefix+'/spells/remove-curse',{'castId':pending['casting']['id'],'handle':None})
+    assert completed['casting'] is None and completed['clock']==pending['clock'] and completed['mana']==pending['mana']
+    saved=request(base,prefix+'/save',binary_response=True)
+    process,fresh_base=start_server()
+    try:
+        restored=request(fresh_base,'/api/games/load',saved,'application/octet-stream')['state']
+        for field in ('clock','mana','maximumMana','level'):
+            assert restored[field]==completed[field],field
+        assert restored['casting'] is None and restored['spellChoice'] is None
+    finally:stop_server(process)
+    return {'preparedComponent':True,'castingLevelChoiceResumedSelector':True,'levelUpManaRetained':True,'totalCastingTime':600,'additionalTimeAfterSelection':0,'freshProcessSaveLoad':True}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--prepared-save', type=Path,
@@ -517,6 +545,7 @@ def main():
         containers = container_inventory(base, args.prepared_save.with_name('container-inventory.sav').read_bytes())
         cached_entry = cached_entry_choice(base, args.prepared_save.with_name('cached-entry-choice.sav').read_bytes())
         zero_cache = zero_clock_cache(base, args.prepared_save.with_name('zero-clock-cache.sav').read_bytes())
+        learned_curse_xp = learned_remove_curse_level_choice(base, args.prepared_save.with_name('learned-remove-curse-level-choice.sav').read_bytes())
         learned_curse = learned_remove_curse(base, args.prepared_save.with_name('learned-remove-curse.sav').read_bytes(), args.prepared_save.with_name('learned-remove-curse-empty.sav').read_bytes())
         remove_curse = ordered_remove_curse(base, args.prepared_save.with_name('ordered-remove-curse.sav').read_bytes())
         identify = ordered_identify(base, args.prepared_save.with_name('ordered-identify.sav').read_bytes())
@@ -535,6 +564,7 @@ def main():
             'orderedIdentify': identify,
             'orderedRemoveCurse': remove_curse,
             'learnedRemoveCurse': learned_curse,
+            'learnedRemoveCurseLevelChoice': learned_curse_xp,
             'cachedEntryChoice': cached_entry,
             'zeroClockCache': zero_cache,
             'originalItemRequests': item_requests,

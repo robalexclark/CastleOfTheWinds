@@ -6071,6 +6071,48 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(struct.unpack_from('<H',data,0x4c28)[0],0)
         return state
 
+    def test_learned_cast_resumes_after_world_level_choice_before_item_selector(self):
+        state=self.learned_remove_curse_state();data=bytearray.fromhex(state['data'])
+        player=struct.unpack_from('<H',data,0x4dea)[0];player_raw=bytes.fromhex(state['records'][str(player)])
+        target=next(struct.unpack_from('<H',player_raw,43+i*5)[0] for i in range(13) if struct.unpack_from('<H',player_raw,43+i*5)[0])
+        target_raw=bytearray.fromhex(state['records'][str(target)]);target_raw[9]=(target_raw[9]&0xf8)|5
+        self.assertEqual(struct.unpack_from('<H',data,0x4154)[0],0)
+        struct.pack_into('<HII',data,0x4d04,1,0,0)
+        struct.pack_into('<5H',data,0x4de0,1,103,0,0,0)
+        state=dict(state,data=data.hex(),records=dict(state['records'],**{str(target):target_raw.hex()}))
+        for scenario in ('xp-pending17','choice-then-pending17','choice-then-cancel17','choice-then-cancel10'):
+            with self.subTest(scenario=scenario):
+                index=10 if scenario.endswith('10') else 17;inputs=dict(index=index)
+                if scenario!='xp-pending17':inputs['spellChoices']=[0]
+                if scenario=='choice-then-cancel17':inputs['cancelRemoveCurse']=True
+                if scenario=='choice-then-cancel10':inputs['cancelIdentify']=True
+                request=dict(operation='spell-immediate',state=state,input=inputs)
+                native=step(request);after=bytes.fromhex(native['state']['data'])
+                xp_pending=scenario=='xp-pending17'
+                self.assertEqual(native['pendingSpellChoice'],dict(level=2,choices=[0,1,2,3,4,5]) if xp_pending else None)
+                self.assertEqual(native['nativeSpellChoices'],[] if xp_pending else [0])
+                self.assertEqual(struct.unpack_from('<H',after,0x4d04)[0],2)
+                self.assertEqual(struct.unpack_from('<I',after,0x3cfa)[0]-struct.unpack_from('<I',data,0x3cfa)[0],600)
+                self.assertEqual(after[0x4d28],0)
+                self.assertEqual(struct.unpack_from('<H',after,0x4c28)[0],0)
+                self.assertEqual(struct.unpack_from('<5H',after,0x4de0),(0,103,0,0,0))
+                self.assertEqual(struct.unpack_from('<H',after,0x4154)[0],0)
+                #1398 refills current mana from the newly raised maximum; do not
+                # mistake that native refill for a second debit or cast refund.
+                self.assertEqual(struct.unpack_from('<h',after,0x4d00)[0],struct.unpack_from('<h',after,0x4d02)[0])
+                self.assertEqual(len(native['randomDraws']),2)
+                self.assertEqual(native['messages'],['Welcome to Level 2'] if xp_pending else
+                    ['Welcome to Level 2','You learn the spell of Heal Minor Wounds'])
+                if index==17:
+                    self.assertEqual(native['removeCurseDialog']['pending'],scenario=='choice-then-pending17')
+                    self.assertEqual(native['removeCurseDialog']['wholeCallerCompleted'],scenario=='choice-then-cancel17')
+                #1398 scripted choices retain the existing learning adapter. Index10
+                # explicitCancel likewise retains its legacy131 presentation shim;
+                # only17 uses actual131 callbacks here, with no outerWNDPROC claim.
+                _,managed=self.compare(request)
+                self.assertEqual(managed['pendingSpellChoice'],native['pendingSpellChoice'])
+                if index==17:self.assertEqual({k:v for k,v in native['removeCurseDialog'].items() if k!='selectorResults'},managed['removeCurseDialog'])
+
     def test_learned_remove_curse_pays_before_actual_modal_and_interrupts_before_selector(self):
         original=self.learned_remove_curse_state();data=bytes.fromhex(original['data'])
         player=struct.unpack_from('<H',data,0x4dea)[0];player_raw=bytes.fromhex(original['records'][str(player)])

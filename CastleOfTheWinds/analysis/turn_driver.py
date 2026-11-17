@@ -490,6 +490,7 @@ def step(request):
     scripted_spell_choices = request.get('input', {}).get('spellChoices', [])
     if not isinstance(scripted_spell_choices, list) or any(type(choice) is not int or not 0 <= choice < 36 for choice in scripted_spell_choices):
         raise ValueError('Scripted spell choices must be valid spell indices')
+    observe_spell_choice=request.get('operation','turn')=='level-enter' or (request.get('operation')=='spell-immediate' and request['input'].get('index') in (10,17))
     native_spell_choices = []
     selector_dialog = None
     identify_selectors = []
@@ -867,7 +868,7 @@ def step(request):
             cpu.reg_write(UC_X86_REG_IP, return_ip)
             return
         if address == segments[11]['address'] + 0x14ac:
-            if len(native_spell_choices) == len(scripted_spell_choices) and request.get('operation','turn') != 'level-enter':
+            if len(native_spell_choices) == len(scripted_spell_choices) and not observe_spell_choice:
                 raise ValueError('Native level-up requires another scripted spell choice')
             level = word(0x4d04)
             tier = max(1, level >> 1)
@@ -893,7 +894,7 @@ def step(request):
             return
         if address in env['stubs']:
             module, ordinal = env['stubs'][address]
-            if request.get('operation','turn')=='level-enter':
+            if observe_spell_choice:
                 sp=cpu.reg_read(UC_X86_REG_SP)
                 return_ip,return_cs=struct.unpack('<2H',cpu.mem_read(0xd0000+sp,4))
                 if module==1 and ordinal==51 and (return_cs,return_ip)==(segments[11]['address']>>4,0x14bd):
@@ -1280,6 +1281,14 @@ def step(request):
             completed_selectors[mode].append(complete_selector(decisions[mode][index]));decision_indices[mode]+=1
         if require_used and any(decision_indices[mode]!=len(choices) for mode,choices in decisions.items()):raise ValueError('Unused selector decisions')
 
+    def call_observing_spell_choice(number,entry,args):
+        try:env['call'](number,entry,args,instruction_budget=100_000_000)
+        except RuntimeError:
+            if pending_spell_choice is None or ((cpu.reg_read(UC_X86_REG_CS)<<4)+cpu.reg_read(UC_X86_REG_IP))!=pending_spell_choice['address']:
+                raise
+            # Retain CPU at the actual blocking resource133 DialogBox import;
+            # neither a default choice nor the enclosing caller tail has run.
+
     operation = request.get('operation', 'turn')
     turn_result = None
     use_command_menu = None
@@ -1423,12 +1432,7 @@ def step(request):
         level, entry = request['input'].get('level'), request['input'].get('entry')
         if type(level) is not int or not 0 <= level <= 21 or type(entry) is not int or entry not in (*range(6), 65535):
             raise ValueError('Invalid level transition input')
-        try:
-            env['call'](11, 0x0494, [0, entry, level], instruction_budget=100_000_000)
-        except RuntimeError:
-            if pending_spell_choice is None or ((cpu.reg_read(UC_X86_REG_CS)<<4)+cpu.reg_read(UC_X86_REG_IP))!=pending_spell_choice['address']:
-                raise
-            # CPU remains at the actual blocking DialogBox import; no callback/default choice or caller tail ran.
+        call_observing_spell_choice(11,0x0494,[0,entry,level])
 
     elif operation == 'player-door':
         inputs = request['input']
@@ -1477,12 +1481,13 @@ def step(request):
         index = request['input'].get('index')
         immediate_spells = (0, 1, 2, 4, 5, 8, 9, 10, 11, 12, 14, 17, 18, 19, 20, 25, 26, 27, 30, 32)
         modal_fields={'removeCurseIndex','cancelRemoveCurse'} if index==17 else {'identifyIndex','cancelIdentify'}
-        if (set(request['input']) - ({'index','animationClockCentiseconds','localDateTime','proceed','realTimeAnimation'}|modal_fields) or
+        if (set(request['input']) - ({'index','animationClockCentiseconds','localDateTime','proceed','realTimeAnimation'}|modal_fields|({'spellChoices'} if index in (10,17) else set())) or
                 type(index) is not int or
                 (operation == 'spell-phase-door' and index != 4) or
                 (operation == 'spell-immediate' and index not in immediate_spells)):
             raise ValueError('Immediate spell step requires a supported spell index')
-        env['call'](22, 0x00e4, [index], instruction_budget=100_000_000)
+        if index in (10,17):call_observing_spell_choice(22,0x00e4,[index])
+        else:env['call'](22,0x00e4,[index],instruction_budget=100_000_000)
         if index==17:run_selector_decisions(request['input'],require_used=selector_dialog is not None)
     elif operation == 'item-identify':
         handle = request['input']['handle']
@@ -1861,12 +1866,13 @@ def step(request):
             pending=selector_dialog is not None and selector_dialog['mode']==mode
             result_data[name]=dict(pending=pending,entries=selector_dialog['entries'] if pending else [],
                 eligibleHandles=selector_dialog['eligibleHandles'] if pending else [],mode=mode if pending else 0,
-                completedSelectors=len(completed),selectorResults=completed,wholeCallerCompleted=selector_dialog is None)
+                completedSelectors=len(completed),selectorResults=completed,wholeCallerCompleted=selector_dialog is None and pending_spell_choice is None)
     if operation=='spell-immediate' and request['input']['index']==17:
         result_data['oracleContract']=dict(name='original-learned-remove-curse-controller',nativeEntry='10a8:00e4',wholeNativeCommand=False,
-            scope='original mana, scheduler and01e0/136c/resource131 callbacks; pending means019c caller suspended after INIT; outerWNDPROC excluded')
-    if operation=='level-enter':
+            scope='original mana, scheduler and01e0/136c/resource131 callbacks; pendingSpellChoice marks resource133 before INIT; removeCurseDialog marks131 after INIT; outerWNDPROC excluded')
+    if observe_spell_choice:
         result_data['pendingSpellChoice']=({k:pending_spell_choice[k] for k in ('level','choices')} if pending_spell_choice else None)
+    if operation=='level-enter':
         result_data['nativeEntrySuspended']=pending_spell_choice is not None
         result_data['entryContract']=dict(nativeEntry='1050:0494/0714',wholeCallerCompleted=pending_spell_choice is None,pendingBoundary='1058:1398 resource133 DialogBox before presentation INIT; CPU retained, no default choice')
     if church_dialog is not None and church_dialog['context'] is not None:
