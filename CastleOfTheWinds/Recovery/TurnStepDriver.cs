@@ -573,10 +573,16 @@ internal static class TurnStepDriver
             if (operation is "spell-phase-door" or "spell-immediate")
             {
                 int spellIndex = input.GetProperty("index").GetInt32();
-                int[] immediateSpells = [0, 1, 2, 4, 5, 8, 9, 10, 11, 12, 14, 18, 19, 20, 25, 26, 27, 30, 32];
+                int[] immediateSpells = [0, 1, 2, 4, 5, 8, 9, 10, 11, 12, 14, 17, 18, 19, 20, 25, 26, 27, 30, 32];
                 if ((operation == "spell-phase-door" && spellIndex != 4) ||
                     (operation == "spell-immediate" && !immediateSpells.Contains(spellIndex)) ||
-                    input.EnumerateObject().Any(property => property.Name is not ("index" or "animationClockCentiseconds" or "localDateTime" or "proceed" or "realTimeAnimation" or "identifyIndex" or "cancelIdentify")))
+                    input.EnumerateObject().Any(property => property.Name switch
+                    {
+                        "index" or "animationClockCentiseconds" or "localDateTime" or "proceed" or "realTimeAnimation" => false,
+                        "identifyIndex" or "cancelIdentify" => spellIndex == 17,
+                        "removeCurseIndex" or "cancelRemoveCurse" => spellIndex != 17,
+                        _ => true
+                    }))
                     throw new ArgumentException("Immediate spell step requires a supported spell index.");
                 ItemStore.Put(data, 0x495e, viewportWidth); ItemStore.Put(data, 0x4d68, viewportHeight);
                 DateTimeOffset? spellClock = input.TryGetProperty("localDateTime", out var spellDateTime)
@@ -598,17 +604,25 @@ internal static class TurnStepDriver
                     confirmation = pending.Text;
                     snapshot = session.ConfirmCast(pending.Id, !input.TryGetProperty("proceed", out var proceed) || proceed.GetBoolean());
                 }
-                if (snapshot.Casting is { Phase: "item-selection" } selection)
+                int completedRemoveCurseSelectors = 0;
+                if (snapshot.Casting is { Phase: "item-selection", SpellIndex: 10 } selection)
                 {
                     ushort? selected = input.TryGetProperty("cancelIdentify", out var cancelIdentify) && cancelIdentify.GetBoolean()
                         ? null : snapshot.IdentifyTargets![input.GetProperty("identifyIndex").GetInt32()].Handle;
                     snapshot = session.SelectIdentifyItem(selection.Id, selected);
                 }
+                else if (snapshot.Casting is { Phase: "item-selection", SpellIndex: 17 } curseSelection &&
+                    (input.TryGetProperty("removeCurseIndex", out _) || input.TryGetProperty("cancelRemoveCurse", out _)))
+                {
+                    ushort? selected = input.TryGetProperty("cancelRemoveCurse", out var cancelCurse) && cancelCurse.GetBoolean()
+                        ? null : snapshot.RemoveCurseTargets![input.GetProperty("removeCurseIndex").GetInt32()].Handle;
+                    snapshot = session.SelectRemoveCurseItem(curseSelection.Id, selected); completedRemoveCurseSelectors++;
+                }
                 for (int frame = 0; snapshot.Casting is { Phase: "animation" } casting && frame < 40; frame++)
                     snapshot = input.TryGetProperty("realTimeAnimation", out var realTime) && realTime.GetBoolean()
                         ? session.AdvanceCastAsync(casting.Id, casting.Sequence).GetAwaiter().GetResult()
                         : session.AdvanceCast(casting.Id, casting.Sequence);
-                if (snapshot.Casting is not null)
+                if (snapshot.Casting is not null && snapshot.Casting.Phase != "item-selection")
                     throw new InvalidOperationException("Immediate spell step did not complete its animation.");
                 var spellRecords = session.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value);
                 foreach (var pair in session.ObjectHandles) spellRecords.Add(pair.Value, session.MapObject(pair.Key).ToArray());
@@ -617,7 +631,15 @@ internal static class TurnStepDriver
                 string[] spellMessages = (confirmation is null ? [] : new[] { confirmation })
                     .Concat(snapshot.Message.Split("\r\n", StringSplitOptions.RemoveEmptyEntries)).ToArray();
                 return Result(session.Data.ToArray(), spellRecords, session.NextHandle, 0, spellMessages, draws,
-                    evidenceReads, unsupported: spellUnsupported, levelCaches: session.StepCachePayloads);
+                    evidenceReads, unsupported: spellUnsupported, levelCaches: session.StepCachePayloads,
+                    removeCurseDialog: spellIndex == 17 ? new
+                    {
+                        pending = snapshot.Casting is { Phase: "item-selection", SpellIndex: 17 },
+                        entries = snapshot.Casting is { Phase: "item-selection", SpellIndex: 17 } ? snapshot.RemoveCurseTargets!.Select(item => item.Name).ToArray() : [],
+                        eligibleHandles = snapshot.Casting is { Phase: "item-selection", SpellIndex: 17 } ? snapshot.RemoveCurseTargets!.Select(item => item.Handle).ToArray() : [],
+                        mode = snapshot.Casting is { Phase: "item-selection", SpellIndex: 17 } ? ItemStore.Word(session.Data, 0x3d66) : 0,
+                        completedSelectors = completedRemoveCurseSelectors, wholeCallerCompleted = snapshot.Casting is null
+                    } : null);
             }
             if (operation == "mana-rest")
             {

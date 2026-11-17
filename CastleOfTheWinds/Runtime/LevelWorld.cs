@@ -1124,8 +1124,9 @@ internal sealed class LevelWorld
     internal bool BeginFireBoltSpell(bool continueOverdraw) => BeginImmediateSpell(15, continueOverdraw, null);
     internal bool BeginLightningBoltSpell(bool continueOverdraw) => BeginImmediateSpell(16, continueOverdraw, null);
     internal bool BeginClairvoyanceSpell(bool continueOverdraw) => BeginImmediateSpell(6, continueOverdraw, null);
-    internal bool BeginIdentifySpell(ushort handle, bool continueOverdraw) => BeginImmediateSpell(10, continueOverdraw, null, identifyTarget: handle);
-    internal bool BeginIdentifySelection(bool continueOverdraw, Action select) => BeginImmediateSpell(10, continueOverdraw, null, selectIdentify: select);
+    internal bool BeginIdentifySpell(ushort handle, bool continueOverdraw) => BeginImmediateSpell(10, continueOverdraw, null, itemTarget: handle);
+    internal bool BeginIdentifySelection(bool continueOverdraw, Action select) => BeginImmediateSpell(10, continueOverdraw, null, selectItem: select);
+    internal bool BeginRemoveCurseSelection(bool continueOverdraw, Action select) => BeginImmediateSpell(17, continueOverdraw, null, selectItem: select);
     IEnumerable<(ushort Handle, int Slot, ushort Format)> SelectorCarriedItems()
     {
         for (int slot = 0; slot < 15; slot++)
@@ -1176,7 +1177,7 @@ internal sealed class LevelWorld
         if (!IdentifyTargets().Contains(handle)) throw new ArgumentException("Choose an eligible Identify item.", nameof(handle));
         MerchantIdentificationRules.Apply(items.Record(handle), Data);
     }
-    internal bool BeginRemoveCurseSpell(ushort handle, bool continueOverdraw) => BeginImmediateSpell(17, continueOverdraw, null, identifyTarget: handle);
+    internal bool BeginRemoveCurseSpell(ushort handle, bool continueOverdraw) => BeginImmediateSpell(17, continueOverdraw, null, itemTarget: handle);
     internal bool ApplyRemoveCurseTarget(ushort handle)
     {
         if (!IsCarried(handle)) throw new ArgumentException("Choose a carried item for Remove Curse.", nameof(handle));
@@ -1189,7 +1190,7 @@ internal sealed class LevelWorld
         => BeginImmediateSpell(4, continueOverdraw, disappear, appear);
     internal bool BeginTeleportSpell(bool continueOverdraw, Action<Action> disappear, Action<Action> appear)
         => BeginImmediateSpell(25, continueOverdraw, disappear, appear);
-    bool BeginImmediateSpell(int index, bool continueOverdraw, Action<Action>? animate, Action<Action>? appear = null, ushort? identifyTarget = null, Action? selectIdentify = null)
+    bool BeginImmediateSpell(int index, bool continueOverdraw, Action<Action>? animate, Action<Action>? appear = null, ushort? itemTarget = null, Action? selectItem = null)
     {
         RequireNoSpellChoice();
         if (Data[0x4eb6] != 1) throw new NotSupportedException("This character cannot cast now.");
@@ -1199,13 +1200,13 @@ internal sealed class LevelWorld
         if (spellTime != expectedTime) throw new NotSupportedException("This casting duration needs additional integration.");
         if (index == 10)
         {
-            if (selectIdentify is null && (identifyTarget is not ushort handle || !IdentifyTargets().Contains(handle)))
-                throw new ArgumentException("Choose an eligible Identify item.", nameof(identifyTarget));
+            if (selectItem is null && (itemTarget is not ushort handle || !IdentifyTargets().Contains(handle)))
+                throw new ArgumentException("Choose an eligible Identify item.", nameof(itemTarget));
         }
         if (index == 17)
         {
-            if (identifyTarget is not ushort handle || !RemoveCurseTargets().Any(choice => choice.Handle == handle))
-                throw new ArgumentException("Choose an eligible carried item for Remove Curse.", nameof(identifyTarget));
+            if (selectItem is null && (itemTarget is not ushort handle || !RemoveCurseTargets().Any(choice => choice.Handle == handle)))
+                throw new ArgumentException("Choose an eligible carried item for Remove Curse.", nameof(itemTarget));
         }
         uint random = ItemStore.Read32(Data, 0x4eb2);
         var debit = SpellCastingRules.DebitMana(unchecked((short)Word(0x4d00)), unchecked((sbyte)Data[0x63e + index * 12]), continueOverdraw, ref random);
@@ -1270,15 +1271,11 @@ internal sealed class LevelWorld
             ItemStore.Put(Data, 0x830, 6); ItemStore.Put(Data, 0x98, 6); ItemStore.Put(Data, 0x32e, 0);
             return true;
         }
-        if (index == 10)
+        if (index is 10 or 17)
         {
-            if (selectIdentify is not null) selectIdentify();
-            else if (identifyTarget is ushort handle) IdentifySelectedItem(handle);
-            return true;
-        }
-        if (index == 17)
-        {
-            ApplyRemoveCurseTarget(identifyTarget!.Value);
+            if (selectItem is not null) selectItem();
+            else if (index == 10 && itemTarget is ushort handle) IdentifySelectedItem(handle);
+            else ApplyRemoveCurseTarget(itemTarget!.Value);
             return true;
         }
         bool apply = index != 5 || PlayerExpiryQueue.CountShields(Data, items) < 5;

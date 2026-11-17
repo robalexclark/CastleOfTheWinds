@@ -64,6 +64,7 @@ public static class OpeningIdentifySelfTest
         if (!refused || !session.Data.SequenceEqual(unchanged)) throw new InvalidDataException("Episode I Identify with an uncarried handle did not refuse before mutation.");
         Console.WriteLine("PASS Episode I Identify: native target identification/name, charged selection/cancel and atomic invalid-target refusal.");
         CheckRemoveCurse(games[0]);
+        CheckLearnedRemoveCurseModal(games[0]);
     }
 
     static void CheckRemoveCurse(NeImage image)
@@ -95,10 +96,14 @@ public static class OpeningIdentifySelfTest
         if (before.Spells.Single(spell => spell.Index == 17) is not { Name: "Remove Curse", ManaCost: 4, CanCast: true } ||
             before.RemoveCurseTargets is not [{ Handle: var target }] || target != handle)
             throw new InvalidDataException("Episode I Remove Curse spell or target view differs from native.");
-        byte[] unchanged = session.Data.ToArray();
-        bool refused = false;
-        try { _ = session.CastSpell(17); } catch (ArgumentException) { refused = true; }
-        if (!refused || !session.Data.SequenceEqual(unchanged)) throw new InvalidDataException("Episode I Remove Curse without a selected target mutated state.");
+        OpeningSnapshot selection = session.CastSpell(17);
+        if (selection.Casting is not { Phase: "item-selection", SpellIndex: 17 } modal || selection.Clock != before.Clock + 600 || selection.Mana != before.Mana - 4)
+            throw new InvalidDataException("Remove Curse without a preselected target did not pay native costs before its modal.");
+        OpeningSnapshot cancelled = session.SelectRemoveCurseItem(modal.Id, null);
+        if (cancelled.Casting is not null || cancelled.Clock != selection.Clock || cancelled.Mana != selection.Mana || (session.ItemRecords[handle][9] & 7) != 5)
+            throw new InvalidDataException("Learned Remove Curse cancel refunded costs or changed the target.");
+        (world, handles) = Restore(trace.GetProperty("before"));
+        session = new OpeningGameSession(image, world, false, null, null, handles);
         OpeningSnapshot result = session.CastSpell(17, handle);
         if (result.Message.Length != 0 || result.Clock != before.Clock + 600 || result.Mana != before.Mana - 4 ||
             !session.ItemRecords.TryGetValue(handle, out byte[]? cursed) || (cursed[9] & 7) != 7)
@@ -106,6 +111,50 @@ public static class OpeningIdentifySelfTest
         items = new ItemStore(world, image); levels = new LevelWorld(world, items, image, handles);
         Compare(trace.GetProperty("after"), world, items, levels);
         Console.WriteLine("PASS Episode I Remove Curse: native selector mode25, curse flag update, 4 mana, 600 time and full data/heap replay.");
+    }
+
+    static void CheckLearnedRemoveCurseModal(NeImage image)
+    {
+        foreach (var (cancel, empty) in new[] { (false, false), (true, false), (true, true) })
+        {
+            var session = new OpeningGameSession(image, [45, 45, 45, 45], timeProvider: new FixedClock());
+            const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+            var items = (ItemStore)typeof(OpeningGameSession).GetField("items", flags)!.GetValue(session)!;
+            var levels = (LevelWorld)typeof(OpeningGameSession).GetField("levels", flags)!.GetValue(session)!;
+            // Original104 callback teaches the spell; no hand-written learned cost or shortcut entry.
+            ItemStore.Put(session.Data, 0x4de0, 1); ItemStore.Put(session.Data, 0x4de2, 104); ItemStore.Put(session.Data, 0x4de4, 17);
+            levels.AdvanceTurns(600);
+            ushort target = items.PlayerSlot(2); byte[] item = items.Record(target); item[9] = (byte)((item[9] & 0xf8) | (empty ? 1 : 5));
+            ItemStore.Put(session.Data, 0x4d00, 20); ItemStore.Put(session.Data, 0x4d02, 20);
+            if (session.Data[0x63e + 17 * 12] != 4 || !session.Snapshot().Spells.Single(spell => spell.Index == 17).CanCast)
+                throw new InvalidDataException("Original104 did not expose learned Remove Curse, including the empty-selector case.");
+            if ((!cancel || empty) && Environment.GetEnvironmentVariable("COTW_PREPARED_ENDING_SAVE_PATH") is { Length: > 0 } path)
+                File.WriteAllBytes(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(path))!, empty ? "learned-remove-curse-empty.sav" : "learned-remove-curse.sav"), session.EncodeApplicationSave());
+            var before = session.Snapshot(); var pending = session.CastSpell(17);
+            if (pending.Casting is not { Phase: "item-selection", SpellIndex: 17 } modal || pending.Clock - before.Clock != 600 || pending.Mana != 16 ||
+                ItemStore.Word(session.Data, 0x3d66) != 25 || ItemStore.Word(session.Data, 0x4c28) != 0 || pending.RemoveCurseTargets!.Length != (empty ? 0 : 1))
+                throw new InvalidDataException("Learned Remove Curse did not commit mana/time before its selector.");
+            string state = JsonSerializer.Serialize(TurnStepDriver.ExportState(session));
+            try { session.SelectIdentifyItem(modal.Id, target); throw new InvalidDataException("Wrong selector resolved learned Remove Curse."); } catch (ArgumentException) { }
+            try { session.SelectRemoveCurseItem(modal.Id, ushort.MaxValue); throw new InvalidDataException("Invalid target resolved learned Remove Curse."); } catch (ArgumentException) { }
+            try { session.Move(1); throw new InvalidDataException("Movement interrupted learned Remove Curse."); } catch (NotSupportedException) { }
+            try { session.EncodeApplicationSave(); throw new InvalidDataException("Pending learned Remove Curse allowed saving."); } catch (NotSupportedException) { }
+            if (JsonSerializer.Serialize(TurnStepDriver.ExportState(session)) != state || session.Snapshot().Mana != 16)
+                throw new InvalidDataException("Rejected input refunded or changed learned Remove Curse.");
+            var completed = session.SelectRemoveCurseItem(modal.Id, cancel ? null : target);
+            if (completed.Casting is not null || completed.Clock != pending.Clock || completed.Mana != pending.Mana || completed.Message.Length != 0 ||
+                (item[9] & 7) != (cancel && !empty ? 5 : empty ? 1 : 7) || ItemStore.Word(session.Data, 0x3d66) != 0)
+                throw new InvalidDataException("Learned Remove Curse resolution duplicated costs, added a message or changed the wrong flag.");
+            var restored = OpeningGameSession.RestoreApplicationSave(image, session.EncodeApplicationSave(), timeProvider: new FixedClock()).Snapshot();
+            if (restored.Clock != completed.Clock || restored.Mana != completed.Mana ||
+                !restored.Equipment.Select(slot => slot.Name).SequenceEqual(completed.Equipment.Select(slot => slot.Name)))
+                throw new InvalidDataException("Learned Remove Curse did not survive save/reload.");
+        }
+    }
+    sealed class FixedClock : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => new(1993, 8, 7, 14, 22, 9, TimeSpan.Zero);
+        public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
     }
 
     static (RecoveredOpeningGame World, Dictionary<byte, ushort> Handles) Restore(JsonElement state)

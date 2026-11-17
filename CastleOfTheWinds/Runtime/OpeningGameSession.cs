@@ -2222,7 +2222,7 @@ public sealed class OpeningGameSession
             if (world.Player.Data[0x63e + index * 12] >= 0xfe) throw new ArgumentException("This spell is not learned.");
             if (index is not (0 or 1 or 2 or 3 or 4 or 5 or 6 or 7 or 8 or 9 or 10 or 11 or 12 or 13 or 14 or 15 or 16 or 17 or 18 or 19 or 20 or 23 or 24 or 25 or 26 or 27 or 28 or 29 or 30 or 31 or 32 or 33 or 34 or 35)) throw new NotSupportedException("This spell needs additional casting integration."); // recovery-guard: e1-spell-dispatch
             if (index == 10 ? itemHandle is ushort identifyTarget && !IdentifySpellTargets().Any(item => item.Handle == identifyTarget) :
-                index == 17 ? itemHandle is not ushort curseTarget || !RemoveCurseSpellTargets().Any(item => item.Handle == curseTarget) : itemHandle is not null)
+                index == 17 ? itemHandle is ushort curseTarget && !RemoveCurseSpellTargets().Any(item => item.Handle == curseTarget) : itemHandle is not null)
                 throw new ArgumentException(index == 10 ? "Choose an eligible Identify item." : index == 17 ? "Choose an identified cursed carried item." : "This spell does not take an item target.", nameof(itemHandle));
             if (Word(0x5ae) != 0xffff) throw new NotSupportedException("Leave the merchant before casting.");
             Guid castId = Guid.NewGuid();
@@ -2319,7 +2319,12 @@ public sealed class OpeningGameSession
         }
         if (index == 17)
         {
-            levels.BeginRemoveCurseSpell(itemHandle!.Value, proceed);
+            if (itemHandle is ushort handle) levels.BeginRemoveCurseSpell(handle, proceed);
+            else levels.BeginRemoveCurseSelection(proceed, () =>
+            {
+                BeginItemSelection(castId, 17);
+                finishCast = null;
+            });
             return null;
         }
         if (index is 2 or 3 or 6 or 7 or 13 or 15 or 16 or 23 or 24 or 28 or 29 or 31 or 33 or 34 or 35)
@@ -2588,7 +2593,7 @@ public sealed class OpeningGameSession
                     canIdentify, canIdentify ? MerchantPricingRules.IdentificationFee(item[0]) : 0, (item[9] & 128) != 0);
             }).ToArray(),
             Enumerable.Range(0, 36).Where(index => world.Player.Data[0x63a + index * 12 + 4] is not (254 or 255))
-                .Select(index => new SpellView(index, OriginalTextRecovery.Read(image, Word(0x63a + index * 12)), (sbyte)world.Player.Data[0x63a + index * 12 + 4], (index is >= 0 and <= 16 or 23 or 24 or 25 or 26 or >= 18 and <= 20 or 27 or 28 or 29 or 30 or 31 or 32 or 33 or 34 or 35 || index == 17 && removeCurseTargets.Length != 0) && casting is null && story is null && bankDeposit is null && partOneEndingPhase is null && !levels.HasSpellChoice && deathReason is null && merchant is null)).ToArray(),
+                .Select(index => new SpellView(index, OriginalTextRecovery.Read(image, Word(0x63a + index * 12)), (sbyte)world.Player.Data[0x63a + index * 12 + 4], (index is >= 0 and <= 20 or 23 or 24 or 25 or 26 or 27 or 28 or 29 or 30 or 31 or 32 or 33 or 34 or 35) && casting is null && story is null && bankDeposit is null && partOneEndingPhase is null && !levels.HasSpellChoice && deathReason is null && merchant is null)).ToArray(),
             GearSlots.Select(entry =>
             {
                 ushort handle = items.PlayerSlot(entry.Slot);

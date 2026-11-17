@@ -918,7 +918,8 @@ def step(request):
             sp=cpu.reg_read(UC_X86_REG_SP);args=0xd0000+sp+4
             return_ip,return_cs=struct.unpack('<HH',cpu.mem_read(0xd0000+sp,4))
             def selector_args(count):return struct.unpack('<'+'H'*count,cpu.mem_read(args,count*2))
-            selector_caller_supported=request.get('operation','turn')=='item-use-command' or church_dialog is not None and church_dialog.get('activeCallback')
+            learned_curse=request.get('operation')=='spell-immediate' and request['input'].get('index')==17
+            selector_caller_supported=learned_curse or request.get('operation','turn')=='item-use-command' or church_dialog is not None and church_dialog.get('activeCallback')
             if selector_caller_supported and module==1 and ordinal==51 and (return_cs,return_ip)==(segments[6]['address']>>4,0x1c2):
                 instance,offset,selector=selector_args(3)
                 if (instance,offset,selector)!=(word(0x3d28),0x210,segments[6]['address']>>4):
@@ -937,7 +938,7 @@ def step(request):
                     if selector_args(6)!=(0x210,segments[6]['address']>>4,parent,0x131,0,word(0x3d28)):
                         raise ValueError('Unexpected resource131 dialog caller')
                     mode=word(0x3d66)
-                    if mode not in (15,25):raise NotImplementedError('Resource131 selector mode is not recovered')
+                    if mode not in (15,25) or learned_curse and mode!=25:raise NotImplementedError('Resource131 selector mode is not recovered for this caller')
                     selector_dialog=dict(context=cpu.context_save(),mode=mode,entries=[],ended=False,result=None,selected=-1,callback=False,initialized=False)
                     if mode==25 and church_dialog is not None:church_dialog['selector']=selector_dialog
                     cpu.reg_write(UC_X86_REG_CS,segments[1]['address']>>4);cpu.reg_write(UC_X86_REG_IP,0xf000);return
@@ -1211,7 +1212,7 @@ def step(request):
 
     # Explicit partial component choices retain the existing headless selector
     # contract; whole item commands execute real resource131 callbacks below.
-    if request.get('operation','turn') != 'item-use-command':
+    if request.get('operation','turn') != 'item-use-command' and not (request.get('operation')=='spell-immediate' and request['input'].get('index')==17):
         identify_choice='identifyIndex' in request['input'] or request['input'].get('cancelIdentify')
         curse_choice='removeCurseIndex' in request['input'] or request['input'].get('cancelRemoveCurse')
         if identify_choice and curse_choice:
@@ -1265,6 +1266,19 @@ def step(request):
         cpu.emu_start((cpu.reg_read(UC_X86_REG_CS)<<4)+cpu.reg_read(UC_X86_REG_IP),segments[1]['address']+0xf000,count=100_000_000)
         if cpu.reg_read(UC_X86_REG_IP)!=0xf000:raise RuntimeError('Original resource131 caller continuation did not return')
         return dict(entries=list(finished['entries']),eligibleHandles=finished['eligibleHandles'],result=finished['result'])
+
+    def run_selector_decisions(inputs, require_used=True):
+        decisions={15:inputs.get('identifySelections',[None] if inputs.get('cancelIdentify') else [inputs['identifyIndex']] if 'identifyIndex' in inputs else []),
+            25:inputs.get('removeCurseSelections',[None] if inputs.get('cancelRemoveCurse') else [inputs['removeCurseIndex']] if 'removeCurseIndex' in inputs else [])}
+        for choices in decisions.values():
+            if not isinstance(choices,list) or any(choice is not None and (type(choice)is not int or not 0<=choice<=65535) for choice in choices):
+                raise ValueError('Selector decisions must be zero-based indices or null Cancel')
+        decision_indices={15:0,25:0};completed_selectors={15:identify_selectors,25:remove_curse_selectors}
+        while selector_dialog is not None:
+            initialize_selector();mode=selector_dialog['mode'];index=decision_indices[mode]
+            if index==len(decisions[mode]):break
+            completed_selectors[mode].append(complete_selector(decisions[mode][index]));decision_indices[mode]+=1
+        if require_used and any(decision_indices[mode]!=len(choices) for mode,choices in decisions.items()):raise ValueError('Unused selector decisions')
 
     operation = request.get('operation', 'turn')
     turn_result = None
@@ -1461,13 +1475,15 @@ def step(request):
             env['call'](22, 0x0332, [], instruction_budget=100_000_000)
     elif operation in ('spell-phase-door', 'spell-immediate'):
         index = request['input'].get('index')
-        immediate_spells = (0, 1, 2, 4, 5, 8, 9, 10, 11, 12, 14, 18, 19, 20, 25, 26, 27, 30, 32)
-        if (set(request['input']) - {'index', 'animationClockCentiseconds', 'localDateTime', 'proceed', 'realTimeAnimation', 'identifyIndex', 'cancelIdentify'} or
+        immediate_spells = (0, 1, 2, 4, 5, 8, 9, 10, 11, 12, 14, 17, 18, 19, 20, 25, 26, 27, 30, 32)
+        modal_fields={'removeCurseIndex','cancelRemoveCurse'} if index==17 else {'identifyIndex','cancelIdentify'}
+        if (set(request['input']) - ({'index','animationClockCentiseconds','localDateTime','proceed','realTimeAnimation'}|modal_fields) or
                 type(index) is not int or
                 (operation == 'spell-phase-door' and index != 4) or
                 (operation == 'spell-immediate' and index not in immediate_spells)):
             raise ValueError('Immediate spell step requires a supported spell index')
         env['call'](22, 0x00e4, [index], instruction_budget=100_000_000)
+        if index==17:run_selector_decisions(request['input'],require_used=selector_dialog is not None)
     elif operation == 'item-identify':
         handle = request['input']['handle']
         env['call'](14, 0x1956, [3, heap[handle][0]])
@@ -1529,17 +1545,7 @@ def step(request):
         # Complete caller:1522 then ONE0ab7 CALL04a4;04a4 itself may consume
         # replacement queued actions through its own original internal loop.
         env['call'](1,0x019c,[0,0,chosen['command'],0x111,word(0x4eae)],instruction_budget=100_000_000)
-        decisions={15:inputs.get('identifySelections',[None] if inputs.get('cancelIdentify') else [inputs['identifyIndex']] if 'identifyIndex' in inputs else []),
-            25:inputs.get('removeCurseSelections',[None] if inputs.get('cancelRemoveCurse') else [inputs['removeCurseIndex']] if 'removeCurseIndex' in inputs else [])}
-        for choices in decisions.values():
-            if not isinstance(choices,list) or any(choice is not None and (type(choice)is not int or not 0<=choice<=65535) for choice in choices):
-                raise ValueError('Selector decisions must be zero-based indices or null Cancel')
-        decision_indices={15:0,25:0};completed_selectors={15:identify_selectors,25:remove_curse_selectors}
-        while selector_dialog is not None:
-            initialize_selector();mode=selector_dialog['mode'];index=decision_indices[mode]
-            if index==len(decisions[mode]):break
-            completed_selectors[mode].append(complete_selector(decisions[mode][index]));decision_indices[mode]+=1
-        if any(decision_indices[mode]!=len(choices) for mode,choices in decisions.items()):raise ValueError('Unused selector decisions')
+        run_selector_decisions(inputs)
         # A suspended void command has not returned; INIT callback AX is not its result.
         whole_initial_result=0 if selector_dialog is not None else cpu.reg_read(UC_X86_REG_AX)
         resolve_item_target = selector_dialog is None and word(0x98)==6 and word(0x32a)==0x29 and ('target' in inputs or inputs.get('cancel'))
@@ -1850,12 +1856,15 @@ def step(request):
                     verifiedCallerReturns=['10a0:1f85','10a0:2095'],
                     scope='simple-icon pure presentation wait only; no gameplay/RNG/event pump; return AX unused',
                     excluded='other callers and direct DOS clocks, including2470/228a, execute unchanged'))
-    if operation=='item-use-command':
+    if operation=='item-use-command' or operation=='spell-immediate' and request['input']['index']==17:
         for mode,name,completed in ((15,'identifyDialog',identify_selectors),(25,'removeCurseDialog',remove_curse_selectors)):
             pending=selector_dialog is not None and selector_dialog['mode']==mode
             result_data[name]=dict(pending=pending,entries=selector_dialog['entries'] if pending else [],
                 eligibleHandles=selector_dialog['eligibleHandles'] if pending else [],mode=mode if pending else 0,
                 completedSelectors=len(completed),selectorResults=completed,wholeCallerCompleted=selector_dialog is None)
+    if operation=='spell-immediate' and request['input']['index']==17:
+        result_data['oracleContract']=dict(name='original-learned-remove-curse-controller',nativeEntry='10a8:00e4',wholeNativeCommand=False,
+            scope='original mana, scheduler and01e0/136c/resource131 callbacks; pending means019c caller suspended after INIT; outerWNDPROC excluded')
     if operation=='level-enter':
         result_data['pendingSpellChoice']=({k:pending_spell_choice[k] for k in ('level','choices')} if pending_spell_choice else None)
         result_data['nativeEntrySuspended']=pending_spell_choice is not None

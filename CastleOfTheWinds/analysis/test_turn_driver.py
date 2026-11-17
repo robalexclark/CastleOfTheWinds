@@ -6051,6 +6051,81 @@ class TurnDriverTest(unittest.TestCase):
         state=dict(state,data=data.hex(),records=records)
         return state,source_handle,raw
 
+    def learned_remove_curse_state(self,default_creatures=False):
+        if default_creatures:original=self.traces[0]['before']
+        else:
+            with gzip.open(ROOT/'evidence/ghidra/identify-spell-cast-episode-1.json.gz','rt') as stream:
+                original=json.load(stream)['traces'][0]['before']
+        state=dict(original,records=dict(original['records']),nextHandle=max(map(int,original['records']))+2)
+        data=bytearray.fromhex(state['data']);clock=struct.unpack_from('<I',data,0x3cfa)[0]
+        registry=struct.unpack_from('<H',data,0x4eba)[0];roster=bytes.fromhex(state['records'][str(registry)])
+        for index in range(struct.unpack_from('<H',roster)[0]):
+            handle=struct.unpack_from('<H',roster,4+index*2)[0];actor=bytearray.fromhex(state['records'][str(handle)])
+            struct.pack_into('<I',actor,14,clock+100000);state['records'][str(handle)]=actor.hex()
+        self.assertEqual(struct.unpack_from('<H',data,0x4154)[0],0)
+        # Actual original070a104→10a8:0000 learns17; do not invent its learned cost.
+        struct.pack_into('<5H',data,0x4de0,1,104,17,0,0);state['data']=data.hex()
+        state=step(dict(operation='turn',state=state,input=dict(elapsed=600,stop=False)))['state']
+        data=bytes.fromhex(state['data']);self.assertEqual(data[0x63e+17*12],4)
+        self.assertEqual(struct.unpack_from('<H',data,0x640+17*12)[0],600)
+        self.assertEqual(struct.unpack_from('<H',data,0x4c28)[0],0)
+        return state
+
+    def test_learned_remove_curse_pays_before_actual_modal_and_interrupts_before_selector(self):
+        original=self.learned_remove_curse_state();data=bytes.fromhex(original['data'])
+        player=struct.unpack_from('<H',data,0x4dea)[0];player_raw=bytes.fromhex(original['records'][str(player)])
+        target=next(struct.unpack_from('<H',player_raw,43+i*5)[0] for i in range(13) if struct.unpack_from('<H',player_raw,43+i*5)[0])
+        target_raw=bytearray.fromhex(original['records'][str(target)]);target_raw[9]=(target_raw[9]&0xf8)|5
+        original=dict(original,records=dict(original['records'],**{str(target):target_raw.hex()}))
+        for scenario in ('pending','cancel','select','empty-pending','empty-cancel','due-no-attack','due-attacker','overdraw-no','overdraw-yes'):
+            with self.subTest(scenario=scenario):
+                state=dict(original,records=dict(original['records']));inputs=dict(index=17)
+                if scenario.startswith('empty'):
+                    empty=bytearray(target_raw);empty[9]=(empty[9]&0xf8)|1;state['records'][str(target)]=empty.hex()
+                if scenario in ('cancel','empty-cancel'):inputs['cancelRemoveCurse']=True
+                elif scenario=='select':inputs['removeCurseIndex']=0
+                if scenario in ('due-no-attack','due-attacker'):
+                    if scenario=='due-attacker':state=self.learned_remove_curse_state(default_creatures=True)
+                    d=bytearray.fromhex(state['data']);now=struct.unpack_from('<I',d,0x3cfa)[0]
+                    struct.pack_into('<HHH',d,0x4cfc,1000,1000,100)
+                    if scenario=='due-attacker':struct.pack_into('<H',d,0x5ae,65535)
+                    registry=struct.unpack_from('<H',d,0x4eba)[0];roster=bytes.fromhex(state['records'][str(registry)])
+                    for index in range(struct.unpack_from('<H',roster)[0]):
+                        handle=struct.unpack_from('<H',roster,4+index*2)[0];actor=bytearray.fromhex(state['records'][str(handle)])
+                        struct.pack_into('<I',actor,14,now if index==0 else now+10000);state['records'][str(handle)]=actor.hex()
+                    state['data']=d.hex()
+                if scenario.startswith('overdraw'):
+                    d=bytearray.fromhex(state['data']);struct.pack_into('<h',d,0x4d00,0);state['data']=d.hex();inputs['proceed']=scenario=='overdraw-yes'
+                request=dict(operation='spell-immediate',state=state,input=inputs)
+                native=step(request);before=bytes.fromhex(state['data']);after=bytes.fromhex(native['state']['data'])
+                dialog=native['removeCurseDialog'];interrupted=scenario=='due-attacker';declined=scenario=='overdraw-no'
+                pending=scenario not in ('cancel','select','empty-cancel','due-attacker','overdraw-no')
+                self.assertEqual(dialog['pending'],pending);self.assertEqual(dialog['mode'],25 if pending else 0)
+                self.assertEqual(struct.unpack_from('<H',after,0x4c28)[0],0)
+                self.assertEqual(struct.unpack_from('<I',after,0x3cfa)[0]-struct.unpack_from('<I',before,0x3cfa)[0],0 if declined else 50 if interrupted else 600)
+                mana_before=struct.unpack_from('<h',before,0x4d00)[0]
+                self.assertEqual(struct.unpack_from('<h',after,0x4d00)[0],mana_before if declined else mana_before-4)
+                self.assertEqual(len(native['randomDraws']),4 if interrupted else 2 if scenario=='overdraw-yes' else 0)
+                if interrupted:self.assertEqual(native['messages'][-1],'You are interrupted!')
+                elif not scenario.startswith('overdraw'):self.assertEqual(native['messages'],[])
+                if scenario=='select':self.assertEqual(bytes.fromhex(native['state']['records'][str(target)])[9]&7,7)
+                self.assertEqual(native['oracleContract']['nativeEntry'],'10a8:00e4');self.assertFalse(native['oracleContract']['wholeNativeCommand'])
+                _,managed=self.compare(request)
+                self.assertEqual({k:v for k,v in dialog.items() if k!='selectorResults'},managed['removeCurseDialog'])
+                if interrupted:
+                    # Existing learnedIdentify contract permits an explicit decision
+                    # to remain unused when the original600-time controller interrupts.
+                    self.compare(dict(request,input=dict(inputs,cancelRemoveCurse=True)))
+
+        for wrong in (dict(index=17,identifyIndex=0),dict(index=10,removeCurseIndex=0)):
+            with self.subTest(wrong_protocol=wrong):
+                request=dict(operation='spell-immediate',state=original,input=wrong)
+                with self.assertRaises(ValueError):step(request)
+                self.managed.stdin.write(json.dumps(request)+'\n');self.managed.stdin.flush()
+                rejected=json.loads(self.managed.stdout.readline())
+                self.assertEqual(rejected.get('errorType'),'ArgumentException')
+                self.assertIn('Immediate spell step',rejected['error'])
+
     def test_ordered_remove_curse_actual_mode25_source_other_cancel_and_empty(self):
         state,handle,raw=self.ordered_identify_state()
         raw=bytearray(raw);struct.pack_into('<5H',raw,12,0x1069,0,17,0xabcd,0xfedc);raw[9]=(raw[9]&0xf8)|5

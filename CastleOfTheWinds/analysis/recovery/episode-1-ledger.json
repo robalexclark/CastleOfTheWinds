@@ -4309,8 +4309,7 @@
       ],
       "missingOperations": [
         "Identify/RemoveCurse1030:019c inside timed world/player callbacks still needs its owning outer continuation; ordered item10/17 and existing staff/learned selection paths are connected. Remaining non-target01e0 producers and property compositions beyond current typed paths. Nonmodal target initial producer15set is integrated without item cursor; no full general105 claim.",
-        "Scheduled player105 producer/expiry livequeue interaction and additional1000:1e96 phase0/unresolved merchant/window contexts; existing phase2 realmerchant-close/queuedreturn initialcommand is compared.",
-        "10a8:01e0 learned Remove Curse index17 still requires a preselected target in the public API; its post-mana/time136c mode25 modal entry/cancel is not connected. The preselected learned operation remains supported; this packet connects ordered item producers without adding learned-spell cost."
+        "Scheduled player105 producer/expiry livequeue interaction and additional1000:1e96 phase0/unresolved merchant/window contexts; existing phase2 realmerchant-close/queuedreturn initialcommand is compared."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "working-tree",
@@ -4338,7 +4337,8 @@
         "2026-11-16: TempleD0/index17 now has original1030:019c/0210 pending and explicit target/Cancel continuation comparisons, with shared known-cursed fixed/belt/direct-pack membership. This does not recover scheduled-player105 livequeue composition or the remaining Identify selector continuation; e1-church-modal-flow names the unselected-OK question separately.",
         "2026-11-17: shared ordered item105/10 now pauses at actual resource131 selector semantics and resumes1308/1522 after selection/cancel, preserving live source aliasing and caller tail. Actual native pending/complete callbacks compare whole game globals, heap, messages and ordered RNG with no new masks. Other105 callers/producers remain partial; dispatcher status stays captured-only. See e1-item-record-admission for scope and atomicity.",
         "Ordered item105/index17 RemoveCurse now shares the live modal item continuation with index10 while retaining its distinct mode25 filter and no-message/no-family-knowledge flag mutation. Native136c/actual0210 callbacks, source aliasing, cancel and caller tail compare strictly; no learned mana/time or equipment effects are invented. Other105 callers/producers retain captured-only status.",
-        "The preceding-target -> ordered Remove Curse -> Heal -> target Cancel case matches native with unchanged clock and deferred032e=50. Original1038:04a4 case21 clears target state/emits207 without calling0bb0; no immediate target-cancel time charge is invented."
+        "The preceding-target -> ordered Remove Curse -> Heal -> target Cancel case matches native with unchanged clock and deferred032e=50. Original1038:04a4 case21 clears target state/emits207 without calling0bb0; no immediate target-cancel time charge is invented.",
+        "2026-11-17: learned Remove Curse17 now reuses the post-debit/casting-time selector continuation used by Identify. Native00e4 pays cost4 and advances600 before01e0->136c; interruption returns before selection, Cancel/selection adds no cost, and an empty selector is valid. Native actual019c/resource131 callbacks compare the full00e4 controller (not outerWNDPROC), including normal/empty/select/Cancel, mana0No/Yes (two overdraw RNG draws), and existing due-attacker interruption (four RNG draws, early50 time). The public nullable-target API opens mode25; existing preselected-target behavior remains supported. Shared selector applies only curse flags, not identification/name/menu/equipment effects. Timed world/player105 modal callers remain missing, so effect105 stays captured-only."
       ],
       "notes": [
         "Architecture correction: nonmodal105 target producers do NOT suspend1068:1522 or retain an item descriptor cursor.070a:0b7e..0b89 passes only(0,Parameter) into01e0, ignoringArg0/Arg1; target arms07b4 set032a29/0830index/0098=6 and RETURN.1522:16cf clears4c28,16d5..16de continues captured/live descriptors; later target wins.16f3..175a identifies/consumes/refreshes immediately,175f branches on FINAL032a and178a stores scaled032e. Target0332 uses032e/0830, not sourceitem/parent. Generic ordered kind1/2/kind5 target15set shares existinghandlers; removed only superseded ConsumedTargetScrollRules productionbranch/CanUse term, retained recognizer/legacycomponenttests. Native070a/01e0 target initialcommand compares zeroMP/arbitrarynames/value/capacity14sparestorage/ignoredtupleargs, later scalar/scheduled/target/cooldownskip and realphase2Close+queuedreturn; kind5deferredcost50 vs potion100. ExplicitWholeInitialCommand=true/WholeTargetLifecycle=false remains for headless direct target/cancel composites. No browser workflow/general105 claim.",
@@ -7230,7 +7230,9 @@
       "routine": "Episode I spell-cast dispatcher",
       "entryPoints": [
         "10a8:00e4 -> 10a8:01e0",
-        "OpeningGameSession.CastSpell"
+        "OpeningGameSession.CastSpell",
+        "10a8:136c",
+        "1030:019c mode25"
       ],
       "callers": [
         "10a8:00e4",
@@ -7268,13 +7270,23 @@
         "analysis/check_dungeon_entry_http.py",
         "analysis/test_public_campaign_recording.py",
         "evidence/ghidra/episode-1-starter-animations/10a8_1cb4-FUN_10a8_1cb4.asm",
-        "evidence/ghidra/episode-1-magic-arrow/10a0_1e02-FUN_10a0_1e02.asm"
+        "evidence/ghidra/episode-1-magic-arrow/10a0_1e02-FUN_10a0_1e02.asm",
+        "Recovery/OpeningIdentifySelfTest.cs",
+        "Recovery/TurnStepDriver.cs",
+        "analysis/turn_driver.py",
+        "analysis/test_turn_driver.py",
+        "analysis/check_public_chapters.py",
+        "analysis/check_play_controls.cjs",
+        "wwwroot/play.js"
       ],
       "owningTests": [
         "HealingCastSelfTest",
         "OpeningSessionSelfTest",
         "SleepMonsterCastSelfTest",
-        "analysis/test_turn_driver.py"
+        "analysis/test_turn_driver.py",
+        "OpeningIdentifySelfTest",
+        "analysis/check_public_chapters.py",
+        "analysis/check_play_controls.cjs"
       ],
       "missingOperations": [
         "10a8:01e0 exhaustive per-index dispatch status accounting and remaining target/effect continuations; enabled learned indices now route through recovered handlers, while branch limitations below remain explicit.",
@@ -7303,7 +7315,8 @@
         "Shared Identify no longer restricts targets to preselected carried kind6: original modal15 source/predicate/choice/cancel is integrated for learned spell10 and staff105/10. CastingView item-selection plus public HTTP and keyboard controls preserve native charging/selection order; native0708 executes in comparison. CreateTraps32 now has its original wand6 immediate producer, so all4 wand-only descriptors32\u201335 have real charged producers.30 spells remain normally learnable; no learning UI expansion.",
         "2026-11-16 minimal Phase Door4/Teleport25 clock correction on base1b1fa089: BeginCasting.Phase wrote animationStart fromAnimationClock even though4/25 frame progression uses onlysequence%16 and the asynchronous delay uses localwaitingFrom. Original11bc/1f96\u21923854\u219237cc has no phase-start clock read; its cosmetic1cb4 waits remain the existing declared native3854 presentation boundary. Remove only this unused setup read. SAME B6ON sample-free4/25 tests failed both managed calls before the fix; both now compare complete gameplay state/heap/messages/ordered RNG strictly with nativeAnimationClockCalls=0 and managedanimationClockReads=0, no added output exclusion. Public frame waits/polling remain unchanged and are NOT claimed as complete native1cb4 real-time lifecycle proof; status remains captured-only.",
         "2026-11-16 Phase Door public-caller cleanup on base8d040620: cast_phase_door success, initialHTTP-refusal and frame-refusal comparisons no longer manufacture an animationClockCentiseconds100cs range. The existing exact observed particle-clock suffix override remains unchanged for any gameplay expiry that actually needs clock inputs. Actual-function tests execute all three paths and inspect the exact comparison inputs. SAME preserved played D1 step was independently compared offline on8d:10 identical native/managed/previous-native ordered draws,0 current adapter clock reads, raw gameplay bytes identical, managed/public all65536 data bytes plus full logical heap/allocator/caches identical, messages matched actual final HTTP history. Actual public DOS/poll samples were NOT captured; no empty observed trace or full1cb4 timing claim and no public replay/state mutation. The legacy synthetic field was omitted only for the source-proven unused setup read under the existing3854 presentation boundary.",
-        "2026-11-16 native harness Tier C boundary: original10a8:1cb4..1da6 is a stack-local DOS-clock/arithmetic wait, RETF2, without gameplay/heap/RNG/event-pump writes. Only original10a0:1e02 call returns1f85 and2095 are elided; both overwrite AX before use. Runtime-relocated CS and exact return IP are verified; unknown callers and direct2470/228a clock/RNG loops are unchanged. nativePresentationWaitSkips/presentationWaitContract disclose the boundary. Existing X-major/Y-major ranged casts compare original explicit-clock waits with sample-free elision, preserving logicalDS0000-5fff, records, allocator, caches, messages/story/prompts and orderedRNG. No general projectile timing/full1cb4 UI claim."
+        "2026-11-16 native harness Tier C boundary: original10a8:1cb4..1da6 is a stack-local DOS-clock/arithmetic wait, RETF2, without gameplay/heap/RNG/event-pump writes. Only original10a0:1e02 call returns1f85 and2095 are elided; both overwrite AX before use. Runtime-relocated CS and exact return IP are verified; unknown callers and direct2470/228a clock/RNG loops are unchanged. nativePresentationWaitSkips/presentationWaitContract disclose the boundary. Existing X-major/Y-major ranged casts compare original explicit-clock waits with sample-free elision, preserving logicalDS0000-5fff, records, allocator, caches, messages/story/prompts and orderedRNG. No general projectile timing/full1cb4 UI claim.",
+        "2026-11-17: index17 learned casting now permits no preselected target and an empty list, spends native mana/time before opening the shared mode25 selector, and preserves those costs on Cancel. Overdraw confirmation and stop-on-activity scheduler order are unchanged and compare natively. Browser Cast17 no longer preselects a target; it uses the existing post-cost resolver and rejects cross-selector/invalid/pending-save/movement requests atomically. Original target-required negative state is now a positive post-cost modal/Cancel regression; the preselected native fixture remains intact. Prepared HTTP source/cancel/empty cases round-trip in fresh processes and do not establish campaign completion."
       ]
     },
     {

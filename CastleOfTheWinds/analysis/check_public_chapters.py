@@ -462,6 +462,42 @@ def ordered_remove_curse(base, prepared_save):
     return {'preparedComponent':True,'outcomes':outcomes}
 
 
+def learned_remove_curse(base, prepared_save, empty_save):
+    outcomes=[]
+    for empty,cancel in ((False,False),(False,True),(True,True)):
+        loaded=request(base,'/api/games/load',empty_save if empty else prepared_save,'application/octet-stream')
+        prefix='/api/games/'+loaded['id']; initial=loaded['state']
+        assert next(spell for spell in initial['spells'] if spell['index']==17)['canCast']
+        pending=request(base,prefix+'/spells/cast',{'index':17})
+        assert pending['casting']['phase']=='item-selection' and pending['casting']['spellIndex']==17
+        assert pending['mana']==initial['mana']-4 and pending['clock']==initial['clock']+600
+        assert bool(pending['removeCurseTargets']) is not empty
+        target=None if cancel else pending['removeCurseTargets'][0]['handle']
+        canonical=request(base,prefix)['state']; pending_dev=request(base,'/__dev/games/'+loaded['id']+'/step-state')['state']
+        assert int.from_bytes(bytes.fromhex(pending_dev['data'])[0x4c28:0x4c2a],'little')==0
+        cast_id=pending['casting']['id']
+        for endpoint,body,status in (('/spells/identify',{'castId':cast_id,'handle':target},400),('/spells/remove-curse',{'castId':'00000000-0000-0000-0000-000000000000','handle':target},400),('/spells/remove-curse',{'castId':cast_id,'handle':65535},400),('/move',{'action':1},409),('/save',None,409)):
+            try:request(base,prefix+endpoint,body)
+            except RuntimeError as error:assert isinstance(error.__cause__,urllib.error.HTTPError) and error.__cause__.code==status,(endpoint,str(error))
+            else:raise AssertionError('Learned Remove Curse admitted invalid/pending input: '+endpoint)
+            assert request(base,prefix)['state']==canonical
+            assert request(base,'/__dev/games/'+loaded['id']+'/step-state')['state']==pending_dev
+        completed=request(base,prefix+'/spells/remove-curse',{'castId':cast_id,'handle':target})
+        assert completed['casting'] is None and completed['mana']==pending['mana'] and completed['clock']==pending['clock']
+        if target is not None:
+            after=request(base,'/__dev/games/'+loaded['id']+'/step-state')['state']
+            assert bytes.fromhex(after['records'][str(target)])[9]==bytes.fromhex(pending_dev['records'][str(target)])[9]|7
+        saved=request(base,prefix+'/save',binary_response=True)
+        process,fresh_base=start_server()
+        try:
+            restored=request(fresh_base,'/api/games/load',saved,'application/octet-stream')['state']
+            assert restored['casting'] is None and restored['mana']==completed['mana'] and restored['clock']==completed['clock']
+            assert [slot['name'] for slot in restored['equipment']]==[slot['name'] for slot in completed['equipment']]
+        finally:stop_server(process)
+        outcomes.append({'empty':empty,'cancel':cancel,'manaCost':4,'timeBeforeSelection':600,'additionalTimeAfterSelection':0,'freshProcessSaveLoad':True})
+    return {'preparedComponent':True,'outcomes':outcomes}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--prepared-save', type=Path,
@@ -481,6 +517,7 @@ def main():
         containers = container_inventory(base, args.prepared_save.with_name('container-inventory.sav').read_bytes())
         cached_entry = cached_entry_choice(base, args.prepared_save.with_name('cached-entry-choice.sav').read_bytes())
         zero_cache = zero_clock_cache(base, args.prepared_save.with_name('zero-clock-cache.sav').read_bytes())
+        learned_curse = learned_remove_curse(base, args.prepared_save.with_name('learned-remove-curse.sav').read_bytes(), args.prepared_save.with_name('learned-remove-curse-empty.sav').read_bytes())
         remove_curse = ordered_remove_curse(base, args.prepared_save.with_name('ordered-remove-curse.sav').read_bytes())
         identify = ordered_identify(base, args.prepared_save.with_name('ordered-identify.sav').read_bytes())
         quantities = quantity_selection(base, args.prepared_save.with_name('quantity-selection.sav').read_bytes())
@@ -497,6 +534,7 @@ def main():
             'quantitySelection': quantities,
             'orderedIdentify': identify,
             'orderedRemoveCurse': remove_curse,
+            'learnedRemoveCurse': learned_curse,
             'cachedEntryChoice': cached_entry,
             'zeroClockCache': zero_cache,
             'originalItemRequests': item_requests,
