@@ -224,7 +224,7 @@ internal static class TurnStepDriver
                     quantityDialog: new { sourceHandle = handle, sourceContainer = source, purseSource = purse, defaultText,
                         selectedHandle = selected.Handle, removeOriginal = selected.RemoveOriginal, pending });
             }
-            if (operation is not ("turn" or "player-door" or "queued-door" or "queued-movement" or "merchant-close" or "merchant-sale" or "merchant-buy" or "bank-visit" or "church-visit" or "player-search" or "health-rest" or "mana-rest" or "spell-phase-door" or "spell-immediate" or "spell-magic-arrow" or "spell-sleep-monster" or "spell-slow-monster" or "spell-haste-monster" or "spell-fireball" or "spell-ball-lightning" or "spell-cold-ball" or "spell-teleport-away" or "spell-clone-monster" or "spell-transmogrify" or "item-use" or "item-use-selection" or "item-use-command" or "item-drop" or "player-expiry" or "creature-melee" or "creature-effect-cleanup" or "queue-effect-insert" or "level-enter" or "container-open" or "container-take" or "inventory-transfer")) throw new ArgumentException("Unknown step operation.");
+            if (operation is not ("turn" or "player-door" or "queued-door" or "queued-movement" or "merchant-close" or "merchant-sale" or "merchant-buy" or "bank-visit" or "church-visit" or "player-search" or "health-rest" or "mana-rest" or "spell-phase-door" or "spell-immediate" or "spell-magic-arrow" or "spell-sleep-monster" or "spell-slow-monster" or "spell-haste-monster" or "spell-fireball" or "spell-ball-lightning" or "spell-cold-ball" or "spell-teleport-away" or "spell-clone-monster" or "spell-transmogrify" or "item-use" or "item-use-selection" or "item-use-command" or "item-drop" or "player-expiry" or "rune-begin" or "creature-melee" or "creature-effect-cleanup" or "queue-effect-insert" or "level-enter" or "container-open" or "container-take" or "inventory-transfer")) throw new ArgumentException("Unknown step operation.");
             var objects = new Dictionary<byte, byte[]>();
             var handles = new Dictionary<byte, ushort>();
             for (int index = 1; index < 256; index++)
@@ -925,6 +925,18 @@ internal static class TurnStepDriver
                     if (input.EnumerateObject().Any(property => property.Name is not ("elapsed" or "animationClockCentiseconds")))
                         throw new ArgumentException("Player expiry takes only elapsed time.");
                     levels.RunAtomically(() => { levels.AdvancePlayerExpiry(input.GetProperty("elapsed").GetUInt16()); return 0; });
+                }
+                else if (operation == "rune-begin")
+                {
+                    if (input.EnumerateObject().Any()) throw new ArgumentException("Direct Rune producer takes no inputs.");
+                    levels.RunAtomically(() =>
+                    {
+                        uint random = ItemStore.Read32(data, 0x4eb2);
+                        ushort notice = PlayerExpiryQueue.BeginRuneOfReturn(data, items, ref random);
+                        ItemStore.Put32(data, 0x4eb2, random);
+                        levels.AppendMessage(notice);
+                        return 0;
+                    });
                 }
                 else if (operation == "queue-effect-insert")
                 {

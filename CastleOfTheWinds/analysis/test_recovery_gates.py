@@ -1679,6 +1679,9 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
         for offset in (0x4df4,0x4dfc,0x4e04,0x4e18):native[offset:offset+2]=b'\x34\x12'
         self.assertTrue(normalize_native_bitmap_handles(native,managed))
         self.assertEqual(native,managed)
+        managed[0x4df4:0x4df6]=b'\x34\x12'
+        self.assertTrue(normalize_native_bitmap_handles(native,managed))
+        self.assertEqual(native,managed)
         native[0x4e04:0x4e06]=b'\x35\x12'
         self.assertFalse(normalize_native_bitmap_handles(native,managed))
         self.assertEqual(native[0x4e04:0x4e06],b'\x35\x12')

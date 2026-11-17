@@ -241,13 +241,14 @@ def normalize_actor_refresh_latch(native_data, managed_data, refresh_calls):
 
 
 def normalize_native_bitmap_handles(native_data, managed_data):
-    # 10a0:20f2 releases the twelve LOADBITMAP handles stored in this range.
+    # 10a0:20f2/212a own only LOADBITMAP handles here; either side can retain
+    # imported shim1234 after the other has freed it. All other values stay strict.
     changed = False
     for offset in range(0x4dee, 0x4e1e, 2):
         native_value = native_data[offset:offset + 2]
         managed_value = managed_data[offset:offset + 2]
-        if native_value == b'\x34\x12' and managed_value == b'\0\0':
-            native_data[offset:offset + 2] = managed_value
+        if native_value != managed_value and native_value in (b'\x34\x12', b'\0\0') and managed_value in (b'\x34\x12', b'\0\0'):
+            native_data[offset:offset + 2] = managed_data[offset:offset + 2] = b'\0\0'
             changed = True
         elif native_value != managed_value:
             return False

@@ -898,7 +898,470 @@
       "limitations": []
     }
   ],
-  "validationAttempts": [],
+  "validationAttempts": [
+    {
+      "attemptId": "rune-held-out-attempt-1",
+      "startedUtc": "2026-11-17T07:21:38Z",
+      "sourceReservationSha256": "50cf7559524b46cfb85262441d6ebebad3e3aa753fd241cc82c80f6863fe7956",
+      "implementationHashes": {
+        "analysis/turn_driver.py": "653001f7947b965b17c9dc0bde7af582844028a051811d8b1e56ddfa40395bc5",
+        "analysis/test_turn_driver.py": "b764eabb278a4c50dd1eb7ed5d5a47bf6c0d303c30b46c5f526ece0b6f7940b7",
+        "bin/Release/net10.0/CastleOfTheWinds.dll": "603ce5728826daeb922f2a1fd9cccbfcba6caa7c06af1a8026d177fb415e8e1b"
+      },
+      "executedCaseCount": 17,
+      "validatedCaseCount": 13,
+      "harnessBugCaseCount": 4,
+      "unexecutedNamedLimitationCount": 7,
+      "wallSeconds": 8.149,
+      "sourceUnchanged": true,
+      "caseSpecificationsChanged": false,
+      "casesRetiredOrReplaced": false,
+      "privateReportSha256": "77a427a9a7b9526eee16d7ef080f181561c49675aa867abfff929d2401d54968",
+      "privateArtifacts": "/tmp/cotw-rune-held-out-attempt-1.json and /tmp/cotw-rune-held-out-attempt-1-steps/; not committed as evidence",
+      "outcomes": [
+        {
+          "id": "e1-rune-heldout-01",
+          "inputReplaced": false,
+          "executed": true,
+          "status": "validated",
+          "nativeAndManagedSteps": 7,
+          "orderedRngDraws": 1,
+          "expiryContinuationInputs": 2,
+          "destinationMatches": true,
+          "runeCleared": true,
+          "factoryComparison": null
+        },
+        {
+          "id": "e1-rune-heldout-02",
+          "inputReplaced": false,
+          "executed": true,
+          "status": "validated",
+          "nativeAndManagedSteps": 7,
+          "orderedRngDraws": 1,
+          "expiryContinuationInputs": 1,
+          "destinationMatches": true,
+          "runeCleared": true,
+          "factoryComparison": null
+        },
+        {
+          "id": "e1-rune-heldout-03",
+          "inputReplaced": false,
+          "executed": true,
+          "status": "validated",
+          "nativeAndManagedSteps": 11,
+          "orderedRngDraws": 1,
+          "expiryContinuationInputs": 3,
+          "destinationMatches": true,
+          "runeCleared": true,
+          "factoryComparison": null
+        },
+        {
+          "id": "e1-rune-heldout-04",
+          "inputReplaced": false,
+          "executed": true,
+          "status": "validated",
+          "nativeAndManagedSteps": 5,
+          "orderedRngDraws": 1,
+          "expiryContinuationInputs": 1,
+          "destinationMatches": true,
+          "runeCleared": true,
+          "factoryComparison": null
+        },
+        {
+          "id": "e1-rune-heldout-05",
+          "inputReplaced": false,
+          "executed": true,
+          "status": "validated",
+          "nativeAndManagedSteps": 10,
+          "orderedRngDraws": 1,
+          "expiryContinuationInputs": 2,
+          "destinationMatches": true,
+          "runeCleared": true,
+          "factoryComparison": null
+        },
+        {
+          "id": "e1-rune-heldout-06",
+          "inputReplaced": false,
+          "executed": true,
+          "status": "validated",
+          "nativeAndManagedSteps": 12,
+          "orderedRngDraws": 1,
+          "expiryContinuationInputs": 3,
+          "destinationMatches": true,
+          "runeCleared": true,
+          "factoryComparison": null
+        },
+        {
+          "id": "e1-rune-heldout-07",
+          "inputReplaced": false,
+          "executed": true,
+          "status": "validated",
+          "nativeAndManagedSteps": 6,
+          "orderedRngDraws": 1,
+          "expiryContinuationInputs": 1,
+          "destinationMatches": true,
+          "runeCleared": true,
+          "factoryComparison": null
+        },
+        {
+          "id": "e1-rune-heldout-08",
+          "inputReplaced": false,
+          "executed": true,
+          "status": "validated",
+          "nativeAndManagedSteps": 10,
+          "orderedRngDraws": 1,
+          "expiryContinuationInputs": 2,
+          "destinationMatches": true,
+          "runeCleared": true,
+          "factoryComparison": null
+        },
+        {
+          "id": "e1-rune-heldout-09",
+          "inputReplaced": false,
+          "executed": true,
+          "status": "validated",
+          "nativeAndManagedSteps": 12,
+          "orderedRngDraws": 1,
+          "expiryContinuationInputs": 3,
+          "destinationMatches": true,
+          "runeCleared": true,
+          "factoryComparison": null
+        },
+        {
+          "id": "e1-rune-heldout-10",
+          "inputReplaced": false,
+          "executed": true,
+          "status": "validated",
+          "nativeAndManagedSteps": 8,
+          "orderedRngDraws": 1,
+          "expiryContinuationInputs": 2,
+          "destinationMatches": true,
+          "runeCleared": true,
+          "factoryComparison": null
+        },
+        {
+          "id": "e1-rune-heldout-11",
+          "inputReplaced": false,
+          "executed": true,
+          "status": "validated",
+          "nativeAndManagedSteps": 8,
+          "orderedRngDraws": 1,
+          "expiryContinuationInputs": 1,
+          "destinationMatches": true,
+          "runeCleared": true,
+          "factoryComparison": null
+        },
+        {
+          "id": "e1-rune-heldout-12",
+          "inputReplaced": false,
+          "executed": true,
+          "status": "validated",
+          "nativeAndManagedSteps": 12,
+          "orderedRngDraws": 1,
+          "expiryContinuationInputs": 3,
+          "destinationMatches": true,
+          "runeCleared": true,
+          "factoryComparison": null
+        },
+        {
+          "id": "e1-rune-heldout-13",
+          "inputReplaced": false,
+          "executed": false,
+          "status": "unvalidated-harness-limitation",
+          "missingOperations": [
+            {
+              "nativeAddress": "1008:32f7 onward /1058:18f6 /1030 Temple D2",
+              "operation": "Retained constructor stops before native inventory-window/start-money completion. Whole Temple approach, normal close and fresh-process public save/load require that exact funded source; executor does not fabricate funds."
+            }
+          ]
+        },
+        {
+          "id": "e1-rune-heldout-14",
+          "inputReplaced": false,
+          "executed": false,
+          "status": "unvalidated-harness-limitation",
+          "missingOperations": [
+            {
+              "nativeAddress": "1008:32f7 onward /1058:18f6 /1030 Temple D2",
+              "operation": "Retained constructor stops before native inventory-window/start-money completion. Whole Temple approach, normal close and fresh-process public save/load require that exact funded source; executor does not fabricate funds."
+            }
+          ]
+        },
+        {
+          "id": "e1-rune-heldout-15",
+          "inputReplaced": false,
+          "executed": true,
+          "status": "harness-bug",
+          "stage": "comparison:queued-movement",
+          "missingOperations": [
+            {
+              "nativeAddress": "1080:02e4/0000",
+              "operation": "Declared producer/queue did not finish within32 bounded continuation inputs; retained without retry."
+            }
+          ],
+          "originalClassification": "unvalidated-harness-limitation",
+          "diagnosis": "Private executor used upstairs action9 as Wait; original9 returned No stairs up here without advancing time. Correct to existing whole player-search action42 permitted by the ordinary-input recipe. Same case specification will be retained."
+        },
+        {
+          "id": "e1-rune-heldout-16",
+          "inputReplaced": false,
+          "executed": true,
+          "status": "harness-bug",
+          "stage": "comparison:queued-movement",
+          "missingOperations": [
+            {
+              "nativeAddress": "1080:02e4/0000",
+              "operation": "Declared producer/queue did not finish within32 bounded continuation inputs; retained without retry."
+            }
+          ],
+          "originalClassification": "unvalidated-harness-limitation",
+          "diagnosis": "Private executor used upstairs action9 as Wait; original9 returned No stairs up here without advancing time. Correct to existing whole player-search action42 permitted by the ordinary-input recipe. Same case specification will be retained."
+        },
+        {
+          "id": "e1-rune-heldout-17",
+          "inputReplaced": false,
+          "executed": false,
+          "status": "unvalidated-harness-limitation",
+          "missingOperations": [
+            {
+              "nativeAddress": "1080:070a case104 / native progression /10a8:00e4 index26",
+              "operation": "Exact original teaching and any required mana-capacity progression are not exposed; known-spell and mana-byte patches are forbidden."
+            }
+          ]
+        },
+        {
+          "id": "e1-rune-heldout-18",
+          "inputReplaced": false,
+          "executed": false,
+          "status": "unvalidated-harness-limitation",
+          "missingOperations": [
+            {
+              "nativeAddress": "1080:070a case104 / native progression /10a8:00e4 index26",
+              "operation": "Exact original teaching and any required mana-capacity progression are not exposed; known-spell and mana-byte patches are forbidden."
+            }
+          ]
+        },
+        {
+          "id": "e1-rune-heldout-19",
+          "inputReplaced": false,
+          "executed": true,
+          "status": "validated",
+          "nativeAndManagedSteps": 5,
+          "orderedRngDraws": 1,
+          "expiryContinuationInputs": 1,
+          "destinationMatches": true,
+          "runeCleared": true,
+          "factoryComparison": null
+        },
+        {
+          "id": "e1-rune-heldout-20",
+          "inputReplaced": false,
+          "executed": false,
+          "status": "unvalidated-harness-limitation",
+          "missingOperations": [
+            {
+              "nativeAddress": "1008:3194..32f7 / retained fixed2 source",
+              "operation": "Reserved attributes differ from immutable native source; exact reconstruction of that source with derived attributes is not exposed. No attribute-byte patch or replacement source is permitted."
+            }
+          ]
+        },
+        {
+          "id": "e1-rune-heldout-21",
+          "inputReplaced": false,
+          "executed": false,
+          "status": "unvalidated-harness-limitation",
+          "missingOperations": [
+            {
+              "nativeAddress": "1008:3194..32f7 / retained fixed2 source",
+              "operation": "Reserved attributes differ from immutable native source; exact reconstruction of that source with derived attributes is not exposed. No attribute-byte patch or replacement source is permitted."
+            }
+          ]
+        },
+        {
+          "id": "e1-rune-heldout-22",
+          "inputReplaced": false,
+          "executed": false,
+          "status": "unvalidated-harness-limitation",
+          "missingOperations": [
+            {
+              "nativeAddress": "1008:3194..32f7 / retained fixed2 source",
+              "operation": "Reserved attributes differ from immutable native source; exact reconstruction of that source with derived attributes is not exposed. No attribute-byte patch or replacement source is permitted."
+            }
+          ]
+        },
+        {
+          "id": "e1-rune-heldout-23",
+          "inputReplaced": false,
+          "executed": true,
+          "status": "harness-bug",
+          "stage": "comparison:queued-movement",
+          "missingOperations": [
+            {
+              "nativeAddress": "1080:02e4/0000",
+              "operation": "Declared producer/queue did not finish within32 bounded continuation inputs; retained without retry."
+            }
+          ],
+          "originalClassification": "unvalidated-harness-limitation",
+          "diagnosis": "Private executor used upstairs action9 as Wait; original9 returned No stairs up here without advancing time. Correct to existing whole player-search action42 permitted by the ordinary-input recipe. Same case specification will be retained."
+        },
+        {
+          "id": "e1-rune-heldout-24",
+          "inputReplaced": false,
+          "executed": true,
+          "status": "harness-bug",
+          "stage": "comparison:player-expiry",
+          "error": "{19956, 19957, 19964, 19965, 2302} not less than or equal to {16704, 16705, 16706, 16707, 2638, 2639, 2302} : {19956: (0, 52), 19957: (0, 18), 19964: (0, 52), 19965: (0, 18), 2302: (3, 1)}",
+          "originalClassification": "gameplay-or-structural-mismatch",
+          "diagnosis": "Existing TierC bitmap-handle normalizer recognized native1234/managed0 only. Original10a0:20f2 clears WORD slots4dee..4e1e and212a loads them; disk return exposed reverse0/1234 at4df4/4dfc. Existing-range normalization is corrected symmetrically only for this pair; all other values remain strict."
+        }
+      ]
+    },
+    {
+      "attemptId": "rune-held-out-attempt-2",
+      "retryOf": "rune-held-out-attempt-1",
+      "startedUtc": "2026-11-17T07:26:23Z",
+      "sourceReservationSha256": "50cf7559524b46cfb85262441d6ebebad3e3aa753fd241cc82c80f6863fe7956",
+      "implementationHashes": {
+        "analysis/turn_driver.py": "653001f7947b965b17c9dc0bde7af582844028a051811d8b1e56ddfa40395bc5",
+        "analysis/test_turn_driver.py": "b764eabb278a4c50dd1eb7ed5d5a47bf6c0d303c30b46c5f526ece0b6f7940b7",
+        "analysis/campaign_route_rules.py": "bfb0b59611c755184d6cebc3b642a37fae0d77a312bda4abb061e11c580e7241",
+        "bin/Release/net10.0/CastleOfTheWinds.dll": "603ce5728826daeb922f2a1fd9cccbfcba6caa7c06af1a8026d177fb415e8e1b"
+      },
+      "executedCaseCount": 4,
+      "validatedCaseCount": 1,
+      "gameplayMismatchCaseCount": 3,
+      "wallSeconds": 4.447,
+      "sourceUnchanged": true,
+      "caseSpecificationsChanged": false,
+      "casesRetiredOrReplaced": false,
+      "harnessCorrections": [
+        "Private executor replaces mistaken upstairs9 continuation with existing whole Search42, allowed by the immutable scroll ordinary-input recipe. Same three cases and source inputs rerun.",
+        "Existing bitmap-handle normalization4dee..4e1e is symmetric only for0/1234; invalid pairs remain strict. Same original disk case rerun."
+      ],
+      "privateReportSha256": "6985752ab097bb9b93e5c270964b07652c9d3a6a6eeb1781d88e387cf3651904",
+      "privateArtifacts": "/tmp/cotw-rune-held-out-attempt-2.json and /tmp/cotw-rune-held-out-attempt-2-steps/; not committed as evidence",
+      "outcomes": [
+        {
+          "id": "e1-rune-heldout-15",
+          "inputReplaced": false,
+          "executed": true,
+          "status": "gameplay-mismatch",
+          "stage": "comparison:player-search",
+          "error": "Lists differ: [\"You[24 chars] a direction you didn't know existed!\", 'You are interrupted!'] != [\"You[24 chars] a direction you didn't know existed!\"]\n\nFirst list contains 1 additional elements.\nFirst extra element 1:\n'You are interrupted!'\n\n- [\"You feel yourself yanked in a direction you didn't know existed!\",\n?                                                                    ^\n\n+ [\"You feel yourself yanked in a direction you didn't know existed!\"]\n?                                                                    ^\n\n-  'You are interrupted!']",
+          "nativeAddress": "1038:04a4 case2a ->1040:1686 ->1058:0bb0",
+          "divergence": "Original whole Search emits Rune expiry2b4 then interruption27f; managed emits only expiry2b4. Ordered RNG matched before the strict message check failed. Shared scheduler stop/abort propagation requires recovery; do not add a caller-only message workaround.",
+          "regressionCandidate": true
+        },
+        {
+          "id": "e1-rune-heldout-16",
+          "inputReplaced": false,
+          "executed": true,
+          "status": "gameplay-mismatch",
+          "stage": "comparison:player-search",
+          "error": "Lists differ: [\"You[24 chars] a direction you didn't know existed!\", 'You are interrupted!'] != [\"You[24 chars] a direction you didn't know existed!\"]\n\nFirst list contains 1 additional elements.\nFirst extra element 1:\n'You are interrupted!'\n\n- [\"You feel yourself yanked in a direction you didn't know existed!\",\n?                                                                    ^\n\n+ [\"You feel yourself yanked in a direction you didn't know existed!\"]\n?                                                                    ^\n\n-  'You are interrupted!']",
+          "nativeAddress": "1038:04a4 case2a ->1040:1686 ->1058:0bb0",
+          "divergence": "Original whole Search emits Rune expiry2b4 then interruption27f; managed emits only expiry2b4. Ordered RNG matched before the strict message check failed. Shared scheduler stop/abort propagation requires recovery; do not add a caller-only message workaround.",
+          "regressionCandidate": true
+        },
+        {
+          "id": "e1-rune-heldout-23",
+          "inputReplaced": false,
+          "executed": true,
+          "status": "gameplay-mismatch",
+          "stage": "comparison:player-search",
+          "error": "Lists differ: [\"You[24 chars] a direction you didn't know existed!\", 'You are interrupted!'] != [\"You[24 chars] a direction you didn't know existed!\"]\n\nFirst list contains 1 additional elements.\nFirst extra element 1:\n'You are interrupted!'\n\n- [\"You feel yourself yanked in a direction you didn't know existed!\",\n?                                                                    ^\n\n+ [\"You feel yourself yanked in a direction you didn't know existed!\"]\n?                                                                    ^\n\n-  'You are interrupted!']",
+          "nativeAddress": "1038:04a4 case2a ->1040:1686 ->1058:0bb0",
+          "divergence": "Original whole Search emits Rune expiry2b4 then interruption27f; managed emits only expiry2b4. Ordered RNG matched before the strict message check failed. Shared scheduler stop/abort propagation requires recovery; do not add a caller-only message workaround.",
+          "regressionCandidate": true
+        },
+        {
+          "id": "e1-rune-heldout-24",
+          "inputReplaced": false,
+          "executed": true,
+          "status": "validated",
+          "nativeAndManagedSteps": 10,
+          "orderedRngDraws": 1,
+          "expiryContinuationInputs": 2,
+          "destinationMatches": true,
+          "runeCleared": true,
+          "factoryComparison": null
+        }
+      ]
+    },
+    {
+      "attemptId": "rune-held-out-attempt-3",
+      "retryOf": "rune-held-out-attempt-2",
+      "startedUtc": "2026-11-17T07:36:53Z",
+      "sourceReservationSha256": "50cf7559524b46cfb85262441d6ebebad3e3aa753fd241cc82c80f6863fe7956",
+      "implementationHashes": {
+        "analysis/turn_driver.py": "653001f7947b965b17c9dc0bde7af582844028a051811d8b1e56ddfa40395bc5",
+        "analysis/test_turn_driver.py": "fdbb5a8e5c33f89b88d5a58eb7e400ca9a7e9944f735f8ef2f6d42984369d2d8",
+        "analysis/campaign_route_rules.py": "bfb0b59611c755184d6cebc3b642a37fae0d77a312bda4abb061e11c580e7241",
+        "bin/Release/net10.0/CastleOfTheWinds.dll": "f637b1869f42ff520f2326cc6f4fe39e914d6ef812a1aff93fcf8863b9fa7379"
+      },
+      "executedCaseCount": 3,
+      "regressionValidatedCaseCount": 3,
+      "newIndependentHeldOutValidatedCaseCount": 0,
+      "wallSeconds": 2.678,
+      "sourceUnchanged": true,
+      "caseSpecificationsChanged": false,
+      "casesRetiredOrReplaced": false,
+      "regressionOnly": true,
+      "comparisonContract": "Original ordered messages/RNG and complete logical state, records and cache payloads remain strict. Existing cache-writer scratch and narrow bitmap identity normalization only; no new exclusions.",
+      "privateReportSha256": "96fee247cf1b112cba44ca6bc15bb7e12b2e71a54a05bf35ad49b2e96f1f7421",
+      "privateArtifacts": "/tmp/cotw-rune-held-out-attempt-3.json and /tmp/cotw-rune-held-out-attempt-3-steps/; not committed as evidence",
+      "outcomes": [
+        {
+          "id": "e1-rune-heldout-15",
+          "inputReplaced": false,
+          "executed": true,
+          "status": "validated-regression-after-rule-fix",
+          "nativeAndManagedSteps": 7,
+          "orderedRngDraws": 1,
+          "expiryContinuationInputs": 1,
+          "destinationMatches": true,
+          "runeCleared": true,
+          "factoryComparison": "native-only source preparation; whole Use and expiry compared",
+          "validationBasis": "Previously exposed held-out failure; regression confirmation, not untouched independent held-out proof.",
+          "nativeAddress": "1038:04a4 case2a ->1040:1686 ->1058:0bb0",
+          "correctedOperation": "Shared scheduler callback continuation refreshes live Rune0508 for the original stop-on-activity/abort result; Search now emits ordered expiry2b4 then interruption27f.",
+          "previousFailureRetained": true
+        },
+        {
+          "id": "e1-rune-heldout-16",
+          "inputReplaced": false,
+          "executed": true,
+          "status": "validated-regression-after-rule-fix",
+          "nativeAndManagedSteps": 13,
+          "orderedRngDraws": 1,
+          "expiryContinuationInputs": 3,
+          "destinationMatches": true,
+          "runeCleared": true,
+          "factoryComparison": "native-only source preparation; whole Use and expiry compared",
+          "validationBasis": "Previously exposed held-out failure; regression confirmation, not untouched independent held-out proof.",
+          "nativeAddress": "1038:04a4 case2a ->1040:1686 ->1058:0bb0",
+          "correctedOperation": "Shared scheduler callback continuation refreshes live Rune0508 for the original stop-on-activity/abort result; Search now emits ordered expiry2b4 then interruption27f.",
+          "previousFailureRetained": true
+        },
+        {
+          "id": "e1-rune-heldout-23",
+          "inputReplaced": false,
+          "executed": true,
+          "status": "validated-regression-after-rule-fix",
+          "nativeAndManagedSteps": 9,
+          "orderedRngDraws": 1,
+          "expiryContinuationInputs": 1,
+          "destinationMatches": true,
+          "runeCleared": true,
+          "factoryComparison": "native-only source preparation; whole Use and expiry compared",
+          "validationBasis": "Previously exposed held-out failure; regression confirmation, not untouched independent held-out proof.",
+          "nativeAddress": "1038:04a4 case2a ->1040:1686 ->1058:0bb0",
+          "correctedOperation": "Shared scheduler callback continuation refreshes live Rune0508 for the original stop-on-activity/abort result; Search now emits ordered expiry2b4 then interruption27f.",
+          "previousFailureRetained": true
+        }
+      ]
+    }
+  ],
   "validationReadiness": {
     "reviewedUtc": "2026-11-17T06:45:12.333198+00:00",
     "originalReservationSha256": "50cf7559524b46cfb85262441d6ebebad3e3aa753fd241cc82c80f6863fe7956",
@@ -910,39 +1373,344 @@
       "result": "Static review matches original valid-area selector and recovered same-floor gameplay tail; not a held-out execution result."
     },
     "reservedCaseCount": 24,
-    "executedCaseCount": 0,
-    "validatedCaseCount": 0,
-    "existingInterfaceExecutableCaseCount": 0,
-    "status": "unexecuted-named-harness-limitations",
+    "executedCaseCount": 17,
+    "validatedCaseCount": 17,
+    "existingInterfaceExecutableCaseCount": 17,
+    "status": "partial-validation-seventeen-parity-confirmed-seven-setup-limitations",
     "caseStatusesChanged": false,
     "casesRetiredOrReplaced": false,
     "failureRotationAllowed": false,
-    "nativeOrManagedReservedCasesExecuted": false,
+    "nativeOrManagedReservedCasesExecuted": true,
     "sourceFixturesCreatedOrModified": false,
     "existingFrozen12Accessed": false,
     "missingHarnessOperations": [
       {
-        "nativeAddress": "1000:3194..32f7 ->1050:0000/0494",
-        "operation": "Fresh fixed-world native construction and state export with reserved attributes and startup-clock inputs.",
-        "limitation": "The original constructor recipe exists, but the shared JSON interface has no such exporter. The procedural construct-dungeon wrapper is a different source and accesses other reservations; it must not be substituted."
+        "nativeAddress": "1008:32f7 onward /1058:18f6 /1030 Temple D2",
+        "operation": "Retained constructor stops before native inventory-window/start-money completion. Whole Temple approach, normal close and fresh-process public save/load require that exact funded source; executor does not fabricate funds."
       },
       {
-        "nativeAddress": "1080:070a case126 ->1080:0000",
-        "operation": "Direct native126 producer and corresponding managed callback over the same state/RNG interface.",
-        "limitation": "The shared JSON drivers expose producer callers and queue operations, not this exact direct callback. Replacing the invocation with a scroll or world-queue wrapper would change the reserved input."
+        "nativeAddress": "1080:070a case104 / native progression /10a8:00e4 index26",
+        "operation": "Exact original teaching and any required mana-capacity progression are not exposed; known-spell and mana-byte patches are forbidden."
       },
       {
-        "nativeAddress": "1050:0494 and native level-cache writer/reader",
-        "operation": "Actual native memory-to-disk cache spill specified by the reserved recipe.",
-        "limitation": "Existing disk tests move complete native-written payloads into virtual disk input storage; they do not execute a native spill. That is not substituted for the specified operation."
-      },
-      {
-        "nativeAddress": "1000:3194..32f7 / original new-character construction",
-        "operation": "Reconstruct reserved attribute profiles for immutable existing native source states.",
-        "limitation": "Some fixed-source recipes specify attributes differing from their retained source. Raw attribute-byte replacement would leave derived state unproved; no such replacement has been made."
+        "nativeAddress": "1008:3194..32f7 / retained fixed2 source",
+        "operation": "Reserved attributes differ from immutable native source; exact reconstruction of that source with derived attributes is not exposed. No attribute-byte patch or replacement source is permitted."
       }
     ],
     "futureExecutionRule": "Keep every original case and status intact. Execute only after exact recipe support is verified; record unresolved recipes as named unvalidated limitations, not passes. Do not infer generality or campaign completion from development comparisons.",
-    "promotion": "No general-status promotion from this reservation; zero held-out cases validated."
-  }
+    "promotion": "No general-status promotion:14/24 independently validated,3/24 regression-confirmed after exposed rule failures,7/24 exact-setup limitations remain.",
+    "independentHeldOutValidatedCaseCount": 14,
+    "regressionValidatedCaseCount": 3,
+    "unexecutedNamedLimitationCaseCount": 7
+  },
+  "addressClarifications": [
+    {
+      "reservedText": "1000:3194..32f7",
+      "actualNativeAddress": "1008:3194..32f7",
+      "basis": "The pinned check_opening_world.py recipe executes segments[1], native NE segment2. StartingPlayerRecovery and PlayerInitializationRules identify that segment as1008; original instructions are in evidence/ghidra/episode-1-player-initialization/1008_3168-FUN_1008_3168.asm.",
+      "scope": "Address-label correction only; original recipes, cases, values, statuses and source hash remain immutable."
+    }
+  ],
+  "validationOutcomes": [
+    {
+      "id": "e1-rune-heldout-01",
+      "inputReplaced": false,
+      "executed": true,
+      "status": "validated",
+      "nativeAndManagedSteps": 7,
+      "orderedRngDraws": 1,
+      "expiryContinuationInputs": 2,
+      "destinationMatches": true,
+      "runeCleared": true,
+      "factoryComparison": null
+    },
+    {
+      "id": "e1-rune-heldout-02",
+      "inputReplaced": false,
+      "executed": true,
+      "status": "validated",
+      "nativeAndManagedSteps": 7,
+      "orderedRngDraws": 1,
+      "expiryContinuationInputs": 1,
+      "destinationMatches": true,
+      "runeCleared": true,
+      "factoryComparison": null
+    },
+    {
+      "id": "e1-rune-heldout-03",
+      "inputReplaced": false,
+      "executed": true,
+      "status": "validated",
+      "nativeAndManagedSteps": 11,
+      "orderedRngDraws": 1,
+      "expiryContinuationInputs": 3,
+      "destinationMatches": true,
+      "runeCleared": true,
+      "factoryComparison": null
+    },
+    {
+      "id": "e1-rune-heldout-04",
+      "inputReplaced": false,
+      "executed": true,
+      "status": "validated",
+      "nativeAndManagedSteps": 5,
+      "orderedRngDraws": 1,
+      "expiryContinuationInputs": 1,
+      "destinationMatches": true,
+      "runeCleared": true,
+      "factoryComparison": null
+    },
+    {
+      "id": "e1-rune-heldout-05",
+      "inputReplaced": false,
+      "executed": true,
+      "status": "validated",
+      "nativeAndManagedSteps": 10,
+      "orderedRngDraws": 1,
+      "expiryContinuationInputs": 2,
+      "destinationMatches": true,
+      "runeCleared": true,
+      "factoryComparison": null
+    },
+    {
+      "id": "e1-rune-heldout-06",
+      "inputReplaced": false,
+      "executed": true,
+      "status": "validated",
+      "nativeAndManagedSteps": 12,
+      "orderedRngDraws": 1,
+      "expiryContinuationInputs": 3,
+      "destinationMatches": true,
+      "runeCleared": true,
+      "factoryComparison": null
+    },
+    {
+      "id": "e1-rune-heldout-07",
+      "inputReplaced": false,
+      "executed": true,
+      "status": "validated",
+      "nativeAndManagedSteps": 6,
+      "orderedRngDraws": 1,
+      "expiryContinuationInputs": 1,
+      "destinationMatches": true,
+      "runeCleared": true,
+      "factoryComparison": null
+    },
+    {
+      "id": "e1-rune-heldout-08",
+      "inputReplaced": false,
+      "executed": true,
+      "status": "validated",
+      "nativeAndManagedSteps": 10,
+      "orderedRngDraws": 1,
+      "expiryContinuationInputs": 2,
+      "destinationMatches": true,
+      "runeCleared": true,
+      "factoryComparison": null
+    },
+    {
+      "id": "e1-rune-heldout-09",
+      "inputReplaced": false,
+      "executed": true,
+      "status": "validated",
+      "nativeAndManagedSteps": 12,
+      "orderedRngDraws": 1,
+      "expiryContinuationInputs": 3,
+      "destinationMatches": true,
+      "runeCleared": true,
+      "factoryComparison": null
+    },
+    {
+      "id": "e1-rune-heldout-10",
+      "inputReplaced": false,
+      "executed": true,
+      "status": "validated",
+      "nativeAndManagedSteps": 8,
+      "orderedRngDraws": 1,
+      "expiryContinuationInputs": 2,
+      "destinationMatches": true,
+      "runeCleared": true,
+      "factoryComparison": null
+    },
+    {
+      "id": "e1-rune-heldout-11",
+      "inputReplaced": false,
+      "executed": true,
+      "status": "validated",
+      "nativeAndManagedSteps": 8,
+      "orderedRngDraws": 1,
+      "expiryContinuationInputs": 1,
+      "destinationMatches": true,
+      "runeCleared": true,
+      "factoryComparison": null
+    },
+    {
+      "id": "e1-rune-heldout-12",
+      "inputReplaced": false,
+      "executed": true,
+      "status": "validated",
+      "nativeAndManagedSteps": 12,
+      "orderedRngDraws": 1,
+      "expiryContinuationInputs": 3,
+      "destinationMatches": true,
+      "runeCleared": true,
+      "factoryComparison": null
+    },
+    {
+      "id": "e1-rune-heldout-13",
+      "inputReplaced": false,
+      "executed": false,
+      "status": "unvalidated-harness-limitation",
+      "missingOperations": [
+        {
+          "nativeAddress": "1008:32f7 onward /1058:18f6 /1030 Temple D2",
+          "operation": "Retained constructor stops before native inventory-window/start-money completion. Whole Temple approach, normal close and fresh-process public save/load require that exact funded source; executor does not fabricate funds."
+        }
+      ]
+    },
+    {
+      "id": "e1-rune-heldout-14",
+      "inputReplaced": false,
+      "executed": false,
+      "status": "unvalidated-harness-limitation",
+      "missingOperations": [
+        {
+          "nativeAddress": "1008:32f7 onward /1058:18f6 /1030 Temple D2",
+          "operation": "Retained constructor stops before native inventory-window/start-money completion. Whole Temple approach, normal close and fresh-process public save/load require that exact funded source; executor does not fabricate funds."
+        }
+      ]
+    },
+    {
+      "id": "e1-rune-heldout-15",
+      "inputReplaced": false,
+      "executed": true,
+      "status": "validated-regression-after-rule-fix",
+      "nativeAndManagedSteps": 7,
+      "orderedRngDraws": 1,
+      "expiryContinuationInputs": 1,
+      "destinationMatches": true,
+      "runeCleared": true,
+      "factoryComparison": "native-only source preparation; whole Use and expiry compared",
+      "validationBasis": "Previously exposed held-out failure; regression confirmation, not untouched independent held-out proof.",
+      "nativeAddress": "1038:04a4 case2a ->1040:1686 ->1058:0bb0",
+      "correctedOperation": "Shared scheduler callback continuation refreshes live Rune0508 for the original stop-on-activity/abort result; Search now emits ordered expiry2b4 then interruption27f.",
+      "previousFailureRetained": true
+    },
+    {
+      "id": "e1-rune-heldout-16",
+      "inputReplaced": false,
+      "executed": true,
+      "status": "validated-regression-after-rule-fix",
+      "nativeAndManagedSteps": 13,
+      "orderedRngDraws": 1,
+      "expiryContinuationInputs": 3,
+      "destinationMatches": true,
+      "runeCleared": true,
+      "factoryComparison": "native-only source preparation; whole Use and expiry compared",
+      "validationBasis": "Previously exposed held-out failure; regression confirmation, not untouched independent held-out proof.",
+      "nativeAddress": "1038:04a4 case2a ->1040:1686 ->1058:0bb0",
+      "correctedOperation": "Shared scheduler callback continuation refreshes live Rune0508 for the original stop-on-activity/abort result; Search now emits ordered expiry2b4 then interruption27f.",
+      "previousFailureRetained": true
+    },
+    {
+      "id": "e1-rune-heldout-17",
+      "inputReplaced": false,
+      "executed": false,
+      "status": "unvalidated-harness-limitation",
+      "missingOperations": [
+        {
+          "nativeAddress": "1080:070a case104 / native progression /10a8:00e4 index26",
+          "operation": "Exact original teaching and any required mana-capacity progression are not exposed; known-spell and mana-byte patches are forbidden."
+        }
+      ]
+    },
+    {
+      "id": "e1-rune-heldout-18",
+      "inputReplaced": false,
+      "executed": false,
+      "status": "unvalidated-harness-limitation",
+      "missingOperations": [
+        {
+          "nativeAddress": "1080:070a case104 / native progression /10a8:00e4 index26",
+          "operation": "Exact original teaching and any required mana-capacity progression are not exposed; known-spell and mana-byte patches are forbidden."
+        }
+      ]
+    },
+    {
+      "id": "e1-rune-heldout-19",
+      "inputReplaced": false,
+      "executed": true,
+      "status": "validated",
+      "nativeAndManagedSteps": 5,
+      "orderedRngDraws": 1,
+      "expiryContinuationInputs": 1,
+      "destinationMatches": true,
+      "runeCleared": true,
+      "factoryComparison": null
+    },
+    {
+      "id": "e1-rune-heldout-20",
+      "inputReplaced": false,
+      "executed": false,
+      "status": "unvalidated-harness-limitation",
+      "missingOperations": [
+        {
+          "nativeAddress": "1008:3194..32f7 / retained fixed2 source",
+          "operation": "Reserved attributes differ from immutable native source; exact reconstruction of that source with derived attributes is not exposed. No attribute-byte patch or replacement source is permitted."
+        }
+      ]
+    },
+    {
+      "id": "e1-rune-heldout-21",
+      "inputReplaced": false,
+      "executed": false,
+      "status": "unvalidated-harness-limitation",
+      "missingOperations": [
+        {
+          "nativeAddress": "1008:3194..32f7 / retained fixed2 source",
+          "operation": "Reserved attributes differ from immutable native source; exact reconstruction of that source with derived attributes is not exposed. No attribute-byte patch or replacement source is permitted."
+        }
+      ]
+    },
+    {
+      "id": "e1-rune-heldout-22",
+      "inputReplaced": false,
+      "executed": false,
+      "status": "unvalidated-harness-limitation",
+      "missingOperations": [
+        {
+          "nativeAddress": "1008:3194..32f7 / retained fixed2 source",
+          "operation": "Reserved attributes differ from immutable native source; exact reconstruction of that source with derived attributes is not exposed. No attribute-byte patch or replacement source is permitted."
+        }
+      ]
+    },
+    {
+      "id": "e1-rune-heldout-23",
+      "inputReplaced": false,
+      "executed": true,
+      "status": "validated-regression-after-rule-fix",
+      "nativeAndManagedSteps": 9,
+      "orderedRngDraws": 1,
+      "expiryContinuationInputs": 1,
+      "destinationMatches": true,
+      "runeCleared": true,
+      "factoryComparison": "native-only source preparation; whole Use and expiry compared",
+      "validationBasis": "Previously exposed held-out failure; regression confirmation, not untouched independent held-out proof.",
+      "nativeAddress": "1038:04a4 case2a ->1040:1686 ->1058:0bb0",
+      "correctedOperation": "Shared scheduler callback continuation refreshes live Rune0508 for the original stop-on-activity/abort result; Search now emits ordered expiry2b4 then interruption27f.",
+      "previousFailureRetained": true
+    },
+    {
+      "id": "e1-rune-heldout-24",
+      "inputReplaced": false,
+      "executed": true,
+      "status": "validated",
+      "nativeAndManagedSteps": 10,
+      "orderedRngDraws": 1,
+      "expiryContinuationInputs": 2,
+      "destinationMatches": true,
+      "runeCleared": true,
+      "factoryComparison": null
+    }
+  ]
 }

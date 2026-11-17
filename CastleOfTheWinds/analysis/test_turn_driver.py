@@ -1725,6 +1725,88 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(bytes.fromhex(native['state']['data'])[0x96], 17)
         self.assertEqual(bytes.fromhex(managed['state']['data'])[0x96], 17)
 
+    def test_native_fixed_state_constructor_initializes_before_all_fixed_worlds(self):
+        for attributes in ([20,20,20,70],[45,45,45,45],[72,72,66,20]):
+            for difficulty in range(4):
+                for area in (0,1,2,7,8,9,21):
+                    with self.subTest(attributes=attributes,difficulty=difficulty,area=area):
+                        request=dict(operation='construct-fixed-state',input=dict(attributes=attributes,difficulty=difficulty,
+                            seed=0x12345678,area=area,entry=0,localDateTime='1993-08-07T14:22:09+00:00'))
+                        native=step(request);state=native['state'];data=bytes.fromhex(state['data'])
+                        self.assertEqual(list(data[0x4cec:0x4cf0]),attributes)
+                        self.assertEqual(struct.unpack_from('<H',data,0x4c60)[0],difficulty)
+                        self.assertEqual(struct.unpack_from('<H',data,0x96)[0],area)
+                        self.assertEqual(data[0x4eb6],0)  # Original partial startup has not activated the phase1 input loop.
+                        if native['randomDraws']:
+                            self.assertEqual(native['randomDraws'][0]['before'],0x12345678)
+                            expected_seed=native['randomDraws'][-1]['after']
+                        else:expected_seed=0x12345678
+                        self.assertEqual(struct.unpack_from('<I',data,0x4eb2)[0],expected_seed)
+                        player=struct.unpack_from('<H',data,0x4dea)[0]
+                        self.assertIn(str(player),state['records'])
+                        table=struct.unpack_from('<256H',data,0x4960)
+                        self.assertTrue(any(table[1:]))
+                        for handle in table[1:]:
+                            if handle:self.assertEqual(len(bytes.fromhex(state['records'][str(handle)])),8)
+                        self.assertFalse(native['oracleContract']['wholeNativeCommand'])
+                        self.assertTrue(native['oracleContract']['attributesAppliedBeforeInitialization'])
+                        # One repeated source per fixed family proves deterministic
+                        # full-state/ownership export without any accepted-state patch.
+                        if attributes==[45]*4 and difficulty==1:
+                            again=step(request)
+                            self.assertEqual(native,again)
+
+        with self.assertRaisesRegex(ValueError,'explicit clock offset'):
+            step(dict(operation='construct-fixed-state',input=dict(attributes=[45]*4,difficulty=1,
+                seed=0x12345678,area=0,entry=0,localDateTime='1993-08-07T14:22:09')))
+
+    def test_search_reports_scheduler_abort_when_fresh_rune_expires(self):
+        state=step(dict(operation='construct-fixed-state',input=dict(attributes=[45]*4,difficulty=1,
+            seed=0x12345678,area=0,entry=0,localDateTime='1993-08-07T14:22:09+00:00')))['state']
+        # The constructor intentionally stops before startup's phase1 input loop;
+        # declare that ordinary development caller context, without rewriting Rune.
+        data=bytearray.fromhex(state['data']);data[0x4eb6]=1;state=dict(state,data=data.hex())
+        state=step(dict(operation='rune-begin',state=state,input={}))['state']
+        expired=False
+        for _ in range(4):
+            before=state
+            native,_=self.compare(dict(operation='player-search',state=before,input=dict(action=42)),normalize_bitmap_handles=True)
+            state=native['state'];after=bytes.fromhex(state['data'])
+            if struct.unpack_from('<H',after,0x508)[0]==0:
+                # Original1040:16aa calls0bb0(stop=1); its zero return, even at
+                # the elapsed-time deadline, emits27f and skips the search scan.
+                b=bytes.fromhex(before['data'])
+                elapsed=max(1,600*struct.unpack_from('<H',b,0x4d16)[0]//struct.unpack_from('<H',b,0x4d14)[0])
+                turn,_=self.compare(dict(operation='turn',state=before,input=dict(elapsed=elapsed,stop=True)),normalize_bitmap_handles=True)
+                self.assertEqual(turn['result'],0)
+                self.assertEqual(native['messages'][:-1],turn['messages'])
+                self.assertIn('interrupt',native['messages'][-1].lower())
+                self.assertEqual(native['randomDraws'],turn['randomDraws'])
+                self.assertEqual(native['state']['data'][:0xc000],turn['state']['data'][:0xc000])
+                for field in ('records','nextHandle','levelCaches'):self.assertEqual(native['state'][field],turn['state'][field])
+                expired=True;break
+        self.assertTrue(expired,'Fresh original126 did not expire within its ordinary Search sequence')
+
+    def test_direct_rune_producer_uses_actual126_without_advancing_time(self):
+        for area in (0,2,9,21):
+            with self.subTest(area=area):
+                before=step(dict(operation='construct-fixed-state',input=dict(attributes=[45]*4,difficulty=1,
+                    seed=0x12345678,area=area,entry=0,localDateTime='1993-08-07T14:22:09+00:00')))['state']
+                native,_=self.compare(dict(operation='rune-begin',state=before,input={}))
+                a=bytes.fromhex(before['data']);b=bytes.fromhex(native['state']['data'])
+                self.assertEqual(native['oracleContract']['arguments'],[0,0,0,0,0,126])
+                self.assertEqual(b[0x3cfa:0x3cfe],a[0x3cfa:0x3cfe])
+                self.assertEqual(struct.unpack_from('<H',b,0x96)[0],area)
+                self.assertEqual(struct.unpack_from('<H',b,0x4e20)[0],127)
+                self.assertEqual(b[0x508],1)
+                self.assertEqual(native['state']['records'],before['records'])
+                self.assertEqual(len(native['randomDraws']),1)
+                self.assertEqual(native['randomDraws'][0]['bound'],2)
+                self.assertTrue(native['messages'])
+                self.assertEqual(native['oracleContract']['arguments'],[0,0,0,0,0,126])
+                round_trip,_=self.compare(dict(operation='rune-begin',state=json.loads(json.dumps(before)),input={}))
+                self.assertEqual(round_trip,native)
+
     def test_rune_expiry_restores_cached_floor_from_native_state(self):
         cases = (
             ('episode-1-global-cache-arena-regression.json.gz', ()),
@@ -9952,6 +10034,95 @@ class TurnDriverTest(unittest.TestCase):
                     input=dict(level=destination, entry=65535), state=state), logical_heap_handles=True,
                     allowed_data_differences=range(0x4140, 0x4144))
                 self.assertEqual(struct.unpack_from('<H', bytes.fromhex(native['state']['data']), 0x96)[0], destination)
+
+    def test_forced_disk_cache_whole_transition_matches_native(self):
+        with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
+            source = json.load(stream)['state']
+        data = bytearray.fromhex(source['data'])
+        source_area = struct.unpack_from('<H', data, 0x96)[0]
+        struct.pack_into('<H', data, 0x4c6e, 1)
+        state = dict(source, data=data.hex())
+        for destination in (14, source_area):
+            native, managed = self.compare(dict(operation='level-enter', state=state,
+                input=dict(level=destination, entry=65535)), logical_heap_handles=True,
+                allowed_data_differences=(0x08fe, 0x0a4e, 0x0a4f, *range(0x4140, 0x4144)))
+            self.assertEqual(struct.unpack_from('<H', bytes.fromhex(native['state']['data']), 0x96)[0], destination)
+            self.assertTrue(native['state']['levelCaches']['disk'])
+            state = managed['state']
+
+    def test_native_disk_cache_writer_round_trip_and_initial_allocation_fallback(self):
+        # Original10b0:24c2 writes the file; this is not a memory-cache proxy.
+        # Allocation failure is native-only evidence, not managed OS-failure parity.
+        with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
+            source = json.load(stream)['state']
+        initial = bytes.fromhex(source['data'])
+        source_area = struct.unpack_from('<H', initial, 0x96)[0]
+        ordinary = step(dict(operation='level-enter', state=source, input=dict(level=14, entry=65535)))
+        expected_payload = ordinary['state']['levelCaches']['memory'][str(source_area)]
+        for initial_failure in (False, True):
+            with self.subTest(initialGlobalAllocFailure=initial_failure):
+                data = bytearray(initial)
+                if not initial_failure: struct.pack_into('<H', data, 0x4c6e, 1)
+                inputs = dict(level=14, entry=65535)
+                if initial_failure: inputs['failInitialCacheAllocation'] = True
+                written = step(dict(operation='level-enter', state=dict(source, data=data.hex()), input=inputs))
+                after = bytes.fromhex(written['state']['data'])
+                memory, token = struct.unpack_from('<HH', after, 0x3d8c + source_area * 36)
+                self.assertEqual(memory, 0)
+                self.assertEqual(token, 1)
+                self.assertNotIn(str(source_area), written['state']['levelCaches']['memory'])
+                self.assertEqual(written['state']['levelCaches']['disk'], {'1': expected_payload})
+                self.assertEqual(written['state']['levelCaches']['nextDiskCacheToken'], 2)
+                # A second independent native invocation reopens the emitted bytes,
+                # consumes/deletes token1 and writes the floor being left as token2.
+                restored = step(dict(operation='level-enter', state=written['state'],
+                    input=dict(level=source_area, entry=65535)))
+                self.assertEqual(struct.unpack_from('<H', bytes.fromhex(restored['state']['data']), 0x96)[0], source_area)
+                self.assertNotIn('1', restored['state']['levelCaches']['disk'])
+                self.assertEqual(restored['state']['levelCaches']['nextDiskCacheToken'], 2 if initial_failure else 3)
+                closes = [event for event in restored['nativeCacheFileOperations'] if event['operation'] == 'close']
+                self.assertEqual(len(closes), 1 if initial_failure else 2)
+                # Forced-disk writer then reader must reuse the released FILE slot.
+                self.assertEqual(len({event['stream'] for event in closes}), 1)
+                restored_data = bytes.fromhex(restored['state']['data'])
+                self.assertTrue(all(restored_data[event['stream'] + 6] == 0 for event in closes))
+
+    def test_native_disk_cache_token_cursor_wraps_after_ffff(self):
+        with gzip.open(ROOT/'analysis/recovery/episode-1-global-cache-arena-regression.json.gz','rt') as stream:
+            source=json.load(stream)['state']
+        data=bytearray.fromhex(source['data']);area=struct.unpack_from('<H',data,0x96)[0]
+        struct.pack_into('<H',data,0x4c6e,1)
+        source=dict(source,data=data.hex(),levelCaches=dict(source['levelCaches'],nextDiskCacheToken=65535))
+        written=step(dict(operation='level-enter',state=source,input=dict(level=14,entry=65535)))
+        self.assertEqual(struct.unpack_from('<H',bytes.fromhex(written['state']['data']),0x3d8e+area*36)[0],65535)
+        self.assertIn('65535',written['state']['levelCaches']['disk'])
+        self.assertEqual(written['state']['levelCaches']['nextDiskCacheToken'],1)
+        restored=step(dict(operation='level-enter',state=written['state'],input=dict(level=area,entry=65535)))
+        self.assertNotIn('65535',restored['state']['levelCaches']['disk'])
+        self.assertIn('1',restored['state']['levelCaches']['disk'])
+        self.assertEqual(restored['state']['levelCaches']['nextDiskCacheToken'],2)
+
+    def test_native_disk_cache_short_write_deletes_partial_file_and_clears_token(self):
+        # Native-only file-system failure proof, not a managed production failure hook.
+        with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
+            source = json.load(stream)['state']
+        data = bytearray.fromhex(source['data'])
+        source_area = struct.unpack_from('<H', data, 0x96)[0]
+        struct.pack_into('<H', data, 0x4c6e, 1)
+        for limit in (0, 3, 20, 100):
+            with self.subTest(bytesBeforeShortWrite=limit):
+                failed = step(dict(operation='level-enter', state=dict(source, data=data.hex()),
+                    input=dict(level=14, entry=65535, cacheWriteFailureAfterBytes=limit)))
+                writes = [event for event in failed['nativeCacheFileOperations'] if event['operation'] == 'write']
+                self.assertEqual(sum(event['written'] for event in writes), limit)
+                self.assertLess(writes[-1]['written'], writes[-1]['requested'])
+                self.assertEqual(writes[-1]['result'], 0)
+                self.assertEqual(failed['nativeCacheFileOperations'][-2:], [
+                    dict(operation='close', path='CW0001.TMP', stream=failed['nativeCacheFileOperations'][-2]['stream']),
+                    dict(operation='delete', path='CW0001.TMP', bytes=limit)])
+                self.assertEqual(failed['state']['levelCaches']['disk'], {})
+                self.assertEqual(struct.unpack_from('<HH', bytes.fromhex(failed['state']['data']),
+                    0x3d8c + source_area * 36), (0, 0))
 
     def test_disk_cached_random_level_arrival_matches_native(self):
         with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:

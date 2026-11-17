@@ -189,6 +189,8 @@ internal static class WorldScheduler
                 ushort registry = Word(0x4eba);
                 calendar.EntityCount = registry == 0 ? (ushort)0 : ItemStore.Word(items.Record(registry), 0);
             }
+            // Native0bb0 compares live0508 after the expiry callbacks, not its entry snapshot.
+            calendar.QueueRevision = Word(0x508);
         }
         void PublishState()
         {

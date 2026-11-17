@@ -18,7 +18,7 @@ import sys
 from pathlib import Path
 from campaign_route_rules import MERCHANT_SALE_ADAPTER_LIMITATION, merchant_sale_context, inventory_transfer_context, apply_inventory_transfer_context
 from unicorn import UC_HOOK_CODE, UC_HOOK_INTR
-from unicorn.x86_const import UC_X86_REG_AX, UC_X86_REG_BP, UC_X86_REG_BX, UC_X86_REG_CS, UC_X86_REG_CX, UC_X86_REG_DX, UC_X86_REG_EFLAGS, UC_X86_REG_IP, UC_X86_REG_SP, UC_X86_REG_SS
+from unicorn.x86_const import UC_X86_REG_AX, UC_X86_REG_BP, UC_X86_REG_BX, UC_X86_REG_CS, UC_X86_REG_DS, UC_X86_REG_CX, UC_X86_REG_DX, UC_X86_REG_EFLAGS, UC_X86_REG_IP, UC_X86_REG_SP, UC_X86_REG_SS
 
 
 ITEM_USE_ORACLE_CONTRACT = dict(
@@ -399,6 +399,22 @@ def step(request):
     env = runpy.run_path(str(Path(__file__).with_name('native_episode_one.py')))
     cpu, segments = env['cpu'], env['segments']
     machine = env['hook'].__globals__
+    constructing_fixed=request.get('operation')=='construct-fixed-state'
+    if constructing_fixed:
+        inputs=request['input'];required={'attributes','difficulty','seed','area','entry','localDateTime'}
+        attributes=inputs.get('attributes');difficulty=inputs.get('difficulty');seed=inputs.get('seed')
+        if (set(inputs)!=required or not isinstance(attributes,list) or len(attributes)!=4 or
+                any(type(value)is not int or not 20<=value<=72 for value in attributes) or not 130<=sum(attributes)<=230 or
+                type(difficulty)is not int or not 0<=difficulty<=3 or type(seed)is not int or not 0<=seed<=0xffffffff or
+                type(inputs.get('area'))is not int or inputs['area'] not in (0,1,2,7,8,9,21) or
+                type(inputs.get('entry'))is not int or not 0<=inputs['entry']<=5 or type(inputs.get('localDateTime'))is not str):
+            raise ValueError('Fixed construction requires valid explicit attributes, difficulty, seed, fixed area, entry and clock')
+        if datetime.fromisoformat(inputs['localDateTime'].replace('Z','+00:00')).utcoffset() is None:
+            raise ValueError('Fixed construction requires an explicit clock offset')
+        initial=bytearray(65536);initial[:len(segments[31]['original'])]=segments[31]['original']
+        initial[0x4cec:0x4cf0]=bytes(attributes);struct.pack_into('<H',initial,0x4dea,0)
+        struct.pack_into('<H',initial,0x4c60,difficulty);struct.pack_into('<I',initial,0x4eb2,seed)
+        request=dict(request,state=dict(data=initial.hex(),records={},nextHandle=0x6000))
     data = bytes.fromhex(request['state']['data'])
     if len(data) != 65536:
         raise ValueError('Expected a complete 64K data segment')
@@ -418,8 +434,18 @@ def step(request):
     global_blocks = {}
     disk_files = {f'CW{int(token):04X}.TMP': bytes.fromhex(raw)
                   for token, raw in level_caches.get('disk', {}).items()}
+    next_disk_cache=level_caches.get('nextDiskCacheToken',1)
+    if type(next_disk_cache)is not int or not 1<=next_disk_cache<=65535:raise ValueError('Invalid temporary cache token cursor')
     disk_fds = {}
     disk_positions = {}
+    cache_file_operations = []
+    cache_write_limit = request.get('input', {}).get('cacheWriteFailureAfterBytes')
+    if cache_write_limit is not None and (type(cache_write_limit) is not int or cache_write_limit < 0):
+        raise ValueError('cacheWriteFailureAfterBytes must be a nonnegative integer')
+    cache_write_bytes = 0
+    fail_initial_cache_allocation = request.get('input', {}).get('failInitialCacheAllocation', False)
+    if type(fail_initial_cache_allocation) is not bool:
+        raise ValueError('failInitialCacheAllocation must be Boolean')
 
     def reserve_global(size):
         if size < 0:
@@ -447,7 +473,8 @@ def step(request):
                               if struct.unpack('<H', data[base + level * 36:base + level * 36 + 2])[0] == handle), None)
             if not handle or index is None:
                 raise ValueError(f'{kind} level-cache payload has no native handle/token reference: {key}')
-            restore_global(handle, bytes.fromhex(encoded))
+            if kind == 'memory':
+                restore_global(handle, bytes.fromhex(encoded))
 
     def reserve(size, excluding=None):
         # Keep local payloads ahead of current handles with room for same-step allocations.
@@ -625,7 +652,7 @@ def step(request):
                 purchase_dialog['sourceCount']=struct.unpack('<H',cpu.mem_read(0xd0000+pointer+36,2))[0]
         nonlocal pending_spell_choice, selector_dialog
         nonlocal visibility_calls, refresh_calls, invalidation_calls, status_calls, sound_calls, drawing_calls, clock_index, animation_clock_calls, animation_pixel_calls, presentation_wait_skips
-        nonlocal global_handle_next, queue_allocation_return
+        nonlocal global_handle_next, queue_allocation_return, next_disk_cache, fail_initial_cache_allocation, cache_write_bytes
         if queue_allocation_outcomes is not None:
             if address==segments[16]['address']:
                 sp=cpu.reg_read(UC_X86_REG_SP);ip,cs=struct.unpack('<2H',cpu.mem_read(0xd0000+sp,4));queue_allocation_return=cs*16+ip
@@ -767,12 +794,35 @@ def step(request):
                 disk_positions[fd] = start + len(raw)
                 ret(0, len(raw) // unit)
                 return
+        if address == segments[2]['address'] + 0x02ea:  # Original CRT fwrite over the virtual disk file.
+            sp = cpu.reg_read(UC_X86_REG_SP)
+            pointer, unit, count, stream = struct.unpack('<4H', cpu.mem_read(0xd0000 + sp + 4, 8))
+            fd = cpu.mem_read(0xd0000 + stream + 7, 1)[0]
+            if fd in disk_fds:
+                path = disk_fds[fd]
+                start = disk_positions.setdefault(fd, 0)
+                raw = bytes(cpu.mem_read(0xd0000 + pointer, unit * count))
+                if cache_write_limit is not None:
+                    raw = raw[:max(0, cache_write_limit - cache_write_bytes)]
+                cache_write_bytes += len(raw)
+                contents = bytearray(disk_files[path])
+                if start + len(raw) > len(contents): contents.extend(bytes(start + len(raw) - len(contents)))
+                contents[start:start + len(raw)] = raw
+                disk_files[path] = bytes(contents)
+                disk_positions[fd] = start + len(raw)
+                cache_file_operations.append(dict(operation='write',path=path,offset=start,requested=unit*count,written=len(raw),result=len(raw)//unit if unit else 0))
+                ret(0, len(raw) // unit if unit else 0)
+                return
         if disk_files and address == segments[2]['address'] + 0x00bc:
             sp = cpu.reg_read(UC_X86_REG_SP)
             stream = struct.unpack('<H', cpu.mem_read(0xd0000 + sp + 4, 2))[0]
             fd = cpu.mem_read(0xd0000 + stream + 7, 1)[0]
             if fd in disk_fds:
                 disk_positions.pop(fd, None)
+                # Original CRT00bc tail01a0 releases this FILE slot; otherwise a
+                # later reader spuriously allocates another process-local stream.
+                cpu.mem_write(0xd0000 + stream + 6, b'\0')
+                cache_file_operations.append(dict(operation='close',path=disk_fds.pop(fd),stream=stream))
                 ret(0, 0)
                 return
         if disk_files and address == segments[2]['address'] + 0x09dc:
@@ -780,7 +830,9 @@ def step(request):
             path_offset = struct.unpack('<H', cpu.mem_read(0xd0000 + sp + 4, 2))[0]
             path = bytes(cpu.mem_read(0xd0000 + path_offset, min(32, 65536 - path_offset))).split(b'\0')[0].decode('latin1').upper()
             if path in disk_files:
-                ret(0, 0)  # This virtual cache file is removed from output with its token.
+                cache_file_operations.append(dict(operation='delete',path=path,bytes=len(disk_files[path])))
+                del disk_files[path]
+                ret(0, 0)
                 return
         if address == segments[17]['address'] + 0x1aee:
             sp = cpu.reg_read(UC_X86_REG_SP)
@@ -1023,24 +1075,36 @@ def step(request):
                             result,window=church_args(2)
                             if (result,window)!=(0,0x7001):raise ValueError('Undeclared temple dialog completion')
                             church_dialog['ended']=True;ret(4,1);return
-            if module == 1 and ordinal == 97 and disk_files:  # GETTEMPFILENAME for an existing temporary level cache.
+            if module == 1 and ordinal == 97:  # GETTEMPFILENAME for virtual level-cache streams.
                 sp = cpu.reg_read(UC_X86_REG_SP)
                 output_offset, output_segment, token, prefix_offset, prefix_segment, drive = struct.unpack('<6H', cpu.mem_read(0xd0000 + sp + 4, 12))
                 prefix = bytes(cpu.mem_read((prefix_segment << 4) + prefix_offset, 3)).split(b'\0')[0]
+                if prefix != b'cw' or drive & 0xff:
+                    raise NotImplementedError('Unrecovered native temporary-file prefix or drive')
+                if token == 0:
+                    for _ in range(65535):
+                        token=next_disk_cache
+                        next_disk_cache=1 if token==65535 else token+1
+                        if f'CW{token:04X}.TMP' not in disk_files:break
+                    else:raise NotImplementedError('Virtual temporary-file token space exhausted')
+                    disk_files[f'CW{token:04X}.TMP'] = b''
+                    cache_file_operations.append(dict(operation='create',path=f'CW{token:04X}.TMP',token=token))
                 path = f'CW{token:04X}.TMP'
-                if prefix != b'cw' or drive & 0xff or token == 0 or path not in disk_files:
-                    raise NotImplementedError('Unrecovered native temporary-file creation or path')
+                if path not in disk_files:
+                    raise NotImplementedError('Unresolved native temporary-file path')
                 cpu.mem_write((output_segment << 4) + output_offset, path.encode('ascii') + b'\0')
                 ret(12, token)
                 return
-            if module == 1 and ordinal == 74 and disk_files:  # OPENFILE for the virtual cache stream.
+            if module == 1 and ordinal == 74:  # OPENFILE for the virtual cache stream.
                 sp = cpu.reg_read(UC_X86_REG_SP)
                 style, _, _, path_offset, path_segment = struct.unpack('<5H', cpu.mem_read(0xd0000 + sp + 4, 10))
                 path = bytes(cpu.mem_read((path_segment << 4) + path_offset, 32)).split(b'\0')[0].decode('ascii').upper()
-                if style != 0 or path not in disk_files:
+                if style not in (0, 0x1002) or path not in disk_files:
                     raise NotImplementedError('Unrecovered native temporary-file open mode or path')
-                fd = 4 + len(disk_fds)
+                if style == 0x1002: disk_files[path] = b''
+                fd = next(candidate for candidate in range(4, 256) if candidate not in disk_fds)
                 disk_fds[fd] = path
+                disk_positions[fd] = 0
                 ret(10, fd)
                 return
             if module == 1 and ordinal == 132:  # GETWINFLAGS is a Win16 presentation/platform query.
@@ -1148,6 +1212,12 @@ def step(request):
                 args = 0xd0000 + sp + 4
                 if ordinal == 15:
                     size, high, flags = struct.unpack('<3H', cpu.mem_read(args, 6))
+                    return_ip, return_cs = struct.unpack('<2H', cpu.mem_read(0xd0000 + sp, 4))
+                    if fail_initial_cache_allocation and (return_cs, return_ip) == (segments[22]['address'] >> 4, 0x1ced):
+                        # Native-only OS failure injection: original10b0:1ce8 owns its disk fallback.
+                        fail_initial_cache_allocation = False
+                        ret(6, 0)
+                        return
                     if size == 0 or high != 0 or flags != 0x42:
                         raise NotImplementedError(f'Unrecovered GlobalAlloc form: {size}, {high}, {flags:#x}')
                     occupied_cache_handles = {struct.unpack_from('<H', data, 0x3d8c + level * 36)[0]
@@ -1348,7 +1418,22 @@ def step(request):
     turn_result = None
     use_command_menu = None
     whole_initial_result = None
-    if operation == 'container-open':
+    if operation=='construct-fixed-state':
+        for reg,value in ((UC_X86_REG_CS,segments[1]['address']>>4),(UC_X86_REG_DS,0xd000),
+                (UC_X86_REG_SS,0xd000),(UC_X86_REG_BP,0xf800),(UC_X86_REG_SP,0xf000)):
+            cpu.reg_write(reg,value)
+        cpu.emu_start(segments[1]['address']+0x3194,segments[1]['address']+0x32f7,count=1_000_000)
+        if cpu.reg_read(UC_X86_REG_IP)!=0x32f7:raise RuntimeError('Original player initializer did not reach32f7')
+        env['call'](11,0,[])
+        # Declared existing opening-world recipe host context, before real0494.
+        for offset,value in ((0x495e,27),(0x4d68,28),(0x3d84,0),(0x4be8,0),(0x4dde,27),(0x3cf6,28),
+                (0x336,0),(0x334,0),(0x33a,0),(0x338,0),(0x4eae,0x1234)):
+            cpu.mem_write(0xd0000+offset,struct.pack('<H',value))
+        env['call'](11,0x494,[0,request['input']['entry'],request['input']['area']],instruction_budget=100_000_000)
+    elif operation=='rune-begin':
+        if request['input']:raise ValueError('Direct Rune producer takes no item, queue or future-destination input')
+        env['call'](17,0x070a,[0,0,0,0,0,126])
+    elif operation == 'container-open':
         handle = request['input']['container']
         if type(handle) is not int or handle not in heap:
             raise ValueError('Container must name a retained native record')
@@ -1908,6 +1993,8 @@ def step(request):
                 columns=bytes(cpu.mem_read(0xd4b60+row*17+10,1))[0],scrollTop=window['words'].get(2,0),clientPoint=[x,y]))
             if slot!=check['expectedSlot'] or selected!=check['expectedHandle']:
                 raise AssertionError(('Original1020:0bb4 semantic selection mismatch',inventory_selection_checks[-1],check))
+    if fail_initial_cache_allocation:
+        raise ValueError('Initial cache allocation failure was not reached')
     output_data = bytes(cpu.mem_read(0xd0000, 65536))
     cache_output = {'memory': {}, 'disk': {}}
     for index in range(22):
@@ -1915,17 +2002,16 @@ def step(request):
         if memory_handle in global_blocks:
             segment, pointer, size, _locks = global_blocks[memory_handle]
             cache_output['memory'][str(index)] = bytes(cpu.mem_read((segment << 4) + pointer, size)).hex()
-        if disk_token in global_blocks:
-            segment, pointer, size, _locks = global_blocks[disk_token]
-            cache_output['disk'][str(disk_token)] = bytes(cpu.mem_read((segment << 4) + pointer, size)).hex()
-    next_disk_cache = level_caches.get('nextDiskCacheToken', 1)
+        path = f'CW{disk_token:04X}.TMP'
+        if disk_token and path in disk_files:
+            cache_output['disk'][str(disk_token)] = disk_files[path].hex()
     if cache_output['memory'] or cache_output['disk'] or global_handle_next != 0x4000 or next_disk_cache != 1:
         cache_output.update(nextCacheHandle=global_handle_next, nextDiskCacheToken=next_disk_cache)
     output = dict(data=output_data.hex(),
                   records={str(h): bytes(cpu.mem_read(0xd0000+p, n)).hex() for h, (p, n) in sorted(heap.items())},
                   nextHandle=machine['next_handle'], levelCaches=cache_output)
     result = 0 if operation in ('player-door', 'queued-door', 'queued-movement', 'health-rest', 'mana-rest', 'spell-phase-door', 'spell-immediate', 'spell-magic-arrow', 'spell-sleep-monster', 'spell-slow-monster', 'spell-haste-monster', 'spell-fireball', 'spell-ball-lightning', 'spell-cold-ball', 'spell-teleport-away', 'spell-clone-monster', 'spell-transmogrify', 'item-use', 'item-use-selection', 'player-expiry', 'creature-effect-cleanup', 'equipment-weight-effect', 'health-effect', 'creature-melee', 'creature-template-melee') else turn_result if operation == 'turn' else cpu.reg_read(UC_X86_REG_AX)
-    if operation == 'level-enter': result = 0  # 0494 is void; its final refresh return is incidental.
+    if operation in ('level-enter','construct-fixed-state','rune-begin'): result = 0  # 0494 is void; its final refresh return is incidental.
     if operation == 'item-use-command':result=whole_initial_result
     if operation == 'equipment-transfer': result = 0
     if operation in ('container-open', 'container-take', 'item-drop'): result = 0
@@ -1933,6 +2019,7 @@ def step(request):
     if operation=='currency-change' and request['input']['mode']!='collect':result=0
     if operation=='quantity-select':result=quantity_dialog.get('restoreResult',quantity_dialog['result'] or 0)
     result_data = dict(state=output, result=result, messages=messages, randomDraws=draws,
+                nativeCacheFileOperations=cache_file_operations,
                 storyPages=story_pages,
                 postedMessages=posted_messages,
                 nativeVisibilityCalls=visibility_calls, nativeActorRefreshCalls=refresh_calls, nativeDrawingCalls=drawing_calls,
@@ -1953,6 +2040,15 @@ def step(request):
                 eligibleHandles=selector_dialog['eligibleHandles'] if pending else [],mode=mode if pending else 0,
                 selectionConfirmation={k:selector_dialog['confirmation'][k] for k in ('title','text')} if pending and selector_dialog['confirmation'] else None,
                 completedSelectors=len(completed),selectorResults=completed,wholeCallerCompleted=selector_dialog is None and pending_spell_choice is None)
+    if operation=='construct-fixed-state':
+        result_data['oracleContract']=dict(name='original-fixed-state-construction',nativeEntry='1008:3194..32f7 ->1050:0000 ->1050:0494',
+            wholeNativeCommand=False,attributesAppliedBeforeInitialization=True,
+            hostContext=dict(viewportWidth=27,viewportHeight=28,parentWindow=0x1234),
+            scope='fresh shippedDS and empty heap; original player/inventory initialization and fixed-world entry preserve phase0; character dialog, phase1 input-loop activation and window creation beyond32f7 excluded')
+    if operation=='rune-begin':
+        result_data['oracleContract']=dict(name='original-direct-rune-producer',nativeEntry='1080:070a type126',
+            arguments=[0,0,0,0,0,126],wholeNativeCommand=False,
+            scope='actual shared direct126 producer, not an item-use caller or substituted expiry queue; no turn/time advance')
     if operation=='equipment-transfer':
         result_data['oracleContract']='native-only-equipment-setup-composition'
     if operation=='spell-immediate' and request['input']['index']==17:
