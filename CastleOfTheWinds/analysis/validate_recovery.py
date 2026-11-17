@@ -1,117 +1,382 @@
-"""Local and CI recovery validation entry point."""
+"""Local and CI recovery validation, with at most two concurrent heavy workers."""
 import argparse
+from concurrent.futures import ThreadPoolExecutor, as_completed
+import hashlib
+import importlib
 import json
 import os
 from pathlib import Path
+import signal
 import subprocess
 import sys
 import tempfile
+import threading
 import time
+import unittest
 from check_recovery_ledger import ROOT
+
+NATIVE_TEST = Path('analysis/test_turn_driver.py')
+CAMPAIGN_RECORDING_TEST = Path('analysis/test_public_campaign_recording.py')
+RSS_SAMPLE_INTERVAL_SECONDS = 1.0
+
+
+def require_exact_ids(expected, actual, label):
+    expected, actual = list(expected), list(actual)
+    if len(expected) != len(set(expected)) or len(actual) != len(set(actual)):
+        raise ValueError(f'{label}: duplicate test IDs')
+    if set(expected) != set(actual):
+        raise ValueError(f'{label}: missing={sorted(set(expected) - set(actual))}, '
+                         f'unexpected={sorted(set(actual) - set(expected))}')
+
+
+def native_cases():
+    module = importlib.import_module(NATIVE_TEST.stem)
+    def flatten(suite):
+        for case in suite:
+            if isinstance(case, unittest.TestSuite):
+                yield from flatten(case)
+            else:
+                yield case
+    cases = list(flatten(unittest.defaultTestLoader.loadTestsFromModule(module)))
+    require_exact_ids([case.id() for case in cases], [case.id() for case in cases], 'native discovery')
+    if not cases:
+        raise ValueError('Native discovery returned no tests')
+    return cases
+
+
+def native_worker(selection, report_path):
+    requested = json.loads(Path(selection).read_text())
+    cases = {case.id(): case for case in native_cases()}
+    require_exact_ids(requested, requested, 'native selection')
+    if not requested or set(requested) - cases.keys():
+        raise ValueError('Native selection contains no tests or unknown test IDs')
+    executed, outcomes = [], []
+
+    class Result(unittest.TextTestResult):
+        def startTest(self, test):
+            executed.append(test.id())
+            super().startTest(test)
+
+        def addSuccess(self, test):
+            outcomes.append(dict(id=test.id(), status='passed'))
+            super().addSuccess(test)
+
+        def addSkip(self, test, reason):
+            outcomes.append(dict(id=test.id(), status='skipped', reason=reason))
+            super().addSkip(test, reason)
+
+    # Each worker owns one unittest class lifecycle and its private managed stdio driver.
+    started = time.monotonic()
+    result = unittest.TextTestRunner(verbosity=2, resultclass=Result).run(
+        unittest.TestSuite(cases[name] for name in requested))
+    report = dict(expectedIds=requested, executedIds=executed, outcomes=outcomes,
+                  elapsedSeconds=round(time.monotonic() - started, 3),
+                  errors=[dict(id=test.id(), traceback=detail) for test, detail in result.errors],
+                  failures=[dict(id=test.id(), traceback=detail) for test, detail in result.failures],
+                  successful=result.wasSuccessful())
+    Path(report_path).write_text(json.dumps(report, indent=2) + '\n')
+    require_exact_ids(requested, executed, 'native worker completion')
+    return 0 if result.wasSuccessful() else 1
+
+
+def assembly_manifest():
+    output = ROOT / 'bin/Release/net10.0'
+    paths = sorted([*output.glob('*.dll'), *output.glob('*.deps.json'), *output.glob('*.runtimeconfig.json')])
+    if not (output / 'CastleOfTheWinds.dll').is_file():
+        raise ValueError('Release assembly missing after build')
+    return {str(path.relative_to(ROOT)): hashlib.sha256(path.read_bytes()).hexdigest() for path in paths}
+
+
+def process_tree_rss_bytes(root_pid):
+    """Linux resident pages for the child and its descendants, without a psutil dependency."""
+    proc = Path('/proc')
+    if not proc.is_dir():
+        return None
+    records, children = {}, {}
+    for directory in proc.iterdir():
+        if not directory.name.isdecimal():
+            continue
+        try:
+            # comm can contain whitespace and parentheses; fields after its closing ')' are stable.
+            fields = (directory / 'stat').read_text().rsplit(')', 1)[1].split()
+            pid, parent, pages = int(directory.name), int(fields[1]), int(fields[21])
+        except (OSError, ValueError, IndexError):
+            continue  # A process can exit while /proc is being sampled.
+        records[pid] = max(0, pages)
+        children.setdefault(parent, []).append(pid)
+    pending, seen, pages = [root_pid], set(), 0
+    while pending:
+        pid = pending.pop()
+        if pid in seen:
+            continue
+        seen.add(pid)
+        pages += records.get(pid, 0)
+        pending.extend(children.get(pid, []))
+    return pages * os.sysconf('SC_PAGE_SIZE')
+
+
+def run_command(command, *, env=None, timeout=None, log):
+    """Join the whole process group on timeout before releasing its worker slot."""
+    started = time.monotonic()
+    log = Path(log)
+    log.parent.mkdir(parents=True, exist_ok=True)
+    timed_out = False
+    memory = dict(peakProcessTreeRssBytes=None, sampleIntervalSeconds=RSS_SAMPLE_INTERVAL_SECONDS, samples=0,
+                  method='Linux /proc resident-page sum for the worker process and its descendants',
+                  limitations='Observed sampled peak; may miss short spikes or exited children. Shared pages may be counted more than once. Not PSS, system memory, or swap.')
+    with log.open('w') as stream:
+        process = subprocess.Popen(command, cwd=ROOT, env=env, stdout=stream,
+                                   stderr=subprocess.STDOUT, start_new_session=os.name != 'nt')
+        stopped = threading.Event()
+        def sample_memory():
+            while not stopped.is_set():
+                value = process_tree_rss_bytes(process.pid)
+                if value is not None:
+                    memory['samples'] += 1
+                    memory['peakProcessTreeRssBytes'] = max(memory['peakProcessTreeRssBytes'] or 0, value)
+                stopped.wait(RSS_SAMPLE_INTERVAL_SECONDS)
+        sampler = threading.Thread(target=sample_memory, daemon=True)
+        sampler.start()
+        try:
+            code = process.wait(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            timed_out = True
+            if os.name == 'nt':
+                process.kill()
+            else:
+                try: os.killpg(process.pid, signal.SIGKILL)
+                except ProcessLookupError: pass
+            process.wait()
+            code = 1
+        finally:
+            stopped.set()
+            sampler.join()
+    elapsed = time.monotonic() - started
+    return dict(command=command, exitCode=code, elapsedSeconds=round(elapsed, 3),
+                timedOut=timed_out, log=str(log), memory=memory)
+
+
+def make_jobs(groups, native_ids, suite, directory, env, native_python):
+    group_ids = [group['id'] for group in groups]
+    require_exact_ids(group_ids, group_ids, 'managed discovery')
+    if not group_ids:
+        raise ValueError('Managed discovery returned no groups')
+    if any(group['category'] not in ('contract', 'regression', 'evidence') for group in groups):
+        raise ValueError('Managed discovery returned an unknown category')
+    jobs = []
+    dll = str(ROOT / 'bin/Release/net10.0/CastleOfTheWinds.dll')
+
+    def managed_job(name, ids):
+        if not ids:
+            return
+        selection = directory / (name + '-ids.json')
+        selection.write_text(json.dumps(ids))
+        jobs.append(dict(name=name, kind='managed', ids=ids, env=env,
+                         command=['dotnet', dll, '--self-test', '--suite', suite, '--groups-file', str(selection)]))
+
+    # Keep all ordinary groups in registration order, including the shared FreshStoryRoute session.
+    managed_job('managed-core', [group['id'] for group in groups if group['category'] != 'evidence'])
+    # Evidence groups own no cross-group session. Each is one indivisible job in the same two-worker pool.
+    for group in groups:
+        if group['category'] == 'evidence':
+            managed_job('managed-' + group['id'], [group['id']])
+    require_exact_ids(group_ids, [name for job in jobs for name in job['ids']], 'managed job plan')
+    if native_ids:
+        for index in range(2):
+            ids = native_ids[index::2]
+            if not ids:
+                continue
+            name = f'native-{index + 1}'
+            selection, report = directory / (name + '-ids.json'), directory / (name + '-result.json')
+            selection.write_text(json.dumps(ids))
+            jobs.append(dict(name=name, kind='native', ids=ids, report=report,
+                             env=dict(env, COTW_SKIP_FROZEN_CLEAN_START='1'),
+                             command=[str(native_python), str(ROOT / 'analysis/validate_recovery.py'),
+                                      '--native-worker', str(selection), '--worker-report', str(report)]))
+        require_exact_ids(native_ids, [name for job in jobs if job['kind'] == 'native' for name in job['ids']],
+                          'native job plan')
+    return jobs
+
+
+def run_jobs(jobs, deadline, directory):
+    def execute(job):
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            return dict(name=job['name'], kind=job['kind'], exitCode=1, timedOut=True,
+                        elapsedSeconds=0, log=None, executedIds=[], error='budget expired before worker start')
+        try:
+            result = run_command(job['command'], env=job['env'], timeout=remaining,
+                                 log=directory / (job['name'] + '.log'))
+        except OSError as error:
+            return dict(name=job['name'], kind=job['kind'], exitCode=1, timedOut=False,
+                        elapsedSeconds=0, log=None, executedIds=[], error=str(error))
+        result.update(name=job['name'], kind=job['kind'], executedIds=[])
+        try:
+            if job['kind'] == 'managed':
+                records = [json.loads(line.removeprefix('SELF_TEST_RESULT '))
+                           for line in Path(result['log']).read_text().splitlines()
+                           if line.startswith('SELF_TEST_RESULT ')]
+                result['executedIds'] = [record['id'] for record in records]
+            else:
+                report = json.loads(job['report'].read_text())
+                result['executedIds'] = report['executedIds']
+                result['outcomes'] = report['outcomes']
+                require_exact_ids(job['ids'], report['expectedIds'], job['name'] + ' worker manifest')
+                if not report['successful']:
+                    result['exitCode'] = result['exitCode'] or 1
+            require_exact_ids(job['ids'], result['executedIds'], job['name'] + ' completion')
+        except (OSError, ValueError, KeyError) as error:
+            result.update(exitCode=result['exitCode'] or 1, error=str(error))
+        return result
+
+    results = []
+    with ThreadPoolExecutor(max_workers=2) as workers:
+        futures = [workers.submit(execute, job) for job in jobs]
+        for future in as_completed(futures):
+            result = future.result()
+            results.append(result)
+            if result['log']:
+                print(Path(result['log']).read_text(), end='')
+            print(json.dumps(dict(worker=result['name'], exitCode=result['exitCode'],
+                                  elapsedSeconds=result['elapsedSeconds'], error=result.get('error'))))
+    return results
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--suite', choices=('default', 'contract', 'regression', 'evidence', 'all'), default='default')
+    parser.add_argument('--native-list', action='store_true', help=argparse.SUPPRESS)
+    parser.add_argument('--native-worker', help=argparse.SUPPRESS)
+    parser.add_argument('--worker-report', help=argparse.SUPPRESS)
     args = parser.parse_args()
+    if args.native_list:
+        print(json.dumps([case.id() for case in native_cases()]))
+        return 0
+    if args.native_worker:
+        if not args.worker_report:
+            parser.error('--native-worker requires --worker-report')
+        return native_worker(args.native_worker, args.worker_report)
+
+    total_started = time.monotonic()
     source_commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
     source_status = subprocess.check_output(['git', 'status', '--porcelain'], cwd=ROOT, text=True).strip()
     settings = json.loads((ROOT / 'analysis/recovery/suite-budgets.json').read_text())
     budget = settings['limitsSeconds'][args.suite]
-
-    def finish(code, elapsed, timed_out=False):
-        end_commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
-        end_status = subprocess.check_output(['git', 'status', '--porcelain'], cwd=ROOT, text=True).strip()
-        errors = []
-        if source_status: errors.append('worktree dirty at validation start')
-        if end_status: errors.append('worktree dirty at validation end')
-        if end_commit != source_commit: errors.append('HEAD changed during validation')
-        if end_status != source_status: errors.append('worktree changed during validation')
-        if errors:
-            print('FAIL source integrity: ' + '; '.join(errors), file=sys.stderr)
-        if code == 0 and (errors or elapsed > budget): code = 1
-        report = dict(suite=args.suite, elapsedSeconds=round(elapsed, 3), budgetSeconds=budget,
-                      exitCode=code, withinBudget=not timed_out and elapsed <= budget,
-                      sourceCommit=source_commit, worktreeClean=not end_status,
-                      sourceCommitAtEnd=end_commit, worktreeCleanAtStart=not source_status,
-                      sourceUnchanged=not errors, sourceIntegrityErrors=errors)
-        path = ROOT / 'bin/Release/recovery-validation.json'
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(report, indent=2) + '\n')
-        print(json.dumps(report))
-        return code
-
-    if source_status:
-        return finish(1, 0)
-    try:
-        subprocess.run([sys.executable, str(ROOT / 'analysis/test_recovery_gates.py')], check=True)
-        subprocess.run([sys.executable, str(ROOT / 'analysis/test_town_recovery_integration.py')], check=True)
-        subprocess.run([sys.executable, str(ROOT / 'analysis/test_effect_dispatch.py')], check=True)
-        recording_test = 'analysis/test_public_campaign_recording.py'
-        subprocess.run([sys.executable, '-m', 'unittest', recording_test.removesuffix('.py').replace('/', '.'), 'analysis.test_campaign_progress'],
-                       check=True, cwd=ROOT)
-        subprocess.run(['node', str(ROOT / 'analysis/check_play_controls.cjs')], check=True)
-        subprocess.run(['dotnet', 'build', str(ROOT), '-c', 'Release', '--nologo'], check=True)
-    except subprocess.CalledProcessError as error:
-        print(f'FAIL validation prerequisite: {error}', file=sys.stderr)
-        return finish(1, 0)
-    prepared_ending_dir = tempfile.TemporaryDirectory(prefix='cotw-prepared-ending-') if args.suite == 'all' else None
-    validation_env = dict(os.environ)
-    if prepared_ending_dir is not None:
-        validation_env['COTW_PREPARED_ENDING_SAVE_PATH'] = str(
-            Path(prepared_ending_dir.name) / 'episode-1-pre-ending.sav')
-    started = time.monotonic()
+    phases, workers, binaries, test_inventory = [], [], {}, {}
+    validation_started = None
     timed_out = False
+    code = 1
+    output = ROOT / 'bin/Release'
+    output.mkdir(parents=True, exist_ok=True)
+    directory = Path(tempfile.mkdtemp(prefix='validation-', dir=output))
+
+    def phase(name, command, env=None):
+        timeout = None if validation_started is None else max(0.001, budget - (time.monotonic() - validation_started))
+        result = run_command(command, env=env, timeout=timeout, log=directory / (name + '.log'))
+        result['name'] = name
+        phases.append(result)
+        print(Path(result['log']).read_text(), end='')
+        if result['timedOut']:
+            raise subprocess.TimeoutExpired(command, timeout)
+        if result['exitCode']:
+            raise subprocess.CalledProcessError(result['exitCode'], command)
+        return Path(result['log']).read_text()
+
+    prepared_ending_dir = None
     try:
-        result = subprocess.run(['dotnet', str(ROOT / 'bin/Release/net10.0/CastleOfTheWinds.dll'),
-                                 '--self-test', '--suite', args.suite], timeout=budget, cwd=ROOT,
-                                env=validation_env)
-        code = result.returncode
-        if code == 0 and args.suite in ('evidence', 'all'):
-            native_python = ROOT / 'analysis/venv/bin/python'
+        if source_status:
+            raise ValueError('worktree dirty at validation start')
+        phase('recovery-gates', [sys.executable, str(ROOT / 'analysis/test_recovery_gates.py')])
+        phase('town-integration', [sys.executable, str(ROOT / 'analysis/test_town_recovery_integration.py')])
+        phase('effect-dispatch', [sys.executable, str(ROOT / 'analysis/test_effect_dispatch.py')])
+        phase('campaign-contracts', [sys.executable, '-m', 'unittest',
+                                     CAMPAIGN_RECORDING_TEST.with_suffix('').as_posix().replace('/', '.'),
+                                     'analysis.test_campaign_progress'])
+        phase('browser-controls', ['node', str(ROOT / 'analysis/check_play_controls.cjs')])
+        phase('release-build', ['dotnet', 'build', str(ROOT), '-c', 'Release', '--nologo'])
+        binaries = assembly_manifest()
+        # Preserve the existing budget boundary: prerequisites and the single Release build are outside it.
+        validation_started = time.monotonic()
+        validation_env = dict(os.environ)
+        if args.suite == 'all':
+            prepared_ending_dir = tempfile.TemporaryDirectory(prefix='cotw-prepared-ending-')
+            validation_env['COTW_PREPARED_ENDING_SAVE_PATH'] = str(
+                Path(prepared_ending_dir.name) / 'episode-1-pre-ending.sav')
+        groups = json.loads(phase('managed-discovery', ['dotnet', str(ROOT / 'bin/Release/net10.0/CastleOfTheWinds.dll'),
+                                                       '--self-test-list', '--suite', args.suite]))
+        native_ids = []
+        native_python = ROOT / 'analysis/venv/bin/python'
+        if args.suite in ('evidence', 'all'):
             if not native_python.is_file():
-                print('FAIL native comparison requires analysis/venv with Unicorn', file=sys.stderr)
-                code = 1
-            else:
-                remaining = budget - (time.monotonic() - started)
-                if remaining <= 0:
-                    raise subprocess.TimeoutExpired('native comparison', budget)
-                env = dict(os.environ, COTW_SKIP_FROZEN_CLEAN_START='1')
-                code = subprocess.run([str(native_python), str(ROOT / 'analysis/test_turn_driver.py')],
-                                      timeout=remaining, cwd=ROOT, env=env).returncode
-                if code == 0 and args.suite == 'all':
-                    remaining = budget - (time.monotonic() - started)
-                    if remaining <= 0:
-                        raise subprocess.TimeoutExpired('public save restart', budget)
-                    code = subprocess.run([str(native_python), str(ROOT / 'analysis/check_public_save_restart.py')],
-                                          timeout=remaining, cwd=ROOT, env=validation_env).returncode
-                if code == 0 and args.suite == 'all':
-                    remaining = budget - (time.monotonic() - started)
-                    if remaining <= 0:
-                        raise subprocess.TimeoutExpired('clean distribution', budget)
-                    code = subprocess.run([str(native_python), str(ROOT / 'analysis/check_distribution.py')],
-                                          timeout=remaining, cwd=ROOT).returncode
-                if code == 0 and args.suite == 'all':
-                    remaining = budget - (time.monotonic() - started)
-                    if remaining <= 0:
-                        raise subprocess.TimeoutExpired('public chapters', budget)
-                    code = subprocess.run([str(native_python), str(ROOT / 'analysis/check_public_chapters.py')],
-                                          timeout=remaining, cwd=ROOT, env=validation_env).returncode
-                if code == 0 and args.suite == 'all':
-                    remaining = budget - (time.monotonic() - started)
-                    if remaining <= 0:
-                        raise subprocess.TimeoutExpired('public temple flow', budget)
-                    code = subprocess.run([str(native_python), str(ROOT / 'analysis/check_church_dialog_http.py')],
-                                          timeout=remaining, cwd=ROOT, env=validation_env).returncode
+                raise ValueError('native comparison requires analysis/venv with Unicorn')
+            native_ids = json.loads(phase('native-discovery', [str(native_python), str(ROOT / 'analysis/validate_recovery.py'),
+                                                              '--native-list']))
+        test_inventory = dict(managed=groups, native=native_ids)
+        (directory / 'manifest.json').write_text(json.dumps(dict(sourceCommit=source_commit,
+            assemblies=binaries, tests=test_inventory), indent=2) + '\n')
+        jobs = make_jobs(groups, native_ids, args.suite, directory, validation_env, native_python)
+        workers_started = time.monotonic()
+        workers = run_jobs(jobs, validation_started + budget, directory)
+        phases.append(dict(name='managed-and-native-workers', elapsedSeconds=round(time.monotonic() - workers_started, 3),
+                           exitCode=int(any(worker['exitCode'] for worker in workers)),
+                           timedOut=any(worker['timedOut'] for worker in workers)))
+        timed_out = any(worker['timedOut'] for worker in workers)
+        for kind in ('managed', 'native'):
+            require_exact_ids([name for job in jobs if job['kind'] == kind for name in job['ids']],
+                              [name for worker in workers if worker['kind'] == kind for name in worker['executedIds']],
+                              kind + ' aggregate completion')
+        if any(worker['exitCode'] for worker in workers):
+            failed = next(worker for worker in workers if worker['exitCode'])
+            raise subprocess.CalledProcessError(failed['exitCode'], failed.get('command', failed['name']))
+        if assembly_manifest() != binaries:
+            raise ValueError('Release assembly manifest changed during workers')
+        if args.suite == 'all':
+            # All prepared-state producers and native driver children have joined before public hosts or publish.
+            phase('public-save-restart', [str(native_python), str(ROOT / 'analysis/check_public_save_restart.py')], env=validation_env)
+            phase('public-chapters', [str(native_python), str(ROOT / 'analysis/check_public_chapters.py')], env=validation_env)
+            phase('public-temple', [str(native_python), str(ROOT / 'analysis/check_church_dialog_http.py')], env=validation_env)
+            phase('clean-distribution', [str(native_python), str(ROOT / 'analysis/check_distribution.py')])
+        code = 0
     except subprocess.TimeoutExpired:
         timed_out = True
         print(f'FAIL {args.suite} exceeded its {budget:.2f}s budget', file=sys.stderr)
-        code = 1
+    except (subprocess.CalledProcessError, ValueError, OSError) as error:
+        print(f'FAIL validation: {error}', file=sys.stderr)
+        code = getattr(error, 'returncode', 1) or 1
     finally:
         if prepared_ending_dir is not None:
             prepared_ending_dir.cleanup()
-    elapsed = time.monotonic() - started
-    return finish(code, elapsed, timed_out)
+
+    elapsed = 0 if validation_started is None else time.monotonic() - validation_started
+    end_commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
+    end_status = subprocess.check_output(['git', 'status', '--porcelain'], cwd=ROOT, text=True).strip()
+    errors = []
+    if source_status: errors.append('worktree dirty at validation start')
+    if end_status: errors.append('worktree dirty at validation end')
+    if end_commit != source_commit: errors.append('HEAD changed during validation')
+    if end_status != source_status: errors.append('worktree changed during validation')
+    try:
+        binaries_unchanged = bool(binaries) and assembly_manifest() == binaries
+    except (ValueError, OSError):
+        binaries_unchanged = False
+    if binaries and not binaries_unchanged: errors.append('Release assembly manifest changed during validation')
+    if errors:
+        print('FAIL source integrity: ' + '; '.join(errors), file=sys.stderr)
+    if code == 0 and (errors or elapsed > budget): code = 1
+    report = dict(suite=args.suite, elapsedSeconds=round(elapsed, 3), budgetSeconds=budget,
+                  totalWallSeconds=round(time.monotonic() - total_started, 3),
+                  budgetBoundary='after prerequisites and Release build; includes discovery, workers, public checks and publish',
+                  exitCode=code, withinBudget=not timed_out and elapsed <= budget,
+                  sourceCommit=source_commit, worktreeClean=not end_status,
+                  sourceCommitAtEnd=end_commit, worktreeCleanAtStart=not source_status,
+                  sourceUnchanged=not errors, sourceIntegrityErrors=errors,
+                  assemblyManifest=binaries, assembliesUnchanged=binaries_unchanged,
+                  testInventory=test_inventory, maxHeavyWorkers=2, phases=phases, workers=workers,
+                  workerSeconds={kind: round(sum(worker['elapsedSeconds'] for worker in workers if worker['kind'] == kind), 3)
+                                 for kind in ('managed', 'native')})
+    (output / 'recovery-validation.json').write_text(json.dumps(report, indent=2) + '\n')
+    print(json.dumps(report))
+    return code
 
 
 if __name__ == '__main__':

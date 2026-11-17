@@ -73,7 +73,7 @@ public static class RecoveryBoundarySelfTest
                 (caller.Name == "ReadFixture" && parameters.SequenceEqual(new[] { typeof(NeImage), typeof(ushort) }) ||
                  caller.Name is "ReadGeneratedFixture" or "ReadGeneratedTerrainFixture" && parameters.SequenceEqual(new[] { typeof(NeImage) })),
             "test-helper" => owner?.FullName == "Program" && caller.Name == "<Main>$" &&
-                (target.DeclaringType == typeof(SelfTest) && target.Name == nameof(SelfTest.Run) ||
+                (target.DeclaringType == typeof(SelfTest) && target.Name is nameof(SelfTest.Run) or nameof(SelfTest.List) ||
                  target.DeclaringType == typeof(RecoveryBoundarySelfTest) && target.Name == nameof(CheckProductionCalls)) ||
                 owner == typeof(TurnStepDriver) && caller.Name == nameof(TurnStepDriver.Step) &&
                 target.DeclaringType == typeof(OpeningSessionSelfTest) &&

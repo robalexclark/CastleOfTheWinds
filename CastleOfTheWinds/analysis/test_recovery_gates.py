@@ -2098,109 +2098,233 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
 
 
 class ValidationBudgetTest(unittest.TestCase):
-    def test_evidence_runs_native_comparison_and_propagates_failure(self):
-        for native_code in (0, 1):
-            with self.subTest(native_code=native_code), tempfile.TemporaryDirectory() as directory:
-                root = Path(directory)
-                (root / 'analysis/recovery').mkdir(parents=True)
-                (root / 'analysis/venv/bin').mkdir(parents=True)
-                (root / 'analysis/venv/bin/python').touch()
-                (root / 'bin/Release').mkdir(parents=True)
-                (root / 'analysis/recovery/suite-budgets.json').write_text(
-                    json.dumps({'limitsSeconds': {'evidence': 254.08}}))
-                outcomes = [subprocess.CompletedProcess([], 0) for _ in range(7)]
-                outcomes.append(subprocess.CompletedProcess([], native_code))
-                with patch.object(validate_recovery, 'ROOT', root), \
-                     patch('sys.argv', ['validate_recovery.py', '--suite', 'evidence']), \
-                     patch.object(validate_recovery.subprocess, 'run', side_effect=outcomes) as run, \
-                     patch.object(validate_recovery.subprocess, 'check_output', side_effect=['test-commit\n', '', 'test-commit\n', '']), \
-                     patch('sys.stdout', new_callable=io.StringIO), \
-                     patch('sys.stderr', new_callable=io.StringIO):
-                    self.assertEqual(validate_recovery.main(), native_code)
-                    self.assertEqual(run.call_count, 8)
-                    self.assertEqual(run.call_args_list[1].args[0][1], str(root / 'analysis/test_town_recovery_integration.py'))
-                    self.assertTrue(run.call_args_list[1].kwargs['check'])
-                    self.assertEqual(run.call_args_list[4].args[0], ['node', str(root / 'analysis/check_play_controls.cjs')])
-                    self.assertTrue(run.call_args_list[4].kwargs['check'])
-                    self.assertEqual(run.call_args.args[0][1], str(root / 'analysis/test_turn_driver.py'))
-                    self.assertLessEqual(run.call_args.kwargs['timeout'], 254.08)
-                report = json.loads((root / 'bin/Release/recovery-validation.json').read_text())
-                self.assertEqual(report['exitCode'], native_code)
-                self.assertEqual(report['sourceCommit'], 'test-commit')
-                self.assertTrue(report['worktreeClean'])
-
-    def test_browser_control_prerequisite_failure_stops_validation(self):
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory); (root / 'analysis/recovery').mkdir(parents=True)
-            (root / 'analysis/recovery/suite-budgets.json').write_text(json.dumps({'limitsSeconds': {'contract': 675}}))
-            browser = ['node', str(root / 'analysis/check_play_controls.cjs')]
-            outcomes = [subprocess.CompletedProcess([], 0) for _ in range(4)] + [subprocess.CalledProcessError(7, browser)]
-            with patch.object(validate_recovery, 'ROOT', root), patch('sys.argv', ['validate_recovery.py', '--suite', 'contract']), \
-                    patch.object(validate_recovery.subprocess, 'run', side_effect=outcomes) as run, \
-                    patch.object(validate_recovery.subprocess, 'check_output', side_effect=['test-commit', '', 'test-commit', '']), \
-                    patch('sys.stdout', new_callable=io.StringIO), patch('sys.stderr', new_callable=io.StringIO):
-                self.assertEqual(validate_recovery.main(), 1)
-                self.assertEqual(run.call_args.args[0], browser)
-            self.assertEqual(json.loads((root / 'bin/Release/recovery-validation.json').read_text())['exitCode'], 1)
-
-    def test_validation_pins_starting_source_and_rejects_midrun_changes(self):
-        for branch in ('stable','head-changed','dirty-end','dirty-start','head-changed-with-failure'):
-            with self.subTest(branch=branch), tempfile.TemporaryDirectory() as directory:
-                root=Path(directory);(root/'analysis/recovery').mkdir(parents=True)
-                (root/'analysis/recovery/suite-budgets.json').write_text(json.dumps({'limitsSeconds':{'contract':675}}))
-                state=dict(head='tested-start',status=' M source.py' if branch=='dirty-start' else '')
-                events=[];commands=[]
-                def git(command,**kwargs):
-                    events.append(('git',command[1]))
-                    return state['head']+'\n' if command[1]=='rev-parse' else state['status']
-                def run(command,**kwargs):
-                    events.append(('run',command[0]));commands.append(command)
-                    if len(commands)==2:
-                        if branch.startswith('head-changed'):state['head']='different-end'
-                        if branch=='dirty-end':state['status']=' M source.py'
-                    code=7 if branch=='head-changed-with-failure' and '--self-test' in command else 0
-                    return subprocess.CompletedProcess(command,code)
-                with patch.object(validate_recovery,'ROOT',root), \
-                     patch('sys.argv',['validate_recovery.py','--suite','contract']), \
-                     patch.object(validate_recovery.subprocess,'check_output',side_effect=git), \
-                     patch.object(validate_recovery.subprocess,'run',side_effect=run), \
-                     patch('sys.stdout',new_callable=io.StringIO),patch('sys.stderr',new_callable=io.StringIO) as errors:
-                    expected=0 if branch=='stable' else 7 if branch.endswith('with-failure') else 1
-                    self.assertEqual(validate_recovery.main(),expected)
-                    self.assertEqual(events[:2],[('git','rev-parse'),('git','status')])
-                    self.assertEqual(len(commands),0 if branch=='dirty-start' else 7)
-                    report=json.loads((root/'bin/Release/recovery-validation.json').read_text())
-                    self.assertEqual(report['sourceCommit'],'tested-start')
-                    self.assertEqual(report['sourceCommitAtEnd'],state['head'])
-                    self.assertEqual(report['exitCode'],expected)
-                    self.assertEqual(report['budgetSeconds'],675)
-                    self.assertEqual(report['sourceUnchanged'],branch=='stable')
-                    self.assertEqual(report['worktreeCleanAtStart'],branch!='dirty-start')
-                    if branch=='stable':self.assertEqual(report['sourceIntegrityErrors'],[])
-                    else:self.assertIn('FAIL source integrity',errors.getvalue())
-                    if branch.startswith('head-changed'):
-                        self.assertIn('HEAD changed during validation',report['sourceIntegrityErrors'])
-
-    def test_timeout_is_failure_and_writes_report(self):
+    def exercise(self, suite='all', branch='stable', native_code=0):
+        """Run the real orchestrator with inert process bodies, including its bounded worker pool."""
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             (root / 'analysis/recovery').mkdir(parents=True)
-            (root / 'bin/Release').mkdir(parents=True)
+            (root / 'analysis/venv/bin').mkdir(parents=True)
+            (root / 'analysis/venv/bin/python').touch()
+            (root / 'bin/Release/net10.0').mkdir(parents=True)
+            dll = root / 'bin/Release/net10.0/CastleOfTheWinds.dll'
+            dll.write_bytes(b'frozen Release build')
             (root / 'analysis/recovery/suite-budgets.json').write_text(
-                json.dumps({'limitsSeconds': {'default': 0.01}}))
-            outcomes = [subprocess.CompletedProcess([], 0) for _ in range(6)]
-            outcomes.append(subprocess.TimeoutExpired(['dotnet'], 0.01))
+                json.dumps({'limitsSeconds': {suite: 675}}))
+            state = dict(head='tested-start', status=' M source.py' if branch == 'dirty-start' else '')
+            calls = []
+            groups = [dict(id='core', category='contract'), dict(id='EpisodeTwoFreshStoryRoute', category='regression'),
+                      dict(id='oracle', category='evidence')]
+            groups = [group for group in groups if suite == 'all' or group['category'] == suite or
+                      suite == 'default' and group['category'] != 'evidence']
+            native = ['native.a', 'native.reserved', 'native.z']
+
+            def git(command, **kwargs):
+                return state['head'] if command[1] == 'rev-parse' else state['status']
+
+            def command(command, *, env=None, timeout=None, log):
+                name = Path(log).stem
+                calls.append((name, command, env, timeout))
+                code, expired, output = 0, False, ''
+                if name == 'town-integration':
+                    if branch.startswith('head-changed'): state['head'] = 'different-end'
+                    if branch == 'dirty-end': state['status'] = ' M source.py'
+                if name == 'browser-controls' and branch == 'prerequisite-failure': code = 7
+                if '--self-test-list' in command: output = json.dumps(groups)
+                elif '--native-list' in command: output = json.dumps(native)
+                elif '--self-test' in command:
+                    ids = json.loads(Path(command[-1]).read_text())
+                    if branch == 'missing-id': ids = ids[1:]
+                    if branch == 'duplicate-id': ids = ids + ids[:1]
+                    output = ''.join('SELF_TEST_RESULT ' + json.dumps(dict(id=name)) + '\n' for name in ids)
+                    if branch == 'timeout': code, expired = 1, True
+                    if branch == 'head-changed-with-failure': code = 7
+                    if branch == 'dll-changed': dll.write_bytes(b'changed assembly')
+                elif '--native-worker' in command:
+                    ids = json.loads(Path(command[command.index('--native-worker') + 1]).read_text())
+                    report = Path(command[command.index('--worker-report') + 1])
+                    report.write_text(json.dumps(dict(expectedIds=ids, executedIds=ids,
+                        outcomes=[dict(id=name, status='skipped' if name == 'native.reserved' else 'passed') for name in ids],
+                        successful=native_code == 0)))
+                    code = native_code
+                Path(log).write_text(output)
+                return dict(command=command, exitCode=code, elapsedSeconds=0.01, timedOut=expired, log=str(log))
+
             with patch.object(validate_recovery, 'ROOT', root), \
-                 patch('sys.argv', ['validate_recovery.py']), \
-                 patch.object(validate_recovery.subprocess, 'run', side_effect=outcomes) as run, \
-                 patch.object(validate_recovery.subprocess, 'check_output', side_effect=['test-commit\n', '', 'test-commit\n', '']), \
-                 patch('sys.stdout', new_callable=io.StringIO), \
-                 patch('sys.stderr', new_callable=io.StringIO):
-                self.assertEqual(validate_recovery.main(), 1)
-                self.assertEqual(run.call_args.kwargs['cwd'], root)
+                 patch('sys.argv', ['validate_recovery.py', '--suite', suite]), \
+                 patch.object(validate_recovery.subprocess, 'check_output', side_effect=git), \
+                 patch.object(validate_recovery, 'run_command', side_effect=command), \
+                 patch('sys.stdout', new_callable=io.StringIO), patch('sys.stderr', new_callable=io.StringIO):
+                code = validate_recovery.main()
             report = json.loads((root / 'bin/Release/recovery-validation.json').read_text())
-            self.assertEqual(report['exitCode'], 1)
-            self.assertFalse(report['withinBudget'])
+            return code, report, calls
+
+    def test_all_keeps_every_id_skip_and_orders_producers_before_public_and_publish(self):
+        code, report, calls = self.exercise()
+        self.assertEqual(code, 0)
+        self.assertEqual(report['maxHeavyWorkers'], 2)
+        self.assertEqual(report['sourceCommit'], 'tested-start')
+        self.assertTrue(report['sourceUnchanged'])
+        self.assertTrue(report['assembliesUnchanged'])
+        self.assertGreaterEqual(report['totalWallSeconds'], report['elapsedSeconds'])
+        self.assertEqual(report['budgetSeconds'], 675)
+        self.assertIn('after prerequisites and Release build', report['budgetBoundary'])
+        names = [call[0] for call in calls]
+        self.assertEqual(names.count('release-build'), 1)
+        workers = [call for call in calls if '--self-test' in call[1] or '--native-worker' in call[1]]
+        self.assertTrue(all(names.index(call[0]) < names.index('public-save-restart') for call in workers))
+        self.assertGreater(names.index('clean-distribution'), names.index('public-temple'))
+        managed_ids = [name for worker in report['workers'] if worker['kind'] == 'managed' for name in worker['executedIds']]
+        native_ids = [name for worker in report['workers'] if worker['kind'] == 'native' for name in worker['executedIds']]
+        self.assertCountEqual(managed_ids, ['core', 'EpisodeTwoFreshStoryRoute', 'oracle'])
+        self.assertCountEqual(native_ids, ['native.a', 'native.reserved', 'native.z'])
+        self.assertEqual(len(managed_ids), len(set(managed_ids)))
+        self.assertEqual(len(native_ids), len(set(native_ids)))
+        for name, command, env, timeout in workers:
+            self.assertGreater(timeout, 0)
+            self.assertLessEqual(timeout, 675)
+            self.assertIn('COTW_PREPARED_ENDING_SAVE_PATH', env)
+            if '--native-worker' in command: self.assertEqual(env['COTW_SKIP_FROZEN_CLEAN_START'], '1')
+        skip = [row for worker in report['workers'] for row in worker.get('outcomes', []) if row['status'] == 'skipped']
+        self.assertEqual(skip, [dict(id='native.reserved', status='skipped')])
+        self.assertIsNone(next(call[3] for call in calls if call[0] == 'release-build'))
+
+    def test_evidence_runs_native_comparison_and_propagates_failure(self):
+        for native_code in (0, 1):
+            with self.subTest(native_code=native_code):
+                code, report, calls = self.exercise('evidence', native_code=native_code)
+                self.assertEqual(code, native_code)
+                self.assertEqual(report['exitCode'], native_code)
+                self.assertEqual(len([worker for worker in report['workers'] if worker['kind'] == 'native']), 2)
+                self.assertNotIn('public-save-restart', [call[0] for call in calls])
+
+    def test_browser_control_prerequisite_failure_stops_validation(self):
+        code, report, calls = self.exercise('contract', 'prerequisite-failure')
+        self.assertEqual(code, 7)
+        self.assertEqual(calls[-1][0], 'browser-controls')
+        self.assertEqual(report['workers'], [])
+        self.assertEqual(report['elapsedSeconds'], 0)
+
+    def test_validation_pins_starting_source_and_rejects_midrun_changes(self):
+        for branch in ('stable', 'head-changed', 'dirty-end', 'dirty-start', 'dll-changed', 'head-changed-with-failure'):
+            with self.subTest(branch=branch):
+                code, report, calls = self.exercise('contract', branch)
+                self.assertEqual(code, 0 if branch == 'stable' else 7 if branch.endswith('with-failure') else 1)
+                self.assertEqual(report['sourceUnchanged'], branch == 'stable')
+                self.assertEqual(report['sourceCommit'], 'tested-start')
+                if branch == 'dirty-start': self.assertEqual(calls, [])
+                if branch == 'dll-changed': self.assertFalse(report['assembliesUnchanged'])
+                if branch.startswith('head-changed'): self.assertEqual(report['sourceCommitAtEnd'], 'different-end')
+
+    def test_timeout_is_failure_and_writes_report(self):
+        code, report, calls = self.exercise('default', 'timeout')
+        self.assertEqual(code, 1)
+        self.assertFalse(report['withinBudget'])
+        self.assertTrue(any(worker['timedOut'] for worker in report['workers']))
+
+    def test_missing_and_duplicate_execution_ids_fail_before_public_checks(self):
+        for branch in ('missing-id', 'duplicate-id'):
+            with self.subTest(branch=branch):
+                code, report, calls = self.exercise('all', branch)
+                self.assertEqual(code, 1)
+                self.assertNotIn('public-save-restart', [call[0] for call in calls])
+                self.assertTrue(any(worker.get('error') for worker in report['workers']))
+
+    def test_job_planning_rejects_missing_duplicate_and_unknown_ids(self):
+        with tempfile.TemporaryDirectory() as directory:
+            for expected, actual in ((['a'], []), (['a'], ['a', 'a']), (['a', 'a'], ['a']), (['a'], ['b'])):
+                with self.assertRaises(ValueError): validate_recovery.require_exact_ids(expected, actual, 'test')
+            with self.assertRaises(ValueError):
+                validate_recovery.make_jobs([dict(id='a', category='unknown')], [], 'all', Path(directory), {}, 'python')
+            with self.assertRaises(ValueError):
+                validate_recovery.make_jobs([dict(id='a', category='contract')], ['a', 'a'], 'all', Path(directory), {}, 'python')
+
+    def test_pool_has_two_slots_shared_by_native_and_evidence_jobs(self):
+        import threading
+        import time
+        active = maximum = 0
+        lock = threading.Lock()
+        with tempfile.TemporaryDirectory() as directory:
+            directory = Path(directory)
+            groups = [dict(id=name, category='evidence') for name in ('evidence1', 'evidence2')]
+            jobs = validate_recovery.make_jobs(groups, ['native1', 'native2'], 'all', directory, {}, 'python')
+            def execute(command, *, env, timeout, log):
+                nonlocal active, maximum
+                with lock:
+                    active += 1; maximum = max(maximum, active)
+                time.sleep(0.02)
+                if '--self-test' in command:
+                    ids = json.loads(Path(command[-1]).read_text())
+                    Path(log).write_text('SELF_TEST_RESULT ' + json.dumps(dict(id=ids[0])) + '\n')
+                else:
+                    ids = json.loads(Path(command[command.index('--native-worker') + 1]).read_text())
+                    Path(command[-1]).write_text(json.dumps(dict(expectedIds=ids, executedIds=ids, outcomes=[], successful=True)))
+                    Path(log).write_text('')
+                with lock: active -= 1
+                return dict(command=command, exitCode=0, elapsedSeconds=0.02, timedOut=False, log=str(log))
+            with patch.object(validate_recovery, 'run_command', side_effect=execute), patch('sys.stdout', new_callable=io.StringIO):
+                results = validate_recovery.run_jobs(jobs, time.monotonic() + 10, directory)
+            self.assertEqual(maximum, 2)
+            self.assertEqual(active, 0)
+            self.assertEqual(len(results), 4)
+            self.assertTrue(all(result['exitCode'] == 0 for result in results))
+
+    def test_native_worker_keeps_class_lifecycle_and_skip(self):
+        events = []
+        class Cases(unittest.TestCase):
+            @classmethod
+            def setUpClass(cls): events.append('start-private-driver')
+            @classmethod
+            def tearDownClass(cls): events.append('join-private-driver')
+            def test_a(self): events.append('a')
+            @unittest.skip('consumed reservation is not replayed')
+            def test_reserved(self): pass
+        cases = [Cases('test_a'), Cases('test_reserved')]
+        with tempfile.TemporaryDirectory() as directory:
+            selection, report = Path(directory) / 'ids.json', Path(directory) / 'report.json'
+            selection.write_text(json.dumps([case.id() for case in cases]))
+            with patch.object(validate_recovery, 'native_cases', return_value=cases), patch('sys.stderr', new_callable=io.StringIO):
+                self.assertEqual(validate_recovery.native_worker(selection, report), 0)
+            result = json.loads(report.read_text())
+            self.assertEqual(result['executedIds'], [case.id() for case in cases])
+            self.assertEqual(result['outcomes'][-1]['status'], 'skipped')
+            self.assertEqual(result['outcomes'][-1]['reason'], 'consumed reservation is not replayed')
+        self.assertEqual(events, ['start-private-driver', 'a', 'join-private-driver'])
+
+    def test_timeout_joins_child_before_releasing_worker(self):
+        with tempfile.TemporaryDirectory() as directory:
+            result = validate_recovery.run_command([sys.executable, '-c', 'import time; time.sleep(30)'],
+                timeout=0.05, log=Path(directory) / 'timeout.log')
+            self.assertEqual(result['exitCode'], 1)
+            self.assertTrue(result['timedOut'])
+            self.assertLess(result['elapsedSeconds'], 5)
+
+    def test_worker_reports_sampled_process_tree_memory_with_limits(self):
+        import threading
+        from unittest.mock import Mock
+        process = Mock(pid=12345)
+        sampled = threading.Event()
+        def wait_for_samples(**kwargs):
+            self.assertTrue(sampled.wait(2))
+            return 0
+        process.wait.side_effect = wait_for_samples
+        samples = iter([1000, 3000, 2000])
+        def sample_rss(pid):
+            value = next(samples, 2000)
+            if value == 2000: sampled.set()
+            return value
+        with tempfile.TemporaryDirectory() as directory, \
+             patch.object(validate_recovery.subprocess, 'Popen', return_value=process), \
+             patch.object(validate_recovery, 'RSS_SAMPLE_INTERVAL_SECONDS', 0.01), \
+             patch.object(validate_recovery, 'process_tree_rss_bytes', side_effect=sample_rss) as sample:
+            result = validate_recovery.run_command(['worker'], log=Path(directory) / 'memory.log')
+        self.assertEqual(result['exitCode'], 0)
+        self.assertEqual(result['memory']['peakProcessTreeRssBytes'], 3000)
+        self.assertGreaterEqual(result['memory']['samples'], 3)
+        self.assertEqual(result['memory']['sampleIntervalSeconds'], 0.01)
+        self.assertIn('may miss short spikes', result['memory']['limitations'])
+        self.assertIn('Shared pages', result['memory']['limitations'])
+        self.assertTrue(all(call.args == (12345,) for call in sample.call_args_list))
+
 
 
 if __name__ == '__main__':

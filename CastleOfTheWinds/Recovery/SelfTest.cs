@@ -5,20 +5,46 @@ namespace CastleOfTheWinds.Recovery;
 
 public static class SelfTest
 {
-    public static void Run(NeImage[] games, string[] paths, string suite = "all")
+    sealed record Group(string Category, string Name, Action Test);
+
+    public static void List(NeImage[] games, string[] paths, string suite)
+    {
+        var groups = Select(games, paths, suite, null);
+        Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(
+            groups.Select(group => new { id = group.Name, category = group.Category })));
+    }
+
+    public static void Run(NeImage[] games, string[] paths, string suite = "all", string? selectionPath = null)
+    {
+        var groups = Select(games, paths, suite, selectionPath);
+        var total = System.Diagnostics.Stopwatch.StartNew();
+        foreach (var group in groups)
+        {
+            var timer = System.Diagnostics.Stopwatch.StartNew();
+            group.Test();
+            Console.WriteLine($"TIMING {group.Category} {group.Name}: {timer.Elapsed.TotalSeconds:F3}s");
+            Console.WriteLine("SELF_TEST_RESULT " + System.Text.Json.JsonSerializer.Serialize(
+                new { id = group.Name, category = group.Category, elapsedSeconds = timer.Elapsed.TotalSeconds }));
+        }
+        Console.WriteLine($"SUITE {suite}: {groups.Count} groups, {total.Elapsed.TotalSeconds:F3}s");
+    }
+
+    static List<Group> Select(NeImage[] games, string[] paths, string suite, string? selectionPath)
     {
         SelfTestSuites.Validate(suite);
         SelfTestSuites.CheckSelection();
-        var total = System.Diagnostics.Stopwatch.StartNew();
-        int groups = 0;
-        void Run(string category, string name, Action test)
-        {
-            if (!SelfTestSuites.Includes(suite, category)) return;
-            var timer = System.Diagnostics.Stopwatch.StartNew();
-            test();
-            groups++;
-            Console.WriteLine($"TIMING {category} {name}: {timer.Elapsed.TotalSeconds:F3}s");
-        }
+        var groups = Register(games, paths);
+        string[]? requested = selectionPath is null ? null :
+            System.Text.Json.JsonSerializer.Deserialize<string[]>(File.ReadAllText(selectionPath))
+                ?? throw new InvalidDataException("Self-test group selection is null.");
+        var selected = SelfTestSuites.Select(groups.Select(group => (group.Name, group.Category)), suite, requested);
+        return groups.Where(group => selected.Contains(group.Name)).ToList();
+    }
+
+    static List<Group> Register(NeImage[] games, string[] paths)
+    {
+        var groups = new List<Group>();
+        void Run(string category, string name, Action test) => groups.Add(new(category, name, test));
         Run("contract", nameof(RecoveryBoundarySelfTest), () => RecoveryBoundarySelfTest.Run());
         Run("contract", nameof(RecoveryEvidenceSelfTest), () => RecoveryEvidenceSelfTest.Run(games));
         Run("contract", nameof(TurnDriverSelfTest), () => TurnDriverSelfTest.Run(games));
@@ -300,7 +326,7 @@ public static class SelfTest
         Run("regression", nameof(EpisodeTwoLevelNineteenConstructorSelfTest), () => EpisodeTwoLevelNineteenConstructorSelfTest.Run(games));
         Run("regression", nameof(EpisodeTwoLevelNineteenFirstMovementSelfTest), () => EpisodeTwoLevelNineteenFirstMovementSelfTest.Run(games));
         Run("regression", nameof(EpisodeTwoLevelTwentyPopulationSelfTest), () => EpisodeTwoLevelTwentyPopulationSelfTest.Run(games));
-        Console.WriteLine($"SUITE {suite}: {groups} groups, {total.Elapsed.TotalSeconds:F3}s");
+        return groups;
     }
     static void Require(bool condition, string message) { if (!condition) throw new InvalidOperationException(message); }
     static void Reject(Action action)

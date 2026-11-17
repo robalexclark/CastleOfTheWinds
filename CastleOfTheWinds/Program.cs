@@ -36,9 +36,15 @@ if (args is ["--turn-driver"])
     TurnStepDriver.Run(games[0]);
     return 0;
 }
-if (args is ["--self-test"] or ["--self-test", "--suite", _])
+if (args is ["--self-test-list", "--suite", var listedSuite])
 {
-    SelfTest.Run(games, paths, args.Length == 3 ? args[2] : "all");
+    SelfTest.List(games, paths, listedSuite);
+    return 0;
+}
+if (args is ["--self-test"] or ["--self-test", "--suite", _] or
+    ["--self-test", "--suite", _, "--groups-file", _])
+{
+    SelfTest.Run(games, paths, args.Length >= 3 ? args[2] : "all", args.Length == 5 ? args[4] : null);
     return 0;
 }
 #endif

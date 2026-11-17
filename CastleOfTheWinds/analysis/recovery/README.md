@@ -285,3 +285,21 @@ now uses desired level `max(minimumLevel,2,ceil(floor/3))` and at most256 hunt
 iterations per pass. This is a scheduling heuristic, not a native descent rule.
 Exhaustion is recorded as `training-budget-exhausted`; page15/save/winner remain
 the required acceptance result.
+
+## Bounded parallel validation
+
+The canonical validator builds once, records exact managed/native test IDs and
+Release binary hashes, then uses a shared limit of two heavy worker jobs. Native
+workers each own their managed stdio process; no native engine or trace state is
+shared between threads. Stateful managed groups remain atomic. Missing, duplicate
+or unexpectedly absent IDs fail validation; the consumed reservation remains an
+explicit skip. Public/persistence/distribution checks run only after their producers
+and heavy jobs finish. Reports retain the existing after-build budget boundary
+and separately report total wall time and observed sampled process-tree memory.
+These measurements are not a guarantee of peak memory or a portable speedup.
+
+Development builds expose `--self-test-list --suite all` and exact
+`--self-test --suite all --groups-file <JSON array of IDs>` selection. These entry
+points are excluded from published game builds. Canonical `--suite all` retains
+all registered groups and native methods; individual selection is diagnostic,
+not a full-gate result.
