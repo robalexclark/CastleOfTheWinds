@@ -4,13 +4,21 @@
   "acceptanceBoard": "episode-1-acceptance.json",
   "protocol": {
     "id": "episode-1-five-day-acceptance-v2",
-    "state": "draft",
-    "sourceCommit": null,
+    "state": "frozen",
+    "sourceCommit": "889b6c0ad042d35b94494ded345ee876d517515f",
     "controller": {
       "path": "analysis/accept_episode_one_ending.py",
-      "sha256": null,
+      "sha256": "84ffff74e56493c83164cdd61c2495b846d8ba98b5ddd7b96c01002374e5e118",
       "freezeRequiredBeforeExecution": true,
-      "files": {},
+      "files": {
+        "analysis/accept_episode_one_ending.py": "84ffff74e56493c83164cdd61c2495b846d8ba98b5ddd7b96c01002374e5e118",
+        "analysis/record_public_campaign.py": "e8bc24e3fdd3d3893a7aacb3e224edad6c9c6533dd3b737107d9aa80edbce396",
+        "analysis/check_dungeon_entry_http.py": "1e02e805f7a3dd8025a2822fe150cafdcf006e29cc83b1a2a5307a5df6d06dff",
+        "analysis/campaign_route_rules.py": "462fb7493385f49b2b5119fb09610e94b9ad9da5669f1a791201db669c1a0fec",
+        "analysis/turn_driver.py": "653001f7947b965b17c9dc0bde7af582844028a051811d8b1e56ddfa40395bc5",
+        "analysis/check_public_save_restart.py": "96f7d507ea37b007f6ed0720f4387bb08822fbcbc61cd0f83face3c300a9f634",
+        "bin/Release/net10.0/CastleOfTheWinds.dll": "6ec7ff61331057bf2195b1c13e575cdf88102bd65ecd741c378c302cd0eab67b"
+      },
       "environment": {}
     },
     "profiles": [
@@ -212,7 +220,14 @@
     },
     "phaseStartedUtc": "2026-11-17T00:00:00Z",
     "phaseDeadlineUtc": "2026-11-23T23:59:59Z",
-    "freezeEvidence": {},
+    "freezeEvidence": {
+      "candidateCommit": "889b6c0ad042d35b94494ded345ee876d517515f",
+      "gateResult": "exit0,clean,sourceUnchanged,assembliesUnchanged",
+      "gateReportSha256": "22fc38dc280475482f8fcb8fd41b97f6f3f84e1759ba0541d32cd69490be2f2f",
+      "budgetedSeconds": 506.14,
+      "totalWallSeconds": 547.629,
+      "note": "Keep tested binaries; metadata-only freeze does not authorize rebuilding."
+    },
     "amendment": "One approved change: training target or no current eligible safe targets permits descent; same character and cumulative budgets continue from sealed failed v1 A/D0. No other tactic amendment; v1 remains immutable."
   },
   "recoveryChanges": [
