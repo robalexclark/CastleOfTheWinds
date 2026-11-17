@@ -16,6 +16,8 @@ class CampaignProtocolTests(unittest.TestCase):
         (self.root/'analysis/recovery').mkdir(parents=True)
         self.controller=self.root/'analysis/controller.py';self.controller.write_text('pass\n')
         self.board=self.root/'analysis/recovery/board.json'
+        from analysis.record_public_campaign import verify_protocol_source
+        self.source_verifier=verify_protocol_source
         source_check=patch('analysis.record_public_campaign.verify_protocol_source');source_check.start();self.addCleanup(source_check.stop)
         self.protocol=dict(id='test',phaseDeadlineUtc='2030-01-01T00:00:00Z',sourceCommit='frozen-source',controller=dict(environment={},path='analysis/controller.py',sha256=hashlib.sha256(self.controller.read_bytes()).hexdigest(),files={'analysis/controller.py':hashlib.sha256(self.controller.read_bytes()).hexdigest()}),
             profiles=[dict(id='A',**{k:PROFILE[k] for k in ('attributes','female','startingSpell','fixedClock')},preferredSpell=5)],
@@ -29,6 +31,105 @@ class CampaignProtocolTests(unittest.TestCase):
     def write_board(self):self.board.write_text(json.dumps(dict(schemaVersion=1,protocol=self.protocol)))
     def binding(self,case='A/D0'):return campaign_protocol_binding(self.board,case,[self.controller])
     def recorder(self):return CampaignRecorder.create(self.root/'run',PROFILE,'http://127.0.0.1:1',protocol=self.binding())
+    def sealed_parent(self):
+        recorder=self.recorder()
+        recorder.append(dict(kind='create-intent',body={k:PROFILE[k] for k in ('attributes','female','startingSpell','difficulty')}))
+        raw=b'unit-test-native-save';digest=hashlib.sha256(raw).hexdigest()
+        (recorder.folder/'saves'/'checkpoint.sav').write_bytes(raw)
+        pointer=dict(save='checkpoint.sav',sha256=digest,sessionId='same-character')
+        recorder.pointer_path.write_text(json.dumps(pointer))
+        recorder.append(dict(kind='save-intent'))
+        recorder.append(dict(kind='save-snapshot',name='checkpoint.sav',sha256=digest))
+        recorder.append(dict(kind='execution-start',at=100))
+        recorder.append(dict(kind='execution-stop',at=125))
+        report=self.root/'final-report.json'
+        report.write_text(json.dumps(dict(result='campaign-readiness-stop',winner=False,checkpoint=pointer,
+            manifestSha256=hashlib.sha256((recorder.folder/'manifest.json').read_bytes()).hexdigest(),
+            journalSHA256=hashlib.sha256(recorder.journal_path.read_bytes()).hexdigest())))
+        archive=self.root/'archive';(archive/'analysis').mkdir(parents=True)
+        (archive/'analysis/controller.py').write_bytes(self.controller.read_bytes())
+        seal=dict(report=str(report),sha256=hashlib.sha256(report.read_bytes()).hexdigest(),
+            manifestSha256=hashlib.sha256((recorder.folder/'manifest.json').read_bytes()).hexdigest(),
+            journalSha256=hashlib.sha256(recorder.journal_path.read_bytes()).hexdigest(),checkpointSha256=digest,
+            protocolSpecSha256=recorder.manifest['campaignProtocol']['protocolSpecSha256'],archiveRoot=str(archive))
+        self.controller.write_text('new v2 controller')
+        self.protocol['id']='test-v2'
+        self.protocol['controller']['sha256']=hashlib.sha256(self.controller.read_bytes()).hexdigest()
+        self.protocol['controller']['files']={'analysis/controller.py':self.protocol['controller']['sha256']}
+        self.protocol['cases'][0].update(runDirectory=str(self.root/'v2/run'),continuationParent=seal)
+        self.write_board()
+        return recorder,seal
+
+    def test_sealed_v2_import_preserves_parent_and_cumulative_budgets(self):
+        parent,seal=self.sealed_parent();before=(parent.folder/'manifest.json').read_bytes(),parent.journal_path.read_bytes()
+        with self.assertRaisesRegex(ValueError,'changed'):CampaignRecorder(parent.folder)
+        with patch('analysis.record_public_campaign.__file__',str(self.root/'analysis/record_public_campaign.py')):
+            child=CampaignRecorder.create_protocol_continuation(self.root/'v2/run',PROFILE,parent.base,self.binding())
+            self.assertEqual(child.manifest['lineage']['creations'],1)
+            self.assertEqual(child.manifest['lineage']['previousBudgetIntents'],2)
+            self.assertEqual(child.execution_seconds(),25)
+            with patch.object(child,'request',return_value=(200,json.dumps(dict(id='loaded-character',state=dict(area=2))).encode())):
+                child.reload()
+            self.assertEqual(sum(e['kind']=='reload-intent' for e in child.events()),1)
+            self.assertEqual(child.manifest['lineage']['previousBudgetIntents']+sum(e['kind'].endswith('-intent') for e in child.events()),3)
+            self.assertEqual((child.folder/'saves'/child.pointer()['save']).read_bytes(),b'unit-test-native-save')
+            self.assertEqual((parent.folder/'manifest.json').read_bytes(),before[0]);self.assertEqual(parent.journal_path.read_bytes(),before[1])
+            CampaignRecorder(child.folder)
+            (Path(seal['archiveRoot'])/'analysis/controller.py').write_text('tampered')
+            with self.assertRaisesRegex(ValueError,'Archived'):CampaignRecorder(child.folder)
+
+    def test_imported_checkpoint_exists_before_first_controller_failure(self):
+        from analysis.accept_episode_one_ending import initialize_imported_checkpoint
+        parent,_=self.sealed_parent()
+        with patch('analysis.record_public_campaign.__file__',str(self.root/'analysis/record_public_campaign.py')):
+            child=CampaignRecorder.create_protocol_continuation(self.root/'v2/run',PROFILE,parent.base,self.binding())
+            state=dict(area=2,x=7,y=8,health=12,maximumHealth=15,mana=1,maximumMana=4,level=2,wallet=300,
+                bag=[dict(name='Potion',price=100)],equipment=[dict(name='Dagger',slot=2)])
+            data=bytearray(65536);data[0x4d06:0x4d0a]=(123).to_bytes(4,'little')
+            def request(method,path,*args):
+                return 200,json.dumps(dict(id='loaded',state=state) if method=='POST' else dict(state=dict(data=data.hex()))).encode()
+            with patch.object(child,'request',side_effect=request):
+                loaded=child.reload()
+                target=self.root/'v2/artifacts/deepest.sav'
+                initialize_imported_checkpoint(child,loaded,target)
+            # An immediate death/town handler can read the actual imported bytes
+            # without requiring a successful first controller action or new save.
+            self.assertEqual(target.read_bytes(),b'unit-test-native-save')
+            meta=json.loads(target.with_suffix('.sav.json').read_text())
+            self.assertEqual((meta['rank'],meta['area'],meta['experience']),(2,2,123))
+            self.assertEqual(meta['position'],[7,8]);self.assertEqual(meta['health'],12)
+            self.assertEqual(sum(e['kind']=='reload-intent' for e in child.events()),1)
+            self.assertEqual(sum(e['kind']=='save-intent' for e in child.events()),0)
+
+    def test_sealed_parent_rejects_unapproved_stop_and_changed_artifacts(self):
+        _,seal=self.sealed_parent()
+        with patch('analysis.record_public_campaign.__file__',str(self.root/'analysis/record_public_campaign.py')):
+            for key in ('sha256','manifestSha256','journalSha256','checkpointSha256','protocolSpecSha256'):
+                with self.subTest(key=key),self.assertRaises(ValueError):
+                    CampaignRecorder.sealed_protocol_parent(dict(seal,**{key:'0'*64}))
+            report=Path(seal['report']);doc=json.loads(report.read_text());doc['result']='training-budget-exhausted'
+            report.write_text(json.dumps(doc));seal['sha256']=hashlib.sha256(report.read_bytes()).hexdigest()
+            with self.assertRaisesRegex(ValueError,'exactly campaign-readiness-stop'):CampaignRecorder.sealed_protocol_parent(seal)
+
+    def test_sealed_v2_changed_profile_deadline_or_budgets_refuse(self):
+        parent,_=self.sealed_parent()
+        with patch('analysis.record_public_campaign.__file__',str(self.root/'analysis/record_public_campaign.py')):
+            frozen=self.binding()
+            for change in (dict(phaseDeadlineUtc='2031-01-01T00:00:00Z'),dict(budgets=dict(frozen['budgets'],loads=41))):
+                with self.assertRaisesRegex(ValueError,'cannot'):
+                    CampaignRecorder.create_protocol_continuation(self.root/'v2/run',PROFILE,parent.base,dict(frozen,**change))
+            with self.assertRaisesRegex(ValueError,'profile differs'):
+                CampaignRecorder.create_protocol_continuation(self.root/'v2/run',dict(PROFILE,female=True),parent.base,frozen)
+
+    def test_source_exclusion_is_only_the_exact_approved_board(self):
+        verify_protocol_source=self.source_verifier
+        with patch('analysis.record_public_campaign.subprocess.run') as run:
+            run.return_value.returncode=0
+            verify_protocol_source(self.root,'commit',self.root/'analysis/recovery/episode-1-acceptance-v2.json')
+            self.assertEqual(run.call_args.args[0][-1],':(exclude)analysis/recovery/episode-1-acceptance-v2.json')
+            for path in (self.root/'other/episode-1-acceptance-v2.json',self.root/'analysis/recovery/anything.json'):
+                with self.assertRaisesRegex(ValueError,'Unexpected'):verify_protocol_source(self.root,'commit',path)
+
     def test_mutable_result_ignored_but_spec_change_bound(self):
         before=self.binding();self.protocol['cases'][0].update(status='running',recordedIntents=12);self.write_board()
         self.assertEqual(before,self.binding())

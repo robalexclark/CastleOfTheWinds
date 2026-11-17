@@ -50,10 +50,13 @@ class CampaignProgressTest(unittest.TestCase):
         self.assertIsNone(progress.observe(123,{actor:26}))
 
     def test_only_actual_down_stair_is_guarded_not_surface_road_movement(self):
-        self.assertTrue(campaign_descent_ready(9,19,2,1,3))
-        self.assertTrue(campaign_descent_ready(9,19,3,1,3))
-        self.assertTrue(campaign_descent_ready(8,1,2,1,0))
-        self.assertTrue(campaign_descent_ready(2,19,1,1,0))
+        self.assertTrue(campaign_descent_ready(9,19,2,1,3,None))
+        self.assertTrue(campaign_descent_ready(9,19,3,1,3,None))
+        self.assertTrue(campaign_descent_ready(8,1,2,1,0,None))
+        self.assertTrue(campaign_descent_ready(2,19,1,1,0,None))
+        self.assertTrue(campaign_descent_ready(20,19,2,1,8,[]))
+        self.assertFalse(campaign_descent_ready(20,19,2,1,8,[(4,5)]))
+        self.assertFalse(campaign_descent_ready(20,19,2,1,8,None))
 
     def functions(self,*names):
         source=Path(__file__).with_name('check_dungeon_entry_http.py').read_text()
@@ -72,13 +75,72 @@ class CampaignProgressTest(unittest.TestCase):
             def append(self,event):events.append(event)
         n=vars(rules).copy();n.update(http_request=http,has_timed_effect=lambda *a:False,
             has_player_shield=lambda *a:False,minimum_level=1,json=json,os=os,campaign_recorder=Recorder(),
-            church_visits={},church_visit_session=None)
+            church_visits={},church_visit_session=None,training_actor_positions=lambda *a:[(4,5)])
         exec(self.functions('request','stop_campaign_readiness','reset_church_visit_session'),n)
         with patch.dict(os.environ,COTW_DEPTH_SCALED_TRAINING='1'):
             with self.assertRaisesRegex(SystemExit,'below-depth-target'):
                 n['request']('/api/games/g/move',dict(action=10))
         self.assertFalse(any(body is not None for _,body in calls))
         self.assertEqual(events[0]['reason'],'below-depth-target-before-dungeon-descent')
+
+    def test_down_stair_rechecks_eligibility_after_safe_targets_are_exhausted(self):
+        class PassedGate(Exception):pass
+        state=dict(area=20,x=0,y=0,level=2,health=25,maximumHealth=25,mana=3,spells=[])
+        targets=[];checks=[];calls=[]
+        def http(path,body=None,*args):
+            calls.append((path,body))
+            if '/__dev/' in path:return dict(state=dict(data=self.depth_data().hex()))
+            if path.endswith('/scene'):return dict(scene=dict(width=1,cells=[dict(terrain=19)],objects=[]))
+            return dict(state=state)
+        def eligible(prefix,current):checks.append((prefix,current));return list(targets)
+        def reached_next_policy(*args):raise PassedGate()
+        n=vars(rules).copy();n.update(http_request=http,has_timed_effect=lambda *a:False,
+            has_player_shield=lambda *a:False,minimum_level=1,json=json,os=os,
+            training_actor_positions=eligible,should_cast_campaign_shield=reached_next_policy,
+            church_visits={},church_visit_session=None)
+        exec(self.functions('request','stop_campaign_readiness','reset_church_visit_session'),n)
+        with patch.dict(os.environ,COTW_DEPTH_SCALED_TRAINING='1'):
+            with self.assertRaises(PassedGate):n['request']('/api/games/g/move',dict(action=10))
+            targets.append((4,5))
+            with self.assertRaisesRegex(SystemExit,'below-depth-target'):
+                n['request']('/api/games/g/move',dict(action=10))
+        self.assertEqual(len(checks),2)
+        self.assertFalse(any(body is not None for _,body in calls))
+
+    def training_namespace(self,area,actors,eligible_targets,reachable=False):
+        state=dict(area=area,level=1,health=25,maximumHealth=25,mana=3,spells=[],deathReason=None)
+        def request(path):return dict(state=state) if not path.endswith('/scene') else dict(scene=dict(objects=actors))
+        checks=[]
+        def eligible(prefix,current):checks.append(current);return eligible_targets
+        n=vars(rules).copy();n.update(request=request,http_request=lambda *a:dict(state=dict(data=self.depth_data().hex())),
+            minimum_level=1,has_player_shield=lambda *a:False,campaign_poison_requires_town=lambda *a:False,
+            hunt_until_level=lambda *a:(state,1),training_actor_positions=eligible,
+            has_reachable_training_target=lambda *a:reachable,json=json,os=os)
+        exec(self.functions('train_current_floor','stop_campaign_readiness'),n)
+        return state,n,checks
+
+    def test_training_below_target_completes_only_after_current_safe_targets_are_exhausted(self):
+        for area in (2,20):
+            for actors in ([],[dict(state=[0,1])]):
+                with self.subTest(area=area,actors=bool(actors)):
+                    state,n,checks=self.training_namespace(area,actors,[])
+                    with patch.dict(os.environ,COTW_DEPTH_SCALED_TRAINING='1'):
+                        self.assertIs(n['train_current_floor']('/api/games/g',area),state)
+                    self.assertEqual(checks,[state])
+
+    def test_training_eligible_but_unreachable_remains_an_explicit_limitation(self):
+        for area in (2,7,8,9,20):
+            with self.subTest(area=area):
+                state,n,checks=self.training_namespace(area,[dict(state=[0,1])],[(4,5)])
+                with patch.dict(os.environ,COTW_DEPTH_SCALED_TRAINING='1'):
+                    with self.assertRaisesRegex(SystemExit,'training-exhausted-below-depth-target'):
+                        n['train_current_floor']('/api/games/g',area)
+                self.assertEqual(checks,[state])
+
+    def test_training_reachable_targets_do_not_count_as_exhausted(self):
+        state,n,_=self.training_namespace(2,[dict(state=[0,1])],[(4,5)],reachable=True)
+        with self.assertRaisesRegex(RuntimeError,'Eligible creature targets remain'):
+            n['train_current_floor']('/api/games/g',2)
 
     def test_area9_and10_level2_pass_actual_down_stair_readiness_gate(self):
         class PassedGate(Exception):pass

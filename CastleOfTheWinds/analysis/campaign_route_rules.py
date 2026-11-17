@@ -388,9 +388,15 @@ def campaign_training_target(depth, minimum_level, current_level, depth_scaled=F
     # Acceptance-controller scheduling heuristic, never a native descent requirement.
     return max(minimum_level, 2, (depth + 2) // 3) if depth_scaled else max(minimum_level, min(depth, current_level + 1))
 
-def campaign_descent_ready(area, terrain, current_level, minimum_level, depth):
+def campaign_training_complete(current_level, target_level, eligible_targets):
+    """Current safe targets may be exhausted before the heuristic XP target is reached."""
+    return current_level >= target_level or (eligible_targets is not None and not eligible_targets)
+
+
+def campaign_descent_ready(area, terrain, current_level, minimum_level, depth, eligible_targets):
     """Acceptance readiness only; ordinary road movement is not a dungeon down stair."""
-    return area < 3 or terrain != 19 or campaign_depth_target_reached(depth, minimum_level, current_level)
+    return area < 3 or terrain != 19 or campaign_training_complete(current_level,
+        campaign_training_target(depth, minimum_level, current_level, depth_scaled=True), eligible_targets)
 
 
 class CampaignTrainingProgress:

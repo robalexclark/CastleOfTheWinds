@@ -6,7 +6,7 @@ import hashlib,json,os,struct,subprocess,sys,time,urllib.request,urllib.error
 from pathlib import Path
 from collections import deque
 from check_public_save_restart import prepare_original_item_use
-from campaign_route_rules import AnimationClockState, MERCHANT_SALE_ADAPTER_LIMITATION, merchant_sale_context, merchant_sale_after_context, pending_item_target_public_messages, inventory_transfer_context, inventory_transfer_after_context, apply_inventory_transfer_context, CampaignTrainingProgress, campaign_descent_ready, native_depth
+from campaign_route_rules import AnimationClockState, MERCHANT_SALE_ADAPTER_LIMITATION, merchant_sale_context, merchant_sale_after_context, pending_item_target_public_messages, inventory_transfer_context, inventory_transfer_after_context, apply_inventory_transfer_context, CampaignTrainingProgress, campaign_descent_ready, campaign_training_complete, native_depth
 from campaign_route_rules import is_recovery_town, town_service_events, campaign_recovery_sale_candidate, DIRECTIONS as directions, actor_safe, adjacent_actor_action, armor_protection_bonus, campaign_church_service, campaign_depth_target_reached, campaign_phase_door_position_is_new, campaign_recovery_funding_target, campaign_town_stair_order, can_rest_for_health, campaign_recovery_item_types, campaign_training_target, canonicalize_record_handles, choose_armor_upgrade, choose_retreat_action, choose_secret_route, floor_item_tiles, has_player_shield, has_timed_effect, is_container_record, is_cure_poison_item, is_mana_restoration_item, is_synchronous_healing_item, native_comparison_clock_matches, nearest_campaign_target_order, nearest_target_order, normalize_actor_refresh_latch, normalize_native_bitmap_handles, normalize_native_key_bindings, normalize_timed_queue_tail, retain_campaign_target, route_prefix_to_actor, safer_target_order, safer_training_target_order, secret_door_search_positions, should_cast_campaign_heal, should_cast_campaign_phase_door, should_cast_campaign_shield, should_refresh_final_floor, should_replace_campaign_checkpoint, should_retreat_for_poison, should_rest_for_mana, town_return_connectors, training_actor_positions as eligible_training_actor_positions, training_actor_profiles as eligible_training_actor_profiles
 BASE=os.environ.get('CASTLE_HTTP_BASE','http://127.0.0.1:5080')
 os.environ['CASTLE_HTTP_BASE']=BASE
@@ -699,12 +699,15 @@ def request(path,body=None,expected=200,allow_close_combat=False,training_target
         shield_active=has_player_shield(dev_state)
         scene=http_request('/api/games/'+game_id+'/scene')['scene']
         depth=native_depth(bytes.fromhex(dev_state['data']),player['area'])
-        if body['action']==10 and os.environ.get('COTW_DEPTH_SCALED_TRAINING','1')=='1' and not campaign_descent_ready(
-                player['area'],scene['cells'][player['y']*scene['width']+player['x']]['terrain'],player['level'],minimum_level,
-                depth):
-            stop_campaign_readiness('below-depth-target-before-dungeon-descent',player,
-                                    nativeDepth=depth,
-                                    targetLevel=campaign_training_target(depth,minimum_level,player['level'],True))
+        if body['action']==10 and os.environ.get('COTW_DEPTH_SCALED_TRAINING','1')=='1':
+            terrain=scene['cells'][player['y']*scene['width']+player['x']]['terrain']
+            eligible_targets=None
+            if player['area']>=3 and terrain==19 and not campaign_depth_target_reached(depth,minimum_level,player['level']):
+                eligible_targets=training_actor_positions('/api/games/'+game_id,player)
+            if not campaign_descent_ready(player['area'],terrain,player['level'],minimum_level,depth,eligible_targets):
+                stop_campaign_readiness('below-depth-target-before-dungeon-descent',player,
+                                        nativeDepth=depth,targetLevel=campaign_training_target(depth,minimum_level,player['level'],True),
+                                        eligibleTargets=len(eligible_targets))
         safe_to_cast_shield=player['health']*4<=player['maximumHealth']*3 and not any(
             obj['state'][0] or obj['state'][1] for obj in scene['objects'])
         if should_cast_campaign_shield(shield is not None,shield_active,safe_to_cast_shield):
@@ -1318,7 +1321,7 @@ def train_current_floor(prefix,level,required_level=None):
             raise RuntimeError(f'Eligible creature targets remain after training stopped below level{target_level} on floor{level}.')
         print('PUBLIC_TRAINING_TARGET_UNREACHABLE','floor',level,'characterLevel',state['level'],
               'targetLevel',target_level,'activeActors',len(actors),'reason','floor-cleared-or-only-unsafe-targets',flush=True)
-        eligible_targets=training_actor_positions(prefix,state) if actors else []
+        eligible_targets=training_actor_positions(prefix,state)
         if os.environ.get('COTW_DEPTH_SCALED_TRAINING','1')=='1' and not campaign_depth_target_reached(
                 depth,minimum_level,state['level']) and eligible_targets:
             print('PUBLIC_CAMPAIGN_TRAINING_EXHAUSTED',
@@ -1332,8 +1335,9 @@ def train_current_floor(prefix,level,required_level=None):
                   json.dumps({'floor':level,'nativeDepth':depth,'characterLevel':state['level'],'targetLevel':target_level,
                               'reason':'all-safe-creatures-defeated-before-next-level'},
                              separators=(',',':')),flush=True)
-    if not state['deathReason'] and state['level']<target_level and level not in (7,8,9):
-        stop_campaign_readiness('training-exhausted-below-depth-target',state,nativeDepth=depth,targetLevel=target_level)
+        if not campaign_training_complete(state['level'],target_level,eligible_targets):
+            stop_campaign_readiness('training-exhausted-below-depth-target',state,nativeDepth=depth,
+                                    targetLevel=target_level,eligibleTargets=len(eligible_targets))
     return state
 
 def campaign_poison_requires_town(prefix,state):
@@ -2519,7 +2523,8 @@ def progress_before_final_floor(prefix,state):
     dev=http_request('/__dev/games/'+prefix.split('/')[-1]+'/step-state')['state']
     depth=native_depth(bytes.fromhex(dev['data']),state['area'])
     target=campaign_training_target(depth,minimum_level,state['level'],depth_scaled=True)
-    if state['level']>=target:return state
+    eligible_targets=None if state['level']>=target else training_actor_positions(prefix,state)
+    if campaign_training_complete(state['level'],target,eligible_targets):return state
     print('PUBLIC_CAMPAIGN_RECOVERY_PROGRESSION',json.dumps({'area':20,'nativeDepth':depth,'characterLevel':state['level'],'targetLevel':target,'reason':'resumed-final-floor-below-depth-target'},separators=(',',':')),flush=True)
     # Split recovery from progression: actually return to recovered Town7 services.
     # A subsequent same-character continuation uses the existing bounded cached-floor hunters.

@@ -561,12 +561,12 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
         acceptance=(ROOT/'analysis/accept_episode_one_ending.py').read_text()
         self.assertIn("'trainingTargetOrder':'ordinary handlers by lowest maximum health then current health; poison clearance and distance break ties'",acceptance)
         self.assertIn("'phaseDoorThreatHealthLimit':[1,2],'shieldMaintainWhenSafe':True",acceptance)
-        self.assertIn("'exhaustionAfterSafeTargets':'descend only after no safe creature targets remain'",acceptance)
+        self.assertIn("'exhaustionAfterSafeTargets':'descend when the target level is reached or no current eligible safe training targets remain'",acceptance)
         self.assertIn("'retreatCombatPolicy':'keep the townward connector; reduce actor clearance and natively compare blocker combat when required'",acceptance)
         self.assertIn("'armorUpgradePolicy':'buy only affordable armor with a strictly higher native protection bonus; equip and sell replaced armor'",acceptance)
         self.assertIn("'townRecoverySalePolicy':'sell only enough nonusable unequipped nonstory gear to afford the cheapest stocked cure or healing potion'",acceptance)
 
-    def test_acceptance_descends_when_only_unreachable_training_targets_remain(self):
+    def test_acceptance_preserves_explicit_limitation_for_eligible_unreachable_training_targets(self):
         route=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
         acceptance=(ROOT/'analysis/accept_episode_one_ending.py').read_text()
         block=route.split("print('PUBLIC_TRAINING_TARGET_UNREACHABLE'",1)[1].split('\ndef campaign_poison_requires_town',1)[0]
@@ -575,6 +575,8 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
         self.assertIn("'eligibleTargets':len(eligible_targets)",block)
         self.assertIn("print('PUBLIC_CAMPAIGN_TRAINING_EXHAUSTED'",block)
         self.assertIn("'reason':'no-reachable-safe-creature-targets'",block)
+        self.assertIn("if not campaign_training_complete(state['level'],target_level,eligible_targets):",block)
+        self.assertIn("stop_campaign_readiness('training-exhausted-below-depth-target'",block)
         self.assertNotIn("PUBLIC_CAMPAIGN_TRAINING_BLOCKED",acceptance)
         self.assertFalse(campaign_depth_target_reached(3, 2, 1))
         self.assertTrue(campaign_depth_target_reached(3, 2, 2))

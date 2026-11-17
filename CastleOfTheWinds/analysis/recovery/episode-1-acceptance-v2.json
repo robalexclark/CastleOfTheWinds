@@ -1,0 +1,218 @@
+{
+  "schemaVersion": 1,
+  "episode": 1,
+  "acceptanceBoard": "episode-1-acceptance.json",
+  "protocol": {
+    "id": "episode-1-five-day-acceptance-v2",
+    "state": "draft",
+    "sourceCommit": null,
+    "controller": {
+      "path": "analysis/accept_episode_one_ending.py",
+      "sha256": null,
+      "freezeRequiredBeforeExecution": true,
+      "files": {},
+      "environment": {}
+    },
+    "profiles": [
+      {
+        "id": "A",
+        "attributes": [
+          72,
+          20,
+          72,
+          66
+        ],
+        "female": false,
+        "startingSpell": 4,
+        "preferredSpell": 5,
+        "localDateTime": "1993-08-07T14:22:09Z"
+      },
+      {
+        "id": "B",
+        "attributes": [
+          60,
+          60,
+          60,
+          50
+        ],
+        "female": true,
+        "startingSpell": 4,
+        "preferredSpell": 5,
+        "localDateTime": "1993-08-08T14:22:09Z"
+      }
+    ],
+    "randomness": {
+      "policy": "Native startup-clock RNG; no manually selected seed, seed rotation or prepared campaign start."
+    },
+    "budgets": {
+      "scope": "Per case, cumulative across all linked phases and retries; no linked reset.",
+      "recordedIntents": 20000,
+      "loads": 40,
+      "executionSeconds": 14400,
+      "executionClock": "Cumulative active controller execution across all linked phases, excluding downtime; no counter or budget reset."
+    },
+    "executionOrder": [
+      "A/D0",
+      "A/D1"
+    ],
+    "stageGate": "A/D1 may start only after A/D0 reaches the ending and passes its persistence proof. The other six cases remain unexecuted pending review.",
+    "endingCriterion": [
+      "page15",
+      "ending save flow",
+      "winner text",
+      "save-stream byte length",
+      "save-stream SHA-256",
+      "fresh-process persistence"
+    ],
+    "dayFivePolicy": "Five working days, Monday-Friday in Europe/London: day1 Tuesday2026-11-17, day5 Monday2026-11-23. Stop/review by2026-11-23T23:59:59Z; no automatic extension.",
+    "historicalD1": "The historical D1 campaign exhausted40/40 loads and remains immutable; it must not be resumed, reset or relabelled as an attempt in this protocol.",
+    "cases": [
+      {
+        "id": "A/D0",
+        "profileId": "A",
+        "difficulty": 0,
+        "stage": "first",
+        "status": "unexecuted",
+        "recordedIntents": 275,
+        "loads": 0,
+        "executionSeconds": 41.19463276863098,
+        "attempts": [],
+        "result": null,
+        "evidence": [
+          "Inherited consumption from sealed failed v1 A/D0; v2 itself remains unexecuted."
+        ],
+        "runDirectory": "/home/robin/.local/state/cotw/readiness-v2/A/D0/run",
+        "continuationParent": {
+          "report": "/home/robin/.local/state/cotw/readiness-v1/A/D0/final-report.json",
+          "sha256": "81182b661e8f3ffb1b50d8e69908238871a6d602c17c1c104b937b33e84bcd77",
+          "manifestSha256": "90d29c3e8adef96f02bc990dd78ecedf2878e50c135e2df6e37bf3ed83235d9e",
+          "journalSha256": "4cb9ff38a3cfa0a863e231886d6e584e4aa18d4448e6a93189a651f57d99fedc",
+          "checkpointSha256": "e7642a1ec84ba86a302440fdf93ff6505fde6212ea317858a7d60ea678ad8593",
+          "protocolSpecSha256": "50cc788174117baa7308b74471653b16c4d43d01fc038f22dccc32dff6524a6c",
+          "archiveRoot": "/home/robin/.local/state/cotw/readiness-v1/frozen-candidate"
+        }
+      },
+      {
+        "id": "A/D1",
+        "profileId": "A",
+        "difficulty": 1,
+        "stage": "after-A/D0-ending-and-persistence",
+        "status": "unexecuted",
+        "recordedIntents": 0,
+        "loads": 0,
+        "executionSeconds": 0,
+        "attempts": [],
+        "result": null,
+        "evidence": [],
+        "runDirectory": "/home/robin/.local/state/cotw/readiness-v2/A/D1/run"
+      },
+      {
+        "id": "A/D2",
+        "profileId": "A",
+        "difficulty": 2,
+        "stage": "hold-unexecuted",
+        "status": "unexecuted",
+        "recordedIntents": 0,
+        "loads": 0,
+        "executionSeconds": 0,
+        "attempts": [],
+        "result": null,
+        "evidence": [],
+        "runDirectory": "/home/robin/.local/state/cotw/readiness-v2/A/D2/run"
+      },
+      {
+        "id": "A/D3",
+        "profileId": "A",
+        "difficulty": 3,
+        "stage": "hold-unexecuted",
+        "status": "unexecuted",
+        "recordedIntents": 0,
+        "loads": 0,
+        "executionSeconds": 0,
+        "attempts": [],
+        "result": null,
+        "evidence": [],
+        "runDirectory": "/home/robin/.local/state/cotw/readiness-v2/A/D3/run"
+      },
+      {
+        "id": "B/D0",
+        "profileId": "B",
+        "difficulty": 0,
+        "stage": "hold-unexecuted",
+        "status": "unexecuted",
+        "recordedIntents": 0,
+        "loads": 0,
+        "executionSeconds": 0,
+        "attempts": [],
+        "result": null,
+        "evidence": [],
+        "runDirectory": "/home/robin/.local/state/cotw/readiness-v2/B/D0/run"
+      },
+      {
+        "id": "B/D1",
+        "profileId": "B",
+        "difficulty": 1,
+        "stage": "hold-unexecuted",
+        "status": "unexecuted",
+        "recordedIntents": 0,
+        "loads": 0,
+        "executionSeconds": 0,
+        "attempts": [],
+        "result": null,
+        "evidence": [],
+        "runDirectory": "/home/robin/.local/state/cotw/readiness-v2/B/D1/run"
+      },
+      {
+        "id": "B/D2",
+        "profileId": "B",
+        "difficulty": 2,
+        "stage": "hold-unexecuted",
+        "status": "unexecuted",
+        "recordedIntents": 0,
+        "loads": 0,
+        "executionSeconds": 0,
+        "attempts": [],
+        "result": null,
+        "evidence": [],
+        "runDirectory": "/home/robin/.local/state/cotw/readiness-v2/B/D2/run"
+      },
+      {
+        "id": "B/D3",
+        "profileId": "B",
+        "difficulty": 3,
+        "stage": "hold-unexecuted",
+        "status": "unexecuted",
+        "recordedIntents": 0,
+        "loads": 0,
+        "executionSeconds": 0,
+        "attempts": [],
+        "result": null,
+        "evidence": [],
+        "runDirectory": "/home/robin/.local/state/cotw/readiness-v2/B/D3/run"
+      }
+    ],
+    "resultContract": {
+      "shape": {
+        "report": "Absolute path to immutable final report",
+        "sha256": "SHA-256 of the report bytes"
+      },
+      "stageGateChecks": [
+        "Validate report digest and prior caseId/profile binding",
+        "Report outcome is completed and winner is true",
+        "Validate pre-ending.sav and ending.sav artifact hashes",
+        "Validate fresh-process persistence evidence before admitting A/D1"
+      ],
+      "notEvidence": "A status label or controller completion message alone cannot admit the next case."
+    },
+    "artifactRoot": "/home/robin/.local/state/cotw/readiness-v2",
+    "bindingContract": {
+      "protocolSpecSha256": "Includes immutable profiles, case IDs/difficulties/stages/run directories, artifact root, budgets, rules and frozen controller SHA-256. Excludes mutable status/counters/attempts/results/evidence.",
+      "controllerSha256Included": true,
+      "executionDirectory": "Controller must resolve --run to exactly the case runDirectory; no second fresh directory or linked budget reset."
+    },
+    "phaseStartedUtc": "2026-11-17T00:00:00Z",
+    "phaseDeadlineUtc": "2026-11-23T23:59:59Z",
+    "freezeEvidence": {},
+    "amendment": "One approved change: training target or no current eligible safe targets permits descent; same character and cumulative budgets continue from sealed failed v1 A/D0. No other tactic amendment; v1 remains immutable."
+  }
+}

@@ -66,11 +66,14 @@ def protocol_deadline(protocol):
     return deadline.timestamp()
 
 
-def verify_protocol_source(project, source_commit):
+def verify_protocol_source(project, source_commit, board_path=None):
     if not source_commit:
         raise ValueError('Protocol source commit must be frozen')
+    board = Path(board_path or project/'analysis/recovery/episode-1-acceptance.json').resolve()
+    if board.parent != (project/'analysis/recovery').resolve() or board.name not in ('episode-1-acceptance.json','episode-1-acceptance-v2.json'):
+        raise ValueError('Unexpected protocol board source exclusion')
     checked = subprocess.run(['git','diff','--quiet',source_commit,'--','.',
-        ':(exclude)analysis/recovery/episode-1-acceptance.json'],cwd=project)
+        ':(exclude)'+str(board.relative_to(project.resolve()))],cwd=project)
     if checked.returncode:
         raise ValueError('Source tree differs from frozen protocol commit')
 
@@ -87,7 +90,7 @@ def campaign_protocol_binding(board_path, case_id, files):
         raise ValueError('Case is outside the approved execution order')
     spec = {k:v for k,v in protocol.items() if k not in ('cases', 'controller', 'state')}
     spec['controller'] = protocol['controller']
-    spec['cases'] = [{k:x[k] for k in ('id','profileId','difficulty','stage','runDirectory')} for x in cases]
+    spec['cases'] = [{**{k:x[k] for k in ('id','profileId','difficulty','stage','runDirectory')}, **({'continuationParent':x['continuationParent']} if 'continuationParent' in x else {})} for x in cases]
     digest = hashlib.sha256(canonical(spec)).hexdigest()
     expected_environment=protocol['controller'].get('environment')
     if not isinstance(expected_environment,dict) or any(not isinstance(k,str) or not isinstance(v,str) or
@@ -137,7 +140,7 @@ def campaign_protocol_binding(board_path, case_id, files):
             raise ValueError('Prior fresh-process evidence lacks ending replay proof')
     profile = next(x for x in protocol['profiles'] if x['id'] == case['profileId'])
     project = Path(board_path).resolve().parents[2]
-    verify_protocol_source(project,protocol.get('sourceCommit'))
+    verify_protocol_source(project,protocol.get('sourceCommit'),board_path)
     expected_files = protocol['controller'].get('files')
     if not isinstance(expected_files,dict) or not expected_files:
         raise ValueError('Protocol-wide candidate file hashes must be frozen before execution')
@@ -154,7 +157,8 @@ def campaign_protocol_binding(board_path, case_id, files):
     expected = protocol['controller'].get('sha256')
     if not expected or hashlib.sha256(controller.read_bytes()).hexdigest() != expected:
         raise ValueError('Controller must be frozen before execution')
-    return dict(caseId=case_id, protocolSpecSha256=digest,
+    return dict(caseId=case_id, protocolSpecSha256=digest, protocolId=protocol.get('id'),
+                continuationParent=case.get('continuationParent'),
                 files=hashes, profile=profile, difficulty=case['difficulty'], budgets=protocol['budgets'],
                 runDirectory=str(Path(case['runDirectory']).resolve()),
                 environment=expected_environment,phaseDeadlineUtc=protocol['phaseDeadlineUtc'])
@@ -180,6 +184,8 @@ class CampaignRecorder:
         while getattr(self._urlopen,'__name__','')=='recorded_urlopen' and hasattr(self._urlopen,'__self__'):
             self._urlopen=self._urlopen.__self__._urlopen
         self.verify_protocol()
+        if self.manifest.get('sealedHistoricalParent'):
+            type(self).sealed_protocol_parent(self.manifest['sealedHistoricalParent'])
         lineage=self.manifest.get('lineage')
         if lineage:
             for path,digest in ((lineage['parentReport'],lineage['parentReportSha256']),
@@ -333,6 +339,88 @@ class CampaignRecorder:
                 previousReloads=prior.get('previousReloads',0)+counts['reload-intent'],creations=creations))
 
     @classmethod
+    def sealed_protocol_parent(cls, sealed):
+        """Read one explicitly sealed readiness-stop parent against its archived candidate.
+
+        Ordinary recorder resume still verifies live candidate files. Only this
+        v2 import validates the immutable v1 files at their archived locations.
+        """
+        report_path = Path(sealed['report']).resolve()
+        raw_report = report_path.read_bytes()
+        if hashlib.sha256(raw_report).hexdigest() != sealed['sha256']:
+            raise ValueError('Sealed parent report hash changed')
+        report = json.loads(raw_report)
+        if report.get('result') != 'campaign-readiness-stop' or report.get('winner') or report.get('endingReached'):
+            raise ValueError('Sealed parent must be exactly campaign-readiness-stop')
+        folder = report_path.parent/'run'
+        for name, key in (('manifest.json','manifestSha256'),('journal.jsonl','journalSha256')):
+            if hashlib.sha256((folder/name).read_bytes()).hexdigest() != sealed[key]:
+                raise ValueError('Sealed parent artifact hash changed: '+name)
+        manifest = json.loads((folder/'manifest.json').read_bytes())
+        frozen = manifest.get('campaignProtocol')
+        if not frozen or frozen.get('caseId') != 'A/D0' or frozen.get('protocolSpecSha256') != sealed['protocolSpecSha256'] or manifest.get('lineage'):
+            raise ValueError('Sealed parent must be the original frozen A/D0 campaign')
+        checkpoint = report.get('checkpoint',report.get('lastDurableSave'))
+        if not checkpoint or checkpoint.get('sha256') != sealed['checkpointSha256']:
+            raise ValueError('Sealed parent checkpoint differs')
+        project = Path(__file__).resolve().parents[1]
+        archive = Path(sealed['archiveRoot']).resolve()
+        for original, digest in frozen['files'].items():
+            relative = Path(original).resolve().relative_to(project)
+            archived = (archive/relative).resolve()
+            if not archived.is_relative_to(archive) or hashlib.sha256(archived.read_bytes()).hexdigest() != digest:
+                raise ValueError('Archived frozen parent candidate changed: '+str(relative))
+        class HistoricalRecorder(cls):
+            def append(self, event): raise ValueError('Sealed parent is read-only')
+            def begin_execution(self): raise ValueError('Sealed parent cannot resume')
+            def verify_protocol(self, binding=None):
+                if binding is not None or self.folder.resolve() != folder.resolve():
+                    raise ValueError('Sealed parent is read-only and cannot resume')
+                for original, digest in frozen['files'].items():
+                    archived = (archive/Path(original).resolve().relative_to(project)).resolve()
+                    if not archived.is_relative_to(archive) or hashlib.sha256(archived.read_bytes()).hexdigest() != digest:
+                        raise ValueError('Archived frozen parent candidate changed')
+        source = HistoricalRecorder.linked_parent(report_path)
+        if source['lineage']['checkpointSha256'] != sealed['checkpointSha256']:
+            raise ValueError('Sealed parent checkpoint hash changed')
+        return source
+
+    @classmethod
+    def create_protocol_continuation(cls, folder, profile, base, protocol):
+        if protocol.get('caseId') != 'A/D0' or not str(protocol.get('protocolId','')).endswith('-v2'):
+            raise ValueError('Sealed continuation is restricted to the approved v2 A/D0 case')
+        source = cls.sealed_protocol_parent(protocol['continuationParent'])
+        previous = source['parent'].manifest['profile']
+        old_protocol = source['parent'].manifest['campaignProtocol']
+        if protocol['phaseDeadlineUtc'] != old_protocol['phaseDeadlineUtc']:
+            raise ValueError('Sealed continuation cannot extend or change the original deadline')
+        for key in ('attributes','female','startingSpell','difficulty'):
+            if profile[key] != previous[key]: raise ValueError('Sealed continuation profile differs: '+key)
+        if datetime.fromisoformat(profile['fixedClock']) != datetime.fromisoformat(previous['fixedClock']):
+            raise ValueError('Sealed continuation clock differs')
+        limits = source['lineage']['globalLimits']
+        if (protocol['budgets']['recordedIntents'] != limits['maxCommands'] or
+                protocol['budgets']['loads'] != limits['maxReloads'] or
+                protocol['budgets']['executionSeconds'] != previous['maxSeconds']):
+            raise ValueError('Sealed continuation cannot change original cumulative budgets')
+        lineage = source['lineage']
+        lineage['previousExecutionSeconds'] = source['parent'].execution_seconds()
+        if (lineage['previousBudgetIntents'] >= limits['maxCommands'] or
+                lineage['previousReloads'] >= limits['maxReloads'] or
+                lineage['previousExecutionSeconds'] >= protocol['budgets']['executionSeconds']):
+            raise ValueError('Sealed parent cumulative budget exhausted')
+        recorder = cls.create(folder,profile,base,protocol=protocol)
+        recorder.manifest['lineage'] = lineage
+        recorder.manifest['sealedHistoricalParent'] = protocol['continuationParent']
+        durable_write(recorder.folder/'manifest.json',canonical(recorder.manifest))
+        name = 'parent-'+source['checkpoint']['save']
+        durable_write(recorder.folder/'saves'/name,source['raw'],exclusive=True)
+        atomic_pointer(recorder.pointer_path,dict(source['checkpoint'],save=name))
+        recorder.append(dict(kind='parent-import',save=name,sha256=lineage['checkpointSha256'],
+            parentReportSha256=lineage['parentReportSha256'],lineage=lineage))
+        return recorder
+
+    @classmethod
     def create_linked(cls, folder, report_path, base, commands, reloads, seconds):
         source=cls.linked_parent(report_path);lineage=source['lineage'];limits=lineage['globalLimits']
         if seconds>MAX_CONTINUATION_SECONDS:raise ValueError('Linked phase exceeds the maximum declared window')
@@ -376,7 +464,8 @@ class CampaignRecorder:
             seen.add(path)
             # Reopen to verify every bound artifact, including the current link.
             current = type(self)(current.folder)
-            candidate = type(self).linked_parent(path)
+            candidate = (type(self).sealed_protocol_parent(current.manifest['sealedHistoricalParent'])
+                if current.manifest.get('sealedHistoricalParent') else type(self).linked_parent(path))
             if path == wanted and not candidate['report'].get('manifestSha256'):
                 raise ValueError('Ancestor report must bind its manifest hash')
             for key in ('attributes', 'female', 'startingSpell', 'difficulty', 'fixedClock'):

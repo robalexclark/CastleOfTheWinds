@@ -111,6 +111,12 @@ def report_result(started, budget, code, outcome, detail=None):
             journalSHA256=hashlib.sha256(recorder.journal_path.read_bytes() if recorder.journal_path.exists() else b'').hexdigest(),journalEvents=len(events),
             manifestSha256=hashlib.sha256((recorder.folder/'manifest.json').read_bytes()).hexdigest(),endingArtifacts=artifacts,
             finalObservation=observation)
+        lineage=recorder.manifest.get('lineage')
+        if lineage:
+            report.update(cumulativeBudgetIntents=lineage['previousBudgetIntents']+report['cumulativeBudgetIntents'],
+                cumulativeReloads=lineage['previousReloads']+report['cumulativeReloads'],creations=lineage['creations'],
+                originalProfile=lineage['originalProfile'],originalStartedAt=lineage['originalStartedAt'],
+                originalOutcome=lineage['originalOutcome'],parentOutcome=lineage['parentOutcome'])
         if recorder.manifest.get('campaignProtocol'):
             report.update(campaignProtocol=recorder.manifest['campaignProtocol'],cumulativeExecutionSeconds=recorder.execution_seconds(),freshProcessPersistence=outcome=='completed' and code==0 and PERSISTENCE_PROOF is not None,persistenceProof=PERSISTENCE_PROOF)
         (recorder.folder.parent/'final-report.json').write_text(json.dumps(report,indent=2)+'\n')
@@ -147,6 +153,34 @@ def validate_attempt_slot(log_path, index, resume=False, harness_retry=False, di
         raise ValueError(f'Cannot resume unrecorded acceptance attempt {index}.')
     elif not resume and started:
         raise ValueError(f'Acceptance attempt slot {index} is already recorded; refusing a replacement run.')
+
+
+def initialize_imported_checkpoint(recorder, loaded, target):
+    """Publish the actual imported save before the controller can fail or retreat."""
+    try:from .record_public_campaign import durable_write, atomic_pointer
+    except ImportError:from record_public_campaign import durable_write, atomic_pointer
+    pointer=recorder.pointer()
+    raw=(recorder.folder/'saves'/pointer['save']).read_bytes()
+    if hashlib.sha256(raw).hexdigest()!=pointer['sha256']:
+        raise ValueError('Imported checkpoint hash changed before controller handoff')
+    state=loaded['state'];area=state['area']
+    status,response=recorder.request('GET','/__dev/games/'+loaded['id']+'/step-state')
+    if status!=200:raise ValueError('Cannot inspect actual imported checkpoint progress')
+    data=bytes.fromhex(json.loads(response)['state']['data'])
+    if len(data)!=65536:raise ValueError('Imported checkpoint inspection requires complete native data')
+    checkpoint=dict(rank=area if 2<=area<=20 else 0,area=area,position=[state['x'],state['y']],
+        health=state['health'],maximumHealth=state['maximumHealth'],level=state['level'],
+        mana=state['mana'],maximumMana=state.get('maximumMana',0),
+        experience=int.from_bytes(data[0x4d06:0x4d0a],'little'),wallet=state['wallet'],
+        bag=sorted([[item['name'],item['price']] for item in state.get('bag',[])]),
+        equipment=sorted([[item['name'],item['slot']] for item in state.get('equipment',[]) if item.get('name')!='Empty']))
+    target=Path(target);target.parent.mkdir(parents=True,exist_ok=True)
+    temporary=target.with_name(target.name+f'.{os.getpid()}.tmp')
+    durable_write(temporary,raw,exclusive=True)
+    try:os.replace(temporary,target)
+    finally:temporary.unlink(missing_ok=True)
+    atomic_pointer(target.with_suffix(target.suffix+'.json'),checkpoint)
+    return checkpoint
 
 
 def run_linked_phase(args):
@@ -336,7 +370,7 @@ def main():
         default_log)).resolve()
     validate_attempt_slot(attempt_log,attempt_index,args.resume,args.retry_harness,args.difficulty)
     ACCEPTANCE_PROCEDURE={'attemptIndex':attempt_index,'attemptLimit':attempt_limit,
-        'kind':'harness-retry' if args.retry_harness else 'new-character' if not args.resume else 'deepest-save-resume',
+        'kind':'sealed-v2-same-character-continuation' if protocol and protocol.get('continuationParent') else 'harness-retry' if args.retry_harness else 'new-character' if not args.resume else 'deepest-save-resume',
         'difficulty':args.difficulty,'fixedClock':fixed_now,'attributes':json.loads(fixed_attributes),
         'startingSpell':4,'preferredSpell':5,'depthScaledTraining':True,
         'depthScaledTarget':'max(minimumLevel,2,(nativeDepth+2)//3)','connectorTrainingTarget':'max(minimumLevel,2)',
@@ -345,7 +379,7 @@ def main():
         'minimumLevelBeforeDescent':1,
         'trainingTargetOrder':'ordinary handlers by lowest maximum health then current health; poison clearance and distance break ties',
         'phaseDoorThreatHealthLimit':[1,2],'shieldMaintainWhenSafe':True,
-        'exhaustionAfterSafeTargets':'descend only after no safe creature targets remain',
+        'exhaustionAfterSafeTargets':'descend when the target level is reached or no current eligible safe training targets remain',
         'retreatStairPolicy':'recorded town-route connector order; Phase Door when blocked',
         'checkpointRecoveryPolicy':'return via a townward stair when mana is depleted and the checkpoint is already on that stair',
         'retreatCombatPolicy':'keep the townward connector; reduce actor clearance and natively compare blocker combat when required',
@@ -389,7 +423,12 @@ def main():
         try:from .record_public_campaign import CampaignRecorder
         except ImportError:from record_public_campaign import CampaignRecorder
     if protocol:
-        recorder=CampaignRecorder(args.run) if args.resume else CampaignRecorder.create(args.run,profile,'http://127.0.0.1:1',protocol=protocol)
+        if args.resume:
+            recorder=CampaignRecorder(args.run)
+        elif protocol.get('continuationParent'):
+            recorder=CampaignRecorder.create_protocol_continuation(args.run,profile,'http://127.0.0.1:1',protocol)
+        else:
+            recorder=CampaignRecorder.create(args.run,profile,'http://127.0.0.1:1',protocol=protocol)
         if recorder.manifest['profile'] != profile:raise ValueError('Recorded resume profile/budgets differ')
         recorder.verify_protocol(protocol)
         recorder.begin_execution()  # Exclusive ownership precedes host creation or any HTTP action.
@@ -417,7 +456,13 @@ def main():
     seen_failures = set()
     previous_live_state = None
     try:
-        if args.resume or (args.retry_harness and recorder and recorder.pointer()):
+        if protocol and protocol.get('continuationParent'):
+            loaded=recorder.reload()  # Initial v2 import consumes an ordinary intent and load.
+            initialize_imported_checkpoint(recorder,loaded,deepest_save_path)
+            env.update({'COTW_CONTINUE_GAME_ID':loaded['id'],'COTW_CONTINUE_CAMPAIGN':'1',
+                        'COTW_DEEPEST_RANK':str(loaded['state']['area'])})
+            resumed=True
+        elif args.resume or (args.retry_harness and recorder and recorder.pointer()):
             save_path=deepest_save_path
             if not save_path.is_file():
                 if recorder and args.retry_harness:

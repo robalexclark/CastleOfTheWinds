@@ -6,7 +6,7 @@ import copy
 import io
 import json
 import struct
-from campaign_route_rules import DIRECTIONS, native_depth, AnimationClockState
+from campaign_route_rules import DIRECTIONS, native_depth, AnimationClockState, campaign_training_complete
 from pathlib import Path
 import unittest
 from campaign_route_rules import campaign_recovery_sale_candidate, is_synchronous_healing_item, is_mana_restoration_item, is_cure_poison_item, campaign_church_service, campaign_training_target, is_recovery_town, town_service_events
@@ -18,6 +18,7 @@ def actual(name, **namespace):
         data=bytearray(65536);struct.pack_into('<H',data,0x3d88+20*36,8)
         namespace.setdefault('http_request',lambda path:{'state':{'data':data.hex()}})
         namespace.setdefault('native_depth',native_depth)
+        namespace.setdefault('campaign_training_complete',campaign_training_complete)
     exec(compile(ast.Module(body=[FUNCTIONS[name]],type_ignores=[]),'<actual-controller>','exec'),namespace)
     return namespace[name]
 
@@ -330,6 +331,7 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         def retreat(prefix,current):calls.append('retreat');return dict(current,area=7)
         def service(name):return lambda prefix,current:calls.append(name) or current
         progression=actual('progress_before_final_floor',campaign_training_target=campaign_training_target,minimum_level=1,json=json,
+            training_actor_positions=lambda *args:[(4,5)],
             retreat_to_town=retreat,is_recovery_town=is_recovery_town,close_recovery_modals=service('close'),
             use_town_poison_service=service('church'),shop_for_campaign_recovery=service('shop'),rest_in_town=service('rest'))
         with contextlib.redirect_stdout(io.StringIO()) as output:self.assertIsNone(progression('/api/games/same',state))
@@ -342,6 +344,15 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
             minimum_level=1,retreat_to_town=lambda *args:self.fail('Area ID must not demand level7'))
         self.assertIs(progression('/api/games/same',state),state)
 
+    def test_final_area_exhausted_safe_targets_does_not_force_training_recovery(self):
+        state={'area':20,'level':2,'deathReason':None};checks=[]
+        def eligible(prefix,current):checks.append(current);return []
+        progression=actual('progress_before_final_floor',campaign_training_target=campaign_training_target,
+            minimum_level=1,training_actor_positions=eligible,
+            retreat_to_town=lambda *args:self.fail('No eligible training target remains.'))
+        self.assertIs(progression('/api/games/same',state),state)
+        self.assertEqual(checks,[state])
+
     def test_resumed20_never_calls_boss_flow_below_depth_target(self):
         state={'area':20,'level':2,'deathReason':None}
         calls=[]
@@ -352,6 +363,7 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
     def test_recovery_outcome_never_trains_boss_cluster_or_invents_old_town_exit(self):
         state={'area':20,'level':2,'deathReason':None}
         progression=actual('progress_before_final_floor',campaign_training_target=campaign_training_target,minimum_level=1,json=json,
+            training_actor_positions=lambda *args:[(4,5)],
             retreat_to_town=lambda prefix,current:dict(current,area=8),is_recovery_town=is_recovery_town)
         with contextlib.redirect_stdout(io.StringIO()) as output:self.assertIsNone(progression('/api/games/same',state))
         self.assertIn('town-recovery-route-unavailable',output.getvalue())
@@ -413,6 +425,7 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
     def test_no_safe_progression_has_explicit_incomplete_outcome(self):
         state={'area':20,'level':2,'deathReason':None}
         progression=actual('progress_before_final_floor',campaign_training_target=campaign_training_target,minimum_level=1,json=json,
+            training_actor_positions=lambda *args:[(4,5)],
             retreat_to_town=lambda prefix,current:current,is_recovery_town=is_recovery_town)
         with contextlib.redirect_stdout(io.StringIO()) as output:self.assertIsNone(progression('/api/games/same',state))
         self.assertIn('town-recovery-route-unavailable',output.getvalue())
