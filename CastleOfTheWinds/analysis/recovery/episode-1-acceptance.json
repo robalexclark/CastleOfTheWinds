@@ -648,10 +648,11 @@
         "description": "Explicit supported spell-index dispatch excludes unrecovered integration cases. Operation dispatch accounting differs from a seed or captured-frame admission."
       },
       {
-        "classification": "unresolved-candidate",
+        "classification": "confirmed-runtime-record-profile-restriction",
         "path": "Runtime/OpeningGameSession.cs",
         "line": 1896,
-        "description": "CanUseItem and legacy scroll/potion recognizers at1897\u20131936 include price/shape/subtype constraints. Many kind1/2 paths are preceded by descriptor-driven IsSynchronousConsumable at1634/1873, so syntactic price checks cannot all be counted as effective runtime admissions without per-branch reachability review."
+        "description": "Bounded reachability review confirms nine legacy producer families remain live after descriptor-first selection, including Detect Traps price1000 and spell-learning computed price checks and resistance-scroll price1500. The positive resistance potion family is descriptor-selected. See legacyItemUseReachabilityReview; native-valid mutation breadth remains unverified.",
+        "ledgerId": "e1-item-record-admission"
       },
       {
         "classification": "unresolved-candidate",
@@ -1476,7 +1477,7 @@
         "path": "Runtime/OpeningGameSession.cs",
         "lines": "1634\u20131936",
         "operation": "1068:1522 legacy charged/scroll/potion dispatch versus descriptor-first selection",
-        "missing": "Per-branch reachability and necessity of every price/shape/name/subtype recognizer; factory-profile restriction is confirmed for charged kind3/4, while many kind1/2 predicates are shadowed."
+        "missing": "Nine live legacy producer-family restrictions are now identified alongside charged-profile restrictions. Native-valid modified-record breadth and remaining branch/callee completeness still require recovery; no overall admission count is inferred."
       },
       {
         "path": "Game/ChargedItemUseRules.cs",
@@ -1509,7 +1510,93 @@
     ],
     "reviewClosure": {
       "existingBaselineNonEpisodeTwoStatements": "Closed classification of45 currently present existing-baseline statements across24files; none is an Episode I world-hash/seed/move/position admission.",
-      "wholeEpisodeOneSemanticReview": "Not closed. Confirmed charged-record profile restriction and explicitly listed unresolved operation/caller scopes remain. This result must not be used to mark admission-baseline.reviewComplete true."
+      "wholeEpisodeOneSemanticReview": "Not closed. Live legacy consumable and charged record-profile restrictions are identified; native-valid breadth, transition guards, save-window formats and alternative detector forms remain. Do not mark admission-baseline.reviewComplete true."
+    },
+    "legacyItemUseReachabilityReview": {
+      "status": "bounded-source-review",
+      "sourceCommit": "c2a18d9f",
+      "scope": "Runtime/OpeningGameSession.cs UseItem, IsSynchronousConsumable, CanUseItem and legacy recognizers; referenced PlayerExpiryQueue/WorldEffectQueue support predicates. No native-equivalence or exhaustive-callgraph claim.",
+      "dispatchChain": [
+        "Program POST /items/use",
+        "OpeningGameSession.UseSelection",
+        "UseItem:1634 descriptor-family selection",
+        "UseItem legacy recognizers and final refusal:1864"
+      ],
+      "liveLegacyFamilies": [
+        {
+          "recognizer": "IsPhaseDoorScroll",
+          "producer": "105/4"
+        },
+        {
+          "recognizer": "IsDetectTrapsScroll",
+          "producer": "105/9",
+          "additionalRestriction": "Price1000 and record metadata; changing price can reject this shape."
+        },
+        {
+          "recognizer": "IsDetectMonstersScroll",
+          "producer": "105/8"
+        },
+        {
+          "recognizer": "IsShieldScrollItem",
+          "producer": "105/5"
+        },
+        {
+          "recognizer": "IsLevitationScroll",
+          "producer": "105/11"
+        },
+        {
+          "recognizer": "IsSpellLearningScroll",
+          "producer": "104",
+          "additionalRestriction": "Price derived from spell level squared times400, spell-index/table validation and record metadata."
+        },
+        {
+          "recognizer": "IsGainLevelPotion",
+          "producer": "103"
+        },
+        {
+          "recognizer": "IsRuneOfReturnScroll",
+          "producer": "126"
+        },
+        {
+          "recognizer": "ResistancePotionRules.TryRead kind2 scroll branch",
+          "producer": "105/18..22",
+          "additionalRestriction": "Price1500, subtype25..29 and exact single-effect record metadata."
+        }
+      ],
+      "proof": "For each listed positive legacy shape, the single active untimed descriptor has no IsSynchronousConsumable recovery match:105 arguments4/5/8/9/11/18..22 are neither target spells, indices10/17 nor mapped recovery producers;103/104/126 are not scalar, contextual, no-op or explicitly selected types. Thus descriptor-first selection at1634 does not shadow these recognizers. This is source reachability, not a claim that every rejected mutation is native-valid.",
+      "shadowedFamily": {
+        "recognizer": "ResistancePotionRules.TryRead kind1 positive potion shapes and TryReadMixture kind1 positive mixtures",
+        "proof": "Positive resistance-potion and mixture shapes contain active scheduled/scalar types35..39 accepted by SupportsItemProducer and the explicit35..45 synchronous family. The later UseItem elementalResistanceItem expression requires kind2, so that expression cannot admit a kind1 potion. Kind2 resistance scrolls instead use105/18..22 and retain their legacy profile restriction."
+      },
+      "menuDistinction": "CanUseItem is reached only through internal SupportsBagComposition, whose current callers are recovery self-tests. Public Use still reaches the live legacy recognizers directly; test-only helper reachability does not make those production restrictions dead.",
+      "classification": "live-record-profile-restrictions; not demonstrated world-hash/seed/move/position admissions",
+      "ledgerId": "e1-item-record-admission",
+      "missingOperation": "1068:1522 general property-driven dispatch for remaining103/104/105/126 producer families and arbitrary charged-effect lists, including caller continuations.",
+      "notEstablished": [
+        "Whether every rejected modified record is valid in native execution.",
+        "A whole-production zero-admission count.",
+        "General completeness of item dispatch."
+      ],
+      "compoundRecordCaveat": "Any recognized descriptor can select the ordered path even alongside unknown descriptors; unexecutable/no-active-effect records also select it. Later unknown executed descriptors refuse atomically. Single-descriptor legacy reachability does not prove arbitrary compound records are generally supported.",
+      "independentReview": "Read-only independent agent review confirmed the predicate chains and identified the additional live kind2 resistance-scroll branch. No build, game command or native capture was performed."
+    },
+    "saveWindowReview": {
+      "verifiedAtSourceCommit": "c2a18d9f",
+      "classification": "named-missing-save-window-operation; not a fixture lookup",
+      "writeCallChain": [
+        "OpeningGameSession.EncodeApplicationSave:2561",
+        "LevelWorld.EncodeApplicationSave:111",
+        "NativeApplicationSavePrefix.Encode:12"
+      ],
+      "writerRestriction": "Prefix:86 refuses nonzero DS4cbc or DS4128 window-list pointers. OpeningGameSession:2580 also refuses open/pending story pages; pending casting and spell choice refuse separately. No comparison to fixture bytes or lookup occurs at these statements.",
+      "readerScope": "NativeApplicationSaveReader:51 accepts phase1;:66..68 requires the fixed shopsEnd+0xc6 cache-table boundary;:97..98 clears process-local window pointers. COTWCS01 at:71 identifies managed RNG/story continuation data in a skipped block and is not a world fingerprint admission. These observations do not establish faithful nonempty native window payload parsing or continuation restoration.",
+      "missingOperation": "10b0:01fe variable window/page/resource save serialization and corresponding10b0:0ba6 load/continuation semantics beyond the current fixed envelope; native instructions must establish exact callees before any recovery claim.",
+      "remaining": "Verify nonempty native window/page payload layout and gameplay continuation dependencies, and account every guard in the ledger. An existing source comment asserting native handle clearing is not independent native comparison evidence.",
+      "notEstablished": [
+        "Original-save load rate across window states.",
+        "Whether phase1-only restore excludes any valid native save.",
+        "Full guard-to-ledger coverage."
+      ]
     }
   },
   "episodeTwoPreparation": {
@@ -1817,6 +1904,24 @@
       "Obtain a complete new-character browser campaign; prepared/earned-save browser ending is narrower."
     ],
     "episodeIIImplementationStarted": false,
-    "fullPortCompletionClaimed": false
+    "fullPortCompletionClaimed": false,
+    "controllerDiagnosis": {
+      "verifiedAtSourceCommit": "c2a18d9f",
+      "classification": "intentional-controller-readiness-stop-with-incomplete-procedure-description",
+      "observedStop": "training-exhausted-below-depth-target",
+      "minimalReproduction": "Execute the actual train_current_floor and stop_campaign_readiness AST functions with area2, nativeDepth0, level1, no actors, and hunt result (unchanged state,1 action). It emits the same readiness stop without HTTP, saves, a new character or a reservation replay.",
+      "evidence": [
+        "analysis/check_dungeon_entry_http.py:1335-1336 stops below target outside areas7/8/9, even when no safe targets remain.",
+        "analysis/check_dungeon_entry_http.py:702-705 separately refuses a dungeon down-stair below the same target.",
+        "analysis/accept_episode_one_ending.py:348 describes training as a scheduling heuristic; exhaustionAfterSafeTargets at354 omits the hard stop.",
+        "c35ef7b7 explicitly introduced exhausted-training and below-target descent stops; 99260ac9 changed their named readiness reporting.",
+        "Existing analysis/test_campaign_progress.py covers the down-stair refusal and iteration-budget stop; the no-target/one-action minimal reproduction isolates the distinct stop observed in A/D0."
+      ],
+      "interpretation": "The recorded A/D0 result is a valid result of the frozen controller. It does not establish a native descent requirement, engine mismatch, or inability to complete the game with other legal inputs. The metadata is incomplete, not sufficient evidence that frozen implementation was accidentally changed.",
+      "recommendation": "Retain failed v1; finish independent readiness audits. Any later decision to relax the hard training prerequisite must be a separately versioned, documented amendment with a new candidate and retained history, not an automatic retry or replacement case.",
+      "campaignReplayed": false,
+      "frozenInputsChanged": false,
+      "newPolicyAuthorized": false
+    }
   }
 }

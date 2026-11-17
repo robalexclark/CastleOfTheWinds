@@ -26,16 +26,24 @@ is unknown. A passing syntactic ratchet is not evidence of zero admissions.
 
 ## Current readiness phase
 
-The approved phase is bounded to five working days. The acceptance board records
-fixed product obligations and a draft eight-case protocol; no new trial is
-admitted until candidate, controller, artifacts and global budgets are frozen.
-Only stagedA/D0 thenA/D1 are planned; A/D1 requires verifiedD0 ending/persistence.
-Historical failures remain separate from any new protocol.
+The approved phase runs17–23November2026 (five working days). The eight-case
+protocol is frozen to tested code460ddbba, with stagedA/D0 then conditionalA/D1.
+The firstA/D0 case stopped at area2, level1, after exhausting safe training
+creatures:275 recorded intents, no loads,41.195 active seconds. It reached no
+ending. Its failed result is retained; A/D1 remains blocked. Other six cases
+remain unexecuted. No replacement trial or policy amendment has been made.
 
-The clean sequential checkpointd3518991 passed the full aggregate in759.743s
-against900s. Pending readiness orchestration/protocol edits are not covered by
-that result. Validation reports must identify their exact source commit and
-cleanliness. No parallel speedup or current browser backend is assumed.
+The controller's hard training stop was intentional (c35ef7b7); its procedure
+metadata incompletely describes that prerequisite. The stop is not an observed
+engine mismatch or a native descent rule. The readiness board records a minimal
+reproduction and the remaining policy decision.
+
+The latest clean full aggregate tested code460ddbba in594.526s/900s
+(647.873s including prerequisites). Exact managed/native inventories and the
+single permitted consumed-reservation skip were checked. Later changes record
+board results and this audit; no rebuild or full rerun is claimed for them.
+The semantic audit now identifies live legacy consumable profiles as well as
+the charged-item profile restriction; whole-production closure remains open.
 
 Historical status is retained in INTEGRATION_STATUS_ARCHIVE.md. Decisions and
 limitations belong in the recovery decision log and machine-readable evidence;
