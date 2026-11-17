@@ -8734,7 +8734,8 @@ class TurnDriverTest(unittest.TestCase):
         struct.pack_into('<5H', data, 0x4e1e, 1, 127, 0, 0, 0); data[0x508] = 1
         state = dict(state, data=data.hex(), levelCaches=caches)
         response = self.managed_step(dict(operation='player-expiry', input=dict(elapsed=10), state=state))
-        self.assertIn('interactive entry continuation', response['unsupported'])
+        self.assertIn('Native1050:0714', response['unsupported'])
+        self.assertIn('outer callback continuation', response['unsupported'])
         self.assertEqual(response['state'], state)
         self.assertEqual(response['randomDraws'], [])
 
