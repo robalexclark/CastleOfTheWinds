@@ -1440,6 +1440,14 @@ public sealed class OpeningGameSession
                     ItemStore.Put(Data, 0x4c28, 0);
                     continue;
                 }
+                else if (effect == 126)
+                {
+                    immediateExecuted = true;
+                    ItemStore.Put(Data, 0x4c28, handle);
+                    WorldEffectQueue.BeginRune(world.Player.Data, items, image, messages.Add);
+                    ItemStore.Put(Data, 0x4c28, 0);
+                    continue;
+                }
                 else if (effect == 105 && WorldEffectQueue.IsTargetSpell(callback.Parameter))
                 {
                     // Original01e0/07b4 RETURNS with globals032a/0830 pending.
@@ -1833,18 +1841,6 @@ public sealed class OpeningGameSession
                 message = levels.ApplyResistanceScroll(resistanceEffect);
             }
             else if (IsLevitationScroll(item)) message = levels.ApplyLevitation(15) ?? "";
-            else if (IsRuneOfReturnScroll(item))
-            {
-                WorldScheduler.RequireSupported(levels, items);
-                uint random = ItemStore.Read32(Data, 0x4eb2);
-                if (!levels.PlayerCarries(9, 8))
-                {
-                    ushort destination = levels.RuneReturnDestination();
-                    levels.RequireRuneReturnDestination(destination);
-                }
-                message = OriginalTextRecovery.Read(image, levels.ApplyRuneOfReturnEffect(ref random));
-                ItemStore.Put32(Data, 0x4eb2, random);
-            }
             else if (IsPhaseDoorScroll(item))
             {
                 levels.UsePhaseDoorScroll();
@@ -1887,11 +1883,11 @@ public sealed class OpeningGameSession
                 continue;
             }
             if ((word & 0x3ff) == 105 && (WorldEffectQueue.IsTargetSpell(ItemStore.Word(item, offset+4)) || ItemStore.Word(item, offset+4) is 10 or 17 ||
-                WorldEffectQueue.TryMapRecoveryProducer(new TimedEffect(0,105,ItemStore.Word(item,offset+4),0,0), out _)) || PlayerExpiryQueue.SupportsScalar((ushort)(word & 0x3ff)) || PlayerExpiryQueue.SupportsContextualItem((ushort)(word & 0x3ff)) || WorldEffectQueue.IsEpisodeOneNoOp((ushort)(word & 0x3ff)) || (word & 0x3ff) is 100 or 104 or 114 or 120 or 101 or 115 or >= 35 and <= 45 or 60 or 61 or 62 or 63 or 70 or 71 or 72 or 73) recovered = true;
+                WorldEffectQueue.TryMapRecoveryProducer(new TimedEffect(0,105,ItemStore.Word(item,offset+4),0,0), out _)) || PlayerExpiryQueue.SupportsScalar((ushort)(word & 0x3ff)) || PlayerExpiryQueue.SupportsContextualItem((ushort)(word & 0x3ff)) || WorldEffectQueue.IsEpisodeOneNoOp((ushort)(word & 0x3ff)) || (word & 0x3ff) is 100 or 104 or 126 or 114 or 120 or 101 or 115 or >= 35 and <= 45 or 60 or 61 or 62 or 63 or 70 or 71 or 72 or 73) recovered = true;
         }
         return recovered || !active;
     }
-    bool CanUseItem(ReadOnlySpan<byte> item) => IsSynchronousConsumable(item) || IsDetectTrapsScroll(item) || IsDetectMonstersScroll(item) || IsShieldScrollItem(item) || IsLevitationScroll(item) || IsRuneOfReturnScroll(item) || IsPhaseDoorScroll(item) || IsGainLevelPotion(item) || (item[0] == 2 && ResistancePotionRules.TryRead(item, out _)) || IsFixedRoomParchment(item) || (item[0] == 5 && ItemEffectRecordRules.HasLayout(item, item[10] & 15)) || ChargedItemUseRules.IsSupported(item, itemDefinitions);
+    bool CanUseItem(ReadOnlySpan<byte> item) => IsSynchronousConsumable(item) || IsDetectTrapsScroll(item) || IsDetectMonstersScroll(item) || IsShieldScrollItem(item) || IsLevitationScroll(item) || IsPhaseDoorScroll(item) || IsGainLevelPotion(item) || (item[0] == 2 && ResistancePotionRules.TryRead(item, out _)) || IsFixedRoomParchment(item) || (item[0] == 5 && ItemEffectRecordRules.HasLayout(item, item[10] & 15)) || ChargedItemUseRules.IsSupported(item, itemDefinitions);
     static bool IsPhaseDoorScroll(ReadOnlySpan<byte> item) => item.Length == 22 && item[0] == 2 && item[1] == 6 &&
         item[8] == 0x54 && (item[9] & ~3) == 0 && item[10] == 0x11 && item[11] == 0 &&
         BinaryPrimitives.ReadUInt16LittleEndian(item[12..]) == 0x1069 && BinaryPrimitives.ReadUInt16LittleEndian(item[14..]) == 0 &&
@@ -1919,9 +1915,6 @@ public sealed class OpeningGameSession
         item[8] == 0x54 && (item[9] & ~3) == 0 && item[10] == 0x11 && item[11] == 0 &&
         BinaryPrimitives.ReadUInt16LittleEndian(item[12..]) == 0x1069 && BinaryPrimitives.ReadUInt16LittleEndian(item[14..]) == 0 &&
         BinaryPrimitives.ReadUInt16LittleEndian(item[16..]) == 11 && BinaryPrimitives.ReadUInt32LittleEndian(item[18..]) == 0;
-    static bool IsRuneOfReturnScroll(ReadOnlySpan<byte> item) => item.Length == 22 && item[0] == 2 && item[1] == 10 &&
-        item[8] == 0x54 && (item[9] & ~3) == 0 && item[10] == 0x11 && item[11] == 0 &&
-        BinaryPrimitives.ReadUInt16LittleEndian(item[12..]) == 0x107e && item[14..].IndexOfAnyExcept((byte)0) < 0;
     static bool IsFixedRoomParchment(ReadOnlySpan<byte> item) => item.Length >= 22 && item[0] == 20 && item[1] == 1 &&
         (item[8] & 4) != 0 && (item[10] & 15) == 1 && BinaryPrimitives.ReadUInt16LittleEndian(item[12..]) == 0x1091 &&
         BinaryPrimitives.ReadUInt16LittleEndian(item[14..]) == 0 && BinaryPrimitives.ReadUInt16LittleEndian(item[16..]) == 2 &&

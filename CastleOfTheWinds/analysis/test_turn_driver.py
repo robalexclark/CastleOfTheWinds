@@ -544,6 +544,34 @@ class TurnDriverTest(unittest.TestCase):
                     if cancel:self.assertEqual(native['oracleContract']['wholeTargetLifecycle'],False)
                     self.assertEqual(native['nativeAnimationClockCalls'],22 if effects==(100,100) else 11)
 
+    def test_ordered_item_rune_producer_uses_live_queue_and_caller_tail(self):
+        cases=(('rune-only',[(126,0)],{}),('rune-scalar',[(126,0),(101,0)],{}),
+            ('twice',[(126,0),(126,0)],{}),('learn-rune',[(104,17),(126,0)],{}),
+            ('rune-heal',[(126,0),(100,20)],dict(animationClockCentiseconds=[0,100])),
+            ('target-rune',[(105,3),(126,0)],dict(cancel=True)),
+            ('identify-rune',[(105,10),(126,0)],dict(identifySelections=[None])),
+            ('cooldown-equal',[(0x407e,0),(101,0)],{}),('cooldown-expired',[(0x407e,0),(101,0)],{}))
+        for kind,subtype in ((1,2),(2,20)):
+            source,handle=self.inventory_transfer_state(kind,subtype)
+            source=step(dict(operation='inventory-transfer',state=source,input=dict(handle=handle,destination='hand')))['state']
+            for label,effects,extra in cases:
+                with self.subTest(kind=kind,case=label):
+                    state=dict(source,records=dict(source['records']));data=bytearray.fromhex(state['data'])
+                    struct.pack_into('<H',data,0xb6,int(label=='rune-heal'));struct.pack_into('<HH',data,0x4cfc,20,100)
+                    raw=bytearray.fromhex(state['records'][str(handle)])[:12]+bytearray([0x5a]*40);raw[10]=0x40|len(effects)
+                    raw[8]=0x44 if label=='twice' else 0x54;struct.pack_into('<I',raw,2,0x76543210)
+                    name=state['nextHandle'];state['nextHandle']+=2;state['records'][str(name)]=b'Uncatalogued rune item\0'.hex();struct.pack_into('<H',raw,6,name)
+                    now=struct.unpack_from('<I',data,0x3cfa)[0]
+                    for i,(effect,parameter) in enumerate(effects):
+                        struct.pack_into('<5H',raw,12+i*10,0x1000|effect,8,parameter,0x9876 if effect in (126,0x407e) else 0,0xabcd if effect in (126,0x407e) else 0)
+                        if effect==0x407e:struct.pack_into('<I',raw,18+i*10,now if label=='cooldown-equal' else now-1)
+                    state['data']=data.hex();state['records'][str(handle)]=raw.hex()
+                    native,_=self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7,**extra)))
+                    self.assertTrue(native['oracleContract']['wholeInitialCommand'])
+                    self.assertEqual(str(handle) in native['state']['records'],label=='twice')
+                    if label=='cooldown-equal':self.assertEqual(native['randomDraws'],[])
+                    else:self.assertTrue(any(draw['bound']==2 for draw in native['randomDraws']))
+
     def test_ordered_item_learning_uses_native_properties_and_caller_tail(self):
         cases=[(index,'new') for index in (0,17,31,32,35,0xffff)] + [(0,'known'),(0,'full'),(0xffff,'exhausted')]
         for kind,subtype in ((1,2),(2,1)):
@@ -1969,9 +1997,12 @@ class TurnDriverTest(unittest.TestCase):
         caches = dict(source['levelCaches'], memory=dict(source['levelCaches']['memory']))
         del caches['memory']['9']
         unresolved = dict(source, levelCaches=caches)
-        refused = self.managed_step(dict(operation='item-use', state=unresolved, input=dict(handle=handle)))
+        # SAME missing-cache BEFORE input:126 does not inspect its future destination.
+        produced,_=self.compare(dict(operation='item-use',state=unresolved,input=dict(handle=handle)),
+            logical_heap_handles=True,allowed_data_differences=range(0x4140,0x4144))
+        refused = self.managed_step(dict(operation='player-expiry',state=produced['state'],input=dict(elapsed=10)))
         self.assertIn('without a resolved cache payload', refused['unsupported'])
-        self.assertEqual(refused['state'], unresolved)
+        self.assertEqual(refused['state'], produced['state'])
         self.assertEqual(refused['randomDraws'], [])
         # The native carry search descends into the bag; the Helm need not be equipped.
         created = step(dict(operation='item-factory', state=source, input=dict(kind=9, subtype=8, depth=10, attachToBag=True)))

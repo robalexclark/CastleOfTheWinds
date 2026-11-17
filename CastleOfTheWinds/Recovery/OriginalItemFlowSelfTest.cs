@@ -140,6 +140,7 @@ public static class OriginalItemFlowSelfTest
         try { WorldEffectQueue.LearnSpell(directData, image, 36, _=>directMessages++);throw new InvalidDataException("Unrecovered spell-table alias was admitted."); }
         catch (NotSupportedException error) { Require(error.Message.Contains("10a8:0000"),"Alias refusal lost its native operation."); }
         Require(directData.SequenceEqual(directBefore)&&directMessages==0,"Direct learning alias refusal mutated state/messages.");
+        foreach (ushort callback in new ushort[] { 104, 126 })
         foreach (byte kind in new byte[] { 1, 2 })
         foreach (bool lateUnsupported in new[] { false, true })
         {
@@ -151,7 +152,7 @@ public static class OriginalItemFlowSelfTest
             Array.Resize(ref item,42); item[10]=0x32; item[8]=0x54;
             ItemStore.Put32(item,2,0x89abcdef);
             ItemStore.Put(item,6,items.Allocate(System.Text.Encoding.Latin1.GetBytes("Uncatalogued learning item\0")));
-            ItemStore.Put(item,12,0x1068);ItemStore.Put(item,14,0);ItemStore.Put(item,16,17);ItemStore.Put(item,18,0x9876);ItemStore.Put(item,20,0xabcd);
+            ItemStore.Put(item,12,(ushort)(0x1000|callback));ItemStore.Put(item,14,0);ItemStore.Put(item,16,17);ItemStore.Put(item,18,0x9876);ItemStore.Put(item,20,0xabcd);
             ItemStore.Put(item,22,lateUnsupported ? (ushort)0x1069 : (ushort)0x1065);
             ItemStore.Put(item,24,0);ItemStore.Put(item,26,1);ItemStore.Put(item,28,0);ItemStore.Put(item,30,0);
             ushort handle=items.Allocate(item);Require(items.InsertPlayer(7,handle),"Learning source setup failed.");
@@ -176,9 +177,9 @@ public static class OriginalItemFlowSelfTest
                 else
                 {
                     var result=session.UseSelection(7);
-                    Require(session.Data[0x63a+17*12+4]!=255 && !session.ItemRecords.ContainsKey(handle) &&
-                        ItemStore.Word(session.Data,0x4c28)==0 && result.Casting is null && draws==0,
-                        "Ordered learning did not learn, consume and finish once.");
+                    Require((callback==104 ? session.Data[0x63a+17*12+4]!=255 : ItemStore.Word(session.Data,0x4e20)==127 && ItemStore.Word(session.Data,0x508)==1) && !session.ItemRecords.ContainsKey(handle) &&
+                        ItemStore.Word(session.Data,0x4c28)==0 && result.Casting is null && draws==(callback==104 ? 0 : 1),
+                        "Ordered shared callback did not apply, consume and finish once.");
                 }
             }
             finally { OriginalRandomRules.Trace=old; }

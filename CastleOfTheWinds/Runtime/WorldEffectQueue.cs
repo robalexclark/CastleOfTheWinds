@@ -25,6 +25,15 @@ internal static class WorldEffectQueue
             emit(OriginalTextRecovery.Read(image, learning.Message));
     }
 
+    // Native070a126 ignores the descriptor tuple and only invokes the shared player-queue producer.
+    internal static void BeginRune(byte[] data, ItemStore items, NeImage image, Action<string> emit)
+    {
+        uint random = ItemStore.Read32(data, 0x4eb2);
+        ushort message = PlayerExpiryQueue.BeginRuneOfReturn(data, items, ref random);
+        ItemStore.Put32(data, 0x4eb2, random);
+        emit(OriginalTextRecovery.Read(image, message));
+    }
+
     internal static void RequireSupported(byte[] data, ItemStore items, NeImage image, bool canPauseExperience = false) => _ = Read(data, items, image, canPauseExperience);
 
     // Native 1080:0000 uses the same delta ordering and capacity growth for both queues.
@@ -281,10 +290,7 @@ internal static class WorldEffectQueue
             }
             if (effect.Type == 0x7e)
             {
-                uint random = ItemStore.Read32(data, 0x4eb2);
-                ushort message = PlayerExpiryQueue.BeginRuneOfReturn(data, items, ref random);
-                ItemStore.Put32(data, 0x4eb2, random);
-                messages.Add(OriginalTextRecovery.Read(image, message));
+                BeginRune(data, items, image, messages.Add);
                 return;
             }
             if (effect.Type == 0x6a)

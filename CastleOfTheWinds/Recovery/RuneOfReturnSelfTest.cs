@@ -184,11 +184,22 @@ public static class RuneOfReturnSelfTest
                     throw new InvalidDataException("Uncached opening Rune expiry did not finish on its original floor.");
                 continue;
             }
+            // SAME unresolved-cache input:126 queues without inspecting its future destination.
+            var queued=session.UseBagComposition(handle);
+            if (session.ItemRecords.ContainsKey(handle) || ItemStore.Word(session.Data,0x508)!=1 ||
+                ItemStore.Word(session.Data,0x4e20)!=127 || queued.Message!=OriginalTextRecovery.Read(image,0x2b3))
+                throw new InvalidDataException("Unresolved future destination incorrectly prevented the native126 producer.");
+            dataBefore=session.Data.ToArray();recordsBefore=session.ItemRecords.ToDictionary(pair=>pair.Key,pair=>pair.Value.ToArray());
+            var deferredLevels=(LevelWorld)typeof(OpeningGameSession).GetField("levels",BindingFlags.Instance|BindingFlags.NonPublic)!.GetValue(session)!;
             bool refused = false;
-            try { session.UseBagComposition(handle); } catch (NotSupportedException) { refused = true; }
+            try
+            {
+                deferredLevels.RunAtomically(() => { deferredLevels.AdvancePlayerExpiry(ItemStore.Word(session.Data,0x4e1e));return 0; });
+            }
+            catch (NotSupportedException error) when(error.Message.Contains("without a resolved cache payload",StringComparison.Ordinal)) { refused = true; }
             if (!refused || !session.Data.SequenceEqual(dataBefore) || session.ItemRecords.Count != recordsBefore.Count ||
                 recordsBefore.Any(pair => !session.ItemRecords.TryGetValue(pair.Key, out byte[]? record) || !record.SequenceEqual(pair.Value)))
-                throw new InvalidDataException("Rune of Return mutated an unsupported or destination-ambiguous use.");
+                throw new InvalidDataException("Rune of Return unsupported expiry did not retain its atomic capability guard.");
         }
     }
 
