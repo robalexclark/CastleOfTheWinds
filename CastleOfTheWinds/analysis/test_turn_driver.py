@@ -293,16 +293,35 @@ class TurnDriverTest(unittest.TestCase):
                 if label=='scheduled-counter':
                     after=bytes.fromhex(native['state']['data']);self.assertEqual(struct.unpack_from('<H',after,0x4ce6)[0],0,'Direct93 must not insert a second timer.')
                 if label in ('scheduled','scheduled-counter'):self.compare(dict(operation='player-expiry',state=native['state'],input=dict(elapsed=10,animationClockCentiseconds=list(range(0,102400,100)))))
-        # Real map mutation precedes an unintegrated105; atomic refusal retains the
-        # nonempty cached floors, all original allocations and source context.
+        # Preserve the original RevealObjects→Identify input: real map mutation
+        # now precedes an actual pending selector, retaining source/cache ownership.
         raw=bytearray(template[:12])+bytearray(20);raw[10]=0x22
         struct.pack_into('<5H',raw,12,0x105c,0,0,0,0);struct.pack_into('<5H',raw,22,0x1069,0,0,0,0)
         candidate=dict(original,records=dict(original['records'],**{str(handle):raw.hex()}))
         self.compare(dict(operation='item-use-selection',state=candidate,input=dict(selectionIndex=7,animationClockCentiseconds=list(range(0,10000,100)))))
         struct.pack_into('<H',raw,26,10);candidate=dict(original,records=dict(original['records'],**{str(handle):raw.hex()}))
-        refused=self.managed_step(dict(operation='item-use-selection',state=candidate,input=dict(selectionIndex=7)))
+        pending=self.managed_step(dict(operation='item-use-selection',state=candidate,input=dict(selectionIndex=7)))
+        self.assertIsNone(pending['unsupported'])
+        pending_data=bytes.fromhex(pending['state']['data']);before_data=bytes.fromhex(candidate['data'])
+        self.assertEqual(struct.unpack_from('<H',pending_data,0x3d66)[0],15)
+        self.assertEqual(struct.unpack_from('<H',pending_data,0x4c28)[0],handle)
+        self.assertEqual(pending_data[0x3cfa:0x3cfe],before_data[0x3cfa:0x3cfe])
+        self.assertEqual(pending['state']['records'],candidate['records'])
+        self.assertEqual(pending['state']['levelCaches'],candidate['levelCaches'])
+        # Same state and selection, actual whole resource131 INIT and nativeCancel
+        # prove ordered map publication, modal return and normal consume/time tail.
+        native,_=self.compare(dict(operation='item-use-command',state=candidate,input=dict(selectionIndex=7)))
+        self.assertEqual(native['nativeEffectDispatches'],[92,105])
+        completed,_=self.compare(dict(operation='item-use-command',state=candidate,
+            input=dict(selectionIndex=7,cancelIdentify=True)))
+        self.assertNotIn(str(handle),completed['state']['records'])
+        # A SEPARATE genuinely unintegrated Light producer retains the original
+        # late-refusal atomic contract after the same real RevealObjects callback.
+        unknown_raw=bytearray(raw);struct.pack_into('<H',unknown_raw,26,1)
+        unknown=dict(candidate,records=dict(candidate['records'],**{str(handle):unknown_raw.hex()}))
+        refused=self.managed_step(dict(operation='item-use-selection',state=unknown,input=dict(selectionIndex=7)))
         self.assertIn('1080:070a',refused['unsupported'])
-        for field in ('data','records','nextHandle','levelCaches'):self.assertEqual(refused['state'].get(field),candidate.get(field))
+        for field in ('data','records','nextHandle','levelCaches'):self.assertEqual(refused['state'].get(field),unknown.get(field))
         self.assertEqual(refused['randomDraws'],[]);self.assertEqual(refused['messages'],[])
 
     def test_native_zero_type_expiry_remains_valid_scheduler_input(self):
