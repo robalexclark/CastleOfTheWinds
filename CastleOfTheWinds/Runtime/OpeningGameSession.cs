@@ -26,9 +26,10 @@ public sealed record BankDepositView(string Title, string Text, bool Deposited);
 public sealed record UseMenuView(ushort SelectionIndex, ushort Handle, string Name, bool Enabled);
 public sealed record QuantitySelectionView(ushort Handle, string Name, uint Maximum, string DefaultText);
 public sealed record JunkSaleView(ushort Handle, uint Price, string Title, string Text, bool IdentificationNotice);
+public sealed record MerchantPurchaseView(ushort Handle, uint Price, string Title, string Text);
 
 public sealed record OpeningSnapshot(short X, short Y, short Health, short MaximumHealth, short Mana, short MaximumMana,
-    ushort Level, uint Clock, int[] Calendar, int[] Attributes, bool Female, string Message, uint Wallet, uint Bank, MerchantView? Merchant, ItemView[] Bag, SpellView[] Spells, GearView[] Equipment, ushort Area, StoryView? Story, SpellChoiceView? SpellChoice, string? DeathReason, ItemView[] Ground, CastingView? Casting = null, PartOneEndingView? Ending = null, MerchantIdentificationView? Identification = null, ItemView[]? IdentifyTargets = null, ItemView[]? RemoveCurseTargets = null, ChurchView? Church = null, ContainerInventoryView? Container = null, BankDepositView? BankDeposit = null, JunkSaleView? JunkSale = null, UseMenuView[]? UseMenu = null, QuantitySelectionView? QuantitySelection = null);
+    ushort Level, uint Clock, int[] Calendar, int[] Attributes, bool Female, string Message, uint Wallet, uint Bank, MerchantView? Merchant, ItemView[] Bag, SpellView[] Spells, GearView[] Equipment, ushort Area, StoryView? Story, SpellChoiceView? SpellChoice, string? DeathReason, ItemView[] Ground, CastingView? Casting = null, PartOneEndingView? Ending = null, MerchantIdentificationView? Identification = null, ItemView[]? IdentifyTargets = null, ItemView[]? RemoveCurseTargets = null, ChurchView? Church = null, ContainerInventoryView? Container = null, BankDepositView? BankDeposit = null, JunkSaleView? JunkSale = null, UseMenuView[]? UseMenu = null, QuantitySelectionView? QuantitySelection = null, MerchantPurchaseView? Purchase = null);
 
 public sealed class OpeningGameSession
 {
@@ -72,6 +73,7 @@ public sealed class OpeningGameSession
     (ushort ServiceId, Func<OpeningSnapshot> Complete)? churchConfirmation;
     (ushort BaseCost, bool Deposited)? bankDeposit;
     (ushort Handle, uint Price, bool IdentificationNotice, bool RemoveOriginal)? junkSale;
+    (ushort Stock, ushort Handle, uint Price, bool RemoveOriginal)? purchase;
     (QuantitySelectionView View, Func<ushort, bool, OpeningSnapshot> Complete)? quantitySelection;
     internal (ushort Handle, bool RemoveOriginal)? LastQuantitySelection { get; private set; }
     readonly List<ushort> openContainers = [];
@@ -124,6 +126,7 @@ public sealed class OpeningGameSession
         if (bankDeposit is not null) throw new NotSupportedException("Resolve the bank dialog before continuing."); // recovery-guard: e1-bank-deposit
         if (quantitySelection is not null) throw new NotSupportedException("Resolve the quantity selection before continuing."); // recovery-guard: e1-container-transfer
         if (junkSale is not null) throw new NotSupportedException("Resolve the pending sale before continuing."); // recovery-guard: e1-town-merchant-dispatch
+        if (purchase is not null) throw new NotSupportedException("Resolve the native1020:13bf purchase decision before continuing."); // recovery-guard: e1-town-merchant-dispatch
     }
     internal Span<byte> Data => world.Player.Data;
     internal IReadOnlyDictionary<ushort, byte[]> ItemRecords => items.Records;
@@ -239,7 +242,7 @@ public sealed class OpeningGameSession
     public bool Supports(ushort action) => Supports(action, false);
     bool Supports(ushort action, bool queuedMovement)
     {
-        if (partOneEndingPhase is not null || churchOpen || bankDeposit is not null || junkSale is not null || quantitySelection is not null || !queuedMovement && casting is not null || story is not null && !(queuedMovement && levels.IsItemCommandInput) || merchantIdentification is not null || levels.HasSpellChoice || world.Player.Data[0x4eb6] == 4 || action is not (>= 1 and <= 10 or >= 43 and <= 50)) return false;
+        if (partOneEndingPhase is not null || churchOpen || bankDeposit is not null || junkSale is not null || purchase is not null || quantitySelection is not null || !queuedMovement && casting is not null || story is not null && !(queuedMovement && levels.IsItemCommandInput) || merchantIdentification is not null || levels.HasSpellChoice || world.Player.Data[0x4eb6] == 4 || action is not (>= 1 and <= 10 or >= 43 and <= 50)) return false;
         if (action is 9 or 10)
         {
             var stair = EvaluateStair(action);
@@ -284,6 +287,7 @@ public sealed class OpeningGameSession
         ushort previousChurchEnabledServices = churchEnabledServices;
         var previousChurchConfirmation = churchConfirmation;
         var previousJunkSale = junkSale;
+        var previousPurchase = purchase;
         var previousQuantitySelection = quantitySelection;
         var previousQuantityResult = LastQuantitySelection;
         var previousTransferTail = LastTransferTail;
@@ -312,6 +316,7 @@ public sealed class OpeningGameSession
             churchEnabledServices = previousChurchEnabledServices;
             churchConfirmation = previousChurchConfirmation;
             junkSale = previousJunkSale;
+            purchase = previousPurchase;
             quantitySelection = previousQuantitySelection;
             LastQuantitySelection = previousQuantityResult;
             LastTransferTail = previousTransferTail;
@@ -715,42 +720,56 @@ public sealed class OpeningGameSession
     }
     public OpeningSnapshot Buy(ushort handle)
     {
-        lock (gate)
+        lock (gate) return AtomicCommand(() =>
         {
-            return AtomicCommand(() =>
-            {
             RequireInput();
             ushort shop = Word(0x5ae);
             ushort stock = shop <= 7 ? Word(0x52e + shop * 14) : (ushort)0;
             if (stock == 0 || !items.Contents(stock).Contains(handle)) throw new ArgumentException("Select an item currently offered by this merchant.", nameof(handle));
+            LastTransferTail = null;
+            levels.ClearMessages();
             return BeginQuantitySelection(stock, handle, (selected, removeOriginal) =>
             {
-                uint price = BuyPrice(selected); var wallet = items.Wallet();
-                if (unchecked(CurrencyRules.WalletTotal(wallet) + wallet.Bank) < price) return SnapshotCore(OriginalTextRecovery.Read(image, 599));
-                // Validate the payment domain before changing ownership; the original caller also checks funds first.
-                if (price != 0 && !CurrencyRules.TryPay(wallet, price, out _)) throw new InvalidOperationException("Payment preflight disagrees with affordability.");
-                if (removeOriginal) items.Remove(stock, selected);
-                bool purchased = items.Append(items.PlayerSlot(13), selected);
-                if (!purchased)
-                {
-                    if (!items.Append(stock, selected, false)) throw new InvalidDataException("Original merchant restoration failed.");
-                }
-                else if (price != 0 && !items.Pay(price)) throw new InvalidDataException("Admitted purchase lost its funds.");
-                if (purchased)
-                {
-                    byte[] item = items.Record(selected);
-                    int knowledge = item[0] switch { 1 => 0x3d6c, 2 => 0x3d7c, 3 => 0x4100, 4 => 0x3d81, _ => -1 };
-                    if (knowledge >= 0)
-                    {
-                        knowledge += item[1] >> 3;
-                        Data[knowledge] |= (byte)(1 << (item[1] & 7));
-                    }
-                }
-                Advance(ActionCostRules.ScaleRatio(100, Word(0x4d16), Word(0x4d14)));
-                return SnapshotCore(purchased ? "Added to your bag." : "Your bag cannot hold that item.");
+                purchase = (stock, selected, BuyPrice(selected), removeOriginal);
+                return SnapshotCore("");
             });
-            });
-        }
+        });
+    }
+    public OpeningSnapshot ResolvePurchase(bool proceed)
+    {
+        lock (gate) return AtomicCommand(() =>
+        {
+            var pending = purchase ?? throw new ArgumentException("No purchase decision is pending.");
+            if (!proceed) { purchase = null; return SnapshotCore(""); }
+            ushort shop = Word(0x5ae);
+            if (shop > 7 || Word(0x52e + shop * 14) != pending.Stock || pending.RemoveOriginal && !items.Contents(pending.Stock).Contains(pending.Handle))
+                throw new ArgumentException("The pending item is no longer in this merchant's stock.");
+            var wallet = items.Wallet();
+            purchase = null;
+            if (unchecked(CurrencyRules.WalletTotal(wallet) + wallet.Bank) < pending.Price)
+                return SnapshotCore(OriginalTextRecovery.Read(image, 599));
+            if (pending.Price != 0 && !CurrencyRules.TryPay(wallet, pending.Price, out _)) throw new InvalidOperationException("Payment preflight disagrees with affordability.");
+            if (pending.RemoveOriginal) items.Remove(pending.Stock, pending.Handle);
+            List<string> notices = [];
+            ushort bag = items.PlayerSlot(13);
+            var admission = items.Admission(bag, pending.Handle);
+            void Notice(ushort id) => notices.Add(OriginalTextRecovery.Read(image, id) +
+                (id is 0x2bd or 0x2be ? ItemName(admission.FailedContainer) : ""));
+            bool purchased = items.Append(bag, pending.Handle, message: Notice);
+            if (!purchased)
+            {
+                if (!items.Append(pending.Stock, pending.Handle, false)) throw new InvalidDataException("Original merchant restoration failed.");
+            }
+            else
+            {
+                if (pending.Price != 0 && !items.Pay(pending.Price)) throw new InvalidDataException("Admitted purchase lost its funds.");
+                MerchantIdentificationRules.Apply(items.Record(pending.Handle), Data, 2);
+            }
+            PublishTransferTail(new(pending.Handle, "bag", true, pending.Stock, ItemStore.Word(items.Record(pending.Stock), 36), false, false));
+            Advance(ActionCostRules.ScaleRatio(100, Word(0x4d16), Word(0x4d14)));
+            if (levels.HasNearbyInterruptEntity()) levels.AppendMessage(0x3f8);
+            return SnapshotCore(string.Join("\r\n", notices));
+        });
     }
     bool CanSell(ushort handle)
     {
@@ -1052,13 +1071,13 @@ public sealed class OpeningGameSession
     }
     public OpeningSnapshot CloseContainer()
     {
-        lock (gate) { if (quantitySelection is not null) RequireInput(); openContainers.Clear(); return SnapshotCore(""); }
+        lock (gate) { if (quantitySelection is not null || purchase is not null) RequireInput(); openContainers.Clear(); return SnapshotCore(""); }
     }
     public OpeningSnapshot BackContainer()
     {
         lock (gate)
         {
-            if (quantitySelection is not null) RequireInput();
+            if (quantitySelection is not null || purchase is not null) RequireInput();
             if (openContainers.Count != 0) openContainers.RemoveAt(openContainers.Count - 1);
             return SnapshotCore("");
         }
@@ -2508,6 +2527,8 @@ public sealed class OpeningGameSession
                 throw new NotSupportedException("Resolve the quantity selection before saving."); // recovery-guard: e1-container-transfer
             if (junkSale is not null)
                 throw new NotSupportedException("Resolve the junk-store sale before saving."); // recovery-guard: e1-town-merchant-dispatch
+            if (purchase is not null)
+                throw new NotSupportedException("Resolve the native1020:13bf purchase decision before saving."); // recovery-guard: e1-town-merchant-dispatch
             if (story is not null || pendingStories.Count != 0)
                 throw new NotSupportedException("Saving while a story page is open is not covered by the native window-state fixtures.");
             if (casting is not null || levels.HasSpellChoice)
@@ -2605,6 +2626,8 @@ public sealed class OpeningGameSession
             bankDeposit is { } pendingBank ? new(OriginalTextRecovery.Read(image, 0x259), OriginalTextRecovery.Read(image, pendingBank.Deposited ? (ushort)0x25b : (ushort)0x25a), pendingBank.Deposited) : null,
             junkSale is { } pendingSale ? new(pendingSale.Handle, pendingSale.Price, OriginalTextRecovery.Read(image, 0x270),
                 pendingSale.IdentificationNotice ? ItemName(pendingSale.Handle) : string.Concat(OriginalTextRecovery.Read(image, 0x26e), " ", pendingSale.Price, " ", OriginalTextRecovery.Read(image, 0x272)),
-                pendingSale.IdentificationNotice) : null, ReadUseMenu(), quantitySelection?.View);
+                pendingSale.IdentificationNotice) : null, ReadUseMenu(), quantitySelection?.View,
+            purchase is { } pendingPurchase ? new(pendingPurchase.Handle, pendingPurchase.Price, OriginalTextRecovery.Read(image, 0x26f),
+                string.Concat(OriginalTextRecovery.Read(image, 0x26d), " ", pendingPurchase.Price, " ", OriginalTextRecovery.Read(image, 0x272))) : null);
     }
 }

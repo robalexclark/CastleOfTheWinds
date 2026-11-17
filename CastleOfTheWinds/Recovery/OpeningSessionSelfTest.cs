@@ -501,7 +501,8 @@ public static class OpeningSessionSelfTest
                 ?? throw new InvalidDataException($"The post-dungeon shop has no affordable listed item (type {merchant.Type}, wallet {returned.Wallet}, stock prices {string.Join(',', merchant.Stock.Select(item => item.Price))}).");
             uint walletBeforePurchase = returned.Wallet;
             int stockBeforePurchase = merchant.Stock.Length;
-            returned = restored.Buy(purchase.Handle);
+            restored.Buy(purchase.Handle);
+            returned = restored.ResolvePurchase(true);
             Require(returned.Bag.Any(item => item.Handle == purchase.Handle) && returned.Wallet == walletBeforePurchase - purchase.Price &&
                     returned.Merchant?.Stock.Length == stockBeforePurchase - 1,
                 "The post-dungeon shop purchase did not update inventory, wallet and stock.");
@@ -513,7 +514,8 @@ public static class OpeningSessionSelfTest
                 ItemStore.Put(restored.Data, 0x4de0, 1); ItemStore.Put(restored.Data, 0x4de2, 0x69);
                 ItemStore.Put(restored.Data, 0x4de4, 3); ItemStore.Put(restored.Data, 0x4de6, 0); ItemStore.Put(restored.Data, 0x4de8, 0);
                 restored.Data[0x4c56] = 11; restored.Data[0x4c57] = 4; restored.Data[0x4c58] = 0;
-                returned = restored.Buy(nextPurchase.Handle);
+                restored.Buy(nextPurchase.Handle);
+                returned = restored.ResolvePurchase(true);
                 Require(returned.Merchant is null && returned.Casting is { Phase: "target", SpellIndex: 3 } &&
                         returned.X == previousX && returned.Y == previousY && restored.Data[0x4eb6] == 1 &&
                         ItemStore.Word(restored.Data, 0x32c) == 0 && returned.Bag.Any(item => item.Handle == nextPurchase.Handle) &&

@@ -91,11 +91,15 @@ for action in (6,7,7): state=request('/api/games/'+merchant_id+'/move',{'action'
 assert state['wallet']==1500 and len(state['merchant']['stock'])==26
 for _ in range(3):
     state=request('/api/games/'+merchant_id+'/merchant/buy',{'handle':state['merchant']['stock'][0]['handle']})
+    assert state['purchase'] is not None
+    state=request('/api/games/'+merchant_id+'/merchant/buy/resolve',{'proceed':True})
 assert state['wallet']==240 and len(state['bag'])==3 and state['clock']==376
 request('/api/games/'+merchant_id+'/merchant/buy',{'handle':state['bag'][0]['handle']},400)
 request('/api/games/'+merchant_id+'/move',{'action':3},409)
 resume=request('/api/games/'+merchant_id)['state'];assert resume['bag']==state['bag'] and resume['merchant']==state['merchant']
 failed=request('/api/games/'+merchant_id+'/merchant/buy',{'handle':state['merchant']['stock'][0]['handle']})
+assert failed['purchase'] is not None
+failed=request('/api/games/'+merchant_id+'/merchant/buy/resolve',{'proceed':True})
 assert failed['wallet']==240 and failed['clock']==376 and len(failed['merchant']['stock'])==23
 closed=request('/api/games/'+merchant_id+'/merchant/close',{})
 assert (closed['x'],closed['y'],closed['clock'])==(11,18,401) and closed['merchant'] is None
@@ -107,7 +111,10 @@ def merchant_with_purchases():
     game=request('/api/games',{'attributes':[45]*4,'female':False,'startingSpell':5})
     prefix='/api/games/'+game['id']
     for action in (6,7,7): state=request(prefix+'/move',{'action':action})
-    for _ in range(3): state=request(prefix+'/merchant/buy',{'handle':state['merchant']['stock'][0]['handle']})
+    for _ in range(3):
+        state=request(prefix+'/merchant/buy',{'handle':state['merchant']['stock'][0]['handle']})
+        assert state['purchase'] is not None
+        state=request(prefix+'/merchant/buy/resolve',{'proceed':True})
     return prefix,state
 prefix,state=merchant_with_purchases();armor=state['bag'][0]['handle']
 state=request(prefix+'/merchant/sell',{'handle':armor})

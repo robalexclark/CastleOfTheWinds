@@ -1141,7 +1141,7 @@ class TurnDriverTest(unittest.TestCase):
         if request.get('operation') == 'item-use':
             self.assertEqual(native['oracleContract'], turn_driver.ITEM_USE_ORACLE_CONTRACT)
             self.assertFalse(native['oracleContract']['wholeNativeCommand'])
-        if request.get('operation') in ('merchant-sale','inventory-transfer'):
+        if request.get('operation') in ('merchant-sale','merchant-buy','inventory-transfer'):
             self.assertEqual(native.get('oracleContract'),'whole-native-1020:0ed0',
                              'A composed helper oracle cannot validate the whole transfer caller')
         managed = self.managed_step(managed_request or request)
@@ -2351,6 +2351,139 @@ class TurnDriverTest(unittest.TestCase):
                 struct.pack_into('<H',raw,43+index*5,child)
         raw[9]=(raw[9]|1) if known else (raw[9]&254);state['records'][str(handle)]=raw.hex()
         return state,handle
+
+    def retail_buy_state(self,shop):
+        state,_=self.junk_sale_state(6,1,True,shop=shop)
+        data=bytes.fromhex(state['data']);stock=struct.unpack_from('<H',data,0x52e+shop*14)[0]
+        raw=bytes.fromhex(state['records'][str(stock)])
+        offered=[struct.unpack_from('<H',raw,43+i*5)[0] for i in range(struct.unpack_from('<H',raw,36)[0])]
+        handle=next(h for h in offered if not bytes.fromhex(state['records'][str(h)])[9]&8)
+        return state,handle,stock
+
+    def test_retail_buy_whole_native_question_yes_no_pending_six_merchants(self):
+        for shop in (0,1,4,5,6,7):
+            state,handle,stock=self.retail_buy_state(shop)
+            data=bytearray.fromhex(state['data']);struct.pack_into('<I',data,0x4c62,100000)
+            state=dict(state,data=data.hex())
+            for proceed in (None,False,True):
+                with self.subTest(shop=shop,proceed=proceed):
+                    inputs=dict(handle=handle)
+                    if proceed is not None:inputs['proceed']=proceed
+                    request=dict(operation='merchant-buy',state=state,input=inputs)
+                    native,managed=self.compare(request,split_multiline_messages=True)
+                    self.assertEqual(managed['purchaseDialog'],native['purchaseDialog'])
+                    after=bytes.fromhex(native['state']['data'])
+                    dialog=native['purchaseDialog']
+                    self.assertEqual(dialog['pending'],proceed is None)
+                    self.assertEqual(dialog['answered'],proceed is not None)
+                    self.assertEqual(dialog['wholeCallerCompleted'],proceed is not None)
+                    self.assertTrue(dialog['text'])
+                    self.assertGreater(dialog['price'],0)
+                    self.assertEqual(dialog['reachedUiTail'],proceed is True)
+                    self.assertEqual(native['oracleContract'],'whole-native-1020:0ed0')
+                    if proceed is not True:
+                        self.assertEqual(after[0x3cfa:0x3cfe],data[0x3cfa:0x3cfe])
+                        self.assertEqual(native['randomDraws'],[])
+                        self.assertEqual(native['state']['records'],state['records'])
+                    else:
+                        self.assertGreater(struct.unpack_from('<I',after,0x3cfa)[0],struct.unpack_from('<I',data,0x3cfa)[0])
+                        finalstock=bytes.fromhex(native['state']['records'][str(stock)])
+                        remaining=[struct.unpack_from('<H',finalstock,43+i*5)[0]
+                            for i in range(struct.unpack_from('<H',finalstock,36)[0])]
+                        if handle in remaining:
+                            self.assertTrue(any('too heavy' in line.lower() for line in native['messages']))
+                        else:
+                            self.assertLess(struct.unpack_from('<I',after,0x4c62)[0],100000)
+
+    def test_retail_buy_last_stock_row_uses_native_signed_selection_clamp(self):
+        for shop in (0,1,4,5,6,7):
+            with self.subTest(shop=shop):
+                state,_,stock=self.retail_buy_state(shop)
+                data=bytearray.fromhex(state['data']);struct.pack_into('<I',data,0x4c62,100000)
+                state=dict(state,data=data.hex())
+                raw=bytes.fromhex(state['records'][str(stock)])
+                count=struct.unpack_from('<H',raw,36)[0]
+                quantity_rows=[i for i in range(count) if bytes.fromhex(state['records'][str(
+                    struct.unpack_from('<H',raw,43+i*5)[0])])[9]&8]
+                self.assertEqual(quantity_rows,[], 'Original generated stock unexpectedly requires a quantity decision')
+                handle=struct.unpack_from('<H',raw,43+(count-1)*5)[0]
+                # All generated stock rows in this bounded matrix are ordinary,
+                # so no unproven quantity-dialog decision is supplied.
+                self.assertFalse(bytes.fromhex(state['records'][str(handle)])[9]&8)
+                native,managed=self.compare(dict(operation='merchant-buy',state=state,input=dict(handle=handle,proceed=True)),
+                    split_multiline_messages=True)
+                self.assertEqual(managed['purchaseDialog'],native['purchaseDialog'])
+                self.assertTrue(native['purchaseDialog']['reachedUiTail'])
+                after=bytes.fromhex(native['state']['data'])
+                aftercount=native['purchaseDialog']['sourceCount']
+                expected=65535 if aftercount==0 else count-2 if count-1>=aftercount else count-1
+                self.assertEqual(struct.unpack_from('<H',after,0x4b6d)[0],expected)
+
+    def test_retail_buy_native_wallet_bank_insufficient_and_failed_capacity(self):
+        for mode in ('wallet','bank','insufficient','full-bag'):
+            with self.subTest(mode=mode):
+                state,handle,stock=self.retail_buy_state(1)
+                data=bytearray.fromhex(state['data']);struct.pack_into('<I',data,0x4c62,0)
+                state=dict(state,data=data.hex())
+                if mode=='wallet':
+                    state=step(dict(operation='currency-change',state=state,input=dict(mode='credit',index=3,amount=100)))['state']
+                elif mode in ('bank','full-bag'):
+                    struct.pack_into('<I',data,0x4c62,100000);state=dict(state,data=data.hex())
+                else:
+                    player=struct.unpack_from('<H',data,0x4dea)[0]
+                    inv=bytes.fromhex(state['records'][str(player)]);purse=struct.unpack_from('<H',inv,113)[0]
+                    raw=bytes.fromhex(state['records'][str(purse)])
+                    wallet=sum(struct.unpack_from('<I',bytes.fromhex(state['records'][str(struct.unpack_from('<H',raw,43+i*5)[0])]),18)[0]*10**i for i in range(4))
+                    state=step(dict(operation='currency-change',state=state,input=dict(mode='pay',amount=wallet)))['state']
+                before=bytes.fromhex(state['data'])
+                if mode=='full-bag':
+                    player=struct.unpack_from('<H',before,0x4dea)[0]
+                    inv=bytes.fromhex(state['records'][str(player)]);bag=struct.unpack_from('<H',inv,108)[0]
+                    raw=bytearray.fromhex(state['records'][str(bag)]);raw[20:28]=raw[12:20]
+                    state=dict(state,records=dict(state['records'],**{str(bag):raw.hex()}))
+                native,managed=self.compare(dict(operation='merchant-buy',state=state,input=dict(handle=handle,proceed=True)),
+                    split_multiline_messages=True)
+                self.assertEqual(managed['purchaseDialog'],native['purchaseDialog'])
+                after=bytes.fromhex(native['state']['data']);tail=mode!='insufficient'
+                self.assertEqual(native['purchaseDialog']['reachedUiTail'],tail)
+                self.assertEqual(struct.unpack_from('<I',after,0x3cfa)[0]>struct.unpack_from('<I',before,0x3cfa)[0],tail)
+                finalstock=bytes.fromhex(native['state']['records'][str(stock)])
+                remaining=[struct.unpack_from('<H',finalstock,43+i*5)[0] for i in range(struct.unpack_from('<H',finalstock,36)[0])]
+                self.assertEqual(handle in remaining,mode in ('insufficient','full-bag'))
+                if mode=='full-bag':self.assertTrue(any('too heavy' in text.lower() for text in native['messages']))
+                self.assertEqual(native['randomDraws'],[])
+
+    def test_retail_buy_runs_due_healing_after_pre_time_selection_tail(self):
+        for due in (False,True):
+            with self.subTest(due=due):
+                state,handle,stock=self.retail_buy_state(1)
+                data=bytearray.fromhex(state['data'])
+                struct.pack_into('<I',data,0x4c62,100000)
+                struct.pack_into('<H',data,0xb6,0)  # Original animation option OFF.
+                maximum=struct.unpack_from('<H',data,0x4cfe)[0]
+                struct.pack_into('<H',data,0x4cfc,max(1,maximum//2))
+                self.assertEqual(struct.unpack_from('<H',data,0x4154)[0],0)
+                # 02e4 consumes minute ticks, not centiseconds. Preserve the
+                # original non-due50-minute input, then cross a real minute.
+                struct.pack_into('<5H',data,0x4de0,1 if due else 50,100,20,8,0)
+                if due:data[0x4c56:0x4c59]=bytes((11,4,9))
+                state=dict(state,data=data.hex())
+                native,managed=self.compare(dict(operation='merchant-buy',state=state,input=dict(handle=handle,proceed=True)),
+                    split_multiline_messages=True)
+                self.assertEqual(managed['purchaseDialog'],native['purchaseDialog'])
+                after=bytes.fromhex(native['state']['data'])
+                if due:
+                    self.assertGreater(struct.unpack_from('<H',after,0x4cfc)[0],struct.unpack_from('<H',data,0x4cfc)[0])
+                    self.assertEqual(struct.unpack_from('<H',after,0x4de0)[0],0)
+                    self.assertTrue(any('feel' in line.lower() for line in native['messages'][1:]))
+                else:
+                    self.assertEqual(after[0x4de0:0x4dea],data[0x4de0:0x4dea])
+                    self.assertEqual(after[0x4cfc:0x4cfe],data[0x4cfc:0x4cfe])
+                self.assertEqual(struct.unpack_from('<I',after,0x3cfa)[0],struct.unpack_from('<I',data,0x3cfa)[0]+100)
+                count=struct.unpack_from('<H',bytes.fromhex(native['state']['records'][str(stock)]),36)[0]
+                self.assertEqual(native['purchaseDialog']['sourceCount'],count)
+                self.assertTrue(native['purchaseDialog']['reachedUiTail'])
+                self.assertEqual(native['randomDraws'],[])
 
     def test_retail_sale_whole_native_confirmation_yes_no_six_merchants(self):
         for shop,kind,subtype in ((0,6,1),(1,2,1),(4,10,1),(5,6,1),(6,3,1),(7,12,1)):

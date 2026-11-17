@@ -10,11 +10,16 @@ public static class MerchantSessionSelfTest
 {
     public static void Run(NeImage[] games)
     {
+        CheckPurchaseConfirmation(games[0]);
         var session = new OpeningGameSession(games[0], [45, 45, 45, 45]);
         foreach (ushort action in new ushort[] { 6, 7, 7 }) session.Move(action);
         var state = session.Snapshot();
         if (state.Merchant?.Stock.Length != 26 || state.Wallet != 1500) throw new InvalidOperationException("Merchant opening/starting credit failed.");
-        for (int i = 0; i < 3; i++) state = session.Buy(state.Merchant!.Stock[0].Handle);
+        for (int i = 0; i < 3; i++)
+        {
+            session.Buy(state.Merchant!.Stock[0].Handle);
+            state = session.ResolvePurchase(true);
+        }
         if (state.Bag.Length != 3 || state.Wallet != 240) throw new InvalidOperationException("Native first purchases differ.");
         ushort unavailable = state.Bag[0].Handle;
         bool rejected = false;
@@ -22,7 +27,8 @@ public static class MerchantSessionSelfTest
         if (!rejected || session.Snapshot().Wallet != 240) throw new InvalidOperationException("Duplicate purchase charged money.");
         // The fourth fixed item is unaffordable; original rejection consumes no clock or ownership change.
         uint clock = state.Clock; string beforeInsufficient = StateHash(session);
-        var insufficient = session.Buy(state.Merchant!.Stock[0].Handle);
+        session.Buy(state.Merchant!.Stock[0].Handle);
+        var insufficient = session.ResolvePurchase(true);
         if (insufficient.Clock != clock || insufficient.Wallet != 240 || insufficient.Merchant!.Stock.Length != 23 ||
             insufficient.Message != OriginalTextRecovery.Read(games[0], 599) || StateHash(session) != beforeInsufficient)
             throw new InvalidOperationException("Insufficient-funds refusal differs from native text or mutated trade state.");
@@ -33,7 +39,8 @@ public static class MerchantSessionSelfTest
         foreach (ushort action in new ushort[] { 6, 7, 7 }) blocked.Move(action);
         ushort first = blocked.Snapshot().Merchant!.Stock[0].Handle;
         ItemStore.Put32(blocked.ItemRecords[0x6002], 20, 0);
-        var failed = blocked.Buy(first);
+        blocked.Buy(first);
+        var failed = blocked.ResolvePurchase(true);
         if (failed.Wallet != 1500 || failed.Bag.Length != 0 || failed.Merchant!.Stock[^1].Handle != first || failed.Clock != 176)
             throw new InvalidOperationException("Failed insertion did not restore native stock order/time/funds.");
         blocked.CloseMerchant(); actual = StateHash(blocked);
@@ -41,7 +48,11 @@ public static class MerchantSessionSelfTest
             throw new InvalidOperationException($"Failed merchant insertion differs from native state: {actual}.");
         var sale = new OpeningGameSession(games[0], [45, 45, 45, 45]);
         foreach (ushort action in new ushort[] { 6, 7, 7 }) sale.Move(action);
-        for (int i = 0; i < 3; i++) sale.Buy(sale.Snapshot().Merchant!.Stock[0].Handle);
+        for (int i = 0; i < 3; i++)
+        {
+            sale.Buy(sale.Snapshot().Merchant!.Stock[0].Handle);
+            sale.ResolvePurchase(true);
+        }
         var sold = CompleteSale(sale, sale.Snapshot().Bag[0].Handle);
         if (sold.Wallet != 840 || sold.Bag.Length != 2 || sold.Merchant!.Stock.Length != 24 || sold.Clock != 476)
             throw new InvalidOperationException("Sale price/credit/time differs from native execution.");
@@ -50,7 +61,11 @@ public static class MerchantSessionSelfTest
             throw new InvalidOperationException($"Connected sale differs from native state: {actual}.");
         var overflow = new OpeningGameSession(games[0], [45, 45, 45, 45]);
         foreach (ushort action in new ushort[] { 6, 7, 7 }) overflow.Move(action);
-        for (int i = 0; i < 3; i++) overflow.Buy(overflow.Snapshot().Merchant!.Stock[0].Handle);
+        for (int i = 0; i < 3; i++)
+        {
+            overflow.Buy(overflow.Snapshot().Merchant!.Stock[0].Handle);
+            overflow.ResolvePurchase(true);
+        }
         ushort walletHandle = ItemStore.Word(overflow.ItemRecords[0x6000], 43 + 14 * 5);
         var walletRecord = overflow.ItemRecords[walletHandle];
         ItemStore.Put32(walletRecord, 20, ItemStore.Read32(walletRecord, 12));
@@ -60,7 +75,11 @@ public static class MerchantSessionSelfTest
             throw new InvalidOperationException("Sale credit did not expose the native loose-coin fallback/name/warning without increasing wallet funds.");
         var gear = new OpeningGameSession(games[0], [45, 45, 45, 45]);
         foreach (ushort action in new ushort[] { 6, 7, 7 }) gear.Move(action);
-        for (int i = 0; i < 3; i++) gear.Buy(gear.Snapshot().Merchant!.Stock[0].Handle);
+        for (int i = 0; i < 3; i++)
+        {
+            gear.Buy(gear.Snapshot().Merchant!.Stock[0].Handle);
+            gear.ResolvePurchase(true);
+        }
         ushort armor = gear.Snapshot().Bag[0].Handle;
         gear.Equip(armor);
         if (ItemStore.Word(gear.Data, 0x4d0e) != 6 || gear.Snapshot().Clock != 476) throw new InvalidOperationException("Armor activation differs.");
@@ -81,6 +100,68 @@ public static class MerchantSessionSelfTest
         UnidentifiedTransferCompositionMatchesNative(games[0]);
         MerchantIdentificationMatchesNative(games[0]);
         Console.WriteLine("PASS episode-one connected merchants: shop zero transactions, shop one event4 entry and native stock purchases, shop four event15 entry, mode-two stock and transactions, shop seven/five/six purchases and sales, twelve unidentified low-level transfer compositions (not whole public sale callers), and shop two confirmation/identification fee transactions match recovered native behavior.");
+    }
+    static void CheckPurchaseConfirmation(NeImage image)
+    {
+        OpeningGameSession OpenShop()
+        {
+            var opened = new OpeningGameSession(image, [45, 45, 45, 45], timeProvider: new PurchaseClock());
+            foreach (ushort action in new ushort[] { 6, 7, 7 }) opened.Move(action);
+            return opened;
+        }
+        void WritePrepared(string name, OpeningGameSession prepared)
+        {
+            if (Environment.GetEnvironmentVariable("COTW_PREPARED_ENDING_SAVE_PATH") is not { Length: > 0 } path) return;
+            string directory = Path.GetDirectoryName(Path.GetFullPath(path))!;
+            Directory.CreateDirectory(directory);
+            prepared.CloseMerchant();
+            File.WriteAllBytes(Path.Combine(directory, name), prepared.EncodeApplicationSave());
+        }
+        // Original town stock and starting credit; these temporary saves are component inputs, not campaign evidence.
+        var session = OpenShop();
+        WritePrepared("merchant-purchase.sav", OpenShop());
+        var poor = OpenShop();
+        var poorItems = (ItemStore)typeof(OpeningGameSession).GetField("items", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(poor)!;
+        if (!poorItems.Pay(1500) || poor.Snapshot().Wallet != 0 || poor.Snapshot().Bank != 0)
+            throw new InvalidDataException("Prepared purchase refusal did not exhaust the original starting credit.");
+        WritePrepared("merchant-purchase-insufficient.sav", poor);
+
+        var before = session.Snapshot();
+        var item = before.Merchant!.Stock.First(entry => entry.Price > 0 && entry.Price <= before.Wallet && (session.ItemRecords[entry.Handle][9] & 8) == 0);
+        string original = StateHash(session);
+        var pending = session.Buy(item.Handle);
+        if (pending.Purchase is not { } quote || quote.Handle != item.Handle || quote.Price != item.Price ||
+            quote.Title != OriginalTextRecovery.Read(image, 0x26f) || pending.Clock != before.Clock ||
+            pending.Wallet != before.Wallet || pending.Bank != before.Bank || StateHash(session) != original ||
+            session.Snapshot().Purchase != quote)
+            throw new InvalidDataException("Purchase quote changed ownership, funds or time, or did not survive a snapshot.");
+        byte[] pendingData = session.Data.ToArray();
+        var pendingRecords = session.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
+        foreach (Action invalid in new Action[] {
+            () => session.Buy(item.Handle), () => session.MovePlayerInput(5),
+            () => session.CloseMerchant(), () => session.EncodeApplicationSave() })
+        {
+            try { invalid(); throw new InvalidDataException("Pending purchase admitted another command."); }
+            catch (Exception error) when (error is ArgumentException or NotSupportedException) { }
+            if (!session.Data.SequenceEqual(pendingData) || session.ItemRecords.Count != pendingRecords.Count ||
+                pendingRecords.Any(pair => !session.ItemRecords.TryGetValue(pair.Key, out var record) || !record.SequenceEqual(pair.Value)) ||
+                session.Snapshot().Purchase != quote)
+                throw new InvalidDataException("Rejected purchase input changed the pending command or native state.");
+        }
+        var cancelled = session.ResolvePurchase(false);
+        if (cancelled.Purchase is not null || StateHash(session) != original)
+            throw new InvalidDataException("Purchase No changed ownership, funds or time.");
+        session.Buy(item.Handle);
+        var purchased = session.ResolvePurchase(true);
+        if (purchased.Purchase is not null || purchased.Wallet != before.Wallet - item.Price || purchased.Bank != before.Bank ||
+            purchased.Clock != before.Clock + 100 || purchased.Bag.All(entry => entry.Handle != item.Handle) ||
+            purchased.Merchant!.Stock.Any(entry => entry.Handle == item.Handle))
+            throw new InvalidDataException("Purchase Yes did not complete the quoted ownership, payment and time changes.");
+    }
+    sealed class PurchaseClock : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => new(1993, 8, 7, 14, 22, 9, TimeSpan.Zero);
+        public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
     }
     static OpeningSnapshot CompleteSale(OpeningGameSession session, ushort handle)
     {
@@ -169,7 +250,8 @@ public static class MerchantSessionSelfTest
             if (raw[0] != test.GetProperty("itemKind").GetByte() || raw[1] != test.GetProperty("itemSubtype").GetByte() ||
                 !raw.AsSpan().SequenceEqual(Convert.FromHexString(test.GetProperty("itemHex").GetString()!)))
                 throw new InvalidDataException($"Shop-{shop} purchase stock item {itemIndex} differs from the native builder.");
-            var purchased = session.Buy(item);
+            session.Buy(item);
+            var purchased = session.ResolvePurchase(true);
             int knowledgeOffset = test.GetProperty("knowledgeOffset").GetInt32();
             if (purchased.Wallet != test.GetProperty("wallet").GetUInt32() || purchased.Clock != test.GetProperty("clock").GetUInt32() ||
                 ItemStore.Read32(session.Data, 0x4eb2) != test.GetProperty("rng").GetUInt32() ||
@@ -223,7 +305,8 @@ public static class MerchantSessionSelfTest
             throw new InvalidOperationException("Opening event4 did not enter shop one with its native stock.");
         var items = (ItemStore)typeof(OpeningGameSession).GetField("items", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(session)!;
         ushort first = merchant.Stock[0].Handle;
-        state = session.Buy(first);
+        session.Buy(first);
+        state = session.ResolvePurchase(true);
         if (state.Wallet != 1084 || state.Bag.Length != 1 || state.Merchant?.Stock.Length != 14)
             throw new InvalidOperationException("Shop-one purchase differs from native pricing/payment/time state.");
         state = CompleteSale(session, first);
@@ -309,7 +392,8 @@ public static class MerchantSessionSelfTest
             throw new InvalidOperationException("Native event15 did not enter shop four with its exact stock and price.");
         var items = (ItemStore)typeof(OpeningGameSession).GetField("items", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(session)!;
         items.CreditAdmittedQuantity(0, 1500);
-        state = session.Buy(merchant.Stock[0].Handle);
+        session.Buy(merchant.Stock[0].Handle);
+        state = session.ResolvePurchase(true);
         if (state.Wallet != 375 || state.Bag.Length != 1 || state.Merchant?.Stock.Length != 13)
             throw new InvalidOperationException("Shop-four purchase differs from native pricing/payment/time state.");
         state = CompleteSale(session, state.Bag[0].Handle);

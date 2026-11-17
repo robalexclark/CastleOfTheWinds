@@ -512,7 +512,8 @@ def step(request):
         if 'inventoryWindowContext' in request else None)
     church_dialog = {'context':None,'enabled':{},'ended':False,'confirmationPending':False,
                      'confirmationIndex':0,'selector':None,'selectionIndex':0,'selectors':[]} if request.get('operation') in ('queued-movement','church-visit') else None
-    quantity_dialog=dict(context=None,core=False,started=False,ended=False,result=None,removeOriginal=False,text='',defaultText=None,callback=False) if request.get('operation') in ('inventory-transfer','merchant-sale','quantity-select') else None
+    purchase_dialog=dict(pending=False,answered=False,text=None,price=None,reachedUiTail=False,sourceCount=None) if request.get('operation')=='merchant-buy' else None
+    quantity_dialog=dict(context=None,core=False,started=False,ended=False,result=None,removeOriginal=False,text='',defaultText=None,callback=False) if request.get('operation') in ('inventory-transfer','merchant-sale','merchant-buy','quantity-select') else None
     window_callback_frames=[]
     window_callback_results=[]
     cpu.hook_del(env['hook_handle'])
@@ -615,6 +616,12 @@ def step(request):
         draws.append(draw)
 
     def hook(cpu, address, size, user):
+        if purchase_dialog is not None:
+            if address==segments[4]['address']+0x179f:purchase_dialog['reachedUiTail']=True
+            if address==segments[4]['address']+0x1913:
+                # Observe original source count before the scheduler can mutate it.
+                pointer=struct.unpack('<H',cpu.mem_read(0xd0000+purchase_dialog['stockHandle'],2))[0]
+                purchase_dialog['sourceCount']=struct.unpack('<H',cpu.mem_read(0xd0000+pointer+36,2))[0]
         nonlocal pending_spell_choice, selector_dialog
         nonlocal visibility_calls, refresh_calls, invalidation_calls, status_calls, sound_calls, drawing_calls, clock_index, animation_clock_calls, animation_pixel_calls, presentation_wait_skips
         nonlocal global_handle_next, queue_allocation_return
@@ -708,7 +715,7 @@ def step(request):
                 if handled is not None:
                     if name=='DEFWINDOWPROC':cpu.reg_write(UC_X86_REG_DX,0)
                     ret(*handled);return
-        if request.get('operation') in ('merchant-sale', 'inventory-transfer'):
+        if request.get('operation') in ('merchant-sale', 'merchant-buy', 'inventory-transfer'):
             imported = env['stubs'].get(address)
             if imported is not None and imported[0] == 3:
                 ordinal = imported[1]
@@ -1066,6 +1073,21 @@ def step(request):
                 pointer = text_selector * 16 + text_offset
                 messages.append(bytes(cpu.mem_read(pointer, min(4096, 0x100000 - pointer))).split(b'\0')[0].decode('latin1'))
                 style = struct.unpack('<H', cpu.mem_read(0xd0000 + sp + 4, 2))[0] & 0xf
+                if purchase_dialog is not None and style==4:
+                    caller=struct.unpack('<2H',cpu.mem_read(0xd0000+sp,4))
+                    if caller!=(0x13c4,segments[4]['address']>>4):
+                        raise NotImplementedError('Purchase question outside original1020:13bf')
+                    purchase_dialog['text']=messages[-1]
+                    purchase_dialog['price']=struct.unpack('<I',cpu.mem_read(0xd0000+cpu.reg_read(UC_X86_REG_BP)-6,4))[0]
+                    if 'proceed' not in request['input']:
+                        purchase_dialog['pending']=True
+                        purchase_dialog['context']=cpu.context_save()
+                        purchase_dialog['address']=address
+                        cpu.emu_stop()  # Retain original caller at its actual MessageBox boundary.
+                        return
+                    purchase_dialog['answered']=True
+                    ret(12,6 if request['input']['proceed'] else 7)
+                    return
                 if church_dialog is not None and church_dialog.get('activeCallback') and style == 4:
                     caller=struct.unpack('<2H',cpu.mem_read(0xd0000+sp,4))
                     if caller!=(0x1daf,segments[11]['address']>>4) or not 0xd3<=word(0xcc2)<=0xd6:
@@ -1348,6 +1370,33 @@ def step(request):
         x,y=(inputs['slot']%2*80+40,inputs['slot']//2*80+40) if destination=='belt' else (0,0)
         source_window=1 if origin=='hand' else 2 if origin=='bag' else 3
         env['call'](5,0x0ed0,[x,y,source_window])
+    elif operation=='merchant-buy':
+        inputs=request['input'];handle=inputs.get('handle');shop=word(0x5ae)
+        if (set(inputs)-{'handle','proceed','localDateTime'} or
+                type(handle)is not int or ('proceed'in inputs and type(inputs['proceed'])is not bool) or
+                shop not in (0,1,4,5,6,7) or data[0x4eb6]!=2):
+            raise ValueError('Buy requires actual retail stock and optional explicit yes/no decision')
+        stock=word(0x52e+shop*14);player=word(0x4dea)
+        if stock not in heap or player not in heap:raise ValueError('Buy requires actual stock and player')
+        def record_bytes(h):return bytes(cpu.mem_read(0xd0000+heap[h][0],heap[h][1]))
+        bag=struct.unpack_from('<H',record_bytes(player),108)[0]
+        if bag not in heap:raise ValueError('Buy requires an actual bag')
+        stock_raw=record_bytes(stock);count=struct.unpack_from('<H',stock_raw,36)[0]
+        children=[struct.unpack_from('<H',stock_raw,43+i*5)[0] for i in range(count)]
+        if children.count(handle)!=1:raise ValueError('Buy requires uniquely owned stock item')
+        purchase_dialog['stockHandle']=stock
+        selected=children.index(handle);rows=bytearray(34)
+        for index,owner in ((0,stock),(1,bag)):
+            offset=index*17;struct.pack_into('<H',rows,offset,index+2);rows[offset+10]=2;rows[offset+11]=1-index
+            struct.pack_into('<HH',rows,offset+13,selected if index==0 else 65535,owner)
+        for offset,value in {0x4b60:bytes(rows),0x4cbc:struct.pack('<H',2),0x4d88:struct.pack('<H',1),
+                0x4914:bytes(2),0x1c6:struct.pack('<H',selected),0x1c8:struct.pack('<H',selected),
+                0x4d8c:struct.pack('<H',handle),0x4ebc:struct.pack('<H',1)}.items():
+            cpu.mem_write(0xd0000+offset,value)
+        try:env['call'](5,0x0ed0,[0,0,2])
+        except RuntimeError:
+            if not purchase_dialog['pending'] or ((cpu.reg_read(UC_X86_REG_CS)<<4)+cpu.reg_read(UC_X86_REG_IP))!=purchase_dialog['address']:
+                raise
     elif operation == 'merchant-sale':
         handle = request['input'].get('handle')
         shop = word(0x5ae)
@@ -1844,7 +1893,7 @@ def step(request):
     if operation == 'item-use-command':result=whole_initial_result
     if operation == 'equipment-transfer': result = 0
     if operation in ('container-open', 'container-take', 'item-drop'): result = 0
-    if operation in ('merchant-close', 'bank-deposit', 'bank-visit', 'church-visit', 'merchant-sale', 'inventory-transfer'): result = 0
+    if operation in ('merchant-close', 'bank-deposit', 'bank-visit', 'church-visit', 'merchant-sale', 'merchant-buy', 'inventory-transfer'): result = 0
     if operation=='currency-change' and request['input']['mode']!='collect':result=0
     if operation=='quantity-select':result=quantity_dialog.get('restoreResult',quantity_dialog['result'] or 0)
     result_data = dict(state=output, result=result, messages=messages, randomDraws=draws,
@@ -1914,8 +1963,12 @@ def step(request):
     if inventory_windows is not None:
         result_data['inventoryWindowState']=dict(destroyed=inventory_windows.destroyed,callbacks=window_callback_results,
             windows={str(handle):window for handle,window in inventory_windows.windows.items()},selectionChecks=inventory_selection_checks)
-    if operation in ('merchant-sale', 'inventory-transfer'):
+    if operation in ('merchant-sale', 'merchant-buy', 'inventory-transfer'):
         result_data['oracleContract'] = 'whole-native-1020:0ed0'
+    if operation=='merchant-buy':
+        result_data['purchaseDialog']=dict(pending=purchase_dialog['pending'],answered=purchase_dialog['answered'],
+            text=purchase_dialog['text'],price=purchase_dialog['price'],reachedUiTail=purchase_dialog['reachedUiTail'],
+            sourceCount=purchase_dialog['sourceCount'],nativeEntry='1020:13bf',wholeCallerCompleted=not purchase_dialog['pending'])
     if operation=='merchant-sale':
         result_data['comparisonAdapterLimitations']=[MERCHANT_SALE_ADAPTER_LIMITATION]
     if magic_arrow_target is not None or request.get('operation') in ('item-use', 'item-use-selection', 'item-use-command') and request['input'].get('cancel'):

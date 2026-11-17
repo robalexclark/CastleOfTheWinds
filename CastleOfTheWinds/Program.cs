@@ -445,6 +445,14 @@ app.MapPost("/api/games/{id:guid}/merchant/buy", (Guid id, GamePurchase request)
     catch (ArgumentException ex) { return Results.BadRequest(new { Message = ex.Message }); }
     catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
 });
+app.MapPost("/api/games/{id:guid}/merchant/buy/resolve", (Guid id, GameIdentificationConfirmation request) =>
+{
+    if (!sessions.TryGetValue(id, out var session)) return Results.NotFound();
+    if (request.Proceed is null) return Results.BadRequest(new { Message = "Choose Yes or No." });
+    try { return Results.Ok(session.ResolvePurchase(request.Proceed.Value)); }
+    catch (ArgumentException ex) { return Results.BadRequest(new { Message = ex.Message }); }
+    catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
+});
 app.MapPost("/api/games/{id:guid}/merchant/sell", (Guid id, GamePurchase request) =>
 {
     if (!sessions.TryGetValue(id, out var session)) return Results.NotFound();

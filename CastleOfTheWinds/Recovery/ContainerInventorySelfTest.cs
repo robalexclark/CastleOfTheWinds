@@ -80,7 +80,8 @@ public static class ContainerInventorySelfTest
         try { shop.OpenContainer(handle); throw new InvalidDataException("Unpurchased stock container opened."); }
         catch (ArgumentException) { }
         Require(shop.Data.SequenceEqual(before), "Rejected stock opening changed gameplay state.");
-        var purchased = shop.Buy(handle);
+        shop.Buy(handle);
+        var purchased = shop.ResolvePurchase(true);
         Require(purchased.Bag.Single(item => item.Handle == handle).CanOpen && shop.OpenContainer(handle).Container?.Handle == handle,
             "Purchasing a stock container did not enable ordinary carried-container opening.");
         shop.CloseContainer(); shop.CloseMerchant(); shop.MovePlayerInput(7);

@@ -580,6 +580,63 @@ def learned_remove_curse_level_choice(base, prepared_save):
     return {'preparedComponent':True,'castingLevelChoiceResumedSelector':True,'levelUpManaRetained':True,'totalCastingTime':600,'additionalTimeAfterSelection':0,'freshProcessSaveLoad':True}
 
 
+def merchant_purchase(base, prepared_save, insufficient_save):
+    loaded=request(base,'/api/games/load',prepared_save,'application/octet-stream')
+    def enter_original_shop(game):
+        prefix='/api/games/'+game['id']; state=game['state']
+        scene=request(base,prefix+'/scene')['scene']
+        shop=next(obj['position'] for obj in scene['objects'] if obj['state'][5]>>2==3)
+        directions=((0,-1),(1,-1),(1,0),(1,1),(0,1),(-1,1),(-1,0),(-1,-1))
+        action=directions.index((shop['x']-state['x'],shop['y']-state['y']))+1
+        opened=request(base,prefix+'/move',{'action':action})
+        assert opened['merchant'] is not None and opened['merchant']['type']==0
+        return prefix,opened
+    prefix,initial=enter_original_shop(loaded)
+    source_state=request(base,'/__dev/games/'+loaded['id']+'/step-state')['state']
+    source_data=bytes.fromhex(source_state['data']); player=int.from_bytes(source_data[0x4dea:0x4dec],'little')
+    player_record=bytes.fromhex(source_state['records'][str(player)])
+    bag=int.from_bytes(player_record[43+13*5:45+13*5],'little')
+    initial=request(base,prefix+'/items/container/open',{'handle':bag})
+    assert initial['container']['handle']==bag
+    item=next(item for item in initial['merchant']['stock'] if 0<item['price']<=initial['wallet']+initial['bank'])
+    pending=request(base,prefix+'/merchant/buy',{'handle':item['handle']})
+    assert pending['purchase']['handle']==item['handle'] and pending['purchase']['price']==item['price']
+    assert pending['purchase']['title'] and pending['purchase']['text']
+    for field in ('clock','wallet','bank','bag','merchant'):assert pending[field]==initial[field],field
+    canonical=request(base,prefix)['state']; pending_dev=request(base,'/__dev/games/'+loaded['id']+'/step-state')['state']
+    for endpoint,body,status in (('/merchant/buy/resolve',{},400),('/merchant/close',{},409),('/items/container/close',{},409),('/items/container/back',{},409),('/merchant/buy',{'handle':item['handle']},409),('/move',{'action':1},409),('/save',None,409)):
+        try:request(base,prefix+endpoint,body)
+        except RuntimeError as error:assert isinstance(error.__cause__,urllib.error.HTTPError) and error.__cause__.code==status,(endpoint,str(error))
+        else:raise AssertionError('Purchase admitted invalid/pending input: '+endpoint)
+        assert request(base,prefix)['state']==canonical
+        assert request(base,'/__dev/games/'+loaded['id']+'/step-state')['state']==pending_dev
+    declined=request(base,prefix+'/merchant/buy/resolve',{'proceed':False})
+    assert declined['purchase'] is None
+    for field in ('clock','wallet','bank','bag','merchant'):assert declined[field]==initial[field],field
+    request(base,prefix+'/merchant/buy',{'handle':item['handle']})
+    purchased=request(base,prefix+'/merchant/buy/resolve',{'proceed':True})
+    assert purchased['purchase'] is None and purchased['clock']==initial['clock']+100
+    assert purchased['wallet']+purchased['bank']==initial['wallet']+initial['bank']-item['price']
+    assert any(bag_item['handle']==item['handle'] for bag_item in purchased['bag'])
+    closed=request(base,prefix+'/merchant/close',{})
+    saved=request(base,prefix+'/save',binary_response=True)
+    process,fresh_base=start_server()
+    try:
+        restored=request(fresh_base,'/api/games/load',saved,'application/octet-stream')['state']
+        for field in ('clock','wallet','bank','area'):assert restored[field]==closed[field],field
+        assert [entry['name'] for entry in restored['bag']]==[entry['name'] for entry in closed['bag']]
+    finally:stop_server(process)
+    poor=request(base,'/api/games/load',insufficient_save,'application/octet-stream')
+    poor_prefix,poor_initial=enter_original_shop(poor)
+    costly=next(item for item in poor_initial['merchant']['stock'] if item['price']>poor_initial['wallet']+poor_initial['bank'])
+    quote=request(base,poor_prefix+'/merchant/buy',{'handle':costly['handle']})
+    assert quote['purchase'] is not None
+    refused=request(base,poor_prefix+'/merchant/buy/resolve',{'proceed':True})
+    assert refused['purchase'] is None and refused['message']
+    for field in ('clock','wallet','bank','bag','merchant'):assert refused[field]==poor_initial[field],field
+    return {'preparedComponent':True,'quoteBeforePayment':True,'declineUnchanged':True,'acceptedPrice':item['price'],'acceptedTime':100,'insufficientFundsUnchanged':True,'freshProcessSaveLoad':True}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--prepared-save', type=Path,
@@ -595,6 +652,7 @@ def main():
     try:
         opening = opening_to_town(base)
         bank = bank_deposit(base, args.prepared_save.with_name('bank-deposit.sav').read_bytes())
+        purchase = merchant_purchase(base, args.prepared_save.with_name('merchant-purchase.sav').read_bytes(), args.prepared_save.with_name('merchant-purchase-insufficient.sav').read_bytes())
         junk = junk_store(base, args.prepared_save.with_name('junk-store.sav').read_bytes())
         containers = container_inventory(base, args.prepared_save.with_name('container-inventory.sav').read_bytes())
         cached_entry = cached_entry_choice(base, args.prepared_save.with_name('cached-entry-choice.sav').read_bytes())
@@ -628,6 +686,7 @@ def main():
             'originalItemRequests': item_requests,
             'bank': bank,
             'junkStore': junk,
+            'merchantPurchase': purchase,
             'preparedEnding': {
                 'page': ending['page']['id'], 'phase': ending['phase'],
                 'winnerText': ending['completed']['deathReason'],

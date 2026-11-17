@@ -1395,6 +1395,8 @@ def enter_area3():
                            predicate(records[entry['handle']]) and entry['price']<=state['wallet']),None)
                 if item is None:break
                 wallet=state['wallet'];state=request(prefix+'/merchant/buy',{'handle':item['handle']})
+                assert state['purchase'] is not None
+                state=request(prefix+'/merchant/buy/resolve',{'proceed':True})
                 if state['wallet']>=wallet:break
                 purchased_special=True
                 print('PUBLIC_STARTER_'+label,item['name'],item['price'])
@@ -1405,13 +1407,20 @@ def enter_area3():
                 item=next((entry for entry in state['merchant']['stock'] if entry['name'].endswith(name)),None)
                 if item is not None and item['price']<=state['wallet']:
                     state=request(prefix+'/merchant/buy',{'handle':item['handle']})
+                    assert state['purchase'] is not None
+                    state=request(prefix+'/merchant/buy/resolve',{'proceed':True})
         elif starter_weapon=='hammer':
             for name in ('Leather Armor','Hammer'):
                 item=next(item for item in state['merchant']['stock'] if item['name'].endswith(name))
                 state=request(prefix+'/merchant/buy',{'handle':item['handle']})
+                assert state['purchase'] is not None
+                state=request(prefix+'/merchant/buy/resolve',{'proceed':True})
             equipment=(('Leather Armor',0),('Hammer',2))
         else:
-            for item in state['merchant']['stock'][:3]: state=request(prefix+'/merchant/buy',{'handle':item['handle']})
+            for item in state['merchant']['stock'][:3]:
+                state=request(prefix+'/merchant/buy',{'handle':item['handle']})
+                assert state['purchase'] is not None
+                state=request(prefix+'/merchant/buy/resolve',{'proceed':True})
             equipment=(('Leather Armor',0),('Gauntlets',6),('Bracers',1))
         for name,slot in equipment:
             item=next((item for item in state['bag'] if item['name'].endswith(name)),None)
@@ -2103,6 +2112,8 @@ def shop_at_open_campaign_merchant(prefix,state):
                            entry['price']<=state['wallet']+state['bank']),None)
                 if item is None:break
                 funds=state['wallet']+state['bank'];state=request(prefix+'/merchant/buy',{'handle':item['handle']})
+                assert state['purchase'] is not None
+                state=request(prefix+'/merchant/buy/resolve',{'proceed':True})
                 if state['wallet']+state['bank']>=funds:break
                 bought.append(label)
         current_weapon=next((item for item in state['equipment'] if item['slot']==2),None)
@@ -2110,6 +2121,8 @@ def shop_at_open_campaign_merchant(prefix,state):
                      item['price']<=state['wallet']+state['bank']),None)
         if hammer is not None and (current_weapon is None or not current_weapon['name'].endswith('Hammer')):
             funds=state['wallet']+state['bank'];state=request(prefix+'/merchant/buy',{'handle':hammer['handle']})
+            assert state['purchase'] is not None
+            state=request(prefix+'/merchant/buy/resolve',{'proceed':True})
             if state['wallet']+state['bank']<funds:
                 if current_weapon is not None:state=request(prefix+'/equipment/unequip',{'slot':2})
                 bought_hammer=next(item for item in state['bag'] if item['name']==hammer['name'])
@@ -2124,6 +2137,8 @@ def shop_at_open_campaign_merchant(prefix,state):
             previous_armor_handle=current_armor['handle'] if current_armor else 0
             funds=state['wallet']+state['bank']
             state=request(prefix+'/merchant/buy',{'handle':armor['handle']})
+            assert state['purchase'] is not None
+            state=request(prefix+'/merchant/buy/resolve',{'proceed':True})
             if state['wallet']+state['bank']<funds:
                 if previous_armor_handle:state=request(prefix+'/equipment/unequip',{'slot':0})
                 state=request(prefix+'/equipment/equip',{'handle':armor['handle']})
