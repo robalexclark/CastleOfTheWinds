@@ -392,6 +392,37 @@ def fixed_zero_clock_cache(base, prepared_save):
     return {'preparedComponent':True,'ordinaryNorthConnectionReconstructed':True,'retainedObjectCount':object_count,'freshProcessSaveLoad':True}
 
 
+def opening_fixed_zero_clock_cache(base, prepared_save):
+    process,fresh_base=start_server()
+    try:
+        loaded=request(fresh_base,'/api/games/load',prepared_save,'application/octet-stream')
+        prefix='/api/games/'+loaded['id']; before=loaded['state']
+        assert before['area']==1
+        completed=request(fresh_base,prefix+'/move',{'action':1})
+        assert completed['area']==2 and completed['clock']>before['clock']
+        scene=request(fresh_base,prefix+'/scene')['scene']
+        state=request(fresh_base,'/__dev/games/'+loaded['id']+'/step-state')['state']
+        data=bytes.fromhex(state['data']); registry=int.from_bytes(data[0x4eba:0x4ebc],'little')
+        actor_count=int.from_bytes(bytes.fromhex(state['records'][str(registry)])[:2],'little')
+        assert actor_count>4
+        saved=request(fresh_base,prefix+'/save',binary_response=True)
+    finally:stop_server(process)
+    restored=request(base,'/api/games/load',saved,'application/octet-stream')
+    for field in ('area','clock','level','health','mana'):
+        assert restored['state'][field]==completed[field],field
+    after=request(base,'/api/games/'+restored['id']+'/scene')['scene']
+    def logical_scene(value):
+        value=json.loads(json.dumps(value)); handles={}
+        for obj in value['objects']:
+            for offset in (0,2):
+                handle=obj['state'][offset] | obj['state'][offset+1]<<8
+                logical=handles.setdefault(handle,len(handles)+1) if handle else 0
+                obj['state'][offset:offset+2]=[logical&255,logical>>8]
+        return value
+    assert logical_scene(after)==logical_scene(scene)
+    return {'preparedComponent':True,'ordinaryTownConnectionReconstructed':True,'retainedRegistryActors':actor_count,'freshProcessSaveLoad':True}
+
+
 def ordered_identify(base, prepared_save):
     outcomes=[]
     for cancel in (False,True):
@@ -567,6 +598,7 @@ def main():
         junk = junk_store(base, args.prepared_save.with_name('junk-store.sav').read_bytes())
         containers = container_inventory(base, args.prepared_save.with_name('container-inventory.sav').read_bytes())
         cached_entry = cached_entry_choice(base, args.prepared_save.with_name('cached-entry-choice.sav').read_bytes())
+        opening_zero_cache = opening_fixed_zero_clock_cache(base, args.prepared_save.with_name('opening-fixed-zero-clock-cache.sav').read_bytes())
         fixed_zero_cache = fixed_zero_clock_cache(base, args.prepared_save.with_name('fixed-zero-clock-cache.sav').read_bytes())
         zero_cache = zero_clock_cache(base, args.prepared_save.with_name('zero-clock-cache.sav').read_bytes())
         learned_curse_xp = learned_remove_curse_level_choice(base, args.prepared_save.with_name('learned-remove-curse-level-choice.sav').read_bytes())
@@ -592,6 +624,7 @@ def main():
             'cachedEntryChoice': cached_entry,
             'zeroClockCache': zero_cache,
             'fixedZeroClockCache': fixed_zero_cache,
+            'openingFixedZeroClockCache': opening_zero_cache,
             'originalItemRequests': item_requests,
             'bank': bank,
             'junkStore': junk,

@@ -2663,8 +2663,6 @@ internal sealed class LevelWorld
                     if (handle == 0) return 0;
                     if (!cache.TryGetValue(level, out var memoryStored)) throw new InvalidDataException("Memory level-cache handle has no session payload.");
                     uint memoryClock = RestoreCachedLevel(memoryStored);
-                    if (memoryClock == 0 && !IsProcedural(level) && !IsFixedCampaignDungeon(level) && !IsBurnedTown(level))
-                        throw new NotSupportedException("Native1050:0494 zero-timestamp loaded cache requires the1050:0694 fixed-map reconstruction continuation."); // recovery-guard: e1-level-cache-transition
                     cache.Remove(level); ItemStore.Put(Data, cacheOffset, 0); return memoryClock;
                 }
                 case LevelTransitionCall.LoadDisk:
@@ -2673,8 +2671,6 @@ internal sealed class LevelWorld
                     if (token == 0) return 0;
                     if (!diskCache.TryGetValue(token, out var diskStored)) throw new InvalidDataException("Temporary level-cache token has no session payload.");
                     uint diskClock = RestoreCachedLevel(diskStored);
-                    if (diskClock == 0 && !IsProcedural(level) && !IsFixedCampaignDungeon(level) && !IsBurnedTown(level))
-                        throw new NotSupportedException("Native1050:0494 zero-timestamp loaded cache requires the1050:0694 fixed-map reconstruction continuation."); // recovery-guard: e1-level-cache-transition
                     diskCache.Remove(token); ItemStore.Put(Data, cacheOffset, 0); return diskClock;
                 }
                 case LevelTransitionCall.Construct:
@@ -2683,7 +2679,7 @@ internal sealed class LevelWorld
                         var dungeon = DungeonLevelBuilder.Create(image, World, items, readLocalClock, startupTimeZone);
                         World = dungeon.World; handles = dungeon.Handles.ToDictionary(pair => pair.Key, pair => pair.Value); break;
                     }
-                    if (IsFixedCampaignDungeon(level) || IsBurnedTown(level))
+                    if (level <= 1 || IsFixedCampaignDungeon(level) || IsBurnedTown(level))
                     {
                         var dungeon = FixedCampaignDungeonBuilder.Create(image, World, items);
                         World = dungeon.World; handles = dungeon.Handles.ToDictionary(pair => pair.Key, pair => pair.Value); break;
@@ -2694,10 +2690,7 @@ internal sealed class LevelWorld
                         var encounter = SecondAreaBuilder.Create(image, World, items, ref random);
                         World = encounter.World; handles = encounter.Handles.ToDictionary(pair => pair.Key, pair => pair.Value); break;
                     }
-                    if (level != 1) throw new InvalidDataException("The initial town must restore from its cache.");
-                    var area = FirstAreaRecovery.Read(image); area.Map.CopyTo(Data, 0xce2);
-                    World = World with { Width = area.Width, Height = area.Height, MapObjects = area.Objects.ToDictionary(obj => obj.Index, obj => obj.State.ToArray()) };
-                    handles = area.Objects.ToDictionary(obj => obj.Index, _ => items.ReserveHandle()); WriteObjectTable(); break;
+                    throw new InvalidDataException("Unknown native1050:0694 level constructor."); // recovery-guard: e1-level-cache-transition
                 case LevelTransitionCall.Position:
                     Data.AsSpan(0x4d1c, 2).CopyTo(Data.AsSpan(0x4d1e)); Data[0x4d1d] = (byte)request.A; Data[0x4d1c] = (byte)request.B;
                     var entryPoint = new MapPosition((short)request.A, (short)request.B);

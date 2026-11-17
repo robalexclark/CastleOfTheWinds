@@ -14,17 +14,26 @@ public static class FixedCampaignDungeonRecovery
         int metadataOffset = 0x63 + level * 36;
         byte[] metadata = image.Data(image.Segments[10]);
         ushort type = BinaryWord(metadata, metadataOffset);
+        bool openingTown = level <= 1 && type == level;
         bool fixedDungeon = level is >= 7 and <= 9 && type == level - 3;
         bool burnedTown = level == 21 && type == 7;
-        if (!fixedDungeon && !burnedTown)
-            throw new NotSupportedException("Only fixed campaign levels 7, 8, 9 and the burned town are recovered.");
+        if (!openingTown && !fixedDungeon && !burnedTown)
+            throw new NotSupportedException("Native1050:0694 construction for this fixed area is not recovered."); // recovery-guard: e1-level-cache-transition
         short height = metadata[metadataOffset + 10], width = metadata[metadataOffset + 11];
-        byte[] source = image.Data(image.Segments[burnedTown ? 25 : level + 21]);
+        var segment = image.Segments[level switch { 0 => 24, 1 => 26, 21 => 25, _ => level + 21 }];
+        byte[] source = image.Data(segment);
+        if (source.Length < segment.MinimumAllocation) Array.Resize(ref source, segment.MinimumAllocation);
         var map = new byte[0x3000];
         int cells = height * 64;
         var objects = new List<SceneObject>();
         byte[] creatures = [];
-        if (level == 21)
+        if (openingTown)
+        {
+            CopyTerrain(source, level == 0 ? 0x15a : 0x119, cells, map);
+            ReadObjects(source, 0xb1, level == 0 ? 13 : 8, map, objects);
+            if (level == 0) MapMappingRules.Reveal(map, width, height, new(0, 0), image.Data(image.Segments[20]), true);
+        }
+        else if (level == 21)
         {
             CopyTerrain(source, 0xb1, cells, map);
             ReadObjects(source, 0x7b1, 6, map, objects);

@@ -9250,6 +9250,79 @@ class TurnDriverTest(unittest.TestCase):
                         self.compare(request,logical_heap_handles=True,allowed_data_differences=allowed,
                             normalize_bitmap_handles=True)
 
+    def test_zero_timestamp_opening_fixed_cache_construction_retains_restored_world(self):
+        with gzip.open(ROOT/'analysis/recovery/episode-1-global-cache-arena-regression.json.gz','rt') as stream:
+            original=json.load(stream)['state']
+        dungeon=step(dict(operation='level-enter',state=original,input=dict(level=6,entry=65535)))['state']
+        second=step(dict(operation='level-enter',state=dungeon,input=dict(level=2,entry=0)))['state']
+        first=step(dict(operation='level-enter',state=second,input=dict(level=1,entry=0)))['state']
+        for level in (0,1,2):
+            source=first if level in (0,2) else second
+            entry=0
+            for queued in (False,True):
+                control=None
+                for scenario in ('positive-memory','zero-memory-constructor','zero-disk-constructor',
+                                 'both-zero-constructor','zero-memory-positive-disk'):
+                    with self.subTest(level=level,queued=queued,scenario=scenario):
+                        data=bytearray.fromhex(source['data'])
+                        # Native preparation has process-local LOADBITMAP handles.
+                        # Start both headless processes without inherited GDI objects.
+                        data[0x4dee:0x4e1e]=bytes(48)
+                        now=struct.unpack_from('<I',data,0x3cfa)[0]
+                        base=bytes.fromhex(original['levelCaches']['memory'][str(level)])
+                        self.assertEqual(struct.unpack_from('<H',base,14)[0],0)
+                        def payload(timestamp,parameter):
+                            raw=bytearray(base)
+                            struct.pack_into('<I6H',raw,0,timestamp,3,64,parameter,0,0,int(queued))
+                            if queued: raw[16:16]=struct.pack('<7H',1,1,6,0,parameter,2,3)
+                            return raw.hex()
+                        caches=dict(source['levelCaches'],memory=dict(source['levelCaches']['memory']),disk={})
+                        caches['memory'][str(level)]=payload(now if scenario=='positive-memory' else 0,7)
+                        if scenario=='zero-disk-constructor':
+                            caches['memory'].pop(str(level))
+                            struct.pack_into('<H',data,0x3d8c+level*36,0)
+                        if scenario in ('zero-disk-constructor','both-zero-constructor','zero-memory-positive-disk'):
+                            struct.pack_into('<H',data,0x3d8e+level*36,1)
+                            caches.update(disk={'1':payload(now if scenario=='zero-memory-positive-disk' else 0,9)},
+                                          nextDiskCacheToken=2)
+                        request=dict(operation='level-enter',state=dict(source,data=data.hex(),levelCaches=caches),
+                            input=dict(level=level,entry=entry,localDateTime='1993-08-07T14:22:09+00:00'))
+                        native=step(request);after=bytes.fromhex(native['state']['data'])
+                        self.assertEqual(struct.unpack_from('<I',after,0x3cfa)[0],now)
+                        self.assertEqual(struct.unpack_from('<2H',after,0x3d8c+level*36),(0,0))
+                        self.assertNotIn(str(level),native['state']['levelCaches']['memory'])
+                        self.assertEqual(native['state']['levelCaches']['disk'],{})
+                        if scenario=='positive-memory': control=native
+                        elif scenario in ('zero-memory-constructor','zero-disk-constructor'):
+                            previous=bytes.fromhex(control['state']['data'])
+                            # Construction overlays terrain/descriptors but does not
+                            # release the restored table, registry, or object records.
+                            for index,handle in enumerate(struct.unpack_from('<256H',previous,0x4960)):
+                                if handle: self.assertEqual(struct.unpack_from('<H',after,0x4960+index*2)[0],handle)
+                            self.assertTrue(set(control['state']['records']).issubset(native['state']['records']))
+                            self.assertEqual(after[0x4eba:0x4ebc],previous[0x4eba:0x4ebc])
+                            if level==2:
+                                # 10d8:0025 writes terrain only; unlike the towns,
+                                # it does not reset inherited flags to six.
+                                inherited=[cell for cell in range(0xa00)
+                                    if previous[0xce3+cell*3] and
+                                    previous[0xce4+cell*3]==after[0xce4+cell*3]]
+                                self.assertTrue(inherited)
+                                for cell in inherited:
+                                    flag=0xce3+cell*3
+                                    self.assertEqual(after[flag]&previous[flag],previous[flag])
+                        if queued:
+                            pointer=struct.unpack_from('<H',after,0x4154)[0]
+                            pending=bytes.fromhex(native['state']['records'][str(pointer)])
+                            parameter=8 if caches['disk'] else 6
+                            self.assertEqual(struct.unpack_from('<5H',pending,4),(6,0,parameter,2,3))
+                        # Preserve the established entry GDI/CRT boundary; no new
+                        # exclusions for map, table, registry, queues or heap.
+                        allowed=tuple(range(0x4140,0x4144))
+                        if caches['disk']: allowed=(0x08fe,0x0a4e,0x0a4f,*allowed)
+                        self.compare(request,logical_heap_handles=True,allowed_data_differences=allowed,
+                            normalize_bitmap_handles=True)
+
     def test_zero_timestamp_memory_with_unresolved_disk_descriptor_refuses_atomically(self):
         with gzip.open(ROOT/'analysis/recovery/episode-1-global-cache-arena-regression.json.gz','rt') as stream:
             original=json.load(stream)['state']

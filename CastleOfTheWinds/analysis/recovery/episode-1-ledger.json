@@ -7463,7 +7463,11 @@
         "Runtime/DungeonTerrainBuilder.cs",
         "Runtime/FixedCampaignDungeonBuilder.cs",
         "Recovery/FixedCampaignDungeonRecovery.cs",
-        "Recovery/FixedCampaignDungeonSelfTest.cs"
+        "Recovery/FixedCampaignDungeonSelfTest.cs",
+        "Runtime/SecondAreaBuilder.cs",
+        "Recovery/SecondAreaRecovery.cs",
+        "Recovery/OpeningMapRecovery.cs",
+        "Recovery/ItemStoreSelfTest.cs"
       ],
       "owningTests": [
         "analysis/test_turn_driver.py",
@@ -7476,12 +7480,13 @@
         "ExpiringEffectSelfTest",
         "WorldEffectContinuationSelfTest",
         "analysis/check_public_chapters.py",
-        "FixedCampaignDungeonSelfTest"
+        "FixedCampaignDungeonSelfTest",
+        "ItemStoreSelfTest"
       ],
       "missingOperations": [
         "1050:0494 DS0486 procedural regeneration must discard memory/disk caches and construct; saved-clock stack locals are uninitialized on this branch, so caller/provenance evidence is still required before implementing its0714 continuation.",
         "1050:0714 ->1080:02e4/0332 interactive entry nested inside a Rune/PlayerExpiry callback, trapdoor1088:0b70 case11 or an already suspended scheduler still requires the owning outer native callback continuation; these compositions retain the existing experience-pause refusal before publication.",
-        "1050:0494 zero-clock restored construction for fixed town0/1 and area2 remains separate;1050:0694 fixed7/8/9/21 overlay is recovered. Fixed descriptor1088:0000 exhaustion returns0x1000 without a defined output pointer; recover caller stack provenance before admitting fewer free slots than descriptors. DS0486 regeneration remains separate.",
+        "Fixed descriptor1088:0000 exhaustion returns0x1000 without a defined output pointer; recover caller stack provenance before admitting fewer free slots than constructor descriptors/items. Original heap/OS allocation failure return0 in10d8:010e/0131 and underlying factories is not modelled by the successful managed allocator; DS0486 regeneration remains separate.",
         "1050:0494 fixed-area/story transition classes still have source/destination restrictions. Normal explicit procedural entries0..5 and random entryFFFF share recovered loader capabilities; remaining fixed destination constructors and story/input conditions require separate operation recovery."
       ],
       "owner": "recovery-maintainer",
@@ -7506,7 +7511,8 @@
         "2026-11-17: corrected full native execution atfdb11499 finished with exactly one failure: the pre-existing Rune-expiry negative asserted the obsolete phrase interactive entry continuation. The same input still refuses at Native1050:0714 outer callback continuation, and its original full-state/RNG atomicity assertions pass. Only the expected named-boundary text is updated; Rune entry is not admitted, the case is not retired and no gameplay code changes.",
         "2026-11-17: native1050:0494/1efc/2776 consumes a fully restored zero-clock memory cache, tries disk, then0694/0a3a if also zero. The second loader appends to the SAME4eba registry and retains the first map-object/queue allocations orphaned in the logical heap; the procedural constructor preserves loaded map indices, object handles, actors and local queue. Shared loader retains overwritten map records under original handles; generation accepts validated inherited objects with4960 free-list zero. Exact20-case matrix (positive, memory-zero, disk-zero, both-zero, memory-zero/positive-disk; queue/noqueue and explicit/random entry) compares full state/heap/cache/messages/ordered RNG at fixed local time. Existing disk CRT and entry GDI exclusions only. Composed ordinary-stair save/fresh-process load is component evidence, not campaign acceptance. Fixed-map zero-clock and regeneration guards remain. No fixture, admission or frozen-reservation change.",
         "The unchanged DungeonEntrySelfTest level5 zero-cache inputs reach the existing1050:0f16 all-exits-occupied retry: native cannot terminate there. They now assert the actual room-exit refusal with complete rollback. Direct Enter joins the existing RunAtomically transaction, preserving world/cache/heap and suppressing failed RNG traces. CanEnter remains capability preflight rather than predicting a terminating generation. No new input restriction or guard deletion.",
-        "2026-11-17: original0494 consumes zero-stamped memory/disk caches and calls0694 without a second world clear. Fixed7/8/9/21 construction now overlays only the native terrain/flags rows, retains third-byte map indices/padding and all inherited heap/table/registry/effect ownership, then allocates explicit descriptors from the live first-free table and consumes cached4960 handles. Overwritten map references do not free their old objects. Original area9 mode2 actor placement overwrites destination actor pointers while retaining previous registry actors; failed placement still registers the new unpositioned actor. Areas7/21 preserve26a6 reveal. Named exhaustion and other constructors remain limited; this does not complete the transition entry or additional campaigns."
+        "2026-11-17: original0494 consumes zero-stamped memory/disk caches and calls0694 without a second world clear. Fixed7/8/9/21 construction now overlays only the native terrain/flags rows, retains third-byte map indices/padding and all inherited heap/table/registry/effect ownership, then allocates explicit descriptors from the live first-free table and consumes cached4960 handles. Overwritten map references do not free their old objects. Original area9 mode2 actor placement overwrites destination actor pointers while retaining previous registry actors; failed placement still registers the new unpositioned actor. Areas7/21 preserve26a6 reveal. Named exhaustion and other constructors remain limited; this does not complete the transition entry or additional campaigns.",
+        "2026-11-17: remaining0694 fixed constructors0/1 now reuse the retained-world overlay with13/8 native descriptors; only0 receives26a6 reveal. Area2 native10d8:0019-002b overwrites terrain alone over0xa00 cells, preserving inherited flags/indices/padding outside its explicit descriptor. Its descriptor and sole fixed armor item use live first-free table slots and4960 reuse, retain displaced map-object allocations/contents, and append four mode2 actors through shared18fe placement with native collision semantics. Actor creation0 skips that actor; placementfailure still registers it. Insertionfailure cleanup releases item/container, clears contents and returns before actors; heap allocationfailure injection remains unmodelled rather than claimed equivalent. The post-load zero-clock refusal is removed because all shipped constructor classes now implement restoration fallback; regeneration/nested interactive callbacks remain explicit limits. No campaign or held-out completion claim."
       ]
     },
     {

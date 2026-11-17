@@ -4,10 +4,10 @@
     "contract": 78.5,
     "regression": 78.5,
     "evidence": 492,
-    "all": 750
+    "all": 900
   },
   "defaultBaselineSeconds": 62.625,
   "fullBaselineSeconds": 463.637,
   "headroomPercent": 25,
-  "notes": "Baseline checkpoint baseline-20261109.1 (commit 15a3bd2b132533bab03eed5186db7ebcee52a288), measured 2026-11-09. The canonical validator's all-suite interval was 463.637 seconds, including 37 recovery-gate tests, 3 effect-dispatch tests and the Release build. Release build had 0 warnings and 0 errors. Default: 230 groups in 62.625 seconds, under the 90.06-second budget. Limits provide at least 25% headroom. Full-suite budget updated from measured539.162s at9bc421a6 (managed209.975s,native312.563s,clean published/public checks included), to675s for25percent headroom. Test selection and other suite limits are unchanged."
+  "notes": "Baseline checkpoint baseline-20261109.1 (commit 15a3bd2b132533bab03eed5186db7ebcee52a288), measured 2026-11-09. The canonical validator's all-suite interval was 463.637 seconds, including 37 recovery-gate tests, 3 effect-dispatch tests and the Release build. Release build had 0 warnings and 0 errors. Default: 230 groups in 62.625 seconds, under the 90.06-second budget. Limits provide at least 25% headroom. Full-suite budget updated from measured539.162s at9bc421a6 (managed209.975s,native312.563s,clean published/public checks included), to675s for25percent headroom. Test selection and other suite limits are unchanged. Full-suite budget updated to900s on2026-11-17: clean d7814952 measured684.419s (managed205.343s,native446.828s); the additional opening-fixed30-case native matrix measures25.521s. The combined measured work projects about710s, so900s restores at least25percent headroom. The subsequent canonical report records the actual combined runtime. No test selection or default/contract/regression/evidence limit changed."
 }

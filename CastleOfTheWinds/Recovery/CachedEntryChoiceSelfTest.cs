@@ -105,6 +105,39 @@ public static class CachedEntryChoiceSelfTest
             fixedObjects.Count == fixedLoadedLevels.World.MapObjects.Count && fixedObjects.All(pair =>
                 fixedLoadedLevels.World.MapObjects.TryGetValue(pair.Key, out var record) && pair.Value.AsSpan().SequenceEqual(record)),
             "Fixed zero-clock reconstruction lost map objects, map bytes or clock across save/reload.");
+        session = OpeningGameSession.RestoreApplicationSave(games[0], save, timeProvider: new Clock());
+        levels = (LevelWorld)typeof(OpeningGameSession).GetField("levels", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(session)!;
+        levels.Enter(6, 0); levels.Enter(2, 0); levels.Enter(1, 1);
+        while (session.Snapshot().Story is not null) session.CloseStory();
+        exit = 0x3d92 + 36 + 4;
+        Require(session.Data[exit] == 0 && session.Data[exit + 2] == 2 && session.Data[exit + 3] == 0,
+            "Opening fixed-cache preparation lost the native town north connection.");
+        session.Data[0x4d1c] = 1; session.Data[0x4d1d] = session.Data[exit + 1];
+        memory = (Dictionary<ushort, byte[]>)typeof(LevelWorld).GetField("cache", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(levels)!;
+        byte[] encounterCache = memory[2].ToArray(); ItemStore.Put32(encounterCache, 0, 0); memory[2] = encounterCache;
+        validationHandle = 0x8000;
+        var encounter = LevelStorage.Decode(encounterCache, _ => validationHandle += 2, _ => { }, out _);
+        int inheritedActors = encounter.Objects.Values.Count(record => ItemStore.Word(record, 0) != 0);
+        int flagCell = Enumerable.Range(0, 40 * 64).First(cell => encounter.Map[cell * 3 + 1] != 0 && encounter.Map[cell * 3 + 2] == 0);
+        byte[] encounterSave = session.EncodeApplicationSave();
+        if (Environment.GetEnvironmentVariable("COTW_PREPARED_ENDING_SAVE_PATH") is { Length: > 0 } encounterPath)
+            File.WriteAllBytes(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(encounterPath))!, "opening-fixed-zero-clock-cache.sav"), encounterSave);
+        session = OpeningGameSession.RestoreApplicationSave(games[0], encounterSave, timeProvider: new Clock());
+        var encounterEntry = session.MovePlayerInput(1);
+        levels = (LevelWorld)typeof(OpeningGameSession).GetField("levels", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(session)!;
+        ushort registry = ItemStore.Word(session.Data, 0x4eba);
+        Require(encounterEntry.Area == 2 && inheritedActors > 0 && registry != 0 &&
+            ItemStore.Word(session.ItemRecords[registry], 0) >= inheritedActors + 4 &&
+            levels.World.MapObjects.Count >= encounter.Objects.Count + 2 &&
+            (session.Data[0xce2 + flagCell * 3 + 1] & encounter.Map[flagCell * 3 + 1]) == encounter.Map[flagCell * 3 + 1],
+            $"Area2 zero-clock entry lost inherited actors, objects or flags: area={encounterEntry.Area}, message={encounterEntry.Message}.");
+        byte[] encounterMap = session.Data.Slice(0xce2, 0x3000).ToArray();
+        int activeObjects = levels.World.MapObjects.Count;
+        var encounterLoaded = OpeningGameSession.RestoreApplicationSave(games[0], session.EncodeApplicationSave(), timeProvider: new Clock());
+        var encounterLoadedLevels = (LevelWorld)typeof(OpeningGameSession).GetField("levels", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(encounterLoaded)!;
+        Require(encounterLoaded.Snapshot().Area == 2 && encounterLoaded.Snapshot().Clock == encounterEntry.Clock &&
+            encounterMap.AsSpan().SequenceEqual(encounterLoaded.Data.Slice(0xce2, 0x3000)) && encounterLoadedLevels.World.MapObjects.Count == activeObjects,
+            "Opening fixed zero-clock reconstruction lost its map, object ownership or clock across save/reload.");
         Console.WriteLine("PASS prepared cached-entry stair: pending expiry ownership, spell selection, one caller time charge, zero-clock reconstruction and save/reload.");
     }
     sealed class Clock : TimeProvider

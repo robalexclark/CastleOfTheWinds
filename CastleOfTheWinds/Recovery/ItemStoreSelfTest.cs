@@ -212,7 +212,9 @@ public static class ItemStoreSelfTest
             return;
         }
         uint secondRandom = 0x12345678;
-        var second = SecondAreaBuilder.Create(games[0], levels.World, store, ref secondRandom);
+        // The native constructor golden follows0494/1af4's clear, not reconstruction over a loaded town.
+        levels.World.Player.Data.AsSpan(0xce2, 0x3000).Clear(); levels.World.Player.Data.AsSpan(0x4960, 512).Clear();
+        var second = SecondAreaBuilder.Create(games[0], levels.World with { MapObjects = new Dictionary<byte, byte[]>() }, store, ref secondRandom);
         using (var secondHash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256))
         {
             foreach (var (offset, length) in new (int, int)[] { (0x96, 2), (0x480, 4), (0xce2, 0x3000), (0x4960, 512), (0x4d1c, 4), (0x4de0, 10), (0x4eb6, 2), (0x4eba, 2), (0x4eb2, 4) })
