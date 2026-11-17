@@ -544,6 +544,66 @@ class TurnDriverTest(unittest.TestCase):
                     if cancel:self.assertEqual(native['oracleContract']['wholeTargetLifecycle'],False)
                     self.assertEqual(native['nativeAnimationClockCalls'],22 if effects==(100,100) else 11)
 
+    def test_ordered_item_learning_uses_native_properties_and_caller_tail(self):
+        cases=[(index,'new') for index in (0,17,31,32,35,0xffff)] + [(0,'known'),(0,'full'),(0xffff,'exhausted')]
+        for kind,subtype in ((1,2),(2,1)):
+            source,handle=self.inventory_transfer_state(kind,subtype)
+            source=step(dict(operation='inventory-transfer',state=source,input=dict(handle=handle,destination='hand')))['state']
+            for parameter,variant in cases:
+                with self.subTest(kind=kind,parameter=parameter,variant=variant):
+                    state=dict(source,records=dict(source['records']));data=bytearray.fromhex(state['data'])
+                    struct.pack_into('<H',data,0xb6,0);struct.pack_into('<10h',data,0x81c,*([-1]*10));struct.pack_into('<H',data,0x81a,0)
+                    for spell in range(36):data[0x63a+spell*12+4]=2 if variant=='exhausted' else 0xff
+                    if variant=='known':data[0x63a+parameter*12+4]=2
+                    if variant=='full':struct.pack_into('<10h',data,0x81c,*range(10));struct.pack_into('<H',data,0x81a,10)
+                    raw=bytearray.fromhex(state['records'][str(handle)])[:12]+bytearray([0x5a]*40);raw[10]=0x42
+                    raw[8]=0x44 if variant=='known' else 0x54
+                    struct.pack_into('<I',raw,2,0x89abcdef)
+                    name=state['nextHandle'];state['nextHandle']+=2;state['records'][str(name)]=b'Uncatalogued learning item\0'.hex();struct.pack_into('<H',raw,6,name)
+                    struct.pack_into('<5H',raw,12,0x1068,0,parameter,0x9876,0xabcd)
+                    struct.pack_into('<5H',raw,22,0x1065,0,0x1234,0x5678,0x9abc)
+                    state['data']=data.hex();state['records'][str(handle)]=raw.hex()
+                    native,managed=self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
+                    after=bytes.fromhex(native['state']['data']);selected=0 if parameter==0xffff else parameter
+                    if variant not in ('known','exhausted'):self.assertNotEqual(after[0x63a+selected*12+4],0xff)
+                    self.assertEqual(str(handle) in native['state']['records'],variant=='known')
+                    self.assertEqual(native['randomDraws'],[])
+                    self.assertEqual(struct.unpack_from('<I',after,0x3cfa)[0]-struct.unpack_from('<I',data,0x3cfa)[0],100)
+                    self.assertTrue(native['oracleContract']['wholeInitialCommand'])
+
+    def test_ordered_item_learning_cooldown_and_composed_returns(self):
+        cases=(('twice',[(104,17),(104,17)],{}),('scalar-first',[(101,0),(104,17)],{}),
+            ('healing-first',[(100,20),(104,17)],dict(animationClockCentiseconds=[0,100])),
+            ('target-first',[(105,3),(104,17)],dict(cancel=True)),
+            ('identify-first',[(105,10),(104,17)],dict(identifySelections=[None])),
+            ('identify-last',[(104,17),(105,10)],dict(identifySelections=[None])),
+            ('cooldown-equal',[(0x4068,17),(101,0)],{}),('cooldown-expired',[(0x4068,17),(101,0)],{}),
+            ('inactive',[(0x0068,17),(101,0)],{}))
+        for label,effects,extra in cases:
+            with self.subTest(case=label):
+                state,handle=self.inventory_transfer_state(2,1)
+                state=step(dict(operation='inventory-transfer',state=state,input=dict(handle=handle,destination='hand')))['state']
+                state=dict(state,records=dict(state['records']));data=bytearray.fromhex(state['data'])
+                struct.pack_into('<H',data,0xb6,int(label=='healing-first'));struct.pack_into('<HH',data,0x4cfc,20,100)
+                data[0x63a+17*12+4]=255;struct.pack_into('<10h',data,0x81c,*([-1]*10));struct.pack_into('<H',data,0x81a,0)
+                raw=bytearray.fromhex(state['records'][str(handle)])[:12]+bytearray(10*len(effects));raw[10]=len(effects)*17
+                now=struct.unpack_from('<I',data,0x3cfa)[0]
+                for i,(effect,parameter) in enumerate(effects):
+                    word=effect if label=='inactive' and i==0 else 0x1000|effect
+                    struct.pack_into('<5H',raw,12+i*10,word,8,parameter,0x9876 if effect==104 else 0,0xabcd if effect==104 else 0)
+                    if effect==0x4068:struct.pack_into('<I',raw,18+i*10,now if label=='cooldown-equal' else now-1)
+                state['data']=data.hex();state['records'][str(handle)]=raw.hex()
+                native,_=self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7,**extra)))
+                learned=bytes.fromhex(native['state']['data'])[0x63a+17*12+4]!=255
+                self.assertEqual(learned,label not in ('cooldown-equal','inactive'))
+        # Actual original belt owner/slot, not a fabricated bag-use command.
+        state,handle=self.inventory_transfer_state(1,2,with_belt=True)
+        state=step(dict(operation='inventory-transfer',state=state,input=dict(handle=handle,destination='belt',slot=0)))['state']
+        state=dict(state,records=dict(state['records']));raw=bytearray.fromhex(state['records'][str(handle)])
+        struct.pack_into('<5H',raw,12,0x1068,0,17,0xffff,0xffff);state['records'][str(handle)]=raw.hex()
+        data=bytearray.fromhex(state['data']);struct.pack_into('<H',data,0xb6,0);data[0x63a+17*12+4]=255;state['data']=data.hex()
+        self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=15)))
+
     def test_property_consumable_ordered_healing_ignores_factory_profile(self):
         source=dict(self.traces[0]['before'],records=dict(self.traces[0]['before']['records']))
         data=bytearray.fromhex(source['data']);struct.pack_into('<H',data,0x5ae,65535);struct.pack_into('<H',data,0xb6,0);source['data']=data.hex()

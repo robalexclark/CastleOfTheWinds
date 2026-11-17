@@ -7,6 +7,24 @@ internal static class WorldEffectQueue
 {
     const int QueuePointer = 0x4154, LocalEffect = 0x4de0, EntityList = 0x4eba;
 
+    // Native1080:0b72 calls10a8:0000 with Parameter only; no item/profile or expiry semantics here.
+    internal static void LearnSpell(byte[] data, NeImage image, ushort parameter, Action<string> emit)
+    {
+        if (parameter != ushort.MaxValue && parameter >= 36)
+            throw new NotSupportedException("Native10a8:0000 spell index beyond the shipped36-record table requires DS alias storage."); // recovery-guard: e1-item-record-admission
+        short[] slots = Enumerable.Range(0, 10).Select(index => unchecked((short)ItemStore.Word(data, 0x81c + index * 2))).ToArray();
+        var learning = SpellLearningRules.Learn(data.AsSpan(0x63a, 432), slots, unchecked((short)parameter), ItemStore.Word(data, 0x4d04));
+        if (learning.RefreshMenu)
+        {
+            for (int index = 0; index < slots.Length; index++) ItemStore.Put(data, 0x81c + index * 2, unchecked((ushort)slots[index]));
+            ItemStore.Put(data, 0x81a, checked((ushort)(Array.FindLastIndex(slots, slot => slot >= 0) + 1)));
+        }
+        if (learning.NewlyLearned)
+            emit(ProgressionTextRecovery.Read(image, new(ExperienceCall.LearnMessage, learning.NameId)));
+        else if (learning.Message != 0)
+            emit(OriginalTextRecovery.Read(image, learning.Message));
+    }
+
     internal static void RequireSupported(byte[] data, ItemStore items, NeImage image, bool canPauseExperience = false) => _ = Read(data, items, image, canPauseExperience);
 
     // Native 1080:0000 uses the same delta ordering and capacity growth for both queues.
@@ -360,17 +378,7 @@ internal static class WorldEffectQueue
             }
             if (effect.Type == 0x68)
             {
-                short[] slots = Enumerable.Range(0, 10).Select(index => unchecked((short)ItemStore.Word(data, 0x81c + index * 2))).ToArray();
-                var learning = SpellLearningRules.Learn(data.AsSpan(0x63a, 432), slots, unchecked((short)effect.Parameter), ItemStore.Word(data, 0x4d04));
-                if (learning.RefreshMenu)
-                {
-                    for (int index = 0; index < slots.Length; index++) ItemStore.Put(data, 0x81c + index * 2, unchecked((ushort)slots[index]));
-                    ItemStore.Put(data, 0x81a, checked((ushort)(Array.FindLastIndex(slots, slot => slot >= 0) + 1)));
-                }
-                if (learning.NewlyLearned)
-                    messages.Add(ProgressionTextRecovery.Read(image, new(ExperienceCall.LearnMessage, learning.NameId)));
-                else if (learning.Message != 0)
-                    messages.Add(OriginalTextRecovery.Read(image, learning.Message));
+                LearnSpell(data, image, effect.Parameter, messages.Add);
                 return;
             }
             if (effect.Type == 0x67)

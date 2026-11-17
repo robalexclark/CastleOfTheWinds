@@ -45,6 +45,7 @@ public static class OriginalItemFlowSelfTest
         CheckKindFiveDefaultNoop(games[0]);
         CheckKindFiveAtomicity(games[0]);
         CheckConsumableAtomicity(games[0]);
+        CheckOrderedLearning(games[0]);
         CheckKindFiveCommandBoundary(games[0]);
         CheckSavedWater(games[0]);
         Console.WriteLine("PASS original item flow: bag Use rejected, explicit fixed7 transfers/menu/consumption, bag-icon reverse cost and zero-time equipment eligibility.");
@@ -132,6 +133,58 @@ public static class OriginalItemFlowSelfTest
                 System.Text.Json.JsonSerializer.Serialize(session.StepCachePayloads)==caches&&session.Snapshot().Story is null&&session.Snapshot().Casting is null&&draws==0,"Late consumable refusal leaked state, cache, allocator, original record identity or RNG.");
         }
     }
+    static void CheckOrderedLearning(NeImage image)
+    {
+        var direct=new OpeningGameSession(image,[45,45,45,45],timeProvider:new Clock());
+        byte[] directData=direct.Data.ToArray();byte[] directBefore=directData.ToArray();int directMessages=0;
+        try { WorldEffectQueue.LearnSpell(directData, image, 36, _=>directMessages++);throw new InvalidDataException("Unrecovered spell-table alias was admitted."); }
+        catch (NotSupportedException error) { Require(error.Message.Contains("10a8:0000"),"Alias refusal lost its native operation."); }
+        Require(directData.SequenceEqual(directBefore)&&directMessages==0,"Direct learning alias refusal mutated state/messages.");
+        foreach (byte kind in new byte[] { 1, 2 })
+        foreach (bool lateUnsupported in new[] { false, true })
+        {
+            var session = new OpeningGameSession(image, [45,45,45,45], timeProvider: new Clock());
+            var items = (ItemStore)typeof(OpeningGameSession).GetField("items", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(session)!;
+            uint random = 0;
+            byte[] item = ConsumableItemFactoryRules.Create(new(64,kind,kind == 1 ? (byte)2 : (byte)1,0),
+                ItemDataRecovery.ReadBuilderSegment(image),session.Data.Slice(0x63a,432),ref random);
+            Array.Resize(ref item,42); item[10]=0x32; item[8]=0x54;
+            ItemStore.Put32(item,2,0x89abcdef);
+            ItemStore.Put(item,6,items.Allocate(System.Text.Encoding.Latin1.GetBytes("Uncatalogued learning item\0")));
+            ItemStore.Put(item,12,0x1068);ItemStore.Put(item,14,0);ItemStore.Put(item,16,17);ItemStore.Put(item,18,0x9876);ItemStore.Put(item,20,0xabcd);
+            ItemStore.Put(item,22,lateUnsupported ? (ushort)0x1069 : (ushort)0x1065);
+            ItemStore.Put(item,24,0);ItemStore.Put(item,26,1);ItemStore.Put(item,28,0);ItemStore.Put(item,30,0);
+            ushort handle=items.Allocate(item);Require(items.InsertPlayer(7,handle),"Learning source setup failed.");
+            ItemStore.Put(session.Data,0xb6,0);session.Data[0x63a+17*12+4]=255;
+            _=session.EncodeApplicationSave();
+            Require(session.Snapshot().UseMenu!.Single(entry=>entry.Handle==handle).Enabled,"Property learning was hidden by a factory admission.");
+            byte[] before=session.Data.ToArray();var refs=items.Records.ToDictionary(p=>p.Key,p=>p.Value);
+            var records=refs.ToDictionary(p=>p.Key,p=>p.Value.ToArray());ushort next=session.NextHandle;
+            string caches=System.Text.Json.JsonSerializer.Serialize(session.StepCachePayloads);
+            int draws=0;var old=OriginalRandomRules.Trace;OriginalRandomRules.Trace=(_,_,_)=>draws++;
+            try
+            {
+                if (lateUnsupported)
+                {
+                    try { session.UseSelection(7);throw new InvalidDataException("Unintegrated Light producer was admitted."); }
+                    catch (NotSupportedException error) { Require(error.Message.Contains("01e0"),"Late refusal did not name its native operation."); }
+                    Require(session.Data.SequenceEqual(before) && session.NextHandle==next && session.Snapshot().Casting is null && session.Snapshot().Story is null &&
+                        items.Records.Count==records.Count && records.All(p=>items.Records[p.Key].SequenceEqual(p.Value) && ReferenceEquals(items.Records[p.Key],refs[p.Key])) &&
+                        caches==System.Text.Json.JsonSerializer.Serialize(session.StepCachePayloads) && draws==0,
+                        "Late unsupported producer leaked learning/menu/heap/cache/presentation or RNG.");
+                }
+                else
+                {
+                    var result=session.UseSelection(7);
+                    Require(session.Data[0x63a+17*12+4]!=255 && !session.ItemRecords.ContainsKey(handle) &&
+                        ItemStore.Word(session.Data,0x4c28)==0 && result.Casting is null && draws==0,
+                        "Ordered learning did not learn, consume and finish once.");
+                }
+            }
+            finally { OriginalRandomRules.Trace=old; }
+        }
+    }
+
     static void CheckSavedWater(NeImage image)
     {
         var session=new OpeningGameSession(image,[45,45,45,45],timeProvider:new Clock());

@@ -1919,7 +1919,7 @@ public static class HealingItemUseSelfTest
         byte[] dataBefore = guardedSession.Data.ToArray(); var recordsBefore = guardedSession.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
         bool refused = false;
         try { UseComponentItem(guardedSession, malformedHandle); }
-        catch (NotSupportedException error) when (error.Message == "This item-use effect is still being reconstructed.") { refused = true; }
+        catch (NotSupportedException error) when (error.Message.Contains("1078:0a94",StringComparison.Ordinal)) { refused = true; }
         bool nameRefused = false;
         try { guardedSession.SnapshotBagComposition(); }
         catch (NotSupportedException error) when (error.Message.Contains("1078:0a94",StringComparison.Ordinal)) { nameRefused = true; }
