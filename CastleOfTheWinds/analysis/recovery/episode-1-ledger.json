@@ -7460,7 +7460,10 @@
         "analysis/check_public_chapters.py",
         "Runtime/ItemStore.cs",
         "Runtime/DungeonLevelBuilder.cs",
-        "Runtime/DungeonTerrainBuilder.cs"
+        "Runtime/DungeonTerrainBuilder.cs",
+        "Runtime/FixedCampaignDungeonBuilder.cs",
+        "Recovery/FixedCampaignDungeonRecovery.cs",
+        "Recovery/FixedCampaignDungeonSelfTest.cs"
       ],
       "owningTests": [
         "analysis/test_turn_driver.py",
@@ -7472,12 +7475,13 @@
         "CachedEntryChoiceSelfTest",
         "ExpiringEffectSelfTest",
         "WorldEffectContinuationSelfTest",
-        "analysis/check_public_chapters.py"
+        "analysis/check_public_chapters.py",
+        "FixedCampaignDungeonSelfTest"
       ],
       "missingOperations": [
         "1050:0494 DS0486 procedural regeneration must discard memory/disk caches and construct; saved-clock stack locals are uninitialized on this branch, so caller/provenance evidence is still required before implementing its0714 continuation.",
         "1050:0714 ->1080:02e4/0332 interactive entry nested inside a Rune/PlayerExpiry callback, trapdoor1088:0b70 case11 or an already suspended scheduler still requires the owning outer native callback continuation; these compositions retain the existing experience-pause refusal before publication.",
-        "1050:0494 fixed-map loaded-cache clock0 requires1050:0694 fixed construction over the restored nonempty world; fixed builders still require fresh state. Procedural1050:0a3a fallback is recovered, but DS0486 regeneration is separate.",
+        "1050:0494 zero-clock restored construction for fixed town0/1 and area2 remains separate;1050:0694 fixed7/8/9/21 overlay is recovered. Fixed descriptor1088:0000 exhaustion returns0x1000 without a defined output pointer; recover caller stack provenance before admitting fewer free slots than descriptors. DS0486 regeneration remains separate.",
         "1050:0494 fixed-area/story transition classes still have source/destination restrictions. Normal explicit procedural entries0..5 and random entryFFFF share recovered loader capabilities; remaining fixed destination constructors and story/input conditions require separate operation recovery."
       ],
       "owner": "recovery-maintainer",
@@ -7501,7 +7505,8 @@
         "2026-11-17: the first canonical native run after7dd5f794 exposed a harness protocol regression: the new1398 hooks indexed request.operation even though ordinary turns may omit it. Existing trace0 reproduces KeyError(operation) at the hook before correction. Both hooks now use the existing default-turn semantics; a regression compares complete native and managed outputs for omitted versus explicit turn. The failed run and termination report are preserved under /tmp; no input/corpus/fixture retirement, replacement, output normalization or gameplay rule change was used.",
         "2026-11-17: corrected full native execution atfdb11499 finished with exactly one failure: the pre-existing Rune-expiry negative asserted the obsolete phrase interactive entry continuation. The same input still refuses at Native1050:0714 outer callback continuation, and its original full-state/RNG atomicity assertions pass. Only the expected named-boundary text is updated; Rune entry is not admitted, the case is not retired and no gameplay code changes.",
         "2026-11-17: native1050:0494/1efc/2776 consumes a fully restored zero-clock memory cache, tries disk, then0694/0a3a if also zero. The second loader appends to the SAME4eba registry and retains the first map-object/queue allocations orphaned in the logical heap; the procedural constructor preserves loaded map indices, object handles, actors and local queue. Shared loader retains overwritten map records under original handles; generation accepts validated inherited objects with4960 free-list zero. Exact20-case matrix (positive, memory-zero, disk-zero, both-zero, memory-zero/positive-disk; queue/noqueue and explicit/random entry) compares full state/heap/cache/messages/ordered RNG at fixed local time. Existing disk CRT and entry GDI exclusions only. Composed ordinary-stair save/fresh-process load is component evidence, not campaign acceptance. Fixed-map zero-clock and regeneration guards remain. No fixture, admission or frozen-reservation change.",
-        "The unchanged DungeonEntrySelfTest level5 zero-cache inputs reach the existing1050:0f16 all-exits-occupied retry: native cannot terminate there. They now assert the actual room-exit refusal with complete rollback. Direct Enter joins the existing RunAtomically transaction, preserving world/cache/heap and suppressing failed RNG traces. CanEnter remains capability preflight rather than predicting a terminating generation. No new input restriction or guard deletion."
+        "The unchanged DungeonEntrySelfTest level5 zero-cache inputs reach the existing1050:0f16 all-exits-occupied retry: native cannot terminate there. They now assert the actual room-exit refusal with complete rollback. Direct Enter joins the existing RunAtomically transaction, preserving world/cache/heap and suppressing failed RNG traces. CanEnter remains capability preflight rather than predicting a terminating generation. No new input restriction or guard deletion.",
+        "2026-11-17: original0494 consumes zero-stamped memory/disk caches and calls0694 without a second world clear. Fixed7/8/9/21 construction now overlays only the native terrain/flags rows, retains third-byte map indices/padding and all inherited heap/table/registry/effect ownership, then allocates explicit descriptors from the live first-free table and consumes cached4960 handles. Overwritten map references do not free their old objects. Original area9 mode2 actor placement overwrites destination actor pointers while retaining previous registry actors; failed placement still registers the new unpositioned actor. Areas7/21 preserve26a6 reveal. Named exhaustion and other constructors remain limited; this does not complete the transition entry or additional campaigns."
       ]
     },
     {

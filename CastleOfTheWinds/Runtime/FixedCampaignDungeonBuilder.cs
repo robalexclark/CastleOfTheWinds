@@ -10,21 +10,25 @@ internal static class FixedCampaignDungeonBuilder
     {
         byte[] data = current.Player.Data; ushort level = ItemStore.Word(data, 0x96);
         var recovered = FixedCampaignDungeonRecovery.Read(image, level);
-        if (current.MapObjects.Count != 0 || ItemStore.Word(data, 0x4eba) != 0 || data.AsSpan(0xce2, 0x3000).ContainsAnyExcept((byte)0) ||
-            data.AsSpan(0x4960, 512).ContainsAnyExcept((byte)0))
-            throw new ArgumentException("Fixed dungeon construction requires an empty map and object table.");
         if (ItemStore.Word(data, 0x482) != recovered.Width || ItemStore.Word(data, 0x480) != recovered.Height)
             throw new InvalidDataException("Fixed dungeon dimensions differ from the original level metadata.");
+        if (255 - current.MapObjects.Count < recovered.Objects.Length)
+            throw new NotSupportedException("Native fixed constructor1088:0000 exhaustion leaves its descriptor destination undefined."); // recovery-guard: e1-level-cache-transition
 
-        recovered.Map.CopyTo(data, 0xce2);
-        var objects = new Dictionary<byte, byte[]>(); var handles = new Dictionary<byte, ushort>();
+        // Native0694 overlays a zero-clock restored world without clearing its object indices or heap.
+        for (int cell = 0; cell < recovered.Height * 64; cell++)
+            recovered.Map.AsSpan(cell * 3, 2).CopyTo(data.AsSpan(0xce2 + cell * 3));
+        var objects = current.MapObjects.ToDictionary(pair => pair.Key, pair => pair.Value);
+        var handles = objects.Keys.ToDictionary(index => index, index => ItemStore.Word(data, 0x4960 + index * 2));
         foreach (var entry in recovered.Objects)
         {
             var occupied = new bool[256]; foreach (byte occupiedIndex in objects.Keys) occupied[occupiedIndex] = true;
             byte index = MapObjectAllocation.FindFreeSlot(occupied);
-            if (index != entry.Index) throw new InvalidDataException("Fixed dungeon object allocation order differs from the native table.");
             objects.Add(index, entry.State.ToArray());
-            ushort handle = items.ReserveHandle(); handles.Add(index, handle); ItemStore.Put(data, 0x4960 + index * 2, handle);
+            ushort handle = ItemStore.Word(data, 0x4960);
+            if (handle == 0) handle = items.ReserveHandle(); else ItemStore.Put(data, 0x4960, 0);
+            handles.Add(index, handle); ItemStore.Put(data, 0x4960 + index * 2, handle);
+            data[0xce4 + (entry.Position.Y * 64 + entry.Position.X) * 3] = index;
         }
 
         uint random = ItemStore.Read32(data, 0x4eb2);
@@ -43,8 +47,7 @@ internal static class FixedCampaignDungeonBuilder
                     items.Allocate, items.CreateContainer, (container, child) => items.Append(container, child, false), items.Free,
                     factory.Create, (ref uint state) => ThiefInventoryFactory.Create(items, definitions, ref state));
                 if (actor == 0) continue;
-                if (!EntityPlacementBuilder.PlaceUnpositioned(data, items, objects, handles, actor, position, directions))
-                    throw new InvalidDataException("Fixed dungeon creature placement failed at its original coordinate.");
+                _ = EntityPlacementBuilder.PlaceUnpositioned(data, items, objects, handles, actor, position, directions, allowNativeCollision: true);
                 items.Record(actor)[10] &= 0xfe;
                 items.RegisterEntity(actor);
             }

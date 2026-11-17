@@ -2663,7 +2663,7 @@ internal sealed class LevelWorld
                     if (handle == 0) return 0;
                     if (!cache.TryGetValue(level, out var memoryStored)) throw new InvalidDataException("Memory level-cache handle has no session payload.");
                     uint memoryClock = RestoreCachedLevel(memoryStored);
-                    if (memoryClock == 0 && !IsProcedural(level))
+                    if (memoryClock == 0 && !IsProcedural(level) && !IsFixedCampaignDungeon(level) && !IsBurnedTown(level))
                         throw new NotSupportedException("Native1050:0494 zero-timestamp loaded cache requires the1050:0694 fixed-map reconstruction continuation."); // recovery-guard: e1-level-cache-transition
                     cache.Remove(level); ItemStore.Put(Data, cacheOffset, 0); return memoryClock;
                 }
@@ -2673,7 +2673,7 @@ internal sealed class LevelWorld
                     if (token == 0) return 0;
                     if (!diskCache.TryGetValue(token, out var diskStored)) throw new InvalidDataException("Temporary level-cache token has no session payload.");
                     uint diskClock = RestoreCachedLevel(diskStored);
-                    if (diskClock == 0 && !IsProcedural(level))
+                    if (diskClock == 0 && !IsProcedural(level) && !IsFixedCampaignDungeon(level) && !IsBurnedTown(level))
                         throw new NotSupportedException("Native1050:0494 zero-timestamp loaded cache requires the1050:0694 fixed-map reconstruction continuation."); // recovery-guard: e1-level-cache-transition
                     diskCache.Remove(token); ItemStore.Put(Data, cacheOffset, 0); return diskClock;
                 }

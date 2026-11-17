@@ -9180,6 +9180,76 @@ class TurnDriverTest(unittest.TestCase):
                         if caches['disk']:allowed=(0x08fe,0x0a4e,0x0a4f,*allowed)
                         self.compare(request,logical_heap_handles=True,allowed_data_differences=allowed)
 
+    def test_zero_timestamp_fixed_cache_construction_retains_restored_world(self):
+        with gzip.open(ROOT/'analysis/recovery/episode-1-global-cache-arena-regression.json.gz','rt') as stream:
+            original=json.load(stream)['state']
+        town=original
+        for destination,entry in ((6,65535),(2,0),(1,0)):
+            town=step(dict(operation='level-enter',state=town,input=dict(level=destination,entry=entry)))['state']
+        town_data=bytearray.fromhex(town['data']);town_data[0x4eb7]|=16
+        town=dict(town,data=town_data.hex())
+        road=step(dict(operation='level-enter',state=town,input=dict(level=7,entry=0)))['state']
+        lower_road=step(dict(operation='level-enter',state=road,input=dict(level=8,entry=0)))['state']
+        for level in (7,8,9,21):
+            source={7:town,8:road,9:lower_road,21:town}[level]
+            entry=2 if level==21 else 0
+            for queued in (False,True):
+                control=None
+                for scenario in ('positive-memory','zero-memory-constructor','zero-disk-constructor',
+                                 'both-zero-constructor','zero-memory-positive-disk'):
+                    with self.subTest(level=level,queued=queued,scenario=scenario):
+                        data=bytearray.fromhex(source['data'])
+                        # Native preparation has process-local LOADBITMAP handles.
+                        # Start both headless processes without inherited GDI objects.
+                        data[0x4dee:0x4e1e]=bytes(48)
+                        if level==21:
+                            data[0x4eb7]|=24
+                            struct.pack_into('<H',data,0x3d94+36,21)
+                        now=struct.unpack_from('<I',data,0x3cfa)[0]
+                        base=bytes.fromhex(original['levelCaches']['memory'][str(level)])
+                        self.assertEqual(struct.unpack_from('<H',base,14)[0],0)
+                        def payload(timestamp,parameter):
+                            raw=bytearray(base)
+                            struct.pack_into('<I6H',raw,0,timestamp,3,64,parameter,0,0,int(queued))
+                            if queued: raw[16:16]=struct.pack('<7H',1,1,6,0,parameter,2,3)
+                            return raw.hex()
+                        caches=dict(source['levelCaches'],memory=dict(source['levelCaches']['memory']),disk={})
+                        caches['memory'][str(level)]=payload(now if scenario=='positive-memory' else 0,7)
+                        if scenario=='zero-disk-constructor':
+                            caches['memory'].pop(str(level))
+                            struct.pack_into('<H',data,0x3d8c+level*36,0)
+                        if scenario in ('zero-disk-constructor','both-zero-constructor','zero-memory-positive-disk'):
+                            struct.pack_into('<H',data,0x3d8e+level*36,1)
+                            caches.update(disk={'1':payload(now if scenario=='zero-memory-positive-disk' else 0,9)},
+                                          nextDiskCacheToken=2)
+                        request=dict(operation='level-enter',state=dict(source,data=data.hex(),levelCaches=caches),
+                            input=dict(level=level,entry=entry,localDateTime='1993-08-07T14:22:09+00:00'))
+                        native=step(request);after=bytes.fromhex(native['state']['data'])
+                        self.assertEqual(struct.unpack_from('<I',after,0x3cfa)[0],now)
+                        self.assertEqual(struct.unpack_from('<2H',after,0x3d8c+level*36),(0,0))
+                        self.assertNotIn(str(level),native['state']['levelCaches']['memory'])
+                        self.assertEqual(native['state']['levelCaches']['disk'],{})
+                        if scenario=='positive-memory': control=native
+                        elif scenario in ('zero-memory-constructor','zero-disk-constructor'):
+                            previous=bytes.fromhex(control['state']['data'])
+                            # Construction overlays terrain/descriptors but does not
+                            # release the restored table, registry, or object records.
+                            for index,handle in enumerate(struct.unpack_from('<256H',previous,0x4960)):
+                                if handle: self.assertEqual(struct.unpack_from('<H',after,0x4960+index*2)[0],handle)
+                            self.assertTrue(set(control['state']['records']).issubset(native['state']['records']))
+                            self.assertEqual(after[0x4eba:0x4ebc],previous[0x4eba:0x4ebc])
+                        if queued:
+                            pointer=struct.unpack_from('<H',after,0x4154)[0]
+                            pending=bytes.fromhex(native['state']['records'][str(pointer)])
+                            parameter=8 if caches['disk'] else 6
+                            self.assertEqual(struct.unpack_from('<5H',pending,4),(6,0,parameter,2,3))
+                        # Preserve the established entry GDI/CRT boundary; no new
+                        # exclusions for map, table, registry, queues or heap.
+                        allowed=tuple(range(0x4140,0x4144))
+                        if caches['disk']: allowed=(0x08fe,0x0a4e,0x0a4f,*allowed)
+                        self.compare(request,logical_heap_handles=True,allowed_data_differences=allowed,
+                            normalize_bitmap_handles=True)
+
     def test_zero_timestamp_memory_with_unresolved_disk_descriptor_refuses_atomically(self):
         with gzip.open(ROOT/'analysis/recovery/episode-1-global-cache-arena-regression.json.gz','rt') as stream:
             original=json.load(stream)['state']
@@ -9198,7 +9268,7 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(managed['randomDraws'],[])
         self.assertEqual(managed['evidenceReads'],[])
 
-    def test_zero_timestamp_loaded_cache_refuses_native_0494_0694_continuation_atomically(self):
+    def test_zero_timestamp_loaded_cache_rune_continues_native_0494_0694(self):
         with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
             state = json.load(stream)['state']
         data = bytearray.fromhex(state['data'])
@@ -9212,10 +9282,8 @@ class TurnDriverTest(unittest.TestCase):
         native = step(request)
         self.assertEqual(struct.unpack_from('<H', bytes.fromhex(native['state']['data']), 0x96)[0], 9)
         self.assertGreater(len(native['randomDraws']), 0)
-        managed = self.managed_step(request)
-        self.assertIn('zero-timestamp loaded cache', managed['unsupported'])
-        self.assertEqual(managed['state'], state)
-        self.assertEqual(managed['randomDraws'], [])
+        self.compare(request,logical_heap_handles=True,
+            allowed_data_differences=range(0x4140,0x4144),normalize_bitmap_handles=True)
 
     def test_cached_second_area_entry_preserves_native_inherited_view(self):
         with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:

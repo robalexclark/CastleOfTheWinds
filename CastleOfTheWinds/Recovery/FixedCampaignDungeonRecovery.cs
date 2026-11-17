@@ -28,6 +28,7 @@ public static class FixedCampaignDungeonRecovery
         {
             CopyTerrain(source, 0xb1, cells, map);
             ReadObjects(source, 0x7b1, 6, map, objects);
+            MapMappingRules.Reveal(map, width, height, new(0, 0), image.Data(image.Segments[20]), true);
         }
         else if (level == 7)
         {
