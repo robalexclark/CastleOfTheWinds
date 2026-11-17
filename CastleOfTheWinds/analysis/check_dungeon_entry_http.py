@@ -1379,7 +1379,7 @@ def enter_area3_from_area2(prefix,state):
     return prefix,state
 
 def enter_area3():
-    created=request('/api/games',{'attributes':attributes,'female':False,'startingSpell':starting_spell,'difficulty':difficulty})
+    created=request('/api/games',{'attributes':attributes,'female':os.environ.get('COTW_FEMALE','0')=='1','startingSpell':starting_spell,'difficulty':difficulty})
     prefix='/api/games/'+created['id'];state=request(prefix)['state']
     if os.environ.get('COTW_REPORT_GAME_ID')=='1':print('PUBLIC_GAME_ID '+prefix,flush=True)
     http_request('/__dev/games/'+created['id']+'/step-state')

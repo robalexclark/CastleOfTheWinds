@@ -2116,7 +2116,7 @@ class ValidationBudgetTest(unittest.TestCase):
                       dict(id='oracle', category='evidence')]
             groups = [group for group in groups if suite == 'all' or group['category'] == suite or
                       suite == 'default' and group['category'] != 'evidence']
-            native = ['native.a', 'native.reserved', 'native.z']
+            native = ['native.a', validate_recovery.FROZEN_RESERVATION_TEST_ID, 'native.z']
 
             def git(command, **kwargs):
                 return state['head'] if command[1] == 'rev-parse' else state['status']
@@ -2143,7 +2143,8 @@ class ValidationBudgetTest(unittest.TestCase):
                     ids = json.loads(Path(command[command.index('--native-worker') + 1]).read_text())
                     report = Path(command[command.index('--worker-report') + 1])
                     report.write_text(json.dumps(dict(expectedIds=ids, executedIds=ids,
-                        outcomes=[dict(id=name, status='skipped' if name == 'native.reserved' else 'passed') for name in ids],
+                        outcomes=[dict(id=name, status='skipped', reason=validate_recovery.FROZEN_RESERVATION_SKIP_REASON)
+                                  if name == validate_recovery.FROZEN_RESERVATION_TEST_ID else dict(id=name, status='passed') for name in ids],
                         successful=native_code == 0)))
                     code = native_code
                 Path(log).write_text(output)
@@ -2176,7 +2177,7 @@ class ValidationBudgetTest(unittest.TestCase):
         managed_ids = [name for worker in report['workers'] if worker['kind'] == 'managed' for name in worker['executedIds']]
         native_ids = [name for worker in report['workers'] if worker['kind'] == 'native' for name in worker['executedIds']]
         self.assertCountEqual(managed_ids, ['core', 'EpisodeTwoFreshStoryRoute', 'oracle'])
-        self.assertCountEqual(native_ids, ['native.a', 'native.reserved', 'native.z'])
+        self.assertCountEqual(native_ids, ['native.a', validate_recovery.FROZEN_RESERVATION_TEST_ID, 'native.z'])
         self.assertEqual(len(managed_ids), len(set(managed_ids)))
         self.assertEqual(len(native_ids), len(set(native_ids)))
         for name, command, env, timeout in workers:
@@ -2185,7 +2186,7 @@ class ValidationBudgetTest(unittest.TestCase):
             self.assertIn('COTW_PREPARED_ENDING_SAVE_PATH', env)
             if '--native-worker' in command: self.assertEqual(env['COTW_SKIP_FROZEN_CLEAN_START'], '1')
         skip = [row for worker in report['workers'] for row in worker.get('outcomes', []) if row['status'] == 'skipped']
-        self.assertEqual(skip, [dict(id='native.reserved', status='skipped')])
+        self.assertEqual(skip, [dict(id=validate_recovery.FROZEN_RESERVATION_TEST_ID, status='skipped', reason=validate_recovery.FROZEN_RESERVATION_SKIP_REASON)])
         self.assertIsNone(next(call[3] for call in calls if call[0] == 'release-build'))
 
     def test_evidence_runs_native_comparison_and_propagates_failure(self):
@@ -2276,19 +2277,43 @@ class ValidationBudgetTest(unittest.TestCase):
             @classmethod
             def tearDownClass(cls): events.append('join-private-driver')
             def test_a(self): events.append('a')
-            @unittest.skip('consumed reservation is not replayed')
+            def id(self):
+                return validate_recovery.FROZEN_RESERVATION_TEST_ID if self._testMethodName == 'test_reserved' else super().id()
+            @unittest.skip(validate_recovery.FROZEN_RESERVATION_SKIP_REASON)
             def test_reserved(self): pass
         cases = [Cases('test_a'), Cases('test_reserved')]
         with tempfile.TemporaryDirectory() as directory:
             selection, report = Path(directory) / 'ids.json', Path(directory) / 'report.json'
             selection.write_text(json.dumps([case.id() for case in cases]))
-            with patch.object(validate_recovery, 'native_cases', return_value=cases), patch('sys.stderr', new_callable=io.StringIO):
+            with patch.object(validate_recovery, 'native_cases', return_value=cases), \
+                 patch.dict(os.environ, {'COTW_SKIP_FROZEN_CLEAN_START': '1'}), patch('sys.stderr', new_callable=io.StringIO):
                 self.assertEqual(validate_recovery.native_worker(selection, report), 0)
             result = json.loads(report.read_text())
             self.assertEqual(result['executedIds'], [case.id() for case in cases])
             self.assertEqual(result['outcomes'][-1]['status'], 'skipped')
-            self.assertEqual(result['outcomes'][-1]['reason'], 'consumed reservation is not replayed')
+            self.assertEqual(result['outcomes'][-1]['reason'], validate_recovery.FROZEN_RESERVATION_SKIP_REASON)
         self.assertEqual(events, ['start-private-driver', 'a', 'join-private-driver'])
+
+    def test_unexpected_native_skip_fails_and_preserves_worker_report(self):
+        class Skipped(unittest.TestCase):
+            @unittest.skip('unavailable dependency')
+            def test_not_allowed(self): pass
+        case = Skipped('test_not_allowed')
+        with tempfile.TemporaryDirectory() as directory:
+            selection, report = Path(directory) / 'ids.json', Path(directory) / 'report.json'
+            selection.write_text(json.dumps([case.id()]))
+            with patch.object(validate_recovery, 'native_cases', return_value=[case]), \
+                 patch.dict(os.environ, {'COTW_SKIP_FROZEN_CLEAN_START': '1'}), patch('sys.stderr', new_callable=io.StringIO):
+                self.assertEqual(validate_recovery.native_worker(selection, report), 1)
+            result = json.loads(report.read_text())
+            self.assertEqual(result['executedIds'], [case.id()])
+            self.assertFalse(result['successful'])
+            self.assertEqual(result['unexpectedSkips'], [dict(id=case.id(), status='skipped', reason='unavailable dependency')])
+        permitted = dict(id=validate_recovery.FROZEN_RESERVATION_TEST_ID, status='skipped',
+                         reason=validate_recovery.FROZEN_RESERVATION_SKIP_REASON)
+        self.assertEqual(validate_recovery.unexpected_native_skips([permitted], {'COTW_SKIP_FROZEN_CLEAN_START': '1'}), [])
+        for outcome, env in ((permitted, {}), (dict(permitted, reason='different reason'), {'COTW_SKIP_FROZEN_CLEAN_START': '1'})):
+            self.assertEqual(validate_recovery.unexpected_native_skips([outcome], env), [outcome])
 
     def test_timeout_joins_child_before_releasing_worker(self):
         with tempfile.TemporaryDirectory() as directory:

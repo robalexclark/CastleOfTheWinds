@@ -53,6 +53,7 @@ def public_game_id(output):
 
 ACTIVE_RECORDER = None
 FINAL_OBSERVATION = None
+PERSISTENCE_PROOF = None
 
 def report_result(started, budget, code, outcome, detail=None):
     global FINAL_OBSERVATION
@@ -78,6 +79,9 @@ def report_result(started, budget, code, outcome, detail=None):
         try:ACTIVE_RECORDER.budget()
         except RuntimeError as error:
             if not actual_winner:code=1;outcome='budget-exceeded';detail=str(error)
+    if ACTIVE_RECORDER and ACTIVE_RECORDER.manifest.get('campaignProtocol'):
+        if ACTIVE_RECORDER.execution_seconds() > ACTIVE_RECORDER.manifest['campaignProtocol']['budgets']['executionSeconds']:
+            code=1;outcome='budget-exceeded';detail='Cumulative active execution budget exhausted'
     elapsed=round(time.monotonic()-started,3)
     print(f'ENDING_ACCEPTANCE elapsedSeconds={elapsed} budgetSeconds={budget} exitCode={code} outcome={outcome}',flush=True)
     if ACCEPTANCE_PROCEDURE is not None:
@@ -103,7 +107,21 @@ def report_result(started, budget, code, outcome, detail=None):
             journalSHA256=hashlib.sha256(recorder.journal_path.read_bytes() if recorder.journal_path.exists() else b'').hexdigest(),journalEvents=len(events),
             manifestSha256=hashlib.sha256((recorder.folder/'manifest.json').read_bytes()).hexdigest(),endingArtifacts=artifacts,
             finalObservation=observation)
+        if recorder.manifest.get('campaignProtocol'):
+            report.update(campaignProtocol=recorder.manifest['campaignProtocol'],cumulativeExecutionSeconds=recorder.execution_seconds(),freshProcessPersistence=outcome=='completed' and code==0 and PERSISTENCE_PROOF is not None,persistenceProof=PERSISTENCE_PROOF)
         (recorder.folder.parent/'final-report.json').write_text(json.dumps(report,indent=2)+'\n')
+        if recorder.manifest.get('campaignProtocol'):
+            # Keep ownership through proof/report I/O; seal final journal metadata before release.
+            recorder.end_execution(release=False)
+            try:
+                report.update(cumulativeExecutionSeconds=recorder.execution_seconds(),
+                    journalSHA256=hashlib.sha256(recorder.journal_path.read_bytes()).hexdigest(),
+                    journalEvents=len(recorder.events()))
+                (recorder.folder.parent/'final-report.json').write_text(json.dumps(report,indent=2)+'\n')
+            except BaseException:
+                recorder.append(dict(kind='execution-start',reason='report-finalization-failed'))
+                raise
+            recorder.release_execution()
     return code
 
 
@@ -219,10 +237,23 @@ def run_linked_phase(args):
     return code
 
 
+def controller_remaining_seconds(recorder, budget, started):
+    remaining = budget - (time.monotonic() - started)
+    if recorder:
+        frozen = recorder.manifest.get('campaignProtocol')
+        if frozen:
+            remaining = min(remaining, frozen['budgets']['executionSeconds'] - recorder.execution_seconds())
+        else:
+            remaining = min(remaining, recorder.manifest['startedAt'] + budget - time.time())
+    return remaining
+
+
 def main():
-    global ACCEPTANCE_PROCEDURE, ACTIVE_RECORDER, FINAL_OBSERVATION
-    ACTIVE_RECORDER = FINAL_OBSERVATION = None
+    global ACCEPTANCE_PROCEDURE, ACTIVE_RECORDER, FINAL_OBSERVATION, PERSISTENCE_PROOF
+    ACTIVE_RECORDER = FINAL_OBSERVATION = PERSISTENCE_PROOF = None
     parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--protocol-board',type=Path,help='frozen acceptance protocol board; requires --case-id and --run')
+    parser.add_argument('--case-id',help='approved acceptance case, for example A/D0')
     parser.add_argument('--run',type=Path,help='explicit fresh/same-run recorder folder; never resets an existing run')
     parser.add_argument('--difficulty',type=int,choices=range(4),default=0,
                         help='native difficulty (default: 0)')
@@ -237,11 +268,37 @@ def main():
     parser.add_argument('--phase-seconds',type=int,default=1800)
     parser.add_argument('--linked-mode',choices=('console','controller'),default='console')
     args=parser.parse_args()
+    protocol=None
+    if bool(args.protocol_board) != bool(args.case_id): parser.error('--protocol-board and --case-id are required together')
+    if args.protocol_board:
+        if not args.run or args.linked_parent_report or args.retry_harness:
+            parser.error('Protocol lane requires --run; retry and linked phase entry are not implicit')
+        try:from .record_public_campaign import campaign_protocol_binding
+        except ImportError:from record_public_campaign import campaign_protocol_binding
+        protocol=campaign_protocol_binding(args.protocol_board,args.case_id,[
+            Path(__file__),ROOT/'analysis/record_public_campaign.py',
+            ROOT/'analysis/check_dungeon_entry_http.py',ROOT/'analysis/campaign_route_rules.py',
+            ROOT/'analysis/turn_driver.py',ROOT/'analysis/check_public_save_restart.py',DLL])
+        if args.run.resolve() != Path(protocol['runDirectory']).resolve():
+            raise ValueError('Run directory differs from frozen campaign case')
+        args.difficulty=protocol['difficulty']
     if args.linked_parent_report and args.run:parser.error('--run is separate from linked phases')
     if args.linked_parent_report:
         if args.phase_run is None:parser.error('--linked-parent-report requires --phase-run')
         return run_linked_phase(args)
     if args.phase_run is not None:parser.error('--phase-run requires --linked-parent-report')
+    if protocol:
+        case_root=Path(protocol['runDirectory']).parent
+        expected_artifacts=case_root/'artifacts';expected_log=case_root/'acceptance.jsonl'
+        for supplied,expected in ((args.artifact_dir,expected_artifacts),(args.attempt_log,expected_log),
+            (os.environ.get('COTW_ENDING_ACCEPTANCE_ARTIFACT_DIR'),expected_artifacts),
+            (os.environ.get('COTW_ENDING_ACCEPTANCE_LOG'),expected_log)):
+            if supplied is not None and Path(supplied).resolve()!=expected.resolve():
+                raise ValueError('Artifact or log path differs from frozen campaign case')
+        args.artifact_dir=expected_artifacts;args.attempt_log=expected_log
+        for variable,name in (('COTW_DEEPEST_SAVE_PATH','deepest.sav'),('COTW_PREENDING_SAVE_PATH','pre-ending.sav'),('COTW_ENDING_SAVE_PATH','ending.sav')):
+            if variable in os.environ and Path(os.environ[variable]).resolve()!=(expected_artifacts/name).resolve():
+                raise ValueError('Save path differs from frozen campaign case')
     if args.resume and (args.artifact_dir is None and 'COTW_ENDING_ACCEPTANCE_ARTIFACT_DIR' not in os.environ or
                         args.attempt_log is None and 'COTW_ENDING_ACCEPTANCE_LOG' not in os.environ):
         parser.error('--resume requires explicit --artifact-dir and --attempt-log paths.')
@@ -250,6 +307,13 @@ def main():
     attempt_limit=int(os.environ.get('COTW_ENDING_ACCEPTANCE_ATTEMPT_LIMIT','1'))
     if not 1<=attempt_index<=attempt_limit:raise ValueError('Acceptance attempt index must be within its fixed attempt limit.')
     fixed_now='1993-08-07T14:22:09+00:00';fixed_attributes='[72,20,72,66]'
+    female=False
+    if protocol:
+        selected=protocol['profile'];fixed_now=selected['localDateTime'];fixed_attributes=json.dumps(selected['attributes'])
+        female=selected['female'];budget=protocol['budgets']['executionSeconds']
+        if selected['startingSpell'] != 4 or selected['preferredSpell'] != 5:
+            raise ValueError('Frozen controller supports starting spell 4 and preferred spell 5')
+
     # Keep the recorded D0 slot; other difficulties need independent defaults.
     default_artifacts=(f'/tmp/cotw-e1-ending-acceptance-v8-{attempt_index}' if args.difficulty==0 else
                        f'/tmp/cotw-e1-ending-acceptance-v8-d{args.difficulty}-{attempt_index}')
@@ -293,6 +357,7 @@ def main():
         'COTW_TEST_NOW': fixed_now,
         'COTW_DIFFICULTY': str(args.difficulty),
         'COTW_ATTRIBUTES': fixed_attributes,
+        'COTW_FEMALE': '1' if female else '0',
         'COTW_STARTING_SPELL': '4',
         'COTW_PREFERRED_SPELL': '5',
         'COTW_MIN_LEVEL_BEFORE_DESCENT': '1',
@@ -311,15 +376,27 @@ def main():
         'COTW_REST_AFTER_HEAL': '1',
     }
     started = time.monotonic()
-    process, address = start_server(env)
     recorder=None
+    profile=dict(attributes=json.loads(fixed_attributes),female=female,startingSpell=4,difficulty=args.difficulty,
+                 fixedClock=fixed_now,maxCommands=20000,maxReloads=40,maxSeconds=budget)
     if args.run:
         try:from .record_public_campaign import CampaignRecorder
         except ImportError:from record_public_campaign import CampaignRecorder
-        profile=dict(attributes=json.loads(fixed_attributes),female=False,startingSpell=4,difficulty=args.difficulty,
-                     fixedClock=fixed_now,maxCommands=20000,maxReloads=40,maxSeconds=budget)
+    if protocol:
+        recorder=CampaignRecorder(args.run) if args.resume else CampaignRecorder.create(args.run,profile,'http://127.0.0.1:1',protocol=protocol)
+        if recorder.manifest['profile'] != profile:raise ValueError('Recorded resume profile/budgets differ')
+        recorder.verify_protocol(protocol)
+        recorder.begin_execution()  # Exclusive ownership precedes host creation or any HTTP action.
+        budget=min(budget,protocol['budgets']['executionSeconds']-recorder.execution_seconds())
+    try:
+        process, address = start_server(env)
+    except BaseException:
+        if recorder:recorder.end_execution()
+        raise
+    if args.run:
         try:
-            if args.resume or args.retry_harness:
+            if protocol: recorder.bind_host(address)
+            elif args.resume or args.retry_harness:
                 recorder=CampaignRecorder(args.run)
                 if recorder.manifest['profile']!=profile:raise ValueError('Recorded resume profile/budgets differ')
                 recorder.budget();recorder.bind_host(address)
@@ -327,6 +404,7 @@ def main():
             ACTIVE_RECORDER=recorder
             env['COTW_CAMPAIGN_RECORDER_DIR']=str(recorder.folder.resolve())
         except Exception:
+            if recorder:recorder.end_execution()
             process.terminate();process.wait(timeout=10);raise
     env['CASTLE_HTTP_BASE'] = address
     resumed = False
@@ -350,8 +428,7 @@ def main():
             resumed=True
             print(f"RESUMED existing acceptance checkpoint at area{loaded_meta['area']}")
         while True:
-            remaining = budget - (time.monotonic() - started)
-            if recorder:remaining=min(remaining,recorder.manifest['startedAt']+budget-time.time())
+            remaining = controller_remaining_seconds(recorder,budget,started)
             if remaining <= 0:
                 return report_result(started,budget,1,'budget-exceeded')
             result = subprocess.run([sys.executable, str(ROOT / 'analysis/check_dungeon_entry_http.py')],
@@ -481,7 +558,13 @@ def main():
     if resumed:
         print('CAMPAIGN_POLICY save-after-floor=deepest; death=public-load-and-resume')
     gate = subprocess.run([sys.executable, str(ROOT / 'analysis/check_public_save_restart.py')],
-                          cwd=ROOT, env=env, text=True, timeout=max(1, budget-(time.monotonic()-started)))
+                          cwd=ROOT, env=env, text=True,capture_output=bool(protocol), timeout=max(1, budget-(time.monotonic()-started)))
+    if protocol:
+        raw=(gate.stdout or '').encode()
+        sys.stdout.write(gate.stdout or '');sys.stderr.write(gate.stderr or '')
+        proof_path=Path(protocol['runDirectory']).parent/'persistence-proof.log'
+        proof_path.write_bytes(raw)
+        PERSISTENCE_PROOF=dict(path=str(proof_path),sha256=hashlib.sha256(raw).hexdigest())
     return report_result(started,budget,gate.returncode,'completed' if not gate.returncode else 'prepared-ending-gate-failed')
 
 

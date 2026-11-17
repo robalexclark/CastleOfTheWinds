@@ -4,6 +4,7 @@ The server must be started separately with COTW_TEST_NOW set to the manifest's
 fixedClock. This tool never chooses a tactic or modifies a game state directly.
 """
 import argparse
+import fcntl
 from datetime import datetime
 import hashlib
 import io
@@ -11,6 +12,7 @@ import json
 import os
 import re
 import sys
+import subprocess
 import time
 import urllib.error
 import urllib.parse
@@ -54,6 +56,98 @@ def atomic_pointer(path, value):
         temporary.unlink(missing_ok=True)
 
 
+def verify_protocol_source(project, source_commit):
+    if not source_commit:
+        raise ValueError('Protocol source commit must be frozen')
+    checked = subprocess.run(['git','diff','--quiet',source_commit,'--','.',
+        ':(exclude)analysis/recovery/episode-1-acceptance.json'],cwd=project)
+    if checked.returncode:
+        raise ValueError('Source tree differs from frozen protocol commit')
+
+
+def campaign_protocol_binding(board_path, case_id, files):
+    """Bind immutable protocol inputs; mutable evidence/status never changes this digest."""
+    board = json.loads(Path(board_path).read_text())
+    protocol = board['protocol']
+    cases = protocol['cases']
+    case = next((x for x in cases if x['id'] == case_id), None)
+    if case is None or case_id not in protocol['executionOrder']:
+        raise ValueError('Case is outside the approved execution order')
+    spec = {k:v for k,v in protocol.items() if k not in ('cases', 'controller', 'state')}
+    spec['controller'] = protocol['controller']
+    spec['cases'] = [{k:x[k] for k in ('id','profileId','difficulty','stage','runDirectory')} for x in cases]
+    digest = hashlib.sha256(canonical(spec)).hexdigest()
+    expected_environment=protocol['controller'].get('environment')
+    if not isinstance(expected_environment,dict) or any(not isinstance(k,str) or not isinstance(v,str) or
+            not (k.startswith(('COTW_','CASTLE_')) or k=='TZ') for k,v in expected_environment.items()):
+        raise ValueError('Protocol-wide controller environment must be frozen')
+    actual_environment={k:v for k,v in os.environ.items() if k.startswith(('COTW_','CASTLE_')) or k=='TZ'}
+    if actual_environment != expected_environment:
+        raise ValueError('Ambient controller environment differs from frozen protocol')
+    position = protocol['executionOrder'].index(case_id)
+    for prior_id in protocol['executionOrder'][:position]:
+        prior = next(x for x in cases if x['id'] == prior_id)
+        result = prior.get('result')
+        if not isinstance(result, dict) or not result.get('report') or not result.get('sha256'):
+            raise ValueError('Prior case has not completed its full ending')
+        raw = Path(result['report']).read_bytes()
+        report = json.loads(raw)
+        if (hashlib.sha256(raw).hexdigest() != result['sha256'] or
+                report.get('result') != 'completed' or report.get('winner') is not True or
+                report.get('freshProcessPersistence') is not True or
+                report.get('campaignProtocol',{}).get('caseId') != prior_id or
+                report.get('campaignProtocol',{}).get('protocolSpecSha256') != digest or
+                not all(report.get('endingArtifacts',{}).get(name,{}).get('sha256') and
+                        report['endingArtifacts'][name].get('bytes',0) > 0
+                        for name in ('pre-ending.sav','ending.sav'))):
+            raise ValueError('Prior case lacks hash-bound ending and persistence proof')
+        expected_root=Path(prior['runDirectory']).resolve().parent
+        for name,artifact in report['endingArtifacts'].items():
+            if name not in ('pre-ending.sav','ending.sav'):continue
+            saved=(expected_root/'artifacts'/name).read_bytes()
+            if len(saved)!=artifact['bytes'] or hashlib.sha256(saved).hexdigest()!=artifact['sha256']:
+                raise ValueError('Prior ending save artifact changed')
+        proof=report.get('persistenceProof') or {}
+        proof_path=expected_root/'persistence-proof.log'
+        if Path(proof.get('path','')).resolve()!=proof_path.resolve():
+            raise ValueError('Prior fresh-process evidence path differs')
+        proof_raw=proof_path.read_bytes()
+        if hashlib.sha256(proof_raw).hexdigest()!=proof.get('sha256'):
+            raise ValueError('Prior fresh-process evidence changed')
+        rows=[]
+        for line in proof_raw.decode().splitlines():
+            try:rows.append(json.loads(line))
+            except ValueError:pass
+        if not any(isinstance(row,dict) and row.get('freshProcessMatched') is True and row.get('page')==15 and
+                   row.get('saveRoundTrip') is True and row.get('winnerText') and
+                   row.get('preEndingSaveSha256')==report['endingArtifacts']['pre-ending.sav']['sha256']
+                   for row in rows):
+            raise ValueError('Prior fresh-process evidence lacks ending replay proof')
+    profile = next(x for x in protocol['profiles'] if x['id'] == case['profileId'])
+    project = Path(board_path).resolve().parents[2]
+    verify_protocol_source(project,protocol.get('sourceCommit'))
+    expected_files = protocol['controller'].get('files')
+    if not isinstance(expected_files,dict) or not expected_files:
+        raise ValueError('Protocol-wide candidate file hashes must be frozen before execution')
+    relative = {str(Path(x).resolve().relative_to(project)):Path(x).resolve() for x in files}
+    if set(relative) != set(expected_files):
+        raise ValueError('Frozen candidate file inventory differs from controller requirements')
+    hashes = {}
+    for name,path in relative.items():
+        file_digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        if expected_files[name] != file_digest:
+            raise ValueError('Protocol-wide frozen candidate changed: ' + name)
+        hashes[str(path)] = file_digest
+    controller = project / protocol['controller']['path']
+    expected = protocol['controller'].get('sha256')
+    if not expected or hashlib.sha256(controller.read_bytes()).hexdigest() != expected:
+        raise ValueError('Controller must be frozen before execution')
+    return dict(caseId=case_id, protocolSpecSha256=digest,
+                files=hashes, profile=profile, difficulty=case['difficulty'], budgets=protocol['budgets'],
+                runDirectory=str(Path(case['runDirectory']).resolve()),
+                environment=expected_environment)
+
+
 class RecordedRequestError(RuntimeError):
     def __init__(self,message,status,raw):
         super().__init__(message)
@@ -73,6 +167,7 @@ class CampaignRecorder:
         self._urlopen = urllib.request.urlopen
         while getattr(self._urlopen,'__name__','')=='recorded_urlopen' and hasattr(self._urlopen,'__self__'):
             self._urlopen=self._urlopen.__self__._urlopen
+        self.verify_protocol()
         lineage=self.manifest.get('lineage')
         if lineage:
             for path,digest in ((lineage['parentReport'],lineage['parentReportSha256']),
@@ -82,8 +177,62 @@ class CampaignRecorder:
                 if hashlib.sha256(Path(path).read_bytes()).hexdigest()!=digest:
                     raise ValueError('Linked parent artifact hash changed: '+path)
 
+    def verify_protocol(self, binding=None):
+        frozen = self.manifest.get('campaignProtocol')
+        if binding is not None and frozen != binding:
+            raise ValueError('Campaign protocol binding differs from frozen case')
+        if frozen:
+            for path, digest in frozen['files'].items():
+                if hashlib.sha256(Path(path).read_bytes()).hexdigest() != digest:
+                    raise ValueError('Frozen campaign file changed: ' + path)
+
+    def begin_execution(self):
+        if not self.manifest.get('campaignProtocol'):
+            return
+        lease = os.open(self.folder / 'execution.lock', os.O_CREAT | os.O_RDWR, 0o600)
+        try:
+            try: fcntl.flock(lease, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError as error:
+                raise RuntimeError('Campaign execution already owned by another controller') from error
+            self.verify_protocol()
+            events = self.events()
+            if next((e['kind'] for e in reversed(events) if e['kind'] in ('execution-start','execution-stop')), None) == 'execution-start':
+                raise RuntimeError('Prior execution was not finalized; explicit recovery is required')
+            self.budget()
+            self.append(dict(kind='execution-start'))
+            self._execution_lease = lease
+        except BaseException:
+            os.close(lease)
+            raise
+
+    def execution_seconds(self):
+        total = self.manifest.get('lineage', {}).get('previousExecutionSeconds', 0)
+        start = None
+        for event in self.events():
+            if event['kind'] == 'execution-start': start = event['at']
+            elif event['kind'] == 'execution-stop':
+                if start is None or event['at'] < start:
+                    raise ValueError('Invalid campaign execution interval')
+                total += event['at'] - start
+                start = None
+        if start is not None: total += max(0, time.time() - start)
+        return total
+
+    def end_execution(self, release=True):
+        if self.manifest.get('campaignProtocol') and getattr(self,'_execution_lease',None) is None:
+            return
+        if self.manifest.get('campaignProtocol') and next((e['kind'] for e in reversed(self.events()) if e['kind'] in ('execution-start','execution-stop')),None) == 'execution-start':
+            self.append(dict(kind='execution-stop'))
+        if release:self.release_execution()
+
+    def release_execution(self):
+        lease = getattr(self, '_execution_lease', None)
+        if lease is not None:
+            os.close(lease)
+            self._execution_lease = None
+
     @classmethod
-    def create(cls, folder, profile, base):
+    def create(cls, folder, profile, base, protocol=None):
         folder = Path(folder)
         if folder.exists():
             raise ValueError('Run directory already exists; open it to continue the same run')
@@ -96,9 +245,21 @@ class CampaignRecorder:
             raise ValueError('Choose four attributes between 20 and 72')
         if profile['difficulty'] not in range(4) or any(not isinstance(profile[x], int) or profile[x] < 0 for x in ('maxReloads', 'maxCommands')) or profile['maxSeconds'] <= 0:
             raise ValueError('Difficulty or run budget is invalid')
+        if protocol is not None:
+            if folder.resolve() != Path(protocol['runDirectory']).resolve():
+                raise ValueError('Run directory differs from frozen campaign case')
+            spec = protocol['profile']
+            expected = dict(attributes=spec['attributes'],female=spec['female'],startingSpell=spec['startingSpell'],
+                difficulty=protocol['difficulty'],fixedClock=spec.get('localDateTime',spec.get('fixedClock')))
+            if any(profile[k] != v for k,v in expected.items()):
+                raise ValueError('Profile differs from frozen campaign case')
+            limits = protocol['budgets']
+            if profile['maxCommands'] > limits['recordedIntents'] or profile['maxReloads'] > limits['loads'] or profile['maxSeconds'] > limits['executionSeconds']:
+                raise ValueError('Profile exceeds frozen campaign budgets')
         folder.mkdir(parents=True)
         (folder / 'saves').mkdir()
         manifest = {'schema': 1, 'base': base.rstrip('/'), 'profile': profile, 'startedAt': time.time()}
+        if protocol is not None: manifest['campaignProtocol'] = protocol
         durable_write(folder / 'manifest.json', canonical(manifest), exclusive=True)
         return cls(folder)
 
@@ -169,6 +330,8 @@ class CampaignRecorder:
                 lineage['previousReloads']+reloads>limits['maxReloads']):
             raise ValueError('Linked phase exceeds the original cumulative budget')
         profile=dict(source['parent'].manifest['profile'],maxCommands=commands,maxReloads=reloads,maxSeconds=seconds)
+        if source['parent'].manifest.get('campaignProtocol'):
+            raise ValueError('Frozen campaign protocol permits only same-run resumes, not linked child directories')
         recorder=cls.create(folder,profile,base)
         recorder.manifest['lineage']=lineage
         durable_write(recorder.folder/'manifest.json',canonical(recorder.manifest))
@@ -343,6 +506,13 @@ class CampaignRecorder:
         continuation = any(event['kind'] in ('continuation-window', 'revised-procedure-window') and
                            event['start'] <= now <= event['deadline'] for event in events)
         if self.manifest.get('lineage'):continuation=False
+        frozen = self.manifest.get('campaignProtocol')
+        if frozen:
+            self.verify_protocol()
+            used_seconds = self.execution_seconds()
+            original = (used_seconds < frozen['budgets']['executionSeconds'] and
+                        used_seconds - self.manifest.get('lineage',{}).get('previousExecutionSeconds',0) < profile['maxSeconds'])
+            continuation = False
         if not original and not continuation:
             raise RuntimeError('Total elapsed-time budget exhausted')
         command_limit = next((event['toLimit'] for event in events if event['kind'] == 'command-budget-amendment'), profile['maxCommands'])
@@ -361,6 +531,7 @@ class CampaignRecorder:
 
     def continue_window(self, seconds):
         """Declare the single extra wall-clock window, retaining this character and caps."""
+        if self.manifest.get('campaignProtocol'):raise RuntimeError('Frozen campaign protocol budgets cannot be amended')
         if self.manifest.get('lineage'):raise RuntimeError('Linked phase limits are fixed; no in-place budget extension')
         if type(seconds) is not int or not 0 < seconds <= MAX_CONTINUATION_SECONDS:
             raise ValueError(f'Continuation seconds must be an integer from 1 to {MAX_CONTINUATION_SECONDS}')
@@ -384,6 +555,7 @@ class CampaignRecorder:
 
     def revise_procedure(self, seconds, reason):
         """Record one explained same-character revision after its continuation expires."""
+        if self.manifest.get('campaignProtocol'):raise RuntimeError('Frozen campaign protocol budgets cannot be amended')
         if self.manifest.get('lineage'):raise RuntimeError('Linked phase limits are fixed; no in-place budget extension')
         if type(seconds) is not int or not 0 < seconds <= MAX_CONTINUATION_SECONDS:
             raise ValueError(f'Revised procedure seconds must be an integer from 1 to {MAX_CONTINUATION_SECONDS}')
@@ -413,6 +585,7 @@ class CampaignRecorder:
 
     def increase_command_budget(self, total):
         """Record one bounded total increase without resetting the run or its clock."""
+        if self.manifest.get('campaignProtocol'):raise RuntimeError('Frozen campaign protocol budgets cannot be amended')
         if self.manifest.get('lineage'):raise RuntimeError('Linked phase limits are fixed; no in-place budget extension')
         old_limit = self.manifest['profile']['maxCommands']
         if type(total) is not int or not old_limit < total <= MAX_AMENDED_COMMANDS:
@@ -468,7 +641,7 @@ class CampaignRecorder:
         events = self.events()
         if pointer and events and events[-1]['kind'] == 'create-result' and events[-1]['status'] == 200:
             return events[-1]['response']
-        if pointer or any(e['kind'] not in ('observe-intent','observe-result','host-binding') for e in events):
+        if pointer or any(e['kind'] not in ('observe-intent','observe-result','host-binding','execution-start','execution-stop') for e in events):
             raise RuntimeError('This run has already started')
         self.budget()
         profile = self.manifest['profile']

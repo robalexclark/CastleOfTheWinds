@@ -1,0 +1,1775 @@
+{
+  "schemaVersion": 1,
+  "episode": 1,
+  "statusVocabulary": [
+    "unverified",
+    "partial",
+    "verified",
+    "blocked"
+  ],
+  "obligationCount": 12,
+  "completionRule": "All12 obligations must be verified with their stated evidence scope; passing components or ledger percentages do not substitute for campaign acceptance.",
+  "protocol": {
+    "id": "episode-1-five-day-acceptance-v1",
+    "state": "draft-awaiting-controller-freeze",
+    "sourceCommit": "d3518991f641ea13f638490f517bd049714aeccc",
+    "controller": {
+      "path": "analysis/accept_episode_one_ending.py",
+      "sha256": null,
+      "freezeRequiredBeforeExecution": true,
+      "files": {},
+      "environment": {}
+    },
+    "profiles": [
+      {
+        "id": "A",
+        "attributes": [
+          72,
+          20,
+          72,
+          66
+        ],
+        "female": false,
+        "startingSpell": 4,
+        "preferredSpell": 5,
+        "localDateTime": "1993-08-07T14:22:09Z"
+      },
+      {
+        "id": "B",
+        "attributes": [
+          60,
+          60,
+          60,
+          50
+        ],
+        "female": true,
+        "startingSpell": 4,
+        "preferredSpell": 5,
+        "localDateTime": "1993-08-08T14:22:09Z"
+      }
+    ],
+    "randomness": {
+      "policy": "Native startup-clock RNG; no manually selected seed, seed rotation or prepared campaign start."
+    },
+    "budgets": {
+      "scope": "Per case, cumulative across all linked phases and retries; no linked reset.",
+      "recordedIntents": 20000,
+      "loads": 40,
+      "executionSeconds": 14400,
+      "executionClock": "Cumulative active controller execution across all linked phases, excluding downtime; no counter or budget reset."
+    },
+    "executionOrder": [
+      "A/D0",
+      "A/D1"
+    ],
+    "stageGate": "A/D1 may start only after A/D0 reaches the ending and passes its persistence proof. The other six cases remain unexecuted pending review.",
+    "endingCriterion": [
+      "page15",
+      "ending save flow",
+      "winner text",
+      "save-stream byte length",
+      "save-stream SHA-256",
+      "fresh-process persistence"
+    ],
+    "dayFivePolicy": "Stop and review on day5; no automatic extension.",
+    "historicalD1": "The historical D1 campaign exhausted40/40 loads and remains immutable; it must not be resumed, reset or relabelled as an attempt in this protocol.",
+    "cases": [
+      {
+        "id": "A/D0",
+        "profileId": "A",
+        "difficulty": 0,
+        "stage": "first",
+        "status": "unexecuted",
+        "recordedIntents": 0,
+        "loads": 0,
+        "executionSeconds": 0,
+        "attempts": [],
+        "result": null,
+        "evidence": [],
+        "runDirectory": "/home/robin/.local/state/cotw/readiness-v1/A/D0/run"
+      },
+      {
+        "id": "A/D1",
+        "profileId": "A",
+        "difficulty": 1,
+        "stage": "after-A/D0-ending-and-persistence",
+        "status": "unexecuted",
+        "recordedIntents": 0,
+        "loads": 0,
+        "executionSeconds": 0,
+        "attempts": [],
+        "result": null,
+        "evidence": [],
+        "runDirectory": "/home/robin/.local/state/cotw/readiness-v1/A/D1/run"
+      },
+      {
+        "id": "A/D2",
+        "profileId": "A",
+        "difficulty": 2,
+        "stage": "hold-unexecuted",
+        "status": "unexecuted",
+        "recordedIntents": 0,
+        "loads": 0,
+        "executionSeconds": 0,
+        "attempts": [],
+        "result": null,
+        "evidence": [],
+        "runDirectory": "/home/robin/.local/state/cotw/readiness-v1/A/D2/run"
+      },
+      {
+        "id": "A/D3",
+        "profileId": "A",
+        "difficulty": 3,
+        "stage": "hold-unexecuted",
+        "status": "unexecuted",
+        "recordedIntents": 0,
+        "loads": 0,
+        "executionSeconds": 0,
+        "attempts": [],
+        "result": null,
+        "evidence": [],
+        "runDirectory": "/home/robin/.local/state/cotw/readiness-v1/A/D3/run"
+      },
+      {
+        "id": "B/D0",
+        "profileId": "B",
+        "difficulty": 0,
+        "stage": "hold-unexecuted",
+        "status": "unexecuted",
+        "recordedIntents": 0,
+        "loads": 0,
+        "executionSeconds": 0,
+        "attempts": [],
+        "result": null,
+        "evidence": [],
+        "runDirectory": "/home/robin/.local/state/cotw/readiness-v1/B/D0/run"
+      },
+      {
+        "id": "B/D1",
+        "profileId": "B",
+        "difficulty": 1,
+        "stage": "hold-unexecuted",
+        "status": "unexecuted",
+        "recordedIntents": 0,
+        "loads": 0,
+        "executionSeconds": 0,
+        "attempts": [],
+        "result": null,
+        "evidence": [],
+        "runDirectory": "/home/robin/.local/state/cotw/readiness-v1/B/D1/run"
+      },
+      {
+        "id": "B/D2",
+        "profileId": "B",
+        "difficulty": 2,
+        "stage": "hold-unexecuted",
+        "status": "unexecuted",
+        "recordedIntents": 0,
+        "loads": 0,
+        "executionSeconds": 0,
+        "attempts": [],
+        "result": null,
+        "evidence": [],
+        "runDirectory": "/home/robin/.local/state/cotw/readiness-v1/B/D2/run"
+      },
+      {
+        "id": "B/D3",
+        "profileId": "B",
+        "difficulty": 3,
+        "stage": "hold-unexecuted",
+        "status": "unexecuted",
+        "recordedIntents": 0,
+        "loads": 0,
+        "executionSeconds": 0,
+        "attempts": [],
+        "result": null,
+        "evidence": [],
+        "runDirectory": "/home/robin/.local/state/cotw/readiness-v1/B/D3/run"
+      }
+    ],
+    "resultContract": {
+      "shape": {
+        "report": "Absolute path to immutable final report",
+        "sha256": "SHA-256 of the report bytes"
+      },
+      "stageGateChecks": [
+        "Validate report digest and prior caseId/profile binding",
+        "Report outcome is completed and winner is true",
+        "Validate pre-ending.sav and ending.sav artifact hashes",
+        "Validate fresh-process persistence evidence before admitting A/D1"
+      ],
+      "notEvidence": "A status label or controller completion message alone cannot admit the next case."
+    },
+    "artifactRoot": "/home/robin/.local/state/cotw/readiness-v1",
+    "bindingContract": {
+      "protocolSpecSha256": "Includes immutable profiles, case IDs/difficulties/stages/run directories, artifact root, budgets, rules and frozen controller SHA-256. Excludes mutable status/counters/attempts/results/evidence.",
+      "controllerSha256Included": true,
+      "executionDirectory": "Controller must resolve --run to exactly the case runDirectory; no second fresh directory or linked budget reset."
+    }
+  },
+  "obligations": [
+    {
+      "id": "character-town",
+      "description": "Character creation and town",
+      "status": "partial",
+      "scenarioIds": [
+        "E1-AC-01"
+      ],
+      "evidenceScope": "Existing deterministic creation and bounded public town components; both approved profiles require campaign validation.",
+      "sourceCommit": "d3518991f641ea13f638490f517bd049714aeccc",
+      "owningTests": [
+        "OpeningSessionSelfTest",
+        "analysis/check_opening_http.py"
+      ],
+      "ledgerIds": [],
+      "missingNativeOperations": [],
+      "evidence": [],
+      "acceptanceVerdict": "Not yet accepted against the fixed obligation; component regressions are not complete-campaign evidence."
+    },
+    {
+      "id": "turns-combat",
+      "description": "Turns, combat, death and progression",
+      "status": "partial",
+      "scenarioIds": [
+        "E1-AC-02"
+      ],
+      "evidenceScope": "Recovered rules and differential regressions; umbrella mixed-state coverage remains incomplete.",
+      "sourceCommit": "d3518991f641ea13f638490f517bd049714aeccc",
+      "owningTests": [
+        "OpeningSessionSelfTest",
+        "analysis/test_turn_driver.py"
+      ],
+      "ledgerIds": [
+        "e1-calendar",
+        "e1-creatures",
+        "e1-melee"
+      ],
+      "missingNativeOperations": [
+        "1058:0bb0 calendar callback inventory and ordering across all reachable mixed world/player/timed-effect queue combinations; reserved due-creature strata, 48 mixed expiry callback/queue-promotion comparisons, and the new four-case two-due-actor order matrix cover only selected combinations.",
+        "1038:04a4 save-restored queued actions outside movement codes1-10 and43-50, and mode/continuation interactions for those aliases; queued movement now has a held-out direct native-constructor matrix over12 reserved seed/build/floor/difficulty strata and96 actions:33 advance the clock with zero mismatches, but the matrix exercises no actor RNG and is not a clean-start campaign route. A separate regression has one full native/managed source-state differential across all sixteen movement codes, including both adjacent Evil Warrior encounters; it is still one source state, not held-out combination coverage. A regression now routes349 existing native player-kill and dungeon-melee states across creature record kinds1 and10 through the queued movement dispatcher, covering27 dungeon species, varied hit outcomes, floor loot and effect cleanup; these are existing captures, not held-out inputs. Delayed-time action0x39 retains its separate native-produced-state limit; queued movement now resumes native level-up spell prompts from recorded choices across 192 additional existing level-up captures, with full gameplay state, heap, messages and RNG matching after Release rebuild; this corpus is regression evidence, not held-out coverage. Spell continuation0x29 retains its separate native-produced-state limit; recover remaining reachable values and native continuations before admitting them to LevelWorld.DispatchQueuedTime.",
+        "Validate native-generated 0x32c=0x29 save/window continuation at 1000:019c through 10a8:00e4 as a native-produced state; the managed save-state bridge now checks all six starting spell slots, but available native saves have no learned spells and cannot supply this held-out state.",
+        "1058:0bbf near-wrap continuation for remaining custom sleeping handler branches and complete held-out wake-gate coverage. Default-handler sleepers and Manticore species55 with bit9 set whose wake gate cannot draw RNG event-step with next-action synchronization; default flag80 sleepers bypass the wake roll, then match their due action and later roster activity with six ordered draws; RNG-eligible default sleepers, Hrungnir species74 (mode1 forwards to the default AI), Thief, Giant Bat and Manticore execute every native50-unit callback until activity, wake or target; default and Hrungnir no-wake sleepers can synchronize at event deadlines; Glob sleepers use the recovered custom wake gate on every native callback. The reserved seed5 default sleeper fails once, succeeds next, then matches through its due attack with six ordered draws; the adjacent, visible Manticore bit9 case matches before a due Goblin attack with two ordered draws; an independent seed wakes Manticore on the first wrapped tick and matches its due tailspikes with14 ordered draws; a reserved Glob seed fails once, wakes on the next callback and matches its due attack with six ordered draws; Thief sleepers match both a first-callback wake and a reserved failed-then-success wake followed by purse theft; one Giant Bat sleeper case matches both wake rolls, its bite path, flit gate and six ordered draws; a wounded Troll sleeper heals before its failed/successful wake rolls, then attacks with five ordered draws. A reserved in-range blocked-sight default sleeper matches no wake draw before its due Goblin action (draws100:61 and3:0); separate no-activity blocked-sight Giant Bat and Hrungnir sleepers match the native0x00000fee clock/deadline rebase with no wake draws. Other terrain/range combinations, extended failure sequences, other custom sleeper combinations, and no-activity full-loop native comparisons across broader states remain open.",
+        "1000:1e96 phase2 target-mode transition closes the active merchant via1088:0ab6, queues a return direction1-8 through1040:113e, then native1038:04a4 dispatches that movement; managed LevelWorld now closes the merchant and dispatches the queued movement through OpeningGameSession.MoveCore, but native differential coverage of combined phase2 callback, movement and target prompt remains pending.",
+        "1040:0f6b cursor-target semantics for queued player door actions0x0b/0x16: a native1038:04a4/managed session differential now covers open and close with semantic tile coordinates, but saved cursor-target continuation, screen-coordinate conversion and broader map-object/category combinations for close-door remain unverified.",
+        "1058:0bbf nonterminating near-wrap target when the target is 0xffffffff and the 50-unit progression has even parity; the native loop cannot reach its stop condition. The managed path refuses atomically when no actor deadline can terminate it.",
+        "A reserved pre-target near-wrap Glob state compares the awake no-due callback and successive due callbacks through scheduler completion, with full state and30 ordered RNG draws matching. It covers one species36 state only; other Glob states and custom handlers remain unverified.",
+        "A reserved awake Thief near-wrap state matches the native no-due gate followed by successful item theft, including complete state, inventory, messages and three ordered RNG draws. Other thief cooldown, escape and inventory combinations remain open.",
+        "A reserved awake Manticore near-wrap state matches the due tailspike branch, full gameplay state, actor counter, messages and12 ordered RNG draws. The documented DS:4142 presentation latch is the sole allowed data difference; other Manticore state combinations remain open.",
+        "A reserved wounded Gruesome Troll near-wrap state matches native timer arming, periodic healing at clocks52 and102, due attack, full gameplay state and three ordered RNG draws. A scheduler self-check covers exact +50 low-word orbit deadlines and parity-unreachable timers; native differential coverage of those timer-edge states and broader Troll states remains open.",
+        "A reserved sleeping default actor wakes on the first wrapped tick and continues through its due action with native/managed state and five ordered RNG draws matching. A second reserved case verifies the0x0200 wake-suppression flag, final next-action synchronization and roster ordering before a due Goblin attack at clock102; managed self-check verifies synchronization at the distant target. Native no-activity full-loop validation exceeds the harness instruction budget; wake-roll branches and custom sleeping handlers remain guarded.",
+        "10a8:01e0 case5 -> 10a8:0e90 native Heal Minor Wounds animation interleaved with due 1058:0bb0 creature callbacks; the step driver cannot yet compare the composite cast-frame scheduler order and RNG.",
+        "1090:07a4 due/wake/range/sight/time combinations across all custom handler dispatch paths. The reserved32-case matrix varies RNG and combat state on Glob, Gruesome Troll, Giant Bat and Manticore; it does not close these remaining combinations.",
+        "Complete 1090:21b4/224c differential coverage across all shipped and synthetic valid hit/miss inputs, non-default producer arms, all damage/health arithmetic limits, resistance states and held-out creature states. Direct native/managed invocation compares all96 shipped descriptors from all51 templates, three state/input variants for each of the36 effect indices with hit and miss asserted per index, and selected arithmetic boundaries. Each shipped descriptor also matches in two generated valid creature/player states (192 comparisons) spanning template creation health limits, player health/defense, resistance, difficulty, position and RNG seed. A separately reserved32-case held-out melee matrix across32 species/descriptor pairs passes with86 native RNG draws; broader descriptor/state combinations remain unverified."
+      ],
+      "evidence": [],
+      "acceptanceVerdict": "Not yet accepted against the fixed obligation; component regressions are not complete-campaign evidence."
+    },
+    {
+      "id": "world-transitions",
+      "description": "Generation, movement, stairs and fixed areas",
+      "status": "partial",
+      "scenarioIds": [
+        "E1-AC-03"
+      ],
+      "evidenceScope": "Native constructor/cache and public transition components; not exhaustive campaign-state coverage.",
+      "sourceCommit": "d3518991f641ea13f638490f517bd049714aeccc",
+      "owningTests": [
+        "FixedCampaignDungeonSelfTest",
+        "CachedEntryChoiceSelfTest",
+        "analysis/check_public_chapters.py"
+      ],
+      "ledgerIds": [
+        "e1-level-cache-transition",
+        "e1-public-stair-transition"
+      ],
+      "missingNativeOperations": [
+        "1050:0494 DS0486 procedural regeneration must discard memory/disk caches and construct; saved-clock stack locals are uninitialized on this branch, so caller/provenance evidence is still required before implementing its0714 continuation.",
+        "1050:0714 ->1080:02e4/0332 interactive entry nested inside a Rune/PlayerExpiry callback, trapdoor1088:0b70 case11 or an already suspended scheduler still requires the owning outer native callback continuation; these compositions retain the existing experience-pause refusal before publication.",
+        "Fixed descriptor1088:0000 exhaustion returns0x1000 without a defined output pointer; recover caller stack provenance before admitting fewer free slots than constructor descriptors/items. Original heap/OS allocation failure return0 in10d8:010e/0131 and underlying factories is not modelled by the successful managed allocator; DS0486 regeneration remains separate.",
+        "1050:0494 fixed-area/story transition classes still have source/destination restrictions. Normal explicit procedural entries0..5 and random entryFFFF share recovered loader capabilities; remaining fixed story/input conditions require separate operation recovery.",
+        "1050:0494 regeneration, plus1050:0714 interactive entry nested inside Rune/active scheduler callbacks, remain incomplete; see e1-level-cache-transition. Fixed-area/story transition classes retain scoped source/destination restrictions; normal explicit procedural destinations now use operation preflight and current-metadata public authorization."
+      ],
+      "evidence": [],
+      "acceptanceVerdict": "Not yet accepted against the fixed obligation; component regressions are not complete-campaign evidence."
+    },
+    {
+      "id": "effects-continuations",
+      "description": "Timed effects and interrupted continuations",
+      "status": "partial",
+      "scenarioIds": [
+        "E1-AC-04"
+      ],
+      "evidenceScope": "Enumerated effect statuses and bounded continuation matrices; no general umbrella claim.",
+      "sourceCommit": "d3518991f641ea13f638490f517bd049714aeccc",
+      "owningTests": [
+        "RuneOfReturnSelfTest",
+        "OpeningIdentifySelfTest",
+        "analysis/test_turn_driver.py"
+      ],
+      "ledgerIds": [
+        "e1-timed-effects",
+        "e1-player-expiry",
+        "e1-world-expiry"
+      ],
+      "missingNativeOperations": [
+        "Complete differential coverage for every native-generated Episode I timed-effect producer and supported type0x20/type0x90 callback combination across arbitrary valid queue records and ordinary-turn states.",
+        "Producers for remaining player-effect records and level-transition expiry cases.",
+        "1050:0494 Rune return when a selected destination other than fixed floor9 lacks a resolved cache payload; refuse before committing expiry or transition state.",
+        "1080:070a remaining non-no-op callback cases and valid world-queue producer tuples beyond recovered types 0x23-0x2d, 0x39-0x3c, 0x3e, 0x40, 0x46-0x49, 0x5c, 0x5d, 0x78, producer-backed 0x7c tuple (0,0), and producer reachability for callback0x7d."
+      ],
+      "evidence": [],
+      "acceptanceVerdict": "Not yet accepted against the fixed obligation; component regressions are not complete-campaign evidence."
+    },
+    {
+      "id": "items-inventory",
+      "description": "Items, equipment, inventory and containers",
+      "status": "partial",
+      "scenarioIds": [
+        "E1-AC-05"
+      ],
+      "evidenceScope": "Whole native component transactions cover defined branches; arbitrary producer combinations remain open.",
+      "sourceCommit": "d3518991f641ea13f638490f517bd049714aeccc",
+      "owningTests": [
+        "EquipmentSelfTest",
+        "ContainerInventorySelfTest",
+        "QuantitySelectionSelfTest"
+      ],
+      "ledgerIds": [
+        "e1-item-record-admission",
+        "e1-equipment",
+        "e1-container-transfer"
+      ],
+      "missingNativeOperations": [
+        "1068:1522 property dispatch beyond recovered synchronous kind1/2 immediate100/114/120/101/115/1..7/10/12..14/25/26/35..45/56/60..64/70..73/110..113 and nonmodal105 target producers plus recovered01e0 recovery indices0/12/14/27/30 and kind5 A5/A6/91; other existing factory-profile producers remain partial, including other non-target105 producers1/4/5/8/9/11/18..22/25/26/32,104 learning,103/106 progression and remaining timed callback families. CurePoison/Water/healing/mana/fear synchronous production admissions are replaced by descriptor-driven dispatch, not general entry completion.",
+        "1068:1522 arbitrary charged records with compound/modified effect lists beyond the original two-effect charged profile still require recovery; original table producer coverage does not prove every valid item record.",
+        "Native1028:073e scans(item10 low nibble)*10 bytes from12 without a container special case; when that exceeds a logical item allocation, original DS-heap alias semantics remain unrecovered and refuse explicitly before use. No general original Use-menu lifecycle is claimed for that range.",
+        "1068:163a\u201316ab cooldown order is recovered for the scoped synchronous/kind5 interpreter; other legacy profile producer integrations still require the shared loop: deadline>=clock branches164a/1651 to169e message0323 and then continues16d5 (not necessarily whole-command refusal); an expired deadline refreshes at1653\u2013166a before dispatch. This differs intentionally from1028:073e menu disabling only when deadline>clock. No general arbitrary timed-record Use claim is made.",
+        "1068:1692 scheduled item producer callbacks outside shared scalar1..7/10/12..14/25/26/56/64/110..113, resistance35..39/60..63/70..73, contextual58/92/93/95 and proven E1 native no-ops and interactive/queue-mutating expiry composition; allocation warning USERMESSAGEBOX4b6/titleb8/style10 blocking continuation remains partial despite tested post-OK retry/history/queue/tail semantics.",
+        "1078:0a94/0a97 custom-name pointer outside ItemStore logical allocations or scan past its allocation requires original DS-heap alias storage; valid logical kind1/2 name strings are recovered.",
+        "WorldEffectQueue2470/228a world-callback animation still uses the synchronous CPU batch runner; shared clock-source/deadline arithmetic is correct but rendered-frame scheduler continuation is not recovered. This packet recovers ordered-item2470 continuation only, not all scheduler animations.",
+        "Public comparison trace covers native2470/228a particle-batch clock reads only; async1010:0a38/10a8:1cb4 detection and projectile/Phase presentation polling lifecycles are not proved by an empty particle trace. Missing/evicted/session-changed or unused clock inputs must refuse comparison; no manufactured100cs replacement or ignored suffix.",
+        "Ordered item modeless A6/91 page presentation is still buffered by the existing loop until its finalizer; exact intermediate modeless-window timing when those pages precede a synchronous particle animation or blocking1030:019c selector remains partial. No general stacked-window or full arbitrary1522 lifecycle claim.",
+        "1068:134c/1422 compound and scheduled property records, broader enchantment/stat arithmetic combinations and occupied-slot caller choices remain unverified beyond the original17 ring/boot subtype families and separately covered cloak/helper paths; native-generated subtype/slot activation/removal itself now has whole1020:0ed0 comparisons.",
+        "1030:23b0 ->1058:1f58 allocation-pressure/history-cleanup retry and null-allocation aliasing; shallow custom-name-handle lifetime across split disposal remains unverified. Successful allocation, explicit text/Cancel and caller source-removal distinction now have original callback/whole-transfer comparisons. Whole quantity Buy1020:0ed0 and ground Drop1028:07d0/0ed0 public composition still needs original whole-caller differential coverage; container-take currently combines the independently compared quantity core with the existing transfer composition.",
+        "Native item-drop harness coverage does not yet recover1020:0ed0 actor-occupied destination handling,1028:07d0 allocation failure, or checked1068:0162 insertion failure/rollback; these fail explicitly in the development driver rather than claiming successful parity.",
+        "Native1058:1700 aliases DS memory for null denomination handles. Factory16/13 produces four null slots, but its completed-usable-purse caller invariant remains unproved; frozen junk case07 remains unvalidated, not replaced or declared universally invalid.",
+        "Native1020:0ed0 post-action1038:1000/1058:1d72 warning is recovered for shared junk and ordinary retail sale completion; non-sale caller-tail integration beyond ordinary stock\u2192bag Buy and the separately validated direct bag/freehand7/actual-belt transfer remains unestablished by older direct-core harnesses.",
+        "Native1020:0ed0 non-sale transfer branches beyond bounded direct bag/freehand7/actual-belt transfer and equipment-conflict preflight remain partial; successful general equipment134c/1422 effects and full caller composition are not established by the recovered sale caller. Ordinary retail sale confirmation,1068:1956 knowledge,052a descriptor-counter and1070:2c6a reconditioning/discard are separately integrated and validated. Historical shop7 unidentified traces remain helper-composition coverage only and do not establish those remaining callers.",
+        "Remaining whole1020:0ed0 arbitrary object-window/fixed-slot contexts, opened-bag LIST target and callback-driven window lifecycle/selection changes are not established by the bounded direct bag/freehand7/actual-belt adapter. Native179f menu04c4 is not a whole-menu proof: the existing native drag envelope uses unsuccessful USER CreateMenu unless its separate menu envelope is enabled. Existing container-take direct compositions remain partial.",
+        "Native1020:0ed0 transfers from an equipped fixed slot to hand, belt or another equipment target (rather than the recovered BAG ICON removal) still require those specific caller continuations; the development driver refuses explicitly instead of misrouting to bag removal."
+      ],
+      "evidence": [],
+      "acceptanceVerdict": "Not yet accepted against the fixed obligation; component regressions are not complete-campaign evidence."
+    },
+    {
+      "id": "casting-selectors",
+      "description": "Learned and item casting with selectors",
+      "status": "partial",
+      "scenarioIds": [
+        "E1-AC-06"
+      ],
+      "evidenceScope": "Native ordered callbacks and public modal components; arbitrary dispatch and rendered lifecycle are not complete.",
+      "sourceCommit": "d3518991f641ea13f638490f517bd049714aeccc",
+      "owningTests": [
+        "OpeningIdentifySelfTest",
+        "HealingItemUseSelfTest",
+        "analysis/check_play_controls.cjs"
+      ],
+      "ledgerIds": [
+        "e1-spell-dispatch",
+        "e1-item-record-admission"
+      ],
+      "missingNativeOperations": [
+        "10a8:01e0 exhaustive per-index dispatch status accounting and remaining target/effect continuations; enabled learned indices now route through recovered handlers, while branch limitations below remain explicit.",
+        "10a8:3266 dereferences the zero handle if1098:0e20 returns allocation failure; native null-handle continuation remains undefined and managed refuses atomically.",
+        "10a8:0808 area-projectile centers at storage edges0/63: recover native out-of-map neighbor behavior before removing the shared atomic target refusal; independent level-up prompt continuation matrix for new area descriptors remains unverified.",
+        "1088:0000 failure leaves CreateTraps368c output local uninitialized if the map-object table is initially full; recover caller stack provenance before admitting that eligible allocation state.",
+        "10a8:34fa/1058:062a may select a wrapped out-of-map actor coordinate; recover1090:18fe continuation for that invalid-coordinate branch before admission.",
+        "1068:1522 property dispatch beyond recovered synchronous kind1/2 immediate100/114/120/101/115/1..7/10/12..14/25/26/35..45/56/60..64/70..73/110..113 and nonmodal105 target producers plus recovered01e0 recovery indices0/12/14/27/30 and kind5 A5/A6/91; other existing factory-profile producers remain partial, including other non-target105 producers1/4/5/8/9/11/18..22/25/26/32,104 learning,103/106 progression and remaining timed callback families. CurePoison/Water/healing/mana/fear synchronous production admissions are replaced by descriptor-driven dispatch, not general entry completion.",
+        "1068:1522 arbitrary charged records with compound/modified effect lists beyond the original two-effect charged profile still require recovery; original table producer coverage does not prove every valid item record.",
+        "Native1028:073e scans(item10 low nibble)*10 bytes from12 without a container special case; when that exceeds a logical item allocation, original DS-heap alias semantics remain unrecovered and refuse explicitly before use. No general original Use-menu lifecycle is claimed for that range.",
+        "1068:163a\u201316ab cooldown order is recovered for the scoped synchronous/kind5 interpreter; other legacy profile producer integrations still require the shared loop: deadline>=clock branches164a/1651 to169e message0323 and then continues16d5 (not necessarily whole-command refusal); an expired deadline refreshes at1653\u2013166a before dispatch. This differs intentionally from1028:073e menu disabling only when deadline>clock. No general arbitrary timed-record Use claim is made.",
+        "1068:1692 scheduled item producer callbacks outside shared scalar1..7/10/12..14/25/26/56/64/110..113, resistance35..39/60..63/70..73, contextual58/92/93/95 and proven E1 native no-ops and interactive/queue-mutating expiry composition; allocation warning USERMESSAGEBOX4b6/titleb8/style10 blocking continuation remains partial despite tested post-OK retry/history/queue/tail semantics.",
+        "1078:0a94/0a97 custom-name pointer outside ItemStore logical allocations or scan past its allocation requires original DS-heap alias storage; valid logical kind1/2 name strings are recovered.",
+        "WorldEffectQueue2470/228a world-callback animation still uses the synchronous CPU batch runner; shared clock-source/deadline arithmetic is correct but rendered-frame scheduler continuation is not recovered. This packet recovers ordered-item2470 continuation only, not all scheduler animations.",
+        "Public comparison trace covers native2470/228a particle-batch clock reads only; async1010:0a38/10a8:1cb4 detection and projectile/Phase presentation polling lifecycles are not proved by an empty particle trace. Missing/evicted/session-changed or unused clock inputs must refuse comparison; no manufactured100cs replacement or ignored suffix.",
+        "Ordered item modeless A6/91 page presentation is still buffered by the existing loop until its finalizer; exact intermediate modeless-window timing when those pages precede a synchronous particle animation or blocking1030:019c selector remains partial. No general stacked-window or full arbitrary1522 lifecycle claim."
+      ],
+      "evidence": [],
+      "acceptanceVerdict": "Not yet accepted against the fixed obligation; component regressions are not complete-campaign evidence."
+    },
+    {
+      "id": "town-services",
+      "description": "Shops, bank and church",
+      "status": "partial",
+      "scenarioIds": [
+        "E1-AC-07"
+      ],
+      "evidenceScope": "Original transactions and bounded public controls; held-out caller combinations remain incomplete.",
+      "sourceCommit": "d3518991f641ea13f638490f517bd049714aeccc",
+      "owningTests": [
+        "MerchantSessionSelfTest",
+        "OpeningSessionSelfTest",
+        "analysis/check_church_dialog_http.py"
+      ],
+      "ledgerIds": [
+        "e1-town-merchant-dispatch",
+        "e1-church-modal-flow"
+      ],
+      "missingNativeOperations": [
+        "Native1030:23b0 quantity selection and1058:1700 null-denomination purse/caller invariants remain unrecovered for item sales; see e1-container-transfer.",
+        "1018:0f06 unresolved container ancestry/window-table storage; broader oldphase2\u2192phase4 caller composition remains unintegrated (known logical destruction is recovered).",
+        "Development sale-view adapter: native1020:1890\u201318d4 source selection precedes191c\u21921058:0bb0. General inventory-changing due-callback contexts need a pre-time selection seam; current post-response-count adapter is not proof for those contexts. Active phase2 is a caller-envelope qualification, not a scheduler-pause guarantee; all DS remains strict, with no selection/load mask.",
+        "1030:0a38 -> 1030:019c/0210 whole modal caller remains without independently reserved held-out validation across service-enable state, prior selector mode and queued-return combinations. The0274-029f question branch is recovered; current development/regression comparisons do not meet the plan's held-out criterion for general status. No runtime admission is introduced by this validation limitation."
+      ],
+      "evidence": [],
+      "acceptanceVerdict": "Not yet accepted against the fixed obligation; component regressions are not complete-campaign evidence."
+    },
+    {
+      "id": "story-ending",
+      "description": "Story, Hrungnir, amulet and ending",
+      "status": "partial",
+      "scenarioIds": [
+        "E1-AC-08"
+      ],
+      "evidenceScope": "Prepared HTTP ending and historical campaign evidence do not satisfy the new eight-case protocol.",
+      "sourceCommit": "d3518991f641ea13f638490f517bd049714aeccc",
+      "owningTests": [
+        "BurnedTownEntryStorySelfTest",
+        "analysis/check_public_save_restart.py"
+      ],
+      "ledgerIds": [
+        "e1-hrungnir",
+        "e1-hrungnir-amulet-use",
+        "e1-level7-town-return"
+      ],
+      "missingNativeOperations": [
+        "1068:1522 ordered item source phases other than1/2 require another1000:1e96 continuation; multi-window page15 ending with later queued pages or pages beyond15;1088:1aee zero-count/page0 resource-window lifecycle.",
+        "1038:04a4 repeat-control continuation with0330nonzero requires1058:0ff6 after the queued item-command action.",
+        "1018:0f06 unresolved container ancestry/window-table storage; broader oldphase2\u2192phase4 caller composition remains unintegrated (known logical destruction is recovered).",
+        "1088:1aee modeless story window followed by blocking1030:019c selector requires publication/input ownership for the stacked windows before the item loop finishes. The shared loop still buffers modeless pages until finalization and explicitly refuses that composition before publication.",
+        "Unknown native Level7 town-return activation and cache transition operation; the named activation routine is a hypothesis, not an observed native operation, and its address/caller are unidentified. The observed native behavior at terrain03 (22,10)/(22,11) is refusal; under tested flags 0, 0x10 and 0x18 no transition occurs. 1088:0b70 on adjacent object18/19 is message-only. Five independent read-only Ghidra scans found no activator. Do not implement an activation without native evidence."
+      ],
+      "evidence": [],
+      "acceptanceVerdict": "Not yet accepted against the fixed obligation; component regressions are not complete-campaign evidence."
+    },
+    {
+      "id": "persistence",
+      "description": "Original saves and fresh-process persistence",
+      "status": "partial",
+      "scenarioIds": [
+        "E1-AC-09"
+      ],
+      "evidenceScope": "Original-save and prepared-component round trips; each accepted campaign must retain its own ending persistence proof.",
+      "sourceCommit": "d3518991f641ea13f638490f517bd049714aeccc",
+      "owningTests": [
+        "ApplicationSaveSelfTest",
+        "CachedEntryChoiceSelfTest",
+        "analysis/check_public_save_restart.py"
+      ],
+      "ledgerIds": [
+        "e1-level-cache-transition"
+      ],
+      "missingNativeOperations": [
+        "1050:0494 DS0486 procedural regeneration must discard memory/disk caches and construct; saved-clock stack locals are uninitialized on this branch, so caller/provenance evidence is still required before implementing its0714 continuation.",
+        "1050:0714 ->1080:02e4/0332 interactive entry nested inside a Rune/PlayerExpiry callback, trapdoor1088:0b70 case11 or an already suspended scheduler still requires the owning outer native callback continuation; these compositions retain the existing experience-pause refusal before publication.",
+        "Fixed descriptor1088:0000 exhaustion returns0x1000 without a defined output pointer; recover caller stack provenance before admitting fewer free slots than constructor descriptors/items. Original heap/OS allocation failure return0 in10d8:010e/0131 and underlying factories is not modelled by the successful managed allocator; DS0486 regeneration remains separate.",
+        "1050:0494 fixed-area/story transition classes still have source/destination restrictions. Normal explicit procedural entries0..5 and random entryFFFF share recovered loader capabilities; remaining fixed story/input conditions require separate operation recovery."
+      ],
+      "evidence": [],
+      "acceptanceVerdict": "Not yet accepted against the fixed obligation; component regressions are not complete-campaign evidence."
+    },
+    {
+      "id": "http-campaigns",
+      "description": "HTTP campaigns at four difficulties and two builds",
+      "status": "unverified",
+      "scenarioIds": [
+        "E1-AC-10"
+      ],
+      "evidenceScope": "Eight approved cases are all unexecuted; historical D1 exhaustion remains immutable and is not reset by this protocol.",
+      "sourceCommit": "d3518991f641ea13f638490f517bd049714aeccc",
+      "owningTests": [
+        "analysis/accept_episode_one_ending.py"
+      ],
+      "ledgerIds": [],
+      "missingNativeOperations": [],
+      "evidence": [],
+      "acceptanceVerdict": "Not yet accepted against the fixed obligation; component regressions are not complete-campaign evidence."
+    },
+    {
+      "id": "browser-campaign",
+      "description": "Full new-character browser campaign and critical UI",
+      "status": "unverified",
+      "scenarioIds": [
+        "E1-AC-11"
+      ],
+      "evidenceScope": "DOM checks are component evidence, not a visual browser campaign. Browser campaign has not been accepted.",
+      "sourceCommit": "d3518991f641ea13f638490f517bd049714aeccc",
+      "owningTests": [
+        "analysis/check_play_controls.cjs"
+      ],
+      "ledgerIds": [],
+      "missingNativeOperations": [],
+      "evidence": [],
+      "acceptanceVerdict": "Not yet accepted against the fixed obligation; component regressions are not complete-campaign evidence."
+    },
+    {
+      "id": "distribution-admissions",
+      "description": "Clean publication and zero evidence/admission dependencies",
+      "status": "partial",
+      "scenarioIds": [
+        "E1-AC-12"
+      ],
+      "evidenceScope": "Clean-distribution components exist, but the semantic admission audit is incomplete and zero dependencies is not established.",
+      "sourceCommit": "d3518991f641ea13f638490f517bd049714aeccc",
+      "owningTests": [
+        "analysis/check_distribution.py",
+        "analysis/check_recovery_admissions.py"
+      ],
+      "ledgerIds": [],
+      "missingNativeOperations": [],
+      "evidence": [],
+      "acceptanceVerdict": "Not yet accepted against the fixed obligation; component regressions are not complete-campaign evidence."
+    }
+  ],
+  "admissionAudit": {
+    "status": "incomplete",
+    "sourceCommit": "d3518991f641ea13f638490f517bd049714aeccc",
+    "scope": "Bounded reporting review of Episode I public Program endpoints, OpeningGameSession and directly named ledger callees; not an exhaustive semantic audit.",
+    "confirmedAdmissionCount": null,
+    "zeroAdmissionsEstablished": false,
+    "findings": [
+      {
+        "classification": "confirmed-source-observation",
+        "path": "Runtime/OpeningGameSession.cs",
+        "line": 2580,
+        "description": "Story-open save refusal names a native window-state fixture limitation. This is an operation/state guard, not evidence of a runtime fixture lookup or fingerprint whitelist."
+      },
+      {
+        "classification": "confirmed-scoped-check",
+        "path": "analysis/recovery/guard-scope.json",
+        "description": "The existing turn-path admission-free file check covers its listed files only; it does not certify all public command callees."
+      },
+      {
+        "classification": "unknown-semantic-coverage",
+        "path": "analysis/recovery/episode-1-item-admissions.json",
+        "line": 2,
+        "description": "Two retained CurePoison component recognizers are not current Episode I production Use admissions. Other price, shape, modal, alias and alternative comparison forms still require semantic review."
+      },
+      {
+        "classification": "confirmed-incomplete-ratchet",
+        "path": "analysis/recovery/admission-baseline.json",
+        "line": 4,
+        "description": "reviewComplete remains false. Existing candidate rows are not an exact count of gameplay admissions and the allowlist was not regenerated."
+      },
+      {
+        "classification": "confirmed-runtime-record-profile-restriction",
+        "path": "Game/ChargedItemUseRules.cs",
+        "line": 19,
+        "callChain": [
+          "Program.cs:353 /items/use",
+          "OpeningGameSession.UseSelection",
+          "OpeningGameSession.UseItem:1645",
+          "ChargedItemUseRules.TryRead/IsSupported"
+        ],
+        "ledgerId": "e1-item-record-admission",
+        "description": "Kind3/4 charged dispatch requires the two-effect factory profile, fixed descriptor metadata and original-table effect/argument tuple (lines25\u201345). OpeningGameSession rejects unsupported unmatched records at1864. This is a confirmed live record-profile restriction, not a demonstrated world-hash/seed/move/position admission. Exact independent guard count is not inferred."
+      },
+      {
+        "classification": "known-input-or-native-state-validation",
+        "path": "Program.cs",
+        "line": 125,
+        "description": "Creation validates four attributes20..72 and difficulty0..3, then samples native startup-clock RNG at134. The clock-derived seed is generation input, not a whitelist selecting accepted seeds."
+      },
+      {
+        "classification": "known-input-or-native-state-validation",
+        "path": "Runtime/OpeningGameSession.cs",
+        "line": 121,
+        "description": "Pending ending/casting/story/level-up/merchant/bank/quantity/death guards prevent incompatible public inputs. State guards do not by themselves establish captured-state admissions."
+      },
+      {
+        "classification": "known-input-or-native-state-validation",
+        "path": "Program.cs",
+        "line": 366,
+        "description": "Quantity resolver requires an explicit string or null, selector endpoints require the pending cast Guid, and confirmation endpoints require explicit booleans. These request-schema/modal identity checks are not captured-position restrictions."
+      },
+      {
+        "classification": "named-missing-operation-guard",
+        "path": "Runtime/OpeningGameSession.cs",
+        "line": 1314,
+        "ledgerId": "e1-item-record-admission",
+        "description": "Original1028:073e scan past logical item allocation requires unrecovered DS-heap alias behavior. Refuses that missing operation; it is not a world fingerprint gate."
+      },
+      {
+        "classification": "named-missing-operation-guard",
+        "path": "Runtime/OpeningGameSession.cs",
+        "line": 1447,
+        "ledgerId": "e1-hrungnir-amulet-use",
+        "description": "Modeless story followed by blocking item selector requires stacked-window continuation; later ordered producers also retain named missing-operation refusals at1465/1549/1555/1558/1562."
+      },
+      {
+        "classification": "named-missing-operation-guard",
+        "path": "Runtime/OpeningGameSession.cs",
+        "line": 2270,
+        "ledgerId": "e1-spell-dispatch",
+        "description": "Explicit supported spell-index dispatch excludes unrecovered integration cases. Operation dispatch accounting differs from a seed or captured-frame admission."
+      },
+      {
+        "classification": "unresolved-candidate",
+        "path": "Runtime/OpeningGameSession.cs",
+        "line": 1896,
+        "description": "CanUseItem and legacy scroll/potion recognizers at1897\u20131936 include price/shape/subtype constraints. Many kind1/2 paths are preceded by descriptor-driven IsSynchronousConsumable at1634/1873, so syntactic price checks cannot all be counted as effective runtime admissions without per-branch reachability review."
+      },
+      {
+        "classification": "unresolved-candidate",
+        "path": "Runtime/OpeningGameSession.cs",
+        "line": 489,
+        "description": "Trap/encounter/highway guards at489/495/589 select supported interactions. Whether every restriction names the complete native operation and accepts every valid state still needs semantic review; do not label these captured-position gates from message wording alone."
+      }
+    ],
+    "unknowns": [
+      "Exact Episode I runtime fingerprint/seed/move/position admission count remains unknown.",
+      "Reachability and semantics of every state/record restriction in all public endpoint callees have not been individually reviewed.",
+      "Zero runtime fixture lookup and clean-publication independence across the complete Episode I campaign are not yet established by this board."
+    ],
+    "reviewMethod": "Read canonical Program Episode I route declarations and OpeningGameSession direct dispatch/guard/recognizer bodies; inspect ChargedItemUseRules and StartupClockRules only where referenced. No executable, test, campaign or broad scanner execution.",
+    "classificationVocabulary": [
+      "confirmed-runtime-record-profile-restriction",
+      "known-input-or-native-state-validation",
+      "named-missing-operation-guard",
+      "unresolved-candidate",
+      "not-a-runtime-admission"
+    ],
+    "endpointObligationMap": [
+      {
+        "obligationId": "character-town",
+        "endpoints": [
+          "POST /api/games",
+          "GET /api/games/{id}"
+        ],
+        "callees": [
+          "Program.cs:125",
+          "OpeningGameSession constructor",
+          "StartupClockRules.Sample"
+        ],
+        "reviewStatus": "bounded-map-not-exhaustive-callgraph"
+      },
+      {
+        "obligationId": "turns-combat",
+        "endpoints": [
+          "POST /move",
+          "POST /spells/learn"
+        ],
+        "callees": [
+          "Program.cs:427",
+          "OpeningGameSession.MovePlayerInput",
+          "WorldScheduler",
+          "LevelWorld",
+          "OpeningGameSession.ChooseSpell"
+        ],
+        "reviewStatus": "bounded-map-not-exhaustive-callgraph"
+      },
+      {
+        "obligationId": "world-transitions",
+        "endpoints": [
+          "POST /move",
+          "POST /door",
+          "GET /scene"
+        ],
+        "callees": [
+          "Program.cs:341,427,434",
+          "OpeningGameSession.MoveCore/UseStair",
+          "LevelWorld.Enter",
+          "DungeonLevelBuilder",
+          "FixedCampaignDungeonBuilder"
+        ],
+        "reviewStatus": "bounded-map-not-exhaustive-callgraph"
+      },
+      {
+        "obligationId": "effects-continuations",
+        "endpoints": [
+          "POST /move",
+          "POST /spells/frame",
+          "POST /spells/learn"
+        ],
+        "callees": [
+          "WorldScheduler",
+          "PlayerExpiryQueue",
+          "WorldEffectQueue",
+          "TimedDamageQueue",
+          "OpeningGameSession.AdvanceCast/ChooseSpell"
+        ],
+        "reviewStatus": "bounded-map-not-exhaustive-callgraph"
+      },
+      {
+        "obligationId": "items-inventory",
+        "endpoints": [
+          "POST /items/get",
+          "POST /items/use",
+          "POST /items/quantity/resolve",
+          "POST /items/transfer",
+          "POST /items/drop",
+          "POST /items/container/{open,close,back,take}",
+          "POST /equipment/{equip,unequip}"
+        ],
+        "callees": [
+          "Program.cs:347\u2013419,542\u2013554",
+          "OpeningGameSession.UseSelection/TransferItem/Equip/Unequip",
+          "ItemStore",
+          "ChargedItemUseRules"
+        ],
+        "reviewStatus": "bounded-map-not-exhaustive-callgraph"
+      },
+      {
+        "obligationId": "casting-selectors",
+        "endpoints": [
+          "POST /spells/{learn,cast,identify,remove-curse,confirm,target,cancel,frame}",
+          "POST /items/use"
+        ],
+        "callees": [
+          "Program.cs:556\u2013618",
+          "OpeningGameSession.CastSpell/SelectItemTarget",
+          "LevelWorld.BeginImmediateSpell",
+          "WorldEffectQueue"
+        ],
+        "reviewStatus": "bounded-map-not-exhaustive-callgraph"
+      },
+      {
+        "obligationId": "town-services",
+        "endpoints": [
+          "POST /merchant/{buy,buy/resolve,sell,sale/resolve,sale/acknowledge,identify,identify/resolve,close}",
+          "POST /bank/{resolve,close}",
+          "POST /church/{service,service/target,service/confirm,close}"
+        ],
+        "callees": [
+          "Program.cs:441\u2013540",
+          "OpeningGameSession merchant/bank/church methods",
+          "ShopEntryRules",
+          "ItemSelectionRules",
+          "CurrencyRules"
+        ],
+        "reviewStatus": "bounded-map-not-exhaustive-callgraph"
+      },
+      {
+        "obligationId": "story-ending",
+        "endpoints": [
+          "POST /story/close",
+          "POST /story/ending",
+          "POST /items/use",
+          "POST /move"
+        ],
+        "callees": [
+          "Program.cs:620\u2013633",
+          "OpeningGameSession.CloseStory/ResolvePartOneEnding/UseOrderedImmediateItem",
+          "LevelWorld.RunHrungnirInteraction"
+        ],
+        "reviewStatus": "bounded-map-not-exhaustive-callgraph"
+      },
+      {
+        "obligationId": "persistence",
+        "endpoints": [
+          "GET /save",
+          "POST /api/games/load"
+        ],
+        "callees": [
+          "Program.cs:317\u2013339",
+          "OpeningGameSession.EncodeApplicationSave/RestoreApplicationSave",
+          "ApplicationSave",
+          "LevelStorage",
+          "LevelWorld.RestoreApplicationSave"
+        ],
+        "reviewStatus": "bounded-map-not-exhaustive-callgraph"
+      },
+      {
+        "obligationId": "http-campaigns",
+        "endpoints": [
+          "All ordinary Episode I public endpoints above"
+        ],
+        "callees": [
+          "analysis/accept_episode_one_ending.py",
+          "analysis/record_public_campaign.py",
+          "Existing HTTP endpoints only; no direct session mutation permitted"
+        ],
+        "reviewStatus": "bounded-map-not-exhaustive-callgraph"
+      },
+      {
+        "obligationId": "browser-campaign",
+        "endpoints": [
+          "Existing HTTP endpoints via browser controls"
+        ],
+        "callees": [
+          "wwwroot/play.js",
+          "Program.cs public API",
+          "A full browser campaign remains unverified"
+        ],
+        "reviewStatus": "bounded-map-not-exhaustive-callgraph"
+      },
+      {
+        "obligationId": "distribution-admissions",
+        "endpoints": [
+          "Published /api/games, /scene and ordinary command endpoints"
+        ],
+        "callees": [
+          "analysis/check_distribution.py",
+          "analysis/check_recovery_admissions.py",
+          "GameDistribution compiled dependency boundary"
+        ],
+        "reviewStatus": "bounded-map-not-exhaustive-callgraph"
+      }
+    ],
+    "existingBaselineNonEpisodeTwoReview": {
+      "status": "all-current-existing-baseline-statements-classified",
+      "sourceCommit": "d34adaefcbd70cd7d5270df1fafccfe2c923fa16",
+      "fileCount": 24,
+      "statementCount": 45,
+      "classificationCounts": {
+        "build-content-exclusion": 2,
+        "episode-two-development-resource-dependency": 10,
+        "source-binary-layout-selection": 27,
+        "source-binary-resource-identity-helper": 1,
+        "episode-two-source-binary-identity": 1,
+        "episode-two-state-hash-helper": 1,
+        "named-missing-save-format-operation": 1,
+        "named-missing-save-window-operation": 1,
+        "episode-two-runtime-evidence-access": 1
+      },
+      "confirmedWorldSeedMovePositionAdmissionsWithinTheseStatements": 0,
+      "notAnOverallZeroClaim": true,
+      "files": [
+        {
+          "path": "CastleOfTheWinds.csproj",
+          "directCallerFiles": [],
+          "candidateStatements": [
+            {
+              "line": 12,
+              "statement": "<Content Remove=\"recovered/**;evidence/**;CastleOfTheWinds/**;analysis/**\" />",
+              "classification": "build-content-exclusion",
+              "reason": "Excludes development directories from default publication content."
+            },
+            {
+              "line": 13,
+              "statement": "<None Remove=\"recovered/**;evidence/**;CastleOfTheWinds/**;analysis/**\" />",
+              "classification": "build-content-exclusion",
+              "reason": "Excludes development directories from default publication content."
+            },
+            {
+              "line": 25,
+              "statement": "<EmbeddedResource Include=\"evidence/ghidra/episode-2-scene-oracle.json.gz\" LogicalName=\"CastleOfTheWinds.EpisodeTwoSceneOracle.gz\" />",
+              "classification": "episode-two-development-resource-dependency",
+              "reason": "Episode II embedded oracle, inside non-GameDistribution ItemGroup (line24); not an Episode I gameplay admission."
+            },
+            {
+              "line": 26,
+              "statement": "<EmbeddedResource Include=\"evidence/ghidra/episode-2-level1-scene-oracle.json.gz\" LogicalName=\"CastleOfTheWinds.EpisodeTwoLevelOneSceneOracle.gz\" />",
+              "classification": "episode-two-development-resource-dependency",
+              "reason": "Episode II embedded oracle, inside non-GameDistribution ItemGroup (line24); not an Episode I gameplay admission."
+            },
+            {
+              "line": 27,
+              "statement": "<EmbeddedResource Include=\"evidence/ghidra/episode-2-level2-scene-oracle.json.gz\" LogicalName=\"CastleOfTheWinds.EpisodeTwoLevelTwoSceneOracle.gz\" />",
+              "classification": "episode-two-development-resource-dependency",
+              "reason": "Episode II embedded oracle, inside non-GameDistribution ItemGroup (line24); not an Episode I gameplay admission."
+            },
+            {
+              "line": 28,
+              "statement": "<EmbeddedResource Include=\"evidence/ghidra/episode-2-generated-scenes-oracle.json.gz\" LogicalName=\"CastleOfTheWinds.EpisodeTwoGeneratedSceneOracle.gz\" />",
+              "classification": "episode-two-development-resource-dependency",
+              "reason": "Episode II embedded oracle, inside non-GameDistribution ItemGroup (line24); not an Episode I gameplay admission."
+            },
+            {
+              "line": 29,
+              "statement": "<EmbeddedResource Include=\"evidence/ghidra/episode-2-generated-terrain-tiles-oracle.json.gz\" LogicalName=\"CastleOfTheWinds.EpisodeTwoGeneratedTerrainTilesOracle.gz\" />",
+              "classification": "episode-two-development-resource-dependency",
+              "reason": "Episode II embedded oracle, inside non-GameDistribution ItemGroup (line24); not an Episode I gameplay admission."
+            },
+            {
+              "line": 30,
+              "statement": "<EmbeddedResource Include=\"evidence/ghidra/episode-2-item-graphics-oracle.json.gz\" LogicalName=\"CastleOfTheWinds.EpisodeTwoItemGraphicsOracle.gz\" />",
+              "classification": "episode-two-development-resource-dependency",
+              "reason": "Episode II embedded oracle, inside non-GameDistribution ItemGroup (line24); not an Episode I gameplay admission."
+            },
+            {
+              "line": 31,
+              "statement": "<EmbeddedResource Include=\"evidence/ghidra/episode-2-generated-scene-inputs-oracle.json.gz\" LogicalName=\"CastleOfTheWinds.EpisodeTwoGeneratedSceneInputsOracle.gz\" />",
+              "classification": "episode-two-development-resource-dependency",
+              "reason": "Episode II embedded oracle, inside non-GameDistribution ItemGroup (line24); not an Episode I gameplay admission."
+            },
+            {
+              "line": 32,
+              "statement": "<EmbeddedResource Include=\"evidence/ghidra/episode-2-story-page12-event-oracle.json.gz\" LogicalName=\"CastleOfTheWinds.EpisodeTwoStoryPageTwelveOracle.gz\" />",
+              "classification": "episode-two-development-resource-dependency",
+              "reason": "Episode II embedded oracle, inside non-GameDistribution ItemGroup (line24); not an Episode I gameplay admission."
+            },
+            {
+              "line": 33,
+              "statement": "<EmbeddedResource Include=\"evidence/ghidra/episode-2-entity-visibility-oracle.json.gz\" LogicalName=\"CastleOfTheWinds.EpisodeTwoEntityVisibilityOracle.gz\" />",
+              "classification": "episode-two-development-resource-dependency",
+              "reason": "Episode II embedded oracle, inside non-GameDistribution ItemGroup (line24); not an Episode I gameplay admission."
+            },
+            {
+              "line": 34,
+              "statement": "<EmbeddedResource Include=\"evidence/ghidra/episode-2-entity-draw-oracle.json.gz\" LogicalName=\"CastleOfTheWinds.EpisodeTwoEntityDrawOracle.gz\" />",
+              "classification": "episode-two-development-resource-dependency",
+              "reason": "Episode II embedded oracle, inside non-GameDistribution ItemGroup (line24); not an Episode I gameplay admission."
+            }
+          ],
+          "scope": "Existing-baseline exact statements still present; no new admission patterns searched or allowlist regenerated."
+        },
+        {
+          "path": "Recovery/CombatDataRecovery.cs",
+          "directCallerFiles": [
+            "Runtime/PlayerExpiryQueue.cs",
+            "Runtime/EntityMeleeActions.cs",
+            "Runtime/TimedPoisonDamage.cs",
+            "Runtime/WorldEffectQueue.cs",
+            "Runtime/OpeningGameSession.cs",
+            "Runtime/MagicArrowActions.cs",
+            "Runtime/PlayerMeleeActions.cs",
+            "Runtime/LevelWorld.cs",
+            "Recovery/TurnStepDriver.cs"
+          ],
+          "candidateStatements": [
+            {
+              "line": 9,
+              "statement": "if (image.Sha256 != \"e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0\")",
+              "classification": "source-binary-layout-selection",
+              "reason": "Checks/chooses supplied executable identity to read original segment offsets/tables or text. Hash is image.Sha256, not a seed/move/position/liveworld hash. Nearby nonhash validation is outside this candidate statement and still subject to operation review."
+            },
+            {
+              "line": 16,
+              "statement": "if (image.Sha256 != \"e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0\")",
+              "classification": "source-binary-layout-selection",
+              "reason": "Checks/chooses supplied executable identity to read original segment offsets/tables or text. Hash is image.Sha256, not a seed/move/position/liveworld hash. Nearby nonhash validation is outside this candidate statement and still subject to operation review."
+            },
+            {
+              "line": 24,
+              "statement": "if (image.Sha256 != \"e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0\")",
+              "classification": "source-binary-layout-selection",
+              "reason": "Checks/chooses supplied executable identity to read original segment offsets/tables or text. Hash is image.Sha256, not a seed/move/position/liveworld hash. Nearby nonhash validation is outside this candidate statement and still subject to operation review."
+            }
+          ],
+          "scope": "Existing-baseline exact statements still present; no new admission patterns searched or allowlist regenerated."
+        },
+        {
+          "path": "Recovery/EntityDataRecovery.cs",
+          "directCallerFiles": [
+            "Runtime/FixedDungeonRoomBuilder.cs",
+            "Runtime/LiveTileGraphics.cs",
+            "Runtime/SecondAreaBuilder.cs",
+            "Runtime/WorldScheduler.cs",
+            "Runtime/DungeonCreaturePopulationBuilder.cs",
+            "Runtime/FixedCampaignDungeonBuilder.cs",
+            "Runtime/LevelWorld.cs",
+            "Runtime/WorldEffectQueue.cs",
+            "Recovery/TurnStepDriver.cs",
+            "Recovery/PlayerAttackTextRecovery.cs",
+            "Recovery/DeathTextRecovery.cs",
+            "Runtime/LiveSceneGraphics.cs",
+            "Runtime/MagicArrowActions.cs",
+            "Recovery/EntityAttackTextRecovery.cs"
+          ],
+          "candidateStatements": [
+            {
+              "line": 60,
+              "statement": "if (image.Sha256 != \"e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0\") throw new InvalidDataException(\"Entity tables require the supplied episode-one executable.\");",
+              "classification": "source-binary-layout-selection",
+              "reason": "Checks/chooses supplied executable identity to read original segment offsets/tables or text. Hash is image.Sha256, not a seed/move/position/liveworld hash. Nearby nonhash validation is outside this candidate statement and still subject to operation review."
+            }
+          ],
+          "scope": "Existing-baseline exact statements still present; no new admission patterns searched or allowlist regenerated."
+        },
+        {
+          "path": "Recovery/EquipmentNameRecovery.cs",
+          "directCallerFiles": [
+            "Runtime/FloorPickupActions.cs",
+            "Runtime/OpeningGameSession.cs",
+            "Recovery/EpisodeTwoTableItemNameRecovery.cs",
+            "Runtime/EpisodeTwoStartSession.cs"
+          ],
+          "candidateStatements": [
+            {
+              "line": 9,
+              "statement": "(image.Sha256 is \"e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0\" or",
+              "classification": "source-binary-layout-selection",
+              "reason": "Checks/chooses supplied executable identity to read original segment offsets/tables or text. Hash is image.Sha256, not a seed/move/position/liveworld hash. Nearby nonhash validation is outside this candidate statement and still subject to operation review."
+            },
+            {
+              "line": 10,
+              "statement": "\"a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e\") &&",
+              "classification": "source-binary-layout-selection",
+              "reason": "Checks/chooses supplied executable identity to read original segment offsets/tables or text. Hash is image.Sha256, not a seed/move/position/liveworld hash. Nearby nonhash validation is outside this candidate statement and still subject to operation review."
+            },
+            {
+              "line": 34,
+              "statement": "int definitionsSegment = image.Sha256 == \"e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0\" ? 15 : 12;",
+              "classification": "source-binary-layout-selection",
+              "reason": "Checks/chooses supplied executable identity to read original segment offsets/tables or text. Hash is image.Sha256, not a seed/move/position/liveworld hash. Nearby nonhash validation is outside this candidate statement and still subject to operation review."
+            }
+          ],
+          "scope": "Existing-baseline exact statements still present; no new admission patterns searched or allowlist regenerated."
+        },
+        {
+          "path": "Recovery/FirstAreaRecovery.cs",
+          "directCallerFiles": [
+            "Recovery/SceneGraphicsRecovery.cs"
+          ],
+          "candidateStatements": [
+            {
+              "line": 12,
+              "statement": "if (image.Sha256 != \"e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0\")",
+              "classification": "source-binary-layout-selection",
+              "reason": "Checks/chooses supplied executable identity to read original segment offsets/tables or text. Hash is image.Sha256, not a seed/move/position/liveworld hash. Nearby nonhash validation is outside this candidate statement and still subject to operation review."
+            }
+          ],
+          "scope": "Existing-baseline exact statements still present; no new admission patterns searched or allowlist regenerated."
+        },
+        {
+          "path": "Recovery/FixedCampaignDungeonRecovery.cs",
+          "directCallerFiles": [
+            "Runtime/FixedCampaignDungeonBuilder.cs"
+          ],
+          "candidateStatements": [
+            {
+              "line": 12,
+              "statement": "if (image.Sha256 != \"e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0\")",
+              "classification": "source-binary-layout-selection",
+              "reason": "Checks/chooses supplied executable identity to read original segment offsets/tables or text. Hash is image.Sha256, not a seed/move/position/liveworld hash. Nearby nonhash validation is outside this candidate statement and still subject to operation review."
+            }
+          ],
+          "scope": "Existing-baseline exact statements still present; no new admission patterns searched or allowlist regenerated."
+        },
+        {
+          "path": "Recovery/FixedItemNameRecovery.cs",
+          "directCallerFiles": [
+            "Runtime/FloorPickupActions.cs",
+            "Runtime/OpeningGameSession.cs"
+          ],
+          "candidateStatements": [
+            {
+              "line": 8,
+              "statement": "if (image.Sha256 != \"e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0\")",
+              "classification": "source-binary-layout-selection",
+              "reason": "Checks/chooses supplied executable identity to read original segment offsets/tables or text. Hash is image.Sha256, not a seed/move/position/liveworld hash. Nearby nonhash validation is outside this candidate statement and still subject to operation review."
+            }
+          ],
+          "scope": "Existing-baseline exact statements still present; no new admission patterns searched or allowlist regenerated."
+        },
+        {
+          "path": "Recovery/ItemDataRecovery.cs",
+          "directCallerFiles": [
+            "Runtime/FixedDungeonRoomBuilder.cs",
+            "Runtime/SecondAreaBuilder.cs",
+            "Runtime/DungeonCreaturePopulationBuilder.cs",
+            "Runtime/FixedCampaignDungeonBuilder.cs",
+            "Runtime/OpeningGameSession.cs",
+            "Runtime/LevelWorld.cs",
+            "Runtime/ItemStore.cs",
+            "Runtime/GeneratedItemFactory.cs",
+            "Recovery/StartingPlayerRecovery.cs"
+          ],
+          "candidateStatements": [
+            {
+              "line": 7,
+              "statement": "if (image.Sha256 != \"e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0\")",
+              "classification": "source-binary-layout-selection",
+              "reason": "Checks/chooses supplied executable identity to read original segment offsets/tables or text. Hash is image.Sha256, not a seed/move/position/liveworld hash. Nearby nonhash validation is outside this candidate statement and still subject to operation review."
+            },
+            {
+              "line": 14,
+              "statement": "if (image.Sha256 != \"e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0\")",
+              "classification": "source-binary-layout-selection",
+              "reason": "Checks/chooses supplied executable identity to read original segment offsets/tables or text. Hash is image.Sha256, not a seed/move/position/liveworld hash. Nearby nonhash validation is outside this candidate statement and still subject to operation review."
+            },
+            {
+              "line": 22,
+              "statement": "if (image.Sha256 != \"e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0\")",
+              "classification": "source-binary-layout-selection",
+              "reason": "Checks/chooses supplied executable identity to read original segment offsets/tables or text. Hash is image.Sha256, not a seed/move/position/liveworld hash. Nearby nonhash validation is outside this candidate statement and still subject to operation review."
+            },
+            {
+              "line": 29,
+              "statement": "if (image.Sha256 != \"e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0\")",
+              "classification": "source-binary-layout-selection",
+              "reason": "Checks/chooses supplied executable identity to read original segment offsets/tables or text. Hash is image.Sha256, not a seed/move/position/liveworld hash. Nearby nonhash validation is outside this candidate statement and still subject to operation review."
+            }
+          ],
+          "scope": "Existing-baseline exact statements still present; no new admission patterns searched or allowlist regenerated."
+        },
+        {
+          "path": "Recovery/NeImage.cs",
+          "directCallerFiles": [],
+          "candidateStatements": [
+            {
+              "line": 261,
+              "statement": "static string Hash(ReadOnlySpan<byte> data) => Convert.ToHexStringLower(SHA256.HashData(data));",
+              "classification": "source-binary-resource-identity-helper",
+              "reason": "Hash is used by NeImage42/96 for input executable and native resource metadata; it does not hash live gameplay state."
+            }
+          ],
+          "scope": "Existing-baseline exact statements still present; no new admission patterns searched or allowlist regenerated."
+        },
+        {
+          "path": "Recovery/OpeningMapRecovery.cs",
+          "directCallerFiles": [
+            "Program.cs",
+            "Recovery/OpeningSceneRecovery.cs"
+          ],
+          "candidateStatements": [
+            {
+              "line": 15,
+              "statement": "if (episodeOne.Sha256 != \"e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0\")",
+              "classification": "source-binary-layout-selection",
+              "reason": "Checks/chooses supplied executable identity to read original segment offsets/tables or text. Hash is image.Sha256, not a seed/move/position/liveworld hash. Nearby nonhash validation is outside this candidate statement and still subject to operation review."
+            }
+          ],
+          "scope": "Existing-baseline exact statements still present; no new admission patterns searched or allowlist regenerated."
+        },
+        {
+          "path": "Recovery/OriginalTextRecovery.cs",
+          "directCallerFiles": [
+            "Runtime/PlayerExpiryQueue.cs",
+            "Runtime/PlayerAttributeEffects.cs",
+            "Runtime/FloorPickupActions.cs",
+            "Runtime/EpisodeTwoManticoreAttacks.cs",
+            "Recovery/TableItemNameRecovery.cs",
+            "Recovery/OpeningMessageRecovery.cs",
+            "Runtime/PlayerMeleeActions.cs",
+            "Recovery/ProgressionTextRecovery.cs",
+            "Recovery/EntityAttackTextRecovery.cs",
+            "Recovery/EpisodeTwoCreatureAttackTextRecovery.cs",
+            "Recovery/EpisodeTwoPlayerAttackTextRecovery.cs",
+            "Recovery/StoryTextRecovery.cs",
+            "Recovery/FixedItemNameRecovery.cs",
+            "Recovery/StartingSpellRecovery.cs",
+            "Recovery/PlayerAttackTextRecovery.cs",
+            "Recovery/DeathTextRecovery.cs",
+            "Recovery/EntityDataRecovery.cs",
+            "Runtime/EpisodeTwoStartSession.cs",
+            "Recovery/EquipmentNameRecovery.cs",
+            "Recovery/TurnStepDriver.cs",
+            "Runtime/EpisodeTwoDungeonTrapActions.cs",
+            "Runtime/EntityMeleeActions.cs",
+            "Runtime/EpisodeTwoCreatureAttackActions.cs",
+            "Runtime/EpisodeTwoFloorPickupActions.cs",
+            "Runtime/MagicArrowActions.cs",
+            "Recovery/QuantityNameRecovery.cs",
+            "Runtime/OpeningGameSession.cs",
+            "Runtime/LevelWorld.cs",
+            "Runtime/WorldEffectQueue.cs"
+          ],
+          "candidateStatements": [
+            {
+              "line": 12,
+              "statement": "if (image.Sha256 == \"e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0\")",
+              "classification": "source-binary-layout-selection",
+              "reason": "Checks/chooses supplied executable identity to read original segment offsets/tables or text. Hash is image.Sha256, not a seed/move/position/liveworld hash. Nearby nonhash validation is outside this candidate statement and still subject to operation review."
+            },
+            {
+              "line": 14,
+              "statement": "else if (image.Sha256 == \"a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e\")",
+              "classification": "source-binary-layout-selection",
+              "reason": "Checks/chooses supplied executable identity to read original segment offsets/tables or text. Hash is image.Sha256, not a seed/move/position/liveworld hash. Nearby nonhash validation is outside this candidate statement and still subject to operation review."
+            }
+          ],
+          "scope": "Existing-baseline exact statements still present; no new admission patterns searched or allowlist regenerated."
+        },
+        {
+          "path": "Recovery/QuantityNameRecovery.cs",
+          "directCallerFiles": [
+            "Runtime/FloorPickupActions.cs",
+            "Runtime/EpisodeTwoFloorPickupActions.cs",
+            "Runtime/OpeningGameSession.cs",
+            "Runtime/EpisodeTwoStartSession.cs"
+          ],
+          "candidateStatements": [
+            {
+              "line": 11,
+              "statement": "if (image.Sha256 != \"e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0\")",
+              "classification": "source-binary-layout-selection",
+              "reason": "Checks/chooses supplied executable identity to read original segment offsets/tables or text. Hash is image.Sha256, not a seed/move/position/liveworld hash. Nearby nonhash validation is outside this candidate statement and still subject to operation review."
+            }
+          ],
+          "scope": "Existing-baseline exact statements still present; no new admission patterns searched or allowlist regenerated."
+        },
+        {
+          "path": "Recovery/SecondAreaRecovery.cs",
+          "directCallerFiles": [
+            "Runtime/SecondAreaBuilder.cs",
+            "Recovery/SceneGraphicsRecovery.cs"
+          ],
+          "candidateStatements": [
+            {
+              "line": 14,
+              "statement": "if (image.Sha256 != \"e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0\") throw new InvalidDataException(\"Second-area offsets require the supplied episode-one executable.\");",
+              "classification": "source-binary-layout-selection",
+              "reason": "Checks/chooses supplied executable identity to read original segment offsets/tables or text. Hash is image.Sha256, not a seed/move/position/liveworld hash. Nearby nonhash validation is outside this candidate statement and still subject to operation review."
+            }
+          ],
+          "scope": "Existing-baseline exact statements still present; no new admission patterns searched or allowlist regenerated."
+        },
+        {
+          "path": "Recovery/ShopDataRecovery.cs",
+          "directCallerFiles": [
+            "Runtime/OpeningGameSession.cs"
+          ],
+          "candidateStatements": [
+            {
+              "line": 27,
+              "statement": "if (image.Sha256 != \"e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0\")",
+              "classification": "source-binary-layout-selection",
+              "reason": "Checks/chooses supplied executable identity to read original segment offsets/tables or text. Hash is image.Sha256, not a seed/move/position/liveworld hash. Nearby nonhash validation is outside this candidate statement and still subject to operation review."
+            }
+          ],
+          "scope": "Existing-baseline exact statements still present; no new admission patterns searched or allowlist regenerated."
+        },
+        {
+          "path": "Recovery/SpecialRoomRecovery.cs",
+          "directCallerFiles": [
+            "Runtime/DungeonTerrainBuilder.cs",
+            "Runtime/SpecialRoomBuilder.cs"
+          ],
+          "candidateStatements": [
+            {
+              "line": 17,
+              "statement": "if (image.Sha256 != \"e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0\") throw new NotSupportedException(\"Fixed-room tables require the supplied episode-one image.\");",
+              "classification": "source-binary-layout-selection",
+              "reason": "Checks/chooses supplied executable identity to read original segment offsets/tables or text. Hash is image.Sha256, not a seed/move/position/liveworld hash. Nearby nonhash validation is outside this candidate statement and still subject to operation review."
+            },
+            {
+              "line": 36,
+              "statement": "if (image.Sha256 != \"e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0\") throw new NotSupportedException(\"Special-room tables require the supplied episode-one image.\");",
+              "classification": "source-binary-layout-selection",
+              "reason": "Checks/chooses supplied executable identity to read original segment offsets/tables or text. Hash is image.Sha256, not a seed/move/position/liveworld hash. Nearby nonhash validation is outside this candidate statement and still subject to operation review."
+            }
+          ],
+          "scope": "Existing-baseline exact statements still present; no new admission patterns searched or allowlist regenerated."
+        },
+        {
+          "path": "Recovery/StartingItemDataRecovery.cs",
+          "directCallerFiles": [
+            "Recovery/StartingPlayerRecovery.cs"
+          ],
+          "candidateStatements": [
+            {
+              "line": 12,
+              "statement": "if (image.Sha256 != \"e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0\")",
+              "classification": "source-binary-layout-selection",
+              "reason": "Checks/chooses supplied executable identity to read original segment offsets/tables or text. Hash is image.Sha256, not a seed/move/position/liveworld hash. Nearby nonhash validation is outside this candidate statement and still subject to operation review."
+            }
+          ],
+          "scope": "Existing-baseline exact statements still present; no new admission patterns searched or allowlist regenerated."
+        },
+        {
+          "path": "Recovery/StartingSpellRecovery.cs",
+          "directCallerFiles": [
+            "Program.cs",
+            "Runtime/OpeningGameSession.cs"
+          ],
+          "candidateStatements": [
+            {
+              "line": 29,
+              "statement": "if (image.Sha256 != \"e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0\")",
+              "classification": "source-binary-layout-selection",
+              "reason": "Checks/chooses supplied executable identity to read original segment offsets/tables or text. Hash is image.Sha256, not a seed/move/position/liveworld hash. Nearby nonhash validation is outside this candidate statement and still subject to operation review."
+            }
+          ],
+          "scope": "Existing-baseline exact statements still present; no new admission patterns searched or allowlist regenerated."
+        },
+        {
+          "path": "Recovery/StoryTextRecovery.cs",
+          "directCallerFiles": [
+            "Runtime/OpeningGameSession.cs"
+          ],
+          "candidateStatements": [
+            {
+              "line": 10,
+              "statement": "if (image.Sha256 != \"e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0\") throw new InvalidDataException(\"Story text requires the supplied episode-one executable.\");",
+              "classification": "source-binary-layout-selection",
+              "reason": "Checks/chooses supplied executable identity to read original segment offsets/tables or text. Hash is image.Sha256, not a seed/move/position/liveworld hash. Nearby nonhash validation is outside this candidate statement and still subject to operation review."
+            }
+          ],
+          "scope": "Existing-baseline exact statements still present; no new admission patterns searched or allowlist regenerated."
+        },
+        {
+          "path": "Recovery/TableItemNameRecovery.cs",
+          "directCallerFiles": [
+            "Runtime/FloorPickupActions.cs",
+            "Recovery/TurnStepDriver.cs",
+            "Runtime/EpisodeTwoFloorPickupActions.cs",
+            "Runtime/EpisodeTwoStartSession.cs",
+            "Runtime/LevelWorld.cs",
+            "Runtime/OpeningGameSession.cs"
+          ],
+          "candidateStatements": [
+            {
+              "line": 10,
+              "statement": "if (image.Sha256 != \"e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0\")",
+              "classification": "source-binary-layout-selection",
+              "reason": "Checks/chooses supplied executable identity to read original segment offsets/tables or text. Hash is image.Sha256, not a seed/move/position/liveworld hash. Nearby nonhash validation is outside this candidate statement and still subject to operation review."
+            }
+          ],
+          "scope": "Existing-baseline exact statements still present; no new admission patterns searched or allowlist regenerated."
+        },
+        {
+          "path": "Runtime/DungeonTerrainBuilder.cs",
+          "directCallerFiles": [
+            "Runtime/DungeonLevelBuilder.cs"
+          ],
+          "candidateStatements": [
+            {
+              "line": 23,
+              "statement": "if (image.Sha256 != \"e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0\") throw new NotSupportedException(\"Dungeon generation requires the supplied episode-one image.\");",
+              "classification": "source-binary-layout-selection",
+              "reason": "Checks/chooses supplied executable identity to read original segment offsets/tables or text. Hash is image.Sha256, not a seed/move/position/liveworld hash. Nearby nonhash validation is outside this candidate statement and still subject to operation review."
+            }
+          ],
+          "scope": "Existing-baseline exact statements still present; no new admission patterns searched or allowlist regenerated."
+        },
+        {
+          "path": "Runtime/ItemStore.cs",
+          "directCallerFiles": [
+            "Program.cs",
+            "Runtime/TimedDamageQueue.cs",
+            "Runtime/OpeningGameSession.cs",
+            "Runtime/LevelWorld.cs",
+            "Runtime/DungeonTrapPopulationBuilder.cs",
+            "Runtime/MagicArrowActions.cs",
+            "Runtime/EpisodeTwoDungeonTrapPopulationBuilder.cs",
+            "Runtime/EpisodeTwoDungeonContainerPopulationBuilder.cs",
+            "Runtime/PlayerExpiryQueue.cs",
+            "Runtime/EpisodeTwoSpecialRoomBuilder.cs",
+            "Runtime/PlayerMeleeActions.cs",
+            "Runtime/EpisodeTwoDungeonTrapActions.cs",
+            "Runtime/FixedDungeonRoomBuilder.cs",
+            "Runtime/EpisodeTwoGeneratedLevelBuilder.cs",
+            "Runtime/EntityPlacementBuilder.cs",
+            "Runtime/DungeonLevelBuilder.cs",
+            "Runtime/SecondAreaBuilder.cs",
+            "Runtime/LiveTileGraphics.cs",
+            "Runtime/DungeonLevelResumeBuilder.cs",
+            "Game/EpisodeTwoImportRules.cs",
+            "Runtime/ThiefInventoryFactory.cs",
+            "Runtime/SpecialRoomBuilder.cs",
+            "Runtime/EpisodeTwoGeneratedPlayerMeleeActions.cs",
+            "Runtime/GeneratedItemFactory.cs",
+            "Runtime/EntityHostilityActions.cs",
+            "Runtime/DungeonCreaturePopulationBuilder.cs",
+            "Runtime/EpisodeTwoFloorPickupActions.cs",
+            "Runtime/EntityMeleeActions.cs",
+            "Runtime/EpisodeTwoDungeonItemPopulationBuilder.cs",
+            "Runtime/EpisodeTwoStartSession.cs",
+            "Runtime/DungeonTerrainBuilder.cs",
+            "Runtime/WorldEffectQueue.cs",
+            "Runtime/FixedCampaignDungeonBuilder.cs",
+            "Runtime/LiveSceneGraphics.cs",
+            "Runtime/PlayerAttributeEffects.cs",
+            "Recovery/TurnStepDriver.cs",
+            "Runtime/WorldScheduler.cs",
+            "Runtime/DungeonItemPopulationBuilder.cs",
+            "Runtime/FloorPickupActions.cs",
+            "Runtime/TimedPoisonDamage.cs",
+            "Runtime/EntityEffectCleanup.cs",
+            "Recovery/EpisodeTwoLevelTwoRecovery.cs",
+            "Recovery/EpisodeTwoTableItemNameRecovery.cs",
+            "Game/EpisodeTwoItemUseRules.cs"
+          ],
+          "candidateStatements": [
+            {
+              "line": 26,
+              "statement": "if (image.Sha256 != \"a056ac0947c967a26e6c5ece67893b7f6562611ef08736f87ab1d96c2d05da2e\" ||",
+              "classification": "episode-two-source-binary-identity",
+              "reason": "Inside the RecoveredEpisodeTwoStartWorld constructor; validates the supplied E2 image/player model, not an E1 world whitelist."
+            },
+            {
+              "line": 64,
+              "statement": "using var digest = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);",
+              "classification": "episode-two-state-hash-helper",
+              "reason": "This computes liveDS/heap SHA256; direct production callers of LogicalStateSha256 are EpisodeTwo population/floorpickup/specialroom builders. No Episode I direct admission consumer found. Helper itself does not admit/refuse."
+            }
+          ],
+          "scope": "Existing-baseline exact statements still present; no new admission patterns searched or allowlist regenerated."
+        },
+        {
+          "path": "Runtime/NativeApplicationSavePrefix.cs",
+          "directCallerFiles": [
+            "Runtime/LevelWorld.cs"
+          ],
+          "candidateStatements": [
+            {
+              "line": 87,
+              "statement": "throw new NotSupportedException(\"Application-save nonempty window lists are not covered by native fixtures.\");",
+              "classification": "named-missing-save-format-operation",
+              "reason": "Refuses nonempty original window-list serialization (native1050 save-format continuation) by state fields4cbc/4128/412a; no fixture read/hash or captured-position admission."
+            }
+          ],
+          "scope": "Existing-baseline exact statements still present; no new admission patterns searched or allowlist regenerated."
+        },
+        {
+          "path": "Runtime/OpeningGameSession.cs",
+          "directCallerFiles": [
+            "Program.cs",
+            "Recovery/TurnStepDriver.cs"
+          ],
+          "candidateStatements": [
+            {
+              "line": 2580,
+              "statement": "throw new NotSupportedException(\"Saving while a story page is open is not covered by the native window-state fixtures.\");",
+              "classification": "named-missing-save-window-operation",
+              "reason": "Refuses save while storypage is open; fixture wording is descriptive, not a runtime evidence lookup. Public GET/save317 calls EncodeApplicationSave."
+            }
+          ],
+          "scope": "Existing-baseline exact statements still present; no new admission patterns searched or allowlist regenerated."
+        },
+        {
+          "path": "Recovery/RecoveryEvidenceAccess.cs",
+          "directCallerFiles": [
+            "Recovery/TurnStepDriver.cs",
+            "Recovery/EpisodeTwoSceneGraphicsRecovery.cs"
+          ],
+          "candidateStatements": [
+            {
+              "line": 14,
+              "statement": "return typeof(RecoveryEvidenceAccess).Assembly.GetManifestResourceStream(name);",
+              "classification": "episode-two-runtime-evidence-access",
+              "reason": "Shared accessor actualdirect production callers are only EpisodeTwoSceneGraphicsRecovery305/395/499; GAME_DISTRIBUTION compiles returnnull. No Episode I direct caller found in scoped caller search."
+            }
+          ],
+          "scope": "Existing-baseline exact statements still present; no new admission patterns searched or allowlist regenerated."
+        }
+      ]
+    },
+    "remainingSemanticScope": [
+      {
+        "path": "Runtime/OpeningGameSession.cs",
+        "lines": "1634\u20131936",
+        "operation": "1068:1522 legacy charged/scroll/potion dispatch versus descriptor-first selection",
+        "missing": "Per-branch reachability and necessity of every price/shape/name/subtype recognizer; factory-profile restriction is confirmed for charged kind3/4, while many kind1/2 predicates are shadowed."
+      },
+      {
+        "path": "Game/ChargedItemUseRules.cs",
+        "lines": "19\u201345",
+        "operation": "1068:1522 arbitrary charged records",
+        "missing": "Replace the confirmed two-effect factory-profile admission with whole live-descriptor semantics, including compound/modified records; do not relabel this as input validation."
+      },
+      {
+        "path": "Runtime/OpeningGameSession.cs",
+        "lines": "489,495,589",
+        "operation": "1040:0000 event/trap/highway integration",
+        "missing": "Per-restriction native-operation accounting and validation of any supported-route restrictions beyond syntactic baseline patterns."
+      },
+      {
+        "path": "Runtime/LevelWorld.cs",
+        "lines": "Guard scope ranges in analysis/recovery/guard-scope.json",
+        "operation": "1050:0494 cache/transition plus shared scheduler/effect callees",
+        "missing": "All operation/state guards need complete semantic accounting across reachable valid states; syntactic no-hash checks and selected matrices do not establish this."
+      },
+      {
+        "path": "Runtime/NativeApplicationSaveReader.cs and Runtime/NativeApplicationSavePrefix.cs",
+        "operation": "Native save/window-list serialization",
+        "missing": "Nonempty original window-list load/save compatibility is partial; shape/format and missing-operation guards require explicit range-specific classification beyond the existing fixture-wording candidate."
+      },
+      {
+        "path": "Production source outside current baseline detector forms",
+        "operation": "Whole Episode I semantic admission audit",
+        "missing": "Aliases, helper-return admissions, alternative comparison syntax and indirect/reflection consumers are not exhausted by classifying these45 baseline statements. A fullzero claim remains open."
+      }
+    ],
+    "reviewClosure": {
+      "existingBaselineNonEpisodeTwoStatements": "Closed classification of45 currently present existing-baseline statements across24files; none is an Episode I world-hash/seed/move/position admission.",
+      "wholeEpisodeOneSemanticReview": "Not closed. Confirmed charged-record profile restriction and explicitly listed unresolved operation/caller scopes remain. This result must not be used to mark admission-baseline.reviewComplete true."
+    }
+  },
+  "episodeTwoPreparation": {
+    "status": "bounded-read-only-preparation-only",
+    "implementationAuthorized": false,
+    "executionPerformed": false,
+    "sourceCommit": "d3518991f641ea13f638490f517bd049714aeccc",
+    "scope": "Only six existing ledger entries, public startup/import/first-floor/movement/combat/save lifecycle and directly referenced shared seams. This is not a complete Episode II inventory or recovery plan execution.",
+    "ledgerSummary": {
+      "general": 0,
+      "captured-only": 4,
+      "stub": 2,
+      "enumerationComplete": false
+    },
+    "existingEntries": [
+      {
+        "id": "e2-scene-composition",
+        "status": "captured-only",
+        "nativeEntryPoints": [
+          "1088:03e0",
+          "1088:089e",
+          "1088:0e74"
+        ],
+        "callers": [
+          "EpisodeTwoStartSession.Scene"
+        ],
+        "missingOperations": [
+          "1088:03e0 scene ordering and 1088:089e terrain/entity/item composition for arbitrary valid world states.",
+          "1088:0e74 compatible-bitmap selection and composition where it affects scene or gameplay state."
+        ],
+        "evidence": [
+          "evidence/ghidra/episode-2-scene-oracle.json.gz",
+          "Recovery/EpisodeTwoSceneGraphicsRecovery.cs",
+          "Recovery/RecoveryEvidenceAccess.cs",
+          "analysis/check_distribution.py"
+        ],
+        "owningTests": [
+          "RecoveryEvidenceSelfTest",
+          "EpisodeTwoGeneratedLevelMovementSelfTest",
+          "analysis/check_distribution.py"
+        ],
+        "knownDivergences": [
+          "Existing scene paths select captured operations using world-state hashes and player position.",
+          "Development builds retain the oracle reads for regression work; GameDistribution builds omit the embedded oracle resources and refuse Episode II scene requests with this ledger operation until native 1088:03e0 composition is general. No Episode II scene recovery is claimed."
+        ]
+      },
+      {
+        "id": "e2-player-melee",
+        "status": "captured-only",
+        "nativeEntryPoints": [
+          "1028:0000",
+          "1028:14c2",
+          "1028:1608"
+        ],
+        "callers": [
+          "EpisodeTwoStartSession player melee",
+          "EpisodeTwoPlayerAttackTextRecovery.ReadGeneratedMelee"
+        ],
+        "missingOperations": [
+          "1028:0000 player melee dispatch, 1028:14c2 hit resolution and 1028:1608 lethal handling for arbitrary valid actor records and native text templates."
+        ],
+        "evidence": [
+          "Runtime/EpisodeTwoGeneratedPlayerMeleeActions.cs",
+          "Recovery/EpisodeTwoPlayerAttackTextRecovery.cs",
+          "evidence/ghidra/episode-2-map-interaction/1028_0000-FUN_1028_0000.asm"
+        ],
+        "owningTests": [
+          "EpisodeTwoGeneratedPlayerMeleeSelfTest"
+        ],
+        "knownDivergences": [
+          "Admission compares actor records and attack descriptors, and one branch also compares a whole-world hash.",
+          "This entry records an existing source admission; Episode II recovery and exhaustive case inventory are not complete."
+        ]
+      },
+      {
+        "id": "e2-thief-turn",
+        "status": "captured-only",
+        "nativeEntryPoints": [
+          "1078:5262"
+        ],
+        "callers": [
+          "EpisodeTwoStartSession.RunGeneratedSneakThief"
+        ],
+        "missingOperations": [
+          "1078:5262 theft dispatch and its native creature turn/movement dependencies for valid thief records on any floor."
+        ],
+        "evidence": [
+          "Runtime/EpisodeTwoStartSession.cs",
+          "evidence/ghidra/episode-2-thief-due-handler/1078_5262-FUN_1078_5262.c"
+        ],
+        "owningTests": [
+          "EpisodeTwoLevelFourteenFirstMovementSelfTest"
+        ],
+        "knownDivergences": [
+          "The generated-floor thief path admits specific levels and an exact attack descriptor; the complete turn dispatcher remains unaccounted for.",
+          "This entry records an existing source admission; Episode II recovery and exhaustive case inventory are not complete."
+        ]
+      },
+      {
+        "id": "e2-actor-scheduler",
+        "status": "captured-only",
+        "nativeEntryPoints": [
+          "1040:0bb6"
+        ],
+        "callers": [
+          "EpisodeTwoStartSession generated-floor turn"
+        ],
+        "missingOperations": [
+          "1040:0bb6 due-actor scheduling and native actor dispatch for all valid creature states and floor configurations."
+        ],
+        "evidence": [
+          "Runtime/EpisodeTwoStartSession.cs",
+          "evidence/ghidra/episode-2-map-interaction/1040_0bb6-FUN_1040_0bb6.asm"
+        ],
+        "owningTests": [
+          "EpisodeTwoCustomCreatureClockSelfTest"
+        ],
+        "knownDivergences": [
+          "One level-fourteen due actor is admitted by an exact captured record. Other scheduler restrictions require separate review.",
+          "This entry records an existing source admission; Episode II recovery and exhaustive case inventory are not complete."
+        ]
+      },
+      {
+        "id": "e2-player-expiry",
+        "status": "stub",
+        "nativeEntryPoints": [
+          "1068:02e4",
+          "1068:0332",
+          "1068:070a"
+        ],
+        "callers": [
+          "PlayerExpiryQueue",
+          "EpisodeTwoStartSession"
+        ],
+        "missingOperations": [
+          "1068:070a player expiry callbacks and their valid producers, including Rune of Return level transitions and queued rollover on arbitrary floors."
+        ],
+        "evidence": [
+          "evidence/ghidra/episode-2-item-use-time/1068_02e4-FUN_1068_02e4.asm",
+          "evidence/ghidra/episode-2-item-use-time/1068_0332-FUN_1068_0332.asm",
+          "evidence/ghidra/episode-2-item-use-time/1068_070a-FUN_1068_070a.asm"
+        ],
+        "owningTests": [
+          "EpisodeTwoEquipmentEffectSelfTest"
+        ],
+        "knownDivergences": [
+          "Shared queue preflight admits only selected callback types and parameter tuples; Episode II Rune of Return expiry is restricted to level two.",
+          "The existing tests use recorded states and do not establish generality or exhaustive dispatch coverage."
+        ]
+      },
+      {
+        "id": "e2-timed-effects",
+        "status": "stub",
+        "nativeEntryPoints": [
+          "1080:03e0",
+          "1080:0618",
+          "1080:070a"
+        ],
+        "callers": [
+          "EpisodeTwoStartSession",
+          "EpisodeTwoCreatureAttackActions",
+          "EpisodeTwoDungeonTrapActions"
+        ],
+        "missingOperations": [
+          "Determine semantics and provenance of Episode Two timed queue callback type0x21 and any other C2-only timed effect record types."
+        ],
+        "evidence": [
+          "Recovery/EpisodeTwoGeneratedLevelMovementSelfTest.cs",
+          "evidence/ghidra/episode-2-item-use-time/1068_070a-FUN_1068_070a.asm"
+        ],
+        "owningTests": [
+          "EpisodeTwoGeneratedLevelMovementSelfTest",
+          "EpisodeTwoGeneratedSearchSelfTest",
+          "EpisodeTwoGeneratedRoomSelfTest"
+        ],
+        "knownDivergences": [
+          "Shared type0x20 damage insertion/ticking is used for recovered C2 poison and trap paths; unknown callback types refuse before mutation."
+        ]
+      }
+    ],
+    "liveGatedSeams": [
+      {
+        "path": "Recovery/EpisodeTwoLevelTransitionRecovery.cs",
+        "lines": "10\u201325,273\u2013345",
+        "classification": "confirmed-live-map-position-record-admissions",
+        "description": "Fresh/imported connector recognition requires exact coordinates, unchanged mode0/mode1 start map, object counts/handles and records. Later return/reentry methods select captured map SHA256 values. Public Move calls these preflights before EnterLevelOne."
+      },
+      {
+        "path": "Runtime/EpisodeTwoStartSession.cs",
+        "lines": "1728\u20131736,1908\u20131913,3012\u20133038",
+        "classification": "confirmed-live-world-hash-and-route-admissions",
+        "description": "Constructor/captured-route and Search paths compare DS/heap fingerprints; first-floor movement and loaded routes select recorded connector/world states. They cannot become general through additional routes."
+      },
+      {
+        "path": "Runtime/EpisodeTwoGeneratedPlayerMeleeActions.cs and Recovery/EpisodeTwoPlayerAttackTextRecovery.cs",
+        "classification": "confirmed-live-record-profile-admissions",
+        "description": "Existing reviewed short-record allowlist accounts for102 E2 melee statements, not102 independent operations. Arbitrary actor records, lethal flow and text remain captured-only under1028:0000/14c2/1608."
+      },
+      {
+        "path": "Recovery/EpisodeTwoSceneGraphicsRecovery.cs and Runtime/EpisodeTwoStartSession.cs",
+        "lines": "Scene at8480",
+        "classification": "runtime-evidence-dependency-and-published-refusal",
+        "description": "Development scene reads three observable embedded oracle access points; GAME_DISTRIBUTION Scene explicitly refuses1088:03e0. A successful state endpoint does not establish browser/publication readiness."
+      },
+      {
+        "path": "Recovery/EpisodeTwoApplicationSaveRecovery.cs",
+        "lines": "35\u201337",
+        "classification": "confirmed-saved-floor-route-restriction",
+        "description": "CreateCold accepts activelevel0 or5..20; ordinary first-floor1/2 saves are not covered by this loader. The level filter is explicit and blocks the proposed first-floor fresh-process persistence seam."
+      }
+    ],
+    "lifecycle": [
+      {
+        "step": "new-character",
+        "http": "POST /api/2/games",
+        "source": "Program.cs:154\u2013166; EpisodeTwoStartSession.cs:1688",
+        "behavior": "Builds EpisodeTwoStartWorldRecovery and exposes Snapshot. Creation DTO currently supplies attributes only through this route; no four-difficulty/two-build acceptance protocol is established for E2."
+      },
+      {
+        "step": "import-completed-Episode-I-save",
+        "http": "POST /api/2/games/import",
+        "source": "Program.cs:168\u2013182; Recovery/EpisodeTwoPartOneImportRecovery.cs:13\u201356",
+        "behavior": "Checks original headers and winnerbit, converts player/inventory/state blocks and enters start world with initial story. Existing native import evidence1098:0ba6..1819 includes a synthetic winner-branch input; it is not proof of arbitrary real Episode I completion-save compatibility."
+      },
+      {
+        "step": "first-floor-and-return",
+        "http": "POST /api/2/games/{id}/move",
+        "source": "Program.cs:223; EpisodeTwoStartSession.cs:3012\u20133188; EpisodeTwoLevelTransitionRecovery.cs:273\u2013345",
+        "behavior": "Current ordinary1038:0000 movement reaches connector only under captured world/coordinate/handle preflights. The minimum recovery unit is the original connector caller plus entry/cache ownership, not another admitted route. Exact loader-callee entry address must be confirmed from existing original movement instructions before implementation; no E1 address is assumed."
+      },
+      {
+        "step": "move-and-combat",
+        "http": "POST /api/2/games/{id}/move",
+        "source": "EpisodeTwoStartSession.Move; six-entry ledger",
+        "behavior": "Needs arbitrary ordinary1038:0000 movement and1040:0bb6 due-actor integration, then1028:0000/14c2/1608 melee. Selected record/encounter regressions do not generalize this lifecycle."
+      },
+      {
+        "step": "save-and-fresh-process-reload",
+        "http": "GET /api/2/games/{id}/save then POST /api/2/games/load",
+        "source": "Program.cs:184\u2013212; EpisodeTwoStartSession.cs:1777; EpisodeTwoApplicationSaveRecovery.cs:35\u201337",
+        "behavior": "Save calls EpisodeTwoApplicationSavePrefix.Encode; loader rebuilds a cold session. Native1098:01fe writer and1098:0ba6 reader evidence exists for selected states, but first-floor1/2 loader restriction must be recovered before this slice can pass."
+      },
+      {
+        "step": "browser-scene",
+        "http": "GET /api/2/games/{id}/scene",
+        "source": "Program.cs:216\u2013221; EpisodeTwoStartSession.cs:8480\u20138487",
+        "behavior": "Actual1088:03e0 ordering and1088:089e/0e74 composition are the first explicit published/browser blocker; no distribution scene works through the current fixture path."
+      }
+    ],
+    "sharedRuleEvidence": [
+      {
+        "rule": "EntityGraphicsRules.IsMirrored",
+        "status": "bounded-independent-E2-native-evidence",
+        "source": "analysis/README.md:3696; EpisodeTwoEntityGraphicsRules; episode-2-entity-draw-oracle existing regression",
+        "evidenceScope": "Existing native1078:5210/50d6 over2048 deterministic actor records plus1078:3e0c256entry icon lookup supports shared mirrored predicate only. Does not prove whole actor composition/order or general scene."
+      },
+      {
+        "rule": "PlayerExpiryQueue",
+        "status": "reuse-with-explicit-episode-differences-not-general-equivalence",
+        "source": "Runtime/PlayerExpiryQueue.cs:11,32\u201346; episode-2-ledger e2-player-expiry",
+        "evidenceScope": "C2 offsets4f1e/4dec, tuple restrictions and Rune flag0410 differ from E1. Existing1068:02e4/0332/070a equipment/Rune tests cover selected tuples; no copying E1 general statuses or unknown no-op tables."
+      },
+      {
+        "rule": "InventoryStorage and EpisodeTwoImportRules",
+        "status": "bounded-E2-native-import-and-save-regressions",
+        "source": "EpisodeTwoImportGateSelfTest; EpisodeTwoImportInventorySelfTest; EpisodeTwoPartOneImportSelfTest; analysis/README.md:1592,1690",
+        "evidenceScope": "Original1098 inventory reader and imported root assignment4ef0 have source-bound tests; arbitrary names/containers/effects/windowlists and actual completion saves still need explicit held-out validation."
+      },
+      {
+        "rule": "ActionCostRules and other numerical helpers",
+        "status": "reuse-is-not-in-itself-cross-binary-equivalence",
+        "source": "EpisodeTwoStartSession.cs:3533\u20133534,3649\u20133650,4011",
+        "evidenceScope": "Shared arithmetic is exercised in selected native route/equipment regressions. This preparation did not establish a complete original instruction equivalence inventory for every caller or edge; require both-binary proof before promoting a reused operation."
+      }
+    ],
+    "minimumFutureVerticalSlice": [
+      "After Episode I acceptance decision, freeze independent E2 new-character and actual E1-completion-save inputs before implementation; retain existing captures solely as regressions.",
+      "Recover ordinary1038:0000 connector/first-floor entry and cache ownership as one unit, explicitly identify its native loader/position callees; remove map/coordinate/record admissions for that unit.",
+      "Recover shared1040:0bb6 scheduler plus the ordinary creature and1028:0000/14c2/1608 melee path needed on that floor, including death, loot, queued expiry and ordered RNG. Keep every unrecovered dispatch case explicitly ledgered.",
+      "Recover1098:01fe save and1098:0ba6 cold restore for first-floor1/2 states and preserved explored floor/inventory/effects/progression, then verify a different process loads the actual public-produced save.",
+      "Replace1088:03e0/089e scene fixture access with state-driven original asset composition for the same slice and verify a clean published build. No pixel-exact Windows requirement.",
+      "Prove new character and imported winner both complete first-floor move/combat/return/save/reload through HTTP and browser without new fingerprint/seed/move/position admissions before widening content."
+    ],
+    "firstBlockingNativeOperations": [
+      "1088:03e0/089e/0e74 general scene composition (published scene currently refuses).",
+      "1038:0000 ordinary movement/connector-to-first-floor caller and its unresolved loader/ownership callees (current captured source restrictions).",
+      "1040:0bb6 general due-actor scheduler and1028:0000/14c2/1608 combat.",
+      "1098:01fe writer /1098:0ba6 reader first-floor cold restore (current savedlevel1/2 excluded)."
+    ],
+    "limits": [
+      "No Episode II code, captures, fixtures, probes or campaigns were changed or executed.",
+      "Six ledger rows are not an exhaustive dispatch inventory, and no Episode II completion percentage is claimed.",
+      "The future slice is preparation only; Episode I fixed acceptance obligations and the source freeze remain the current gate."
+    ]
+  }
+}

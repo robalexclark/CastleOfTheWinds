@@ -1,0 +1,162 @@
+"""Protocol-only recorder tests; no game host execution."""
+import hashlib
+import json
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+from analysis.record_public_campaign import CampaignRecorder, campaign_protocol_binding
+
+PROFILE=dict(attributes=[72,20,72,66],female=False,startingSpell=4,difficulty=0,
+             fixedClock='1993-08-07T14:22:09Z',maxReloads=40,maxCommands=20000,maxSeconds=14400)
+
+class CampaignProtocolTests(unittest.TestCase):
+    def setUp(self):
+        temp=tempfile.TemporaryDirectory();self.addCleanup(temp.cleanup);self.root=Path(temp.name)
+        (self.root/'analysis/recovery').mkdir(parents=True)
+        self.controller=self.root/'analysis/controller.py';self.controller.write_text('pass\n')
+        self.board=self.root/'analysis/recovery/board.json'
+        source_check=patch('analysis.record_public_campaign.verify_protocol_source');source_check.start();self.addCleanup(source_check.stop)
+        self.protocol=dict(id='test',sourceCommit='frozen-source',controller=dict(environment={},path='analysis/controller.py',sha256=hashlib.sha256(self.controller.read_bytes()).hexdigest(),files={'analysis/controller.py':hashlib.sha256(self.controller.read_bytes()).hexdigest()}),
+            profiles=[dict(id='A',**{k:PROFILE[k] for k in ('attributes','female','startingSpell','fixedClock')},preferredSpell=5)],
+            budgets=dict(recordedIntents=20000,loads=40,executionSeconds=14400),executionOrder=['A/D0','A/D1'],
+            cases=[dict(id='A/D0',profileId='A',difficulty=0,stage=1,result=None),dict(id='A/D1',profileId='A',difficulty=1,stage=2,result=None)])
+        for case in self.protocol['cases']:case['runDirectory']=str(self.root/'run')
+        import os
+        clean={k:v for k,v in os.environ.items() if not k.startswith(('COTW_','CASTLE_')) and k!='TZ'}
+        environment=patch.dict(os.environ,clean,clear=True);environment.start();self.addCleanup(environment.stop)
+        self.write_board()
+    def write_board(self):self.board.write_text(json.dumps(dict(schemaVersion=1,protocol=self.protocol)))
+    def binding(self,case='A/D0'):return campaign_protocol_binding(self.board,case,[self.controller])
+    def recorder(self):return CampaignRecorder.create(self.root/'run',PROFILE,'http://127.0.0.1:1',protocol=self.binding())
+    def test_mutable_result_ignored_but_spec_change_bound(self):
+        before=self.binding();self.protocol['cases'][0].update(status='running',recordedIntents=12);self.write_board()
+        self.assertEqual(before,self.binding())
+        self.protocol['profiles'][0]['attributes'][0]=71;self.write_board()
+        self.assertNotEqual(before['protocolSpecSha256'],self.binding()['protocolSpecSha256'])
+    def test_stage_and_unfrozen_controller_refuse(self):
+        with self.assertRaisesRegex(ValueError,'Prior case'):self.binding('A/D1')
+        self.protocol['controller']['sha256']=None;self.write_board()
+        with self.assertRaisesRegex(ValueError,'frozen'):self.binding()
+    def test_file_change_and_changed_binding_refuse(self):
+        recorder=self.recorder()
+        with self.assertRaisesRegex(ValueError,'differs'):recorder.verify_protocol(dict(self.binding(),caseId='A/D1'))
+        self.controller.write_text('changed')
+        with self.assertRaisesRegex(ValueError,'changed'):CampaignRecorder(recorder.folder)
+    def test_active_intervals_exclude_downtime_and_preserve_total(self):
+        with patch('analysis.record_public_campaign.time.time',return_value=100):
+            recorder=self.recorder();recorder.begin_execution()
+        with patch('analysis.record_public_campaign.time.time',return_value=125):recorder.end_execution()
+        with patch('analysis.record_public_campaign.time.time',return_value=10000):
+            resumed=CampaignRecorder(recorder.folder);self.assertEqual(resumed.execution_seconds(),25);resumed.begin_execution()
+        with patch('analysis.record_public_campaign.time.time',return_value=10015):
+            self.assertEqual(resumed.execution_seconds(),40);resumed.end_execution()
+        with patch('analysis.record_public_campaign.time.time',return_value=99999):self.assertEqual(resumed.execution_seconds(),40)
+    def test_unfinalized_execution_and_cap_refuse(self):
+        with patch('analysis.record_public_campaign.time.time',return_value=100):
+            recorder=self.recorder();recorder.begin_execution()
+        with patch('analysis.record_public_campaign.time.time',return_value=101):
+            with self.assertRaisesRegex(RuntimeError,'already owned'):CampaignRecorder(recorder.folder).begin_execution()
+            import os
+            os.close(recorder._execution_lease);recorder._execution_lease=None
+            with self.assertRaisesRegex(RuntimeError,'not finalized'):CampaignRecorder(recorder.folder).begin_execution()
+        with patch('analysis.record_public_campaign.time.time',return_value=14500):
+            with self.assertRaisesRegex(RuntimeError,'budget exhausted'):recorder.budget()
+    def test_legacy_wall_clock_unchanged(self):
+        with patch('analysis.record_public_campaign.time.time',return_value=100):
+            recorder=CampaignRecorder.create(self.root/'legacy',dict(PROFILE,maxSeconds=10),'http://127.0.0.1:1')
+        with patch('analysis.record_public_campaign.time.time',return_value=111):
+            with self.assertRaisesRegex(RuntimeError,'elapsed-time'):recorder.budget()
+    def test_stage_requires_hashed_ending_and_fresh_process_evidence(self):
+        report=self.root/'final.json';(self.root/'artifacts').mkdir()
+        digest=hashlib.sha256(b'actual-save').hexdigest()
+        for name in ('pre-ending.sav','ending.sav'):(self.root/'artifacts'/name).write_bytes(b'actual-save')
+        proof=self.root/'persistence-proof.log'
+        proof.write_text(json.dumps(dict(freshProcessMatched=True,page=15,saveRoundTrip=True,winnerText='A Total Winner',preEndingSaveSha256=digest)))
+        value=dict(result='completed',winner=True,freshProcessPersistence=True,campaignProtocol=dict(caseId='A/D0',protocolSpecSha256=self.binding()['protocolSpecSha256']),
+            endingArtifacts={name:dict(bytes=11,sha256=digest) for name in ('pre-ending.sav','ending.sav')},
+            persistenceProof=dict(path=str(proof),sha256=hashlib.sha256(proof.read_bytes()).hexdigest()))
+        report.write_text(json.dumps(value))
+        self.protocol['cases'][0]['result']=dict(report=str(report),sha256=hashlib.sha256(report.read_bytes()).hexdigest());self.write_board()
+        self.assertEqual(self.binding('A/D1')['difficulty'],1)
+        (self.root/'artifacts/ending.sav').write_bytes(b'tampered')
+        with self.assertRaisesRegex(ValueError,'artifact changed'):self.binding('A/D1')
+        (self.root/'artifacts/ending.sav').write_bytes(b'actual-save')
+        proof.write_text('tampered')
+        with self.assertRaisesRegex(ValueError,'evidence changed'):self.binding('A/D1')
+    def test_protocol_profile_and_amendment_refuse_and_stop_is_idempotent(self):
+        with self.assertRaisesRegex(ValueError,'Profile differs'):
+            CampaignRecorder.create(self.root/'run',dict(PROFILE,female=True),'http://127.0.0.1:1',protocol=self.binding())
+        recorder=self.recorder();recorder.begin_execution();recorder.end_execution();recorder.end_execution()
+        self.assertEqual(sum(x['kind']=='execution-stop' for x in recorder.events()),1)
+        for method,args in ((recorder.continue_window,(10,)),(recorder.revise_procedure,(10,'not allowed change')),(recorder.increase_command_budget,(20001,))):
+            with self.assertRaisesRegex(RuntimeError,'cannot be amended'):method(*args)
+    def test_run_alias_cannot_create_second_case(self):
+        with self.assertRaisesRegex(ValueError,'Run directory differs'):
+            CampaignRecorder.create(self.root/'second',PROFILE,'http://127.0.0.1:1',protocol=self.binding())
+        self.assertFalse((self.root/'second').exists())
+    def test_b_profile_stays_declared_but_not_enabled(self):
+        self.protocol['profiles'].append(dict(self.protocol['profiles'][0],id='B',female=True,attributes=[60,60,60,50],localDateTime='1993-08-08T14:22:09Z'))
+        self.protocol['cases'].append(dict(id='B/D0',profileId='B',difficulty=0,stage='hold',runDirectory=str(self.root/'B/run')))
+        self.write_board()
+        with self.assertRaisesRegex(ValueError,'approved execution order'):self.binding('B/D0')
+    def test_controller_resume_timeout_excludes_downtime(self):
+        from analysis.accept_episode_one_ending import controller_remaining_seconds
+        with patch('analysis.record_public_campaign.time.time',return_value=100):
+            recorder=self.recorder();recorder.begin_execution()
+        with patch('analysis.record_public_campaign.time.time',return_value=130):recorder.end_execution()
+        with patch('analysis.record_public_campaign.time.time',return_value=100000):
+            recorder.begin_execution()
+            with patch('analysis.accept_episode_one_ending.time.monotonic',return_value=500):
+                self.assertEqual(controller_remaining_seconds(recorder,14400,500),14370)
+        with patch('analysis.record_public_campaign.time.time',return_value=100010):
+            with patch('analysis.accept_episode_one_ending.time.monotonic',return_value=510):
+                self.assertEqual(controller_remaining_seconds(recorder,14400,500),14360)
+    def test_same_controller_other_helper_change_refuses_new_case(self):
+        self.controller.write_text('changed helper')
+        self.protocol['controller']['sha256']=hashlib.sha256(self.controller.read_bytes()).hexdigest()
+        self.write_board()
+        with self.assertRaisesRegex(ValueError,'candidate changed'):self.binding()
+    def test_report_finalization_keeps_lease_and_charges_elapsed_proof_time(self):
+        from analysis import accept_episode_one_ending as ending
+        import contextlib,io
+        with patch('analysis.record_public_campaign.time.time',return_value=100):
+            recorder=self.recorder();recorder.begin_execution()
+        writes=[];original=Path.write_text
+        def observed_write(path,*args,**kwargs):
+            if path.name=='final-report.json':
+                with self.assertRaisesRegex(RuntimeError,'already owned'):
+                    CampaignRecorder(recorder.folder).begin_execution()
+                writes.append(recorder.execution_seconds())
+            return original(path,*args,**kwargs)
+        procedure=dict(logPath=str(self.root/'acceptance.jsonl'),artifactRoot=str(self.root/'artifacts'))
+        with patch.object(ending,'ACTIVE_RECORDER',recorder),patch.object(ending,'FINAL_OBSERVATION',dict(state={})),patch.object(ending,'ACCEPTANCE_PROCEDURE',procedure),patch('analysis.record_public_campaign.time.time',return_value=150),patch.object(Path,'write_text',observed_write),contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(ending.report_result(0,14400,1,'stopped'),1)
+        self.assertEqual(writes,[50,50]);self.assertIsNone(recorder._execution_lease)
+        report=json.loads((self.root/'final-report.json').read_text())
+        self.assertEqual(report['cumulativeExecutionSeconds'],50)
+        self.assertEqual(report['journalSHA256'],hashlib.sha256(recorder.journal_path.read_bytes()).hexdigest())
+        # The host's normal finally must not close the interval before persistence starts.
+        source=Path(ending.__file__).read_text();host_finally=source[source.index('    finally:\n        if recorder and FINAL_OBSERVATION'):source.index("    gate = subprocess.run",source.index('def main():'))]
+        self.assertNotIn('end_execution',host_finally)
+    def test_ambient_tactic_override_refuses_every_case(self):
+        import os
+        with patch.dict(os.environ,{'COTW_PRECAST_PHASE_DOOR_LEVEL3':'1'}):
+            with self.assertRaisesRegex(ValueError,'Ambient controller environment'):self.binding()
+        expected=self.binding()
+        self.protocol['controller']['environment']={'TZ':'UTC'};self.write_board()
+        with patch.dict(os.environ,{'TZ':'UTC'}):
+            self.assertNotEqual(expected['protocolSpecSha256'],self.binding()['protocolSpecSha256'])
+        with self.assertRaisesRegex(ValueError,'Ambient controller environment'):self.binding()
+    def test_protocol_resume_derives_paths_before_legacy_required_flags(self):
+        from analysis import accept_episode_one_ending as ending
+        import sys
+        frozen=self.binding();frozen['profile']=dict(frozen['profile'],localDateTime=PROFILE['fixedClock'])
+        def checked_slot(log,*args,**kwargs):
+            self.assertEqual(log,self.root/'acceptance.jsonl')
+            self.assertEqual(args[-1],0)
+            raise RuntimeError('derived frozen paths reached')
+        argv=['accept_episode_one_ending.py','--protocol-board',str(self.board),'--case-id','A/D0','--run',str(self.root/'run'),'--resume']
+        with patch('analysis.record_public_campaign.campaign_protocol_binding',return_value=frozen),patch.object(ending,'validate_attempt_slot',side_effect=checked_slot),patch.object(ending,'start_server') as server,patch.object(sys,'argv',argv):
+            with self.assertRaisesRegex(RuntimeError,'derived frozen paths reached'):ending.main()
+        server.assert_not_called()

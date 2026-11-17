@@ -18,6 +18,15 @@ from check_recovery_ledger import ROOT
 NATIVE_TEST = Path('analysis/test_turn_driver.py')
 CAMPAIGN_RECORDING_TEST = Path('analysis/test_public_campaign_recording.py')
 RSS_SAMPLE_INTERVAL_SECONDS = 1.0
+FROZEN_RESERVATION_TEST_ID = 'test_turn_driver.TurnDriverTest.test_reserved_clean_start_floor_turns_match_native'
+FROZEN_RESERVATION_SKIP_REASON = 'Frozen 12-case reservation has already run; ordinary driver gates do not replay it'
+
+
+def unexpected_native_skips(outcomes, env):
+    return [outcome for outcome in outcomes if outcome['status'] == 'skipped' and not (
+        outcome['id'] == FROZEN_RESERVATION_TEST_ID and outcome.get('reason') == FROZEN_RESERVATION_SKIP_REASON and
+        env.get('COTW_SKIP_FROZEN_CLEAN_START') == '1')]
+
 
 
 def require_exact_ids(expected, actual, label):
@@ -69,14 +78,17 @@ def native_worker(selection, report_path):
     started = time.monotonic()
     result = unittest.TextTestRunner(verbosity=2, resultclass=Result).run(
         unittest.TestSuite(cases[name] for name in requested))
+    unexpected_skips = unexpected_native_skips(outcomes, os.environ)
     report = dict(expectedIds=requested, executedIds=executed, outcomes=outcomes,
                   elapsedSeconds=round(time.monotonic() - started, 3),
                   errors=[dict(id=test.id(), traceback=detail) for test, detail in result.errors],
                   failures=[dict(id=test.id(), traceback=detail) for test, detail in result.failures],
-                  successful=result.wasSuccessful())
+                  unexpectedSkips=unexpected_skips, successful=result.wasSuccessful() and not unexpected_skips)
     Path(report_path).write_text(json.dumps(report, indent=2) + '\n')
     require_exact_ids(requested, executed, 'native worker completion')
-    return 0 if result.wasSuccessful() else 1
+    if unexpected_skips:
+        print('FAIL unexpected native skips: ' + json.dumps(unexpected_skips), file=sys.stderr)
+    return 0 if report['successful'] else 1
 
 
 def assembly_manifest():
@@ -221,6 +233,8 @@ def run_jobs(jobs, deadline, directory):
                 report = json.loads(job['report'].read_text())
                 result['executedIds'] = report['executedIds']
                 result['outcomes'] = report['outcomes']
+                if unexpected_native_skips(report['outcomes'], job['env']):
+                    raise ValueError('Unexpected native skip: ' + json.dumps(report['outcomes']))
                 require_exact_ids(job['ids'], report['expectedIds'], job['name'] + ' worker manifest')
                 if not report['successful']:
                     result['exitCode'] = result['exitCode'] or 1
@@ -291,7 +305,7 @@ def main():
         phase('effect-dispatch', [sys.executable, str(ROOT / 'analysis/test_effect_dispatch.py')])
         phase('campaign-contracts', [sys.executable, '-m', 'unittest',
                                      CAMPAIGN_RECORDING_TEST.with_suffix('').as_posix().replace('/', '.'),
-                                     'analysis.test_campaign_progress'])
+                                     'analysis.test_campaign_progress', 'analysis.test_campaign_protocol'])
         phase('browser-controls', ['node', str(ROOT / 'analysis/check_play_controls.cjs')])
         phase('release-build', ['dotnet', 'build', str(ROOT), '-c', 'Release', '--nologo'])
         binaries = assembly_manifest()
