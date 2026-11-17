@@ -5986,6 +5986,115 @@ class TurnDriverTest(unittest.TestCase):
                 self.assertGreater(len(native['randomDraws']), 0)
                 self.assertEqual(native['messages'], managed['messages'])
 
+    def ordered_identify_state(self,kind=5,subtype=10):
+        state,source_handle=self.inventory_transfer_state(kind=kind,subtype=subtype)
+        state=step(dict(operation='inventory-transfer',state=state,input=dict(handle=source_handle,destination='hand')))['state']
+        records=dict(state['records']);data=bytearray.fromhex(state['data']);player=struct.unpack_from('<H',data,0x4dea)[0]
+        def mark_known(handle,seen):
+            if not handle or handle in seen:return
+            seen.add(handle);raw=bytearray.fromhex(records[str(handle)]);raw[9]|=1;records[str(handle)]=raw.hex()
+            if raw[9]&128:
+                for slot in range(struct.unpack_from('<H',raw,36)[0]):mark_known(struct.unpack_from('<H',raw,43+slot*5)[0],seen)
+        mark_known(player,set())
+        raw=bytearray.fromhex(records[str(source_handle)])[:12]+bytearray(20)
+        raw[8]|=4;raw[9]&=254;raw[10]=0x22
+        struct.pack_into('<5H',raw,12,0x1069,0,10,0xabcd,0xfedc)
+        struct.pack_into('<5H',raw,22,0x1064,0,20,8,0)
+        records[str(source_handle)]=raw.hex();struct.pack_into('<H',data,0xb6,0);struct.pack_into('<H',data,0x4cfc,1)
+        state=dict(state,data=data.hex(),records=records)
+        return state,source_handle,raw
+
+    def test_ordered_identify_uses_actual_resource131_pending_select_and_cancel_callbacks(self):
+        state,source_handle,raw=self.ordered_identify_state()
+        records=state['records'];data=bytearray.fromhex(state['data']);player=struct.unpack_from('<H',data,0x4dea)[0]
+        for decision in ('pending','cancel','source','other','source-due','source-animated','source-prior-mode'):
+            with self.subTest(decision=decision):
+                candidate=dict(state,records=dict(records));inputs=dict(selectionIndex=7)
+                target=source_handle
+                if decision=='cancel':inputs['cancelIdentify']=True
+                elif decision in ('source','other','source-due','source-animated','source-prior-mode'):inputs['identifyIndex']=0
+                if decision=='other':
+                    player_raw=bytes.fromhex(records[str(player)])
+                    target=next(struct.unpack_from('<H',player_raw,43+slot*5)[0] for slot in range(7) if struct.unpack_from('<H',player_raw,43+slot*5)[0])
+                    target_raw=bytearray.fromhex(records[str(target)]);target_raw[9]&=254
+                    candidate['records'][str(target)]=target_raw.hex()
+                if decision=='source-prior-mode':
+                    prior_mode=bytearray.fromhex(candidate['data']);struct.pack_into('<H',prior_mode,0x3d66,9);candidate['data']=prior_mode.hex()
+                if decision=='source-due':
+                    registry=struct.unpack_from('<H',data,0x4eba)[0]
+                    actor=struct.unpack_from('<H',bytes.fromhex(records[str(registry)]),4)[0]
+                    actor_raw=bytearray.fromhex(records[str(actor)])
+                    struct.pack_into('<I',actor_raw,14,struct.unpack_from('<I',data,0x3cfa)[0])
+                    candidate['records'][str(actor)]=actor_raw.hex()
+                if decision=='source-animated':
+                    animated_data=bytearray(data);struct.pack_into('<H',animated_data,0xb6,1)
+                    candidate['data']=animated_data.hex();inputs['animationClockCentiseconds']=[0,100]
+                request=dict(operation='item-use-command',state=candidate,input=inputs)
+                native=step(request);after=bytes.fromhex(native['state']['data']);dialog=native['identifyDialog']
+                self.assertEqual(dialog['pending'],decision=='pending')
+                self.assertEqual(dialog['wholeCallerCompleted'],decision!='pending')
+                if decision=='pending':
+                    self.assertEqual(dialog['entries'],['Free Hand: An Amulet'])
+                    self.assertEqual(dialog['eligibleHandles'],[source_handle])
+                    self.assertEqual(struct.unpack_from('<H',after,0x3d66)[0],15)
+                    self.assertEqual(struct.unpack_from('<H',after,0x4c28)[0],source_handle)
+                    self.assertEqual(native['nativeEffectDispatches'],[105])
+                    self.assertEqual(native['messages'],[])
+                    self.assertEqual(after[0x3cfa:0x3cfe],data[0x3cfa:0x3cfe])
+                else:
+                    self.assertEqual(native['nativeEffectDispatches'][:2],[105,100])
+                    self.assertEqual(struct.unpack_from('<H',after,0x3d66)[0],0)
+                    self.assertEqual(struct.unpack_from('<H',after,0x4c28)[0],0)
+                    self.assertEqual(struct.unpack_from('<I',after,0x3cfa)[0]-struct.unpack_from('<I',data,0x3cfa)[0],50)
+                    self.assertEqual(bytes.fromhex(native['state']['records'][str(source_handle)])[10:],raw[10:])
+                    self.assertEqual(bytes.fromhex(native['state']['records'][str(target)])[9]&1,0 if decision=='cancel' else 1)
+                    self.assertIn('You feel healthier!',native['messages'])
+                    if decision=='source-due':self.assertEqual(native['randomDraws'],[])
+                    if decision=='source-animated':self.assertEqual(len(native['randomDraws']),300)
+                _,managed=self.compare(request)
+                self.assertEqual({k:v for k,v in dialog.items() if k!='selectorResults'},managed['identifyDialog'])
+
+    def test_ordered_identify_consumed_sources_and_compound_modal_return(self):
+        for kind in (1,2):
+            for cancel in (False,True):
+                with self.subTest(kind=kind,cancel=cancel):
+                    state,handle,raw=self.ordered_identify_state(kind=kind,subtype=0)
+                    request=dict(operation='item-use-command',state=state,input=dict(selectionIndex=7,
+                        **({'cancelIdentify':True} if cancel else {'identifyIndex':0})))
+                    native,managed=self.compare(request)
+                    self.assertNotIn(str(handle),native['state']['records'])
+                    self.assertEqual(native['nativeEffectDispatches'][:2],[105,100])
+                    before=bytes.fromhex(state['data']);after=bytes.fromhex(native['state']['data'])
+                    self.assertEqual(struct.unpack_from('<I',after,0x3cfa)[0]-struct.unpack_from('<I',before,0x3cfa)[0],100)
+                    self.assertEqual(native['identifyDialog']['completedSelectors'],1)
+                    self.assertFalse(managed['identifyDialog']['pending'])
+        for scenario in ('two-identify-complete','two-identify-pending','target-before-identify','heal-before-identify-pending'):
+            with self.subTest(scenario=scenario):
+                state,handle,raw=self.ordered_identify_state()
+                raw=raw[:12]+bytearray(30);raw[10]=0x33
+                first_heal=scenario=='heal-before-identify-pending'
+                struct.pack_into('<5H',raw,12,0x1064 if first_heal else 0x1069,0,20 if first_heal else 3 if scenario=='target-before-identify' else 10,8 if first_heal else 0xabcd,0 if first_heal else 0xfedc)
+                struct.pack_into('<5H',raw,22,0x1069,0,10,0x1234,0x9876)
+                struct.pack_into('<5H',raw,32,0x1064,0,20,8,0)
+                state['records'][str(handle)]=raw.hex()
+                inputs=dict(selectionIndex=7,identifySelections=[] if first_heal else [0,None] if scenario=='two-identify-complete' else [0])
+                if first_heal:
+                    data=bytearray.fromhex(state['data']);struct.pack_into('<H',data,0xb6,1);state['data']=data.hex()
+                    inputs['animationClockCentiseconds']=[0,100]
+                if scenario=='target-before-identify':inputs['cancel']=True
+                native,managed=self.compare(dict(operation='item-use-command',state=state,input=inputs))
+                pending=scenario in ('two-identify-pending','heal-before-identify-pending')
+                self.assertEqual(native['identifyDialog']['pending'],pending)
+                self.assertEqual(native['identifyDialog']['completedSelectors'],0 if first_heal else 2 if scenario=='two-identify-complete' else 1)
+                self.assertEqual({k:v for k,v in native['identifyDialog'].items() if k!='selectorResults'},managed['identifyDialog'])
+                self.assertEqual(native['nativeEffectDispatches'][:2],[100,105] if first_heal else [105,105])
+                if first_heal:
+                    self.assertEqual(len(native['randomDraws']),300)
+                    self.assertEqual(native['messages'],['You feel healthier!'])
+                after=bytes.fromhex(native['state']['data'])
+                self.assertEqual(struct.unpack_from('<H',after,0x4c28)[0],handle if pending else 0)
+                self.assertEqual(bytes.fromhex(native['state']['records'][str(handle)])[10:],raw[10:])
+
     def test_identify_selector_learned_and_staff_match_native(self):
         with gzip.open(ROOT / 'evidence/ghidra/identify-spell-cast-episode-1.json.gz', 'rt') as stream:
             source = json.load(stream)['traces'][0]['before']

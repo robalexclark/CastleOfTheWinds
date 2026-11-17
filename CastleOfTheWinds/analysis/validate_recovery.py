@@ -50,6 +50,7 @@ def main():
         recording_test = 'analysis/test_public_campaign_recording.py'
         subprocess.run([sys.executable, '-m', 'unittest', recording_test.removesuffix('.py').replace('/', '.'), 'analysis.test_campaign_progress'],
                        check=True, cwd=ROOT)
+        subprocess.run(['node', str(ROOT / 'analysis/check_play_controls.cjs')], check=True)
         subprocess.run(['dotnet', 'build', str(ROOT), '-c', 'Release', '--nologo'], check=True)
     except subprocess.CalledProcessError as error:
         print(f'FAIL validation prerequisite: {error}', file=sys.stderr)

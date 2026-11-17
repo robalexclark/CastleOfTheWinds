@@ -8,6 +8,7 @@ import argparse
 import hashlib
 import json
 import os
+import time
 import urllib.error
 from pathlib import Path
 
@@ -368,6 +369,53 @@ def zero_clock_cache(base, prepared_save):
     return {'preparedComponent':True,'ordinaryStairReconstructed':True,'freshProcessSaveLoad':True}
 
 
+def ordered_identify(base, prepared_save):
+    outcomes=[]
+    for cancel in (False,True):
+        loaded=request(base,'/api/games/load',prepared_save,'application/octet-stream')
+        prefix='/api/games/'+loaded['id']; initial=loaded['state']
+        source=next(slot for slot in initial['equipment'] if slot['slot']==7)['handle']
+        before=request(base,'/__dev/games/'+loaded['id']+'/step-state')['state']
+        raw=bytes.fromhex(before['records'][str(source)])
+        pending=request(base,prefix+'/items/use',{'selectionIndex':7})
+        for _ in range(512):
+            frame=pending.get('casting')
+            if not frame or frame['phase']!='animation':break
+            time.sleep(1/60)
+            pending=request(base,prefix+'/spells/frame',{'castId':frame['id'],'sequence':frame['sequence']})
+        else:raise AssertionError('Ordered healing did not reach Identify within 512 frames')
+        assert pending['casting']['phase']=='item-selection' and pending['casting']['spellIndex']==10
+        assert next(slot for slot in pending['equipment'] if slot['slot']==7)['handle']==source
+        assert any(item['handle']==source for item in pending['identifyTargets'])
+        assert pending['clock']==initial['clock']
+        cast_id=pending['casting']['id']
+        pending_snapshot=request(base,prefix)['state']
+        pending_dev=request(base,'/__dev/games/'+loaded['id']+'/step-state')['state']
+        for endpoint,body,status in (('/spells/identify',{'castId':'00000000-0000-0000-0000-000000000000','handle':source},400),('/spells/identify',{'castId':cast_id,'handle':65535},400),('/save',None,409),('/move',{'action':1},409)):
+            try:request(base,prefix+endpoint,body)
+            except RuntimeError as error:assert isinstance(error.__cause__,urllib.error.HTTPError) and error.__cause__.code==status,(endpoint,str(error))
+            else:raise AssertionError('Ordered Identify admitted invalid/pending input: '+endpoint)
+            assert request(base,prefix)['state']==pending_snapshot
+            assert request(base,'/__dev/games/'+loaded['id']+'/step-state')['state']==pending_dev
+        completed=request(base,prefix+'/spells/identify',{'castId':cast_id,'handle':None if cancel else source})
+        assert completed['casting'] is None and completed['clock']==initial['clock']+100
+        assert next(slot for slot in completed['equipment'] if slot['slot']==7)['handle']==0
+        assert completed['message']
+        after=request(base,'/__dev/games/'+loaded['id']+'/step-state')['state']
+        data=bytes.fromhex(after['data']); knowledge=(0x3d6c if raw[0]==1 else 0x3d7c)+(raw[1]>>3)
+        assert data[knowledge] & (1<<(raw[1]&7))
+        assert source not in [int(handle) for handle in after['records']]
+        saved=request(base,prefix+'/save',binary_response=True)
+        process,fresh_base=start_server()
+        try:
+            restored=request(fresh_base,'/api/games/load',saved,'application/octet-stream')['state']
+            assert restored['casting'] is None and restored['clock']==completed['clock']
+            assert next(slot for slot in restored['equipment'] if slot['slot']==7)['handle']==0
+        finally:stop_server(process)
+        outcomes.append({'cancel':cancel,'sourceConsumed':True,'callerTime':completed['clock']-initial['clock'],'familyKnown':True,'message':completed['message'],'freshProcessSaveLoad':True})
+    return {'preparedComponent':True,'outcomes':outcomes}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--prepared-save', type=Path,
@@ -387,6 +435,7 @@ def main():
         containers = container_inventory(base, args.prepared_save.with_name('container-inventory.sav').read_bytes())
         cached_entry = cached_entry_choice(base, args.prepared_save.with_name('cached-entry-choice.sav').read_bytes())
         zero_cache = zero_clock_cache(base, args.prepared_save.with_name('zero-clock-cache.sav').read_bytes())
+        identify = ordered_identify(base, args.prepared_save.with_name('ordered-identify.sav').read_bytes())
         quantities = quantity_selection(base, args.prepared_save.with_name('quantity-selection.sav').read_bytes())
         item_requests = original_item_requests(base, args.prepared_save.read_bytes())
         ending = open_ending_flow(base, args.prepared_save.read_bytes())
@@ -399,6 +448,7 @@ def main():
             'opening': opening,
             'containers': containers,
             'quantitySelection': quantities,
+            'orderedIdentify': identify,
             'cachedEntryChoice': cached_entry,
             'zeroClockCache': zero_cache,
             'originalItemRequests': item_requests,

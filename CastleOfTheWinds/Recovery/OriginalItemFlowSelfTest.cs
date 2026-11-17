@@ -107,6 +107,21 @@ public static class OriginalItemFlowSelfTest
             Require(session.SupportsBagComposition(handle) && session.Snapshot().UseMenu!.Single(entry=>entry.Handle==handle).Enabled,
                 "Mixed recovered/unrecovered descriptor lost native menu eligibility or bypassed shared classification.");
             if (words.Contains((ushort)0x13fe)) { Require(UseRendered(session,7).Casting is null && !session.ItemRecords.ContainsKey(handle),"Native default no-op did not preserve earlier healing/consumption."); continue; }
+            if (!words.Contains((ushort)0x9069))
+            {
+                var identified = UseRendered(session, 7);
+                Require(identified.Casting is { Phase: "item-selection" }, "Original mixed descriptor input did not reach Identify.");
+                var completed = session.SelectIdentifyItem(identified.Casting!.Id, null);
+                Require(!session.ItemRecords.ContainsKey(handle) && ItemStore.Word(session.Data, 0x4c28) == 0,
+                    "Cancelling mixed Identify did not finish source consumption.");
+                if (words[0] == 0x1069)
+                {
+                    Require(completed.Casting is { Phase: "target", SpellIndex: 3 }, "Identify lost the preceding nonmodal target.");
+                    session.CancelTarget(completed.Casting!.Id);
+                }
+                else Require(completed.Casting is null, "Identify left a completed item command pending.");
+                continue;
+            }
             byte[] before=session.Data.ToArray();var refs=items.Records.ToDictionary(p=>p.Key,p=>p.Value);var records=refs.ToDictionary(p=>p.Key,p=>p.Value.ToArray());
             ushort allocator=session.NextHandle;string caches=System.Text.Json.JsonSerializer.Serialize(session.StepCachePayloads);
             int draws=0;var old=OriginalRandomRules.Trace;OriginalRandomRules.Trace=(_,_,_)=>draws++;

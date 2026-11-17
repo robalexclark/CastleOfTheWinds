@@ -134,6 +134,7 @@ async function selectIdentify(handle){
  try{state=await request(`/api/games/${id}/spells/identify`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({castId:state.casting.id,handle})});if(state.area===2&&state.clock!==previousClock)await loadScene(2);message.textContent=state.deathReason||state.message||' ';}
  catch(error){message.textContent=error.message;}
  finally{moving=false;draw();focusGame();}
+ if(state?.casting?.phase==='animation')return resumeCasting();
 }
 async function castSpell(index,handle){
  if(index===10)handle=undefined;

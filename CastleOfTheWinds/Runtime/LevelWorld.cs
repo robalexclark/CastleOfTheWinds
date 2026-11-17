@@ -1150,11 +1150,10 @@ internal sealed class LevelWorld
     }
     internal (ushort Handle, int Slot, ushort Format)[] RemoveCurseTargets() => SelectorCarriedItems()
         .Where(choice => ItemSelectionRules.CanRemoveCurse(items.Record(choice.Handle))).ToArray();
-    internal ushort[] IdentifyTargets()
+    internal ushort[] IdentifyTargets() => IdentifyChoices().Select(choice => choice.Handle).ToArray();
+    internal (ushort Handle, int Slot, ushort Format)[] IdentifyChoices()
     {
-        var targets = new List<ushort>();
-        void Add(ushort handle) { if (handle != 0 && ItemSelectionRules.CanIdentify(items.Record(handle), Data)) targets.Add(handle); }
-        foreach (var choice in SelectorCarriedItems()) Add(choice.Handle);
+        var targets = SelectorCarriedItems().Where(choice => ItemSelectionRules.CanIdentify(items.Record(choice.Handle), Data)).ToList();
         int cell = (Data[0x4d1c] * 64 + Data[0x4d1d]) * 3;
         byte mapObject = Data[0xce2 + cell + 2];
         if (mapObject != 0)
@@ -1163,7 +1162,11 @@ internal sealed class LevelWorld
             if (ground != 0)
             {
                 byte[] record = items.Record(ground);
-                for (int index = 0; index < ItemStore.Word(record, 36); index++) Add(ItemStore.Word(record, 43 + index * 5));
+                for (int index = 0; index < ItemStore.Word(record, 36); index++)
+                {
+                    ushort handle = ItemStore.Word(record, 43 + index * 5);
+                    if (handle != 0 && ItemSelectionRules.CanIdentify(items.Record(handle), Data)) targets.Add((handle, index, 0x4a));
+                }
             }
         }
         return targets.ToArray();

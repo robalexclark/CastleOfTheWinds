@@ -430,6 +430,11 @@ internal static class TurnStepDriver
                 OpeningSnapshot? itemUseSnapshot = null;
                 string[] itemTargetPrompts = [];
                 string[] initialItemMessages = [];
+                int completedIdentifySelectors = 0;
+                var identifyDecisions = input.TryGetProperty("identifySelections", out var selections)
+                    ? new Queue<int?>(selections.EnumerateArray().Select(value => value.ValueKind == JsonValueKind.Null ? (int?)null : value.GetInt32()))
+                    : input.TryGetProperty("cancelIdentify", out var cancelSelection) && cancelSelection.GetBoolean() ? new Queue<int?>([null])
+                    : input.TryGetProperty("identifyIndex", out var selectedIndex) ? new Queue<int?>([selectedIndex.GetInt32()]) : new Queue<int?>();
                 bool cancelItemTarget = input.TryGetProperty("cancel", out var itemCancel) && itemCancel.GetBoolean();
                 bool resolveItemTarget = input.TryGetProperty("target", out _) || cancelItemTarget;
                 try
@@ -438,13 +443,16 @@ internal static class TurnStepDriver
                         ? operation == "item-use-command" ? session.UseSelection(input.GetProperty("selectionIndex").GetUInt16())
                             : session.UseSelectionDispatch(input.GetProperty("selectionIndex").GetUInt16())
                         : session.UseBagComposition(input.GetProperty("handle").GetUInt16());
-                    for (int frame = 0; itemUseSnapshot.Casting is { Phase: "animation" } initialAnimation && frame < 512; frame++)
-                        itemUseSnapshot = session.AdvanceCast(initialAnimation.Id, initialAnimation.Sequence);
-                    if (itemUseSnapshot.Casting is { Phase: "item-selection" } selection)
+                    for (int frame = 0; frame < 512; frame++)
                     {
-                        ushort? selected = input.TryGetProperty("cancelIdentify", out var cancelIdentify) && cancelIdentify.GetBoolean()
-                            ? null : itemUseSnapshot.IdentifyTargets![input.GetProperty("identifyIndex").GetInt32()].Handle;
-                        itemUseSnapshot = session.SelectIdentifyItem(selection.Id, selected);
+                        if (itemUseSnapshot.Casting is { Phase: "animation" } initialAnimation)
+                            itemUseSnapshot = session.AdvanceCast(initialAnimation.Id, initialAnimation.Sequence);
+                        else if (itemUseSnapshot.Casting is { Phase: "item-selection" } selection && identifyDecisions.TryDequeue(out var index))
+                        {
+                            ushort? selected = index is int chosen ? itemUseSnapshot.IdentifyTargets![chosen].Handle : null;
+                            itemUseSnapshot = session.SelectIdentifyItem(selection.Id, selected); completedIdentifySelectors++;
+                        }
+                        else break;
                     }
                     if (itemUseSnapshot.Casting is { Phase: "target" } target &&
                         resolveItemTarget)
@@ -481,9 +489,19 @@ internal static class TurnStepDriver
                 ushort itemUseFreeHandle = ItemStore.Word(session.Data, 0x4960);
                 if (itemUseFreeHandle != 0) itemUseRecords.Add(itemUseFreeHandle, session.FreeObjectRecord);
                 string[] itemUseMessages = initialItemMessages.Concat(itemUseSnapshot?.Message.Split("\r\n", StringSplitOptions.RemoveEmptyEntries) ?? []).ToArray();
-                return Result(session.Data.ToArray(), itemUseRecords, session.NextHandle, 0, itemUseMessages, draws,
+                var observedDraws = draws.Concat(session.PendingItemDraws.Select(draw => (object)new
+                    { before = draw.Before, bound = draw.Bound, after = draw.Result.State, value = draw.Result.Value })).ToList();
+                return Result(session.Data.ToArray(), itemUseRecords, session.NextHandle, 0, itemUseMessages, observedDraws,
                     evidenceReads, itemUseUnsupported, storyPage: itemUseSnapshot?.Story?.Id, levelCaches: session.StepCachePayloads,
-                    targetPrompts: resolveItemTarget ? itemTargetPrompts : null, beforeUseMenu: beforeUseMenu);
+                    targetPrompts: resolveItemTarget && itemUseSnapshot?.Casting?.Phase != "item-selection" ? itemTargetPrompts : null, beforeUseMenu: beforeUseMenu,
+                    identifyDialog: operation == "item-use-command" ? new
+                    {
+                        pending = itemUseSnapshot?.Casting?.Phase == "item-selection",
+                        entries = itemUseSnapshot?.Casting?.Phase == "item-selection" ? itemUseSnapshot.IdentifyTargets!.Select(item => item.Name).ToArray() : [],
+                        eligibleHandles = itemUseSnapshot?.Casting?.Phase == "item-selection" ? itemUseSnapshot.IdentifyTargets!.Select(item => item.Handle).ToArray() : [],
+                        mode = itemUseSnapshot?.Casting?.Phase == "item-selection" ? ItemStore.Word(session.Data, 0x3d66) : 0,
+                        completedSelectors = completedIdentifySelectors, wholeCallerCompleted = itemUseSnapshot?.Casting?.Phase != "item-selection"
+                    } : null);
             }
             if (request.TryGetProperty("operation", out var magicArrowOperation) && magicArrowOperation.GetString() is "spell-magic-arrow" or "spell-sleep-monster" or "spell-slow-monster" or "spell-haste-monster" or "spell-fireball" or "spell-ball-lightning" or "spell-cold-ball" or "spell-teleport-away" or "spell-clone-monster" or "spell-transmogrify")
             {
@@ -919,7 +937,7 @@ internal static class TurnStepDriver
     static object Result(byte[] data, IReadOnlyDictionary<ushort, byte[]> records, ushort next,
         ushort result, IReadOnlyList<string> messages, List<object> draws, List<string> evidenceReads,
         string? unsupported = null, ushort? storyPage = null, object? levelCaches = null,
-        IReadOnlyList<string>? targetPrompts = null, IReadOnlyList<UseMenuView>? beforeUseMenu = null, object? inventoryTransferTail = null, IReadOnlyList<ItemView>? churchRemoveCurseTargets = null, object? quantityDialog = null, object? pendingSpellChoice = null)
+        IReadOnlyList<string>? targetPrompts = null, IReadOnlyList<UseMenuView>? beforeUseMenu = null, object? inventoryTransferTail = null, IReadOnlyList<ItemView>? churchRemoveCurseTargets = null, object? quantityDialog = null, object? pendingSpellChoice = null, object? identifyDialog = null)
     {
         var state = new Dictionary<string, object?>
         {
@@ -928,7 +946,7 @@ internal static class TurnStepDriver
             ["nextHandle"] = next
         };
         if (levelCaches is not null) state["levelCaches"] = levelCaches;
-        return new { state, result, messages, randomDraws = draws, evidenceReads, unsupported, storyPage, targetPrompts, beforeUseMenu, inventoryTransferTail, churchRemoveCurseTargets, quantityDialog, pendingSpellChoice,
+        return new { state, result, messages, randomDraws = draws, evidenceReads, unsupported, storyPage, targetPrompts, beforeUseMenu, inventoryTransferTail, churchRemoveCurseTargets, quantityDialog, pendingSpellChoice, identifyDialog,
             animationClockReads = animationClockReads.Value };
     }
 }

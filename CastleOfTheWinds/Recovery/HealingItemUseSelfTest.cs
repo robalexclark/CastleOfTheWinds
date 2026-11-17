@@ -364,14 +364,18 @@ public static class HealingItemUseSelfTest
             bool recoveredProducer = WorldEffectQueue.TryMapRecoveryProducer(new TimedEffect(0,105,ItemStore.Word(malformedPoison,16),0,0), out _);
             if (recoveredProducer) { CheckSupportedPropertyVariant(games[0], malformedPoison); ItemStore.Put(malformedPoison,16,10); }
             ushort malformedPoisonHandle = AttachItem(malformedPoisonSession, games[0], malformedPoison);
-            if (malformedPoisonSession.SnapshotBagComposition().Bag.Single(item => item.Handle == malformedPoisonHandle).CanUse)
-                throw new InvalidDataException("A modified poison-cure record was admitted for use.");
-            byte[] poisonGuardedData = malformedPoisonSession.Data.ToArray(); var poisonGuardedRecords = malformedPoisonSession.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray()); bool poisonRefused = false;
-            try { UseComponentItem(malformedPoisonSession, malformedPoisonHandle); }
-            catch (NotSupportedException error) when (recoveredProducer ? error.Message.Contains("blocking Identify",StringComparison.Ordinal) : error.Message == "This item-use effect is still being reconstructed.") { poisonRefused = true; }
-            if (!poisonRefused || !malformedPoisonSession.Data.SequenceEqual(poisonGuardedData) || malformedPoisonSession.ItemRecords.Count != poisonGuardedRecords.Count ||
-                poisonGuardedRecords.Any(pair => !malformedPoisonSession.ItemRecords.TryGetValue(pair.Key, out var raw) || !raw.SequenceEqual(pair.Value)))
-                throw new InvalidDataException("Modified poison-cure use did not refuse before changing game state.");
+            if (recoveredProducer) CheckIdentifyVariant(malformedPoisonSession, malformedPoisonHandle);
+            else
+            {
+                if (malformedPoisonSession.SnapshotBagComposition().Bag.Single(item => item.Handle == malformedPoisonHandle).CanUse)
+                    throw new InvalidDataException("A modified poison-cure record was admitted for use.");
+                byte[] poisonGuardedData = malformedPoisonSession.Data.ToArray(); var poisonGuardedRecords = malformedPoisonSession.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray()); bool poisonRefused = false;
+                try { UseComponentItem(malformedPoisonSession, malformedPoisonHandle); }
+                catch (NotSupportedException error) when (error.Message == "This item-use effect is still being reconstructed.") { poisonRefused = true; }
+                if (!poisonRefused || !malformedPoisonSession.Data.SequenceEqual(poisonGuardedData) || malformedPoisonSession.ItemRecords.Count != poisonGuardedRecords.Count ||
+                    poisonGuardedRecords.Any(pair => !malformedPoisonSession.ItemRecords.TryGetValue(pair.Key, out var raw) || !raw.SequenceEqual(pair.Value)))
+                    throw new InvalidDataException("Modified poison-cure use did not refuse before changing game state.");
+            }
         }
         var session = new OpeningGameSession(games[0], [45, 45, 45, 45], animationTimeProvider: new AdvancingAnimationClock()); uint sessionRandom = 0;
         byte[] sessionItem = ConsumableItemFactoryRules.Create(new(64, 31, 2, 0), definitions, spells, ref sessionRandom);
@@ -412,14 +416,7 @@ public static class HealingItemUseSelfTest
             malformedTrap[16]++;
             if (trapKind == 1) { CheckSupportedPropertyVariant(games[0], malformedTrap); continue; }
             ushort malformedTrapHandle = AttachItem(session, games[0], malformedTrap);
-            if (session.SnapshotBagComposition().Bag.Single(item => item.Handle == malformedTrapHandle).CanUse)
-                throw new InvalidDataException("A modified Detect Traps item record was admitted for use.");
-            guardedData = session.Data.ToArray(); guardedRecords = session.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray()); refused = false;
-            try { UseComponentItem(session, malformedTrapHandle); }
-            catch (NotSupportedException error) when (error.Message.Contains("1030:019c",StringComparison.Ordinal)) { refused = true; }
-            if (!refused || !session.Data.SequenceEqual(guardedData) || session.ItemRecords.Count != guardedRecords.Count ||
-                guardedRecords.Any(pair => !session.ItemRecords.TryGetValue(pair.Key, out var raw) || !raw.SequenceEqual(pair.Value)))
-                throw new InvalidDataException("Modified Detect Traps use did not refuse before changing game state.");
+            CheckIdentifyVariant(session, malformedTrapHandle);
         }
         foreach (var (monsterKind, monsterSubtype) in new[] { ((byte)1, (ushort)4), ((byte)2, (ushort)8) })
         {
@@ -446,14 +443,7 @@ public static class HealingItemUseSelfTest
             CheckSupportedPropertyVariant(games[0], malformedLevitation); // Original11+1 is the now-recovered cure producer12.
             ItemStore.Put(malformedLevitation,16,10);
             ushort malformedLevitationHandle = AttachItem(session, games[0], malformedLevitation);
-            if (session.SnapshotBagComposition().Bag.Single(item => item.Handle == malformedLevitationHandle).CanUse)
-                throw new InvalidDataException("A modified Levitation item record was admitted for use.");
-            guardedData = session.Data.ToArray(); guardedRecords = session.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray()); refused = false;
-            try { UseComponentItem(session, malformedLevitationHandle); }
-            catch (NotSupportedException error) when (error.Message.Contains("blocking Identify", StringComparison.Ordinal)) { refused = true; }
-            if (!refused || !session.Data.SequenceEqual(guardedData) || session.ItemRecords.Count != guardedRecords.Count ||
-                guardedRecords.Any(pair => !session.ItemRecords.TryGetValue(pair.Key, out var raw) || !raw.SequenceEqual(pair.Value)))
-                throw new InvalidDataException("Modified Levitation use did not refuse before changing game state.");
+            CheckIdentifyVariant(session, malformedLevitationHandle);
         }
         byte[] malformedParchment = Kind20ItemFactoryRules.Create(1); malformedParchment[14] ^= 1;
         ushort malformedHandle = AttachItem(session, games[0], malformedParchment);
@@ -630,6 +620,13 @@ public static class HealingItemUseSelfTest
         if (!items.InsertPlayer(7,handle)) throw new InvalidDataException("Animation hand setup failed.");
         ItemStore.Put(session.Data,0xb6,1);
         if (ItemStore.Read32(session.Data,0x3cfa)==0) ItemStore.Put32(session.Data,0x3cfa,1);
+        if (!recoveryProducer && Environment.GetEnvironmentVariable("COTW_PREPARED_ENDING_SAVE_PATH") is { Length: > 0 } path)
+        {
+            ItemStore.Put(session.Data, 0xb6, 0);
+            File.WriteAllBytes(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(path))!, "ordered-identify.sav"), session.EncodeApplicationSave());
+            ItemStore.Put(session.Data, 0xb6, 1);
+        }
+        Action reset = levels.CaptureRollback();
         string before = JsonSerializer.Serialize(TurnStepDriver.ExportState(session));
         var references = session.ItemRecords.ToDictionary(pair=>pair.Key,pair=>pair.Value);
         int emitted = 0; var previous = OriginalRandomRules.Trace;
@@ -652,14 +649,29 @@ public static class HealingItemUseSelfTest
             if (JsonSerializer.Serialize(TurnStepDriver.ExportState(session))!=secondState || emitted!=0)
                 throw new InvalidDataException("Repeated/out-of-order frame changed item state or leaked RNG.");
             clock.Advance(TimeSpan.FromSeconds(1));
-            try { session.AdvanceCast(second.Casting!.Id,second.Casting.Sequence); throw new InvalidDataException("Late blocking producer was accepted."); }
-            catch(NotSupportedException error) when(error.Message.Contains("blocking Identify",StringComparison.Ordinal)) { }
-            if (JsonSerializer.Serialize(TurnStepDriver.ExportState(session))!=before || session.Snapshot().Casting is not null || emitted!=0 ||
-                references.Any(pair=>!ReferenceEquals(pair.Value,session.ItemRecords[pair.Key])))
-                throw new InvalidDataException("Late animation refusal did not restore command-start state, nonempty cache, arrays and RNG.");
+            var selected = session.AdvanceCast(second.Casting!.Id, second.Casting.Sequence);
+            if (selected.Casting is not { Phase: "item-selection" } identify || ItemStore.Word(session.Data, 0x4c28) != handle || emitted != 0)
+                throw new InvalidDataException("Rendered item did not continue into its original Identify selector.");
+            var cancelled = session.SelectIdentifyItem(identify.Id, null);
+            if (cancelled.Casting is not null || session.ItemRecords.ContainsKey(handle) || emitted != 600)
+                throw new InvalidDataException("Cancelling Identify did not finish the preceding animation and item once.");
+            reset(); emitted = 0;
+            items.Resize(handle, 42); item = items.Record(handle); item[10] = 0x33;
+            ItemStore.Put(item, 32, 0x1069); ItemStore.Put(item, 36, 1); // Ordered Light producer is still missing.
+            before = JsonSerializer.Serialize(TurnStepDriver.ExportState(session));
+            references = session.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value);
+            var failedStart = session.UseSelection(7); clock.Advance(TimeSpan.FromSeconds(1));
+            var failedChoice = session.AdvanceCast(failedStart.Casting!.Id, failedStart.Casting.Sequence);
+            try { session.SelectIdentifyItem(failedChoice.Casting!.Id, handle); throw new InvalidDataException("Late unrecovered producer was accepted."); }
+            catch (NotSupportedException error) when (error.Message.Contains("non-target producer1", StringComparison.Ordinal)) { }
+            if (JsonSerializer.Serialize(TurnStepDriver.ExportState(session)) != before || session.Snapshot().Casting is not null || emitted != 0 ||
+                references.Any(pair => !ReferenceEquals(pair.Value, session.ItemRecords[pair.Key])))
+                throw new InvalidDataException("Late Identify continuation refusal did not restore command-start state, arrays and RNG.");
+            item[10] = 0x22;
             Action restore = levels.CaptureRollback();
             ((List<(ushort Count,ushort Page)>)levels.PendingStoryPages).Add((1,12)); restore();
             if (levels.PendingStoryPages.Count!=0) throw new InvalidDataException("World rollback retained newly queued story pages.");
+            items.Resize(handle, 32); item = items.Record(handle);
             ItemStore.Put(item,22,0x1064); ItemStore.Put(item,26,7); ItemStore.Put(item,28,3);
             var first = session.UseSelection(7);
             clock.Advance(TimeSpan.FromSeconds(1));
@@ -677,6 +689,29 @@ public static class HealingItemUseSelfTest
                 throw new InvalidDataException("Rendered descriptor continuation did not finalize once with ordered notices/RNG.");
         }
         finally { OriginalRandomRules.Trace=previous; }
+    }
+
+    static void CheckIdentifyVariant(OpeningGameSession session, ushort handle)
+    {
+        if (!session.SnapshotBagComposition().Bag.Single(item => item.Handle == handle).CanUse)
+            throw new InvalidDataException("A valid Identify property variant was not offered for use.");
+        uint before = session.Snapshot().Clock;
+        bool consumed = (session.ItemRecords[handle][8] & 0x10) != 0;
+        var pending = UseComponentItem(session, handle);
+        if (pending.Casting is not { Phase: "item-selection" } selection || pending.Clock != before ||
+            ItemStore.Word(session.Data, 0x3d66) != 15 || ItemStore.Word(session.Data, 0x4c28) != handle)
+            throw new InvalidDataException("Identify variant did not retain its source and native modal context.");
+        string state = JsonSerializer.Serialize(TurnStepDriver.ExportState(session));
+        try { session.SelectIdentifyItem(selection.Id, ushort.MaxValue); throw new InvalidDataException("Invalid Identify target was admitted."); }
+        catch (ArgumentException) { }
+        try { session.EncodeApplicationSave(); throw new InvalidDataException("Pending Identify allowed saving."); }
+        catch (NotSupportedException) { }
+        if (JsonSerializer.Serialize(TurnStepDriver.ExportState(session)) != state)
+            throw new InvalidDataException("Invalid Identify input changed the pending command.");
+        var completed = session.SelectIdentifyItem(selection.Id, null);
+        if (completed.Casting is not null || ItemStore.Word(session.Data, 0x3d66) != 0 || ItemStore.Word(session.Data, 0x4c28) != 0 ||
+            session.ItemRecords.ContainsKey(handle) == consumed || completed.Clock - before != ActionCostRules.ScaleRatio(100, ItemStore.Word(session.Data, 0x4d16), ItemStore.Word(session.Data, 0x4d14)))
+            throw new InvalidDataException("Identify cancel did not complete consumption and one caller time charge.");
     }
 
     static OpeningSnapshot UseComponentItem(OpeningGameSession session, ushort handle)
@@ -1204,14 +1239,8 @@ public static class HealingItemUseSelfTest
         malformed[8] |= 4; malformed[10] = 0x11; ItemStore.Put(malformed,12,0x13fe); CheckSupportedPropertyVariant(image, malformed); ItemStore.Put(malformed,12,0x1069);
         CheckSupportedPropertyVariant(image, malformed); // Preserve the former105/0 control as a recovered producer.
         ItemStore.Put(malformed,16,10);
-        ushort malformedHandle = AttachItem(guarded, image, malformed); byte[] guardedDataBefore = guarded.Data.ToArray();
-        var recordsBefore = guarded.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray()); bool refused = false;
-        if (guarded.SnapshotBagComposition().Bag.Single(entry => entry.Handle == malformedHandle).CanUse)
-            throw new InvalidDataException("Modified Distillation of Water was offered as usable.");
-        try { UseComponentItem(guarded, malformedHandle); }
-        catch (NotSupportedException error) when (error.Message.Contains("blocking Identify", StringComparison.Ordinal)) { refused = true; }
-        if (!refused || !guarded.Data.SequenceEqual(guardedDataBefore) || recordsBefore.Any(pair => !guarded.ItemRecords.TryGetValue(pair.Key, out var raw) || !raw.SequenceEqual(pair.Value)))
-            throw new InvalidDataException("Modified Distillation of Water did not refuse before mutation.");
+        ushort malformedHandle = AttachItem(guarded, image, malformed);
+        CheckIdentifyVariant(guarded, malformedHandle);
     }
 
     static void CheckResistanceMixtureSession(NeImage image, byte[] definitions, byte[] spells, JsonElement root)
@@ -1639,14 +1668,8 @@ public static class HealingItemUseSelfTest
             throw new InvalidDataException("Opening session Potion of Restore Attributes use differs from native effect, message, identification, time or consumption.");
         byte[] malformed = item.ToArray(); malformed[16]++;
         CheckSupportedPropertyVariant(image, malformed); ItemStore.Put(malformed,12,0x13fe); CheckSupportedPropertyVariant(image, malformed); ItemStore.Put(malformed,12,0x1069); CheckSupportedTargetVariant(image, malformed); ItemStore.Put(malformed,16,10);
-        ushort malformedHandle = AttachItem(session, image, malformed); byte[] guardedData = session.Data.ToArray();
-        var guardedRecords = session.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
-        bool refused = false;
-        try { UseComponentItem(session, malformedHandle); }
-        catch (NotSupportedException error) when (error.Message.Contains("1030:019c",StringComparison.Ordinal)) { refused = true; }
-        if (!refused || session.SnapshotBagComposition().Bag.Single(entry => entry.Handle == malformedHandle).CanUse || !guardedData.SequenceEqual(session.Data) ||
-            guardedRecords.Any(pair => !session.ItemRecords.TryGetValue(pair.Key, out var record) || !record.SequenceEqual(pair.Value)))
-            throw new InvalidDataException("A modified Potion of Restore Attributes did not refuse before mutation.");
+        ushort malformedHandle = AttachItem(session, image, malformed);
+        CheckIdentifyVariant(session, malformedHandle);
     }
 
     static void CheckMapScrollSession(NeImage image, byte[] definitions, byte[] spells, byte subtype)

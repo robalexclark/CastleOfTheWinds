@@ -76,7 +76,8 @@ public sealed class OpeningGameSession
     internal (ushort Handle, bool RemoveOriginal)? LastQuantitySelection { get; private set; }
     readonly List<ushort> openContainers = [];
     Action? finishCast;
-    bool orderedItemAnimating;
+    (Func<string, OpeningSnapshot>? Complete, bool RefreshMenu)? identifySelection;
+    bool orderedItemPending;
     OpeningSnapshot? itemAnimationResult;
     Action? itemCommandRollback;
     List<(uint Before, ushort Bound, RandomStep Result)>? itemCommandDraws;
@@ -135,6 +136,7 @@ public sealed class OpeningGameSession
     internal void RestoreFreeObjectRecord(byte[] record) => levels.RestoreFreeObjectRecord(record);
     internal void ConfigureScheduledQueueAllocationOutcome(Func<bool,int,bool> outcome) => items.ScheduledQueueAllocationOutcome = outcome;
     internal ushort NextHandle => items.NextHandle;
+    internal IReadOnlyList<(uint Before, ushort Bound, RandomStep Result)> PendingItemDraws => itemCommandDraws?.ToArray() ?? [];
     internal IReadOnlyList<string> Messages => levels.Messages;
     internal Span<byte> MapObject(byte index) => world.MapObjects[index];
     Span<byte> Map => world.Player.Data.AsSpan(0xce2, world.Height * 64 * 3);
@@ -273,6 +275,7 @@ public sealed class OpeningGameSession
         StoryView? previousStory = story;
         StoryView[] previousPending = pendingStories.ToArray();
         var previousCasting = casting; var previousFinishCast = finishCast; var previousProjectile = projectile;
+        var previousIdentifySelection = identifySelection;
         ushort[] previousContainers = openContainers.ToArray();
         var previousIdentification = merchantIdentification; var previousEnding = partOneEndingPhase; bool previousChurch = churchOpen, previousChurchCurseSelection = churchCurseSelectionOpen;
         ushort previousChurchCurseMode = churchCursePreviousMode;
@@ -287,7 +290,7 @@ public sealed class OpeningGameSession
         int previousAnimationStart = animationStart, previousCompletedSequence = completedSequence;
         var previousCompletedCast = completedCast; var previousCompletedTargetCast = completedTargetCast;
         var previousCompletedTargetPosition = completedTargetPosition;
-        bool previousOrderedAnimation = orderedItemAnimating;
+        bool previousOrderedAnimation = orderedItemPending;
         var previousItemAnimationResult = itemAnimationResult;
         var previousItemRollback = itemCommandRollback;
         var previousItemDraws = itemCommandDraws;
@@ -298,6 +301,7 @@ public sealed class OpeningGameSession
             pendingStories.Clear();
             foreach (var pending in previousPending) pendingStories.Enqueue(pending);
             casting = previousCasting; finishCast = previousFinishCast; projectile = previousProjectile;
+            identifySelection = previousIdentifySelection;
             openContainers.Clear(); openContainers.AddRange(previousContainers);
             merchantIdentification = previousIdentification; partOneEndingPhase = previousEnding;
             churchOpen = previousChurch;
@@ -314,7 +318,7 @@ public sealed class OpeningGameSession
             animationStart = previousAnimationStart; completedSequence = previousCompletedSequence;
             completedCast = previousCompletedCast; completedTargetCast = previousCompletedTargetCast;
             completedTargetPosition = previousCompletedTargetPosition;
-            orderedItemAnimating = previousOrderedAnimation; itemAnimationResult = previousItemAnimationResult;
+            orderedItemPending = previousOrderedAnimation; itemAnimationResult = previousItemAnimationResult;
             itemCommandRollback = previousItemRollback; itemCommandDraws = previousItemDraws; itemCommandTrace = previousItemTrace;
         };
     }
@@ -334,9 +338,9 @@ public sealed class OpeningGameSession
         try
         {
             var result = levels.RunAtomically(operation);
-            if (orderedItemAnimating)
+            if (orderedItemPending)
             {
-                itemCommandRollback ??= rollbackCommand ?? throw new InvalidOperationException("Ordered item animation lacks its command checkpoint.");
+                itemCommandRollback ??= rollbackCommand ?? throw new InvalidOperationException("Ordered item continuation lacks its command checkpoint.");
                 if (draws is not null)
                 {
                     itemCommandTrace ??= trace;
@@ -765,18 +769,16 @@ public sealed class OpeningGameSession
         byte[] item = items.Record(handle);
         return Word(0x5ae) == 2 && item[0] is >= 1 and <= 18 && !MerchantIdentificationRules.IsKnown(item, Data);
     }
-    ItemView[] IdentifySpellTargets()
-    {
-        return levels.IdentifyTargets().Select(handle => new ItemView(handle, ItemName(handle), 0)).ToArray();
-    }
-    ItemView[] RemoveCurseChoices() => levels.RemoveCurseTargets().Select(choice =>
+    ItemView[] IdentifySpellTargets() => levels.IdentifyChoices().Select(SelectorItemView).ToArray();
+    ItemView[] RemoveCurseChoices() => levels.RemoveCurseTargets().Select(SelectorItemView).ToArray();
+    ItemView SelectorItemView((ushort Handle, int Slot, ushort Format) choice)
     {
         string label = OriginalTextRecovery.Read(image, choice.Format);
         label = choice.Format == 0x40
             ? label.Replace("%i", OriginalTextRecovery.Read(image, Word(0x1d2 + choice.Slot * 10)))
             : label.Replace("%d", (choice.Slot + 1).ToString(System.Globalization.CultureInfo.InvariantCulture));
         return new ItemView(choice.Handle, label.Replace("%s", ItemName(choice.Handle)), 0);
-    }).ToArray();
+    }
     ItemView[] RemoveCurseSpellTargets() => world.Player.Data[0x63e + 17 * 12] >= 0xfe ? [] : RemoveCurseChoices();
     public OpeningSnapshot Identify(ushort handle)
     {
@@ -1393,14 +1395,26 @@ public sealed class OpeningGameSession
                     ItemStore.Put(Data, 0x4c28, 0);
                     continue;
                 }
-                else if (effect == 105)
+                else if (effect == 105 && callback.Parameter == 10)
                 {
-                    ushort producer = callback.Parameter;
-                    string missingOperation = producer == 10
-                        ? "Native1080:070a/10a8:1308/1030:019c blocking Identify inside ordered1068:1522 requires its modal return continuation."
-                        : $"Native1080:070a/10a8:01e0 non-target producer{producer} is not integrated with ordered1068:1522.";
-                    throw new NotSupportedException(missingOperation); // recovery-guard: e1-item-record-admission
+                    immediateExecuted = true;
+                    planned.CopyTo(items.Record(handle), 0);
+                    ItemStore.Put(Data, 0x4c28, handle);
+                    var resume = new ItemUseProgress(index + 1, count, planned.ToArray(), pages.ToArray(), messages.ToArray(),
+                        parchment, immediateExecuted, targetProduced, casting is { Phase: "target" } target ? target : progress?.PendingTarget);
+                    orderedItemPending = true;
+                    BeginIdentifyItemSelection(Guid.NewGuid(), notice =>
+                    {
+                        ItemStore.Put(Data, 0x4c28, 0);
+                        casting = resume.PendingTarget;
+                        // Identify may mutate the source itself;1522 reads the live record after1308 returns.
+                        return UseOrderedImmediateItem(parent, handle, items.Record(handle), wholeCommand,
+                            resume with { Planned = items.Record(handle).ToArray(), Messages = notice.Length == 0 ? resume.Messages : [.. resume.Messages, notice] });
+                    }, refreshMenu: wholeCommand);
+                    return SnapshotCore(string.Join("\r\n", messages));
                 }
+                else if (effect == 105)
+                    throw new NotSupportedException($"Native1080:070a/10a8:01e0 non-target producer{callback.Parameter} is not integrated with ordered1068:1522."); // recovery-guard: e1-item-record-admission
                 else if (PlayerExpiryQueue.SupportsContextualItem(effect))
                 {
                     immediateExecuted = true;
@@ -1488,7 +1502,7 @@ public sealed class OpeningGameSession
                 immediateExecuted = true;
             }
         }
-        orderedItemAnimating = false;
+        orderedItemPending = false;
         if (pages.Any(page => page.Count == 0 || page.First == 0))
             throw new NotSupportedException("Native1088:1aee zero-count or page0 story-window lifecycle requires its original resource/window continuation."); // recovery-guard: e1-hrungnir-amulet-use
         var sequence = pages.SelectMany(p => Enumerable.Range(p.First, p.Count)).ToArray();
@@ -1544,7 +1558,7 @@ public sealed class OpeningGameSession
             planned.CopyTo(items.Record(handle), 0); // Charge/cooldown writes precede native2470 entry.
             var resume = new ItemUseProgress(nextIndex, count, planned.ToArray(), pages.ToArray(), messages.ToArray(), parchment, immediateExecuted, targetProduced,
                 casting is { Phase: "target" } target ? target : progress?.PendingTarget);
-            orderedItemAnimating = true;
+            orderedItemPending = true;
             finishCast = () =>
             {
                 apply();
@@ -1624,8 +1638,9 @@ public sealed class OpeningGameSession
                     // Native1068:1522 consumes the charge before105/10 opens1030:019c;
                     // family knowledge and action100 follow even when selection is cancelled.
                     ConsumeCharge();
-                    casting = new(Guid.NewGuid(), "item-selection", 0, Position.X, Position.Y, [], SpellIndex: 10);
-                    finishCast = () => FinishChargedItem(chargeAlreadyConsumed: true);
+                    ItemStore.Put(Data, 0x4c28, handle);
+                    BeginIdentifyItemSelection(Guid.NewGuid(), refreshMenu: wholeCommand);
+                    finishCast = () => { ItemStore.Put(Data, 0x4c28, 0); FinishChargedItem(chargeAlreadyConsumed: true); };
                     return SnapshotCore("");
                 }
                 if (chargedUse.Targeted)
@@ -1798,11 +1813,7 @@ public sealed class OpeningGameSession
             }
             else
             {
-                bool blockingIdentify = (item[8]&4)!=0 && ItemEffectRecordRules.HasLayout(item,item[10]&15) &&
-                    Enumerable.Range(0,item[10]&15).Any(i => (ItemStore.Word(item,12+i*10)&0x93ff)==0x1069 && ItemStore.Word(item,16+i*10)==10);
-                string missingOperation = blockingIdentify ? "Native1080:070a/10a8:1308/1030:019c blocking Identify inside ordered1068:1522 requires its modal return continuation."
-                    : "This item-use effect is still being reconstructed.";
-                throw new NotSupportedException(missingOperation); // recovery-guard: e1-item-record-admission
+                throw new NotSupportedException("This item-use effect is still being reconstructed."); // recovery-guard: e1-item-record-admission
             }
             if (!deferItemFinish) FinishItemUse();
             return SnapshotCore(message);
@@ -1829,7 +1840,7 @@ public sealed class OpeningGameSession
                 if (PlayerExpiryQueue.SupportsItemProducer(new TimedEffect(0,(ushort)(word&0x3ff),0,0,0))) recovered = true;
                 continue;
             }
-            if ((word & 0x3ff) == 105 && (WorldEffectQueue.IsTargetSpell(ItemStore.Word(item, offset+4)) ||
+            if ((word & 0x3ff) == 105 && (WorldEffectQueue.IsTargetSpell(ItemStore.Word(item, offset+4)) || ItemStore.Word(item, offset+4) == 10 ||
                 WorldEffectQueue.TryMapRecoveryProducer(new TimedEffect(0,105,ItemStore.Word(item,offset+4),0,0), out _)) || PlayerExpiryQueue.SupportsScalar((ushort)(word & 0x3ff)) || PlayerExpiryQueue.SupportsContextualItem((ushort)(word & 0x3ff)) || WorldEffectQueue.IsEpisodeOneNoOp((ushort)(word & 0x3ff)) || (word & 0x3ff) is 100 or 114 or 120 or 101 or 115 or >= 35 and <= 45 or 60 or 61 or 62 or 63 or 70 or 71 or 72 or 73) recovered = true;
         }
         return recovered || !active;
@@ -2061,8 +2072,8 @@ public sealed class OpeningGameSession
                 {
                     if (Word(0xb6) == 0 || Data[0x4eb6] != 1) return finish();
                     // Original070a types100/120 call2470 before their service callback returns.
-                    orderedItemAnimating = true;
-                    finishCast = () => { itemAnimationResult = finish(); orderedItemAnimating = false; };
+                    orderedItemPending = true;
+                    finishCast = () => { itemAnimationResult = finish(); orderedItemPending = false; };
                     animationStart = EffectAnimationClock();
                     casting = new(Guid.NewGuid(), "animation", 0, Position.X, Position.Y, [], SpellIndex: 0);
                     NextCastingFrame();
@@ -2233,18 +2244,29 @@ public sealed class OpeningGameSession
                     throw new ArgumentException("No matching Identify selection is pending.");
                 if (handle is ushort selected && !levels.IdentifyTargets().Contains(selected))
                     throw new ArgumentException("Choose an eligible Identify item.", nameof(handle));
+                var selection = identifySelection;
+                ItemStore.Put(Data, 0x3d66, 0); // Original1030:01f8 clears selector mode before1308 resumes.
+                identifySelection = null;
                 string message = "";
                 if (handle is ushort target)
                 {
                     levels.IdentifySelectedItem(target);
                     message = ItemName(target);
+                    if (selection?.RefreshMenu == true) _ = ReadUseMenu(writeMapping: true);
                 }
                 Action? finish = finishCast;
                 casting = null; finishCast = null;
+                if (selection?.Complete is { } complete) return complete(message);
                 finish?.Invoke();
                 return SnapshotCore(message);
-            });
+            }, itemContinuation: orderedItemPending);
         }
+    }
+    void BeginIdentifyItemSelection(Guid castId, Func<string, OpeningSnapshot>? complete = null, bool refreshMenu = false)
+    {
+        identifySelection = (complete, refreshMenu);
+        ItemStore.Put(Data, 0x3d66, 15);
+        casting = new(castId, "item-selection", 0, Position.X, Position.Y, [], SpellIndex: 10);
     }
     public OpeningSnapshot ConfirmCast(Guid castId, bool proceed)
     {
@@ -2276,7 +2298,7 @@ public sealed class OpeningGameSession
             {
                 levels.BeginIdentifySelection(proceed, () =>
                 {
-                    casting = new(castId, "item-selection", 0, Position.X, Position.Y, [], SpellIndex: 10);
+                    BeginIdentifyItemSelection(castId);
                     finishCast = null;
                 });
                 return null;
@@ -2451,7 +2473,7 @@ public sealed class OpeningGameSession
                 }
             }
             return SnapshotCore("");
-            }, itemContinuation: orderedItemAnimating);
+            }, itemContinuation: orderedItemPending);
         }
     }
     public OpeningSnapshot Snapshot() { lock (gate) return SnapshotCore(""); }
