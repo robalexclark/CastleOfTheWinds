@@ -392,11 +392,61 @@ public static class OpeningSessionSelfTest
 
         var (curseApply, applyItems, applyTarget, _, applyDialog) = PrepareCurseService(true, false);
         var applyPaid = curseApply.UseChurchService(0xd0);
+        curseApply.ResolveChurchRemoveCurseTarget(null, submit: true);
+        var keepSelecting = curseApply.ResolveChurchRemoveCurseTarget(null, proceed: false);
+        Require(keepSelecting.SelectionConfirmation is null && keepSelecting.Church?.SelectingRemoveCurseTarget == true &&
+            keepSelecting.Wallet + keepSelecting.Bank == applyPaid.Wallet + applyPaid.Bank && keepSelecting.Clock == applyPaid.Clock,
+            "Declining Temple selector exit changed the paid service or ended selection.");
         var appliedCurse = curseApply.ResolveChurchRemoveCurseTarget(applyTarget);
         Require(applyPaid.Church?.SelectingRemoveCurseTarget == true && applyItems.Record(applyTarget)[9] == 7 &&
                 appliedCurse.Wallet + appliedCurse.Bank == 5000 && appliedCurse.Clock == applyDialog.Clock &&
                 ItemStore.Read32(curseApply.Data, 0x4eb2) == curseRandom && ItemStore.Word(curseApply.Data, 0x3d66) == 0,
             "The native Remove Curse item selection did not apply its flag mask without time or RNG cost.");
+
+        foreach (bool empty in new[] { false, true })
+        {
+            var (exitSession, exitItems, exitTarget, _, _) = PrepareCurseService(true, false);
+            if (empty) exitItems.Record(exitTarget)[9] |= 2;
+            byte originalFlags = exitItems.Record(exitTarget)[9];
+            var paid = exitSession.UseChurchService(0xd0);
+            Require(paid.Church!.RemoveCurseTargets!.Length == (empty ? 0 : 1), "Temple exit-question target preparation differs.");
+            string Gameplay() => JsonSerializer.Serialize(TurnStepDriver.ExportState(exitSession));
+            string unchanged = Gameplay();
+            var exitQuestion = exitSession.ResolveChurchRemoveCurseTarget(null, submit: true);
+            Require(exitQuestion.SelectionConfirmation is { Title: "Castle", Text: "Really exit with no object selected?" } &&
+                exitQuestion.SelectionConfirmation.Text == OriginalTextRecovery.Read(image, 0x37b) &&
+                exitQuestion.Church?.SelectingRemoveCurseTarget == true && Gameplay() == unchanged,
+                "Temple unselected OK did not retain the paid selector and open its original question.");
+            string questionState = JsonSerializer.Serialize(exitSession.Snapshot());
+            void Refuse(Action action)
+            {
+                bool rejected = false;
+                try { action(); } catch (ArgumentException) { rejected = true; } catch (NotSupportedException) { rejected = true; }
+                Require(rejected && Gameplay() == unchanged && JsonSerializer.Serialize(exitSession.Snapshot()) == questionState,
+                    "Input bypassed a Temple selector question or changed its pending state.");
+            }
+            Refuse(() => exitSession.ResolveChurchRemoveCurseTarget(exitTarget));
+            Refuse(() => exitSession.ResolveChurchRemoveCurseTarget(null));
+            Refuse(() => exitSession.ResolveChurchRemoveCurseTarget(null, submit: true));
+            Refuse(() => exitSession.ResolveChurchRemoveCurseTarget(exitTarget, proceed: true));
+            Refuse(() => exitSession.UseChurchService(0xd0));
+            Refuse(() => exitSession.CloseChurch());
+            Refuse(() => exitSession.Move(1));
+            Refuse(() => exitSession.EncodeApplicationSave());
+            var no = exitSession.ResolveChurchRemoveCurseTarget(null, proceed: false);
+            Require(no.SelectionConfirmation is null && no.Church?.SelectingRemoveCurseTarget == true && Gameplay() == unchanged &&
+                ItemStore.Word(exitSession.Data, 0x3d66) == 25, "Temple selector No resumed its caller or changed selector mode/payment.");
+            exitSession.ResolveChurchRemoveCurseTarget(null, submit: true);
+            var yes = exitSession.ResolveChurchRemoveCurseTarget(null, proceed: true);
+            Require(yes.SelectionConfirmation is null && yes.Church?.SelectingRemoveCurseTarget == false &&
+                yes.Wallet + yes.Bank == paid.Wallet + paid.Bank && yes.Clock == paid.Clock && yes.Mana == paid.Mana &&
+                exitItems.Record(exitTarget)[9] == originalFlags && ItemStore.Word(exitSession.Data, 0x3d66) == 0,
+                "Temple selector Yes refunded/repeated payment, changed the item or retained selector mode.");
+            unchanged = Gameplay(); questionState = JsonSerializer.Serialize(exitSession.Snapshot());
+            Refuse(() => exitSession.ResolveChurchRemoveCurseTarget(null, proceed: true));
+            exitSession.CloseChurch();
+            Require(exitSession.EncodeApplicationSave().Length > 0, "Confirmed selector exit did not permit Temple close/save.");
+        }
 
         var (insufficientCurse, _, _, _, insufficientDialog) = PrepareCurseService(false, false);
         var insufficientResult = insufficientCurse.UseChurchService(0xd0);

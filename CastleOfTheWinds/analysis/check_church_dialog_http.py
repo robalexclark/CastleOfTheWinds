@@ -86,7 +86,18 @@ try:
     for endpoint,body,status in (('/church/close',{},400),('/church/service',{'id':0xd0},400),('/church/service/target',{'handle':65535},400),('/save',None,409),('/move',{'action':5},409)):
         expect_conflict(base+curse_prefix+endpoint,body,status)
         assert public.request(base,curse_prefix)['state']==state
-    state=public.request(base,curse_prefix+'/church/service/target',{'handle':None})
+    state=public.request(base,curse_prefix+'/church/service/target',{'handle':None,'submit':True})
+    assert state['selectionConfirmation']['text'] and state['church']['selectingRemoveCurseTarget']
+    assert state['wallet']+state['bank']==curse_funds-2500 and state['clock']==curse_clock
+    for body in ({'handle':None},{'handle':None,'proceed':None}):
+        expect_conflict(base+curse_prefix+'/church/service/target',body,400)
+        assert public.request(base,curse_prefix)['state']==state
+    state=public.request(base,curse_prefix+'/church/service/target',{'handle':None,'proceed':False})
+    assert state['selectionConfirmation'] is None and state['church']['selectingRemoveCurseTarget']
+    assert state['wallet']+state['bank']==curse_funds-2500 and state['clock']==curse_clock
+    state=public.request(base,curse_prefix+'/church/service/target',{'handle':None,'submit':True})
+    assert state['selectionConfirmation'] is not None
+    state=public.request(base,curse_prefix+'/church/service/target',{'handle':None,'proceed':True})
     assert not state['church']['selectingRemoveCurseTarget'] and state['wallet']+state['bank']==curse_funds-2500 and state['clock']==curse_clock
     state=public.request(base,curse_prefix+'/church/service',{'id':0xd0})
     assert state['church']['selectingRemoveCurseTarget'] and state['wallet']+state['bank']==curse_funds-5000

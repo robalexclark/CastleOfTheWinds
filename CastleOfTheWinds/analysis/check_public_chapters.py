@@ -451,7 +451,15 @@ def ordered_identify(base, prepared_save):
             else:raise AssertionError('Ordered Identify admitted invalid/pending input: '+endpoint)
             assert request(base,prefix)['state']==pending_snapshot
             assert request(base,'/__dev/games/'+loaded['id']+'/step-state')['state']==pending_dev
-        completed=request(base,prefix+'/spells/identify',{'castId':cast_id,'handle':None if cancel else source})
+        question=request(base,prefix+'/spells/identify',{'castId':cast_id,'handle':None,'submit':True})
+        assert question['selectionConfirmation']['text'] and question['clock']==pending['clock']
+        declined=request(base,prefix+'/spells/identify',{'castId':cast_id,'handle':None,'proceed':False})
+        assert declined['selectionConfirmation'] is None and declined['casting']['id']==cast_id and declined['clock']==pending['clock']
+        if cancel:
+            request(base,prefix+'/spells/identify',{'castId':cast_id,'handle':None,'submit':True})
+            completed=request(base,prefix+'/spells/identify',{'castId':cast_id,'handle':None,'proceed':True})
+        else:
+            completed=request(base,prefix+'/spells/identify',{'castId':cast_id,'handle':source})
         assert completed['casting'] is None and completed['clock']==initial['clock']+100
         assert next(slot for slot in completed['equipment'] if slot['slot']==7)['handle']==0
         assert completed['message']
@@ -536,7 +544,21 @@ def learned_remove_curse(base, prepared_save, empty_save):
             else:raise AssertionError('Learned Remove Curse admitted invalid/pending input: '+endpoint)
             assert request(base,prefix)['state']==canonical
             assert request(base,'/__dev/games/'+loaded['id']+'/step-state')['state']==pending_dev
-        completed=request(base,prefix+'/spells/remove-curse',{'castId':cast_id,'handle':target})
+        if empty:
+            question=request(base,prefix+'/spells/remove-curse',{'castId':cast_id,'handle':None,'submit':True})
+            assert question['selectionConfirmation']['text'] and question['clock']==pending['clock'] and question['mana']==pending['mana']
+            question_snapshot=request(base,prefix)['state']
+            for body in ({'castId':cast_id,'handle':None},{'castId':cast_id,'handle':None,'proceed':None}):
+                try:request(base,prefix+'/spells/remove-curse',body)
+                except RuntimeError as error:assert isinstance(error.__cause__,urllib.error.HTTPError) and error.__cause__.code==400
+                else:raise AssertionError('Pending selector question accepted a missing Yes/No answer')
+                assert request(base,prefix)['state']==question_snapshot
+            declined=request(base,prefix+'/spells/remove-curse',{'castId':cast_id,'handle':None,'proceed':False})
+            assert declined['selectionConfirmation'] is None and declined['casting']['id']==cast_id
+            request(base,prefix+'/spells/remove-curse',{'castId':cast_id,'handle':None,'submit':True})
+            completed=request(base,prefix+'/spells/remove-curse',{'castId':cast_id,'handle':None,'proceed':True})
+        else:
+            completed=request(base,prefix+'/spells/remove-curse',{'castId':cast_id,'handle':target})
         assert completed['casting'] is None and completed['mana']==pending['mana'] and completed['clock']==pending['clock']
         if target is not None:
             after=request(base,'/__dev/games/'+loaded['id']+'/step-state')['state']

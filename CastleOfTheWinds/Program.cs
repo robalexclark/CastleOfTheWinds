@@ -521,7 +521,7 @@ app.MapPost("/api/games/{id:guid}/church/service", (Guid id, GameChurchService r
 app.MapPost("/api/games/{id:guid}/church/service/target", (Guid id, GameChurchServiceTarget request) =>
 {
     if (!sessions.TryGetValue(id, out var session)) return Results.NotFound();
-    try { return Results.Ok(session.ResolveChurchRemoveCurseTarget(request.Handle)); }
+    try { return Results.Ok(session.ResolveChurchRemoveCurseTarget(request.Handle, request.Submit, request.Proceed)); }
     catch (ArgumentException ex) { return Results.BadRequest(new { Message = ex.Message }); }
     catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
 });
@@ -573,7 +573,7 @@ app.MapPost("/api/games/{id:guid}/spells/identify", (Guid id, GameIdentifySelect
 {
     if (!sessions.TryGetValue(id, out var session)) return Results.NotFound();
     if (request.CastId is not Guid castId) return Results.BadRequest(new { Message = "Choose the pending Identify selection." });
-    try { return Results.Ok(session.SelectIdentifyItem(castId, request.Handle)); }
+    try { return Results.Ok(session.SelectIdentifyItem(castId, request.Handle, request.Submit, request.Proceed)); }
     catch (ArgumentException ex) { return Results.BadRequest(new { Message = ex.Message }); }
     catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
 });
@@ -581,7 +581,7 @@ app.MapPost("/api/games/{id:guid}/spells/remove-curse", (Guid id, GameIdentifySe
 {
     if (!sessions.TryGetValue(id, out var session)) return Results.NotFound();
     if (request.CastId is not Guid castId) return Results.BadRequest(new { Message = "Choose the pending Remove Curse selection." });
-    try { return Results.Ok(session.SelectRemoveCurseItem(castId, request.Handle)); }
+    try { return Results.Ok(session.SelectRemoveCurseItem(castId, request.Handle, request.Submit, request.Proceed)); }
     catch (ArgumentException ex) { return Results.BadRequest(new { Message = ex.Message }); }
     catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
 });
@@ -679,7 +679,7 @@ public sealed record EpisodeTwoGameCreation(int[]? Attributes);
 public sealed record GameMove(ushort Action);
 public sealed record GameChurchService(ushort Id);
 public sealed record GameBankDepositConfirmation(bool? Proceed);
-public sealed record GameChurchServiceTarget(ushort? Handle);
+public sealed record GameChurchServiceTarget(ushort? Handle, bool Submit = false, bool? Proceed = null);
 public sealed record GameChurchConfirmation(bool? Proceed);
 public sealed record GameDoorInteraction(ushort Action, int X, int Y);
 
@@ -694,7 +694,7 @@ public sealed record GameEquipmentSlot(ushort Slot);
 public sealed record GameSpellChoice(int? Index, ushort? Handle = null, bool? ContinueOverdraw = null);
 
 public sealed record GameCastConfirmation(Guid? CastId, bool? Proceed);
-public sealed record GameIdentifySelection(Guid? CastId, ushort? Handle);
+public sealed record GameIdentifySelection(Guid? CastId, ushort? Handle, bool Submit = false, bool? Proceed = null);
 public sealed record GameCastFrame(Guid? CastId, int? Sequence);
 
 public sealed record GameSpellTarget(Guid? CastId, int? X, int? Y);

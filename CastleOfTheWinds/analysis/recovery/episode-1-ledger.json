@@ -7196,7 +7196,10 @@
       "nativeAddress": "0a38",
       "routine": "CHURCHDLGPROC modal input and save boundary",
       "entryPoints": [
-        "1030:0a38 modal WM_COMMAND dialog loop"
+        "1030:0a38 modal WM_COMMAND dialog loop",
+        "1030:019c resource131 wrapper",
+        "1030:0210 selector callback",
+        "1030:0274-029f unselected-OK confirmation"
       ],
       "callers": [
         "OpeningGameSession.RequireInput",
@@ -7215,26 +7218,35 @@
         "analysis/test_turn_driver.py",
         "analysis/check_church_dialog_http.py",
         "analysis/check_dungeon_entry_http.py",
-        "analysis/test_town_recovery_integration.py"
+        "analysis/test_town_recovery_integration.py",
+        "Recovery/OpeningIdentifySelfTest.cs",
+        "Program.cs",
+        "wwwroot/play.js",
+        "analysis/check_play_controls.cjs",
+        "analysis/check_public_chapters.py"
       ],
       "owningTests": [
         "OpeningSessionSelfTest",
         "analysis/check_church_dialog_http.py",
         "analysis/test_turn_driver.py",
-        "analysis/test_town_recovery_integration.py"
+        "analysis/test_town_recovery_integration.py",
+        "OpeningIdentifySelfTest",
+        "analysis/check_play_controls.cjs",
+        "analysis/check_public_chapters.py"
       ],
       "missingOperations": [
-        "1030:0210/0274-029f unselected-OK or list-double-click confirmation (resource0x37b/style4) remains outside the explicit target/Cancel envelope; recover its pending/No/Yes input continuation before claiming the whole nested Win16 selector."
+        "1030:0a38 -> 1030:019c/0210 whole modal caller remains without independently reserved held-out validation across service-enable state, prior selector mode and queued-return combinations. The0274-029f question branch is recovered; current development/regression comparisons do not meet the plan's held-out criterion for general status. No runtime admission is introduced by this validation limitation."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "working-tree",
       "knownDivergences": [
         "Native 1030:0a38 is a modal DialogBox loop. Public HTTP regression now verifies temple entry, service availability, atomic input/save refusal while open, payment and Rune callback, close, and save/load after close; it does not compare native control/window presentation.",
-        "Native HWND, control focus and in-dialog window selection are process-local presentation state, outside the faithfulness target. Native Save As cannot run while the modal DialogBox is active, so the save guard is expected; native modal command/continuation semantics beyond the verified public service lifecycle remain unverified.",
+        "Native HWND, control focus and in-dialog window selection are process-local presentation state, outside the faithfulness target. Native Save As cannot run while the modal DialogBox is active, so the save guard is expected; whole-modal held-out validation remains unverified.",
         "2026-11-16: original1088:059c entry suspends at resource136 DialogBox; original1030:0a38 INIT initializesDS0cc2 and sticky enabled controls. Exit resumes05fb\u21921040:113e/032c, then original entry-time and queued-return scheduler. Public stores unscaled entry cost and defers it until Atomic CloseChurch, matching the original ordering. Native bounded MakeProcInstance/FreeProcInstance identity and pure control adapter do not return success for an unexecuted dialog.",
         "Canonical church_visit retains the original PREENTRY snapshot/action and actual observed clock suffix through selected service IDs and Exit/death. Initial and service prefixes disclose the suspended caller; Exit completes it. Missing context or trace fails closed before a scripted service; raw transport is not whole-visit acceptance. Actual prepared shared-client entry/service/Exit comparisons preserve all logical data, heap, messages and ordered RNG without generated clock inputs.",
         "2026-11-16: original1030:0cdc calls1058:1d72 style4 when selected attribute Modifier4==0. Pending and No leave funds, modifiers and time unchanged; No retains enabled controls. Yes runs original funds/payment/restoration, disabling only after payment. Native original wrapper and all four attribute services compare through pending/No/Yes/retry/insufficient-funds branches; public exposes an explicit modal decision. No default answer or copied native output.",
-        "2026-11-16: original1030:019c -> resource131/0210 INIT ->02c8 mode25 now executes in the whole Church D0 native driver; original0708 resolves the selection and10a8:136c applies flags. Known cursed items (byte9&7==5) enumerate fixed15 slots, physical belt slots and direct pack children, excluding unknown/ordinary/nested/ground items. Native location-prefixed labels, pendingDS3d66=25, explicit Cancel without refund, repeated payment, empty-list Cancel and restoration of the previous selector mode are compared. The browser presents explicit target and Cancel controls; unselected-OK confirmation is separately named, not silently defaulted. Existing low-level136c ordinary-item no-op remains intact; public commands validate the recovered selector membership before applying it. Shared carried enumeration also preserves Identify ground inclusion. No new fixture or reservation replay."
+        "2026-11-16: original1030:019c -> resource131/0210 INIT ->02c8 mode25 now executes in the whole Church D0 native driver; original0708 resolves the selection and10a8:136c applies flags. Known cursed items (byte9&7==5) enumerate fixed15 slots, physical belt slots and direct pack children, excluding unknown/ordinary/nested/ground items. Native location-prefixed labels, pendingDS3d66=25, explicit Cancel without refund, repeated payment, empty-list Cancel and restoration of the previous selector mode are compared. The browser presents explicit target and Cancel controls; the formerly missing unselected-OK confirmation is recovered by the2026-11-17 packet below. Existing low-level136c ordinary-item no-op remains intact; public commands validate the recovered selector membership before applying it. Shared carried enumeration also preserves Identify ground inclusion. No new fixture or reservation replay.",
+        "2026-11-17: shared1030:0210 selected OK and list double-click(notification2) resolve0708; an unselected rowFFFF runs0279-0295 resource37b/style4 with original DS00b8 title Castle. Explicit No(7) keeps selector/mode open, Yes(6) exits result0 like direct Cancel, and only actual closure resumes019c and the caller. Shared managed flag is atomic and snapshot-visible; existing APIs distinguish Submit from explicit Cancel and require a pending explicit Proceed decision. Browser no longer selects the first item implicitly or disables empty-list OK. Native adapter suspends at the original MessageBox and resumes original instructions; only that actual question event is typed into selectorQuestions and compared independently of gameplay messages. Broader learned Identify whole-caller parity is not claimed; its old partial adapter is unchanged. Status remains captured-only because existing development/regression inputs are not independently reserved held-out evidence."
       ]
     },
     {

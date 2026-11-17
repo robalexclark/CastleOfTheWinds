@@ -6358,6 +6358,88 @@ class TurnDriverTest(unittest.TestCase):
                 self.assertEqual(rejected.get('errorType'),'ArgumentException')
                 self.assertIn('Immediate spell step',rejected['error'])
 
+    def test_resource131_unselected_questions_and_double_click_ordered_callers(self):
+        scripts=(('pending',[{'command':'ok'}]),('no',[{'command':'ok'},{'proceed':False}]),
+            ('yes',[{'command':'ok'},{'proceed':True}]),
+            ('retry',[{'command':'double-click'},{'proceed':False},{'command':'ok'},{'proceed':True}]))
+        for mode,spell,field in ((15,10,'identifySelections'),(25,17,'removeCurseSelections')):
+            for empty in (False,True):
+                state,handle,raw=self.ordered_identify_state()
+                raw=bytearray(raw);struct.pack_into('<5H',raw,12,0x1069,0,spell,0xabcd,0xfedc)
+                raw[9]=(raw[9]&0xf8)|(5 if mode==25 else 0)
+                state=dict(state,records=dict(state['records'],**{str(handle):raw.hex()}))
+                if empty:
+                    probe=step(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
+                    dialog=probe['identifyDialog' if mode==15 else 'removeCurseDialog']
+                    for target in dialog['eligibleHandles']:
+                        item=bytearray.fromhex(state['records'][str(target)])
+                        item[9]=item[9]|1 if mode==15 else (item[9]&0xf8)|1
+                        state['records'][str(target)]=item.hex()
+                for name,decisions in scripts+(() if empty else (('selected-double-click',[{'command':'double-click','index':0}]),
+                    ('no-then-selected-ok',[{'command':'ok'},{'proceed':False},{'command':'ok','index':0}]))):
+                    with self.subTest(mode=mode,empty=empty,decision=name):
+                        request=dict(operation='item-use-command',state=state,input=dict(selectionIndex=7,**{field:decisions}))
+                        native,managed=self.compare(request)
+                        key='identifyDialog' if mode==15 else 'removeCurseDialog'
+                        expected_pending=name in ('pending','no')
+                        self.assertEqual(native[key]['pending'],expected_pending)
+                        self.assertEqual(managed[key]['pending'],expected_pending)
+                        self.assertEqual(managed[key]['selectionConfirmation'],native[key]['selectionConfirmation'])
+                        self.assertEqual(managed['selectorQuestions'],native['selectorQuestions'])
+                        self.assertEqual(len(native['selectorQuestions']),0 if name=='selected-double-click' else 2 if name=='retry' else 1)
+                        if name=='pending':self.assertTrue(native[key]['selectionConfirmation'])
+                        else:self.assertIsNone(native[key]['selectionConfirmation'])
+                        if empty:self.assertEqual(native[key]['eligibleHandles'],[])
+
+    def test_resource131_temple_question_history_and_previous_mode(self):
+        for populated in (False,True):
+            scripts=[('pending',[{'command':'ok'}],False),('no',[{'command':'ok'},{'proceed':False}],False),
+                ('yes',[{'command':'ok'},{'proceed':True}],True)]
+            if populated:scripts.extend([('no-selected',[{'command':'ok'},{'proceed':False},{'command':'ok','index':0}],True),
+                ('double-click',[{'command':'double-click','index':0}],True)])
+            for name,decisions,close in scripts:
+                with self.subTest(populated=populated,decision=name):
+                    state=self.temple_entry_state();data=bytearray.fromhex(state['data'])
+                    struct.pack_into('<H',data,0x3d66,9);state=dict(state,data=data.hex(),records=dict(state['records']))
+                    if populated:
+                        player=struct.unpack_from('<H',data,0x4dea)[0]
+                        inventory=bytes.fromhex(state['records'][str(player)]);target=struct.unpack_from('<H',inventory,53)[0]
+                        raw=bytearray.fromhex(state['records'][str(target)]);raw[9]=(raw[9]&0xf8)|5;state['records'][str(target)]=raw.hex()
+                    native,managed=self.compare(dict(operation='church-visit',state=state,input=dict(action=3,services=[0xd0],
+                        close=close,removeCurseSelections=decisions)),logical_heap_handles=True,split_multiline_messages=True,
+                        normalize_bitmap_handles=True,normalize_actor_refresh=True)
+                    self.assertEqual(managed['selectorQuestions'],native['selectorQuestions'])
+                    self.assertEqual(managed['selectionConfirmation'],native['templeDialog']['selectionConfirmation'])
+                    pending=name in ('pending','no')
+                    self.assertEqual(native['templeDialog']['removeCursePending'],pending)
+                    self.assertEqual(struct.unpack_from('<H',bytes.fromhex(native['state']['data']),0x3d66)[0],25 if pending else 9)
+                    self.assertEqual(len(native['selectorQuestions']),0 if name=='double-click' else 1)
+
+    def test_resource131_learned_curse_question_and_strict_decision_protocol(self):
+        state=self.learned_remove_curse_state()
+        for decisions in ([{'command':'ok'}],[{'command':'ok'},{'proceed':False}],
+                          [{'command':'ok'},{'proceed':True}]):
+            with self.subTest(decisions=decisions):
+                native,managed=self.compare(dict(operation='spell-immediate',state=state,input=dict(index=17,removeCurseSelections=decisions)))
+                self.assertEqual(managed['selectorQuestions'],native['selectorQuestions'])
+                self.assertEqual(managed['removeCurseDialog']['selectionConfirmation'],native['removeCurseDialog']['selectionConfirmation'])
+                self.assertEqual(len(native['selectorQuestions']),1)
+        for decisions in ([None,None],[{'command':'ok','index':65535}]):
+            with self.subTest(invalid_learned=decisions):
+                request=dict(operation='spell-immediate',state=state,input=dict(index=17,removeCurseSelections=decisions))
+                with self.assertRaises(ValueError):step(request)
+                self.managed.stdin.write(json.dumps(request,separators=(',',':'))+'\n');self.managed.stdin.flush()
+                result=json.loads(self.managed.stdout.readline())
+                self.assertEqual(result['errorType'],'ArgumentException')
+        state,handle,raw=self.ordered_identify_state()
+        for decision in (True,{'proceed':1},{'command':'ok','unknown':1},{'command':'go'}):
+            with self.subTest(invalid=decision):
+                request=dict(operation='item-use-command',state=state,input=dict(selectionIndex=7,identifySelections=[decision]))
+                with self.assertRaises(ValueError):step(request)
+                self.managed.stdin.write(json.dumps(request,separators=(',',':'))+'\n');self.managed.stdin.flush()
+                result=json.loads(self.managed.stdout.readline())
+                self.assertEqual(result['errorType'],'ArgumentException')
+
     def test_ordered_remove_curse_actual_mode25_source_other_cancel_and_empty(self):
         state,handle,raw=self.ordered_identify_state()
         raw=bytearray(raw);struct.pack_into('<5H',raw,12,0x1069,0,17,0xabcd,0xfedc);raw[9]=(raw[9]&0xf8)|5

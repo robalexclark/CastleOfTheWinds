@@ -62,6 +62,7 @@ public static class OpeningIdentifySelfTest
         unchanged = session.Data.ToArray(); refused = false;
         try { _ = session.CastSpell(10, 0x1234); } catch (ArgumentException) { refused = true; }
         if (!refused || !session.Data.SequenceEqual(unchanged)) throw new InvalidDataException("Episode I Identify with an uncarried handle did not refuse before mutation.");
+        CheckSelectorExitConfirmation(games[0], trace.GetProperty("before"), 10, handle);
         Console.WriteLine("PASS Episode I Identify: native target identification/name, charged selection/cancel and atomic invalid-target refusal.");
         CheckRemoveCurse(games[0]);
         CheckLearnedRemoveCurseModal(games[0]);
@@ -111,7 +112,68 @@ public static class OpeningIdentifySelfTest
             throw new InvalidDataException("Episode I Remove Curse session result differs from native.");
         items = new ItemStore(world, image); levels = new LevelWorld(world, items, image, handles);
         Compare(trace.GetProperty("after"), world, items, levels);
+        CheckSelectorExitConfirmation(image, trace.GetProperty("before"), 17, handle);
         Console.WriteLine("PASS Episode I Remove Curse: native selector mode25, curse flag update, 4 mana, 600 time and full data/heap replay.");
+    }
+
+    static void CheckSelectorExitConfirmation(NeImage image, JsonElement original, int spellIndex, ushort target)
+    {
+        foreach (var (empty, selectAfterNo) in new[] { (false, false), (true, false), (false, true) })
+        {
+            var (world, handles) = Restore(original);
+            var session = new OpeningGameSession(image, world, false, null, null, handles);
+            byte[] targetRecord = session.ItemRecords[target];
+            if (empty) targetRecord[9] |= spellIndex == 10 ? (byte)1 : (byte)2;
+            byte originalFlags = targetRecord[9];
+            OpeningSnapshot before = session.Snapshot(), selection = session.CastSpell(spellIndex);
+            if (selection.Casting is not { Phase: "item-selection" } modal ||
+                selection.Clock != before.Clock + 600 || selection.Mana != before.Mana - (spellIndex == 10 ? 3 : 4) ||
+                (spellIndex == 10 ? selection.IdentifyTargets : selection.RemoveCurseTargets)!.Length != (empty ? 0 : 1))
+                throw new InvalidDataException("Learned selector confirmation preparation did not charge once or expose the expected targets.");
+            OpeningSnapshot Resolve(ushort? handle, bool submit = false, bool? proceed = null) => spellIndex == 10
+                ? session.SelectIdentifyItem(modal.Id, handle, submit, proceed)
+                : session.SelectRemoveCurseItem(modal.Id, handle, submit, proceed);
+            string Gameplay() => JsonSerializer.Serialize(TurnStepDriver.ExportState(session));
+            string state = Gameplay();
+            var question = Resolve(null, submit: true);
+            if (question.SelectionConfirmation is not { Title: "Castle", Text: "Really exit with no object selected?" } ||
+                question.SelectionConfirmation.Text != OriginalTextRecovery.Read(image, 0x37b) ||
+                question.Casting?.Id != modal.Id || Gameplay() != state)
+                throw new InvalidDataException("Unselected OK did not retain the original selector and open its native exit question.");
+            string questionState = JsonSerializer.Serialize(session.Snapshot());
+            void Refuse(Action action)
+            {
+                bool rejected = false;
+                try { action(); } catch (ArgumentException) { rejected = true; } catch (NotSupportedException) { rejected = true; }
+                if (!rejected || Gameplay() != state || JsonSerializer.Serialize(session.Snapshot()) != questionState)
+                    throw new InvalidDataException("A pending selector question accepted unrelated input or changed gameplay/modal state.");
+            }
+            Refuse(() => Resolve(target));
+            Refuse(() => Resolve(null));
+            Refuse(() => Resolve(null, submit: true));
+            Refuse(() => Resolve(target, proceed: true));
+            Refuse(() => Resolve(null, submit: true, proceed: true));
+            Refuse(() => session.Move(1));
+            Refuse(() => session.EncodeApplicationSave());
+            var declined = Resolve(null, proceed: false);
+            if (declined.SelectionConfirmation is not null || declined.Casting?.Id != modal.Id || Gameplay() != state ||
+                ItemStore.Word(session.Data, 0x3d66) != (spellIndex == 10 ? 15 : 25))
+                throw new InvalidDataException("Declining selector exit resumed its caller, changed costs or cleared the selector mode.");
+            OpeningSnapshot completed;
+            if (selectAfterNo) completed = Resolve(target);
+            else
+            {
+                Resolve(null, submit: true);
+                completed = Resolve(null, proceed: true);
+            }
+            byte expectedFlags = selectAfterNo ? (byte)(originalFlags | (spellIndex == 10 ? 1 : 2)) : originalFlags;
+            if (completed.SelectionConfirmation is not null || completed.Casting is not null ||
+                completed.Clock != selection.Clock || completed.Mana != selection.Mana ||
+                session.ItemRecords[target][9] != expectedFlags || ItemStore.Word(session.Data, 0x3d66) != 0)
+                throw new InvalidDataException("Selector exit/selection resumed twice, duplicated costs or changed the wrong item.");
+            state = Gameplay(); questionState = JsonSerializer.Serialize(session.Snapshot());
+            Refuse(() => Resolve(null, proceed: true));
+        }
     }
 
     static void CheckLearnedRemoveCurseModal(NeImage image)

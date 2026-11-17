@@ -62,6 +62,11 @@ internal static class TurnStepDriver
             throw new InvalidDataException("Next handle must be aligned and above retained records.");
         var (memoryCaches, diskCaches, nextCacheHandle, nextDiskCacheToken) = ReadStepCaches(state);
         var draws = new List<object>();
+        var selectorQuestions = new List<object>();
+        void ObserveSelectorQuestion(OpeningSnapshot snapshot)
+        {
+            if (snapshot.SelectionConfirmation is { } question) selectorQuestions.Add(new { title = question.Title, text = question.Text });
+        }
         var evidenceReads = new List<string>();
         var previousEvidenceTrace = RecoveryEvidenceAccess.Trace;
         RecoveryEvidenceAccess.Trace = evidenceReads.Add;
@@ -472,14 +477,8 @@ internal static class TurnStepDriver
                 string[] itemTargetPrompts = [];
                 string[] initialItemMessages = [];
                 int completedIdentifySelectors = 0, completedRemoveCurseSelectors = 0;
-                var identifyDecisions = input.TryGetProperty("identifySelections", out var selections)
-                    ? new Queue<int?>(selections.EnumerateArray().Select(value => value.ValueKind == JsonValueKind.Null ? (int?)null : value.GetInt32()))
-                    : input.TryGetProperty("cancelIdentify", out var cancelSelection) && cancelSelection.GetBoolean() ? new Queue<int?>([null])
-                    : input.TryGetProperty("identifyIndex", out var selectedIndex) ? new Queue<int?>([selectedIndex.GetInt32()]) : new Queue<int?>();
-                var removeCurseDecisions = input.TryGetProperty("removeCurseSelections", out var curseSelections)
-                    ? new Queue<int?>(curseSelections.EnumerateArray().Select(value => value.ValueKind == JsonValueKind.Null ? (int?)null : value.GetInt32()))
-                    : input.TryGetProperty("cancelRemoveCurse", out var cancelCurse) && cancelCurse.GetBoolean() ? new Queue<int?>([null])
-                    : input.TryGetProperty("removeCurseIndex", out var curseIndex) ? new Queue<int?>([curseIndex.GetInt32()]) : new Queue<int?>();
+                var identifyDecisions = SelectorDecisions(input,"identifySelections","identifyIndex","cancelIdentify");
+                var removeCurseDecisions = SelectorDecisions(input,"removeCurseSelections","removeCurseIndex","cancelRemoveCurse");
                 bool cancelItemTarget = input.TryGetProperty("cancel", out var itemCancel) && itemCancel.GetBoolean();
                 bool resolveItemTarget = input.TryGetProperty("target", out _) || cancelItemTarget;
                 try
@@ -496,12 +495,23 @@ internal static class TurnStepDriver
                             (selection.SpellIndex == 10 ? identifyDecisions : removeCurseDecisions).TryDequeue(out var index))
                         {
                             var targets = selection.SpellIndex == 10 ? itemUseSnapshot.IdentifyTargets : itemUseSnapshot.RemoveCurseTargets;
-                            ushort? selected = index is int chosen ? targets![chosen].Handle : null;
-                            if (selection.SpellIndex == 10) { itemUseSnapshot = session.SelectIdentifyItem(selection.Id, selected); completedIdentifySelectors++; }
-                            else { itemUseSnapshot = session.SelectRemoveCurseItem(selection.Id, selected); completedRemoveCurseSelectors++; }
+                            if (index.Index is int chosenIndex && (targets is null || chosenIndex >= targets.Length))
+                                throw new ArgumentException("Selection index is not an original resource131 list entry.");
+                            ushort? selected = index.Index is int chosen ? targets![chosen].Handle : null;
+                            itemUseSnapshot = selection.SpellIndex == 10
+                                ? session.SelectIdentifyItem(selection.Id, selected, index.Submit, index.Proceed)
+                                : session.SelectRemoveCurseItem(selection.Id, selected, index.Submit, index.Proceed);
+                            if (index.Submit && index.Index is null) ObserveSelectorQuestion(itemUseSnapshot);
+                            if (itemUseSnapshot.Casting?.Id != selection.Id)
+                            {
+                                if (selection.SpellIndex == 10) completedIdentifySelectors++;
+                                else completedRemoveCurseSelectors++;
+                            }
                         }
                         else break;
                     }
+                    if (identifyDecisions.Count != 0 || removeCurseDecisions.Count != 0)
+                        throw new ArgumentException("Unused selector decisions.");
                     if (itemUseSnapshot.Casting is { Phase: "target" } target &&
                         resolveItemTarget)
                     {
@@ -543,7 +553,8 @@ internal static class TurnStepDriver
                     evidenceReads, itemUseUnsupported, storyPage: itemUseSnapshot?.Story?.Id, levelCaches: session.StepCachePayloads,
                     targetPrompts: resolveItemTarget && itemUseSnapshot?.Casting?.Phase != "item-selection" ? itemTargetPrompts : null, beforeUseMenu: beforeUseMenu,
                     identifyDialog: operation == "item-use-command" ? SelectorDialog(10, completedIdentifySelectors) : null,
-                    removeCurseDialog: operation == "item-use-command" ? SelectorDialog(17, completedRemoveCurseSelectors) : null);
+                    removeCurseDialog: operation == "item-use-command" ? SelectorDialog(17, completedRemoveCurseSelectors) : null,
+                    selectorQuestions: selectorQuestions);
 
                 object SelectorDialog(int spellIndex, int completedSelectors)
                 {
@@ -554,6 +565,8 @@ internal static class TurnStepDriver
                         pending, entries = pending ? targets!.Select(item => item.Name).ToArray() : [],
                         eligibleHandles = pending ? targets!.Select(item => item.Handle).ToArray() : [],
                         mode = pending ? ItemStore.Word(session.Data, 0x3d66) : 0,
+                        selectionConfirmation = itemUseSnapshot?.SelectionConfirmation is { } question
+                            ? new { title = question.Title, text = question.Text } : null,
                         completedSelectors, wholeCallerCompleted = itemUseSnapshot?.Casting?.Phase != "item-selection"
                     };
                 }
@@ -621,7 +634,7 @@ internal static class TurnStepDriver
                     {
                         "index" or "animationClockCentiseconds" or "localDateTime" or "proceed" or "realTimeAnimation" or "spellChoices" => false,
                         "identifyIndex" or "cancelIdentify" => spellIndex == 17,
-                        "removeCurseIndex" or "cancelRemoveCurse" => spellIndex != 17,
+                        "removeCurseIndex" or "cancelRemoveCurse" or "removeCurseSelections" => spellIndex != 17,
                         _ => true
                     }))
                     throw new ArgumentException("Immediate spell step requires a supported spell index.");
@@ -658,12 +671,20 @@ internal static class TurnStepDriver
                         ? null : snapshot.IdentifyTargets![input.GetProperty("identifyIndex").GetInt32()].Handle;
                     snapshot = session.SelectIdentifyItem(selection.Id, selected);
                 }
-                else if (snapshot.Casting is { Phase: "item-selection", SpellIndex: 17 } curseSelection &&
-                    (input.TryGetProperty("removeCurseIndex", out _) || input.TryGetProperty("cancelRemoveCurse", out _)))
+                else if (spellIndex == 17)
                 {
-                    ushort? selected = input.TryGetProperty("cancelRemoveCurse", out var cancelCurse) && cancelCurse.GetBoolean()
-                        ? null : snapshot.RemoveCurseTargets![input.GetProperty("removeCurseIndex").GetInt32()].Handle;
-                    snapshot = session.SelectRemoveCurseItem(curseSelection.Id, selected); completedRemoveCurseSelectors++;
+                    var decisions = SelectorDecisions(input,"removeCurseSelections","removeCurseIndex","cancelRemoveCurse");
+                    bool selectorEntered = snapshot.Casting is { Phase: "item-selection", SpellIndex:17 };
+                    while (snapshot.Casting is { Phase: "item-selection", SpellIndex:17 } curseSelection && decisions.TryDequeue(out var decision))
+                    {
+                        if (decision.Index is int chosenIndex && (snapshot.RemoveCurseTargets is null || chosenIndex >= snapshot.RemoveCurseTargets.Length))
+                            throw new ArgumentException("Selection index is not an original resource131 list entry.");
+                        ushort? selected = decision.Index is int chosen ? snapshot.RemoveCurseTargets![chosen].Handle : null;
+                        snapshot = session.SelectRemoveCurseItem(curseSelection.Id,selected,decision.Submit,decision.Proceed);
+                        if (decision.Submit && decision.Index is null) ObserveSelectorQuestion(snapshot);
+                        if (snapshot.Casting?.Id != curseSelection.Id) completedRemoveCurseSelectors++;
+                    }
+                    if (selectorEntered && decisions.Count != 0) throw new ArgumentException("Unused selector decisions.");
                 }
                 for (int frame = 0; snapshot.Casting is { Phase: "animation" } casting && frame < 40; frame++)
                     snapshot = input.TryGetProperty("realTimeAnimation", out var realTime) && realTime.GetBoolean()
@@ -686,8 +707,9 @@ internal static class TurnStepDriver
                         entries = snapshot.Casting is { Phase: "item-selection", SpellIndex: 17 } ? snapshot.RemoveCurseTargets!.Select(item => item.Name).ToArray() : [],
                         eligibleHandles = snapshot.Casting is { Phase: "item-selection", SpellIndex: 17 } ? snapshot.RemoveCurseTargets!.Select(item => item.Handle).ToArray() : [],
                         mode = snapshot.Casting is { Phase: "item-selection", SpellIndex: 17 } ? ItemStore.Word(session.Data, 0x3d66) : 0,
+                        selectionConfirmation = snapshot.SelectionConfirmation is { } question ? new { title = question.Title, text = question.Text } : null,
                         completedSelectors = completedRemoveCurseSelectors, wholeCallerCompleted = snapshot.Casting is null && snapshot.SpellChoice is null
-                    } : null);
+                    } : null, selectorQuestions: selectorQuestions);
             }
             if (operation == "mana-rest")
             {
@@ -750,10 +772,7 @@ internal static class TurnStepDriver
                             ? answers.EnumerateArray().Select(answer => answer.GetBoolean()).ToArray() : [];
                         var selections = input.TryGetProperty("removeCurseSelections", out var selectionInput)
                             ? selectionInput.EnumerateArray().ToArray() : [];
-                        foreach (var selection in selections)
-                            if (selection.ValueKind != JsonValueKind.Null &&
-                                (selection.ValueKind != JsonValueKind.Number || !selection.TryGetUInt16(out _)))
-                                throw new ArgumentException("Remove Curse selections must be filtered indices or null Cancel.");
+                        var selectorDecisions = selections.Select(ParseSelectorDecision).ToArray();
                         int confirmationIndex = 0, selectionIndex = 0, serviceIndex = 0;
                         if (input.TryGetProperty("services", out var services))
                             foreach (var service in services.EnumerateArray())
@@ -775,25 +794,25 @@ internal static class TurnStepDriver
                                 while (queueSnapshot.Casting is { Phase: "animation" } animation && frames++ < 512)
                                     queueSnapshot = session.AdvanceCast(animation.Id, animation.Sequence);
                                 if (queueSnapshot.Casting is { Phase: "animation" }) throw new InvalidOperationException("Temple animation exceeded512 frames.");
-                                if (queueSnapshot.Church is { SelectingRemoveCurseTarget:true } selector)
+                                while (queueSnapshot.Church is { SelectingRemoveCurseTarget:true } selector)
                                 {
                                     churchRemoveCurseTargets = selector.RemoveCurseTargets ?? [];
-                                    if (selectionIndex == selections.Length)
+                                    if (selectionIndex == selectorDecisions.Length)
                                     {
                                         if (serviceIndex != services.GetArrayLength() || !input.TryGetProperty("close", out var pendingSelectionClose) || pendingSelectionClose.GetBoolean())
                                             throw new ArgumentException("Resolve pending Remove Curse before another service or Exit.");
                                         break;
                                     }
-                                    var selection = selections[selectionIndex++];
+                                    var selection = selectorDecisions[selectionIndex++];
                                     ushort? handle = null;
-                                    if (selection.ValueKind != JsonValueKind.Null)
+                                    if (selection.Index is int index)
                                     {
-                                        ushort index = selection.GetUInt16();
                                         if (index >= churchRemoveCurseTargets.Length)
                                             throw new ArgumentException("Remove Curse index is not a native list entry.");
                                         handle = churchRemoveCurseTargets[index].Handle;
                                     }
-                                    queueSnapshot = session.ResolveChurchRemoveCurseTarget(handle);
+                                    queueSnapshot = session.ResolveChurchRemoveCurseTarget(handle,selection.Submit,selection.Proceed);
+                                    if (selection.Submit && selection.Index is null) ObserveSelectorQuestion(queueSnapshot);
                                 }
                                 if (queueSnapshot.Message.Length != 0) modalMessages.Add(queueSnapshot.Message);
                             }
@@ -830,7 +849,9 @@ internal static class TurnStepDriver
                 ushort freeObjectHandle = ItemStore.Word(session.Data, 0x4960);
                 if (freeObjectHandle != 0) queueRecords.Add(freeObjectHandle, session.FreeObjectRecord);
                 return Result(session.Data.ToArray(), queueRecords, session.NextHandle, 0, queueMessages, draws,
-                    evidenceReads, queueUnsupported, queueSnapshot.Story?.Id, session.StepCachePayloads, churchRemoveCurseTargets: churchRemoveCurseTargets);
+                    evidenceReads, queueUnsupported, queueSnapshot.Story?.Id, session.StepCachePayloads, churchRemoveCurseTargets: churchRemoveCurseTargets, selectorQuestions: selectorQuestions,
+                    selectionConfirmation: queueSnapshot.SelectionConfirmation is { } selectorQuestion
+                        ? new { title = selectorQuestion.Title, text = selectorQuestion.Text } : null);
             }
             var items = new ItemStore(world, image, next);
             Func<DateTime>? readLocalClock = null;
@@ -1018,10 +1039,37 @@ internal static class TurnStepDriver
         return (memory, disk, nextMemory, nextDisk);
     }
 
+    readonly record struct SelectorDecision(int? Index, bool Submit = false, bool? Proceed = null);
+    static SelectorDecision ParseSelectorDecision(JsonElement value)
+    {
+        if (value.ValueKind == JsonValueKind.Null) return new(null);
+        if (value.ValueKind == JsonValueKind.Number && value.TryGetUInt16(out ushort index)) return new(index);
+        if (value.ValueKind == JsonValueKind.Object)
+        {
+            string[] keys = value.EnumerateObject().Select(property => property.Name).ToArray();
+            if (keys.Length == 1 && keys[0] == "proceed" && value.GetProperty("proceed").ValueKind is JsonValueKind.True or JsonValueKind.False)
+                return new(null,false,value.GetProperty("proceed").GetBoolean());
+            if (keys.All(key => key is "command" or "index") && value.TryGetProperty("command",out var command) &&
+                command.ValueKind == JsonValueKind.String && command.GetString() is "ok" or "double-click")
+            {
+                if (!value.TryGetProperty("index",out var selected) || selected.ValueKind == JsonValueKind.Null) return new(null,true);
+                if (selected.ValueKind == JsonValueKind.Number && selected.TryGetUInt16(out ushort chosen)) return new(chosen,true);
+            }
+        }
+        throw new ArgumentException("Selector decision requires an index, null Cancel, command/index, or explicit proceed.");
+    }
+    static Queue<SelectorDecision> SelectorDecisions(JsonElement input,string array,string index,string cancel)
+    {
+        if (input.TryGetProperty(array,out var selections)) return new(selections.EnumerateArray().Select(ParseSelectorDecision));
+        if (input.TryGetProperty(cancel,out var canceled) && canceled.GetBoolean()) return new([new(null)]);
+        if (input.TryGetProperty(index,out var selected)) return new([ParseSelectorDecision(selected)]);
+        return new();
+    }
+
     static object Result(byte[] data, IReadOnlyDictionary<ushort, byte[]> records, ushort next,
         ushort result, IReadOnlyList<string> messages, List<object> draws, List<string> evidenceReads,
         string? unsupported = null, ushort? storyPage = null, object? levelCaches = null,
-        IReadOnlyList<string>? targetPrompts = null, IReadOnlyList<UseMenuView>? beforeUseMenu = null, object? inventoryTransferTail = null, IReadOnlyList<ItemView>? churchRemoveCurseTargets = null, object? quantityDialog = null, object? pendingSpellChoice = null, object? identifyDialog = null, object? removeCurseDialog = null, object? purchaseDialog = null)
+        IReadOnlyList<string>? targetPrompts = null, IReadOnlyList<UseMenuView>? beforeUseMenu = null, object? inventoryTransferTail = null, IReadOnlyList<ItemView>? churchRemoveCurseTargets = null, object? quantityDialog = null, object? pendingSpellChoice = null, object? identifyDialog = null, object? removeCurseDialog = null, object? purchaseDialog = null, IReadOnlyList<object>? selectorQuestions = null, object? selectionConfirmation = null)
     {
         var state = new Dictionary<string, object?>
         {
@@ -1030,7 +1078,7 @@ internal static class TurnStepDriver
             ["nextHandle"] = next
         };
         if (levelCaches is not null) state["levelCaches"] = levelCaches;
-        return new { state, result, messages, randomDraws = draws, evidenceReads, unsupported, storyPage, targetPrompts, beforeUseMenu, inventoryTransferTail, churchRemoveCurseTargets, quantityDialog, pendingSpellChoice, identifyDialog, removeCurseDialog, purchaseDialog,
+        return new { state, result, messages, randomDraws = draws, evidenceReads, unsupported, storyPage, targetPrompts, beforeUseMenu, inventoryTransferTail, churchRemoveCurseTargets, quantityDialog, pendingSpellChoice, identifyDialog, removeCurseDialog, purchaseDialog, selectorQuestions, selectionConfirmation,
             animationClockReads = animationClockReads.Value };
     }
 }

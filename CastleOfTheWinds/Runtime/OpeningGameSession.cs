@@ -27,9 +27,10 @@ public sealed record UseMenuView(ushort SelectionIndex, ushort Handle, string Na
 public sealed record QuantitySelectionView(ushort Handle, string Name, uint Maximum, string DefaultText);
 public sealed record JunkSaleView(ushort Handle, uint Price, string Title, string Text, bool IdentificationNotice);
 public sealed record MerchantPurchaseView(ushort Handle, uint Price, string Title, string Text);
+public sealed record ItemSelectionConfirmationView(string Title, string Text);
 
 public sealed record OpeningSnapshot(short X, short Y, short Health, short MaximumHealth, short Mana, short MaximumMana,
-    ushort Level, uint Clock, int[] Calendar, int[] Attributes, bool Female, string Message, uint Wallet, uint Bank, MerchantView? Merchant, ItemView[] Bag, SpellView[] Spells, GearView[] Equipment, ushort Area, StoryView? Story, SpellChoiceView? SpellChoice, string? DeathReason, ItemView[] Ground, CastingView? Casting = null, PartOneEndingView? Ending = null, MerchantIdentificationView? Identification = null, ItemView[]? IdentifyTargets = null, ItemView[]? RemoveCurseTargets = null, ChurchView? Church = null, ContainerInventoryView? Container = null, BankDepositView? BankDeposit = null, JunkSaleView? JunkSale = null, UseMenuView[]? UseMenu = null, QuantitySelectionView? QuantitySelection = null, MerchantPurchaseView? Purchase = null);
+    ushort Level, uint Clock, int[] Calendar, int[] Attributes, bool Female, string Message, uint Wallet, uint Bank, MerchantView? Merchant, ItemView[] Bag, SpellView[] Spells, GearView[] Equipment, ushort Area, StoryView? Story, SpellChoiceView? SpellChoice, string? DeathReason, ItemView[] Ground, CastingView? Casting = null, PartOneEndingView? Ending = null, MerchantIdentificationView? Identification = null, ItemView[]? IdentifyTargets = null, ItemView[]? RemoveCurseTargets = null, ChurchView? Church = null, ContainerInventoryView? Container = null, BankDepositView? BankDeposit = null, JunkSaleView? JunkSale = null, UseMenuView[]? UseMenu = null, QuantitySelectionView? QuantitySelection = null, MerchantPurchaseView? Purchase = null, ItemSelectionConfirmationView? SelectionConfirmation = null);
 
 public sealed class OpeningGameSession
 {
@@ -79,6 +80,7 @@ public sealed class OpeningGameSession
     readonly List<ushort> openContainers = [];
     Action? finishCast;
     (Func<string, OpeningSnapshot>? Complete, bool RefreshMenu)? itemSelection;
+    bool selectorExitConfirmation;
     bool orderedItemPending;
     OpeningSnapshot? itemAnimationResult;
     Action? itemCommandRollback;
@@ -279,6 +281,7 @@ public sealed class OpeningGameSession
         StoryView[] previousPending = pendingStories.ToArray();
         var previousCasting = casting; var previousFinishCast = finishCast; var previousProjectile = projectile;
         var previousItemSelection = itemSelection;
+        bool previousSelectorExitConfirmation = selectorExitConfirmation;
         ushort[] previousContainers = openContainers.ToArray();
         var previousIdentification = merchantIdentification; var previousEnding = partOneEndingPhase; bool previousChurch = churchOpen, previousChurchCurseSelection = churchCurseSelectionOpen;
         ushort previousChurchCurseMode = churchCursePreviousMode;
@@ -306,6 +309,7 @@ public sealed class OpeningGameSession
             foreach (var pending in previousPending) pendingStories.Enqueue(pending);
             casting = previousCasting; finishCast = previousFinishCast; projectile = previousProjectile;
             itemSelection = previousItemSelection;
+            selectorExitConfirmation = previousSelectorExitConfirmation;
             openContainers.Clear(); openContainers.AddRange(previousContainers);
             merchantIdentification = previousIdentification; partOneEndingPhase = previousEnding;
             churchOpen = previousChurch;
@@ -2136,13 +2140,14 @@ public sealed class OpeningGameSession
             return proceed ? pending.Complete() : SnapshotCore("");
         }, itemCommand: true);
     }
-    public OpeningSnapshot ResolveChurchRemoveCurseTarget(ushort? handle)
+    public OpeningSnapshot ResolveChurchRemoveCurseTarget(ushort? handle, bool submit = false, bool? proceed = null)
     {
         lock (gate)
         {
             return AtomicCommand(() =>
             {
                 if (!churchOpen || !churchCurseSelectionOpen) throw new ArgumentException("No temple Remove Curse item selection is open.");
+                if (!CompleteItemSelector(handle, submit, proceed)) return SnapshotCore("");
                 if (handle is ushort selected)
                 {
                     if (!levels.RemoveCurseTargets().Any(choice => choice.Handle == selected))
@@ -2278,9 +2283,9 @@ public sealed class OpeningGameSession
             });
         }
     }
-    public OpeningSnapshot SelectIdentifyItem(Guid castId, ushort? handle) => SelectItemTarget(castId, handle, 10);
-    public OpeningSnapshot SelectRemoveCurseItem(Guid castId, ushort? handle) => SelectItemTarget(castId, handle, 17);
-    OpeningSnapshot SelectItemTarget(Guid castId, ushort? handle, int spellIndex)
+    public OpeningSnapshot SelectIdentifyItem(Guid castId, ushort? handle, bool submit = false, bool? proceed = null) => SelectItemTarget(castId, handle, 10, submit, proceed);
+    public OpeningSnapshot SelectRemoveCurseItem(Guid castId, ushort? handle, bool submit = false, bool? proceed = null) => SelectItemTarget(castId, handle, 17, submit, proceed);
+    OpeningSnapshot SelectItemTarget(Guid castId, ushort? handle, int spellIndex, bool submit, bool? proceed)
     {
         lock (gate)
         {
@@ -2289,6 +2294,7 @@ public sealed class OpeningGameSession
                 string name = spellIndex == 10 ? "Identify" : "Remove Curse";
                 if (casting is not { Phase: "item-selection" } pending || pending.Id != castId || pending.SpellIndex != spellIndex)
                     throw new ArgumentException($"No matching {name} selection is pending.");
+                if (!CompleteItemSelector(handle, submit, proceed)) return SnapshotCore("");
                 if (handle is ushort selected && !(spellIndex == 10 ? levels.IdentifyTargets().Contains(selected) :
                     levels.RemoveCurseTargets().Any(choice => choice.Handle == selected)))
                     throw new ArgumentException($"Choose an eligible {name} item.", nameof(handle));
@@ -2313,6 +2319,24 @@ public sealed class OpeningGameSession
                 return SnapshotCore(message);
             }, itemContinuation: orderedItemPending);
         }
+    }
+    bool CompleteItemSelector(ushort? handle, bool submit, bool? proceed)
+    {
+        if (proceed is bool exit)
+        {
+            if (!selectorExitConfirmation || handle is not null || submit)
+                throw new ArgumentException("No matching item selection confirmation is pending."); // recovery-guard: e1-church-modal-flow
+            selectorExitConfirmation = false;
+            return exit;
+        }
+        if (selectorExitConfirmation)
+            throw new ArgumentException("Choose Yes or No before continuing item selection."); // recovery-guard: e1-church-modal-flow
+        if (handle is null && submit)
+        {
+            selectorExitConfirmation = true;
+            return false;
+        }
+        return true;
     }
     void BeginItemSelection(Guid castId, int spellIndex, Func<string, OpeningSnapshot>? complete = null, bool refreshMenu = false)
     {
@@ -2652,6 +2676,7 @@ public sealed class OpeningGameSession
                 pendingSale.IdentificationNotice ? ItemName(pendingSale.Handle) : string.Concat(OriginalTextRecovery.Read(image, 0x26e), " ", pendingSale.Price, " ", OriginalTextRecovery.Read(image, 0x272)),
                 pendingSale.IdentificationNotice) : null, ReadUseMenu(), quantitySelection?.View,
             purchase is { } pendingPurchase ? new(pendingPurchase.Handle, pendingPurchase.Price, OriginalTextRecovery.Read(image, 0x26f),
-                string.Concat(OriginalTextRecovery.Read(image, 0x26d), " ", pendingPurchase.Price, " ", OriginalTextRecovery.Read(image, 0x272))) : null);
+                string.Concat(OriginalTextRecovery.Read(image, 0x26d), " ", pendingPurchase.Price, " ", OriginalTextRecovery.Read(image, 0x272))) : null,
+            selectorExitConfirmation ? new(System.Text.Encoding.Latin1.GetString(Data.Slice(0xb8, Data[0xb8..].IndexOf((byte)0))), OriginalTextRecovery.Read(image, 0x37b)) : null);
     }
 }

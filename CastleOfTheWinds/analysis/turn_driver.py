@@ -493,6 +493,7 @@ def step(request):
     observe_spell_choice=request.get('operation','turn')=='level-enter' or (request.get('operation')=='spell-immediate' and request['input'].get('index') in (10,17))
     native_spell_choices = []
     selector_dialog = None
+    selector_questions=[]
     identify_selectors = []
     remove_curse_selectors = []
     pending_spell_choice = None
@@ -947,7 +948,7 @@ def step(request):
                         raise ValueError('Unexpected resource131 dialog caller')
                     mode=word(0x3d66)
                     if mode not in (15,25) or learned_curse and mode!=25:raise NotImplementedError('Resource131 selector mode is not recovered for this caller')
-                    selector_dialog=dict(context=cpu.context_save(),mode=mode,entries=[],ended=False,result=None,selected=-1,callback=False,initialized=False)
+                    selector_dialog=dict(context=cpu.context_save(),mode=mode,entries=[],ended=False,result=None,selected=-1,callback=False,initialized=False,confirmation=None)
                     if mode==25 and church_dialog is not None:church_dialog['selector']=selector_dialog
                     cpu.reg_write(UC_X86_REG_CS,segments[1]['address']>>4);cpu.reg_write(UC_X86_REG_IP,0xf000);return
                 if selector_dialog is not None and selector_dialog['callback']:
@@ -1073,6 +1074,15 @@ def step(request):
                 pointer = text_selector * 16 + text_offset
                 messages.append(bytes(cpu.mem_read(pointer, min(4096, 0x100000 - pointer))).split(b'\0')[0].decode('latin1'))
                 style = struct.unpack('<H', cpu.mem_read(0xd0000 + sp + 4, 2))[0] & 0xf
+                if selector_dialog is not None and selector_dialog.get('callback') and style==4:
+                    caller=struct.unpack('<2H',cpu.mem_read(0xd0000+sp,4))
+                    if caller!=(0x29a,segments[6]['address']>>4):raise NotImplementedError('Selector question outside1030:0295')
+                    title_offset,title_selector=struct.unpack('<2H',cpu.mem_read(0xd0000+sp+6,4))
+                    title=bytes(cpu.mem_read((title_selector<<4)+title_offset,512)).split(b'\0',1)[0].decode('latin1')
+                    text=messages.pop()  # Exactly observed1030:0295 resource37b UI event, not gameplay text.
+                    selector_questions.append(dict(title=title,text=text))
+                    selector_dialog['confirmation']=dict(title=title,text=text,context=cpu.context_save(),address=address)
+                    cpu.emu_stop();return
                 if purchase_dialog is not None and style==4:
                     caller=struct.unpack('<2H',cpu.mem_read(0xd0000+sp,4))
                     if caller!=(0x13c4,segments[4]['address']>>4):
@@ -1252,15 +1262,15 @@ def step(request):
                     b'\xc7\x06\x66\x3d\x00\x00\xca\x02\x00')
             cpu.mem_write(segments[6]['address']+0x019c,selector)
     cpu.hook_add(UC_HOOK_CODE, hook)
-    def selector_callback(message,command=0):
+    def selector_callback(message,command=0,notification=0):
         sentinel=segments[1]['address']+0xf000
-        cpu.mem_write(0xdf800,struct.pack('<7H',0xf000,segments[1]['address']>>4,0,0,command,message,0x7002))
+        cpu.mem_write(0xdf800,struct.pack('<7H',0xf000,segments[1]['address']>>4,0,notification,command,message,0x7002))
         cpu.reg_write(UC_X86_REG_SP,0xf800);cpu.reg_write(UC_X86_REG_BP,0xfc00)
         cpu.reg_write(UC_X86_REG_CS,segments[6]['address']>>4);cpu.reg_write(UC_X86_REG_IP,0x210)
         selector_dialog['callback']=True
         try:cpu.emu_start(segments[6]['address']+0x210,sentinel,count=10_000_000)
         finally:selector_dialog['callback']=False
-        if cpu.reg_read(UC_X86_REG_IP)!=0xf000:raise RuntimeError('Resource131 selector callback did not return')
+        if cpu.reg_read(UC_X86_REG_IP)!=0xf000 and selector_dialog['confirmation'] is None:raise RuntimeError('Resource131 selector callback did not return')
 
     def initialize_selector():
         if selector_dialog['initialized']:return
@@ -1277,13 +1287,35 @@ def step(request):
             if bytes(cpu.mem_read(0xd0000,0x6000))!=game:raise RuntimeError('Selector diagnostic changed gameplay data')
             cpu.mem_write(0xdf400,stack);cpu.context_restore(saved)
 
+    def validate_selector_choice(choice):
+        if choice is None or type(choice)is int and 0<=choice<=65535:return
+        if isinstance(choice,dict):
+            if set(choice)=={'proceed'} and type(choice['proceed'])is bool:return
+            if (set(choice)<= {'command','index'} and choice.get('command') in ('ok','double-click') and
+                    (choice.get('index') is None or type(choice['index'])is int and 0<=choice['index']<=65535)):return
+        raise ValueError('Selector decision requires an index, null Cancel, command/index, or explicit proceed')
+
     def complete_selector(choice):
         nonlocal selector_dialog
-        if choice is not None and (type(choice)is not int or not 0<=choice<len(selector_dialog['entries'])):
-            raise ValueError('Selection index is not an original resource131 list entry')
-        selector_dialog['selected']=-1 if choice is None else choice
-        selector_callback(0x111,2 if choice is None else 1)
-        if not selector_dialog['ended']:raise RuntimeError('Resource131 choice did not end selector')
+        validate_selector_choice(choice)
+        if isinstance(choice,dict) and 'proceed' in choice:
+            question=selector_dialog['confirmation']
+            if question is None:raise ValueError('No pending selector question')
+            cpu.context_restore(question['context']);ret(12,6 if choice['proceed'] else 7)
+            selector_dialog['confirmation']=None;selector_dialog['callback']=True
+            try:cpu.emu_start((cpu.reg_read(UC_X86_REG_CS)<<4)+cpu.reg_read(UC_X86_REG_IP),segments[1]['address']+0xf000,count=10_000_000)
+            finally:selector_dialog['callback']=False
+            if cpu.reg_read(UC_X86_REG_IP)!=0xf000:raise RuntimeError('Selector question continuation did not return')
+        else:
+            if selector_dialog['confirmation'] is not None:raise ValueError('Resolve the pending selector question first')
+            index=choice.get('index') if isinstance(choice,dict) else choice
+            if index is not None and not 0<=index<len(selector_dialog['entries']):
+                raise ValueError('Selection index is not an original resource131 list entry')
+            selector_dialog['selected']=-1 if index is None else index
+            command=choice.get('command') if isinstance(choice,dict) else None
+            selector_callback(0x111,100 if command=='double-click' else 1 if isinstance(choice,dict) or choice is not None else 2,
+                2 if command=='double-click' else 0)
+        if not selector_dialog['ended']:return None
         finished=selector_dialog
         cpu.context_restore(finished['context']);ret(12,finished['result']);selector_dialog=None
         cpu.emu_start((cpu.reg_read(UC_X86_REG_CS)<<4)+cpu.reg_read(UC_X86_REG_IP),segments[1]['address']+0xf000,count=100_000_000)
@@ -1294,13 +1326,14 @@ def step(request):
         decisions={15:inputs.get('identifySelections',[None] if inputs.get('cancelIdentify') else [inputs['identifyIndex']] if 'identifyIndex' in inputs else []),
             25:inputs.get('removeCurseSelections',[None] if inputs.get('cancelRemoveCurse') else [inputs['removeCurseIndex']] if 'removeCurseIndex' in inputs else [])}
         for choices in decisions.values():
-            if not isinstance(choices,list) or any(choice is not None and (type(choice)is not int or not 0<=choice<=65535) for choice in choices):
-                raise ValueError('Selector decisions must be zero-based indices or null Cancel')
+            if not isinstance(choices,list):raise ValueError('Selector decisions must be a list')
+            for choice in choices:validate_selector_choice(choice)
         decision_indices={15:0,25:0};completed_selectors={15:identify_selectors,25:remove_curse_selectors}
         while selector_dialog is not None:
             initialize_selector();mode=selector_dialog['mode'];index=decision_indices[mode]
             if index==len(decisions[mode]):break
-            completed_selectors[mode].append(complete_selector(decisions[mode][index]));decision_indices[mode]+=1
+            finished=complete_selector(decisions[mode][index]);decision_indices[mode]+=1
+            if finished is not None:completed_selectors[mode].append(finished)
         if require_used and any(decision_indices[mode]!=len(choices) for mode,choices in decisions.items()):raise ValueError('Unused selector decisions')
 
     def call_observing_spell_choice(number,entry,args):
@@ -1450,8 +1483,8 @@ def step(request):
         if not isinstance(request['input'].get('confirmations',[]),list) or any(type(value) is not bool for value in request['input'].get('confirmations',[])):
             raise ValueError('Temple confirmations must be explicit Yes/No decisions')
         decisions=request['input'].get('removeCurseSelections',[])
-        if not isinstance(decisions,list) or any(value is not None and (type(value) is not int or not 0<=value<=65535) for value in decisions):
-            raise ValueError('Remove Curse selections must be filtered indices or null Cancel')
+        if not isinstance(decisions,list):raise ValueError('Remove Curse selections must be a list')
+        for choice in decisions:validate_selector_choice(choice)
         env['call'](8,0x04a4,[request['input']['action']])
     elif operation == 'bank-visit':
         if type(request['input'].get('proceed')) is not bool or request['input'].get('action') not in (*range(1,9), *range(43,51)):
@@ -1529,7 +1562,7 @@ def step(request):
     elif operation in ('spell-phase-door', 'spell-immediate'):
         index = request['input'].get('index')
         immediate_spells = (0, 1, 2, 4, 5, 8, 9, 10, 11, 12, 14, 17, 18, 19, 20, 25, 26, 27, 30, 32)
-        modal_fields={'removeCurseIndex','cancelRemoveCurse'} if index==17 else {'identifyIndex','cancelIdentify'}
+        modal_fields={'removeCurseIndex','cancelRemoveCurse','removeCurseSelections'} if index==17 else {'identifyIndex','cancelIdentify'}
         if (set(request['input']) - ({'index','animationClockCentiseconds','localDateTime','proceed','realTimeAnimation'}|modal_fields|({'spellChoices'} if index in (10,17) else set())) or
                 type(index) is not int or
                 (operation == 'spell-phase-door' and index != 4) or
@@ -1806,13 +1839,16 @@ def step(request):
                 raise RuntimeError('Temple callback did not return')
         def remove_curse_selector():
             initialize_selector()
-            decisions=request['input'].get('removeCurseSelections',[]);index=church_dialog['selectionIndex']
-            if index==len(decisions):return False
-            choice=decisions[index];church_dialog['selectionIndex']+=1
-            church_dialog['activeCallback']=True
-            try:finished=complete_selector(choice)
-            finally:church_dialog['activeCallback']=False
-            church_dialog['selectors'].append(finished);church_dialog['selector']=selector_dialog
+            decisions=request['input'].get('removeCurseSelections',[])
+            while selector_dialog is not None:
+                index=church_dialog['selectionIndex']
+                if index==len(decisions):return False
+                choice=decisions[index];church_dialog['selectionIndex']+=1
+                church_dialog['activeCallback']=True
+                try:finished=complete_selector(choice)
+                finally:church_dialog['activeCallback']=False
+                if finished is not None:church_dialog['selectors'].append(finished)
+                church_dialog['selector']=selector_dialog
             return True
         church_callback(0x110)
         if operation=='church-visit':
@@ -1902,7 +1938,7 @@ def step(request):
                 nativeVisibilityCalls=visibility_calls, nativeActorRefreshCalls=refresh_calls, nativeDrawingCalls=drawing_calls,
                 nativeInvalidationCalls=invalidation_calls, nativeStatusCalls=status_calls,
                 nativeSoundCalls=sound_calls, nativeAnimationClockCalls=animation_clock_calls,
-                nativeSpellChoices=native_spell_choices,
+                nativeSpellChoices=native_spell_choices,selectorQuestions=selector_questions,
                 nativeEffectDispatches=effect_dispatches,
                 nativeAnimationPixelCalls=animation_pixel_calls,
                 nativePresentationWaitSkips=presentation_wait_skips,
@@ -1915,6 +1951,7 @@ def step(request):
             pending=selector_dialog is not None and selector_dialog['mode']==mode
             result_data[name]=dict(pending=pending,entries=selector_dialog['entries'] if pending else [],
                 eligibleHandles=selector_dialog['eligibleHandles'] if pending else [],mode=mode if pending else 0,
+                selectionConfirmation={k:selector_dialog['confirmation'][k] for k in ('title','text')} if pending and selector_dialog['confirmation'] else None,
                 completedSelectors=len(completed),selectorResults=completed,wholeCallerCompleted=selector_dialog is None and pending_spell_choice is None)
     if operation=='equipment-transfer':
         result_data['oracleContract']='native-only-equipment-setup-composition'
@@ -1930,12 +1967,13 @@ def step(request):
         result_data['templeDialog']=dict(selectedService=word(0xcc2),closed=church_dialog['ended'],
             confirmationPending=church_dialog['confirmationPending'],
             removeCursePending=church_dialog['selector'] is not None,
+            selectionConfirmation={k:selector_dialog['confirmation'][k] for k in ('title','text')} if selector_dialog and selector_dialog['confirmation'] else None,
             removeCurseEntries=church_dialog['selector']['entries'] if church_dialog['selector'] else [],
             removeCurseEligibleHandles=church_dialog['selector'].get('eligibleHandles',[]) if church_dialog['selector'] else [],
             removeCurseSelectors=church_dialog['selectors'],
             enabledServices=[i for i in range(0xcc,0xd8) if church_dialog['enabled'].get(i,True)],
             nativeEntry='1088:059c',callback='1030:0a38',wholeCallerCompleted=church_dialog['ended'],
-            scope='original movement caller suspended at resource136; original init/service/Exit and declared resource131 selector0210 callbacks; original caller resumes only after Exit; unselected-OK question is not supplied by this selection-or-Cancel envelope')
+            scope='original movement caller suspended at resource136; original init/service/Exit and declared resource131 selector0210 callbacks; original caller resumes only after Exit; original selector question1030:0295 resource37b retains its actual CPU continuation until explicitYes/No')
     if quantity_dialog is not None and quantity_dialog['started']:
         result_data['quantityDialog']=dict(sourceHandle=quantity_dialog['sourceHandle'],sourceContainer=quantity_dialog['sourceContainer'],
             purseSource=quantity_dialog['purseSource'],defaultText=quantity_dialog['defaultText'],pending=not quantity_dialog['ended'],
