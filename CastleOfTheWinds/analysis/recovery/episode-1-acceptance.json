@@ -87,12 +87,25 @@
         "profileId": "A",
         "difficulty": 0,
         "stage": "first",
-        "status": "unexecuted",
-        "recordedIntents": 0,
+        "status": "failed",
+        "recordedIntents": 275,
         "loads": 0,
-        "executionSeconds": 0,
-        "attempts": [],
-        "result": null,
+        "executionSeconds": 41.19463276863098,
+        "attempts": [
+          {
+            "index": 1,
+            "outcome": "campaign-readiness-stop",
+            "classification": "controller-policy-stop",
+            "candidateCommit": "460ddbba4f9c7822559fc56b75662452835195e1",
+            "oneCharacter": true,
+            "winner": false,
+            "note": "Safe training targets exhausted in area2 atlevel1 below controller target2. No policy change, replacement run or further campaign execution authorized by this result."
+          }
+        ],
+        "result": {
+          "report": "/home/robin/.local/state/cotw/readiness-v1/A/D0/final-report.json",
+          "sha256": "81182b661e8f3ffb1b50d8e69908238871a6d602c17c1c104b937b33e84bcd77"
+        },
         "evidence": [],
         "runDirectory": "/home/robin/.local/state/cotw/readiness-v1/A/D0/run"
       },
@@ -108,7 +121,8 @@
         "attempts": [],
         "result": null,
         "evidence": [],
-        "runDirectory": "/home/robin/.local/state/cotw/readiness-v1/A/D1/run"
+        "runDirectory": "/home/robin/.local/state/cotw/readiness-v1/A/D1/run",
+        "blockedBy": "A/D0 did not reach ending and persistence proof."
       },
       {
         "id": "A/D2",
@@ -500,7 +514,7 @@
     {
       "id": "http-campaigns",
       "description": "HTTP campaigns at four difficulties and two builds",
-      "status": "unverified",
+      "status": "blocked",
       "scenarioIds": [
         "E1-AC-10"
       ],
@@ -512,7 +526,8 @@
       "ledgerIds": [],
       "missingNativeOperations": [],
       "evidence": [],
-      "acceptanceVerdict": "Not yet accepted against the fixed obligation; component regressions are not complete-campaign evidence."
+      "acceptanceVerdict": "Not yet accepted against the fixed obligation; component regressions are not complete-campaign evidence.",
+      "readinessOutcome": "A/D0 frozen controller stopped atarea2 level1 before dungeon/ending; A/D1 blocked, other6 onhold. Historical D0 ending is separate evidence."
     },
     {
       "id": "browser-campaign",
@@ -1789,5 +1804,19 @@
       "Six ledger rows are not an exhaustive dispatch inventory, and no Episode II completion percentage is claimed.",
       "The future slice is preparation only; Episode I fixed acceptance obligations and the source freeze remain the current gate."
     ]
+  },
+  "phaseReview": {
+    "outcome": "not-ready-for-expanded-campaign-acceptance",
+    "reviewReason": "The first staged case reached its predefined controller stop; A/D1 cannot start. All original budgets and inputs retained.",
+    "campaignsCompletedThisProtocol": 0,
+    "caseInputsChanged": false,
+    "engineMismatchReported": false,
+    "remainingWork": [
+      "Decide how to handle the controller training-target stop without rewriting the failed case.",
+      "Close named Episode I lifecycle/admission scopes recorded in the board.",
+      "Obtain a complete new-character browser campaign; prepared/earned-save browser ending is narrower."
+    ],
+    "episodeIIImplementationStarted": false,
+    "fullPortCompletionClaimed": false
   }
 }
