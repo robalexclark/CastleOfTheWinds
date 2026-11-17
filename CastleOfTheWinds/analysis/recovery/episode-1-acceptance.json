@@ -71,7 +71,7 @@
       "save-stream SHA-256",
       "fresh-process persistence"
     ],
-    "dayFivePolicy": "Stop and review on day5; no automatic extension.",
+    "dayFivePolicy": "Five working days, Monday-Friday in Europe/London: day1 Tuesday2026-11-17, day5 Monday2026-11-23. Stop/review by2026-11-23T23:59:59Z; no automatic extension.",
     "historicalD1": "The historical D1 campaign exhausted40/40 loads and remains immutable; it must not be resumed, reset or relabelled as an attempt in this protocol.",
     "cases": [
       {
@@ -205,7 +205,9 @@
       "protocolSpecSha256": "Includes immutable profiles, case IDs/difficulties/stages/run directories, artifact root, budgets, rules and frozen controller SHA-256. Excludes mutable status/counters/attempts/results/evidence.",
       "controllerSha256Included": true,
       "executionDirectory": "Controller must resolve --run to exactly the case runDirectory; no second fresh directory or linked budget reset."
-    }
+    },
+    "phaseStartedUtc": "2026-11-17T00:00:00Z",
+    "phaseDeadlineUtc": "2026-11-23T23:59:59Z"
   },
   "obligations": [
     {

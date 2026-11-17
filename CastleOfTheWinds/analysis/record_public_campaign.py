@@ -56,6 +56,16 @@ def atomic_pointer(path, value):
         temporary.unlink(missing_ok=True)
 
 
+def protocol_deadline(protocol):
+    value = protocol.get('phaseDeadlineUtc')
+    if not isinstance(value,str):
+        raise ValueError('Protocol phase deadline must be frozen')
+    deadline = datetime.fromisoformat(value.replace('Z','+00:00'))
+    if deadline.tzinfo is None:
+        raise ValueError('Protocol phase deadline requires an explicit UTC offset')
+    return deadline.timestamp()
+
+
 def verify_protocol_source(project, source_commit):
     if not source_commit:
         raise ValueError('Protocol source commit must be frozen')
@@ -69,6 +79,8 @@ def campaign_protocol_binding(board_path, case_id, files):
     """Bind immutable protocol inputs; mutable evidence/status never changes this digest."""
     board = json.loads(Path(board_path).read_text())
     protocol = board['protocol']
+    if time.time() >= protocol_deadline(protocol):
+        raise ValueError('Campaign protocol phase deadline exhausted')
     cases = protocol['cases']
     case = next((x for x in cases if x['id'] == case_id), None)
     if case is None or case_id not in protocol['executionOrder']:
@@ -145,7 +157,7 @@ def campaign_protocol_binding(board_path, case_id, files):
     return dict(caseId=case_id, protocolSpecSha256=digest,
                 files=hashes, profile=profile, difficulty=case['difficulty'], budgets=protocol['budgets'],
                 runDirectory=str(Path(case['runDirectory']).resolve()),
-                environment=expected_environment)
+                environment=expected_environment,phaseDeadlineUtc=protocol['phaseDeadlineUtc'])
 
 
 class RecordedRequestError(RuntimeError):
@@ -510,6 +522,8 @@ class CampaignRecorder:
         if frozen:
             self.verify_protocol()
             used_seconds = self.execution_seconds()
+            if now >= protocol_deadline(frozen):
+                raise RuntimeError('Campaign protocol phase deadline exhausted')
             original = (used_seconds < frozen['budgets']['executionSeconds'] and
                         used_seconds - self.manifest.get('lineage',{}).get('previousExecutionSeconds',0) < profile['maxSeconds'])
             continuation = False

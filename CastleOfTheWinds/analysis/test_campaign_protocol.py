@@ -17,7 +17,7 @@ class CampaignProtocolTests(unittest.TestCase):
         self.controller=self.root/'analysis/controller.py';self.controller.write_text('pass\n')
         self.board=self.root/'analysis/recovery/board.json'
         source_check=patch('analysis.record_public_campaign.verify_protocol_source');source_check.start();self.addCleanup(source_check.stop)
-        self.protocol=dict(id='test',sourceCommit='frozen-source',controller=dict(environment={},path='analysis/controller.py',sha256=hashlib.sha256(self.controller.read_bytes()).hexdigest(),files={'analysis/controller.py':hashlib.sha256(self.controller.read_bytes()).hexdigest()}),
+        self.protocol=dict(id='test',phaseDeadlineUtc='2030-01-01T00:00:00Z',sourceCommit='frozen-source',controller=dict(environment={},path='analysis/controller.py',sha256=hashlib.sha256(self.controller.read_bytes()).hexdigest(),files={'analysis/controller.py':hashlib.sha256(self.controller.read_bytes()).hexdigest()}),
             profiles=[dict(id='A',**{k:PROFILE[k] for k in ('attributes','female','startingSpell','fixedClock')},preferredSpell=5)],
             budgets=dict(recordedIntents=20000,loads=40,executionSeconds=14400),executionOrder=['A/D0','A/D1'],
             cases=[dict(id='A/D0',profileId='A',difficulty=0,stage=1,result=None),dict(id='A/D1',profileId='A',difficulty=1,stage=2,result=None)])
@@ -160,3 +160,17 @@ class CampaignProtocolTests(unittest.TestCase):
         with patch('analysis.record_public_campaign.campaign_protocol_binding',return_value=frozen),patch.object(ending,'validate_attempt_slot',side_effect=checked_slot),patch.object(ending,'start_server') as server,patch.object(sys,'argv',argv):
             with self.assertRaisesRegex(RuntimeError,'derived frozen paths reached'):ending.main()
         server.assert_not_called()
+    def test_phase_cutoff_rejects_start_resume_and_command(self):
+        from analysis.record_public_campaign import protocol_deadline
+        from analysis.accept_episode_one_ending import controller_remaining_seconds
+        cutoff=protocol_deadline(self.protocol)
+        with patch('analysis.record_public_campaign.time.time',return_value=cutoff-10):
+            recorder=self.recorder();recorder.begin_execution()
+            with patch('analysis.accept_episode_one_ending.time.monotonic',return_value=500):
+                self.assertEqual(controller_remaining_seconds(recorder,14400,500),10)
+        with patch('analysis.record_public_campaign.time.time',return_value=cutoff):
+            with self.assertRaisesRegex(ValueError,'phase deadline'):self.binding()
+            with patch.object(recorder,'pointer',return_value={'sessionId':'unit-only'}):
+                with self.assertRaisesRegex(RuntimeError,'phase deadline'):recorder.command('/move',{'action':1})
+            recorder.end_execution()
+            with self.assertRaisesRegex(RuntimeError,'phase deadline'):CampaignRecorder(recorder.folder).begin_execution()

@@ -80,6 +80,10 @@ def report_result(started, budget, code, outcome, detail=None):
         except RuntimeError as error:
             if not actual_winner:code=1;outcome='budget-exceeded';detail=str(error)
     if ACTIVE_RECORDER and ACTIVE_RECORDER.manifest.get('campaignProtocol'):
+        try:from .record_public_campaign import protocol_deadline
+        except ImportError:from record_public_campaign import protocol_deadline
+        if time.time()>=protocol_deadline(ACTIVE_RECORDER.manifest['campaignProtocol']):
+            code=1;outcome='budget-exceeded';detail='Campaign protocol phase deadline exhausted'
         if ACTIVE_RECORDER.execution_seconds() > ACTIVE_RECORDER.manifest['campaignProtocol']['budgets']['executionSeconds']:
             code=1;outcome='budget-exceeded';detail='Cumulative active execution budget exhausted'
     elapsed=round(time.monotonic()-started,3)
@@ -242,7 +246,9 @@ def controller_remaining_seconds(recorder, budget, started):
     if recorder:
         frozen = recorder.manifest.get('campaignProtocol')
         if frozen:
-            remaining = min(remaining, frozen['budgets']['executionSeconds'] - recorder.execution_seconds())
+            try:from .record_public_campaign import protocol_deadline
+            except ImportError:from record_public_campaign import protocol_deadline
+            remaining = min(remaining, frozen['budgets']['executionSeconds'] - recorder.execution_seconds(),protocol_deadline(frozen)-time.time())
         else:
             remaining = min(remaining, recorder.manifest['startedAt'] + budget - time.time())
     return remaining
@@ -557,8 +563,10 @@ def main():
         return report_result(started,budget,1,'campaign-finished-without-ending-save')
     if resumed:
         print('CAMPAIGN_POLICY save-after-floor=deepest; death=public-load-and-resume')
+    remaining=controller_remaining_seconds(recorder,budget,started) if protocol else max(1,budget-(time.monotonic()-started))
+    if protocol and remaining<=0:return report_result(started,budget,1,'budget-exceeded')
     gate = subprocess.run([sys.executable, str(ROOT / 'analysis/check_public_save_restart.py')],
-                          cwd=ROOT, env=env, text=True,capture_output=bool(protocol), timeout=max(1, budget-(time.monotonic()-started)))
+                          cwd=ROOT, env=env, text=True,capture_output=bool(protocol), timeout=max(.001,remaining))
     if protocol:
         raw=(gate.stdout or '').encode()
         sys.stdout.write(gate.stdout or '');sys.stderr.write(gate.stderr or '')
