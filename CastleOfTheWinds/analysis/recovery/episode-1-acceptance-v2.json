@@ -214,5 +214,26 @@
     "phaseDeadlineUtc": "2026-11-23T23:59:59Z",
     "freezeEvidence": {},
     "amendment": "One approved change: training target or no current eligible safe targets permits descent; same character and cumulative budgets continue from sealed failed v1 A/D0. No other tactic amendment; v1 remains immutable."
+  },
+  "recoveryChanges": [
+    {
+      "operation": "1068:1522 immediate104 ->1080:070a ->10a8:0000",
+      "commit": "1b58adaf",
+      "behavior": "Ordered kind1/2 item learning follows descriptors without the former scroll price/subtype recognition. Exact logical custom-name storage boundary remains guarded.",
+      "status": "scoped-native-and-managed-verified",
+      "wholeDispatcherGeneral": false
+    },
+    {
+      "operation": "1068:1522 immediate126 ->1080:070a Rune producer",
+      "commit": "56b6a06e",
+      "behavior": "Descriptor-driven initiation queues the native delayed return; unresolved destination capability is checked at actual expiry, without a premature item-use probe.",
+      "status": "scoped-native-and-managed-verified",
+      "wholeDispatcherGeneral": false
+    }
+  ],
+  "admissionAuditContinuation": {
+    "reviewComplete": false,
+    "zeroAdmissionsEstablished": false,
+    "note": "Original board bounded audit remains historical. Immediate104 and126 producer integrations supersede their corresponding legacy recognizers; remaining105,103 and charged record-profile restrictions and wider semantic scopes remain open."
   }
 }
