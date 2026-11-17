@@ -542,7 +542,7 @@ app.MapPost("/api/games/{id:guid}/church/close", (Guid id) =>
 app.MapPost("/api/games/{id:guid}/equipment/equip", (Guid id, GamePurchase request) =>
 {
     if (!sessions.TryGetValue(id, out var session)) return Results.NotFound();
-    try { return Results.Ok(session.Equip(request.Handle)); }
+    try { return Results.Ok(session.Equip(request.Handle, request.Slot)); }
     catch (ArgumentException ex) { return Results.BadRequest(new { Message = ex.Message }); }
     catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
 });

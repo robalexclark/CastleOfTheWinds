@@ -5,7 +5,7 @@ namespace CastleOfTheWinds.Game;
 // Original1020:179f–18da: logical selection only; captions/layout are separate.
 internal static class InventoryTransferSelectionRules
 {
-    internal static void Apply(byte[] data, bool reachedUiTail, bool fromHand, bool targetIsIcon, bool targetIsList, ushort sourceCount)
+    internal static void Apply(byte[] data, bool reachedUiTail, bool fromHand, bool targetIsIcon, bool targetIsList, ushort sourceCount, ushort targetFixedSlot = 7)
     {
         if (!reachedUiTail) return;
         ushort Read(int offset) => BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(offset, 2));
@@ -16,7 +16,7 @@ internal static class InventoryTransferSelectionRules
         if (!targetIsIcon)
         {
             Put(0x4914, targetIsList ? (ushort)1 : ushort.MaxValue);
-            if (!targetIsList) Put(0x4156, 7);
+            if (!targetIsList) Put(0x4156, targetFixedSlot);
             else if (Read(0x4b7e) == ushort.MaxValue) Put(0x4b7e, 0);
         }
         if (!fromHand)

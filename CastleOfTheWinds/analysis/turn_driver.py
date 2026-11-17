@@ -1368,7 +1368,7 @@ def step(request):
         object_list_target_window=3 if destination=='belt' else 1
         inventory_target_slot=7 if destination=='hand' else 13 if destination=='bag' else inputs['slot'] if destination=='equipment' else None
         x,y=(inputs['slot']%2*80+40,inputs['slot']//2*80+40) if destination=='belt' else (0,0)
-        source_window=1 if origin=='hand' else 2 if origin=='bag' else 3
+        source_window=1 if origin in ('hand','equipment') else 2 if origin=='bag' else 3
         env['call'](5,0x0ed0,[x,y,source_window])
     elif operation=='merchant-buy':
         inputs=request['input'];handle=inputs.get('handle');shop=word(0x5ae)

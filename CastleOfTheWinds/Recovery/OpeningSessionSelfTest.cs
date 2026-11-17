@@ -895,8 +895,15 @@ public static class OpeningSessionSelfTest
     {
         var indexes = new Dictionary<ushort, int>(Enumerable.Range(35, 11).ToDictionary(type => (ushort)type, type => type - 35))
         { [61] = 16, [63] = 19, [70] = 15, [71] = 18, [72] = 17, [73] = 20, [93] = 21 };
+        ushort[] messages = CombatDataRecovery.ReadResistanceMessages(image);
         foreach (var (effectType, index) in indexes)
         {
+            // 1080:146c emits notices for indexes 0..6 and 21 in this matrix;
+            // the remaining cases update the resistance word silently.
+            string Notice(bool activating) => index <= 6
+                ? PlayerExpiryQueue.FormatNotice(image, new(1, messages[4 + index], 0x354,
+                    activating ? (ushort)0x35f : (ushort)0x35e, 0, 0))
+                : index == 21 ? OriginalTextRecovery.Read(image, messages[activating ? 3 : 14]) : "";
             var session = new OpeningGameSession(image, [45, 45, 45, 45]);
             const BindingFlags privateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
             var items = (ItemStore)typeof(OpeningGameSession).GetField("items", privateInstance)!.GetValue(session)!;
@@ -908,10 +915,10 @@ public static class OpeningSessionSelfTest
             ushort handle = items.Allocate(accessory);
             Require(items.Append(items.PlayerSlot(13), handle), "Could not prepare resistance equipment test.");
             OpeningSnapshot equipped = session.Equip(handle);
-            Require(ItemStore.Word(session.Data, 0x4918 + index * 2) == 1 && !string.IsNullOrWhiteSpace(equipped.Message),
+            Require(ItemStore.Word(session.Data, 0x4918 + index * 2) == 1 && equipped.Message == Notice(true),
                 $"Equipment resistance callback {effectType} did not apply its native delta and notice.");
             OpeningSnapshot removed = session.Unequip(10);
-            Require(ItemStore.Word(session.Data, 0x4918 + index * 2) == 0 && !string.IsNullOrWhiteSpace(removed.Message),
+            Require(ItemStore.Word(session.Data, 0x4918 + index * 2) == 0 && removed.Message == Notice(false),
                 $"Equipment resistance callback {effectType} did not reverse its native delta and notice.");
         }
     }

@@ -637,6 +637,42 @@ def merchant_purchase(base, prepared_save, insufficient_save):
     return {'preparedComponent':True,'quoteBeforePayment':True,'declineUnchanged':True,'acceptedPrice':item['price'],'acceptedTime':100,'insufficientFundsUnchanged':True,'freshProcessSaveLoad':True}
 
 
+def equipment_ring_boots(base, prepared_save):
+    outcomes=[]
+    for slot in (3,8):
+        loaded=request(base,'/api/games/load',prepared_save,'application/octet-stream')
+        prefix='/api/games/'+loaded['id']; initial=loaded['state']
+        ring=next(item for item in initial['bag'] if item.get('equipmentSlots')==[3,8])
+        try:request(base,prefix+'/equipment/equip',{'handle':ring['handle'],'slot':0})
+        except RuntimeError as error:assert isinstance(error.__cause__,urllib.error.HTTPError) and error.__cause__.code==400
+        else:raise AssertionError('Ring was equipped outside its native slots')
+        assert request(base,prefix)['state']==initial
+        equipped=request(base,prefix+'/equipment/equip',{'handle':ring['handle'],'slot':slot})
+        assert next(item for item in equipped['equipment'] if item['slot']==slot)['handle']==ring['handle']
+        assert equipped['clock']==initial['clock']+100 and equipped['message']!='Equipped.'
+        removed=request(base,prefix+'/equipment/unequip',{'slot':slot})
+        assert removed['clock']==equipped['clock']+50 and next(item for item in removed['equipment'] if item['slot']==slot)['handle']==0
+        assert any(item['handle']==ring['handle'] for item in removed['bag'])
+        saved=request(base,prefix+'/save',binary_response=True)
+        process,fresh_base=start_server()
+        try:
+            restored=request(fresh_base,'/api/games/load',saved,'application/octet-stream')['state']
+            for field in ('clock','attributes','health','mana','area'):assert restored[field]==removed[field],field
+            assert [item['name'] for item in restored['bag']]==[item['name'] for item in removed['bag']]
+        finally:stop_server(process)
+        outcomes.append({'ringPosition':1 if slot==3 else 2,'equipTime':100,'removeTime':50,'freshProcessSaveLoad':True})
+    loaded=request(base,'/api/games/load',prepared_save,'application/octet-stream')
+    prefix='/api/games/'+loaded['id']; initial=loaded['state']
+    raw_items=request(base,'/__dev/games/'+loaded['id']+'/step-state')['state']['records']
+    boots=next(item for item in initial['bag'] if item.get('equipmentSlots')==[9] and bytes.fromhex(raw_items[str(item['handle'])])[:2]==bytes((14,5)))
+    equipped=request(base,prefix+'/equipment/equip',{'handle':boots['handle'],'slot':9})
+    assert not next(item for item in equipped['equipment'] if item['slot']==9)['canRemove']
+    refused=request(base,prefix+'/equipment/unequip',{'slot':9})
+    assert refused['clock']==equipped['clock'] and refused['message']
+    assert next(item for item in refused['equipment'] if item['slot']==9)['handle']==boots['handle']
+    return {'preparedComponent':True,'rings':outcomes,'cursedBootsRefuseWithoutTime':True}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--prepared-save', type=Path,
@@ -652,6 +688,7 @@ def main():
     try:
         opening = opening_to_town(base)
         bank = bank_deposit(base, args.prepared_save.with_name('bank-deposit.sav').read_bytes())
+        equipment = equipment_ring_boots(base, args.prepared_save.with_name('equipment-ring-boots.sav').read_bytes())
         purchase = merchant_purchase(base, args.prepared_save.with_name('merchant-purchase.sav').read_bytes(), args.prepared_save.with_name('merchant-purchase-insufficient.sav').read_bytes())
         junk = junk_store(base, args.prepared_save.with_name('junk-store.sav').read_bytes())
         containers = container_inventory(base, args.prepared_save.with_name('container-inventory.sav').read_bytes())
@@ -687,6 +724,7 @@ def main():
             'bank': bank,
             'junkStore': junk,
             'merchantPurchase': purchase,
+            'equipmentRingBoots': equipment,
             'preparedEnding': {
                 'page': ending['page']['id'], 'phase': ending['phase'],
                 'winnerText': ending['completed']['deathReason'],

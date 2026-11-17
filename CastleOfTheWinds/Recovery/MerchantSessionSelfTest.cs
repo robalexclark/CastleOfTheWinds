@@ -83,14 +83,14 @@ public static class MerchantSessionSelfTest
         ushort armor = gear.Snapshot().Bag[0].Handle;
         gear.Equip(armor);
         if (ItemStore.Word(gear.Data, 0x4d0e) != 6 || gear.Snapshot().Clock != 476) throw new InvalidOperationException("Armor activation differs.");
-        gear.Unequip(2);
+        RemoveRecordedEquipment(gear, 2);
         if (ItemStore.Word(gear.Data, 0x90) != 2 || gear.Snapshot().Clock != 576) throw new InvalidOperationException("Weapon removal differs.");
         gear.Equip(0x6004);
         if (ItemStore.Word(gear.Data, 0x90) != 4 || gear.Snapshot().Clock != 676) throw new InvalidOperationException("Weapon activation differs.");
-        gear.Unequip(0);
+        RemoveRecordedEquipment(gear, 0);
         if (ItemStore.Word(gear.Data, 0x4d0e) != 0 || gear.Snapshot().Clock != 776) throw new InvalidOperationException("Armor removal differs.");
         gear.CloseMerchant(); actual = StateHash(gear, true);
-        if (actual != "a8e793650c852d365966b24a8fecf010dcd99979a6a6cdf4ce7fbf2356c99cf8") throw new InvalidOperationException($"Connected equipment differs from native state: {actual}.");
+        if (actual != "a8e793650c852d365966b24a8fecf010dcd99979a6a6cdf4ce7fbf2356c99cf8") throw new InvalidOperationException($"Recorded equipment helper composition differs from native state: {actual}.");
         ShopFourMatchesNative(games[0]);
         ShopPurchaseMatchesNative(games[0], 7);
         ShopPurchaseMatchesNative(games[0], 5);
@@ -162,6 +162,20 @@ public static class MerchantSessionSelfTest
     {
         public override DateTimeOffset GetUtcNow() => new(1993, 8, 7, 14, 22, 9, TimeSpan.Zero);
         public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
+    }
+    static void RemoveRecordedEquipment(OpeningGameSession session, ushort slot)
+    {
+        // check_merchant_session.py executes these helpers and explicitly charges100;
+        // preserve that historical oracle, not a whole0ed0 removal (which charges50).
+        const System.Reflection.BindingFlags fields = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+        var items = (ItemStore)typeof(OpeningGameSession).GetField("items", fields)!.GetValue(session)!;
+        var levels = (LevelWorld)typeof(OpeningGameSession).GetField("levels", fields)!.GetValue(session)!;
+        ushort handle = items.PlayerSlot(slot);
+        byte[] item = items.Record(handle);
+        items.Remove(items.PlayerHandle, handle);
+        if (!items.Append(items.PlayerSlot(13), handle)) throw new InvalidDataException("Recorded equipment helper insertion failed.");
+        EquipmentRules.ApplyPlain(slot, item, session.Data, items.Record(items.PlayerHandle), false);
+        levels.AdvanceTurns(ActionCostRules.ScaleRatio(100, ItemStore.Word(session.Data, 0x4d16), ItemStore.Word(session.Data, 0x4d14)));
     }
     static OpeningSnapshot CompleteSale(OpeningGameSession session, ushort handle)
     {

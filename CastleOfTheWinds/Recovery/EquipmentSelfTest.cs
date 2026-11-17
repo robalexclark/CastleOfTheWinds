@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using System.Security.Cryptography;
 using System.Text.Json;
 using CastleOfTheWinds.Game;
+using CastleOfTheWinds.Runtime;
 
 namespace CastleOfTheWinds.Recovery;
 
@@ -96,7 +97,80 @@ public static class EquipmentSelfTest
             EquipmentRules.ApplyPlain(2, weightEffect, player, inventory, false);
             Require(BinaryPrimitives.ReadUInt32LittleEndian(inventory.AsSpan(12)) == weight, "Native weight effect unequip delta differs.");
         }
-        Console.WriteLine("PASS episode-one equipment: 4,096 native dispatch/identification, 4,096 immediate weapon/defense cases, and native conditional weapon-row append/removal through the equipment dispatcher.");
+        CheckPublicRingAndBootChoices(games[0]);
+        Console.WriteLine("PASS episode-one equipment: native dispatch/identification, immediate weapon/defense and conditional weapon rows, plus original-factory rings/boots through explicit public slots, native removal timing and save/load.");
+    }
+    static void CheckPublicRingAndBootChoices(NeImage image)
+    {
+        var session = new OpeningGameSession(image, [45, 45, 45, 45], timeProvider: new EquipmentClock());
+        const System.Reflection.BindingFlags fields = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+        ItemStore Store(OpeningGameSession current) => (ItemStore)typeof(OpeningGameSession).GetField("items", fields)!.GetValue(current)!;
+        var items = Store(session);
+        var factory = new GeneratedItemFactory(items, image, session.Data.ToArray());
+        uint random = ItemStore.Read32(session.Data, 0x4eb2);
+        ushort Add(ushort mode, ushort kind, ushort subtype)
+        {
+            ushort handle = factory.Create(new(mode, subtype, kind, 8), ref random);
+            Require(items.Append(items.PlayerSlot(13), handle), "Original ring/boot factory item did not fit the bag.");
+            return handle;
+        }
+        ushort first = Add(2, 13, 1), second = Add(2, 13, 1);
+        Add(0, 14, 6); Add(0, 14, 5);
+        ItemStore.Put32(session.Data, 0x4eb2, random);
+        // Prepared original-factory component input, saved at the normal phase1 start; not a campaign checkpoint.
+        if (Environment.GetEnvironmentVariable("COTW_PREPARED_ENDING_SAVE_PATH") is { Length: > 0 } path)
+        {
+            string directory = Path.GetDirectoryName(Path.GetFullPath(path))!;
+            Directory.CreateDirectory(directory);
+            File.WriteAllBytes(Path.Combine(directory, "equipment-ring-boots.sav"), session.EncodeApplicationSave());
+        }
+        ushort defense = ItemStore.Word(session.Data, 0x4d0e);
+        ushort firstBonus = ItemStore.Word(items.Record(first), 16), secondBonus = ItemStore.Word(items.Record(second), 16);
+        uint clock = session.Snapshot().Clock;
+        var right = session.Equip(first, 8);
+        Require(right.Equipment.Single(slot => slot.Slot == 8).Handle == first &&
+                right.Equipment.Single(slot => slot.Slot == 3).Handle == 0 && right.Clock == clock + 100 &&
+                ItemStore.Word(session.Data, 0x4d0e) == defense + firstBonus,
+            "Explicit ring slot8 was ignored or its native defense/time changed.");
+        var both = session.Equip(second, 3);
+        Require(both.Equipment.Single(slot => slot.Slot == 3).Handle == second && both.Clock == clock + 200 &&
+                ItemStore.Word(session.Data, 0x4d0e) == defense + firstBonus + secondBonus,
+            "The second native ring did not retain both slots and additive defense.");
+        session = OpeningGameSession.RestoreApplicationSave(image, session.EncodeApplicationSave(), 0x12345678, new EquipmentClock());
+        items = Store(session);
+        var resumed = session.Snapshot();
+        Require(resumed.Clock == both.Clock && resumed.Health == both.Health && resumed.Mana == both.Mana &&
+                resumed.Equipment.Select(slot => (slot.Slot, slot.Name)).SequenceEqual(both.Equipment.Select(slot => (slot.Slot, slot.Name))) &&
+                ItemStore.Word(session.Data, 0x4d0e) == defense + firstBonus + secondBonus,
+            "Save/load lost equipped ring slots, names or derived stats.");
+        var one = session.Unequip(8);
+        Require(one.Clock == resumed.Clock + 50 && one.Equipment.Single(slot => slot.Slot == 8).Handle == 0 &&
+                ItemStore.Word(session.Data, 0x4d0e) == defense + secondBonus,
+            "Ring removal did not reverse only its effect and charge the native50.");
+        var none = session.Unequip(3);
+        Require(none.Clock == one.Clock + 50 && ItemStore.Word(session.Data, 0x4d0e) == defense,
+            "The second ring removal did not restore baseline defense and native time.");
+        ushort Boots(byte subtype) => session.Snapshot().Bag.Single(entry => items.Record(entry.Handle)[0] == 14 && items.Record(entry.Handle)[1] == subtype).Handle;
+        ushort speed = ItemStore.Word(session.Data, 0x4d14);
+        var fast = session.Equip(Boots(6), 9);
+        Require(ItemStore.Word(session.Data, 0x4d14) == speed + 25 && fast.Clock == none.Clock + 80,
+            "Native speed boots did not affect the equip caller's post-effect time.");
+        var slower = session.Unequip(9);
+        Require(ItemStore.Word(session.Data, 0x4d14) == speed && slower.Clock == fast.Clock + 50,
+            "Native boots removal used the old speed or a100-time bag-list cost.");
+        var cursed = session.Equip(Boots(5), 9);
+        byte[] cursedData = session.Data.ToArray();
+        var cursedRecords = session.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
+        var refused = session.Unequip(9);
+        Require(refused.Message == OriginalTextRecovery.Read(image, 0x28d) && refused.Clock == cursed.Clock &&
+                !refused.Equipment.Single(slot => slot.Slot == 9).CanRemove && session.Data.SequenceEqual(cursedData) &&
+                session.ItemRecords.Count == cursedRecords.Count && cursedRecords.All(pair => session.ItemRecords[pair.Key].SequenceEqual(pair.Value)),
+            "Native cursed-boot removal did not preserve state and return its28d notice.");
+    }
+    sealed class EquipmentClock : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => new(1993, 8, 7, 14, 22, 9, TimeSpan.Zero);
+        public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
     }
     static void Require(bool condition, string message) { if (!condition) throw new InvalidOperationException(message); }
 }

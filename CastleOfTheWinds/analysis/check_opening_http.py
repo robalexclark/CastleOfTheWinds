@@ -131,14 +131,14 @@ assert state['equipment'][0]['handle']==armor and len(state['bag'])==2 and state
 request(prefix+'/equipment/equip',{'handle':armor},400)
 state=request(prefix+'/equipment/unequip',{'slot':2})
 dagger=next(item['handle'] for item in state['bag'] if item['name'].endswith('Dagger'))
-assert len(state['bag'])==3 and state['clock']==576
+assert len(state['bag'])==3 and state['clock']==526
 state=request(prefix+'/equipment/equip',{'handle':dagger})
-assert state['equipment'][2]['handle']==dagger and state['clock']==676
+assert state['equipment'][2]['handle']==dagger and state['clock']==626
 state=request(prefix+'/equipment/unequip',{'slot':0})
-assert state['equipment'][0]['handle']==0 and len(state['bag'])==3 and state['clock']==776
+assert state['equipment'][0]['handle']==0 and len(state['bag'])==3 and state['clock']==676
 for slot in (0,7,15): request(prefix+'/equipment/unequip',{'slot':slot},400)
 assert request(prefix)['state']=={**state,'message':''}
-assert request(prefix+'/merchant/close',{})['clock']==801
+assert request(prefix+'/merchant/close',{})['clock']==701
 # Preserve purchased/equipped items and cached stock across real walking transitions.
 prefix,state=merchant_with_purchases();armor=state['bag'][0]['handle']
 state=request(prefix+'/equipment/equip',{'handle':armor});original_bag=[(item['handle'],item['name']) for item in state['bag']];original_gear=state['equipment'];stock_names=[item['name'] for item in state['merchant']['stock']]

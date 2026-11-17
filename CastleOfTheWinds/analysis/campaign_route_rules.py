@@ -108,12 +108,14 @@ def inventory_transfer_context(state, inputs):
         raise ValueError('Transfer context requires a uint16 item handle')
     owners=[]
     if handle==hand and hand:owners.append(('hand',7))
+    owners.extend(('equipment',slot) for slot in range(13) if slot!=7 and word(raw,43+slot*5)==handle)
     for kind,parent in (('bag',bag),('belt',actual_belt)):
         owners.extend((kind,index) for index,item in enumerate(contents(parent)) if item==handle and item)
-    if len(owners)!=1:raise ValueError('Transfer context requires unique direct bag, hand or actual belt ownership')
+    if len(owners)!=1:raise ValueError('Transfer context requires unique direct bag, fixed inventory or actual belt ownership')
     source,index=owners[0];destination=inputs['destination']
     if destination not in ('hand','bag','belt','equipment'):raise ValueError('Unknown transfer destination')
-    # Equipment is driver-only for the existing fixed-slot caller; no public API expansion.
+    if source=='equipment' and destination!='bag':raise NotImplementedError('Original1020:0ed0 fixed-equipment source transfer to a destination other than the bag is not integrated')
+    # The API chooses a real fixed slot; the native caller still enforces applicability.
     if destination=='equipment' and (type(inputs.get('slot')) is not int or not 0<=inputs['slot']<15):
         raise ValueError('Equipment driver context requires an original fixed slot')
     if destination=='bag' and not bag:raise ValueError('Transfer context requires an actual bag destination')
@@ -128,16 +130,16 @@ def inventory_transfer_context(state, inputs):
         struct.pack_into('<H',rows,start,window);rows[start+10]=2
         struct.pack_into('<HH',rows,start+13,index if source==kind else 0xffff,parent)
     before={0x4b60:bytes(rows),0x4cbc:struct.pack('<H',2 if use_belt else 1),
-            0x4d88:struct.pack('<H',1),0x4914:struct.pack('<H',0xffff if source=='hand' else 0 if source=='bag' else 1),
-            0x4156:struct.pack('<H',7 if source=='hand' or destination=='hand' else inputs['slot'] if destination=='equipment' else 13),
+            0x4d88:struct.pack('<H',1),0x4914:struct.pack('<H',0xffff if source in ('hand','equipment') else 0 if source=='bag' else 1),
+            0x4156:struct.pack('<H',index if source in ('hand','equipment') else 7 if destination=='hand' else inputs['slot'] if destination=='equipment' else 13),
             0x1c6:struct.pack('<H',index),0x1c8:struct.pack('<H',index),
             0x4d8c:struct.pack('<H',handle),0x4ebc:struct.pack('<H',1)}
     after={offset:before[offset] for offset in (0x4b60,0x4cbc,0x4d88,0x4914,0x4156)}
     # Original0ed0 clears drag state; source object-list cleanup also resets1c8.
     # 0098/4d8c/4ebc remain strict public/native outputs, never projected here.
-    after.update({0x1c6:struct.pack('<H',0xffff),0x1c8:struct.pack('<H',7 if source=='hand' else 0xffff)})
+    after.update({0x1c6:struct.pack('<H',0xffff),0x1c8:struct.pack('<H',index if source in ('hand','equipment') else 0xffff)})
     return dict(before=before,after=after,sourceKind=source,sourceIndex=index,
-                bagHandle=bag,beltHandle=actual_belt,playerHandle=player,handle=handle,destination=destination)
+                bagHandle=bag,beltHandle=actual_belt,playerHandle=player,handle=handle,destination=destination,targetFixedSlot=inputs.get('slot') if destination=='equipment' else 7)
 
 
 def inventory_transfer_after_context(context, outcome):
@@ -153,7 +155,7 @@ def inventory_transfer_after_context(context, outcome):
         raise ValueError('Inventory-transfer outcome does not belong to this request')
     source=context['sourceKind']
     owner=context['bagHandle'] if source=='bag' else context['beltHandle'] if source=='belt' else context['playerHandle']
-    if outcome.get('sourceOwner')!=owner or outcome.get('fromHand')!=(source=='hand'):
+    if outcome.get('sourceOwner')!=owner or outcome.get('fromHand')!=(source in ('hand','equipment')):
         raise ValueError('Inventory-transfer outcome has the wrong actual source owner')
     if type(outcome.get('reachedUiTail')) is not bool or type(outcome.get('targetIsIcon')) is not bool or type(outcome.get('sourceCount')) is not int or not 0<=outcome['sourceCount']<=65535:
         raise ValueError('Invalid pre-scheduler inventory-transfer outcome')
@@ -163,9 +165,9 @@ def inventory_transfer_after_context(context, outcome):
         if not outcome['targetIsIcon']:
             is_list=context['destination']=='belt'
             after[0x4914]=struct.pack('<H',1 if is_list else 0xffff)
-            if not is_list:after[0x4156]=struct.pack('<H',7)
+            if not is_list:after[0x4156]=struct.pack('<H',context['targetFixedSlot'])
             elif struct.unpack_from('<H',rows,30)[0]==0xffff:struct.pack_into('<H',rows,30,0)
-        if source!='hand':
+        if source not in ('hand','equipment'):
             row=0 if source=='bag' else 17
             selected=struct.unpack_from('<h',rows,row+13)[0]
             owner=struct.unpack_from('<H',rows,row+15)[0];count=outcome['sourceCount']
@@ -173,7 +175,7 @@ def inventory_transfer_after_context(context, outcome):
             value=0xffff if not owner or not count else (selected-1)&0xffff if selected>=signed_count else selected&0xffff
             struct.pack_into('<H',rows,row+13,value)
     after[0x4b60]=bytes(rows)
-    after[0x1c8]=struct.pack('<H',7 if source=='hand' and tail else 0xffff)
+    after[0x1c8]=struct.pack('<H',context['sourceIndex'] if source in ('hand','equipment') and tail else 0xffff)
     return after
 
 

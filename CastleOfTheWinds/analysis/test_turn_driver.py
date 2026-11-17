@@ -2203,6 +2203,63 @@ class TurnDriverTest(unittest.TestCase):
         made=step(dict(operation='item-factory',state=state,input=dict(kind=kind,subtype=subtype,mode=64,depth=3,attachToBag=True)))
         return made['state'],made['result']
 
+    def test_original_ring_boot_whole_equipment_activation_and_removal(self):
+        from campaign_route_rules import inventory_transfer_context, inventory_transfer_after_context
+        for kind,count,slots in ((13,7,(3,8)),(14,10,(9,))):
+            for subtype in range(count):
+                for slot in slots:
+                    with self.subTest(kind=kind,subtype=subtype,slot=slot):
+                        state,handle=self.inventory_transfer_state(kind,subtype)
+                        before=bytes.fromhex(state['data']);player=struct.unpack_from('<H',before,0x4dea)[0]
+                        raw=bytes.fromhex(state['records'][str(handle)])
+                        self.assertEqual(raw[:2],bytes((kind,subtype)))
+                        inventory=bytes.fromhex(state['records'][str(player)])
+                        self.assertEqual(struct.unpack_from('<H',inventory,43+slot*5)[0],0)
+                        request=dict(operation='inventory-transfer',state=state,input=dict(handle=handle,destination='equipment',slot=slot))
+                        native,managed=self.compare(request)
+                        projection=inventory_transfer_after_context(inventory_transfer_context(state,request['input']),managed['inventoryTransferTail'])
+                        native_data=bytes.fromhex(native['state']['data'])
+                        for offset,value in projection.items():self.assertEqual(native_data[offset:offset+len(value)],value)
+                        equipped=native['state']
+                        tail={key[0].lower()+key[1:]:value for key,value in managed['inventoryTransferTail'].items()}
+                        self.assertTrue(tail['reachedUiTail'])
+                        self.assertFalse(tail['targetIsIcon'])
+                        self.assertFalse(tail['fromHand'])
+                        inv=bytes.fromhex(equipped['records'][str(player)])
+                        self.assertEqual(struct.unpack_from('<H',inv,43+slot*5)[0],handle)
+                        self.assertEqual(native['oracleContract'],'whole-native-1020:0ed0')
+                        removed,managed_removed=self.compare(dict(operation='inventory-transfer',state=equipped,input=dict(handle=handle,destination='bag')))
+                        inv=bytes.fromhex(removed['state']['records'][str(player)])
+                        cursed=bytes.fromhex(equipped['records'][str(handle)])[9]&6==4
+                        self.assertEqual(struct.unpack_from('<H',inv,43+slot*5)[0],handle if cursed else 0)
+                        projection=inventory_transfer_after_context(inventory_transfer_context(equipped,dict(handle=handle,destination='bag')),
+                            managed_removed['inventoryTransferTail'])
+                        native_data=bytes.fromhex(removed['state']['data'])
+                        for offset,value in projection.items():self.assertEqual(native_data[offset:offset+len(value)],value)
+                        removed_tail={key[0].lower()+key[1:]:value for key,value in managed_removed['inventoryTransferTail'].items()}
+                        self.assertEqual(removed_tail['reachedUiTail'],not cursed)
+                        if not cursed:
+                            self.assertTrue(removed_tail['fromHand'])  # Original fixed inventory source, not only free hand7.
+                            self.assertTrue(removed_tail['targetIsIcon'])
+                        if cursed:self.assertTrue(removed['messages'])
+
+    def test_fixed_equipment_nonbag_transfer_refuses_before_mutation(self):
+        state,handle=self.inventory_transfer_state(14,1)
+        state=step(dict(operation='inventory-transfer',state=state,input=dict(handle=handle,destination='equipment',slot=9)))['state']
+        request=dict(operation='inventory-transfer',state=state,input=dict(handle=handle,destination='hand'))
+        before=json.dumps(state,sort_keys=True)
+        with self.assertRaisesRegex(NotImplementedError,'Original1020:0ed0 fixed-equipment source'):
+            step(request)
+        self.assertEqual(json.dumps(state,sort_keys=True),before)
+        # This operation envelope refuses before constructing a managed session,
+        # so its protocol is a named input error, not a simulated gameplay result.
+        self.managed.stdin.write(json.dumps(request,separators=(',',':'))+'\n')
+        self.managed.stdin.flush()
+        managed=json.loads(self.managed.stdout.readline())
+        self.assertEqual(managed['errorType'],'NotSupportedException')
+        self.assertIn('Original1020:0ed0 fixed-equipment source',managed['error'])
+        self.assertEqual(json.dumps(state,sort_keys=True),before)
+
     def test_inventory_transfer_whole_native_hand_and_actual_belt_roundtrip_costs(self):
         for destination in ('hand','belt'):
             for kind,subtype in ((1,3),(2,2),(3,2)):

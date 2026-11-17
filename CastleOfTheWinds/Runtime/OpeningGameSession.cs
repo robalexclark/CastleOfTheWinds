@@ -961,13 +961,13 @@ public sealed class OpeningGameSession
         return InventorySlotRules.Check(slot, new(player[offset], player[offset + 2], items.PlayerSlot(slot) != 0),
             item[0], item[1], true, weapon == 0 ? null : items.Record(weapon)[1], items.PlayerSlot(5) != 0, 0);
     }
-    bool CanEquip(ushort handle)
+    ushort[] AvailableEquipmentSlots(ushort handle)
     {
         var item = items.Record(handle);
-        if ((item[0] < 5 || item[0] > 12) && item[0] is not (13 or 14 or 15)) return false;
-        return GearSlotsFor(item[0]).Any(slot => CheckPlayerSlot(slot, item).Allowed && EquipmentRules.SupportsPlain(slot, item, true, PlayerExpiryQueue.SupportsEquipmentEffect, PlayerExpiryQueue.SupportsEquipmentImmediate));
+        if ((item[0] < 5 || item[0] > 12) && item[0] is not (13 or 14 or 15)) return [];
+        return GearSlotsFor(item[0]).Where(slot => CheckPlayerSlot(slot, item).Allowed && EquipmentRules.SupportsPlain(slot, item, true, PlayerExpiryQueue.SupportsEquipmentEffect, PlayerExpiryQueue.SupportsEquipmentImmediate)).ToArray();
     }
-    public OpeningSnapshot Equip(ushort handle)
+    public OpeningSnapshot Equip(ushort handle, ushort? requestedSlot = null)
     {
         lock (gate)
         {
@@ -977,10 +977,16 @@ public sealed class OpeningGameSession
             ushort bag = items.PlayerSlot(13);
             if (!items.Contents(bag).Contains(handle)) throw new ArgumentException("Select equipment currently in your bag.", nameof(handle));
             var item = items.Record(handle); ushort[] slots = GearSlotsFor(item[0]);
-            ushort slot = slots.FirstOrDefault(candidate => items.PlayerSlot(candidate) == 0);
+            ushort slot = requestedSlot ?? slots.FirstOrDefault(candidate => items.PlayerSlot(candidate) == 0);
             if (!slots.Contains(slot) || items.PlayerSlot(slot) != 0) throw new ArgumentException("Remove the equipped item from that slot first.");
+            LastTransferTail = null;
+            levels.ClearMessages();
             var eligibility = CheckPlayerSlot(slot, item);
-            if (!eligibility.Allowed) return SnapshotCore(eligibility.Message == 0 ? "" : OriginalTextRecovery.Read(image, eligibility.Message));
+            if (!eligibility.Allowed)
+            {
+                PublishTransferTail(new(handle, "equipment", false, bag, ItemStore.Word(items.Record(bag), 36), false, false));
+                return SnapshotCore(eligibility.Message == 0 ? "" : OriginalTextRecovery.Read(image, eligibility.Message));
+            }
             if (!EquipmentRules.SupportsPlain(slot, item, true, PlayerExpiryQueue.SupportsEquipmentEffect, PlayerExpiryQueue.SupportsEquipmentImmediate)) throw new NotSupportedException("This item's additional effects are still being reconstructed."); // recovery-guard: e1-equipment
             items.Remove(bag, handle); bool equipped = items.InsertPlayer(slot, handle);
             ushort[] effects = [];
@@ -990,8 +996,10 @@ public sealed class OpeningGameSession
                 notice => resistanceNotices.Add(PlayerExpiryQueue.FormatNotice(image, notice)), CombatDataRecovery.ReadResistanceMessages(image),
                 PlayerExpiryQueue.SupportsEquipmentImmediate, effect => PlayerExpiryQueue.ApplyEquipmentImmediate(world.Player.Data, image, items, effect, resistanceNotices.Add));
             else if (!items.Append(bag, handle, false)) throw new InvalidDataException("Equipment restoration failed.");
+            PublishTransferTail(new(handle, "equipment", true, bag, ItemStore.Word(items.Record(bag), 36), false, false));
             Advance(ActionCostRules.ScaleRatio(100, Word(0x4d16), Word(0x4d14)));
-            return SnapshotCore((equipped ? "Equipped." : "That equipment cannot be placed in the slot.") + string.Concat(effects.Select(id => " " + OriginalTextRecovery.Read(image, id))) + string.Concat(resistanceNotices.Select(text => " " + text)));
+            if (levels.HasNearbyInterruptEntity()) levels.AppendMessage(0x3f8);
+            return SnapshotCore(string.Join("\r\n", effects.Select(id => OriginalTextRecovery.Read(image, id)).Concat(resistanceNotices)));
             });
         }
     }
@@ -1007,9 +1015,21 @@ public sealed class OpeningGameSession
             if (handle == 0) throw new ArgumentException("That equipment slot is empty.");
             if (slot == 7) return TransferItem(handle, "bag");
             var item = items.Record(handle);
-            if (EquipmentRules.CannotRemove(slot, item)) throw new NotSupportedException("The equipped item cannot be removed.");
+            LastTransferTail = null;
+            if (EquipmentRules.CannotRemove(slot, item))
+            {
+                levels.ClearMessages();
+                PublishTransferTail(new(handle, "bag", false, items.PlayerHandle, ItemStore.Word(items.Record(items.PlayerHandle), 36), true, true));
+                return SnapshotCore(OriginalTextRecovery.Read(image, 0x28d));
+            }
             if (!EquipmentRules.SupportsPlain(slot, item, false, PlayerExpiryQueue.SupportsEquipmentEffect, PlayerExpiryQueue.SupportsEquipmentImmediate)) throw new NotSupportedException("This item's removal effects are still being reconstructed."); // recovery-guard: e1-equipment
-            items.Remove(items.PlayerHandle, handle); bool removed = items.Append(items.PlayerSlot(13), handle);
+            items.Remove(items.PlayerHandle, handle);
+            List<string> notices = [];
+            ushort bag = items.PlayerSlot(13);
+            var admission = items.Admission(bag, handle);
+            void Notice(ushort id) => notices.Add(OriginalTextRecovery.Read(image, id) +
+                (id is 0x2bd or 0x2be ? ItemName(admission.FailedContainer) : ""));
+            bool removed = items.Append(bag, handle, message: Notice);
             ushort[] effects = [];
             List<string> resistanceNotices = [];
             if (removed) effects = EquipmentRules.ApplyPlain(slot, item, world.Player.Data, items.Record(items.PlayerHandle), false,
@@ -1017,8 +1037,10 @@ public sealed class OpeningGameSession
                 notice => resistanceNotices.Add(PlayerExpiryQueue.FormatNotice(image, notice)), CombatDataRecovery.ReadResistanceMessages(image),
                 PlayerExpiryQueue.SupportsEquipmentImmediate, effect => PlayerExpiryQueue.ApplyEquipmentImmediate(world.Player.Data, image, items, effect, resistanceNotices.Add));
             else if (!items.InsertPlayer(slot, handle)) throw new InvalidDataException("Equipment restoration failed.");
-            Advance(ActionCostRules.ScaleRatio(100, Word(0x4d16), Word(0x4d14)));
-            return SnapshotCore((removed ? "Moved to your bag." : "Your bag cannot hold that equipment.") + string.Concat(effects.Select(id => " " + OriginalTextRecovery.Read(image, id))) + string.Concat(resistanceNotices.Select(text => " " + text)));
+            PublishTransferTail(new(handle, "bag", true, items.PlayerHandle, ItemStore.Word(items.Record(items.PlayerHandle), 36), true, true));
+            Advance(ActionCostRules.ScaleRatio(50, Word(0x4d16), Word(0x4d14)));
+            if (levels.HasNearbyInterruptEntity()) levels.AppendMessage(0x3f8);
+            return SnapshotCore(string.Join("\r\n", notices.Concat(effects.Select(id => OriginalTextRecovery.Read(image, id))).Concat(resistanceNotices)));
             });
         }
     }
@@ -1160,6 +1182,7 @@ public sealed class OpeningGameSession
             });
         }
     }
+    // Native fixed inventory sources share the hand-source selection branch.
     internal sealed record TransferTail(ushort Handle, string Destination, bool ReachedUiTail, ushort SourceOwner, ushort SourceCount, bool FromHand, bool TargetIsIcon);
     internal TransferTail? LastTransferTail { get; private set; }
     internal Action<TransferTail>? TransferTailObserver { get; set; }
@@ -2610,7 +2633,8 @@ public sealed class OpeningGameSession
             CurrencyRules.WalletTotal(wallet), wallet.Bank, merchant, bagItems.Select(handle =>
             {
                 byte[] item = items.Record(handle); bool canIdentify = CanIdentify(handle);
-                return new ItemView(handle, ItemName(handle), merchant is null || !CanSell(handle) ? 0 : SellPrice(handle), CanEquip(handle), CanSell(handle), false, null,
+                ushort[] equipmentSlots = AvailableEquipmentSlots(handle);
+                return new ItemView(handle, ItemName(handle), merchant is null || !CanSell(handle) ? 0 : SellPrice(handle), equipmentSlots.Length != 0, CanSell(handle), false, equipmentSlots,
                     canIdentify, canIdentify ? MerchantPricingRules.IdentificationFee(item[0]) : 0, (item[9] & 128) != 0);
             }).ToArray(),
             Enumerable.Range(0, 36).Where(index => world.Player.Data[0x63a + index * 12 + 4] is not (254 or 255))
