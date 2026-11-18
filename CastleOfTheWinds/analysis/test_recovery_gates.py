@@ -1856,6 +1856,32 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
             item['paintContract']['actualPainter']=False
             item['paintContract']['tierCDataRanges']=[]
         self.assertEqual(replay(quiet_native,quiet_managed)['paintComparison'],'declared-main-window')
+        with self.assertRaisesRegex(ValueError,'Public BEFORE paint-host provenance'):
+            namespace['_compare_public_step']('turn',dict(elapsed=1,stop=False),dict(before),expected_state=expected)
+
+    def test_shield_death_composition_retains_observed_paint_host(self):
+        source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
+        function=next(node for node in ast.parse(source).body if isinstance(node,ast.FunctionDef)
+                      and node.name=='compare_shield_finish_death')
+        host=dict(clientRect=[0,0,192,384],dirtyRects=[[0,0,32,32]],virtualResources=True)
+        data=bytearray(65536);struct.pack_into('<HH',data,0x4d14,100,100)
+        before=PaintHostState(dict(data=data.hex(),records={}),host)
+        after=PaintHostState(before,dict(host,dirtyRects=[]));calls=[]
+        def compare(operation,inputs,state,**kwargs):
+            calls.append(operation)
+            self.assertEqual(state.paint_host,host)
+            if operation=='queue-effect-insert':
+                self.assertEqual(struct.unpack_from('<H',bytes.fromhex(state['data']),0x4d0e)[0],6)
+                return dict(nativeState=PaintHostState(state,state.paint_host))
+            self.assertIs(kwargs['expected_state'],after)
+            self.assertEqual(kwargs['expected_messages'],['fatal'])
+            return dict(status='native-managed-public-match')
+        namespace=dict(globals(),compare_public_step=compare,http_request=lambda path:dict(state=after),
+                       death_comparisons=[],test_now='1993-08-07T14:22:09+00:00',print=lambda *a,**k:None)
+        exec(compile(ast.Module(body=[function],type_ignores=[]),'<actual-shield-death-composition>','exec'),namespace)
+        namespace['compare_shield_finish_death']('/api/games/test',dict(message='You feel protected!\r\nfatal',deathReason='fatal'),before)
+        self.assertEqual(calls,['queue-effect-insert','turn'])
+        self.assertEqual(before.paint_host,host)
 
     def test_campaign_comparison_preserves_gameplay_viewport_bounds(self):
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()

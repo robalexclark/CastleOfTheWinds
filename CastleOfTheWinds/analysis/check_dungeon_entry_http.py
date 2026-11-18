@@ -111,7 +111,7 @@ def compare_shield_finish_death(prefix,state,before):
     duration=(int.from_bytes(data[0x4d04:0x4d06],'little')+10)&0xffff
     finish_data=bytearray(data)
     finish_data[0x4d0e:0x4d10]=((int.from_bytes(data[0x4d0e:0x4d10],'little')+6)&0xffff).to_bytes(2,'little')
-    finish_state=dict(before,data=finish_data.hex())
+    finish_state=PaintHostState(dict(before,data=finish_data.hex()),getattr(before,'paint_host',None))
     inserted=compare_public_step('queue-effect-insert',{'arg0':0,'arg1':0,'parameter':0xfffa,
         'type':3,'duration':duration},finish_state,return_states=True)
     elapsed=max(1,(50*int.from_bytes(data[0x4d16:0x4d18],'little'))//
@@ -384,6 +384,8 @@ def _compare_public_step(operation,inputs,state,expected_state=None,expected_mes
                       else prepare_target_comparison_state(operation,inputs,state))
     effective_request={'operation':operation,'input':inputs,'state':comparison_state}
     paint_host=getattr(state,'paint_host',None)
+    if paint_host is None and getattr(expected_state,'paint_host',None) is not None:
+        raise ValueError('Public BEFORE paint-host provenance is missing')
     if paint_host is not None:
         comparison_state,paint_context=paint_comparison_context(comparison_state,paint_host)
         effective_request.update(state=comparison_state,paintContext=paint_context)
