@@ -1404,6 +1404,9 @@ class TurnDriverTest(unittest.TestCase):
             self.assertEqual(native.get('oracleContract'),'whole-native-1020:0ed0',
                              'A composed helper oracle cannot validate the whole transfer caller')
         managed = self.managed_step(managed_request or request)
+        if request.get('operation') in ('container-open', 'container-take'):
+            self.assertEqual(native['oracleContract'], managed['oracleContract'])
+            self.assertFalse(native['oracleContract']['wholeNativeCommand'])
         self.assertIsNone(managed['unsupported'])
         if request.get('operation') == 'item-use-command':
             self.assertTrue(native['oracleContract']['wholeInitialCommand'])

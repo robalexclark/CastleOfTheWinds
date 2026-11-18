@@ -439,7 +439,7 @@ internal static class TurnStepDriver
                     else if (operation == "item-drop") snapshot = ResolveQuantity(session.Drop(input.GetProperty("handle").GetUInt16()));
                     else
                     {
-                        snapshot = session.OpenContainer(input.GetProperty("container").GetUInt16());
+                        snapshot = session.BindContainerComponent(input.GetProperty("container").GetUInt16(), firstOpenTail: operation == "container-open");
                         if (operation == "container-take") snapshot = ResolveQuantity(session.TakeFromContainer(input.GetProperty("handle").GetUInt16()));
                     }
                 }
@@ -455,7 +455,8 @@ internal static class TurnStepDriver
                 if (free != 0) exported.Add(free, session.FreeObjectRecord);
                 return Result(session.Data.ToArray(), exported, session.NextHandle, 0,
                     saleMessages.Concat(snapshot?.Purchase is not null ? [] : snapshot?.Message.Split("\r\n", StringSplitOptions.RemoveEmptyEntries) ?? []).ToArray(), draws, evidenceReads,
-                    containerUnsupported, storyPage: snapshot?.Story?.Id, levelCaches: session.StepCachePayloads, inventoryTransferTail: session.LastTransferTail, quantityDialog: quantityDialog, purchaseDialog: purchaseDialog);
+                    containerUnsupported, storyPage: snapshot?.Story?.Id, levelCaches: session.StepCachePayloads, inventoryTransferTail: session.LastTransferTail, quantityDialog: quantityDialog, purchaseDialog: purchaseDialog,
+                    oracleContract: operation is "container-open" or "container-take" ? ContainerComponentContract(operation) : null);
             }
             if (request.TryGetProperty("operation", out var itemUseOperation) && itemUseOperation.GetString() is "item-use" or "item-use-selection" or "item-use-command")
             {
@@ -1078,10 +1079,19 @@ internal static class TurnStepDriver
         return new();
     }
 
+    static object ContainerComponentContract(string operation) => new
+    {
+        name = operation == "container-open" ? "headless-container-first-open-tail" : "container-transfer-helper-composition",
+        nativeEntry = operation == "container-open" ? "1028:0298 prologue ->03bf" : "1068:06d4 ->1068:0162 [restore0162 on failure] ->1058:10b8 ->1058:0bb0",
+        wholeNativeCommand = false,
+        scope = operation == "container-open" ? "Original first-open page6/flag tail only; native entry is patched to skip window creation." : "Already-open ordinary source; original remove/append/restore/scaled100/scheduler helpers only.",
+        excluded = "Native window creation, logical rows/selection, layout and whole1020:0ed0 caller; public window save/load has separate whole-window tests."
+    };
+
     static object Result(byte[] data, IReadOnlyDictionary<ushort, byte[]> records, ushort next,
         ushort result, IReadOnlyList<string> messages, List<object> draws, List<string> evidenceReads,
         string? unsupported = null, ushort? storyPage = null, object? levelCaches = null,
-        IReadOnlyList<string>? targetPrompts = null, IReadOnlyList<UseMenuView>? beforeUseMenu = null, object? inventoryTransferTail = null, IReadOnlyList<ItemView>? churchRemoveCurseTargets = null, object? quantityDialog = null, object? pendingSpellChoice = null, object? identifyDialog = null, object? removeCurseDialog = null, object? purchaseDialog = null, IReadOnlyList<object>? selectorQuestions = null, object? selectionConfirmation = null)
+        IReadOnlyList<string>? targetPrompts = null, IReadOnlyList<UseMenuView>? beforeUseMenu = null, object? inventoryTransferTail = null, IReadOnlyList<ItemView>? churchRemoveCurseTargets = null, object? quantityDialog = null, object? pendingSpellChoice = null, object? identifyDialog = null, object? removeCurseDialog = null, object? purchaseDialog = null, IReadOnlyList<object>? selectorQuestions = null, object? selectionConfirmation = null, object? oracleContract = null)
     {
         var state = new Dictionary<string, object?>
         {
@@ -1090,7 +1100,7 @@ internal static class TurnStepDriver
             ["nextHandle"] = next
         };
         if (levelCaches is not null) state["levelCaches"] = levelCaches;
-        return new { state, result, messages, randomDraws = draws, evidenceReads, unsupported, storyPage, targetPrompts, beforeUseMenu, inventoryTransferTail, churchRemoveCurseTargets, quantityDialog, pendingSpellChoice, identifyDialog, removeCurseDialog, purchaseDialog, selectorQuestions, selectionConfirmation,
+        return new { state, result, messages, randomDraws = draws, evidenceReads, unsupported, storyPage, targetPrompts, beforeUseMenu, inventoryTransferTail, churchRemoveCurseTargets, quantityDialog, pendingSpellChoice, identifyDialog, removeCurseDialog, purchaseDialog, selectorQuestions, selectionConfirmation, oracleContract,
             animationClockReads = animationClockReads.Value };
     }
 }

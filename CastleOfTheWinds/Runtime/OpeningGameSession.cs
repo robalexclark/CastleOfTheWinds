@@ -1177,6 +1177,21 @@ public sealed class OpeningGameSession
             if (AccessibleContainer(active)) ActivateContainer(active); else openContainers.Clear();
         }
     }
+    // Development component boundary used only by TurnStepDriver: the original
+    // headless oracle skips0298's HWND/row creation and observes its03bf tail,
+    // or binds an already-open source before the composed transfer helpers.
+    // Public OpenContainer always uses the real logical-window lifecycle below.
+    internal OpeningSnapshot BindContainerComponent(ushort handle, bool firstOpenTail)
+    {
+        lock (gate) return AtomicCommand(() =>
+        {
+            RequireInput();
+            if (!AccessibleContainer(handle)) throw new ArgumentException("Choose an accessible carried or ground container.", nameof(handle));
+            ActivateContainer(handle);
+            if (firstOpenTail) ContainerFirstOpen(handle);
+            return SnapshotCore("");
+        });
+    }
     public OpeningSnapshot OpenContainer(ushort handle)
     {
         lock (gate) return AtomicCommand(() =>

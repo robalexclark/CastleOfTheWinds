@@ -2099,6 +2099,13 @@ def step(request):
     if inventory_windows is not None:
         result_data['inventoryWindowState']=dict(destroyed=inventory_windows.destroyed,callbacks=window_callback_results,
             windows={str(handle):window for handle,window in inventory_windows.windows.items()},selectionChecks=inventory_selection_checks)
+    if operation in ('container-open', 'container-take'):
+        result_data['oracleContract'] = dict(
+            name='headless-container-first-open-tail' if operation == 'container-open' else 'container-transfer-helper-composition',
+            nativeEntry='1028:0298 prologue ->03bf' if operation == 'container-open' else '1068:06d4 ->1068:0162 [restore0162 on failure] ->1058:10b8 ->1058:0bb0',
+            wholeNativeCommand=False,
+            scope='Original first-open page6/flag tail only; native entry is patched to skip window creation.' if operation == 'container-open' else 'Already-open ordinary source; original remove/append/restore/scaled100/scheduler helpers only.',
+            excluded='Native window creation, logical rows/selection, layout and whole1020:0ed0 caller; public window save/load has separate whole-window tests.')
     if operation in ('merchant-sale', 'merchant-buy', 'inventory-transfer'):
         result_data['oracleContract'] = 'whole-native-1020:0ed0'
     if operation=='merchant-buy':
