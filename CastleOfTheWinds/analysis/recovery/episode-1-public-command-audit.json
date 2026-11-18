@@ -293,7 +293,16 @@
     "candidateParent": "591986b9",
     "wait": "Public action40 and browser Space/dot added in d16572c0; native/HTTP/DOM focused checks passed.",
     "freeHand": "Public command added in591986b9; native/HTTP/DOM and fresh-process persistence focused checks passed.",
-    "disarm": "Integrated candidate has native/managed/HTTP focused evidence and merged DOM target/cancel/modal/recovery checks; full canonical gate pending. Parent ledger status remains captured-only.",
-    "remainingCoverage": "Historical missing-capability list describes sourceCommit, not the current count. Other listed commands remain open; this is not an exhaustive internal-command audit."
+    "disarm": "Integrated in5cf66d34; native/managed/HTTP and merged DOM checks plus full canonical gate pass. Parent ledger remains captured-only; inherited trap-context and other named limits remain.",
+    "remainingCoverage": "Historical missing-capability list describes sourceCommit, not the current count. Other listed commands remain open; this is not an exhaustive internal-command audit.",
+    "canonicalValidation": {
+      "commit": "5cf66d343426aff58e96dfa929e58eea29c27dc0",
+      "aggregateSeconds": 448.172,
+      "budgetSeconds": 900,
+      "managedWorkerSeconds": 265.773,
+      "nativeWorkerSeconds": 542.745,
+      "sourceUnchanged": true,
+      "assembliesUnchanged": true
+    }
   }
 }
