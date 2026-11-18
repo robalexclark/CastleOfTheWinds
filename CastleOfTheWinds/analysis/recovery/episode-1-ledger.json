@@ -757,7 +757,12 @@
         "analysis/check_public_chapters.py",
         "analysis/check_play_controls.cjs",
         "wwwroot/play.js",
-        "Recovery/TurnStepDriver.cs"
+        "Recovery/TurnStepDriver.cs",
+        "evidence/ghidra/episode-1-phase-door/10a8_11bc-FUN_10a8_11bc.asm",
+        "evidence/ghidra/episode-1-phase-door/10a8_122c-FUN_10a8_122c.asm",
+        "evidence/ghidra/episode-1-phase-door/1040_0780-FUN_1040_0780.asm",
+        "evidence/ghidra/episode-1-phase-door/10a8_3854-FUN_10a8_3854.asm",
+        "evidence/ghidra/episode-1-phase-door/10a8_37cc-FUN_10a8_37cc.asm"
       ],
       "owningTests": [
         "HealingItemUseSelfTest",
@@ -775,7 +780,7 @@
         "analysis/check_play_controls.cjs"
       ],
       "missingOperations": [
-        "1068:1522 property dispatch beyond recovered synchronous kind1/2 immediate100/114/120/101/115/1..7/10/12..14/25/26/35..45/56/60..64/70..73/110..113 and nonmodal105 target producers plus recovered01e0 recovery indices0/12/14/27/30 and detection1/8/9 and levitation11 and Shield5/resistance18..22 plus immediate104 learning/126 Rune producers and kind5 A5/A6/91; other existing factory-profile producers remain partial, including other non-target105 producers4/25/26/32,103/106 progression and remaining timed callback families. CurePoison/Water/healing/mana/fear synchronous production admissions are replaced by descriptor-driven dispatch, not general entry completion.",
+        "1068:1522 property dispatch beyond recovered synchronous kind1/2 immediate100/114/120/101/115/1..7/10/12..14/25/26/35..45/56/60..64/70..73/110..113 and nonmodal105 target producers plus recovered01e0 recovery indices0/12/14/27/30 and detection1/8/9 and levitation11 and Shield5/resistance18..22 and Phase Door4 plus immediate104 learning/126 Rune producers and kind5 A5/A6/91; other existing factory-profile producers remain partial, including other non-target105 producers25/26/32,103/106 progression and remaining timed callback families. CurePoison/Water/healing/mana/fear synchronous production admissions are replaced by descriptor-driven dispatch, not general entry completion.",
         "1068:1522 arbitrary charged records with compound/modified effect lists beyond the original two-effect charged profile still require recovery; original table producer coverage does not prove every valid item record.",
         "Native1028:073e scans(item10 low nibble)*10 bytes from12 without a container special case; when that exceeds a logical item allocation, original DS-heap alias semantics remain unrecovered and refuse explicitly before use. No general original Use-menu lifecycle is claimed for that range.",
         "1068:163a\u201316ab cooldown order is recovered for the scoped synchronous/kind5 interpreter; other legacy profile producer integrations still require the shared loop: deadline>=clock branches164a/1651 to169e message0323 and then continues16d5 (not necessarily whole-command refusal); an expired deadline refreshes at1653\u2013166a before dispatch. This differs intentionally from1028:073e menu disabling only when deadline>clock. No general arbitrary timed-record Use claim is made.",
@@ -836,7 +841,10 @@
         "2026-11-17: blocking105/index10 now retains the native1030:019c resource131 modal return in the shared ordered1068:1522 interpreter. Descriptor writes/source4c28 precede selection; captured count/next index/messages/preceding target survive; selected source is reread live after1956 knowledge mutation before remaining effects, consumption and one caller time charge. Cancel resumes too. Native019c clears3d66 at01f8; Temple outer mode restoration remains separate. Whole-command1308 refreshes the Use mapping after a selected item; historical partial adapters retain their explicit headless menu contract. Existing actual0210 selector adapter is shared with Temple rather than replacing0708; strict native comparisons cover pending, selected source/other, kind1/2 consumption, repeated selectors, previous target, animation-before/after selection and ordered RNG. Pending driver draws observe a copy of the staged command buffer without publishing/flushing it; later unsupported effects still roll back complete state/references and discard listener draws. Existing property/animation105/10 negative inputs are now positive with selection/cancel; separate missing105/1 Light preserves late-failure coverage. Public HTTP/component save/restart and existing browser controls reuse the same endpoint; this is not campaign completion.",
         "Browser-control validation is now a canonical prerequisite; runner tests explicitly cover its failure propagation as well as unchanged source, native failure and timeout behavior. The initial mock-sequence failure at a230608e ran no gameplay and was corrected without runtime/input changes.",
         "The original contextual Reveal92->Identify regression now verifies supported pending/completed behavior on its same state; a separate105/1 preserves late mutation rollback. Native canonical19e4a25d exposed the stale unsupported-string assertion after managed all passed. No runtime/input replacement or mask was used; failed/terminated report remains preserved.",
-        "2026-11-17: ordered105/index17 now uses the shared blocking item selector with native1030:019c mode25. Native10a8:136c calls019c at137e, checks the returned record09&6==4 and ORs09 with7 at1396; it does not call1956, name/message/menu refresh or equipment recomputation. Selection/cancel resumes the same captured-count/live-source1068:1522 cursor; empty selection remains pending until cancelled. Strict actualresource131 native comparisons cover pending, source/other, cancel/empty, consumed kind1/2 sources, animation RNG and mixed Identify/RemoveCurse selectors (source4->5->7), with no byte masks or new fixtures. Public endpoint validates both cast ID and spell index and exposes native eligible carried items even when learned spell17 is absent; preselected learned/Temple APIs remain intact. Existing stacked-modeless-window refusal applies to both modal producers. This closes ordered item17, not scheduled world/player modal callers or general effect105."
+        "2026-11-17: ordered105/index17 now uses the shared blocking item selector with native1030:019c mode25. Native10a8:136c calls019c at137e, checks the returned record09&6==4 and ORs09 with7 at1396; it does not call1956, name/message/menu refresh or equipment recomputation. Selection/cancel resumes the same captured-count/live-source1068:1522 cursor; empty selection remains pending until cancelled. Strict actualresource131 native comparisons cover pending, source/other, cancel/empty, consumed kind1/2 sources, animation RNG and mixed Identify/RemoveCurse selectors (source4->5->7), with no byte masks or new fixtures. Public endpoint validates both cast ID and spell index and exposes native eligible carried items even when learned spell17 is absent; preselected learned/Temple APIs remain intact. Existing stacked-modeless-window refusal applies to both modal producers. This closes ordered item17, not scheduled world/player modal callers or general effect105.",
+        "Ordered immediate105/index4 now follows original1080:070a\u219210a8:01e0(0,Parameter),028e/028f\u219211bc:3854(disappear),122c destination RNG,1040:0780 position/visibility/room reveal, conditionalB6 4d1a bit0 cleanup,3854(appear), then inert1000:1e2e and the unchanged1522 loop/tail. OuterArg0/Arg1 are ignored; no learned/mana check, queue insertion or additional action cost occurs. The shared PhaseDoorRules/LevelWorld plan+commit math is reused without duplication. Exact IsPhaseDoorScroll production recognition and its dominated fallback are removed; charged arbitrary-record and scheduled105 boundaries remain unchanged.",
+        "For animationON/phase1 the ordered callback reuses the existing learned Phase32-frame renderer and immutable ItemUseProgress:16 disappearance batches precede destination RNG/position commit,16 appearance batches follow,4c28 source remains live until callback return, then subsequent descriptors and identification/consumption/cost run once. Phase2 orB6off performs the same relocation synchronously. Existing command-start checkpoints and buffered listener draws restore map/array identity/caches/casting/RNG on later genuine unintegrated105/25. Duplicate final-frame retries do not repeat RNG or time. No new item cursor or animation-clock input is introduced.",
+        "Native whole-item differential retains the existing3854 pixel-wrapper boundary: original37cc executes16 fixed64-pixel batches with pure1cb4 waits, no gameplay/RNG writes; actual Win16 pixel/timing and async poll-clock equivalence are NOT claimed. Native animation-clock calls remain0 under that declared partial oracle, while mixed2470 callbacks still receive explicit required samples. Development property tests cover kind1/2/5, canonical and noncanonical names/value/arguments/spare capacity,ON/OFF/retention,ordered scalar/heal/target/timed/Phase mixtures,cooldown equality/expiry and actualphase2 merchant state; existing exact4 negative inputs are preserved as positives with separate25 atomic controls. Parent status remains captured-only; no fixture,reservation,campaign or full arbitrary1522/window-lifecycle promotion."
       ],
       "notes": [
         "Public Chromium route 2026-11-10: a normal difficulty0 Phase Door character bought ordinary armor and gauntlets/bracers through the UI, reached generated area6 through public movement/stairs, picked up the factory-generated Potion and kind20/subtype1 parchment, and viewed story page2. The character then died to seven Kobold hits during Potion use while an actor was adjacent. No exact pre-use state or ordered RNG trace was captured, so this death is unclassified and is not regression evidence. To classify, capture the pre-use state and compare native item dispatch 1068:1522 plus scheduler callbacks 1058:0bb0; no fixture or held-out reservation was added.",
@@ -4315,7 +4323,13 @@
         "Recovery/PositionSelfTest.cs",
         "analysis/check_dungeon_entry_http.py",
         "evidence/ghidra/episode-1-timed-effects/1048_00ca-FUN_1048_00ca.asm",
-        "analysis/test_public_campaign_recording.py"
+        "analysis/test_public_campaign_recording.py",
+        "evidence/ghidra/episode-1-starter-casting/10a8_01e0-FUN_10a8_01e0.asm",
+        "evidence/ghidra/episode-1-phase-door/10a8_11bc-FUN_10a8_11bc.asm",
+        "evidence/ghidra/episode-1-phase-door/10a8_122c-FUN_10a8_122c.asm",
+        "evidence/ghidra/episode-1-phase-door/1040_0780-FUN_1040_0780.asm",
+        "evidence/ghidra/episode-1-phase-door/10a8_3854-FUN_10a8_3854.asm",
+        "evidence/ghidra/episode-1-phase-door/10a8_37cc-FUN_10a8_37cc.asm"
       ],
       "owningTests": [
         "analysis/test_effect_dispatch.py",
@@ -4329,7 +4343,7 @@
         "HealingItemUseSelfTest"
       ],
       "missingOperations": [
-        "Identify/RemoveCurse1030:019c inside timed world/player callbacks still needs its owning outer continuation; ordered item10/17 and existing staff/learned selection paths are connected. Remaining non-target01e0 producers4/25/26/32 and property compositions beyond current descriptor paths. Nonmodal target initial producer15set is integrated without item cursor; no full general105 claim.",
+        "Identify/RemoveCurse1030:019c inside timed world/player callbacks still needs its owning outer continuation; ordered item10/17 and existing staff/learned selection paths are connected. Remaining non-target01e0 producers25/26/32 and property compositions beyond current descriptor paths. Nonmodal target initial producer15set is integrated without item cursor; no full general105 claim.",
         "Scheduled player105 producer/expiry livequeue interaction and additional1000:1e96 phase0/unresolved merchant/window contexts; existing phase2 realmerchant-close/queuedreturn initialcommand is compared."
       ],
       "owner": "recovery-maintainer",
@@ -4359,7 +4373,10 @@
         "2026-11-17: shared ordered item105/10 now pauses at actual resource131 selector semantics and resumes1308/1522 after selection/cancel, preserving live source aliasing and caller tail. Actual native pending/complete callbacks compare whole game globals, heap, messages and ordered RNG with no new masks. Other105 callers/producers remain partial; dispatcher status stays captured-only. See e1-item-record-admission for scope and atomicity.",
         "Ordered item105/index17 RemoveCurse now shares the live modal item continuation with index10 while retaining its distinct mode25 filter and no-message/no-family-knowledge flag mutation. Native136c/actual0210 callbacks, source aliasing, cancel and caller tail compare strictly; no learned mana/time or equipment effects are invented. Other105 callers/producers retain captured-only status.",
         "The preceding-target -> ordered Remove Curse -> Heal -> target Cancel case matches native with unchanged clock and deferred032e=50. Original1038:04a4 case21 clears target state/emits207 without calling0bb0; no immediate target-cancel time charge is invented.",
-        "2026-11-17: learned Remove Curse17 now reuses the post-debit/casting-time selector continuation used by Identify. Native00e4 pays cost4 and advances600 before01e0->136c; interruption returns before selection, Cancel/selection adds no cost, and an empty selector is valid. Native actual019c/resource131 callbacks compare the full00e4 controller (not outerWNDPROC), including normal/empty/select/Cancel, mana0No/Yes (two overdraw RNG draws), and existing due-attacker interruption (four RNG draws, early50 time). The public nullable-target API opens mode25; existing preselected-target behavior remains supported. Shared selector applies only curse flags, not identification/name/menu/equipment effects. Timed world/player105 modal callers remain missing, so effect105 stays captured-only."
+        "2026-11-17: learned Remove Curse17 now reuses the post-debit/casting-time selector continuation used by Identify. Native00e4 pays cost4 and advances600 before01e0->136c; interruption returns before selection, Cancel/selection adds no cost, and an empty selector is valid. Native actual019c/resource131 callbacks compare the full00e4 controller (not outerWNDPROC), including normal/empty/select/Cancel, mana0No/Yes (two overdraw RNG draws), and existing due-attacker interruption (four RNG draws, early50 time). The public nullable-target API opens mode25; existing preselected-target behavior remains supported. Shared selector applies only curse flags, not identification/name/menu/equipment effects. Timed world/player105 modal callers remain missing, so effect105 stays captured-only.",
+        "Ordered immediate105/index4 now follows original1080:070a\u219210a8:01e0(0,Parameter),028e/028f\u219211bc:3854(disappear),122c destination RNG,1040:0780 position/visibility/room reveal, conditionalB6 4d1a bit0 cleanup,3854(appear), then inert1000:1e2e and the unchanged1522 loop/tail. OuterArg0/Arg1 are ignored; no learned/mana check, queue insertion or additional action cost occurs. The shared PhaseDoorRules/LevelWorld plan+commit math is reused without duplication. Exact IsPhaseDoorScroll production recognition and its dominated fallback are removed; charged arbitrary-record and scheduled105 boundaries remain unchanged.",
+        "For animationON/phase1 the ordered callback reuses the existing learned Phase32-frame renderer and immutable ItemUseProgress:16 disappearance batches precede destination RNG/position commit,16 appearance batches follow,4c28 source remains live until callback return, then subsequent descriptors and identification/consumption/cost run once. Phase2 orB6off performs the same relocation synchronously. Existing command-start checkpoints and buffered listener draws restore map/array identity/caches/casting/RNG on later genuine unintegrated105/25. Duplicate final-frame retries do not repeat RNG or time. No new item cursor or animation-clock input is introduced.",
+        "Native whole-item differential retains the existing3854 pixel-wrapper boundary: original37cc executes16 fixed64-pixel batches with pure1cb4 waits, no gameplay/RNG writes; actual Win16 pixel/timing and async poll-clock equivalence are NOT claimed. Native animation-clock calls remain0 under that declared partial oracle, while mixed2470 callbacks still receive explicit required samples. Development property tests cover kind1/2/5, canonical and noncanonical names/value/arguments/spare capacity,ON/OFF/retention,ordered scalar/heal/target/timed/Phase mixtures,cooldown equality/expiry and actualphase2 merchant state; existing exact4 negative inputs are preserved as positives with separate25 atomic controls. Parent status remains captured-only; no fixture,reservation,campaign or full arbitrary1522/window-lifecycle promotion."
       ],
       "notes": [
         "Architecture correction: nonmodal105 target producers do NOT suspend1068:1522 or retain an item descriptor cursor.070a:0b7e..0b89 passes only(0,Parameter) into01e0, ignoringArg0/Arg1; target arms07b4 set032a29/0830index/0098=6 and RETURN.1522:16cf clears4c28,16d5..16de continues captured/live descriptors; later target wins.16f3..175a identifies/consumes/refreshes immediately,175f branches on FINAL032a and178a stores scaled032e. Target0332 uses032e/0830, not sourceitem/parent. Generic ordered kind1/2/kind5 target15set shares existinghandlers; removed only superseded ConsumedTargetScrollRules productionbranch/CanUse term, retained recognizer/legacycomponenttests. Native070a/01e0 target initialcommand compares zeroMP/arbitrarynames/value/capacity14sparestorage/ignoredtupleargs, later scalar/scheduled/target/cooldownskip and realphase2Close+queuedreturn; kind5deferredcost50 vs potion100. ExplicitWholeInitialCommand=true/WholeTargetLifecycle=false remains for headless direct target/cancel composites. No browser workflow/general105 claim.",
@@ -7965,6 +7982,48 @@
         "Timed transfer selection uses the pre-time count before191c/0bb0; normal host exit follows actual scheduler return. A concrete session host callback runs before LevelTransition FreeWorld so no old-floor row owner is dereferenced after release. Target producer01e0 invokes the same exit at its native1e96(1) point before publishing032a; even with no Advance and elapsed deferred in032e, floor-root views close while pending target/time/items remain intact. Detached native component callers have no private view bindings and retain their named oracle scope.",
         "New durable original-native ground33\u2192double-click\u219234 proof preserves all heap records, first-open history, clock/RNG/queue, removes only the floor-root child and retains ground/owned siblings. A subsequent ordinary move compares allDS/heap/cache/allocator/messages/RNG without masks. Fresh-process HTTP regression covers ground Open\u2192Save without Pickup, one page6, reload/Take, Pickup retaining the now-carried child, movement and re-save. Managed regression additionally covers unresolved-cache atomic rollback/retry, pre-FreeWorld cleanup and ground-view\u2192ordered target item init with clock deferred and032e100. No campaign, fixture, reservation or general-status claim follows."
       ]
+    },
+    {
+      "id": "e1-disarm-trap",
+      "nativeSegment": "1040",
+      "nativeAddress": "0bf2",
+      "routine": "Disarm Trap target command and resolution",
+      "entryPoints": [
+        "1040:0bf2",
+        "1040:0d12"
+      ],
+      "callers": [
+        "1038:04a4 actions0x36/0x35/0x15",
+        "OpeningGameSession.BeginDisarm",
+        "OpeningGameSession.ResolveDisarm"
+      ],
+      "status": "captured-only",
+      "dependencies": [
+        "e1-calendar",
+        "e1-player-expiry",
+        "e1-world-expiry",
+        "e1-creatures"
+      ],
+      "evidenceReferences": [
+        "evidence/ghidra/episode-1-application-window-init/1000_019c-WNDPROC.c",
+        "analysis/recovery/episode-1-public-command-audit.json",
+        "evidence/ghidra/episode-1-pickup/1040_0d12-FUN_1040_0d12.asm"
+      ],
+      "owningTests": [
+        "analysis/test_turn_driver.py",
+        "DisarmSelfTest",
+        "analysis/check_public_chapters.py"
+      ],
+      "missingOperations": [
+        "1040:0d12 whole Disarm caller: independently reserved held-out arithmetic, scheduler interruption and queued trap continuation coverage remains unvalidated."
+      ],
+      "owner": "completion_audit",
+      "lastVerifiedCommit": "03615233",
+      "knownDivergences": [
+        "Browser target uses semantic map coordinates; original1058:01c2 viewport pixel cursor positioning is presentation-only. No dispatch generality promotion.",
+        "Existing1088:0b70 trap admission refuses a synthetic town-floor trap after critical Disarm failure; retained atomic refusal regression. Shipped fixed-floor8 critical paths are compared separately; no guard was removed."
+      ],
+      "notes": "Whole native1038:04a4 setup/resolve/cancel compared on finite development branches with strict gameplay, record and ordered-RNG equality; no held-out/general promotion. UI uses existing browser map targeting. Shared MoveCore now publishes leading trap/map notices once so outer queued callers retain them."
     }
   ]
 }

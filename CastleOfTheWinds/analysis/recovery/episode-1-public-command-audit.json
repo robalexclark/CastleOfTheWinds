@@ -1,0 +1,299 @@
+{
+  "schemaVersion": 1,
+  "episode": 1,
+  "sourceCommit": "03615233",
+  "executableSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "scope": "Finite shipped MENU and keyboard gameplay-command audit; excludes help/about and pixel layout. This is source analysis, not gameplay-completion or generality evidence. Shipped menus are finite; this is not an exhaustive audit of every keyboard or internal command vector.",
+  "resources": [
+    {
+      "name": "CASTLE",
+      "fileOffset": "0x86ad0",
+      "length": 720
+    },
+    {
+      "name": "INVENTORY",
+      "fileOffset": "0x86da0",
+      "length": 240
+    },
+    {
+      "name": "ZOOM",
+      "fileOffset": "0x86e90",
+      "length": 16
+    }
+  ],
+  "dispatchSources": [
+    "evidence/ghidra/episode-1-application-window-init/1000_019c-WNDPROC.c",
+    "1038:0000 keyboard dispatch",
+    "1038:04a4 player command dispatch"
+  ],
+  "missingPublicCapabilitiesAtSourceCommit": [
+    {
+      "command": "Disarm Trap",
+      "menuId": "0xc5",
+      "action": "0x36 ->0x35",
+      "native": "1040:0bf2 ->0d12",
+      "scope": "Target/cancel/time/success/failed trap-trigger lifecycle; implemented in this packet pending native validation."
+    },
+    {
+      "command": "Free Hand",
+      "menuId": "0xb8",
+      "action": "0x3a",
+      "native": "1038:0e2e",
+      "scope": "Take final floor item into empty hand without added time."
+    },
+    {
+      "command": "Examine",
+      "menuId": "0xa6",
+      "action": "0x19 ->0x1a",
+      "native": "1048:062a ->0674",
+      "scope": "Examine selected map target."
+    },
+    {
+      "command": "Sort Pack",
+      "menuId": "0xb6",
+      "native": "1068:1b7c ->1bd8",
+      "scope": "Native inventory ordering."
+    },
+    {
+      "command": "Name Object",
+      "menuId": "0xbb",
+      "native": "1028:143a ->1236",
+      "scope": "Dialog132 custom item-name allocation."
+    },
+    {
+      "command": "Review Story",
+      "menuId": "0xcf",
+      "native": "1030:2930",
+      "scope": "Resource13d seen descriptions/background; current story-close is not review."
+    },
+    {
+      "command": "Character details/edit name",
+      "menuId": "0xbc",
+      "native": "1030:1b90 ->1be6",
+      "scope": "Resource135 name/fullXP/nextthreshold/weight/bulk/armor/speed; custom-icon pixels excluded."
+    },
+    {
+      "command": "Options",
+      "menuId": "0xd3",
+      "native": "1030:2a40",
+      "scope": "Resource13e StopRunningOnSpecialSites affects gameplay; visual/toolbar options are presentation."
+    },
+    {
+      "command": "Customize spell menu",
+      "menuId": "0xd1",
+      "native": "1030:27ca",
+      "scope": "Resource13b ten spell keys; generic public casting already exists."
+    },
+    {
+      "command": "Wait",
+      "keys": [
+        "Space",
+        "."
+      ],
+      "action": "0x28",
+      "native": "1038:068a ->1058:0bb0",
+      "scope": "One raw50 stop-on-activity wait; no repeated run assumption."
+    },
+    {
+      "command": "Continuous Run",
+      "keys": [
+        "H",
+        "J",
+        "K",
+        "L",
+        "Y",
+        "U",
+        "B",
+        "N"
+      ],
+      "action": "0x2b..0x32",
+      "native": "1038:0000 /1058:0ff6",
+      "scope": "Repeat lifecycle DS0330/0332 plus StopRunningOnSpecialSites; single HTTP action43..50 is insufficient."
+    }
+  ],
+  "existingPublicCommandFamilies": [
+    "New/load/saveAs",
+    "Walking/melee/stairs",
+    "Get/Search/doors",
+    "Rest health/mana",
+    "Known spell casting and learning",
+    "Item use",
+    "Inventory/equipment/merchant/temple/bank",
+    "Current map and current story pages"
+  ],
+  "unsettledPresentationBoundary": [
+    "Map menu0xae/action0x37 and exit0xad/action0x38: current browser fullmap conveys information; native display-only equivalence not independently established."
+  ],
+  "excludedMenus": [
+    "Help/about/highscore",
+    "Window arrangement and pixel geometry"
+  ],
+  "warning": "Existing green suites do not prove complete command coverage; statuses describe sourceCommit, not concurrent changes.",
+  "concurrentVerifiedUpdates": {
+    "sourceCommit": "591986b9",
+    "covered": [
+      "Free Hand",
+      "Wait"
+    ],
+    "Disarm": "candidate only, not merged"
+  },
+  "disarmInstructionEvidence": {
+    "segment": "1040",
+    "targetRange": "0bf2..0d0f",
+    "targetFileOffset": "0x1a642",
+    "resolutionRange": "0d12..0eb0",
+    "resolutionFileOffset": "0x1a762",
+    "resolutionAssembly": "evidence/ghidra/episode-1-pickup/1040_0d12-FUN_1040_0d12.asm",
+    "neighborSearch": "1058:0874..08fb, file0x1f664",
+    "comparisonBoundary": "1038:04a4 actions36/35/15; includes scheduled critical-failure movement. Native1058:0066 semantic mouse input and USER SETCURSORPOS are harness input/presentation boundaries only."
+  },
+  "gameplayMenuInventory": [
+    {
+      "id": "75",
+      "name": "New",
+      "coverage": "public"
+    },
+    {
+      "id": "74",
+      "name": "Load",
+      "coverage": "public covered save formats"
+    },
+    {
+      "id": "cd",
+      "name": "Save",
+      "coverage": "public Save As stream"
+    },
+    {
+      "id": "65",
+      "name": "Save As",
+      "coverage": "public"
+    },
+    {
+      "id": "d3",
+      "name": "Options",
+      "coverage": "missing native gameplay option settings"
+    },
+    {
+      "id": "cf",
+      "name": "Review Story",
+      "coverage": "missing"
+    },
+    {
+      "id": "bc",
+      "name": "Character",
+      "coverage": "partial public stats; name/full detail missing"
+    },
+    {
+      "id": "68",
+      "name": "Inventory",
+      "coverage": "public logical inventory"
+    },
+    {
+      "id": "ae",
+      "name": "Map",
+      "coverage": "public current map; native overlay boundary unverified"
+    },
+    {
+      "id": "6a",
+      "name": "Spellbook",
+      "coverage": "public known spell list and cast"
+    },
+    {
+      "id": "d1",
+      "name": "Customize Spell Menu",
+      "coverage": "missing key assignment"
+    },
+    {
+      "id": "76",
+      "name": "Activate",
+      "coverage": "public item Use; native dynamic77..90"
+    },
+    {
+      "id": "a5",
+      "name": "Get",
+      "coverage": "public"
+    },
+    {
+      "id": "a6",
+      "name": "Examine",
+      "coverage": "missing"
+    },
+    {
+      "id": "b8",
+      "name": "Free Hand",
+      "coverage": "covered in canonical591986b9"
+    },
+    {
+      "id": "a4",
+      "name": "Search",
+      "coverage": "public"
+    },
+    {
+      "id": "c5",
+      "name": "Disarm Trap",
+      "coverage": "this candidate"
+    },
+    {
+      "id": "b9",
+      "name": "Rest Until Healed",
+      "coverage": "public"
+    },
+    {
+      "id": "d5",
+      "name": "Sleep To Recover Mana",
+      "coverage": "public"
+    },
+    {
+      "id": "c6",
+      "name": "Open Door",
+      "coverage": "public"
+    },
+    {
+      "id": "c7",
+      "name": "Close Door",
+      "coverage": "public"
+    },
+    {
+      "id": "a2",
+      "name": "Up",
+      "coverage": "public"
+    },
+    {
+      "id": "a3",
+      "name": "Down",
+      "coverage": "public"
+    },
+    {
+      "id": "b1",
+      "name": "Exit Inventory",
+      "coverage": "public logical pane close"
+    },
+    {
+      "id": "b6",
+      "name": "Sort Pack",
+      "coverage": "missing"
+    },
+    {
+      "id": "bb",
+      "name": "Name Object",
+      "coverage": "missing"
+    },
+    {
+      "id": "c4",
+      "name": "Open Container",
+      "coverage": "public"
+    },
+    {
+      "id": "ad",
+      "name": "Exit Map",
+      "coverage": "browser presentation boundary"
+    }
+  ],
+  "integrationUpdate": {
+    "candidateParent": "591986b9",
+    "wait": "Public action40 and browser Space/dot added in d16572c0; native/HTTP/DOM focused checks passed.",
+    "freeHand": "Public command added in591986b9; native/HTTP/DOM and fresh-process persistence focused checks passed.",
+    "disarm": "Integrated candidate has native/managed/HTTP focused evidence and merged DOM target/cancel/modal/recovery checks; full canonical gate pending. Parent ledger status remains captured-only.",
+    "remainingCoverage": "Historical missing-capability list describes sourceCommit, not the current count. Other listed commands remain open; this is not an exhaustive internal-command audit."
+  }
+}

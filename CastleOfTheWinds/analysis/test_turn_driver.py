@@ -262,6 +262,77 @@ class TurnDriverTest(unittest.TestCase):
                 native,_=self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7,animationClockCentiseconds=list(range(0,102400,100)))))
                 self.assertEqual(native['nativeDrawingCalls'],1 if effect in (92,95) or effect==93 and param==1 else 0)
 
+    def test_ordered_phase_door_producer_uses_properties_not_scroll_profile(self):
+        state,handle=self.inventory_transfer_state(1,2)
+        state=step(dict(operation='inventory-transfer',state=state,input=dict(handle=handle,destination='hand')))['state']
+        state=dict(state,records=dict(state['records']));data=bytearray.fromhex(state['data'])
+        struct.pack_into('<H',data,0xb6,0);struct.pack_into('<H',data,0x4d00,0)
+        raw=bytearray.fromhex(state['records'][str(handle)])[:12]+bytearray(10)
+        raw[10]=0x11;struct.pack_into('<I',raw,2,0x89abcdef)
+        struct.pack_into('<5H',raw,12,0x1069,123,4,0xffff,0x9876)
+        state['data']=data.hex();state['records'][str(handle)]=raw.hex()
+        native,_=self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
+        self.assertEqual(native['nativeAnimationClockCalls'],0)
+        self.assertEqual(native['nativeEffectDispatches'],[105])
+        self.assertNotIn(str(handle),native['state']['records'])
+
+    def test_ordered_phase_door_valid_property_variants_animation_and_retention(self):
+        for kind,subtype in ((1,2),(2,6),(2,8),(5,10)):
+            source,handle=self.inventory_transfer_state(kind,subtype)
+            source=step(dict(operation='inventory-transfer',state=source,input=dict(handle=handle,destination='hand')))['state']
+            for animation in (0,1):
+                for consume in (False,True):
+                    with self.subTest(kind=kind,subtype=subtype,animation=animation,consume=consume):
+                        state=dict(source,records=dict(source['records']));data=bytearray.fromhex(state['data'])
+                        struct.pack_into('<H',data,0xb6,animation);struct.pack_into('<H',data,0x4d00,0)
+                        raw=bytearray.fromhex(state['records'][str(handle)])[:12]+bytearray([0x5a]*140)
+                        raw[10]=0xe1;raw[8]=(0x44 if kind in (1,2) else 4)|(16 if consume else 0)
+                        struct.pack_into('<I',raw,2,0xabcdef01)
+                        if kind in (1,2):
+                            name=state['nextHandle'];state['nextHandle']+=2;state['records'][str(name)]=b'A noncanonical Phase Door item\0'.hex();struct.pack_into('<H',raw,6,name)
+                        struct.pack_into('<5H',raw,12,0x1069,65535,4,0xffff,0x9876)
+                        state['data']=data.hex();state['records'][str(handle)]=raw.hex()
+                        native,managed=self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
+                        after=bytes.fromhex(native['state']['data'])
+                        self.assertEqual(native['nativeAnimationClockCalls'],0)
+                        self.assertEqual(native['nativeDrawingCalls'],2) # Two3854 entries; pixels/waits remain the declared presentation boundary.
+                        self.assertGreater(len(native['randomDraws']),0)
+                        self.assertNotEqual(after[0x4d1c:0x4d1e],data[0x4d1c:0x4d1e])
+                        self.assertEqual(struct.unpack_from('<I',after,0x3cfa)[0]-struct.unpack_from('<I',data,0x3cfa)[0],50 if kind==5 else 100)
+                        self.assertEqual(after[0x4d00:0x4d02],bytes(2))
+                        self.assertEqual(str(handle) in native['state']['records'],not consume)
+                        if not consume:self.assertEqual(native['state']['records'][str(handle)],raw.hex())
+
+    def test_ordered_phase_door_mixtures_cooldown_and_real_merchant(self):
+        cases=[('scalar-before',[(3,1),(105,4)]),('scalar-after',[(105,4),(3,1)]),('twice',[(105,4),(105,4)]),
+               ('heal-before',[(100,20),(105,4)]),('heal-after',[(105,4),(100,20)]),
+               ('target-before',[(105,3),(105,4)]),('target-after',[(105,4),(105,3)]),
+               ('scheduled-before',[(0x8023,65535),(105,4)]),('scheduled-after',[(105,4),(0x8023,65535)]),
+               ('cooldown-equal',[(0x4069,4),(3,1)]),('cooldown-expired',[(0x4069,4),(3,1)])]
+        source,handle=self.inventory_transfer_state(1,2)
+        source=step(dict(operation='inventory-transfer',state=source,input=dict(handle=handle,destination='hand')))['state']
+        for label,effects in cases:
+            with self.subTest(case=label):
+                state=dict(source,records=dict(source['records']));data=bytearray.fromhex(state['data']);struct.pack_into('<H',data,0xb6,1)
+                raw=bytearray.fromhex(state['records'][str(handle)])[:12]+bytearray(10*len(effects));raw[10]=(len(effects)<<4)|len(effects)
+                for i,(effect,param) in enumerate(effects):
+                    struct.pack_into('<5H',raw,12+i*10,0x1000|effect,40 if effect&0x8000 else 4,param,8 if effect==100 else 0xffff,0)
+                    if effect&0x4000:struct.pack_into('<I',raw,18+i*10,struct.unpack_from('<I',data,0x3cfa)[0]-(label=='cooldown-expired'))
+                state['data']=data.hex();state['records'][str(handle)]=raw.hex();inputs=dict(selectionIndex=7)
+                if 'heal' in label:inputs['animationClockCentiseconds']=[0,100]
+                native,_=self.compare(dict(operation='item-use-command',state=state,input=inputs))
+                self.assertEqual(native['nativeAnimationClockCalls'],2 if 'heal' in label else 0)
+                if label=='cooldown-equal':self.assertEqual(native['randomDraws'],[])
+                if label.startswith('target'):
+                    self.assertEqual(bytes.fromhex(native['state']['data'])[0x3cfa:0x3cfe],data[0x3cfa:0x3cfe])
+                    self.assertFalse(native['oracleContract']['wholeTargetLifecycle'])
+        shop,handle=self.junk_sale_state(kind=2,subtype=6,shop=0)
+        shop=step(dict(operation='inventory-transfer',state=shop,input=dict(handle=handle,destination='hand')))['state']
+        shop=dict(shop,records=dict(shop['records']));raw=bytearray.fromhex(shop['records'][str(handle)]);struct.pack_into('<HH',raw,18,0xffff,0xabcd)
+        shop['records'][str(handle)]=raw.hex();native,_=self.compare(dict(operation='item-use-command',state=shop,input=dict(selectionIndex=7)))
+        self.assertEqual(bytes.fromhex(native['state']['data'])[0x4eb6],2)
+        self.assertEqual(bytes.fromhex(native['state']['data'])[0x5ae:0x5b0],bytes.fromhex(shop['data'])[0x5ae:0x5b0])
+
     def test_ordered_shield_and_resistance_producers_match_whole_native_use(self):
         scenarios=((7,0,0),(65535,32767,0),(65526,65535,0),(1,1,1))
         for kind,subtype in ((1,2),(2,8)):
@@ -543,8 +614,12 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(refused['randomDraws'],[]);self.assertEqual(refused['messages'],[])
         recovered,_=self.compare(dict(operation='item-use-command',state=shield,input=dict(selectionIndex=7,animationClockCentiseconds=[0,100])))
         self.assertEqual(recovered['nativeAnimationClockCalls'],2)
-        # Separate actual105/4 Phase Door remains unintegrated in the ordered caller.
+        # Preserve the exact former105/4 input as a whole-command Phase Door positive.
         struct.pack_into('<H',unknown_raw,26,4)
+        phase=dict(candidate,records=dict(candidate['records'],**{str(handle):unknown_raw.hex()}))
+        self.compare(dict(operation='item-use-command',state=phase,input=dict(selectionIndex=7)))
+        # Separate actual105/25 Teleport remains unintegrated in the ordered caller.
+        struct.pack_into('<H',unknown_raw,26,25)
         unknown=dict(candidate,records=dict(candidate['records'],**{str(handle):unknown_raw.hex()}))
         refused=self.managed_step(dict(operation='item-use-selection',state=unknown,input=dict(selectionIndex=7)))
         self.assertIn('1080:070a',refused['unsupported'])
@@ -1517,6 +1592,8 @@ class TurnDriverTest(unittest.TestCase):
             native = step(request)
         finally:
             DENY_EVIDENCE_WRITES = False
+        if request.get('operation') == 'player-disarm':
+            self.assertEqual(native['oracleContract'],'whole-native-1038:04a4-disarm-36-35-15')
         if request.get('operation') == 'item-use':
             self.assertEqual(native['oracleContract'], turn_driver.ITEM_USE_ORACLE_CONTRACT)
             self.assertFalse(native['oracleContract']['wholeNativeCommand'])
@@ -1528,6 +1605,7 @@ class TurnDriverTest(unittest.TestCase):
             self.assertEqual(native['oracleContract'], managed['oracleContract'])
             self.assertFalse(native['oracleContract']['wholeNativeCommand'])
         self.assertIsNone(managed['unsupported'])
+        if request.get("operation") == "player-disarm": self.assertEqual(native["disarmTarget"],managed["disarmTarget"])
         if request.get('operation') == 'item-use-command':
             self.assertTrue(native['oracleContract']['wholeInitialCommand'])
             if 'target' in request['input'] or request['input'].get('cancel'):
@@ -4596,6 +4674,163 @@ class TurnDriverTest(unittest.TestCase):
         for index, trace in enumerate(self.traces):
             with self.subTest(index=index, species=trace['species']):
                 self.compare(dict(state=trace['before'], input=dict(elapsed=trace['elapsed'], stop=trace['stop'])))
+
+    def disarm_state(self, terrain=0x22, dexterity=72, level=1, seed=1, kind=1, dungeon=False):
+        if dungeon:
+            source=step(dict(operation="construct-fixed-state",input=dict(attributes=[45]*4,difficulty=0,seed=0x12345678,area=8,entry=0,localDateTime="1993-08-07T14:22:09+00:00")))["state"]
+            state=dict(source,records=dict(source["records"]))
+            data=bytes.fromhex(state["data"]);clock=struct.unpack_from("<I",data,0x3cfa)[0]
+            registry_handle=struct.unpack_from("<H",data,0x4eba)[0]
+            registry=bytes.fromhex(state["records"][str(registry_handle)]) if registry_handle else bytes(4)
+            for i in range(struct.unpack_from("<H",registry)[0]):
+                handle=struct.unpack_from("<H",registry,4+i*2)[0];raw=bytearray.fromhex(state["records"][str(handle)])
+                struct.pack_into("<I",raw,14,clock+100000);state["records"][str(handle)]=raw.hex()
+        else:state,_=self.inventory_transfer_state()
+        state=dict(state,records=dict(state['records']))
+        data=bytearray.fromhex(state['data'])
+        # Native dungeon fixture ends at construction; declare the ordinary gameplay host context.
+        struct.pack_into("<H",data,0x5ae,65535);data[0x4eb6]=1
+        x,y=data[0x4d1d]+1,data[0x4d1c]
+        cell=0xce2+(y*64+x)*3
+        index=next(index for index in range(1,256) if struct.unpack_from('<H',data,0x4960+index*2)[0]==0)
+        handle=state['nextHandle'];state['nextHandle']+=2
+        state['records'][str(handle)]=bytes((0,0,0,0,kind,0,0,0)).hex()
+        struct.pack_into('<H',data,0x4960+index*2,handle)
+        data[cell:cell+3]=bytes((terrain,1,index))
+        data[0x4cef]=dexterity&255;struct.pack_into('<H',data,0x4d04,level)
+        struct.pack_into('<I',data,0x4eb2,seed)
+        state['data']=data.hex()
+        return state,[x,y],cell,index
+
+    def test_disarm_whole_target_lifecycle_and_valid_outcomes(self):
+        for terrain in (0x22,0x3d,0xa1):
+            state,target,cell,index=self.disarm_state(terrain=terrain)
+            for stage in ('begin','cancel','resolve'):
+                with self.subTest(terrain=terrain,stage=stage):
+                    native,managed=self.compare(dict(operation='player-disarm',state=state,input=dict(stage=stage,target=target)))
+                    after=bytes.fromhex(native['state']['data'])
+                    if stage!='resolve':self.assertEqual(native['randomDraws'],[])
+                    if stage=='resolve':self.assertEqual(after[cell],{0x22:1,0x3d:2,0xa1:3}[terrain])
+        state,target,cell,index=self.disarm_state()
+        data=bytes.fromhex(state['data']);player=[data[0x4d1d],data[0x4d1c]]
+        for point in (player,[player[0]+2,player[1]],[player[0],player[1]+1]):
+            with self.subTest(refused_target=point):
+                native,managed=self.compare(dict(operation='player-disarm',state=state,input=dict(target=point)))
+                self.assertEqual(native['randomDraws'],[])
+                self.assertEqual(bytes.fromhex(native['state']['data'])[0x3cfa:0x3cfe],data[0x3cfa:0x3cfe])
+
+    def test_disarm_unsigned_threshold_failure_trigger_and_experience_continuations(self):
+        # Predetermined branch inputs, not held-out reservations or admission seeds.
+        # Draws derive from the original LCG; no state is selected from campaign outcomes.
+        seeds={draw:next(seed for seed in range(65536) if ((((seed*69069+1)&0xffffffff)>>16)*100)>>16==draw) for draw in (0,1,30,31,94,95,99)}
+        cases=[(-3,1,0),(-3,1,1),(0,1,30),(0,1,31),(0,1,94),(0,1,95),(0,1,99),(127,65535,0)]
+        for dexterity,level,draw in cases:
+            with self.subTest(dexterity=dexterity,level=level,draw=draw):
+                state,target,cell,index=self.disarm_state(dexterity=dexterity,level=level,seed=seeds[draw],dungeon=draw>=95)
+                native,managed=self.compare(dict(operation='player-disarm',state=state,input=dict(target=target)))
+                self.assertEqual(native['randomDraws'][0]['value'],draw)
+                after=bytes.fromhex(native['state']['data'])
+                threshold=(int(dexterity/2)+30+level)&65535
+                if threshold>draw:self.assertEqual(after[cell],1)
+                elif draw<=94:self.assertEqual(after[cell],0x22)
+                else:
+                    self.assertEqual([after[0x4d1d],after[0x4d1c]],target)
+                    self.assertGreater(len(native['randomDraws']),1)
+        for queued in (False,True):
+            for choices in (None,[0]):
+                with self.subTest(scheduler_xp=queued,choices=choices):
+                    state,target,cell,index=self.disarm_state()
+                    data=bytearray.fromhex(state['data'])
+                    struct.pack_into('<HII',data,0x4d04,1,0 if queued else 19,0)
+                    for spell in range(36):data[0x63a+spell*12+4]=255
+                    if queued:struct.pack_into('<5H',data,0x4de0,1,103,0,0,0)
+                    state['data']=data.hex();inputs=dict(target=target)
+                    if choices is not None:inputs['spellChoices']=choices
+                    native,managed=self.compare(dict(operation='player-disarm',state=state,input=inputs))
+                    self.assertEqual(native['pendingSpellChoice'],managed['pendingSpellChoice'])
+                    after=bytes.fromhex(native['state']['data'])
+                    self.assertEqual(struct.unpack_from('<H',after,0x32a)[0],0x35 if choices is None else 0)
+                    self.assertEqual(after[cell],0x22 if queued else 1)
+
+    def test_disarm_preserves_retained_object_and_interrupts_before_roll(self):
+        state,target,cell,index=self.disarm_state()
+        data=bytes.fromhex(state['data']);handle=struct.unpack_from('<H',data,0x4960+index*2)[0]
+        trap=bytearray.fromhex(state['records'][str(handle)]);trap[4]|=128
+        for offset in (0,2):
+            source_index=next(i for i in range(1,256) if i!=index and (h:=struct.unpack_from('<H',data,0x4960+i*2)[0]) and struct.unpack_from('<H',bytes.fromhex(state['records'][str(h)]),offset)[0])
+            source_handle=struct.unpack_from('<H',data,0x4960+source_index*2)[0];old=bytearray.fromhex(state['records'][str(source_handle)])
+            trap[offset:offset+2]=old[offset:offset+2];old[offset:offset+2]=bytes(2);state['records'][str(source_handle)]=old.hex()
+        actor=struct.unpack_from('<H',trap)[0];raw=bytearray.fromhex(state['records'][str(actor)]);raw[22:24]=bytes((target[1],target[0]));state['records'][str(actor)]=raw.hex()
+        trap[5]=4;trap[6:8]=bytes((23,42));state['records'][str(handle)]=trap.hex()
+        # Zero observation radius is a valid blindness state; the retained adjacent actor is not detected by0fe0.
+        data=bytearray(data);struct.pack_into('<H',data,0x4d20,0);state['data']=data.hex()
+        native,_=self.compare(dict(operation='player-disarm',state=state,input=dict(target=target)))
+        expected=bytes(trap[:4])+bytes((128,))+bytes(trap[5:])
+        self.assertEqual(bytes.fromhex(native['state']['records'][str(handle)]),expected)
+        for health in (1,100):
+            state,target,cell,index=self.disarm_state();data=bytearray.fromhex(state['data']);clock=struct.unpack_from('<I',data,0x3cfa)[0]
+            struct.pack_into('<H',data,0x4cfc,health)
+            registry=bytes.fromhex(state['records'][str(struct.unpack_from('<H',data,0x4eba)[0])])
+            for i in range(struct.unpack_from('<H',registry)[0]):
+                actor=struct.unpack_from('<H',registry,4+i*2)[0];raw=bytearray.fromhex(state['records'][str(actor)])
+                struct.pack_into('<I',raw,14,clock+1);state['records'][str(actor)]=raw.hex()
+            actor=struct.unpack_from('<H',registry,4)[0]
+            raw=bytearray.fromhex(state['records'][str(actor)]);raw[22:24]=bytes((target[1],target[0]));state['records'][str(actor)]=raw.hex()
+            for other_index in range(1,256):
+                other_handle=struct.unpack_from('<H',data,0x4960+other_index*2)[0]
+                if not other_handle:continue
+                obj=bytearray.fromhex(state['records'][str(other_handle)])
+                if struct.unpack_from('<H',obj)[0]==actor:obj[:2]=bytes(2);state['records'][str(other_handle)]=obj.hex()
+            trap_handle=struct.unpack_from('<H',data,0x4960+index*2)[0];obj=bytearray.fromhex(state['records'][str(trap_handle)])
+            struct.pack_into('<H',obj,0,actor);state['records'][str(trap_handle)]=obj.hex();struct.pack_into('<H',data,0x4d20,1)
+            state['data']=data.hex()
+            native,_=self.compare(dict(operation='player-disarm',state=state,input=dict(target=target)))
+            turn,_=self.compare(dict(operation='turn',state=state,input=dict(elapsed=600,stop=True)))
+            self.assertEqual(turn['result'],0)
+            self.assertEqual(native['randomDraws'],turn['randomDraws'])
+            self.assertEqual(bytes.fromhex(native['state']['data'])[cell],0x22)
+            self.assertIn('interrupt',native['messages'][-1].lower())
+
+    def test_disarm_town_trap_dependency_refuses_atomically(self):
+        # Retain the development counterexample:1088:0b70 is not admitted on town floors.
+        # Disarm itself is recovered, but this existing trap dependency is not general.
+        seed=next(seed for seed in range(65536) if ((((seed*69069+1)&0xffffffff)>>16)*100)>>16==95)
+        state,target,cell,index=self.disarm_state(dexterity=0,seed=seed)
+        request=dict(operation='player-disarm',state=state,input=dict(target=target))
+        native=step(request);managed=self.managed_step(request)
+        self.assertIn('trap or its destination',managed['unsupported'])
+        self.assertIn('set off',native['messages'][1].lower())
+        before=bytes.fromhex(state['data']);after=bytes.fromhex(managed['state']['data'])
+        self.assertEqual(before[0xce2:0x3ce2],after[0xce2:0x3ce2])
+        self.assertEqual(before[0x3cfa:0x3cfe],after[0x3cfa:0x3cfe])
+        self.assertEqual(before[0x4cfc:0x4d04],after[0x4cfc:0x4d04])
+        self.assertEqual(before[0x4eb2:0x4eb6],after[0x4eb2:0x4eb6])
+        self.assertEqual(managed['randomDraws'],[])
+        self.assertEqual(struct.unpack_from('<H',after,0x32a)[0],0x35)
+        pending=self.managed_step(dict(operation='player-disarm',state=state,input=dict(stage='begin')))
+        self.assertEqual(managed['state'],pending['state'])
+
+    def test_disarm_initial_target_priority_visibility_and_cursor(self):
+        for scenario in ('priority','cursor','hidden-cursor','hidden-first','all-hidden','none','self'):
+            state,east,cell,index=self.disarm_state();data=bytearray.fromhex(state['data'])
+            player=[data[0x4d1d],data[0x4d1c]];north=[player[0],player[1]-1]
+            target_cell=0xce2+(north[1]*64+north[0])*3
+            other=next(i for i in range(1,256) if struct.unpack_from('<H',data,0x4960+i*2)[0]==0)
+            handle=state['nextHandle'];state['nextHandle']+=2;state['records'][str(handle)]=bytes((0,0,0,0,1,0,0,0)).hex()
+            struct.pack_into('<H',data,0x4960+other*2,handle);data[target_cell:target_cell+3]=bytes((0x3d,1,other))
+            inputs=dict(stage='begin');expected=east
+            if scenario in ('cursor','hidden-cursor'):inputs['cursor']=north;expected=north
+            if scenario=='hidden-cursor':data[target_cell+1]|=16
+            if scenario in ('hidden-first','all-hidden'):data[cell+1]|=16;expected=north
+            if scenario=='all-hidden':data[target_cell+1]|=16;expected=player
+            if scenario=='none':data[cell]=1;data[target_cell]=1;expected=player
+            if scenario=='self':
+                own=0xce2+(player[1]*64+player[0])*3;data[own:own+3]=data[cell:cell+3];data[cell:cell+3]=bytes((1,0,0));inputs['cursor']=player;expected=player
+            state['data']=data.hex()
+            with self.subTest(scenario=scenario):
+                native,_=self.compare(dict(operation='player-disarm',state=state,input=inputs))
+                self.assertEqual(native['disarmTarget'],expected)
+                self.assertEqual(native['randomDraws'],[])
 
     def test_player_door_actions_compare_native_routines_and_scaled_scheduler(self):
         trace = self.troll_traces[0]

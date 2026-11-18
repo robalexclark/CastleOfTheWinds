@@ -382,6 +382,9 @@ def step(request):
         # stdlib-only boundary is used by the public comparison projection.
         transfer_context = inventory_transfer_context(request['state'], request['input'])
         request = dict(request, state=apply_inventory_transfer_context(request['state'], transfer_context['before']))
+    disarm_cursor = request.get("input", {}).get("cursor") if request.get("operation") == "player-disarm" else None
+    # Native0bf2 leaves a valid current cursor in place without SETCURSORPOS.
+    disarm_default = None if disarm_cursor is None else list(disarm_cursor)
     magic_arrow_target = None
     magic_arrow_prompts = []
     whole_use_prompt_indices = []
@@ -517,7 +520,7 @@ def step(request):
     scripted_spell_choices = request.get('input', {}).get('spellChoices', [])
     if not isinstance(scripted_spell_choices, list) or any(type(choice) is not int or not 0 <= choice < 36 for choice in scripted_spell_choices):
         raise ValueError('Scripted spell choices must be valid spell indices')
-    observe_spell_choice=request.get('operation','turn')=='level-enter' or (request.get('operation')=='spell-immediate' and request['input'].get('index') in (10,17))
+    observe_spell_choice=request.get('operation','turn') in ('level-enter','player-disarm') or (request.get('operation')=='spell-immediate' and request['input'].get('index') in (10,17))
     native_spell_choices = []
     selector_dialog = None
     selector_questions=[]
@@ -650,6 +653,7 @@ def step(request):
                 # Observe original source count before the scheduler can mutate it.
                 pointer=struct.unpack('<H',cpu.mem_read(0xd0000+purchase_dialog['stockHandle'],2))[0]
                 purchase_dialog['sourceCount']=struct.unpack('<H',cpu.mem_read(0xd0000+pointer+36,2))[0]
+        nonlocal disarm_default
         nonlocal pending_spell_choice, selector_dialog
         nonlocal visibility_calls, refresh_calls, invalidation_calls, status_calls, sound_calls, drawing_calls, clock_index, animation_clock_calls, animation_pixel_calls, presentation_wait_skips
         nonlocal global_handle_next, queue_allocation_return, next_disk_cache, fail_initial_cache_allocation, cache_write_bytes
@@ -845,6 +849,14 @@ def step(request):
             story_pages.append(dict(mode=mode, page=page, parent=parent))
             cpu.mem_write(0xd0000 + 0x4d2e + page, b'\x01')
             ret(6)
+            return
+        if request.get('operation') == 'player-disarm' and address == segments[11]['address'] + 0x66:
+            sp = cpu.reg_read(UC_X86_REG_SP)
+            if disarm_cursor is not None:
+                x_pointer, y_pointer = struct.unpack('<2H', cpu.mem_read(0xd0000 + sp + 4, 4))
+                cpu.mem_write(0xd0000 + x_pointer, struct.pack('<H', disarm_cursor[0]))
+                cpu.mem_write(0xd0000 + y_pointer, struct.pack('<H', disarm_cursor[1]))
+            ret(4, int(disarm_cursor is not None))
             return
         if request.get('operation') == 'queued-door' and address == segments[11]['address'] + 0x66:
             sp = cpu.reg_read(UC_X86_REG_SP)
@@ -1176,6 +1188,13 @@ def step(request):
                     ret(12,6 if answers[index] else 7)
                     return
                 ret(12, (6 if request.get('input', {}).get('proceed', True) else 7) if style in (3, 4) else 1)
+                return
+            if module == 3 and ordinal == 70 and request.get('operation') == 'player-disarm':
+                # SETCURSORPOS takes y,x on the Pascal stack. Retain only its logical tile.
+                sp = cpu.reg_read(UC_X86_REG_SP)
+                y, x = struct.unpack('<2h', cpu.mem_read(0xd0000 + sp + 4, 4))
+                disarm_default = [x // 32 + word(0x3d84), y // 32 + word(0x4be8)]
+                ret(4, 1)
                 return
             if module == 3 and ordinal == 17:  # GETCURSORPOS: provide the requested map tile's center.
                 sp = cpu.reg_read(UC_X86_REG_SP)
@@ -1774,6 +1793,21 @@ def step(request):
                 env['call'](8, 0x04a4, [21])
             else:
                 env['call'](22, 0x0332, [], instruction_budget=100_000_000)
+    elif operation == 'player-disarm':
+        inputs = request['input']
+        stage = inputs.get('stage', 'resolve')
+        if stage not in ('begin', 'cancel', 'resolve'):
+            raise ValueError('Unknown Disarm target stage')
+        for point in (inputs.get('cursor'), inputs.get('target')):
+            if point is not None and (not isinstance(point,list) or len(point)!=2 or any(type(v) is not int or not 0<=v<64 for v in point)):
+                raise ValueError('Disarm cursor and target must be two map coordinates')
+        if stage == 'resolve' and inputs.get('target') is None:
+            raise ValueError('Disarm resolution requires a target')
+        env['call'](8, 0x4a4, [0x36])
+        if stage == 'cancel': env['call'](8, 0x4a4, [0x15])
+        elif stage == 'resolve':
+            disarm_cursor = inputs['target']
+            call_observing_spell_choice(8, 0x4a4, [0x35])
     elif operation == 'queued-door':
         inputs = request['input']
         action, x, y = inputs.get('action'), inputs.get('x'), inputs.get('y')
@@ -2016,7 +2050,7 @@ def step(request):
     output = dict(data=output_data.hex(),
                   records={str(h): bytes(cpu.mem_read(0xd0000+p, n)).hex() for h, (p, n) in sorted(heap.items())},
                   nextHandle=machine['next_handle'], levelCaches=cache_output)
-    result = 0 if operation in ('player-door', 'queued-door', 'queued-movement', 'player-wait', 'health-rest', 'mana-rest', 'spell-phase-door', 'spell-immediate', 'spell-magic-arrow', 'spell-sleep-monster', 'spell-slow-monster', 'spell-haste-monster', 'spell-fireball', 'spell-ball-lightning', 'spell-cold-ball', 'spell-teleport-away', 'spell-clone-monster', 'spell-transmogrify', 'item-use', 'item-use-selection', 'player-expiry', 'creature-effect-cleanup', 'equipment-weight-effect', 'health-effect', 'creature-melee', 'creature-template-melee') else turn_result if operation == 'turn' else cpu.reg_read(UC_X86_REG_AX)
+    result = 0 if operation in ('player-disarm', 'player-door', 'queued-door', 'queued-movement', 'player-wait', 'health-rest', 'mana-rest', 'spell-phase-door', 'spell-immediate', 'spell-magic-arrow', 'spell-sleep-monster', 'spell-slow-monster', 'spell-haste-monster', 'spell-fireball', 'spell-ball-lightning', 'spell-cold-ball', 'spell-teleport-away', 'spell-clone-monster', 'spell-transmogrify', 'item-use', 'item-use-selection', 'player-expiry', 'creature-effect-cleanup', 'equipment-weight-effect', 'health-effect', 'creature-melee', 'creature-template-melee') else turn_result if operation == 'turn' else cpu.reg_read(UC_X86_REG_AX)
     if operation in ('level-enter','construct-fixed-state','rune-begin'): result = 0  # 0494 is void; its final refresh return is incidental.
     if operation == 'item-use-command':result=whole_initial_result
     if operation == 'equipment-transfer': result = 0
@@ -2055,6 +2089,9 @@ def step(request):
         result_data['oracleContract']=dict(name='original-direct-rune-producer',nativeEntry='1080:070a type126',
             arguments=[0,0,0,0,0,126],wholeNativeCommand=False,
             scope='actual shared direct126 producer, not an item-use caller or substituted expiry queue; no turn/time advance')
+    if operation=='player-disarm':
+        result_data['disarmTarget']=disarm_default
+        result_data['oracleContract']='whole-native-1038:04a4-disarm-36-35-15'
     if operation=='equipment-transfer':
         result_data['oracleContract']='native-only-equipment-setup-composition'
     if operation=='spell-immediate' and request['input']['index']==17:

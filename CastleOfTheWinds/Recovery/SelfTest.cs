@@ -91,6 +91,7 @@ public static class SelfTest
         Run("contract", nameof(BoundarySelfTest), () => BoundarySelfTest.Run(games));
         Run("regression", nameof(MovementEntrySelfTest), () => MovementEntrySelfTest.Run(games));
         Run("regression", nameof(RunningSelfTest), () => RunningSelfTest.Run(games));
+        Run("regression", nameof(DisarmSelfTest), () => DisarmSelfTest.Run(games));
         Run("contract", nameof(ActionCostSelfTest), () => ActionCostSelfTest.Run(games));
         Run("contract", nameof(PositionSelfTest), () => PositionSelfTest.Run(games));
         Run("regression", nameof(EntityPeriodicSelfTest), () => EntityPeriodicSelfTest.Run(games));

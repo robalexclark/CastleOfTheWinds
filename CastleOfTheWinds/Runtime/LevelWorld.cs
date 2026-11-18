@@ -4,7 +4,7 @@ using CastleOfTheWinds.Recovery;
 
 namespace CastleOfTheWinds.Runtime;
 
-internal sealed class LevelWorld
+internal sealed partial class LevelWorld
 {
     readonly ItemStore items;
     readonly NeImage image;
@@ -1426,7 +1426,7 @@ internal sealed class LevelWorld
         return (random, position, map);
     }
 
-    internal void UsePhaseDoorScroll()
+    internal void ApplyPhaseDoorItem()
     {
         WorldScheduler.RequireSupported(this, items);
         ApplyPhaseDoorEffect();

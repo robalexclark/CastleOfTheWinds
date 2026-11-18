@@ -429,7 +429,9 @@ public static class HealingItemUseSelfTest
             CheckSupportedPropertyVariant(games[0], malformedMonster); // SAME105/8→9 input is the recovered trap producer.
             ItemStore.Put(malformedMonster,16,5);
             CheckSupportedPropertyVariant(games[0], malformedMonster); // Preserve the former Shield negative as positive.
-            ItemStore.Put(malformedMonster,16,4); // Separate missing Phase Door producer retains atomic refusal.
+            ItemStore.Put(malformedMonster,16,4);
+            CheckSupportedPropertyVariant(games[0], malformedMonster); // Preserve the exact former Phase Door refusal as positive.
+            ItemStore.Put(malformedMonster,16,25); // Separate unintegrated Teleport producer retains atomic refusal.
             ushort malformedMonsterHandle = AttachItem(session, games[0], malformedMonster);
             if (session.SnapshotBagComposition().Bag.Single(item => item.Handle == malformedMonsterHandle).CanUse)
                 throw new InvalidDataException("A modified Detect Monsters item record was admitted for use.");
@@ -676,13 +678,23 @@ public static class HealingItemUseSelfTest
                 throw new InvalidDataException($"Original Identify→105/1 input did not complete ordered detection: phase={detection.Casting?.Phase}, item={session.ItemRecords.ContainsKey(handle)}, draws={emitted}.");
             reset();emitted=0;
             items.Resize(handle,42);item=items.Record(handle);item[10]=0x33;
-            ItemStore.Put(item,32,0x1069);ItemStore.Put(item,36,4); // Phase Door remains a real unintegrated operation.
+            ItemStore.Put(item,32,0x1069);ItemStore.Put(item,36,4); // Preserve this former refusal as a recovered Phase Door composition.
+            failedStart=session.UseSelection(7);clock.Advance(TimeSpan.FromSeconds(1));
+            failedChoice=session.AdvanceCast(failedStart.Casting!.Id,failedStart.Casting.Sequence);
+            var phase=session.SelectIdentifyItem(failedChoice.Casting!.Id,handle);
+            for(int phaseFrame=0;phase.Casting is {Phase:"animation",SpellIndex:4} shifting&&phaseFrame<32;phaseFrame++)
+                phase=session.AdvanceCast(shifting.Id,shifting.Sequence);
+            if(phase.Casting is not null||session.ItemRecords.ContainsKey(handle)||emitted<=300)
+                throw new InvalidDataException("Former Identify→Phase Door input did not complete relocation and ordered RNG.");
+            reset();emitted=0;
+            items.Resize(handle,42);item=items.Record(handle);item[10]=0x33;
+            ItemStore.Put(item,32,0x1069);ItemStore.Put(item,36,25); // Separate unintegrated Teleport operation.
             before=JsonSerializer.Serialize(TurnStepDriver.ExportState(session));
             references=session.ItemRecords.ToDictionary(pair=>pair.Key,pair=>pair.Value);
             failedStart=session.UseSelection(7);clock.Advance(TimeSpan.FromSeconds(1));
             failedChoice=session.AdvanceCast(failedStart.Casting!.Id,failedStart.Casting.Sequence);
             try { session.SelectIdentifyItem(failedChoice.Casting!.Id, handle); throw new InvalidDataException("Late unrecovered producer was accepted."); }
-            catch (NotSupportedException error) when (error.Message.Contains("non-target producer4", StringComparison.Ordinal)) { }
+            catch (NotSupportedException error) when (error.Message.Contains("non-target producer25", StringComparison.Ordinal)) { }
             if (JsonSerializer.Serialize(TurnStepDriver.ExportState(session)) != before || session.Snapshot().Casting is not null || emitted != 0 ||
                 references.Any(pair => !ReferenceEquals(pair.Value, session.ItemRecords[pair.Key])))
                 throw new InvalidDataException("Late Identify continuation refusal did not restore command-start state, arrays and RNG.");
@@ -793,9 +805,9 @@ public static class HealingItemUseSelfTest
     static OpeningSnapshot UseComponentItem(OpeningGameSession session, ushort handle)
     {
         var result = session.UseBagComposition(handle);
-        for (int frame = 0; result.Casting is { Phase: "animation", SpellIndex: 0 } pending && frame < 512; frame++)
+        for (int frame = 0; result.Casting is { Phase: "animation", SpellIndex: 0 or 4 } pending && frame < 512; frame++)
             result = session.AdvanceCast(pending.Id, pending.Sequence);
-        if (result.Casting is { Phase: "animation", SpellIndex: 0 })
+        if (result.Casting is { Phase: "animation", SpellIndex: 0 or 4 })
             throw new InvalidDataException("Component animation clock did not reach the native one-second deadline.");
         return result;
     }

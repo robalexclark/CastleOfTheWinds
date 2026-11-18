@@ -30,9 +30,9 @@ public sealed record MerchantPurchaseView(ushort Handle, uint Price, string Titl
 public sealed record ItemSelectionConfirmationView(string Title, string Text);
 
 public sealed record OpeningSnapshot(short X, short Y, short Health, short MaximumHealth, short Mana, short MaximumMana,
-    ushort Level, uint Clock, int[] Calendar, int[] Attributes, bool Female, string Message, uint Wallet, uint Bank, MerchantView? Merchant, ItemView[] Bag, SpellView[] Spells, GearView[] Equipment, ushort Area, StoryView? Story, SpellChoiceView? SpellChoice, string? DeathReason, ItemView[] Ground, CastingView? Casting = null, PartOneEndingView? Ending = null, MerchantIdentificationView? Identification = null, ItemView[]? IdentifyTargets = null, ItemView[]? RemoveCurseTargets = null, ChurchView? Church = null, ContainerInventoryView? Container = null, BankDepositView? BankDeposit = null, JunkSaleView? JunkSale = null, UseMenuView[]? UseMenu = null, QuantitySelectionView? QuantitySelection = null, MerchantPurchaseView? Purchase = null, ItemSelectionConfirmationView? SelectionConfirmation = null);
+    ushort Level, uint Clock, int[] Calendar, int[] Attributes, bool Female, string Message, uint Wallet, uint Bank, MerchantView? Merchant, ItemView[] Bag, SpellView[] Spells, GearView[] Equipment, ushort Area, StoryView? Story, SpellChoiceView? SpellChoice, string? DeathReason, ItemView[] Ground, CastingView? Casting = null, PartOneEndingView? Ending = null, MerchantIdentificationView? Identification = null, ItemView[]? IdentifyTargets = null, ItemView[]? RemoveCurseTargets = null, ChurchView? Church = null, ContainerInventoryView? Container = null, BankDepositView? BankDeposit = null, JunkSaleView? JunkSale = null, UseMenuView[]? UseMenu = null, QuantitySelectionView? QuantitySelection = null, MerchantPurchaseView? Purchase = null, ItemSelectionConfirmationView? SelectionConfirmation = null, DisarmTargetView? Disarm = null);
 
-public sealed class OpeningGameSession
+public sealed partial class OpeningGameSession
 {
     readonly LevelWorld levels;
     readonly LiveSceneGraphics liveGraphics;
@@ -127,6 +127,7 @@ public sealed class OpeningGameSession
     {
         if (partOneEndingPhase is not null) throw new NotSupportedException("Resolve the Part One ending before continuing.");
         if (casting is not null) throw new NotSupportedException("Finish casting before continuing.");
+        if (disarming is not null) throw new NotSupportedException("Finish the native1040:0bf2 Disarm target selection before continuing."); // recovery-guard: e1-disarm-trap
         if (world.Player.Data[0x4eb6] == 4) throw new NotSupportedException("This character has died.");
         if (story is not null) throw new NotSupportedException("Close the story window before continuing.");
         if (levels.HasSpellChoice) throw new NotSupportedException("Choose a spell before continuing.");
@@ -287,6 +288,7 @@ public sealed class OpeningGameSession
     {
         StoryView? previousStory = story;
         StoryView[] previousPending = pendingStories.ToArray();
+        var previousDisarming = disarming;
         var previousCasting = casting; var previousFinishCast = finishCast; var previousProjectile = projectile;
         var previousItemSelection = itemSelection;
         bool previousSelectorExitConfirmation = selectorExitConfirmation;
@@ -320,6 +322,7 @@ public sealed class OpeningGameSession
             story = previousStory;
             pendingStories.Clear();
             foreach (var pending in previousPending) pendingStories.Enqueue(pending);
+            disarming = previousDisarming;
             casting = previousCasting; finishCast = previousFinishCast; projectile = previousProjectile;
             itemSelection = previousItemSelection;
             selectorExitConfirmation = previousSelectorExitConfirmation;
@@ -656,7 +659,10 @@ public sealed class OpeningGameSession
             // notice when Advance/queued movement starts a new combat message batch.
             if (merchantNotice is not null) levels.PrependMessage(merchantNotice);
             if (Word(0x5ae) != 0xffff) { world.Player.Data[0x4eb6] = 2; }
-            return SnapshotCore(message);
+            // Native1038:04a4 preserves map/trap text before scheduler messages,
+            // including when an outer command drains queued movement.
+            if (message.Length != 0) levels.PrependMessage(message);
+            return SnapshotCore("");
     }
 
     // Native1040:0000 actions9/10: gate, connection lookup, accompanying-actor detachment, then1050:0494.
@@ -1710,6 +1716,17 @@ public sealed class OpeningGameSession
                     ItemStore.Put(Data, 0x4c28, 0);
                     continue;
                 }
+                else if (effect == 105 && callback.Parameter == 4)
+                {
+                    immediateExecuted = true;
+                    ItemStore.Put(Data, 0x4c28, handle);
+                    string? Apply() { levels.ApplyPhaseDoorItem(); return null; }
+                    if (Word(0xb6) != 0 && Data[0x4eb6] == 1)
+                        return AnimateItemCallback(index + 1, Apply, 4);
+                    _ = Apply();
+                    ItemStore.Put(Data, 0x4c28, 0);
+                    continue;
+                }
                 else if (effect == 105 && (callback.Parameter == 5 || callback.Parameter is >= 18 and <= 22))
                 {
                     immediateExecuted = true;
@@ -1918,17 +1935,30 @@ public sealed class OpeningGameSession
             var resume = new ItemUseProgress(nextIndex, count, planned.ToArray(), pages.ToArray(), messages.ToArray(), parchment, immediateExecuted, targetProduced,
                 casting is { Phase: "target" } target ? target : progress?.PendingTarget, keepMessages);
             orderedItemPending = true;
-            finishCast = () =>
+            void Finish(string? notice)
             {
-                string? notice = apply();
                 ItemStore.Put(Data, 0x4c28, 0); // Original16cf only after the synchronous070a callback returns.
                 casting = resume.PendingTarget;
                 itemAnimationResult = UseOrderedImmediateItem(parent, handle, items.Record(handle), wholeCommand,
                     resume with { Messages = string.IsNullOrEmpty(notice) ? resume.Messages : [.. resume.Messages, notice] });
-            };
-            animationStart = spellIndex is 1 or 9 ? AnimationClock() : EffectAnimationClock();
-            casting = new(Guid.NewGuid(), "animation", 0, Position.X, Position.Y, [], SpellIndex: spellIndex);
-            NextCastingFrame();
+            }
+            if (spellIndex == 4)
+            {
+                Guid phase = Guid.NewGuid();
+                BeginPhaseAnimation(phase, 4, false, () =>
+                {
+                    // Native11bc chooses/commits the destination BETWEEN its two3854 calls.
+                    string? notice = apply();
+                    BeginPhaseAnimation(phase, 4, true, () => Finish(notice));
+                });
+            }
+            else
+            {
+                finishCast = () => Finish(apply());
+                animationStart = spellIndex is 1 or 9 ? AnimationClock() : EffectAnimationClock();
+                casting = new(Guid.NewGuid(), "animation", 0, Position.X, Position.Y, [], SpellIndex: spellIndex);
+                NextCastingFrame();
+            }
             return SnapshotCore(string.Join("\r\n", messages));
         }
     }
@@ -2068,11 +2098,6 @@ public sealed class OpeningGameSession
                 levels.AwardExperienceToNextLevel(FinishItemUse);
                 message = "";
             }
-            else if (IsPhaseDoorScroll(item))
-            {
-                levels.UsePhaseDoorScroll();
-                message = "";
-            }
             else if (fixedRoomParchment)
             {
                 world.Player.Data[0x4d30] = 1;
@@ -2109,16 +2134,12 @@ public sealed class OpeningGameSession
                 if (PlayerExpiryQueue.SupportsItemProducer(new TimedEffect(0,(ushort)(word&0x3ff),0,0,0))) recovered = true;
                 continue;
             }
-            if ((word & 0x3ff) == 105 && (WorldEffectQueue.IsTargetSpell(ItemStore.Word(item, offset+4)) || ItemStore.Word(item, offset+4) is 1 or 5 or 8 or 9 or 10 or 11 or 17 or >= 18 and <= 22 ||
+            if ((word & 0x3ff) == 105 && (WorldEffectQueue.IsTargetSpell(ItemStore.Word(item, offset+4)) || ItemStore.Word(item, offset+4) is 1 or 4 or 5 or 8 or 9 or 10 or 11 or 17 or >= 18 and <= 22 ||
                 WorldEffectQueue.TryMapRecoveryProducer(new TimedEffect(0,105,ItemStore.Word(item,offset+4),0,0), out _)) || PlayerExpiryQueue.SupportsScalar((ushort)(word & 0x3ff)) || PlayerExpiryQueue.SupportsContextualItem((ushort)(word & 0x3ff)) || WorldEffectQueue.IsEpisodeOneNoOp((ushort)(word & 0x3ff)) || (word & 0x3ff) is 100 or 104 or 126 or 114 or 120 or 101 or 115 or >= 35 and <= 45 or 60 or 61 or 62 or 63 or 70 or 71 or 72 or 73) recovered = true;
         }
         return recovered || !active;
     }
-    bool CanUseItem(ReadOnlySpan<byte> item) => IsSynchronousConsumable(item) || IsPhaseDoorScroll(item) || IsGainLevelPotion(item) || IsFixedRoomParchment(item) || (item[0] == 5 && ItemEffectRecordRules.HasLayout(item, item[10] & 15)) || ChargedItemUseRules.IsSupported(item, itemDefinitions);
-    static bool IsPhaseDoorScroll(ReadOnlySpan<byte> item) => item.Length == 22 && item[0] == 2 && item[1] == 6 &&
-        item[8] == 0x54 && (item[9] & ~3) == 0 && item[10] == 0x11 && item[11] == 0 &&
-        BinaryPrimitives.ReadUInt16LittleEndian(item[12..]) == 0x1069 && BinaryPrimitives.ReadUInt16LittleEndian(item[14..]) == 0 &&
-        BinaryPrimitives.ReadUInt16LittleEndian(item[16..]) == 4 && BinaryPrimitives.ReadUInt32LittleEndian(item[18..]) == 0;
+    bool CanUseItem(ReadOnlySpan<byte> item) => IsSynchronousConsumable(item) || IsGainLevelPotion(item) || IsFixedRoomParchment(item) || (item[0] == 5 && ItemEffectRecordRules.HasLayout(item, item[10] & 15)) || ChargedItemUseRules.IsSupported(item, itemDefinitions);
     static bool IsGainLevelPotion(ReadOnlySpan<byte> item) => item.Length == 22 && item[0] == 1 && item[1] == 42 &&
         item[8] == 0x54 && (item[9] & ~3) == 0 && item[10] == 0x11 && item[11] == 0 &&
         BinaryPrimitives.ReadUInt16LittleEndian(item[12..]) == 0x1067 && BinaryPrimitives.ReadUInt16LittleEndian(item[14..]) == 0 &&
@@ -2601,12 +2622,13 @@ public sealed class OpeningGameSession
         else if (index == 8) levels.BeginDetectMonstersSpell(proceed);
         else levels.BeginShieldSpell(proceed, Animate);
         return null;
-        void Phase(bool appearing, Action finish)
-        {
-            finishCast = finish;
-            casting = new(castId, "animation", appearing ? 16 : 0, Position.X, Position.Y, [], SpellIndex: index, Appearing: appearing);
-            NextCastingFrame();
-        }
+        void Phase(bool appearing, Action finish) => BeginPhaseAnimation(castId, index, appearing, finish);
+    }
+    void BeginPhaseAnimation(Guid castId, int index, bool appearing, Action finish)
+    {
+        finishCast = finish;
+        casting = new(castId, "animation", appearing ? 16 : 0, Position.X, Position.Y, [], SpellIndex: index, Appearing: appearing);
+        NextCastingFrame();
     }
     void NextCastingFrame()
     {
@@ -2768,6 +2790,7 @@ public sealed class OpeningGameSession
                 throw new NotSupportedException("Resolve the native1020:13bf purchase decision before saving."); // recovery-guard: e1-town-merchant-dispatch
             if (story is not null || pendingStories.Count != 0)
                 throw new NotSupportedException("Saving while a story page is open is not covered by the native window-state fixtures.");
+            if (disarming is not null) throw new NotSupportedException("Finish native1040:0bf2 Disarm target selection before saving."); // recovery-guard: e1-disarm-trap
             if (casting is not null || levels.HasSpellChoice)
                 throw new NotSupportedException("Saving while a spell interaction is pending is not recovered.");
             Action rollbackWorld = levels.CaptureRollback(), rollbackPresentation = CapturePresentationRollback();
@@ -2864,7 +2887,7 @@ public sealed class OpeningGameSession
                     canIdentify, canIdentify ? MerchantPricingRules.IdentificationFee(item[0]) : 0, (item[9] & 128) != 0);
             }).ToArray(),
             Enumerable.Range(0, 36).Where(index => world.Player.Data[0x63a + index * 12 + 4] is not (254 or 255))
-                .Select(index => new SpellView(index, OriginalTextRecovery.Read(image, Word(0x63a + index * 12)), (sbyte)world.Player.Data[0x63a + index * 12 + 4], (index is >= 0 and <= 20 or 23 or 24 or 25 or 26 or 27 or 28 or 29 or 30 or 31 or 32 or 33 or 34 or 35) && casting is null && story is null && bankDeposit is null && partOneEndingPhase is null && !levels.HasSpellChoice && deathReason is null && merchant is null)).ToArray(),
+                .Select(index => new SpellView(index, OriginalTextRecovery.Read(image, Word(0x63a + index * 12)), (sbyte)world.Player.Data[0x63a + index * 12 + 4], (index is >= 0 and <= 20 or 23 or 24 or 25 or 26 or 27 or 28 or 29 or 30 or 31 or 32 or 33 or 34 or 35) && casting is null && disarming is null && story is null && bankDeposit is null && partOneEndingPhase is null && !levels.HasSpellChoice && deathReason is null && merchant is null)).ToArray(),
             GearSlots.Select(entry =>
             {
                 ushort handle = items.PlayerSlot(entry.Slot);
@@ -2879,6 +2902,6 @@ public sealed class OpeningGameSession
                 pendingSale.IdentificationNotice) : null, ReadUseMenu(), quantitySelection?.View,
             purchase is { } pendingPurchase ? new(pendingPurchase.Handle, pendingPurchase.Price, OriginalTextRecovery.Read(image, 0x26f),
                 string.Concat(OriginalTextRecovery.Read(image, 0x26d), " ", pendingPurchase.Price, " ", OriginalTextRecovery.Read(image, 0x272))) : null,
-            selectorExitConfirmation ? new(System.Text.Encoding.Latin1.GetString(Data.Slice(0xb8, Data[0xb8..].IndexOf((byte)0))), OriginalTextRecovery.Read(image, 0x37b)) : null);
+            selectorExitConfirmation ? new(System.Text.Encoding.Latin1.GetString(Data.Slice(0xb8, Data[0xb8..].IndexOf((byte)0))), OriginalTextRecovery.Read(image, 0x37b)) : null, disarming);
     }
 }

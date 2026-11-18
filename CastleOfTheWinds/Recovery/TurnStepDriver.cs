@@ -224,7 +224,7 @@ internal static class TurnStepDriver
                     quantityDialog: new { sourceHandle = handle, sourceContainer = source, purseSource = purse, defaultText,
                         selectedHandle = selected.Handle, removeOriginal = selected.RemoveOriginal, pending });
             }
-            if (operation is not ("free-hand" or "turn" or "player-door" or "queued-door" or "queued-movement" or "merchant-close" or "merchant-sale" or "merchant-buy" or "bank-visit" or "church-visit" or "player-search" or "player-wait" or "health-rest" or "mana-rest" or "spell-phase-door" or "spell-immediate" or "spell-magic-arrow" or "spell-sleep-monster" or "spell-slow-monster" or "spell-haste-monster" or "spell-fireball" or "spell-ball-lightning" or "spell-cold-ball" or "spell-teleport-away" or "spell-clone-monster" or "spell-transmogrify" or "item-use" or "item-use-selection" or "item-use-command" or "item-drop" or "player-expiry" or "rune-begin" or "creature-melee" or "creature-effect-cleanup" or "queue-effect-insert" or "level-enter" or "container-open" or "container-take" or "inventory-transfer")) throw new ArgumentException("Unknown step operation.");
+            if (operation is not ("player-disarm" or "free-hand" or "turn" or "player-door" or "queued-door" or "queued-movement" or "merchant-close" or "merchant-sale" or "merchant-buy" or "bank-visit" or "church-visit" or "player-search" or "player-wait" or "health-rest" or "mana-rest" or "spell-phase-door" or "spell-immediate" or "spell-magic-arrow" or "spell-sleep-monster" or "spell-slow-monster" or "spell-haste-monster" or "spell-fireball" or "spell-ball-lightning" or "spell-cold-ball" or "spell-teleport-away" or "spell-clone-monster" or "spell-transmogrify" or "item-use" or "item-use-selection" or "item-use-command" or "item-drop" or "player-expiry" or "rune-begin" or "creature-melee" or "creature-effect-cleanup" or "queue-effect-insert" or "level-enter" or "container-open" or "container-take" or "inventory-transfer")) throw new ArgumentException("Unknown step operation.");
             var objects = new Dictionary<byte, byte[]>();
             var handles = new Dictionary<byte, ushort>();
             for (int index = 1; index < 256; index++)
@@ -734,6 +734,46 @@ internal static class TurnStepDriver
                 return Result(session.Data.ToArray(), restRecords, session.NextHandle, 0,
                     session.Messages.ToArray(), draws, evidenceReads, levelCaches: session.StepCachePayloads);
             }
+            if (operation == "player-disarm")
+            {
+                DateTimeOffset? clock = input.TryGetProperty("localDateTime", out var date) ? DateTimeOffset.Parse(date.GetString()!) : null;
+                var session = new OpeningGameSession(image, world, data[0x4d22] != 0, new DriverClock(clock), null, handles, next);
+                ItemStore.Put(data, 0x495e, viewportWidth); ItemStore.Put(data, 0x4d68, viewportHeight);
+                session.RestoreStepCachePayloads(memoryCaches, diskCaches, nextCacheHandle, nextDiskCacheToken);
+                session.RestoreFreeObjectRecord(freeRecord!);
+                string? disarmUnsupported = null;
+                List<string> notices = [];
+                DisarmTargetView? disarmTarget = null;
+                try
+                {
+                    int[]? cursor = input.TryGetProperty("cursor", out var cursorInput) ? cursorInput.EnumerateArray().Select(v => v.GetInt32()).ToArray() : null;
+                    disarmTarget = session.BeginDisarm(cursor?[0], cursor?[1]).Disarm;
+                    string stage = input.TryGetProperty("stage", out var stageInput) ? stageInput.GetString()! : "resolve";
+                    if (stage != "begin")
+                    {
+                        notices.AddRange(session.Messages);
+                        if (stage == "cancel") session.CancelDisarm();
+                        else if (stage == "resolve")
+                        {
+                            int[] target = input.GetProperty("target").EnumerateArray().Select(v => v.GetInt32()).ToArray();
+                            session.ResolveDisarm(target[0], target[1]);
+                        }
+                        else throw new ArgumentException("Unknown Disarm target stage.");
+                    }
+                    if (input.TryGetProperty("spellChoices", out var choices))
+                        foreach (var choice in choices.EnumerateArray()) session.ChooseSpell(choice.GetInt32());
+                }
+                catch (NotSupportedException error) { disarmUnsupported = error.Message; }
+                notices.AddRange(session.Messages);
+                var exported = session.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value);
+                foreach (var pair in session.ObjectHandles) exported.Add(pair.Value, session.MapObject(pair.Key).ToArray());
+                ushort free = ItemStore.Word(session.Data, 0x4960);
+                if (free != 0) exported.Add(free, session.FreeObjectRecord);
+                return Result(session.Data.ToArray(), exported, session.NextHandle, 0, notices, draws, evidenceReads,
+                    disarmUnsupported, session.Snapshot().Story?.Id, session.StepCachePayloads,
+                    pendingSpellChoice: session.Snapshot().SpellChoice is { } disarmChoice ? new { level = disarmChoice.Level, choices = disarmChoice.Choices.Select(c => c.Index).ToArray() } : null,
+                    disarmTarget: disarmTarget is null ? null : new[] { disarmTarget.X, disarmTarget.Y });
+            }
             if (request.TryGetProperty("operation", out var queueOperation) && queueOperation.GetString() is "queued-movement" or "player-search" or "player-wait" or "merchant-close" or "bank-visit" or "church-visit")
             {
                 bool closeMerchant = queueOperation.GetString() == "merchant-close";
@@ -1093,7 +1133,7 @@ internal static class TurnStepDriver
     static object Result(byte[] data, IReadOnlyDictionary<ushort, byte[]> records, ushort next,
         ushort result, IReadOnlyList<string> messages, List<object> draws, List<string> evidenceReads,
         string? unsupported = null, ushort? storyPage = null, object? levelCaches = null,
-        IReadOnlyList<string>? targetPrompts = null, IReadOnlyList<UseMenuView>? beforeUseMenu = null, object? inventoryTransferTail = null, IReadOnlyList<ItemView>? churchRemoveCurseTargets = null, object? quantityDialog = null, object? pendingSpellChoice = null, object? identifyDialog = null, object? removeCurseDialog = null, object? purchaseDialog = null, IReadOnlyList<object>? selectorQuestions = null, object? selectionConfirmation = null, object? oracleContract = null)
+        IReadOnlyList<string>? targetPrompts = null, IReadOnlyList<UseMenuView>? beforeUseMenu = null, object? inventoryTransferTail = null, IReadOnlyList<ItemView>? churchRemoveCurseTargets = null, object? quantityDialog = null, object? pendingSpellChoice = null, object? identifyDialog = null, object? removeCurseDialog = null, object? purchaseDialog = null, IReadOnlyList<object>? selectorQuestions = null, object? selectionConfirmation = null, object? oracleContract = null, object? disarmTarget = null)
     {
         var state = new Dictionary<string, object?>
         {
@@ -1102,7 +1142,7 @@ internal static class TurnStepDriver
             ["nextHandle"] = next
         };
         if (levelCaches is not null) state["levelCaches"] = levelCaches;
-        return new { state, result, messages, randomDraws = draws, evidenceReads, unsupported, storyPage, targetPrompts, beforeUseMenu, inventoryTransferTail, churchRemoveCurseTargets, quantityDialog, pendingSpellChoice, identifyDialog, removeCurseDialog, purchaseDialog, selectorQuestions, selectionConfirmation, oracleContract,
+        return new { state, result, messages, randomDraws = draws, evidenceReads, unsupported, storyPage, targetPrompts, beforeUseMenu, inventoryTransferTail, churchRemoveCurseTargets, quantityDialog, pendingSpellChoice, identifyDialog, removeCurseDialog, purchaseDialog, selectorQuestions, selectionConfirmation, oracleContract, disarmTarget,
             animationClockReads = animationClockReads.Value };
     }
 }

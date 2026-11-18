@@ -69,6 +69,7 @@ public static class OriginalItemFlowSelfTest
         CheckConsumableAtomicity(games[0]);
         CheckOrderedLearning(games[0]);
         CheckOrderedDetection(games[0]);
+        CheckOrderedPhaseDoorFrames(games[0]);
         CheckKindFiveCommandBoundary(games[0]);
         CheckSavedWater(games[0]);
         Console.WriteLine("PASS original item flow: bag Use rejected, explicit fixed7 transfers/menu/consumption, bag-icon reverse cost and zero-time equipment eligibility.");
@@ -82,7 +83,7 @@ public static class OriginalItemFlowSelfTest
     static OpeningSnapshot UseRendered(OpeningGameSession session, ushort selection)
     {
         var result=session.UseSelection(selection);
-        for(int frame=0;result.Casting is {Phase:"animation",SpellIndex:0 or 1 or 5 or 9} pending&&frame<512;frame++)
+        for(int frame=0;result.Casting is {Phase:"animation",SpellIndex:0 or 1 or 4 or 5 or 9} pending&&frame<512;frame++)
             result=session.AdvanceCast(pending.Id,pending.Sequence);
         return result;
     }
@@ -165,9 +166,9 @@ public static class OriginalItemFlowSelfTest
         Require(directData.SequenceEqual(directBefore)&&directMessages==0,"Direct learning alias refusal mutated state/messages.");
         foreach (ushort callback in new ushort[] { 104, 126 })
         foreach (byte kind in new byte[] { 1, 2 })
-        foreach (ushort followingProducer in new ushort[] { 0, 1, 5, 4 })
+        foreach (ushort followingProducer in new ushort[] { 0, 1, 5, 4, 25 })
         {
-            bool lateUnsupported=followingProducer==4;
+            bool lateUnsupported=followingProducer==25;
             var session = new OpeningGameSession(image, [45,45,45,45], timeProvider: new Clock());
             var items = (ItemStore)typeof(OpeningGameSession).GetField("items", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(session)!;
             uint random = 0;
@@ -191,7 +192,7 @@ public static class OriginalItemFlowSelfTest
             {
                 if (lateUnsupported)
                 {
-                    try { session.UseSelection(7);throw new InvalidDataException("Unintegrated Phase Door producer was admitted."); }
+                    try { session.UseSelection(7);throw new InvalidDataException("Unintegrated Teleport producer was admitted."); }
                     catch (NotSupportedException error) { Require(error.Message.Contains("01e0"),"Late refusal did not name its native operation."); }
                     Require(session.Data.SequenceEqual(before) && session.NextHandle==next && session.Snapshot().Casting is null && session.Snapshot().Story is null &&
                         items.Records.Count==records.Count && records.All(p=>items.Records[p.Key].SequenceEqual(p.Value) && ReferenceEquals(items.Records[p.Key],refs[p.Key])) &&
@@ -202,7 +203,7 @@ public static class OriginalItemFlowSelfTest
                 {
                     var result=session.UseSelection(7);
                     Require((callback==104 ? session.Data[0x63a+17*12+4]!=255 : ItemStore.Word(session.Data,0x4e20)==127 && ItemStore.Word(session.Data,0x508)==1) && !session.ItemRecords.ContainsKey(handle) &&
-                        ItemStore.Word(session.Data,0x4c28)==0 && result.Casting is null && draws==(callback==104 ? 0 : 1),
+                        ItemStore.Word(session.Data,0x4c28)==0 && result.Casting is null && (followingProducer==4 ? draws>(callback==104 ? 0 : 1) : draws==(callback==104 ? 0 : 1)),
                         "Ordered shared callback did not apply, consume and finish once.");
                 }
             }
@@ -210,12 +211,62 @@ public static class OriginalItemFlowSelfTest
         }
     }
 
+    static void CheckOrderedPhaseDoorFrames(NeImage image)
+    {
+        foreach(bool fail in new[]{false,true})
+        {
+            var session=new OpeningGameSession(image,[45,45,45,45],timeProvider:new Clock());
+            var items=(ItemStore)typeof(OpeningGameSession).GetField("items",BindingFlags.Instance|BindingFlags.NonPublic)!.GetValue(session)!;
+            uint random=0;byte[] item=ConsumableItemFactoryRules.Create(new(64,2,1,0),ItemDataRecovery.ReadBuilderSegment(image),session.Data.Slice(0x63a,432),ref random);
+            Array.Resize(ref item,32);item[10]=0x22;
+            ItemStore.Put(item,12,0x1069);ItemStore.Put(item,16,4);ItemStore.Put(item,18,0xffff);ItemStore.Put(item,20,0xabcd);
+            ItemStore.Put(item,22,fail?(ushort)0x1069:(ushort)0x1003);ItemStore.Put(item,26,fail?(ushort)25:(ushort)1);
+            ushort handle=items.Allocate(item);Require(items.InsertPlayer(7,handle),"Phase Door hand preparation failed.");
+            ItemStore.Put(session.Data,0xb6,1);_=session.EncodeApplicationSave();
+            byte[] before=session.Data.ToArray();var refs=items.Records.ToDictionary(p=>p.Key,p=>p.Value);var bytes=refs.ToDictionary(p=>p.Key,p=>p.Value.ToArray());
+            string caches=System.Text.Json.JsonSerializer.Serialize(session.StepCachePayloads);ushort next=session.NextHandle;int emitted=0;
+            var old=OriginalRandomRules.Trace;OriginalRandomRules.Trace=(_,_,_)=>emitted++;
+            try
+            {
+                var result=session.UseSelection(7);Guid id=result.Casting!.Id;
+                Require(result.Casting is {SpellIndex:4,Sequence:0,Appearing:false} && ItemStore.Word(session.Data,0x4c28)==handle,
+                    "Phase Door did not publish its disappearance while retaining the source.");
+                for(int frame=0;frame<15;frame++)result=session.AdvanceCast(id,result.Casting!.Sequence);
+                Require(session.Data.Slice(0x4d1c,2).SequenceEqual(before.AsSpan(0x4d1c,2)) && session.Data.Slice(0x4eb2,4).SequenceEqual(before.AsSpan(0x4eb2,4)) && emitted==0,
+                    "Phase Door consumed destination RNG before its first3854 returned.");
+                result=session.AdvanceCast(id,15);
+                Require(result.Casting is {Sequence:16,Appearing:true} && !session.Data.Slice(0x4d1c,2).SequenceEqual(before.AsSpan(0x4d1c,2)) &&
+                    ItemStore.Word(session.Data,0x4c28)==handle && session.Data.Slice(0x3cfa,4).SequenceEqual(before.AsSpan(0x3cfa,4)) && emitted==0,
+                    "Phase Door did not relocate between animations or leaked time/RNG listener output.");
+                string advanced=System.Text.Json.JsonSerializer.Serialize(TurnStepDriver.ExportState(session));
+                Require(session.AdvanceCast(id,15).Casting!.Sequence==16 && advanced==System.Text.Json.JsonSerializer.Serialize(TurnStepDriver.ExportState(session)),
+                    "Repeated disappearance completion advanced the destination twice.");
+                bool refused=false;
+                try {for(int frame=16;result.Casting is {Phase:"animation"} pending&&frame<32;frame++)result=session.AdvanceCast(id,pending.Sequence);}
+                catch(NotSupportedException error) when(error.Message.Contains("non-target producer25",StringComparison.Ordinal)){refused=true;}
+                if(fail)Require(refused&&session.Data.SequenceEqual(before)&&session.NextHandle==next&&session.Snapshot().Casting is null&&emitted==0&&
+                    caches==System.Text.Json.JsonSerializer.Serialize(session.StepCachePayloads)&&items.Records.Count==bytes.Count&&
+                    bytes.All(p=>items.Records[p.Key].SequenceEqual(p.Value)&&ReferenceEquals(refs[p.Key],items.Records[p.Key])),
+                    "Late Phase Door continuation failure did not restore command-start arrays/map/cache/RNG/casting.");
+                else
+                {
+                    Require(!refused&&result.Casting is null&&!session.ItemRecords.ContainsKey(handle)&&ItemStore.Word(session.Data,0x4c28)==0&&emitted>0,
+                        "Phase Door did not finish the ordered descriptors and consume once.");
+                    advanced=System.Text.Json.JsonSerializer.Serialize(TurnStepDriver.ExportState(session));int draws=emitted;
+                    _=session.AdvanceCast(id,31);
+                    Require(advanced==System.Text.Json.JsonSerializer.Serialize(TurnStepDriver.ExportState(session))&&emitted==draws,
+                        "Repeated final Phase Door frame advanced time or RNG.");
+                }
+            }
+            finally {OriginalRandomRules.Trace=old;}
+        }
+    }
     static void CheckOrderedDetection(NeImage image)
     {
         foreach(ushort producer in new ushort[]{9,8,11,5,18,19,20,21,22})
-        foreach(ushort tail in new ushort[]{0,5,4})
+        foreach(ushort tail in new ushort[]{0,5,4,25})
         {
-            bool fail=tail==4;
+            bool fail=tail==25;
             var session=new OpeningGameSession(image,[45,45,45,45],timeProvider:new Clock(),animationTimeProvider:new FrameClock());
             var items=(ItemStore)typeof(OpeningGameSession).GetField("items",BindingFlags.Instance|BindingFlags.NonPublic)!.GetValue(session)!;
             uint random=0;byte[] item=ConsumableItemFactoryRules.Create(new(64,2,1,0),ItemDataRecovery.ReadBuilderSegment(image),session.Data.Slice(0x63a,432),ref random);
@@ -238,14 +289,14 @@ public static class OriginalItemFlowSelfTest
                     result=session.UseSelection(7);
                     if(producer!=11)Require(result.Casting is {Phase:"animation"} && result.Casting.SpellIndex==(producer==9?9:producer==8?1:producer==5?5:0) && ItemStore.Word(session.Data,0x4c28)==handle && draws==0,
                         "Detection did not retain synchronous source ownership before callback return.");
-                    else Require(tail==5 ? result.Casting is {Phase:"animation",SpellIndex:5} : result.Casting is null,"Levitation mode0 unexpectedly opened an animation.");
+                    else Require(tail==5 ? result.Casting is {Phase:"animation",SpellIndex:5} : tail==4 ? result.Casting is {Phase:"animation",SpellIndex:4} : result.Casting is null,"Levitation mode0 unexpectedly opened an animation.");
                     for(int frame=0;result.Casting is {Phase:"animation"} pending&&frame<64;frame++)result=session.AdvanceCast(pending.Id,pending.Sequence);
                 }
-                catch(NotSupportedException error) when(error.Message.Contains("non-target producer4",StringComparison.Ordinal)){refused=true;}
+                catch(NotSupportedException error) when(error.Message.Contains("non-target producer25",StringComparison.Ordinal)){refused=true;}
                 if(fail)Require(refused && session.Data.SequenceEqual(before) && session.NextHandle==next && draws==0 && session.Snapshot().Casting is null &&
                     items.Records.Count==bytes.Count && bytes.All(p=>items.Records[p.Key].SequenceEqual(p.Value)&&ReferenceEquals(items.Records[p.Key],refs[p.Key])) &&
                     caches==System.Text.Json.JsonSerializer.Serialize(session.StepCachePayloads),"Late detection refusal leaked map/RNG/source arrays/cache or presentation.");
-                else Require(!refused&&result!.Casting is null&&!session.ItemRecords.ContainsKey(handle)&&(producer==9||producer==5||producer>=18||tail==5?draws>0:draws==0)&&ItemStore.Word(session.Data,0x4c28)==0,
+                else Require(!refused&&result!.Casting is null&&!session.ItemRecords.ContainsKey(handle)&&(producer==9||producer==5||producer>=18||tail is 4 or 5?draws>0:draws==0)&&ItemStore.Word(session.Data,0x4c28)==0,
                     "Detection callback did not publish trap RNG and finish once.");
             }
             finally{OriginalRandomRules.Trace=old;}
@@ -372,7 +423,14 @@ public static class OriginalItemFlowSelfTest
         ushort defense=ItemStore.Word(shield.Data,0x4d0e);
         Require(UseRendered(shield,7).Story?.Id==12&&ItemStore.Word(shieldItems.Record(shieldHandle),14)==3&&
             ItemStore.Word(shield.Data,0x4d0e)==unchecked((ushort)(defense+6)),"Former kind5 Shield input lost source/counter completion.");
-        ItemStore.Put(item,26,4); // A SEPARATE missing Phase Door callback retains atomic refusal.
+        ItemStore.Put(item,26,4);
+        var phase=new OpeningGameSession(image,[45,45,45,45],timeProvider:new Clock());
+        var phaseItems=(ItemStore)typeof(OpeningGameSession).GetField("items",BindingFlags.Instance|BindingFlags.NonPublic)!.GetValue(phase)!;
+        ushort phaseHandle=phaseItems.Allocate(item.ToArray());Require(phaseHandle==handle&&phaseItems.InsertPlayer(7,phaseHandle),"Equivalent kind5 Phase Door setup changed handles.");
+        session.Data.CopyTo(phase.Data);var oldPosition=(phase.Snapshot().X,phase.Snapshot().Y);
+        Require(UseRendered(phase,7).Story?.Id==12&&(phase.Snapshot().X,phase.Snapshot().Y)!=oldPosition&&ItemStore.Word(phaseItems.Record(phaseHandle),14)==3,
+            "Former kind5 Phase Door input lost source/relocation completion.");
+        ItemStore.Put(item,26,25); // Separate unintegrated Teleport producer retains atomic refusal.
         before=session.Data.ToArray();original=item.ToArray();
         try {session.UseSelection(7);throw new InvalidDataException("Late kind5 operation was admitted.");}catch(NotSupportedException error)
         {Require(error.Message.Contains("1080:070a",StringComparison.Ordinal),"Late refusal did not name its operation.");}

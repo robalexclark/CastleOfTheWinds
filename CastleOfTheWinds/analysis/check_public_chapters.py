@@ -826,6 +826,60 @@ def inventory_window_save(base, prepared_save, prepared_transfers=None):
     return {'preparedSiblingWindows':4,'populatedGroundRebound':True,'freshProcessSaveLoad':True,'closePreservesSiblingIdentity':True,'subsequentPublicOpenSave':True,'newCharacterParentLifecycle':True}
 
 
+def disarm_trap(base, prepared_save):
+    """Original fixed-floor8 trap component; no campaign or held-out claim."""
+    import subprocess
+    from check_public_save_restart import ROOT, DLL
+    def compare(inputs,before,after,messages):
+        line=json.dumps(dict(operation='player-disarm',input=inputs,state=before))+'\n'
+        native=json.loads(subprocess.run([str(ROOT/'analysis/venv/bin/python'),str(ROOT/'analysis/turn_driver.py')],input=line,text=True,capture_output=True,check=True).stdout)
+        managed=json.loads(subprocess.run(['dotnet',str(DLL),'--turn-driver'],input=line,text=True,capture_output=True,check=True).stdout)
+        assert 'error' not in native and 'error' not in managed,(native,managed)
+        assert managed['unsupported'] is None and not managed['evidenceReads']
+        assert native['oracleContract']=='whole-native-1038:04a4-disarm-36-35-15'
+        assert native['messages']==managed['messages']==messages
+        assert native['randomDraws']==managed['randomDraws']
+        assert bytes.fromhex(native['state']['data'])[:0x6000]==bytes.fromhex(managed['state']['data'])[:0x6000]==bytes.fromhex(after['data'])[:0x6000]
+        for field in ('records','nextHandle'):assert native['state'][field]==managed['state'][field]==after[field],field
+    loaded=request(base,'/api/games/load',prepared_save,'application/octet-stream')
+    prefix='/api/games/'+loaded['id']; initial=loaded['state']
+    target=[initial['x']+1,initial['y']]
+    def raw():return request(base,'/__dev/games/'+loaded['id']+'/step-state')['state']
+    before=raw(); data=bytes.fromhex(before['data']);cell=0xce2+(target[1]*64+target[0])*3
+    assert data[cell] in (0x22,0x3d,0xa1) and initial['area']==8
+    pending=request(base,prefix+'/traps/disarm',{'x':target[0],'y':target[1]})
+    assert pending['disarm']=={'x':target[0],'y':target[1]} and pending['clock']==initial['clock']
+    pending_raw=raw()
+    for route,body,status in (('/move',{'action':1},409),('/save',None,409),('/traps/disarm/target',{'x':-1,'y':0},400)):
+        try:request(base,prefix+route,body)
+        except RuntimeError as error:assert isinstance(error.__cause__,urllib.error.HTTPError) and error.__cause__.code==status
+        else:raise AssertionError('Pending Disarm accepted '+route)
+        assert raw()==pending_raw
+    cancelled=request(base,prefix+'/traps/disarm/cancel',{})
+    assert cancelled['disarm'] is None and cancelled['clock']==initial['clock']
+    compare({'cursor':target,'stage':'cancel'},before,raw(),
+                         pending['message'].splitlines()+cancelled['message'].splitlines())
+    before=raw()
+    pending=request(base,prefix+'/traps/disarm',{'x':target[0],'y':target[1]})
+    completed=request(base,prefix+'/traps/disarm/target',{'x':target[0],'y':target[1]})
+    after=raw(); result=bytes.fromhex(after['data'])
+    assert completed['disarm'] is None and completed['clock']==initial['clock']+600
+    assert result[cell]=={0x22:1,0x3d:2,0xa1:3}[data[cell]]
+    compare({'cursor':target,'target':target},before,after,
+                         pending['message'].splitlines()+completed['message'].splitlines())
+    saved=request(base,prefix+'/save',binary_response=True)
+    process,fresh_base=start_server()
+    try:
+        restored=request(fresh_base,'/api/games/load',saved,'application/octet-stream')
+        fresh=request(fresh_base,'/__dev/games/'+restored['id']+'/step-state')['state']
+        fresh_data=bytes.fromhex(fresh['data'])
+        assert fresh_data[cell:cell+2]==result[cell:cell+2] and fresh_data[0x4d06:0x4d0e]==result[0x4d06:0x4d0e]
+        for field in ('area','clock','health','mana','level','x','y'):assert restored['state'][field]==completed[field],field
+    finally:stop_server(process)
+    return {'preparedComponent':True,'nativeManagedPublicMatched':True,'cancelWithoutTime':True,
+            'pendingCommandsAtomic':True,'trapCleared':True,'timeSpent':600,'freshProcessMapAndExperience':True}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--prepared-save', type=Path,
@@ -842,6 +896,7 @@ def main():
         opening = opening_to_town(base)
         bank = bank_deposit(base, args.prepared_save.with_name('bank-deposit.sav').read_bytes())
         free_hand_result = free_hand(base, args.prepared_save.with_name('equipment-ring-boots.sav').read_bytes())
+        disarm = disarm_trap(base, args.prepared_save.with_name('disarm-trap.sav').read_bytes())
         equipment = equipment_ring_boots(base, args.prepared_save.with_name('equipment-ring-boots.sav').read_bytes())
         purchase = merchant_purchase(base, args.prepared_save.with_name('merchant-purchase.sav').read_bytes(), args.prepared_save.with_name('merchant-purchase-insufficient.sav').read_bytes())
         junk = junk_store(base, args.prepared_save.with_name('junk-store.sav').read_bytes())
@@ -884,6 +939,7 @@ def main():
             'merchantPurchase': purchase,
             'freeHand': free_hand_result,
             'equipmentRingBoots': equipment,
+            'disarmTrap': disarm,
             'preparedEnding': {
                 'page': ending['page']['id'], 'phase': ending['phase'],
                 'winnerText': ending['completed']['deathReason'],
