@@ -2,9 +2,9 @@
 
 Source: supplied CASTLE1.EXE SHA-256
 `e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0`.
-The component executes original `1008:336c`; `1000:1e96` owns phase changes,
-and `1008:35b8` owns acknowledgement, scores and the final wealth snapshot.
-Those callers are not replaced by this component.
+The components execute original `1008:336c` and its owning `1000:1e96`
+terminal cases5/6/7. `1008:35b8` owns acknowledgement, scores and the final
+wealth snapshot; that caller is not yet composed with public phase4 dispatch.
 
 ## Ownership and order
 
@@ -70,7 +70,7 @@ That remains an unvalidated producer limitation; no replacement seed or new
 fixture was selected, and it is not a native nontermination claim.
 
 Whole phase-four painting, score-window lifecycle, physical score storage,
-public terminal-state projection and complete campaigns remain unproved.
+public terminal-state projection and full campaign coverage remain unproved.
 
 ## Owning terminal phase continuation
 
