@@ -24,6 +24,10 @@ def opening_to_town(base):
     state = created['state']
     if state['area'] != 0:
         raise AssertionError(f'New character started in area{state["area"]}')
+    waited = request(base, prefix + '/move', {'action': 40})
+    if waited['clock'] - state['clock'] != 50 or (waited['x'], waited['y']) != (state['x'], state['y']):
+        raise AssertionError('Native Wait must spend50 unscaled clock units without moving')
+    state = waited
     for _ in range(32):
         state = request(base, prefix + '/move', {'action': 1})
         if state['deathReason']:

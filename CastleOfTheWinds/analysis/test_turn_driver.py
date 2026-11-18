@@ -2142,6 +2142,26 @@ class TurnDriverTest(unittest.TestCase):
             step(dict(operation='construct-fixed-state',input=dict(attributes=[45]*4,difficulty=1,
                 seed=0x12345678,area=0,entry=0,localDateTime='1993-08-07T14:22:09')))
 
+    def test_public_wait_matches_native_without_movement_speed_scaling(self):
+        for difficulty in range(4):
+            state=step(dict(operation='construct-fixed-state',input=dict(attributes=[45]*4,difficulty=difficulty,
+                seed=0x12345678,area=0,entry=0,localDateTime='1993-08-07T14:22:09+00:00')))['state']
+            for numerator,denominator in ((1,1),(25,100),(100,25)):
+                with self.subTest(difficulty=difficulty,speed=(numerator,denominator)):
+                    data=bytearray.fromhex(state['data']);data[0x4eb6]=1
+                    struct.pack_into('<HH',data,0x4d14,denominator,numerator)
+                    before=struct.unpack_from('<I',data,0x3cfa)[0]
+                    native,managed=self.compare(dict(operation='player-wait',state=dict(state,data=data.hex()),input=dict(action=40)))
+                    after=bytes.fromhex(native['state']['data'])
+                    self.assertEqual(struct.unpack_from('<I',after,0x3cfa)[0]-before,50)
+                    self.assertEqual(after[0x4d1c:0x4d1e],data[0x4d1c:0x4d1e])
+
+        with gzip.open(ROOT / 'analysis/recovery/episode-1-health-rest-interrupt-after-heal.json.gz', 'rt') as stream:
+            state=json.load(stream)['request']['state']
+        for attempt in range(3):
+            native,managed=self.compare(dict(operation='player-wait',state=state,input=dict(action=40)))
+            state=native['state']
+
     def test_search_reports_scheduler_abort_when_fresh_rune_expires(self):
         state=step(dict(operation='construct-fixed-state',input=dict(attributes=[45]*4,difficulty=1,
             seed=0x12345678,area=0,entry=0,localDateTime='1993-08-07T14:22:09+00:00')))['state']

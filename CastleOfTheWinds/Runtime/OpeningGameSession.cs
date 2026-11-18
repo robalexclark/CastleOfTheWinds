@@ -398,6 +398,14 @@ public sealed class OpeningGameSession
             return AtomicCommand(() =>
             {
             RequireInput();
+            if (action == 40)
+            {
+                if (Word(0x5ae) != 0xffff) throw new NotSupportedException("Close the merchant before waiting."); // recovery-guard: e1-calendar
+                levels.ClearMessages();
+                // Native1038:068a passes50 directly; waiting is independent of movement speed.
+                levels.AdvanceTurns(50, true);
+                return SnapshotCore("");
+            }
             if (action == 59)
             {
                 if (Word(0x5ae) != 0xffff) throw new NotSupportedException("Close the merchant before resting.");

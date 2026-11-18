@@ -1506,3 +1506,10 @@ Release build0warnings/errors11.88s; five managed groups pass0.786s, including c
 Clean b3a6aa6c86eb5115067271c3ff76364a56219653 passed canonical `validate_recovery.py --suite all`: aggregate435.851s/900s, total477.239s, managed worker-seconds258.024 and native533.831. Source and assemblies remained unchanged; every phase and worker exited0. This closes the preceding legacy component-oracle failure without changing its inputs or comparison exclusions. Prepared ending/persistence remain independent of campaign survival.
 
 This is a feature validation checkpoint, not Episode I completion: the sole repaired same-character campaign remains controller-route-limited in area3; no new ending or difficulty completion is claimed. The frozen12-case reservation was not replayed or changed. No new campaign, fixture, or seed selection accompanied this checkpoint. Original native menu/command coverage is being reviewed to prioritize missing player capabilities over further survival tactics.
+
+
+### 2026-11-18 — Restore native Wait as public input
+
+The shipped1038:04a4 action0x28 branch at068a–0697 calls1058:0bb0(stop1,elapsed50) without1058:10b8 speed scaling. Public Move input now accepts40; Space/dot and a visible Wait button use that command. Existing scheduler refusal/rollback remains intact, and no movement is synthesized. Native dispatcher is void; the development driver treats its incidental AX as void exactly as other whole-command operations. No gameplay byte, heap, message or RNG comparison mask was added.
+
+Release0warnings/errors11.97s, native property/actorful15comparisons in0.8s, DOM key routing, and public new-character Wait→town→save/reload pass. The canonical full gate predates this packet and must be rerun after integration. No fixture generation, campaign rerun, frozen reservation replay, seed rotation or general-ledger promotion.

@@ -26,6 +26,13 @@ const base={x:11,y:18,health:20,maximumHealth:20,mana:10,maximumMana:10,level:1,
 const entered={...base,x:10,merchant:{name:'Merchant',stock:[{handle:1,name:'Normal Armor',price:1000},{handle:2,name:'Normal Sword',price:2000}]}};
 (async()=>{
  vm.runInContext(`id='test';state=${JSON.stringify(base)};background={};backgroundArea=0;avatar={};game.hidden=false;form.hidden=true;draw();`,context);
+ for(const key of [' ','.']){
+  responses.push(base);let prevented=false;
+  elements.get('scene').listeners.keydown({key,preventDefault(){prevented=true;}});
+  await new Promise(resolve=>setImmediate(resolve));
+  assert(prevented);assert.equal(calls.at(-1).url,'/api/games/test/move');
+  assert.equal(JSON.parse(calls.at(-1).options.body).action,40,'Wait key did not use original action40');
+ }
  responses.push(entered);await vm.runInContext('move(7)',context);
  const buyButtons=()=>elements.get('stock').children.map(row=>row.children[2].children[0]);
  assert.equal(buyButtons()[0].disabled,false,'Affordable buy stayed disabled after entering');assert.equal(buyButtons()[1].disabled,false,'Native purchase quote must remain available before its affordability check');
