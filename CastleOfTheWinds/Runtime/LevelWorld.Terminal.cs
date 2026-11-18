@@ -4,6 +4,31 @@ namespace CastleOfTheWinds.Runtime;
 
 internal sealed partial class LevelWorld
 {
+    //1008:35b8. The caller stages returned file bytes and supplies the owned29e6 window continuation.
+    internal HighScoreUpdate CompleteTerminalGame(byte[]? scoreFile, bool writeOpenSuccess, bool readOpenSuccess,
+        Action<string,ushort[]> hostCall, Action showScores)
+    {
+        RequireTerminalInventoryHost();
+        uint Wealth()
+        {
+            var wallet=items.Wallet();
+            return unchecked(CurrencyRules.WalletTotal(wallet)+wallet.Bank);
+        }
+        var updated=new HighScoreUpdate(false,scoreFile,false);
+        if (Data[0x4d8e] != 0)
+        {
+            if ((Data[0x4eb7]&1) == 0) AppendMessage(0x1c9);
+            updated=HighScoreRules.Update(Data,scoreFile,Wealth,writeOpenSuccess,readOpenSuccess);
+            if (updated.WriteFailed) AppendScoreWriteFailure();
+        }
+        ItemStore.Put32(Data,0x834,Wealth());
+        EnterTerminalPhase((Data[0x4eb7]&1) == 0 ? (byte)5 : (byte)6,hostCall);
+        if (updated.Inserted) showScores();
+        return updated;
+    }
+    internal void AppendScoreWriteFailure() =>
+        combatMessages.Add(System.Text.Encoding.Latin1.GetString(Data.AsSpan(0x1a4,Data.AsSpan(0x1a4).IndexOf((byte)0))));
+
     //1000:1e96 terminal cases publish the phase before callbacks and again after cleanup.
     internal void EnterTerminalPhase(byte phase, Action<string,ushort[]> hostCall)
     {

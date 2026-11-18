@@ -8070,7 +8070,7 @@
       "id": "e1-run-scroll-paint",
       "nativeSegment": "10a0",
       "nativeAddress": "03aa",
-      "routine": "Synchronous movement and ranged-animation normal-paint gameplay continuation",
+      "routine": "Synchronous window painting and terminal score/window continuation",
       "entryPoints": [
         "1040:0392 -> USER.UpdateWindow ->10a0:0000/03aa",
         "1090:1ed3 and1090:0ea3 ->10a0:1cc2 ->USER.UpdateWindow at1cdf"
@@ -8087,6 +8087,9 @@
         "e1-player-movement-post-action-event-order"
       ],
       "evidenceReferences": [
+        "Runtime/HighScoreWindow.cs",
+        "Game/HighScoreRules.cs",
+        "analysis/recovery/episode-1-high-score-rules.md",
         "evidence/ghidra/episode-1-movement/1040_0000-FUN_1040_0000.c",
         "evidence/ghidra/episode-1-rendering/10a0_03aa-FUN_10a0_03aa.c",
         "evidence/ghidra/episode-1-rendering/10a0_1106-FUN_10a0_1106.c",
@@ -8114,8 +8117,6 @@
         "evidence/ghidra/episode-1-dungeon/1008_1b94-FUN_1008_1b94.asm",
         "evidence/ghidra/episode-1-dungeon/1008_35b8-FUN_1008_35b8.asm",
         "evidence/ghidra/episode-1-dungeon/1000_1e96-FUN_1000_1e96.asm",
-        "Game/HighScoreRules.cs",
-        "analysis/recovery/episode-1-high-score-rules.md",
         "Runtime/LevelWorld.Terminal.cs",
         "Runtime/ItemStore.cs",
         "Game/ShopEntryRules.cs",
@@ -8129,11 +8130,11 @@
         "analysis/test_recovery_gates.py"
       ],
       "missingOperations": [
-        "1000:0d30 phase-specific non-normal synchronous window dispatch: phase4/5 ->1008:18b8 or phase4/6 ->1008:1b94 and death-tail1008:35b8; phase2 default-window and phase7 painter. Failed/uninitialized native1058:1e92 compatible-DC acquisition remain unrecovered contexts.",
-        "1018:0000/1020:0000 terminal parent/child WM_DESTROY dispatch for unbound/imported inventory hosts without declared owned callbacks; known software/public host callbacks are connected. Whole1000:0d30/35b8 acknowledgement, score publication/window and terminal public projection remain unintegrated;1000:1e96 terminal cases5/6/7 have a composed component, not a connected public continuation."
+        "1000:0d30 phase-specific non-normal synchronous window dispatch: phase4/5 ->1008:18b8 or phase4/6 ->1008:1b94 and owning integration of the recovered1008:35b8 component; phase2 default-window and phase7 painter. Failed/uninitialized native1058:1e92 compatible-DC acquisition remain unrecovered contexts.",
+        "1018:0000/1020:0000 terminal parent/child WM_DESTROY dispatch for unbound/imported inventory hosts without declared owned callbacks; known software/public host callbacks are connected. Whole1000:0d30 phase4/5/6 painters, physical score-file publication and terminal public projection remain unintegrated. Composed35b8 acknowledgement/scoring/wealth/cleanup and29e6/2a74 functional window callbacks now have native comparisons under declared host resources; this is not connected public continuation."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "5753782a887064a9cef209a4fdc21e0dd78e9413",
+      "lastVerifiedCommit": "working-tree",
       "knownDivergences": [
         "Normal phase1 scrolling Run uses a persistent host dirty region established FULL by original startup/load invalidations. Move and Scene share the same semantic paint boundary; Scene in other phases projects read-only and retains dirty. Unknown host, non-normal synchronous painter and uninitialized raw DC resources refuse explicitly and atomically. No viewport is expanded to avoid painting.",
         "Recovered10a0:03aa dirty known-map tile pass and1106 complete registered actor pass preserve actual map-actor identity, visible seen OR, invisible seen clear and post-EndPaint tile invalidation. Native whole repeated-scroll Run then subsequent1418 AI matches actor state, regions, messages and ordered RNG; XP pause/resume is independently compared. This is finite development evidence, not held-out/general promotion.",

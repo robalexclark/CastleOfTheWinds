@@ -60,9 +60,61 @@ RNG, return value, live score table and output file bytes. Synthetic inputs
 vary category/winner/XP/time/ties, malformed and oversized files, open failures,
 coin/bank wrapping, empty names and retained flags. No fixture was generated.
 
-Whole `1000:0d30` phase dispatch, acknowledgement, physical score publication,
-score-window callbacks and the public terminal-state projection remain
-unrecovered. The composed `1000:1e96` terminal cases5/6/7 now have native phase,
-cleanup ownership and outer host-call comparisons; this does not integrate them
-with phase4 dispatch or35b8. The paint guard stays in place. Component success does not
-prove a completed campaign or a general phase-4 implementation.
+`1008:35b8` now composes this rule with acknowledgement, the undivided
+wrapping wealth snapshot at0834/0836, terminal5/6 cleanup and the actual
+29e6/2a74 high-score-window continuation. Public phase4 dispatch and physical
+score publication remain unconnected; component proof is not a campaign.
+
+## Owning finalizer and score window
+
+A nonempty4d8e reason permits scoring; nonwinners first emit original1c9.
+An empty reason skips acknowledgement and score-file access entirely. Every
+case snapshots purse plus bank before inventory destruction, then chooses
+phase5/6 from live winner flags. Rejection does not create a score window;
+insertion does, including failed write-open. Native29e6 disables frame4cc0
+only when CreateWindow succeeds. Its actual parent argument is dungeon4eae;
+`scoreWindow.owner` names the frame being disabled, not that parent argument.
+
+Actual2a74 WM_CREATE creates Done/Reset standard buttons (IDs1/2), installs
+the304c thunk and writes each returned original button procedure to the SAME
+4c5c/4c5e words. The second overwrites the first. The declared positive host
+binds distinct nonzero HWNDs and opaque procedure identities; DS remains strict.
+Failure of the outer CreateWindow returns normally without disabling the frame.
+Standard OS button internals, child/thunk creation failures, focus/layout and
+nonclient geometry are not claimed as complete Win3.1 emulation.
+
+Paint executes260c before BeginPaint, including failed BeginPaint. Successful
+paint displays at most eight rows and stops at the first empty name. Original
+39/db templates show unsigned XP, original difficulty text, reason and stored
+clock in days/hours/minutes; stored wealth is not displayed. Text inserted from
+a record is not scanned again as formatting syntax. The bitmap/font environment
+is declared separately. Successful cached-DC acquisitions/releases keep4140/4142
+strict; uninitialized/unavailable DC contexts retain the existing1058:1e92 guard.
+No normal03aa actor paint or brush reset is substituted. Original EndPaint uses
+main4eae although BeginPaint used the score window; the adapter preserves and
+records that mismatch rather than aliasing the windows. The declared host returns
+failure for the mismatched pair; native code ignores the result. This is not an
+observation of the real Win3.1 EndPaint implementation. The declared host
+returns failure for the mismatched pair and native ignores that return; this
+is not an observed Win3.1 EndPaint result.
+
+Reset clears all1760 bytes, calls the same26ec writer and invalidates. Done
+posts Close and leaves the window open until dispatch. Close enables the frame,
+then actual WM_DESTROY restores both button procedures and frees the thunk;
+4c5c/4c5e remain unchanged. The software host implements these functional effects
+without depending on Win16 procedure identities at runtime.
+
+The parameterized native `terminal-complete` operation executes original35b8,
+including actual successful2a74 WM_CREATE. Optional highScoreActions execute
+original Paint/Reset/Done/Close callbacks and posted-message dispatch. API calls,
+callback entries and original process identities remain available diagnostically.
+Comparisons retain complete gameplay DS, heap/cache ownership, messages, RNG,
+actual free order, file bytes, live table, row strings and logical window state.
+No fixture or new comparison mask was added. The original malformed1759-byte
+UI input is retained with its expected empty-row outcome; a separate correctly
+sized file exercises displayed rows and failed-write reloads.
+
+The missing public boundary is1000:0d30 phase4/5/6 painting and its host-owned
+terminal projection after4dea is freed, plus physical castle1.scr publication.
+The current paint guard remains. Prepared ending and historical difficulty0
+acceptance do not prove this newly recovered window flow through the browser.

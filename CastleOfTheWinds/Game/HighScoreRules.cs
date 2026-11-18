@@ -9,7 +9,7 @@ public static class HighScoreRules
 {
     public const int TableOffset = 0x41e0, RecordSize = 0xb0, TableSize = RecordSize * 10;
 
-    public static HighScoreUpdate Update(byte[] data, byte[]? file, Func<uint> wealth, bool writeOpenSuccess = true, bool readOpenSuccess = true)
+    public static void Load(byte[] data, byte[]? file, bool readOpenSuccess = true)
     {
         if (data.Length != 65536) throw new ArgumentException("Expected the complete native data segment.", nameof(data));
         var table = data.AsSpan(TableOffset, TableSize);
@@ -17,6 +17,20 @@ public static class HighScoreRules
         if (readOpenSuccess && file is not null && (file.Length & 0xffff) == TableSize)
             for (int n = 0; n < TableSize; n++) table[n] = (byte)(file[n] ^ 0x55);
         else table.Clear();
+    }
+
+    public static (byte[]? File, bool WriteFailed) Write(byte[] data, byte[]? file, bool writeOpenSuccess = true)
+    {
+        if (data.Length != 65536) throw new ArgumentException("Expected the complete native data segment.", nameof(data));
+        if (!writeOpenSuccess) return (file,true);
+        var table=data.AsSpan(TableOffset,TableSize);
+        for (int n = 0; n < TableSize; n++) table[n] ^= 0x55;
+        return (table.ToArray(),false);
+    }
+
+    public static HighScoreUpdate Update(byte[] data, byte[]? file, Func<uint> wealth, bool writeOpenSuccess = true, bool readOpenSuccess = true)
+    {
+        Load(data,file,readOpenSuccess);
 
         ushort Word(int offset) => BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(offset));
         uint Dword(int offset) => BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(offset));
@@ -50,9 +64,8 @@ public static class HighScoreRules
         data[row+0x5c] = (byte)((data[row+0x5c] & 0xf0) | (data[0x4eb7] & 1) | ((Word(0x4c60)<<1) & 14));
         BinaryPrimitives.WriteUInt16LittleEndian(data.AsSpan(row+0x5e),(ushort)(Word(row+0x5e)&0xe000));
         CopyString(data,0x4d8e,row+0x60);
-        if (!writeOpenSuccess) return new(true,file,true);
-        for (int n = 0; n < TableSize; n++) table[n] ^= 0x55;
-        return new(true,table.ToArray(),false);
+        var written=Write(data,file,writeOpenSuccess);
+        return new(true,written.File,written.WriteFailed);
     }
 
     static void CopyString(byte[] data, int source, int destination)

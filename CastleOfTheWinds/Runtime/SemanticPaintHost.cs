@@ -26,13 +26,17 @@ internal sealed class SemanticPaintHost(Func<RecoveredOpeningGame> world, ItemSt
         : new Dictionary<string,object>();
     internal void Configure(int[] client, int[][] dirty, bool virtualResources = false, bool requireWindow = true)
     {
-        if (client.Length != 4 || client[0] != 0 || client[1] != 0 || client[2] <= 0 || client[3] <= 0 || client.Any(value=>value is < short.MinValue or > short.MaxValue))
-            throw new ArgumentException("Expected an origin-based signed Win16 client rectangle.");
+        ValidateRectangles(client,dirty);
         if (requireWindow && !virtualResources && Word(0x4eae) == 0) throw new ArgumentException("Native UpdateWindow paint context requires a bound non-null main HWND.");
-        foreach (int[] rectangle in dirty)
-            if (rectangle.Length != 4 || rectangle.Any(value=>value is < short.MinValue or > short.MaxValue)) throw new ArgumentException("Expected signed Win16 dirty rectangles.");
         paintHost = new(client.ToArray(), [], virtualResources);
         foreach (int[] rectangle in dirty) Invalidate(rectangle);
+    }
+    internal static void ValidateRectangles(int[] client, int[][] dirty)
+    {
+        if (client.Length != 4 || client[0] != 0 || client[1] != 0 || client[2] <= 0 || client[3] <= 0 || client.Any(value=>value is < short.MinValue or > short.MaxValue))
+            throw new ArgumentException("Expected an origin-based signed Win16 client rectangle.");
+        foreach (int[] rectangle in dirty)
+            if (rectangle.Length != 4 || rectangle.Any(value=>value is < short.MinValue or > short.MaxValue)) throw new ArgumentException("Expected signed Win16 dirty rectangles.");
     }
     internal void Initialize()
     {

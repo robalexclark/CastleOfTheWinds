@@ -472,6 +472,212 @@ class TurnDriverTest(unittest.TestCase):
                 self.managed.stdin.write(json.dumps(request)+'\n');self.managed.stdin.flush()
                 rejected=json.loads(self.managed.stdout.readline());self.assertIn('error',rejected)
 
+    def terminal_complete_state(self,winner=False,reason='a dev foe',source=None):
+        state=self.terminal_cleanup_state() if source is None else source
+        data=bytearray.fromhex(state['data']);data[0x4eb6]=4;data[0x4eb7]=0xa8|int(winner)
+        struct.pack_into('<H',data,0x4cc0,0x1233);struct.pack_into('<H',data,0x4ea8,0x1235)
+        struct.pack_into('<I',data,0x3cfa,600);struct.pack_into('<I',data,0x4d06,100)
+        struct.pack_into('<I',data,0x4c5c,0xdeadbeef)
+        encoded=reason.encode('ascii');data[0x4d8e:0x4dde]=encoded+bytes(80-len(encoded))
+        return dict(state,data=data.hex(),records=dict(state['records']))
+
+    def high_score_window_context(self):
+        return dict(handle=0x7200,doneHandle=0x7201,resetHandle=0x7202,
+            originalButtonProcedure=0xf1234567,procedureInstance=0xf0007500)
+
+    def compare_terminal_complete(self,state,inputs,**extra):
+        request=dict(operation='terminal-complete',state=state,input=inputs,**extra)
+        if inputs['highScoreCreateSuccess']:request['highScoreWindowContext']=self.high_score_window_context()
+        native,managed=self.compare(request)
+        for field in ('scoreWindow','terminalPhase','scoreWindowPaints'):
+            self.assertEqual(native[field],managed[field])
+        for field in ('file','table'):self.assertEqual(native['scoreUpdate'][field],managed['scoreUpdate'][field])
+        self.assertEqual(native['terminalCleanup']['freeOrder'],managed['terminalCleanup']['freeOrder'])
+        self.assertEqual(native['terminalCleanup']['retainedHandles'],managed['terminalCleanup']['retainedHandles'])
+        self.assertEqual(native['terminalCleanup']['destroyedWindows'],managed['terminalCleanup']['destroyedWindows'])
+        after=bytes.fromhex(native['state']['data']);before=bytes.fromhex(state['data'])
+        self.assertEqual(after[0x4eb6],6 if before[0x4eb7]&1 else 5)
+        self.assertEqual(after[0x4eb7],before[0x4eb7]&0xe6)
+        self.assertEqual(struct.unpack_from('<H',after,0x4dea)[0],0)
+        self.assertEqual(native['randomDraws'],[]);self.assertEqual(native['result'],0)
+        return native,managed
+
+    def test_terminal_complete_original_finalizer_and_high_score_create_callbacks(self):
+        table=bytearray(1760)
+        for i in range(10):
+            struct.pack_into('<III',table,i*176+80,0x7fffffff,0xffffffff,0);table[i*176+92]=7
+        rejected=bytes(value^0x55 for value in table).hex();empty=(bytes([0x55])*1760).hex()
+        cases=(('death-fail',False,'foe',None,True,True,False),('winner-fail',True,'foe',None,True,True,False),
+            ('death-open',False,'foe',None,True,True,True),('winner-open',True,'foe',None,True,True,True),
+            ('empty-death',False,'',None,True,True,True),('empty-winner',True,'',None,True,True,True),
+            ('reject-death',False,'foe',rejected,True,True,True),('reject-winner',True,'foe',rejected,True,True,True),
+            ('write-fail-missing',False,'foe',None,True,False,True),('write-fail-existing',True,'foe',empty,True,False,False),
+            ('read-and-write-fail',False,'foe',rejected,False,False,False),('read-fail-replace',True,'foe',rejected,False,True,True))
+        for label,winner,reason,payload,read_success,write_success,create_success in cases:
+            with self.subTest(case=label):
+                state=self.terminal_complete_state(winner,reason)
+                native,_=self.compare_terminal_complete(state,dict(scoreFile=payload,readOpenSuccess=read_success,
+                    writeOpenSuccess=write_success,highScoreCreateSuccess=create_success))
+                qualifies=bool(reason) and not(label.startswith('reject-'))
+                window=native['scoreWindow'];self.assertEqual(window['attempted'],qualifies)
+                calls=native['nativeScoreWindowCalls']
+                parents=[call for call in calls if call['api']=='CreateWindow' and call['className']=='HighScore']
+                self.assertEqual([call['parent'] for call in parents],[struct.unpack_from('<H',bytes.fromhex(state['data']),0x4eae)[0]] if qualifies else [])
+                self.assertEqual(window['open'],qualifies and create_success)
+                self.assertEqual(window['ownerEnabled'],not window['open'])
+                after=bytes.fromhex(native['state']['data'])
+                self.assertEqual(struct.unpack_from('<I',after,0x4c5c)[0],self.high_score_window_context()['originalButtonProcedure'] if window['open'] else 0xdeadbeef)
+                self.assertEqual(native['nativeScoreCallbacks'],[dict(handle=0x7200,message=1,nativeEntry='1008:2a74')] if window['open'] else [])
+                if window['open']:
+                    self.assertEqual([button['text'] for button in window['buttons']],['Done','Reset'])
+                    self.assertEqual([button['procedure'] for button in window['buttons']],[self.high_score_window_context()['procedureInstance']]*2)
+                if not reason or label.startswith('reject-'):self.assertEqual(native['scoreUpdate']['file'],payload)
+                if not write_success and reason and qualifies:self.assertTrue(native['messages'])
+
+    def test_terminal_complete_live_wealth_and_owned_inventory_cache(self):
+        for bank in (0,0xfffffff0):
+            with self.subTest(bank=bank):
+                state=self.terminal_complete_state();data=bytearray.fromhex(state['data']);records=dict(state['records'])
+                player=struct.unpack_from('<H',data,0x4dea)[0];inventory=bytearray.fromhex(records[str(player)])
+                purse=struct.unpack_from('<H',inventory,113)[0];wallet=bytearray.fromhex(records[str(purse)]);delta=0
+                for index,quantity in enumerate((240,13,29,7)):
+                    handle=struct.unpack_from('<H',wallet,43+index*5)[0];coin=bytearray.fromhex(records[str(handle)])
+                    delta+=quantity-struct.unpack_from('<I',coin,18)[0];struct.pack_into('<I',coin,18,quantity);records[str(handle)]=coin.hex()
+                for raw in (inventory,wallet):
+                    for offset in (12,16):struct.pack_into('<I',raw,offset,(struct.unpack_from('<I',raw,offset)[0]+delta)&0xffffffff)
+                records[str(player)]=inventory.hex();records[str(purse)]=wallet.hex();struct.pack_into('<I',data,0x4c62,bank)
+                state=dict(state,data=data.hex(),records=records)
+                native,_=self.compare_terminal_complete(state,dict(scoreFile=None,highScoreCreateSuccess=False))
+                self.assertEqual(struct.unpack_from('<I',bytes.fromhex(native['state']['data']),0x834)[0],(bank+10270)&0xffffffff)
+        source=self.terminal_cleanup_state();data=bytearray.fromhex(source['data']);data[0x4eb6]=1
+        source=step(dict(operation='level-enter',state=dict(source,data=data.hex()),input=dict(level=8,entry=0)))['state']
+        self.assertTrue(source['levelCaches']['memory'])
+        state=self.terminal_complete_state(True,source=source);data=bytearray.fromhex(state['data'])
+        player=struct.unpack_from('<H',data,0x4dea)[0];bag=struct.unpack_from('<H',bytes.fromhex(state['records'][str(player)]),108)[0]
+        struct.pack_into('<H',data,0x4d88,0x7000);struct.pack_into('<H',data,0x4cbc,1);struct.pack_into('<H',data,0x4914,0)
+        struct.pack_into('<H',data,0x4b60,0x7100);data[0x4b6a]=2;struct.pack_into('<HH',data,0x4b6d,0,bag)
+        context=dict(parent=dict(handle=0x7000,clientRect=[0,0,320,400],windowRect=[0,0,320,400],clientOrigin=[0,0]),
+            windows=[dict(handle=0x7100,clientRect=[0,0,160,400],windowRect=[0,0,160,400],clientOrigin=[0,0])])
+        native,_=self.compare_terminal_complete(dict(state,data=data.hex()),dict(scoreFile=None,highScoreCreateSuccess=True),inventoryWindowContext=context)
+        self.assertEqual(native['terminalCleanup']['destroyedWindows'],[0x7100,0x7000]);self.assertTrue(native['scoreWindow']['open'])
+        self.assertEqual(native['state']['levelCaches']['memory'],{})
+
+    def test_terminal_complete_declared_positive_host_protocol_rejects_invalid_bindings(self):
+        state=self.terminal_complete_state();valid=self.high_score_window_context()
+        for changes in (dict(handle=0),dict(doneHandle=0),dict(resetHandle=valid['doneHandle']),dict(originalButtonProcedure=0),dict(procedureInstance=0),dict(unexpected=1)):
+            with self.subTest(changes=changes):
+                request=dict(operation='terminal-complete',state=state,input=dict(scoreFile=None,highScoreCreateSuccess=True),highScoreWindowContext=dict(valid,**changes))
+                with self.assertRaises(ValueError):step(request)
+                self.managed.stdin.write(json.dumps(request)+'\n');self.managed.stdin.flush();rejected=json.loads(self.managed.stdout.readline())
+                self.assertIn('error',rejected)
+
+    def score_paint_state(self,winner=False):
+        state=self.terminal_complete_state(winner);data=bytearray.fromhex(state['data'])
+        # Explicit successful abstract Win16 desktop/GDI host, not game tuning.
+        for offset,value in ((0x4124,640),(0x4126,480),(0x4130,4),(0x4132,8),(0x4134,16),(0x413c,0x7777),(0x413e,0x7778)):
+            struct.pack_into('<H',data,offset,value)
+        return dict(state,data=data.hex())
+
+    def score_paint_context(self,success=True):
+        return dict(clientRect=[0,0,476,422],dirtyRects=[[0,0,476,422]],paintDC=0x7776 if success else 0,beginPaintSuccess=success)
+
+    def test_high_score_actual_reset_done_close_and_posted_message_dispatch(self):
+        cases=([],['done'],['done','dispatch-posted'],['close'],['reset'],['reset','done','dispatch-posted'],['done','done','dispatch-posted'])
+        for actions in cases:
+            with self.subTest(actions=actions):
+                native,_=self.compare_terminal_complete(self.terminal_complete_state(),dict(scoreFile=None,highScoreCreateSuccess=True,highScoreActions=actions))
+                closed='close' in actions or 'dispatch-posted' in actions and 'done' in actions
+                self.assertEqual(native['scoreWindow']['open'],not closed)
+                self.assertEqual(native['scoreWindow']['ownerEnabled'],closed)
+                if 'reset' in actions:
+                    self.assertEqual(native['scoreUpdate']['file'],(bytes([0x55])*1760).hex())
+                    self.assertEqual(native['scoreUpdate']['table'],native['scoreUpdate']['file'])
+                if actions==['done']:self.assertEqual(len(native['nativeScorePostedMessages']),1)
+                if closed:
+                    self.assertEqual(native['nativeScorePostedMessages'],[])
+                    self.assertTrue(any(call['api']=='FreeProcInstance' for call in native['nativeScoreWindowCalls']))
+                    self.assertEqual(sum(cb['message']==2 for cb in native['nativeScoreCallbacks']),1)
+
+    def test_high_score_successful_paint_rows_unsigned_clock_reset_reload_and_failed_dc(self):
+        for hole in (False,True):
+            for begin_success in (False,True):
+                with self.subTest(hole=hole,beginSucceeded=begin_success):
+                    table=bytearray(1760)
+                    for index in range(10):
+                        label=f'Prior {index}'.encode('ascii');reason=f'old foe {index}'.encode('ascii');offset=index*176
+                        if not(hole and index==2):table[offset:offset+len(label)]=label
+                        table[offset+96:offset+96+len(reason)]=reason
+                        struct.pack_into('<III',table,offset+80,0xffffffff-index*37,123,(0xffffffff if index==1 else (index+1)*864000+36600))
+                        table[offset+92]=(index%4)<<1
+                    state=self.score_paint_state(True);data=bytearray.fromhex(state['data']);struct.pack_into('<H',data,0x4c60,3);state=dict(state,data=data.hex())
+                    native,_=self.compare_terminal_complete(state,dict(scoreFile=bytes(value^0x55 for value in table).hex(),highScoreCreateSuccess=True,highScoreActions=['paint']),highScorePaintContext=self.score_paint_context(begin_success))
+                    painted=native['scoreWindowPaints'][0]
+                    self.assertEqual(painted['beginWindow'],0x7200);self.assertEqual(painted['beginSucceeded'],begin_success)
+                    self.assertEqual(painted['endWindow'],struct.unpack_from('<H',data,0x4eae)[0] if begin_success else None)
+                    self.assertEqual(len(painted['lines']),(6 if hole else 16) if begin_success else 0)
+                    self.assertEqual(native['nativePaintEvents'],[])  # Never substitute the actor/scene painter.
+                    after=bytes.fromhex(native['state']['data']);self.assertEqual(after[0x4140:0x4144],data[0x4140:0x4144])
+                    self.assertEqual(native['scoreUpdate']['table'],bytes(value^0x55 for value in bytes.fromhex(native['scoreUpdate']['file'])).hex())
+        # Both successful and failed writes are followed by an ACTUAL paint reload.
+        table=bytearray(1760);table[:10]=b'Prior Hero';table[96:103]=b'old foe';self.assertEqual(len(table),1760);struct.pack_into('<III',table,80,20,1,864000)
+        payload=bytes(value^0x55 for value in table).hex()
+        for writable in (False,True):
+            with self.subTest(writeOpenSuccess=writable):
+                native,_=self.compare_terminal_complete(self.score_paint_state(True),dict(scoreFile=payload,writeOpenSuccess=writable,highScoreCreateSuccess=True,
+                    highScoreActions=['paint','reset','paint','done','dispatch-posted']),highScorePaintContext=self.score_paint_context())
+                first,second=native['scoreWindowPaints'];self.assertTrue(first['lines'])
+                if writable:
+                    self.assertEqual(second['lines'],[]);self.assertEqual(native['scoreUpdate']['file'],(bytes([0x55])*1760).hex())
+                else:
+                    self.assertEqual(second['lines'],first['lines']);self.assertEqual(native['scoreUpdate']['file'],payload)
+                    self.assertEqual(len(native['messages']),2)  # Winner: two write failures, no death notice.
+                self.assertFalse(native['scoreWindow']['open']);self.assertTrue(native['scoreWindow']['ownerEnabled'])
+
+    def test_high_score_malformed_1759_byte_file_paint_clears_rows_after_failed_writes(self):
+        # Preserve the ORIGINAL failed setup input byte-for-byte: assigning the
+        # seven-byte reason to an eight-byte slice shortened the file to1759.
+        table=bytearray(1760);table[:10]=b'Prior Hero';table[96:104]=b'old foe'
+        struct.pack_into('<III',table,80,20,1,864000);self.assertEqual(len(table),1759)
+        payload=bytes(value^0x55 for value in table).hex()
+        native,_=self.compare_terminal_complete(self.score_paint_state(True),dict(scoreFile=payload,writeOpenSuccess=False,highScoreCreateSuccess=True,
+            highScoreActions=['paint','reset','paint','done','dispatch-posted']),highScorePaintContext=self.score_paint_context())
+        self.assertEqual(native['scoreUpdate']['file'],payload)
+        self.assertEqual([paint['lines'] for paint in native['scoreWindowPaints']],[[],[]])
+        self.assertEqual(native['scoreUpdate']['table'],bytes(1760).hex())
+        self.assertFalse(native['scoreWindow']['open']);self.assertTrue(native['scoreWindow']['ownerEnabled'])
+
+    def test_high_score_closed_window_actions_reject_without_publishing_result(self):
+        for creates,actions in ((True,['close','close']),(True,['done','dispatch-posted','close']),(False,['close'])):
+            with self.subTest(creates=creates,actions=actions):
+                request=dict(operation='terminal-complete',state=self.terminal_complete_state(),
+                    input=dict(scoreFile=None,highScoreCreateSuccess=creates,highScoreActions=actions))
+                if creates:request['highScoreWindowContext']=self.high_score_window_context()
+                with self.assertRaises(ValueError):
+                    step(request)
+                self.managed.stdin.write(json.dumps(request)+'\n');self.managed.stdin.flush()
+                rejected=json.loads(self.managed.stdout.readline())
+                self.assertEqual(rejected['errorType'],'ArgumentException')
+                self.assertNotIn('state',rejected);self.assertNotIn('scoreUpdate',rejected)
+        valid=dict(operation='terminal-complete',state=self.terminal_complete_state(),
+            input=dict(scoreFile=None,highScoreCreateSuccess=True),highScoreWindowContext=self.high_score_window_context())
+        self.assertTrue(self.managed_step(valid)['scoreWindow']['open'])
+
+    def test_high_score_unavailable_paint_resources_refuse_after_staging_atomically(self):
+        state=self.terminal_complete_state()
+        self.assertEqual(bytes.fromhex(state['data'])[0x413c:0x4144],bytes(8))
+        request=dict(operation='terminal-complete',state=state,
+            input=dict(scoreFile=None,highScoreCreateSuccess=True,highScoreActions=['paint']),
+            highScoreWindowContext=self.high_score_window_context(),highScorePaintContext=self.score_paint_context())
+        with self.assertRaisesRegex(ValueError,'cached DCs'):step(request)
+        refused=self.managed_step(request)
+        self.assertIn('1058:1e92',refused['unsupported'])
+        for key in ('data','records','nextHandle'):self.assertEqual(refused['state'][key],state[key],key)
+        self.assertEqual(refused['messages'],[]);self.assertEqual(refused['randomDraws'],[])
+        self.assertIsNone(refused['scoreUpdate']);self.assertIsNone(refused['scoreWindow'])
+        self.assertEqual(refused['terminalCleanup']['freeOrder'],[])
+        self.assertEqual(refused['terminalPhase']['hostCalls'],[])
+        self.assertEqual(refused['scoreWindowPaints'],[])
+
     def score_update_state(self,winner=False,difficulty=0,xp=100,clock=600,name='Native score'):
         source=self.traces[5]['before'];data=bytearray.fromhex(source['data'])
         data[0x4eb7]=(data[0x4eb7]&254)|int(winner)

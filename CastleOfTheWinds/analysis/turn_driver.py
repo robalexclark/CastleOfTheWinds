@@ -32,7 +32,7 @@ ITEM_USE_ORACLE_CONTRACT = dict(
 # queue producer itself has no UI and carries an existing host through unchanged.
 # Existing partial command oracle contracts below remain partial.
 PAINT_CONTEXT_OPERATIONS = frozenset({
-    'normal-paint','scene','terminal-cleanup','terminal-phase','turn','player-run','queued-movement','player-door','queued-door','player-disarm',
+    'normal-paint','scene','terminal-cleanup','terminal-phase','terminal-complete','turn','player-run','queued-movement','player-door','queued-door','player-disarm',
     'player-search','player-wait','health-rest','mana-rest','free-hand','item-drop','container-open',
     'container-take','inventory-transfer','merchant-sale','merchant-buy','merchant-close','bank-visit','church-visit',
     'item-use','item-use-selection','item-use-command','spell-phase-door','spell-immediate',
@@ -580,7 +580,7 @@ def step(request):
     sale_window_words = {(2, 0): 0, (3, 0): 1}
     object_list_target_window = 3
     inventory_target_slot = None
-    allocation_trace = [] if request.get('traceLocalAllocations') or request.get('operation') in ('terminal-cleanup','terminal-phase') else None
+    allocation_trace = [] if request.get('traceLocalAllocations') or request.get('operation') in ('terminal-cleanup','terminal-phase','terminal-complete') else None
     queue_allocation_outcomes=request.get('scheduledQueueAllocationOutcomes')
     if queue_allocation_outcomes is not None:
         if not isinstance(queue_allocation_outcomes,list) or any(type(x)is not bool for x in queue_allocation_outcomes):raise ValueError('Invalid scheduled queue allocation outcomes')
@@ -617,17 +617,40 @@ def step(request):
     purchase_dialog=dict(pending=False,answered=False,text=None,price=None,reachedUiTail=False,sourceCount=None) if request.get('operation')=='merchant-buy' else None
     quantity_dialog=dict(context=None,core=False,started=False,ended=False,result=None,removeOriginal=False,text='',defaultText=None,callback=False) if request.get('operation') in ('inventory-transfer','merchant-sale','merchant-buy','quantity-select') else None
     score_environment=None
-    if request.get('operation')=='score-update':
+    if request.get('operation') in ('score-update','terminal-complete'):
         inputs=request['input']
-        if set(inputs)-{'scoreFile','readOpenSuccess','writeOpenSuccess'} or 'scoreFile' not in inputs or any(type(inputs.get(key,True)) is not bool for key in ('readOpenSuccess','writeOpenSuccess')):
+        allowed={'scoreFile','readOpenSuccess','writeOpenSuccess'}|({'highScoreCreateSuccess','highScoreActions'} if request.get('operation')=='terminal-complete' else set())
+        if set(inputs)-allowed or 'scoreFile' not in inputs or any(type(inputs.get(key,True)) is not bool for key in ('readOpenSuccess','writeOpenSuccess')):
             raise ValueError('Score update requires scoreFile null/hex and optional boolean readOpenSuccess/writeOpenSuccess')
         encoded=inputs['scoreFile']
         if encoded is not None and not isinstance(encoded,str):raise ValueError('scoreFile must be null or hex bytes')
         contents=None if encoded is None else bytes.fromhex(encoded)
         score_environment=dict(contents=contents,position=0,stream=None,operations=[],moduleFilename=r'C:\COTW\CASTLE1.EXE',readOpenSuccess=inputs.get('readOpenSuccess',True),writeOpenSuccess=inputs.get('writeOpenSuccess',True))
+    score_window=None;score_context=None;score_button_procedures={};score_creating=False;score_callbacks=[];score_window_calls=[];score_callback_active=False
+    score_posted=[];score_painting=False;score_paints=[];score_region=None;score_paint_context=None
+    if request.get('operation')=='terminal-complete':
+        if type(request['input'].get('highScoreCreateSuccess')) is not bool:raise ValueError('Terminal complete requires explicit highScoreCreateSuccess')
+        score_context=request.get('highScoreWindowContext')
+        if request['input']['highScoreCreateSuccess']:
+            if struct.unpack_from('<H',data,0x4cc0)[0]==0:raise ValueError('Successful score creation requires declared nonzero owner HWND4cc0')
+            fields={'handle','doneHandle','resetHandle','originalButtonProcedure','procedureInstance'}
+            if not isinstance(score_context,dict) or set(score_context)!=fields:raise ValueError('Successful score creation requires declared highScoreWindowContext')
+            if any(type(score_context[k]) is not int or not 0<score_context[k]<=65535 for k in ('handle','doneHandle','resetHandle')) or len({score_context[k] for k in ('handle','doneHandle','resetHandle')})!=3:
+                raise ValueError('Score HWND identities must be distinct nonzero uint16 values')
+            if any(type(score_context[k]) is not int or not 0<score_context[k]<=0xffffffff for k in ('originalButtonProcedure','procedureInstance')):raise ValueError('Score procedures require declared nonzero uint32 identities')
+        actions=request['input'].get('highScoreActions',[])
+        if not isinstance(actions,list) or any(type(action) is not str or action not in ('paint','reset','done','close','dispatch-posted') for action in actions):raise ValueError('Invalid highScoreActions')
+        if 'paint' in actions:
+            score_paint_context=request.get('highScorePaintContext')
+            if not isinstance(score_paint_context,dict) or set(score_paint_context)!={'clientRect','dirtyRects','paintDC','beginPaintSuccess'}:raise ValueError('Paint action requires explicit highScorePaintContext')
+            if type(score_paint_context['beginPaintSuccess']) is not bool or type(score_paint_context['paintDC']) is not int or not 0<=score_paint_context['paintDC']<=65535:raise ValueError('Invalid score paint resource context')
+            if score_paint_context['beginPaintSuccess'] and (not score_paint_context['paintDC'] or not struct.unpack_from('<H',data,0x413c)[0] or not struct.unpack_from('<H',data,0x413e)[0] or struct.unpack_from('<HH',data,0x4140)!=(0,0)):raise ValueError('Score paint requires declared initialized cached DCs and idle slots')
+            score_region=Win16PaintRegion({key:score_paint_context[key] for key in ('clientRect','dirtyRects')})
+            if score_context is not None:score_region.regions(score_context['handle'])
+        score_window=dict(attempted=False,open=False,owner=struct.unpack_from('<H',data,0x4cc0)[0],ownerEnabled=True,handle=0,buttons=[])
     terminal_host_calls=[];terminal_raw_host_calls=[];terminal_menu_owners={};terminal_menu_return=None
     terminal_host_apis={}
-    if request.get('operation')=='terminal-phase':
+    if request.get('operation') in ('terminal-phase','terminal-complete'):
         import xml.etree.ElementTree as ET
         names={'GETMENU':('GetMenu',1),'ENABLEMENUITEM':('EnableMenuItemForWindow',3),
             'ENABLEWINDOW':('EnableWindow',2),'DRAWMENUBAR':('DrawMenuBar',1),
@@ -682,7 +705,9 @@ def step(request):
         code=bytearray(b'\x55\x8b\xec\x53\x51\x52\x56\x57\x1e\x06')
         for handle,message in action['callbacks']:
             code += b'\x68'+struct.pack('<H',handle)+b'\x68'+struct.pack('<H',message)+b'\x6a\x00'*3
-            code += b'\x9a'+struct.pack('<HH',0,segments[3 if handle==inventory_windows.parent else 4]['address']>>4)
+            target=action.get('procedureTargets',{}).get(handle)
+            entry,segment=(target if target is not None else (0,3 if handle==inventory_windows.parent else 4))
+            code += b'\x9a'+struct.pack('<HH',entry,segments[segment]['address']>>4)
         finish=0xf0000+offset+len(code)
         code += b'\x07\x1f\x5f\x5e\x5a\x59\x5b\x5d\xb8'+struct.pack('<H',action['result']&65535)+b'\xca'+struct.pack('<H',action['purge'])
         if len(code)>256:raise ValueError('Inventory callback trampoline exceeds its bounded code slot')
@@ -773,7 +798,7 @@ def step(request):
                 purchase_dialog['sourceCount']=struct.unpack('<H',cpu.mem_read(0xd0000+pointer+36,2))[0]
         nonlocal disarm_default, update_window_calls
         nonlocal pending_spell_choice, selector_dialog
-        nonlocal terminal_menu_return
+        nonlocal terminal_menu_return, score_creating
         nonlocal visibility_calls, refresh_calls, invalidation_calls, status_calls, sound_calls, drawing_calls, clock_index, animation_clock_calls, animation_pixel_calls, presentation_wait_skips
         nonlocal global_handle_next, queue_allocation_return, next_disk_cache, fail_initial_cache_allocation, cache_write_bytes
         if env['stubs'].get(address)==(3,124):update_window_calls+=1
@@ -788,6 +813,10 @@ def step(request):
                 inventory_windows.destroyed.append(handle)
             for handle in action.get('destroyHandles',[]):
                 inventory_windows.windows[handle]['alive']=False;inventory_windows.destroyed.append(handle)
+            if action.get('scoreDestroy'):
+                score_window['open']=False;score_window['handle']=0;score_window['buttons']=[]
+            if action.get('scoreCreate'):
+                score_creating=False;score_window['open']=True;score_window['handle']=score_context['handle']
             count=word(0x4cbc)
             window_callback_results.append(dict(callbacks=action['callbacks'],count=count,activeIndex=word(0x4914),
                 rows=bytes(cpu.mem_read(0xd4b60,(count+1)*17)).hex()))
@@ -808,7 +837,90 @@ def step(request):
                     if raw[1:3]!=[0,0]:raise NotImplementedError('Terminal phase host event expects original NULL rectangle')
                     args=[raw[3],raw[0]]
                 terminal_host_calls.append(dict(api=api,args=args,phase=cpu.mem_read(0xd4eb6,1)[0]))
-        if request.get('operation') in ('terminal-cleanup','terminal-phase') and imported==(3,457):
+        if score_window is not None and imported is not None:
+            sp=cpu.reg_read(UC_X86_REG_SP);args=0xd0000+sp+4
+            ip,cs=struct.unpack('<2H',cpu.mem_read(0xd0000+sp,4))
+            def score_args(count):return struct.unpack('<'+'H'*count,cpu.mem_read(args,count*2))
+            def score_text(offset,selector):return bytes(cpu.mem_read((selector<<4)+offset,256)).split(b'\0',1)[0].decode('latin1')
+            if imported==(3,41) and (cs,ip)==(segments[1]['address']>>4,0x2a5b):
+                values=score_args(15)
+                if score_text(values[13],values[14])!='HighScore':raise ValueError('Unexpected original score window class')
+                score_window['attempted']=True
+                score_window_calls.append(dict(api='CreateWindow',className='HighScore',parent=values[4],stackArguments=list(values),result=score_context['handle'] if request['input']['highScoreCreateSuccess'] else 0))
+                if not request['input']['highScoreCreateSuccess']:ret(30,0);return
+                score_creating=True;score_callbacks.append(dict(handle=score_context['handle'],message=1,nativeEntry='1008:2a74'))
+                start_window_callbacks(dict(purge=30,result=score_context['handle'],callbacks=[(score_context['handle'],1)],
+                    procedureTargets={score_context['handle']:(0x2a74,1)},scoreCreate=True));return
+            if score_creating or score_callback_active:
+                if imported==(3,91):
+                    command,parent=score_args(2)
+                    if command not in (1,2) or parent!=score_context['handle']:raise ValueError('Unexpected score GetDlgItem')
+                    ret(4,score_context['doneHandle' if command==1 else 'resetHandle']);return
+                if imported==(1,52):
+                    low,high=score_args(2);pointer=low|(high<<16)
+                    if pointer!=score_context['procedureInstance']:raise ValueError('Unexpected score FreeProcInstance')
+                    score_window_calls.append(dict(api='FreeProcInstance',pointer=pointer));ret(4,1);return
+                if imported==(3,110) and (cs,ip)==(segments[1]['address']>>4,0x2fef):
+                    low,high,command,message,window=score_args(5)
+                    if (low,high,command,message,window)!=(0,0,0,16,score_context['handle']):raise ValueError('Unexpected score posted close')
+                    score_posted.append(dict(window=window,message=message,command=command,parameter=0));ret(10,1);return
+                if imported==(3,107):
+                    low,high,command,message,window=score_args(5)
+                    if (cs,ip)==(segments[1]['address']>>4,0x302c) and (message,window)==(16,score_context['handle']):
+                        score_callbacks.append(dict(handle=window,message=2,nativeEntry='1008:2a74'))
+                        start_window_callbacks(dict(purge=10,result=0,callbacks=[(window,2)],procedureTargets={window:(0x2a74,1)},scoreDestroy=True));return
+                if imported==(1,51):
+                    if (cs,ip)!=(segments[1]['address']>>4,0x2ad6) or score_args(3)!=(word(0x3d28),0x304c,segments[1]['address']>>4):raise ValueError('Unexpected original score subclass instance')
+                    pointer=score_context['procedureInstance'];score_window_calls.append(dict(api='MakeProcInstance',targetOffset=0x304c,targetSegment=segments[1]['address']>>4,result=pointer));cpu.reg_write(UC_X86_REG_DX,pointer>>16);ret(6,pointer&65535);return
+                if imported==(3,41):
+                    values=score_args(15);command=values[3]
+                    if (cs,ip) not in ((segments[1]['address']>>4,0x2b08),(segments[1]['address']>>4,0x2b5f)) or command not in (1,2) or values[4]!=score_context['handle'] or score_text(values[13],values[14]).casefold()!='button':raise ValueError('Unexpected original score child creation')
+                    handle=score_context['doneHandle' if command==1 else 'resetHandle']
+                    score_button_procedures[handle]=score_context['originalButtonProcedure']
+                    score_window_calls.append(dict(api='CreateWindow',className='Button',parent=values[4],command=command,stackArguments=list(values),result=handle))
+                    score_window['buttons'].append(dict(handle=handle,command=command,text=score_text(values[11],values[12]),defaultButton=bool(values[9]&1),procedure=score_context['originalButtonProcedure']))
+                    ret(30,handle);return
+                if imported==(3,135):
+                    index,handle=score_args(2)
+                    if index!=65532 or handle not in score_button_procedures:raise ValueError('Unexpected original score GetWindowLong')
+                    pointer=score_button_procedures[handle];score_window_calls.append(dict(api='GetWindowLong',handle=handle,index=index,result=pointer));cpu.reg_write(UC_X86_REG_DX,pointer>>16);ret(4,pointer&65535);return
+                if imported==(3,136):
+                    low,high,index,handle=score_args(4)
+                    if index!=65532 or handle not in score_button_procedures:raise ValueError('Unexpected original score SetWindowLong')
+                    old=score_button_procedures[handle];pointer=low|(high<<16);score_button_procedures[handle]=pointer
+                    score_window_calls.append(dict(api='SetWindowLong',handle=handle,index=index,value=pointer,result=old))
+                    next(button for button in score_window['buttons'] if button['handle']==handle)['procedure']=pointer
+                    cpu.reg_write(UC_X86_REG_DX,old>>16);ret(8,old&65535);return
+            if imported==(3,34) and (cs,ip) in ((segments[1]['address']>>4,0x2a6b),(segments[1]['address']>>4,0x2fcf)):
+                enabled,owner=score_args(2)
+                if (enabled,owner)!=(int(ip==0x2fcf),score_window['owner']):raise ValueError('Unexpected original score owner disable')
+                score_window_calls.append(dict(api='EnableWindow',handle=owner,enabled=bool(enabled)));score_window['ownerEnabled']=bool(enabled);ret(4,1);return
+        if score_region is not None and imported==(3,125):
+            sp=cpu.reg_read(UC_X86_REG_SP);erase,offset,selector,window=struct.unpack('<4H',cpu.mem_read(0xd0000+sp+4,8))
+            if window==score_context['handle']:
+                rect=list(struct.unpack('<4h',cpu.mem_read((selector<<4)+offset,8))) if offset or selector else None
+                score_region.invalidate(window,rect);ret(8,1);return
+        if score_painting and imported is not None:
+            sp=cpu.reg_read(UC_X86_REG_SP);args=0xd0000+sp+4
+            if imported==(3,39):
+                offset,selector,window=struct.unpack('<3H',cpu.mem_read(args,6))
+                if window!=score_context['handle']:raise ValueError('Unexpected score BeginPaint window')
+                success=score_paint_context['beginPaintSuccess'];score_paints[-1].update(beginWindow=window,beginSucceeded=success)
+                if success:
+                    bounds=score_region.bounds(window) or [0,0,0,0]
+                    cpu.mem_write((selector<<4)+offset,struct.pack('<HH4h',score_paint_context['paintDC'],0,*bounds)+bytes(20));score_region.dirty[window]=[]
+                ret(6,score_paint_context['paintDC'] if success else 0);return
+            if imported==(3,40):
+                offset,selector,window=struct.unpack('<3H',cpu.mem_read(args,6));score_paints[-1]['endWindow']=window
+                ret(6,int(window==score_context['handle']));return  # Preserve original2fb2 MAIN HWND quirk.
+            if imported==(2,33):
+                count,offset,selector,y,x,dc=struct.unpack('<6H',cpu.mem_read(args,12))
+                text=bytes(cpu.mem_read((selector<<4)+offset,count)).decode('latin1');score_paints[-1]['lines'].append(text);ret(12,1);return
+            if imported==(1,88):
+                source,source_segment,target,target_segment=struct.unpack('<4H',cpu.mem_read(args,8))
+                raw=bytes(cpu.mem_read((source_segment<<4)+source,256)).split(b'\0',1)[0]+b'\0'
+                cpu.mem_write((target_segment<<4)+target,raw);cpu.reg_write(UC_X86_REG_DX,target_segment);ret(8,target);return
+        if request.get('operation') in ('terminal-cleanup','terminal-phase','terminal-complete') and imported==(3,457):
             sp=cpu.reg_read(UC_X86_REG_SP)
             if struct.unpack('<2H',cpu.mem_read(0xd0000+sp,4))!=(0x34f6,segments[1]['address']>>4):
                 raise NotImplementedError('DestroyIcon outside original terminal336c resource tail')
@@ -819,21 +931,21 @@ def step(request):
             paint_seen_sites.append(f'10a0:{address-segments[20]["address"]:04x}')
         if paint_frames and address == paint_frames[-1]['finish']:
             paint_frames.pop()
-        if paint is not None and imported is not None:
+        if (paint is not None or score_painting) and imported is not None:
             sp = cpu.reg_read(UC_X86_REG_SP); args = 0xd0000+sp+4
             def paint_args(count): return struct.unpack('<'+'H'*count, cpu.mem_read(args, count*2))
             def far_rect(offset, selector):
                 return list(struct.unpack('<4h', cpu.mem_read((selector<<4)+offset, 8))) if offset or selector else None
-            if imported == (3,125):  # INVALIDATERECT(HWND,LPRECT,BOOL), actual8-byte ABI.
+            if paint is not None and imported == (3,125):  # INVALIDATERECT(HWND,LPRECT,BOOL), actual8-byte ABI.
                 erase, offset, selector, hwnd = paint_args(4)
                 paint.invalidate(hwnd, far_rect(offset, selector)); ret(8,1); return
-            if imported == (3,61):
+            if paint is not None and imported == (3,61):
                 clip, clipseg, rect, rectseg, dy, dx, hwnd = paint_args(7)
                 if clip or clipseg or rect or rectseg:
                     raise NotImplementedError('Run ScrollWindow non-NULL clip/scroll rectangle')
                 signed = lambda value: value-65536 if value&0x8000 else value
                 paint.scroll(hwnd, signed(dx), signed(dy)); ret(14,1); return
-            if imported == (3,124):
+            if paint is not None and imported == (3,124):
                 hwnd, = paint_args(1)
                 # USER UpdateWindow(NULL) fails without dispatching WM_PAINT;
                 # e.g. original1038:10ce may hold no status HWND in4bea.
@@ -848,7 +960,7 @@ def step(request):
                     start_paint(hwnd)
                 else: ret(2,1)
                 return
-            if paint_frames:
+            if paint_frames or score_painting:
                 if imported == (3,39):  # BEGINPAINT actual six-byte ABI; PAINTSTRUCT rcPaint starts+4.
                     offset, selector, hwnd = paint_args(3)
                     bounds = paint.bounds(hwnd) or [0,0,0,0]
@@ -877,6 +989,7 @@ def step(request):
                 # These successful GDI calls have no game-memory outputs. Original
                 #03aa/137e/1106/08c4 still execute ALL their DS/actor writes.
                 gdi_purge = {1:6,4:4,9:6,19:6,20:6,29:14,34:20,35:24,45:4,51:6,52:2,68:2,69:2,87:2,148:6,150:2}
+                if score_painting:gdi_purge.update({57:4,66:4})  # Score-only font/solid-brush host contract.
                 if imported[0] == 2 and imported[1] in gdi_purge:
                     ordinal = imported[1]
                     ret(gdi_purge[ordinal], 0x7777 if ordinal==52 else 0x7778 if ordinal==51 else 0x8000 if ordinal==87 else 1)
@@ -951,7 +1064,7 @@ def step(request):
                     return list(struct.unpack('<'+'h'*count,cpu.mem_read((selector<<4)+offset,count*2)))
                 def write_rect(selector,offset,values):
                     cpu.mem_write((selector<<4)+offset,struct.pack('<'+'H'*len(values),*(value&65535 for value in values)))
-                if request.get('operation')=='terminal-phase' and name=='SETSCROLLRANGE' and read(5)[4]==word(0x4eae):
+                if request.get('operation') in ('terminal-phase','terminal-complete') and name=='SETSCROLLRANGE' and read(5)[4]==word(0x4eae):
                     # This is the separately bound main dungeon window, not an
                     # inventory child. Its actual import was observed above.
                     ret(10,1);return
@@ -1719,14 +1832,31 @@ def step(request):
         env['call'](11,0x494,[0,request['input']['entry'],request['input']['area']],instruction_budget=100_000_000)
     elif operation=='score-update':
         env['call'](2,0x27ba,[],instruction_budget=100_000_000)
-    elif operation in ('terminal-cleanup','terminal-phase'):
+    elif operation in ('terminal-cleanup','terminal-phase','terminal-complete'):
         if operation=='terminal-cleanup' and request['input']:raise ValueError('Terminal cleanup takes empty input')
         if operation=='terminal-phase' and (set(request['input'])!={'phase'} or type(request['input']['phase']) is not int or request['input']['phase'] not in (5,6,7)):
             raise ValueError('Terminal phase requires phase5,6or7')
         if word(0x4d88) and inventory_windows is None:
             raise NotImplementedError('Terminal cleanup parent destruction requires declared BEFORE inventoryWindowContext')
         if operation=='terminal-cleanup':env['call'](2,0x336c,[],instruction_budget=100_000_000)
-        else:env['call'](1,0x1e96,[request['input']['phase']],instruction_budget=100_000_000)
+        elif operation=='terminal-phase':env['call'](1,0x1e96,[request['input']['phase']],instruction_budget=100_000_000)
+        else:
+            env['call'](2,0x35b8,[],instruction_budget=100_000_000)
+            for action in request['input'].get('highScoreActions',[]):
+                if action=='dispatch-posted':
+                    pending=list(score_posted);score_posted.clear()
+                    messages_to_send=[(item['message'],item['command']) for item in pending if score_window['open']]
+                else:
+                    if not score_window['open']:raise ValueError('High-score action requires an open declared score window')
+                    messages_to_send=[(15,0)] if action=='paint' else [(0x111,2 if action=='reset' else 1)] if action in ('reset','done') else [(16,0)]
+                for message,command in messages_to_send:
+                    if action=='dispatch-posted' and not score_window['open']:continue
+                    score_callback_active=True;score_painting=message==15
+                    if score_painting:score_paints.append(dict(beginWindow=0,beginSucceeded=False,endWindow=None,lines=[]))
+                    score_callbacks.append(dict(handle=score_context['handle'],message=message,nativeEntry='1008:2a74'))
+                    try:env['call'](2,0x2a74,[0,0,command,message,score_context['handle']],instruction_budget=100_000_000)
+                    finally:score_painting=False;score_callback_active=False
+
     elif operation=='rune-begin':
         if request['input']:raise ValueError('Direct Rune producer takes no item, queue or future-destination input')
         env['call'](17,0x070a,[0,0,0,0,0,126])
@@ -2357,7 +2487,7 @@ def step(request):
                   records={str(h): bytes(cpu.mem_read(0xd0000+p, n)).hex() for h, (p, n) in sorted(heap.items())},
                   nextHandle=machine['next_handle'], levelCaches=cache_output)
     result = 0 if operation in ('player-run', 'player-disarm', 'player-door', 'queued-door', 'queued-movement', 'player-wait', 'health-rest', 'mana-rest', 'spell-phase-door', 'spell-immediate', 'spell-magic-arrow', 'spell-sleep-monster', 'spell-slow-monster', 'spell-haste-monster', 'spell-fireball', 'spell-ball-lightning', 'spell-cold-ball', 'spell-teleport-away', 'spell-clone-monster', 'spell-transmogrify', 'item-use', 'item-use-selection', 'player-expiry', 'creature-effect-cleanup', 'equipment-weight-effect', 'health-effect', 'creature-melee', 'creature-template-melee') else turn_result if operation == 'turn' else cpu.reg_read(UC_X86_REG_AX)
-    if operation in ('level-enter','construct-fixed-state','rune-begin','normal-paint','scene','terminal-cleanup','terminal-phase'): result = 0  # Void routines; final presentation return is incidental.
+    if operation in ('level-enter','construct-fixed-state','rune-begin','normal-paint','scene','terminal-cleanup','terminal-phase','terminal-complete'): result = 0  # Void routines; final presentation return is incidental.
     if operation == 'item-use-command':result=whole_initial_result
     if operation in ('equipment-transfer', 'item-name'): result = 0
     if operation in ('container-open', 'container-take', 'item-drop', 'free-hand'): result = 0
@@ -2455,16 +2585,24 @@ def step(request):
         result_data['oracleContract']=dict(name='original-currency-helper',
             nativeEntry={'pay':'1058:176a','credit':'1058:18f6','collect':'1068:179a'}[request['input']['mode']],
             wholeNativeCommand=False,scope='complete original currency helper; caller admission and UI/scheduler envelope are separate')
-    if operation in ('terminal-cleanup','terminal-phase'):
+    if operation in ('terminal-cleanup','terminal-phase','terminal-complete'):
         result_data['terminalCleanup']=dict(freeOrder=[event['handle'] for event in allocation_trace if event['operation']=='free'],retainedHandles=sorted(heap),destroyedWindows=inventory_windows.destroyed if inventory_windows is not None else [],destroyedIcons=destroyed_icons)
     if operation=='terminal-cleanup':
         result_data['oracleContract']=dict(nativeEntry='1008:336c',wholeNativeCommand=False,scope='actual terminal world/inventory/cache/effect teardown; no phase4 painter,35b8 score or phase-transition caller',
             windowHostBoundary='declared WM_DESTROY parent-first then children; actual1018/1020 callbacks, primary Microsoft message ordering, no claim of complete Win3.1 host emulation')
-    if operation=='terminal-phase':
+    if operation in ('terminal-phase','terminal-complete'):
         result_data['terminalPhase']=dict(hostCalls=terminal_host_calls)
         result_data['nativeTerminalHostCalls']=terminal_raw_host_calls
         result_data['oracleContract']=dict(nativeEntry='1000:1e96(5/6/7) ->1008:336c ->1000:1b7c',wholeNativeCommand=False,
             scope='actual terminal phase continuation; hostCalls observe outer1e96/1b7c imports with GetMenu-return identity projected to its owning window; cleanup host regions separate; no phase4 WM_PAINT/score caller')
+    if operation=='terminal-complete':
+        result_data['scoreWindow']=score_window
+        result_data['nativeScoreCallbacks']=score_callbacks
+        result_data['nativeScoreWindowCalls']=score_window_calls
+        result_data['nativeScorePostedMessages']=score_posted
+        result_data['scoreWindowPaints']=score_paints if 'highScoreActions' in request['input'] else None
+        result_data['oracleContract']=dict(nativeEntry='1008:35b8 ->27ba/1000:1e96/336c/29e6',wholeNativeCommand=False,
+            scope='actual terminal finalizer; successful HighScore creation executes original2a74 WM_CREATE with declared standard Button controls/procedure identities; only explicit highScoreActions trigger actual2a74 Paint/Reset/Done/Close; declared standard-control host and GDI, not complete Win3.1 window emulation')
     if score_environment is not None:
         result_data['scoreUpdate']=dict(nativeEntry='1008:27ba ->260c/26ec',wholeNativeCommand=False,
             file=None if score_environment['contents'] is None else score_environment['contents'].hex(),
