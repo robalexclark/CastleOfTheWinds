@@ -1919,6 +1919,27 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(cancelled['state']['nextHandle'],quantity['nextHandle'])
         self.assertEqual(cancelled['randomDraws'],[])
 
+    def test_free_hand_whole_native_command(self):
+        with gzip.open(ROOT/'evidence/ghidra/floor-pickup-episode-1.json.gz','rt') as stream:
+            traces=json.load(stream)['traces']
+        for index,trace in enumerate(traces[:12]):
+            for branch in ('ordinary','occupied','empty','capacity'):
+                with self.subTest(index=index,branch=branch):
+                    state=dict(trace['before'],records=dict(trace['before']['records']),nextHandle=max(map(int,trace['before']['records']))+2)
+                    data=bytearray.fromhex(state['data']);struct.pack_into('<H',data,0x5ae,65535)
+                    player=str(struct.unpack_from('<H',data,0x4dea)[0]);raw=bytearray.fromhex(state['records'][player])
+                    if branch=='occupied':
+                        handle=struct.unpack_from('<H',raw,53)[0]
+                        self.assertNotEqual(handle,0)
+                        struct.pack_into('<H',raw,53,0);struct.pack_into('<H',raw,78,handle)
+                    if branch=='capacity':raw[20:24]=bytes(4)
+                    if branch=='empty':data[0xce4+(data[0x4d1c]*64+data[0x4d1d])*3]=0
+                    state['records'][player]=raw.hex();state['data']=data.hex()
+                    native,managed=self.compare(dict(operation='free-hand',state=state,input={}),logical_heap_handles=True)
+                    self.assertEqual(native['randomDraws'],[])
+                    self.assertEqual(native['state']['records'],managed['state']['records'])
+                    self.assertEqual(native['state']['data'][0x3cfa*2:0x3cfe*2],state['data'][0x3cfa*2:0x3cfe*2])
+
     def test_public_whole_bag_item_drop_matches_native_floor_and_due_turns(self):
         with gzip.open(ROOT/'evidence/ghidra/player-two-handed-sword-episode-1.json.gz','rt') as stream:
             traces=json.load(stream)['itemDrops']

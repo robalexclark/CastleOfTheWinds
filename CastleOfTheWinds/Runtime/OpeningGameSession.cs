@@ -1350,6 +1350,19 @@ public sealed class OpeningGameSession
             });
         });
     }
+    public OpeningSnapshot TakeFloorItemToFreeHand()
+    {
+        lock (gate)
+        {
+            return AtomicCommand(() =>
+            {
+                RequireInput();
+                if (Word(0x5ae) != 0xffff) throw new NotSupportedException("Close the merchant before taking a floor item."); // recovery-guard: e1-container-transfer
+                if (levels.TakeFloorItemToFreeHand()) _ = ReadUseMenu(writeMapping: true);
+                return SnapshotCore("");
+            });
+        }
+    }
     public OpeningSnapshot Pickup()
     {
         lock (gate)

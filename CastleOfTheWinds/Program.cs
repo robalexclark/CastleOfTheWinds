@@ -350,6 +350,12 @@ app.MapGet("/api/games/{id:guid}/scene", (Guid id) =>
     try { return Results.Ok(session.Scene()); }
     catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
 });
+app.MapPost("/api/games/{id:guid}/items/free-hand", (Guid id) =>
+{
+    if (!sessions.TryGetValue(id, out var session)) return Results.NotFound();
+    try { return Results.Ok(session.TakeFloorItemToFreeHand()); }
+    catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
+});
 app.MapPost("/api/games/{id:guid}/items/get", (Guid id) =>
 {
     if (!sessions.TryGetValue(id, out var session)) return Results.NotFound();

@@ -14,20 +14,7 @@ internal static class FloorPickupActions
         ushort root = index == 0 ? (ushort)0 : ItemStore.Word(world.MapObjects[index], 2);
         if (root == 0) return [OriginalTextRecovery.Read(image, 0x1dc)];
         var contents = items.Contents(root).Reverse().ToArray();
-        string Name(ushort handle)
-        {
-            byte[] raw = items.Record(handle); ushort custom = ItemStore.Word(raw, 6);
-            if (custom != 0 && raw[0] != 18)
-            {
-                byte[] text = items.Record(custom); int end = Array.IndexOf(text, (byte)0);
-                if (end < 0) throw new InvalidDataException("Unterminated item name.");
-                return Encoding.Latin1.GetString(text, 0, end);
-            }
-            if (raw[0] == 18) return QuantityNameRecovery.ReadBaseName(image, raw);
-            if (raw[0] is 1 or 2 or 3 or 4 or 5 or >= 12 and <= 16) return TableItemNameRecovery.ReadBaseName(image, raw, data);
-            if (raw[0] is 17 or 19 or 20) return FixedItemNameRecovery.ReadBaseName(image, raw);
-            return EquipmentNameRecovery.ReadBaseName(image, raw);
-        }
+        string Name(ushort handle) => ItemName(handle, data, items, image);
         foreach (ushort item in contents)
         {
             byte[] raw = items.Record(item);
@@ -87,6 +74,52 @@ internal static class FloorPickupActions
             }
         }
         if (!failed)
+        {
+            ItemStore.Put(world.MapObjects[index], 2, 0);
+            items.FreeInventory(root);
+            if (levels.RemoveIfEmpty(index)) data[cell + 2] = 0;
+        }
+        return messages.ToArray();
+    }
+    static string ItemName(ushort handle, byte[] data, ItemStore items, NeImage image)
+    {
+        byte[] raw = items.Record(handle); ushort custom = ItemStore.Word(raw, 6);
+        if (custom != 0 && raw[0] != 18)
+        {
+            byte[] text = items.Record(custom); int end = Array.IndexOf(text, (byte)0);
+            if (end < 0) throw new InvalidDataException("Unterminated item name.");
+            return Encoding.Latin1.GetString(text, 0, end);
+        }
+        if (raw[0] == 18) return QuantityNameRecovery.ReadBaseName(image, raw);
+        if (raw[0] is 1 or 2 or 3 or 4 or 5 or >= 12 and <= 16) return TableItemNameRecovery.ReadBaseName(image, raw, data);
+        if (raw[0] is 17 or 19 or 20) return FixedItemNameRecovery.ReadBaseName(image, raw);
+        return EquipmentNameRecovery.ReadBaseName(image, raw);
+    }
+
+    public static string[] TakeToFreeHand(LevelWorld levels, ItemStore items, NeImage image, out bool succeeded)
+    {
+        succeeded = false;
+        var world = levels.World; byte[] data = world.Player.Data;
+        int cell = 0xce2 + (data[0x4d1c] * 64 + data[0x4d1d]) * 3;
+        byte index = data[cell + 2];
+        ushort root = index == 0 ? (ushort)0 : ItemStore.Word(world.MapObjects[index], 2);
+        if (root == 0 || items.Contents(root).Length == 0) return [OriginalTextRecovery.Read(image, 0x1dc)];
+        if (items.PlayerSlot(7) != 0) return [OriginalTextRecovery.Read(image, 0x2e1)];
+        ushort handle = items.Contents(root)[^1];
+        var admission = items.Admission(items.PlayerHandle, handle);
+        List<string> messages = [];
+        void Notice(ushort id) => messages.Add(OriginalTextRecovery.Read(image, id) +
+            (id is 0x2bd or 0x2be ? ItemName(admission.FailedContainer, data, items, image) : ""));
+        items.Remove(root, handle);
+        if (!items.Insert(items.PlayerHandle, 7, handle, message: Notice))
+        {
+            // Native0ed7 ignores failed restoration and publishes the insertion notices.
+            items.Append(root, handle, message: Notice);
+            return messages.ToArray();
+        }
+        succeeded = true;
+        messages.Add(ItemName(handle, data, items, image));
+        if (items.Contents(root).Length == 0)
         {
             ItemStore.Put(world.MapObjects[index], 2, 0);
             items.FreeInventory(root);

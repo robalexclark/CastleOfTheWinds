@@ -224,7 +224,7 @@ internal static class TurnStepDriver
                     quantityDialog: new { sourceHandle = handle, sourceContainer = source, purseSource = purse, defaultText,
                         selectedHandle = selected.Handle, removeOriginal = selected.RemoveOriginal, pending });
             }
-            if (operation is not ("turn" or "player-door" or "queued-door" or "queued-movement" or "merchant-close" or "merchant-sale" or "merchant-buy" or "bank-visit" or "church-visit" or "player-search" or "player-wait" or "health-rest" or "mana-rest" or "spell-phase-door" or "spell-immediate" or "spell-magic-arrow" or "spell-sleep-monster" or "spell-slow-monster" or "spell-haste-monster" or "spell-fireball" or "spell-ball-lightning" or "spell-cold-ball" or "spell-teleport-away" or "spell-clone-monster" or "spell-transmogrify" or "item-use" or "item-use-selection" or "item-use-command" or "item-drop" or "player-expiry" or "rune-begin" or "creature-melee" or "creature-effect-cleanup" or "queue-effect-insert" or "level-enter" or "container-open" or "container-take" or "inventory-transfer")) throw new ArgumentException("Unknown step operation.");
+            if (operation is not ("free-hand" or "turn" or "player-door" or "queued-door" or "queued-movement" or "merchant-close" or "merchant-sale" or "merchant-buy" or "bank-visit" or "church-visit" or "player-search" or "player-wait" or "health-rest" or "mana-rest" or "spell-phase-door" or "spell-immediate" or "spell-magic-arrow" or "spell-sleep-monster" or "spell-slow-monster" or "spell-haste-monster" or "spell-fireball" or "spell-ball-lightning" or "spell-cold-ball" or "spell-teleport-away" or "spell-clone-monster" or "spell-transmogrify" or "item-use" or "item-use-selection" or "item-use-command" or "item-drop" or "player-expiry" or "rune-begin" or "creature-melee" or "creature-effect-cleanup" or "queue-effect-insert" or "level-enter" or "container-open" or "container-take" or "inventory-transfer")) throw new ArgumentException("Unknown step operation.");
             var objects = new Dictionary<byte, byte[]>();
             var handles = new Dictionary<byte, ushort>();
             for (int index = 1; index < 256; index++)
@@ -320,7 +320,7 @@ internal static class TurnStepDriver
                 ItemStore.Put(data,0x4156,fixedSource?(ushort)selected:destination=="hand"?(ushort)7:destination=="equipment"?input.GetProperty("slot").GetUInt16():(ushort)13);
                 ItemStore.Put(data,0x1c6,(ushort)selected);ItemStore.Put(data,0x1c8,(ushort)selected);ItemStore.Put(data,0x4d8c,handle);ItemStore.Put(data,0x4ebc,1);
             }
-            if (operation is "container-open" or "container-take" or "item-drop" or "merchant-sale" or "merchant-buy" or "inventory-transfer")
+            if (operation is "free-hand" or "container-open" or "container-take" or "item-drop" or "merchant-sale" or "merchant-buy" or "inventory-transfer")
             {
                 var session = new OpeningGameSession(image, world, data[0x4d22] != 0, new DriverClock(), null, handles, next);
                 session.RestoreStepCachePayloads(memoryCaches, diskCaches, nextCacheHandle, nextDiskCacheToken);
@@ -436,6 +436,7 @@ internal static class TurnStepDriver
                             ItemStore.Put(data,0x4d8c,0);ItemStore.Put(data,0x4ebc,0);
                         }
                     }
+                    else if (operation == "free-hand") snapshot = session.TakeFloorItemToFreeHand();
                     else if (operation == "item-drop") snapshot = ResolveQuantity(session.Drop(input.GetProperty("handle").GetUInt16()));
                     else
                     {

@@ -84,6 +84,12 @@ const entered={...base,x:10,merchant:{name:'Merchant',stock:[{handle:1,name:'Nor
  const dropState={...base,area:2,x:18,y:19,bag:[{...floorItem,canEquip:false}]};vm.runInContext(`state=${JSON.stringify(dropState)};draw();`,context);
  responses.push({...dropState,bag:[],ground:[floorItem]},liveFrame);await elements.get('bag-list').children[0].children.find(button=>button.textContent==='Drop').listeners.click();
  assert.equal(calls.at(-2).url,'/api/games/test/items/drop');assert.deepEqual(JSON.parse(calls.at(-2).options.body),{handle:91});assert.equal(calls.at(-1).url,'/api/games/test/scene');assert.equal(elements.get('bag-list').children.length,1);assert.equal(elements.get('bag-list').children[0].textContent,'Your bag is empty.');assert.equal(elements.get('ground-list').children[0].textContent,'Leather Armor');
+ vm.runInContext(`state=${JSON.stringify(floorState)};draw();`,context);
+ responses.push({...floorState,ground:[]},liveFrame);await elements.get('free-hand').listeners.click();assert.equal(calls.at(-2).url,'/api/games/test/items/free-hand');assert.equal(vm.runInContext('state.clock',context),100);
+ vm.runInContext(`state=${JSON.stringify(floorState)};draw();`,context);
+ responses.push(new Error('Free Hand unavailable'));await elements.get('scene').listeners.keydown({key:'f',preventDefault(){}});assert.equal(calls.at(-1).url,'/api/games/test/items/free-hand');assert.equal(elements.get('ground-list').children.length,1);
+ vm.runInContext(`state=${JSON.stringify({...floorState,casting:{phase:'item-selection',spellIndex:10,id:'pending'}})};draw();`,context);assert.equal(elements.get('free-hand').disabled,true);const blockedFreeHand=calls.length;await vm.runInContext('takeFreeHand()',context);assert.equal(calls.length,blockedFreeHand);
+ vm.runInContext(`state=${JSON.stringify(floorState)};draw();`,context);
  vm.runInContext('delete state.ground;draw();',context);assert.equal(elements.get('get-items').hidden,true);const legacyCalls=calls.length;await vm.runInContext('getItems()',context);assert.equal(calls.length,legacyCalls);
  responses.push(liveFrame);await vm.runInContext(`attach(${JSON.stringify({id:'saved-game',state:{...base,area:2,x:24,y:38},avatarResourceIndex:1})})`,context);assert.equal(calls.at(-1).url,'/api/games/saved-game/scene');vm.runInContext("id='test'",context);
  const dead={...base,area:2,x:24,y:38,health:-1,deathReason:'Killed by a Goblin'};

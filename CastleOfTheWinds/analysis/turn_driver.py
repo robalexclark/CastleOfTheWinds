@@ -535,7 +535,7 @@ def step(request):
     clock_index = 0
     original_hook = env['hook']
     ret = env['ret']
-    use_menus = Win16MenuRegistry() if request.get('operation') == 'item-use-command' else None
+    use_menus = Win16MenuRegistry() if request.get('operation') in ('item-use-command', 'free-hand') else None
     inventory_windows = (Win16InventoryWindows(data,request['inventoryWindowContext'])
         if 'inventoryWindowContext' in request else None)
     church_dialog = {'context':None,'enabled':{},'ended':False,'confirmationPending':False,
@@ -1446,6 +1446,8 @@ def step(request):
         prologue = bytes(cpu.mem_read(entry, 15))
         cpu.mem_write(entry, prologue + b'\xe9' + struct.pack('<h', 0x03bf - (0x0298 + 18)))
         env['call'](6, 0x0298, [0, handle, 0])
+    elif operation == 'free-hand':
+        env['call'](8, 0x0e2e, [])
     elif operation == 'item-drop':
         handle = request['input'].get('handle')
         player = word(0x4dea)
@@ -2018,7 +2020,7 @@ def step(request):
     if operation in ('level-enter','construct-fixed-state','rune-begin'): result = 0  # 0494 is void; its final refresh return is incidental.
     if operation == 'item-use-command':result=whole_initial_result
     if operation == 'equipment-transfer': result = 0
-    if operation in ('container-open', 'container-take', 'item-drop'): result = 0
+    if operation in ('container-open', 'container-take', 'item-drop', 'free-hand'): result = 0
     if operation in ('merchant-close', 'bank-deposit', 'bank-visit', 'church-visit', 'merchant-sale', 'merchant-buy', 'inventory-transfer'): result = 0
     if operation=='currency-change' and request['input']['mode']!='collect':result=0
     if operation=='quantity-select':result=quantity_dialog.get('restoreResult',quantity_dialog['result'] or 0)

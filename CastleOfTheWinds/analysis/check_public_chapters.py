@@ -663,6 +663,30 @@ def merchant_purchase(base, prepared_save, insufficient_save):
     return {'preparedComponent':True,'quoteBeforePayment':True,'declineUnchanged':True,'acceptedPrice':item['price'],'acceptedTime':100,'insufficientFundsUnchanged':True,'freshProcessSaveLoad':True}
 
 
+def free_hand(base, prepared_save):
+    loaded=request(base,'/api/games/load',prepared_save,'application/octet-stream')
+    prefix='/api/games/'+loaded['id']; initial=loaded['state']
+    item=initial['bag'][0]
+    dropped=request(base,prefix+'/items/drop',{'handle':item['handle']})
+    assert any(entry['handle']==item['handle'] for entry in dropped['ground'])
+    before=request(base,'/__dev/games/'+loaded['id']+'/step-state')['state']
+    taken=request(base,prefix+'/items/free-hand',{})
+    after=request(base,'/__dev/games/'+loaded['id']+'/step-state')['state']
+    assert taken['clock']==dropped['clock'] and not taken['ground']
+    assert next(entry for entry in taken['equipment'] if entry['slot']==7)['handle']==item['handle']
+    assert before['data'][0x4eb2*2:0x4eb6*2]==after['data'][0x4eb2*2:0x4eb6*2]
+    occupied=request(base,prefix+'/items/free-hand',{})
+    assert occupied['clock']==taken['clock'] and occupied['message']
+    saved=request(base,prefix+'/save',binary_response=True)
+    process,fresh_base=start_server()
+    try:
+        restored=request(fresh_base,'/api/games/load',saved,'application/octet-stream')['state']
+        assert restored['clock']==taken['clock'] and not restored['ground']
+        assert next(entry for entry in restored['equipment'] if entry['slot']==7)['name']==next(entry for entry in taken['equipment'] if entry['slot']==7)['name']
+    finally:stop_server(process)
+    return {'preparedComponent':True,'freeHandTime':0,'randomUnchanged':True,'freshProcessSaveLoad':True}
+
+
 def equipment_ring_boots(base, prepared_save):
     outcomes=[]
     for slot in (3,8):
@@ -817,6 +841,7 @@ def main():
     try:
         opening = opening_to_town(base)
         bank = bank_deposit(base, args.prepared_save.with_name('bank-deposit.sav').read_bytes())
+        free_hand_result = free_hand(base, args.prepared_save.with_name('equipment-ring-boots.sav').read_bytes())
         equipment = equipment_ring_boots(base, args.prepared_save.with_name('equipment-ring-boots.sav').read_bytes())
         purchase = merchant_purchase(base, args.prepared_save.with_name('merchant-purchase.sav').read_bytes(), args.prepared_save.with_name('merchant-purchase-insufficient.sav').read_bytes())
         junk = junk_store(base, args.prepared_save.with_name('junk-store.sav').read_bytes())
@@ -857,6 +882,7 @@ def main():
             'bank': bank,
             'junkStore': junk,
             'merchantPurchase': purchase,
+            'freeHand': free_hand_result,
             'equipmentRingBoots': equipment,
             'preparedEnding': {
                 'page': ending['page']['id'], 'phase': ending['phase'],

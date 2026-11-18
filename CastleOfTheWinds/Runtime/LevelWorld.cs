@@ -923,6 +923,13 @@ internal sealed class LevelWorld
         return RemoveIfEmpty(index);
     }
 
+    internal bool TakeFloorItemToFreeHand()
+    {
+        RequireNoSpellChoice();
+        var messages = FloorPickupActions.TakeToFreeHand(this, items, image, out bool succeeded);
+        combatMessages = messages.ToList(); return succeeded;
+    }
+
     internal string[] PickupFloor()
     {
         RequireNoSpellChoice();

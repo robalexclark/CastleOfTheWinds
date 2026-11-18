@@ -5,8 +5,30 @@ namespace CastleOfTheWinds.Recovery;
 
 public static class OriginalItemFlowSelfTest
 {
+    static void CheckFreeHand(NeImage image)
+    {
+        var session = new OpeningGameSession(image, [45,45,45,45], timeProvider: new Clock());
+        var items = (ItemStore)typeof(OpeningGameSession).GetField("items", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(session)!;
+        uint random = 0;
+        var water = ConsumableItemFactoryRules.Create(new(64,0,1,0), ItemDataRecovery.ReadBuilderSegment(image), session.Data.Slice(0x63a,432), ref random);
+        ushort handle = items.Allocate(water);
+        Require(items.Append(items.PlayerSlot(13), handle), "Free Hand source setup failed.");
+        var dropped = session.Drop(handle);
+        uint rng = ItemStore.Read32(session.Data, 0x4eb2);
+        var taken = session.TakeFloorItemToFreeHand();
+        Require(taken.Clock == dropped.Clock && ItemStore.Read32(session.Data, 0x4eb2) == rng &&
+            taken.Equipment.Single(slot=>slot.Slot==7).Handle == handle && taken.Ground!.Length == 0 &&
+            taken.UseMenu!.Any(entry=>entry.Handle==handle), "Free Hand changed time/RNG or lost inventory/menu ownership.");
+        var empty = session.TakeFloorItemToFreeHand();
+        Require(empty.Clock == taken.Clock && empty.Message == OriginalTextRecovery.Read(image, 0x1dc), "Empty floor precedence differs from occupied hand.");
+        var restored = OpeningGameSession.RestoreApplicationSave(image, session.EncodeApplicationSave(), timeProvider:new Clock());
+        Require(restored.Snapshot().Equipment.Single(slot=>slot.Slot==7).Name == taken.Equipment.Single(slot=>slot.Slot==7).Name,
+            "Free Hand item did not survive application save.");
+    }
+
     public static void Run(NeImage[] games)
     {
+        CheckFreeHand(games[0]);
         var session = new OpeningGameSession(games[0], [45,45,45,45], timeProvider: new Clock());
         var items = (ItemStore)typeof(OpeningGameSession).GetField("items", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(session)!;
         uint random = 0;
