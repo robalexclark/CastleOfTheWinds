@@ -32,7 +32,7 @@ internal static class TurnStepDriver
         stepPaintHost.Value = null;
         if (request.TryGetProperty("paintContext",out _) && request.TryGetProperty("operation",out var paintOperation) &&
             paintOperation.GetString() is "application-save-state" or "clean-start-state" or "win16-muldiv" or
-                "item-name" or "item-identify" or "currency-change" or "bank-deposit" or "random" or
+                "score-update" or "item-name" or "item-identify" or "currency-change" or "bank-deposit" or "random" or "score-update" or
                 "creature-melee" or "creature-template-melee" or "equipment-weight-effect" or "health-effect" or "quantity-select")
             throw new ArgumentException("This component does not own a replayable window paint host.");
 
@@ -84,6 +84,23 @@ internal static class TurnStepDriver
         {
             string operation = request.TryGetProperty("operation", out var value) ? value.GetString()! : "turn";
             var input = request.GetProperty("input");
+            if (operation == "score-update")
+            {
+                if (input.EnumerateObject().Any(property=>property.Name is not ("scoreFile" or "writeOpenSuccess" or "readOpenSuccess")))
+                    throw new ArgumentException("Score update accepts scoreFile and declared open outcomes.");
+                byte[]? file = input.GetProperty("scoreFile").ValueKind == JsonValueKind.Null ? null : Convert.FromHexString(input.GetProperty("scoreFile").GetString()!);
+                var scorePlayer = new RecoveredStartingPlayer(data, ItemStore.Word(data,0x4dea), records, []);
+                var scoreItems = new ItemStore(new RecoveredOpeningGame(scorePlayer, (short)ItemStore.Word(data,0x482),
+                    (short)ItemStore.Word(data,0x480), new Dictionary<byte,byte[]>()), image, next);
+                uint Wealth() { var wallet=scoreItems.Wallet(); return unchecked(CurrencyRules.WalletTotal(wallet)+wallet.Bank); }
+                var updated = HighScoreRules.Update(data,file,Wealth,!input.TryGetProperty("writeOpenSuccess",out var opens) || opens.GetBoolean(),
+                    !input.TryGetProperty("readOpenSuccess",out var reads) || reads.GetBoolean());
+                string[] messages = updated.WriteFailed ? [System.Text.Encoding.Latin1.GetString(data.AsSpan(0x1a4,data.AsSpan(0x1a4).IndexOf((byte)0)))] : [];
+                object? caches = state.TryGetProperty("levelCaches",out var savedCaches) ? savedCaches.Clone() : null;
+                return Result(data,records,next,updated.Inserted ? (ushort)1 : (ushort)0,messages,draws,evidenceReads,levelCaches:caches,
+                    scoreUpdate:new { file=updated.File is null ? null : Convert.ToHexStringLower(updated.File),
+                        table=Convert.ToHexStringLower(data.AsSpan(HighScoreRules.TableOffset,HighScoreRules.TableSize)) });
+            }
             if (operation == "item-name")
             {
                 ushort handle = input.GetProperty("handle").GetUInt16();
@@ -1207,7 +1224,7 @@ internal static class TurnStepDriver
     static object Result(byte[] data, IReadOnlyDictionary<ushort, byte[]> records, ushort next,
         ushort result, IReadOnlyList<string> messages, List<object> draws, List<string> evidenceReads,
         string? unsupported = null, ushort? storyPage = null, object? levelCaches = null,
-        IReadOnlyList<string>? targetPrompts = null, IReadOnlyList<UseMenuView>? beforeUseMenu = null, object? inventoryTransferTail = null, IReadOnlyList<ItemView>? churchRemoveCurseTargets = null, object? quantityDialog = null, object? pendingSpellChoice = null, object? identifyDialog = null, object? removeCurseDialog = null, object? purchaseDialog = null, IReadOnlyList<object>? selectorQuestions = null, object? selectionConfirmation = null, object? oracleContract = null, object? disarmTarget = null, string? itemName = null, object? nativePaintEvents = null, object? nativePaintPendingRegions = null)
+        IReadOnlyList<string>? targetPrompts = null, IReadOnlyList<UseMenuView>? beforeUseMenu = null, object? inventoryTransferTail = null, IReadOnlyList<ItemView>? churchRemoveCurseTargets = null, object? quantityDialog = null, object? pendingSpellChoice = null, object? identifyDialog = null, object? removeCurseDialog = null, object? purchaseDialog = null, IReadOnlyList<object>? selectorQuestions = null, object? selectionConfirmation = null, object? oracleContract = null, object? disarmTarget = null, string? itemName = null, object? nativePaintEvents = null, object? nativePaintPendingRegions = null, object? scoreUpdate = null)
     {
         var state = new Dictionary<string, object?>
         {
@@ -1219,7 +1236,7 @@ internal static class TurnStepDriver
         nativePaintEvents ??= stepPaintHost.Value?.Events;
         nativePaintPendingRegions ??= stepPaintHost.Value?.PendingRegions;
         object? paintHost=stepPaintHost.Value?.ExportContext;
-        return new { state, result, messages, paintHost, randomDraws = draws, evidenceReads, unsupported, storyPage, targetPrompts, beforeUseMenu, inventoryTransferTail, churchRemoveCurseTargets, quantityDialog, pendingSpellChoice, identifyDialog, removeCurseDialog, purchaseDialog, selectorQuestions, selectionConfirmation, oracleContract, disarmTarget, itemName, nativePaintEvents, nativePaintPendingRegions,
+        return new { state, result, messages, paintHost, randomDraws = draws, evidenceReads, unsupported, storyPage, targetPrompts, beforeUseMenu, inventoryTransferTail, churchRemoveCurseTargets, quantityDialog, pendingSpellChoice, identifyDialog, removeCurseDialog, purchaseDialog, selectorQuestions, selectionConfirmation, oracleContract, disarmTarget, itemName, nativePaintEvents, nativePaintPendingRegions, scoreUpdate,
             animationClockReads = animationClockReads.Value };
     }
 }

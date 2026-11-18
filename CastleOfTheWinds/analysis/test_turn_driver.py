@@ -275,6 +275,117 @@ class TurnDriverTest(unittest.TestCase):
                 self.assertIsNone(refused.get('storyPage'))
                 self.assertEqual(refused['messages'],[])
 
+    def score_update_state(self,winner=False,difficulty=0,xp=100,clock=600,name='Native score'):
+        source=self.traces[5]['before'];data=bytearray.fromhex(source['data'])
+        data[0x4eb7]=(data[0x4eb7]&254)|int(winner)
+        struct.pack_into('<H',data,0x4c60,difficulty);struct.pack_into('<I',data,0x4d06,xp);struct.pack_into('<I',data,0x3cfa,clock)
+        data[0x40ae:0x40ae+80]=name.encode('ascii')+bytes(80-len(name))
+        data[0x4d8e:0x4d8e+40]=b'a test foe'+bytes(30)
+        return dict(source,data=data.hex(),records=dict(source['records']))
+
+    def test_score_update_native_file_codec_and_score_ownership(self):
+        state=self.score_update_state();request=dict(operation='score-update',state=state,input=dict(scoreFile=None))
+        made=step(request);self.assertEqual(made['result'],1)
+        encoded=bytes.fromhex(made['scoreUpdate']['file']);self.assertEqual(len(encoded),1760)
+        self.assertEqual(made['scoreUpdate']['table'],made['scoreUpdate']['file'])
+        plain=bytes(value^0x55 for value in encoded)
+        self.assertEqual(plain[:12],b'Native score')
+        for payload in (None,'','abcd',(bytes([0x55])*1760).hex()):
+            with self.subTest(payloadLength=None if payload is None else len(payload)//2):
+                native=step(dict(request,input=dict(scoreFile=payload)))
+                self.assertEqual(native['scoreUpdate']['file'],made['scoreUpdate']['file'])
+                self.assertEqual(native['state']['records'],state['records'])
+                self.assertEqual(native['randomDraws'],[])
+                before=bytes.fromhex(state['data']);after=bytes.fromhex(native['state']['data'])
+                self.assertLessEqual({i for i in range(0x6000) if before[i]!=after[i]},set(range(0x41e0,0x48c0)))
+        failed=step(dict(request,input=dict(scoreFile=None,writeOpenSuccess=False)))
+        self.assertEqual(failed['result'],1);self.assertIsNone(failed['scoreUpdate']['file'])
+        self.assertEqual(bytes.fromhex(failed['scoreUpdate']['table']),plain)
+        self.assertEqual(len(failed['messages']),1)
+        # A full original-format table of better winners rejects an inferior
+        # death score: the native return is0 and no write/open-for-write occurs.
+        table=bytearray(1760)
+        for index in range(10):
+            struct.pack_into('<III',table,index*176+80,0x7fffffff,0xffffffff,0)
+            table[index*176+92]=7
+        rejected=step(dict(request,input=dict(scoreFile=bytes(value^0x55 for value in table).hex())))
+        self.assertEqual(rejected['result'],0)
+        self.assertFalse(any(item.get('mode')=='w+b' for item in rejected['scoreUpdate']['operations']))
+        self.assertEqual(bytes.fromhex(rejected['scoreUpdate']['table']),bytes(table))
+        # Original2682 tests only ftell's AX: a high-word file extension is
+        # ignored on read, and retained byte-for-byte if ranking rejects it.
+        oversized=bytes(value^0x55 for value in table)+bytes(65536)
+        rejected_long=step(dict(request,input=dict(scoreFile=oversized.hex())))
+        self.assertEqual(rejected_long['result'],0)
+        self.assertEqual(rejected_long['scoreUpdate']['file'],oversized.hex())
+        self.assertEqual(rejected_long['scoreUpdate']['table'],rejected['scoreUpdate']['table'])
+
+    def test_score_update_original_ranking_differential(self):
+        seed=step(dict(operation='score-update',state=self.score_update_state(),input=dict(scoreFile=None)))['scoreUpdate']['file']
+        scenarios=[]
+        for winner in (False,True):
+            for difficulty in range(4):
+                scenarios.append((winner,difficulty,100,600,seed,True))
+        better=bytearray(1760)
+        for index in range(10):
+            struct.pack_into('<III',better,index*176+80,0x7fffffff,0xffffffff,0)
+            better[index*176+92]=7
+        full_better=bytes(value^0x55 for value in better).hex()
+        scenarios.extend(((False,0,0,0,None,True),(True,3,0xffffffff,0xffffffff,'abcd',True),
+            (False,0,100,599,seed,True),(False,0,100,601,seed,True),(False,0,101,600,seed,True),
+            (False,0,100,600,None,False),(False,0,100,600,seed,False),(False,0,100,600,full_better,True),
+            (True,0,100,600,full_better,True),(False,0,0x80000000,600,seed,True),
+            (False,0,0x7fffffff,600,seed,True),
+            (False,0,101,600,seed+bytes(65536).hex(),True),
+            (False,0,100,600,full_better+bytes(65536).hex(),True)))
+        for winner,difficulty,xp,clock,payload,write_success in scenarios:
+            with self.subTest(winner=winner,difficulty=difficulty,xp=xp,clock=clock,write=write_success):
+                state=self.score_update_state(winner,difficulty,xp,clock)
+                request=dict(operation='score-update',state=state,input=dict(scoreFile=payload,writeOpenSuccess=write_success))
+                native,managed=self.compare(request)
+                self.assertEqual(native['scoreUpdate']['file'],managed['scoreUpdate']['file'])
+                self.assertEqual(native['scoreUpdate']['table'],managed['scoreUpdate']['table'])
+
+    def test_score_update_unreadable_existing_file_preserves_or_replaces_actual_bytes(self):
+        state=self.score_update_state()
+        seed=step(dict(operation='score-update',state=state,input=dict(scoreFile=None)))['scoreUpdate']['file']
+        for write_success in (False,True):
+            with self.subTest(writeOpenSuccess=write_success):
+                request=dict(operation='score-update',state=state,
+                    input=dict(scoreFile=seed,readOpenSuccess=False,writeOpenSuccess=write_success))
+                native,managed=self.compare(request)
+                self.assertEqual(native['scoreUpdate']['file'],managed['scoreUpdate']['file'])
+                operations=native['scoreUpdate']['operations']
+                self.assertEqual(operations[0]['mode'],'r+b');self.assertFalse(operations[0]['success'])
+                self.assertFalse(any(row['operation']=='read' for row in operations))
+                self.assertEqual(operations[1]['success'],write_success)
+                if not write_success:
+                    self.assertEqual(native['scoreUpdate']['file'],seed)
+                    self.assertEqual(native['scoreUpdate']['table'],bytes(value^0x55 for value in bytes.fromhex(seed)).hex())
+                else:self.assertEqual(native['scoreUpdate']['file'],native['scoreUpdate']['table'])
+
+    def test_score_update_purse_bank_wrap_empty_name_and_stale_flags(self):
+        for bank in (0,99,100,0x7fffffff,0x80000000,0xfffffff0):
+            with self.subTest(bank=bank):
+                state=self.bank_state('purse-mixed');data=bytearray.fromhex(state['data'])
+                struct.pack_into('<I',data,0x4c62,bank);state=dict(state,data=data.hex())
+                native,managed=self.compare(dict(operation='score-update',state=state,input=dict(scoreFile=None)))
+                self.assertEqual(native['scoreUpdate']['file'],managed['scoreUpdate']['file'])
+        for name in ('','A'):
+            with self.subTest(name=name):
+                state=self.score_update_state(winner=True,difficulty=1,name=name)
+                table=bytearray(1760)
+                for index in range(10):
+                    table[index*176+92]=0xf0
+                    struct.pack_into('<H',table,index*176+94,0xffff)
+                native,managed=self.compare(dict(operation='score-update',state=state,
+                    input=dict(scoreFile=bytes(value^0x55 for value in table).hex())))
+                self.assertEqual(native['scoreUpdate']['file'],managed['scoreUpdate']['file'])
+                plain=bytes(value^0x55 for value in bytes.fromhex(native['scoreUpdate']['table']))
+                self.assertEqual(plain[92],0xf3)
+                self.assertEqual(struct.unpack_from('<H',plain,94)[0],0xe000)
+                self.assertEqual(bytes.fromhex(native['state']['data'])[0x40ae:0x40fe],bytes.fromhex(state['data'])[0x40ae:0x40fe])
+
     def test_ordered_target_producers_finish_item_and_continue_descriptors_without_cursor(self):
         for index in (2,3,6,7,13,15,16,23,24,28,29,31,33,34,35):
             with self.subTest(index=index):

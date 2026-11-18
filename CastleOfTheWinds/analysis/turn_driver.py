@@ -611,6 +611,15 @@ def step(request):
                      'confirmationIndex':0,'selector':None,'selectionIndex':0,'selectors':[]} if request.get('operation') in ('queued-movement','church-visit') else None
     purchase_dialog=dict(pending=False,answered=False,text=None,price=None,reachedUiTail=False,sourceCount=None) if request.get('operation')=='merchant-buy' else None
     quantity_dialog=dict(context=None,core=False,started=False,ended=False,result=None,removeOriginal=False,text='',defaultText=None,callback=False) if request.get('operation') in ('inventory-transfer','merchant-sale','merchant-buy','quantity-select') else None
+    score_environment=None
+    if request.get('operation')=='score-update':
+        inputs=request['input']
+        if set(inputs)-{'scoreFile','readOpenSuccess','writeOpenSuccess'} or 'scoreFile' not in inputs or any(type(inputs.get(key,True)) is not bool for key in ('readOpenSuccess','writeOpenSuccess')):
+            raise ValueError('Score update requires scoreFile null/hex and optional boolean readOpenSuccess/writeOpenSuccess')
+        encoded=inputs['scoreFile']
+        if encoded is not None and not isinstance(encoded,str):raise ValueError('scoreFile must be null or hex bytes')
+        contents=None if encoded is None else bytes.fromhex(encoded)
+        score_environment=dict(contents=contents,position=0,stream=None,operations=[],moduleFilename=r'C:\COTW\CASTLE1.EXE',readOpenSuccess=inputs.get('readOpenSuccess',True),writeOpenSuccess=inputs.get('writeOpenSuccess',True))
     window_callback_frames=[]
     window_callback_results=[]
     cpu.hook_del(env['hook_handle'])
@@ -945,6 +954,57 @@ def step(request):
             posted_messages.append(dict(window=window, message=message, command=command, parameter=0))
             ret(10, 1)
             return
+        if score_environment is not None:
+            score=score_environment;sp=cpu.reg_read(UC_X86_REG_SP);args=0xd0000+sp+4
+            def near_string(pointer):return bytes(cpu.mem_read(0xd0000+pointer,256)).split(b'\0',1)[0].decode('latin1')
+            imported=env['stubs'].get(address)
+            if imported==(3,1):
+                flags=struct.unpack('<H',cpu.mem_read(args,2))[0]
+                caller=struct.unpack('<2H',cpu.mem_read(0xd0000+sp,4))
+                if flags!=0 or caller!=(0x2778,segments[1]['address']>>4):
+                    raise NotImplementedError('Score environment permits only original26ec write-failure OK acknowledgement')
+                # Original2778 ignores AX; the existing text observer below records
+                # the actual failure notice. No Yes/No choice is synthesized.
+            if imported==(1,47):ret(4,1);return  # Actual Castle module lookup.
+            if imported==(1,49):
+                count,offset,selector,module=struct.unpack('<4H',cpu.mem_read(args,8))
+                if module!=1 or count<2:raise ValueError('Unexpected score module filename request')
+                text=score['moduleFilename'].encode('ascii')[:count-1]
+                cpu.mem_write((selector<<4)+offset,text+b'\0');ret(8,len(text));return
+            if address==segments[2]['address']+0x01e0:
+                pointer,mode_pointer=struct.unpack('<2H',cpu.mem_read(args,4));path=near_string(pointer);mode=near_string(mode_pointer)
+                if path!=r'C:\COTW\castle1.scr':raise NotImplementedError(f'Unexpected original score filename {path!r}')
+                if mode not in ('r+b','w+b'):raise NotImplementedError(f'Unexpected original score open mode {mode!r}')
+                success=score['contents'] is not None and score['readOpenSuccess'] if mode=='r+b' else score['writeOpenSuccess']
+                score['operations'].append(dict(operation='open',path=path,mode=mode,success=success))
+                score['stream']=0x5f00 if success else None;score['position']=0
+                if success and mode=='w+b':score['contents']=b''
+                ret(0,score['stream'] or 0);return
+            if address in (segments[2]['address']+0x0522,segments[2]['address']+0x05a4,segments[2]['address']+0x01fa,segments[2]['address']+0x02ea,segments[2]['address']+0x00bc):
+                entry=address-segments[2]['address']
+                if score['stream'] is None:raise ValueError('Score CRT operation without an open stream')
+                if entry==0x0522:
+                    stream,low,high,origin=struct.unpack('<4H',cpu.mem_read(args,8));offset=(high<<16)|low
+                    if offset&0x80000000:offset-=0x100000000
+                    if origin not in (0,1,2):raise ValueError('Invalid score file seek origin')
+                    score['position']=(0 if origin==0 else score['position'] if origin==1 else len(score['contents']))+offset
+                    if stream!=score['stream'] or score['position']<0:raise ValueError('Invalid score file seek stream/position')
+                    score['operations'].append(dict(operation='seek',offset=offset,origin=origin,position=score['position']));ret(0,0);return
+                if entry==0x05a4:
+                    stream=struct.unpack('<H',cpu.mem_read(args,2))[0]
+                    if stream!=score['stream']:raise ValueError('Invalid score tell stream')
+                    cpu.reg_write(UC_X86_REG_DX,score['position']>>16);ret(0,score['position']&65535);return
+                if entry in (0x01fa,0x02ea):
+                    pointer,unit,count,stream=struct.unpack('<4H',cpu.mem_read(args,8));start=score['position']
+                    if unit==0 or stream!=score['stream']:raise ValueError('Invalid score transfer unit/stream')
+                    if entry==0x01fa:
+                        raw=score['contents'][start:start+unit*count];cpu.mem_write(0xd0000+pointer,raw)
+                    else:
+                        raw=bytes(cpu.mem_read(0xd0000+pointer,unit*count));old=score['contents'];score['contents']=old[:start]+raw+old[start+len(raw):]
+                    score['position']+=len(raw);score['operations'].append(dict(operation='read' if entry==0x01fa else 'write',bytes=len(raw),unit=unit,count=count));ret(0,len(raw)//unit);return
+                stream=struct.unpack('<H',cpu.mem_read(args,2))[0]
+                if stream!=score['stream']:raise ValueError('Invalid score close stream')
+                score['operations'].append(dict(operation='close'));score['stream']=None;ret(0,0);return
         if disk_files and address == segments[2]['address'] + 0x01fa:
             sp = cpu.reg_read(UC_X86_REG_SP)
             pointer, unit, count, stream = struct.unpack('<4H', cpu.mem_read(0xd0000 + sp + 4, 8))
@@ -1608,6 +1668,8 @@ def step(request):
                 (0x336,0),(0x334,0),(0x33a,0),(0x338,0),(0x4eae,0x1234)):
             cpu.mem_write(0xd0000+offset,struct.pack('<H',value))
         env['call'](11,0x494,[0,request['input']['entry'],request['input']['area']],instruction_budget=100_000_000)
+    elif operation=='score-update':
+        env['call'](2,0x27ba,[],instruction_budget=100_000_000)
     elif operation=='rune-begin':
         if request['input']:raise ValueError('Direct Rune producer takes no item, queue or future-destination input')
         env['call'](17,0x070a,[0,0,0,0,0,126])
@@ -2336,6 +2398,11 @@ def step(request):
         result_data['oracleContract']=dict(name='original-currency-helper',
             nativeEntry={'pay':'1058:176a','credit':'1058:18f6','collect':'1068:179a'}[request['input']['mode']],
             wholeNativeCommand=False,scope='complete original currency helper; caller admission and UI/scheduler envelope are separate')
+    if score_environment is not None:
+        result_data['scoreUpdate']=dict(nativeEntry='1008:27ba ->260c/26ec',wholeNativeCommand=False,
+            file=None if score_environment['contents'] is None else score_environment['contents'].hex(),
+            table=output_data[0x41e0:0x48c0].hex(),operations=score_environment['operations'],
+            scope='actual score load/rank/insert/write with declared virtual CRT streams and module filename; phase4 WM_PAINT/cleanup/HighScore child lifecycle excluded')
     if operation == 'item-name':
         result_data['itemName'] = bytes(cpu.mem_read(0xdf000, 512)).split(b'\0', 1)[0].decode('latin1')
     if operation == 'item-use':
