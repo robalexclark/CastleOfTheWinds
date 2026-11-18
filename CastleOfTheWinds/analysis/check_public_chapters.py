@@ -716,8 +716,50 @@ def running_command(base, prepared_save, experience_save):
     return {'preparedComponent':True,'runs':outcomes}
 
 
-def public_paint_transport(base, prepared_save):
-    """Replay actual HTTP snapshots, including host state, without running a campaign probe."""
+
+def ordered_gain_level(base, prepared_save):
+    import campaign_route_rules as rules
+    namespace=public_step_comparator();compare=namespace['_compare_public_step']
+    loaded=request(base,'/api/games/load',prepared_save,'application/octet-stream')
+    prefix='/api/games/'+loaded['id'];initial=loaded['state']
+    source=next(slot for slot in initial['equipment'] if slot['slot']==7)['handle']
+    def probe():
+        exported=request(base,'/__dev/games/'+loaded['id']+'/step-state')
+        return rules.AnimationClockState(exported['state'],exported['animationClockTrace'],loaded['id'],exported['paintHost'])
+    before=probe();choices=[]
+    pending=request(base,prefix+'/items/use',{'selectionIndex':7})
+    while pending['spellChoice'] is not None and len(choices)<16:
+        after=probe()
+        compare('item-use-command',dict(selectionIndex=7,spellChoices=choices),before,expected_state=after,
+                expected_messages=pending['message'].split('\r\n') if pending['message'] else [])
+        assert pending['clock']==initial['clock'] and str(source) in after['records']
+        assert struct.unpack_from('<H',bytes.fromhex(after['data']),0x4c28)[0]==source
+        for endpoint,body,status in (('/spells/learn',{'index':65535},400),('/save',None,409),('/move',{'action':1},409)):
+            try:request(base,prefix+endpoint,body)
+            except RuntimeError as error:assert isinstance(error.__cause__,urllib.error.HTTPError) and error.__cause__.code==status,(endpoint,str(error))
+            else:raise AssertionError('Ordered Gain Level admitted invalid/pending input: '+endpoint)
+            assert probe()==after
+        choice=pending['spellChoice']['choices'][0]['index'];choices.append(choice)
+        pending=request(base,prefix+'/spells/learn',{'index':choice})
+    assert pending['spellChoice'] is None and len(choices)>=2
+    assert pending['level']==initial['level']+2 and pending['clock']==initial['clock']+100
+    after=probe()
+    compare('item-use-command',dict(selectionIndex=7,spellChoices=choices),before,expected_state=after,
+            expected_messages=pending['message'].split('\r\n') if pending['message'] else [])
+    assert str(source) not in after['records'] and struct.unpack_from('<H',bytes.fromhex(after['data']),0x4c28)[0]==0
+    saved=request(base,prefix+'/save',binary_response=True)
+    process,fresh_base=start_server()
+    try:
+        restored=request(fresh_base,'/api/games/load',saved,'application/octet-stream')['state']
+        for field in ('area','level','clock','health','maximumHealth','mana','maximumMana','spells'):
+            assert restored[field]==pending[field],field
+        assert restored['spellChoice'] is None and next(slot for slot in restored['equipment'] if slot['slot']==7)['handle']==0
+    finally:stop_server(process)
+    return dict(preparedComponent=True,nativeManagedPublicMatched=True,orderedGainLevels=2,
+                choices=choices,callerTime=100,freshProcessSaveLoad=True,campaignComplete=False)
+
+
+def public_step_comparator():
     import campaign_route_rules as rules
     from check_public_save_restart import ROOT, SOURCE, TEST_NOW
     analysis=ROOT/'analysis'
@@ -732,6 +774,13 @@ def public_paint_transport(base, prepared_save):
         ANALYSIS=analysis,test_now=TEST_NOW,graphics=image[sector<<shift:(sector<<shift)+(size or 65536)],
         step_comparison_diagnostic={})
     exec(compile(ast.Module(body=functions,type_ignores=[]),'<actual-public-comparator>','exec'),namespace)
+    return namespace
+
+
+def public_paint_transport(base, prepared_save):
+    """Replay actual HTTP snapshots, including host state, without running a campaign probe."""
+    import campaign_route_rules as rules
+    namespace=public_step_comparator()
     compare=namespace['_compare_public_step']
     def load(name):
         loaded=request(base,'/api/games/load',prepared_save.with_name(name).read_bytes(),'application/octet-stream')
@@ -1018,6 +1067,7 @@ def main():
         learned_curse = learned_remove_curse(base, args.prepared_save.with_name('learned-remove-curse.sav').read_bytes(), args.prepared_save.with_name('learned-remove-curse-empty.sav').read_bytes())
         remove_curse = ordered_remove_curse(base, args.prepared_save.with_name('ordered-remove-curse.sav').read_bytes())
         identify = ordered_identify(base, args.prepared_save.with_name('ordered-identify.sav').read_bytes())
+        gain_level = ordered_gain_level(base, args.prepared_save.with_name('ordered-gain-level.sav').read_bytes())
         quantities = quantity_selection(base, args.prepared_save.with_name('quantity-selection.sav').read_bytes())
         item_requests = original_item_requests(base, args.prepared_save.read_bytes())
         ending = open_ending_flow(base, args.prepared_save.read_bytes())
@@ -1033,6 +1083,7 @@ def main():
             'groundInventoryWindows': ground_windows,
             'quantitySelection': quantities,
             'orderedIdentify': identify,
+            'orderedGainLevel': gain_level,
             'orderedRemoveCurse': remove_curse,
             'learnedRemoveCurse': learned_curse,
             'learnedRemoveCurseLevelChoice': learned_curse_xp,

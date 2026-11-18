@@ -585,7 +585,7 @@ def step(request):
     scripted_spell_choices = request.get('input', {}).get('spellChoices', [])
     if not isinstance(scripted_spell_choices, list) or any(type(choice) is not int or not 0 <= choice < 36 for choice in scripted_spell_choices):
         raise ValueError('Scripted spell choices must be valid spell indices')
-    observe_spell_choice=request.get('operation','turn') in ('level-enter','player-disarm','player-run') or (request.get('operation')=='spell-immediate' and request['input'].get('index') in (10,17))
+    observe_spell_choice=request.get('operation','turn') in ('level-enter','player-disarm','player-run','item-use-command') or (request.get('operation')=='spell-immediate' and request['input'].get('index') in (10,17))
     native_spell_choices = []
     selector_dialog = None
     selector_questions=[]
@@ -1902,7 +1902,7 @@ def step(request):
         cpu.reg_write(UC_X86_REG_AX, created)
     elif operation == 'item-use-command':
         inputs=request['input']
-        if set(inputs)-{'selectionIndex','animationClockCentiseconds','localDateTime','identifyIndex','cancelIdentify','identifySelections','removeCurseSelections','removeCurseIndex','cancelRemoveCurse','target','cancel','realTimeAnimation'}:
+        if set(inputs)-{'selectionIndex','animationClockCentiseconds','localDateTime','identifyIndex','cancelIdentify','identifySelections','removeCurseSelections','removeCurseIndex','cancelRemoveCurse','target','cancel','realTimeAnimation','spellChoices'}:
             raise ValueError('Whole initial1000:019c Use command takes selectionIndex, clocks and existing declared modal/target choices')
         selection=inputs.get('selectionIndex')
         original_item_selection(request['state'],selection)
@@ -1928,11 +1928,11 @@ def step(request):
         use_command_menu=dict(entries=entries,selectedCommand=chosen['command'])
         # Complete caller:1522 then ONE0ab7 CALL04a4;04a4 itself may consume
         # replacement queued actions through its own original internal loop.
-        env['call'](1,0x019c,[0,0,chosen['command'],0x111,word(0x4eae)],instruction_budget=100_000_000)
+        call_observing_spell_choice(1,0x019c,[0,0,chosen['command'],0x111,word(0x4eae)])
         run_selector_decisions(inputs)
         # A suspended void command has not returned; INIT callback AX is not its result.
-        whole_initial_result=0 if selector_dialog is not None else cpu.reg_read(UC_X86_REG_AX)
-        resolve_item_target = selector_dialog is None and word(0x98)==6 and word(0x32a)==0x29 and ('target' in inputs or inputs.get('cancel'))
+        whole_initial_result=0 if selector_dialog is not None or pending_spell_choice is not None else cpu.reg_read(UC_X86_REG_AX)
+        resolve_item_target = pending_spell_choice is None and selector_dialog is None and word(0x98)==6 and word(0x32a)==0x29 and ('target' in inputs or inputs.get('cancel'))
         if resolve_item_target:
             for index in whole_use_prompt_indices:magic_arrow_prompts.append(messages[index])
             for index in reversed(whole_use_prompt_indices):del messages[index]
@@ -2347,6 +2347,8 @@ def step(request):
     if operation == 'item-use-command':
         result_data['oracleContract']=dict(name='original-wm-command-use',nativeEntry='1000:019c',
             menuGenerationEntry='1028:04c4',wholeNativeCommand=True,wholeInitialCommand=True,
+            initialCommandCompleted=pending_spell_choice is None and selector_dialog is None,
+            spellChoiceBoundary='original1058:1398 resource133 before DialogBox INIT; CPU context retained until actual choice',
             wholeTargetLifecycle=False if 'target' in request['input'] or request['input'].get('cancel') else None,
             scope='whole initial WM_INITMENUPOPUP/WM_COMMAND including declared synchronous modal choice; optional target/cancel uses existing direct continuation, not its whole WNDPROC lifecycle; story-window lifecycle separate',
             synchronousModalAdapter='wholeitemcommand uses original1030:019c/resource131/0210 callbacks and0708 index resolution; partial legacy operations retain existing headless modal adapter')

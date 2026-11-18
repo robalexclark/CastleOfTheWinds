@@ -1793,6 +1793,33 @@ public sealed partial class OpeningGameSession
                     ItemStore.Put(Data, 0x4c28, 0);
                     continue;
                 }
+                else if (effect == 103)
+                {
+                    if (pages.Count != 0)
+                        throw new NotSupportedException("Native1088:1aee modeless story followed by1058:1398 requires its stacked-window modal continuation."); // recovery-guard: e1-hrungnir-amulet-use
+                    immediateExecuted = true;
+                    keepMessages = true;
+                    planned.CopyTo(items.Record(handle), 0);
+                    ItemStore.Put(Data, 0x4c28, handle);
+                    var resume = new ItemUseProgress(index + 1, count, planned.ToArray(), pages.ToArray(), messages.ToArray(),
+                        parchment, immediateExecuted, targetProduced, casting is { Phase: "target" } target ? target : progress?.PendingTarget, keepMessages);
+                    orderedItemPending = true;
+                    levels.ClearMessages();
+                    levels.AwardExperienceToNextLevel(() =>
+                    {
+                        string[] notices = [.. resume.Messages, .. levels.Messages];
+                        ItemStore.Put(Data, 0x4c28, 0);
+                        casting = resume.PendingTarget;
+                        itemAnimationResult = UseOrderedImmediateItem(parent, handle, items.Record(handle), wholeCommand,
+                            resume with { Planned = items.Record(handle).ToArray(), Messages = notices });
+                    });
+                    if (itemAnimationResult is { } resumed)
+                    {
+                        itemAnimationResult = null;
+                        return resumed;
+                    }
+                    return SnapshotCore(string.Join("\r\n", messages));
+                }
                 else if (effect == 104)
                 {
                     immediateExecuted = true;
@@ -2083,7 +2110,6 @@ public sealed partial class OpeningGameSession
                 items.Remove(parent, handle); items.FreeInventory(handle);
                 if (wholeCommand) _ = ReadUseMenu(writeMapping: true);
             }
-            bool gainLevelPotion = IsGainLevelPotion(item);
             bool charged = ChargedItemUseRules.TryRead(item, itemDefinitions, out var chargedUse);
             if (charged)
             {
@@ -2180,42 +2206,14 @@ public sealed partial class OpeningGameSession
                 FinishChargedItem();
                 return SnapshotCore(healedMessage);
             }
-            bool fixedRoomParchment = IsFixedRoomParchment(item);
-            bool deferItemFinish = false;
-            void FinishItemUse()
-            {
-                string[] progressionMessages = gainLevelPotion ? levels.Messages.ToArray() : [];
-                if (!fixedRoomParchment)
-                {
-                    int knowledgeOffset = (item[0] == 1 ? 0x3d6c : 0x3d7c) + (item[1] >> 3);
-                    world.Player.Data[knowledgeOffset] |= (byte)(1 << (item[1] & 7));
-                }
-                ConsumeUsedItem();
-                Advance(ActionCostRules.ScaleRatio(fixedRoomParchment ? 0u : 100u, Word(0x4d16), Word(0x4d14)));
-                foreach (string progressionMessage in progressionMessages.Reverse()) levels.PrependMessage(progressionMessage);
-            }
-            string message;
-            if (gainLevelPotion)
-            {
-                WorldScheduler.RequireSupported(levels, items);
-                deferItemFinish = true;
-                levels.ClearMessages();
-                levels.AwardExperienceToNextLevel(FinishItemUse);
-                message = "";
-            }
-            else if (fixedRoomParchment)
-            {
-                world.Player.Data[0x4d30] = 1;
-                world.Player.Data[0x4eb7] |= 8;
-                PresentStoryPage(2);
-                message = "";
-            }
-            else
-            {
+            if (!IsFixedRoomParchment(item))
                 throw new NotSupportedException("This item-use effect is still being reconstructed."); // recovery-guard: e1-item-record-admission
-            }
-            if (!deferItemFinish) FinishItemUse();
-            return SnapshotCore(message);
+            world.Player.Data[0x4d30] = 1;
+            world.Player.Data[0x4eb7] |= 8;
+            PresentStoryPage(2);
+            ConsumeUsedItem();
+            Advance(ActionCostRules.ScaleRatio(0, Word(0x4d16), Word(0x4d14)));
+            return SnapshotCore("");
             }, itemCommand: true);
         }
     }
@@ -2240,16 +2238,11 @@ public sealed partial class OpeningGameSession
                 continue;
             }
             if ((word & 0x3ff) == 105 && (WorldEffectQueue.IsTargetSpell(ItemStore.Word(item, offset+4)) || ItemStore.Word(item, offset+4) is 1 or 4 or 5 or 8 or 9 or 10 or 11 or 17 or >= 18 and <= 22 ||
-                WorldEffectQueue.TryMapRecoveryProducer(new TimedEffect(0,105,ItemStore.Word(item,offset+4),0,0), out _)) || PlayerExpiryQueue.SupportsScalar((ushort)(word & 0x3ff)) || PlayerExpiryQueue.SupportsContextualItem((ushort)(word & 0x3ff)) || WorldEffectQueue.IsEpisodeOneNoOp((ushort)(word & 0x3ff)) || (word & 0x3ff) is 100 or 104 or 126 or 114 or 120 or 101 or 115 or >= 35 and <= 45 or 60 or 61 or 62 or 63 or 70 or 71 or 72 or 73) recovered = true;
+                WorldEffectQueue.TryMapRecoveryProducer(new TimedEffect(0,105,ItemStore.Word(item,offset+4),0,0), out _)) || PlayerExpiryQueue.SupportsScalar((ushort)(word & 0x3ff)) || PlayerExpiryQueue.SupportsContextualItem((ushort)(word & 0x3ff)) || WorldEffectQueue.IsEpisodeOneNoOp((ushort)(word & 0x3ff)) || (word & 0x3ff) is 100 or 103 or 104 or 126 or 114 or 120 or 101 or 115 or >= 35 and <= 45 or 60 or 61 or 62 or 63 or 70 or 71 or 72 or 73) recovered = true;
         }
         return recovered || !active;
     }
-    bool CanUseItem(ReadOnlySpan<byte> item) => IsSynchronousConsumable(item) || IsGainLevelPotion(item) || IsFixedRoomParchment(item) || (item[0] == 5 && ItemEffectRecordRules.HasLayout(item, item[10] & 15)) || ChargedItemUseRules.IsSupported(item, itemDefinitions);
-    static bool IsGainLevelPotion(ReadOnlySpan<byte> item) => item.Length == 22 && item[0] == 1 && item[1] == 42 &&
-        item[8] == 0x54 && (item[9] & ~3) == 0 && item[10] == 0x11 && item[11] == 0 &&
-        BinaryPrimitives.ReadUInt16LittleEndian(item[12..]) == 0x1067 && BinaryPrimitives.ReadUInt16LittleEndian(item[14..]) == 0 &&
-        BinaryPrimitives.ReadUInt16LittleEndian(item[16..]) == 1 && BinaryPrimitives.ReadUInt16LittleEndian(item[18..]) == 1 &&
-        BinaryPrimitives.ReadUInt16LittleEndian(item[20..]) == 0;
+    bool CanUseItem(ReadOnlySpan<byte> item) => IsSynchronousConsumable(item) || IsFixedRoomParchment(item) || (item[0] == 5 && ItemEffectRecordRules.HasLayout(item, item[10] & 15)) || ChargedItemUseRules.IsSupported(item, itemDefinitions);
     static bool IsFixedRoomParchment(ReadOnlySpan<byte> item) => item.Length >= 22 && item[0] == 20 && item[1] == 1 &&
         (item[8] & 4) != 0 && (item[10] & 15) == 1 && BinaryPrimitives.ReadUInt16LittleEndian(item[12..]) == 0x1091 &&
         BinaryPrimitives.ReadUInt16LittleEndian(item[14..]) == 0 && BinaryPrimitives.ReadUInt16LittleEndian(item[16..]) == 2 &&
@@ -2570,8 +2563,13 @@ public sealed partial class OpeningGameSession
             if (partOneEndingPhase is not null) throw new NotSupportedException("Resolve the Part One ending before continuing.");
             if (!levels.HasSpellChoice) throw new ArgumentException("No spell choice is pending.");
             levels.ChooseLevelUpSpell(index);
+            if (itemAnimationResult is { } resumed)
+            {
+                itemAnimationResult = null;
+                return resumed;
+            }
             return running is not null && !levels.HasSpellChoice ? ContinueRunning() : SnapshotCore("");
-            }, itemContinuation: running is not null);
+            }, itemContinuation: orderedItemPending || running is not null);
         }
     }
     public OpeningSnapshot CastSpell(int index, ushort? itemHandle = null)

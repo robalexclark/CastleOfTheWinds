@@ -198,6 +198,83 @@ class TurnDriverTest(unittest.TestCase):
                         self.assertEqual(managed['state']['records'], state['records'])
                         self.assertEqual(managed['state']['data'], state['data'])
 
+    def ordered_gain_level_state(self,kind,subtype,effects,enable_use=False):
+        state,handle=self.inventory_transfer_state(kind,subtype)
+        state=step(dict(operation='inventory-transfer',state=state,input=dict(handle=handle,destination='hand')))['state']
+        state=dict(state,records=dict(state['records']));data=bytearray.fromhex(state['data'])
+        struct.pack_into('<HII',data,0x4d04,1,0,0)
+        raw=bytearray.fromhex(state['records'][str(handle)])[:12]+bytearray(10*len(effects))
+        raw[10]=(len(effects)<<4)|len(effects)
+        if enable_use:raw[8]|=4
+        struct.pack_into('<I',raw,2,0x89abcdef)
+        for i,(effect,param,arg0,arg1) in enumerate(effects):
+            struct.pack_into('<5H',raw,12+i*10,0x1000|effect,0,param,arg0,arg1)
+        state.update(data=data.hex());state['records'][str(handle)]=raw.hex()
+        return state,handle
+
+    def test_ordered_gain_level_103_whole_command_properties_and_spell_choice(self):
+        cases=((1,42,[(103,65535,0x1234,0xabcd)]),(1,2,[(103,0,65535,65535),(3,1,17,19)]),
+               (2,0,[(3,1,1,2),(103,7,3,4)]),(1,27,[(103,1,1,0),(103,2,5,6),(3,1,7,8)]),
+               (1,42,[(103,65535,17,19),(5,0,0,0)]),(5,0,[(103,42,13,17)]))
+        for kind,subtype,effects in cases:
+            state,handle=self.ordered_gain_level_state(kind,subtype,effects,enable_use=kind in (2,5))
+            count=sum(row[0]==103 for row in effects)
+            for choices in ([[],[0],[0,1]] if count==2 else [[],[0]]):
+                with self.subTest(kind=kind,subtype=subtype,choices=choices):
+                    request=dict(operation='item-use-command',state=state,input=dict(selectionIndex=7,spellChoices=choices))
+                    native=step(request);after=bytes.fromhex(native['state']['data'])
+                    pending=len(choices)<count
+                    self.assertEqual(native['oracleContract']['initialCommandCompleted'],not pending)
+                    self.assertEqual(struct.unpack_from('<H',after,0x4d04)[0],1+len(choices)+int(pending))
+                    if pending:
+                        self.assertEqual(native['pendingSpellChoice']['level'],2+len(choices))
+                        self.assertEqual(struct.unpack_from('<H',after,0x4c28)[0],handle)
+                        self.assertIn(str(handle),native['state']['records'])
+                    else:
+                        self.assertIsNone(native['pendingSpellChoice'])
+                        self.assertEqual(struct.unpack_from('<H',after,0x4c28)[0],0)
+                        if bytes.fromhex(state['records'][str(handle)])[8]&0x10:
+                            self.assertNotIn(str(handle),native['state']['records'])
+                        else:self.assertIn(str(handle),native['state']['records'])
+                    _,managed=self.compare(request)
+                    self.assertEqual(native['pendingSpellChoice'],managed['pendingSpellChoice'])
+
+    def test_ordered_gain_level_scroll_without_native_use_flag_is_not_dispatched(self):
+        # Preserve the first discovered kind2/sub0 factory input unchanged:
+        # original1522's byte8 bit4 guard emits13c before reading descriptors.
+        state,handle=self.ordered_gain_level_state(2,0,[(3,1,1,2),(103,7,3,4)])
+        self.assertEqual(bytes.fromhex(state['records'][str(handle)])[8]&4,0)
+        native,_=self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
+        self.assertIsNone(native['pendingSpellChoice'])
+        self.assertEqual(native['nativeEffectDispatches'],[])
+        self.assertNotIn(str(handle),native['state']['records'])  # Original consumable tail still runs.
+
+    def test_ordered_gain_level_defers_existing_target_until_spell_choice(self):
+        state,handle=self.ordered_gain_level_state(1,42,[(105,2,0,0),(103,7,3,4)])
+        for choices in ([],[0]):
+            with self.subTest(choices=choices):
+                request=dict(operation='item-use-command',state=state,input=dict(selectionIndex=7,spellChoices=choices,cancel=True))
+                native,managed=self.compare(request)
+                self.assertEqual(native['pendingSpellChoice'],managed['pendingSpellChoice'])
+                self.assertEqual(native['oracleContract']['initialCommandCompleted'],bool(choices))
+                self.assertEqual(str(handle) in native['state']['records'],not choices)
+
+    def test_ordered_gain_level_late_unknown_after_choice_restores_command_start(self):
+        cases=([(103,65535,17,19),(105,25,0,0)],[0]), ([(103,1,0,0),(103,2,0,0),(105,25,0,0)],[0,1]), ([(103,1,0,0),(0x91,12,1,0),(103,2,0,0)],[0]), ([(0x91,12,1,0),(103,2,0,0)],[])
+        for effects,choices in cases:
+            with self.subTest(effects=effects,choices=choices):
+                state,handle=self.ordered_gain_level_state(1,42,effects)
+                request=dict(operation='item-use-command',state=state,input=dict(selectionIndex=7,spellChoices=choices))
+                refused=self.managed_step(request)
+                self.assertIsNotNone(refused['unsupported'])
+                for key in ('data','records','nextHandle'):
+                    self.assertEqual(refused['state'].get(key),state.get(key),key)
+                self.assertEqual(normalize_level_caches(refused['state'].get('levelCaches') or dict(memory={},disk={})),normalize_level_caches(state.get('levelCaches') or dict(memory={},disk={})))
+                self.assertEqual(refused['randomDraws'],[])
+                self.assertIsNone(refused.get('pendingSpellChoice'))
+                self.assertIsNone(refused.get('storyPage'))
+                self.assertEqual(refused['messages'],[])
+
     def test_ordered_target_producers_finish_item_and_continue_descriptors_without_cursor(self):
         for index in (2,3,6,7,13,15,16,23,24,28,29,31,33,34,35):
             with self.subTest(index=index):

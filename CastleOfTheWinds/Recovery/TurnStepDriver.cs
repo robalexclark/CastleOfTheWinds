@@ -498,6 +498,8 @@ internal static class TurnStepDriver
                 int completedIdentifySelectors = 0, completedRemoveCurseSelectors = 0;
                 var identifyDecisions = SelectorDecisions(input,"identifySelections","identifyIndex","cancelIdentify");
                 var removeCurseDecisions = SelectorDecisions(input,"removeCurseSelections","removeCurseIndex","cancelRemoveCurse");
+                var itemSpellChoices = new Queue<int>(input.TryGetProperty("spellChoices",out var itemChoices)
+                    ? itemChoices.EnumerateArray().Select(value=>value.GetInt32()) : []);
                 bool cancelItemTarget = input.TryGetProperty("cancel", out var itemCancel) && itemCancel.GetBoolean();
                 bool resolveItemTarget = input.TryGetProperty("target", out _) || cancelItemTarget;
                 try
@@ -510,6 +512,8 @@ internal static class TurnStepDriver
                     {
                         if (itemUseSnapshot.Casting is { Phase: "animation" } initialAnimation)
                             itemUseSnapshot = session.AdvanceCast(initialAnimation.Id, initialAnimation.Sequence);
+                        else if (itemUseSnapshot.SpellChoice is not null && itemSpellChoices.TryDequeue(out int spellChoice))
+                            itemUseSnapshot = session.ChooseSpell(spellChoice);
                         else if (itemUseSnapshot.Casting is { Phase: "item-selection" } selection &&
                             (selection.SpellIndex == 10 ? identifyDecisions : removeCurseDecisions).TryDequeue(out var index))
                         {
@@ -529,9 +533,9 @@ internal static class TurnStepDriver
                         }
                         else break;
                     }
-                    if (identifyDecisions.Count != 0 || removeCurseDecisions.Count != 0)
+                    if (identifyDecisions.Count != 0 || removeCurseDecisions.Count != 0 || itemSpellChoices.Count != 0)
                         throw new ArgumentException("Unused selector decisions.");
-                    if (itemUseSnapshot.Casting is { Phase: "target" } target &&
+                    if (itemUseSnapshot.SpellChoice is null && itemUseSnapshot.Casting is { Phase: "target" } target &&
                         resolveItemTarget)
                     {
                         // Initial1522 may emit several prompts and scalar notices before
@@ -560,7 +564,7 @@ internal static class TurnStepDriver
                     for (int frame = 0; itemUseSnapshot.Casting is { Phase: "animation" } animation && frame < 512; frame++)
                         itemUseSnapshot = session.AdvanceCast(animation.Id, animation.Sequence);
                 }
-                catch (NotSupportedException error) { itemUseUnsupported = error.Message; }
+                catch (NotSupportedException error) { itemUseUnsupported = error.Message; itemUseSnapshot = session.Snapshot(); }
                 var itemUseRecords = session.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value);
                 foreach (var pair in session.ObjectHandles) itemUseRecords.Add(pair.Value, session.MapObject(pair.Key).ToArray());
                 ushort itemUseFreeHandle = ItemStore.Word(session.Data, 0x4960);
@@ -573,7 +577,8 @@ internal static class TurnStepDriver
                     targetPrompts: resolveItemTarget && itemUseSnapshot?.Casting?.Phase != "item-selection" ? itemTargetPrompts : null, beforeUseMenu: beforeUseMenu,
                     identifyDialog: operation == "item-use-command" ? SelectorDialog(10, completedIdentifySelectors) : null,
                     removeCurseDialog: operation == "item-use-command" ? SelectorDialog(17, completedRemoveCurseSelectors) : null,
-                    selectorQuestions: selectorQuestions);
+                    selectorQuestions: selectorQuestions, pendingSpellChoice: itemUseSnapshot?.SpellChoice is { } itemChoice
+                        ? new { level=itemChoice.Level, choices=itemChoice.Choices.Select(choice=>choice.Index).ToArray() } : null);
 
                 object SelectorDialog(int spellIndex, int completedSelectors)
                 {

@@ -1603,15 +1603,39 @@ public static class HealingItemUseSelfTest
             (pending.Data[pendingKnowledgeOffset] & (1 << (42 & 7))) == 0 || ItemStore.Read32(pending.Data, 0x4d0a) != trace.GetProperty("experienceAfter").GetUInt32())
             throw new InvalidDataException("Potion of Gain Level did not finish its deferred item action after the spell choice.");
 
-        byte[] malformed = item.ToArray(); malformed[14]++;
-        var guarded = new OpeningGameSession(image, [45, 45, 45, 45], animationTimeProvider: new AdvancingAnimationClock()); ushort malformedHandle = AttachItem(guarded, image, malformed);
-        byte[] beforeData = guarded.Data.ToArray(); var beforeItems = guarded.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
-        bool refused = false;
-        if (guarded.SnapshotBagComposition().Bag.Single(entry => entry.Handle == malformedHandle).CanUse) throw new InvalidDataException("Modified Gain Level potion was offered as usable.");
-        try { UseComponentItem(guarded, malformedHandle); }
-        catch (NotSupportedException error) when (error.Message == "This item-use effect is still being reconstructed.") { refused = true; }
-        if (!refused || !guarded.Data.SequenceEqual(beforeData) || beforeItems.Any(pair => !guarded.ItemRecords.TryGetValue(pair.Key, out var record) || !record.SequenceEqual(pair.Value)))
-            throw new InvalidDataException("Modified Gain Level potion did not refuse before mutation.");
+        byte[] modified = item.ToArray(); modified[14]++;
+        var variant = new OpeningGameSession(image, [45, 45, 45, 45], animationTimeProvider: new AdvancingAnimationClock());
+        PrepareGainLevelData(variant.Data, trace, nativeSpellTable: false);
+        ushort variantHandle = AttachItem(variant, image, modified);
+        if (!variant.SnapshotBagComposition().Bag.Single(entry => entry.Handle == variantHandle).CanUse)
+            throw new InvalidDataException("Gain Level descriptor with ignored arguments was not offered as usable.");
+        var variantWaiting = UseComponentItem(variant, variantHandle);
+        if (variantWaiting.SpellChoice is null || ItemStore.Word(variant.Data, 0x4c28) != variantHandle)
+            throw new InvalidDataException("Gain Level descriptor did not preserve its item owner through spell choice.");
+        var variantComplete = variant.ChooseSpell(variantWaiting.SpellChoice.Choices[0].Index);
+        if (variantComplete.SpellChoice is not null || variant.ItemRecords.ContainsKey(variantHandle) ||
+            ItemStore.Word(variant.Data, 0x4c28) != 0 || ItemStore.Read32(variant.Data, 0x4d06) != trace.GetProperty("experienceAfter").GetUInt32())
+            throw new InvalidDataException("Gain Level descriptor with ignored arguments did not complete its deferred item action.");
+
+        var clock = new OpeningCastingSelfTest.CastingClock();
+        var ordered = new OpeningGameSession(image, [45,45,45,45], randomSeed: 0x12345678, timeProvider: clock);
+        const System.Reflection.BindingFlags fields = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+        var orderedItems = (ItemStore)typeof(OpeningGameSession).GetField("items", fields)!.GetValue(ordered)!;
+        byte[] compound = item[..12].Concat(new byte[30]).ToArray(); compound[10] = 0x33;
+        ItemStore.Put(compound,12,0x1067); ItemStore.Put(compound,16,0xffff); ItemStore.Put(compound,18,0x1234);
+        ItemStore.Put(compound,22,0x1067); ItemStore.Put(compound,26,37); ItemStore.Put(compound,30,0xabcd);
+        ItemStore.Put(compound,32,0x1065);
+        ushort orderedHandle = orderedItems.Allocate(compound);
+        if (!orderedItems.InsertPlayer(7,orderedHandle)) throw new InvalidDataException("Gain Level hand setup failed.");
+        if (Environment.GetEnvironmentVariable("COTW_PREPARED_ENDING_SAVE_PATH") is { Length: > 0 } path)
+            File.WriteAllBytes(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(path))!, "ordered-gain-level.sav"), ordered.EncodeApplicationSave());
+        var initial = ordered.Snapshot(); var step = ordered.UseSelection(7);
+        int choices = 0;
+        while (step.SpellChoice is { } choice && choices++ < 16) step = ordered.ChooseSpell(choice.Choices[0].Index);
+        if (step.SpellChoice is not null || choices < 2 || step.Level != initial.Level+2 ||
+            ordered.ItemRecords.ContainsKey(orderedHandle) || ItemStore.Word(ordered.Data,0x4c28) != 0 || step.Clock-initial.Clock != 100)
+            throw new InvalidDataException("Ordered Gain Level descriptors did not resume twice before their shared caller tail.");
+
     }
 
     static void PrepareGainLevelData(Span<byte> data, JsonElement trace, bool nativeSpellTable)
