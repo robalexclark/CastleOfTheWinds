@@ -2807,27 +2807,7 @@ public sealed partial class OpeningGameSession
             }
         }
     }
-    string ItemName(ushort handle)
-    {
-        var item = items.Record(handle);
-        // Original1078:0808 cases1/2 return the custom string for naming mode0.
-        if (item[0] is 1 or 2 && ItemStore.Word(item, 6) is ushort name && name != 0)
-        {
-            if (!items.Records.TryGetValue(name, out byte[]? text))
-                throw new NotSupportedException("Native1078:0a94 custom-name handle requires unresolved DS-heap alias storage."); // recovery-guard: e1-item-record-admission
-            int end = Array.IndexOf(text, (byte)0);
-            if (end < 0) throw new NotSupportedException("Native1078:0a97 custom-name scan crosses its logical allocation into unresolved DS-heap alias storage."); // recovery-guard: e1-item-record-admission
-            return System.Text.Encoding.Latin1.GetString(text, 0, end);
-        }
-        return item[0] switch
-        {
-            >= 6 and <= 11 => EquipmentNameRecovery.ReadBaseName(image, item),
-            1 or 2 or 3 or 4 or 5 or (>= 12 and <= 16) => TableItemNameRecovery.ReadBaseName(image, item, Data),
-            17 or 19 or 20 => FixedItemNameRecovery.ReadBaseName(image, item),
-            18 => QuantityNameRecovery.ReadBaseName(image, item),
-            _ => throw new NotSupportedException($"Item naming is not recovered for kind {item[0]}.")
-        };
-    }
+    string ItemName(ushort handle) => ItemNameRecovery.Read(image, items.Record(handle), Data, items.Records);
     OpeningSnapshot SnapshotCore(string message)
     {
         message = string.Join("\r\n", (message.Length == 0 ? Array.Empty<string>() : new[] { message }).Concat(levels.Messages));

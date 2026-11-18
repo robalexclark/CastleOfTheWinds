@@ -136,6 +136,68 @@ class TurnDriverTest(unittest.TestCase):
         self.assertNotIn('error', response)
         return response
 
+    def test_mode_zero_item_names_custom_quality_and_charge_knowledge(self):
+        # Development matrix, original factory sources; no capture or corpus replay.
+        cases = 0
+        for kind in range(1, 17):
+            source = self.traces[5]['before']
+            made = step(dict(operation='item-factory', state=dict(source, records=dict(source['records']),
+                nextHandle=max(map(int, source['records']))+2), input=dict(kind=kind, subtype=0, mode=64, depth=3)))
+            original, handle = made['state'], made['result']
+            for flags in (0, 1, 3, 5, 7):
+                for custom in (None, '', 'Named blade', 'Rune 9 of 2', '2nd wand'):
+                    for known in ((False, True) if kind in (3, 4) and flags == 0 else (False,)):
+                        with self.subTest(kind=kind, flags=flags, custom=custom, known=known):
+                            state = dict(original, records=dict(original['records']))
+                            data = bytearray.fromhex(state['data']); raw = bytearray.fromhex(state['records'][str(handle)])
+                            raw[9] = (raw[9] & 0xf8) | flags
+                            if kind in (3, 4):
+                                offset = (0x4100 if kind == 3 else 0x3d81) + (raw[1] >> 3)
+                                data[offset] = 1 << (raw[1] & 7) if known else 0
+                                struct.pack_into('<H', raw, 14, 12)
+                            if custom is not None:
+                                name_handle = state['nextHandle']; state['nextHandle'] += 2
+                                state['records'][str(name_handle)] = (custom.encode('latin1') + b'\0').hex()
+                                struct.pack_into('<H', raw, 6, name_handle)
+                            else:
+                                struct.pack_into('<H', raw, 6, 0)
+                            state['records'][str(handle)] = raw.hex(); state['data'] = data.hex()
+                            native, managed = self.compare(dict(operation='item-name', state=state,
+                                input=dict(handle=handle)))
+                            self.assertEqual(native['itemName'], managed['itemName'])
+                            self.assertEqual(native['randomDraws'], [])
+                            self.assertEqual(native['messages'], [])
+                            self.assertEqual(native['state']['data'][:0xc000], managed['state']['data'][:0xc000])
+                            self.assertEqual(native['state']['records'], managed['state']['records'])
+                            for key, value in state['records'].items():
+                                self.assertEqual(managed['state']['records'][key], value)
+                            self.assertEqual(managed['state']['data'], state['data'])
+                            cases += 1
+        self.assertEqual(cases, 410)
+
+    def test_mode_zero_all_charged_tables_obey_global_knowledge(self):
+        for kind, count, table in ((3, 20, 0x4100), (4, 17, 0x3d81)):
+            for subtype in range(count):
+                source = self.traces[5]['before']
+                made = step(dict(operation='item-factory', state=dict(source, records=dict(source['records']),
+                    nextHandle=max(map(int, source['records']))+2), input=dict(kind=kind, subtype=subtype, mode=64, depth=3)))
+                original, handle = made['state'], made['result']
+                for known, charges in ((False, 0), (False, 3), (True, 0), (True, 3)):
+                    with self.subTest(kind=kind, subtype=subtype, known=known, charges=charges):
+                        state = dict(original, records=dict(original['records'])); data = bytearray.fromhex(state['data'])
+                        raw = bytearray.fromhex(state['records'][str(handle)]); raw[9] &= ~1
+                        self.assertEqual(raw[:2], bytes((kind, subtype)))
+                        struct.pack_into('<H', raw, 6, 0); struct.pack_into('<H', raw, 14, charges << 2)
+                        data[table + (subtype >> 3)] = 1 << (subtype & 7) if known else 0
+                        state['records'][str(handle)] = raw.hex(); state['data'] = data.hex()
+                        native, managed = self.compare(dict(operation='item-name', state=state, input=dict(handle=handle)))
+                        self.assertEqual(native['itemName'], managed['itemName'])
+                        self.assertEqual(native['randomDraws'], [])
+                        self.assertEqual(native['messages'], [])
+                        self.assertEqual(native['state']['records'], state['records'])
+                        self.assertEqual(managed['state']['records'], state['records'])
+                        self.assertEqual(managed['state']['data'], state['data'])
+
     def test_ordered_target_producers_finish_item_and_continue_descriptors_without_cursor(self):
         for index in (2,3,6,7,13,15,16,23,24,28,29,31,33,34,35):
             with self.subTest(index=index):

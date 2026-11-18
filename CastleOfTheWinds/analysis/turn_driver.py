@@ -1681,6 +1681,13 @@ def step(request):
         if index in (10,17):call_observing_spell_choice(22,0x00e4,[index])
         else:env['call'](22,0x00e4,[index],instruction_budget=100_000_000)
         if index==17:run_selector_decisions(request['input'],require_used=selector_dialog is not None)
+    elif operation == 'item-name':
+        handle = request['input']['handle']
+        # Caller string buffer at DS:f000..f1ff is above both the logical heap
+        # (ends below dc00) and emulated stack entry e000. Its NUL-terminated
+        # result is presentation output; overwritten bytes after NUL are scratch.
+        cpu.mem_write(0xdf000, bytes([0xa5] * 512))
+        env['call'](16, 0x0808, [0, 0, 0xf000, handle])
     elif operation == 'item-identify':
         handle = request['input']['handle']
         env['call'](14, 0x1956, [3, heap[handle][0]])
@@ -2053,7 +2060,7 @@ def step(request):
     result = 0 if operation in ('player-disarm', 'player-door', 'queued-door', 'queued-movement', 'player-wait', 'health-rest', 'mana-rest', 'spell-phase-door', 'spell-immediate', 'spell-magic-arrow', 'spell-sleep-monster', 'spell-slow-monster', 'spell-haste-monster', 'spell-fireball', 'spell-ball-lightning', 'spell-cold-ball', 'spell-teleport-away', 'spell-clone-monster', 'spell-transmogrify', 'item-use', 'item-use-selection', 'player-expiry', 'creature-effect-cleanup', 'equipment-weight-effect', 'health-effect', 'creature-melee', 'creature-template-melee') else turn_result if operation == 'turn' else cpu.reg_read(UC_X86_REG_AX)
     if operation in ('level-enter','construct-fixed-state','rune-begin'): result = 0  # 0494 is void; its final refresh return is incidental.
     if operation == 'item-use-command':result=whole_initial_result
-    if operation == 'equipment-transfer': result = 0
+    if operation in ('equipment-transfer', 'item-name'): result = 0
     if operation in ('container-open', 'container-take', 'item-drop', 'free-hand'): result = 0
     if operation in ('merchant-close', 'bank-deposit', 'bank-visit', 'church-visit', 'merchant-sale', 'merchant-buy', 'inventory-transfer'): result = 0
     if operation=='currency-change' and request['input']['mode']!='collect':result=0
@@ -2125,6 +2132,8 @@ def step(request):
         result_data['oracleContract']=dict(name='original-currency-helper',
             nativeEntry={'pay':'1058:176a','credit':'1058:18f6','collect':'1068:179a'}[request['input']['mode']],
             wholeNativeCommand=False,scope='complete original currency helper; caller admission and UI/scheduler envelope are separate')
+    if operation == 'item-name':
+        result_data['itemName'] = bytes(cpu.mem_read(0xdf000, 512)).split(b'\0', 1)[0].decode('latin1')
     if operation == 'item-use':
         result_data['oracleContract'] = dict(ITEM_USE_ORACLE_CONTRACT)
     if operation == 'item-use-selection':

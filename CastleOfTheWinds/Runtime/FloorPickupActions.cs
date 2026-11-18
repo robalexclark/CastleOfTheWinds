@@ -1,4 +1,3 @@
-using System.Text;
 using CastleOfTheWinds.Game;
 using CastleOfTheWinds.Recovery;
 
@@ -82,19 +81,7 @@ internal static class FloorPickupActions
         return messages.ToArray();
     }
     static string ItemName(ushort handle, byte[] data, ItemStore items, NeImage image)
-    {
-        byte[] raw = items.Record(handle); ushort custom = ItemStore.Word(raw, 6);
-        if (custom != 0 && raw[0] != 18)
-        {
-            byte[] text = items.Record(custom); int end = Array.IndexOf(text, (byte)0);
-            if (end < 0) throw new InvalidDataException("Unterminated item name.");
-            return Encoding.Latin1.GetString(text, 0, end);
-        }
-        if (raw[0] == 18) return QuantityNameRecovery.ReadBaseName(image, raw);
-        if (raw[0] is 1 or 2 or 3 or 4 or 5 or >= 12 and <= 16) return TableItemNameRecovery.ReadBaseName(image, raw, data);
-        if (raw[0] is 17 or 19 or 20) return FixedItemNameRecovery.ReadBaseName(image, raw);
-        return EquipmentNameRecovery.ReadBaseName(image, raw);
-    }
+        => ItemNameRecovery.Read(image, items.Record(handle), data, items.Records);
 
     public static string[] TakeToFreeHand(LevelWorld levels, ItemStore items, NeImage image, out bool succeeded)
     {

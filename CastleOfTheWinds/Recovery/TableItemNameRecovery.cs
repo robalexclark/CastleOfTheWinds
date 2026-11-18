@@ -29,12 +29,12 @@ public static class TableItemNameRecovery
             if (data[0x63e + spell * 12] == 0xff) return OriginalTextRecovery.Read(image, 0x208);
             return FormatParts(image, 0x3e, [BinaryPrimitives.ReadUInt16LittleEndian(data[(0x63a + spell * 12)..])]);
         }
-        if (kind == 3 && !identified)
+        if (kind is 3 or 4 && !identified)
         {
-            int knowledge = 0x4100 + (subtype >> 3);
+            int knowledge = (kind == 3 ? 0x4100 : 0x3d81) + (subtype >> 3);
             if (data.Length <= knowledge) throw new ArgumentException("Expected the original item-knowledge tables.", nameof(data));
             identified = (data[knowledge] & (1 << (subtype & 7))) != 0;
-            if (!identified) return OriginalTextRecovery.Read(image, 0x141);
+            if (!identified) return OriginalTextRecovery.Read(image, kind == 3 ? (ushort)0x141 : (ushort)0x14d);
         }
         int count = kind switch { 1 => 43, 2 => 39, 3 => 20, 4 => 17, 5 => 11, 12 => 18, 13 => 7, 14 => 10, 15 => 6, 16 => 14, _ => 0 };
         if (subtype >= count) throw new ArgumentOutOfRangeException(nameof(item), $"Subtype {subtype} is not present for item kind {kind}.");
@@ -113,6 +113,7 @@ public static class TableItemNameRecovery
                 4 => FormatKind4(image, template, name, number),
                 _ => Format(image, template, name)
             };
+        if (kind is 3 or 4 && (flags & 1) == 0) value = ItemNameRecovery.WithoutChargeDigits(value);
         return Prefix(image, kind, subtype, flags) + value;
     }
 

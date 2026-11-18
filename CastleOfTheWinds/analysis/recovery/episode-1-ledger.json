@@ -682,11 +682,15 @@
         "10b0:22e6",
         "10a8:136c",
         "10a8:137e",
-        "1030:019c mode25"
+        "1030:019c mode25",
+        "1078:0808 mode0",
+        "1010:08d8"
       ],
       "callers": [
         "OpeningGameSession.Use",
-        "OpeningGameSession.CanUseItem"
+        "OpeningGameSession.CanUseItem",
+        "OpeningGameSession.ItemName",
+        "FloorPickupActions.ItemName"
       ],
       "status": "captured-only",
       "dependencies": [
@@ -762,7 +766,11 @@
         "evidence/ghidra/episode-1-phase-door/10a8_122c-FUN_10a8_122c.asm",
         "evidence/ghidra/episode-1-phase-door/1040_0780-FUN_1040_0780.asm",
         "evidence/ghidra/episode-1-phase-door/10a8_3854-FUN_10a8_3854.asm",
-        "evidence/ghidra/episode-1-phase-door/10a8_37cc-FUN_10a8_37cc.asm"
+        "evidence/ghidra/episode-1-phase-door/10a8_37cc-FUN_10a8_37cc.asm",
+        "Recovery/ItemNameRecovery.cs",
+        "Recovery/TableItemNameRecovery.cs",
+        "evidence/ghidra/episode-1-item-transfer/1078_0808-FUN_1078_0808.asm",
+        "evidence/ghidra/episode-1-pricing/1010_08d8-FUN_1010_08d8.asm"
       ],
       "owningTests": [
         "HealingItemUseSelfTest",
@@ -777,7 +785,11 @@
         "SpellAnimationSelfTest",
         "analysis/test_public_campaign_recording.py",
         "analysis/check_public_chapters.py",
-        "analysis/check_play_controls.cjs"
+        "analysis/check_play_controls.cjs",
+        "TableItemNameSelfTest",
+        "FloorPickupSelfTest",
+        "EquipmentNameSelfTest",
+        "FixedItemNameSelfTest"
       ],
       "missingOperations": [
         "1068:1522 property dispatch beyond recovered synchronous kind1/2 immediate100/114/120/101/115/1..7/10/12..14/25/26/35..45/56/60..64/70..73/110..113 and nonmodal105 target producers plus recovered01e0 recovery indices0/12/14/27/30 and detection1/8/9 and levitation11 and Shield5/resistance18..22 and Phase Door4 plus immediate104 learning/126 Rune producers and kind5 A5/A6/91; other existing factory-profile producers remain partial, including other non-target105 producers25/26/32,103/106 progression and remaining timed callback families. CurePoison/Water/healing/mana/fear synchronous production admissions are replaced by descriptor-driven dispatch, not general entry completion.",
@@ -785,7 +797,7 @@
         "Native1028:073e scans(item10 low nibble)*10 bytes from12 without a container special case; when that exceeds a logical item allocation, original DS-heap alias semantics remain unrecovered and refuse explicitly before use. No general original Use-menu lifecycle is claimed for that range.",
         "1068:163a\u201316ab cooldown order is recovered for the scoped synchronous/kind5 interpreter; other legacy profile producer integrations still require the shared loop: deadline>=clock branches164a/1651 to169e message0323 and then continues16d5 (not necessarily whole-command refusal); an expired deadline refreshes at1653\u2013166a before dispatch. This differs intentionally from1028:073e menu disabling only when deadline>clock. No general arbitrary timed-record Use claim is made.",
         "1068:1692 scheduled item producer callbacks outside shared scalar1..7/10/12..14/25/26/56/64/110..113, resistance35..39/60..63/70..73, contextual58/92/93/95 and proven E1 native no-ops and interactive/queue-mutating expiry composition; allocation warning USERMESSAGEBOX4b6/titleb8/style10 blocking continuation remains partial despite tested post-OK retry/history/queue/tail semantics.",
-        "1078:0a94/0a97 custom-name pointer outside ItemStore logical allocations or scan past its allocation requires original DS-heap alias storage; valid logical kind1/2 name strings are recovered.",
+        "1078:0a94/0a97 custom-name pointer outside ItemStore logical allocations or scan past its allocation requires original DS-heap alias storage; valid NUL-terminated logical kind1..16 mode0 name strings are recovered, including wand knowledge/truncation and the staff custom-name early return.",
         "WorldEffectQueue2470/228a world-callback animation still uses the synchronous CPU batch runner; shared clock-source/deadline arithmetic is correct but rendered-frame scheduler continuation is not recovered. This packet recovers ordered-item2470 continuation only, not all scheduler animations.",
         "Public comparison trace covers native2470/228a particle-batch clock reads only; async1010:0a38/10a8:1cb4 detection and projectile/Phase presentation polling lifecycles are not proved by an empty particle trace. Missing/evicted/session-changed or unused clock inputs must refuse comparison; no manufactured100cs replacement or ignored suffix.",
         "Ordered item modeless A6/91 page presentation is still buffered by the existing loop until its finalizer; exact intermediate modeless-window timing when those pages precede a synchronous particle animation or blocking1030:019c selector remains partial. No general stacked-window or full arbitrary1522 lifecycle claim.",
@@ -844,7 +856,8 @@
         "2026-11-17: ordered105/index17 now uses the shared blocking item selector with native1030:019c mode25. Native10a8:136c calls019c at137e, checks the returned record09&6==4 and ORs09 with7 at1396; it does not call1956, name/message/menu refresh or equipment recomputation. Selection/cancel resumes the same captured-count/live-source1068:1522 cursor; empty selection remains pending until cancelled. Strict actualresource131 native comparisons cover pending, source/other, cancel/empty, consumed kind1/2 sources, animation RNG and mixed Identify/RemoveCurse selectors (source4->5->7), with no byte masks or new fixtures. Public endpoint validates both cast ID and spell index and exposes native eligible carried items even when learned spell17 is absent; preselected learned/Temple APIs remain intact. Existing stacked-modeless-window refusal applies to both modal producers. This closes ordered item17, not scheduled world/player modal callers or general effect105.",
         "Ordered immediate105/index4 now follows original1080:070a\u219210a8:01e0(0,Parameter),028e/028f\u219211bc:3854(disappear),122c destination RNG,1040:0780 position/visibility/room reveal, conditionalB6 4d1a bit0 cleanup,3854(appear), then inert1000:1e2e and the unchanged1522 loop/tail. OuterArg0/Arg1 are ignored; no learned/mana check, queue insertion or additional action cost occurs. The shared PhaseDoorRules/LevelWorld plan+commit math is reused without duplication. Exact IsPhaseDoorScroll production recognition and its dominated fallback are removed; charged arbitrary-record and scheduled105 boundaries remain unchanged.",
         "For animationON/phase1 the ordered callback reuses the existing learned Phase32-frame renderer and immutable ItemUseProgress:16 disappearance batches precede destination RNG/position commit,16 appearance batches follow,4c28 source remains live until callback return, then subsequent descriptors and identification/consumption/cost run once. Phase2 orB6off performs the same relocation synchronously. Existing command-start checkpoints and buffered listener draws restore map/array identity/caches/casting/RNG on later genuine unintegrated105/25. Duplicate final-frame retries do not repeat RNG or time. No new item cursor or animation-clock input is introduced.",
-        "Native whole-item differential retains the existing3854 pixel-wrapper boundary: original37cc executes16 fixed64-pixel batches with pure1cb4 waits, no gameplay/RNG writes; actual Win16 pixel/timing and async poll-clock equivalence are NOT claimed. Native animation-clock calls remain0 under that declared partial oracle, while mixed2470 callbacks still receive explicit required samples. Development property tests cover kind1/2/5, canonical and noncanonical names/value/arguments/spare capacity,ON/OFF/retention,ordered scalar/heal/target/timed/Phase mixtures,cooldown equality/expiry and actualphase2 merchant state; existing exact4 negative inputs are preserved as positives with separate25 atomic controls. Parent status remains captured-only; no fixture,reservation,campaign or full arbitrary1522/window-lifecycle promotion."
+        "Native whole-item differential retains the existing3854 pixel-wrapper boundary: original37cc executes16 fixed64-pixel batches with pure1cb4 waits, no gameplay/RNG writes; actual Win16 pixel/timing and async poll-clock equivalence are NOT claimed. Native animation-clock calls remain0 under that declared partial oracle, while mixed2470 callbacks still receive explicit required samples. Development property tests cover kind1/2/5, canonical and noncanonical names/value/arguments/spare capacity,ON/OFF/retention,ordered scalar/heal/target/timed/Phase mixtures,cooldown equality/expiry and actualphase2 merchant state; existing exact4 negative inputs are preserved as positives with separate25 atomic controls. Parent status remains captured-only; no fixture,reservation,campaign or full arbitrary1522/window-lifecycle promotion.",
+        "2026-11-18 bounded1078:0808 mode0 naming: shared ItemNameRecovery now serves public inventory/Use-menu and Get/FreeHand names. Custom names kinds1..16 suppress identified quality prefixes; unidentified wand names still use1068:1956 mode0 knowledge and truncate at the first digit via1010:08d8/DS04ee. Staff custom names return before that tail; uncustomized unidentified staffs useDS3d81 knowledge and identical digit truncation viaDS04f9. All37 wand/staff subtype tables and varied valid custom/quality names compare with original0808 without gameplay DS/heap/RNG/message differences. The name-only driver places its output buffer atDSf000..f1ff, above the heap limitdc00 and call stack entrye000, and exports only the first-NUL string; overwritten suffix bytes are caller scratch, not logical records. Initial full-bag factory insertion and output-suffix comparison failures were harness errors; same naming matrix retained, no fixture regenerated. Existing DS-heap alias/string-overrun limitation remains. Finite development comparisons do not promote the whole item-use entry or claim held-out generality; Examine command remains separate."
       ],
       "notes": [
         "Public Chromium route 2026-11-10: a normal difficulty0 Phase Door character bought ordinary armor and gauntlets/bracers through the UI, reached generated area6 through public movement/stairs, picked up the factory-generated Potion and kind20/subtype1 parchment, and viewed story page2. The character then died to seven Kobold hits during Potion use while an actor was adjacent. No exact pre-use state or ordered RNG trace was captured, so this death is unclassified and is not regression evidence. To classify, capture the pre-use state and compare native item dispatch 1068:1522 plus scheduler callbacks 1058:0bb0; no fixture or held-out reservation was added.",
