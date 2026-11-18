@@ -7605,7 +7605,7 @@
         "1050:0494 fixed-area/story transition classes still have source/destination restrictions. Normal explicit procedural entries0..5 and random entryFFFF share recovered loader capabilities; remaining fixed story/input conditions require separate operation recovery."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "working-tree",
+      "lastVerifiedCommit": "c043f1500f5026d94ad014265c4d79faf1430cdc",
       "knownDivergences": [
         "Normal explicit0494 loader comparisons cover cached and constructed6/10/14/20 under two clocks and difficulty0/3, disk14, and every entry0..5 in retained and constructed14, including unused metadata0,0 behavior. Full map, logical heap/cache payload, messages and ordered RNG match without new exclusions, captures or reservation replay. Regeneration, unresolved descriptors and orphan memory payloads refuse with unchanged complete state/RNG; DungeonEntrySelfTest verifies unsupported global callbacks leave source data/queue/allocator/cache untouched. Described procedural cache timestamp0 is now rejected by pure capability/preflight before source release; direct LevelWorld.Enter tests cover memory/disk zero-clock payloads and invalid entry6 without relying on a step-driver rollback. The defensive post-load zero-clock guard remains for other transition classes. Companion placement is unchanged and not newly parameterized by this packet.",
         "Native0494 entryFFFF dispatches1058:04f4(mode1). Cached procedural random arrivals now use metadata, resolved cache payload, regeneration state and supported callback conditions rather than the old floor-origin route restrictions. Native/managed comparisons cover memory cached6/10/14, disk cached14 and19\u2192construct20\u219219\u2192cached random20, including full gameplay, logical heap/cache payloads and ordered RNG. The level-enter driver pins its constructor clock to the existing fixed native instant; no admission depends on that clock.",
@@ -8133,7 +8133,7 @@
         "1018:0000/1020:0000 terminal parent/child WM_DESTROY dispatch for unbound/imported inventory hosts without declared owned callbacks; known software/public host callbacks are connected. Whole1000:0d30/35b8/1000:1e96 acknowledgement, score window and terminal public projection remain unintegrated."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "working-tree",
+      "lastVerifiedCommit": "c043f1500f5026d94ad014265c4d79faf1430cdc",
       "knownDivergences": [
         "Normal phase1 scrolling Run uses a persistent host dirty region established FULL by original startup/load invalidations. Move and Scene share the same semantic paint boundary; Scene in other phases projects read-only and retains dirty. Unknown host, non-normal synchronous painter and uninitialized raw DC resources refuse explicitly and atomically. No viewport is expanded to avoid painting.",
         "Recovered10a0:03aa dirty known-map tile pass and1106 complete registered actor pass preserve actual map-actor identity, visible seen OR, invisible seen clear and post-EndPaint tile invalidation. Native whole repeated-scroll Run then subsequent1418 AI matches actor state, regions, messages and ordered RNG; XP pause/resume is independently compared. This is finite development evidence, not held-out/general promotion.",
