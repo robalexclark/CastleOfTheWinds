@@ -819,7 +819,7 @@
         "Native10a8:0000 explicit spell indices outside the shipped36-record table (other than FFFF automatic selection) require original DS alias storage; shared immediate104 rejects that unresolved operation atomically."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "working-tree",
+      "lastVerifiedCommit": "cf932b3528365009e1b29f69a0192963ec0cac8d",
       "knownDivergences": [
         "This audit entry records stage C debt and does not promote any item-use branch to general.",
         "The native step driver maps a bag handle to the 1068:1522 list selection and supplies the temporary player+0x3f active-container pointer; the item-use differential regression confirms the Water path. This reconstructs harness selection context and does not change production item-use coverage.",
@@ -4241,7 +4241,7 @@
         "1068:134c/1422 generic equipment-record103 composition and other reachable1080:070a callers outside the recovered ordered1068:1522 immediate item interpreter require their owning modal/callback continuation; arbitrary scheduled item103 producer/expiry composition and modeless1088:1aee story preceding1398 remain unproven."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "working-tree",
+      "lastVerifiedCommit": "cf932b3528365009e1b29f69a0192963ec0cac8d",
       "knownDivergences": [
         "The live scheduler uses ExperienceProgress and resumes remaining world-effect ordering and calendar phases after each spell choice; WorldEffectContinuationSelfTest and the scripted native turn-driver differential cover this flow.",
         "Native differential covers no-choice awards across two callback argument tuples and a scripted eligible spell choice; it compares state, logical heap records, ordered messages, RNG draws and the resumed return value. Native DialogBox and window-message presentation remain shims.",
@@ -6879,7 +6879,7 @@
         "1088:1aee modeless story window followed by blocking1030:019c selector or1058:1398 XP dialog requires publication/input ownership for the stacked windows before the item loop finishes. The shared loop still buffers modeless pages until finalization and explicitly refuses that composition before publication."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "working-tree",
+      "lastVerifiedCommit": "cf932b3528365009e1b29f69a0192963ec0cac8d",
       "knownDivergences": [
         "Semantic audit corrected an overclaimed general status. MatchesHrungnirAmuletRecord requires factory bytes6..9 (including zero custom-name handle) and capacity<=13. Native1078:0808 kind5 naming accepts custom names,10b0:2190 serializes them, and1068:1522 does not inspect that handle before dispatch. Generic1068:0b7c supports full capacity nibble, but no high-capacity amulet producer is claimed. Canonical amulet/page15 HTTP ending remains verified; no gameplay guard was removed or added.",
         "Factory-header/effect-list admissions replaced by native-format kind5 ordered immediateA6/91 descriptor execution: captured lowcount, live descriptor order, cooldown equality/future323 skip before dispatch, expired deadline refresh, whole-item firstdescriptor mutation including+20zero, actualparent consumption andone50cost. Other executing operations refuse by native address before publication; skipped/inactive effects do not refuse. Status remainscaptured-only, no general wholeUse claim.",
@@ -8103,7 +8103,12 @@
         "Runtime/SemanticPaintHost.cs",
         "analysis/campaign_route_rules.py",
         "analysis/check_public_chapters.py",
-        "analysis/test_recovery_gates.py"
+        "analysis/test_recovery_gates.py",
+        "evidence/ghidra/episode-1-dungeon/1000_0b72-DUNGEONWNDPROC.asm",
+        "evidence/ghidra/episode-1-dungeon/1008_18b8-FUN_1008_18b8.asm",
+        "evidence/ghidra/episode-1-dungeon/1008_1b94-FUN_1008_1b94.asm",
+        "evidence/ghidra/episode-1-dungeon/1008_35b8-FUN_1008_35b8.asm",
+        "evidence/ghidra/episode-1-dungeon/1000_1e96-FUN_1000_1e96.asm"
       ],
       "owningTests": [
         "RunningSelfTest",
@@ -8125,7 +8130,8 @@
         "Recovered ranged-animation prepaint10a0:1cdf B6 gate and literal NULL HWND behavior: production virtual host owns successful resources, raw NULL cannot dispatch. Default odd-descriptor and Manticore callers reuse Session normal paint once before first hit; Glob descriptor never acquires this callback. Default1090:1e62 tail preserves clock charge, changed heading plus visible1326 invalidation at1fc2, then4d28 spend.",
         "Actual-host Manticore regression exposed shared1090:2044 heading invalidation at21a3. All production ordinary, special and stack-descriptor attacks now queue the native visible-heading redraw;2044 spends4d28 before its heading tail,1e62 after1fc2. Actual retained0444 end fields are supplied by ordinary movement, trap/Phase Door relocation and floor entry as well as load; unchanged bounds are not normalized.",
         "Full native gate exposed an existing clone-capacity failure whose registered actor retains Y255. Newly recovered1418 redraw reached1058:1628; native first calls1268 and returns off-viewport before reveal/map access. Shared EntityGraphicsRules now follows that order instead of rejecting the valid off-screen transient record. Map-mode/in-view out-of-allocation validation remains. Original clone input and assertion remain unchanged; no generality promotion.",
-        "Public development export now carries coherent immutable client/dirty provenance. Native and managed replay share the actual BEFORE host, compare actual AFTER geometric region unions and ordered paint events, and retain strict actor records/RNG. Successful software-host HWND/DC identities alone project to declared raw resources. Four synthetic public components cover scrolling, empty and pending Manticore prepaint, and post-EndPaint invalidation; they are not campaign or held-out proof. Scene replay explicitly compares full invalidation plus normal semantic paint as a presentation component, not a whole original gameplay command. Native status UpdateWindow(NULL) is a no-op that retains main-window dirt; unknown nonzero status HWND still refuses. Shield-death staged queue insertion retains its copied host through the following turn; public AFTER provenance without matching BEFORE provenance now refuses comparison instead of falling back to headless."
+        "Public development export now carries coherent immutable client/dirty provenance. Native and managed replay share the actual BEFORE host, compare actual AFTER geometric region unions and ordered paint events, and retain strict actor records/RNG. Successful software-host HWND/DC identities alone project to declared raw resources. Four synthetic public components cover scrolling, empty and pending Manticore prepaint, and post-EndPaint invalidation; they are not campaign or held-out proof. Scene replay explicitly compares full invalidation plus normal semantic paint as a presentation component, not a whole original gameplay command. Native status UpdateWindow(NULL) is a no-op that retains main-window dirt; unknown nonzero status HWND still refuses. Shield-death staged queue insertion retains its copied host through the following turn; public AFTER provenance without matching BEFORE provenance now refuses comparison instead of falling back to headless.",
+        "Read-only next-unit review:1000:0d30 phase4 selects18b8/1b94 through4eb7 bit0 and phases5/6 select those painters directly; death painter18b8 supplies John Doe in40ae..40b6 when name is empty. Crucially sharedWndProc0fa1 invokes1008:35b8 when live phase4, including after failed BeginPaint. That tail can acknowledge1c9, update scores27ba, write wealth0834/0836 and call1000:1e96(5/6)->1008:336c world/inventory/cache/effect cleanup and full invalidation. These are unrecovered gameplay/structural dependencies, not an incidental image-only operation. Static evidence only; no runtime comparison or implementation claimed. Retain the existing non-normal synchronous guard until the whole continuation is recovered."
       ],
       "notes": "Partial operation entry retained honestly: successful normal semantic paint and persistent host lifetime recovered; non-normal synchronous painters and resource failure remain explicit named limitations. Native original instructions execute using declared host resources/regions, never expected-output metadata."
     }
