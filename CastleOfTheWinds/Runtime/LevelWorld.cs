@@ -206,6 +206,7 @@ internal sealed partial class LevelWorld
     readonly Action<ushort>? beginTargetSpell;
     readonly Action<ushort>? dispatchQueuedMovement;
     readonly Action? finishInventoryHost;
+    readonly Action? destroyInventoryHost;
     readonly StartupTimeZone startupTimeZone;
     readonly Action<MapPosition>? invalidateTile;
     readonly Action? invalidateMap;
@@ -216,12 +217,13 @@ internal sealed partial class LevelWorld
     public LevelWorld(RecoveredOpeningGame world, ItemStore items, NeImage image, IReadOnlyDictionary<byte, ushort>? objectHandles = null,
         Func<DateTime>? readLocalClock = null, Action<ushort, ushort>? presentStory = null, StartupTimeZone? startupTimeZone = null,
         Action<ushort, ushort>? presentMessageBox = null, Action<ushort>? beginTargetSpell = null,
-        Action<ushort>? dispatchQueuedMovement = null, Func<int>? readAnimationClock = null, Action? finishInventoryHost = null, Action<MapPosition>? invalidateTile = null, Action? invalidateMap = null, Action? beforeRangedAnimation = null)
+        Action<ushort>? dispatchQueuedMovement = null, Func<int>? readAnimationClock = null, Action? finishInventoryHost = null, Action<MapPosition>? invalidateTile = null, Action? invalidateMap = null, Action? beforeRangedAnimation = null, Action? destroyInventoryHost = null)
     {
         World = world; this.items = items; this.image = image; this.readLocalClock = readLocalClock ?? (() => DateTime.Now); this.presentStory = presentStory;
         this.startupTimeZone = startupTimeZone ?? StartupClockRules.CompiledDefault; this.presentMessageBox = presentMessageBox; this.beginTargetSpell = beginTargetSpell;
         this.dispatchQueuedMovement = dispatchQueuedMovement;
         this.readAnimationClock = readAnimationClock; this.finishInventoryHost = finishInventoryHost;
+        this.destroyInventoryHost = destroyInventoryHost;
         this.invalidateTile=invalidateTile; this.invalidateMap=invalidateMap; this.beforeRangedAnimation=beforeRangedAnimation;
         handles = objectHandles?.ToDictionary(pair => pair.Key, pair => pair.Value) ?? world.MapObjects.Keys.ToDictionary(index => index, index => (ushort)(0x6000 + world.Player.Items.Count * 2 + (index - 1) * 2));
         ushort freeObject = Word(0x4960);
@@ -2723,14 +2725,7 @@ internal sealed partial class LevelWorld
                     // owner records still exist. Detached native component callers
                     // do not supply a host callback.
                     finishInventoryHost?.Invoke();
-                    foreach (var obj in World.MapObjects.Values)
-                    {
-                        ushort actor = ItemStore.Word(obj, 0); if (actor != 0) items.FreeEntity(actor);
-                        ushort contents = ItemStore.Word(obj, 2); if (contents != 0) items.FreeInventory(contents);
-                    }
-                    if (Word(0x4eba) != 0) { items.Free(Word(0x4eba)); ItemStore.Put(Data, 0x4eba, 0); }
-                    if (Word(0x4154) != 0) { items.Free(Word(0x4154)); ItemStore.Put(Data, 0x4154, 0); }
-                    ItemStore.Put(Data, 0x4960, 0); freeObjectRecord = new byte[8]; break;
+                    ReleaseSourceWorldRecords(); break;
                 case LevelTransitionCall.ClearMap:
                     World = World with { MapObjects = new Dictionary<byte, byte[]>() }; handles.Clear(); break;
                 case LevelTransitionCall.LoadGraphics:

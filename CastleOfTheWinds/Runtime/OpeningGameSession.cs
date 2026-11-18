@@ -198,7 +198,7 @@ public sealed partial class OpeningGameSession
         levels = new(initial, items, image, objectHandles, readLocalClock: () => this.timeProvider.GetLocalNow().DateTime,
             presentStory: PresentStoryWindow, startupTimeZone: startupTimeZone ?? StartupClockRules.CompiledDefault,
             presentMessageBox: PresentMessageBox, beginTargetSpell: BeginWorldEffectTarget, dispatchQueuedMovement: DispatchQueuedMovement,
-            readAnimationClock: EffectAnimationClock, finishInventoryHost: FinishInventoryHost, invalidateTile:InvalidatePaintTile, invalidateMap:()=>InvalidatePaint(null), beforeRangedAnimation:PaintBeforeRangedAnimation);
+            readAnimationClock: EffectAnimationClock, finishInventoryHost: FinishInventoryHost, invalidateTile:InvalidatePaintTile, invalidateMap:()=>InvalidatePaint(null), beforeRangedAnimation:PaintBeforeRangedAnimation, destroyInventoryHost:DestroyTerminalInventoryHost);
         _ = levels.PaintHost;
         liveGraphics = new(image);
         itemDefinitions = ItemDataRecovery.ReadBuilderSegment(image); spellDefinitions = StartingSpellRecovery.ReadTable(image); titleIds = ShopDataRecovery.ReadTitleIds(image);
@@ -1259,12 +1259,15 @@ public sealed partial class OpeningGameSession
     }
     void RemoveInventoryWindow(int index)
     {
-        int remaining = inventoryWindows.Count - index - 1;
-        Data.Slice(0x4b60 + (index + 1) * 17, remaining * 17).CopyTo(Data.Slice(0x4b60 + index * 17));
+        ShopEntryRules.RemoveWindowRow(Data,index);
         inventoryWindows.RemoveAt(index); inventoryWindowIds.RemoveAt(index);
-        ItemStore.Put(Data, 0x4cbc, checked((ushort)inventoryWindows.Count));
-        short active = unchecked((short)Word(0x4914));
-        if (index <= active) ItemStore.Put(Data, 0x4914, unchecked((ushort)(active - 1)));
+    }
+    void DestroyTerminalInventoryHost()
+    {
+        ItemStore.Put(Data,0x4d88,0);
+        while (Word(0x4cbc) != 0) ShopEntryRules.RemoveWindowRow(Data,0);
+        inventoryWindows.Clear(); inventoryWindowIds.Clear(); openContainers.Clear();
+        inventoryWindowsBound=false;
     }
     void RestoreInventoryWindows(NativeInventoryWindows saved)
     {

@@ -275,6 +275,150 @@ class TurnDriverTest(unittest.TestCase):
                 self.assertIsNone(refused.get('storyPage'))
                 self.assertEqual(refused['messages'],[])
 
+    def terminal_cleanup_state(self,area=7):
+        # Actual native new-character initializer/fixed builder, not the old
+        # scheduler component whose uninitialized shop owner word7 is invalid.
+        return step(dict(operation='construct-fixed-state',input=dict(attributes=[72,20,72,66],difficulty=0,
+            seed=12345,area=area,entry=0,localDateTime='1993-08-07T14:22:09Z')))['state']
+
+    def test_terminal_cleanup_native_owned_graph_and_registered_orphan(self):
+        for area,orphan in ((7,False),(9,False),(9,True)):
+            with self.subTest(area=area,orphan=orphan):
+                state=self.terminal_cleanup_state(area);state=dict(state,records=dict(state['records']))
+                retained=None
+                if orphan:
+                    data=bytearray.fromhex(state['data']);roster=struct.unpack_from('<H',data,0x4eba)[0]
+                    raw=bytearray.fromhex(state['records'][str(roster)]);count=struct.unpack_from('<H',raw)[0]
+                    self.assertGreater(count,0);actor=struct.unpack_from('<H',raw,4)[0]
+                    clone=bytearray.fromhex(state['records'][str(actor)]);retained=state['nextHandle'];state['nextHandle']+=2
+                    clone[22:24]=bytes((255,255));struct.pack_into('<H',clone,28,retained)
+                    state['records'][str(retained)]=clone.hex()
+                    grown=bytearray(4+(count+1)*2);struct.pack_into('<HH',grown,0,count+1,count+1)
+                    grown[4:4+count*2]=raw[4:4+count*2];struct.pack_into('<H',grown,4+count*2,retained)
+                    state['records'][str(roster)]=grown.hex()
+                native,managed=self.compare(dict(operation='terminal-cleanup',state=state,input={}))
+                self.assertFalse(native['oracleContract']['wholeNativeCommand'])
+                self.assertEqual(native['terminalCleanup']['freeOrder'],managed['terminalCleanup']['freeOrder'])
+                self.assertEqual(native['terminalCleanup']['retainedHandles'],managed['terminalCleanup']['retainedHandles'])
+                freed=native['terminalCleanup']['freeOrder'];self.assertEqual(len(freed),len(set(freed)))
+                self.assertEqual(set(map(int,state['records']))-set(freed),set(map(int,native['state']['records'])))
+                if retained is not None:
+                    self.assertEqual(native['state']['records'],{str(retained):state['records'][str(retained)]})
+                else:self.assertEqual(native['state']['records'],{})
+                self.assertEqual(native['randomDraws'],[]);self.assertEqual(native['messages'],[])
+                self.assertEqual(native['state']['nextHandle'],state['nextHandle'])
+                repeated,_=self.compare(dict(operation='terminal-cleanup',state=native['state'],input={}))
+                self.assertEqual(repeated['state']['records'],native['state']['records'])
+                self.assertEqual(repeated['terminalCleanup']['freeOrder'],[])
+
+    def test_terminal_cleanup_native_current_pending_and_memory_disk_cache(self):
+        for storage in ('none','memory','disk'):
+            with self.subTest(storage=storage):
+                state=self.terminal_cleanup_state();data=bytearray.fromhex(state['data'])
+                data[0x4eb6]=1  # Declared post-new-character phase;0494 caches only active phase1.
+                if storage=='disk':struct.pack_into('<H',data,0x4c6e,1)
+                state=dict(state,data=data.hex())
+                if storage!='none':
+                    state=step(dict(operation='level-enter',state=state,input=dict(level=8,entry=0)))['state']
+                    self.assertTrue(state['levelCaches'][storage])
+                for queue in ('world','player'):
+                    state=step(dict(operation='queue-effect-insert',state=state,
+                        input=dict(queue=queue,duration=100,type=0,parameter=0,arg0=0,arg1=0)))['state']
+                    state=step(dict(operation='queue-effect-insert',state=state,
+                        input=dict(queue=queue,duration=200,type=0,parameter=0,arg0=0,arg1=0)))['state']
+                native,managed=self.compare(dict(operation='terminal-cleanup',state=state,input={}))
+                self.assertEqual(native['terminalCleanup']['freeOrder'],managed['terminalCleanup']['freeOrder'])
+                after=bytes.fromhex(native['state']['data'])
+                for offset in (0x4dea,0x4ce6,0x4e1e,0x4154,0x4de0,0x504,0x506,0x508):
+                    self.assertEqual(struct.unpack_from('<H',after,offset)[0],0)
+                self.assertEqual(native['state']['levelCaches']['memory'],{})
+                self.assertEqual(native['state']['levelCaches']['disk'],{})
+                if storage=='disk':self.assertTrue(any(row['operation']=='delete' for row in native['nativeCacheFileOperations']))
+
+    def test_terminal_cleanup_native_parent_and_children_destroy_actual_callbacks(self):
+        baseline={}
+        for reversed_children,layout in ((False,0),(True,0),(False,1),(True,1)):
+            for active in (0,1,65535):
+                with self.subTest(reversedChildren=reversed_children,active=active,layout=layout):
+                    state=self.terminal_cleanup_state();data=bytearray.fromhex(state['data'])
+                    player=struct.unpack_from('<H',data,0x4dea)[0];raw=bytes.fromhex(state['records'][str(player)])
+                    owners=[struct.unpack_from('<H',raw,offset)[0] for offset in (108,113)]
+                    struct.pack_into('<H',data,0x4d88,0x7000);struct.pack_into('<H',data,0x4cbc,2)
+                    struct.pack_into('<H',data,0x4914,active);data[0x1ca]=layout
+                    windows=[]
+                    pairs=list(zip((0x7100,0x7101),owners))
+                    for index,(handle,owner) in enumerate(pairs):
+                        offset=0x4b60+index*17
+                        struct.pack_into('<H',data,offset,handle);data[offset+10]=2
+                        struct.pack_into('<HH',data,offset+13,0,owner)
+                        windows.append(dict(handle=handle,clientRect=[0,0,160,400],windowRect=[0,0,160,400],clientOrigin=[0,0]))
+                    context=dict(parent=dict(handle=0x7000,clientRect=[0,0,320,400],windowRect=[0,0,320,400],clientOrigin=[0,0]),
+                        windows=list(reversed(windows)) if reversed_children else windows)
+                    width,height=(struct.unpack_from('<H',data,offset)[0]*32 for offset in (0x495e,0x4d68))
+                    paint=dict(clientRect=[0,0,width,height],dirtyRects=[])
+                    native,managed=self.compare(dict(operation='terminal-cleanup',state=dict(state,data=data.hex()),input={},
+                        inventoryWindowContext=context,paintContext=paint))
+                    after=bytes.fromhex(native['state']['data'])
+                    self.assertEqual(native['terminalCleanup']['freeOrder'],managed['terminalCleanup']['freeOrder'])
+                    self.assertEqual(native['terminalCleanup']['destroyedWindows'],managed['terminalCleanup']['destroyedWindows'])
+                    self.assertEqual([struct.unpack_from('<H',after,o)[0] for o in (0x4d88,0x4cbc,0x4914)],[0,0,65535])
+                    self.assertEqual(after[0x4b60:0x4be8],bytes(136))
+                    callbacks=native['inventoryWindowState']['callbacks'][0]['callbacks']
+                    self.assertEqual(callbacks,[(0x7000,2)]+[(window['handle'],2) for window in context['windows']])
+                    self.assertEqual(native['paintContract']['afterHost']['dirtyRects'],[paint['clientRect']])
+                    self.assertEqual(native['nativePaintEvents'],[])
+                    logical=dict(native['state'],data=native['state']['data'][:0xc000])  # Existing <6000 DS + logical heap boundary.
+                    if layout not in baseline:baseline[layout]=logical
+                    else:self.assertEqual(logical,baseline[layout])
+
+    def test_terminal_cleanup_native_retail_stock_after_actual_entry_and_close(self):
+        for event in (6,16):
+            with self.subTest(event=event):
+                state=self.terminal_cleanup_state();data=bytearray.fromhex(state['data'])
+                index=next(i for i in range(1,256) if (h:=struct.unpack_from('<H',data,0x4960+i*2)[0]) and bytes.fromhex(state['records'][str(h)])[5]>>2==event)
+                y,x=next((y,x) for y in range(64) for x in range(1,64) if data[0xce4+(y*64+x)*3]==index)
+                data[0x4d1c:0x4d20]=bytes((y,x-1,y,x-1));data[0x4eb6]=1
+                struct.pack_into('<H',data,0x4d88,0x7000);struct.pack_into('<H',data,0x5ae,65535)
+                cell=0xce2+(y*64+x-1)*3;data[cell:cell+3]=bytes((1,0,0))
+                entered=step(dict(operation='queued-movement',state=dict(state,data=data.hex()),input=dict(action=3)))['state']
+                after=bytes.fromhex(entered['data']);self.assertEqual(after[0x4eb6],2)
+                if event==16:self.assertNotEqual(struct.unpack_from('<H',after,0x52e+5*14)[0],0)
+                closed=step(dict(operation='merchant-close',state=entered,input={}))['state']
+                context=dict(parent=dict(handle=0x7000,clientRect=[0,0,320,400],windowRect=[0,0,320,400],clientOrigin=[0,0]),windows=[])
+                native,managed=self.compare(dict(operation='terminal-cleanup',state=closed,input={},inventoryWindowContext=context))
+                self.assertEqual(native['state']['records'],{})
+                self.assertEqual(native['terminalCleanup']['freeOrder'],managed['terminalCleanup']['freeOrder'])
+                self.assertEqual(native['terminalCleanup']['destroyedWindows'],[0x7000])
+
+    def test_terminal_cleanup_unknown_parent_refuses_before_owned_frees(self):
+        state=self.terminal_cleanup_state();data=bytearray.fromhex(state['data'])
+        struct.pack_into('<H',data,0x4d88,0x7000)
+        state=dict(state,data=data.hex())
+        managed=self.managed_step(dict(operation='terminal-cleanup',state=state,input={}))
+        self.assertIn('Native1018:0000',managed['unsupported'])
+        for field in ('data','records','nextHandle'):
+            self.assertEqual(managed['state'][field],state[field],field)
+        self.assertEqual(managed['terminalCleanup']['freeOrder'],[])
+        self.assertEqual(managed['terminalCleanup']['destroyedWindows'],[])
+        self.assertEqual(managed['randomDraws'],[])
+
+    def test_terminal_cleanup_native_custom_icon_flag_and_opaque_handle(self):
+        baseline=None
+        for flag in (0,1):
+            for icon in (0,0x7779):
+                with self.subTest(flag=flag,icon=icon):
+                    state=self.terminal_cleanup_state();data=bytearray.fromhex(state['data'])
+                    data[0x4d23]=flag;struct.pack_into('<H',data,0x4d24,icon)
+                    native,managed=self.compare(dict(operation='terminal-cleanup',state=dict(state,data=data.hex()),input={}))
+                    after=bytes.fromhex(native['state']['data'])
+                    self.assertEqual(struct.unpack_from('<H',after,0x4d24)[0],0 if flag else icon)
+                    self.assertEqual(after[0x4d23],flag)
+                    self.assertEqual(native['terminalCleanup']['destroyedIcons'],[dict(handle=icon,result=int(icon!=0))] if flag else [])
+                    self.assertEqual(native['terminalCleanup']['freeOrder'],managed['terminalCleanup']['freeOrder'])
+                    if baseline is None:baseline=native['terminalCleanup']['freeOrder']
+                    else:self.assertEqual(native['terminalCleanup']['freeOrder'],baseline)
+                    self.assertEqual(native['state']['records'],{})  # Opaque icon is not an item/local handle.
+
     def score_update_state(self,winner=False,difficulty=0,xp=100,clock=600,name='Native score'):
         source=self.traces[5]['before'];data=bytearray.fromhex(source['data'])
         data[0x4eb7]=(data[0x4eb7]&254)|int(winner)

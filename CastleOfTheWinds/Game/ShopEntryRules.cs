@@ -32,9 +32,7 @@ public static class ShopEntryRules
                 owner = parent;
             }
             if (owner == player) continue;
-            if (index <= unchecked((short)active)) active = unchecked((ushort)(active - 1));
-            rows.AsSpan((index + 1) * 17, (remaining - index - 1) * 17).CopyTo(rows.AsSpan(row));
-            remaining--;
+            RemoveRow(rows, index, ref remaining, ref active);
         }
         return new(rows, checked((ushort)remaining), active);
     }
@@ -42,6 +40,21 @@ public static class ShopEntryRules
     {
         plan.Rows.Span.CopyTo(data.Slice(0x4b60));
         Put(data, 0x4cbc, plan.Count); Put(data, 0x4914, plan.ActiveIndex);
+    }
+
+    // Native1028:03f0, shared by ordinary child close and parent destruction.
+    public static void RemoveWindowRow(Span<byte> data, int index)
+    {
+        int count=Word(data,0x4cbc); ushort active=Word(data,0x4914);
+        if ((uint)index >= count) throw new ArgumentOutOfRangeException(nameof(index));
+        RemoveRow(data[0x4b60..],index,ref count,ref active);
+        Put(data,0x4cbc,(ushort)count); Put(data,0x4914,active);
+    }
+    static void RemoveRow(Span<byte> rows, int index, ref int count, ref ushort active)
+    {
+        if (index <= unchecked((short)active)) active=unchecked((ushort)(active-1));
+        rows.Slice((index+1)*17,(count-index-1)*17).CopyTo(rows[(index*17)..]);
+        count--;
     }
 
     // Episode I 1088:0704. mapObject is the resolved object under the player; callbacks execute original call boundaries in order.

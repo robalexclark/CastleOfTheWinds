@@ -32,7 +32,7 @@ ITEM_USE_ORACLE_CONTRACT = dict(
 # queue producer itself has no UI and carries an existing host through unchanged.
 # Existing partial command oracle contracts below remain partial.
 PAINT_CONTEXT_OPERATIONS = frozenset({
-    'normal-paint','scene','turn','player-run','queued-movement','player-door','queued-door','player-disarm',
+    'normal-paint','scene','terminal-cleanup','turn','player-run','queued-movement','player-door','queued-door','player-disarm',
     'player-search','player-wait','health-rest','mana-rest','free-hand','item-drop','container-open',
     'container-take','inventory-transfer','merchant-sale','merchant-buy','merchant-close','bank-visit','church-visit',
     'item-use','item-use-selection','item-use-command','spell-phase-door','spell-immediate',
@@ -185,6 +185,7 @@ class Win16InventoryWindows:
     """Declared BEFORE presentation context; native procedures own all DS rows."""
     def __init__(self, data, context):
         self.windows={}; self.events=[]; self.destroyed=[]
+        self.destroy_child_order=[spec['handle'] for spec in context['windows']]
         self.parent=struct.unpack_from('<H',data,0x4d88)[0]
         if not self.parent or context['parent']['handle']!=self.parent:
             raise ValueError('Inventory window context must bind the actual nonzero4d88 parent HWND')
@@ -235,7 +236,11 @@ class Win16InventoryWindows:
         if name=='DESTROYWINDOW':
             handle,=read(1);require_declared(handle);window=self.windows.get(handle)
             if window is None or not window['alive']:return 2,0
-            if handle==self.parent:raise NotImplementedError('Native parent1018:0000 inventory-window destruction is outside child1020:0000 context')
+            if handle==self.parent:
+                # Declared host boundary: WM_DESTROY is delivered to the parent
+                # before children; real1018/1020 procedures own every DS change.
+                children=[h for h in self.destroy_child_order if self.windows[h]['parent']==handle and self.windows[h]['alive']]
+                return dict(purge=2,result=1,callbacks=[(handle,2)]+[(h,2) for h in children],destroyHandles=children+[handle])
             return dict(purge=2,result=1,callbacks=[(handle,2)],destroy=handle)
         if name=='GETWINDOWWORD':
             index,handle=read(2);require_declared(handle);return 4,self.windows.get(handle,{}).get('words',{}).get(index,0)
@@ -575,7 +580,7 @@ def step(request):
     sale_window_words = {(2, 0): 0, (3, 0): 1}
     object_list_target_window = 3
     inventory_target_slot = None
-    allocation_trace = [] if request.get('traceLocalAllocations') else None
+    allocation_trace = [] if request.get('traceLocalAllocations') or request.get('operation')=='terminal-cleanup' else None
     queue_allocation_outcomes=request.get('scheduledQueueAllocationOutcomes')
     if queue_allocation_outcomes is not None:
         if not isinstance(queue_allocation_outcomes,list) or any(type(x)is not bool for x in queue_allocation_outcomes):raise ValueError('Invalid scheduled queue allocation outcomes')
@@ -620,6 +625,7 @@ def step(request):
         if encoded is not None and not isinstance(encoded,str):raise ValueError('scoreFile must be null or hex bytes')
         contents=None if encoded is None else bytes.fromhex(encoded)
         score_environment=dict(contents=contents,position=0,stream=None,operations=[],moduleFilename=r'C:\COTW\CASTLE1.EXE',readOpenSuccess=inputs.get('readOpenSuccess',True),writeOpenSuccess=inputs.get('writeOpenSuccess',True))
+    destroyed_icons=[]
     window_callback_frames=[]
     window_callback_results=[]
     cpu.hook_del(env['hook_handle'])
@@ -665,7 +671,7 @@ def step(request):
         code=bytearray(b'\x55\x8b\xec\x53\x51\x52\x56\x57\x1e\x06')
         for handle,message in action['callbacks']:
             code += b'\x68'+struct.pack('<H',handle)+b'\x68'+struct.pack('<H',message)+b'\x6a\x00'*3
-            code += b'\x9a'+struct.pack('<HH',0,segments[4]['address']>>4)
+            code += b'\x9a'+struct.pack('<HH',0,segments[3 if handle==inventory_windows.parent else 4]['address']>>4)
         finish=0xf0000+offset+len(code)
         code += b'\x07\x1f\x5f\x5e\x5a\x59\x5b\x5d\xb8'+struct.pack('<H',action['result']&65535)+b'\xca'+struct.pack('<H',action['purge'])
         if len(code)>256:raise ValueError('Inventory callback trampoline exceeds its bounded code slot')
@@ -768,10 +774,19 @@ def step(request):
             if 'destroy' in action:
                 handle=action['destroy'];inventory_windows.windows[handle]['alive']=False
                 inventory_windows.destroyed.append(handle)
+            for handle in action.get('destroyHandles',[]):
+                inventory_windows.windows[handle]['alive']=False;inventory_windows.destroyed.append(handle)
             count=word(0x4cbc)
             window_callback_results.append(dict(callbacks=action['callbacks'],count=count,activeIndex=word(0x4914),
                 rows=bytes(cpu.mem_read(0xd4b60,(count+1)*17)).hex()))
         imported=env['stubs'].get(address)
+        if request.get('operation')=='terminal-cleanup' and imported==(3,457):
+            sp=cpu.reg_read(UC_X86_REG_SP)
+            if struct.unpack('<2H',cpu.mem_read(0xd0000+sp,4))!=(0x34f6,segments[1]['address']>>4):
+                raise NotImplementedError('DestroyIcon outside original terminal336c resource tail')
+            handle=struct.unpack('<H',cpu.mem_read(0xd0000+sp+4,2))[0]
+            result=int(handle!=0)  # Declared opaque icon namespace: NULL fails.
+            destroyed_icons.append(dict(handle=handle,result=result));ret(2,result);return
         if paint_frames and address-segments[20]['address'] in (0xa04,0xddb,0x11ce):
             paint_seen_sites.append(f'10a0:{address-segments[20]["address"]:04x}')
         if paint_frames and address == paint_frames[-1]['finish']:
@@ -1153,10 +1168,9 @@ def step(request):
         if address == segments[21]['address'] + 0x1e5c:
             slots = struct.unpack('<10h', cpu.mem_read(0xd081c, 20))
             cpu.mem_write(0xd081a, struct.pack('<H', max((index + 1 for index, slot in enumerate(slots) if slot >= 0), default=0)))
-            sp = cpu.reg_read(UC_X86_REG_SP)
-            return_ip = struct.unpack('<H', cpu.mem_read(0xd0000 + sp, 2))[0]
-            cpu.reg_write(UC_X86_REG_SP, sp + 2)
-            cpu.reg_write(UC_X86_REG_IP, return_ip)
+            # Original1f94 RETF: callers include FAR1008:336c, not only
+            # same-segment PUSHCS/CALL. A near return executes unrelated code.
+            ret(0)
             return
         if address == segments[11]['address'] + 0x14ac:
             if len(native_spell_choices) == len(scripted_spell_choices) and not observe_spell_choice:
@@ -1543,6 +1557,9 @@ def step(request):
                     ret(6, handle)
                 else:
                     handle = struct.unpack('<H', cpu.mem_read(args, 2))[0]
+                    if handle == 0:
+                        ret(2, 0)
+                        return
                     if allocation_trace is not None:
                         allocation_trace.append(dict(operation='free', handle=handle, caller=allocation_caller()))
                     write_handle_entry(handle, 0)
@@ -1670,6 +1687,11 @@ def step(request):
         env['call'](11,0x494,[0,request['input']['entry'],request['input']['area']],instruction_budget=100_000_000)
     elif operation=='score-update':
         env['call'](2,0x27ba,[],instruction_budget=100_000_000)
+    elif operation=='terminal-cleanup':
+        if request['input']:raise ValueError('Terminal cleanup takes empty input')
+        if word(0x4d88) and inventory_windows is None:
+            raise NotImplementedError('Terminal cleanup parent destruction requires declared BEFORE inventoryWindowContext')
+        env['call'](2,0x336c,[],instruction_budget=100_000_000)
     elif operation=='rune-begin':
         if request['input']:raise ValueError('Direct Rune producer takes no item, queue or future-destination input')
         env['call'](17,0x070a,[0,0,0,0,0,126])
@@ -2300,7 +2322,7 @@ def step(request):
                   records={str(h): bytes(cpu.mem_read(0xd0000+p, n)).hex() for h, (p, n) in sorted(heap.items())},
                   nextHandle=machine['next_handle'], levelCaches=cache_output)
     result = 0 if operation in ('player-run', 'player-disarm', 'player-door', 'queued-door', 'queued-movement', 'player-wait', 'health-rest', 'mana-rest', 'spell-phase-door', 'spell-immediate', 'spell-magic-arrow', 'spell-sleep-monster', 'spell-slow-monster', 'spell-haste-monster', 'spell-fireball', 'spell-ball-lightning', 'spell-cold-ball', 'spell-teleport-away', 'spell-clone-monster', 'spell-transmogrify', 'item-use', 'item-use-selection', 'player-expiry', 'creature-effect-cleanup', 'equipment-weight-effect', 'health-effect', 'creature-melee', 'creature-template-melee') else turn_result if operation == 'turn' else cpu.reg_read(UC_X86_REG_AX)
-    if operation in ('level-enter','construct-fixed-state','rune-begin','normal-paint','scene'): result = 0  # Void routines; final presentation return is incidental.
+    if operation in ('level-enter','construct-fixed-state','rune-begin','normal-paint','scene','terminal-cleanup'): result = 0  # Void routines; final presentation return is incidental.
     if operation == 'item-use-command':result=whole_initial_result
     if operation in ('equipment-transfer', 'item-name'): result = 0
     if operation in ('container-open', 'container-take', 'item-drop', 'free-hand'): result = 0
@@ -2398,6 +2420,11 @@ def step(request):
         result_data['oracleContract']=dict(name='original-currency-helper',
             nativeEntry={'pay':'1058:176a','credit':'1058:18f6','collect':'1068:179a'}[request['input']['mode']],
             wholeNativeCommand=False,scope='complete original currency helper; caller admission and UI/scheduler envelope are separate')
+    if operation=='terminal-cleanup':
+        result_data['terminalCleanup']=dict(freeOrder=[event['handle'] for event in allocation_trace if event['operation']=='free'],retainedHandles=sorted(heap),destroyedWindows=inventory_windows.destroyed if inventory_windows is not None else [],destroyedIcons=destroyed_icons)
+    if operation=='terminal-cleanup':
+        result_data['oracleContract']=dict(nativeEntry='1008:336c',wholeNativeCommand=False,scope='actual terminal world/inventory/cache/effect teardown; no phase4 painter,35b8 score or phase-transition caller',
+            windowHostBoundary='declared WM_DESTROY parent-first then children; actual1018/1020 callbacks, primary Microsoft message ordering, no claim of complete Win3.1 host emulation')
     if score_environment is not None:
         result_data['scoreUpdate']=dict(nativeEntry='1008:27ba ->260c/26ec',wholeNativeCommand=False,
             file=None if score_environment['contents'] is None else score_environment['contents'].hex(),

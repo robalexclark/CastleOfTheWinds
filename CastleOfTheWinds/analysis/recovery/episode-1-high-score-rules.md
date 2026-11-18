@@ -61,6 +61,7 @@ vary category/winner/XP/time/ties, malformed and oversized files, open failures,
 coin/bank wrapping, empty names and retained flags. No fixture was generated.
 
 Whole `1000:0d30` phase dispatch, acknowledgement, score-window callbacks,
-`1000:1e96 ->1008:336c` cleanup and the public terminal-state projection remain
-unrecovered. Their existing guard stays in place. Component success does not
+`1000:1e96` phase continuation and the public terminal-state projection remain
+unrecovered. The separate `336c` cleanup component now has native ownership
+comparisons; this does not integrate it with phase dispatch. The paint guard stays in place. Component success does not
 prove a completed campaign or a general phase-4 implementation.

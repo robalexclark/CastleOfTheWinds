@@ -53,6 +53,8 @@ internal sealed class ItemStore
         next = nativeNext;
     }
     internal IReadOnlyDictionary<ushort, byte[]> Records => records;
+    internal Action<ushort>? FreeObserver { get; set; }
+    internal void ObserveExternalFree(ushort handle) => FreeObserver?.Invoke(handle);
     internal string StateSha256()
         => StateSha256(data.Length);
     // Native DS:6000+ allocator placement is represented by logical records here.
@@ -150,7 +152,7 @@ internal sealed class ItemStore
     public void FreeInventory(ushort handle)
     {
         var record = Record(handle);
-        if ((record[9] & 128) != 0) foreach (ushort child in Contents(handle)) if (child != 0) FreeInventory(child);
+        if ((record[9] & 128) != 0) foreach (ushort child in Contents(handle).Reverse()) if (child != 0) FreeInventory(child);
         ushort name = Word(record, 6); if (name != 0) Free(name);
         Free(handle);
     }
@@ -213,6 +215,7 @@ internal sealed class ItemStore
     public void Free(ushort handle)
     {
         if (!records.Remove(handle)) throw new InvalidDataException("Cannot release an unresolved item.");
+        FreeObserver?.Invoke(handle);
     }
     public ushort CreateContainer()
     {
