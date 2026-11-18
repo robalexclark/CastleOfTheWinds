@@ -76,9 +76,15 @@ public static class LiveTileGraphicsSelfTest
             {
                 ushort actor = expectedActors.Keys.First();
                 ItemStore.Put(data, 0x5b4, 1); byte[] guarded = data.ToArray(); byte[] savedEntity = items.Record(actor).ToArray();
-                bool rejected = false;
-                try { if (fullScene) sceneRenderer.Read(world, items); else renderer.Read(world, items, new(trace.GetProperty("x").GetInt16(), trace.GetProperty("y").GetInt16())); } catch (NotSupportedException) { rejected = true; }
-                if (!rejected || !data.SequenceEqual(guarded) || !items.Record(actor).SequenceEqual(savedEntity)) throw new InvalidDataException("Unsupported rendering mutated world or seen state.");
+                // Native05b4 is brush-origin state, not an unsupported monochrome mode.
+                // Preserve the original input as a successful read-only CPU projection.
+                if (fullScene) sceneRenderer.Read(world,items,applyGameplay:false);
+                else renderer.Read(world,items,new(trace.GetProperty("x").GetInt16(),trace.GetProperty("y").GetInt16()),applyGameplay:false);
+                if (!data.SequenceEqual(guarded) || !items.Record(actor).SequenceEqual(savedEntity)) throw new InvalidDataException("Read-only brush-cache projection changed gameplay.");
+                ItemStore.Put(data,0x5b4,0); ItemStore.Put(data,0x5b2,1); guarded=data.ToArray();
+                byte[] entity=items.Record(actor); bool rejected=false;
+                try { renderer.Read(world,items,new(entity[23],entity[22]),flags:4); } catch(NotSupportedException) { rejected=true; }
+                if (!rejected || !data.SequenceEqual(guarded) || !items.Record(actor).SequenceEqual(savedEntity)) throw new InvalidDataException("Unsupported symbolic map rendering mutated world or seen state.");
             }
             count++;
         }
@@ -174,10 +180,10 @@ public static class LiveTileGraphicsSelfTest
             if (count == 0)
             {
                 ItemStore.Put(data, 0x5b4, 1); byte[] guardedData = data.ToArray();
-                var guardedRecords = items.Records.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray()); bool rejected = false;
-                try { renderer.Read(world, items); } catch (NotSupportedException) { rejected = true; }
-                if (!rejected || !data.SequenceEqual(guardedData) || guardedRecords.Any(pair => !items.Record(pair.Key).SequenceEqual(pair.Value)))
-                    throw new InvalidDataException("Unsupported fixed-dungeon monochrome rendering did not refuse before mutation.");
+                var guardedRecords = items.Records.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
+                renderer.Read(world, items, applyGameplay: false);
+                if (!data.SequenceEqual(guardedData) || guardedRecords.Any(pair => !items.Record(pair.Key).SequenceEqual(pair.Value)))
+                    throw new InvalidDataException("Readonly fixed-dungeon projection changed brush-origin state or heap records.");
             }
             if (level == 7 && trace.GetProperty("mode").GetString() == "anchor-tips") buildingCases++;
             count++;

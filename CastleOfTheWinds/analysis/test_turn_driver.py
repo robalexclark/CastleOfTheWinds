@@ -22,6 +22,24 @@ ROOT = Path(__file__).resolve().parents[1]
 DENY_EVIDENCE_WRITES = False
 
 
+def exact_rectangle_union(rectangles):
+    """Canonical geometric union, retaining holes; never a bounding-box shortcut."""
+    rectangles=[tuple(r) for r in rectangles if r[0]<r[2] and r[1]<r[3]]
+    edges=sorted({y for r in rectangles for y in (r[1],r[3])})
+    bands=[]
+    for top,bottom in zip(edges,edges[1:]):
+        intervals=[]
+        for left,right in sorted((r[0],r[2]) for r in rectangles if r[1]<=top and bottom<=r[3]):
+            if intervals and left<=intervals[-1][1]:intervals[-1]=(intervals[-1][0],max(intervals[-1][1],right))
+            else:intervals.append((left,right))
+        if not intervals:continue
+        intervals=tuple(intervals)
+        if bands and bands[-1][1]==top and bands[-1][2]==intervals:
+            bands[-1]=(bands[-1][0],bottom,intervals)
+        else:bands.append((top,bottom,intervals))
+    return tuple(bands)
+
+
 def normalize_level_cache_spare_slots(encoded):
     """Clear only inactive container slots whose native bytes survive from freed heap records."""
     data = bytearray.fromhex(encoded) if isinstance(encoded, str) else bytearray(encoded)
@@ -1135,6 +1153,35 @@ class TurnDriverTest(unittest.TestCase):
                 self.assertIn(str(survivor),native['state']['records'])
                 self.assertTrue(native['oracleContract']['wholeInitialCommand'])
 
+    def test_application_load_retains_host_viewport_and_conditionally_recenters(self):
+        base={'dimensions':[640,480],'views':[{'path':[13],'rect':[20,30,240,160]}]}
+        small={'viewportSize':[6,12],'clientSize':[192,384]}
+        cases=(('default',None,[0,0],[27,28]),
+               ('retained-old-bounds',small,[0,0],[27,28]),
+               ('recenter',dict(small,origin=[0,0],margins=[0,0],centers=[3,6]),[10,11],[16,23]),
+               ('already-visible',dict(small,origin=[10,11],margins=[0,0],centers=[3,6]),[10,11],[16,23]))
+        saved=None
+        for name,host,origin,end in cases:
+            with self.subTest(host=name):
+                specification=dict(base)
+                if host is not None:specification['loadHostContext']=host
+                process=subprocess.run([sys.executable,str(ROOT/'analysis/check_application_save.py'),'--window-contract'],
+                    input=json.dumps(specification),text=True,capture_output=True,check=True)
+                result=json.loads(process.stdout)
+                if saved is None:saved=result['save']
+                self.assertEqual(result['save'],saved,'Host override belongs AFTER saving, never edits saved bytes')
+                before,after=result['loadHostBefore'],result['loadHostAfter']
+                self.assertEqual(after['viewportSize'],[27,28] if host is None else host['viewportSize'])
+                self.assertEqual(after['clientSize'],[0,0] if host is None else host['clientSize'])
+                self.assertEqual(after['origin'],origin);self.assertEqual(after['end'],end)
+                self.assertEqual(after['margins'],before['margins']);self.assertEqual(after['centers'],before['centers'])
+                self.assertEqual(len(result['loadViewportCalls']),1)
+                call=result['loadViewportCalls'][0]
+                self.assertEqual(call['callerReturn']['ip'],0x1663)
+                self.assertEqual(call['arguments'],[1,13,17])
+                self.assertEqual(call['entry'],before);self.assertEqual(call['returned'],after)
+                self.assertEqual(result['inventoryBefore'],result['inventoryAfter'])
+
     def test_application_save_live_windows_refresh_exit_and_ordinary_movement(self):
         # Original WM_CREATE/writer/loader, then actual33 refresh +34 exit. This
         # is a development comparison, not a captured application-save fixture.
@@ -1654,6 +1701,12 @@ class TurnDriverTest(unittest.TestCase):
             native = step(request)
         finally:
             DENY_EVIDENCE_WRITES = False
+        if request.get('operation') in ('normal-paint','player-run','queued-movement') and 'paintContext' in request and native.get('nativePaintEvents'):
+            # Exact reviewed Tier C brush-origin latch. Preserve raw outputs;
+            # actor/map state,05b2,4104 and RNG remain strict. No blanket Run mask.
+            ranges=native['paintContract']['tierCDataRanges']
+            self.assertEqual([(r['start'],r['endExclusive']) for r in ranges],[(0x5b4,0x5b6)])
+            allowed_data_differences=set(allowed_data_differences)|{0x5b4,0x5b5}
         if request.get('operation') == 'player-disarm':
             self.assertEqual(native['oracleContract'],'whole-native-1038:04a4-disarm-36-35-15')
         if request.get('operation') == 'item-use':
@@ -2058,6 +2111,416 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(bytes.fromhex(cancelled['state']['data'])[0x3cfa:0x3cfe],bytes.fromhex(quantity['data'])[0x3cfa:0x3cfe])
         self.assertEqual(cancelled['state']['nextHandle'],quantity['nextHandle'])
         self.assertEqual(cancelled['randomDraws'],[])
+
+    def compare_movement_with_declared_paint_host(self,request,**options):
+        """Retain raw legacy input, then bind ONLY an explicit valid Win16 host."""
+        self.assertIn(request['operation'],('player-run','queued-movement'))
+        self.assertNotIn('paintContext',request)
+        raw_native=step(request);raw_managed=self.managed_step(request)
+        if raw_managed['unsupported'] is not None:
+            self.assertGreater(raw_native['nativeUpdateWindowCalls'],0)
+            self.assertIn('declared host dirty-region provenance',raw_managed['unsupported'])
+            for key in ('data','records','nextHandle'):
+                self.assertEqual(raw_managed['state'][key],request['state'][key],f'Unknown host refusal mutated {key}')
+            if 'levelCaches' in request['state']:
+                self.assertEqual(raw_managed['state']['levelCaches'],request['state']['levelCaches'])
+            self.assertEqual(raw_managed['randomDraws'],[])
+        else:
+            self.compare(request,**options)  # Original nonscrolling input remains strict.
+        before=bytes.fromhex(request['state']['data']);host=bytearray(before)
+        width=struct.unpack_from('<H',host,0x495e)[0];height=struct.unpack_from('<H',host,0x4d68)[0]
+        self.assertGreater(width,0);self.assertGreater(height,0)
+        self.assertEqual(struct.unpack_from('<2H',host,0x4140),(0,0),'Expected quiescent cached DC resources')
+        for offset,value in ((0x4eae,0x1234),(0x413c,0x7777),(0x413e,0x7778)):
+            struct.pack_into('<H',host,offset,value)
+        self.assertLessEqual({i for i,(a,b) in enumerate(zip(before,host)) if a!=b},
+            {0x4eae,0x4eaf,0x413c,0x413d,0x413e,0x413f})
+        # Full dirty is declared host input, not inferred from a gameplay snapshot.
+        # Every original position/view size/seed/map/queue/option remains unchanged.
+        prepared=dict(request,state=dict(request['state'],data=host.hex()),
+            paintContext=dict(clientRect=[0,0,width*32,height*32],dirtyRects=[[0,0,width*32,height*32]]))
+        native,managed=self.compare(prepared,**options)
+        self.assertEqual(native['nativePaintEvents'],managed['nativePaintEvents'])
+        # A Win16 update region is a geometric union, not an ordered API-call log.
+        # Preserve raw components until ScrollWindow/BeginPaint; compare exact
+        # unions here so redundant invalidations do not become false failures.
+        native_regions={hwnd:union for hwnd,regions in native['nativePaintPendingRegions'].items() if (union:=exact_rectangle_union(regions))}
+        managed_regions={hwnd:union for hwnd,regions in managed['nativePaintPendingRegions'].items() if (union:=exact_rectangle_union(regions))}
+        self.assertEqual(native_regions,managed_regions)
+        return native,managed
+
+    def test_whole_continuous_run_initial_corridors(self):
+        with gzip.open(ROOT/'analysis/recovery/episode-1-global-cache-arena-regression.json.gz','rt') as stream:source=json.load(stream)['state']
+        for option in (0,1):
+            for direction in (1,3,5,7):
+                with self.subTest(option=option,direction=direction):
+                    state=dict(source,records=dict(source['records']))
+                    data=bytearray.fromhex(state['data']);struct.pack_into('<H',data,0x5ae,65535)
+                    struct.pack_into('<H',data,0xb2,option)
+                    # Parameterized valid empty floor; no actors or object aliases in the corridor.
+                    data[0xce2:0xce2+64*64*3]=bytes(64*64*3)
+                    data[0x4d1c:0x4d1e]=bytes((5,5));struct.pack_into('<HH',data,0x480,12,12)
+                    for y in range(1,11):
+                        for x in range(1,11):
+                            off=0xce2+(y*64+x)*3;data[off]=2;data[off+1]=6
+                    state['data']=data.hex()
+                    native,managed=self.compare_movement_with_declared_paint_host(dict(operation='player-run',state=state,input=dict(action=direction)),logical_heap_handles=True)
+                    self.assertEqual(native['state']['records'],managed['state']['records'])
+
+    def test_whole_run_room_special_boundary_and_queued_time(self):
+        with gzip.open(ROOT/'analysis/recovery/episode-1-global-cache-arena-regression.json.gz','rt') as stream:source=json.load(stream)['state']
+        for branch in ('boundary','room-enter','room-leave','hidden-trap','known-special','queued-time','notices-queued-time'):
+            for option in (0,1):
+                with self.subTest(branch=branch,option=option):
+                    state=dict(source,records=dict(source['records']))
+                    data=bytearray.fromhex(state['data']);struct.pack_into('<H',data,0x5ae,65535);struct.pack_into('<H',data,0xb2,option)
+                    data[0xce2:0xce2+64*64*3]=bytes(64*64*3)
+                    data[0x4d1c:0x4d1e]=bytes((5,5));struct.pack_into('<HH',data,0x480,12,12)
+                    for x in range(1,12):
+                        off=0xce2+(5*64+x)*3;data[off]=2;data[off+1]=6
+                    event=0xce2+(5*64+7)*3
+                    if branch=='room-enter':data[event+1]|=0x20
+                    if branch=='room-leave':data[0xce2+(5*64+5)*3+1]|=0x20
+                    if branch=='hidden-trap':data[event]=34;data[event+1]&=0xef
+                    if branch=='known-special':data[event]=18
+                    if branch in ('queued-time','notices-queued-time'):struct.pack_into('<HH',data,0x32c,57,77)
+                    if branch=='notices-queued-time':
+                        data[0x4c56:0x4c59]=bytes((11,4,9));struct.pack_into('<HH',data,0x4cfc,1,100)
+                        struct.pack_into('<5H',data,0x4de0,1,100,20,8,0);struct.pack_into('<5H',data,0x4e1e,1,3,65530,0,0)
+                        struct.pack_into('<H',data,0x4d0e,6)
+                    state['data']=data.hex()
+                    native,managed=self.compare_movement_with_declared_paint_host(dict(operation='player-run',state=state,input=dict(action=3,animationClockCentiseconds=[0,1000])),logical_heap_handles=True)
+                    self.assertEqual(native['state']['records'],managed['state']['records'])
+                    if branch=='notices-queued-time':self.assertGreaterEqual(len(native['messages']),2)
+
+    def test_whole_run_actor_stop_and_experience_resume(self):
+        with gzip.open(ROOT/'analysis/recovery/episode-1-global-cache-arena-regression.json.gz','rt') as stream:source=json.load(stream)['state']
+        for branch in ('actor','xp-pending','xp-complete'):
+            with self.subTest(branch=branch):
+                state=dict(source,records=dict(source['records']));data=bytearray.fromhex(state['data'])
+                struct.pack_into('<H',data,0x5ae,65535);data[0xce2:0xce2+64*64*3]=bytes(64*64*3)
+                data[0x4d1c:0x4d1e]=bytes((5,5));struct.pack_into('<HH',data,0x480,12,12)
+                for x in range(1,11):off=0xce2+(5*64+x)*3;data[off]=2;data[off+1]=6
+                inputs=dict(action=3)
+                if branch=='actor':
+                    registry=str(struct.unpack_from('<H',data,0x4eba)[0]);reg=bytearray.fromhex(state['records'][registry])
+                    actor=struct.unpack_from('<H',reg,4)[0];raw=bytearray.fromhex(state['records'][str(actor)])
+                    raw[22:24]=bytes((5,9));struct.pack_into('<I',raw,14,struct.unpack_from('<I',data,0x3cfa)[0]+10000)
+                    state['records'][str(actor)]=raw.hex();struct.pack_into('<H',reg,0,1);state['records'][registry]=reg.hex()
+                    object_handle=struct.unpack_from('<H',data,0x4962)[0];obj=bytearray.fromhex(state['records'][str(object_handle)])
+                    struct.pack_into('<H',obj,0,actor);state['records'][str(object_handle)]=obj.hex();data[0xce4+(5*64+9)*3]=1
+                    struct.pack_into('<H',data,0x4d20,3)
+                else:
+                    struct.pack_into('<H',data,0x4d04,1);struct.pack_into('<II',data,0x4d06,0,0)
+                    struct.pack_into('<10h',data,0x81c,*([-1]*10));data[0x4c56:0x4c59]=bytes((11,4,9))
+                    struct.pack_into('<5H',data,0x4de0,1,103,0,0,0)
+                    if branch=='xp-complete':inputs['spellChoices']=[0]
+                state['data']=data.hex()
+                native,managed=self.compare_movement_with_declared_paint_host(dict(operation='player-run',state=state,input=inputs),logical_heap_handles=True)
+                self.assertEqual(native['state']['records'],managed['state']['records'])
+                if branch.startswith('xp-'):
+                    self.assertEqual(struct.unpack_from('<H',bytes.fromhex(native['state']['data']),0x4d04)[0],2)
+                    self.assertEqual(native.get('pendingSpellChoice'),managed.get('pendingSpellChoice'))
+                    if branch=='xp-pending':
+                        self.assertEqual(native['pendingSpellChoice']['level'],2);self.assertTrue(native['pendingSpellChoice']['choices'])
+                    else:self.assertIsNone(native['pendingSpellChoice'])
+
+    def test_whole_run_original_actor_floors_and_death(self):
+        with gzip.open(ROOT/'evidence/ghidra/player-two-handed-sword-episode-1.json.gz','rt') as stream:traces=json.load(stream)['itemDrops']
+        deaths=0
+        for index,trace in enumerate(traces):
+            for direction in range(1,9):
+                with self.subTest(index=index,direction=direction):
+                    state=dict(trace['before'],records=dict(trace['before']['records']))
+                    data=bytearray.fromhex(state['data']);struct.pack_into('<H',data,0x5ae,65535);struct.pack_into('<H',data,0x4cfc,1)
+                    state.update(data=data.hex(),nextHandle=max(map(int,state['records']))+2)
+                    native,managed=self.compare_movement_with_declared_paint_host(dict(operation='player-run',state=state,input=dict(action=direction)),logical_heap_handles=True)
+                    self.assertEqual(native['state']['records'],managed['state']['records'])
+                    deaths+=bytes.fromhex(native['state']['data'])[0x4eb6]==4
+        self.assertEqual(deaths,0,'These original nearby-actor inputs stop before a lethal scheduler step')
+
+    def test_whole_run_due_poison_death(self):
+        with gzip.open(ROOT/'analysis/recovery/episode-1-global-cache-arena-regression.json.gz','rt') as stream:source=json.load(stream)['state']
+        state=dict(source,records=dict(source['records']));data=bytearray.fromhex(state['data'])
+        data[0xce2:0xce2+64*64*3]=bytes(64*64*3);data[0x4d1c:0x4d1e]=bytes((5,5))
+        struct.pack_into('<HH',data,0x480,12,12);struct.pack_into('<H',data,0x5ae,65535)
+        for x in range(1,11):off=0xce2+(5*64+x)*3;data[off]=2;data[off+1]=6
+        struct.pack_into('<H',data,0x4cfc,1);data[0x4c57:0x4c59]=bytes((4,9))
+        handle=state['nextHandle'];state['nextHandle']+=2
+        state['records'][str(handle)]=struct.pack('<HH5H',1,1,1,32,5,0,0).hex();struct.pack_into('<H',data,0x506,handle)
+        state['data']=data.hex()
+        native,_=self.compare_movement_with_declared_paint_host(dict(operation='player-run',state=state,input=dict(action=3)),logical_heap_handles=True)
+        self.assertEqual(bytes.fromhex(native['state']['data'])[0x4eb6],4)
+
+    def test_manticore_queued_turn_flushes_actual_paint_before_tailspikes(self):
+        from unicorn import UC_HOOK_CODE
+        from unicorn.x86_const import UC_X86_REG_SP
+        traces=json.loads(gzip.decompress((ROOT/'evidence/ghidra/entity-manticore-episode-1.json.gz').read_bytes()))['traces']
+        trace=traces[0];self.assertTrue(trace['spiked'])
+        state=dict(trace['before'],records=dict(trace['before']['records']))
+        # Component evidence has no live merchant HWND; queued-session inputs
+        # use the existing closed-window sentinel, never an invented shop state.
+        host_data=bytearray.fromhex(state['data']);struct.pack_into('<H',host_data,0x5ae,0xffff)
+        state['data']=host_data.hex()
+        before=bytes.fromhex(state['data']);actor=bytes.fromhex(state['records'][str(trace['actor'])])
+        self.assertEqual(actor[1],55);self.assertEqual(struct.unpack_from('<H',before,0xb6)[0],1)
+        counter=struct.unpack_from('<H',actor,30)[0];self.assertGreater(counter,0)
+        # Observe the original import's far return without changing its result,
+        # replacing its caller or invoking another native routine from the hook.
+        machines=[];original_run_path=turn_driver.runpy.run_path
+        def observe_machine(path,*args,**kwargs):
+            env=original_run_path(path,*args,**kwargs)
+            if Path(path).name=='native_episode_one.py':
+                calls=[];machines.append(calls)
+                def observe(cpu,address,size,user):
+                    if env['stubs'].get(address)==(3,124):
+                        sp=cpu.reg_read(UC_X86_REG_SP)
+                        ip,cs=struct.unpack('<2H',cpu.mem_read(0xd0000+sp,4))
+                        calls.append((cs==env['segments'][20]['address']>>4,ip))
+                env['cpu'].hook_add(UC_HOOK_CODE,observe)
+            return env
+        request=dict(operation='queued-movement',state=state,input=dict(action=5,
+            animationClockCentiseconds=list(range(0,102400,100))))
+        with patch.object(turn_driver.runpy,'run_path',observe_machine):
+            native,managed=self.compare_movement_with_declared_paint_host(request)
+        self.assertEqual(machines[-1],[(True,0x1ce4)],'Actual10a0:1cdf UpdateWindow must execute, not a component-only spike callback')
+        self.assertEqual(len(native['nativePaintEvents']),1)
+        self.assertEqual(native['nativePaintEvents'],managed['nativePaintEvents'])
+        after=bytes.fromhex(native['state']['records'][str(trace['actor'])])
+        self.assertEqual(after[11]&1,1);self.assertEqual(struct.unpack_from('<H',after,30)[0],counter-1)
+        self.assertTrue(any('tailspikes' in message for message in native['messages']))
+        self.assertGreater(len(native['randomDraws']),0)
+
+    def test_run_paint_host_dirty_region_tracks_clipping_and_exposed_strips(self):
+        host=turn_driver.Win16PaintRegion(dict(clientRect=[0,0,192,384],dirtyRects=[]))
+        self.assertIsNone(host.bounds(1))
+        host.scroll(1,-32,0)
+        self.assertEqual(host.bounds(1),[160,0,192,384])
+        host.invalidate(1,[-32,32,64,64])
+        self.assertEqual(host.bounds(1),[0,0,192,384])
+        host.dirty[1]=[];host.scroll(1,0,32)
+        self.assertEqual(host.bounds(1),[0,0,192,32])
+        host.invalidate(1,None)
+        self.assertEqual(host.bounds(1),[0,0,192,384])
+        host.dirty[1]=[];host.scroll(1,0,0)
+        self.assertIsNone(host.bounds(1))
+        pending=turn_driver.Win16PaintRegion(dict(clientRect=[0,0,192,384],
+            dirtyRects=[[0,32,16,48],[100,100,120,120],[180,200,192,220]]))
+        pending.scroll(1,-32,16)
+        self.assertEqual(pending.regions(1),[[68,116,88,136],[148,216,160,236],
+                                            [160,0,192,384],[0,0,192,16]])
+        self.assertEqual(pending.bounds(1),[0,0,192,384])
+        self.assertEqual(exact_rectangle_union([[0,0,10,10],[2,2,4,4],[0,0,10,10]]),
+                         exact_rectangle_union([[0,0,10,10]]))
+        self.assertNotEqual(exact_rectangle_union([[0,0,4,10],[6,0,10,10]]),
+                            exact_rectangle_union([[0,0,10,10]]))
+
+    def test_normal_paint_actual_native_registered_and_unregistered_actor_seen_writes(self):
+        with gzip.open(ROOT/'analysis/recovery/episode-1-global-cache-arena-regression.json.gz','rt') as stream:
+            source=json.load(stream)['state']
+        original=bytes.fromhex(source['data']);data=bytearray(original);records=dict(source['records'])
+        data[0xce2:0xce2+64*64*3]=bytes(64*64*3)
+        for y in range(12):
+            for x in range(12):
+                off=0xce2+(y*64+x)*3;data[off:off+3]=bytes((2,2,0))
+        registry=struct.unpack_from('<H',data,0x4eba)[0]
+        registry_raw=bytearray.fromhex(records[str(registry)])
+        actors=struct.unpack_from('<3H',registry_raw,4)
+        for actor,(x,y,seen) in zip(actors,((7,4,0),(1,4,1),(8,4,0))):
+            raw=bytearray.fromhex(records[str(actor)]);old_y,old_x=raw[22:24]
+            descriptor=original[0xce4+(old_y*64+old_x)*3];self.assertNotEqual(descriptor,0)
+            raw[22:24]=bytes((y,x));raw[11]=(raw[11]&254)|seen;raw[10]|=1;raw[21]=4
+            records[str(actor)]=raw.hex()
+            off=0xce2+(y*64+x)*3;data[off:off+3]=bytes((2,2,descriptor))
+        # The third existing map actor deliberately is NOT registered: native
+        # tile traversal must find it, independently of1106's registry loop.
+        struct.pack_into('<H',registry_raw,0,2);records[str(registry)]=registry_raw.hex()
+        data[0x4d1c:0x4d1e]=bytes((5,7))
+        struct.pack_into('<HH',data,0x480,12,12)
+        for offset,value in ((0x495e,6),(0x4d68,12),(0x3d84,4),(0x4be8,0),(0x4dde,10),(0x3cf6,12),
+                             (0x413c,0x7777),(0x413e,0x7778)):
+            struct.pack_into('<H',data,offset,value)
+        state=dict(source,data=data.hex(),records=records)
+        for name,rects,unregistered in (('empty',[],0),('full',[[0,0,192,384]],1),('strip',[[96,96,160,160]],1),
+                                      ('brush-reset',[[0,0,192,384]],1),('post-paint-dirty',[[0,0,192,384]],1)):
+            with self.subTest(region=name):
+                prepared=state
+                if name=='brush-reset':
+                    changed=bytearray(data);struct.pack_into('<H',changed,0x5b4,1)
+                    prepared=dict(state,data=changed.hex())
+                if name=='post-paint-dirty':
+                    changed=bytearray(data);moved=dict(records)
+                    raw=bytearray.fromhex(moved[str(actors[1])]);raw[22:24]=bytes((10,5));moved[str(actors[1])]=raw.hex()
+                    old=0xce2+(4*64+1)*3;new=0xce2+(10*64+5)*3
+                    changed[new:new+3]=changed[old:old+3];changed[old:old+3]=bytes((2,2,0))
+                    prepared=dict(state,data=changed.hex(),records=moved)
+                request=dict(operation='normal-paint',state=prepared,input={},
+                    paintContext=dict(clientRect=[0,0,192,384],dirtyRects=rects))
+                native,managed=self.compare(request)
+                self.assertEqual(native['nativePaintEvents'],managed['nativePaintEvents'])
+                self.assertEqual(native['randomDraws'],[])
+                self.assertEqual(native['messages'],[])
+                expected_data=bytearray.fromhex(prepared['data']);struct.pack_into('<H',expected_data,0x5b4,0)
+                self.assertEqual(native['state']['data'][:0x6000*2],expected_data[:0x6000].hex())
+                self.assertEqual(native['state']['nextHandle'],state['nextHandle'])
+                self.assertEqual(native['state'].get('levelCaches'),state.get('levelCaches'))
+                expected=dict(prepared['records'])
+                for actor,seen in zip(actors,(1,0,unregistered)):
+                    raw=bytearray.fromhex(expected[str(actor)]);raw[11]=(raw[11]&254)|seen
+                    expected[str(actor)]=raw.hex()
+                self.assertEqual(native['state']['records'],expected)
+                self.assertEqual(native['paintContract']['dispatch'],'raw-WM_PAINT-even-empty-rcPaint')
+                self.assertIn('10a0:0ddb',native['nativePaintSeenSites'])
+                self.assertIn('10a0:11ce',native['nativePaintSeenSites'])
+                if unregistered:self.assertIn('10a0:0a04',native['nativePaintSeenSites'])
+                if name=='post-paint-dirty':self.assertEqual(native['nativePaintPendingRegions'],{'0':[[32,320,64,352]]})
+
+    def test_run_scroll_paint_refuses_atomically_at_native_update_window(self):
+        with gzip.open(ROOT/'analysis/recovery/episode-1-global-cache-arena-regression.json.gz','rt') as stream:source=json.load(stream)['state']
+        state=dict(source,records=dict(source['records']));data=bytearray.fromhex(state['data'])
+        data[0xce2:0xce2+64*64*3]=bytes(64*64*3);data[0x4d1c:0x4d1e]=bytes((5,5))
+        struct.pack_into('<HH',data,0x480,12,12);struct.pack_into('<H',data,0x5ae,65535)
+        for x in range(1,11):off=0xce2+(5*64+x)*3;data[off]=2;data[off+1]=6
+        for offset,value in ((0x495e,6),(0x4d68,12),(0x3d84,0),(0x4be8,0),(0x4dde,6),(0x3cf6,12),(0x336,0),(0x334,0),(0x33a,3),(0x338,6)):
+            struct.pack_into('<H',data,offset,value)
+        state['data']=data.hex();request=dict(operation='player-run',state=state,input=dict(action=3))
+        native=step(request)
+        self.assertGreater(native['nativeUpdateWindowCalls'],0,'Original scrolling input must reach1040:0392, not be silently changed to nonscrolling')
+        self.assertEqual(bytes.fromhex(native['state']['data'])[0x4d1d],10)
+        # Native UpdateWindow currently has a headless shim: this is a positive caller
+        # branch control, NOT an oracle for the missing actual WM_PAINT seen writes.
+        managed=self.managed_step(request)
+        self.assertIn('Native10a0:03aa',managed['unsupported'])
+        self.assertEqual(managed['state']['data'],state['data']);self.assertEqual(managed['state']['records'],state['records'])
+        self.assertEqual(managed['randomDraws'],[])
+
+        # SAME gameplay state, separately binding valid host HWND/cached DCs in
+        # BEFORE state. LiteralUpdateWindow(NULL) is not an actual paint proof.
+        host_data=bytearray(data)
+        for offset,value in ((0x4eae,0x1234),(0x413c,0x7777),(0x413e,0x7778)):
+            struct.pack_into('<H',host_data,offset,value)
+        host_request=dict(request,state=dict(state,data=host_data.hex()))
+        headless_host=step(host_request)
+        painted=step(dict(host_request,paintContext=dict(clientRect=[0,0,192,384],dirtyRects=[])))
+        self.assertTrue(painted['nativePaintEvents'])
+        self.assertEqual(painted['randomDraws'],headless_host['randomDraws'])
+        self.assertEqual(painted['state']['records'],headless_host['state']['records'])
+        self.assertEqual(painted['state']['data'][:0x6000*2],headless_host['state']['data'][:0x6000*2])
+        with self.assertRaisesRegex(ValueError,'UpdateWindow\\(NULL\\)'):
+            step(dict(request,paintContext=dict(clientRect=[0,0,192,384],dirtyRects=[])))
+        with self.assertRaisesRegex(ValueError,'paintContext is supported only'):
+            step(dict(request,operation='turn',input=dict(elapsed=0,stop=False),
+                paintContext=dict(clientRect=[0,0,192,384],dirtyRects=[])))
+
+    def test_normal_paint_original_fixed_building_used_flags(self):
+        state=step(dict(operation='construct-fixed-state',input=dict(attributes=[60,60,60,50],difficulty=0,
+            seed=0x12345678,area=0,entry=0,localDateTime='1993-08-07T14:22:09Z')))['state']
+        data=bytearray.fromhex(state['data']);data[0x4104:0x4124]=bytes([170])*32
+        for offset,value in ((0x5b4,1),(0x413c,0x7777),(0x413e,0x7778)):
+            struct.pack_into('<H',data,offset,value)
+        prepared=dict(state,data=data.hex())
+        native,managed=self.compare(dict(operation='normal-paint',state=prepared,input={},
+            paintContext=dict(clientRect=[0,0,864,896],dirtyRects=[[0,0,864,896]])))
+        expected=bytearray(data);struct.pack_into('<H',expected,0x5b4,0)
+        expected[0x4104:0x4124]=struct.pack('<16H',*([1]*8+[0]*8))
+        self.assertEqual(native['state']['data'][:0x6000*2],expected[:0x6000].hex())
+        self.assertEqual(native['state']['records'],prepared['records'])
+        self.assertEqual(native['state']['levelCaches'],prepared['levelCaches'])
+        self.assertEqual(native['randomDraws'],[]);self.assertEqual(native['messages'],[])
+        self.assertEqual(native['nativePaintEvents'],managed['nativePaintEvents'])
+
+    def test_normal_paint_terrain_brush_latch_is_explicit_render_only_diagnostic(self):
+        with gzip.open(ROOT/'analysis/recovery/episode-1-global-cache-arena-regression.json.gz','rt') as stream:
+            source=json.load(stream)['state']
+        records=dict(source['records']);data=bytearray.fromhex(source['data'])
+        registry=str(struct.unpack_from('<H',data,0x4eba)[0]);raw=bytearray.fromhex(records[registry])
+        struct.pack_into('<H',raw,0,0);records[registry]=raw.hex()
+        for offset,value in ((0x495e,2),(0x4d68,1),(0x3d84,0),(0x4be8,0),(0x4dde,2),(0x3cf6,1),
+                             (0x4eae,0x1234),(0x413c,0x7777),(0x413e,0x7778)):
+            struct.pack_into('<H',data,offset,value)
+        for brush in (3,4,5):struct.pack_into('<H',data,0x3cfe+brush*2,0x8000+brush)
+        # Shipped terrain definitions select all eight original23a6 branches.
+        # Order changes05b4, whose sole read gates brush-origin reset before GDI.
+        for terrain in (132,134,136,138,144,146,148,150):
+            for order in ((terrain,),(terrain,2),(2,terrain)):
+                with self.subTest(terrain=terrain,order=order):
+                    prepared=bytearray(data)
+                    for x,tile in enumerate(order):
+                        offset=0xce2+x*3;prepared[offset:offset+3]=bytes((tile,2,0))
+                    state=dict(source,data=prepared.hex(),records=records)
+                    native,managed=self.compare(dict(operation='normal-paint',state=state,input={},
+                        paintContext=dict(clientRect=[0,0,64,32],dirtyRects=[[0,0,len(order)*32,32]])))
+                    latch=struct.unpack_from('<H',bytes.fromhex(native['state']['data']),0x5b4)[0]
+                    self.assertEqual(latch,int(order[-1]!=2))
+                    self.assertEqual(native['state']['records'],records)
+                    self.assertEqual(native['randomDraws'],[]);self.assertEqual(native['messages'],[])
+                    self.assertEqual(native['nativePaintEvents'],managed['nativePaintEvents'])
+                    self.assertEqual([(r['start'],r['endExclusive']) for r in native['paintContract']['tierCDataRanges']],[(0x5b4,0x5b6)])
+
+    def test_whole_run_actual_paint_repeated_scroll_and_subsequent_actor_update(self):
+        with gzip.open(ROOT/'analysis/recovery/episode-1-global-cache-arena-regression.json.gz','rt') as stream:
+            source=json.load(stream)['state']
+        original=bytes.fromhex(source['data']);data=bytearray(original);records=dict(source['records'])
+        data[0xce2:0xce2+64*64*3]=bytes(64*64*3)
+        for y in range(1,11):
+            for x in range(1,19):
+                offset=0xce2+(y*64+x)*3;data[offset:offset+3]=bytes((2,6 if y==5 else 2,0))
+        data[0x4d1c:0x4d1e]=bytes((5,5));struct.pack_into('<HH',data,0x480,12,20)
+        for offset,value in ((0x5ae,65535),(0x4d20,0),(0x495e,6),(0x4d68,12),(0x3d84,0),(0x4be8,0),
+                             (0x4dde,6),(0x3cf6,12),(0x336,0),(0x334,0),(0x33a,3),(0x338,6),
+                             (0x4eae,0x1234),(0x413c,0x7777),(0x413e,0x7778)):
+            struct.pack_into('<H',data,offset,value)
+        struct.pack_into('<4H',data,0x4cfc,1000,1000,100,100)
+        registry=str(struct.unpack_from('<H',data,0x4eba)[0]);reg=bytearray.fromhex(records[registry])
+        actors=struct.unpack_from('<3H',reg,4);struct.pack_into('<H',reg,0,2);records[registry]=reg.hex()
+        clock=struct.unpack_from('<I',data,0x3cfa)[0]
+        for actor,(x,y,seen) in zip(actors,((17,4,0),(5,10,1),(16,4,0))):
+            raw=bytearray.fromhex(records[str(actor)]);old_y,old_x=raw[22:24]
+            descriptor=original[0xce4+(old_y*64+old_x)*3];self.assertNotEqual(descriptor,0)
+            raw[22:24]=bytes((y,x));raw[11]=(raw[11]&254)|seen;raw[10]|=1;raw[21]=4
+            struct.pack_into('<I',raw,14,clock+10000);records[str(actor)]=raw.hex()
+            offset=0xce2+(y*64+x)*3;data[offset:offset+3]=bytes((2,2,descriptor))
+        state=dict(source,data=data.hex(),records=records)
+        native,managed=self.compare(dict(operation='player-run',state=state,input=dict(action=3),
+            paintContext=dict(clientRect=[0,0,192,384],dirtyRects=[[100,100,120,120],[0,32,16,48]])))
+        self.assertEqual(native['nativePaintEvents'],managed['nativePaintEvents'])
+        self.assertEqual(native['nativePaintPendingRegions'],managed['nativePaintPendingRegions'])
+        self.assertEqual([event['viewport'] for event in native['nativePaintEvents']],[[4,0],[8,0],[12,0]])
+        self.assertEqual([bytes.fromhex(native['state']['records'][str(h)])[11]&1 for h in actors],[1,0,1])
+        self.assertIn('10a0:11ce',native['nativePaintSeenSites'])
+        self.assertEqual(native['randomDraws'],[])
+        after=bytes.fromhex(native['state']['data']);self.assertEqual(after[0x4d1c:0x4d1e],bytes((5,18)))
+        self.assertTrue(native['nativePaintPendingRegions'])
+        # Continue the SAME actual output to the existing actors' due boundary.
+        # Original1418 reads the seen bits produced by paint while refreshing AI.
+        deadline=struct.unpack_from('<I',bytes.fromhex(native['state']['records'][str(actors[0])]),14)[0]
+        elapsed=deadline-struct.unpack_from('<I',after,0x3cfa)[0]+1
+        following,_=self.compare(dict(operation='turn',state=native['state'],input=dict(elapsed=elapsed,stop=False)))
+        self.assertEqual(following['nativeActorRefreshCalls'],2)
+        self.assertGreater(following['nativeInvalidationCalls'],0)
+        self.assertEqual(len(following['randomDraws']),1)
+        self.assertEqual(bytes.fromhex(following['state']['records'][str(actors[0])])[11]&1,1)
+        for choices in ([],[0]):
+            with self.subTest(spellChoices=choices):
+                leveling=bytearray(data)
+                struct.pack_into('<H',leveling,0x4d04,1);struct.pack_into('<II',leveling,0x4d06,0,0)
+                struct.pack_into('<10h',leveling,0x81c,*([-1]*10));leveling[0x4c56:0x4c59]=bytes((11,4,9))
+                struct.pack_into('<5H',leveling,0x4de0,1,103,0,0,0)
+                paused,resumed=self.compare(dict(operation='player-run',state=dict(state,data=leveling.hex()),
+                    input=dict(action=3,spellChoices=choices),
+                    paintContext=dict(clientRect=[0,0,192,384],dirtyRects=[[100,100,120,120],[0,32,16,48]])))
+                self.assertEqual(paused['nativePaintEvents'],resumed['nativePaintEvents'])
+                self.assertEqual(paused['nativePaintPendingRegions'],resumed['nativePaintPendingRegions'])
+                self.assertEqual(paused['pendingSpellChoice'],resumed['pendingSpellChoice'])
+                self.assertEqual(len(paused['randomDraws']),2)
+                if choices:
+                    self.assertIsNone(paused['pendingSpellChoice'])
+                    self.assertEqual([event['viewport'] for event in paused['nativePaintEvents']],[[4,0],[8,0],[12,0]])
+                    self.assertEqual(bytes.fromhex(paused['state']['data'])[0x4d1c:0x4d1e],bytes((5,18)))
+                else:
+                    self.assertEqual(paused['pendingSpellChoice']['level'],2)
+                    self.assertEqual(paused['nativePaintEvents'],[])
+                    self.assertEqual(bytes.fromhex(paused['state']['data'])[0x4d1c:0x4d1e],bytes((5,6)))
 
     def test_free_hand_whole_native_command(self):
         with gzip.open(ROOT/'evidence/ghidra/floor-pickup-episode-1.json.gz','rt') as stream:
@@ -2813,7 +3276,7 @@ class TurnDriverTest(unittest.TestCase):
                         struct.pack_into('<H',data,off,val)
                     data[0x4d1a]=0x81
                     state['data']=data.hex()
-                    native,managed=self.compare(dict(operation='queued-movement',input=dict(action=3,
+                    native,managed=self.compare_movement_with_declared_paint_host(dict(operation='queued-movement',input=dict(action=3,
                         animationClockCentiseconds=list(range(0,102400,100))),state=state),
                         allowed_data_differences={0x4142} if animation else ())
                     if animation:self.assertGreater(native['nativeActorRefreshCalls'],0)
@@ -4129,9 +4592,16 @@ class TurnDriverTest(unittest.TestCase):
                     action = directions[delta]
                     choices = [pause['choice'] for pause in trace.get('pauses', [])]
                     state['data'] = data.hex()
-                    native, managed = self.compare(dict(operation='queued-movement', state=state,
-                                                        input={'action': action, 'spellChoices': choices}),
-                                                   allowed_data_differences=(0x4142,) if trace.get('species') == 55 else ())
+                    request=dict(operation='queued-movement',state=state,input={'action':action,'spellChoices':choices})
+                    options=dict(allowed_data_differences=(0x4142,) if trace.get('species')==55 else ())
+                    probe=self.managed_step(request)
+                    if probe['unsupported']=='Native10a0:03aa synchronous scrolling paint requires declared host dirty-region provenance.':
+                        # Environmental operation boundary, never a fixture index,
+                        # seed or actor whitelist. Retain raw atomic refusal and
+                        # compare the SAME gameplay with a separately bound host.
+                        native,managed=self.compare_movement_with_declared_paint_host(request,**options)
+                    else:
+                        native,managed=self.compare(request,**options)
                     if filename == 'player-level20-story-episode-1.json.gz':
                         self.assertEqual([page['page'] for page in native['storyPages']], trace['pages'])
                         self.assertEqual(managed['storyPage'], trace['pages'][0] if trace['pages'] else None)

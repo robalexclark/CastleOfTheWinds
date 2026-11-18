@@ -231,7 +231,7 @@ internal static class TurnStepDriver
                     quantityDialog: new { sourceHandle = handle, sourceContainer = source, purseSource = purse, defaultText,
                         selectedHandle = selected.Handle, removeOriginal = selected.RemoveOriginal, pending });
             }
-            if (operation is not ("player-disarm" or "free-hand" or "turn" or "player-door" or "queued-door" or "queued-movement" or "merchant-close" or "merchant-sale" or "merchant-buy" or "bank-visit" or "church-visit" or "player-search" or "player-wait" or "health-rest" or "mana-rest" or "spell-phase-door" or "spell-immediate" or "spell-magic-arrow" or "spell-sleep-monster" or "spell-slow-monster" or "spell-haste-monster" or "spell-fireball" or "spell-ball-lightning" or "spell-cold-ball" or "spell-teleport-away" or "spell-clone-monster" or "spell-transmogrify" or "item-use" or "item-use-selection" or "item-use-command" or "item-drop" or "player-expiry" or "rune-begin" or "creature-melee" or "creature-effect-cleanup" or "queue-effect-insert" or "level-enter" or "container-open" or "container-take" or "inventory-transfer")) throw new ArgumentException("Unknown step operation.");
+            if (operation is not ("normal-paint" or "player-run" or "player-disarm" or "free-hand" or "turn" or "player-door" or "queued-door" or "queued-movement" or "merchant-close" or "merchant-sale" or "merchant-buy" or "bank-visit" or "church-visit" or "player-search" or "player-wait" or "health-rest" or "mana-rest" or "spell-phase-door" or "spell-immediate" or "spell-magic-arrow" or "spell-sleep-monster" or "spell-slow-monster" or "spell-haste-monster" or "spell-fireball" or "spell-ball-lightning" or "spell-cold-ball" or "spell-teleport-away" or "spell-clone-monster" or "spell-transmogrify" or "item-use" or "item-use-selection" or "item-use-command" or "item-drop" or "player-expiry" or "rune-begin" or "creature-melee" or "creature-effect-cleanup" or "queue-effect-insert" or "level-enter" or "container-open" or "container-take" or "inventory-transfer")) throw new ArgumentException("Unknown step operation.");
             var objects = new Dictionary<byte, byte[]>();
             var handles = new Dictionary<byte, ushort>();
             for (int index = 1; index < 256; index++)
@@ -556,7 +556,7 @@ internal static class TurnStepDriver
                 ushort itemUseFreeHandle = ItemStore.Word(session.Data, 0x4960);
                 if (itemUseFreeHandle != 0) itemUseRecords.Add(itemUseFreeHandle, session.FreeObjectRecord);
                 string[] itemUseMessages = initialItemMessages.Concat(itemUseSnapshot?.Message.Split("\r\n", StringSplitOptions.RemoveEmptyEntries) ?? []).ToArray();
-                var observedDraws = draws.Concat(session.PendingItemDraws.Select(draw => (object)new
+                var observedDraws = draws.Concat(session.PendingCommandDraws.Select(draw => (object)new
                     { before = draw.Before, bound = draw.Bound, after = draw.Result.State, value = draw.Result.Value })).ToList();
                 return Result(session.Data.ToArray(), itemUseRecords, session.NextHandle, 0, itemUseMessages, observedDraws,
                     evidenceReads, itemUseUnsupported, storyPage: itemUseSnapshot?.Story?.Id, levelCaches: session.StepCachePayloads,
@@ -781,7 +781,7 @@ internal static class TurnStepDriver
                     pendingSpellChoice: session.Snapshot().SpellChoice is { } disarmChoice ? new { level = disarmChoice.Level, choices = disarmChoice.Choices.Select(c => c.Index).ToArray() } : null,
                     disarmTarget: disarmTarget is null ? null : new[] { disarmTarget.X, disarmTarget.Y });
             }
-            if (request.TryGetProperty("operation", out var queueOperation) && queueOperation.GetString() is "queued-movement" or "player-search" or "player-wait" or "merchant-close" or "bank-visit" or "church-visit")
+            if (request.TryGetProperty("operation", out var queueOperation) && queueOperation.GetString() is "player-run" or "queued-movement" or "player-search" or "player-wait" or "merchant-close" or "bank-visit" or "church-visit")
             {
                 bool closeMerchant = queueOperation.GetString() == "merchant-close";
                 ushort action = closeMerchant ? (ushort)0 : input.GetProperty("action").GetUInt16();
@@ -797,13 +797,19 @@ internal static class TurnStepDriver
                 ItemStore.Put(data, 0x495e, viewportWidth); ItemStore.Put(data, 0x4d68, viewportHeight);
                 session.RestoreStepCachePayloads(memoryCaches, diskCaches, nextCacheHandle, nextDiskCacheToken);
                 session.RestoreFreeObjectRecord(freeRecord!);
+                if (request.TryGetProperty("paintContext",out var runPaintContext))
+                {
+                    if (!runPaintContext.EnumerateObject().Select(property=>property.Name).Order().SequenceEqual(new[]{"clientRect","dirtyRects"})) throw new ArgumentException("Paint context requires exactly clientRect and dirtyRects.");
+                    session.ConfigurePaintHost(runPaintContext.GetProperty("clientRect").EnumerateArray().Select(value=>value.GetInt32()).ToArray(),
+                        runPaintContext.GetProperty("dirtyRects").EnumerateArray().Select(rectangle=>rectangle.EnumerateArray().Select(value=>value.GetInt32()).ToArray()).ToArray());
+                }
                 string? queueUnsupported = null;
                 OpeningSnapshot? queueSnapshot = null;
                 List<string> modalMessages = [];
                 ItemView[]? churchRemoveCurseTargets = null;
                 try
                 {
-                    queueSnapshot = closeMerchant ? session.CloseMerchant() : queueOperation.GetString() is "player-search" or "player-wait"
+                    queueSnapshot = queueOperation.GetString() == "player-run" ? session.Run(action) : closeMerchant ? session.CloseMerchant() : queueOperation.GetString() is "player-search" or "player-wait"
                         ? session.MovePlayerInput(action)
                         : session.RunQueuedMovement(action);
                     if (queueOperation.GetString() == "bank-visit" && queueSnapshot.BankDeposit is { } bankPrompt)
@@ -898,12 +904,46 @@ internal static class TurnStepDriver
                 foreach (var pair in session.ObjectHandles) queueRecords.Add(pair.Value, session.MapObject(pair.Key).ToArray());
                 ushort freeObjectHandle = ItemStore.Word(session.Data, 0x4960);
                 if (freeObjectHandle != 0) queueRecords.Add(freeObjectHandle, session.FreeObjectRecord);
-                return Result(session.Data.ToArray(), queueRecords, session.NextHandle, 0, queueMessages, draws,
-                    evidenceReads, queueUnsupported, queueSnapshot.Story?.Id, session.StepCachePayloads, churchRemoveCurseTargets: churchRemoveCurseTargets, selectorQuestions: selectorQuestions,
+                var observedQueueDraws = draws.Concat(session.PendingCommandDraws.Select(draw => (object)new
+                { before=draw.Before, bound=draw.Bound, after=draw.Result.State, value=draw.Result.Value })).ToList();
+                return Result(session.Data.ToArray(), queueRecords, session.NextHandle, 0, queueMessages, observedQueueDraws,
+                    evidenceReads, queueUnsupported, queueSnapshot.Story?.Id, session.StepCachePayloads, nativePaintEvents:session.PaintEvents,nativePaintPendingRegions:session.PaintPendingRegions, pendingSpellChoice: queueSnapshot.SpellChoice is { } runChoice ? new { level=runChoice.Level, choices=runChoice.Choices.Select(choice=>choice.Index).ToArray() } : null, churchRemoveCurseTargets: churchRemoveCurseTargets, selectorQuestions: selectorQuestions,
                     selectionConfirmation: queueSnapshot.SelectionConfirmation is { } selectorQuestion
                         ? new { title = selectorQuestion.Title, text = selectorQuestion.Text } : null);
             }
             var items = new ItemStore(world, image, next);
+            if (operation == "normal-paint")
+            {
+                if (input.EnumerateObject().Any()) throw new ArgumentException("Normal paint takes no gameplay input.");
+                if (!request.TryGetProperty("paintContext", out var context) || context.EnumerateObject().Select(property=>property.Name).Order().SequenceEqual(new[]{"clientRect","dirtyRects"}) == false)
+                    throw new ArgumentException("Normal paint requires exactly the declared host clientRect and dirtyRects.");
+                int[] client = context.GetProperty("clientRect").EnumerateArray().Select(value=>value.GetInt32()).ToArray();
+                if (client.Length != 4 || client[0] != 0 || client[1] != 0 || client[2] <= 0 || client[3] <= 0 || client.Any(value=>value is < short.MinValue or > short.MaxValue))
+                    throw new ArgumentException("Expected an origin-based signed Win16 client rectangle.");
+                int[] dirty = [0,0,0,0]; bool any = false;
+                foreach (var rectangle in context.GetProperty("dirtyRects").EnumerateArray())
+                {
+                    int[] r = rectangle.EnumerateArray().Select(value=>value.GetInt32()).ToArray();
+                    if (r.Length != 4 || r.Any(value=>value is < short.MinValue or > short.MaxValue)) throw new ArgumentException("Expected signed Win16 dirty rectangles.");
+                    int left=Math.Max(client[0],r[0]), top=Math.Max(client[1],r[1]), right=Math.Min(client[2],r[2]), bottom=Math.Min(client[3],r[3]);
+                    if (left >= right || top >= bottom) continue;
+                    dirty = any ? [Math.Min(dirty[0],left),Math.Min(dirty[1],top),Math.Max(dirty[2],right),Math.Max(dirty[3],bottom)] : [left,top,right,bottom]; any=true;
+                }
+                LiveSceneGraphics.RequireNativePaintResources(data);
+                List<int[]> pendingPaintRegions = [];
+                new LiveSceneGraphics(image).ApplyNormalPaintGameplay(world,items,dirty[0],dirty[1],dirty[2],dirty[3],(l,t,r,b)=>
+                {
+                    int cl=Math.Max(client[0],l),ct=Math.Max(client[1],t),cr=Math.Min(client[2],r),cb=Math.Min(client[3],b);
+                    if (cl < cr && ct < cb) pendingPaintRegions.Add([cl,ct,cr,cb]);
+                });
+                object? savedPaintCaches = state.TryGetProperty("levelCaches", out var paintCaches) ? paintCaches.Clone() : null;
+                object[] events = [new { hwnd=ItemStore.Word(data,0x4eae),dirtyRect=dirty,viewport=new[]{ItemStore.Word(data,0x3d84),ItemStore.Word(data,0x4be8)},mode=0 }];
+                var paintedRecords = items.Records.ToDictionary(pair=>pair.Key,pair=>pair.Value);
+                foreach (var pair in handles) paintedRecords.Add(pair.Value,world.MapObjects[pair.Key]);
+                if (freeHandle != 0) paintedRecords.Add(freeHandle,freeRecord!);
+                return Result(data,paintedRecords,next,0,[],draws,evidenceReads,levelCaches:savedPaintCaches,nativePaintEvents:events,nativePaintPendingRegions:pendingPaintRegions.Count == 0 ? new Dictionary<string,object>() : new Dictionary<string,object>{{ItemStore.Word(data,0x4eae).ToString(),pendingPaintRegions}});
+            }
+
             Func<DateTime>? readLocalClock = null;
             if (input.TryGetProperty("animationClockCentiseconds", out var clockSamples))
             {
@@ -1140,7 +1180,7 @@ internal static class TurnStepDriver
     static object Result(byte[] data, IReadOnlyDictionary<ushort, byte[]> records, ushort next,
         ushort result, IReadOnlyList<string> messages, List<object> draws, List<string> evidenceReads,
         string? unsupported = null, ushort? storyPage = null, object? levelCaches = null,
-        IReadOnlyList<string>? targetPrompts = null, IReadOnlyList<UseMenuView>? beforeUseMenu = null, object? inventoryTransferTail = null, IReadOnlyList<ItemView>? churchRemoveCurseTargets = null, object? quantityDialog = null, object? pendingSpellChoice = null, object? identifyDialog = null, object? removeCurseDialog = null, object? purchaseDialog = null, IReadOnlyList<object>? selectorQuestions = null, object? selectionConfirmation = null, object? oracleContract = null, object? disarmTarget = null, string? itemName = null)
+        IReadOnlyList<string>? targetPrompts = null, IReadOnlyList<UseMenuView>? beforeUseMenu = null, object? inventoryTransferTail = null, IReadOnlyList<ItemView>? churchRemoveCurseTargets = null, object? quantityDialog = null, object? pendingSpellChoice = null, object? identifyDialog = null, object? removeCurseDialog = null, object? purchaseDialog = null, IReadOnlyList<object>? selectorQuestions = null, object? selectionConfirmation = null, object? oracleContract = null, object? disarmTarget = null, string? itemName = null, object? nativePaintEvents = null, object? nativePaintPendingRegions = null)
     {
         var state = new Dictionary<string, object?>
         {
@@ -1149,7 +1189,7 @@ internal static class TurnStepDriver
             ["nextHandle"] = next
         };
         if (levelCaches is not null) state["levelCaches"] = levelCaches;
-        return new { state, result, messages, randomDraws = draws, evidenceReads, unsupported, storyPage, targetPrompts, beforeUseMenu, inventoryTransferTail, churchRemoveCurseTargets, quantityDialog, pendingSpellChoice, identifyDialog, removeCurseDialog, purchaseDialog, selectorQuestions, selectionConfirmation, oracleContract, disarmTarget, itemName,
+        return new { state, result, messages, randomDraws = draws, evidenceReads, unsupported, storyPage, targetPrompts, beforeUseMenu, inventoryTransferTail, churchRemoveCurseTargets, quantityDialog, pendingSpellChoice, identifyDialog, removeCurseDialog, purchaseDialog, selectorQuestions, selectionConfirmation, oracleContract, disarmTarget, itemName, nativePaintEvents, nativePaintPendingRegions,
             animationClockReads = animationClockReads.Value };
     }
 }

@@ -28,6 +28,55 @@ ITEM_USE_ORACLE_CONTRACT = dict(
     originalSelection='player fixed slots0..14 or actual belt contents; not direct bag items')
 
 
+class Win16PaintRegion:
+    """Explicit host update regions; rectangles are inputs, never game outputs."""
+    def __init__(self, context):
+        if not isinstance(context, dict) or set(context) != {'clientRect', 'dirtyRects'} or not isinstance(context['dirtyRects'], list):
+            raise ValueError('Paint context requires explicit clientRect and dirtyRects')
+        self.client = self.rectangle(context['clientRect'])
+        if self.client[0:2] != [0, 0] or self.client[2] <= 0 or self.client[3] <= 0:
+            raise ValueError('Run paint requires a nonempty origin-based client rectangle')
+        self.dirty = {}
+        self.initial = [self.rectangle(r) for r in context['dirtyRects']]
+        self.events = []
+
+    @staticmethod
+    def rectangle(value):
+        if not isinstance(value, (list, tuple)) or len(value) != 4 or any(type(v) is not int or not -32768 <= v <= 32767 for v in value):
+            raise ValueError('Invalid signed Win16 paint rectangle')
+        return list(value)
+
+    @staticmethod
+    def intersect(a, b):
+        result = [max(a[0], b[0]), max(a[1], b[1]), min(a[2], b[2]), min(a[3], b[3])]
+        return result if result[0] < result[2] and result[1] < result[3] else None
+
+    def regions(self, hwnd):
+        return self.dirty.setdefault(hwnd, [r for source in self.initial if (r := self.intersect(source, self.client))])
+
+    def invalidate(self, hwnd, rect):
+        clipped = self.intersect(self.client, rect or self.client)
+        if clipped:
+            self.regions(hwnd).append(clipped)
+
+    def scroll(self, hwnd, dx, dy):
+        # Original1040:0347 passes NULL scroll/clip rectangles: the whole client.
+        # ScrollWindow NULL-lpRect also offsets existing invalid areas; retain
+        # their components until BeginPaint obtains the bounding rectangle.
+        # https://learn.microsoft.com/windows/win32/api/winuser/nf-winuser-scrollwindow
+        old = self.regions(hwnd)
+        shifted = [[r[0]+dx, r[1]+dy, r[2]+dx, r[3]+dy] for r in old]
+        self.dirty[hwnd] = [r for source in shifted if (r := self.intersect(source, self.client))]
+        l, t, r, b = self.client
+        if dx: self.invalidate(hwnd, [l, t, min(r, l+dx), b] if dx > 0 else [max(l, r+dx), t, r, b])
+        if dy: self.invalidate(hwnd, [l, t, r, min(b, t+dy)] if dy > 0 else [l, max(t, b+dy), r, b])
+
+    def bounds(self, hwnd):
+        regions = self.regions(hwnd)
+        return ([min(r[0] for r in regions), min(r[1] for r in regions),
+                 max(r[2] for r in regions), max(r[3] for r in regions)] if regions else None)
+
+
 def is_simple_icon_presentation_wait(return_cs, return_ip, projectile_cs):
     # Original10a0:1e02 calls10a8:1cb4 at1f80/2090. Both branches
     # overwrite AX before use; the whole wait1cb4..1da6 changes only stack/time.
@@ -520,13 +569,14 @@ def step(request):
     scripted_spell_choices = request.get('input', {}).get('spellChoices', [])
     if not isinstance(scripted_spell_choices, list) or any(type(choice) is not int or not 0 <= choice < 36 for choice in scripted_spell_choices):
         raise ValueError('Scripted spell choices must be valid spell indices')
-    observe_spell_choice=request.get('operation','turn') in ('level-enter','player-disarm') or (request.get('operation')=='spell-immediate' and request['input'].get('index') in (10,17))
+    observe_spell_choice=request.get('operation','turn') in ('level-enter','player-disarm','player-run') or (request.get('operation')=='spell-immediate' and request['input'].get('index') in (10,17))
     native_spell_choices = []
     selector_dialog = None
     selector_questions=[]
     identify_selectors = []
     remove_curse_selectors = []
     pending_spell_choice = None
+    update_window_calls = 0
     visibility_calls = refresh_calls = invalidation_calls = status_calls = sound_calls = drawing_calls = 0
     pending_random = []
     trace_rng_call_sites = request.get('traceRngCallSites', False)
@@ -551,6 +601,34 @@ def step(request):
 
     def word(offset):
         return struct.unpack('<H', cpu.mem_read(0xd0000 + offset, 2))[0]
+
+    if 'paintContext' in request and request.get('operation') not in ('player-run','queued-movement','normal-paint'):
+        raise ValueError('paintContext is supported only by normal-paint, player-run and queued-movement')
+    paint = (Win16PaintRegion(request['paintContext'])
+             if request.get('operation') in ('player-run','queued-movement','normal-paint') and 'paintContext' in request else None)
+    paint_frames = []
+    paint_seen_sites = []
+    if paint is not None and request.get('operation') in ('player-run','queued-movement') and word(0x4eae) == 0:
+        raise ValueError('Actual Run paint requires a nonzero declared main window (DS4eae); UpdateWindow(NULL) cannot dispatch WM_PAINT')
+    if paint is not None:
+        paint.regions(word(0x4eae))  # Declared initial dirtiness exists even without any API call.
+
+    def start_paint(hwnd):
+        # Actual03aa(mode0,HWND), preserving the suspended USER124 far frame.
+        # Reuse unique trampoline slots: never overwrite translated live code.
+        used = env.setdefault('inventory_callback_slots', 0)
+        offset = 0xc000 + used*256
+        if offset >= 0xf000: raise NotImplementedError('Paint callback trampoline capacity exceeded')
+        env['inventory_callback_slots'] = used+1
+        code = bytearray(b'\x55\x8b\xec\x53\x51\x52\x56\x57\x1e\x06')
+        code += b'\x68'+struct.pack('<H', hwnd)+b'\x6a\x00\x9a'+struct.pack('<HH', 0x3aa, segments[20]['address']>>4)
+        finish = 0xf0000+offset+len(code)
+        code += b'\x07\x1f\x5f\x5e\x5a\x59\x5b\x5d\xb8\x01\x00\xca\x02\x00'
+        cpu.mem_write(0xf0000+offset, bytes(code))
+        event = dict(hwnd=hwnd, dirtyRect=paint.bounds(hwnd), viewport=[word(0x3d84), word(0x4be8)], mode=0)
+        paint.events.append(event)
+        paint_frames.append(dict(finish=finish, event=event))
+        cpu.reg_write(UC_X86_REG_CS, 0xf000); cpu.reg_write(UC_X86_REG_IP, offset)
 
     def start_window_callbacks(action):
         # Preserve the suspended USER far-return frame. env.call is intentionally
@@ -653,10 +731,11 @@ def step(request):
                 # Observe original source count before the scheduler can mutate it.
                 pointer=struct.unpack('<H',cpu.mem_read(0xd0000+purchase_dialog['stockHandle'],2))[0]
                 purchase_dialog['sourceCount']=struct.unpack('<H',cpu.mem_read(0xd0000+pointer+36,2))[0]
-        nonlocal disarm_default
+        nonlocal disarm_default, update_window_calls
         nonlocal pending_spell_choice, selector_dialog
         nonlocal visibility_calls, refresh_calls, invalidation_calls, status_calls, sound_calls, drawing_calls, clock_index, animation_clock_calls, animation_pixel_calls, presentation_wait_skips
         nonlocal global_handle_next, queue_allocation_return, next_disk_cache, fail_initial_cache_allocation, cache_write_bytes
+        if env['stubs'].get(address)==(3,124):update_window_calls+=1
         if queue_allocation_outcomes is not None:
             if address==segments[16]['address']:
                 sp=cpu.reg_read(UC_X86_REG_SP);ip,cs=struct.unpack('<2H',cpu.mem_read(0xd0000+sp,4));queue_allocation_return=cs*16+ip
@@ -670,6 +749,68 @@ def step(request):
             window_callback_results.append(dict(callbacks=action['callbacks'],count=count,activeIndex=word(0x4914),
                 rows=bytes(cpu.mem_read(0xd4b60,(count+1)*17)).hex()))
         imported=env['stubs'].get(address)
+        if paint_frames and address-segments[20]['address'] in (0xa04,0xddb,0x11ce):
+            paint_seen_sites.append(f'10a0:{address-segments[20]["address"]:04x}')
+        if paint_frames and address == paint_frames[-1]['finish']:
+            paint_frames.pop()
+        if paint is not None and imported is not None:
+            sp = cpu.reg_read(UC_X86_REG_SP); args = 0xd0000+sp+4
+            def paint_args(count): return struct.unpack('<'+'H'*count, cpu.mem_read(args, count*2))
+            def far_rect(offset, selector):
+                return list(struct.unpack('<4h', cpu.mem_read((selector<<4)+offset, 8))) if offset or selector else None
+            if imported == (3,125):  # INVALIDATERECT(HWND,LPRECT,BOOL), actual8-byte ABI.
+                erase, offset, selector, hwnd = paint_args(4)
+                paint.invalidate(hwnd, far_rect(offset, selector)); ret(8,1); return
+            if imported == (3,61):
+                clip, clipseg, rect, rectseg, dy, dx, hwnd = paint_args(7)
+                if clip or clipseg or rect or rectseg:
+                    raise NotImplementedError('Run ScrollWindow non-NULL clip/scroll rectangle')
+                signed = lambda value: value-65536 if value&0x8000 else value
+                paint.scroll(hwnd, signed(dx), signed(dy)); ret(14,1); return
+            if imported == (3,124):
+                hwnd, = paint_args(1)
+                if hwnd != word(0x4eae) or hwnd == 0:
+                    raise NotImplementedError('Actual Run UpdateWindow paint is bound only to its declared nonzero main window')
+                if paint.bounds(hwnd):
+                    phase=cpu.mem_read(0xd4eb6,1)[0]
+                    if phase != 1:
+                        raise NotImplementedError(f'Native1000:0d30 WM_PAINT phase{phase} requires a different window dispatcher; normal03aa is phase1 only')
+                    start_paint(hwnd)
+                else: ret(2,1)
+                return
+            if paint_frames:
+                if imported == (3,39):  # BEGINPAINT actual six-byte ABI; PAINTSTRUCT rcPaint starts+4.
+                    offset, selector, hwnd = paint_args(3)
+                    bounds = paint.bounds(hwnd) or [0,0,0,0]
+                    cpu.mem_write((selector<<4)+offset, struct.pack('<HH4h', 1, 0, *bounds)+bytes(20))
+                    paint.dirty[hwnd] = []; ret(6,1); return
+                if imported == (3,40): ret(6,1); return
+                if imported == (3,66): ret(2,1); return
+                if imported == (3,68): ret(4,1); return
+                if imported == (3,81): ret(8,1); return
+                if imported == (2,3):
+                    mode, dc = paint_args(2)
+                    if mode != 1: raise NotImplementedError('Normal paint GDI mapping requires MM_TEXT')
+                    ret(4,1); return
+                if imported == (2,99):
+                    # Original23a6 uses the main normal-mode MM_TEXT DC: LPtoDP
+                    # is identity and must preserve its pointed stack coordinates.
+                    count, offset, selector, dc = paint_args(4)
+                    if count != 1: raise NotImplementedError('Normal paint LPtoDP point count')
+                    ret(8,1); return
+                if imported == (2,82):
+                    offset, selector, length, bitmap = paint_args(4)
+                    if length != 14: raise NotImplementedError('Paint GetObject non-BITMAP output')
+                    # Only original0e3e consumes this BITMAP, solely as BitBlt size.
+                    cpu.mem_write((selector<<4)+offset, struct.pack('<5HI',0,32,32,4,1,0))
+                    ret(8,14); return
+                # These successful GDI calls have no game-memory outputs. Original
+                #03aa/137e/1106/08c4 still execute ALL their DS/actor writes.
+                gdi_purge = {1:6,4:4,9:6,19:6,20:6,29:14,34:20,35:24,45:4,51:6,52:2,68:2,69:2,87:2,148:6,150:2}
+                if imported[0] == 2 and imported[1] in gdi_purge:
+                    ordinal = imported[1]
+                    ret(gdi_purge[ordinal], 0x7777 if ordinal==52 else 0x7778 if ordinal==51 else 0x8000 if ordinal==87 else 1)
+                    return
         if quantity_dialog is not None and imported is not None:
             sp=cpu.reg_read(UC_X86_REG_SP);args=0xd0000+sp+4
             def quantity_args(count):return struct.unpack('<'+'H'*count,cpu.mem_read(args,count*2))
@@ -1628,6 +1769,23 @@ def step(request):
         if type(action) is not int or action not in (11, 22, 24) or type(x) is not int or not 0 <= x < 64 or type(y) is not int or not 0 <= y < 64:
             raise ValueError('Invalid player door input')
         env['call'](9, {11: 0x88e, 22: 0x9d4, 24: 0xaee}[action], [x, y])
+    elif operation == 'normal-paint':
+        if request['input'] or paint is None:
+            raise ValueError('Normal paint requires empty input and explicit paintContext')
+        hwnd=word(0x4eae)
+        event=dict(hwnd=hwnd,dirtyRect=paint.bounds(hwnd) or [0,0,0,0],viewport=[word(0x3d84),word(0x4be8)],mode=0)
+        paint.events.append(event);paint_frames.append(dict(finish=None,event=event))
+        # This top-level raw WM_PAINT boundary intentionally runs even with an
+        # empty rectangle; unlike UpdateWindow,03aa still refreshes the registry.
+        try:env['call'](21,0x3aa,[0,hwnd])
+        finally:paint_frames.pop()
+    elif operation == 'player-run':
+        direction = request['input'].get('action')
+        if type(direction) is not int or direction not in range(1,9):raise ValueError('Run direction must be1..8')
+        # Original uppercase character translator sets0330/0332;04a4 owns the whole loop.
+        env['call'](8,0,[ord('KULNJBHY'[direction-1])])
+        action=cpu.reg_read(UC_X86_REG_AX)
+        call_observing_spell_choice(8,0x4a4,[action])
     elif operation == 'queued-movement':
         action = request['input'].get('action')
         if type(action) is not int or action not in (*range(1, 11), *range(43, 51)):
@@ -2057,8 +2215,8 @@ def step(request):
     output = dict(data=output_data.hex(),
                   records={str(h): bytes(cpu.mem_read(0xd0000+p, n)).hex() for h, (p, n) in sorted(heap.items())},
                   nextHandle=machine['next_handle'], levelCaches=cache_output)
-    result = 0 if operation in ('player-disarm', 'player-door', 'queued-door', 'queued-movement', 'player-wait', 'health-rest', 'mana-rest', 'spell-phase-door', 'spell-immediate', 'spell-magic-arrow', 'spell-sleep-monster', 'spell-slow-monster', 'spell-haste-monster', 'spell-fireball', 'spell-ball-lightning', 'spell-cold-ball', 'spell-teleport-away', 'spell-clone-monster', 'spell-transmogrify', 'item-use', 'item-use-selection', 'player-expiry', 'creature-effect-cleanup', 'equipment-weight-effect', 'health-effect', 'creature-melee', 'creature-template-melee') else turn_result if operation == 'turn' else cpu.reg_read(UC_X86_REG_AX)
-    if operation in ('level-enter','construct-fixed-state','rune-begin'): result = 0  # 0494 is void; its final refresh return is incidental.
+    result = 0 if operation in ('player-run', 'player-disarm', 'player-door', 'queued-door', 'queued-movement', 'player-wait', 'health-rest', 'mana-rest', 'spell-phase-door', 'spell-immediate', 'spell-magic-arrow', 'spell-sleep-monster', 'spell-slow-monster', 'spell-haste-monster', 'spell-fireball', 'spell-ball-lightning', 'spell-cold-ball', 'spell-teleport-away', 'spell-clone-monster', 'spell-transmogrify', 'item-use', 'item-use-selection', 'player-expiry', 'creature-effect-cleanup', 'equipment-weight-effect', 'health-effect', 'creature-melee', 'creature-template-melee') else turn_result if operation == 'turn' else cpu.reg_read(UC_X86_REG_AX)
+    if operation in ('level-enter','construct-fixed-state','rune-begin','normal-paint'): result = 0  # Void routines; final presentation return is incidental.
     if operation == 'item-use-command':result=whole_initial_result
     if operation in ('equipment-transfer', 'item-name'): result = 0
     if operation in ('container-open', 'container-take', 'item-drop', 'free-hand'): result = 0
@@ -2067,6 +2225,10 @@ def step(request):
     if operation=='quantity-select':result=quantity_dialog.get('restoreResult',quantity_dialog['result'] or 0)
     result_data = dict(state=output, result=result, messages=messages, randomDraws=draws,
                 nativeCacheFileOperations=cache_file_operations,
+                nativeUpdateWindowCalls=update_window_calls,
+                nativePaintEvents=paint.events if paint is not None else [],
+                nativePaintSeenSites=paint_seen_sites,
+                nativePaintPendingRegions=({str(hwnd):regions for hwnd,regions in paint.dirty.items() if regions} if paint is not None else {}),
                 storyPages=story_pages,
                 postedMessages=posted_messages,
                 nativeVisibilityCalls=visibility_calls, nativeActorRefreshCalls=refresh_calls, nativeDrawingCalls=drawing_calls,
@@ -2099,6 +2261,20 @@ def step(request):
     if operation=='player-disarm':
         result_data['disarmTarget']=disarm_default
         result_data['oracleContract']='whole-native-1038:04a4-disarm-36-35-15'
+    if operation in ('player-run','queued-movement'):
+        result_data['paintContract']=dict(nativeEntry='1040:0392 USER.UpdateWindow ->10a0:03aa(mode0)',
+            actualPainter=paint is not None,explicitHostContext=paint is not None,
+            hostBindings=dict(mainWindow=struct.unpack_from('<H',data,0x4eae)[0],cachedCompatibleDcs=list(struct.unpack_from('<2H',data,0x413c))),
+            scope=('actual original normal painter/137e/1106/08c4; real API dirty-region tracking; successful abstract GDI, no pixels or automatic browser dirty-region provenance'
+                   if paint is not None else 'legacy headless UpdateWindow counter only; no native WM_PAINT or actor-seen proof'))
+    if operation=='normal-paint':
+        result_data['paintContract']=dict(nativeEntry='10a0:03aa(mode0,HWND)',actualPainter=True,explicitHostContext=True,
+            dispatch='raw-WM_PAINT-even-empty-rcPaint',wholeNativeCommand=False,
+            scope='original normal painter/137e/1106/08c4; registered actor refresh after empty tile rectangle; successful abstract GDI, no pixels or automatic browser paint provenance')
+    if operation in ('player-run','queued-movement','normal-paint'):
+        result_data['paintContract']['tierCDataRanges']=([dict(start=0x5b4,endExclusive=0x5b6,
+            justification='brush-origin latch only: sole read10a0:0a82 gates13de/137e beforeFillRect; writes13cd/2a1b; actor flags,05b2,4104,RNG remain strict')]
+            if paint is not None and paint.events else [])
     if operation=='equipment-transfer':
         result_data['oracleContract']='native-only-equipment-setup-composition'
     if operation=='spell-immediate' and request['input']['index']==17:

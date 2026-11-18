@@ -86,6 +86,18 @@ window_callbacks = []
 window_story_requests = []
 window_message_boxes = []
 window_callback_return = 0xfff00
+window_load_host_observing = False
+window_load_viewport_return = None
+window_load_viewport_calls = []
+
+def window_host_snapshot():
+    def words(*offsets):
+        return [struct.unpack('<H', cpu.mem_read(data + offset, 2))[0] for offset in offsets]
+    return {'viewportSize': words(0x495e, 0x4d68), 'clientSize': words(0x412c, 0x412e),
+            'origin': words(0x3d84, 0x4be8), 'end': words(0x4dde, 0x3cf6),
+            'margins': words(0x336, 0x334), 'centers': words(0x33a, 0x338),
+            'hero': list(reversed(cpu.mem_read(data + 0x4d1c, 2))),
+            'mapSize': words(0x482, 0x480)}
 load_reads = []
 load_read_destinations = []
 cache_file_reads = []
@@ -429,6 +441,17 @@ def global_memory_summary():
 def native_hook(cpu, address, size, user):
     global position, stream, stop_reason, load_stop_reason, resave_stop_reason, phase, writer_pass, next_generated_cache_token
     global page15_save_boundary, page15_writer_return
+    global window_load_viewport_return
+    if window_contract and window_load_host_observing:
+        if address == segments[8]['address'] + 0x0444:
+            sp = cpu.reg_read(UC_X86_REG_SP)
+            ip, cs, mode, x, y = struct.unpack('<5H', cpu.mem_read(data + sp, 10))
+            window_load_viewport_return = (cs << 4) + ip
+            window_load_viewport_calls.append({'entry': window_host_snapshot(), 'arguments': [mode, x, y],
+                                               'callerReturn': {'cs': cs, 'ip': ip}})
+        elif address == window_load_viewport_return:
+            window_load_viewport_calls[-1]['returned'] = window_host_snapshot()
+            window_load_viewport_return = None
     if window_contract and address == window_callback_return:
         continuation = window_callbacks[-1]
         if continuation['messages']:
@@ -918,9 +941,40 @@ if window_contract:
     file_positions.clear(); phase = 'load'
     load_dimensions = specification.get('loadDimensions', dimensions)
     cpu.mem_write(data + 0x4128, struct.pack('<2H', *load_dimensions))
+    load_host = specification.get('loadHostContext')
+    if load_host is not None:
+        if not isinstance(load_host, dict) or not {'viewportSize', 'clientSize'} <= set(load_host) or set(load_host) - {'viewportSize', 'clientSize', 'origin', 'margins', 'centers'}:
+            raise ValueError('loadHostContext requires viewportSize and clientSize')
+        for name, offsets, maximum in (('viewportSize', (0x495e, 0x4d68), 64),
+                                       ('clientSize', (0x412c, 0x412e), 32767)):
+            values = load_host[name]
+            if not isinstance(values, list) or len(values) != 2 or any(type(value) is not int or not 0 < value <= maximum for value in values):
+                raise ValueError('Invalid pre-load host ' + name)
+            for offset, value in zip(offsets, values):
+                cpu.mem_write(data + offset, struct.pack('<H', value))
+        for name, offsets in (('origin', (0x3d84, 0x4be8)), ('margins', (0x336, 0x334)), ('centers', (0x33a, 0x338))):
+            if name not in load_host:
+                continue
+            values = load_host[name]
+            if not isinstance(values, list) or len(values) != 2 or any(type(value) is not int or not 0 <= value <= 64 for value in values):
+                raise ValueError('Invalid pre-load host ' + name)
+            for offset, value in zip(offsets, values):
+                cpu.mem_write(data + offset, struct.pack('<H', value))
+        if 'origin' in load_host:
+            ends = [origin + size for origin, size in zip(load_host['origin'], load_host['viewportSize'])]
+            if any(end > 64 for end in ends):
+                raise ValueError('Pre-load host viewport extends beyond64 logical cells')
+            for offset, value in zip((0x4dde, 0x3cf6), ends):
+                cpu.mem_write(data + offset, struct.pack('<H', value))
+    load_host_before = window_host_snapshot()
     cpu.mem_write(data + 0x4eb6, b'\0')
-    call(23, 0x0ba6, [])
+    window_load_host_observing = True
+    try:
+        call(23, 0x0ba6, [])
+    finally:
+        window_load_host_observing = False
     assert cpu.reg_read(UC_X86_REG_AX) == 1 and load_stop_reason is None
+    load_host_after = window_host_snapshot()
     after_load_before_inventory = window_snapshot()
     if specification.get('openInventoryAfterLoad', False):
         # Native load creates windows before the active cache. Ordinary command33
@@ -1067,6 +1121,8 @@ if window_contract:
         if disk_token and f'CW{disk_token:04X}.TMP' in virtual_files:
             retained_caches['disk'][str(disk_token)] = bytes(virtual_files[f'CW{disk_token:04X}.TMP']).hex()
     print(json.dumps({'specification': specification, 'windowBlock': native_block.hex(), 'before': before,
+                      'loadHostBefore': load_host_before, 'loadHostAfter': load_host_after,
+                      'loadViewportCalls': window_load_viewport_calls,
                       'after': after, 'inventoryBefore': before_inventory, 'inventoryAfter': after_inventory,
                       'afterLoadBeforeInventory': after_load_before_inventory,
                       'groundOwnerAfterLoad': ground_owner, 'groundViewsAfterLoad': loaded_ground_views, 'selections': selections,

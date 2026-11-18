@@ -31,7 +31,7 @@ internal static class EntityMeleeActions
     // `charge` is the native first argument, adding the scaled delay and the0x4d28 ten-point spend after the hits.
     // Native1090:1e62 uses template0x1b for its single-miss text;1090:2044 uses the descriptor-specific template.
     public static void Execute(byte[] data, ItemStore items, byte[] entity, NeImage image, List<string> messages,
-        ReadOnlySpan<byte> descriptor, bool charge, bool genericMissText = false)
+        ReadOnlySpan<byte> descriptor, bool charge, bool genericMissText = false, Action? headingChanged = null)
     {
         if (descriptor.Length != 4) throw new ArgumentException("Expected a complete four-byte attack descriptor.", nameof(descriptor));
         byte flags = descriptor[0], kind = descriptor[1], hitByte = descriptor[2], damageByte = descriptor[3];
@@ -220,12 +220,16 @@ internal static class EntityMeleeActions
         if (charge)
         {
             ItemStore.Put32(entity, 14, unchecked(ItemStore.Read32(entity, 14) + ActionCostRules.ScaleEntity(50, entity[7], entity[6])));
-            data[0x4d28] = unchecked((byte)(data[0x4d28] - 10));
         }
+        //2044 spends before its heading tail;1e62 spends after its invalidation.
+        if (charge && !genericMissText) data[0x4d28] = unchecked((byte)(data[0x4d28] - 10));
+        byte previousHeading = entity[21];
         int dx = Math.Clamp(data[0x4d1d] - entity[23] + 3, 0, 6), dy = Math.Clamp(data[0x4d1c] - entity[22] + 3, 0, 6);
         entity[21] = code[0x627 + dy * 7 + dx];
+        if (entity[21] != previousHeading) headingChanged?.Invoke(); //1090:21a3 or1fc2, with their distinct spend order.
+        if (charge && genericMissText) data[0x4d28] = unchecked((byte)(data[0x4d28] - 10));
     }
-    public static void Run(byte[] data, ItemStore items, byte[] entity, NeImage image, List<string> messages)
+    public static void Run(byte[] data, ItemStore items, byte[] entity, NeImage image, List<string> messages, Action? headingChanged = null)
     {
         RequireSupported(data, entity, image);
         int entries = entity[18];
@@ -236,11 +240,11 @@ internal static class EntityMeleeActions
             entity[19]++; if (entity[19] == entries) entity[19] = 0;
             int offset = 34 + entity[19] * 4;
             entity.AsSpan(offset, 4).CopyTo(descriptor);
-            Execute(data, items, entity, image, messages, descriptor, action == actions - 1);
+            Execute(data, items, entity, image, messages, descriptor, action == actions - 1, headingChanged: headingChanged);
         }
     }
 
-    public static void RunSpecial(byte[] data, ItemStore items, byte[] entity, NeImage image, List<string> messages)
+    public static void RunSpecial(byte[] data, ItemStore items, byte[] entity, NeImage image, List<string> messages, Action? beforeRangedAnimation = null, Action? headingChanged = null)
     {
         RequireSupported(data, entity, image);
         for (int i = 0; i < entity[18]; i++)
@@ -248,7 +252,9 @@ internal static class EntityMeleeActions
             int offset = 34 + i * 4;
             if ((entity[offset + 1] & 1) != 0)
             {
-                Execute(data, items, entity, image, messages, entity.AsSpan(offset, 4), true, genericMissText: true);
+                ItemStore.Put(data, 0x330, 0); //1090:1e62 clears repeat before entering animation.
+                if ((entity[offset + 3] & 15) != 0) beforeRangedAnimation?.Invoke(); //1090:1ed3, once before first hit.
+                Execute(data, items, entity, image, messages, entity.AsSpan(offset, 4), true, genericMissText: true, headingChanged: headingChanged);
                 return;
             }
         }

@@ -8,10 +8,12 @@
       "nativeAddress": "0bb0",
       "routine": "WorldScheduler",
       "entryPoints": [
-        "1058:0bb0"
+        "1058:0bb0",
+        "1038:04a4 continuous movement dispatcher"
       ],
       "callers": [
-        "LevelWorld.AdvanceTurns"
+        "LevelWorld.AdvanceTurns",
+        "OpeningGameSession.Run"
       ],
       "status": "stub",
       "dependencies": [
@@ -102,7 +104,15 @@
         "analysis/recovery/episode-1-public-level6-kobold-lethal-move.json.gz",
         "analysis/check_dungeon_entry_http.py",
         "analysis/check_play_controls.cjs",
-        "analysis/check_public_chapters.py"
+        "analysis/check_public_chapters.py",
+        "Runtime/WorldScheduler.cs",
+        "Game/RunningRules.cs",
+        "Game/EntityPeriodicRules.cs",
+        "Recovery/RunningSelfTest.cs",
+        "evidence/ghidra/episode-1-dungeon/1038_04a4-FUN_1038_04a4.asm",
+        "evidence/ghidra/episode-1-dungeon/1038_0000-FUN_1038_0000.asm",
+        "evidence/ghidra/episode-1-position-time/1058_0ff6-FUN_1058_0ff6.asm",
+        "evidence/ghidra/episode-1-rest-trace/1008_2242-FUN_1008_2242.asm"
       ],
       "owningTests": [
         "SchedulerCompleteSelfTest",
@@ -111,7 +121,10 @@
         "OpeningSessionSelfTest",
         "analysis/test_recovery_gates.py",
         "ApplicationSaveSelfTest",
-        "SchedulerTurnSelfTest"
+        "SchedulerTurnSelfTest",
+        "RunningSelfTest",
+        "analysis/check_play_controls.cjs",
+        "analysis/check_public_chapters.py"
       ],
       "missingOperations": [
         "1058:0bb0 calendar callback inventory and ordering across all reachable mixed world/player/timed-effect queue combinations; reserved due-creature strata, 48 mixed expiry callback/queue-promotion comparisons, and the new four-case two-due-actor order matrix cover only selected combinations.",
@@ -207,14 +220,16 @@
         "A public Heal Minor Wounds final-animation death is now checked from the exact state after animation frame0 and before the finish callback. The recovered Heal Minor Wounds arithmetic is applied to that state, then native and managed 1058:0bb0 50-unit turns match the live public post-death gameplay bytes, logical records, allocator and ordered 7 RNG draws; the attack messages match as well. This closes that observed state and callback order. Other spell-animation/due-actor/effect combinations remain unverified; no route or seed admission was added.",
         "2026-11-11 public Level6 Search death comparison: native `1020:04a4` returns AX=1 for consumed action42 while the managed HTTP step exposes no corresponding integer and reports placeholder0. The HTTP comparator now excludes only this unused dispatcher result for `player-search`; it still compares messages, ordered RNG, complete gameplay bytes, logical records, allocator and public post-state. Replaying the same fixed-clock Shield build matched the poison death with79 ordered draws. This is a harness result-field difference, not a gameplay mismatch or missing native operation.",
         "Resolved 2026-11-12 public stair comparison harness defect: local payload allocation began at nextHandle+2, so later DS:handle table writes overlapped payload bytes and corrupted the player inventory. Payloads now start at least 0x1000 above nextHandle, and a guard refuses before overlap. The same saved public pre-stair state now matches native, managed and HTTP state with507 ordered RNG draws. This was a harness bug, separate from the genuine 1058:0bb0 mixed scheduler callback-ordering limitation recorded in missingOperations.",
-        "2026-11-17: native-only construct-fixed-state now executes fresh1008:3194..32f7,1050:0000 and0494 with explicit attributes/difficulty/RNG/offset clock. Direct126 is compared through the actual070a tuple. Virtual native temporary-file create/write/close/delete executes real cache serialization; FILE close now releases its mode byte. The reserved24 input specifications remain unchanged:14 independent validations,3 regression confirmations after exposed Search return failures,7 named setup limitations. Native0bb0 snapshots0508 before player/world expiry then compares its live value; WorldScheduler now refreshes QueueRevision after callbacks, restoring the existing Search interruption path without caller text injection. Existing bitmap0/1234 normalization is symmetric within the same bounded handle array, other values remain strict. No general promotion, new production admission or runtime fixture lookup."
+        "2026-11-17: native-only construct-fixed-state now executes fresh1008:3194..32f7,1050:0000 and0494 with explicit attributes/difficulty/RNG/offset clock. Direct126 is compared through the actual070a tuple. Virtual native temporary-file create/write/close/delete executes real cache serialization; FILE close now releases its mode byte. The reserved24 input specifications remain unchanged:14 independent validations,3 regression confirmations after exposed Search return failures,7 named setup limitations. Native0bb0 snapshots0508 before player/world expiry then compares its live value; WorldScheduler now refreshes QueueRevision after callbacks, restoring the existing Search interruption path without caller text injection. Existing bitmap0/1234 normalization is symmetric within the same bounded handle array, other values remain strict. No general promotion, new production admission or runtime fixture lookup.",
+        "Run scrolling-painter integration remains unverified: native1040:0000 calls USER.UpdateWindow after viewport3d84/4be8 changes and no destination event. Native whole-step harness currently shims UpdateWindow without dispatching WM_PAINT; managed movement updates viewport but final browserScene paints only after the complete Run. Native10a0:0000/03aa ->1106/0868/08c4 may set or clear actor+0b bit1 during synchronous paint, which can affect later AI and is NOT incidental/TierC. Current Run actor comparisons use unchanged full viewport and do not prove scrolling/seen interleavings. Recover this exact painter gameplay boundary separately; no guard or mask was added to conceal it."
       ],
       "notes": [
         "2026-11-10 harness gate checkpoint at 430965a4: Release build, managed all suite, native turn driver, validator all, fresh-process public save restart, and clean published distribution passed. The clean-start reservation remains validated once at 12/12 prepared states and 96/96 actions; this checkpoint did not rerun it. The unresolved native scheduler operation and combinations listed above remain open.",
         "2026-11-10 checkpoint at 139ddf45: Release build passed with 0 warnings/errors; managed all passed 232 groups in 209.481s; standalone native driver passed 176 tests in 201.640s with the already-consumed reservation skipped; recovery all passed in 426.159s under the 593.94s budget, including fresh-process dungeon and Part One story saves and clean distribution. The frozen clean-start reservation remains 12/12 states and 96/96 actions, zero mismatches, one expected-unreachable map classified and compared; its 16 historical attempts were unchanged and it was not replayed. A public visible-UI route entered area 2 from town, reached area 3 via the down-stair control, and entered the next floor with 9/12 health; this is early unseeded progress, not campaign completion or native differential evidence.",
         "2026-11-11 public campaign continuation confirmed an unvalidated composite cast/death: refreshing Shield during the parchment-return route at area3 position(8,6) yielded due Giant Rat and Goblin callbacks that killed the character during the cast. No native replay was made. The exact missing operation is 10a8:01e0 case5 -> 10a8:0e90 cast-frame continuation interleaved with 1058:0bb0 scheduler callback ordering; do not treat this route attempt as parity evidence.",
         "2026-11-11 clean-start harness verification at f9279264: CheckCleanStartDungeonRoundTrip and CreateCleanStartFloorSession inject FixedClock(1993-08-07 14:22:09 UTC), managed clean-start-state calls the fixed-clock factory, and native construct-dungeon receives an explicit seed without sampling wall time. The same-seed regression compares player data, map, item records and map-object records across two distinct caller clocks. Frozen 12-case reservation inputs and classifications remain unchanged at 12/12 cases and 96/96 comparisons; the two already-recorded post-fix passes were verified in history and no third run was made. Release build passed with 0 warnings/errors; managed all passed 232 groups in 204.726s; standalone native driver passed 182 tests in 205.185s with the consumed reservation skipped; aggregate recovery all passed in 446.599s under its 593.94s budget, including fresh-process disk save/load and clean distribution. A fresh difficulty0 public HTTP route acquired the Level6 parchment then died to a Kobold during stair return; native, managed and public state matched with 2 ordered RNG draws. This is a valid death, not a completed campaign. Browser IAB and Playwright transports were unavailable. Full campaigns, all-difficulty endings, and semantic admission/runtime-fixture audit remain open.",
-        "2026-11-18: public Wait action0x28/40 now follows1038:068a..0697, raw50 stop-on-activity scheduler units independent of movement speed. Space/dot and visible button use existing HTTP Move input. Strict native/managed comparisons cover all4 difficulties at3 speed ratios and3 successive waits from the existing actorful healing-interrupt input; no new fixture or reservation. Browser DOM keys and new-character HTTP Wait\u2192town\u2192save/reload are checked. This does not generalize the remaining scheduler combinations or native repeated-run lifecycle."
+        "2026-11-18: public Wait action0x28/40 now follows1038:068a..0697, raw50 stop-on-activity scheduler units independent of movement speed. Space/dot and visible button use existing HTTP Move input. Strict native/managed comparisons cover all4 difficulties at3 speed ratios and3 successive waits from the existing actorful healing-interrupt input; no new fixture or reservation. Browser DOM keys and new-character HTTP Wait\u2192town\u2192save/reload are checked. This does not generalize the remaining scheduler combinations or native repeated-run lifecycle.",
+        "2026-11-18 bounded trueRun1038:0000 uppercase direction->0330/0332=1->1038:04a4 is now public. Session immutable caller cursor preserves retainedSI vs load/clear032c after each native action, threads liveRepeat through existingPlayerStepRules, and resumes after existingXP/calendar/encounter tails without replaying move/time. Run defers automatic queued input with a separately checkpointed flag, not IsItemCommandInput; existing dispatcher optional single-action leaf preserves caller boundaries and existing repeat refusal. Shared EntityPeriodicRules.HasActiveObject1058:0ff6 adapter is used by scheduler and Run, not rest LOS scan. Actual shipped initialDS00b2=1 and1008:2242 CS21da/2349..236d proves StopRunningOnSpecialSites default1; explicitINI override loading remains outside this packet. Whole native development cases cover corridors, boundaries, room transitions, special option0/1, actors, queued39, ordered notices, pending/completedXP, and duepoisondeath. Native phase4 retainsSI and advances corpse to wall; only ownedinternalRun bypasses publicdead-input refusal to match that exact operation. StagedRNG diagnostic reuses the command buffer without extra draws; completed trace publishes once. RunningSelfTest proves pending invalid-input/save guards, actualmissingworldIdentify refusal atomic rollback, same-session retry and save restore. Prepared HTTP normal/XP completion and fresh-process save/load plus DOMRun/uppercase/Shiftstairs/search controls are component evidence, not campaign/general-calendar completion. No new fixture, masks, corpus replay, seed/hash/position/move admission or campaign-controller change; no parent status promotion."
       ]
     },
     {
@@ -8040,6 +8055,59 @@
         "Existing1088:0b70 trap admission refuses a synthetic town-floor trap after critical Disarm failure; retained atomic refusal regression. Shipped fixed-floor8 critical paths are compared separately; no guard was removed."
       ],
       "notes": "Whole native1038:04a4 setup/resolve/cancel compared on finite development branches with strict gameplay, record and ordered-RNG equality; no held-out/general promotion. UI uses existing browser map targeting. Shared MoveCore now publishes leading trap/map notices once so outer queued callers retain them. Clean5cf66d34 canonical all validation passed448.172s/900s, source/assemblies unchanged, including public Disarm/Free Hand/Wait persistence and prepared ending. This validates the stated partial implementation and its owning tests; no generality promotion or new campaign/held-out claim."
+    },
+    {
+      "id": "e1-run-scroll-paint",
+      "nativeSegment": "10a0",
+      "nativeAddress": "03aa",
+      "routine": "Synchronous movement and ranged-animation normal-paint gameplay continuation",
+      "entryPoints": [
+        "1040:0392 -> USER.UpdateWindow ->10a0:0000/03aa",
+        "1090:1ed3 and1090:0ea3 ->10a0:1cc2 ->USER.UpdateWindow at1cdf"
+      ],
+      "callers": [
+        "OpeningGameSession.Run",
+        "OpeningGameSession.MoveCore",
+        "EntityMeleeActions.RunSpecial",
+        "EntityHandlerRules.RunManticore"
+      ],
+      "status": "stub",
+      "dependencies": [
+        "e1-calendar",
+        "e1-player-movement-post-action-event-order"
+      ],
+      "evidenceReferences": [
+        "evidence/ghidra/episode-1-movement/1040_0000-FUN_1040_0000.c",
+        "evidence/ghidra/episode-1-rendering/10a0_03aa-FUN_10a0_03aa.c",
+        "evidence/ghidra/episode-1-rendering/10a0_1106-FUN_10a0_1106.c",
+        "evidence/ghidra/episode-1-objects/10a0_08c4-FUN_10a0_08c4.c",
+        "Runtime/LiveTileGraphics.cs",
+        "Runtime/LiveSceneGraphics.cs",
+        "Recovery/RunningSelfTest.cs",
+        "analysis/test_turn_driver.py",
+        "analysis/recovery/episode-1-normal-paint-tier-c.md",
+        "evidence/ghidra/episode-1-entity-hrungnir/1090_1e62-FUN_1090_1e62.asm",
+        "evidence/ghidra/episode-1-entity-movement/10a0_1cc2-FUN_10a0_1cc2.asm",
+        "evidence/ghidra/episode-1-entity-handlers/1090_0d76-FUN_1090_0d76.asm"
+      ],
+      "owningTests": [
+        "RunningSelfTest",
+        "analysis/test_turn_driver.py"
+      ],
+      "missingOperations": [
+        "1000:0d30 phase-specific non-normal synchronous window dispatch: phase4/5 ->1008:18b8 or phase4/6 ->1008:1b94 and death-tail1008:35b8; phase2 default-window and phase7 painter. Failed/uninitialized native1058:1e92 compatible-DC acquisition and unknown imported host dirty provenance remain unrecovered contexts."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": "working-tree",
+      "knownDivergences": [
+        "Normal phase1 scrolling Run uses a persistent host dirty region established FULL by original startup/load invalidations. Move and Scene share the same semantic paint boundary; Scene in other phases projects read-only and retains dirty. Unknown host, non-normal synchronous painter and uninitialized raw DC resources refuse explicitly and atomically. No viewport is expanded to avoid painting.",
+        "Recovered10a0:03aa dirty known-map tile pass and1106 complete registered actor pass preserve actual map-actor identity, visible seen OR, invisible seen clear and post-EndPaint tile invalidation. Native whole repeated-scroll Run then subsequent1418 AI matches actor state, regions, messages and ordered RNG; XP pause/resume is independently compared. This is finite development evidence, not held-out/general promotion.",
+        "TierC paint-only05b4..05b5 brush-origin latch is excluded from comparison: sole direct read10a0:0a82 gates13de/137e origin reset beforeFillRect; writes13cd/2a1b. Bounded original CODE direct-reference scan establishes rendering-only consumers; no arbitrary-alias proof claimed.05b2,4104, actor flags, records, clocks and RNG remain strict.",
+        "Native0ba6 retains declared host geometry before0444 conditional recenter; four same-save host contexts cover default, stale bounds, recenter and already-visible. Production uses that shared PositionRules path and preserves host geometry.",
+        "Recovered ranged-animation prepaint10a0:1cdf B6 gate and literal NULL HWND behavior: production virtual host owns successful resources, raw NULL cannot dispatch. Default odd-descriptor and Manticore callers reuse Session normal paint once before first hit; Glob descriptor never acquires this callback. Default1090:1e62 tail preserves clock charge, changed heading plus visible1326 invalidation at1fc2, then4d28 spend.",
+        "Actual-host Manticore regression exposed shared1090:2044 heading invalidation at21a3. All production ordinary, special and stack-descriptor attacks now queue the native visible-heading redraw;2044 spends4d28 before its heading tail,1e62 after1fc2. Actual retained0444 end fields are supplied by ordinary movement, trap/Phase Door relocation and floor entry as well as load; unchanged bounds are not normalized."
+      ],
+      "notes": "Partial operation entry retained honestly: successful normal semantic paint and persistent host lifetime recovered; non-normal synchronous painters and resource failure remain explicit named limitations. Native original instructions execute using declared host resources/regions, never expected-output metadata."
     }
   ]
 }

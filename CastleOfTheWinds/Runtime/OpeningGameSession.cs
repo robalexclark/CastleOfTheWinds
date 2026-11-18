@@ -97,6 +97,77 @@ public sealed partial class OpeningGameSession
         (ushort Count, ushort First)[] Pages, string[] Messages, bool Parchment, bool ImmediateExecuted, bool TargetProduced,
         CastingView? PendingTarget, bool KeepMessages = false);
 
+    sealed record RunCursor(ushort Action, bool AfterDispatch, string[] Messages);
+    RunCursor? running;
+    sealed record PaintHost(int[] Client, int[][] Dirty, bool VirtualResources);
+    PaintHost? paintHost;
+    readonly List<object> paintEvents = [];
+    internal IReadOnlyList<object> PaintEvents => paintEvents.ToArray();
+    internal object PaintPendingRegions => paintHost is { Dirty.Length: > 0 } host
+        ? new Dictionary<string,object> { [Word(0x4eae).ToString()] = host.Dirty }
+        : new Dictionary<string,object>();
+    internal void ConfigurePaintHost(int[] client, int[][] dirty, bool virtualResources = false)
+    {
+        if (client.Length != 4 || client[0] != 0 || client[1] != 0 || client[2] <= 0 || client[3] <= 0 || client.Any(value=>value is < short.MinValue or > short.MaxValue))
+            throw new ArgumentException("Expected an origin-based signed Win16 client rectangle.");
+        if (!virtualResources && Word(0x4eae) == 0) throw new ArgumentException("Native UpdateWindow paint context requires a bound non-null main HWND.");
+        foreach (int[] rectangle in dirty)
+            if (rectangle.Length != 4 || rectangle.Any(value=>value is < short.MinValue or > short.MaxValue)) throw new ArgumentException("Expected signed Win16 dirty rectangles.");
+        paintHost = new(client.ToArray(), [], virtualResources);
+        foreach (int[] rectangle in dirty) InvalidatePaint(rectangle);
+    }
+    void InitializePaintHost()
+    {
+        // Native new-game/load ends with full invalidation; the port owns a logical
+        // client matching its declared viewport and two successful software DCs.
+        ConfigurePaintHost([0,0,Word(0x495e)*32,Word(0x4d68)*32],[],virtualResources:true);
+        InvalidatePaint(null);
+    }
+    static int[]? ClipPaint(int[] rectangle, int[] client)
+    {
+        int left=Math.Max(rectangle[0],client[0]),top=Math.Max(rectangle[1],client[1]),right=Math.Min(rectangle[2],client[2]),bottom=Math.Min(rectangle[3],client[3]);
+        return left < right && top < bottom ? [left,top,right,bottom] : null;
+    }
+    void InvalidatePaint(int[]? rectangle)
+    {
+        if (paintHost is not { } host) return;
+        if (ClipPaint(rectangle ?? host.Client,host.Client) is { } clipped)
+            paintHost = host with { Dirty = [.. host.Dirty,clipped] };
+    }
+    void InvalidatePaintTile(MapPosition point)
+        => InvalidatePaint([(point.X-Word(0x3d84))*32,(point.Y-Word(0x4be8))*32,(point.X-Word(0x3d84)+1)*32,(point.Y-Word(0x4be8)+1)*32]);
+    void ScrollPaint(int dx, int dy)
+    {
+        if (paintHost is not { } host || dx == 0 && dy == 0) return;
+        paintHost = host with { Dirty = [] };
+        foreach (int[] r in host.Dirty) InvalidatePaint([r[0]+dx,r[1]+dy,r[2]+dx,r[3]+dy]);
+        int[] c=host.Client;
+        if (dx > 0) InvalidatePaint([c[0],c[1],Math.Min(c[2],c[0]+dx),c[3]]);
+        else if (dx < 0) InvalidatePaint([Math.Max(c[0],c[2]+dx),c[1],c[2],c[3]]);
+        if (dy > 0) InvalidatePaint([c[0],c[1],c[2],Math.Min(c[3],c[1]+dy)]);
+        else if (dy < 0) InvalidatePaint([c[0],Math.Max(c[1],c[3]+dy),c[2],c[3]]);
+    }
+    void PaintBeforeRangedAnimation()
+    {
+        // Original10a0:1cd1/1cdf: animation option then literal UpdateWindow(main HWND).
+        // A software production host owns equivalent resources; raw NULL HWND cannot dispatch.
+        if (Word(0xb6) != 0 && (paintHost?.VirtualResources == true || Word(0x4eae) != 0)) PaintWindow();
+    }
+    void PaintWindow()
+    {
+        if (paintHost is not { } host)
+            throw new NotSupportedException("Native10a0:03aa synchronous scrolling paint requires declared host dirty-region provenance."); // recovery-guard: e1-run-scroll-paint
+        if (host.Dirty.Length == 0) return;
+        if (Data[0x4eb6] != 1)
+            throw new NotSupportedException($"Native1000:0d30 synchronous paint for phase{Data[0x4eb6]} requires its phase-specific painter."); // recovery-guard: e1-run-scroll-paint
+        if (!host.VirtualResources) LiveSceneGraphics.RequireNativePaintResources(world.Player.Data);
+        int[] dirty=[host.Dirty.Min(r=>r[0]),host.Dirty.Min(r=>r[1]),host.Dirty.Max(r=>r[2]),host.Dirty.Max(r=>r[3])];
+        paintHost=host with { Dirty=[] }; // BeginPaint validates, then1106 may invalidate anew after EndPaint.
+        liveGraphics.ApplyNormalPaintGameplay(world,items,dirty[0],dirty[1],dirty[2],dirty[3],(l,t,r,b)=>InvalidatePaint([l,t,r,b]));
+        if (!host.VirtualResources) paintEvents.Add(new { hwnd=Word(0x4eae),dirtyRect=dirty,viewport=new[]{Word(0x3d84),Word(0x4be8)},mode=0 });
+    }
+
+
     ProjectileAnimation? projectile;
     int animationStart;
     Guid? completedCast;
@@ -125,6 +196,7 @@ public sealed partial class OpeningGameSession
     }
     void RequireInput()
     {
+        if (running is not null) throw new NotSupportedException("Finish the running command before continuing."); // recovery-guard: e1-calendar
         if (partOneEndingPhase is not null) throw new NotSupportedException("Resolve the Part One ending before continuing.");
         if (casting is not null) throw new NotSupportedException("Finish casting before continuing.");
         if (disarming is not null) throw new NotSupportedException("Finish the native1040:0bf2 Disarm target selection before continuing."); // recovery-guard: e1-disarm-trap
@@ -149,7 +221,7 @@ public sealed partial class OpeningGameSession
     internal void RestoreFreeObjectRecord(byte[] record) => levels.RestoreFreeObjectRecord(record);
     internal void ConfigureScheduledQueueAllocationOutcome(Func<bool,int,bool> outcome) => items.ScheduledQueueAllocationOutcome = outcome;
     internal ushort NextHandle => items.NextHandle;
-    internal IReadOnlyList<(uint Before, ushort Bound, RandomStep Result)> PendingItemDraws => itemCommandDraws?.ToArray() ?? [];
+    internal IReadOnlyList<(uint Before, ushort Bound, RandomStep Result)> PendingCommandDraws => itemCommandDraws?.ToArray() ?? [];
     internal IReadOnlyList<string> Messages => levels.Messages;
     internal Span<byte> MapObject(byte index) => world.MapObjects[index];
     Span<byte> Map => world.Player.Data.AsSpan(0xce2, world.Height * 64 * 3);
@@ -160,6 +232,7 @@ public sealed partial class OpeningGameSession
         StartupTimeZone? startupTimeZone = null, TimeProvider? animationTimeProvider = null)
         : this(image, CreateInitial(image, attributes, startingSpell), female, timeProvider, startupTimeZone, animationTimeProvider: animationTimeProvider)
     {
+        InitializePaintHost();
         items.CreditAdmittedQuantity(0, 1500);
         ItemStore.Put32(world.Player.Data, 0x4eb2, randomSeed);
         var learned = StartingSpellRecovery.ReadLearnedSlots(image);
@@ -180,7 +253,7 @@ public sealed partial class OpeningGameSession
         levels = new(initial, items, image, objectHandles, readLocalClock: () => this.timeProvider.GetLocalNow().DateTime,
             presentStory: PresentStoryWindow, startupTimeZone: startupTimeZone ?? StartupClockRules.CompiledDefault,
             presentMessageBox: PresentMessageBox, beginTargetSpell: BeginWorldEffectTarget, dispatchQueuedMovement: DispatchQueuedMovement,
-            readAnimationClock: EffectAnimationClock, finishInventoryHost: FinishInventoryHost);
+            readAnimationClock: EffectAnimationClock, finishInventoryHost: FinishInventoryHost, invalidateTile:InvalidatePaintTile, invalidateMap:()=>InvalidatePaint(null), beforeRangedAnimation:PaintBeforeRangedAnimation);
         liveGraphics = new(image);
         itemDefinitions = ItemDataRecovery.ReadBuilderSegment(image); spellDefinitions = StartingSpellRecovery.ReadTable(image); titleIds = ShopDataRecovery.ReadTitleIds(image);
         shopDefinitions = image.Data(image.Segments[17]);
@@ -217,6 +290,7 @@ public sealed partial class OpeningGameSession
         if (restored.RandomState is uint savedRandomState) ItemStore.Put32(session.Data, 0x4eb2, savedRandomState);
         if (restored.StoryFlags is byte storyFlags) session.Data[0x4eb7] = storyFlags;
         session.levels.RestoreApplicationSave((byte)level, restored.CachePayloads[(byte)level], restored.MemoryCaches, restored.DiskCaches);
+        session.InitializePaintHost();
         session.RestoreInventoryWindows(restored.Windows);
         if (Word(session.Data, 0x32c) == 0x29)
         {
@@ -253,7 +327,7 @@ public sealed partial class OpeningGameSession
     public bool Supports(ushort action) => Supports(action, false);
     bool Supports(ushort action, bool queuedMovement)
     {
-        if (partOneEndingPhase is not null || churchOpen || bankDeposit is not null || junkSale is not null || purchase is not null || quantitySelection is not null || !queuedMovement && casting is not null || story is not null && !(queuedMovement && levels.IsItemCommandInput) || merchantIdentification is not null || levels.HasSpellChoice || world.Player.Data[0x4eb6] == 4 || action is not (>= 1 and <= 10 or >= 43 and <= 50)) return false;
+        if (partOneEndingPhase is not null || churchOpen || bankDeposit is not null || junkSale is not null || purchase is not null || quantitySelection is not null || !queuedMovement && casting is not null || story is not null && !(queuedMovement && (levels.IsItemCommandInput || running is not null)) || merchantIdentification is not null || levels.HasSpellChoice || world.Player.Data[0x4eb6] == 4 && !(queuedMovement && running is not null) || action is not (>= 1 and <= 10 or >= 43 and <= 50)) return false;
         if (action is 9 or 10)
         {
             var stair = EvaluateStair(action);
@@ -289,6 +363,9 @@ public sealed partial class OpeningGameSession
         StoryView? previousStory = story;
         StoryView[] previousPending = pendingStories.ToArray();
         var previousDisarming = disarming;
+        var previousRunning = running;
+        var previousPaintHost = paintHost;
+        var previousPaintEvents = paintEvents.ToArray();
         var previousCasting = casting; var previousFinishCast = finishCast; var previousProjectile = projectile;
         var previousItemSelection = itemSelection;
         bool previousSelectorExitConfirmation = selectorExitConfirmation;
@@ -323,6 +400,8 @@ public sealed partial class OpeningGameSession
             pendingStories.Clear();
             foreach (var pending in previousPending) pendingStories.Enqueue(pending);
             disarming = previousDisarming;
+            running = previousRunning;
+            paintHost = previousPaintHost; paintEvents.Clear(); paintEvents.AddRange(previousPaintEvents);
             casting = previousCasting; finishCast = previousFinishCast; projectile = previousProjectile;
             itemSelection = previousItemSelection;
             selectorExitConfirmation = previousSelectorExitConfirmation;
@@ -367,9 +446,9 @@ public sealed partial class OpeningGameSession
         try
         {
             var result = levels.RunAtomically(operation);
-            if (orderedItemPending)
+            if (orderedItemPending || running is not null)
             {
-                itemCommandRollback ??= rollbackCommand ?? throw new InvalidOperationException("Ordered item continuation lacks its command checkpoint.");
+                itemCommandRollback ??= rollbackCommand ?? throw new InvalidOperationException("Suspended command continuation lacks its command checkpoint.");
                 if (draws is not null)
                 {
                     itemCommandTrace ??= trace;
@@ -392,6 +471,57 @@ public sealed partial class OpeningGameSession
             throw;
         }
         finally { OriginalRandomRules.Trace = trace; }
+    }
+
+    public OpeningSnapshot Run(ushort direction)
+    {
+        lock (gate)
+        {
+            return AtomicCommand(() =>
+            {
+                RequireInput();
+                if (direction is < 1 or > 8) throw new ArgumentOutOfRangeException(nameof(direction));
+                paintEvents.Clear();
+                running = new((ushort)(direction + 42), false, []);
+                ItemStore.Put(Data, 0x330, 1); ItemStore.Put(Data, 0x332, 1);
+                levels.BeginRunningInput();
+                return ContinueRunning();
+            }, itemCommand: true);
+        }
+    }
+    OpeningSnapshot ContinueRunning()
+    {
+        while (running is { } cursor)
+        {
+            if (levels.HasSpellChoice) return SnapshotCore("");
+            if (!cursor.AfterDispatch)
+            {
+                running = cursor with { AfterDispatch = true };
+                if (cursor.Action is >= 1 and <= 10 or >= 43 and <= 50) _ = MoveCore(cursor.Action, false);
+                else { levels.ClearMessages(); levels.DispatchRunningAction(cursor.Action); }
+                if (levels.HasSpellChoice) return SnapshotCore("");
+            }
+            cursor = running!;
+            string[] messages = [.. cursor.Messages, .. levels.Messages];
+            ushort action = cursor.Action;
+            if (Word(0x330) != 0)
+            {
+                ItemStore.Put(Data, 0x332, 0);
+                if (levels.HasActiveObjectNearby()) ItemStore.Put(Data, 0x330, 0);
+            }
+            else
+            {
+                action = Word(0x32c); ItemStore.Put(Data, 0x32c, 0);
+            }
+            if (action == 0)
+            {
+                running = null; levels.EndRunningInput(); levels.ClearMessages();
+                foreach (string message in messages.Reverse()) levels.PrependMessage(message);
+                return SnapshotCore("");
+            }
+            running = new(action, false, messages);
+        }
+        return SnapshotCore("");
     }
 
     internal OpeningSnapshot MovePlayerInput(ushort action)
@@ -524,12 +654,14 @@ public sealed partial class OpeningGameSession
             }
             levels.ClearMessages();
             var origin = Position;
+            ushort originalViewLeft = Word(0x3d84), originalViewTop = Word(0x4be8);
             var target = MovementRules.GetBoundedDestination(action, origin, world.Width, world.Height, 0)!.Value.Position;
             int offset = (target.Y * 64 + target.X) * 3; byte index = Map[offset + 2];
             byte[]? obj = index == 0 ? null : world.MapObjects[index];
             var plan = PlayerStepRules.Evaluate(action, origin, world.Width, world.Height, Map[offset], Map[offset + 1], index,
                 obj is null ? null : BinaryPrimitives.ReadUInt16LittleEndian(obj), obj is null ? null : BinaryPrimitives.ReadUInt16LittleEndian(obj.AsSpan(2)),
-                Map[(origin.Y * 64 + origin.X) * 3 + 1], 0, Word(0x332), Word(0xb2), definitions, categories, Data.Slice(0x4037, 256));
+                Map[(origin.Y * 64 + origin.X) * 3 + 1], running is null ? (ushort)0 : Word(0x330), Word(0x332), Word(0xb2), definitions, categories, Data.Slice(0x4037, 256));
+            if (running is not null) ItemStore.Put(Data, 0x330, plan.Repeat);
             if (plan.Route == PlayerStepRoute.Encounter) { levels.BumpAndAdvance(index); return SnapshotCore(""); }
             // SnapshotCore reports the destination's floor pile; reject an unrecovered name before movement or time changes.
             if (plan.Route == PlayerStepRoute.Commit && obj is not null)
@@ -550,7 +682,16 @@ public sealed partial class OpeningGameSession
             ushort? scheduledElapsed = null;
             foreach (var request in movement.Requests)
             {
-                if (request.Kind == MovementRequestKind.RevealRoom) RoomRevealRules.Reveal(Map, world.Width, world.Height, movement.Current, markers, definitions);
+                if (request.Kind == MovementRequestKind.RedrawDoor)
+                    InvalidatePaint([(target.X-originalViewLeft)*32,(target.Y-originalViewTop)*32,(target.X-originalViewLeft+1)*32,(target.Y-originalViewTop+1)*32]);
+                else if (request.Kind == MovementRequestKind.InvalidateMap) InvalidatePaint(null);
+                else if (request.Kind == MovementRequestKind.InvalidatePlayerArea)
+                {
+                    ScrollPaint((originalViewLeft-Word(0x3d84))*32,(originalViewTop-Word(0x4be8))*32);
+                    int radius=Word(0x4d20),x=Data[0x4d1d],y=Data[0x4d1c],left=Word(0x3d84),top=Word(0x4be8);
+                    InvalidatePaint([(x-radius-left)*32,(y-radius-top)*32,(Math.Min(x+radius,world.Width)+1-left)*32,(Math.Min(y+radius,world.Height)+1-top)*32]);
+                }
+                else if (request.Kind == MovementRequestKind.RevealRoom) RoomRevealRules.Reveal(Map, world.Width, world.Height, movement.Current, markers, definitions);
                 else if (request.Kind == MovementRequestKind.MarkNearby) VisibilityRules.MarkNearby(Map, world.Width, world.Height, movement.Current, Word(0x4d20));
                 else if (request.Kind == MovementRequestKind.TileEvent)
                 {
@@ -646,6 +787,9 @@ public sealed partial class OpeningGameSession
                     else scheduledElapsed = request.First;
                 }
             }
+            // Original1040:0392: synchronous paint precedes scheduling only after scrolling/no event.
+            if ((plan.Flags & 1) == 0 && (Word(0x3d84) != originalViewLeft || Word(0x4be8) != originalViewTop))
+                PaintWindow();
             if (bankDeposit is null && !churchOpen && scheduledElapsed is ushort elapsed)
             {
                 levels.AfterEntry(() =>
@@ -701,7 +845,25 @@ public sealed partial class OpeningGameSession
 
     public RecoveredSceneGraphics Scene()
     {
-        lock (gate) return liveGraphics.Read(world, items);
+        lock (gate)
+        {
+            Action restorePresentation=CapturePresentationRollback();
+            try
+            {
+                return levels.RunAtomically(() =>
+                {
+                    // DUNGEONWNDPROC1000:0d30 dispatches normal03aa only in phase1.
+                    // Other phases retain dirty provenance; their projection is read-only.
+                    if (Data[0x4eb6] == 1)
+                    {
+                        if (paintHost is null) InitializePaintHost();
+                        InvalidatePaint(null); PaintWindow();
+                    }
+                    return liveGraphics.Read(world,items,applyGameplay:false);
+                });
+            }
+            catch { restorePresentation(); throw; }
+        }
     }
     void EnterMerchant(byte[] mapObject, ushort shop)
     {
@@ -1364,7 +1526,7 @@ public sealed partial class OpeningGameSession
             {
                 RequireInput();
                 if (Word(0x5ae) != 0xffff) throw new NotSupportedException("Close the merchant before taking a floor item."); // recovery-guard: e1-container-transfer
-                if (levels.TakeFloorItemToFreeHand()) _ = ReadUseMenu(writeMapping: true);
+                if (levels.TakeFloorItemToFreeHand()) { InvalidatePaintTile(Position); _ = ReadUseMenu(writeMapping: true); }
                 return SnapshotCore("");
             });
         }
@@ -2465,8 +2627,8 @@ public sealed partial class OpeningGameSession
             if (partOneEndingPhase is not null) throw new NotSupportedException("Resolve the Part One ending before continuing.");
             if (!levels.HasSpellChoice) throw new ArgumentException("No spell choice is pending.");
             levels.ChooseLevelUpSpell(index);
-            return SnapshotCore("");
-            });
+            return running is not null && !levels.HasSpellChoice ? ContinueRunning() : SnapshotCore("");
+            }, itemContinuation: running is not null);
         }
     }
     public OpeningSnapshot CastSpell(int index, ushort? itemHandle = null)
@@ -2774,6 +2936,8 @@ public sealed partial class OpeningGameSession
     {
         lock (gate)
         {
+            if (running is not null) throw new NotSupportedException("Finish the running command before saving."); // recovery-guard: e1-calendar
+
             if (partOneEndingPhase == "confirm")
                 throw new NotSupportedException("Answer the Part One ending prompt before saving again.");
             if (Data[0x4eb6] != 1)

@@ -16,7 +16,7 @@ public static class EntityHandlerRules
     // which is the only caller here.
     public static bool Run(byte[] data, byte[] entity, byte awarenessRange, byte[] definitions,
         Func<ushort, ushort> random, Action<EntityActionRoutine> action, Action<MapPosition> redraw,
-        Action<byte[], bool> descriptorAttack, Action<byte[]> absorbFloorItems, ThiefTurnActions? thiefActions = null)
+        Action<byte[], bool> descriptorAttack, Action<byte[]> absorbFloorItems, ThiefTurnActions? thiefActions = null, Action? beforeRangedAnimation = null)
     {
         if (data.Length != 65536) throw new ArgumentException("Expected original data.", nameof(data));
         ArgumentNullException.ThrowIfNull(random); ArgumentNullException.ThrowIfNull(action); ArgumentNullException.ThrowIfNull(redraw);
@@ -30,7 +30,7 @@ public static class EntityHandlerRules
             17 => RunGruesomeTroll(data, entity, awarenessRange, definitions, random, action, redraw),
             36 => RunGlob(data, entity, awarenessRange, definitions, random, action, redraw, descriptorAttack, absorbFloorItems),
             54 => RunGiantBat(data, entity, awarenessRange, definitions, random, action, redraw),
-            55 => RunManticore(data, entity, awarenessRange, definitions, random, action, redraw, descriptorAttack),
+            55 => RunManticore(data, entity, awarenessRange, definitions, random, action, redraw, descriptorAttack, beforeRangedAnimation),
             _ => EntityTurnRules.Run(data, entity, awarenessRange, definitions, random, action, redraw)
         };
     }
@@ -112,11 +112,11 @@ public static class EntityHandlerRules
     // fires a six-hit effect31 "tailspikes" volley from the stack descriptor{02,3f,00,66} when the player is in
     // range with line of sight, the1058:1268 viewport test holds or byte10 0x80 is set, its word30 counter is
     // nonzero and RNG(3) is nonzero, decrements word30 and returns activity1; every other path forwards the
-    // unchanged handle and arguments to the default AI. The1090:1cc2 attack animation and message modes2/3 stay
-    // unmodeled, as on the live path only mode1 is used.
+    // unchanged handle and arguments to the default AI. The10a0:1cc2 pre-animation synchronous paint is supplied by the host callback; projectile pixels remain presentation.
+    // Only live interaction mode1 uses this turn branch.
     static readonly byte[] ManticoreSpike = [0x02, 0x3f, 0x00, 0x66];
     static bool RunManticore(byte[] data, byte[] entity, byte awarenessRange, byte[] definitions,
-        Func<ushort, ushort> random, Action<EntityActionRoutine> action, Action<MapPosition> redraw, Action<byte[], bool> descriptorAttack)
+        Func<ushort, ushort> random, Action<EntityActionRoutine> action, Action<MapPosition> redraw, Action<byte[], bool> descriptorAttack, Action? beforeRangedAnimation)
     {
         uint Now() => BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(0x3cfa));
         MapPosition origin = new(entity[23], entity[22]);
@@ -138,6 +138,7 @@ public static class EntityHandlerRules
         ushort counter = BinaryPrimitives.ReadUInt16LittleEndian(entity.AsSpan(30));
         if (distance < awarenessRange && sight && (viewport || (entity[10] & 0x80) != 0) && counter != 0 && random(3) != 0)
         {
+            beforeRangedAnimation?.Invoke(); // Original1090:0ea3 ->10a0:1cc2, not the Glob descriptor path.
             descriptorAttack(ManticoreSpike, true);
             BinaryPrimitives.WriteUInt16LittleEndian(entity.AsSpan(30), unchecked((ushort)(counter - 1)));
             return true;

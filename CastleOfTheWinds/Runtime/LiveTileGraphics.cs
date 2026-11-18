@@ -17,11 +17,31 @@ internal sealed class LiveTileGraphics(NeImage image)
     }
     internal bool IsVisible(byte[] data, MapPosition position, byte[] entity) => EntityGraphicsRules.IsVisible(data, position, EntityDataRecovery.ReadDisplayRange(image, entity[1]), definitions);
 
+    internal static void MarkNormalActorSeen(byte[] entity) => entity[11] |= 1;
+
+    // Normal-mode08c4 actor state, shared with synchronous window paint without constructing pixels.
+    internal void ApplyTilePaintGameplay(RecoveredOpeningGame world, ItemStore items, MapPosition position, ushort flags = 0)
+    {
+        byte[] data = world.Player.Data;
+        int cell = 0xce2 + (position.Y * 64 + position.X) * 3;
+        byte index = data[cell + 2];
+        ushort actor = index == 0 ? (ushort)0 : ItemStore.Word(world.MapObjects[index], 0);
+        byte[]? entity = actor == 0 ? null : items.Record(actor);
+        bool visible = entity is not null && IsVisible(data,position,entity);
+        bool mirror = visible && EntityGraphicsRules.IsMirrored(entity!,ItemStore.Word(creatures,0xc9+entity![1]*18),data[0x4d1d]);
+        // Mirrored unknown tiles use a black compatible-DC background; all other normal
+        // tile backgrounds execute the native08c4 building-table bookkeeping.
+        byte terrain = data[cell];
+        if (!(mirror && (flags & 1) != 0) && terrain is >= 103 and <= 118 && (definitions[terrain] & 63) != 0)
+            ItemStore.Put(data,0x4104+(terrain-103)*2,1);
+        if (visible) MarkNormalActorSeen(entity!);
+    }
+
     bool HasIcon(ushort icon) => image.Resources.Any(resource => resource.Type == "group-icon" && resource.Name == icon.ToString(System.Globalization.CultureInfo.InvariantCulture));
 
     // shortcut: tile-only calls refuse anchors; full scenes supply the map context for building draws.
     public IReadOnlyList<SceneDraw> Read(RecoveredOpeningGame world, ItemStore items, MapPosition position, ushort flags = 0,
-        Func<IReadOnlyList<SceneDraw>>? sceneBackground = null)
+        Func<IReadOnlyList<SceneDraw>>? sceneBackground = null, bool applyGameplay = true)
     {
         if (position.X < 0 || position.X >= world.Width || position.Y < 0 || position.Y >= world.Height || (flags & ~7) != 0)
             throw new ArgumentOutOfRangeException(nameof(position));
@@ -31,7 +51,7 @@ internal sealed class LiveTileGraphics(NeImage image)
         ushort actor = obj is null ? (ushort)0 : ItemStore.Word(obj, 0), floor = obj is null ? (ushort)0 : ItemStore.Word(obj, 2);
         byte[]? entity = actor == 0 ? null : items.Record(actor);
         bool mapMode = (flags & 4) != 0;
-        if (ItemStore.Word(data, 0x5b4) != 0 || mapMode && ItemStore.Word(data, 0x5b2) != 0)
+        if (mapMode && ItemStore.Word(data, 0x5b2) != 0)
             throw new NotSupportedException("Monochrome and symbolic-map rendering require additional composition.");
         bool visible = entity is not null && EntityGraphicsRules.IsVisible(data, position, EntityDataRecovery.ReadDisplayRange(image, entity[1]), definitions, mapMode);
         ushort traits = entity is null ? (ushort)0 : ItemStore.Word(creatures, 0xc9 + entity[1] * 18);
@@ -57,7 +77,7 @@ internal sealed class LiveTileGraphics(NeImage image)
             ushort icon = EntityDataRecovery.ReadIcon(image, entity![1]);
             if (icon != 0 && HasIcon(icon))
                 result.Add(new(2, icon, x, y, 32, 32, mirror));
-            if (!mapMode) entity[11] |= 1;
+            if (!mapMode && applyGameplay) MarkNormalActorSeen(entity);
         }
         return result;
     }

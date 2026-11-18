@@ -436,6 +436,13 @@ app.MapPost("/api/games/{id:guid}/fountain/drink", (Guid id) =>
     try { return Results.Ok(session.DrinkFromFountain()); }
     catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
 });
+app.MapPost("/api/games/{id:guid}/run", (Guid id, GameMove request) =>
+{
+    if (!sessions.TryGetValue(id, out var session)) return Results.NotFound();
+    try { return Results.Ok(session.Run(request.Action)); }
+    catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
+    catch (ArgumentException ex) { return Results.BadRequest(new { Message = ex.Message }); }
+});
 app.MapPost("/api/games/{id:guid}/move", (Guid id, GameMove request) =>
 {
     if (!sessions.TryGetValue(id, out var session)) return Results.NotFound();

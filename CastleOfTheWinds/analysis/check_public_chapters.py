@@ -687,6 +687,32 @@ def free_hand(base, prepared_save):
     return {'preparedComponent':True,'freeHandTime':0,'randomUnchanged':True,'freshProcessSaveLoad':True}
 
 
+def running_command(base, prepared_save, experience_save):
+    outcomes=[]
+    for experience,saved in ((False,prepared_save),(True,experience_save)):
+        loaded=request(base,'/api/games/load',saved,'application/octet-stream')
+        prefix='/api/games/'+loaded['id'];initial=loaded['state']
+        result=request(base,prefix+'/run',{'action':3})
+        if experience:
+            assert result['spellChoice'] is not None
+            for path,body,status in (('/run',{'action':3},409),('/move',{'action':40},409),('/save',None,409),('/spells/learn',{'index':999},400)):
+                try:request(base,prefix+path,body,binary_response=path=='/save')
+                except RuntimeError as error:assert isinstance(error.__cause__,urllib.error.HTTPError) and error.__cause__.code==status,(path,str(error))
+                else:raise AssertionError('Pending Run accepted '+path)
+                assert request(base,prefix)['state']==result
+            while result.get('spellChoice'):
+                result=request(base,prefix+'/spells/learn',{'index':result['spellChoice']['choices'][0]['index']})
+        assert (result['x'],result['y'])==(10,5) and result['clock']>initial['clock']
+        saved=request(base,prefix+'/save',binary_response=True)
+        process,fresh_base=start_server()
+        try:
+            restored=request(fresh_base,'/api/games/load',saved,'application/octet-stream')['state']
+            for field in ('x','y','clock','level','health','mana','area'):assert restored[field]==result[field],field
+        finally:stop_server(process)
+        outcomes.append({'experiencePause':experience,'completedAtWall':True,'freshProcessSaveLoad':True})
+    return {'preparedComponent':True,'runs':outcomes}
+
+
 def equipment_ring_boots(base, prepared_save):
     outcomes=[]
     for slot in (3,8):
@@ -897,6 +923,7 @@ def main():
         bank = bank_deposit(base, args.prepared_save.with_name('bank-deposit.sav').read_bytes())
         free_hand_result = free_hand(base, args.prepared_save.with_name('equipment-ring-boots.sav').read_bytes())
         disarm = disarm_trap(base, args.prepared_save.with_name('disarm-trap.sav').read_bytes())
+        running_result = running_command(base,args.prepared_save.with_name('running-corridor.sav').read_bytes(),args.prepared_save.with_name('running-experience.sav').read_bytes())
         equipment = equipment_ring_boots(base, args.prepared_save.with_name('equipment-ring-boots.sav').read_bytes())
         purchase = merchant_purchase(base, args.prepared_save.with_name('merchant-purchase.sav').read_bytes(), args.prepared_save.with_name('merchant-purchase-insufficient.sav').read_bytes())
         junk = junk_store(base, args.prepared_save.with_name('junk-store.sav').read_bytes())
@@ -938,6 +965,7 @@ def main():
             'junkStore': junk,
             'merchantPurchase': purchase,
             'freeHand': free_hand_result,
+            'runningCommand': running_result,
             'equipmentRingBoots': equipment,
             'disarmTrap': disarm,
             'preparedEnding': {

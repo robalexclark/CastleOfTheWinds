@@ -4,7 +4,7 @@ Generated from analysis/recovery/episode-*-ledger.json. Do not edit counts by ha
 
 ## Episode 1
 
-general: 162, captured-only: 29, stub: 10, not-started: 0
+general: 162, captured-only: 29, stub: 11, not-started: 0
 
 | ID | Native entry | Routine | Status | Missing operations |
 | --- | --- | --- | --- | --- |
@@ -209,6 +209,7 @@ general: 162, captured-only: 29, stub: 10, not-started: 0
 | e1-bank-deposit | 1088:02b4 | Bank confirmation, recursive deposit-all currency and queued return | general |  |
 | e1-inventory-window-save | 10b0:01fe | Fixed inventory-window save descriptors and logical restoration | captured-only | Independently reserved valid-state validation of the complete1018:007a restore and10b0:06dd writer across nested inventory capacities and nonempty ground owners is not established by the development matrix.; Independent valid-state validation and arbitrary Win16 window/presenter/message lifecycles remain outside this development proof; native save ancestry for non-player-root ordinary windows is not a valid player-slot path. |
 | e1-disarm-trap | 1040:0bf2 | Disarm Trap target command and resolution | captured-only | 1040:0d12 whole Disarm caller: independently reserved held-out arithmetic, scheduler interruption and queued trap continuation coverage remains unvalidated. |
+| e1-run-scroll-paint | 10a0:03aa | Synchronous movement and ranged-animation normal-paint gameplay continuation | stub | 1000:0d30 phase-specific non-normal synchronous window dispatch: phase4/5 ->1008:18b8 or phase4/6 ->1008:1b94 and death-tail1008:35b8; phase2 default-window and phase7 painter. Failed/uninitialized native1058:1e92 compatible-DC acquisition and unknown imported host dirty provenance remain unrecovered contexts. |
 
 ## Episode 2
 

@@ -33,6 +33,11 @@ const entered={...base,x:10,merchant:{name:'Merchant',stock:[{handle:1,name:'Nor
   assert(prevented);assert.equal(calls.at(-1).url,'/api/games/test/move');
   assert.equal(JSON.parse(calls.at(-1).options.body).action,40,'Wait key did not use original action40');
  }
+ for(const [key,shiftKey,action,endpoint] of [['K',false,1,'run'],['ArrowRight',true,3,'run'],['k',false,1,'move'],['<',true,9,'move'],['>',true,10,'move'],['R',true,80,'move'],['S',true,42,'move']]){
+  responses.push(base);if(action===42)responses.push({scene:{width:27,height:28},assets:[],brushes:[],operations:[]});
+  await elements.get('scene').listeners.keydown({key,shiftKey,preventDefault(){}});await new Promise(resolve=>setImmediate(resolve));
+  const call=calls.findLast(call=>call.url!== '/api/games/test/scene');assert.equal(call.url,`/api/games/test/${endpoint}`);assert.equal(JSON.parse(call.options.body).action,action);
+ }
  elements.get('scene').width=864;elements.get('scene').height=896;
  const disarmPending={...base,disarm:{x:12,y:18},message:'Command Pending: Disarm Trap...'};
  responses.push(disarmPending);await elements.get('disarm-trap').listeners.click();

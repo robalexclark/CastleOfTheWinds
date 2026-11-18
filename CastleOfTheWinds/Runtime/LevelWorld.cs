@@ -40,6 +40,20 @@ internal sealed partial class LevelWorld
     MapPosition? queuedDoorTarget;
     int atomicDepth;
     int deferredQueuedInputDepth;
+    bool runningInput;
+    internal void BeginRunningInput() => runningInput = true;
+    internal void EndRunningInput() => runningInput = false;
+    internal bool HasActiveObjectNearby()
+    {
+        byte[] indices = Enumerable.Range(0, World.Height * 64).Select(i => Data[0xce4 + i * 3]).ToArray();
+        var words = new ushort[256];
+        foreach (var pair in World.MapObjects) words[pair.Key] = ItemStore.Word(pair.Value, 0);
+        return EntityPeriodicRules.HasActiveObject(new(Data[0x4d1d], Data[0x4d1c]), World.Width, World.Height, Word(0x4d20), indices, words);
+    }
+    internal void DispatchRunningAction(ushort action)
+    {
+        ItemStore.Put(Data, 0x32c, action); DispatchQueuedTimeCore(singleAction: true);
+    }
     internal bool IsItemCommandInput => deferredQueuedInputDepth != 0;
     List<string> combatMessages = new();
     internal IReadOnlyList<string> Messages => combatMessages;
@@ -144,11 +158,17 @@ internal sealed partial class LevelWorld
             throw new NotSupportedException($"Level{level} graphics are outside the recovered resource segment.");
         if (descriptor != 0)
             for (int i = 0; i < 16; i++) Data[0x409e + i] = graphics[descriptor + i * 3];
-        foreach (var (offset, value) in new (int, ushort)[]
-        {
-            (0x495e, (ushort)World.Width), (0x4d68, (ushort)World.Height), (0x3d84, 0),
-            (0x4be8, 0), (0x4dde, (ushort)World.Width), (0x3cf6, (ushort)World.Height)
-        }) ItemStore.Put(Data, offset, value);
+        // Native0ba6 retains host geometry and calls0444(1,heroX,heroY).
+        var point = new MapPosition(Data[0x4d1d],Data[0x4d1c]);
+        var retainedView = new MapView((short)Word(0x3d84),(short)Word(0x4be8),(short)Word(0x495e),(short)Word(0x4d68),
+            (short)Word(0x336),(short)Word(0x334),(short)Word(0x33a),(short)Word(0x338));
+        byte[] flags = Enumerable.Range(0,World.Height*64).Select(index=>Data[0xce3+index*3]).ToArray();
+        var positioned = PositionRules.Commit(point,point,World.Width,World.Height,retainedView,flags,Word(0xb4),1,
+            allowInheritedView:true,currentRight:Word(0x4dde),currentBottom:Word(0x3cf6));
+        Data[0x4d1e]=Data[0x4d1c]; Data[0x4d1f]=Data[0x4d1d];
+        ItemStore.Put(Data,0x3d84,(ushort)positioned.View.Left); ItemStore.Put(Data,0x4be8,(ushort)positioned.View.Top);
+        if (positioned.RightRecomputed) ItemStore.Put(Data,0x4dde,(ushort)(positioned.View.Left+positioned.View.Width));
+        if (positioned.BottomRecomputed) ItemStore.Put(Data,0x3cf6,(ushort)(positioned.View.Top+positioned.View.Height));
     }
     public RecoveredOpeningGame World { get; private set; }
     internal IReadOnlyDictionary<byte, ushort> ObjectHandles => handles;
@@ -187,15 +207,19 @@ internal sealed partial class LevelWorld
     readonly Action<ushort>? dispatchQueuedMovement;
     readonly Action? finishInventoryHost;
     readonly StartupTimeZone startupTimeZone;
+    readonly Action<MapPosition>? invalidateTile;
+    readonly Action? invalidateMap;
+    readonly Action? beforeRangedAnimation;
     public LevelWorld(RecoveredOpeningGame world, ItemStore items, NeImage image, IReadOnlyDictionary<byte, ushort>? objectHandles = null,
         Func<DateTime>? readLocalClock = null, Action<ushort, ushort>? presentStory = null, StartupTimeZone? startupTimeZone = null,
         Action<ushort, ushort>? presentMessageBox = null, Action<ushort>? beginTargetSpell = null,
-        Action<ushort>? dispatchQueuedMovement = null, Func<int>? readAnimationClock = null, Action? finishInventoryHost = null)
+        Action<ushort>? dispatchQueuedMovement = null, Func<int>? readAnimationClock = null, Action? finishInventoryHost = null, Action<MapPosition>? invalidateTile = null, Action? invalidateMap = null, Action? beforeRangedAnimation = null)
     {
         World = world; this.items = items; this.image = image; this.readLocalClock = readLocalClock ?? (() => DateTime.Now); this.presentStory = presentStory;
         this.startupTimeZone = startupTimeZone ?? StartupClockRules.CompiledDefault; this.presentMessageBox = presentMessageBox; this.beginTargetSpell = beginTargetSpell;
         this.dispatchQueuedMovement = dispatchQueuedMovement;
         this.readAnimationClock = readAnimationClock; this.finishInventoryHost = finishInventoryHost;
+        this.invalidateTile=invalidateTile; this.invalidateMap=invalidateMap; this.beforeRangedAnimation=beforeRangedAnimation;
         handles = objectHandles?.ToDictionary(pair => pair.Key, pair => pair.Value) ?? world.MapObjects.Keys.ToDictionary(index => index, index => (ushort)(0x6000 + world.Player.Items.Count * 2 + (index - 1) * 2));
         ushort freeObject = Word(0x4960);
         WriteObjectTable();
@@ -719,12 +743,12 @@ internal sealed partial class LevelWorld
         byte[] flags = new byte[World.Height * 64];
         for (int i = 0; i < flags.Length; i++) flags[i] = Data[0xce3 + i * 3];
         var position = PositionRules.Commit(origin, destination, World.Width, World.Height, view, flags,
-            Word(0xb4), 0, allowInheritedView: true);
+            Word(0xb4), 0, allowInheritedView: true, currentRight: Word(0x4dde), currentBottom: Word(0x3cf6));
         Data[0x4d1e] = (byte)position.Previous.Y; Data[0x4d1f] = (byte)position.Previous.X;
         Data[0x4d1c] = (byte)position.Current.Y; Data[0x4d1d] = (byte)position.Current.X;
         ItemStore.Put(Data, 0x3d84, (ushort)position.View.Left); ItemStore.Put(Data, 0x4be8, (ushort)position.View.Top);
-        ItemStore.Put(Data, 0x4dde, (ushort)(position.View.Left + position.View.Width));
-        ItemStore.Put(Data, 0x3cf6, (ushort)(position.View.Top + position.View.Height));
+        if (position.RightRecomputed) ItemStore.Put(Data, 0x4dde, (ushort)(position.View.Left + position.View.Width));
+        if (position.BottomRecomputed) ItemStore.Put(Data, 0x3cf6, (ushort)(position.View.Top + position.View.Height));
     }
 
     void CommitTrapTeleport(MapPosition origin, MapPosition destination)
@@ -737,7 +761,7 @@ internal sealed partial class LevelWorld
         byte[] flags = new byte[World.Height * 64];
         for (int flagIndex = 0; flagIndex < World.Height * 64; flagIndex++) flags[flagIndex] = map[flagIndex * 3 + 1];
         var position = PositionRules.Commit(origin, destination, World.Width, World.Height, view, flags, Word(0xb4), 1,
-            allowInheritedView: true);
+            allowInheritedView: true, currentRight: Word(0x4dde), currentBottom: Word(0x3cf6));
         VisibilityRules.MarkNearby(map, World.Width, World.Height, destination, Word(0x4d20));
         int cell = (destination.Y * 64 + destination.X) * 3;
         if ((map[cell + 1] & 8) != 0)
@@ -750,7 +774,7 @@ internal sealed partial class LevelWorld
         Data[0x4d1e] = (byte)position.Previous.Y; Data[0x4d1f] = (byte)position.Previous.X;
         Data[0x4d1c] = (byte)position.Current.Y; Data[0x4d1d] = (byte)position.Current.X;
         ItemStore.Put(Data, 0x3d84, (ushort)position.View.Left); ItemStore.Put(Data, 0x4be8, (ushort)position.View.Top);
-        ItemStore.Put(Data, 0x4dde, (ushort)(position.View.Left + position.View.Width)); ItemStore.Put(Data, 0x3cf6, (ushort)(position.View.Top + position.View.Height));
+        if (position.RightRecomputed) ItemStore.Put(Data, 0x4dde, (ushort)(position.View.Left + position.View.Width)); if (position.BottomRecomputed) ItemStore.Put(Data, 0x3cf6, (ushort)(position.View.Top + position.View.Height));
         if (Word(0xb6) != 0) Data[0x4d1a] &= 0xfe;
     }
     static int TrapCell(MapPosition position) => 0xce2 + (position.Y * 64 + position.X) * 3;
@@ -1415,7 +1439,7 @@ internal sealed partial class LevelWorld
         byte[] flags = new byte[World.Height * 64];
         for (int flagIndex = 0; flagIndex < World.Height * 64; flagIndex++) flags[flagIndex] = map[flagIndex * 3 + 1];
         var position = PositionRules.Commit(origin, target, World.Width, World.Height, view, flags, Word(0xb4), 1,
-            allowInheritedView: true);
+            allowInheritedView: true, currentRight: Word(0x4dde), currentBottom: Word(0x3cf6));
         VisibilityRules.MarkNearby(map, World.Width, World.Height, target, Word(0x4d20));
         if ((map[(target.Y * 64 + target.X) * 3 + 1] & 8) != 0)
         {
@@ -1441,8 +1465,8 @@ internal sealed partial class LevelWorld
         Data[0x4d1e] = (byte)position.Previous.Y; Data[0x4d1f] = (byte)position.Previous.X;
         Data[0x4d1c] = (byte)position.Current.Y; Data[0x4d1d] = (byte)position.Current.X;
         ItemStore.Put(Data, 0x3d84, (ushort)position.View.Left); ItemStore.Put(Data, 0x4be8, (ushort)position.View.Top);
-        ItemStore.Put(Data, 0x4dde, (ushort)(position.View.Left + position.View.Width));
-        ItemStore.Put(Data, 0x3cf6, (ushort)(position.View.Top + position.View.Height));
+        if (position.RightRecomputed) ItemStore.Put(Data, 0x4dde, (ushort)(position.View.Left + position.View.Width));
+        if (position.BottomRecomputed) ItemStore.Put(Data, 0x3cf6, (ushort)(position.View.Top + position.View.Height));
         if (Word(0xb6) != 0) Data[0x4d1a] &= 254;
     }
 
@@ -1910,6 +1934,8 @@ internal sealed partial class LevelWorld
         var savedExperience = experience; var savedFinishExperience = finishExperience; var savedFinishEncounter = finishEncounter;
         var savedFinishSpell = finishSpellAfterScheduler;
         var savedCachedEntry = cachedEntry;
+        bool savedRunningInput = runningInput;
+        int savedDeferredDepth = deferredQueuedInputDepth;
         var savedSchedulerContinuation = schedulerContinuation; ushort savedWorldEffectTicks = remainingWorldEffectTicks;
         bool savedWorldEffectSuspended = worldEffectSuspended;
         bool savedResumeWorldEffectAfterCallback = resumeWorldEffectAfterCallback;
@@ -1932,6 +1958,7 @@ internal sealed partial class LevelWorld
             experience = savedExperience; finishExperience = savedFinishExperience; finishEncounter = savedFinishEncounter;
             finishSpellAfterScheduler = savedFinishSpell;
             cachedEntry = savedCachedEntry;
+            runningInput = savedRunningInput; deferredQueuedInputDepth = savedDeferredDepth;
             schedulerContinuation = savedSchedulerContinuation; remainingWorldEffectTicks = savedWorldEffectTicks;
             worldEffectSuspended = savedWorldEffectSuspended;
             resumeWorldEffectAfterCallback = savedResumeWorldEffectAfterCallback;
@@ -2105,10 +2132,10 @@ internal sealed partial class LevelWorld
     // queued duration under DS:4944 so Globs cannot enqueue the same paralysis while that time elapses.
     void DispatchQueuedTime()
     {
-        if (deferredQueuedInputDepth != 0) return;
+        if (deferredQueuedInputDepth != 0 || runningInput) return;
         DispatchQueuedTimeCore();
     }
-    void DispatchQueuedTimeCore(bool honorRepeatControl = false)
+    void DispatchQueuedTimeCore(bool honorRepeatControl = false, bool singleAction = false)
     {
         void RequireRepeatControl()
         {
@@ -2124,6 +2151,7 @@ internal sealed partial class LevelWorld
                 ItemStore.Put(Data, 0x32c, 0); queuedDoorTarget = null;
                 ApplyDoorAction(action, target);
                 RequireRepeatControl();
+                if (singleAction) return;
                 continue;
             }
             if (Word(0x32c) is >= 1 and <= 10 or >= 43 and <= 50)
@@ -2133,6 +2161,7 @@ internal sealed partial class LevelWorld
                 ItemStore.Put(Data, 0x32c, 0);
                 dispatchQueuedMovement(action);
                 RequireRepeatControl();
+                if (singleAction) return;
                 continue;
             }
             if (Word(0x32c) != 0x39) throw new NotSupportedException($"Queued action {Word(0x32c):#06x} continuation is still being recovered."); // recovery-guard: e1-calendar
@@ -2143,6 +2172,7 @@ internal sealed partial class LevelWorld
             try { WorldScheduler.Advance(this, items, elapsed, false, DispatchQueuedTime); }
             finally { ItemStore.Put(Data, 0x4944, 0); }
             RequireRepeatControl();
+            if (singleAction) return;
         }
     }
 
@@ -2190,6 +2220,11 @@ internal sealed partial class LevelWorld
         {
             var next = OriginalRandomRules.Next(ItemStore.Read32(Data, 0x4eb2), bound); ItemStore.Put32(Data, 0x4eb2, next.State); return next.Value;
         }
+        void InvalidateHeading()
+        {
+            var position = new MapPosition(entity[23],entity[22]);
+            if (EntityGraphicsRules.IsVisible(Data,position,EntityDataRecovery.ReadDisplayRange(image,entity[1]),definitions)) invalidateTile?.Invoke(position);
+        }
         ThiefTurnActions? thiefActions = entity[1] == 0
             ? new(() => StealFromThiefTarget(entity, Random), item => KeepThiefItem(entity, item),
                 () => EscapeThief(actor, entity, definitions, Random), () => EmptyThiefInventory(entity),
@@ -2198,11 +2233,23 @@ internal sealed partial class LevelWorld
         return EntityHandlerRules.Run(Data, entity, EntityDataRecovery.ReadAwarenessRange(image, entity[1]), definitions, Random,
             routine =>
             {
-                if (routine == EntityActionRoutine.AdjacentAction) EntityMeleeActions.Run(Data, items, entity, image, combatMessages);
-                else if (routine == EntityActionRoutine.Routine1e62) EntityMeleeActions.RunSpecial(Data, items, entity, image, combatMessages);
+                if (routine == EntityActionRoutine.AdjacentAction) EntityMeleeActions.Run(Data, items, entity, image, combatMessages, InvalidateHeading);
+                else if (routine == EntityActionRoutine.Routine1e62) EntityMeleeActions.RunSpecial(Data, items, entity, image, combatMessages, beforeRangedAnimation, InvalidateHeading);
                 else MoveEntity(actor, routine, definitions, Random);
-            }, _ => { },
-            (descriptor, charge) => EntityMeleeActions.Execute(Data, items, entity, image, combatMessages, descriptor, charge), AbsorbGlobFloorItems, thiefActions);
+            }, origin =>
+            {
+                // Original10a0:1418 only invalidates changed position/visibility; it does not set seen.
+                var current = new MapPosition(entity[23],entity[22]);
+                bool seen=(entity[11]&1)!=0;
+                bool visible=EntityGraphicsRules.IsVisible(Data,current,EntityDataRecovery.ReadDisplayRange(image,entity[1]),definitions);
+                bool InView(MapPosition p)=>p.X>=Word(0x3d84)&&p.X<=Word(0x4dde)&&p.Y>=Word(0x4be8)&&p.Y<=Word(0x3cf6);
+                if (origin != current || seen != visible)
+                {
+                    if (seen && InView(origin)) invalidateTile?.Invoke(origin);
+                    if (visible && InView(current)) invalidateTile?.Invoke(current);
+                }
+            },
+            (descriptor, charge) => EntityMeleeActions.Execute(Data, items, entity, image, combatMessages, descriptor, charge, headingChanged: InvalidateHeading), AbsorbGlobFloorItems, thiefActions, beforeRangedAnimation);
     }
 
     ushort StealFromThiefTarget(byte[] entity, Func<ushort, ushort> random)
@@ -2734,13 +2781,13 @@ internal sealed partial class LevelWorld
                     byte[] viewMap = Data.AsSpan(0xce2, mapHeight * 64 * 3).ToArray();
                     byte[] viewFlags = Enumerable.Range(0, mapHeight * 64).Select(index => viewMap[index * 3 + 1]).ToArray();
                     var position = PositionRules.Commit(entryPoint, entryPoint, mapWidth, mapHeight, mapView, viewFlags, Word(0xb4), 1,
-                        allowInheritedView: true);
+                        allowInheritedView: true, currentRight: Word(0x4dde), currentBottom: Word(0x3cf6));
                     var entryMap = Data.AsSpan(0xce2, mapHeight * 64 * 3);
                     foreach (var (offset, value) in new (int, ushort)[] {
                         (0x495e, clientWidth), (0x4d68, clientHeight),
-                        (0x3d84, (ushort)position.View.Left), (0x4be8, (ushort)position.View.Top),
-                        (0x4dde, (ushort)(position.View.Left + position.View.Width)),
-                        (0x3cf6, (ushort)(position.View.Top + position.View.Height)) }) ItemStore.Put(Data, offset, value);
+                        (0x3d84, (ushort)position.View.Left), (0x4be8, (ushort)position.View.Top) }) ItemStore.Put(Data, offset, value);
+                    if (position.RightRecomputed) ItemStore.Put(Data, 0x4dde, (ushort)(position.View.Left + position.View.Width));
+                    if (position.BottomRecomputed) ItemStore.Put(Data, 0x3cf6, (ushort)(position.View.Top + position.View.Height));
                     VisibilityRules.MarkNearby(entryMap, mapWidth, mapHeight, entryPoint, Word(0x4d20));
                     int entryCell = (entryPoint.Y * 64 + entryPoint.X) * 3;
                     if ((entryMap[entryCell + 1] & 8) != 0)
@@ -2750,6 +2797,7 @@ internal sealed partial class LevelWorld
                         byte[] definitions = Enumerable.Range(0, 256).Select(index => roomGraphics[0x10e + index * 4]).ToArray();
                         RoomRevealRules.Reveal(entryMap, mapWidth, mapHeight, entryPoint, markers, definitions);
                     }
+                    invalidateMap?.Invoke();
                     break;
                 case LevelTransitionCall.EnterStory:
                     ItemStore.Put(Data, 0x484, 1); Data[0x4eb7] |= 128;

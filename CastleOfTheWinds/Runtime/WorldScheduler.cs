@@ -152,13 +152,7 @@ internal static class WorldScheduler
             turn.EveryTickCallbacksSupported = EveryTickCallbacksAreSupported();
             return activity ? (ushort)1 : (ushort)0;
         }
-        ushort Nearby()
-        {
-            var current = world.World;
-            byte[] indices = Enumerable.Range(0, current.Height * 64).Select(i => data[0xce4 + i * 3]).ToArray(); var firstWords = new ushort[256];
-            foreach (var pair in current.MapObjects) firstWords[pair.Key] = ItemStore.Word(pair.Value, 0);
-            return EntityPeriodicRules.HasActiveObject(new(data[0x4d1d], data[0x4d1c]), current.Width, current.Height, Word(0x4d20), indices, firstWords) ? (ushort)1 : (ushort)0;
-        }
+        ushort Nearby() => world.HasActiveObjectNearby() ? (ushort)1 : (ushort)0;
         void Event(SchedulerEvent kind, ushort value)
         {
             if (kind == SchedulerEvent.RefreshClock) PublishClock();

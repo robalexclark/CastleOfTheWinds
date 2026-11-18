@@ -11,6 +11,20 @@ public static class PositionSelfTest
         var code = games[0].Data(games[0].Segments[8]);
         Require(Hash(code.AsSpan(0x453, 0x55f - 0x453)) == "bed532fb942cb85572c2ad0ef757d63b744e8478c74b48d507186065eb5b7a5d", "Position source changed.");
         Require(Hash(code.AsSpan(0x56c, 0x77f - 0x56c)) == "f6883b7e6547480d7a133806ab48095ff13cde6390312801dfcaf639f95171a4", "Region source changed.");
+        // Actual0ba6 ->0444 retains host edges, including stale edges, before conditional recentering.
+        foreach (var host in new[] {
+            (Width:27,Height:28,Left:0,Top:0,Right:27,Bottom:28,Cx:0,Cy:0,ExpectedX:0,ExpectedY:0,Changed:false),
+            (Width:6,Height:12,Left:0,Top:0,Right:27,Bottom:28,Cx:3,Cy:6,ExpectedX:0,ExpectedY:0,Changed:false),
+            (Width:6,Height:12,Left:0,Top:0,Right:6,Bottom:12,Cx:3,Cy:6,ExpectedX:10,ExpectedY:11,Changed:true),
+            (Width:6,Height:12,Left:10,Top:11,Right:16,Bottom:23,Cx:3,Cy:6,ExpectedX:10,ExpectedY:11,Changed:false) })
+        {
+            var retained = PositionRules.Commit(new(13,17),new(13,17),48,40,
+                new((short)host.Left,(short)host.Top,(short)host.Width,(short)host.Height,0,0,(short)host.Cx,(short)host.Cy),
+                new byte[40*64],0,1,allowInheritedView:true,currentRight:(ushort)host.Right,currentBottom:(ushort)host.Bottom);
+            Require(retained.View.Left == host.ExpectedX && retained.View.Top == host.ExpectedY &&
+                retained.RightRecomputed == host.Changed && retained.BottomRecomputed == host.Changed,
+                "Native application-load retained host geometry differs from0444.");
+        }
         uint seed = 0x12345678;
         int Rand(int n) { seed = unchecked(1664525 * seed + 1013904223); return (int)((seed >> 8) % n); }
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
