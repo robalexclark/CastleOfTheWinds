@@ -8,8 +8,8 @@ internal static class NativeApplicationSavePrefix
     static ReadOnlySpan<byte> ManagedStateMagic => "COTWCS01"u8;
 
     // Episode I 10b0:01fe writes these blocks before its variable level-cache payloads.
-    // shortcut: nonempty Win16 window lists refuse until page/resource serialization is recovered.
-    internal static byte[] Encode(ReadOnlySpan<byte> data, Func<ushort, byte[]> record, IReadOnlyDictionary<byte, byte[]> cachePayloads)
+    internal static byte[] Encode(ReadOnlySpan<byte> data, Func<ushort, byte[]> record, IReadOnlyDictionary<byte, byte[]> cachePayloads,
+        NativeInventoryWindows? windows = null)
     {
         if (data.Length != 65536) throw new ArgumentException("Expected original data segment.", nameof(data));
         ArgumentNullException.ThrowIfNull(record);
@@ -83,9 +83,10 @@ internal static class NativeApplicationSavePrefix
             if (stock != 0) output.Write(InventoryStorage.Encode(stock, record));
         }
         ushort shopsEnd = checked((ushort)output.Position);
-        if (Word(data, 0x4cbc) != 0 || Word(data, 0x4128) != 0 || Word(data, 0x412a) != 0)
-            throw new NotSupportedException("Application-save nonempty window lists are not covered by native fixtures.");
-        output.Write(new byte[0xc6]);
+        if (windows is null && Word(data, 0x4cbc) != 0)
+            throw new InvalidDataException("Application-save window lists require their logical owner and geometry bindings.");
+        windows ??= new(Word(data, 0x4128), Word(data, 0x412a), []);
+        output.Write(NativeInventoryWindowStorage.Encode(windows, inventory, record));
         ushort cacheTableOffset = checked((ushort)output.Position);
         output.Write(new byte[23 * 4]);
         output.Write(data.Slice(0x3d86, 22 * 36));

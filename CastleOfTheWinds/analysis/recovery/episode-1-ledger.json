@@ -7884,6 +7884,73 @@
           "reason": "Native synchronous MESSAGEBOX disables gameplay commands and Save As until confirmation/receipt returns; the public pending dialog preserves that input boundary."
         }
       ]
+    },
+    {
+      "id": "e1-inventory-window-save",
+      "nativeSegment": "10b0",
+      "nativeAddress": "01fe",
+      "routine": "Fixed inventory-window save descriptors and logical restoration",
+      "entryPoints": [
+        "10b0:01fe",
+        "10b0:06dd",
+        "10b0:0ba6",
+        "1008:0d4c",
+        "1018:0000",
+        "1020:0000",
+        "1028:0298",
+        "1020:0df0",
+        "1020:0956",
+        "1028:0856"
+      ],
+      "callers": [
+        "NativeApplicationSavePrefix.Encode",
+        "NativeApplicationSaveReader.Decode",
+        "OpeningGameSession.EncodeApplicationSave",
+        "OpeningGameSession.RestoreApplicationSave"
+      ],
+      "status": "captured-only",
+      "dependencies": [
+        "e1-managed-save-continuation",
+        "e1-container-transfer",
+        "e1-town-merchant-dispatch"
+      ],
+      "evidenceReferences": [
+        "evidence/ghidra/episode-1-application-save/10b0_01fe-FUN_10b0_01fe.asm",
+        "evidence/ghidra/episode-1-application-save/10b0_0ba6-FUN_10b0_0ba6.asm",
+        "evidence/ghidra/episode-1-inventory-window-save.asm",
+        "analysis/check_application_save.py",
+        "Runtime/NativeInventoryWindows.cs",
+        "Runtime/OpeningGameSession.cs",
+        "Runtime/LevelWorld.cs",
+        "Game/InventoryTransferSelectionRules.cs"
+      ],
+      "owningTests": [
+        "ApplicationSaveSelfTest",
+        "ContainerInventorySelfTest",
+        "analysis/check_public_chapters.py",
+        "analysis/test_turn_driver.py"
+      ],
+      "missingOperations": [
+        "Independently reserved valid-state validation of the complete1018:007a restore and10b0:06dd writer across nested inventory capacities and nonempty ground owners is not established by the development matrix.",
+        "Independent valid-state validation and arbitrary Win16 window/presenter/message lifecycles remain outside this development proof; native save ancestry for non-player-root ordinary windows is not a valid player-slot path."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": "working-tree",
+      "knownDivergences": [
+        "10b0:06dd writes a fixed198-byte block: count, host width/height, eight24-byte rows. Each active row has four signed rectangle words and a path of at most seven inventory slot indices followed byFFFF. The writer first right-aligns the path then memmoves it left; initialized duplicate suffix words are retained and compared. COTWCS01 remains in the separate256-byte skipped block.",
+        "Nine development-native cases execute original1008:0d4c,1018:0000 and1020:0000 WM_CREATE/WM_SIZE, then whole10b0:01fe/0ba6. Zero/ground/empty bag, siblings, duplicate owner, native-factory nested containers, eight views, size mismatch and unseen page6 all match the codec on every initialized descriptor byte, count and owner/path. These inputs were developed with the rule, not independently reserved held-out evidence.",
+        "Native window count/type/owner/selection remain gameplay/structural state. HWND identity is process-local. The browser adopts saved logical host dimensions for matching-size restoration and renders independently; native different-size fallback is separately recovered as ground plus carried bag.",
+        "Only truly uninitialized save bytes are incidental: unused rows [6+24*count,198); for an active path of lengthL<3, gap [row+8+2*(L+1),row+8+2*(7-L)). All initialized front paths and right-hand suffixes remain strict. Native pixel hit rectangles DS01d2..0267 and the view-only size fields01ce/01d0 are presentation state under explicit-slot browser commands.",
+        "Scoped native host signatures correct incorrect export metadata using original push sequences: CREATEWINDOW30bytes (notEX34), SETWINDOWTEXT6bytes, INVALIDATERECT8bytes. Original inventory WindowProcs execute; the already recovered story presenter boundary records page/count and preserves1088:1aee history writes while1028:0298 owns clearing first-open flag8. Legacy fixture modes are unchanged.",
+        "Public session retains an ordered live owner/Ground/rectangle collection independently of its active frontend ancestry. Restored siblings are never navigation parents. Paths are recomputed through physical live parent slots on every save; stable browser-local child identities survive native17-byte row compaction. Descriptor/identity/active ancestry state participates in presentation and retained ordered-item rollback. LevelWorld retains staged encode-before-cache publication.",
+        "Ground restore deliberately represents the complete native load plus ordinary inventory refresh/open (1038:04a4 command33\u21921020:0df0\u21921000:1e96(2)) and normal exit (command34\u21921000:1e96(1)\u21921018:0f06), not immediate10b0:0ba6 raw state. Original loader creates windows before restoring the current cache and leaves a stale ground owner. Refresh binds the restored floor; normal exit clears phase1 ground row owner to0 while retaining selected0 for populated ground (FFFF for empty), carried owners and selections. Frontend Ground is independently read from the current restored world. Native phase2 and phase1 states are recorded separately; no phase/owner mask is introduced.",
+        "First public ordinary Open lazily creates the original default ground and bag siblings only for an unmodeled parent; an explicitly restored empty view collection remains empty until a requested child opens. Shared1028:0298 first-open bit8/page6 behavior clears the source flag once. Closing one active child uses03f0 compaction without freeing items or clearing the inactive tail; ordinary moves do not eagerly destroy dropped-owner views.",
+        "Development public proof loads four original-format live views including populated ground, saves, loads in a fresh HTTP process, closes one sibling while preserving surviving identities, then opens/saves through existing public commands. A normal new-character bag Open/save/load also passes. Managed regression covers true ancestry, reordered parent-slot paths, geometry retention and rejected-input rollback. These are development inputs, not held-out validation or campaign evidence.",
+        "Browser child IDs allocate nonzero unused values across ushort wrap and participate in rollback; native numeric HWND equality is not claimed. Saved rectangles are retained as outer view descriptors. Cached row hit geometry uses a declared zero-origin, chrome-free browser client extent and native signed width/80 minimum-one columns; raw native screen coordinates/chrome are not compared as gameplay state. Logical row identity/order/count/type/owner/selection remain strict. TakeFromContainer reuses the shared physical-row179f\u201318da reducer with the clicked source slot and source count captured after possible restoration but before scheduler advancement, including quantity Cancel semantics.",
+        "The durable native test test_application_save_live_windows_refresh_exit_and_ordinary_movement runs actual original window creation/save/load, populated-ground refresh33 and exit34, checks phase1 owner0 with retained selection and unchanged clock/RNG/queue/inventory, then compares a subsequent ordinary queued move on allDS/heap/cache/messages/RNG without masks. This is a finite development operation proof, not arbitrary window/message lifecycle validation.",
+        "Original1020:06a6/1018:0fe5 checks eight live views before child creation and issues1058:1d72(0,157,404,parent); public ninth Open returns the original404 informational notice without changing rows/IDs, unseen-page flag, story, clock or RNG. Existing-owner0cac\u2192087a activation bypasses capacity and does not re-run0298/page6. Codec count>8 remains malformed-save validation. Production TransferItem/Equip/Unequip now apply the same live-row reducer at the existing immutable pre-time tail, before the developer observer; Drop uses the same source-count/ground-destination tail. No Snapshot post-time selection clamp is used.",
+        "The durable native capacity family executes original child WM_SETFOCUS then whole WM_LBUTTONDBLCLK: count8/new owner preserves every row/record/first-open flag and emits only informational1d72(0,157,404,parent); count8/existing owner activates087a without page6; count7/new owner creates one child and consumes page6 once while4914 stays on the source. Public Open follows that distinction while its single frontend pane has separate ancestry. Public Close focuses its pane before the native03f0 row reducer, matching the tested focus\u2192WM_CLOSE\u2192WM_DESTROY sequence."
+      ]
     }
   ]
 }

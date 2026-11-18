@@ -64,6 +64,7 @@ public static class ApplicationSaveSelfTest
         foreach (int level in Enumerable.Range(15, 6))
             VerifyEpisodeTwoActiveGeneratedLevelSaveLoad(games[1], root, level);
         VerifyLiveSession(games[0]);
+        VerifyInventoryWindows(games[0]);
         VerifyOutOfRangeLevelSave(games[0], Path.Combine(root, "application-save-generated-level-episode-1.bin"));
         VerifyManagedLoad(games[0], root);
     }
@@ -93,7 +94,7 @@ public static class ApplicationSaveSelfTest
         ItemStore.Put(refused.Data, 0x4cbc, 1);
         byte[] beforeRefusal = refused.Data.ToArray();
         try { refused.EncodeApplicationSave(); throw new InvalidDataException("Unrecovered window-list state was silently saved."); }
-        catch (NotSupportedException ex) when (ex.Message.Contains("window lists", StringComparison.Ordinal)) { }
+        catch (InvalidDataException ex) when (ex.Message.Contains("window lists", StringComparison.Ordinal)) { }
         if (!beforeRefusal.AsSpan().SequenceEqual(refused.Data))
             throw new InvalidDataException("Refused live application save changed session state.");
 
@@ -110,7 +111,85 @@ public static class ApplicationSaveSelfTest
         catch (NotSupportedException ex) when (ex.Message.Contains("game phase 1", StringComparison.Ordinal)) { }
         if (!beforePhaseRefusal.AsSpan().SequenceEqual(wrongPhase.Data))
             throw new InvalidDataException("Refused non-playing-phase save changed session state.");
-        Console.WriteLine($"PASS live session application save embeds level{level}'s current cache and refuses native window-list, story-page, spell-interaction and non-playing-phase states without mutation.");
+        Console.WriteLine($"PASS live session application save embeds level{level}'s current cache and refuses unbound window rows, story-page, spell-interaction and non-playing-phase states without mutation.");
+    }
+
+    static void VerifyInventoryWindows(NeImage image)
+    {
+        var session = new OpeningGameSession(image, [45, 45, 45, 45], randomSeed: 0x12345678);
+        ushort player = Word(session.Data, 0x4dea);
+        var records = session.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
+        ushort bag = Word(records[player], 43 + 13 * 5);
+        byte[] Record(ushort handle) => records.TryGetValue(handle, out byte[]? raw) ? raw : throw new InvalidDataException("Unresolved test window owner.");
+        var windows = new NativeInventoryWindows(640, 480,
+            [new(-4, 12, 240, 160, 0, true), new(250, 12, 320, 240, bag, false)]);
+        byte[] block = NativeInventoryWindowStorage.Encode(windows, player, Record);
+        if (block.Length != 198 || Word(block, 0) != 2 || Word(block, 2) != 640 || Word(block, 4) != 480 ||
+            Word(block, 14) != 0xffff || Word(block, 38) != 13 || Word(block, 40) != 0xffff)
+            throw new InvalidDataException("Native window header, rectangles or original carried-bag path changed.");
+        var restored = NativeInventoryWindowStorage.Decode(block, player, Record);
+        if (restored.Width != 640 || restored.Height != 480 || !restored.Views.SequenceEqual(windows.Views))
+            throw new InvalidDataException("Native matching-size window descriptors did not round-trip.");
+        var fallback = NativeInventoryWindowStorage.Decode(block, player, Record, 800, 600);
+        if (fallback.Width != 800 || fallback.Height != 600 || fallback.Views.Count != 2 ||
+            !fallback.Views[0].Ground || fallback.Views[1].Owner != bag || fallback.Views[1].Ground)
+            throw new InvalidDataException("Native different-size restore did not select ground and carried bag.");
+
+        // Original factory/insertion creates siblings and a nested owner. Move
+        // the first sibling through real inventory operations before resaving.
+        var world = OpeningGameRecovery.Create(image, [45, 45, 45, 45]);
+        var store = new ItemStore(world, image); var factory = new GeneratedItemFactory(store, image, world.Player.Data);
+        uint random = 0x12345678;
+        ushort first = factory.Create(new(0, 1, 16, 1), ref random);
+        ushort second = factory.Create(new(0, 1, 16, 1), ref random);
+        ushort nested = factory.Create(new(0, 1, 16, 1), ref random);
+        ushort carriedBag = store.PlayerSlot(13);
+        if (!store.Append(carriedBag, first) || !store.Append(carriedBag, second) || !store.Append(first, nested))
+            throw new InvalidDataException("Original containers did not fit the native window ownership setup.");
+        var liveViews = new NativeInventoryWindows(640, 480, [new(1, 2, 200, 100, first, false),
+            new(4, 5, 200, 100, second, false), new(7, 8, 200, 100, nested, false), new(10, 11, 200, 100, first, false)]);
+        byte[] liveBlock = NativeInventoryWindowStorage.Encode(liveViews, store.PlayerHandle, store.Record);
+        var liveRestored = NativeInventoryWindowStorage.Decode(liveBlock, store.PlayerHandle, store.Record);
+        if (!liveRestored.Views.SequenceEqual(liveViews.Views) || !NativeInventoryWindowStorage.Path(nested, store.PlayerHandle, store.Record).SequenceEqual(new ushort[] { 13, 0, 0 }))
+            throw new InvalidDataException("Sibling, duplicate or nested native window owners were merged or misbound.");
+        store.Remove(carriedBag, first);
+        if (!store.Append(carriedBag, first)) throw new InvalidDataException("Native window owner reorder failed.");
+        byte[] moved = NativeInventoryWindowStorage.Encode(liveViews, store.PlayerHandle, store.Record);
+        if (Word(moved, 16) != 1 || Word(moved, 40) != 0 || Word(moved, 64) != 1 || Word(moved, 66) != 0 ||
+            Word(store.Record(second), 36) != 0)
+            throw new InvalidDataException("Native window save retained stale sibling/nested slots or altered an empty bag.");
+
+        byte[] save = session.EncodeApplicationSave();
+        var original = NativeApplicationSaveReader.Decode(save, session.Data);
+        byte[] saveData = original.Data.ToArray();
+        ItemStore.Put(saveData, 0x4128, 640); ItemStore.Put(saveData, 0x412a, 480);
+        byte[] sizedEmpty = NativeApplicationSavePrefix.Encode(saveData, handle => original.Items[handle], original.CachePayloads);
+        int windowOffset = Word(sizedEmpty, 24);
+        if (Word(sizedEmpty, windowOffset) != 0 || Word(sizedEmpty, windowOffset + 2) != 640 || Word(sizedEmpty, windowOffset + 4) != 480)
+            throw new InvalidDataException("Native zero-window save lost valid nonzero host dimensions.");
+        ushort originalPlayer = Word(original.Data, 0x4dea), originalBag = Word(original.Items[originalPlayer], 43 + 13 * 5);
+        var saveWindows = new NativeInventoryWindows(640, 480,
+            [windows.Views[0], windows.Views[1] with { Owner = originalBag }]);
+        byte[] withWindows = NativeApplicationSavePrefix.Encode(saveData, handle => original.Items[handle], original.CachePayloads, saveWindows);
+        var roundTrip = NativeApplicationSaveReader.Decode(withWindows, session.Data);
+        ushort decodedPlayer = Word(roundTrip.Data, 0x4dea), decodedBag = Word(roundTrip.Items[decodedPlayer], 43 + 13 * 5);
+        if (roundTrip.Windows.Views.Count != 2 || !roundTrip.Windows.Views[0].Ground || roundTrip.Windows.Views[1].Owner != decodedBag ||
+            Word(roundTrip.Data, 0x4128) != 640 || Word(roundTrip.Data, 0x412a) != 480)
+            throw new InvalidDataException("Application-save window owners did not rebind to fresh inventory handles.");
+
+        void Reject(byte[] invalid, string reason)
+        {
+            try { _ = NativeInventoryWindowStorage.Decode(invalid, player, Record); }
+            catch (InvalidDataException) { return; }
+            throw new InvalidDataException($"Native window decoder accepted {reason}.");
+        }
+        byte[] malformed = block.ToArray(); ItemStore.Put(malformed, 0, 9); Reject(malformed, "more than eight rows");
+        malformed = block.ToArray(); malformed.AsSpan(38, 16).Clear(); Reject(malformed, "an unterminated path");
+        malformed = block.ToArray(); ItemStore.Put(malformed, 38, 15); Reject(malformed, "a path beyond the player slots");
+        ItemStore.Put(records[bag], 10, bag);
+        try { _ = NativeInventoryWindowStorage.Encode(windows, player, Record); throw new InvalidOperationException("Cyclic window ancestry was saved."); }
+        catch (InvalidDataException) { }
+        Console.WriteLine("PASS native198-byte inventory-window format preserves original ownership, live paths and host dimensions; mismatched-size defaults and malformed paths are explicit.");
     }
 
     static void VerifyLargeCacheLayout(byte[] sourceData, IReadOnlyDictionary<ushort, byte[]> records)
@@ -1883,7 +1962,7 @@ public static class ApplicationSaveSelfTest
         }
         byte[] nonemptyWindows = data.ToArray(); BinaryPrimitives.WriteUInt16LittleEndian(nonemptyWindows.AsSpan(0x4cbc), 1);
         try { _ = NativeApplicationSavePrefix.Encode(nonemptyWindows, handle => records[handle], cachePayloads); throw new InvalidDataException("Uncovered application-save window-list state was emitted."); }
-        catch (NotSupportedException ex) when (ex.Message.Contains("window lists", StringComparison.Ordinal)) { }
+        catch (InvalidDataException ex) when (ex.Message.Contains("window lists", StringComparison.Ordinal)) { }
         var missingCache = new Dictionary<byte, byte[]>(cachePayloads); missingCache.Remove(cachePayloads.Keys.First());
         try { _ = NativeApplicationSavePrefix.Encode(data, handle => records[handle], missingCache); throw new InvalidDataException("Uncovered application-save cache payloads were emitted."); }
         catch (NotSupportedException ex) when (ex.Message.Contains("cache descriptors and payloads", StringComparison.Ordinal)) { }

@@ -900,6 +900,48 @@ class TurnDriverTest(unittest.TestCase):
                 self.assertIn(str(survivor),native['state']['records'])
                 self.assertTrue(native['oracleContract']['wholeInitialCommand'])
 
+    def test_application_save_live_windows_refresh_exit_and_ordinary_movement(self):
+        # Original WM_CREATE/writer/loader, then actual33 refresh +34 exit. This
+        # is a development comparison, not a captured application-save fixture.
+        specification = {
+            'dimensions': [640, 480], 'newContainers': [{'ground': True}],
+            'views': [{'path': [], 'rect': [20, 30, 240, 160]}, {'path': [14], 'rect': [260, 30, 240, 160]}],
+            'openInventoryAfterLoad': True, 'closeInventoryAfterLoad': True,
+            'requireGroundBinding': True, 'selectAfterLoad': [0, 1],
+        }
+        process = subprocess.run([sys.executable, str(ROOT / 'analysis/check_application_save.py'), '--window-contract'],
+                                 input=json.dumps(specification), text=True, capture_output=True, check=True)
+        result = json.loads(process.stdout)
+        self.assertEqual(result['inventoryExit']['phaseBefore'], 2)
+        self.assertEqual(result['inventoryExit']['phaseAfter'], 1)
+        ground = next(view for view in result['inventoryExit']['views'] if view['ground'])
+        self.assertEqual((ground['owner'], ground['selected']), (0, 0))
+        self.assertEqual(result['inventoryExit']['commandStateBefore'], result['inventoryExit']['commandStateAfter'])
+        self.assertEqual(result['inventoryBefore'], result['inventoryAfter'])
+        self.assertEqual([selection['slot'] for selection in result['selections']], [0, 0])
+        state = {key: result[key] for key in ('data', 'records', 'nextHandle', 'levelCaches')}
+        request = {'operation': 'queued-movement', 'state': state, 'input': {'action': 1}}
+        native, managed = self.compare(request)
+        self.assertEqual(native['randomDraws'], [])
+        self.assertEqual(bytes.fromhex(native['state']['data'])[0x4eb6], 1)
+        self.assertEqual(int.from_bytes(bytes.fromhex(native['state']['data'])[0x4cbc:0x4cbe], 'little'), 2)
+
+    def test_application_save_window_capacity_original_double_click(self):
+        for expected, count in [('capacity-refused', 8), ('existing-activated', 8), ('created', 7)]:
+            with self.subTest(expected=expected):
+                views = [{'path': [13], 'rect': [20, 30, 240, 160]} for _ in range(count)]
+                if expected == 'existing-activated': views[1]['path'] = [13, 0]
+                specification = {'dimensions': [640, 480], 'newContainers': [{'parentPath': [13]}], 'views': views,
+                                 'doubleClickAfterLoad': [{'sourceIndex': 0, 'slot': 0, 'markFirstOpen': True, 'expected': expected}]}
+                process = subprocess.run([sys.executable, str(ROOT / 'analysis/check_application_save.py'), '--window-contract'],
+                                         input=json.dumps(specification), text=True, capture_output=True, check=True)
+                outcome = json.loads(process.stdout)['opened'][0]
+                self.assertEqual(outcome['countAfter'], 8)
+                self.assertEqual(outcome['activeAfter'], 1 if expected == 'existing-activated' else 0)
+                self.assertEqual(outcome['flagsAfter'] & 8, 0 if expected == 'created' else 8)
+                self.assertEqual([(page['mode'], page['page']) for page in outcome['storyRequests']], [(1, 6)] if expected == 'created' else [])
+                self.assertEqual([message[:3] for message in outcome['messages']], [[0, 0x157, 0x404]] if expected == 'capacity-refused' else [])
+
     def test_window_close_compaction_layout_and_semantic_selection(self):
         state,_=self.inventory_transfer_state(kind=1,subtype=0,with_belt=True)
         carried=step(dict(operation='item-factory',state=state,input=dict(kind=16,subtype=1,mode=64,depth=8,attachToBag=True)))

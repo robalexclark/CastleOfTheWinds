@@ -78,6 +78,13 @@ public sealed class OpeningGameSession
     (QuantitySelectionView View, Func<ushort, bool, OpeningSnapshot> Complete)? quantitySelection;
     internal (ushort Handle, bool RemoveOriginal)? LastQuantitySelection { get; private set; }
     readonly List<ushort> openContainers = [];
+    // Native child windows are siblings; the browser's active ancestry is separate.
+    readonly List<NativeInventoryWindow> inventoryWindows = [];
+    readonly List<ushort> inventoryWindowIds = [];
+    ushort nextInventoryWindowId = 1;
+    bool inventoryWindowsBound;
+    ushort inventoryWindowWidth, inventoryWindowHeight;
+    internal NativeInventoryWindows InventoryWindows => new(inventoryWindowWidth, inventoryWindowHeight, inventoryWindows.ToArray());
     Action? finishCast;
     (Func<string, OpeningSnapshot>? Complete, bool RefreshMenu)? itemSelection;
     bool selectorExitConfirmation;
@@ -209,6 +216,7 @@ public sealed class OpeningGameSession
         if (restored.RandomState is uint savedRandomState) ItemStore.Put32(session.Data, 0x4eb2, savedRandomState);
         if (restored.StoryFlags is byte storyFlags) session.Data[0x4eb7] = storyFlags;
         session.levels.RestoreApplicationSave((byte)level, restored.CachePayloads[(byte)level], restored.MemoryCaches, restored.DiskCaches);
+        session.RestoreInventoryWindows(restored.Windows);
         if (Word(session.Data, 0x32c) == 0x29)
         {
             ushort spell = Word(session.Data, 0x830);
@@ -283,6 +291,11 @@ public sealed class OpeningGameSession
         var previousItemSelection = itemSelection;
         bool previousSelectorExitConfirmation = selectorExitConfirmation;
         ushort[] previousContainers = openContainers.ToArray();
+        var previousWindows = inventoryWindows.ToArray();
+        var previousWindowIds = inventoryWindowIds.ToArray();
+        ushort previousNextWindowId = nextInventoryWindowId;
+        bool previousWindowsBound = inventoryWindowsBound;
+        ushort previousWindowWidth = inventoryWindowWidth, previousWindowHeight = inventoryWindowHeight;
         var previousIdentification = merchantIdentification; var previousEnding = partOneEndingPhase; bool previousChurch = churchOpen, previousChurchCurseSelection = churchCurseSelectionOpen;
         ushort previousChurchCurseMode = churchCursePreviousMode;
         var previousBankDeposit = bankDeposit;
@@ -311,6 +324,10 @@ public sealed class OpeningGameSession
             itemSelection = previousItemSelection;
             selectorExitConfirmation = previousSelectorExitConfirmation;
             openContainers.Clear(); openContainers.AddRange(previousContainers);
+            inventoryWindows.Clear(); inventoryWindows.AddRange(previousWindows);
+            inventoryWindowIds.Clear(); inventoryWindowIds.AddRange(previousWindowIds); nextInventoryWindowId = previousNextWindowId;
+            inventoryWindowsBound = previousWindowsBound;
+            inventoryWindowWidth = previousWindowWidth; inventoryWindowHeight = previousWindowHeight;
             merchantIdentification = previousIdentification; partOneEndingPhase = previousEnding;
             churchOpen = previousChurch;
             churchCurseSelectionOpen = previousChurchCurseSelection;
@@ -702,6 +719,7 @@ public sealed class OpeningGameSession
     }
     OpeningSnapshot BeginQuantitySelection(ushort source, ushort handle, Func<ushort, bool, OpeningSnapshot> complete)
     {
+        SelectInventorySource(source, handle);
         byte[] item = items.Record(handle);
         if ((item[9] & 8) == 0) return complete(handle, true);
         items.BeginQuantitySelection(source, handle);
@@ -992,6 +1010,7 @@ public sealed class OpeningGameSession
                 return SnapshotCore(eligibility.Message == 0 ? "" : OriginalTextRecovery.Read(image, eligibility.Message));
             }
             if (!EquipmentRules.SupportsPlain(slot, item, true, PlayerExpiryQueue.SupportsEquipmentEffect, PlayerExpiryQueue.SupportsEquipmentImmediate)) throw new NotSupportedException("This item's additional effects are still being reconstructed."); // recovery-guard: e1-equipment
+            SelectInventorySource(bag, handle);
             items.Remove(bag, handle); bool equipped = items.InsertPlayer(slot, handle);
             ushort[] effects = [];
             List<string> resistanceNotices = [];
@@ -1000,7 +1019,7 @@ public sealed class OpeningGameSession
                 notice => resistanceNotices.Add(PlayerExpiryQueue.FormatNotice(image, notice)), CombatDataRecovery.ReadResistanceMessages(image),
                 PlayerExpiryQueue.SupportsEquipmentImmediate, effect => PlayerExpiryQueue.ApplyEquipmentImmediate(world.Player.Data, image, items, effect, resistanceNotices.Add));
             else if (!items.Append(bag, handle, false)) throw new InvalidDataException("Equipment restoration failed.");
-            PublishTransferTail(new(handle, "equipment", true, bag, ItemStore.Word(items.Record(bag), 36), false, false));
+            PublishTransferTail(new(handle, "equipment", true, bag, ItemStore.Word(items.Record(bag), 36), false, false), slot);
             Advance(ActionCostRules.ScaleRatio(100, Word(0x4d16), Word(0x4d14)));
             if (levels.HasNearbyInterruptEntity()) levels.AppendMessage(0x3f8);
             return SnapshotCore(string.Join("\r\n", effects.Select(id => OriginalTextRecovery.Read(image, id)).Concat(resistanceNotices)));
@@ -1064,6 +1083,100 @@ public sealed class OpeningGameSession
         byte index = Map[(Position.Y * 64 + Position.X) * 3 + 2];
         return index != 0 && Search(ItemStore.Word(world.MapObjects[index], 2));
     }
+    ushort CurrentGroundContainer()
+    {
+        byte index = Map[(Position.Y * 64 + Position.X) * 3 + 2];
+        return index == 0 ? (ushort)0 : ItemStore.Word(world.MapObjects[index], 2);
+    }
+    void ActivateContainer(ushort handle)
+    {
+        openContainers.Clear();
+        var path = new List<ushort>(); var seen = new HashSet<ushort>();
+        ushort player = Word(0x4dea), ground = CurrentGroundContainer();
+        while (handle != 0 && handle != player && handle != ground && seen.Add(handle))
+        {
+            path.Add(handle); handle = ItemStore.Word(items.Record(handle), 10);
+        }
+        path.Reverse(); openContainers.AddRange(path);
+    }
+    void ContainerFirstOpen(ushort owner)
+    {
+        if (owner == 0) return;
+        byte[] raw = items.Record(owner);
+        if ((raw[8] & 8) != 0) { PresentStoryWindow(1, 6); Data[0x4d34] = 1; raw[8] &= 247; }
+    }
+    void AppendInventoryWindow(NativeInventoryWindow view)
+    {
+        if (inventoryWindows.Count == 8) throw new InvalidDataException("The native inventory supports at most eight windows.");
+        int row = 0x4b60 + inventoryWindows.Count * 17;
+        Data.Slice(row, 17).Clear();
+        // Stable browser-local identity, not a native process HWND value.
+        ushort id = nextInventoryWindowId;
+        while (id == 0 || inventoryWindowIds.Contains(id)) id = unchecked((ushort)(id + 1));
+        nextInventoryWindowId = id == ushort.MaxValue ? (ushort)1 : (ushort)(id + 1);
+        ItemStore.Put(Data, row, id); inventoryWindowIds.Add(id);
+        // Presentation mapping: the browser host has origin0 and no Win16 child
+        // chrome. Preserve native saved outer rectangles; cached hit rectangles
+        // use that declared client extent. These pixels are not raw HWND geometry.
+        ItemStore.Put(Data, row + 2, unchecked((ushort)view.X));
+        ItemStore.Put(Data, row + 4, unchecked((ushort)view.Y));
+        ItemStore.Put(Data, row + 6, unchecked((ushort)(view.X + view.Width)));
+        ItemStore.Put(Data, row + 8, unchecked((ushort)(view.Y + view.Height)));
+        Data[row + 10] = unchecked((byte)Math.Max(1, view.Width / 80));
+        Data[row + 11] = view.Ground ? (byte)1 : (byte)0;
+        ushort owner = view.Ground ? CurrentGroundContainer() : view.Owner;
+        // Browser reconstruction includes native inventory refresh followed by normal exit.
+        // 1018:0f06 clears only the ground owner on phase1 exit, not its selection.
+        ItemStore.Put(Data, row + 15, view.Ground && Data[0x4eb6] == 1 ? (ushort)0 : owner);
+        ItemStore.Put(Data, row + 13, owner == 0 || ItemStore.Word(items.Record(owner), 36) == 0 ? ushort.MaxValue : (ushort)0);
+        inventoryWindows.Add(view.Ground ? view with { Owner = owner } : view);
+        ItemStore.Put(Data, 0x4cbc, checked((ushort)inventoryWindows.Count));
+        if (!view.Ground) ContainerFirstOpen(owner);
+    }
+    void RemoveInventoryWindow(int index)
+    {
+        int remaining = inventoryWindows.Count - index - 1;
+        Data.Slice(0x4b60 + (index + 1) * 17, remaining * 17).CopyTo(Data.Slice(0x4b60 + index * 17));
+        inventoryWindows.RemoveAt(index); inventoryWindowIds.RemoveAt(index);
+        ItemStore.Put(Data, 0x4cbc, checked((ushort)inventoryWindows.Count));
+        short active = unchecked((short)Word(0x4914));
+        if (index <= active) ItemStore.Put(Data, 0x4914, unchecked((ushort)(active - 1)));
+    }
+    void RestoreInventoryWindows(NativeInventoryWindows saved)
+    {
+        inventoryWindowsBound = true;
+        inventoryWindowWidth = saved.Width; inventoryWindowHeight = saved.Height;
+        inventoryWindows.Clear(); inventoryWindowIds.Clear(); Data.Slice(0x4b60, 136).Clear(); ItemStore.Put(Data, 0x4cbc, 0);
+        ItemStore.Put(Data, 0x4128, saved.Width); ItemStore.Put(Data, 0x412a, saved.Height);
+        foreach (var view in saved.Views) AppendInventoryWindow(view);
+        // The browser exposes one active pane without converting sibling windows to a stack.
+        var active = inventoryWindows.LastOrDefault(view => !view.Ground);
+        if (active is not null) ActivateContainer(active.Owner);
+    }
+    void ReconcileInventoryWindows()
+    {
+        if (!inventoryWindowsBound) return;
+        for (int index = inventoryWindows.Count - 1; index >= 0; index--)
+        {
+            // Existing native transition rules may have destroyed/compacted rows.
+            ushort id = inventoryWindowIds[index];
+            int rowIndex = Enumerable.Range(0, Word(0x4cbc)).FirstOrDefault(candidate => Word(0x4b60 + candidate * 17) == id, -1);
+            if (rowIndex < 0) { inventoryWindows.RemoveAt(index); inventoryWindowIds.RemoveAt(index); continue; }
+            var view = inventoryWindows[index]; int row = 0x4b60 + rowIndex * 17;
+            ushort owner = view.Ground ? CurrentGroundContainer() : view.Owner;
+            if (view.Ground && owner != view.Owner)
+            {
+                inventoryWindows[index] = view with { Owner = owner };
+                ItemStore.Put(Data, row + 13, owner == 0 || ItemStore.Word(items.Record(owner), 36) == 0 ? ushort.MaxValue : (ushort)0);
+            }
+            ItemStore.Put(Data, row + 15, view.Ground && Data[0x4eb6] == 1 ? (ushort)0 : owner);
+        }
+        if (openContainers.Count != 0)
+        {
+            ushort active = openContainers[^1];
+            if (AccessibleContainer(active)) ActivateContainer(active); else openContainers.Clear();
+        }
+    }
     public OpeningSnapshot OpenContainer(ushort handle)
     {
         lock (gate) return AtomicCommand(() =>
@@ -1085,26 +1198,68 @@ public sealed class OpeningGameSession
                 visible = floor != 0 && items.Contents(floor).Contains(handle);
             }
             if (!visible) throw new ArgumentException("Open the item's parent container first.", nameof(handle));
-            if (openContainers.Count != 0 && openContainers[^1] == handle) return SnapshotCore("");
-            byte[] record = items.Record(handle);
-            if (openContainers.Count == 0 || !items.Contents(openContainers[^1]).Contains(handle)) openContainers.Clear();
-            openContainers.Add(handle);
+            if (!inventoryWindowsBound)
+            {
+                inventoryWindowsBound = true; inventoryWindowWidth = Word(0x4128); inventoryWindowHeight = Word(0x412a);
+                short defaultX = unchecked((short)(Word(0x1ce) * 5));
+                short defaultWidth = unchecked((short)(inventoryWindowWidth - defaultX));
+                AppendInventoryWindow(new(defaultX, 0, defaultWidth, unchecked((short)inventoryWindowHeight), 0, true));
+                if (bag != 0) AppendInventoryWindow(new(defaultX, unchecked((short)(inventoryWindowHeight / 2)), defaultWidth,
+                    unchecked((short)(inventoryWindowHeight / 2)), bag, false));
+                ItemStore.Put(Data, 0x4914, ushort.MaxValue);
+            }
+            SelectInventorySource(ItemStore.Word(items.Record(handle), 10), handle);
+            int window = inventoryWindows.FindIndex(view => !view.Ground && view.Owner == handle);
+            if (window < 0)
+            {
+                // Original1020:06a6/1018:0fe5 checks capacity before0298 and
+                // leaves the item's unseen-page flag untouched on the warning.
+                if (inventoryWindows.Count == 8) return SnapshotCore(OriginalTextRecovery.Read(image, 0x404));
+                short x = unchecked((short)(Word(0x1ce) * 5));
+                short height = unchecked((short)(unchecked((short)inventoryWindowHeight) / (inventoryWindows.Count + 1)));
+                AppendInventoryWindow(new(x, unchecked((short)(height * inventoryWindows.Count)),
+                    unchecked((short)(inventoryWindowWidth - x)), height, handle, false));
+            }
+            else ItemStore.Put(Data, 0x4914, checked((ushort)window)); // Original087a existing-owner activation only.
+            ActivateContainer(handle);
             levels.ClearMessages();
-            //1028:0298 opens ordinary object lists without time or randomness.
-            if ((record[8] & 8) != 0) { PresentStoryWindow(1, 6); Data[0x4d34] = 1; record[8] &= 247; }
+            // Existing-owner activation087a does not re-run0298's first-open event.
             return SnapshotCore("");
         });
     }
     public OpeningSnapshot CloseContainer()
     {
-        lock (gate) { if (quantitySelection is not null || purchase is not null) RequireInput(); openContainers.Clear(); return SnapshotCore(""); }
+        lock (gate) return AtomicCommand(() =>
+        {
+            if (quantitySelection is not null || purchase is not null) RequireInput();
+            if (openContainers.Count != 0)
+            {
+                ushort active = openContainers[^1]; int index = inventoryWindows.FindIndex(view => !view.Ground && view.Owner == active);
+                if (index >= 0)
+                {
+                    // Closing this pane selects its actual child before03f0,
+                    // equivalent to the native focus→WM_CLOSE→WM_DESTROY sequence.
+                    ItemStore.Put(Data, 0x4914, checked((ushort)index));
+                    RemoveInventoryWindow(index);
+                }
+            }
+            openContainers.Clear(); return SnapshotCore("");
+        });
     }
     public OpeningSnapshot BackContainer()
     {
         lock (gate)
         {
             if (quantitySelection is not null || purchase is not null) RequireInput();
-            if (openContainers.Count != 0) openContainers.RemoveAt(openContainers.Count - 1);
+            if (openContainers.Count != 0)
+            {
+                openContainers.RemoveAt(openContainers.Count - 1);
+                if (openContainers.Count != 0)
+                {
+                    int index = inventoryWindows.FindIndex(view => !view.Ground && view.Owner == openContainers[^1]);
+                    ItemStore.Put(Data, 0x4914, index < 0 ? ushort.MaxValue : checked((ushort)index));
+                }
+            }
             return SnapshotCore("");
         }
     }
@@ -1127,6 +1282,13 @@ public sealed class OpeningGameSession
                 return (items.Record(item)[9] & 128) != 0 && items.Contents(item).Any(child => child != 0 && ContainsBag(child));
             }
             if (ContainsBag(handle)) throw new ArgumentException("A container cannot be moved inside itself.", nameof(handle));
+            int sourceWindow = inventoryWindows.FindIndex(view => !view.Ground && view.Owner == source);
+            int targetWindow = inventoryWindows.FindIndex(view => !view.Ground && view.Owner == bag);
+            if (sourceWindow >= 0)
+            {
+                ItemStore.Put(Data, 0x4914, checked((ushort)sourceWindow));
+                ItemStore.Put(Data, 0x4b60 + sourceWindow * 17 + 13, checked((ushort)Array.IndexOf(items.Contents(source), handle)));
+            }
             return BeginQuantitySelection(source, handle, (selected, removeOriginal) =>
             {
                 WorldScheduler.RequireSupported(levels, items);
@@ -1142,6 +1304,9 @@ public sealed class OpeningGameSession
                     bool restored = (sourceRecord[9] & 64) != 0 ? items.Insert(source, slot, selected, check: false, message: Notice) : items.Append(source, selected, false, Notice);
                     if (!restored && removeOriginal) throw new InvalidDataException("Container transfer could not restore its source item.");
                 }
+                if (sourceWindow >= 0)
+                    InventoryTransferSelectionRules.ApplyPhysicalRows(world.Player.Data, checked((ushort)sourceWindow),
+                        targetWindow >= 0 ? checked((ushort)targetWindow) : null, false, ItemStore.Word(items.Record(source), 36), 13);
                 Advance(ActionCostRules.ScaleRatio(100, Word(0x4d16), Word(0x4d14)));
                 return SnapshotCore(string.Join("\r\n", messages));
             });
@@ -1180,6 +1345,8 @@ public sealed class OpeningGameSession
                     if (!items.Append(bag, selected, false)) throw new InvalidDataException("Dropped item could not be restored to the bag.");
                     throw new NotSupportedException("The current floor tile cannot accept a dropped item.");
                 }
+                ApplyInventoryTransferTail(bag, ItemStore.Word(items.Record(bag), 36), false, false,
+                    CurrentGroundContainer(), 0, groundTarget: true);
                 Advance(ActionCostRules.ScaleRatio(100, Word(0x4d16), Word(0x4d14)));
                 return SnapshotCore("");
             });
@@ -1190,9 +1357,38 @@ public sealed class OpeningGameSession
     internal sealed record TransferTail(ushort Handle, string Destination, bool ReachedUiTail, ushort SourceOwner, ushort SourceCount, bool FromHand, bool TargetIsIcon);
     internal TransferTail? LastTransferTail { get; private set; }
     internal Action<TransferTail>? TransferTailObserver { get; set; }
-    void PublishTransferTail(TransferTail tail)
+    int InventoryWindowFor(ushort owner, bool ground = false) => inventoryWindows.FindIndex(view =>
+        ground ? view.Ground : !view.Ground && view.Owner == owner);
+    void SelectInventorySource(ushort owner, ushort handle)
+    {
+        if (!inventoryWindowsBound) return;
+        int index = InventoryWindowFor(owner);
+        if (index < 0 && owner == CurrentGroundContainer()) index = InventoryWindowFor(owner, true);
+        if (index < 0) return;
+        int slot = Array.IndexOf(items.Contents(owner), handle);
+        if (slot < 0) return;
+        ItemStore.Put(Data, 0x4914, checked((ushort)index));
+        ItemStore.Put(Data, 0x4b60 + index * 17 + 13, checked((ushort)slot));
+    }
+    void ApplyInventoryTransferTail(ushort sourceOwner, ushort sourceCount, bool fixedSource,
+        bool targetIsIcon, ushort targetOwner, ushort fixedSlot, bool groundTarget = false)
+    {
+        if (!inventoryWindowsBound) return;
+        int source = fixedSource ? -1 : InventoryWindowFor(sourceOwner);
+        if (!fixedSource && source < 0 && sourceOwner == CurrentGroundContainer()) source = InventoryWindowFor(sourceOwner, true);
+        int target = InventoryWindowFor(targetOwner, groundTarget);
+        InventoryTransferSelectionRules.ApplyPhysicalRows(world.Player.Data, source < 0 ? null : checked((ushort)source),
+            target < 0 || targetIsIcon ? null : checked((ushort)target), targetIsIcon, sourceCount, fixedSlot);
+    }
+    void PublishTransferTail(TransferTail tail, ushort fixedSlot = 7)
     {
         LastTransferTail = tail;
+        if (tail.ReachedUiTail)
+        {
+            ushort target = tail.Destination switch { "bag" => items.PlayerSlot(13), "belt" => items.PlayerSlot(4), _ => (ushort)0 };
+            ApplyInventoryTransferTail(tail.SourceOwner, tail.SourceCount, tail.FromHand, tail.TargetIsIcon, target,
+                tail.Destination == "belt" ? (ushort)4 : tail.Destination == "bag" ? (ushort)13 : fixedSlot);
+        }
         TransferTailObserver?.Invoke(tail);
     }
     // Original1020:0ed0 ordinary direct bag / free-hand / actual-belt transfer.
@@ -2549,7 +2745,8 @@ public sealed class OpeningGameSession
                 throw new NotSupportedException("Saving while a story page is open is not covered by the native window-state fixtures.");
             if (casting is not null || levels.HasSpellChoice)
                 throw new NotSupportedException("Saving while a spell interaction is pending is not recovered.");
-            return levels.EncodeApplicationSave();
+            ReconcileInventoryWindows();
+            return levels.EncodeApplicationSave(inventoryWindowsBound ? InventoryWindows : null);
         }
     }
     string ItemName(ushort handle)
@@ -2584,6 +2781,7 @@ public sealed class OpeningGameSession
         byte floorIndex = Map[(Position.Y * 64 + Position.X) * 3 + 2];
         ushort floor = floorIndex == 0 ? (ushort)0 : ItemStore.Word(world.MapObjects[floorIndex], 2);
         var ground = floor == 0 ? Array.Empty<ItemView>() : items.Contents(floor).Where(handle => handle != 0).Select(handle => new ItemView(handle, ItemName(handle), 0, CanOpen: (items.Record(handle)[9] & 128) != 0 && AccessibleContainer(handle))).ToArray();
+        ReconcileInventoryWindows();
         if (openContainers.Count != 0 && !AccessibleContainer(openContainers[^1])) openContainers.Clear();
         ContainerInventoryView? container = openContainers.Count == 0 ? null : new(openContainers[^1], ItemName(openContainers[^1]),
             openContainers.Count > 1 ? openContainers[^2] : null, items.Contents(openContainers[^1]).Select((handle, index) => (handle, index)).Where(entry => entry.handle != 0)

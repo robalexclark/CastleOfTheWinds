@@ -246,8 +246,8 @@ def container_inventory(base, prepared_save):
                 raise AssertionError('Fresh-process container save changed ' + field)
         if next(slot for slot in restored['equipment'] if slot['slot'] == 2)['name'] != next(slot for slot in equipped_state['equipment'] if slot['slot'] == 2)['name']:
             raise AssertionError('Fresh-process save lost the extracted equipment')
-        if restored['container'] is not None:
-            raise AssertionError('Fresh-process loading restored a process-local contents window')
+        if restored['container'] is None or restored['container']['name'] != backed['container']['name']:
+            raise AssertionError('Fresh-process loading lost the surviving logical sibling window')
         fresh_prefix = '/api/games/' + fresh_loaded['id']
         chest = next(item for item in restored['bag'] if item['canOpen'])
         opened = request(fresh_base, fresh_prefix + '/items/container/open', {'handle': chest['handle']})
@@ -695,6 +695,72 @@ def equipment_ring_boots(base, prepared_save):
     return {'preparedComponent':True,'rings':outcomes,'cursedBootsRefuseWithoutTime':True}
 
 
+def inventory_window_save(base, prepared_save, prepared_transfers=None):
+    """Retained native sibling views plus ordinary frontend refresh, across processes."""
+    loaded=request(base,'/api/games/load',prepared_save,'application/octet-stream')
+    prefix='/api/games/'+loaded['id']; initial=loaded['state']
+    def rows(address, game):
+        state=request(address,'/__dev/games/'+game+'/step-state')['state']
+        data=bytes.fromhex(state['data'])
+        word=lambda offset:int.from_bytes(data[offset:offset+2],'little')
+        return data,[(word(0x4b60+i*17),data[0x4b6b+i*17]&1,word(0x4b6d+i*17),word(0x4b6f+i*17)) for i in range(word(0x4cbc))]
+    before,original_rows=rows(base,loaded['id'])
+    assert len(original_rows)==4 and original_rows[-1][1]==1 and original_rows[-1][3]==0 and original_rows[-1][2]==0 and before[0x4eb6]==1
+    assert initial['ground'] and initial['container'] and initial['container']['parentHandle'] is not None
+    saved=request(base,prefix+'/save',binary_response=True)
+    process,fresh_base=start_server()
+    try:
+        fresh=request(fresh_base,'/api/games/load',saved,'application/octet-stream')
+        fresh_prefix='/api/games/'+fresh['id']; state=fresh['state']
+        after,restored_rows=rows(fresh_base,fresh['id'])
+        assert len(restored_rows)==4 and restored_rows[-1][1]==1 and restored_rows[-1][3]==0 and restored_rows[-1][2]==0 and after[0x4eb6]==1
+        assert [item['name'] for item in state['ground']]==[item['name'] for item in initial['ground']]
+        assert state['container']['name']==initial['container']['name']
+        assert after[0x4128:0x412c]==before[0x4128:0x412c]
+        # Close the active sibling only; the other windows retain their identity.
+        active=state['container']['handle']
+        active_row=next(row for row in restored_rows if row[3]==active)
+        closed=request(fresh_base,fresh_prefix+'/items/container/close',{})
+        _,remaining=rows(fresh_base,fresh['id'])
+        assert closed['container'] is None and [row[0] for row in remaining]==[row[0] for row in restored_rows if row[0]!=active_row[0]]
+        chosen=next(item for item in closed['bag'] if item.get('canOpen'))
+        opened=request(fresh_base,fresh_prefix+'/items/container/open',{'handle':chosen['handle']})
+        if opened.get('story'):opened=request(fresh_base,fresh_prefix+'/story/close',{})
+        assert opened['container']['handle']==chosen['handle']
+        resaved=request(fresh_base,fresh_prefix+'/save',binary_response=True)
+        assert resaved and opened['clock']==initial['clock']
+    finally:stop_server(process)
+    # A normal public open must also create a saveable native parent lifecycle.
+    created=request(base,'/api/games',{'attributes':[45,45,45,45],'female':False,'difficulty':0,'startingSpell':0})
+    new_prefix='/api/games/'+created['id']
+    new_raw=request(base,'/__dev/games/'+created['id']+'/step-state')['state']
+    new_data=bytes.fromhex(new_raw['data']); player=int.from_bytes(new_data[0x4dea:0x4dec],'little')
+    inventory=bytes.fromhex(new_raw['records'][str(player)])
+    bag=int.from_bytes(inventory[108:110],'little')
+    opened=request(base,new_prefix+'/items/container/open',{'handle':bag})
+    if opened.get('story'):request(base,new_prefix+'/story/close',{})
+    _,new_rows=rows(base,created['id'])
+    assert len(new_rows)==2 and new_rows[0][1]==1 and new_rows[1][3]==bag
+    ordinary_save=request(base,new_prefix+'/save',binary_response=True)
+    ordinary=request(base,'/api/games/load',ordinary_save,'application/octet-stream')
+    assert ordinary['state']['container'] is not None
+    if prepared_transfers is not None:
+        loaded=request(base,'/api/games/load',prepared_transfers,'application/octet-stream')
+        transfer_prefix='/api/games/'+loaded['id']; initial=loaded['state']
+        weapon=initial['bag'][0]['handle']; held=next(item for item in initial['equipment'] if item['slot']==7)['handle']
+        moved=request(base,transfer_prefix+'/items/transfer',{'handle':weapon,'destination':'hand'})
+        data,live_rows=rows(base,loaded['id'])
+        assert not moved['bag'] and live_rows[0][2]==65535 and moved['clock']==initial['clock']+100
+        opened=request(base,transfer_prefix+'/items/container/open',{'handle':held})
+        taken=request(base,transfer_prefix+'/items/container/take',{'handle':weapon})
+        assert taken['bag'][0]['handle']==weapon
+        dropped=request(base,transfer_prefix+'/items/drop',{'handle':weapon})
+        data,live_rows=rows(base,loaded['id'])
+        assert not dropped['bag'] and live_rows[0][2]==65535 and live_rows[1][2:]==(0,0)
+        assert any(item['handle']==weapon for item in dropped['ground']) and data[0x4eb6]==1
+    return {'preparedSiblingWindows':4,'populatedGroundRebound':True,'freshProcessSaveLoad':True,'closePreservesSiblingIdentity':True,'subsequentPublicOpenSave':True,'newCharacterParentLifecycle':True}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--prepared-save', type=Path,
@@ -714,6 +780,7 @@ def main():
         purchase = merchant_purchase(base, args.prepared_save.with_name('merchant-purchase.sav').read_bytes(), args.prepared_save.with_name('merchant-purchase-insufficient.sav').read_bytes())
         junk = junk_store(base, args.prepared_save.with_name('junk-store.sav').read_bytes())
         containers = container_inventory(base, args.prepared_save.with_name('container-inventory.sav').read_bytes())
+        inventory_windows = inventory_window_save(base, args.prepared_save.with_name('container-windows.sav').read_bytes(), args.prepared_save.with_name('container-window-transfers.sav').read_bytes())
         cached_entry = cached_entry_choice(base, args.prepared_save.with_name('cached-entry-choice.sav').read_bytes())
         opening_zero_cache = opening_fixed_zero_clock_cache(base, args.prepared_save.with_name('opening-fixed-zero-clock-cache.sav').read_bytes())
         fixed_zero_cache = fixed_zero_clock_cache(base, args.prepared_save.with_name('fixed-zero-clock-cache.sav').read_bytes())
@@ -733,6 +800,7 @@ def main():
             'result': 'bounded-public-chapters-pass',
             'opening': opening,
             'containers': containers,
+            'inventoryWindows': inventory_windows,
             'quantitySelection': quantities,
             'orderedIdentify': identify,
             'orderedRemoveCurse': remove_curse,

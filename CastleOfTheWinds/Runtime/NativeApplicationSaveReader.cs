@@ -5,7 +5,7 @@ namespace CastleOfTheWinds.Runtime;
 
 internal sealed record NativeApplicationSaveState(byte[] Data, Dictionary<ushort, byte[]> Items,
     Dictionary<byte, byte[]> CachePayloads, Dictionary<byte, byte[]> MemoryCaches, Dictionary<ushort, byte[]> DiskCaches,
-    uint? RandomState, byte? StoryFlags);
+    uint? RandomState, byte? StoryFlags, NativeInventoryWindows Windows);
 
 internal static class NativeApplicationSaveReader
 {
@@ -94,8 +94,12 @@ internal static class NativeApplicationSaveReader
             }
         }
         if (cursor != shopsEnd) throw new InvalidDataException("Native merchant tail boundary changed.");
-        // Native load clears this process-local window list instead of restoring serialized handles.
-        data.AsSpan(0x4cbc, 2).Clear(); data.AsSpan(0x4128, 4).Clear();
+        var windows = NativeInventoryWindowStorage.Decode(file.AsSpan(shopsEnd, 0xc6), inventory,
+            handle => records.TryGetValue(handle, out byte[]? raw) ? raw : throw new InvalidDataException("Native inventory window owner is unresolved."));
+        // Fresh-process callers bind logical owners after restoring the active floor.
+        // Keep the saved logical host size; browser pixel geometry is independent.
+        data.AsSpan(0x4b60, 8 * 17).Clear(); Put(data, 0x4cbc, 0);
+        Put(data, 0x4128, windows.Width); Put(data, 0x412a, windows.Height);
 
         int metadataOffset = cacheTableOffset + 23 * 4, timestampsOffset = metadataOffset + 22 * 36;
         int payloadOffset = timestampsOffset + 22 * 4, effectsOffset = Word(file, 32);
@@ -166,7 +170,7 @@ internal static class NativeApplicationSaveReader
                 if (index != 0 && !level.Objects.ContainsKey(index)) throw new InvalidDataException("Native level cache map refers to a missing object record.");
             }
         }
-        return new(data, records, caches, memoryCaches, diskCaches, randomState, storyFlags);
+        return new(data, records, caches, memoryCaches, diskCaches, randomState, storyFlags, windows);
 
         void Copy(int target, int length)
         {

@@ -83,7 +83,7 @@ internal sealed class LevelWorld
         }
         throw new NotSupportedException("No native level-cache handles are available.");
     }
-    internal byte[] EncodeApplicationSave()
+    internal byte[] EncodeApplicationSave(NativeInventoryWindows? windows = null)
     {
         ushort current = Word(0x96);
         if (current >= 22) throw new NotSupportedException("Application save does not cover this level index.");
@@ -108,7 +108,7 @@ internal sealed class LevelWorld
                 cachePayloads.Add(level, payload);
             }
         }
-        byte[] result = NativeApplicationSavePrefix.Encode(saveData, items.Record, cachePayloads);
+        byte[] result = NativeApplicationSavePrefix.Encode(saveData, items.Record, cachePayloads, windows);
         cache[current] = currentCache;
         ItemStore.Put(Data, 0x3d8c + current * 36, allocation.Handle);
         nextCacheHandle = allocation.Next;

@@ -7,6 +7,7 @@ from unicorn.x86_const import *
 here = Path(__file__).resolve().parent
 project = here.parent
 workspace = project.parent
+window_contract = sys.argv[1:] == ['--window-contract']
 cache_copy_probe = sys.argv[1:] == ['--cache-copy-probe']
 cache_round_trip_probe = sys.argv[1:] == ['--cache-round-trip-probe']
 generated_level_probe = sys.argv[1:] == ['--generated-level-probe']
@@ -30,7 +31,7 @@ assert sys.argv[1:] in ([], ['--cache-copy-probe'], ['--cache-round-trip-probe']
                         ['--generated-level10-probe'],
                         ['--generated-level11-probe'],
                         ['--effect-list-probe'], ['--merchant-tail-probe'], ['--page15-winner-probe']) or \
-       (generated_constructor_level_probe and generated_constructor_level in range(12, 21)), sys.argv[1:]
+       (generated_constructor_level_probe and generated_constructor_level in range(12, 21)) or window_contract, sys.argv[1:]
 with contextlib.redirect_stdout(io.StringIO()):
     env = runpy.run_path(str(here / 'check_opening_world.py'))
 cpu, segments, stubs, call, ret = env['cpu'], env['segments'], env['stubs'], env['call'], env['ret']
@@ -80,6 +81,11 @@ paths_by_fd = {}
 virtual_files = {}
 window_state_zeroed = None
 window_list_zeroed = None
+logical_windows = {}
+window_callbacks = []
+window_story_requests = []
+window_message_boxes = []
+window_callback_return = 0xfff00
 load_reads = []
 load_read_destinations = []
 cache_file_reads = []
@@ -423,6 +429,35 @@ def global_memory_summary():
 def native_hook(cpu, address, size, user):
     global position, stream, stop_reason, load_stop_reason, resave_stop_reason, phase, writer_pass, next_generated_cache_token
     global page15_save_boundary, page15_writer_return
+    if window_contract and address == window_callback_return:
+        continuation = window_callbacks[-1]
+        if continuation['messages']:
+            dispatch_window_callback(continuation)
+        else:
+            window_callbacks.pop()
+            cpu.context_restore(continuation['context'])
+            cpu.reg_write(UC_X86_REG_CS, continuation['cs'])
+            cpu.reg_write(UC_X86_REG_IP, continuation['ip'])
+            if 'destroy' in continuation:
+                logical_windows[continuation['destroy']]['alive'] = False
+        return
+    if window_contract and address == segments[17]['address'] + 0x1aee:
+        sp = cpu.reg_read(UC_X86_REG_SP)
+        mode, page, parent = struct.unpack('<3H', cpu.mem_read(data + sp + 4, 6))
+        # Existing story presenter boundary, not an inventory-window callback:
+        # native1028:0298 still owns the first-open flag mutation after this call.
+        assert mode >= 1 and page >= 1 and page + mode <= 16
+        window_story_requests.append({'mode': mode, 'page': page, 'parent': parent})
+        cpu.mem_write(data + 0x4d2e + page, b'\x01')  # original1088:1aee history write; same boundary as turn_driver.py
+        ret(6)
+        return
+    if window_contract and address == page15_confirmation:
+        sp = cpu.reg_read(UC_X86_REG_SP)
+        arguments = list(struct.unpack('<4H', cpu.mem_read(data + sp + 4, 8)))
+        assert arguments[:3] == [0, 0x157, 0x404], ('unexpected inventory dialog', arguments)
+        window_message_boxes.append(arguments)
+        ret(8, 1)  # Native informational message, acknowledged with IDOK.
+        return
     if page15_winner_probe and address == page15_save_as:
         page15_save_boundary = {
             'mode': cpu.mem_read(data + 0x4eb6, 1)[0],
@@ -581,6 +616,8 @@ def native_hook(cpu, address, size, user):
     entry = next((item for item in exports[library] if int(item.attrib['ORDINAL']) == ordinal), None)
     assert entry is not None, ('unknown import', library, ordinal)
     name = entry.attrib['NAME']
+    if window_contract and window_import(library, name, int(entry.attrib['PURGE'])):
+        return
     if page15_winner_probe and library == 'user' and name == 'GETWINDOWWORD':
         sp = cpu.reg_read(UC_X86_REG_SP)
         index, hwnd = struct.unpack('<2H', cpu.mem_read(data + sp + 4, 4))
@@ -657,6 +694,378 @@ def native_hook(cpu, address, size, user):
 
 cpu.hook_del(env['hook_handle'])
 cpu.hook_add(UC_HOOK_CODE, native_hook)
+
+def dispatch_window_callback(continuation):
+    hwnd, message, wparam, low, high = continuation['messages'].pop(0)
+    outer_sp = continuation['sp']
+    sp = outer_sp - 0x60
+    cpu.mem_write(data + sp, struct.pack('<7H', 0xff00, 0xf000, low, high, wparam, message, hwnd))
+    cpu.reg_write(UC_X86_REG_SP, sp)
+    cpu.reg_write(UC_X86_REG_CS, logical_windows[hwnd]['segment'])
+    cpu.reg_write(UC_X86_REG_IP, 0)
+
+def window_import(library, name, purge):
+    if library != 'user':
+        return False
+    if name == 'CREATEWINDOW':
+        # Original1008:0d59..0d84/1028:02bb..0303 push15 words. The Ghidra
+        # export metadata incorrectly gives CREATEWINDOW the EX variant's34.
+        purge = 30
+    if name in ('ISWINDOW', 'ISICONIC'):
+        # Both take one HWND (1028:0474/04a6); old export metadata says zero.
+        purge = 2
+    if name == 'SETWINDOWTEXT':
+        # Original1020:1b3e..1b45 pushes HWND + far string (six bytes), as
+        # native_episode_one.py already models; the export table incorrectly says0.
+        ret(6, 1)
+        return True
+    if name == 'INVALIDATERECT':
+        # Original1020:0e6b..0e75: HWND, far RECT, BOOL (eight bytes).
+        ret(8, 1)
+        return True
+    sp = cpu.reg_read(UC_X86_REG_SP)
+    raw = bytes(cpu.mem_read(data + sp + 4, purge))
+    args = struct.unpack('<' + 'H' * (purge // 2), raw)
+    if name == 'CREATEWINDOW':
+        param, param_segment, instance, menu, parent, height, width, y, x, style_low, style_high, title, title_segment, klass, klass_segment = args
+        assert klass_segment == 0xd000 and klass in (0xe2, 0xec), ('unrecovered window class', args)
+        hwnd = 0x1200 + len(logical_windows)
+        segment = segments[3 if klass == 0xe2 else 4]['address'] >> 4
+        logical_windows[hwnd] = {'segment': segment, 'parent': parent, 'rect': [x, y, width, height], 'words': {}, 'alive': True}
+        ret(purge, hwnd)
+        continuation = {'context': cpu.context_save(), 'sp': cpu.reg_read(UC_X86_REG_SP),
+                        'cs': cpu.reg_read(UC_X86_REG_CS), 'ip': cpu.reg_read(UC_X86_REG_IP), 'messages': []}
+        create = continuation['sp'] - 0x30
+        cpu.mem_write(data + create, struct.pack('<2H', param, param_segment) + bytes(30))
+        continuation['messages'] = [(hwnd, 1, 0, create, 0xd000), (hwnd, 5, 0, width, height)]
+        window_callbacks.append(continuation)
+        dispatch_window_callback(continuation)
+        return True
+    if name in ('ISWINDOW', 'ISICONIC'):
+        hwnd, = args
+        # Original CREATEWINDOW style has no WS_MINIMIZE; these declared child
+        # windows are ordinary, live windows until the actual WM_DESTROY returns.
+        ret(2, int(name == 'ISWINDOW' and logical_windows.get(hwnd, {}).get('alive', False)))
+        return True
+    if name == 'DEFWINDOWPROC' and args[3] == 0x10:
+        hwnd = args[4]
+        assert logical_windows[hwnd]['segment'] == segments[4]['address'] >> 4, 'only child window closing is in this contract'
+        ret(10, 0)
+        continuation = {'context': cpu.context_save(), 'sp': cpu.reg_read(UC_X86_REG_SP),
+                        'cs': cpu.reg_read(UC_X86_REG_CS), 'ip': cpu.reg_read(UC_X86_REG_IP),
+                        'messages': [(hwnd, 2, 0, 0, 0)], 'destroy': hwnd}
+        window_callbacks.append(continuation)
+        dispatch_window_callback(continuation)
+        return True
+    if name == 'SETWINDOWWORD':
+        value, index, hwnd = args
+        previous = logical_windows[hwnd]['words'].get(index, 0)
+        logical_windows[hwnd]['words'][index] = value
+        ret(purge, previous)
+        return True
+    if name == 'GETWINDOWWORD':
+        index, hwnd = args
+        ret(purge, logical_windows[hwnd]['words'].get(index, 0))
+        return True
+    if name in ('GETCLIENTRECT', 'GETWINDOWRECT'):
+        offset, selector, hwnd = args
+        x, y, width, height = logical_windows[hwnd]['rect']
+        if name == 'GETCLIENTRECT':
+            x = y = 0
+        cpu.mem_write((selector << 4) + offset, struct.pack('<4H', x, y, (x + width) & 0xffff, (y + height) & 0xffff))
+        ret(purge, 1)
+        return True
+    if name in ('CLIENTTOSCREEN', 'SCREENTOCLIENT'):
+        offset, selector, hwnd = args
+        base_x, base_y = 0, 0
+        while hwnd in logical_windows:
+            window = logical_windows[hwnd]
+            base_x += window['rect'][0]; base_y += window['rect'][1]
+            hwnd = window['parent']
+        if name == 'SCREENTOCLIENT': base_x, base_y = -base_x, -base_y
+        x, y = struct.unpack('<2H', cpu.mem_read((selector << 4) + offset, 4))
+        cpu.mem_write((selector << 4) + offset, struct.pack('<2H', (x + base_x) & 0xffff, (y + base_y) & 0xffff))
+        ret(purge, 1)
+        return True
+    if name == 'MOVEWINDOW':
+        repaint, height, width, y, x, hwnd = args
+        logical_windows[hwnd]['rect'] = [x, y, width, height]
+        ret(purge, 1)
+        return True
+    if name == 'INTERSECTRECT':
+        right, right_segment, left, left_segment, target, target_segment = args
+        a = struct.unpack('<4h', cpu.mem_read((left_segment << 4) + left, 8))
+        b = struct.unpack('<4h', cpu.mem_read((right_segment << 4) + right, 8))
+        result = [max(a[0], b[0]), max(a[1], b[1]), min(a[2], b[2]), min(a[3], b[3])]
+        intersects = result[0] < result[2] and result[1] < result[3]
+        cpu.mem_write((target_segment << 4) + target, struct.pack('<4h', *(result if intersects else [0] * 4)))
+        ret(purge, int(intersects))
+        return True
+    return False
+
+if window_contract:
+    # Parameterised development comparison only: stdin -> stdout, no fixtures or
+    # evidence writes. Both window procedures execute original WM_CREATE/WM_SIZE.
+    specification = json.load(sys.stdin)
+    def resolve_inventory_path(path):
+        owner = struct.unpack('<H', cpu.mem_read(data + 0x4dea, 2))[0]
+        for slot in path:
+            owner = struct.unpack_from('<H', heap_record(owner), 43 + slot * 5)[0]
+        return owner
+
+    for request in specification.get('newContainers', []):
+        # Original factory plus insertion prepares valid nested ownership; no
+        # hand-built records, copied outputs or synthetic parent-byte patches.
+        call(14, 0x07c2, [0, request.get('subtype', 1), 16, 1])
+        created = cpu.reg_read(UC_X86_REG_AX)
+        assert created != 0
+        if request.get('ground', False):
+            x, y = cpu.mem_read(data + 0x4d1d, 1)[0], cpu.mem_read(data + 0x4d1c, 1)[0]
+            index = cpu.mem_read(data + 0xce4 + (y * 64 + x) * 3, 1)[0]
+            obj = 0 if index == 0 else struct.unpack('<H', cpu.mem_read(data + 0x4960 + index * 2, 2))[0]
+            parent = 0 if obj == 0 else struct.unpack_from('<H', heap_record(obj), 2)[0]
+            if parent == 0:
+                call(6, 0x07d0, [x, y])
+                parent = cpu.reg_read(UC_X86_REG_AX)
+            assert parent != 0, 'original ground-container allocation failed'
+        else:
+            parent = resolve_inventory_path(request['parentPath'])
+        call(14, 0x0162, [1, 0xffff, parent, created])
+        assert cpu.reg_read(UC_X86_REG_AX) == 1, 'original generated container did not fit its parent'
+    dimensions = specification.get('dimensions', [640, 480])
+    views = specification['views']
+    assert len(dimensions) == 2 and all(0 < value < 32768 for value in dimensions)
+    assert len(views) <= 8
+    block = bytearray(198)
+    struct.pack_into('<3H', block, 0, len(views), *dimensions)
+    for index, view in enumerate(views):
+        path = view['path']
+        assert len(path) <= 7
+        struct.pack_into('<4h', block, 6 + index * 24, *view['rect'])
+        struct.pack_into('<H', block, 28 + index * 24, 0xffff)
+        struct.pack_into('<' + 'H' * (len(path) + 1), block, 14 + index * 24, *path, 0xffff)
+    cpu.mem_write(data + 0x4128, struct.pack('<2H', *dimensions))
+    # The host has already loaded cursor/metafile resources; handles are incidental.
+    cpu.mem_write(data + 0x3d82, struct.pack('<H', 1))
+    cpu.mem_write(data + 0x01ca, b'\0')
+    for path in specification.get('firstOpenPaths', []):
+        owner = resolve_inventory_path(path)
+        pointer, _ = native['heap'][owner]
+        flags = cpu.mem_read(data + pointer + 8, 1)[0]
+        cpu.mem_write(data + pointer + 8, bytes([flags | 8]))
+    before_random = bytes(cpu.mem_read(data + 0x4eb2, 4))
+    cpu.mem_write(data + 0xd400, bytes(block))
+    call(2, 0x0d4c, [0xd400])
+    assert cpu.reg_read(UC_X86_REG_AX) == 1
+
+    def window_snapshot():
+        count = struct.unpack('<H', cpu.mem_read(data + 0x4cbc, 2))[0]
+        result = []
+        for index in range(count):
+            row = bytes(cpu.mem_read(data + 0x4b60 + index * 17, 17))
+            hwnd, owner = struct.unpack_from('<H', row)[0], struct.unpack_from('<H', row, 15)[0]
+            ground = bool(row[11] & 1)
+            path = []
+            if not ground:
+                child = owner
+                player = struct.unpack('<H', cpu.mem_read(data + 0x4dea, 2))[0]
+                while child != player:
+                    parent = struct.unpack_from('<H', heap_record(child), 10)[0]
+                    raw_parent = heap_record(parent)
+                    slot = next(slot for slot in range(struct.unpack_from('<H', raw_parent, 36)[0])
+                                if struct.unpack_from('<H', raw_parent, 43 + slot * 5)[0] == child)
+                    path.insert(0, slot); child = parent
+            result.append({'owner': owner, 'ground': bool(row[11] & 1), 'selected': struct.unpack_from('<H', row, 13)[0],
+                           'path': path, 'rect': [value if value < 0x8000 else value - 0x10000 for value in logical_windows[hwnd]['rect']], 'row': row.hex()})
+        return result
+
+    before = window_snapshot()
+    before_inventory = inventory_snapshot()
+    cpu.mem_write(data + 0x4eb6, b'\x01')
+    cpu.mem_write(data + 0x48c2, b'COW.SAV\0')
+    call(23, 0x01fe, [0x48c2])
+    assert cpu.reg_read(UC_X86_REG_AX) == 1 and stop_reason is None
+    assert written and all(written), 'native writer left unwritten application-save bytes'
+    saved = bytes(payload)
+    start, end = struct.unpack_from('<H', saved, 24)[0], struct.unpack_from('<H', saved, 28)[0]
+    assert end - start == 198
+    native_block = saved[start:end]
+    expected_block = bytearray(block)
+    # Compare only fields the original writer initialized; excluded bytes are
+    # per-row path tails and unused rows in this fixed native stack buffer.
+    compared = list(range(6)); incidental = []
+    for index, view in enumerate(views):
+        row = 6 + index * 24; meaningful = 8 + 2 * (len(view['path']) + 1)
+        suffix = row + 8 + 2 * (7 - len(view['path']))
+        struct.pack_into('<' + 'H' * (len(view['path']) + 1), expected_block, suffix, *view['path'], 0xffff)
+        expected_block[row + 8:row + meaningful] = expected_block[suffix:suffix + 2 * (len(view['path']) + 1)]
+        compared.extend(range(row, row + meaningful))
+        compared.extend(range(suffix, row + 24))
+        if row + meaningful < suffix:
+            incidental.append([row + meaningful, suffix, 'uninitialized native path stack gap; terminated path and initialized duplicate suffix remain strict'])
+    incidental.append([6 + len(views) * 24, 198, 'unused native window-row stack bytes'])
+    assert all(native_block[index] == expected_block[index] for index in compared), (native_block.hex(), expected_block.hex())
+    virtual_files['COW.SAV'] = bytearray(saved)
+    # Unlike legacy captured regressions, never zero the 198-byte descriptors or
+    # suppress the native inventory CREATEWINDOW callback on this scoped path.
+    file_positions.clear(); phase = 'load'
+    load_dimensions = specification.get('loadDimensions', dimensions)
+    cpu.mem_write(data + 0x4128, struct.pack('<2H', *load_dimensions))
+    cpu.mem_write(data + 0x4eb6, b'\0')
+    call(23, 0x0ba6, [])
+    assert cpu.reg_read(UC_X86_REG_AX) == 1 and load_stop_reason is None
+    after_load_before_inventory = window_snapshot()
+    if specification.get('openInventoryAfterLoad', False):
+        # Native load creates windows before the active cache. Ordinary command33
+        # performs the subsequent ground refresh and opens inventory mode2.
+        call(8, 0x04a4, [0x33])
+    after = window_snapshot()
+    ground_index = cpu.mem_read(data + 0xce4 + (cpu.mem_read(data + 0x4d1c, 1)[0] * 64 + cpu.mem_read(data + 0x4d1d, 1)[0]) * 3, 1)[0]
+    ground_object = 0 if ground_index == 0 else struct.unpack('<H', cpu.mem_read(data + 0x4960 + ground_index * 2, 2))[0]
+    ground_owner = 0 if ground_object == 0 else struct.unpack_from('<H', heap_record(ground_object), 2)[0]
+    loaded_ground_views = [view for view in after if view['ground']]
+    if specification.get('requireGroundBinding', False):
+        assert loaded_ground_views and all(view['owner'] == ground_owner for view in loaded_ground_views), (loaded_ground_views, ground_owner)
+    after_inventory = inventory_snapshot()
+    assert before_inventory == after_inventory, 'native window restoration changed inventory ownership or item properties'
+    assert bytes(cpu.mem_read(data + 0x4eb2, 4)) == before_random, 'native inventory-window save/load consumed randomness'
+    assert [(request['mode'], request['page']) for request in window_story_requests] == [
+        (1, 6) for _ in specification.get('firstOpenPaths', [])], window_story_requests
+    expected_paths = [view['path'] for view in views] if load_dimensions == dimensions else [[], [13]]
+    assert [view['path'] for view in after] == expected_paths, (after, expected_paths)
+    if load_dimensions == dimensions:
+        assert [(view['ground'], view['selected'], view['rect']) for view in before] == [
+            (view['ground'], view['selected'], view['rect']) for view in after], (before, after)
+    selections = []
+    for index in specification.get('selectAfterLoad', []):
+        hwnd = struct.unpack('<H', cpu.mem_read(data + 0x4b60 + index * 17, 2))[0]
+        call(5, 0x0bb4, [40, 40, hwnd])
+        selections.append({'index': index, 'slot': cpu.reg_read(UC_X86_REG_AX)})
+    exit_inventory = None
+    if specification.get('closeInventoryAfterLoad', False):
+        assert specification.get('openInventoryAfterLoad', False)
+        before_exit_data = bytes(cpu.mem_read(data, 65536))
+        before_exit_inventory = inventory_snapshot()
+        call(8, 0x04a4, [0x34])
+        after_exit_data = bytes(cpu.mem_read(data, 65536))
+        assert before_exit_data[0x4eb6] == 2 and after_exit_data[0x4eb6] == 1
+        for offset, length in ((0x3cfa, 4), (0x4eb2, 4), (0x32c, 2), (0x330, 4), (0x830, 2)):
+            assert before_exit_data[offset:offset + length] == after_exit_data[offset:offset + length], ('inventory exit changed gameplay clock/RNG/queue', hex(offset))
+        assert before_exit_inventory == inventory_snapshot()
+        exit_views = window_snapshot()
+        assert all(view['owner'] == 0 for view in exit_views if view['ground'])
+        assert [(view['owner'], view['selected']) for view in after if not view['ground']] == [
+            (view['owner'], view['selected']) for view in exit_views if not view['ground']]
+        exit_inventory = {'phaseBefore': 2, 'phaseAfter': 1, 'views': exit_views,
+                          'commandStateBefore': before_exit_data[0x32a:0x334].hex(),
+                          'commandStateAfter': after_exit_data[0x32a:0x334].hex(), 'selections': []}
+        for index, view in enumerate(exit_views):
+            if view['ground']: continue
+            child = struct.unpack('<H', cpu.mem_read(data + 0x4b60 + index * 17, 2))[0]
+            call(5, 0x0bb4, [40, 40, child])
+            exit_inventory['selections'].append({'index': index, 'slot': cpu.reg_read(UC_X86_REG_AX)})
+    closed = []
+    for index in specification.get('closeAfterLoad', []):
+        count = struct.unpack('<H', cpu.mem_read(data + 0x4cbc, 2))[0]
+        assert 0 <= index < count
+        before_rows = bytes(cpu.mem_read(data + 0x4b60, count * 17))
+        hwnd = struct.unpack_from('<H', before_rows, index * 17)[0]
+        # Focus and close are original child messages; DefWindowProc performs the
+        # Win16 destruction callback, and original1028:03f0 owns compaction.
+        call(5, 0, [0, 0, 0, 7, hwnd])
+        call(5, 0, [0, 0, 0, 0x10, hwnd])
+        after_rows = bytes(cpu.mem_read(data + 0x4b60, count * 17))
+        expected_rows = bytearray(before_rows)
+        expected_rows[index * 17:(count - 1) * 17] = before_rows[(index + 1) * 17:count * 17]
+        assert after_rows == expected_rows, 'native child close did not preserve exact row compaction/inactive tail'
+        assert struct.unpack('<H', cpu.mem_read(data + 0x4cbc, 2))[0] == count - 1
+        assert struct.unpack('<h', cpu.mem_read(data + 0x4914, 2))[0] == index - 1
+        survivors = window_snapshot()
+        surviving_selections = []
+        for survivor in range(count - 1):
+            child = struct.unpack_from('<H', after_rows, survivor * 17)[0]
+            assert logical_windows[child]['words'][0] == survivor
+            call(5, 0x0bb4, [40, 40, child])
+            surviving_selections.append(cpu.reg_read(UC_X86_REG_AX))
+        closed.append({'index': index, 'rowsBefore': before_rows.hex(), 'rowsAfter': after_rows.hex(),
+                       'survivors': survivors, 'selections': surviving_selections})
+    opened = []
+    for request in specification.get('doubleClickAfterLoad', []):
+        source_index, slot = request['sourceIndex'], request.get('slot', 0)
+        source_row = bytes(cpu.mem_read(data + 0x4b60 + source_index * 17, 17))
+        hwnd, owner = struct.unpack_from('<H', source_row)[0], struct.unpack_from('<H', source_row, 15)[0]
+        target = struct.unpack_from('<H', heap_record(owner), 43 + slot * 5)[0]
+        assert target and heap_record(target)[9] & 0x80, 'double-click target must be a native container'
+        if request.get('markFirstOpen', False):
+            pointer, _ = native['heap'][target]
+            cpu.mem_write(data + pointer + 8, bytes([heap_record(target)[8] | 8]))
+        # Focus is an actual message; the subsequent whole double-click procedure
+        # owns hit testing, existing-view lookup, capacity refusal and child creation.
+        call(5, 0, [0, 0, 0, 7, hwnd])
+        before_open_data = bytes(cpu.mem_read(data, 65536))
+        before_open_records = {handle: heap_record(handle) for handle in native['heap']}
+        before_open_views = window_snapshot()
+        before_notices, before_stories = len(window_message_boxes), len(window_story_requests)
+        columns = source_row[10]
+        assert columns > 0
+        x, y = (slot % columns) * 80 + 40, (slot // columns) * 80 + 40
+        call(5, 0, [x, y, 0, 0x203, hwnd])
+        after_open_data = bytes(cpu.mem_read(data, 65536))
+        after_open_records = {handle: heap_record(handle) for handle in native['heap']}
+        after_open_views = window_snapshot()
+        notices, stories = window_message_boxes[before_notices:], window_story_requests[before_stories:]
+        for offset, length in ((0x3cfa, 4), (0x4eb2, 4), (0x32c, 2), (0x330, 4), (0x830, 2), (0x4eb6, 1)):
+            assert before_open_data[offset:offset + length] == after_open_data[offset:offset + length], ('container open changed clock/RNG/queue/phase', hex(offset))
+        expected = request['expected']
+        if expected == 'capacity-refused':
+            assert len(before_open_views) == 8 and after_open_views == before_open_views
+            assert before_open_records == after_open_records and not stories
+            assert notices == [[0, 0x157, 0x404, struct.unpack_from('<H', before_open_data, 0x4d88)[0]]]
+            assert before_open_data[0x4914:0x4916] == after_open_data[0x4914:0x4916]
+        elif expected == 'existing-activated':
+            existing = next(index for index, view in enumerate(before_open_views) if view['owner'] == target)
+            assert after_open_views == before_open_views and before_open_records == after_open_records
+            assert not notices and not stories
+            assert struct.unpack_from('<H', after_open_data, 0x4914)[0] == existing
+        elif expected == 'created':
+            assert len(before_open_views) < 8 and len(after_open_views) == len(before_open_views) + 1
+            assert after_open_views[-1]['owner'] == target and not notices
+            # Original06c5 calls0298/create then0000/layout, without087a;
+            # SETWINDOWPOS flags0053 also retain the source's active selection.
+            assert before_open_data[0x4914:0x4916] == after_open_data[0x4914:0x4916]
+            expected_records = dict(before_open_records)
+            target_record = bytearray(expected_records[target]); target_record[8] &= ~8
+            expected_records[target] = bytes(target_record)
+            assert expected_records == after_open_records
+            assert [(story['mode'], story['page']) for story in stories] == ([(1, 6)] if before_open_records[target][8] & 8 else [])
+        else:
+            raise AssertionError(('unknown native double-click outcome', expected))
+        opened.append({'expected': expected, 'target': target, 'countBefore': len(before_open_views),
+                       'countAfter': len(after_open_views), 'activeBefore': struct.unpack_from('<H', before_open_data, 0x4914)[0],
+                       'activeAfter': struct.unpack_from('<H', after_open_data, 0x4914)[0],
+                       'flagsBefore': before_open_records[target][8], 'flagsAfter': after_open_records[target][8],
+                       'messages': notices, 'storyRequests': stories, 'views': after_open_views})
+    retained_caches = {'memory': {}, 'disk': {}, 'nextCacheHandle': global_handle_next, 'nextDiskCacheToken': next_generated_cache_token}
+    for level in range(22):
+        memory_handle, disk_token = struct.unpack('<2H', cpu.mem_read(data + 0x3d8c + level * 36, 4))
+        if memory_handle in global_blocks:
+            pointer, size, _locks = global_blocks[memory_handle]
+            retained_caches['memory'][str(level)] = bytes(cpu.mem_read((global_segment << 4) + pointer, size)).hex()
+        if disk_token and f'CW{disk_token:04X}.TMP' in virtual_files:
+            retained_caches['disk'][str(disk_token)] = bytes(virtual_files[f'CW{disk_token:04X}.TMP']).hex()
+    print(json.dumps({'specification': specification, 'windowBlock': native_block.hex(), 'before': before,
+                      'after': after, 'inventoryBefore': before_inventory, 'inventoryAfter': after_inventory,
+                      'afterLoadBeforeInventory': after_load_before_inventory,
+                      'groundOwnerAfterLoad': ground_owner, 'groundViewsAfterLoad': loaded_ground_views, 'selections': selections,
+                      'closed': closed,
+                      'opened': opened, 'messageBoxes': window_message_boxes,
+                      'inventoryExit': exit_inventory,
+                      'storyRequests': window_story_requests, 'incidentalRanges': incidental,
+                      'save': saved.hex(), 'data': bytes(cpu.mem_read(data, 65536)).hex(),
+                      'nextHandle': native['next_handle'], 'levelCaches': retained_caches,
+                      'records': {str(handle): heap_record(handle).hex() for handle in native['heap']}}))
+    raise SystemExit(0)
+
 cache_copy_source = None
 cache_copy_slot = 1 if cache_copy_probe else 2
 cache_copy_token = 1
