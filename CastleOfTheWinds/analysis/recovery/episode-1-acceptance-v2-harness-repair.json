@@ -4,13 +4,21 @@
   "acceptanceBoard": "episode-1-acceptance.json",
   "protocol": {
     "id": "episode-1-five-day-acceptance-v2-harness-repair",
-    "state": "draft",
-    "sourceCommit": null,
+    "state": "frozen",
+    "sourceCommit": "5324599ace05ebabe6b8bd9119dc8dd19accd71b",
     "controller": {
       "path": "analysis/accept_episode_one_ending.py",
-      "sha256": null,
+      "sha256": "59f7e6ebe207a7f304690c560b51657fc01a4bcec385e314aaa4b7ae0cae7a53",
       "freezeRequiredBeforeExecution": true,
-      "files": {},
+      "files": {
+        "analysis/accept_episode_one_ending.py": "59f7e6ebe207a7f304690c560b51657fc01a4bcec385e314aaa4b7ae0cae7a53",
+        "analysis/record_public_campaign.py": "7576ed8ce691aeb95f06ee26a6b3f41f897117a435dc972b2af77f7b421d33e9",
+        "analysis/check_dungeon_entry_http.py": "1e02e805f7a3dd8025a2822fe150cafdcf006e29cc83b1a2a5307a5df6d06dff",
+        "analysis/campaign_route_rules.py": "0710ba33560a56edacb122273243dceee8ac4e540bb423b7e92bd7b300a8142e",
+        "analysis/turn_driver.py": "653001f7947b965b17c9dc0bde7af582844028a051811d8b1e56ddfa40395bc5",
+        "analysis/check_public_save_restart.py": "96f7d507ea37b007f6ed0720f4387bb08822fbcbc61cd0f83face3c300a9f634",
+        "bin/Release/net10.0/CastleOfTheWinds.dll": "0a35a06577fc9435e9f6f0907a883c3b63544d1eac6312af408a4f6979536116"
+      },
       "environment": {}
     },
     "profiles": [
@@ -225,7 +233,13 @@
     },
     "phaseStartedUtc": "2026-11-17T00:00:00Z",
     "phaseDeadlineUtc": "2026-11-23T23:59:59Z",
-    "freezeEvidence": {},
+    "freezeEvidence": {
+      "candidateCommit": "5324599ace05ebabe6b8bd9119dc8dd19accd71b",
+      "gateResult": "exit0,clean,sourceUnchanged,assembliesUnchanged",
+      "gateReportSha256": "69a7e395fa0547e1bb5bb91a1e38a1ab6a3a9981ed803b9039ac34a9d04e9b94",
+      "budgetedSeconds": 519.657,
+      "totalWallSeconds": 561.022
+    },
     "amendment": "Harness repair only: native null creature-list pointer denotes an empty set. Continue exact sealed checkpoint, original character, controller policy, counters and absolute deadline."
   },
   "recoveryChanges": [
@@ -242,6 +256,16 @@
       "behavior": "Descriptor-driven initiation queues the native delayed return; unresolved destination capability is checked at actual expiry, without a premature item-use probe.",
       "status": "scoped-native-and-managed-verified",
       "wholeDispatcherGeneral": false
+    },
+    {
+      "operation": "1068:1522 ordered105 detection1/9",
+      "commit": "35823b61",
+      "status": "scoped-native-and-managed-verified"
+    },
+    {
+      "operation": "1068:1522 ordered105 monsters8/levitation11",
+      "commit": "5324599a",
+      "status": "scoped-native-and-managed-verified"
     }
   ],
   "admissionAuditContinuation": {
