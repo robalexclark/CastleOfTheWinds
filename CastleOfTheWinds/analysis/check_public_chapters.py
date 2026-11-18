@@ -695,6 +695,43 @@ def equipment_ring_boots(base, prepared_save):
     return {'preparedComponent':True,'rings':outcomes,'cursedBootsRefuseWithoutTime':True}
 
 
+def ground_inventory_window_save(base, prepared_save):
+    loaded=request(base,'/api/games/load',prepared_save,'application/octet-stream')
+    prefix='/api/games/'+loaded['id']; initial=loaded['state']
+    ground=next(item for item in initial['ground'] if item['canOpen'])['handle']
+    opened=request(base,prefix+'/items/container/open',{'handle':ground})
+    assert opened['story']['id']==6
+    opened=request(base,prefix+'/story/close',{})
+    before=request(base,'/__dev/games/'+loaded['id']+'/step-state')['state']
+    data=bytes.fromhex(before['data']); count=int.from_bytes(data[0x4cbc:0x4cbe],'little')
+    saved=request(base,prefix+'/save',binary_response=True)
+    after=request(base,'/__dev/games/'+loaded['id']+'/step-state')['state']; end=bytes.fromhex(after['data'])
+    assert int.from_bytes(end[0x4cbc:0x4cbe],'little')==count-1
+    assert before['records']==after['records'] and data[0x3cfa:0x3cfe]==end[0x3cfa:0x3cfe] and data[0x4eb2:0x4eb6]==end[0x4eb2:0x4eb6]
+    state=request(base,prefix)['state']
+    assert state['container'] is None and any(item['handle']==ground for item in state['ground'])
+    process,fresh_base=start_server()
+    try:
+        fresh=request(fresh_base,'/api/games/load',saved,'application/octet-stream')
+        fresh_prefix='/api/games/'+fresh['id']; restored=fresh['state']
+        restored_ground=next(item for item in restored['ground'] if item['canOpen'])['handle']
+        opened=request(fresh_base,fresh_prefix+'/items/container/open',{'handle':restored_ground})
+        assert opened['story'] is None
+        weapon=opened['container']['items'][0]['handle']
+        taken=request(fresh_base,fresh_prefix+'/items/container/take',{'handle':weapon})
+        assert taken['container'] is None and any(item['handle']==weapon for item in taken['bag'])
+        request(fresh_base,fresh_prefix+'/items/container/open',{'handle':restored_ground})
+        picked=request(fresh_base,fresh_prefix+'/items/get',{})
+        assert picked['container']['handle']==restored_ground and any(item['handle']==restored_ground for item in picked['bag'])
+        assert picked['clock']==taken['clock'] and not picked['ground']
+        moved=request(fresh_base,fresh_prefix+'/move',{'action':1})
+        assert moved['clock']>picked['clock'] and moved['container']['handle']==restored_ground
+        resaved=request(fresh_base,fresh_prefix+'/save',binary_response=True)
+        assert resaved
+    finally:stop_server(process)
+    return {'groundOpenSaveWithoutPickup':True,'firstOpenOnce':True,'freshProcessLoad':True,'takeNormalExit':True,'pickupRetainsNowCarriedView':True,'ordinaryMovementAndResave':True}
+
+
 def inventory_window_save(base, prepared_save, prepared_transfers=None):
     """Retained native sibling views plus ordinary frontend refresh, across processes."""
     loaded=request(base,'/api/games/load',prepared_save,'application/octet-stream')
@@ -781,6 +818,7 @@ def main():
         junk = junk_store(base, args.prepared_save.with_name('junk-store.sav').read_bytes())
         containers = container_inventory(base, args.prepared_save.with_name('container-inventory.sav').read_bytes())
         inventory_windows = inventory_window_save(base, args.prepared_save.with_name('container-windows.sav').read_bytes(), args.prepared_save.with_name('container-window-transfers.sav').read_bytes())
+        ground_windows = ground_inventory_window_save(base, args.prepared_save.with_name('container-ground-windows.sav').read_bytes())
         cached_entry = cached_entry_choice(base, args.prepared_save.with_name('cached-entry-choice.sav').read_bytes())
         opening_zero_cache = opening_fixed_zero_clock_cache(base, args.prepared_save.with_name('opening-fixed-zero-clock-cache.sav').read_bytes())
         fixed_zero_cache = fixed_zero_clock_cache(base, args.prepared_save.with_name('fixed-zero-clock-cache.sav').read_bytes())
@@ -801,6 +839,7 @@ def main():
             'opening': opening,
             'containers': containers,
             'inventoryWindows': inventory_windows,
+            'groundInventoryWindows': ground_windows,
             'quantitySelection': quantities,
             'orderedIdentify': identify,
             'orderedRemoveCurse': remove_curse,

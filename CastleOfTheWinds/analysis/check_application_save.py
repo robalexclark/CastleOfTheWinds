@@ -747,10 +747,12 @@ def window_import(library, name, purge):
         # windows are ordinary, live windows until the actual WM_DESTROY returns.
         ret(2, int(name == 'ISWINDOW' and logical_windows.get(hwnd, {}).get('alive', False)))
         return True
-    if name == 'DEFWINDOWPROC' and args[3] == 0x10:
-        hwnd = args[4]
+    if name == 'DESTROYWINDOW' or name == 'DEFWINDOWPROC' and args[3] == 0x10:
+        # Original1018:0f62 destroys non-player-root views on normal inventory
+        # exit. The host dispatches the same original WM_DESTROY as WM_CLOSE.
+        hwnd = args[0] if name == 'DESTROYWINDOW' else args[4]
         assert logical_windows[hwnd]['segment'] == segments[4]['address'] >> 4, 'only child window closing is in this contract'
-        ret(10, 0)
+        ret(2, 1) if name == 'DESTROYWINDOW' else ret(10, 0)
         continuation = {'context': cpu.context_save(), 'sp': cpu.reg_read(UC_X86_REG_SP),
                         'cs': cpu.reg_read(UC_X86_REG_CS), 'ip': cpu.reg_read(UC_X86_REG_IP),
                         'messages': [(hwnd, 2, 0, 0, 0)], 'destroy': hwnd}
@@ -871,6 +873,11 @@ if window_contract:
                 player = struct.unpack('<H', cpu.mem_read(data + 0x4dea, 2))[0]
                 while child != player:
                     parent = struct.unpack_from('<H', heap_record(child), 10)[0]
+                    if parent == 0:
+                        # A live ground-box child has no player-relative save
+                        # path. Original1018:0f06 closes it before phase1 Save.
+                        path = None
+                        break
                     raw_parent = heap_record(parent)
                     slot = next(slot for slot in range(struct.unpack_from('<H', raw_parent, 36)[0])
                                 if struct.unpack_from('<H', raw_parent, 43 + slot * 5)[0] == child)
@@ -941,29 +948,6 @@ if window_contract:
         hwnd = struct.unpack('<H', cpu.mem_read(data + 0x4b60 + index * 17, 2))[0]
         call(5, 0x0bb4, [40, 40, hwnd])
         selections.append({'index': index, 'slot': cpu.reg_read(UC_X86_REG_AX)})
-    exit_inventory = None
-    if specification.get('closeInventoryAfterLoad', False):
-        assert specification.get('openInventoryAfterLoad', False)
-        before_exit_data = bytes(cpu.mem_read(data, 65536))
-        before_exit_inventory = inventory_snapshot()
-        call(8, 0x04a4, [0x34])
-        after_exit_data = bytes(cpu.mem_read(data, 65536))
-        assert before_exit_data[0x4eb6] == 2 and after_exit_data[0x4eb6] == 1
-        for offset, length in ((0x3cfa, 4), (0x4eb2, 4), (0x32c, 2), (0x330, 4), (0x830, 2)):
-            assert before_exit_data[offset:offset + length] == after_exit_data[offset:offset + length], ('inventory exit changed gameplay clock/RNG/queue', hex(offset))
-        assert before_exit_inventory == inventory_snapshot()
-        exit_views = window_snapshot()
-        assert all(view['owner'] == 0 for view in exit_views if view['ground'])
-        assert [(view['owner'], view['selected']) for view in after if not view['ground']] == [
-            (view['owner'], view['selected']) for view in exit_views if not view['ground']]
-        exit_inventory = {'phaseBefore': 2, 'phaseAfter': 1, 'views': exit_views,
-                          'commandStateBefore': before_exit_data[0x32a:0x334].hex(),
-                          'commandStateAfter': after_exit_data[0x32a:0x334].hex(), 'selections': []}
-        for index, view in enumerate(exit_views):
-            if view['ground']: continue
-            child = struct.unpack('<H', cpu.mem_read(data + 0x4b60 + index * 17, 2))[0]
-            call(5, 0x0bb4, [40, 40, child])
-            exit_inventory['selections'].append({'index': index, 'slot': cpu.reg_read(UC_X86_REG_AX)})
     closed = []
     for index in specification.get('closeAfterLoad', []):
         count = struct.unpack('<H', cpu.mem_read(data + 0x4cbc, 2))[0]
@@ -1045,6 +1029,35 @@ if window_contract:
                        'activeAfter': struct.unpack_from('<H', after_open_data, 0x4914)[0],
                        'flagsBefore': before_open_records[target][8], 'flagsAfter': after_open_records[target][8],
                        'messages': notices, 'storyRequests': stories, 'views': after_open_views})
+    exit_inventory = None
+    if specification.get('closeInventoryAfterLoad', False):
+        assert specification.get('openInventoryAfterLoad', False)
+        before_exit_data = bytes(cpu.mem_read(data, 65536))
+        before_exit_inventory = inventory_snapshot()
+        before_exit_records = {handle: heap_record(handle) for handle in native['heap']}
+        before_exit_views = window_snapshot()
+        before_exit_stories = list(window_story_requests)
+        call(8, 0x04a4, [0x34])
+        after_exit_data = bytes(cpu.mem_read(data, 65536))
+        assert before_exit_data[0x4eb6] == 2 and after_exit_data[0x4eb6] == 1
+        for offset, length in ((0x3cfa, 4), (0x4eb2, 4), (0x32c, 2), (0x330, 4), (0x830, 2)):
+            assert before_exit_data[offset:offset + length] == after_exit_data[offset:offset + length], ('inventory exit changed gameplay clock/RNG/queue', hex(offset))
+        assert before_exit_inventory == inventory_snapshot()
+        assert before_exit_records == {handle: heap_record(handle) for handle in native['heap']}
+        assert before_exit_stories == window_story_requests
+        exit_views = window_snapshot()
+        assert all(view['owner'] == 0 for view in exit_views if view['ground'])
+        assert [(view['owner'], view['selected']) for view in before_exit_views if not view['ground'] and view['path'] is not None] == [
+            (view['owner'], view['selected']) for view in exit_views if not view['ground']]
+        exit_inventory = {'phaseBefore': 2, 'phaseAfter': 1, 'views': exit_views,
+                          'removedOwners': [view['owner'] for view in before_exit_views if not view['ground'] and view['path'] is None],
+                          'commandStateBefore': before_exit_data[0x32a:0x334].hex(),
+                          'commandStateAfter': after_exit_data[0x32a:0x334].hex(), 'selections': []}
+        for index, view in enumerate(exit_views):
+            if view['ground']: continue
+            child = struct.unpack('<H', cpu.mem_read(data + 0x4b60 + index * 17, 2))[0]
+            call(5, 0x0bb4, [40, 40, child])
+            exit_inventory['selections'].append({'index': index, 'slot': cpu.reg_read(UC_X86_REG_AX)})
     retained_caches = {'memory': {}, 'disk': {}, 'nextCacheHandle': global_handle_next, 'nextDiskCacheToken': next_generated_cache_token}
     for level in range(22):
         memory_handle, disk_token = struct.unpack('<2H', cpu.mem_read(data + 0x3d8c + level * 36, 4))

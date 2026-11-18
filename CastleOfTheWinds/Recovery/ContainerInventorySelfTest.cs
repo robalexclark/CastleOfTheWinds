@@ -76,7 +76,74 @@ public static class ContainerInventorySelfTest
         CheckSavedSiblingWindows(image);
         CheckRestoredTransferRows(image);
         CheckNinthWindow(image);
+        CheckGroundWindowSaveExit(image);
         Console.WriteLine("PASS public container navigation, ordinary extraction, special story and pending quantity cancellation.");
+    }
+    static void CheckGroundWindowSaveExit(NeImage image)
+    {
+        ItemStore Store(OpeningGameSession value) => (ItemStore)typeof(OpeningGameSession).GetField("items", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(value)!;
+        LevelWorld Levels(OpeningGameSession value) => (LevelWorld)typeof(OpeningGameSession).GetField("levels", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(value)!;
+        var session = new OpeningGameSession(image, [45, 45, 45, 45], timeProvider: new Clock());
+        var levels = Levels(session); levels.Enter(1, 0); levels.Enter(0, 0); // Retain a genuine original area1 cache.
+        var store = Store(session); uint random = 91; byte[] definitions = ItemDataRecovery.ReadBuilderSegment(image);
+        ushort NewContainer() => store.Allocate(ContainerFactoryRules.CreateEmpty(new(64, 3, 16, 1), definitions, ref random));
+        ushort bag = store.PlayerSlot(13), carried = NewContainer(), ground = NewContainer();
+        ushort weapon = store.Allocate(WeaponFactoryRules.Create(new(64, 1, 6, 1), definitions, ref random));
+        Require(store.Append(ground, weapon, false) && store.Append(bag, carried, false) && store.Append(bag, ground, false), "Ground save preparation failed.");
+        session.Drop(ground); session.OpenContainer(carried); store.Record(ground)[8] |= 8;
+        byte[] prepared = session.EncodeApplicationSave();
+        string? path = Environment.GetEnvironmentVariable("COTW_PREPARED_ENDING_SAVE_PATH");
+        if (!string.IsNullOrWhiteSpace(path)) File.WriteAllBytes(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(path))!, "container-ground-windows.sav"), prepared);
+        session.OpenContainer(ground); Require(session.Snapshot().Story?.Id == 6, "Ground child skipped its first-open event."); session.CloseStory();
+        var caches = (Dictionary<ushort, byte[]>)typeof(LevelWorld).GetField("cache", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(levels)!;
+        byte[] retainedCache = caches[1]; caches.Remove(1);
+        byte[] before = session.Data.ToArray(); var views = session.InventoryWindows.Views.ToArray();
+        var records = store.Records.ToDictionary(pair => pair.Key, pair => (Original: pair.Value, Bytes: pair.Value.ToArray()));
+        string cacheState = System.Text.Json.JsonSerializer.Serialize(session.StepCachePayloads);
+        try { session.EncodeApplicationSave(); throw new InvalidDataException("Unresolved cache was admitted."); }
+        catch (InvalidDataException error) when (error.Message.Contains("unresolved", StringComparison.Ordinal)) { }
+        Require(session.Data.SequenceEqual(before) && session.InventoryWindows.Views.SequenceEqual(views) &&
+            session.Snapshot().Container?.Handle == ground && session.Snapshot().Story is null &&
+            System.Text.Json.JsonSerializer.Serialize(session.StepCachePayloads) == cacheState &&
+            records.All(pair => ReferenceEquals(store.Record(pair.Key), pair.Value.Original) && store.Record(pair.Key).SequenceEqual(pair.Value.Bytes)),
+            "Failed save did not restore ground/carried rows, IDs, original arrays, caches, story and RNG.");
+        caches[1] = retainedCache; // Supply the missing original payload; same data/records/selection are retried.
+        byte[] saved = session.EncodeApplicationSave();
+        Require(session.Snapshot().Container is null && session.InventoryWindows.Views.Any(view => view.Owner == carried && !view.Ground) &&
+            !session.InventoryWindows.Views.Any(view => view.Owner == ground && !view.Ground) && store.Contents(ground).Single() == weapon &&
+            (store.Record(ground)[8] & 8) == 0 && session.Snapshot().Ground.Any(item => item.Handle == ground) &&
+            session.Data.Slice(0x3cfa, 4).SequenceEqual(before.AsSpan(0x3cfa, 4)) && session.Data.Slice(0x4eb2, 4).SequenceEqual(before.AsSpan(0x4eb2, 4)),
+            "Normal save exit picked up/freed ground items, lost a carried sibling or changed time/RNG/seen flag.");
+        var restored = OpeningGameSession.RestoreApplicationSave(image, saved, timeProvider: new Clock());
+        var restoredStore = Store(restored); ushort restoredGround = restored.Snapshot().Ground.Single(item => item.CanOpen).Handle;
+        restored.OpenContainer(restoredGround); ushort restoredWeapon = restored.Snapshot().Container!.Items.Single().Handle;
+        restored.TakeFromContainer(restoredWeapon);
+        Require(restored.Snapshot().Container is null && restoredStore.Contents(restoredGround).Length == 0 && restored.Snapshot().Bag.Any(item => item.Handle == restoredWeapon),
+            "Ground extraction did not exit its still-floor-owned child after the timed caller returned.");
+        restored.OpenContainer(restoredGround); restored.Pickup();
+        Require(restored.Snapshot().Container?.Handle == restoredGround && restored.InventoryWindows.Views.Any(view => !view.Ground && view.Owner == restoredGround) &&
+            restored.Snapshot().Bag.Any(item => item.Handle == restoredGround), "Pickup did not retain the now-player-root window.");
+        _ = restored.EncodeApplicationSave();
+        var transition = OpeningGameSession.RestoreApplicationSave(image, saved, timeProvider: new Clock());
+        ushort oldGround = transition.Snapshot().Ground.Single(item => item.CanOpen).Handle;
+        transition.OpenContainer(oldGround); Levels(transition).Enter(1, 0);
+        Require(!transition.InventoryWindows.Views.Any(view => !view.Ground && view.Owner == oldGround) && transition.Snapshot().Container is null,
+            "Old-floor child window survived release of its owner records.");
+        _ = transition.EncodeApplicationSave();
+        var targeted = OpeningGameSession.RestoreApplicationSave(image, saved, timeProvider: new Clock());
+        var targetStore = Store(targeted); ushort targetGround = targeted.Snapshot().Ground.Single(item => item.CanOpen).Handle;
+        byte[] targetItem = ConsumableItemFactoryRules.Create(new(64, 2, 1, 0), definitions, targeted.Data.Slice(0x63a, 432), ref random);
+        Array.Resize(ref targetItem, 22); targetItem[10] = 0x11;
+        ItemStore.Put(targetItem, 12, 0x1069); ItemStore.Put(targetItem, 16, 3);
+        ushort source = targetStore.Allocate(targetItem); Require(targetStore.InsertPlayer(7, source), "Ground target source could not be held.");
+        targeted.OpenContainer(targetGround); uint targetClock = targeted.Snapshot().Clock, targetRandom = ItemStore.Read32(targeted.Data, 0x4eb2);
+        var pending = targeted.UseSelection(7);
+        Require(pending.Casting is { Phase: "target", SpellIndex: 3 } && ItemStore.Word(targeted.Data, 0x32a) != 0 && ItemStore.Word(targeted.Data, 0x32e) == 100 &&
+            pending.Clock == targetClock && ItemStore.Read32(targeted.Data, 0x4eb2) == targetRandom && pending.Container is null &&
+            !targeted.InventoryWindows.Views.Any(view => !view.Ground && view.Owner == targetGround) &&
+            pending.Ground.Any(item => item.Handle == targetGround),
+            "Deferred target setup did not exit its ground view before032a while retaining deferred time and items.");
+        targeted.CancelTarget(pending.Casting!.Id);
     }
     static void CheckNinthWindow(NeImage image)
     {

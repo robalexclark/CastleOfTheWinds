@@ -185,16 +185,17 @@ internal sealed class LevelWorld
     readonly Action<ushort, ushort>? presentMessageBox;
     readonly Action<ushort>? beginTargetSpell;
     readonly Action<ushort>? dispatchQueuedMovement;
+    readonly Action? finishInventoryHost;
     readonly StartupTimeZone startupTimeZone;
     public LevelWorld(RecoveredOpeningGame world, ItemStore items, NeImage image, IReadOnlyDictionary<byte, ushort>? objectHandles = null,
         Func<DateTime>? readLocalClock = null, Action<ushort, ushort>? presentStory = null, StartupTimeZone? startupTimeZone = null,
         Action<ushort, ushort>? presentMessageBox = null, Action<ushort>? beginTargetSpell = null,
-        Action<ushort>? dispatchQueuedMovement = null, Func<int>? readAnimationClock = null)
+        Action<ushort>? dispatchQueuedMovement = null, Func<int>? readAnimationClock = null, Action? finishInventoryHost = null)
     {
         World = world; this.items = items; this.image = image; this.readLocalClock = readLocalClock ?? (() => DateTime.Now); this.presentStory = presentStory;
         this.startupTimeZone = startupTimeZone ?? StartupClockRules.CompiledDefault; this.presentMessageBox = presentMessageBox; this.beginTargetSpell = beginTargetSpell;
         this.dispatchQueuedMovement = dispatchQueuedMovement;
-        this.readAnimationClock = readAnimationClock;
+        this.readAnimationClock = readAnimationClock; this.finishInventoryHost = finishInventoryHost;
         handles = objectHandles?.ToDictionary(pair => pair.Key, pair => pair.Value) ?? world.MapObjects.Keys.ToDictionary(index => index, index => (ushort)(0x6000 + world.Player.Items.Count * 2 + (index - 1) * 2));
         ushort freeObject = Word(0x4960);
         WriteObjectTable();
@@ -1475,6 +1476,9 @@ internal sealed class LevelWorld
             ItemStore.Put(Data, 0x4dde, unchecked((ushort)(Word(0x495a) + Word(0x495e))));
         }
         Data[0x4eb6] = 1;
+        // Original01e0 target setup exits inventory through1000:1e96(1)
+        // before publishing pending032a; no elapsed-time advance is required.
+        finishInventoryHost?.Invoke();
         ItemStore.Put(Data, 0x4eac, Word(0x3d74)); ItemStore.Put(Data, 0x32a, 0x29);
         ItemStore.Put(Data, 0x830, index); ItemStore.Put(Data, 0x98, 6);
         beginTargetSpell?.Invoke(index);
@@ -2656,6 +2660,10 @@ internal sealed class LevelWorld
                     return 1;
                 }
                 case LevelTransitionCall.FreeWorld:
+                    // A public nonmodal inventory host must exit while old-floor
+                    // owner records still exist. Detached native component callers
+                    // do not supply a host callback.
+                    finishInventoryHost?.Invoke();
                     foreach (var obj in World.MapObjects.Values)
                     {
                         ushort actor = ItemStore.Word(obj, 0); if (actor != 0) items.FreeEntity(actor);

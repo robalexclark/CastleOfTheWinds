@@ -68,7 +68,9 @@ internal static class PlayerExpiryQueue
     static int CountShields(byte[] data, ItemStore items, int currentOffset, int pendingOffset, bool episodeTwo = false)
     {
         var (current, pending) = Read(data, items, currentOffset, pendingOffset, episodeTwo);
-        return pending.Count(Shield) + (current.Remaining != 0 && Shield(current) ? 1 : 0);
+        // E1 10a8:0ee9 checks only type/parameter; C2 retains its separately proven predicate.
+        bool Counts(TimedEffect effect) => episodeTwo ? Shield(effect) : effect.Type == 3 && effect.Parameter == 0xfffa;
+        return pending.Count(Counts) + (current.Remaining != 0 && Counts(current) ? 1 : 0);
     }
     internal static void Insert(byte[] data, ItemStore items, ushort duration) => Insert(data, items, new TimedEffect(duration, 3, 0xfffa, 0, 0));
     internal static void InsertDetectMonsters(byte[] data, ItemStore items, ushort duration) => Insert(data, items, new TimedEffect(duration, 93, 0xffff, 0, 0));
@@ -146,10 +148,19 @@ internal static class PlayerExpiryQueue
         InsertDetectMonsters(data, items, duration);
         return change.Notice.Kind == 2 ? OriginalTextRecovery.Read(image, change.Notice.Message) : null;
     }
-    internal static string ApplyResistanceSpell(byte[] data, ItemStore items, NeImage image, ushort index, ushort duration)
+    // Native0e90: animation precedes118e(+6), then0000 publishes the reverse callback.
+    internal static string ApplyShieldSpell(byte[] data, ItemStore items, NeImage image, ushort duration)
+    {
+        string notice = "";
+        ApplyScalar(data, image, items, new TimedEffect(0, 3, 6, 0, 0), text => notice = text);
+        Insert(data, items, duration);
+        return notice;
+    }
+
+    internal static string ApplyResistanceSpell(byte[] data, ItemStore items, NeImage image, ushort index, ushort duration, ushort messageMode = 1)
     {
         int offset = 0x4918 + index * 2;
-        var change = ResistanceEffectRules.Change(index, unchecked((short)ItemStore.Word(data, offset)), 1, 1,
+        var change = ResistanceEffectRules.Change(index, unchecked((short)ItemStore.Word(data, offset)), 1, messageMode,
             CombatDataRecovery.ReadResistanceMessages(image));
         ItemStore.Put(data, offset, unchecked((ushort)change.Value));
         InsertResistance(data, items, duration, (ushort)(35 + index));

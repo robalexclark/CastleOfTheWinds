@@ -152,6 +152,11 @@ internal static class WorldEffectQueue
             _ => throw new ArgumentOutOfRangeException(nameof(producer))
         };
 
+    // Original13a4 always uses level+10, even01e0 mode0; the counter precedes its reverse queue.
+    internal static string ApplyResistanceProducer(byte[] data, ItemStore items, NeImage image, ushort producer)
+        => PlayerExpiryQueue.ApplyResistanceSpell(data, items, image, (ushort)(producer - 18),
+            unchecked((ushort)(ItemStore.Word(data, 0x4d04) + 10)), messageMode: 0);
+
     static bool ResistanceChange(TimedEffect effect) => effect.Type is >= 0x23 and <= 0x2d or 0x3d or 0x3e or 0x3f or 0x46 or 0x47 or 0x48 or 0x49 or 0x5d;
     static bool Supported(TimedEffect effect) => effect.Type is 0x0d or 0x0e or 0x19 or 0x1a or 0x20 or 0x39 or 0x3a or 0x3c or 0x40 or 0x5c or 0x5f or 0x64 or 0x65 or 0x67 or 0x68 or 0x69 or 0x6a or 0x78 or 0x7c or 0x7d or 0x7e or >= 0x6e and <= 0x72 or 0x73 or 0x8c or 0x8d or 0x8e or 0x8f or 0x90 || ResistanceChange(effect) || IsEpisodeOneNoOp(effect.Type);
 
@@ -263,11 +268,7 @@ internal static class WorldEffectQueue
                         } while (SpellAnimationRules.Continue(start, readAnimationClock()));
                         ItemStore.Put32(data, 0x4eb2, random);
                     }
-                    ItemStore.Put(data, 0x4d0e, unchecked((ushort)(ItemStore.Word(data, 0x4d0e) + 6)));
-                    string template = OriginalTextRecovery.Read(image, 0x69);
-                    if (template != "You feel %i!") throw new InvalidDataException("Unsupported original Shield callback message template.");
-                    messages.Add(template.Replace("%i", OriginalTextRecovery.Read(image, 0x36f), StringComparison.Ordinal));
-                    PlayerExpiryQueue.Insert(data, items, 10);
+                    messages.Add(PlayerExpiryQueue.ApplyShieldSpell(data, items, image, 10));
                 }
                 return;
             }
@@ -286,8 +287,7 @@ internal static class WorldEffectQueue
             if (effect.Type == 0x69 && effect.Parameter is >= 0x12 and <= 0x16)
             {
                 AnimateRecovery();
-                messages.Add(PlayerExpiryQueue.ApplyResistanceSpell(data, items, image,
-                    (ushort)(effect.Parameter - 0x12), unchecked((ushort)(ItemStore.Word(data, 0x4d04) + 10))));
+                messages.Add(ApplyResistanceProducer(data, items, image, effect.Parameter));
                 return;
             }
             if (TryMapRecoveryProducer(effect, out var recovery)) effect = recovery;

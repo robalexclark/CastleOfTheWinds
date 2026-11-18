@@ -427,7 +427,9 @@ public static class HealingItemUseSelfTest
             malformedMonster[16]++;
             if (monsterKind == 1) { CheckSupportedPropertyVariant(games[0], malformedMonster); continue; }
             CheckSupportedPropertyVariant(games[0], malformedMonster); // SAME105/8→9 input is the recovered trap producer.
-            ItemStore.Put(malformedMonster,16,5); // Separate real Shield producer remains unintegrated.
+            ItemStore.Put(malformedMonster,16,5);
+            CheckSupportedPropertyVariant(games[0], malformedMonster); // Preserve the former Shield negative as positive.
+            ItemStore.Put(malformedMonster,16,4); // Separate missing Phase Door producer retains atomic refusal.
             ushort malformedMonsterHandle = AttachItem(session, games[0], malformedMonster);
             if (session.SnapshotBagComposition().Bag.Single(item => item.Handle == malformedMonsterHandle).CanUse)
                 throw new InvalidDataException("A modified Detect Monsters item record was admitted for use.");
@@ -674,13 +676,13 @@ public static class HealingItemUseSelfTest
                 throw new InvalidDataException($"Original Identify→105/1 input did not complete ordered detection: phase={detection.Casting?.Phase}, item={session.ItemRecords.ContainsKey(handle)}, draws={emitted}.");
             reset();emitted=0;
             items.Resize(handle,42);item=items.Record(handle);item[10]=0x33;
-            ItemStore.Put(item,32,0x1069);ItemStore.Put(item,36,5); // Shield remains a real unintegrated operation.
+            ItemStore.Put(item,32,0x1069);ItemStore.Put(item,36,4); // Phase Door remains a real unintegrated operation.
             before=JsonSerializer.Serialize(TurnStepDriver.ExportState(session));
             references=session.ItemRecords.ToDictionary(pair=>pair.Key,pair=>pair.Value);
             failedStart=session.UseSelection(7);clock.Advance(TimeSpan.FromSeconds(1));
             failedChoice=session.AdvanceCast(failedStart.Casting!.Id,failedStart.Casting.Sequence);
             try { session.SelectIdentifyItem(failedChoice.Casting!.Id, handle); throw new InvalidDataException("Late unrecovered producer was accepted."); }
-            catch (NotSupportedException error) when (error.Message.Contains("non-target producer5", StringComparison.Ordinal)) { }
+            catch (NotSupportedException error) when (error.Message.Contains("non-target producer4", StringComparison.Ordinal)) { }
             if (JsonSerializer.Serialize(TurnStepDriver.ExportState(session)) != before || session.Snapshot().Casting is not null || emitted != 0 ||
                 references.Any(pair => !ReferenceEquals(pair.Value, session.ItemRecords[pair.Key])))
                 throw new InvalidDataException("Late Identify continuation refusal did not restore command-start state, arrays and RNG.");
@@ -1119,6 +1121,11 @@ public static class HealingItemUseSelfTest
                 throw new InvalidDataException($"Elemental resistance kind{kind} subtype{subtype} factory record differs from native.");
             ushort handle = AttachItem(session, image, item), duplicate = AttachItem(session, image, item.ToArray()); var before = session.SnapshotBagComposition();
             int knowledgeOffset = (kind == 1 ? 0x3d6c : 0x3d7c) + (subtype >> 3); byte knowledge = session.Data[knowledgeOffset]; uint worldRandom = ItemStore.Read32(session.Data, 0x4eb2);
+            // The old component capture has no particle RNG. The phase1 visible
+            // producer now uses the independently native-compared2470 batch rule;
+            // whole ordered-use animation/RNG is checked by the native driver.
+            uint expectedRandom = kind == 2 && ItemStore.Word(session.Data,0xb6)!=0 && session.Data[0x4eb6]==1
+                ? HealingItemAnimationRules.AdvanceRandom(worldRandom, OneBatchClock()) : worldRandom;
             var used = UseComponentItem(session, handle); JsonElement[] values = trace.GetProperty("resistanceValuesAfter").EnumerateArray().ToArray();
             bool stateMatches = values.Select((value, index) => ItemStore.Word(session.Data, 0x4918 + index * 2) == value.GetUInt16()).All(match => match) &&
                 session.Data.Slice(0x4e1e, 10).SequenceEqual(Convert.FromHexString(trace.GetProperty("resistanceExpiry").GetProperty("currentBefore").GetString()!));
@@ -1127,20 +1134,12 @@ public static class HealingItemUseSelfTest
                 session.Data[knowledgeOffset] == (byte)(knowledge | (1 << (subtype & 7))) &&
                 !used.Bag.Any(entry => entry.Handle == handle) && !session.ItemRecords.ContainsKey(handle) &&
                 used.Clock - before.Clock == unchecked(trace.GetProperty("clockAfter").GetUInt32() - trace.GetProperty("clockBefore").GetUInt32()) &&
-                ItemStore.Read32(session.Data, 0x4eb2) == worldRandom && used.Bag.Any(entry => entry.Handle == duplicate);
+                ItemStore.Read32(session.Data, 0x4eb2) == expectedRandom && used.Bag.Any(entry => entry.Handle == duplicate);
             if (!sessionMatches) throw new InvalidDataException($"Opening session elemental resistance kind{kind} subtype{subtype} differs from native state, message, identification, time or consumption.");
 
             var guarded = new OpeningGameSession(image, [45, 45, 45, 45], animationTimeProvider: new AdvancingAnimationClock()); byte[] malformed = item.ToArray(); malformed[16]++;
             if (ResistancePotionRules.TryRead(malformed, out _)) throw new InvalidDataException($"Modified elemental resistance kind{kind} subtype{subtype} record was admitted.");
-            if (kind == 1) { CheckSupportedPropertyVariant(image, malformed); continue; }
-            ushort malformedHandle = AttachItem(guarded, image, malformed); byte[] dataBefore = guarded.Data.ToArray();
-            var recordsBefore = guarded.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray()); bool refused = false;
-            if (guarded.SnapshotBagComposition().Bag.Single(entry => entry.Handle == malformedHandle).CanUse != (kind == 1))
-                throw new InvalidDataException($"Altered elemental resistance kind{kind} subtype{subtype} has incorrect operation classification.");
-            try { UseComponentItem(guarded, malformedHandle); }
-            catch (NotSupportedException error) when (kind == 1 ? error.Message.Contains("1068:1692",StringComparison.Ordinal) : error.Message == "This item-use effect is still being reconstructed.") { refused = true; }
-            if (!refused || !guarded.Data.SequenceEqual(dataBefore) || recordsBefore.Any(pair => !guarded.ItemRecords.TryGetValue(pair.Key, out var record) || !record.SequenceEqual(pair.Value)))
-                throw new InvalidDataException($"Modified elemental resistance kind{kind} subtype{subtype} record did not refuse before mutation.");
+            CheckSupportedPropertyVariant(image, malformed);
         }
     }
 
@@ -1184,16 +1183,10 @@ public static class HealingItemUseSelfTest
             ItemStore.Read32(session.Data, 0x4eb2) != trace.GetProperty("randomAfter").GetUInt32() || !presentationMatches)
             throw new InvalidDataException("Phase Door scroll relocation, RNG, map, identification, time or consumption differs from native.");
 
-        var guarded = new OpeningGameSession(image, [45, 45, 45, 45], animationTimeProvider: new AdvancingAnimationClock()); byte[] malformed = item.ToArray(); malformed[16]++;
-        ushort malformedHandle = AttachItem(guarded, image, malformed); byte[] dataBefore = guarded.Data.ToArray();
-        var recordsBefore = guarded.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray()); bool refused = false;
-        if (guarded.SnapshotBagComposition().Bag.Single(entry => entry.Handle == malformedHandle).CanUse)
-            throw new InvalidDataException("Modified Phase Door scroll was offered as usable.");
-        try { UseComponentItem(guarded, malformedHandle); }
-        catch (NotSupportedException error) when (error.Message == "This item-use effect is still being reconstructed.") { refused = true; }
-        if (!refused || !guarded.Data.SequenceEqual(dataBefore) || recordsBefore.Count != guarded.ItemRecords.Count ||
-            recordsBefore.Any(pair => !guarded.ItemRecords.TryGetValue(pair.Key, out var record) || !record.SequenceEqual(pair.Value)))
-            throw new InvalidDataException("Modified Phase Door scroll did not refuse before mutation.");
+        // Preserve the original modified Phase Door input: its105/5 descriptor
+        // now executes Shield regardless of the obsolete scroll subtype profile.
+        byte[] malformed = item.ToArray(); malformed[16]++;
+        CheckSupportedPropertyVariant(image, malformed);
     }
 
     static void CheckPhaseDoorScrollKnowledgeVariant(NeImage image, byte[] definitions, byte[] spells, JsonElement root)
@@ -1259,7 +1252,7 @@ public static class HealingItemUseSelfTest
         if (!before.Bag.Single(entry=>entry.Handle==handle).CanUse)
             throw new InvalidDataException("Recovered property-driven consumable still requires a factory profile.");
         var after = UseComponentItem(session, handle);
-        for(int frame=0;after.Casting is {Phase:"animation",SpellIndex:1 or 9} detection&&frame<12;frame++)
+        for(int frame=0;after.Casting is {Phase:"animation",SpellIndex:1 or 5 or 9} detection&&frame<64;frame++)
             after=session.AdvanceCast(detection.Id,detection.Sequence);
         if (session.ItemRecords.ContainsKey(handle) || after.Clock != before.Clock + ActionCostRules.ScaleRatio(100, ItemStore.Word(session.Data, 0x4d16), ItemStore.Word(session.Data, 0x4d14)))
             throw new InvalidDataException($"Recovered property variant {item[0]}/{item[1]} did not preserve consumption/action cost: retained={session.ItemRecords.ContainsKey(handle)} elapsed={after.Clock-before.Clock} factor={ItemStore.Word(session.Data,0x4d16)}/{ItemStore.Word(session.Data,0x4d14)}.");

@@ -179,7 +179,7 @@ public sealed class OpeningGameSession
         levels = new(initial, items, image, objectHandles, readLocalClock: () => this.timeProvider.GetLocalNow().DateTime,
             presentStory: PresentStoryWindow, startupTimeZone: startupTimeZone ?? StartupClockRules.CompiledDefault,
             presentMessageBox: PresentMessageBox, beginTargetSpell: BeginWorldEffectTarget, dispatchQueuedMovement: DispatchQueuedMovement,
-            readAnimationClock: EffectAnimationClock);
+            readAnimationClock: EffectAnimationClock, finishInventoryHost: FinishInventoryHost);
         liveGraphics = new(image);
         itemDefinitions = ItemDataRecovery.ReadBuilderSegment(image); spellDefinitions = StartingSpellRecovery.ReadTable(image); titleIds = ShopDataRecovery.ReadTitleIds(image);
         shopDefinitions = image.Data(image.Segments[17]);
@@ -678,7 +678,12 @@ public sealed class OpeningGameSession
         return SnapshotCore("");
     }
 
-    void Advance(ushort elapsed) { levels.ClearMessages(); levels.AdvanceTurns(elapsed); }
+    void Advance(ushort elapsed)
+    {
+        levels.ClearMessages(); levels.AdvanceTurns(elapsed);
+        // Native0ed0 selection precedes191c/0bb0; normal host exit follows return.
+        if (!levels.HasSpellChoice && Data[0x4eb6] == 1) FinishInventoryHost();
+    }
 
     public RecoveredSceneGraphics Scene()
     {
@@ -1153,6 +1158,15 @@ public sealed class OpeningGameSession
         var active = inventoryWindows.LastOrDefault(view => !view.Ground);
         if (active is not null) ActivateContainer(active.Owner);
     }
+    void FinishInventoryHost()
+    {
+        if (!inventoryWindowsBound) return;
+        // Original1000:1e96(1)→1018:0f06: clear the symbolic ground owner and
+        // close floor-root child views, retaining carried siblings and all items.
+        var plan = ShopEntryRules.PreflightWindowClose(Data, items.Records, items.PlayerHandle);
+        ShopEntryRules.ApplyWindowClose(Data, plan);
+        ReconcileInventoryWindows();
+    }
     void ReconcileInventoryWindows()
     {
         if (!inventoryWindowsBound) return;
@@ -1174,7 +1188,8 @@ public sealed class OpeningGameSession
         if (openContainers.Count != 0)
         {
             ushort active = openContainers[^1];
-            if (AccessibleContainer(active)) ActivateContainer(active); else openContainers.Clear();
+            if (AccessibleContainer(active) && inventoryWindows.Any(view => !view.Ground && view.Owner == active)) ActivateContainer(active);
+            else openContainers.Clear();
         }
     }
     // Development component boundary used only by TurnStepDriver: the original
@@ -1335,7 +1350,7 @@ public sealed class OpeningGameSession
             {
             RequireInput();
             if (Word(0x5ae) != 0xffff) throw new NotSupportedException("Close the merchant before getting floor items.");
-            levels.PickupFloor(); return SnapshotCore("");
+            levels.PickupFloor(); FinishInventoryHost(); return SnapshotCore("");
             });
         }
     }
@@ -1674,6 +1689,27 @@ public sealed class OpeningGameSession
                     ItemStore.Put(Data, 0x4c28, 0);
                     continue;
                 }
+                else if (effect == 105 && (callback.Parameter == 5 || callback.Parameter is >= 18 and <= 22))
+                {
+                    immediateExecuted = true;
+                    keepMessages = true;
+                    ItemStore.Put(Data, 0x4c28, handle);
+                    bool shield = callback.Parameter == 5;
+                    if (shield && PlayerExpiryQueue.CountShields(world.Player.Data, items) >= 5)
+                        messages.Add(OriginalTextRecovery.Read(image, 0x13c));
+                    else
+                    {
+                        string? Apply() => shield
+                            ? PlayerExpiryQueue.ApplyShieldSpell(world.Player.Data, items, image, 10)
+                            : WorldEffectQueue.ApplyResistanceProducer(world.Player.Data, items, image, callback.Parameter);
+                        if (Word(0xb6) != 0 && Data[0x4eb6] == 1)
+                            return AnimateItemCallback(index + 1, Apply, shield ? 5 : 0);
+                        string? notice = Apply();
+                        if (notice is not null) messages.Add(notice);
+                    }
+                    ItemStore.Put(Data, 0x4c28, 0);
+                    continue;
+                }
                 else if (effect == 105 && callback.Parameter is 8 or 11)
                 {
                     immediateExecuted = true;
@@ -1891,8 +1927,6 @@ public sealed class OpeningGameSession
                 items.Remove(parent, handle); items.FreeInventory(handle);
                 if (wholeCommand) _ = ReadUseMenu(writeMapping: true);
             }
-            ushort resistanceEffect = 0;
-            bool elementalResistanceItem = item[0] == 2 && ResistancePotionRules.TryRead(item, out resistanceEffect);
             bool gainLevelPotion = IsGainLevelPotion(item);
             bool charged = ChargedItemUseRules.TryRead(item, itemDefinitions, out var chargedUse);
             if (charged)
@@ -1990,42 +2024,6 @@ public sealed class OpeningGameSession
                 FinishChargedItem();
                 return SnapshotCore(healedMessage);
             }
-            if (IsShieldScrollItem(item))
-            {
-                WorldScheduler.RequireSupported(levels, items);
-                int knowledgeOffset = 0x3d7c + (item[1] >> 3);
-                byte knowledgeBit = (byte)(1 << (item[1] & 7));
-                bool apply = PlayerExpiryQueue.CountShields(world.Player.Data, items) < 5;
-                string shieldMessage;
-                if (apply)
-                {
-                    string template = OriginalTextRecovery.Read(image, 0x69);
-                    if (template != "You feel %i!") throw new InvalidDataException("Unsupported original Shield-item message template.");
-                    shieldMessage = template.Replace("%i", OriginalTextRecovery.Read(image, 0x36f), StringComparison.Ordinal);
-                }
-                else shieldMessage = OriginalTextRecovery.Read(image, 0x13c);
-                levels.ClearMessages();
-                void Finish()
-                {
-                    if (apply)
-                    {
-                        ItemStore.Put(world.Player.Data, 0x4d0e, unchecked((ushort)(Word(0x4d0e) + 6)));
-                        PlayerExpiryQueue.Insert(world.Player.Data, items, 10);
-                    }
-                    world.Player.Data[knowledgeOffset] |= knowledgeBit;
-                    ConsumeUsedItem();
-                    Advance(ActionCostRules.ScaleRatio(100, Word(0x4d16), Word(0x4d14)));
-                    levels.PrependMessage(shieldMessage);
-                }
-                if (apply && Word(0xb6) != 0 && world.Player.Data[0x4eb6] == 1)
-                {
-                    finishCast = Finish; animationStart = EffectAnimationClock();
-                    casting = new(Guid.NewGuid(), "animation", 0, Position.X, Position.Y, [], SpellIndex: 5);
-                    NextCastingFrame();
-                }
-                else Finish();
-                return SnapshotCore("");
-            }
             bool fixedRoomParchment = IsFixedRoomParchment(item);
             bool deferItemFinish = false;
             void FinishItemUse()
@@ -2048,11 +2046,6 @@ public sealed class OpeningGameSession
                 levels.ClearMessages();
                 levels.AwardExperienceToNextLevel(FinishItemUse);
                 message = "";
-            }
-            else if (elementalResistanceItem)
-            {
-                WorldScheduler.RequireSupported(levels, items);
-                message = levels.ApplyResistanceScroll(resistanceEffect);
             }
             else if (IsPhaseDoorScroll(item))
             {
@@ -2095,12 +2088,12 @@ public sealed class OpeningGameSession
                 if (PlayerExpiryQueue.SupportsItemProducer(new TimedEffect(0,(ushort)(word&0x3ff),0,0,0))) recovered = true;
                 continue;
             }
-            if ((word & 0x3ff) == 105 && (WorldEffectQueue.IsTargetSpell(ItemStore.Word(item, offset+4)) || ItemStore.Word(item, offset+4) is 1 or 8 or 9 or 10 or 11 or 17 ||
+            if ((word & 0x3ff) == 105 && (WorldEffectQueue.IsTargetSpell(ItemStore.Word(item, offset+4)) || ItemStore.Word(item, offset+4) is 1 or 5 or 8 or 9 or 10 or 11 or 17 or >= 18 and <= 22 ||
                 WorldEffectQueue.TryMapRecoveryProducer(new TimedEffect(0,105,ItemStore.Word(item,offset+4),0,0), out _)) || PlayerExpiryQueue.SupportsScalar((ushort)(word & 0x3ff)) || PlayerExpiryQueue.SupportsContextualItem((ushort)(word & 0x3ff)) || WorldEffectQueue.IsEpisodeOneNoOp((ushort)(word & 0x3ff)) || (word & 0x3ff) is 100 or 104 or 126 or 114 or 120 or 101 or 115 or >= 35 and <= 45 or 60 or 61 or 62 or 63 or 70 or 71 or 72 or 73) recovered = true;
         }
         return recovered || !active;
     }
-    bool CanUseItem(ReadOnlySpan<byte> item) => IsSynchronousConsumable(item) || IsShieldScrollItem(item) || IsPhaseDoorScroll(item) || IsGainLevelPotion(item) || (item[0] == 2 && ResistancePotionRules.TryRead(item, out _)) || IsFixedRoomParchment(item) || (item[0] == 5 && ItemEffectRecordRules.HasLayout(item, item[10] & 15)) || ChargedItemUseRules.IsSupported(item, itemDefinitions);
+    bool CanUseItem(ReadOnlySpan<byte> item) => IsSynchronousConsumable(item) || IsPhaseDoorScroll(item) || IsGainLevelPotion(item) || IsFixedRoomParchment(item) || (item[0] == 5 && ItemEffectRecordRules.HasLayout(item, item[10] & 15)) || ChargedItemUseRules.IsSupported(item, itemDefinitions);
     static bool IsPhaseDoorScroll(ReadOnlySpan<byte> item) => item.Length == 22 && item[0] == 2 && item[1] == 6 &&
         item[8] == 0x54 && (item[9] & ~3) == 0 && item[10] == 0x11 && item[11] == 0 &&
         BinaryPrimitives.ReadUInt16LittleEndian(item[12..]) == 0x1069 && BinaryPrimitives.ReadUInt16LittleEndian(item[14..]) == 0 &&
@@ -2110,10 +2103,6 @@ public sealed class OpeningGameSession
         BinaryPrimitives.ReadUInt16LittleEndian(item[12..]) == 0x1067 && BinaryPrimitives.ReadUInt16LittleEndian(item[14..]) == 0 &&
         BinaryPrimitives.ReadUInt16LittleEndian(item[16..]) == 1 && BinaryPrimitives.ReadUInt16LittleEndian(item[18..]) == 1 &&
         BinaryPrimitives.ReadUInt16LittleEndian(item[20..]) == 0;
-    static bool IsShieldScrollItem(ReadOnlySpan<byte> item) => item.Length == 22 && item[0] == 2 && item[1] == 4 &&
-        item[8] == 0x54 && (item[9] & ~3) == 0 && item[10] == 0x11 && item[11] == 0 &&
-        BinaryPrimitives.ReadUInt16LittleEndian(item[12..]) == 0x1069 && BinaryPrimitives.ReadUInt16LittleEndian(item[14..]) == 0 &&
-        BinaryPrimitives.ReadUInt16LittleEndian(item[16..]) == 5 && BinaryPrimitives.ReadUInt32LittleEndian(item[18..]) == 0;
     static bool IsFixedRoomParchment(ReadOnlySpan<byte> item) => item.Length >= 22 && item[0] == 20 && item[1] == 1 &&
         (item[8] & 4) != 0 && (item[10] & 15) == 1 && BinaryPrimitives.ReadUInt16LittleEndian(item[12..]) == 0x1091 &&
         BinaryPrimitives.ReadUInt16LittleEndian(item[14..]) == 0 && BinaryPrimitives.ReadUInt16LittleEndian(item[16..]) == 2 &&
@@ -2760,8 +2749,18 @@ public sealed class OpeningGameSession
                 throw new NotSupportedException("Saving while a story page is open is not covered by the native window-state fixtures.");
             if (casting is not null || levels.HasSpellChoice)
                 throw new NotSupportedException("Saving while a spell interaction is pending is not recovered.");
-            ReconcileInventoryWindows();
-            return levels.EncodeApplicationSave(inventoryWindowsBound ? InventoryWindows : null);
+            Action rollbackWorld = levels.CaptureRollback(), rollbackPresentation = CapturePresentationRollback();
+            try
+            {
+                FinishInventoryHost();
+                return levels.EncodeApplicationSave(inventoryWindowsBound ? InventoryWindows : null);
+            }
+            catch
+            {
+                // Save-format/cache failures are InvalidDataException as well as
+                // unsupported operations; restore both checkpoints for every failure.
+                rollbackWorld(); rollbackPresentation(); throw;
+            }
         }
     }
     string ItemName(ushort handle)

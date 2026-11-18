@@ -262,6 +262,93 @@ class TurnDriverTest(unittest.TestCase):
                 native,_=self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7,animationClockCentiseconds=list(range(0,102400,100)))))
                 self.assertEqual(native['nativeDrawingCalls'],1 if effect in (92,95) or effect==93 and param==1 else 0)
 
+    def test_ordered_shield_and_resistance_producers_match_whole_native_use(self):
+        scenarios=((7,0,0),(65535,32767,0),(65526,65535,0),(1,1,1))
+        for kind,subtype in ((1,2),(2,8)):
+            source,handle=self.inventory_transfer_state(kind,subtype)
+            source=step(dict(operation='inventory-transfer',state=source,input=dict(handle=handle,destination='hand')))['state']
+            for producer in (5,18,19,20,21,22):
+                for level,counter,animation in scenarios:
+                    with self.subTest(kind=kind,producer=producer,level=level,counter=counter,animation=animation):
+                        state=dict(source,records=dict(source['records']));data=bytearray.fromhex(state['data'])
+                        offset=0x4d0e if producer==5 else 0x4918+(producer-18)*2
+                        struct.pack_into('<HH',data,0x4d04,level,0);struct.pack_into('<H',data,offset,counter)
+                        struct.pack_into('<H',data,0xb6,animation)
+                        raw=bytearray.fromhex(state['records'][str(handle)])[:12]+bytearray([0x5a]*140)
+                        raw[10]=0xe2;raw[8]=0x54;struct.pack_into('<I',raw,2,0xabcdef01)
+                        name=state['nextHandle'];state['nextHandle']+=2;state['records'][str(name)]=b'Uncatalogued shield resistance item\0'.hex();struct.pack_into('<H',raw,6,name)
+                        struct.pack_into('<5H',raw,12,0x1069,123,producer,0xffff,0x9876)
+                        struct.pack_into('<5H',raw,22,0x1065,0,0,0,0)
+                        state['data']=data.hex();state['records'][str(handle)]=raw.hex();inputs=dict(selectionIndex=7)
+                        if animation:inputs['animationClockCentiseconds']=[0,1000]
+                        native,_=self.compare(dict(operation='item-use-command',state=state,input=inputs))
+                        after=bytes.fromhex(native['state']['data'])
+                        self.assertEqual(struct.unpack_from('<H',after,offset)[0],(counter+(6 if producer==5 else 1))&65535)
+                        self.assertNotIn(str(handle),native['state']['records'])
+                        self.assertEqual(struct.unpack_from('<H',after,0x4c28)[0],0)
+                        self.compare(dict(operation='player-expiry',state=native['state'],input=dict(elapsed=30)))
+
+    def test_ordered_shield_cap_uses_native_type_parameter_qualifier(self):
+        source,handle=self.inventory_transfer_state(2,4)
+        source=step(dict(operation='inventory-transfer',state=source,input=dict(handle=handle,destination='hand')))['state']
+        for count in (4,5):
+            for arguments in ((0,0),(123,456)):
+                with self.subTest(shields=count,arguments=arguments):
+                    state=dict(source,records=dict(source['records']));data=bytearray.fromhex(state['data'])
+                    struct.pack_into('<H',data,0xb6,1);struct.pack_into('<5H',data,0x4e1e,20,3,65530,*arguments)
+                    queue=state['nextHandle'];state['nextHandle']+=2;struct.pack_into('<H',data,0x4ce6,queue)
+                    state['records'][str(queue)]=(struct.pack('<HH',count-1,count-1)+struct.pack('<5H',20,3,65530,*arguments)*(count-1)).hex()
+                    raw=bytearray.fromhex(state['records'][str(handle)]);struct.pack_into('<5H',raw,12,0x1069,0,5,65535,0x1234)
+                    state['records'][str(handle)]=raw.hex();state['data']=data.hex();inputs=dict(selectionIndex=7)
+                    if count<5:inputs['animationClockCentiseconds']=[0,1000]
+                    native,_=self.compare(dict(operation='item-use-command',state=state,input=inputs))
+                    self.assertEqual(bool(native['randomDraws']),count<5)
+
+    def test_ordered_shield_resistance_mixtures_cooldown_and_phase_two(self):
+        source,handle=self.inventory_transfer_state(2,4)
+        source=step(dict(operation='inventory-transfer',state=source,input=dict(handle=handle,destination='hand')))['state']
+        cases=(('both',[5,18]),('reverse',[22,5]),('twice-shield',[5,5]),('twice-resistance',[19,19]),
+               ('identify',[5,10]),('identify-first',[10,5]),('equal',[18]),('expired',[21]))
+        for label,producers in cases:
+            with self.subTest(case=label):
+                state=dict(source,records=dict(source['records']));data=bytearray.fromhex(state['data']);struct.pack_into('<H',data,0xb6,1)
+                raw=bytearray.fromhex(state['records'][str(handle)])[:12]+bytearray(10*len(producers));raw[10]=len(producers)*17
+                now=struct.unpack_from('<I',data,0x3cfa)[0]
+                for i,producer in enumerate(producers):
+                    struct.pack_into('<5H',raw,12+i*10,0x5069 if label in ('equal','expired') else 0x1069,40,producer,0xffff,0xabcd)
+                    if label in ('equal','expired'):struct.pack_into('<I',raw,18+i*10,now if label=='equal' else now-1)
+                state['data']=data.hex();state['records'][str(handle)]=raw.hex();inputs=dict(selectionIndex=7)
+                animations=sum(producer in (5,18,19,20,21,22) for producer in producers) if label!='equal' else 0
+                if animations:inputs['animationClockCentiseconds']=[value for i in range(animations) for value in (i*1000,(i+1)*1000)]
+                if 10 in producers:inputs['identifySelections']=[0 if label=='identify-first' else None]
+                native,_=self.compare(dict(operation='item-use-command',state=state,input=inputs))
+                self.compare(dict(operation='player-expiry',state=native['state'],input=dict(elapsed=30)))
+        shop,handle=self.junk_sale_state(kind=2,subtype=4,shop=0)
+        shop=step(dict(operation='inventory-transfer',state=shop,input=dict(handle=handle,destination='hand')))['state']
+        for producer in (5,18,19,20,21,22):
+            with self.subTest(phaseTwoProducer=producer):
+                state=dict(shop,records=dict(shop['records']));data=bytearray.fromhex(state['data']);struct.pack_into('<H',data,0xb6,1)
+                raw=bytearray.fromhex(state['records'][str(handle)]);struct.pack_into('<5H',raw,12,0x1069,123,producer,0xffff,0xabcd)
+                state['data']=data.hex();state['records'][str(handle)]=raw.hex()
+                native,_=self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
+                after=bytes.fromhex(native['state']['data']);self.assertEqual(after[0x4eb6],2)
+                self.assertEqual(after[0x522:0x530],data[0x522:0x530]);self.assertEqual(after[0x5ae:0x5b2],data[0x5ae:0x5b2])
+
+    def test_ordered_shield_resistance_keeps_due_expiry_tail_messages(self):
+        source,handle=self.inventory_transfer_state(2,4)
+        source=step(dict(operation='inventory-transfer',state=source,input=dict(handle=handle,destination='hand')))['state']
+        for producer in (5,18,19,20,21,22):
+            with self.subTest(producer=producer):
+                state=dict(source,records=dict(source['records']));data=bytearray.fromhex(state['data'])
+                struct.pack_into('<H',data,0xb6,0);struct.pack_into('<H',data,0x4d0e,6)
+                struct.pack_into('<5H',data,0x4e1e,1,3,65530,0,0)
+                data[0x4c56:0x4c59]=bytes((11,4,9));clock=struct.unpack_from('<I',data,0x3cfa)[0]
+                struct.pack_into('<I',data,0x3cfa,clock//600*600+590)
+                raw=bytearray.fromhex(state['records'][str(handle)]);struct.pack_into('<5H',raw,12,0x1069,123,producer,0xffff,0xabcd)
+                state['data']=data.hex();state['records'][str(handle)]=raw.hex()
+                native,_=self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
+                self.assertGreaterEqual(len(native['messages']),2)
+
     def test_ordered_timed_spell_producers_counter_queue_and_expiry(self):
         for kind,subtype in ((1,2),(2,8)):
             source,handle=self.inventory_transfer_state(kind,subtype)
@@ -441,12 +528,23 @@ class TurnDriverTest(unittest.TestCase):
         completed,_=self.compare(dict(operation='item-use-command',state=candidate,
             input=dict(selectionIndex=7,cancelIdentify=True)))
         self.assertNotIn(str(handle),completed['state']['records'])
-        # Preserve the earlier105/1 input as a positive, then retain a SEPARATE unintegrated Shield producer for the original
-        # late-refusal atomic contract after the same real RevealObjects callback.
+        # Preserve the earlier105/1 input and the formerly unintegrated105/5
+        # property input as positives after the same real RevealObjects callback.
         unknown_raw=bytearray(raw);struct.pack_into('<H',unknown_raw,26,1)
         recovered=dict(candidate,records=dict(candidate['records'],**{str(handle):unknown_raw.hex()}))
         self.compare(dict(operation='item-use-command',state=recovered,input=dict(selectionIndex=7,animationClockCentiseconds=[0])))
         struct.pack_into('<H',unknown_raw,26,5)
+        shield=dict(candidate,records=dict(candidate['records'],**{str(handle):unknown_raw.hex()}))
+        # The exact old absent-clock request remains an atomic input-contract
+        # refusal; it is no longer evidence that native producer5 is unrecovered.
+        refused=self.managed_step(dict(operation='item-use-selection',state=shield,input=dict(selectionIndex=7)))
+        self.assertIn('explicit DOS clock',refused['unsupported'])
+        for field in ('data','records','nextHandle','levelCaches'):self.assertEqual(refused['state'].get(field),shield.get(field))
+        self.assertEqual(refused['randomDraws'],[]);self.assertEqual(refused['messages'],[])
+        recovered,_=self.compare(dict(operation='item-use-command',state=shield,input=dict(selectionIndex=7,animationClockCentiseconds=[0,100])))
+        self.assertEqual(recovered['nativeAnimationClockCalls'],2)
+        # Separate actual105/4 Phase Door remains unintegrated in the ordered caller.
+        struct.pack_into('<H',unknown_raw,26,4)
         unknown=dict(candidate,records=dict(candidate['records'],**{str(handle):unknown_raw.hex()}))
         refused=self.managed_step(dict(operation='item-use-selection',state=unknown,input=dict(selectionIndex=7)))
         self.assertIn('1080:070a',refused['unsupported'])
@@ -925,6 +1023,28 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(native['randomDraws'], [])
         self.assertEqual(bytes.fromhex(native['state']['data'])[0x4eb6], 1)
         self.assertEqual(int.from_bytes(bytes.fromhex(native['state']['data'])[0x4cbc:0x4cbe], 'little'), 2)
+
+    def test_ground_container_open_normal_exit_preserves_items_and_next_move(self):
+        specification = {
+            'dimensions': [640, 480], 'newContainers': [{'ground': True}],
+            'views': [{'path': [], 'rect': [20, 30, 240, 160]}, {'path': [14], 'rect': [260, 30, 240, 160]}],
+            'openInventoryAfterLoad': True, 'closeInventoryAfterLoad': True, 'requireGroundBinding': True,
+            'doubleClickAfterLoad': [{'sourceIndex': 0, 'slot': 0, 'markFirstOpen': True, 'expected': 'created'}],
+        }
+        process = subprocess.run([sys.executable, str(ROOT / 'analysis/check_application_save.py'), '--window-contract'],
+                                 input=json.dumps(specification), text=True, capture_output=True, check=True)
+        result = json.loads(process.stdout); opened = result['opened'][0]; exited = result['inventoryExit']
+        self.assertEqual((opened['countBefore'], opened['countAfter']), (2, 3))
+        self.assertEqual([(page['mode'], page['page']) for page in opened['storyRequests']], [(1, 6)])
+        self.assertEqual(exited['removedOwners'], [opened['target']])
+        self.assertEqual(len(exited['views']), 2)
+        self.assertEqual((exited['views'][0]['owner'], exited['views'][0]['selected']), (0, 0))
+        self.assertEqual(bytes.fromhex(result['records'][str(opened['target'])])[8] & 8, 0)
+        self.assertEqual(exited['commandStateBefore'], exited['commandStateAfter'])
+        state = {key: result[key] for key in ('data', 'records', 'nextHandle', 'levelCaches')}
+        native, _ = self.compare({'operation': 'queued-movement', 'state': state, 'input': {'action': 1}})
+        self.assertEqual(native['randomDraws'], [])
+        self.assertEqual(bytes.fromhex(native['state']['data'])[0x4eb6], 1)
 
     def test_application_save_window_capacity_original_double_click(self):
         for expected, count in [('capacity-refused', 8), ('existing-activated', 8), ('created', 7)]:
