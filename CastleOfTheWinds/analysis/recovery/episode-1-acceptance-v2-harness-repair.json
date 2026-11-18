@@ -1,0 +1,253 @@
+{
+  "schemaVersion": 1,
+  "episode": 1,
+  "acceptanceBoard": "episode-1-acceptance.json",
+  "protocol": {
+    "id": "episode-1-five-day-acceptance-v2-harness-repair",
+    "state": "draft",
+    "sourceCommit": null,
+    "controller": {
+      "path": "analysis/accept_episode_one_ending.py",
+      "sha256": null,
+      "freezeRequiredBeforeExecution": true,
+      "files": {},
+      "environment": {}
+    },
+    "profiles": [
+      {
+        "id": "A",
+        "attributes": [
+          72,
+          20,
+          72,
+          66
+        ],
+        "female": false,
+        "startingSpell": 4,
+        "preferredSpell": 5,
+        "localDateTime": "1993-08-07T14:22:09Z"
+      },
+      {
+        "id": "B",
+        "attributes": [
+          60,
+          60,
+          60,
+          50
+        ],
+        "female": true,
+        "startingSpell": 4,
+        "preferredSpell": 5,
+        "localDateTime": "1993-08-08T14:22:09Z"
+      }
+    ],
+    "randomness": {
+      "policy": "Native startup-clock RNG; no manually selected seed, seed rotation or prepared campaign start."
+    },
+    "budgets": {
+      "scope": "Per case, cumulative across all linked phases and retries; no linked reset.",
+      "recordedIntents": 20000,
+      "loads": 40,
+      "executionSeconds": 14400,
+      "executionClock": "Cumulative active controller execution across all linked phases, excluding downtime; no counter or budget reset."
+    },
+    "executionOrder": [
+      "A/D0",
+      "A/D1"
+    ],
+    "stageGate": "A/D1 may start only after A/D0 reaches the ending and passes its persistence proof. The other six cases remain unexecuted pending review.",
+    "endingCriterion": [
+      "page15",
+      "ending save flow",
+      "winner text",
+      "save-stream byte length",
+      "save-stream SHA-256",
+      "fresh-process persistence"
+    ],
+    "dayFivePolicy": "Five working days, Monday-Friday in Europe/London: day1 Tuesday2026-11-17, day5 Monday2026-11-23. Stop/review by2026-11-23T23:59:59Z; no automatic extension.",
+    "historicalD1": "The historical D1 campaign exhausted40/40 loads and remains immutable; it must not be resumed, reset or relabelled as an attempt in this protocol.",
+    "cases": [
+      {
+        "id": "A/D0",
+        "profileId": "A",
+        "difficulty": 0,
+        "stage": "first",
+        "status": "unexecuted",
+        "recordedIntents": 276,
+        "loads": 1,
+        "executionSeconds": 41.979772090911865,
+        "attempts": [],
+        "result": null,
+        "evidence": [],
+        "runDirectory": "/home/robin/.local/state/cotw/readiness-v2-harness-repair/A/D0/run",
+        "continuationParent": {
+          "kind": "null-registry-harness-repair",
+          "report": "/home/robin/.local/state/cotw/readiness-v2/A/D0/final-report.json",
+          "sha256": "faeb364c9f9942650c9409577494868ee63c9b8eb31e5721ca1a8146b6f2515c",
+          "manifestSha256": "b9003af14fe708b4e8d8620ce0bdd4a7ddc46c3366ba04dacbe0d6f87341125e",
+          "journalSha256": "a803442a96e47f583897c4a3781d07deaba809f0fb2e60c5ff01d760f14d96e4",
+          "checkpointSha256": "e7642a1ec84ba86a302440fdf93ff6505fde6212ea317858a7d60ea678ad8593",
+          "protocolSpecSha256": "0e51fed582527263448bbbfa7905fbd36883dade1ba9c0ab6c4825ae515440a1",
+          "archiveRoot": "/home/robin/.local/state/cotw/readiness-v1/frozen-candidate",
+          "sourceCommit": "889b6c0ad042d35b94494ded345ee876d517515f",
+          "frozenBoard": {
+            "path": "/home/robin/Downloads/Castle_of_the_Winds_Win3x_Files_EN/Castle_of_the_Winds_Win3x_Files_EN/Game Files/win3.1/CastleOfTheWinds/analysis/recovery/episode-1-acceptance-v2.json",
+            "sha256": "500e166139392559ebdf5c5bc98b16d7a364faa00c687ffbf59beb5510d07212"
+          },
+          "failureLog": {
+            "path": "/home/robin/.local/state/cotw/readiness-v2-controller-console.log",
+            "sha256": "1e661bc5fdd3f3b0ef507bdb11b494a766b464dc6866b0043a409f787cd1d616"
+          },
+          "historicalBinary": {
+            "path": "bin/Release/net10.0/CastleOfTheWinds.dll",
+            "sha256": "6ec7ff61331057bf2195b1c13e575cdf88102bd65ecd741c378c302cd0eab67b",
+            "archiveAvailable": false
+          }
+        }
+      },
+      {
+        "id": "A/D1",
+        "profileId": "A",
+        "difficulty": 1,
+        "stage": "after-A/D0-ending-and-persistence",
+        "status": "unexecuted",
+        "recordedIntents": 0,
+        "loads": 0,
+        "executionSeconds": 0,
+        "attempts": [],
+        "result": null,
+        "evidence": [],
+        "runDirectory": "/home/robin/.local/state/cotw/readiness-v2-harness-repair/A/D1/run"
+      },
+      {
+        "id": "A/D2",
+        "profileId": "A",
+        "difficulty": 2,
+        "stage": "hold-unexecuted",
+        "status": "unexecuted",
+        "recordedIntents": 0,
+        "loads": 0,
+        "executionSeconds": 0,
+        "attempts": [],
+        "result": null,
+        "evidence": [],
+        "runDirectory": "/home/robin/.local/state/cotw/readiness-v2-harness-repair/A/D2/run"
+      },
+      {
+        "id": "A/D3",
+        "profileId": "A",
+        "difficulty": 3,
+        "stage": "hold-unexecuted",
+        "status": "unexecuted",
+        "recordedIntents": 0,
+        "loads": 0,
+        "executionSeconds": 0,
+        "attempts": [],
+        "result": null,
+        "evidence": [],
+        "runDirectory": "/home/robin/.local/state/cotw/readiness-v2-harness-repair/A/D3/run"
+      },
+      {
+        "id": "B/D0",
+        "profileId": "B",
+        "difficulty": 0,
+        "stage": "hold-unexecuted",
+        "status": "unexecuted",
+        "recordedIntents": 0,
+        "loads": 0,
+        "executionSeconds": 0,
+        "attempts": [],
+        "result": null,
+        "evidence": [],
+        "runDirectory": "/home/robin/.local/state/cotw/readiness-v2-harness-repair/B/D0/run"
+      },
+      {
+        "id": "B/D1",
+        "profileId": "B",
+        "difficulty": 1,
+        "stage": "hold-unexecuted",
+        "status": "unexecuted",
+        "recordedIntents": 0,
+        "loads": 0,
+        "executionSeconds": 0,
+        "attempts": [],
+        "result": null,
+        "evidence": [],
+        "runDirectory": "/home/robin/.local/state/cotw/readiness-v2-harness-repair/B/D1/run"
+      },
+      {
+        "id": "B/D2",
+        "profileId": "B",
+        "difficulty": 2,
+        "stage": "hold-unexecuted",
+        "status": "unexecuted",
+        "recordedIntents": 0,
+        "loads": 0,
+        "executionSeconds": 0,
+        "attempts": [],
+        "result": null,
+        "evidence": [],
+        "runDirectory": "/home/robin/.local/state/cotw/readiness-v2-harness-repair/B/D2/run"
+      },
+      {
+        "id": "B/D3",
+        "profileId": "B",
+        "difficulty": 3,
+        "stage": "hold-unexecuted",
+        "status": "unexecuted",
+        "recordedIntents": 0,
+        "loads": 0,
+        "executionSeconds": 0,
+        "attempts": [],
+        "result": null,
+        "evidence": [],
+        "runDirectory": "/home/robin/.local/state/cotw/readiness-v2-harness-repair/B/D3/run"
+      }
+    ],
+    "resultContract": {
+      "shape": {
+        "report": "Absolute path to immutable final report",
+        "sha256": "SHA-256 of the report bytes"
+      },
+      "stageGateChecks": [
+        "Validate report digest and prior caseId/profile binding",
+        "Report outcome is completed and winner is true",
+        "Validate pre-ending.sav and ending.sav artifact hashes",
+        "Validate fresh-process persistence evidence before admitting A/D1"
+      ],
+      "notEvidence": "A status label or controller completion message alone cannot admit the next case."
+    },
+    "artifactRoot": "/home/robin/.local/state/cotw/readiness-v2-harness-repair",
+    "bindingContract": {
+      "protocolSpecSha256": "Includes immutable profiles, case IDs/difficulties/stages/run directories, artifact root, budgets, rules and frozen controller SHA-256. Excludes mutable status/counters/attempts/results/evidence.",
+      "controllerSha256Included": true,
+      "executionDirectory": "Controller must resolve --run to exactly the case runDirectory; no second fresh directory or linked budget reset."
+    },
+    "phaseStartedUtc": "2026-11-17T00:00:00Z",
+    "phaseDeadlineUtc": "2026-11-23T23:59:59Z",
+    "freezeEvidence": {},
+    "amendment": "Harness repair only: native null creature-list pointer denotes an empty set. Continue exact sealed checkpoint, original character, controller policy, counters and absolute deadline."
+  },
+  "recoveryChanges": [
+    {
+      "operation": "1068:1522 immediate104 ->1080:070a ->10a8:0000",
+      "commit": "1b58adaf",
+      "behavior": "Ordered kind1/2 item learning follows descriptors without the former scroll price/subtype recognition. Exact logical custom-name storage boundary remains guarded.",
+      "status": "scoped-native-and-managed-verified",
+      "wholeDispatcherGeneral": false
+    },
+    {
+      "operation": "1068:1522 immediate126 ->1080:070a Rune producer",
+      "commit": "56b6a06e",
+      "behavior": "Descriptor-driven initiation queues the native delayed return; unresolved destination capability is checked at actual expiry, without a premature item-use probe.",
+      "status": "scoped-native-and-managed-verified",
+      "wholeDispatcherGeneral": false
+    }
+  ],
+  "admissionAuditContinuation": {
+    "reviewComplete": false,
+    "zeroAdmissionsEstablished": false,
+    "note": "Original board bounded audit remains historical. Immediate104 and126 producer integrations supersede their corresponding legacy recognizers; remaining105,103 and charged record-profile restrictions and wider semantic scopes remain open."
+  },
+  "harnessRepairEvidence": "Six historical helper files recoverable from the frozen git revision. Original executed DLL digest is recorded, archived DLL bytes are unavailable. The failed run completed one load and zero gameplay commands."
+}

@@ -130,6 +130,65 @@ class CampaignProtocolTests(unittest.TestCase):
             for path in (self.root/'other/episode-1-acceptance-v2.json',self.root/'analysis/recovery/anything.json'):
                 with self.assertRaisesRegex(ValueError,'Unexpected'):verify_protocol_source(self.root,'commit',path)
 
+    def test_exact_null_registry_repair_preserves_both_sealed_ancestors(self):
+        original,v1seal=self.sealed_parent()
+        self.protocol['id']='episode-1-five-day-acceptance-v2'
+        self.protocol['sourceCommit']='a'*40
+        files=[self.controller]
+        for index in range(5):
+            file=self.root/f'analysis/helper{index}.py';file.write_text(f'old helper {index}');files.append(file)
+        dll=self.root/'bin/Release/net10.0/CastleOfTheWinds.dll';dll.parent.mkdir(parents=True);dll.write_bytes(b'old dll');files.append(dll)
+        originals={str(file.relative_to(self.root)):file.read_bytes() for file in files}
+        self.protocol['controller']['files']={name:hashlib.sha256(raw).hexdigest() for name,raw in originals.items()}
+        self.write_board()
+        frozen=campaign_protocol_binding(self.board,'A/D0',files)
+        with patch('analysis.record_public_campaign.__file__',str(self.root/'analysis/record_public_campaign.py')):
+            failed=CampaignRecorder.create_protocol_continuation(self.root/'v2/run',PROFILE,original.base,frozen)
+            with patch.object(failed,'request',return_value=(200,json.dumps(dict(id='same',state=dict(area=2))).encode())):failed.reload()
+            failed.append(dict(kind='execution-start',at=200));failed.append(dict(kind='execution-stop',at=201))
+            report=failed.folder.parent/'final-report.json'
+            report.write_text(json.dumps(dict(result='subprocess-failed',winner=False,checkpoint=failed.pointer(),campaignProtocol=frozen,
+                manifestSha256=hashlib.sha256((failed.folder/'manifest.json').read_bytes()).hexdigest(),
+                journalSHA256=hashlib.sha256(failed.journal_path.read_bytes()).hexdigest())))
+            oldboard=self.root/'frozen-v2.json';oldboard.write_bytes(self.board.read_bytes())
+            log=self.root/'failure.log';log.write_text('ValueError: Missing or truncated creature registry.')
+            seal=dict(kind='null-registry-harness-repair',report=str(report),sha256=hashlib.sha256(report.read_bytes()).hexdigest(),
+                manifestSha256=hashlib.sha256((failed.folder/'manifest.json').read_bytes()).hexdigest(),
+                journalSha256=hashlib.sha256(failed.journal_path.read_bytes()).hexdigest(),checkpointSha256=failed.pointer()['sha256'],
+                protocolSpecSha256=frozen['protocolSpecSha256'],archiveRoot=v1seal['archiveRoot'],sourceCommit='a'*40,
+                frozenBoard=dict(path=str(oldboard),sha256=hashlib.sha256(oldboard.read_bytes()).hexdigest()),
+                failureLog=dict(path=str(log),sha256=hashlib.sha256(log.read_bytes()).hexdigest()),
+                historicalBinary=dict(path=str(dll.relative_to(self.root)),sha256=hashlib.sha256(b'old dll').hexdigest(),archiveAvailable=False))
+            self.controller.write_text('repaired recorder');dll.write_bytes(b'new tested dll')
+            receiving=dict(frozen,protocolId='episode-1-five-day-acceptance-v2-harness-repair',
+                continuationParent=seal,runDirectory=str(self.root/'repair/run'),
+                files={str(file):hashlib.sha256(file.read_bytes()).hexdigest() for file in files})
+            def git_show(args,**kwargs):return originals[args[-1].split('CastleOfTheWinds/',1)[1]]
+            before=(failed.folder/'manifest.json').read_bytes(),failed.journal_path.read_bytes()
+            with patch('analysis.record_public_campaign.subprocess.check_output',side_effect=git_show):
+                with self.assertRaisesRegex(ValueError,'changed'):CampaignRecorder(failed.folder)
+                repair=CampaignRecorder.create_protocol_continuation(self.root/'repair/run',PROFILE,failed.base,receiving)
+                self.assertEqual(repair.manifest['lineage']['previousBudgetIntents'],3)
+                self.assertEqual(repair.manifest['lineage']['previousReloads'],1)
+                self.assertEqual(repair.execution_seconds(),26)
+                self.assertEqual(repair.manifest['lineage']['creations'],1)
+                CampaignRecorder(repair.folder)
+                self.assertEqual((failed.folder/'manifest.json').read_bytes(),before[0]);self.assertEqual(failed.journal_path.read_bytes(),before[1])
+                with self.assertRaisesRegex(ValueError,'already exists'):
+                    CampaignRecorder.create_protocol_continuation(self.root/'repair/run',PROFILE,failed.base,receiving)
+                for change in (dict(policySha256='0'*64),dict(phaseDeadlineUtc='2031-01-01T00:00:00Z')):
+                    with self.assertRaises(ValueError):
+                        CampaignRecorder.create_protocol_continuation(self.root/'repair/run',PROFILE,failed.base,dict(receiving,**change))
+                failed.journal_path.write_bytes(before[1]+json.dumps(dict(kind='command-intent',at=300)).encode()+b'\n')
+                changed_report=json.loads(report.read_text());changed_report['journalSHA256']=hashlib.sha256(failed.journal_path.read_bytes()).hexdigest()
+                report_bytes=report.read_bytes();report.write_text(json.dumps(changed_report))
+                changed_seal=dict(seal,sha256=hashlib.sha256(report.read_bytes()).hexdigest(),journalSha256=changed_report['journalSHA256'])
+                with self.assertRaisesRegex(ValueError,'gameplay or repeated'):
+                    CampaignRecorder.sealed_protocol_parent(changed_seal)
+                failed.journal_path.write_bytes(before[1]);report.write_bytes(report_bytes)
+                log.write_text('different failure')
+                with self.assertRaisesRegex(ValueError,'failure evidence'):CampaignRecorder(repair.folder)
+
     def test_mutable_result_ignored_but_spec_change_bound(self):
         before=self.binding();self.protocol['cases'][0].update(status='running',recordedIntents=12);self.write_board()
         self.assertEqual(before,self.binding())
