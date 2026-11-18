@@ -190,13 +190,14 @@ public static class OriginalItemFlowSelfTest
 
     static void CheckOrderedDetection(NeImage image)
     {
+        foreach(ushort producer in new ushort[]{9,8,11})
         foreach(bool fail in new[]{false,true})
         {
             var session=new OpeningGameSession(image,[45,45,45,45],timeProvider:new Clock(),animationTimeProvider:new FrameClock());
             var items=(ItemStore)typeof(OpeningGameSession).GetField("items",BindingFlags.Instance|BindingFlags.NonPublic)!.GetValue(session)!;
             uint random=0;byte[] item=ConsumableItemFactoryRules.Create(new(64,2,1,0),ItemDataRecovery.ReadBuilderSegment(image),session.Data.Slice(0x63a,432),ref random);
             Array.Resize(ref item,32);item[10]=0x22;
-            ItemStore.Put(item,12,0x1069);ItemStore.Put(item,16,9);ItemStore.Put(item,18,0xffff);ItemStore.Put(item,20,0x9876);
+            ItemStore.Put(item,12,0x1069);ItemStore.Put(item,16,producer);ItemStore.Put(item,18,0xffff);ItemStore.Put(item,20,0x9876);
             ItemStore.Put(item,22,fail?(ushort)0x1069:(ushort)0x1065);ItemStore.Put(item,26,fail?(ushort)5:(ushort)0);
             ushort handle=items.Allocate(item);Require(items.InsertPlayer(7,handle),"Detection hand setup failed.");
             byte[] definitions=image.Data(image.Segments[20]);byte trap=(byte)Enumerable.Range(0,256).First(i=>definitions[0x10f+i*4]==11);
@@ -208,16 +209,20 @@ public static class OriginalItemFlowSelfTest
             int draws=0;var old=OriginalRandomRules.Trace;OriginalRandomRules.Trace=(_,_,_)=>draws++;
             try
             {
-                var result=session.UseSelection(7);
-                Require(result.Casting is {Phase:"animation",SpellIndex:9} && ItemStore.Word(session.Data,0x4c28)==handle && draws==0,
-                    "Detection did not retain synchronous source ownership before callback return.");
-                bool refused=false;
-                try { for(int frame=0;result.Casting is {Phase:"animation"} pending&&frame<12;frame++)result=session.AdvanceCast(pending.Id,pending.Sequence); }
+                OpeningSnapshot? result=null;bool refused=false;
+                try
+                {
+                    result=session.UseSelection(7);
+                    if(producer!=11)Require(result.Casting is {Phase:"animation"} && result.Casting.SpellIndex==(producer==9?9:1) && ItemStore.Word(session.Data,0x4c28)==handle && draws==0,
+                        "Detection did not retain synchronous source ownership before callback return.");
+                    else Require(result.Casting is null,"Levitation mode0 unexpectedly opened an animation.");
+                    for(int frame=0;result.Casting is {Phase:"animation"} pending&&frame<12;frame++)result=session.AdvanceCast(pending.Id,pending.Sequence);
+                }
                 catch(NotSupportedException error) when(error.Message.Contains("non-target producer5",StringComparison.Ordinal)){refused=true;}
                 if(fail)Require(refused && session.Data.SequenceEqual(before) && session.NextHandle==next && draws==0 && session.Snapshot().Casting is null &&
                     items.Records.Count==bytes.Count && bytes.All(p=>items.Records[p.Key].SequenceEqual(p.Value)&&ReferenceEquals(items.Records[p.Key],refs[p.Key])) &&
                     caches==System.Text.Json.JsonSerializer.Serialize(session.StepCachePayloads),"Late detection refusal leaked map/RNG/source arrays/cache or presentation.");
-                else Require(!refused&&result.Casting is null&&!session.ItemRecords.ContainsKey(handle)&&draws>0&&ItemStore.Word(session.Data,0x4c28)==0,
+                else Require(!refused&&result!.Casting is null&&!session.ItemRecords.ContainsKey(handle)&&(producer==9?draws>0:draws==0)&&ItemStore.Word(session.Data,0x4c28)==0,
                     "Detection callback did not publish trap RNG and finish once.");
             }
             finally{OriginalRandomRules.Trace=old;}

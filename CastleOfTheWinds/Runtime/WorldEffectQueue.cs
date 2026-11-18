@@ -143,6 +143,15 @@ internal static class WorldEffectQueue
         return true;
     }
 
+    //01e0 mode0 selects1112/116a: raise the counter FIRST, then queue its15-minute reverse callback.
+    internal static string? ApplyTimedSpellProducer(byte[] data, ItemStore items, NeImage image, ushort producer)
+        => producer switch
+        {
+            8 => PlayerExpiryQueue.ApplyDetectMonsters(data, items, image, 15),
+            11 => PlayerExpiryQueue.ApplyLevitationSpell(data, items, image, 15, messageMode: 0),
+            _ => throw new ArgumentOutOfRangeException(nameof(producer))
+        };
+
     static bool ResistanceChange(TimedEffect effect) => effect.Type is >= 0x23 and <= 0x2d or 0x3d or 0x3e or 0x3f or 0x46 or 0x47 or 0x48 or 0x49 or 0x5d;
     static bool Supported(TimedEffect effect) => effect.Type is 0x0d or 0x0e or 0x19 or 0x1a or 0x20 or 0x39 or 0x3a or 0x3c or 0x40 or 0x5c or 0x5f or 0x64 or 0x65 or 0x67 or 0x68 or 0x69 or 0x6a or 0x78 or 0x7c or 0x7d or 0x7e or >= 0x6e and <= 0x72 or 0x73 or 0x8c or 0x8d or 0x8e or 0x8f or 0x90 || ResistanceChange(effect) || IsEpisodeOneNoOp(effect.Type);
 
@@ -268,9 +277,9 @@ internal static class WorldEffectQueue
                 messages.Add(OriginalTextRecovery.Read(image, 0x206));
                 return;
             }
-            if (effect.Type == 0x69 && effect.Parameter == 8)
+            if (effect.Type == 0x69 && effect.Parameter is 8 or 11)
             {
-                string? notice = PlayerExpiryQueue.ApplyDetectMonsters(data, items, image, 15);
+                string? notice = ApplyTimedSpellProducer(data, items, image, effect.Parameter);
                 if (notice is not null) messages.Add(notice);
                 return;
             }
@@ -291,12 +300,6 @@ internal static class WorldEffectQueue
                     _ => effect
                 };
             if (effect.Type == 0x90 || IsEpisodeOneNoOp(effect.Type)) return;
-            if (effect.Type == 0x69 && effect.Parameter == 0x0b)
-            {
-                string? notice = PlayerExpiryQueue.ApplyLevitationSpell(data, items, image, 15, messageMode: 0);
-                if (notice is not null) messages.Add(notice);
-                return;
-            }
             if (effect.Type == 0x7e)
             {
                 BeginRune(data, items, image, messages.Add);

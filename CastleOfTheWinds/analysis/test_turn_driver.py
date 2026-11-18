@@ -262,6 +262,61 @@ class TurnDriverTest(unittest.TestCase):
                 native,_=self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7,animationClockCentiseconds=list(range(0,102400,100)))))
                 self.assertEqual(native['nativeDrawingCalls'],1 if effect in (92,95) or effect==93 and param==1 else 0)
 
+    def test_ordered_timed_spell_producers_counter_queue_and_expiry(self):
+        for kind,subtype in ((1,2),(2,8)):
+            source,handle=self.inventory_transfer_state(kind,subtype)
+            source=step(dict(operation='inventory-transfer',state=source,input=dict(handle=handle,destination='hand')))['state']
+            for producer in (8,11):
+                for counter in (0,1,0xffff,0x7fff,0x8000):
+                    for animation in (0,1):
+                        with self.subTest(kind=kind,producer=producer,counter=counter,animation=animation):
+                            state=dict(source,records=dict(source['records']));data=bytearray.fromhex(state['data'])
+                            offset=0x4942 if producer==8 else 0x492e
+                            struct.pack_into('<H',data,offset,counter);struct.pack_into('<H',data,0xb6,animation)
+                            raw=bytearray.fromhex(state['records'][str(handle)])[:12]+bytearray([0x5a]*140);raw[10]=0xe2;raw[8]=0x44 if counter==1 else 0x54
+                            struct.pack_into('<I',raw,2,0xabcdef01);name=state['nextHandle'];state['nextHandle']+=2;state['records'][str(name)]=b'Uncatalogued timed spell item\0'.hex();struct.pack_into('<H',raw,6,name)
+                            struct.pack_into('<5H',raw,12,0x1069,123,producer,0xffff,0x9876);struct.pack_into('<5H',raw,22,0x1065,0,0,0,0)
+                            state['data']=data.hex();state['records'][str(handle)]=raw.hex();inputs=dict(selectionIndex=7)
+                            if producer==8 and animation:inputs['animationClockCentiseconds']=[0]
+                            native,_=self.compare(dict(operation='item-use-command',state=state,input=inputs))
+                            after=bytes.fromhex(native['state']['data']);self.assertEqual(struct.unpack_from('<H',after,offset)[0],(counter+1)&65535)
+                            self.assertEqual(struct.unpack_from('<5H',after,0x4e1e),(15,93 if producer==8 else 62,65535,0,0))
+                            self.assertEqual(str(handle) in native['state']['records'],counter==1)
+                            expired,_=self.compare(dict(operation='player-expiry',state=native['state'],input=dict(elapsed=30)))
+                            self.assertEqual(struct.unpack_from('<H',bytes.fromhex(expired['state']['data']),offset)[0],counter)
+
+    def test_ordered_timed_spell_producers_mixtures_cooldown_and_merchant(self):
+        cases=(('both',[(105,8),(105,11)],{}),('reverse',[(105,11),(105,8)],{}),
+            ('twice8',[(105,8),(105,8)],{}),('twice11',[(105,11),(105,11)],{}),
+            ('target',[(105,3),(105,8)],dict(cancel=True)),('identify',[(105,8),(105,10)],dict(identifySelections=[None])),
+            ('scheduled-first',[(0x8023,65535),(105,8)],{}),('scheduled-last',[(105,11),(0x8023,65535)],{}),
+            ('equal8',[(0x4069,8),(101,0)],{}),('expired8',[(0x4069,8),(101,0)],{}),
+            ('equal11',[(0x4069,11),(101,0)],{}),('expired11',[(0x4069,11),(101,0)],{}))
+        source,handle=self.inventory_transfer_state(2,8)
+        source=step(dict(operation='inventory-transfer',state=source,input=dict(handle=handle,destination='hand')))['state']
+        for label,effects,extra in cases:
+            with self.subTest(case=label):
+                state=dict(source,records=dict(source['records']));data=bytearray.fromhex(state['data']);struct.pack_into('<H',data,0xb6,1)
+                raw=bytearray.fromhex(state['records'][str(handle)])[:12]+bytearray(10*len(effects));raw[10]=len(effects)*17
+                now=struct.unpack_from('<I',data,0x3cfa)[0]
+                for i,(effect,parameter) in enumerate(effects):
+                    struct.pack_into('<5H',raw,12+i*10,0x1000|effect,40,parameter,0xffff,0xabcd)
+                    if effect&0x4000:struct.pack_into('<I',raw,18+i*10,now if label.startswith('equal') else now-1)
+                state['data']=data.hex();state['records'][str(handle)]=raw.hex();inputs=dict(selectionIndex=7,**extra)
+                samples=sum(effect in (105,0x4069) and parameter==8 and not label.startswith('equal') for effect,parameter in effects)
+                if samples:inputs['animationClockCentiseconds']=[0]*samples
+                native,_=self.compare(dict(operation='item-use-command',state=state,input=inputs))
+                self.compare(dict(operation='player-expiry',state=native['state'],input=dict(elapsed=30)))
+        shop,handle=self.junk_sale_state(kind=2,subtype=8,shop=0)
+        shop=step(dict(operation='inventory-transfer',state=shop,input=dict(handle=handle,destination='hand')))['state']
+        for producer in (8,11):
+            with self.subTest(shopProducer=producer):
+                state=dict(shop,records=dict(shop['records']));data=bytearray.fromhex(state['data']);struct.pack_into('<H',data,0xb6,1)
+                raw=bytearray.fromhex(state['records'][str(handle)]);struct.pack_into('<5H',raw,12,0x1069,123,producer,0xffff,0xabcd)
+                state['data']=data.hex();state['records'][str(handle)]=raw.hex()
+                native,_=self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
+                after=bytes.fromhex(native['state']['data']);self.assertEqual(after[0x4eb6],2);self.assertEqual(after[0x522:0x530],data[0x522:0x530]);self.assertEqual(after[0x5ae:0x5b2],data[0x5ae:0x5b2])
+
     def test_ordered_detection_spell_producers_share_native_context_and_return_order(self):
         with gzip.open(ROOT/'analysis/recovery/episode-1-global-cache-arena-regression.json.gz','rt') as stream:source=json.load(stream)['state']
         data=bytearray.fromhex(source['data']);clock=struct.unpack_from('<I',data,0x3cfa)[0];records=dict(source['records'])
