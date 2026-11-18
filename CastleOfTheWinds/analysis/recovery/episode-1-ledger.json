@@ -142,7 +142,7 @@
         "10a8:01e0 case5 -> 10a8:0e90 native Heal Minor Wounds animation interleaved with due 1058:0bb0 creature callbacks; the step driver cannot yet compare the composite cast-frame scheduler order and RNG."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "working-tree",
+      "lastVerifiedCommit": "1182771f8c15fb6da4f132eee33d50eee461f31c",
       "knownDivergences": [
         "Browser integration branch browser-e1-floor6-occupied-upstair-2026-11-09: a public UI session reached area6 with a Kobold on the player's arrival stair. Three action9 inputs followed native 1040:125a encounter handling through 1058:10b8 and 1058:0bb0; the managed character died before transition. This is not classified as valid native death or a gameplay mismatch because no same-state native comparison was made. No fixture or reservation was added. Recover and compare the occupied-arrival stair combat branch before treating it as a campaign result.",
         "Full native branch and held-out validation pending.",
@@ -8092,7 +8092,9 @@
         "Game/EntityGraphicsRules.cs",
         "Recovery/EntityGraphicsSelfTest.cs",
         "evidence/ghidra/episode-1-live-graphics/1058_1628-FUN_1058_1628.asm",
-        "evidence/ghidra/episode-1-live-graphics/1058_1268-FUN_1058_1268.asm"
+        "evidence/ghidra/episode-1-live-graphics/1058_1268-FUN_1058_1268.asm",
+        "Recovery/TurnStepDriver.cs",
+        "analysis/check_dungeon_entry_http.py"
       ],
       "owningTests": [
         "RunningSelfTest",
@@ -8103,7 +8105,7 @@
         "1000:0d30 phase-specific non-normal synchronous window dispatch: phase4/5 ->1008:18b8 or phase4/6 ->1008:1b94 and death-tail1008:35b8; phase2 default-window and phase7 painter. Failed/uninitialized native1058:1e92 compatible-DC acquisition and unknown imported host dirty provenance remain unrecovered contexts."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "working-tree",
+      "lastVerifiedCommit": "1182771f8c15fb6da4f132eee33d50eee461f31c",
       "knownDivergences": [
         "Normal phase1 scrolling Run uses a persistent host dirty region established FULL by original startup/load invalidations. Move and Scene share the same semantic paint boundary; Scene in other phases projects read-only and retains dirty. Unknown host, non-normal synchronous painter and uninitialized raw DC resources refuse explicitly and atomically. No viewport is expanded to avoid painting.",
         "Recovered10a0:03aa dirty known-map tile pass and1106 complete registered actor pass preserve actual map-actor identity, visible seen OR, invisible seen clear and post-EndPaint tile invalidation. Native whole repeated-scroll Run then subsequent1418 AI matches actor state, regions, messages and ordered RNG; XP pause/resume is independently compared. This is finite development evidence, not held-out/general promotion.",
@@ -8111,7 +8113,8 @@
         "Native0ba6 retains declared host geometry before0444 conditional recenter; four same-save host contexts cover default, stale bounds, recenter and already-visible. Production uses that shared PositionRules path and preserves host geometry.",
         "Recovered ranged-animation prepaint10a0:1cdf B6 gate and literal NULL HWND behavior: production virtual host owns successful resources, raw NULL cannot dispatch. Default odd-descriptor and Manticore callers reuse Session normal paint once before first hit; Glob descriptor never acquires this callback. Default1090:1e62 tail preserves clock charge, changed heading plus visible1326 invalidation at1fc2, then4d28 spend.",
         "Actual-host Manticore regression exposed shared1090:2044 heading invalidation at21a3. All production ordinary, special and stack-descriptor attacks now queue the native visible-heading redraw;2044 spends4d28 before its heading tail,1e62 after1fc2. Actual retained0444 end fields are supplied by ordinary movement, trap/Phase Door relocation and floor entry as well as load; unchanged bounds are not normalized.",
-        "Full native gate exposed an existing clone-capacity failure whose registered actor retains Y255. Newly recovered1418 redraw reached1058:1628; native first calls1268 and returns off-viewport before reveal/map access. Shared EntityGraphicsRules now follows that order instead of rejecting the valid off-screen transient record. Map-mode/in-view out-of-allocation validation remains. Original clone input and assertion remain unchanged; no generality promotion."
+        "Full native gate exposed an existing clone-capacity failure whose registered actor retains Y255. Newly recovered1418 redraw reached1058:1628; native first calls1268 and returns off-viewport before reveal/map access. Shared EntityGraphicsRules now follows that order instead of rejecting the valid off-screen transient record. Map-mode/in-view out-of-allocation validation remains. Original clone input and assertion remain unchanged; no generality promotion.",
+        "Public campaign replay transport remains incomplete: TurnStepDriver.ExportState omits PaintHost client/dirty provenance and check_dungeon_entry_http constructs requests without paintContext. Explicit-host prepared native comparisons prove the recovered normal painter, not public replay. Scrolling can therefore refuse in reconstructed sessions, and1cdf can be headless when live public software host paints. Carry before/after host context and documented HWND/DC projection before new whole-public paint-parity claims; actor-seen records remain strict."
       ],
       "notes": "Partial operation entry retained honestly: successful normal semantic paint and persistent host lifetime recovered; non-normal synchronous painters and resource failure remain explicit named limitations. Native original instructions execute using declared host resources/regions, never expected-output metadata."
     }
