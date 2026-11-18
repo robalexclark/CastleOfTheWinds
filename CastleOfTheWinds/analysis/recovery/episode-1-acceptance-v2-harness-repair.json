@@ -80,12 +80,23 @@
         "profileId": "A",
         "difficulty": 0,
         "stage": "first",
-        "status": "unexecuted",
-        "recordedIntents": 276,
-        "loads": 1,
-        "executionSeconds": 41.979772090911865,
-        "attempts": [],
-        "result": null,
+        "status": "failed",
+        "recordedIntents": 702,
+        "loads": 2,
+        "executionSeconds": 87.90143632888794,
+        "attempts": [
+          {
+            "index": 1,
+            "outcome": "campaign-blocked",
+            "classification": "controller-route-limitation",
+            "detail": "Area3 critical-health retreat could not find its up-stair route; character alive athealth1 mana0.",
+            "winner": false
+          }
+        ],
+        "result": {
+          "report": "/home/robin/.local/state/cotw/readiness-v2-harness-repair/A/D0/final-report.json",
+          "sha256": "5047b71d3899aa90036d1076864f2dd7135a415a847d47ff33926a067357b66e"
+        },
         "evidence": [],
         "runDirectory": "/home/robin/.local/state/cotw/readiness-v2-harness-repair/A/D0/run",
         "continuationParent": {
@@ -125,7 +136,8 @@
         "attempts": [],
         "result": null,
         "evidence": [],
-        "runDirectory": "/home/robin/.local/state/cotw/readiness-v2-harness-repair/A/D1/run"
+        "runDirectory": "/home/robin/.local/state/cotw/readiness-v2-harness-repair/A/D1/run",
+        "blockedBy": "A/D0 has no ending or fresh-process persistence proof."
       },
       {
         "id": "A/D2",
@@ -273,5 +285,11 @@
     "zeroAdmissionsEstablished": false,
     "note": "Original board bounded audit remains historical. Immediate104 and126 producer integrations supersede their corresponding legacy recognizers; remaining105,103 and charged record-profile restrictions and wider semantic scopes remain open."
   },
-  "harnessRepairEvidence": "Six historical helper files recoverable from the frozen git revision. Original executed DLL digest is recorded, archived DLL bytes are unavailable. The failed run completed one load and zero gameplay commands."
+  "harnessRepairEvidence": "Six historical helper files recoverable from the frozen git revision. Original executed DLL digest is recorded, archived DLL bytes are unavailable. The failed run completed one load and zero gameplay commands.",
+  "phaseReview": {
+    "outcome": "campaign-controller-route-limitation",
+    "campaignsCompletedThisProtocol": 0,
+    "engineMismatchReported": false,
+    "fullPortCompletionClaimed": false
+  }
 }
