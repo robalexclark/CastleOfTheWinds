@@ -256,7 +256,7 @@ internal static class TurnStepDriver
                     quantityDialog: new { sourceHandle = handle, sourceContainer = source, purseSource = purse, defaultText,
                         selectedHandle = selected.Handle, removeOriginal = selected.RemoveOriginal, pending });
             }
-            if (operation is not ("terminal-cleanup" or "scene" or "normal-paint" or "player-run" or "player-disarm" or "free-hand" or "turn" or "player-door" or "queued-door" or "queued-movement" or "merchant-close" or "merchant-sale" or "merchant-buy" or "bank-visit" or "church-visit" or "player-search" or "player-wait" or "health-rest" or "mana-rest" or "spell-phase-door" or "spell-immediate" or "spell-magic-arrow" or "spell-sleep-monster" or "spell-slow-monster" or "spell-haste-monster" or "spell-fireball" or "spell-ball-lightning" or "spell-cold-ball" or "spell-teleport-away" or "spell-clone-monster" or "spell-transmogrify" or "item-use" or "item-use-selection" or "item-use-command" or "item-drop" or "player-expiry" or "rune-begin" or "creature-melee" or "creature-effect-cleanup" or "queue-effect-insert" or "level-enter" or "container-open" or "container-take" or "inventory-transfer")) throw new ArgumentException("Unknown step operation.");
+            if (operation is not ("terminal-cleanup" or "terminal-phase" or "scene" or "normal-paint" or "player-run" or "player-disarm" or "free-hand" or "turn" or "player-door" or "queued-door" or "queued-movement" or "merchant-close" or "merchant-sale" or "merchant-buy" or "bank-visit" or "church-visit" or "player-search" or "player-wait" or "health-rest" or "mana-rest" or "spell-phase-door" or "spell-immediate" or "spell-magic-arrow" or "spell-sleep-monster" or "spell-slow-monster" or "spell-haste-monster" or "spell-fireball" or "spell-ball-lightning" or "spell-cold-ball" or "spell-teleport-away" or "spell-clone-monster" or "spell-transmogrify" or "item-use" or "item-use-selection" or "item-use-command" or "item-drop" or "player-expiry" or "rune-begin" or "creature-melee" or "creature-effect-cleanup" or "queue-effect-insert" or "level-enter" or "container-open" or "container-take" or "inventory-transfer")) throw new ArgumentException("Unknown step operation.");
             var objects = new Dictionary<byte, byte[]>();
             var handles = new Dictionary<byte, ushort>();
             for (int index = 1; index < 256; index++)
@@ -986,9 +986,10 @@ internal static class TurnStepDriver
             }
             SemanticPaintHost? directPaintHost = null;
             List<ushort>? terminalFrees = null;
+            List<object>? terminalHostCalls = null;
             List<ushort> destroyedWindows = [];
             Action? destroyInventoryHost = null;
-            if (operation == "terminal-cleanup" && request.TryGetProperty("inventoryWindowContext",out var inventoryHost))
+            if (operation is ("terminal-cleanup" or "terminal-phase") && request.TryGetProperty("inventoryWindowContext",out var inventoryHost))
             {
                 ushort parent = inventoryHost.GetProperty("parent").GetProperty("handle").GetUInt16();
                 ushort[] children = inventoryHost.GetProperty("windows").EnumerateArray().Select(window=>window.GetProperty("handle").GetUInt16()).ToArray();
@@ -1027,12 +1028,21 @@ internal static class TurnStepDriver
             ushort nativeResult = 0;
             try
             {
-                if (operation == "terminal-cleanup")
+                if (operation is "terminal-cleanup" or "terminal-phase")
                 {
-                    if (input.EnumerateObject().Any()) throw new ArgumentException("Terminal cleanup takes no gameplay inputs.");
+                    if (operation == "terminal-cleanup" && input.EnumerateObject().Any()) throw new ArgumentException("Terminal cleanup takes no gameplay inputs.");
+                    byte terminalPhase=0;
+                    if (operation == "terminal-phase")
+                    {
+                        if (input.EnumerateObject().Any(property=>property.Name != "phase")) throw new ArgumentException("Terminal phase takes only phase5/6/7.");
+                        var phaseValue=input.GetProperty("phase");
+                        if (phaseValue.ValueKind != JsonValueKind.Number || !phaseValue.TryGetByte(out terminalPhase) || terminalPhase is not (5 or 6 or 7))
+                            throw new ArgumentException("Terminal phase must be5,6or7.");
+                    }
                     terminalFrees=[]; items.FreeObserver=terminalFrees.Add;
-                    try { levels.RunAtomically(() => { levels.ReleaseGameResources(); return 0; }); }
-                    catch { terminalFrees.Clear(); destroyedWindows.Clear(); throw; }
+                    if (operation == "terminal-phase") terminalHostCalls=[];
+                    try { levels.RunAtomically(() => { if (operation == "terminal-phase") levels.EnterTerminalPhase(terminalPhase,(api,args)=>terminalHostCalls!.Add(new { api,args,phase=data[0x4eb6] })); else levels.ReleaseGameResources(); return 0; }); }
+                    catch { terminalFrees.Clear(); destroyedWindows.Clear(); terminalHostCalls?.Clear(); throw; }
                     finally { items.FreeObserver=null; }
                 }
                 else if (operation == "level-enter")
@@ -1127,7 +1137,8 @@ internal static class TurnStepDriver
             return Result(data, outputRecords, items.NextHandle, nativeResult, levels.Messages.ToArray(), draws, evidenceReads, unsupported,
                 levelCaches: levels.StepCachePayloads, pendingSpellChoice: levels.HasSpellChoice
                     ? new { level = levels.PendingSpellLevel, choices = levels.PendingSpellChoices } : null,
-                terminalCleanup: terminalFrees is null ? null : new { freeOrder=terminalFrees, retainedHandles=outputRecords.Keys.Order().ToArray(),destroyedWindows });
+                terminalCleanup: terminalFrees is null ? null : new { freeOrder=terminalFrees, retainedHandles=outputRecords.Keys.Order().ToArray(),destroyedWindows },
+                terminalPhase: terminalHostCalls is null ? null : new { hostCalls=terminalHostCalls });
         }
         finally
         {
@@ -1255,7 +1266,7 @@ internal static class TurnStepDriver
     static object Result(byte[] data, IReadOnlyDictionary<ushort, byte[]> records, ushort next,
         ushort result, IReadOnlyList<string> messages, List<object> draws, List<string> evidenceReads,
         string? unsupported = null, ushort? storyPage = null, object? levelCaches = null,
-        IReadOnlyList<string>? targetPrompts = null, IReadOnlyList<UseMenuView>? beforeUseMenu = null, object? inventoryTransferTail = null, IReadOnlyList<ItemView>? churchRemoveCurseTargets = null, object? quantityDialog = null, object? pendingSpellChoice = null, object? identifyDialog = null, object? removeCurseDialog = null, object? purchaseDialog = null, IReadOnlyList<object>? selectorQuestions = null, object? selectionConfirmation = null, object? oracleContract = null, object? disarmTarget = null, string? itemName = null, object? nativePaintEvents = null, object? nativePaintPendingRegions = null, object? scoreUpdate = null, object? terminalCleanup = null)
+        IReadOnlyList<string>? targetPrompts = null, IReadOnlyList<UseMenuView>? beforeUseMenu = null, object? inventoryTransferTail = null, IReadOnlyList<ItemView>? churchRemoveCurseTargets = null, object? quantityDialog = null, object? pendingSpellChoice = null, object? identifyDialog = null, object? removeCurseDialog = null, object? purchaseDialog = null, IReadOnlyList<object>? selectorQuestions = null, object? selectionConfirmation = null, object? oracleContract = null, object? disarmTarget = null, string? itemName = null, object? nativePaintEvents = null, object? nativePaintPendingRegions = null, object? scoreUpdate = null, object? terminalCleanup = null, object? terminalPhase = null)
     {
         var state = new Dictionary<string, object?>
         {
@@ -1267,7 +1278,7 @@ internal static class TurnStepDriver
         nativePaintEvents ??= stepPaintHost.Value?.Events;
         nativePaintPendingRegions ??= stepPaintHost.Value?.PendingRegions;
         object? paintHost=stepPaintHost.Value?.ExportContext;
-        return new { state, result, messages, paintHost, randomDraws = draws, evidenceReads, unsupported, storyPage, targetPrompts, beforeUseMenu, inventoryTransferTail, churchRemoveCurseTargets, quantityDialog, pendingSpellChoice, identifyDialog, removeCurseDialog, purchaseDialog, selectorQuestions, selectionConfirmation, oracleContract, disarmTarget, itemName, nativePaintEvents, nativePaintPendingRegions, scoreUpdate, terminalCleanup,
+        return new { state, result, messages, paintHost, randomDraws = draws, evidenceReads, unsupported, storyPage, targetPrompts, beforeUseMenu, inventoryTransferTail, churchRemoveCurseTargets, quantityDialog, pendingSpellChoice, identifyDialog, removeCurseDialog, purchaseDialog, selectorQuestions, selectionConfirmation, oracleContract, disarmTarget, itemName, nativePaintEvents, nativePaintPendingRegions, scoreUpdate, terminalCleanup, terminalPhase,
             animationClockReads = animationClockReads.Value };
     }
 }

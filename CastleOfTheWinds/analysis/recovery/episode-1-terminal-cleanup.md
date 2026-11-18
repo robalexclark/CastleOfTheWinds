@@ -71,3 +71,21 @@ fixture was selected, and it is not a native nontermination claim.
 
 Whole phase-four painting, score-window lifecycle, physical score storage,
 public terminal-state projection and complete campaigns remain unproved.
+
+## Owning terminal phase continuation
+
+The managed `EnterTerminalPhase` follows original `1000:1e96` cases5/6/7:
+write phase before callbacks, reset both main scroll ranges with redraw TRUE,
+execute336c, apply original1b7c menu policy, invalidate main with erase TRUE
+and optional4bea with erase FALSE, then write phase using live post-cleanup
+flags. Cleanup's4eb7 changes must survive; viewport origins are not reset.
+
+The supplied logical host receives owner-directed menu operations. Native
+comparison observes the actual GetMenu return and normalizes only that opaque
+HMENU target back to its owning window; it does not alter DS or heap results.
+Phases5/6 gray commands68/bc/ae/76 and positions4/6/7, disable toolbar4ea8,
+and redraw owner4cc0. Phase7 only redraws. These outer calls are observed
+separately from336c's already-compared internal host calls. Each outer call records
+the live phase, including the first scrollbar call before cleanup. No UpdateWindow
+is introduced. This component does not yet connect public phase4 painting,
+35b8 acknowledgement/score publication or the high-score window.

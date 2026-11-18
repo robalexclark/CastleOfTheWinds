@@ -419,6 +419,59 @@ class TurnDriverTest(unittest.TestCase):
                     else:self.assertEqual(native['terminalCleanup']['freeOrder'],baseline)
                     self.assertEqual(native['state']['records'],{})  # Opaque icon is not an item/local handle.
 
+    def test_terminal_phase_original_continuation_and_host_calls(self):
+        source=self.terminal_cleanup_state()
+        for previous in (1,2,4,5,6):
+            for phase in (5,6,7):
+                for flags in (0,255):
+                    with self.subTest(previous=previous,phase=phase,flags=flags):
+                        data=bytearray.fromhex(source['data']);data[0x4eb6]=previous;data[0x4eb7]=flags
+                        # Explicit logical process bindings; no actor/map/seed edits.
+                        struct.pack_into('<H',data,0x4cc0,0x1233);struct.pack_into('<H',data,0x4ea8,0x1235)
+                        state=dict(source,data=data.hex())
+                        state,paint=self.declared_command_paint_host(state);paint['dirtyRects']=[]
+                        native,managed=self.compare(dict(operation='terminal-phase',state=state,input=dict(phase=phase),paintContext=paint))
+                        self.assertEqual(native['result'],0)
+                        self.assertEqual(native['terminalCleanup']['freeOrder'],managed['terminalCleanup']['freeOrder'])
+                        self.assertEqual(native['terminalPhase']['hostCalls'],managed['terminalPhase']['hostCalls'])
+                        after=bytes.fromhex(native['state']['data'])
+                        self.assertEqual(after[0x4eb6:0x4eb8],bytes((phase,flags&0xe6)))
+                        calls=native['terminalPhase']['hostCalls'];self.assertTrue(calls)
+                        self.assertTrue(all(call['phase']==phase for call in calls))
+                        self.assertEqual(calls[0]['api'],'SetScrollRange')
+                        menus=[call for call in calls if call['api']=='EnableMenuItemForWindow']
+                        self.assertEqual([call['args'][1:] for call in menus],[[0x68,1],[0xbc,1],[0xae,1],[4,0x401],[0x76,1],[6,0x401],[7,0x401]] if phase in (5,6) else [])
+                        self.assertEqual(exact_rectangle_union(native['paintContract']['afterHost']['dirtyRects']),exact_rectangle_union([paint['clientRect']]))
+
+    def test_terminal_phase_owned_window_and_optional_status_invalidation(self):
+        source=self.terminal_cleanup_state();data=bytearray.fromhex(source['data'])
+        player=struct.unpack_from('<H',data,0x4dea)[0];bag=struct.unpack_from('<H',bytes.fromhex(source['records'][str(player)]),108)[0]
+        struct.pack_into('<H',data,0x4d88,0x7000);struct.pack_into('<H',data,0x4cbc,1);struct.pack_into('<H',data,0x4914,0)
+        struct.pack_into('<H',data,0x4b60,0x7100);data[0x4b6a]=2;struct.pack_into('<HH',data,0x4b6d,0,bag)
+        struct.pack_into('<H',data,0x4bea,0x1236);data[0x4eb6]=2;data[0x4eb7]=0xa9
+        context=dict(parent=dict(handle=0x7000,clientRect=[0,0,320,400],windowRect=[0,0,320,400],clientOrigin=[0,0]),
+            windows=[dict(handle=0x7100,clientRect=[0,0,160,400],windowRect=[0,0,160,400],clientOrigin=[0,0])])
+        native,managed=self.compare(dict(operation='terminal-phase',state=dict(source,data=data.hex()),input=dict(phase=6),inventoryWindowContext=context))
+        self.assertEqual(native['terminalPhase']['hostCalls'],managed['terminalPhase']['hostCalls'])
+        self.assertEqual(native['terminalPhase']['hostCalls'][-1],dict(api='InvalidateRect',args=[0x1236,0],phase=6))
+        self.assertEqual(native['terminalCleanup']['destroyedWindows'],[0x7100,0x7000])
+        self.assertEqual(native['terminalCleanup']['freeOrder'],managed['terminalCleanup']['freeOrder'])
+
+    def test_terminal_phase_unknown_parent_refuses_atomically_and_validates_phase(self):
+        source=self.terminal_cleanup_state();data=bytearray.fromhex(source['data'])
+        struct.pack_into('<H',data,0x4d88,0x7000);data[0x4eb6]=2
+        state=dict(source,data=data.hex());request=dict(operation='terminal-phase',state=state,input=dict(phase=5))
+        with self.assertRaisesRegex(NotImplementedError,'inventoryWindowContext'):step(request)
+        refused=self.managed_step(request);self.assertIsNotNone(refused['unsupported'])
+        self.assertEqual(refused['state']['data'],state['data']);self.assertEqual(refused['state']['records'],state['records'])
+        self.assertEqual(refused['randomDraws'],[]);self.assertEqual(refused['terminalPhase']['hostCalls'],[])
+        for phase in (0,4,8,65535,True):
+            with self.subTest(invalid=phase):
+                request=dict(operation='terminal-phase',state=source,input=dict(phase=phase))
+                with self.assertRaises(ValueError):step(request)
+                self.managed.stdin.write(json.dumps(request)+'\n');self.managed.stdin.flush()
+                rejected=json.loads(self.managed.stdout.readline());self.assertIn('error',rejected)
+
     def score_update_state(self,winner=False,difficulty=0,xp=100,clock=600,name='Native score'):
         source=self.traces[5]['before'];data=bytearray.fromhex(source['data'])
         data[0x4eb7]=(data[0x4eb7]&254)|int(winner)

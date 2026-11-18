@@ -32,7 +32,7 @@ ITEM_USE_ORACLE_CONTRACT = dict(
 # queue producer itself has no UI and carries an existing host through unchanged.
 # Existing partial command oracle contracts below remain partial.
 PAINT_CONTEXT_OPERATIONS = frozenset({
-    'normal-paint','scene','terminal-cleanup','turn','player-run','queued-movement','player-door','queued-door','player-disarm',
+    'normal-paint','scene','terminal-cleanup','terminal-phase','turn','player-run','queued-movement','player-door','queued-door','player-disarm',
     'player-search','player-wait','health-rest','mana-rest','free-hand','item-drop','container-open',
     'container-take','inventory-transfer','merchant-sale','merchant-buy','merchant-close','bank-visit','church-visit',
     'item-use','item-use-selection','item-use-command','spell-phase-door','spell-immediate',
@@ -580,7 +580,7 @@ def step(request):
     sale_window_words = {(2, 0): 0, (3, 0): 1}
     object_list_target_window = 3
     inventory_target_slot = None
-    allocation_trace = [] if request.get('traceLocalAllocations') or request.get('operation')=='terminal-cleanup' else None
+    allocation_trace = [] if request.get('traceLocalAllocations') or request.get('operation') in ('terminal-cleanup','terminal-phase') else None
     queue_allocation_outcomes=request.get('scheduledQueueAllocationOutcomes')
     if queue_allocation_outcomes is not None:
         if not isinstance(queue_allocation_outcomes,list) or any(type(x)is not bool for x in queue_allocation_outcomes):raise ValueError('Invalid scheduled queue allocation outcomes')
@@ -625,6 +625,17 @@ def step(request):
         if encoded is not None and not isinstance(encoded,str):raise ValueError('scoreFile must be null or hex bytes')
         contents=None if encoded is None else bytes.fromhex(encoded)
         score_environment=dict(contents=contents,position=0,stream=None,operations=[],moduleFilename=r'C:\COTW\CASTLE1.EXE',readOpenSuccess=inputs.get('readOpenSuccess',True),writeOpenSuccess=inputs.get('writeOpenSuccess',True))
+    terminal_host_calls=[];terminal_raw_host_calls=[];terminal_menu_owners={};terminal_menu_return=None
+    terminal_host_apis={}
+    if request.get('operation')=='terminal-phase':
+        import xml.etree.ElementTree as ET
+        names={'GETMENU':('GetMenu',1),'ENABLEMENUITEM':('EnableMenuItemForWindow',3),
+            'ENABLEWINDOW':('EnableWindow',2),'DRAWMENUBAR':('DrawMenuBar',1),
+            'SETSCROLLRANGE':('SetScrollRange',5),'INVALIDATERECT':('InvalidateRect',4)}
+        if machine['user_exports'] is None:
+            machine['user_exports']={int(item.attrib['ORDINAL']):item.attrib['NAME'] for item in ET.parse('/home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/Base/data/symbols/win16/user.exports').getroot()}
+        for ordinal,name in machine['user_exports'].items():
+            if name in names:terminal_host_apis[(3,ordinal)]=names[name]
     destroyed_icons=[]
     window_callback_frames=[]
     window_callback_results=[]
@@ -762,6 +773,7 @@ def step(request):
                 purchase_dialog['sourceCount']=struct.unpack('<H',cpu.mem_read(0xd0000+pointer+36,2))[0]
         nonlocal disarm_default, update_window_calls
         nonlocal pending_spell_choice, selector_dialog
+        nonlocal terminal_menu_return
         nonlocal visibility_calls, refresh_calls, invalidation_calls, status_calls, sound_calls, drawing_calls, clock_index, animation_clock_calls, animation_pixel_calls, presentation_wait_skips
         nonlocal global_handle_next, queue_allocation_return, next_disk_cache, fail_initial_cache_allocation, cache_write_bytes
         if env['stubs'].get(address)==(3,124):update_window_calls+=1
@@ -780,7 +792,23 @@ def step(request):
             window_callback_results.append(dict(callbacks=action['callbacks'],count=count,activeIndex=word(0x4914),
                 rows=bytes(cpu.mem_read(0xd4b60,(count+1)*17)).hex()))
         imported=env['stubs'].get(address)
-        if request.get('operation')=='terminal-cleanup' and imported==(3,457):
+        if terminal_menu_return is not None and address==terminal_menu_return[0]:
+            terminal_menu_owners[cpu.reg_read(UC_X86_REG_AX)]=terminal_menu_return[1];terminal_menu_return=None
+        if imported in terminal_host_apis:
+            sp=cpu.reg_read(UC_X86_REG_SP);ip,cs=struct.unpack('<2H',cpu.mem_read(0xd0000+sp,4))
+            api,count=terminal_host_apis[imported];raw=list(struct.unpack('<'+'H'*count,cpu.mem_read(0xd0000+sp+4,count*2)))
+            terminal_raw_host_calls.append(dict(api=api,stackArguments=raw,returnSegment=cs,returnOffset=ip))
+            if cs==segments[0]['address']>>4 and (0x1b7c<=ip<=0x1cb0 or 0x1e96<=ip<=0x2345):
+                args=list(reversed(raw))
+                if api=='GetMenu':terminal_menu_return=((cs<<4)+ip,raw[0])
+                if api=='EnableMenuItemForWindow':
+                    if args[0] not in terminal_menu_owners:raise ValueError('Unbound original GetMenu result for terminal menu event')
+                    args[0]=terminal_menu_owners[args[0]]
+                if api=='InvalidateRect':
+                    if raw[1:3]!=[0,0]:raise NotImplementedError('Terminal phase host event expects original NULL rectangle')
+                    args=[raw[3],raw[0]]
+                terminal_host_calls.append(dict(api=api,args=args,phase=cpu.mem_read(0xd4eb6,1)[0]))
+        if request.get('operation') in ('terminal-cleanup','terminal-phase') and imported==(3,457):
             sp=cpu.reg_read(UC_X86_REG_SP)
             if struct.unpack('<2H',cpu.mem_read(0xd0000+sp,4))!=(0x34f6,segments[1]['address']>>4):
                 raise NotImplementedError('DestroyIcon outside original terminal336c resource tail')
@@ -923,6 +951,10 @@ def step(request):
                     return list(struct.unpack('<'+'h'*count,cpu.mem_read((selector<<4)+offset,count*2)))
                 def write_rect(selector,offset,values):
                     cpu.mem_write((selector<<4)+offset,struct.pack('<'+'H'*len(values),*(value&65535 for value in values)))
+                if request.get('operation')=='terminal-phase' and name=='SETSCROLLRANGE' and read(5)[4]==word(0x4eae):
+                    # This is the separately bound main dungeon window, not an
+                    # inventory child. Its actual import was observed above.
+                    ret(10,1);return
                 handled=(inventory_windows.dispatch(name,read,read_rect,write_rect) if inventory_windows is not None else None)
                 if isinstance(handled,dict):
                     start_window_callbacks(handled);return
@@ -1687,11 +1719,14 @@ def step(request):
         env['call'](11,0x494,[0,request['input']['entry'],request['input']['area']],instruction_budget=100_000_000)
     elif operation=='score-update':
         env['call'](2,0x27ba,[],instruction_budget=100_000_000)
-    elif operation=='terminal-cleanup':
-        if request['input']:raise ValueError('Terminal cleanup takes empty input')
+    elif operation in ('terminal-cleanup','terminal-phase'):
+        if operation=='terminal-cleanup' and request['input']:raise ValueError('Terminal cleanup takes empty input')
+        if operation=='terminal-phase' and (set(request['input'])!={'phase'} or type(request['input']['phase']) is not int or request['input']['phase'] not in (5,6,7)):
+            raise ValueError('Terminal phase requires phase5,6or7')
         if word(0x4d88) and inventory_windows is None:
             raise NotImplementedError('Terminal cleanup parent destruction requires declared BEFORE inventoryWindowContext')
-        env['call'](2,0x336c,[],instruction_budget=100_000_000)
+        if operation=='terminal-cleanup':env['call'](2,0x336c,[],instruction_budget=100_000_000)
+        else:env['call'](1,0x1e96,[request['input']['phase']],instruction_budget=100_000_000)
     elif operation=='rune-begin':
         if request['input']:raise ValueError('Direct Rune producer takes no item, queue or future-destination input')
         env['call'](17,0x070a,[0,0,0,0,0,126])
@@ -2322,7 +2357,7 @@ def step(request):
                   records={str(h): bytes(cpu.mem_read(0xd0000+p, n)).hex() for h, (p, n) in sorted(heap.items())},
                   nextHandle=machine['next_handle'], levelCaches=cache_output)
     result = 0 if operation in ('player-run', 'player-disarm', 'player-door', 'queued-door', 'queued-movement', 'player-wait', 'health-rest', 'mana-rest', 'spell-phase-door', 'spell-immediate', 'spell-magic-arrow', 'spell-sleep-monster', 'spell-slow-monster', 'spell-haste-monster', 'spell-fireball', 'spell-ball-lightning', 'spell-cold-ball', 'spell-teleport-away', 'spell-clone-monster', 'spell-transmogrify', 'item-use', 'item-use-selection', 'player-expiry', 'creature-effect-cleanup', 'equipment-weight-effect', 'health-effect', 'creature-melee', 'creature-template-melee') else turn_result if operation == 'turn' else cpu.reg_read(UC_X86_REG_AX)
-    if operation in ('level-enter','construct-fixed-state','rune-begin','normal-paint','scene','terminal-cleanup'): result = 0  # Void routines; final presentation return is incidental.
+    if operation in ('level-enter','construct-fixed-state','rune-begin','normal-paint','scene','terminal-cleanup','terminal-phase'): result = 0  # Void routines; final presentation return is incidental.
     if operation == 'item-use-command':result=whole_initial_result
     if operation in ('equipment-transfer', 'item-name'): result = 0
     if operation in ('container-open', 'container-take', 'item-drop', 'free-hand'): result = 0
@@ -2420,11 +2455,16 @@ def step(request):
         result_data['oracleContract']=dict(name='original-currency-helper',
             nativeEntry={'pay':'1058:176a','credit':'1058:18f6','collect':'1068:179a'}[request['input']['mode']],
             wholeNativeCommand=False,scope='complete original currency helper; caller admission and UI/scheduler envelope are separate')
-    if operation=='terminal-cleanup':
+    if operation in ('terminal-cleanup','terminal-phase'):
         result_data['terminalCleanup']=dict(freeOrder=[event['handle'] for event in allocation_trace if event['operation']=='free'],retainedHandles=sorted(heap),destroyedWindows=inventory_windows.destroyed if inventory_windows is not None else [],destroyedIcons=destroyed_icons)
     if operation=='terminal-cleanup':
         result_data['oracleContract']=dict(nativeEntry='1008:336c',wholeNativeCommand=False,scope='actual terminal world/inventory/cache/effect teardown; no phase4 painter,35b8 score or phase-transition caller',
             windowHostBoundary='declared WM_DESTROY parent-first then children; actual1018/1020 callbacks, primary Microsoft message ordering, no claim of complete Win3.1 host emulation')
+    if operation=='terminal-phase':
+        result_data['terminalPhase']=dict(hostCalls=terminal_host_calls)
+        result_data['nativeTerminalHostCalls']=terminal_raw_host_calls
+        result_data['oracleContract']=dict(nativeEntry='1000:1e96(5/6/7) ->1008:336c ->1000:1b7c',wholeNativeCommand=False,
+            scope='actual terminal phase continuation; hostCalls observe outer1e96/1b7c imports with GetMenu-return identity projected to its owning window; cleanup host regions separate; no phase4 WM_PAINT/score caller')
     if score_environment is not None:
         result_data['scoreUpdate']=dict(nativeEntry='1008:27ba ->260c/26ec',wholeNativeCommand=False,
             file=None if score_environment['contents'] is None else score_environment['contents'].hex(),

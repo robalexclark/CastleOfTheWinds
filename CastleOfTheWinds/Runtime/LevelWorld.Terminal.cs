@@ -4,6 +4,30 @@ namespace CastleOfTheWinds.Runtime;
 
 internal sealed partial class LevelWorld
 {
+    //1000:1e96 terminal cases publish the phase before callbacks and again after cleanup.
+    internal void EnterTerminalPhase(byte phase, Action<string,ushort[]> hostCall)
+    {
+        if (phase is not (5 or 6 or 7)) throw new ArgumentOutOfRangeException(nameof(phase));
+        RequireTerminalInventoryHost();
+        Data[0x4eb6]=phase;
+        hostCall("SetScrollRange",[Word(0x4eae),1,0,0,1]);
+        hostCall("SetScrollRange",[Word(0x4eae),0,0,0,1]);
+        ReleaseGameResources();
+        ushort owner=Word(0x4cc0);
+        hostCall("GetMenu",[owner]);
+        if (phase is 5 or 6)
+        {
+            foreach (var (command,flags) in new (ushort,ushort)[] { (0x68,1),(0xbc,1),(0xae,1),(4,0x401),(0x76,1),(6,0x401),(7,0x401) })
+                hostCall("EnableMenuItemForWindow",[owner,command,flags]);
+            hostCall("EnableWindow",[Word(0x4ea8),0]);
+        }
+        hostCall("DrawMenuBar",[owner]);
+        hostCall("InvalidateRect",[Word(0x4eae),1]);
+        invalidateMap?.Invoke();
+        if (Word(0x4bea) != 0) hostCall("InvalidateRect",[Word(0x4bea),0]);
+        Data[0x4eb6]=phase;
+    }
+
     //1050:1b22 ->1088:0196. Only map-owned actors are released; the registry is not an additional ownership list.
     void ReleaseSourceWorldRecords()
     {
@@ -42,11 +66,15 @@ internal sealed partial class LevelWorld
         ItemStore.Put(Data,offset,0);
     }
 
-    //1008:336c only; caller1000:1e96 owns phase changes, and35b8 owns scores/wealth/acknowledgement.
-    internal void ReleaseGameResources()
+    void RequireTerminalInventoryHost()
     {
         if (Word(0x4d88) != 0 && destroyInventoryHost is null)
             throw new NotSupportedException("Native1018:0000 parent destruction requires its owned inventory-window host callbacks."); // recovery-guard: e1-run-scroll-paint
+    }
+    //1008:336c only; caller1000:1e96 owns phase changes, and35b8 owns scores/wealth/acknowledgement.
+    internal void ReleaseGameResources()
+    {
+        RequireTerminalInventoryHost();
         ItemStore.Put(Data,0x98,0);
         ReleaseSourceWorldRecords();
         Data.AsSpan(0xce2,0x3000).Clear();
