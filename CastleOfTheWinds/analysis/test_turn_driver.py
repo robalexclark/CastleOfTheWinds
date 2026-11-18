@@ -262,6 +262,77 @@ class TurnDriverTest(unittest.TestCase):
                 native,_=self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7,animationClockCentiseconds=list(range(0,102400,100)))))
                 self.assertEqual(native['nativeDrawingCalls'],1 if effect in (92,95) or effect==93 and param==1 else 0)
 
+    def test_ordered_detection_spell_producers_share_native_context_and_return_order(self):
+        with gzip.open(ROOT/'analysis/recovery/episode-1-global-cache-arena-regression.json.gz','rt') as stream:source=json.load(stream)['state']
+        data=bytearray.fromhex(source['data']);clock=struct.unpack_from('<I',data,0x3cfa)[0];records=dict(source['records'])
+        registry=bytes.fromhex(records[str(struct.unpack_from('<H',data,0x4eba)[0])])
+        for index in range(struct.unpack_from('<H',registry)[0]):
+            actor=struct.unpack_from('<H',registry,4+index*2)[0];raw=bytearray.fromhex(records[str(actor)]);struct.pack_into('<I',raw,14,clock+100000);records[str(actor)]=raw.hex()
+        source=dict(source,records=records)
+        cases=(('one',[(105,1)],{}),('nine',[(105,9)],{}),('both',[(105,1),(105,9)],{}),
+            ('reverse',[(105,9),(105,1)],{}),('scalar',[(105,9),(101,0)],{}),
+            ('learning',[(104,17),(105,1)],{}),('target',[(105,3),(105,9)],dict(cancel=True)),
+            ('identify',[(105,1),(105,10)],dict(identifySelections=[None])),
+            ('equal',[(0x4069,9),(101,0)],{}),('expired',[(0x4069,9),(101,0)],{}))
+        for kind,subtype in ((1,2),(2,9)):
+            made=step(dict(operation='item-factory',state=source,input=dict(kind=kind,subtype=subtype,mode=64,depth=3,attachToBag=True)))
+            handle=made['result'];original=step(dict(operation='inventory-transfer',state=made['state'],input=dict(handle=handle,destination='hand')))['state']
+            for animation in (0,1):
+                for label,effects,extra in cases:
+                    with self.subTest(kind=kind,animation=animation,case=label):
+                        state=dict(original,records=dict(original['records']));data=bytearray.fromhex(state['data']);struct.pack_into('<H',data,0xb6,animation)
+                        raw=bytearray.fromhex(state['records'][str(handle)])[:12]+bytearray([0x5a]*140);raw[10]=0xe0|len(effects);raw[8]=0x44 if label=='reverse' else 0x54
+                        struct.pack_into('<I',raw,2,0x89abcdef);name=state['nextHandle'];state['nextHandle']+=2;state['records'][str(name)]=b'Uncatalogued detection item\0'.hex();struct.pack_into('<H',raw,6,name)
+                        now=struct.unpack_from('<I',data,0x3cfa)[0]
+                        for i,(effect,param) in enumerate(effects):
+                            struct.pack_into('<5H',raw,12+i*10,0x1000|effect,123,param,0xffff,0x9876)
+                            if effect==0x4069:struct.pack_into('<I',raw,18+i*10,now if label=='equal' else now-1)
+                        state['records'][str(handle)]=raw.hex();state['data']=data.hex()
+                        #2096 is the existing native GDI/wait boundary; this single
+                        #BEFORE sample initializes only the managed presentation, not gameplay RNG.
+                        inputs=dict(selectionIndex=7,**extra)
+                        samples=sum(effect in (105,0x4069) and param in (1,9) and label!='equal' for effect,param in effects) if animation else 0
+                        if samples:inputs['animationClockCentiseconds']=[0]*samples
+                        native,_=self.compare(dict(operation='item-use-command',state=state,input=inputs))
+                        self.assertTrue(native['oracleContract']['wholeInitialCommand'])
+                        self.assertEqual(native['nativeAnimationClockCalls'],0)
+                        if any(param==9 and effect==105 for effect,param in effects) or label=='expired':self.assertGreater(len(native['randomDraws']),0)
+
+    def test_detection_canonical_scroll_and_former_monster_variant(self):
+        for subtype in (9,8):
+            source,handle=self.inventory_transfer_state(2,subtype)
+            source=step(dict(operation='inventory-transfer',state=source,input=dict(handle=handle,destination='hand')))['state']
+            for animation in (0,1):
+                with self.subTest(subtype=subtype,animation=animation):
+                    state=dict(source,records=dict(source['records']));data=bytearray.fromhex(state['data']);struct.pack_into('<H',data,0xb6,animation);state['data']=data.hex()
+                    if subtype==8:
+                        raw=bytearray.fromhex(state['records'][str(handle)]);struct.pack_into('<H',raw,16,9);state['records'][str(handle)]=raw.hex()
+                    inputs=dict(selectionIndex=7)
+                    if animation:inputs['animationClockCentiseconds']=[0]
+                    self.compare(dict(operation='item-use-command',state=state,input=inputs))
+
+    def test_detection_producers_keep_real_merchant_phase_and_skip_animation(self):
+        source,handle=self.junk_sale_state(kind=1,subtype=2,shop=0)
+        source=step(dict(operation='inventory-transfer',state=source,input=dict(handle=handle,destination='hand')))['state']
+        for producer in (1,9):
+            with self.subTest(producer=producer):
+                state=dict(source,records=dict(source['records']));data=bytearray.fromhex(state['data']);struct.pack_into('<H',data,0xb6,1)
+                raw=bytearray.fromhex(state['records'][str(handle)]);struct.pack_into('<5H',raw,12,0x1069,0,producer,0xffff,0xabcd)
+                state['data']=data.hex();state['records'][str(handle)]=raw.hex()
+                native,_=self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
+                after=bytes.fromhex(native['state']['data']);self.assertEqual(after[0x4eb6],2)
+                self.assertEqual(after[0x522:0x530],data[0x522:0x530]);self.assertEqual(after[0x5ae:0x5b2],data[0x5ae:0x5b2])
+                self.assertEqual(native['nativeAnimationClockCalls'],0)
+
+    def test_kind5_story_then_detection_preserves_former_unknown_input(self):
+        state,unused=self.inventory_transfer_state(1,2)
+        made=step(dict(operation='item-factory',state=state,input=dict(kind=5,subtype=10,mode=6,depth=8,attachToBag=True)))
+        handle=made['result'];state=step(dict(operation='inventory-transfer',state=made['state'],input=dict(handle=handle,destination='hand')))['state']
+        state=dict(state,records=dict(state['records']));raw=bytearray.fromhex(state['records'][str(handle)])
+        raw[8]|=0x20;struct.pack_into('<HH',raw,12,0x10a6,7);struct.pack_into('<I',raw,18,0);struct.pack_into('<H',raw,22,0x1069)
+        state['records'][str(handle)]=raw.hex()
+        self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7,animationClockCentiseconds=[0])))
+
     def test_contextual_items_preserve_real_cached_map_objects_trap_rng_and_order(self):
         with gzip.open(ROOT/'analysis/recovery/episode-1-global-cache-arena-regression.json.gz','rt') as stream:source=json.load(stream)['state']
         data=bytearray.fromhex(source['data']);clock=struct.unpack_from('<I',data,0x3cfa)[0];records=dict(source['records'])
@@ -315,9 +386,12 @@ class TurnDriverTest(unittest.TestCase):
         completed,_=self.compare(dict(operation='item-use-command',state=candidate,
             input=dict(selectionIndex=7,cancelIdentify=True)))
         self.assertNotIn(str(handle),completed['state']['records'])
-        # A SEPARATE genuinely unintegrated Light producer retains the original
+        # Preserve the earlier105/1 input as a positive, then retain a SEPARATE unintegrated Shield producer for the original
         # late-refusal atomic contract after the same real RevealObjects callback.
         unknown_raw=bytearray(raw);struct.pack_into('<H',unknown_raw,26,1)
+        recovered=dict(candidate,records=dict(candidate['records'],**{str(handle):unknown_raw.hex()}))
+        self.compare(dict(operation='item-use-command',state=recovered,input=dict(selectionIndex=7,animationClockCentiseconds=[0])))
+        struct.pack_into('<H',unknown_raw,26,5)
         unknown=dict(candidate,records=dict(candidate['records'],**{str(handle):unknown_raw.hex()}))
         refused=self.managed_step(dict(operation='item-use-selection',state=unknown,input=dict(selectionIndex=7)))
         self.assertIn('1080:070a',refused['unsupported'])

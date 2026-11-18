@@ -362,7 +362,8 @@ public static class HealingItemUseSelfTest
             }
             byte[] malformedPoison = poisonRecord.ToArray(); malformedPoison[2]++;
             CheckSupportedPropertyVariant(games[0], malformedPoison); ItemStore.Put(malformedPoison,12,0x13fe); CheckSupportedPropertyVariant(games[0], malformedPoison); ItemStore.Put(malformedPoison,12,0x1069);
-            bool recoveredProducer = WorldEffectQueue.TryMapRecoveryProducer(new TimedEffect(0,105,ItemStore.Word(malformedPoison,16),0,0), out _);
+            bool recoveredProducer = WorldEffectQueue.TryMapRecoveryProducer(new TimedEffect(0,105,ItemStore.Word(malformedPoison,16),0,0), out _) ||
+                WorldEffectQueue.TryMapDetectionProducer(new TimedEffect(0,105,ItemStore.Word(malformedPoison,16),0,0),out _);
             if (recoveredProducer) { CheckSupportedPropertyVariant(games[0], malformedPoison); ItemStore.Put(malformedPoison,16,10); }
             ushort malformedPoisonHandle = AttachItem(malformedPoisonSession, games[0], malformedPoison);
             if (recoveredProducer) CheckIdentifyVariant(malformedPoisonSession, malformedPoisonHandle);
@@ -425,6 +426,8 @@ public static class HealingItemUseSelfTest
                 trace.GetProperty("kind").GetByte() == monsterKind && trace.GetProperty("subtype").GetUInt16() == monsterSubtype).GetProperty("itemHex").GetString()!);
             malformedMonster[16]++;
             if (monsterKind == 1) { CheckSupportedPropertyVariant(games[0], malformedMonster); continue; }
+            CheckSupportedPropertyVariant(games[0], malformedMonster); // SAME105/8→9 input is the recovered trap producer.
+            ItemStore.Put(malformedMonster,16,5); // Separate real Shield producer remains unintegrated.
             ushort malformedMonsterHandle = AttachItem(session, games[0], malformedMonster);
             if (session.SnapshotBagComposition().Bag.Single(item => item.Handle == malformedMonsterHandle).CanUse)
                 throw new InvalidDataException("A modified Detect Monsters item record was admitted for use.");
@@ -658,13 +661,26 @@ public static class HealingItemUseSelfTest
                 throw new InvalidDataException("Cancelling Identify did not finish the preceding animation and item once.");
             reset(); emitted = 0;
             items.Resize(handle, 42); item = items.Record(handle); item[10] = 0x33;
-            ItemStore.Put(item, 32, 0x1069); ItemStore.Put(item, 36, 1); // Ordered Light producer is still missing.
+            ItemStore.Put(item, 32, 0x1069); ItemStore.Put(item, 36, 1); // This SAME formerly unsupported105/1 input is preserved below as a positive.
             before = JsonSerializer.Serialize(TurnStepDriver.ExportState(session));
             references = session.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value);
             var failedStart = session.UseSelection(7); clock.Advance(TimeSpan.FromSeconds(1));
             var failedChoice = session.AdvanceCast(failedStart.Casting!.Id, failedStart.Casting.Sequence);
+            // Preserve the SAME former105/1 negative as a completed detection producer.
+            var detection=session.SelectIdentifyItem(failedChoice.Casting!.Id, handle);
+            for(int i=0;detection.Casting is {Phase:"animation",SpellIndex:1} detecting&&i<12;i++)
+                detection=session.AdvanceCast(detecting.Id,detecting.Sequence);
+            if(detection.Casting is not null || session.ItemRecords.ContainsKey(handle) || emitted!=300)
+                throw new InvalidDataException($"Original Identify→105/1 input did not complete ordered detection: phase={detection.Casting?.Phase}, item={session.ItemRecords.ContainsKey(handle)}, draws={emitted}.");
+            reset();emitted=0;
+            items.Resize(handle,42);item=items.Record(handle);item[10]=0x33;
+            ItemStore.Put(item,32,0x1069);ItemStore.Put(item,36,5); // Shield remains a real unintegrated operation.
+            before=JsonSerializer.Serialize(TurnStepDriver.ExportState(session));
+            references=session.ItemRecords.ToDictionary(pair=>pair.Key,pair=>pair.Value);
+            failedStart=session.UseSelection(7);clock.Advance(TimeSpan.FromSeconds(1));
+            failedChoice=session.AdvanceCast(failedStart.Casting!.Id,failedStart.Casting.Sequence);
             try { session.SelectIdentifyItem(failedChoice.Casting!.Id, handle); throw new InvalidDataException("Late unrecovered producer was accepted."); }
-            catch (NotSupportedException error) when (error.Message.Contains("non-target producer1", StringComparison.Ordinal)) { }
+            catch (NotSupportedException error) when (error.Message.Contains("non-target producer5", StringComparison.Ordinal)) { }
             if (JsonSerializer.Serialize(TurnStepDriver.ExportState(session)) != before || session.Snapshot().Casting is not null || emitted != 0 ||
                 references.Any(pair => !ReferenceEquals(pair.Value, session.ItemRecords[pair.Key])))
                 throw new InvalidDataException("Late Identify continuation refusal did not restore command-start state, arrays and RNG.");
@@ -1243,6 +1259,8 @@ public static class HealingItemUseSelfTest
         if (!before.Bag.Single(entry=>entry.Handle==handle).CanUse)
             throw new InvalidDataException("Recovered property-driven consumable still requires a factory profile.");
         var after = UseComponentItem(session, handle);
+        for(int frame=0;after.Casting is {Phase:"animation",SpellIndex:1 or 9} detection&&frame<12;frame++)
+            after=session.AdvanceCast(detection.Id,detection.Sequence);
         if (session.ItemRecords.ContainsKey(handle) || after.Clock != before.Clock + ActionCostRules.ScaleRatio(100, ItemStore.Word(session.Data, 0x4d16), ItemStore.Word(session.Data, 0x4d14)))
             throw new InvalidDataException($"Recovered property variant {item[0]}/{item[1]} did not preserve consumption/action cost: retained={session.ItemRecords.ContainsKey(handle)} elapsed={after.Clock-before.Clock} factor={ItemStore.Word(session.Data,0x4d16)}/{ItemStore.Word(session.Data,0x4d14)}.");
     }
@@ -1969,7 +1987,7 @@ public static class HealingItemUseSelfTest
                 throw new InvalidDataException("Direct detection callback differs from native map, counter, timer, message, identification, RNG, time or consumption.");
             return;
         }
-        if (started.Casting is not { SpellIndex: 1, Phase: "animation", Sequence: 0 } || started.Clock != clockBefore ||
+        if (started.Casting is not { SpellIndex: 1 or 9, Phase: "animation", Sequence: 0 } || started.Clock != clockBefore ||
             ItemStore.Read32(session.Data, 0x4eb2) != randomBefore || session.Data[knowledgeOffset] != knowledgeBefore ||
             started.Bag.All(entry => entry.Handle != handle))
             throw new InvalidDataException("Detection item did not wait for its native ring before applying effects.");

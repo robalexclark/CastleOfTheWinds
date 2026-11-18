@@ -88,7 +88,7 @@ public sealed class OpeningGameSession
     Action<uint, ushort, RandomStep>? itemCommandTrace;
     sealed record ItemUseProgress(int NextIndex, int Count, byte[] Planned,
         (ushort Count, ushort First)[] Pages, string[] Messages, bool Parchment, bool ImmediateExecuted, bool TargetProduced,
-        CastingView? PendingTarget);
+        CastingView? PendingTarget, bool KeepMessages = false);
 
     ProjectileAnimation? projectile;
     int animationStart;
@@ -1380,6 +1380,7 @@ public sealed class OpeningGameSession
         var pages = progress?.Pages.ToList() ?? new List<(ushort Count, ushort First)>();
         var messages = progress?.Messages.ToList() ?? new List<string>();
         bool parchment = progress?.Parchment ?? false;
+        bool keepMessages = progress?.KeepMessages ?? false;
         bool immediateExecuted = progress?.ImmediateExecuted ?? false, targetProduced = progress?.TargetProduced ?? false;
         uint now = ItemStore.Read32(Data, 0x3cfa);
         if (progress is null && (planned[8] & 4) == 0) messages.Add(OriginalTextRecovery.Read(image, 0x13c));
@@ -1422,6 +1423,8 @@ public sealed class OpeningGameSession
                 ushort effect = (ushort)(word & 0x3ff);
                 var callback = new TimedEffect(0, effect, ItemStore.Word(planned, offset + 4), ItemStore.Word(planned, offset + 6), ItemStore.Word(planned, offset + 8));
                 if (WorldEffectQueue.TryMapRecoveryProducer(callback, out var recovery)) callback = recovery;
+                bool detectionProducer = WorldEffectQueue.TryMapDetectionProducer(callback, out var detection);
+                if (detectionProducer) { callback = detection; keepMessages = true; }
                 effect = callback.Type;
                 if (PlayerExpiryQueue.SupportsScalar(effect) || WorldEffectQueue.IsEpisodeOneNoOp(effect))
                 {
@@ -1468,7 +1471,7 @@ public sealed class OpeningGameSession
                     planned.CopyTo(items.Record(handle), 0);
                     ItemStore.Put(Data, 0x4c28, handle);
                     var resume = new ItemUseProgress(index + 1, count, planned.ToArray(), pages.ToArray(), messages.ToArray(),
-                        parchment, immediateExecuted, targetProduced, casting is { Phase: "target" } target ? target : progress?.PendingTarget);
+                        parchment, immediateExecuted, targetProduced, casting is { Phase: "target" } target ? target : progress?.PendingTarget, keepMessages);
                     orderedItemPending = true;
                     BeginItemSelection(Guid.NewGuid(), callback.Parameter, notice =>
                     {
@@ -1486,8 +1489,14 @@ public sealed class OpeningGameSession
                 {
                     immediateExecuted = true;
                     ItemStore.Put(Data, 0x4c28, handle);
+                    if (detectionProducer && Word(0xb6) != 0 && Data[0x4eb6] == 1)
+                    {
+                        void ApplyDetection() => _ = PlayerExpiryQueue.ApplyContextualItem(world.Player.Data, items, image,
+                            callback, levels.RevealMap, levels.RevealObjects);
+                        return AnimateItem(index + 1, ApplyDetection, OriginalTextRecovery.Read(image, effect == 92 ? (ushort)0x379 : (ushort)0x37a), effect == 92 ? 1 : 9);
+                    }
                     string? notice = PlayerExpiryQueue.ApplyContextualItem(world.Player.Data, items, image,
-                        new TimedEffect(0, effect, ItemStore.Word(planned,offset+4), ItemStore.Word(planned,offset+6), ItemStore.Word(planned,offset+8)), levels.RevealMap, levels.RevealObjects);
+                        callback, levels.RevealMap, levels.RevealObjects);
                     if (notice is not null) messages.Add(notice);
                     ItemStore.Put(Data, 0x4c28, 0);
                     continue;
@@ -1616,15 +1625,15 @@ public sealed class OpeningGameSession
             else if (targetProduced) levels.FinishItemTargetInput(); // Existing legacy target-dispatch composition, not a whole caller claim.
         }
         else levels.AdvanceItemCommand(elapsed, wholeCommand);
-        if (item[0] is 1 or 2) return SnapshotCore(string.Join("\r\n", messages));
+        if (item[0] is 1 or 2 && !keepMessages) return SnapshotCore(string.Join("\r\n", messages));
         foreach (string message in messages.AsEnumerable().Reverse()) levels.PrependMessage(message);
         return SnapshotCore("");
 
-        OpeningSnapshot AnimateItem(int nextIndex, Action apply, string notice)
+        OpeningSnapshot AnimateItem(int nextIndex, Action apply, string notice, int spellIndex = 0)
         {
-            planned.CopyTo(items.Record(handle), 0); // Charge/cooldown writes precede native2470 entry.
+            planned.CopyTo(items.Record(handle), 0); // Charge/cooldown writes precede native2470/2096 entry.
             var resume = new ItemUseProgress(nextIndex, count, planned.ToArray(), pages.ToArray(), messages.ToArray(), parchment, immediateExecuted, targetProduced,
-                casting is { Phase: "target" } target ? target : progress?.PendingTarget);
+                casting is { Phase: "target" } target ? target : progress?.PendingTarget, keepMessages);
             orderedItemPending = true;
             finishCast = () =>
             {
@@ -1634,8 +1643,8 @@ public sealed class OpeningGameSession
                 itemAnimationResult = UseOrderedImmediateItem(parent, handle, items.Record(handle), wholeCommand,
                     resume with { Messages = [.. resume.Messages, notice] });
             };
-            animationStart = EffectAnimationClock();
-            casting = new(Guid.NewGuid(), "animation", 0, Position.X, Position.Y, [], SpellIndex: 0);
+            animationStart = spellIndex is 1 or 9 ? AnimationClock() : EffectAnimationClock();
+            casting = new(Guid.NewGuid(), "animation", 0, Position.X, Position.Y, [], SpellIndex: spellIndex);
             NextCastingFrame();
             return SnapshotCore(string.Join("\r\n", messages));
         }
@@ -1656,7 +1665,7 @@ public sealed class OpeningGameSession
                 items.Remove(parent, handle); items.FreeInventory(handle);
                 if (wholeCommand) _ = ReadUseMenu(writeMapping: true);
             }
-            bool detectTraps = IsDetectTrapsScroll(item), detectMonsters = IsDetectMonstersScroll(item);
+            bool detectMonsters = IsDetectMonstersScroll(item);
             ushort resistanceEffect = 0;
             bool elementalResistanceItem = item[0] == 2 && ResistancePotionRules.TryRead(item, out resistanceEffect);
             bool gainLevelPotion = IsGainLevelPotion(item);
@@ -1756,22 +1765,18 @@ public sealed class OpeningGameSession
                 FinishChargedItem();
                 return SnapshotCore(healedMessage);
             }
-            if (detectTraps || detectMonsters)
+            if (detectMonsters)
             {
                 WorldScheduler.RequireSupported(levels, items);
                 int knowledgeOffset = (item[0] == 1 ? 0x3d6c : 0x3d7c) + (item[1] >> 3);
-                string detectMessage = detectMonsters ? "" : OriginalTextRecovery.Read(image, (ushort)0x37a);
                 Guid castId = Guid.NewGuid(); levels.ClearMessages();
                 finishCast = () =>
                 {
-                    string? monsterMessage = null;
-                    if (detectTraps) levels.RevealTraps();
-                    else monsterMessage = levels.ApplyDetectMonsters(15);
+                    string? monsterMessage = levels.ApplyDetectMonsters(15);
                     world.Player.Data[knowledgeOffset] |= (byte)(1 << (item[1] & 7));
                     ConsumeUsedItem();
                     Advance(ActionCostRules.ScaleRatio(100, Word(0x4d16), Word(0x4d14)));
                     if (monsterMessage is not null) levels.PrependMessage(monsterMessage);
-                    else if (!detectMonsters) levels.PrependMessage(detectMessage);
                 };
                 animationStart = AnimationClock(); casting = new(castId, "animation", 0, Position.X, Position.Y, [], SpellIndex: 1);
                 NextCastingFrame(); return SnapshotCore("");
@@ -1882,22 +1887,16 @@ public sealed class OpeningGameSession
                 if (PlayerExpiryQueue.SupportsItemProducer(new TimedEffect(0,(ushort)(word&0x3ff),0,0,0))) recovered = true;
                 continue;
             }
-            if ((word & 0x3ff) == 105 && (WorldEffectQueue.IsTargetSpell(ItemStore.Word(item, offset+4)) || ItemStore.Word(item, offset+4) is 10 or 17 ||
+            if ((word & 0x3ff) == 105 && (WorldEffectQueue.IsTargetSpell(ItemStore.Word(item, offset+4)) || ItemStore.Word(item, offset+4) is 1 or 9 or 10 or 17 ||
                 WorldEffectQueue.TryMapRecoveryProducer(new TimedEffect(0,105,ItemStore.Word(item,offset+4),0,0), out _)) || PlayerExpiryQueue.SupportsScalar((ushort)(word & 0x3ff)) || PlayerExpiryQueue.SupportsContextualItem((ushort)(word & 0x3ff)) || WorldEffectQueue.IsEpisodeOneNoOp((ushort)(word & 0x3ff)) || (word & 0x3ff) is 100 or 104 or 126 or 114 or 120 or 101 or 115 or >= 35 and <= 45 or 60 or 61 or 62 or 63 or 70 or 71 or 72 or 73) recovered = true;
         }
         return recovered || !active;
     }
-    bool CanUseItem(ReadOnlySpan<byte> item) => IsSynchronousConsumable(item) || IsDetectTrapsScroll(item) || IsDetectMonstersScroll(item) || IsShieldScrollItem(item) || IsLevitationScroll(item) || IsPhaseDoorScroll(item) || IsGainLevelPotion(item) || (item[0] == 2 && ResistancePotionRules.TryRead(item, out _)) || IsFixedRoomParchment(item) || (item[0] == 5 && ItemEffectRecordRules.HasLayout(item, item[10] & 15)) || ChargedItemUseRules.IsSupported(item, itemDefinitions);
+    bool CanUseItem(ReadOnlySpan<byte> item) => IsSynchronousConsumable(item) || IsDetectMonstersScroll(item) || IsShieldScrollItem(item) || IsLevitationScroll(item) || IsPhaseDoorScroll(item) || IsGainLevelPotion(item) || (item[0] == 2 && ResistancePotionRules.TryRead(item, out _)) || IsFixedRoomParchment(item) || (item[0] == 5 && ItemEffectRecordRules.HasLayout(item, item[10] & 15)) || ChargedItemUseRules.IsSupported(item, itemDefinitions);
     static bool IsPhaseDoorScroll(ReadOnlySpan<byte> item) => item.Length == 22 && item[0] == 2 && item[1] == 6 &&
         item[8] == 0x54 && (item[9] & ~3) == 0 && item[10] == 0x11 && item[11] == 0 &&
         BinaryPrimitives.ReadUInt16LittleEndian(item[12..]) == 0x1069 && BinaryPrimitives.ReadUInt16LittleEndian(item[14..]) == 0 &&
         BinaryPrimitives.ReadUInt16LittleEndian(item[16..]) == 4 && BinaryPrimitives.ReadUInt32LittleEndian(item[18..]) == 0;
-    static bool IsDetectTrapsScroll(ReadOnlySpan<byte> item) => item.Length == 22 &&
-        (item[0], item[1], BinaryPrimitives.ReadUInt16LittleEndian(item[12..]), BinaryPrimitives.ReadUInt16LittleEndian(item[16..])) is (2, 9, 0x1069, 9) &&
-        BinaryPrimitives.ReadUInt16LittleEndian(item[2..]) == 1000 && BinaryPrimitives.ReadUInt32LittleEndian(item[4..]) == 0 &&
-        item[8] == 0x54 && (item[9] & ~3) == 0 && item[10] == 0x11 && item[11] == 0 &&
-        BinaryPrimitives.ReadUInt16LittleEndian(item[14..]) == 0 && BinaryPrimitives.ReadUInt16LittleEndian(item[18..]) == 0 &&
-        BinaryPrimitives.ReadUInt16LittleEndian(item[20..]) == 0;
     static bool IsDetectMonstersScroll(ReadOnlySpan<byte> item) => item.Length == 22 && item[0] == 2 && item[1] == 8 &&
         item[8] == 0x54 && (item[9] & ~3) == 0 && item[10] == 0x11 && item[11] == 0 &&
         BinaryPrimitives.ReadUInt16LittleEndian(item[12..]) == 0x1069 && BinaryPrimitives.ReadUInt16LittleEndian(item[14..]) == 0 &&

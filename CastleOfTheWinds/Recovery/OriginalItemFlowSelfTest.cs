@@ -46,6 +46,7 @@ public static class OriginalItemFlowSelfTest
         CheckKindFiveAtomicity(games[0]);
         CheckConsumableAtomicity(games[0]);
         CheckOrderedLearning(games[0]);
+        CheckOrderedDetection(games[0]);
         CheckKindFiveCommandBoundary(games[0]);
         CheckSavedWater(games[0]);
         Console.WriteLine("PASS original item flow: bag Use rejected, explicit fixed7 transfers/menu/consumption, bag-icon reverse cost and zero-time equipment eligibility.");
@@ -59,7 +60,7 @@ public static class OriginalItemFlowSelfTest
     static OpeningSnapshot UseRendered(OpeningGameSession session, ushort selection)
     {
         var result=session.UseSelection(selection);
-        for(int frame=0;result.Casting is {Phase:"animation",SpellIndex:0} pending&&frame<512;frame++)
+        for(int frame=0;result.Casting is {Phase:"animation",SpellIndex:0 or 1 or 9} pending&&frame<512;frame++)
             result=session.AdvanceCast(pending.Id,pending.Sequence);
         return result;
     }
@@ -142,8 +143,9 @@ public static class OriginalItemFlowSelfTest
         Require(directData.SequenceEqual(directBefore)&&directMessages==0,"Direct learning alias refusal mutated state/messages.");
         foreach (ushort callback in new ushort[] { 104, 126 })
         foreach (byte kind in new byte[] { 1, 2 })
-        foreach (bool lateUnsupported in new[] { false, true })
+        foreach (ushort followingProducer in new ushort[] { 0, 1, 5 })
         {
+            bool lateUnsupported=followingProducer==5;
             var session = new OpeningGameSession(image, [45,45,45,45], timeProvider: new Clock());
             var items = (ItemStore)typeof(OpeningGameSession).GetField("items", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(session)!;
             uint random = 0;
@@ -153,8 +155,8 @@ public static class OriginalItemFlowSelfTest
             ItemStore.Put32(item,2,0x89abcdef);
             ItemStore.Put(item,6,items.Allocate(System.Text.Encoding.Latin1.GetBytes("Uncatalogued learning item\0")));
             ItemStore.Put(item,12,(ushort)(0x1000|callback));ItemStore.Put(item,14,0);ItemStore.Put(item,16,17);ItemStore.Put(item,18,0x9876);ItemStore.Put(item,20,0xabcd);
-            ItemStore.Put(item,22,lateUnsupported ? (ushort)0x1069 : (ushort)0x1065);
-            ItemStore.Put(item,24,0);ItemStore.Put(item,26,1);ItemStore.Put(item,28,0);ItemStore.Put(item,30,0);
+            ItemStore.Put(item,22,followingProducer!=0 ? (ushort)0x1069 : (ushort)0x1065);
+            ItemStore.Put(item,24,0);ItemStore.Put(item,26,followingProducer==0 ? (ushort)1 : followingProducer);ItemStore.Put(item,28,0);ItemStore.Put(item,30,0);
             ushort handle=items.Allocate(item);Require(items.InsertPlayer(7,handle),"Learning source setup failed.");
             ItemStore.Put(session.Data,0xb6,0);session.Data[0x63a+17*12+4]=255;
             _=session.EncodeApplicationSave();
@@ -167,7 +169,7 @@ public static class OriginalItemFlowSelfTest
             {
                 if (lateUnsupported)
                 {
-                    try { session.UseSelection(7);throw new InvalidDataException("Unintegrated Light producer was admitted."); }
+                    try { session.UseSelection(7);throw new InvalidDataException("Unintegrated Shield producer was admitted."); }
                     catch (NotSupportedException error) { Require(error.Message.Contains("01e0"),"Late refusal did not name its native operation."); }
                     Require(session.Data.SequenceEqual(before) && session.NextHandle==next && session.Snapshot().Casting is null && session.Snapshot().Story is null &&
                         items.Records.Count==records.Count && records.All(p=>items.Records[p.Key].SequenceEqual(p.Value) && ReferenceEquals(items.Records[p.Key],refs[p.Key])) &&
@@ -183,6 +185,42 @@ public static class OriginalItemFlowSelfTest
                 }
             }
             finally { OriginalRandomRules.Trace=old; }
+        }
+    }
+
+    static void CheckOrderedDetection(NeImage image)
+    {
+        foreach(bool fail in new[]{false,true})
+        {
+            var session=new OpeningGameSession(image,[45,45,45,45],timeProvider:new Clock(),animationTimeProvider:new FrameClock());
+            var items=(ItemStore)typeof(OpeningGameSession).GetField("items",BindingFlags.Instance|BindingFlags.NonPublic)!.GetValue(session)!;
+            uint random=0;byte[] item=ConsumableItemFactoryRules.Create(new(64,2,1,0),ItemDataRecovery.ReadBuilderSegment(image),session.Data.Slice(0x63a,432),ref random);
+            Array.Resize(ref item,32);item[10]=0x22;
+            ItemStore.Put(item,12,0x1069);ItemStore.Put(item,16,9);ItemStore.Put(item,18,0xffff);ItemStore.Put(item,20,0x9876);
+            ItemStore.Put(item,22,fail?(ushort)0x1069:(ushort)0x1065);ItemStore.Put(item,26,fail?(ushort)5:(ushort)0);
+            ushort handle=items.Allocate(item);Require(items.InsertPlayer(7,handle),"Detection hand setup failed.");
+            byte[] definitions=image.Data(image.Segments[20]);byte trap=(byte)Enumerable.Range(0,256).First(i=>definitions[0x10f+i*4]==11);
+            int width=ItemStore.Word(session.Data,0x480),height=ItemStore.Word(session.Data,0x482);
+            session.Data[0xce2+((height-1)*64+width-1)*3]=trap;
+            ItemStore.Put(session.Data,0xb6,1);_=session.EncodeApplicationSave();
+            byte[] before=session.Data.ToArray();var refs=items.Records.ToDictionary(p=>p.Key,p=>p.Value);var bytes=refs.ToDictionary(p=>p.Key,p=>p.Value.ToArray());
+            string caches=System.Text.Json.JsonSerializer.Serialize(session.StepCachePayloads);ushort next=session.NextHandle;
+            int draws=0;var old=OriginalRandomRules.Trace;OriginalRandomRules.Trace=(_,_,_)=>draws++;
+            try
+            {
+                var result=session.UseSelection(7);
+                Require(result.Casting is {Phase:"animation",SpellIndex:9} && ItemStore.Word(session.Data,0x4c28)==handle && draws==0,
+                    "Detection did not retain synchronous source ownership before callback return.");
+                bool refused=false;
+                try { for(int frame=0;result.Casting is {Phase:"animation"} pending&&frame<12;frame++)result=session.AdvanceCast(pending.Id,pending.Sequence); }
+                catch(NotSupportedException error) when(error.Message.Contains("non-target producer5",StringComparison.Ordinal)){refused=true;}
+                if(fail)Require(refused && session.Data.SequenceEqual(before) && session.NextHandle==next && draws==0 && session.Snapshot().Casting is null &&
+                    items.Records.Count==bytes.Count && bytes.All(p=>items.Records[p.Key].SequenceEqual(p.Value)&&ReferenceEquals(items.Records[p.Key],refs[p.Key])) &&
+                    caches==System.Text.Json.JsonSerializer.Serialize(session.StepCachePayloads),"Late detection refusal leaked map/RNG/source arrays/cache or presentation.");
+                else Require(!refused&&result.Casting is null&&!session.ItemRecords.ContainsKey(handle)&&draws>0&&ItemStore.Word(session.Data,0x4c28)==0,
+                    "Detection callback did not publish trap RNG and finish once.");
+            }
+            finally{OriginalRandomRules.Trace=old;}
         }
     }
 
@@ -289,6 +327,14 @@ public static class OriginalItemFlowSelfTest
         // The first callback would rewrite the first descriptor; a later unknown
         // operation must not publish that mutation, a story or scheduler draws.
         ItemStore.Put(item,22,0x1069);
+        // Preserve the SAME former105/1 input as a positive on an identical fresh session.
+        var accepted=new OpeningGameSession(image,[45,45,45,45],timeProvider:new Clock());
+        var acceptedItems=(ItemStore)typeof(OpeningGameSession).GetField("items",BindingFlags.Instance|BindingFlags.NonPublic)!.GetValue(accepted)!;
+        ushort acceptedHandle=acceptedItems.Allocate(item.ToArray());Require(acceptedHandle==handle&&acceptedItems.InsertPlayer(7,acceptedHandle),"Equivalent kind5 detection setup changed handles.");
+        session.Data.CopyTo(accepted.Data);
+        Require(UseRendered(accepted,7).Story?.Id==12&&ItemStore.Word(acceptedItems.Record(acceptedHandle),14)==3,
+            "Original kind5→105/1 input did not complete its recovered detection callback.");
+        ItemStore.Put(item,26,5); // A SEPARATE real unintegrated Shield callback retains atomic refusal.
         before=session.Data.ToArray();original=item.ToArray();
         try {session.UseSelection(7);throw new InvalidDataException("Late kind5 operation was admitted.");}catch(NotSupportedException error)
         {Require(error.Message.Contains("1080:070a",StringComparison.Ordinal),"Late refusal did not name its operation.");}
