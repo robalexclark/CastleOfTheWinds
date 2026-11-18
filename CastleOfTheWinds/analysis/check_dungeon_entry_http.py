@@ -7,6 +7,7 @@ from pathlib import Path
 from collections import deque
 from check_public_save_restart import prepare_original_item_use
 from campaign_route_rules import AnimationClockState, MERCHANT_SALE_ADAPTER_LIMITATION, merchant_sale_context, merchant_sale_after_context, pending_item_target_public_messages, inventory_transfer_context, inventory_transfer_after_context, apply_inventory_transfer_context, CampaignTrainingProgress, campaign_descent_ready, campaign_training_complete, native_depth
+from campaign_route_rules import PaintHostState, paint_comparison_context, require_same_paint_host
 from campaign_route_rules import is_recovery_town, town_service_events, campaign_recovery_sale_candidate, DIRECTIONS as directions, actor_safe, adjacent_actor_action, armor_protection_bonus, campaign_church_service, campaign_depth_target_reached, campaign_phase_door_position_is_new, campaign_recovery_funding_target, campaign_town_stair_order, can_rest_for_health, campaign_recovery_item_types, campaign_training_target, canonicalize_record_handles, choose_armor_upgrade, choose_retreat_action, choose_secret_route, floor_item_tiles, has_player_shield, has_timed_effect, is_container_record, is_cure_poison_item, is_mana_restoration_item, is_synchronous_healing_item, native_comparison_clock_matches, nearest_campaign_target_order, nearest_target_order, normalize_actor_refresh_latch, normalize_native_bitmap_handles, normalize_native_key_bindings, normalize_timed_queue_tail, retain_campaign_target, route_prefix_to_actor, safer_target_order, safer_training_target_order, secret_door_search_positions, should_cast_campaign_heal, should_cast_campaign_phase_door, should_cast_campaign_shield, should_refresh_final_floor, should_replace_campaign_checkpoint, should_retreat_for_poison, should_rest_for_mana, town_return_connectors, training_actor_positions as eligible_training_actor_positions, training_actor_profiles as eligible_training_actor_profiles
 BASE=os.environ.get('CASTLE_HTTP_BASE','http://127.0.0.1:5080')
 os.environ['CASTLE_HTTP_BASE']=BASE
@@ -47,7 +48,8 @@ def http_request(path,body=None,expected=200):
         result=json.loads(payload)
         if '/step-state' in path and isinstance(result,dict):
             if 'animationClockTrace' not in result:raise ValueError('Actual animation-clock input trace is missing from public host')
-            result['state']=AnimationClockState(result['state'],result['animationClockTrace'],path.split('/')[3])
+            if result.get('paintHost') is None:raise ValueError('Actual paint-host provenance is missing from public host')
+            result['state']=AnimationClockState(result['state'],result['animationClockTrace'],path.split('/')[3],result['paintHost'])
             result['state'].inventory_transfer_tail=result.get('inventoryTransferTail')
         return result
     except json.JSONDecodeError:
@@ -381,6 +383,10 @@ def _compare_public_step(operation,inputs,state,expected_state=None,expected_mes
     comparison_state=(apply_inventory_transfer_context(state,(sale_context or transfer_context)['before']) if sale_context or transfer_context
                       else prepare_target_comparison_state(operation,inputs,state))
     effective_request={'operation':operation,'input':inputs,'state':comparison_state}
+    paint_host=getattr(state,'paint_host',None)
+    if paint_host is not None:
+        comparison_state,paint_context=paint_comparison_context(comparison_state,paint_host)
+        effective_request.update(state=comparison_state,paintContext=paint_context)
     step_comparison_diagnostic.clear()
     step_comparison_diagnostic['effectiveRequest']=effective_request
     request_line=json.dumps(effective_request,separators=(',',':'))+'\n'
@@ -398,6 +404,22 @@ def _compare_public_step(operation,inputs,state,expected_state=None,expected_mes
                                   native.get('nativeAnimationClockCalls'),managed.get('animationClockReads')))
     if managed['unsupported'] is not None or managed['evidenceReads']:
         raise AssertionError(('Managed refusal/runtime evidence lookup',managed['unsupported'],managed['evidenceReads']))
+    after_paint_host=None
+    if paint_host is not None:
+        contract=native.get('paintContract') or {}
+        if contract.get('explicitHostContext') is not True or contract.get('actualPainter') is not bool(native.get('nativePaintEvents')):
+            raise AssertionError('Public replay did not execute the declared native paint-host adapter')
+        after_paint_host=contract.get('afterHost')
+        if not isinstance(after_paint_host,dict):raise AssertionError('Native AFTER paint host is missing')
+        require_same_paint_host(after_paint_host,managed.get('paintHost'))
+        if native.get('nativePaintEvents')!=managed.get('nativePaintEvents'):
+            raise AssertionError('Native/managed synchronous paint events differ')
+        if expected_state is not None:
+            expected_host=getattr(expected_state,'paint_host',None)
+            if expected_host is None:raise AssertionError('Public AFTER paint-host provenance is missing')
+            if expected_host['virtualResources']!=paint_host['virtualResources']:
+                raise AssertionError('Public paint-host resource policy changed during replay')
+            require_same_paint_host(expected_host,after_paint_host)
     if operation=='queued-movement':managed['messages']=[line for message in managed['messages'] for line in message.splitlines()]
     if operation in ('spell-magic-arrow','item-use-selection','item-use-command') and native.get('targetPrompts')!=managed.get('targetPrompts'):
         raise AssertionError(('Native/managed target-prompt mismatch',native.get('targetPrompts'),managed.get('targetPrompts')))
@@ -446,6 +468,11 @@ def _compare_public_step(operation,inputs,state,expected_state=None,expected_mes
     if operation in ('spell-phase-door','spell-immediate','spell-magic-arrow'):
         # Spell cast comparisons exclude only GDI stock-selection bytes, not gameplay state.
         native_data[0x4140:0x4144]=managed_data[0x4140:0x4144]
+    if paint_host is not None and native.get('nativePaintEvents'):
+        ranges=native['paintContract'].get('tierCDataRanges',[])
+        if [(r['start'],r['endExclusive']) for r in ranges]!=[(0x5b4,0x5b6)]:
+            raise AssertionError('Unexpected normal-paint Tier C range')
+        native_data[0x5b4:0x5b6]=managed_data[0x5b4:0x5b6]
     normalize_native_bitmap_handles(native_data,managed_data)
     if operation=='queued-movement':normalize_native_key_bindings(native_data,managed_data)
     normalize_actor_refresh_latch(native_data,managed_data,native.get('nativeActorRefreshCalls',0))
@@ -490,6 +517,7 @@ def _compare_public_step(operation,inputs,state,expected_state=None,expected_mes
             expected_prepared=apply_inventory_transfer_context(expected_state,inventory_transfer_after_context(transfer_context,public_tail))
         if sale_context:
             expected_prepared=apply_inventory_transfer_context(expected_state,merchant_sale_after_context(sale_context,expected_state,sale_entered_yes_tail))
+        if paint_host is not None:expected_prepared,_=paint_comparison_context(expected_prepared,paint_host)
         expected_data=bytearray.fromhex(expected_prepared['data'])[:0x6000]
         if operation in ('queued-movement','merchant-close') and comparison_state['data'][0x4d88*2:0x4d8a*2]!=state['data'][0x4d88*2:0x4d8a*2]:
             expected_data=bytearray(expected_data)
@@ -518,6 +546,13 @@ def _compare_public_step(operation,inputs,state,expected_state=None,expected_mes
         raise AssertionError(('Native/public message mismatch',operation,public_messages,expected_messages))
     result={'status':'native-managed-public-match' if expected_state is not None else 'native-managed-match',
             'randomDraws':len(native['randomDraws']),'messages':native['messages']}
+    result['paintComparison']='declared-main-window' if paint_host is not None else 'headless-no-paint-proof'
+    if paint_host is not None:result['paintContract']=native['paintContract']
+    if operation=='scene':
+        contract=native.get('paintContract') or {}
+        if contract.get('dispatch')!='explicit-component-full-invalidate-and-normal-painter' or contract.get('wholeNativeCommand') is not False:
+            raise AssertionError('Scene replay must declare its presentation-component boundary')
+        result['oracleContract']=contract
     result['messageComparison']='emission-delta'
     if public_messages!=native['messages']:
         result['messageComparison']='sale-no-tail-known-history' if sale_context else 'pending-target-known-history'
@@ -548,7 +583,11 @@ def _compare_public_step(operation,inputs,state,expected_state=None,expected_mes
         result['inputContext']='BEFORE-derived bag/merchant rows; logical selection reducer strict, no excluded bytes'
     if transfer_context:
         result['inputContext']='Tier B public Win16-context projection; BEFORE ownership and actual pre-scheduler tail/count; all logical selections strict'
-    if return_states:result.update(nativeState=native['state'],managedState=managed['state'])
+    if return_states:
+        if after_paint_host is not None:
+            following=dict(after_paint_host,virtualResources=paint_host['virtualResources'])
+            result.update(nativeState=PaintHostState(native['state'],following),managedState=PaintHostState(managed['state'],following))
+        else:result.update(nativeState=native['state'],managedState=managed['state'])
     return result
 
 def record_healing_animation_death(game_id,spell_index,stage,before,after):

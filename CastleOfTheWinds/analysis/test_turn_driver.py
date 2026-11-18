@@ -16,28 +16,10 @@ from pathlib import Path
 from unittest.mock import patch
 import turn_driver
 from turn_driver import step
-from campaign_route_rules import canonicalize_record_handles, is_container_record, is_cure_poison_item, is_synchronous_healing_item, normalize_native_bitmap_handles, normalize_actor_refresh_latch
+from campaign_route_rules import canonicalize_record_handles, is_container_record, is_cure_poison_item, is_synchronous_healing_item, normalize_native_bitmap_handles, normalize_actor_refresh_latch, exact_rectangle_union, require_same_paint_host
 
 ROOT = Path(__file__).resolve().parents[1]
 DENY_EVIDENCE_WRITES = False
-
-
-def exact_rectangle_union(rectangles):
-    """Canonical geometric union, retaining holes; never a bounding-box shortcut."""
-    rectangles=[tuple(r) for r in rectangles if r[0]<r[2] and r[1]<r[3]]
-    edges=sorted({y for r in rectangles for y in (r[1],r[3])})
-    bands=[]
-    for top,bottom in zip(edges,edges[1:]):
-        intervals=[]
-        for left,right in sorted((r[0],r[2]) for r in rectangles if r[1]<=top and bottom<=r[3]):
-            if intervals and left<=intervals[-1][1]:intervals[-1]=(intervals[-1][0],max(intervals[-1][1],right))
-            else:intervals.append((left,right))
-        if not intervals:continue
-        intervals=tuple(intervals)
-        if bands and bands[-1][1]==top and bands[-1][2]==intervals:
-            bands[-1]=(bands[-1][0],bottom,intervals)
-        else:bands.append((top,bottom,intervals))
-    return tuple(bands)
 
 
 def normalize_level_cache_spare_slots(encoded):
@@ -1701,7 +1683,7 @@ class TurnDriverTest(unittest.TestCase):
             native = step(request)
         finally:
             DENY_EVIDENCE_WRITES = False
-        if request.get('operation') in ('normal-paint','player-run','queued-movement') and 'paintContext' in request and native.get('nativePaintEvents'):
+        if request.get('operation','turn') in turn_driver.PAINT_CONTEXT_OPERATIONS and 'paintContext' in request and native.get('nativePaintEvents'):
             # Exact reviewed Tier C brush-origin latch. Preserve raw outputs;
             # actor/map state,05b2,4104 and RNG remain strict. No blanket Run mask.
             ranges=native['paintContract']['tierCDataRanges']
@@ -1716,6 +1698,10 @@ class TurnDriverTest(unittest.TestCase):
             self.assertEqual(native.get('oracleContract'),'whole-native-1020:0ed0',
                              'A composed helper oracle cannot validate the whole transfer caller')
         managed = self.managed_step(managed_request or request)
+        if 'paintContext' in request:
+            require_same_paint_host(native['paintContract']['afterHost'],managed['paintHost'])
+            self.assertFalse(managed['paintHost']['virtualResources'])
+            self.assertEqual(native['nativePaintEvents'],managed['nativePaintEvents'])
         if request.get('operation') in ('container-open', 'container-take'):
             self.assertEqual(native['oracleContract'], managed['oracleContract'])
             self.assertFalse(native['oracleContract']['wholeNativeCommand'])
@@ -2408,8 +2394,11 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(painted['state']['data'][:0x6000*2],headless_host['state']['data'][:0x6000*2])
         with self.assertRaisesRegex(ValueError,'UpdateWindow\\(NULL\\)'):
             step(dict(request,paintContext=dict(clientRect=[0,0,192,384],dirtyRects=[])))
-        with self.assertRaisesRegex(ValueError,'paintContext is supported only'):
+        with self.assertRaisesRegex(ValueError,'UpdateWindow\\(NULL\\)'):
             step(dict(request,operation='turn',input=dict(elapsed=0,stop=False),
+                paintContext=dict(clientRect=[0,0,192,384],dirtyRects=[])))
+        with self.assertRaisesRegex(ValueError,'paintContext is supported only'):
+            step(dict(request,operation='random',input=dict(limit=2),
                 paintContext=dict(clientRect=[0,0,192,384],dirtyRects=[])))
 
     def test_normal_paint_original_fixed_building_used_flags(self):
@@ -3067,6 +3056,70 @@ class TurnDriverTest(unittest.TestCase):
         self.assertIn('without a resolved cache payload', response['unsupported'])
         self.assertEqual(response['state'], state)
         self.assertEqual(response['randomDraws'], [])
+
+    def declared_command_paint_host(self,state):
+        # Declare process bindings separately, preserving every gameplay byte.
+        data=bytearray.fromhex(state['data'])
+        for offset,value in ((0x4eae,0x1234),(0x413c,0x7777),(0x413e,0x7778)):
+            struct.pack_into('<H',data,offset,value)
+        width,height=(struct.unpack_from('<H',data,offset)[0]*32 for offset in (0x495e,0x4d68))
+        return dict(state,data=data.hex()),dict(clientRect=[0,0,width,height],dirtyRects=[[0,0,width,height]])
+
+    def test_public_paint_context_scheduler_rest_and_queue_continuity(self):
+        traces=json.loads(gzip.decompress((ROOT/'evidence/ghidra/entity-manticore-episode-1.json.gz').read_bytes()))['traces']
+        trace=traces[0];state=dict(trace['before'],records=dict(trace['before']['records']))
+        state,context=self.declared_command_paint_host(state)
+        native,_=self.compare(dict(operation='turn',state=state,paintContext=context,
+            input=dict(elapsed=1,stop=False,animationClockCentiseconds=list(range(0,102400,100)))))
+        self.assertGreater(len(native['nativePaintEvents']),0)
+        self.assertGreater(len(native['randomDraws']),0)
+        self.assertTrue(any('tailspikes' in message for message in native['messages']))
+        with gzip.open(ROOT/'evidence/ghidra/episode-1-health-rest-oracle.json.gz','rt') as stream:
+            rest=json.load(stream)['traces']
+        for operation,name in (('health-rest','recover-two-to-three'),('mana-rest','recover-zero-to-three')):
+            with self.subTest(operation=operation):
+                source=next(item for item in rest if item['name']==name);records=source['recordsBefore']
+                state,context=self.declared_command_paint_host(dict(data=source['before'],records=records,nextHandle=max(map(int,records))+2))
+                request=dict(operation=operation,state=state,paintContext=context,input={})
+                result,_=self.compare(request)
+                self.assertIsNotNone(result['paintContract']['afterHost'])
+                if operation=='mana-rest':
+                    # Actual1038:10ce UpdateWindow(NULL status HWND) cannot
+                    # consume the separately declared main window's dirty area.
+                    self.assertEqual(struct.unpack_from('<H',bytes.fromhex(state['data']),0x4bea)[0],0)
+                    self.assertGreater(result['nativeUpdateWindowCalls'],0)
+                    self.assertEqual(result['nativePaintEvents'],[])
+                    self.assertEqual(result['paintContract']['afterHost'],context)
+        # No-paint insertion retains host geometry, then passes its actual AFTER
+        # region into the scheduler instead of resetting dirtiness between calls.
+        state,context=self.declared_command_paint_host(dict(data=source['before'],records=records,nextHandle=max(map(int,records))+2))
+        inserted,_=self.compare(dict(operation='queue-effect-insert',state=state,paintContext=context,
+            input=dict(queue='world',duration=100,type=0,parameter=0,arg0=0,arg1=0)))
+        self.assertEqual(inserted['nativePaintEvents'],[])
+        self.assertEqual(inserted['paintContract']['afterHost'],context)
+        self.compare(dict(operation='turn',state=inserted['state'],paintContext=inserted['paintContract']['afterHost'],input=dict(elapsed=1,stop=False)))
+
+    def test_public_scene_full_invalidates_without_rewriting_before_dirty(self):
+        with gzip.open(ROOT/'analysis/recovery/episode-1-global-cache-arena-regression.json.gz','rt') as stream:
+            source=json.load(stream)['state']
+        state,context=self.declared_command_paint_host(source)
+        context['dirtyRects']=[[0,0,32,32]]
+        request=dict(operation='scene',state=state,paintContext=context,input={})
+        native,_=self.compare(request)
+        self.assertEqual(context['dirtyRects'],[[0,0,32,32]])
+        self.assertEqual(native['nativePaintEvents'][0]['dirtyRect'],context['clientRect'])
+        self.assertFalse(native['paintContract']['wholeNativeCommand'])
+        self.assertEqual(native['randomDraws'],[])
+
+    def test_public_paint_context_whole_ordered_item_command(self):
+        state,handle=self.inventory_transfer_state(1,2)
+        state=step(dict(operation='inventory-transfer',state=state,input=dict(handle=handle,destination='hand')))['state']
+        state=dict(state,records=dict(state['records']));raw=bytearray.fromhex(state['records'][str(handle)])[:12]+bytearray(10)
+        raw[10]=0x11;struct.pack_into('<5H',raw,12,0x1003,0,1,0x1234,0x5678)
+        state['records'][str(handle)]=raw.hex();state,context=self.declared_command_paint_host(state)
+        native,_=self.compare(dict(operation='item-use-command',state=state,paintContext=context,input=dict(selectionIndex=7)))
+        self.assertTrue(native['oracleContract']['wholeInitialCommand'])
+        self.assertNotIn(str(handle),native['state']['records'])
 
     def test_health_rest_matches_native_from_existing_oracle_state(self):
         with gzip.open(ROOT / 'evidence/ghidra/episode-1-health-rest-oracle.json.gz', 'rt') as stream:

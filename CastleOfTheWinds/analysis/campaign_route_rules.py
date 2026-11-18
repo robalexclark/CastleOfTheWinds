@@ -1,13 +1,73 @@
 """Pure campaign decisions and explicit native input-context mappings; no runtime I/O."""
 from datetime import datetime,timezone
+import copy
 import struct
 
 DIRECTIONS = ((0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1))
 
-class AnimationClockState(dict):
-    """Game-state mapping with separate, nonserialized observed animation inputs."""
-    def __init__(self, state, trace, session=None):
+class PaintHostState(dict):
+    """Logical game state with separate observed main-window provenance."""
+    def __init__(self, state, paint_host=None):
         super().__init__(state)
+        self.paint_host = copy.deepcopy(paint_host)
+
+
+def exact_rectangle_union(rectangles):
+    """Canonical geometric union, retaining holes and ignoring redundant components."""
+    rectangles = [tuple(r) for r in rectangles if r[0] < r[2] and r[1] < r[3]]
+    edges = sorted({y for r in rectangles for y in (r[1], r[3])})
+    bands = []
+    for top, bottom in zip(edges, edges[1:]):
+        intervals = []
+        for left, right in sorted((r[0], r[2]) for r in rectangles if r[1] <= top and bottom <= r[3]):
+            if intervals and left <= intervals[-1][1]:
+                intervals[-1] = (intervals[-1][0], max(intervals[-1][1], right))
+            else:
+                intervals.append((left, right))
+        if not intervals:
+            continue
+        intervals = tuple(intervals)
+        if bands and bands[-1][1] == top and bands[-1][2] == intervals:
+            bands[-1] = (bands[-1][0], bottom, intervals)
+        else:
+            bands.append((top, bottom, intervals))
+    return tuple(bands)
+
+
+def paint_comparison_context(state, host):
+    """Project only successful software-host process identities, never gameplay bytes."""
+    if not isinstance(host, dict) or set(host) != {'clientRect', 'dirtyRects', 'virtualResources'} or type(host['virtualResources']) is not bool:
+        raise ValueError('Actual paint-host client, dirty regions and resource policy are required')
+    def rectangle(value):
+        if not isinstance(value, (list, tuple)) or len(value) != 4 or any(type(x) is not int or not -32768 <= x <= 32767 for x in value):
+            raise ValueError('Invalid observed Win16 rectangle')
+        return list(value)
+    client = rectangle(host['clientRect'])
+    if client[:2] != [0, 0] or client[2] <= 0 or client[3] <= 0 or not isinstance(host['dirtyRects'], list):
+        raise ValueError('Invalid observed paint client or pending regions')
+    context = dict(clientRect=client, dirtyRects=[rectangle(r) for r in host['dirtyRects']])
+    data = bytearray.fromhex(state['data'])
+    if len(data) != 65536:
+        raise ValueError('Paint projection requires a complete game data segment')
+    if host['virtualResources']:
+        # Original successful bootstrap owns a main HWND and two compatible DCs.
+        # Their numeric identities are process-local; availability is explicit.
+        for offset, value in ((0x4eae, 0x1234), (0x413c, 0x7777), (0x413e, 0x7778)):
+            struct.pack_into('<H', data, offset, value)
+    return dict(state, data=data.hex()), context
+
+
+def require_same_paint_host(expected, actual):
+    if not isinstance(actual, dict) or actual.get('clientRect') != expected['clientRect']:
+        raise AssertionError('Paint client mismatch')
+    if exact_rectangle_union(actual['dirtyRects']) != exact_rectangle_union(expected['dirtyRects']):
+        raise AssertionError('Pending paint region mismatch')
+
+
+class AnimationClockState(PaintHostState):
+    """Game-state mapping with separate, nonserialized observed animation inputs."""
+    def __init__(self, state, trace, session=None, paint_host=None):
+        super().__init__(state, paint_host)
         self.animation_clock_trace = trace
         self.animation_clock_session = session
         self.inventory_transfer_tail = None

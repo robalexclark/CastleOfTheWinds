@@ -27,6 +27,20 @@ ITEM_USE_ORACLE_CONTRACT = dict(
     adapter='temporarily substitutes player slot4 with bag through dispatch and scheduler',
     originalSelection='player fixed slots0..14 or actual belt contents; not direct bag items')
 
+# Explicit command/factory ownership, not a world-state admission. These callers
+# can reach1040:0392 or10a0:1cdf directly or through their shared scheduler. The
+# queue producer itself has no UI and carries an existing host through unchanged.
+# Existing partial command oracle contracts below remain partial.
+PAINT_CONTEXT_OPERATIONS = frozenset({
+    'normal-paint','scene','turn','player-run','queued-movement','player-door','queued-door','player-disarm',
+    'player-search','player-wait','health-rest','mana-rest','free-hand','item-drop','container-open',
+    'container-take','inventory-transfer','merchant-sale','merchant-buy','merchant-close','bank-visit','church-visit',
+    'item-use','item-use-selection','item-use-command','spell-phase-door','spell-immediate',
+    'spell-magic-arrow','spell-sleep-monster','spell-slow-monster','spell-haste-monster','spell-fireball',
+    'spell-ball-lightning','spell-cold-ball','spell-teleport-away','spell-clone-monster','spell-transmogrify',
+    'level-enter','player-expiry','rune-begin','creature-effect-cleanup','queue-effect-insert',
+})
+
 
 class Win16PaintRegion:
     """Explicit host update regions; rectangles are inputs, never game outputs."""
@@ -423,6 +437,8 @@ def construct_development_dungeon(request):
 
 
 def step(request):
+    if 'paintContext' in request and request.get('operation','turn') not in PAINT_CONTEXT_OPERATIONS:
+        raise ValueError('paintContext is supported only by declared Session/LevelWorld command operations')
     if request.get('operation') == 'construct-dungeon':
         return construct_development_dungeon(request)
     transfer_context = None
@@ -602,14 +618,12 @@ def step(request):
     def word(offset):
         return struct.unpack('<H', cpu.mem_read(0xd0000 + offset, 2))[0]
 
-    if 'paintContext' in request and request.get('operation') not in ('player-run','queued-movement','normal-paint'):
-        raise ValueError('paintContext is supported only by normal-paint, player-run and queued-movement')
     paint = (Win16PaintRegion(request['paintContext'])
-             if request.get('operation') in ('player-run','queued-movement','normal-paint') and 'paintContext' in request else None)
+             if 'paintContext' in request else None)
     paint_frames = []
     paint_seen_sites = []
-    if paint is not None and request.get('operation') in ('player-run','queued-movement') and word(0x4eae) == 0:
-        raise ValueError('Actual Run paint requires a nonzero declared main window (DS4eae); UpdateWindow(NULL) cannot dispatch WM_PAINT')
+    if paint is not None and request.get('operation','turn') != 'normal-paint' and word(0x4eae) == 0:
+        raise ValueError('Actual command paint requires a nonzero declared main window (DS4eae); UpdateWindow(NULL) cannot dispatch WM_PAINT')
     if paint is not None:
         paint.regions(word(0x4eae))  # Declared initial dirtiness exists even without any API call.
 
@@ -769,8 +783,12 @@ def step(request):
                 paint.scroll(hwnd, signed(dx), signed(dy)); ret(14,1); return
             if imported == (3,124):
                 hwnd, = paint_args(1)
-                if hwnd != word(0x4eae) or hwnd == 0:
-                    raise NotImplementedError('Actual Run UpdateWindow paint is bound only to its declared nonzero main window')
+                # USER UpdateWindow(NULL) fails without dispatching WM_PAINT;
+                # e.g. original1038:10ce may hold no status HWND in4bea.
+                if hwnd == 0:
+                    ret(2,0); return
+                if hwnd != word(0x4eae):
+                    raise NotImplementedError('Actual command UpdateWindow paint is bound only to its declared nonzero main window')
                 if paint.bounds(hwnd):
                     phase=cpu.mem_read(0xd4eb6,1)[0]
                     if phase != 1:
@@ -1769,10 +1787,14 @@ def step(request):
         if type(action) is not int or action not in (11, 22, 24) or type(x) is not int or not 0 <= x < 64 or type(y) is not int or not 0 <= y < 64:
             raise ValueError('Invalid player door input')
         env['call'](9, {11: 0x88e, 22: 0x9d4, 24: 0xaee}[action], [x, y])
-    elif operation == 'normal-paint':
+    elif operation in ('normal-paint','scene'):
         if request['input'] or paint is None:
             raise ValueError('Normal paint requires empty input and explicit paintContext')
         hwnd=word(0x4eae)
+        if operation=='scene':
+            if cpu.mem_read(0xd4eb6,1)[0]!=1:
+                raise NotImplementedError('Public semantic scene normal painter requires phase1')
+            paint.invalidate(hwnd,None)  # Scene itself invalidates; BEFORE dirt remains truthful.
         event=dict(hwnd=hwnd,dirtyRect=paint.bounds(hwnd) or [0,0,0,0],viewport=[word(0x3d84),word(0x4be8)],mode=0)
         paint.events.append(event);paint_frames.append(dict(finish=None,event=event))
         # This top-level raw WM_PAINT boundary intentionally runs even with an
@@ -2216,7 +2238,7 @@ def step(request):
                   records={str(h): bytes(cpu.mem_read(0xd0000+p, n)).hex() for h, (p, n) in sorted(heap.items())},
                   nextHandle=machine['next_handle'], levelCaches=cache_output)
     result = 0 if operation in ('player-run', 'player-disarm', 'player-door', 'queued-door', 'queued-movement', 'player-wait', 'health-rest', 'mana-rest', 'spell-phase-door', 'spell-immediate', 'spell-magic-arrow', 'spell-sleep-monster', 'spell-slow-monster', 'spell-haste-monster', 'spell-fireball', 'spell-ball-lightning', 'spell-cold-ball', 'spell-teleport-away', 'spell-clone-monster', 'spell-transmogrify', 'item-use', 'item-use-selection', 'player-expiry', 'creature-effect-cleanup', 'equipment-weight-effect', 'health-effect', 'creature-melee', 'creature-template-melee') else turn_result if operation == 'turn' else cpu.reg_read(UC_X86_REG_AX)
-    if operation in ('level-enter','construct-fixed-state','rune-begin','normal-paint'): result = 0  # Void routines; final presentation return is incidental.
+    if operation in ('level-enter','construct-fixed-state','rune-begin','normal-paint','scene'): result = 0  # Void routines; final presentation return is incidental.
     if operation == 'item-use-command':result=whole_initial_result
     if operation in ('equipment-transfer', 'item-name'): result = 0
     if operation in ('container-open', 'container-take', 'item-drop', 'free-hand'): result = 0
@@ -2261,17 +2283,23 @@ def step(request):
     if operation=='player-disarm':
         result_data['disarmTarget']=disarm_default
         result_data['oracleContract']='whole-native-1038:04a4-disarm-36-35-15'
-    if operation in ('player-run','queued-movement'):
-        result_data['paintContract']=dict(nativeEntry='1040:0392 USER.UpdateWindow ->10a0:03aa(mode0)',
-            actualPainter=paint is not None,explicitHostContext=paint is not None,
+    if operation in PAINT_CONTEXT_OPERATIONS and operation!='normal-paint':
+        result_data['paintContract']=dict(nativeEntry='USER.UpdateWindow ->10a0:03aa(mode0)',
+            normalCallerSites=['1040:0392','10a0:1cdf'],
+            actualPainter=bool(paint.events) if paint is not None else False,explicitHostContext=paint is not None,
             hostBindings=dict(mainWindow=struct.unpack_from('<H',data,0x4eae)[0],cachedCompatibleDcs=list(struct.unpack_from('<2H',data,0x413c))),
             scope=('actual original normal painter/137e/1106/08c4; real API dirty-region tracking; successful abstract GDI, no pixels or automatic browser dirty-region provenance'
                    if paint is not None else 'legacy headless UpdateWindow counter only; no native WM_PAINT or actor-seen proof'))
-    if operation=='normal-paint':
+    if operation in ('normal-paint','scene'):
         result_data['paintContract']=dict(nativeEntry='10a0:03aa(mode0,HWND)',actualPainter=True,explicitHostContext=True,
             dispatch='raw-WM_PAINT-even-empty-rcPaint',wholeNativeCommand=False,
             scope='original normal painter/137e/1106/08c4; registered actor refresh after empty tile rectangle; successful abstract GDI, no pixels or automatic browser paint provenance')
-    if operation in ('player-run','queued-movement','normal-paint'):
+    if operation=='scene':
+        result_data['paintContract'].update(nativeEntry='public semantic scene full-invalidate ->10a0:03aa(mode0)',
+            dispatch='explicit-component-full-invalidate-and-normal-painter',wholeNativeCommand=False,
+            scope='public Scene presentation component: full invalidate then original normal painter; no whole original gameplay caller or non-phase1 painter claim')
+    if operation in PAINT_CONTEXT_OPERATIONS:
+        result_data['paintContract']['afterHost']=(dict(clientRect=paint.client,dirtyRects=paint.regions(word(0x4eae))) if paint is not None else None)
         result_data['paintContract']['tierCDataRanges']=([dict(start=0x5b4,endExclusive=0x5b6,
             justification='brush-origin latch only: sole read10a0:0a82 gates13de/137e beforeFillRect; writes13cd/2a1b; actor flags,05b2,4104,RNG remain strict')]
             if paint is not None and paint.events else [])

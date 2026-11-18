@@ -12,6 +12,7 @@ import tempfile
 from pathlib import Path
 from unittest.mock import patch
 import validate_recovery
+from campaign_route_rules import PaintHostState, paint_comparison_context, require_same_paint_host, exact_rectangle_union
 import check_recovery_ledger
 import check_recovery_admissions
 from test_town_recovery_integration import TownRecoveryIntegrationTest
@@ -1790,6 +1791,71 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
         compare=source.split('def _compare_public_step',1)[1].split('\ndef ',1)[0]
         self.assertIn('timed_queue_handles={struct.unpack_from(\'<H\',native_data,pointer)[0] for pointer in (0x504,0x506)}',compare)
         self.assertIn('normalize_timed_queue_tail(native_record,managed_record)',compare)
+
+    def test_public_paint_projection_changes_only_process_identities(self):
+        state=dict(data=bytes(65536).hex(),records={'24576':'00'},nextHandle=24578)
+        host=dict(clientRect=[0,0,192,384],dirtyRects=[[0,0,32,32]],virtualResources=True)
+        observed=PaintHostState(state,host)
+        host['dirtyRects'][0][2]=64
+        self.assertEqual(observed.paint_host['dirtyRects'],[[0,0,32,32]])
+        projected,context=paint_comparison_context(observed,observed.paint_host)
+        before=bytes.fromhex(state['data']);after=bytes.fromhex(projected['data'])
+        self.assertEqual({i for i,(a,b) in enumerate(zip(before,after)) if a!=b},
+                         {0x4eae,0x4eaf,0x413c,0x413d,0x413e,0x413f})
+        self.assertEqual(state['data'],bytes(65536).hex())
+        self.assertEqual(projected['records'],state['records'])
+        context['dirtyRects'][0][2]=96
+        self.assertEqual(observed.paint_host['dirtyRects'],[[0,0,32,32]])
+        require_same_paint_host(dict(clientRect=[0,0,192,384],dirtyRects=[[0,0,32,32]]),
+                               dict(clientRect=[0,0,192,384],dirtyRects=[[0,0,16,32],[16,0,32,32]]))
+        with self.assertRaisesRegex(AssertionError,'region mismatch'):
+            require_same_paint_host(observed.paint_host,dict(clientRect=[0,0,192,384],dirtyRects=[]))
+
+    def test_public_comparator_transports_host_and_keeps_actor_records_strict(self):
+        source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
+        function=next(node for node in ast.parse(source).body if isinstance(node,ast.FunctionDef)
+                      and node.name=='_compare_public_step')
+        namespace=dict(globals(),ANALYSIS=ROOT/'analysis',test_now='1993-08-07T14:22:09+00:00',
+            step_comparison_diagnostic={},prepare_target_comparison_state=lambda operation,inputs,state:state)
+        exec(compile(ast.Module(body=[function],type_ignores=[]),'<actual-public-comparator>','exec'),namespace)
+        host=dict(clientRect=[0,0,192,384],dirtyRects=[[0,0,192,384]],virtualResources=True)
+        following=dict(host,dirtyRects=[[32,0,64,32]])
+        record=bytearray(38);record[11]=1
+        public=dict(data=bytes(65536).hex(),records={'24576':record.hex()},nextHandle=24578)
+        before=PaintHostState(public,host);expected=PaintHostState(public,following)
+        projected,_=paint_comparison_context(public,host)
+        event=dict(hwnd=0x1234,dirtyRect=host['dirtyRects'][0],viewport=[0,0],mode=0)
+        def output(native):
+            data=bytearray.fromhex(projected['data'])
+            if native:struct.pack_into('<H',data,0x5b4,1)
+            return dict(result=0,randomDraws=[],messages=[],unsupported=None,evidenceReads=[],
+                state=dict(projected,data=data.hex()),nativePaintEvents=[event],
+                paintHost=dict(following,virtualResources=False),
+                paintContract=dict(actualPainter=True,explicitHostContext=True,afterHost=following,
+                    tierCDataRanges=[dict(start=0x5b4,endExclusive=0x5b6)]))
+        native,managed=output(True),output(False)
+        def replay(n,m):
+            responses=[subprocess.CompletedProcess([],0,json.dumps(x),'') for x in (n,m)]
+            with patch.object(subprocess,'run',side_effect=responses):
+                return namespace['_compare_public_step']('turn',dict(elapsed=1,stop=False),before,
+                    expected_state=expected,return_states=True)
+        result=replay(native,managed)
+        self.assertEqual(result['paintComparison'],'declared-main-window')
+        self.assertEqual(result['nativeState'].paint_host,following)
+        self.assertEqual(namespace['step_comparison_diagnostic']['effectiveRequest']['paintContext'],
+                         {key:host[key] for key in ('clientRect','dirtyRects')})
+        wrong=copy.deepcopy(native);raw=bytearray(record);raw[11]=0;wrong['state']['records']={'24576':raw.hex()}
+        with self.assertRaisesRegex(AssertionError,'logical-record mismatch'):replay(wrong,managed)
+        wrong=copy.deepcopy(native);wrong['paintContract']['afterHost']['dirtyRects']=[]
+        with self.assertRaisesRegex(AssertionError,'region mismatch'):replay(wrong,managed)
+        wrong=copy.deepcopy(native);wrong['paintContract']['explicitHostContext']=False
+        with self.assertRaisesRegex(AssertionError,'declared native paint-host adapter'):replay(wrong,managed)
+        quiet_native,quiet_managed=output(False),output(False)
+        for item in (quiet_native,quiet_managed):
+            item['nativePaintEvents']=[]
+            item['paintContract']['actualPainter']=False
+            item['paintContract']['tierCDataRanges']=[]
+        self.assertEqual(replay(quiet_native,quiet_managed)['paintComparison'],'declared-main-window')
 
     def test_campaign_comparison_preserves_gameplay_viewport_bounds(self):
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()

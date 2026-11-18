@@ -210,6 +210,9 @@ internal sealed partial class LevelWorld
     readonly Action<MapPosition>? invalidateTile;
     readonly Action? invalidateMap;
     readonly Action? beforeRangedAnimation;
+    SemanticPaintHost? paintHost;
+    internal SemanticPaintHost PaintHost => paintHost ??= new SemanticPaintHost(()=>World,items,image);
+
     public LevelWorld(RecoveredOpeningGame world, ItemStore items, NeImage image, IReadOnlyDictionary<byte, ushort>? objectHandles = null,
         Func<DateTime>? readLocalClock = null, Action<ushort, ushort>? presentStory = null, StartupTimeZone? startupTimeZone = null,
         Action<ushort, ushort>? presentMessageBox = null, Action<ushort>? beginTargetSpell = null,
@@ -1931,6 +1934,7 @@ internal sealed partial class LevelWorld
         var savedCache = cache.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
         var savedDiskCache = diskCache.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
         ushort savedNextCache = nextCacheHandle, savedNextDiskCache = nextDiskCacheToken;
+        var restorePaint = paintHost?.CaptureRollback();
         var savedExperience = experience; var savedFinishExperience = finishExperience; var savedFinishEncounter = finishEncounter;
         var savedFinishSpell = finishSpellAfterScheduler;
         var savedCachedEntry = cachedEntry;
@@ -1951,6 +1955,7 @@ internal sealed partial class LevelWorld
             freeObjectRecord = savedFreeObjectRecord;
             foreach (var (index, contents) in savedObjects) contents.CopyTo(previousWorld.MapObjects[index], 0);
             World = previousWorld;
+            restorePaint?.Invoke();
             handles = savedHandles;
             cache.Clear(); foreach (var (key, value) in savedCache) cache.Add(key, value);
             diskCache.Clear(); foreach (var (key, value) in savedDiskCache) diskCache.Add(key, value);

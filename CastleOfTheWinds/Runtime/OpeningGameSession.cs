@@ -99,74 +99,19 @@ public sealed partial class OpeningGameSession
 
     sealed record RunCursor(ushort Action, bool AfterDispatch, string[] Messages);
     RunCursor? running;
-    sealed record PaintHost(int[] Client, int[][] Dirty, bool VirtualResources);
-    PaintHost? paintHost;
-    readonly List<object> paintEvents = [];
-    internal IReadOnlyList<object> PaintEvents => paintEvents.ToArray();
-    internal object PaintPendingRegions => paintHost is { Dirty.Length: > 0 } host
-        ? new Dictionary<string,object> { [Word(0x4eae).ToString()] = host.Dirty }
-        : new Dictionary<string,object>();
-    internal void ConfigurePaintHost(int[] client, int[][] dirty, bool virtualResources = false)
-    {
-        if (client.Length != 4 || client[0] != 0 || client[1] != 0 || client[2] <= 0 || client[3] <= 0 || client.Any(value=>value is < short.MinValue or > short.MaxValue))
-            throw new ArgumentException("Expected an origin-based signed Win16 client rectangle.");
-        if (!virtualResources && Word(0x4eae) == 0) throw new ArgumentException("Native UpdateWindow paint context requires a bound non-null main HWND.");
-        foreach (int[] rectangle in dirty)
-            if (rectangle.Length != 4 || rectangle.Any(value=>value is < short.MinValue or > short.MaxValue)) throw new ArgumentException("Expected signed Win16 dirty rectangles.");
-        paintHost = new(client.ToArray(), [], virtualResources);
-        foreach (int[] rectangle in dirty) InvalidatePaint(rectangle);
-    }
-    void InitializePaintHost()
-    {
-        // Native new-game/load ends with full invalidation; the port owns a logical
-        // client matching its declared viewport and two successful software DCs.
-        ConfigurePaintHost([0,0,Word(0x495e)*32,Word(0x4d68)*32],[],virtualResources:true);
-        InvalidatePaint(null);
-    }
-    static int[]? ClipPaint(int[] rectangle, int[] client)
-    {
-        int left=Math.Max(rectangle[0],client[0]),top=Math.Max(rectangle[1],client[1]),right=Math.Min(rectangle[2],client[2]),bottom=Math.Min(rectangle[3],client[3]);
-        return left < right && top < bottom ? [left,top,right,bottom] : null;
-    }
-    void InvalidatePaint(int[]? rectangle)
-    {
-        if (paintHost is not { } host) return;
-        if (ClipPaint(rectangle ?? host.Client,host.Client) is { } clipped)
-            paintHost = host with { Dirty = [.. host.Dirty,clipped] };
-    }
-    void InvalidatePaintTile(MapPosition point)
-        => InvalidatePaint([(point.X-Word(0x3d84))*32,(point.Y-Word(0x4be8))*32,(point.X-Word(0x3d84)+1)*32,(point.Y-Word(0x4be8)+1)*32]);
-    void ScrollPaint(int dx, int dy)
-    {
-        if (paintHost is not { } host || dx == 0 && dy == 0) return;
-        paintHost = host with { Dirty = [] };
-        foreach (int[] r in host.Dirty) InvalidatePaint([r[0]+dx,r[1]+dy,r[2]+dx,r[3]+dy]);
-        int[] c=host.Client;
-        if (dx > 0) InvalidatePaint([c[0],c[1],Math.Min(c[2],c[0]+dx),c[3]]);
-        else if (dx < 0) InvalidatePaint([Math.Max(c[0],c[2]+dx),c[1],c[2],c[3]]);
-        if (dy > 0) InvalidatePaint([c[0],c[1],c[2],Math.Min(c[3],c[1]+dy)]);
-        else if (dy < 0) InvalidatePaint([c[0],Math.Max(c[1],c[3]+dy),c[2],c[3]]);
-    }
-    void PaintBeforeRangedAnimation()
-    {
-        // Original10a0:1cd1/1cdf: animation option then literal UpdateWindow(main HWND).
-        // A software production host owns equivalent resources; raw NULL HWND cannot dispatch.
-        if (Word(0xb6) != 0 && (paintHost?.VirtualResources == true || Word(0x4eae) != 0)) PaintWindow();
-    }
-    void PaintWindow()
-    {
-        if (paintHost is not { } host)
-            throw new NotSupportedException("Native10a0:03aa synchronous scrolling paint requires declared host dirty-region provenance."); // recovery-guard: e1-run-scroll-paint
-        if (host.Dirty.Length == 0) return;
-        if (Data[0x4eb6] != 1)
-            throw new NotSupportedException($"Native1000:0d30 synchronous paint for phase{Data[0x4eb6]} requires its phase-specific painter."); // recovery-guard: e1-run-scroll-paint
-        if (!host.VirtualResources) LiveSceneGraphics.RequireNativePaintResources(world.Player.Data);
-        int[] dirty=[host.Dirty.Min(r=>r[0]),host.Dirty.Min(r=>r[1]),host.Dirty.Max(r=>r[2]),host.Dirty.Max(r=>r[3])];
-        paintHost=host with { Dirty=[] }; // BeginPaint validates, then1106 may invalidate anew after EndPaint.
-        liveGraphics.ApplyNormalPaintGameplay(world,items,dirty[0],dirty[1],dirty[2],dirty[3],(l,t,r,b)=>InvalidatePaint([l,t,r,b]));
-        if (!host.VirtualResources) paintEvents.Add(new { hwnd=Word(0x4eae),dirtyRect=dirty,viewport=new[]{Word(0x3d84),Word(0x4be8)},mode=0 });
-    }
-
+    SemanticPaintHost PaintHost => levels.PaintHost;
+    internal IReadOnlyList<object> PaintEvents => PaintHost.Events;
+    internal object PaintPendingRegions => PaintHost.PendingRegions;
+    internal object? PaintHostContext => PaintHost.ExportContext;
+    internal SemanticPaintHost DevelopmentPaintHost => PaintHost;
+    internal object ReadDevelopmentState(Func<object> read) { lock(gate) return read(); }
+    internal void ConfigurePaintHost(int[] client,int[][] dirty,bool virtualResources=false) => PaintHost.Configure(client,dirty,virtualResources);
+    void InitializePaintHost() => PaintHost.Initialize();
+    void InvalidatePaint(int[]? rectangle) => PaintHost.Invalidate(rectangle);
+    void InvalidatePaintTile(MapPosition point) => PaintHost.InvalidateTile(point);
+    void ScrollPaint(int dx,int dy) => PaintHost.Scroll(dx,dy);
+    void PaintBeforeRangedAnimation() => PaintHost.BeforeRangedAnimation();
+    void PaintWindow() => PaintHost.Paint();
 
     ProjectileAnimation? projectile;
     int animationStart;
@@ -254,6 +199,7 @@ public sealed partial class OpeningGameSession
             presentStory: PresentStoryWindow, startupTimeZone: startupTimeZone ?? StartupClockRules.CompiledDefault,
             presentMessageBox: PresentMessageBox, beginTargetSpell: BeginWorldEffectTarget, dispatchQueuedMovement: DispatchQueuedMovement,
             readAnimationClock: EffectAnimationClock, finishInventoryHost: FinishInventoryHost, invalidateTile:InvalidatePaintTile, invalidateMap:()=>InvalidatePaint(null), beforeRangedAnimation:PaintBeforeRangedAnimation);
+        _ = levels.PaintHost;
         liveGraphics = new(image);
         itemDefinitions = ItemDataRecovery.ReadBuilderSegment(image); spellDefinitions = StartingSpellRecovery.ReadTable(image); titleIds = ShopDataRecovery.ReadTitleIds(image);
         shopDefinitions = image.Data(image.Segments[17]);
@@ -364,8 +310,6 @@ public sealed partial class OpeningGameSession
         StoryView[] previousPending = pendingStories.ToArray();
         var previousDisarming = disarming;
         var previousRunning = running;
-        var previousPaintHost = paintHost;
-        var previousPaintEvents = paintEvents.ToArray();
         var previousCasting = casting; var previousFinishCast = finishCast; var previousProjectile = projectile;
         var previousItemSelection = itemSelection;
         bool previousSelectorExitConfirmation = selectorExitConfirmation;
@@ -401,7 +345,6 @@ public sealed partial class OpeningGameSession
             foreach (var pending in previousPending) pendingStories.Enqueue(pending);
             disarming = previousDisarming;
             running = previousRunning;
-            paintHost = previousPaintHost; paintEvents.Clear(); paintEvents.AddRange(previousPaintEvents);
             casting = previousCasting; finishCast = previousFinishCast; projectile = previousProjectile;
             itemSelection = previousItemSelection;
             selectorExitConfirmation = previousSelectorExitConfirmation;
@@ -481,7 +424,7 @@ public sealed partial class OpeningGameSession
             {
                 RequireInput();
                 if (direction is < 1 or > 8) throw new ArgumentOutOfRangeException(nameof(direction));
-                paintEvents.Clear();
+                PaintHost.ClearEvents();
                 running = new((ushort)(direction + 42), false, []);
                 ItemStore.Put(Data, 0x330, 1); ItemStore.Put(Data, 0x332, 1);
                 levels.BeginRunningInput();
@@ -856,7 +799,7 @@ public sealed partial class OpeningGameSession
                     // Other phases retain dirty provenance; their projection is read-only.
                     if (Data[0x4eb6] == 1)
                     {
-                        if (paintHost is null) InitializePaintHost();
+                        if (!PaintHost.IsConfigured) InitializePaintHost();
                         InvalidatePaint(null); PaintWindow();
                     }
                     return liveGraphics.Read(world,items,applyGameplay:false);

@@ -5,9 +5,12 @@ only public HTTP commands; it never edits a game state or creates a fixture.
 """
 
 import argparse
+import ast
 import hashlib
 import json
 import os
+import struct
+import subprocess
 import time
 import urllib.error
 from pathlib import Path
@@ -713,6 +716,82 @@ def running_command(base, prepared_save, experience_save):
     return {'preparedComponent':True,'runs':outcomes}
 
 
+def public_paint_transport(base, prepared_save):
+    """Replay actual HTTP snapshots, including host state, without running a campaign probe."""
+    import campaign_route_rules as rules
+    from check_public_save_restart import ROOT, SOURCE, TEST_NOW
+    analysis=ROOT/'analysis'
+    source=(analysis/'check_dungeon_entry_http.py').read_text()
+    functions=[node for node in ast.parse(source).body if isinstance(node,ast.FunctionDef) and
+               node.name in ('prepare_target_comparison_state','_compare_public_step')]
+    if len(functions)!=2:raise AssertionError('Actual campaign comparison functions are missing')
+    image=(SOURCE/'castle1/CASTLE1.EXE').read_bytes()
+    ne=struct.unpack_from('<I',image,60)[0];table=ne+struct.unpack_from('<H',image,ne+34)[0]
+    sector,size=struct.unpack_from('<HH',image,table+20*8);shift=struct.unpack_from('<H',image,ne+50)[0]
+    namespace=dict(vars(rules),json=json,struct=struct,subprocess=subprocess,Path=Path,
+        ANALYSIS=analysis,test_now=TEST_NOW,graphics=image[sector<<shift:(sector<<shift)+(size or 65536)],
+        step_comparison_diagnostic={})
+    exec(compile(ast.Module(body=functions,type_ignores=[]),'<actual-public-comparator>','exec'),namespace)
+    compare=namespace['_compare_public_step']
+    def load(name):
+        loaded=request(base,'/api/games/load',prepared_save.with_name(name).read_bytes(),'application/octet-stream')
+        return loaded['id']
+    def probe(game):
+        exported=request(base,'/__dev/games/'+game+'/step-state')
+        if exported.get('paintHost') is None:raise AssertionError('Public paint host was not exported')
+        return rules.AnimationClockState(exported['state'],exported['animationClockTrace'],game,exported['paintHost'])
+    def command(game,path,body,operation,inputs):
+        before=probe(game)
+        response=request(base,'/api/games/'+game+path,body)
+        after=probe(game)
+        result=compare(operation,inputs,before,expected_state=after)
+        if result['paintComparison']!='declared-main-window':raise AssertionError('Public replay became headless')
+        native=namespace['step_comparison_diagnostic']['native']
+        return before,after,native,response
+    def word(state,offset):return struct.unpack_from('<H',bytes.fromhex(state['data']),offset)[0]
+    def actor(state):
+        raw=bytes.fromhex(state['records'][str(word(state,0x4eba))])
+        handles=struct.unpack_from('<'+'H'*struct.unpack_from('<H',raw)[0],raw,4)
+        return next(bytes.fromhex(state['records'][str(h)]) for h in handles
+                    if bytes.fromhex(state['records'][str(h)])[1]==55)
+
+    scroll=load('public-paint-scroll.sav')
+    before,after,native,response=command(scroll,'/run',{'action':3},'player-run',{'action':3})
+    if word(before,0x3d84)==word(after,0x3d84) or not native['nativePaintEvents']:
+        raise AssertionError('Public Run did not exercise actual scrolling paint')
+    if response['x']!=40:raise AssertionError('Prepared public Run did not reach its wall')
+
+    empty=load('public-paint-manticore.sav')
+    before,after,native,_=command(empty,'/move',{'action':40},'player-wait',{'action':40})
+    if before.paint_host['dirtyRects'] or native['nativePaintEvents']:
+        raise AssertionError('Empty-region Manticore control unexpectedly painted')
+    if native['nativeUpdateWindowCalls']==0 or struct.unpack_from('<H',actor(after),30)[0]!=struct.unpack_from('<H',actor(before),30)[0]-1:
+        raise AssertionError('Empty-region Manticore did not execute the ranged boundary')
+
+    pending=load('public-paint-manticore-pending.sav')
+    setup_before,setup_after,_,setup_response=command(pending,'/move',{'action':3},'queued-movement',{'action':3})
+    if setup_response['x']!=21 or struct.unpack_from('<H',actor(setup_before),30)[0]!=struct.unpack_from('<H',actor(setup_after),30)[0]:
+        raise AssertionError('Pending-dirt setup failed to move or let the Manticore attack early')
+    if struct.unpack_from('<I',actor(setup_before),14)[0]<=struct.unpack_from('<I',bytes.fromhex(setup_after['data']),0x3cfa)[0]:
+        raise AssertionError('Prepared Manticore deadline did not protect the setup move')
+    before,after,native,_=command(pending,'/move',{'action':40},'player-wait',{'action':40})
+    if not before.paint_host['dirtyRects'] or not native['nativePaintEvents']:
+        raise AssertionError('Pending-region Manticore did not flush actual prior dirt')
+    if struct.unpack_from('<H',actor(after),30)[0]!=struct.unpack_from('<H',actor(before),30)[0]-1:
+        raise AssertionError('Pending-region Manticore did not fire')
+
+    redraw=load('public-paint-reinvalidated.sav')
+    command(redraw,'/move',{'action':3},'queued-movement',{'action':3})
+    command(redraw,'/move',{'action':1},'queued-movement',{'action':1})
+    before,after,native,_=command(redraw,'/scene',None,'scene',{})
+    if not actor(before)[11]&1 or actor(after)[11]&1:
+        raise AssertionError('Explicit public Scene did not clear the now-hidden actor')
+    if not after.paint_host['dirtyRects'] or not native['nativePaintEvents']:
+        raise AssertionError('Post-EndPaint actor invalidation was lost')
+    return dict(preparedComponent=True,scrollingRun=True,manticoreEmpty=True,manticorePending=True,
+                postPaintInvalidation=True,contextSource='actual public BEFORE/AFTER exports',campaignComplete=False)
+
+
 def equipment_ring_boots(base, prepared_save):
     outcomes=[]
     for slot in (3,8):
@@ -924,6 +1003,7 @@ def main():
         free_hand_result = free_hand(base, args.prepared_save.with_name('equipment-ring-boots.sav').read_bytes())
         disarm = disarm_trap(base, args.prepared_save.with_name('disarm-trap.sav').read_bytes())
         running_result = running_command(base,args.prepared_save.with_name('running-corridor.sav').read_bytes(),args.prepared_save.with_name('running-experience.sav').read_bytes())
+        paint_transport = public_paint_transport(base,args.prepared_save)
         equipment = equipment_ring_boots(base, args.prepared_save.with_name('equipment-ring-boots.sav').read_bytes())
         purchase = merchant_purchase(base, args.prepared_save.with_name('merchant-purchase.sav').read_bytes(), args.prepared_save.with_name('merchant-purchase-insufficient.sav').read_bytes())
         junk = junk_store(base, args.prepared_save.with_name('junk-store.sav').read_bytes())
@@ -966,6 +1046,7 @@ def main():
             'merchantPurchase': purchase,
             'freeHand': free_hand_result,
             'runningCommand': running_result,
+            'paintHostReplay': paint_transport,
             'equipmentRingBoots': equipment,
             'disarmTrap': disarm,
             'preparedEnding': {
