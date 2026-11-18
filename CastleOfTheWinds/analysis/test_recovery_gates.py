@@ -2296,6 +2296,36 @@ class ValidationBudgetTest(unittest.TestCase):
             self.assertEqual(result['outcomes'][-1]['reason'], validate_recovery.FROZEN_RESERVATION_SKIP_REASON)
         self.assertEqual(events, ['start-private-driver', 'a', 'join-private-driver'])
 
+    def test_native_failures_and_subtest_errors_survive_aggregate_reporting(self):
+        import time
+        class Cases(unittest.TestCase):
+            def test_failure(self): self.fail('plain failure')
+            def test_error(self): raise RuntimeError('plain error')
+            def test_subtests(self):
+                with self.subTest(branch='failure'): self.fail('subtest failure')
+                with self.subTest(branch='error'): raise RuntimeError('subtest error')
+        cases = [Cases(name) for name in ('test_failure', 'test_error', 'test_subtests')]
+        ids = [case.id() for case in cases]
+        with tempfile.TemporaryDirectory() as directory:
+            directory = Path(directory)
+            selection, report, log = directory / 'ids.json', directory / 'report.json', directory / 'worker.log'
+            selection.write_text(json.dumps(ids)); log.write_text('')
+            with patch.object(validate_recovery, 'native_cases', return_value=cases), patch('sys.stderr', new_callable=io.StringIO):
+                self.assertEqual(validate_recovery.native_worker(selection, report), 1)
+            recorded = json.loads(report.read_text())
+            self.assertEqual(recorded['executedIds'], ids)
+            self.assertEqual([row['id'] for row in recorded['outcomes']], ids)
+            self.assertEqual([row['status'] for row in recorded['outcomes']], ['failed', 'error', 'error'])
+            self.assertEqual([row['status'] for row in recorded['outcomes'][-1]['subtests']], ['failed', 'error'])
+            self.assertEqual(len(recorded['failures']), 2); self.assertEqual(len(recorded['errors']), 2)
+            job = dict(name='native', kind='native', ids=ids, env={}, command=['fake'], report=report)
+            completed = dict(exitCode=1, elapsedSeconds=0, timedOut=False, log=str(log))
+            with patch.object(validate_recovery, 'run_command', return_value=completed), patch('sys.stdout', new_callable=io.StringIO):
+                aggregate = validate_recovery.run_jobs([job], time.monotonic() + 10, directory)[0]
+            self.assertEqual(aggregate['exitCode'], 1)
+            for field in ('outcomes', 'failures', 'errors'):
+                self.assertEqual(aggregate[field], recorded[field])
+
     def test_unexpected_native_skip_fails_and_preserves_worker_report(self):
         class Skipped(unittest.TestCase):
             @unittest.skip('unavailable dependency')

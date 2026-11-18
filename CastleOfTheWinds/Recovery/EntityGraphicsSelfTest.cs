@@ -1,5 +1,6 @@
 using System.Text.Json;
 using CastleOfTheWinds.Game;
+using CastleOfTheWinds.Runtime;
 
 namespace CastleOfTheWinds.Recovery;
 
@@ -7,6 +8,15 @@ public static class EntityGraphicsSelfTest
 {
     public static void Run(NeImage[] games)
     {
+        var offView = new byte[65536];
+        ItemStore.Put(offView,0x4dde,63); ItemStore.Put(offView,0x3cf6,63);
+        ItemStore.Put(offView,0x4942,1); // Even reveal mode follows1268 before returning true.
+        if (EntityGraphicsRules.IsVisible(offView,new(5,255),255,new byte[256]))
+            throw new InvalidDataException("Unplaced off-viewport actor bypassed native1268.");
+        bool invalidMapMode = false;
+        try { EntityGraphicsRules.IsVisible(offView,new(5,255),255,new byte[256],true); }
+        catch (ArgumentOutOfRangeException) { invalidMapMode=true; }
+        if (!invalidMapMode) throw new InvalidDataException("Map-mode out-of-allocation actor did not retain validation.");
         string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..", "CastleOfTheWinds/evidence/ghidra/entity-graphics-episode-1.json"));
         using var oracle = JsonDocument.Parse(File.ReadAllText(path));
         byte[] data = new byte[65536], code = games[0].Data(games[0].Segments[18]), graphics = games[0].Data(games[0].Segments[20]);

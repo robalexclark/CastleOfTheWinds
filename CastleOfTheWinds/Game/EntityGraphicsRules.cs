@@ -6,9 +6,10 @@ public static class EntityGraphicsRules
     public static bool IsVisible(byte[] data, MapPosition target, byte displayRange, byte[] definitions, bool mapMode = false)
     {
         if (data.Length != 65536 || definitions.Length != 256) throw new ArgumentException("Expected original world and terrain definitions.");
-        if (target.X is < 0 or > 63 || target.Y is < 0 or > 63) throw new ArgumentOutOfRangeException(nameof(target));
         ushort Word(int offset) => (ushort)(data[offset] | data[offset + 1] << 8);
         if (!mapMode && (target.X < Word(0x3d84) || target.X > Word(0x4dde) || target.Y < Word(0x4be8) || target.Y > Word(0x3cf6))) return false;
+        // Native1628 calls1268 before any map access; unplaced actors can retain byte255 coordinates.
+        if (target.X is < 0 or > 63 || target.Y is < 0 or > 63) throw new ArgumentOutOfRangeException(nameof(target));
         if (Word(0x4942) != 0) return true;
         MapPosition player = new(data[0x4d1d], data[0x4d1c]);
         int distance = Math.Max(Math.Abs(target.X - player.X), Math.Abs(target.Y - player.Y));

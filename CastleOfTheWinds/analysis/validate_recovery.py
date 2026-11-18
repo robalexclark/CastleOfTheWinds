@@ -59,25 +59,46 @@ def native_worker(selection, report_path):
     require_exact_ids(requested, requested, 'native selection')
     if not requested or set(requested) - cases.keys():
         raise ValueError('Native selection contains no tests or unknown test IDs')
-    executed, outcomes = [], []
+    executed, outcomes_by_id = [], {}
 
     class Result(unittest.TextTestResult):
+        def outcome(self, test, status):
+            row = outcomes_by_id.setdefault(test.id(), dict(id=test.id(), status=status))
+            if row['status'] not in ('failed', 'error') or status == 'error':
+                row['status'] = status
+            return row
+
         def startTest(self, test):
             executed.append(test.id())
             super().startTest(test)
 
         def addSuccess(self, test):
-            outcomes.append(dict(id=test.id(), status='passed'))
+            self.outcome(test, 'passed')
             super().addSuccess(test)
 
         def addSkip(self, test, reason):
-            outcomes.append(dict(id=test.id(), status='skipped', reason=reason))
+            self.outcome(test, 'skipped')['reason'] = reason
             super().addSkip(test, reason)
+
+        def addFailure(self, test, err):
+            self.outcome(test, 'failed')
+            super().addFailure(test, err)
+
+        def addError(self, test, err):
+            self.outcome(test, 'error')
+            super().addError(test, err)
+
+        def addSubTest(self, test, subtest, err):
+            if err is not None:
+                status = 'failed' if issubclass(err[0], test.failureException) else 'error'
+                self.outcome(test, status).setdefault('subtests', []).append(dict(id=subtest.id(), status=status))
+            super().addSubTest(test, subtest, err)
 
     # Each worker owns one unittest class lifecycle and its private managed stdio driver.
     started = time.monotonic()
     result = unittest.TextTestRunner(verbosity=2, resultclass=Result).run(
         unittest.TestSuite(cases[name] for name in requested))
+    outcomes = list(outcomes_by_id.values())
     unexpected_skips = unexpected_native_skips(outcomes, os.environ)
     report = dict(expectedIds=requested, executedIds=executed, outcomes=outcomes,
                   elapsedSeconds=round(time.monotonic() - started, 3),
@@ -233,6 +254,8 @@ def run_jobs(jobs, deadline, directory):
                 report = json.loads(job['report'].read_text())
                 result['executedIds'] = report['executedIds']
                 result['outcomes'] = report['outcomes']
+                result['failures'] = report.get('failures', [])
+                result['errors'] = report.get('errors', [])
                 if unexpected_native_skips(report['outcomes'], job['env']):
                     raise ValueError('Unexpected native skip: ' + json.dumps(report['outcomes']))
                 require_exact_ids(job['ids'], report['expectedIds'], job['name'] + ' worker manifest')
