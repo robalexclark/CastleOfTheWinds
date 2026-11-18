@@ -8111,7 +8111,7 @@
         "1000:0d30 phase-specific non-normal synchronous window dispatch: phase4/5 ->1008:18b8 or phase4/6 ->1008:1b94 and death-tail1008:35b8; phase2 default-window and phase7 painter. Failed/uninitialized native1058:1e92 compatible-DC acquisition remain unrecovered contexts."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "working-tree",
+      "lastVerifiedCommit": "03ca909e67bdfb1c62b88db72002ed1695db92a0",
       "knownDivergences": [
         "Normal phase1 scrolling Run uses a persistent host dirty region established FULL by original startup/load invalidations. Move and Scene share the same semantic paint boundary; Scene in other phases projects read-only and retains dirty. Unknown host, non-normal synchronous painter and uninitialized raw DC resources refuse explicitly and atomically. No viewport is expanded to avoid painting.",
         "Recovered10a0:03aa dirty known-map tile pass and1106 complete registered actor pass preserve actual map-actor identity, visible seen OR, invisible seen clear and post-EndPaint tile invalidation. Native whole repeated-scroll Run then subsequent1418 AI matches actor state, regions, messages and ordered RNG; XP pause/resume is independently compared. This is finite development evidence, not held-out/general promotion.",
