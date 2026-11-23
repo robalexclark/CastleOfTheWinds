@@ -1,0 +1,88 @@
+{
+  "schemaVersion": 1,
+  "episode": 1,
+  "operation": "1000:0ab7 ->1038:04a4 retained-action repeat tail ->1058:0ff6",
+  "reservedBeforeImplementation": "d98ddbff",
+  "status": "reserved-not-run",
+  "source": "evidence/ghidra/default-creature-scheduler-episode-1.json.gz",
+  "heldOutCases": [
+    {
+      "id": "item-repeat-1",
+      "traceIndex": 1,
+      "action": 43,
+      "repeat": 1,
+      "firstStep": 1
+    },
+    {
+      "id": "item-repeat-2",
+      "traceIndex": 3,
+      "action": 44,
+      "repeat": 1,
+      "firstStep": 1
+    },
+    {
+      "id": "item-repeat-3",
+      "traceIndex": 7,
+      "action": 45,
+      "repeat": 1,
+      "firstStep": 1
+    },
+    {
+      "id": "item-repeat-4",
+      "traceIndex": 9,
+      "action": 46,
+      "repeat": 1,
+      "firstStep": 1
+    },
+    {
+      "id": "item-repeat-5",
+      "traceIndex": 11,
+      "action": 47,
+      "repeat": 1,
+      "firstStep": 1
+    },
+    {
+      "id": "item-repeat-6",
+      "traceIndex": 13,
+      "action": 48,
+      "repeat": 1,
+      "firstStep": 1
+    },
+    {
+      "id": "item-repeat-7",
+      "traceIndex": 15,
+      "action": 49,
+      "repeat": 1,
+      "firstStep": 1
+    },
+    {
+      "id": "item-repeat-8",
+      "traceIndex": 17,
+      "action": 50,
+      "repeat": 1,
+      "firstStep": 1
+    }
+  ],
+  "preparation": "Clone the named unchanged before-state. Native factory kind1/subtype0/mode64/depth3 attachToBag, then native transfer to hand. Set DS00b6=0, DS032c=action, DS0330=repeat, DS0332=firstStep. Execute whole item-use-command selection7. Preserve all other state, RNG, actors and inventory. No replacement source or seed. Compare death as a valid outcome. Any preparation/runtime limitation stays named on that case.",
+  "developmentBranches": [
+    "nearby actor stop retains current action for one more dispatch",
+    "wall/corner/corridor termination",
+    "queued delayed time after repeated action",
+    "zero repeat normal tail",
+    "first-step flags and queued movement aliases",
+    "level-up choice pause and resumption without duplicate action",
+    "death",
+    "whole-command atomic refusal for genuinely missing queued operation",
+    "paint-host state and ordered RNG",
+    "public HTTP and fresh-process persistence"
+  ],
+  "comparison": [
+    "all gameplay DS",
+    "logical records and allocator",
+    "messages and ordered RNG",
+    "repeat/first-step/queued globals",
+    "pending level-up choice and resume",
+    "paint-host state"
+  ],
+  "policy": "Run held-out only after development implementation passes. Retain all outcomes and inputs; no seed rotation, fixture generation or frozen12 replay. These are prepared-state command comparisons, not campaign completion."
+}
