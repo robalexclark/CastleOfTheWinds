@@ -718,6 +718,48 @@ def running_command(base, prepared_save, experience_save):
 
 
 
+def compound_charged(base, prepared_save):
+    import campaign_route_rules as rules
+    compare=public_step_comparator()['_compare_public_step']
+    loaded=request(base,'/api/games/load',prepared_save,'application/octet-stream')
+    prefix='/api/games/'+loaded['id'];initial=loaded['state']
+    source=next(slot for slot in initial['equipment'] if slot['slot']==7)['handle']
+    def probe():
+        exported=request(base,'/__dev/games/'+loaded['id']+'/step-state')
+        return rules.AnimationClockState(exported['state'],exported['animationClockTrace'],loaded['id'],exported['paintHost'])
+    before=probe();original=bytes.fromhex(before['records'][str(source)])
+    completed=request(base,prefix+'/items/use',{'selectionIndex':7})
+    pending=bytes.fromhex(probe()['records'][str(source)])
+    assert completed['casting']['phase']=='animation' and completed['clock']==initial['clock']
+    assert completed['health']==initial['health'] and struct.unpack_from('<H',pending,14)[0]==7
+    assert pending[2:6]!=original[2:6] and pending[10]==0x33
+    for _ in range(512):
+        frame=completed.get('casting')
+        if not frame or frame['phase']!='animation':break
+        time.sleep(1/60)
+        completed=request(base,prefix+'/spells/frame',{'castId':frame['id'],'sequence':frame['sequence']})
+    else:raise AssertionError('Compound charged animation did not complete')
+    after=probe()
+    compare('item-use-command',dict(selectionIndex=7),before,expected_state=after,
+            expected_messages=completed['message'].splitlines())
+    item=bytes.fromhex(after['records'][str(source)])
+    assert item[10]==0x33 and struct.unpack_from('<H',item,14)[0]==7
+    assert item[2:6]!=original[2:6] and completed['health']==21
+    assert completed['clock']==initial['clock']+100 and completed['casting'] is None
+    saved=request(base,prefix+'/save',binary_response=True)
+    process,fresh_base=start_server()
+    try:
+        restored=request(fresh_base,'/api/games/load',saved,'application/octet-stream')
+        for field in ('area','clock','health','mana','level','x','y'):
+            assert restored['state'][field]==completed[field],field
+        fresh=request(fresh_base,'/__dev/games/'+restored['id']+'/step-state')['state']
+        final_source=next(slot for slot in restored['state']['equipment'] if slot['slot']==7)['handle']
+        assert bytes.fromhex(fresh['records'][str(final_source)])==item
+    finally:stop_server(process)
+    return dict(preparedComponent=True,nativeManagedPublicMatched=True,descriptorCount=3,
+                chargeDebitedBeforeEffects=True,freshProcessSaveLoad=True,campaignComplete=False)
+
+
 def ordered_gain_level(base, prepared_save):
     import campaign_route_rules as rules
     namespace=public_step_comparator();compare=namespace['_compare_public_step']
@@ -1142,6 +1184,7 @@ def main():
         learned_curse = learned_remove_curse(base, args.prepared_save.with_name('learned-remove-curse.sav').read_bytes(), args.prepared_save.with_name('learned-remove-curse-empty.sav').read_bytes())
         remove_curse = ordered_remove_curse(base, args.prepared_save.with_name('ordered-remove-curse.sav').read_bytes())
         identify = ordered_identify(base, args.prepared_save.with_name('ordered-identify.sav').read_bytes())
+        charged = compound_charged(base, args.prepared_save.with_name('compound-charged.sav').read_bytes())
         gain_level = ordered_gain_level(base, args.prepared_save.with_name('ordered-gain-level.sav').read_bytes())
         quantities = quantity_selection(base, args.prepared_save.with_name('quantity-selection.sav').read_bytes())
         item_requests = original_item_requests(base, args.prepared_save.read_bytes())
@@ -1160,6 +1203,7 @@ def main():
             'quantitySelection': quantities,
             'orderedIdentify': identify,
             'orderedGainLevel': gain_level,
+            'compoundCharged': charged,
             'orderedRemoveCurse': remove_curse,
             'learnedRemoveCurse': learned_curse,
             'learnedRemoveCurseLevelChoice': learned_curse_xp,

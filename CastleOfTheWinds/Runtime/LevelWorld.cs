@@ -466,7 +466,7 @@ internal sealed partial class LevelWorld
         ushort depth = Word(0x3d88 + Word(0x96) * 36);
         SpawnSummonedCreature(point, templates[0], 0, depth, ref random);
     }
-    string? SummonCreatureEffect(TimedEffect effect)
+    internal string? SummonCreatureEffect(TimedEffect effect)
     {
         uint random = ItemStore.Read32(Data, 0x4eb2);
         MapPosition? point = FindFountainSummonPoint(ref random);
@@ -997,26 +997,11 @@ internal sealed partial class LevelWorld
                     throw new NotSupportedException("Create Traps initial full object table depends on unrecovered native stack provenance."); // recovery-guard: e1-spell-dispatch
             }
     }
-    internal string ApplyChargedImmediateEffect(ushort kind, ushort parameter)
+    internal string ApplyCreateTrapsItem()
     {
         combatMessages = [];
-        if (kind == 105 && parameter == 32)
-        {
-            RequireCreateTraps(); CreateAdjacentTraps();
-            string message = string.Join("\r\n", combatMessages); combatMessages = []; return message;
-        }
-        if (kind is 124 or 125)
-            return SummonCreatureEffect(new(0, kind, kind == 124 ? ushort.MaxValue : (ushort)0,
-                kind == 124 ? ushort.MaxValue : (ushort)0, kind == 124 ? ushort.MaxValue : (ushort)0)) ?? "";
-        if (kind == 105 && parameter == 26)
-        {
-            if (!PlayerCarries(9, 8)) RequireRuneReturnDestination(RuneReturnDestination());
-            uint random = ItemStore.Read32(Data, 0x4eb2);
-            ushort notice = ApplyRuneOfReturnEffect(ref random);
-            ItemStore.Put32(Data, 0x4eb2, random);
-            return OriginalTextRecovery.Read(image, notice);
-        }
-        throw new ArgumentOutOfRangeException(nameof(kind));
+        RequireCreateTraps(); CreateAdjacentTraps();
+        string message = string.Join("\r\n", combatMessages); combatMessages = []; return message;
     }
     void CreateAdjacentTraps()
     {

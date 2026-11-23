@@ -53,13 +53,19 @@ public static class ChargedItemUseSelfTest
                 byte knowledgeBefore = session.Data[knowledgeOffset];
                 uint clockBefore = before.Clock;
                 bool detection = use.GetProperty("animationCalls").GetArrayLength() != 0;
+                // Capture pins B6=0; test ring UI separately, keeping the original point-animation setting.
+                ItemStore.Put(session.Data, 0xb6, detection ? (ushort)1 : (ushort)0);
                 OpeningSnapshot result;
                 if (detection)
                 {
                     var started = session.UseBagComposition(handle); OpeningSnapshot final = started;
-                    if (started.Casting is not { SpellIndex: 1, Phase: "animation", Sequence: 0 } || started.Clock != clockBefore ||
-                        !session.ItemRecords[handle].SequenceEqual(expectedBefore) || session.Data[knowledgeOffset] != knowledgeBefore)
-                        throw new InvalidDataException($"Charged detection kind{kind} subtype{subtype} did not wait for its native ring.");
+                    int producer = BinaryPrimitives.ReadUInt16LittleEndian(definitions.AsSpan((kind == 3 ? 0x22d1 : 0x1f77) + subtype * 14 + 2));
+                    int animationSpell = producer == 9 ? 9 : 1;
+                    // Native1522/2c00 debits before2096;1956 knowledge and action time follow it.
+                    byte[] debited = Convert.FromHexString(use.GetProperty("itemAfterHex").GetString()!);
+                    if (started.Casting is not { Phase: "animation", Sequence: 0 } initialFrame || initialFrame.SpellIndex != animationSpell || started.Clock != clockBefore ||
+                        !session.ItemRecords[handle].SequenceEqual(debited) || session.Data[knowledgeOffset] != knowledgeBefore || ItemStore.Word(session.Data, 0x4c28) != handle)
+                        throw new InvalidDataException($"Charged detection kind{kind} subtype{subtype} did not retain its native pre-animation debit.");
                     for (int sequence = 0; sequence < 12; sequence++)
                     {
                         var frame = session.SnapshotBagComposition().Casting!;
@@ -110,6 +116,7 @@ public static class ChargedItemUseSelfTest
             "0521cffd4204a219594f063b7ac471d52b7ce3759fbce79a570d15c611196d74", "2bfa42e9385834b41b40530a05f776a8a6f37e33eafd6a22e27935682d00b651", 10, 16, "Lightning Bolt");
         CheckUnsupportedChargedItems(games[0], definitions);
         CheckChargedSaveReload(games[0], definitions);
+        CheckCompoundChargedSave(games[0], definitions);
         CheckLateRefusalRetry(games[0], definitions);
         Console.WriteLine($"PASS explicit bag-component charged item use: {count} native uses cover empty wands, Detect Objects/Monsters/Traps, 40/60/100% healing, one- and two-charge wand/staff records, per-charge price reduction, kind3/4 knowledge bytes, zero-charge dead-wand mutation, elapsed time and detection RNG/maps.");
     }
@@ -336,16 +343,17 @@ public static class ChargedItemUseSelfTest
             OpeningSnapshot Finish(OpeningGameSession session, CastingView pending) => identify
                 ? session.SelectIdentifyItem(pending.Id, null) : session.AdvanceCast(pending.Id, pending.Sequence);
             var attempt = Create(false);
+            string before = JsonSerializer.Serialize(TurnStepDriver.ExportState(attempt.Session));
             OpeningSnapshot prepared = Prepare(attempt.Session, attempt.Handle);
             CastingView pending = prepared.Casting ?? throw new InvalidDataException("Charged retry test did not reach its suspended UI stage.");
-            string before = JsonSerializer.Serialize(TurnStepDriver.ExportState(attempt.Session));
             bool refused = false;
             try { Finish(attempt.Session, pending); }
             catch (NotSupportedException error) when (error.Message == "Rune of Return selected a floor without a resolved cache payload.") { refused = true; }
-            if (!refused || JsonSerializer.Serialize(TurnStepDriver.ExportState(attempt.Session)) != before || attempt.Session.SnapshotBagComposition().Casting != pending)
-                throw new InvalidDataException("Late charged action refusal did not restore the pending frame, heap and RNG.");
+            if (!refused || JsonSerializer.Serialize(TurnStepDriver.ExportState(attempt.Session)) != before || attempt.Session.SnapshotBagComposition().Casting is not null)
+                throw new InvalidDataException("Late charged action refusal did not restore the whole command, heap and RNG.");
             attempt.Session.RestoreStepCachePayloads(memory, disk, 0x4008);
-            Finish(attempt.Session, pending);
+            var retry = Prepare(attempt.Session, attempt.Handle);
+            Finish(attempt.Session, retry.Casting!);
             if (ItemStore.Word(attempt.Session.ItemRecords[attempt.Handle], 14) != attempt.Charges - 4)
                 throw new InvalidDataException("Retrying a refused charged action skipped or repeated its charge debit.");
             var control = Create(true);
@@ -354,8 +362,44 @@ public static class ChargedItemUseSelfTest
             if (JsonSerializer.Serialize(TurnStepDriver.ExportState(attempt.Session)) != JsonSerializer.Serialize(TurnStepDriver.ExportState(control.Session)))
                 throw new InvalidDataException("Charged refusal/retry differs from the uninterrupted control state.");
         }
-        Console.WriteLine("PASS charged detection and Identify late Rune refusal -> cache restoration -> same-frame retry matches uninterrupted control.");
+        Console.WriteLine("PASS charged detection and Identify late Rune refusal -> cache restoration -> whole-command retry matches uninterrupted control.");
     }
+    static void CheckCompoundChargedSave(NeImage image, byte[] definitions)
+    {
+        uint random = 0;
+        byte[] item = ChargedItemFactoryRules.Create(new(64, 2, 3, 3), definitions, ref random);
+        Array.Resize(ref item, 42); item.AsSpan(12).Clear();
+        item[8] = 0x64; item[9] = 3; item[10] = 0x33;
+        ItemStore.Put32(item, 2, 1); ItemStore.Put(item, 14, 11);
+        ItemStore.Put(item, 22, 0x1000);
+        ItemStore.Put(item, 32, 0x1064); ItemStore.Put(item, 36, 20); ItemStore.Put(item, 38, 8);
+        var clock = new OpeningCastingSelfTest.CastingClock();
+        var session = new OpeningGameSession(image, [45,45,45,45], timeProvider: clock);
+        ushort handle = AttachItem(session, image, item);
+        session.TransferItem(handle, "hand"); ItemStore.Put(session.Data, 0xb6, 0);
+        ItemStore.Put(session.Data, 0x4cfc, 1); ItemStore.Put(session.Data, 0x4cfe, 100);
+        byte[] save = session.EncodeApplicationSave();
+        string? path = Environment.GetEnvironmentVariable("COTW_PREPARED_ENDING_SAVE_PATH");
+        if (!string.IsNullOrWhiteSpace(path))
+            File.WriteAllBytes(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(path))!, "compound-charged.sav"), save);
+        var restored = OpeningGameSession.RestoreApplicationSave(image, save, timeProvider: clock);
+        ushort source = restored.Snapshot().Equipment.Single(slot => slot.Slot == 7).Handle;
+        var used = restored.UseSelection(7);
+        for (int frame = 0; used.Casting is { Phase: "animation" } pending && frame < 64; frame++)
+        {
+            clock.Advance(TimeSpan.FromMilliseconds(140));
+            used = restored.AdvanceCast(pending.Id, pending.Sequence);
+        }
+        byte[] after = restored.ItemRecords[source];
+        uint debit = BinaryPrimitives.ReadUInt32LittleEndian(definitions.AsSpan(0x22d9 + 2 * 14));
+        if (used.Health != 21 || ItemStore.Word(after, 14) != 7 || ItemStore.Read32(after, 2) != unchecked(1u - debit))
+            throw new InvalidDataException("Compound charged save lost ordered healing or table debit.");
+        var final = OpeningGameSession.RestoreApplicationSave(image, restored.EncodeApplicationSave(), timeProvider: clock);
+        ushort finalSource = final.Snapshot().Equipment.Single(slot => slot.Slot == 7).Handle;
+        if (!final.ItemRecords[finalSource].SequenceEqual(after))
+            throw new InvalidDataException("Compound charged save round-trip changed live descriptors.");
+    }
+
     static void CheckChargedSaveReload(NeImage image, byte[] definitions)
     {
         foreach (var (kind, subtype) in new[] { ((ushort)3, (ushort)0), ((ushort)4, (ushort)0), ((ushort)3, (ushort)1), ((ushort)4, (ushort)2) })
@@ -407,7 +451,7 @@ public static class ChargedItemUseSelfTest
         {
             byte[] changed = supported.ToArray(); mutate(changed);
             if (!ChargedItemUseRules.TryRead(changed, definitions, out _)) continue;
-            throw new InvalidDataException("An unsupported-or-invalid charged descriptor profile was admitted.");
+            throw new InvalidDataException("An altered descriptor unexpectedly matched the factory-profile reader.");
         }
         byte[] repriced = supported.ToArray(); repriced[2]++;
         if (!ChargedItemUseRules.IsSupported(repriced, definitions))
@@ -415,16 +459,23 @@ public static class ChargedItemUseSelfTest
         byte[] repricedCharge = supported.ToArray(); repricedCharge[14] += 4;
         if (!ChargedItemUseRules.IsSupported(repricedCharge, definitions))
             throw new InvalidDataException("A native-valid charge/price divergence was rejected.");
-        var guarded = new OpeningGameSession(image, [45, 45, 45, 45]); byte[] unsupported = supported.ToArray(); unsupported[26] ^= 1;
-        // This alternate argument is native-valid; its composition remains outside the recovered family.
+        var alternate = new OpeningGameSession(image, [45, 45, 45, 45]); byte[] recovered = supported.ToArray(); recovered[26] = 0;
+        ItemStore.Put(alternate.Data, 0xb6, 0);
+        ushort recoveredHandle = AttachItem(alternate, image, recovered);
+        ushort initialCharge = ItemStore.Word(recovered, 14);
+        if (!alternate.SnapshotBagComposition().Bag.Single(entry => entry.Handle == recoveredHandle).CanUse ||
+            alternate.UseBagComposition(recoveredHandle).Casting is not null || ItemStore.Word(alternate.ItemRecords[recoveredHandle], 14) != initialCharge - 4)
+            throw new InvalidDataException("The recovered non-factory charged producer was not executed.");
+        var guarded = new OpeningGameSession(image, [45, 45, 45, 45]); byte[] unsupported = supported.ToArray(); unsupported[26] = 25;
+        ItemStore.Put(guarded.Data, 0xb6, 0);
         ushort unsupportedHandle = AttachItem(guarded, image, unsupported);
-        if (guarded.SnapshotBagComposition().Bag.Single(entry => entry.Handle == unsupportedHandle).CanUse)
-            throw new InvalidDataException("An unrecovered charged descriptor family was offered as usable.");
+        if (!guarded.SnapshotBagComposition().Bag.Single(entry => entry.Handle == unsupportedHandle).CanUse)
+            throw new InvalidDataException("Charged use availability reverted to factory-profile recognition.");
         byte[] guardedData = guarded.Data.ToArray();
         var guardedRecords = guarded.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
         bool refusedUnsupported = false;
         try { guarded.UseBagComposition(unsupportedHandle); }
-        catch (NotSupportedException error) when (error.Message == "This item-use effect is still being reconstructed.") { refusedUnsupported = true; }
+        catch (NotSupportedException error) when (error.Message.Contains("producer25", StringComparison.Ordinal)) { refusedUnsupported = true; }
         if (!refusedUnsupported || !guarded.Data.SequenceEqual(guardedData) || guarded.ItemRecords.Count != guardedRecords.Count ||
             guardedRecords.Any(pair => !guarded.ItemRecords.TryGetValue(pair.Key, out var raw) || !raw.SequenceEqual(pair.Value)))
             throw new InvalidDataException("Unrecovered charged descriptor composition did not refuse before mutation.");

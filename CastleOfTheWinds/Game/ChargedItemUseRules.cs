@@ -15,7 +15,20 @@ public readonly record struct ChargedItemUse(ushort EffectKind, ushort EffectPar
 
 public static class ChargedItemUseRules
 {
-    // Episode I 1068:1522 charged-item arm; factory records are 1068:07c2 mode64.
+    // Native1070:2c00: only wands/staffs debit their table price; SUB/SBB wraps.
+    public static void DebitValue(Span<byte> item, ReadOnlySpan<byte> definitions)
+    {
+        if (item.Length < 10) throw new ArgumentException("Expected an item record.", nameof(item));
+        if (item[0] is not (3 or 4)) return;
+        int count = item[0] == 3 ? 20 : 7;
+        if (item[1] >= count) throw new ArgumentException("Invalid charged-item subtype.", nameof(item));
+        int offset = (item[0] == 3 ? 0x22d9 : 0x1f7f) + item[1] * 14;
+        uint value = BinaryPrimitives.ReadUInt32LittleEndian(item[2..]);
+        uint debit = BinaryPrimitives.ReadUInt32LittleEndian(definitions[offset..]);
+        BinaryPrimitives.WriteUInt32LittleEndian(item[2..], unchecked(value - debit));
+    }
+
+    // Factory-layout reader retained for recovery diagnostics; runtime use walks live descriptors.
     public static bool TryRead(ReadOnlySpan<byte> item, ReadOnlySpan<byte> definitions, out ChargedItemUse use)
     {
         use = default;

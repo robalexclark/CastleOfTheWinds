@@ -1954,6 +1954,171 @@ class TurnDriverTest(unittest.TestCase):
                         state['records'][str(handle)]=item.hex()
                         self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
 
+    def test_reserved_charged_property_descriptors_match_native(self):
+        protocol=json.loads((ROOT/'analysis/recovery/episode-1-charged-ordered-protocol.json').read_text())
+        for case in protocol['heldOutCases']:
+            with self.subTest(case=case['id']):
+                source=json.loads(json.dumps(self.traces[5]['before']))
+                made=step(dict(operation='item-factory',state=source,input=dict(kind=case['kind'],subtype=case['subtype'],mode=64,depth=3,attachToBag=True)))
+                handle=made['result']
+                state=step(dict(operation='inventory-transfer',state=made['state'],input=dict(handle=handle,destination='hand')))['state']
+                count=case['count'];item=bytearray.fromhex(state['records'][str(handle)])[:12]+bytearray(max(10,count*10))
+                item[8]=case['flags8'];item[9]=case['flags9'];item[10]=(count<<4)|count
+                struct.pack_into('<I',item,2,case['value']);struct.pack_into('<H',item,14,case['packedCharge'])
+                for index in range(1,count):struct.pack_into('<5H',item,12+index*10,0x1000,0,0,0,0)
+                if count>1:struct.pack_into('<5H',item,12+(count-1)*10,0x1064,0,20,8,0)
+                state['records'][str(handle)]=item.hex()
+                self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7,animationClockCentiseconds=list(range(0,102400,100)))))
+
+    def test_charged_original_callbacks_with_animation_modes(self):
+        for kind,subtype in ((3,3),(3,4),(3,5),(4,1),(4,5),(4,6)):
+            original,handle=self.inventory_transfer_state(kind,subtype)
+            original=step(dict(operation='inventory-transfer',state=original,input=dict(handle=handle,destination='hand')))['state']
+            for animation in (0,1):
+                with self.subTest(kind=kind,subtype=subtype,animation=animation):
+                    state=json.loads(json.dumps(original));data=bytearray.fromhex(state['data']);struct.pack_into('<H',data,0xb6,animation)
+                    struct.pack_into('<HH',data,0x4cfc,40,100);state['data']=data.hex()
+                    self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7,animationClockCentiseconds=list(range(0,102400,100)))))
+
+    def test_compound_charged_item_live_descriptors_match_native(self):
+        for kind,subtype in ((3,1),(4,1)):
+            original,handle=self.inventory_transfer_state(kind,subtype)
+            original=step(dict(operation='inventory-transfer',state=original,input=dict(handle=handle,destination='hand')))['state']
+            for count in (1,3,15):
+                for consumed in (False,True):
+                    with self.subTest(kind=kind,count=count,consumed=consumed):
+                        state=json.loads(json.dumps(original));data=bytearray.fromhex(state['data']);struct.pack_into('<H',data,0xb6,0);struct.pack_into('<HH',data,0x4cfc,40,100)
+                        capacity=max(count,4);item=bytearray.fromhex(state['records'][str(handle)])[:12]+bytearray([0xa5]*(capacity*10))
+                        item[8]=0x74 if consumed else 0x64;item[9]=3;item[10]=(capacity<<4)|count;struct.pack_into('<I',item,2,1)
+                        for index in range(count):struct.pack_into('<5H',item,12+index*10,0 if index==0 else 0x1000,15 if index==0 else 0,0,0,0)
+                        if count>1:struct.pack_into('<5H',item,12+(count-1)*10,0x1064,0,20,8,0)
+                        state['data']=data.hex();state['records'][str(handle)]=item.hex()
+                        native,_=self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
+                        self.assertEqual(str(handle) not in native['state']['records'],consumed)
+
+    def test_charged_ordered_animation_options_match_actual_native(self):
+        for kind,subtype in ((3,3),(3,4),(3,5),(4,1),(4,5),(4,6)):
+            original,handle=self.inventory_transfer_state(kind,subtype)
+            original=step(dict(operation='inventory-transfer',state=original,input=dict(handle=handle,destination='hand')))['state']
+            for enabled in (0,1):
+                with self.subTest(kind=kind,subtype=subtype,animation=enabled):
+                    state=json.loads(json.dumps(original));data=bytearray.fromhex(state['data'])
+                    struct.pack_into('<H',data,0xb6,enabled);struct.pack_into('<HH',data,0x4cfc,10,100);state['data']=data.hex()
+                    self.compare(dict(operation='item-use-command',state=state,paintContext=dict(clientRect=[0,0,2048,2048],dirtyRects=[]),input=dict(selectionIndex=7,animationClockCentiseconds=list(range(0,102400,100)))))
+
+    def test_compound_charged_source_selector_sees_debit_and_resumes_live(self):
+        for kind in (3,4):
+            original,handle,template=self.ordered_identify_state(kind,1)
+            for choice in ('pending','cancel','source'):
+                with self.subTest(kind=kind,choice=choice):
+                    state=json.loads(json.dumps(original));raw=bytearray(template[:12])+bytearray(30)
+                    raw[8]=0x64;raw[9]=2;raw[10]=0x33
+                    struct.pack_into('<5H',raw,12,0,11,0,0,0)
+                    struct.pack_into('<5H',raw,22,0x1069,0,10,0,0)
+                    struct.pack_into('<5H',raw,32,0x1064,0,20,8,0)
+                    state['records'][str(handle)]=raw.hex();inputs=dict(selectionIndex=7)
+                    if choice=='cancel':inputs['cancelIdentify']=True
+                    elif choice=='source':inputs['identifyIndex']=0
+                    native,_=self.compare(dict(operation='item-use-command',state=state,input=inputs))
+                    after=bytes.fromhex(native['state']['records'][str(handle)])
+                    self.assertEqual(struct.unpack_from('<H',after,14)[0],7)
+                    if choice=='pending':
+                        self.assertEqual(bytes.fromhex(native['state']['data'])[0x3cfa:0x3cfe],bytes.fromhex(state['data'])[0x3cfa:0x3cfe])
+                        self.assertEqual(struct.unpack_from('<H',bytes.fromhex(native['state']['data']),0x4c28)[0],handle)
+                    if choice=='source':self.assertEqual(after[9]&1,1)
+
+    def test_compound_charged_missing_later_operation_restores_charge_value_and_state(self):
+        for earlier in (0x1064,0x107e):
+            state,handle=self.inventory_transfer_state(3,1)
+            state=step(dict(operation='inventory-transfer',state=state,input=dict(handle=handle,destination='hand')))['state']
+            data=bytearray.fromhex(state['data']);struct.pack_into('<H',data,0xb6,0);struct.pack_into('<HH',data,0x4cfc,10,100)
+            raw=bytearray.fromhex(state['records'][str(handle)])[:12]+bytearray(30);raw[8]=0x64;raw[10]=0x33
+            struct.pack_into('<5H',raw,12,0,8,0,0,0);struct.pack_into('<5H',raw,22,earlier,0,20,8,0);struct.pack_into('<5H',raw,32,0x1069,0,25,0,0)
+            state=dict(state,data=data.hex(),records=dict(state['records'],**{str(handle):raw.hex()}))
+            refused=self.managed_step(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
+            self.assertIn('producer25',refused['unsupported'])
+            for field in ('data','records','nextHandle'):self.assertEqual(refused['state'][field],state[field],field)
+            # Absent versus explicitly empty cache arenas encode the same driver state.
+            empty=dict(memory={},disk={})
+            self.assertEqual(refused['state'].get('levelCaches') or empty,state.get('levelCaches') or empty)
+            self.assertEqual(refused['randomDraws'],[]);self.assertEqual(refused['messages'],[]);self.assertEqual(refused['evidenceReads'],[])
+
+    def test_charged_descriptors_use_producer_properties_not_factory_subtype(self):
+        for kind in (3,4):
+            original,handle=self.inventory_transfer_state(kind,1)
+            original=step(dict(operation='inventory-transfer',state=original,input=dict(handle=handle,destination='hand')))['state']
+            for producer in (0,4,5,12,18,19,20,21,22):
+                with self.subTest(kind=kind,producer=producer):
+                    state=json.loads(json.dumps(original));data=bytearray.fromhex(state['data']);struct.pack_into('<H',data,0xb6,0);struct.pack_into('<HH',data,0x4cfc,10,100)
+                    raw=bytearray.fromhex(state['records'][str(handle)]);struct.pack_into('<5H',raw,22,0x1069,0,producer,0,0)
+                    state['data']=data.hex();state['records'][str(handle)]=raw.hex()
+                    self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
+
+    def test_charged_header_bits_and_empty_layout_follow_native(self):
+        for kind,subtype in ((3,2),(4,1)):
+            original,handle=self.inventory_transfer_state(kind,subtype)
+            original=step(dict(operation='inventory-transfer',state=original,input=dict(handle=handle,destination='hand')))['state']
+            for flags in (0x40,0x44,0x60,0x64,0x24,0x74,0x70):
+                for count,packed in ((0,0),(1,3),(3,4),(15,0xfffc)):
+                    with self.subTest(kind=kind,flags=flags,count=count,packed=packed):
+                        state=json.loads(json.dumps(original));data=bytearray.fromhex(state['data']);struct.pack_into('<H',data,0xb6,0)
+                        item=bytearray.fromhex(state['records'][str(handle)])[:12]+bytearray(max(10,count*10))
+                        item[8]=flags;item[9]=3 if flags&4 else 2;item[10]=(count<<4)|count;struct.pack_into('<I',item,2,0xffffffff);struct.pack_into('<H',item,14,packed)
+                        for index in range(1,count):struct.pack_into('<5H',item,12+index*10,0x1000,0,0,0,0)
+                        state['data']=data.hex();state['records'][str(handle)]=item.hex()
+                        self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
+
+    def test_compound_charged_cooldowns_and_scheduled_callbacks_match_native(self):
+        original,handle=self.inventory_transfer_state(3,1)
+        original=step(dict(operation='inventory-transfer',state=original,input=dict(handle=handle,destination='hand')))['state']
+        for scheduled in (False,True):
+            for duration in (0,1,7,100):
+                with self.subTest(scheduled=scheduled,duration=duration):
+                    state=json.loads(json.dumps(original));data=bytearray.fromhex(state['data']);struct.pack_into('<H',data,0xb6,0);struct.pack_into('<HH',data,0x4cfc,10,100)
+                    raw=bytearray.fromhex(state['records'][str(handle)])[:12]+bytearray(30);raw[8]=0x64;raw[10]=0x33
+                    struct.pack_into('<5H',raw,12,0,11,0,0,0)
+                    if scheduled:struct.pack_into('<5H',raw,22,0x9023,duration*4,65535,0,0)
+                    else:
+                        now=struct.unpack_from('<I',data,0x3cfa)[0]
+                        struct.pack_into('<5H',raw,22,0x5064,8,20,0,0);struct.pack_into('<I',raw,28,now+(duration-1))
+                    struct.pack_into('<5H',raw,32,0x1064,0,20,8,0)
+                    state['data']=data.hex();state['records'][str(handle)]=raw.hex()
+                    request=dict(operation='item-use-command',state=state,input=dict(selectionIndex=7))
+                    if not scheduled and duration>1:
+                        # Retain these inputs as expected native menu refusals, not route failures.
+                        with self.assertRaisesRegex(ValueError,'disables this selection'):step(request)
+                        self.managed.stdin.write(json.dumps(request)+'\n');self.managed.stdin.flush()
+                        refused=json.loads(self.managed.stdout.readline());self.assertIn('disabled',refused['error'])
+                        # The declared bag component separately exercises1522's cooldown skip arm.
+                        component=step(dict(operation='inventory-transfer',state=state,input=dict(handle=handle,destination='bag')))['state']
+                        component_data=bytes.fromhex(component['data']);record=bytearray.fromhex(component['records'][str(handle)])
+                        struct.pack_into('<I',record,28,struct.unpack_from('<I',component_data,0x3cfa)[0]+duration-1)
+                        component['records'][str(handle)]=record.hex()
+                        self.compare(dict(operation='item-use',state=component,input=dict(handle=handle)))
+                    else:self.compare(request)
+
+    def test_charged_summon_uses_actual_descriptor_selector_arguments(self):
+        original,handle=self.inventory_transfer_state(3,7)
+        original=step(dict(operation='inventory-transfer',state=original,input=dict(handle=handle,destination='hand')))['state']
+        data=bytes.fromhex(original['data']);registry=struct.unpack_from('<H',data,0x4eba)[0]
+        actor=struct.unpack_from('<H',bytes.fromhex(original['records'][str(registry)]),4)[0]
+        creature=bytes.fromhex(original['records'][str(actor)])
+        for effect,group,species in ((124,65535,65535),(124,creature[0],creature[1]),(125,creature[0],creature[1])):
+            with self.subTest(effect=effect,group=group,species=species):
+                state=json.loads(json.dumps(original));data=bytearray.fromhex(state['data']);struct.pack_into('<H',data,0xb6,0)
+                raw=bytearray.fromhex(state['records'][str(handle)]);struct.pack_into('<5H',raw,22,0x1000|effect,0,group,species,1234)
+                state['data']=data.hex();state['records'][str(handle)]=raw.hex()
+                self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
+
+    def test_compound_charged_item_in_real_merchant_context_matches_native(self):
+        original,handle=self.junk_sale_state(kind=4,subtype=1,shop=0)
+        original=step(dict(operation='inventory-transfer',state=original,input=dict(handle=handle,destination='hand')))['state']
+        data=bytearray.fromhex(original['data']);struct.pack_into('<H',data,0xb6,0)
+        raw=bytearray.fromhex(original['records'][str(handle)])[:12]+bytearray(30);raw[8]=0x64;raw[10]=0x33
+        struct.pack_into('<5H',raw,12,0,11,0,0,0);struct.pack_into('<5H',raw,22,0x1000,0,0,0,0);struct.pack_into('<5H',raw,32,0x1064,0,20,8,0)
+        state=dict(original,data=data.hex(),records=dict(original['records'],**{str(handle):raw.hex()}))
+        self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
+
     def test_charged_native_price_debit_preserves_packed_low_bits(self):
         source=dict(self.traces[0]['before'],records=dict(self.traces[0]['before']['records']))
         data=bytearray.fromhex(source['data']);struct.pack_into('<H',data,0x5ae,65535);source['data']=data.hex()
@@ -8422,9 +8587,12 @@ class TurnDriverTest(unittest.TestCase):
         caches = dict(source['levelCaches'], memory=dict(source['levelCaches']['memory']))
         del caches['memory']['9']
         unresolved = dict(source, levelCaches=caches)
-        refused = self.managed_step(dict(operation='item-use', state=unresolved, input=dict(handle=handle)))
-        self.assertIn('without a resolved cache payload', refused['unsupported'])
-        self.assertEqual(refused['state'], unresolved); self.assertEqual(refused['randomDraws'], [])
+        # Native126 only queues the return; missing cache input matters at expiry, not use.
+        pending,_=self.compare(dict(operation='item-use',state=unresolved,input=dict(handle=handle)),
+            logical_heap_handles=True,allowed_data_differences=range(0x4140,0x4144))
+        refused=self.managed_step(dict(operation='player-expiry',state=pending['state'],input=dict(elapsed=10)))
+        self.assertIn('without a resolved cache payload',refused['unsupported'])
+        self.assertEqual(refused['state'],pending['state']);self.assertEqual(refused['randomDraws'],[])
         blocked = step(dict(operation='item-factory', state=unresolved, input=dict(kind=9, subtype=8, depth=10, attachToBag=True)))['state']
         native, managed = self.compare(dict(operation='item-use', state=blocked, input=dict(handle=handle)),
             logical_heap_handles=True, allowed_data_differences=range(0x4140, 0x4144))

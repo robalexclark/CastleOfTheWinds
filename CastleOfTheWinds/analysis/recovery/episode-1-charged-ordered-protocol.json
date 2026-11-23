@@ -3,7 +3,7 @@
   "episode": 1,
   "operation": "1068:1522 charged prelude/live descriptors ->1070:2c00/1068:1956",
   "reservedBeforeImplementation": "214c74c59181fbf6c8e367d03f12fdb0c05e05af",
-  "status": "reserved-not-run",
+  "status": "validated",
   "source": "evidence/ghidra/default-creature-scheduler-episode-1.json.gz trace5 before",
   "heldOutCases": [
     {
@@ -113,5 +113,60 @@
   "limitations": [
     "Read-only original1070:2c00 arithmetic and existing two-effect regressions do not establish compound charged dispatch.",
     "Prepared property combinations supplement shipped factory records; they do not claim every combination has a natural campaign producer."
+  ],
+  "validationAttempts": [
+    {
+      "attempt": 1,
+      "result": "harness-error",
+      "matchedCases": [
+        "charged-property-1",
+        "charged-property-5",
+        "charged-property-7"
+      ],
+      "cases": {
+        "charged-property-2": "native animation reached; missing explicit DOS clock samples",
+        "charged-property-3": "native animation reached; missing explicit DOS clock samples",
+        "charged-property-4": "native animation reached; missing explicit DOS clock samples",
+        "charged-property-6": "native animation reached; missing explicit DOS clock samples",
+        "charged-property-8": "native animation reached; missing explicit DOS clock samples"
+      },
+      "classification": "harness bug: unchanged source enables animation; no gameplay mismatch established"
+    },
+    {
+      "attempt": 2,
+      "result": "matched",
+      "matchedCases": [
+        "charged-property-1",
+        "charged-property-2",
+        "charged-property-3",
+        "charged-property-4",
+        "charged-property-5",
+        "charged-property-6",
+        "charged-property-7",
+        "charged-property-8"
+      ],
+      "harnessCorrection": "Supply explicit animationClockCentiseconds=range(0,102400,100) to native and managed. Same source/records/vector inputs; no gameplay code change.",
+      "elapsedSeconds": 1.241,
+      "evidenceReads": 0,
+      "comparison": "whole initial native command, all exported gameplay/record/allocator fields, messages and ordered RNG through existing strict comparator"
+    },
+    {
+      "attempt": 3,
+      "result": "matched",
+      "matchedCases": [
+        "charged-property-1",
+        "charged-property-2",
+        "charged-property-3",
+        "charged-property-4",
+        "charged-property-5",
+        "charged-property-6",
+        "charged-property-7",
+        "charged-property-8"
+      ],
+      "reason": "Same reserved inputs rerun after independent prepared HTTP exposed missing native particle/detection invalidation tails. Shared gameplay arithmetic and vectors unchanged.",
+      "comparison": "unchanged strict whole-initial-command comparator; additional development animation matrix checks paint host/events",
+      "developmentElapsedSeconds": 20.194,
+      "evidenceReads": 0
+    }
   ]
 }

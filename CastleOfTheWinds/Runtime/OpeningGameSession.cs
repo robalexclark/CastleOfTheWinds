@@ -1781,7 +1781,7 @@ public sealed partial class OpeningGameSession
                 else
                 {
                     ItemStore.Put(planned, 14, unchecked((ushort)(packed - 4)));
-                    // Native1070:2c00 returns without touching value for kinds other than3/4.
+                    ChargedItemUseRules.DebitValue(planned, itemDefinitions);
                 }
             }
             for (int index = progress?.NextIndex ?? 0; index < count; index++)
@@ -1910,7 +1910,12 @@ public sealed partial class OpeningGameSession
                     immediateExecuted = true;
                     ItemStore.Put(Data, 0x4c28, handle);
                     if (callback.Parameter == 8) keepMessages = true;
-                    string? Apply() => WorldEffectQueue.ApplyTimedSpellProducer(world.Player.Data, items, image, callback.Parameter);
+                    string? Apply()
+                    {
+                        string? notice = WorldEffectQueue.ApplyTimedSpellProducer(world.Player.Data, items, image, callback.Parameter);
+                        if (callback.Parameter == 8) InvalidatePaint(null); // Native070a case93 refreshes the map after146c.
+                        return notice;
+                    }
                     if (callback.Parameter == 8 && Word(0xb6) != 0 && Data[0x4eb6] == 1)
                         return AnimateItemCallback(index + 1, Apply, 1);
                     string? notice = Apply();
@@ -1938,20 +1943,37 @@ public sealed partial class OpeningGameSession
                     }, refreshMenu: wholeCommand);
                     return SnapshotCore(string.Join("\r\n", messages));
                 }
+                else if (effect is 124 or 125 || effect == 105 && callback.Parameter is 26 or 32)
+                {
+                    immediateExecuted = true;
+                    ItemStore.Put(Data, 0x4c28, handle);
+                    if (effect == 105 && callback.Parameter == 26)
+                        WorldEffectQueue.BeginRune(world.Player.Data, items, image, messages.Add);
+                    else
+                    {
+                        string? notice = effect is 124 or 125 ? levels.SummonCreatureEffect(callback)
+                            : levels.ApplyCreateTrapsItem();
+                        if (!string.IsNullOrEmpty(notice)) messages.Add(notice);
+                    }
+                    ItemStore.Put(Data, 0x4c28, 0);
+                    continue;
+                }
                 else if (effect == 105)
                     throw new NotSupportedException($"Native1080:070a/10a8:01e0 non-target producer{callback.Parameter} is not integrated with ordered1068:1522."); // recovery-guard: e1-item-record-admission
                 else if (PlayerExpiryQueue.SupportsContextualItem(effect))
                 {
                     immediateExecuted = true;
                     ItemStore.Put(Data, 0x4c28, handle);
-                    if (detectionProducer && Word(0xb6) != 0 && Data[0x4eb6] == 1)
+                    string? ApplyContextual()
                     {
-                        void ApplyDetection() => _ = PlayerExpiryQueue.ApplyContextualItem(world.Player.Data, items, image,
+                        string? notice = PlayerExpiryQueue.ApplyContextualItem(world.Player.Data, items, image,
                             callback, levels.RevealMap, levels.RevealObjects);
-                        return AnimateItem(index + 1, ApplyDetection, OriginalTextRecovery.Read(image, effect == 92 ? (ushort)0x379 : (ushort)0x37a), effect == 92 ? 1 : 9);
+                        if (effect is 92 or 95) InvalidatePaint(null); // Native0f68/1036 end with a map invalidation.
+                        return notice;
                     }
-                    string? notice = PlayerExpiryQueue.ApplyContextualItem(world.Player.Data, items, image,
-                        callback, levels.RevealMap, levels.RevealObjects);
+                    if (detectionProducer && Word(0xb6) != 0 && Data[0x4eb6] == 1)
+                        return AnimateItem(index + 1, () => _ = ApplyContextual(), OriginalTextRecovery.Read(image, effect == 92 ? (ushort)0x379 : (ushort)0x37a), effect == 92 ? 1 : 9);
+                    string? notice = ApplyContextual();
                     if (notice is not null) messages.Add(notice);
                     ItemStore.Put(Data, 0x4c28, 0);
                     continue;
@@ -2062,8 +2084,8 @@ public sealed partial class OpeningGameSession
         { Data[0x4d2e + first] = 1; PresentStoryWindow(pageCount, first); }
         if (parchment) Data[0x4eb7] |= 8;
         // Native1956(mode2) marks shared subtype knowledge, without marking the record.
-        if ((item[8] & 0xc0) == 0x40 && item[0] is 1 or 2)
-            Data[(item[0] == 1 ? 0x3d6c : 0x3d7c) + (item[1] >> 3)] |= (byte)(1 << (item[1] & 7));
+        if ((item[8] & 0xc0) == 0x40)
+            _ = MerchantIdentificationRules.Apply(item, Data, 2);
         bool consumed = (item[8] & 0x10) != 0;
         if (consumed) { items.Remove(parent, handle); items.FreeInventory(handle); }
         if (wholeCommand && (consumed || (item[8] & 0xc0) == 0x40)) _ = ReadUseMenu(writeMapping: true);
@@ -2129,107 +2151,11 @@ public sealed partial class OpeningGameSession
             RequireInput();
             var (parent, handle) = select();
             var item = items.Record(handle);
-            if (item[0] == 5 || IsSynchronousConsumable(item)) return UseOrderedImmediateItem(parent, handle, item, wholeCommand);
+            if (item[0] is 3 or 4 or 5 || IsSynchronousConsumable(item)) return UseOrderedImmediateItem(parent, handle, item, wholeCommand);
             void ConsumeUsedItem()
             {
                 items.Remove(parent, handle); items.FreeInventory(handle);
                 if (wholeCommand) _ = ReadUseMenu(writeMapping: true);
-            }
-            bool charged = ChargedItemUseRules.TryRead(item, itemDefinitions, out var chargedUse);
-            if (charged)
-            {
-                if (!ChargedItemUseRules.IsSupported(item, itemDefinitions))
-                    throw new NotSupportedException("This charged-item effect is still being reconstructed.");
-                WorldScheduler.RequireSupported(levels, items);
-                int knowledgeOffset = chargedUse.KnowledgeOffset;
-                void ConsumeCharge()
-                {
-                    if (!chargedUse.Empty && chargedUse.Charges != 0)
-                    {
-                        byte[] chargedItem = items.Record(handle);
-                        ItemStore.Put32(chargedItem, 2, unchecked(ItemStore.Read32(chargedItem, 2) - chargedUse.PerCharge));
-                        ItemStore.Put(chargedItem, 14, unchecked((ushort)(ItemStore.Word(chargedItem, 14) - 4)));
-                    }
-                }
-                void FinishChargedItem(bool deferForTarget = false, bool chargeAlreadyConsumed = false)
-                {
-                    world.Player.Data[knowledgeOffset] |= chargedUse.KnowledgeBit;
-                    if (!chargedUse.Empty)
-                    {
-                        if (chargedUse.Charges == 0)
-                        {
-                            items.Record(handle)[9] |= 1;
-                        }
-                        else
-                        {
-                            if (!chargeAlreadyConsumed) ConsumeCharge();
-                        }
-                    }
-                    ushort elapsed = ActionCostRules.ScaleRatio(100, Word(0x4d16), Word(0x4d14));
-                    if (deferForTarget) ItemStore.Put(world.Player.Data, 0x32e, elapsed);
-                    else Advance(elapsed);
-                }
-                if (!chargedUse.HasCharges)
-                {
-                    FinishChargedItem();
-                    return SnapshotCore(chargedUse.Empty ? OriginalTextRecovery.Read(image, 0x13c) : OriginalTextRecovery.Read(image, 0x291));
-                }
-                if (chargedUse.EffectKind == 105 && chargedUse.EffectParameter == 10)
-                {
-                    // Native1068:1522 consumes the charge before105/10 opens1030:019c;
-                    // family knowledge and action100 follow even when selection is cancelled.
-                    ConsumeCharge();
-                    ItemStore.Put(Data, 0x4c28, handle);
-                    BeginItemSelection(Guid.NewGuid(), 10, refreshMenu: wholeCommand);
-                    finishCast = () => { ItemStore.Put(Data, 0x4c28, 0); FinishChargedItem(chargeAlreadyConsumed: true); };
-                    return SnapshotCore("");
-                }
-                if (chargedUse.Targeted)
-                {
-                    int spellIndex = chargedUse.EffectParameter;
-                    levels.BeginChargedTarget((ushort)spellIndex);
-                    Guid castId = Guid.NewGuid();
-                    string pending = OriginalTextRecovery.Read(image, 0x206);
-                    FinishChargedItem(deferForTarget: true);
-                    casting = new(castId, "target", 0, Position.X, Position.Y, [], Text: pending, SpellIndex: spellIndex);
-                    levels.FinishItemTargetInput();
-                    return SnapshotCore(pending);
-                }
-                if (chargedUse.Detection)
-                {
-                    Guid castId = Guid.NewGuid(); levels.ClearMessages();
-                    finishCast = () =>
-                    {
-                        string? effectMessage = null;
-                        if (chargedUse.EffectParameter == 1) levels.RevealObjects();
-                        else if (chargedUse.EffectParameter == 9) levels.RevealTraps();
-                        else effectMessage = levels.ApplyDetectMonsters(15);
-                        FinishChargedItem();
-                        if (effectMessage is not null) levels.PrependMessage(effectMessage);
-                        else levels.PrependMessage(OriginalTextRecovery.Read(image, chargedUse.EffectParameter == 1 ? (ushort)0x379 : (ushort)0x37a));
-                    };
-                    animationStart = AnimationClock();
-                    casting = new(castId, "animation", 0, Position.X, Position.Y, [], SpellIndex: 1);
-                    NextCastingFrame(); return SnapshotCore("");
-                }
-                if (chargedUse.Immediate)
-                {
-                    string immediateMessage = levels.ApplyChargedImmediateEffect(chargedUse.EffectKind, chargedUse.EffectParameter);
-                    FinishChargedItem();
-                    return SnapshotCore(immediateMessage);
-                }
-                (ushort Minimum, ushort Percent) heal = chargedUse.EffectParameter switch
-                {
-                    14 => ((ushort)16, (ushort)40), 27 => ((ushort)24, (ushort)60), 30 => ((ushort)32, (ushort)100),
-                    _ => throw new NotSupportedException("This charged-item effect is still being reconstructed.")
-                };
-                ushort healedHealth = SpellCastingRules.HealWounds(Word(0x4cfc), Word(0x4cfe), heal.Minimum, heal.Percent);
-                string healedTemplate = OriginalTextRecovery.Read(image, 0x69);
-                if (healedTemplate != "You feel %i!") throw new InvalidDataException("Unsupported original healing-item message template.");
-                string healedMessage = healedTemplate.Replace("%i", OriginalTextRecovery.Read(image, 0x383), StringComparison.Ordinal);
-                ItemStore.Put(world.Player.Data, 0x4cfc, healedHealth);
-                FinishChargedItem();
-                return SnapshotCore(healedMessage);
             }
             if (!IsFixedRoomParchment(item))
                 throw new NotSupportedException("This item-use effect is still being reconstructed."); // recovery-guard: e1-item-record-admission
@@ -2262,12 +2188,12 @@ public sealed partial class OpeningGameSession
                 if (PlayerExpiryQueue.SupportsItemProducer(new TimedEffect(0,(ushort)(word&0x3ff),0,0,0))) recovered = true;
                 continue;
             }
-            if ((word & 0x3ff) == 105 && (WorldEffectQueue.IsTargetSpell(ItemStore.Word(item, offset+4)) || ItemStore.Word(item, offset+4) is 1 or 4 or 5 or 8 or 9 or 10 or 11 or 17 or >= 18 and <= 22 ||
-                WorldEffectQueue.TryMapRecoveryProducer(new TimedEffect(0,105,ItemStore.Word(item,offset+4),0,0), out _)) || PlayerExpiryQueue.SupportsScalar((ushort)(word & 0x3ff)) || PlayerExpiryQueue.SupportsContextualItem((ushort)(word & 0x3ff)) || WorldEffectQueue.IsEpisodeOneNoOp((ushort)(word & 0x3ff)) || (word & 0x3ff) is 100 or 103 or 104 or 126 or 114 or 120 or 101 or 115 or >= 35 and <= 45 or 60 or 61 or 62 or 63 or 70 or 71 or 72 or 73) recovered = true;
+            if ((word & 0x3ff) == 105 && (WorldEffectQueue.IsTargetSpell(ItemStore.Word(item, offset+4)) || ItemStore.Word(item, offset+4) is 1 or 4 or 5 or 8 or 9 or 10 or 11 or 17 or 26 or 32 or >= 18 and <= 22 ||
+                WorldEffectQueue.TryMapRecoveryProducer(new TimedEffect(0,105,ItemStore.Word(item,offset+4),0,0), out _)) || PlayerExpiryQueue.SupportsScalar((ushort)(word & 0x3ff)) || PlayerExpiryQueue.SupportsContextualItem((ushort)(word & 0x3ff)) || WorldEffectQueue.IsEpisodeOneNoOp((ushort)(word & 0x3ff)) || (word & 0x3ff) is 100 or 103 or 104 or 124 or 125 or 126 or 114 or 120 or 101 or 115 or >= 35 and <= 45 or 60 or 61 or 62 or 63 or 70 or 71 or 72 or 73) recovered = true;
         }
         return recovered || !active;
     }
-    bool CanUseItem(ReadOnlySpan<byte> item) => IsSynchronousConsumable(item) || IsFixedRoomParchment(item) || (item[0] == 5 && ItemEffectRecordRules.HasLayout(item, item[10] & 15)) || ChargedItemUseRules.IsSupported(item, itemDefinitions);
+    bool CanUseItem(ReadOnlySpan<byte> item) => IsSynchronousConsumable(item) || IsFixedRoomParchment(item) || (item[0] == 5 && ItemEffectRecordRules.HasLayout(item, item[10] & 15)) || (item[0] is 3 or 4 && ItemEffectRecordRules.HasLayout(item, item[10] & 15));
     static bool IsFixedRoomParchment(ReadOnlySpan<byte> item) => item.Length >= 22 && item[0] == 20 && item[1] == 1 &&
         (item[8] & 4) != 0 && (item[10] & 15) == 1 && BinaryPrimitives.ReadUInt16LittleEndian(item[12..]) == 0x1091 &&
         BinaryPrimitives.ReadUInt16LittleEndian(item[14..]) == 0 && BinaryPrimitives.ReadUInt16LittleEndian(item[16..]) == 2 &&
@@ -2885,6 +2811,9 @@ public sealed partial class OpeningGameSession
             }
             else
             {
+                // Native2470/228a finishes by1326-invalidating the animated tile.
+                if (pending.SpellIndex is not (1 or 3 or 4 or 7 or 9 or 13 or 15 or 16 or 25 or 28 or 29))
+                    InvalidatePaintTile(new(pending.X, pending.Y));
                 var finish = finishCast!; finishCast = null; casting = null; finish();
                 completedCast = castId; completedSequence = sequence;
                 if (itemAnimationResult is { } resumed)
