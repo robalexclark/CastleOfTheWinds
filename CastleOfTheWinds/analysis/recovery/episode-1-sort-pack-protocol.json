@@ -27,5 +27,32 @@
     "distinct slot metadata",
     "repaint owners"
   ],
-  "constraint": "Do not run held-out sorting until the shared implementation is complete. Do not replace failing inputs. No new capture files or original frozen12 replay."
+  "constraint": "Do not run held-out sorting until the shared implementation is complete. Do not replace failing inputs. No new capture files or original frozen12 replay.",
+  "validationHistory": [
+    {
+      "result": "preparation-limited",
+      "randomStatesUnchanged": true,
+      "reason": "Native1068:0162 rejected factory items exceeding original Small Pack capacity; the old adapter threw before sorting."
+    },
+    {
+      "result": "harness-corrections",
+      "reason": "Preserve native attachment outcomes/state; compare logical gameplay/records rather than raw stack/backing bytes; restrict distinct slot metadata injection to development cases so held-out slots retain original bytes. No C# sorting change."
+    }
+  ],
+  "capacityRejectionsPerCase": [
+    7,
+    8,
+    12,
+    14,
+    16
+  ],
+  "validation": {
+    "status": "focused-comparisons-pass",
+    "casesCompared": 4,
+    "runtimeRuleChangedAfterHeldOut": false,
+    "randomStatesUnchanged": true,
+    "newFixtures": false,
+    "originalFrozenReservationReplayed": false,
+    "scopeLimitation": "Combined Small Packs cannot contain the rejected types. Separate development comparisons cover all factory kinds, including kind8 in an original Large Pack."
+  }
 }

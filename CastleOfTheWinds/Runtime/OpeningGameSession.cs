@@ -1164,6 +1164,13 @@ public sealed partial class OpeningGameSession
             });
         }
     }
+    public OpeningSnapshot SortPack()
+    {
+        lock (gate) return AtomicCommand(()=>
+        {
+            RequireInput(); items.SortPack(); return SnapshotCore("");
+        });
+    }
     public OpeningSnapshot Unequip(ushort slot)
     {
         lock (gate)

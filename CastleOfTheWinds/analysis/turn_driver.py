@@ -629,6 +629,8 @@ def step(request):
         if main_paint_context['beginPaintSuccess'] and (not main_paint_context['paintDC'] or not struct.unpack_from('<H',data,0x413c)[0] or not struct.unpack_from('<H',data,0x413e)[0] or struct.unpack_from('<HH',data,0x4140)!=(0,0)):raise ValueError('Main paint requires initialized cached DCs and idle slots')
         main_region=Win16PaintRegion({k:main_paint_context[k] for k in ('clientRect','dirtyRects')})
         main_region.regions(struct.unpack_from('<H',data,0x4eae)[0])
+    factory_attachment=None
+    sort_invalidations=[] if request.get("operation")=="sort-pack" else None
     score_environment=None
     if request.get('operation') in ('score-update','terminal-complete','terminal-window'):
         inputs=request['input']
@@ -982,6 +984,11 @@ def step(request):
                 source,source_segment,target,target_segment=struct.unpack('<4H',cpu.mem_read(args,8))
                 raw=bytes(cpu.mem_read((source_segment<<4)+source,256)).split(b'\0',1)[0]+b'\0'
                 cpu.mem_write((target_segment<<4)+target,raw);cpu.reg_write(UC_X86_REG_DX,target_segment);ret(8,target);return
+        if request.get('operation')=='sort-pack' and imported==(3,125):
+            sp=cpu.reg_read(UC_X86_REG_SP)
+            erase,offset,selector,window=struct.unpack('<4H',cpu.mem_read(0xd0000+sp+4,8))
+            if (erase,offset,selector)!=(1,0,0):raise ValueError('Unexpected Sort Pack invalidation ABI')
+            sort_invalidations.append(window);ret(8,1);return
         if request.get('operation') in ('terminal-cleanup','terminal-phase','terminal-complete','terminal-window') and imported==(3,457):
             sp=cpu.reg_read(UC_X86_REG_SP)
             if struct.unpack('<2H',cpu.mem_read(0xd0000+sp,4))!=(0x34f6,segments[1]['address']>>4):
@@ -2093,6 +2100,9 @@ def step(request):
             raise ValueError('Invalid level transition input')
         call_observing_spell_choice(11,0x0494,[0,entry,level])
 
+    elif operation == 'sort-pack':
+        if request['input']:raise ValueError('Sort Pack takes no gameplay arguments')
+        env['call'](14,0x1b7c,[])
     elif operation == 'player-door':
         inputs = request['input']
         action, x, y = inputs.get('action'), inputs.get('x'), inputs.get('y')
@@ -2198,13 +2208,24 @@ def step(request):
         env['call'](12, 0x0bb0, [0, cpu.reg_read(UC_X86_REG_AX)])
     elif operation == 'item-factory':
         inputs = request['input']
+        for field in ('allowAttachFailure','replacePack'):
+            if field in inputs and type(inputs[field]) is not bool:raise ValueError('Invalid native factory setup outcome option')
         env['call'](14, 0x07c2, [inputs.get('mode', 0), inputs['subtype'], inputs['kind'], inputs.get('depth', 1)])
         created = cpu.reg_read(UC_X86_REG_AX)
+        if inputs.get('replacePack'):
+            if inputs['kind']!=16 or inputs.get('attachToBag') or inputs.get('attachToContainer') is not None:
+                raise ValueError('Pack replacement setup requires one native factory pack and no other destination')
+            player=word(0x4dea);pointer=heap[player][0]
+            old=struct.unpack('<H',cpu.mem_read(0xd0000+pointer+0x6c,2))[0]
+            if old:env['call'](14,0x06d4,[13,player,old])
+            env['call'](14,0x0162,[1,13,player,created])
+            if cpu.reg_read(UC_X86_REG_AX)!=1:raise ValueError('Native factory pack did not fit the player slot')
         if inputs.get('attachToBag'):
             player = word(0x4dea)
             bag = struct.unpack('<H', cpu.mem_read(0xd0000 + heap[player][0] + 43 + 13 * 5, 2))[0]
             env['call'](14, 0x0162, [1, 0xffff, bag, created])
-            if cpu.reg_read(UC_X86_REG_AX) != 1: raise ValueError('Factory item did not fit bag')
+            factory_attachment=cpu.reg_read(UC_X86_REG_AX)==1
+            if not factory_attachment and not inputs.get('allowAttachFailure',False): raise ValueError('Factory item did not fit bag')
         if inputs.get('attachToContainer') is not None:
             if inputs.get('attachToBag'):
                 raise ValueError('Factory setup takes only one destination parent')
@@ -2552,7 +2573,7 @@ def step(request):
     result = 0 if operation in ('player-run', 'player-disarm', 'player-door', 'queued-door', 'queued-movement', 'player-wait', 'health-rest', 'mana-rest', 'spell-phase-door', 'spell-immediate', 'spell-magic-arrow', 'spell-sleep-monster', 'spell-slow-monster', 'spell-haste-monster', 'spell-fireball', 'spell-ball-lightning', 'spell-cold-ball', 'spell-teleport-away', 'spell-clone-monster', 'spell-transmogrify', 'item-use', 'item-use-selection', 'player-expiry', 'creature-effect-cleanup', 'equipment-weight-effect', 'health-effect', 'creature-melee', 'creature-template-melee') else turn_result if operation == 'turn' else cpu.reg_read(UC_X86_REG_AX)
     if operation in ('level-enter','construct-fixed-state','rune-begin','normal-paint','scene','terminal-cleanup','terminal-phase','terminal-complete','terminal-window'): result = 0  # Void routines; final presentation return is incidental.
     if operation == 'item-use-command':result=whole_initial_result
-    if operation in ('equipment-transfer', 'item-name'): result = 0
+    if operation in ('equipment-transfer', 'item-name', 'sort-pack'): result = 0
     if operation in ('container-open', 'container-take', 'item-drop', 'free-hand'): result = 0
     if operation in ('merchant-close', 'bank-deposit', 'bank-visit', 'church-visit', 'merchant-sale', 'merchant-buy', 'inventory-transfer'): result = 0
     if operation=='currency-change' and request['input']['mode']!='collect':result=0
@@ -2700,6 +2721,11 @@ def step(request):
     if inventory_windows is not None:
         result_data['inventoryWindowState']=dict(destroyed=inventory_windows.destroyed,callbacks=window_callback_results,
             windows={str(handle):window for handle,window in inventory_windows.windows.items()},selectionChecks=inventory_selection_checks)
+    if operation=='item-factory' and request['input'].get('allowAttachFailure'):
+        result_data['factoryAttachment']=factory_attachment
+    if operation=='sort-pack':
+        result_data['sortInvalidatedWindows']=sort_invalidations
+        result_data['oracleContract']=dict(nativeEntry='1068:1b7c ->1bd8/1956/1010:0932',wholeNativeCommand=True,scope='actual Sort Pack command; asynchronous window repaint not dispatched')
     if operation in ('container-open', 'container-take'):
         result_data['oracleContract'] = dict(
             name='headless-container-first-open-tail' if operation == 'container-open' else 'container-transfer-helper-composition',

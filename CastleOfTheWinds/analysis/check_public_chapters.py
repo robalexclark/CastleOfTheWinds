@@ -777,6 +777,28 @@ def public_step_comparator():
     return namespace
 
 
+def sort_pack(base, save):
+    loaded=request(base,'/api/games/load',save,'application/octet-stream');game=loaded['id'];prefix='/api/games/'+game
+    before=request(base,'/__dev/games/'+game+'/step-state')['state']
+    native=json.loads(subprocess.run([str(Path(__file__).parent/'venv/bin/python'),str(Path(__file__).parent/'turn_driver.py')],
+        input=json.dumps(dict(operation='sort-pack',state=before,input={})),text=True,capture_output=True,check=True).stdout)
+    sorted_state=request(base,prefix+'/inventory/sort',{})
+    after=request(base,'/__dev/games/'+game+'/step-state')['state']
+    if bytes.fromhex(native['state']['data'])[:0x6000] != bytes.fromhex(after['data'])[:0x6000] or native['state']['records'] != after['records'] or native['state']['nextHandle'] != after['nextHandle']:
+        raise AssertionError('Public Sort Pack changed native gameplay or logical records')
+    if native['randomDraws']:raise AssertionError('Sort Pack unexpectedly consumed RNG')
+    for field in ('clock','health','mana','wallet','bank','level'):
+        if sorted_state[field] != loaded['state'][field]:raise AssertionError('Sort Pack changed '+field)
+    stream=request(base,prefix+'/save',binary_response=True)
+    process,restored_base=start_server()
+    try:
+        restored=request(restored_base,'/api/games/load',stream,'application/octet-stream')['state']
+        if [(x['name'],x['price']) for x in restored['bag']] != [(x['name'],x['price']) for x in sorted_state['bag']]:
+            raise AssertionError('Fresh-process save lost sorted pack order')
+    finally:stop_server(process)
+    return dict(preparedComponent=True,nativeManagedPublicMatched=True,orderedRngDraws=0,freshProcessOrderPreserved=True)
+
+
 def public_paint_transport(base, prepared_save):
     """Replay actual HTTP snapshots, including host state, without running a campaign probe."""
     import campaign_route_rules as rules
@@ -1048,6 +1070,7 @@ def main():
     process, base = start_server()
     try:
         opening = opening_to_town(base)
+        sorted_pack = sort_pack(base,args.prepared_save.read_bytes())
         bank = bank_deposit(base, args.prepared_save.with_name('bank-deposit.sav').read_bytes())
         free_hand_result = free_hand(base, args.prepared_save.with_name('equipment-ring-boots.sav').read_bytes())
         disarm = disarm_trap(base, args.prepared_save.with_name('disarm-trap.sav').read_bytes())
@@ -1097,6 +1120,7 @@ def main():
             'merchantPurchase': purchase,
             'freeHand': free_hand_result,
             'runningCommand': running_result,
+            'sortPack':sorted_pack,
             'paintHostReplay': paint_transport,
             'equipmentRingBoots': equipment,
             'disarmTrap': disarm,

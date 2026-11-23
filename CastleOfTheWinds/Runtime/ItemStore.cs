@@ -228,6 +228,38 @@ internal sealed class ItemStore
         if ((uint)index >= 15) throw new ArgumentOutOfRangeException(nameof(index));
         return Word(Record(player), 43 + index * 5);
     }
+    // Episode I1068:1b7c/1bd8: stable insertion; shifted slots retain all five bytes, inserted slots only the handle.
+    internal ushort[] SortPack()
+    {
+        ushort bag=PlayerSlot(13);
+        if (bag == 0) return [];
+        byte[] container=Record(bag); ValidateContainer(container);
+        if ((container[9]&64) == 0)
+        {
+            int count=Word(container,36);
+            for (int index=0;index<count;index++)
+            {
+                ushort handle=Word(container,43+index*5);
+                byte[] current=Record(handle);
+                byte kind=current[0],subtype=MerchantIdentificationRules.IsKnown(current,data) ? current[1] : (byte)0xfa;
+                int position=0;
+                while (position<index)
+                {
+                    byte[] earlier=Record(Word(container,43+position*5));
+                    if (earlier[0]>kind || earlier[0] == kind &&
+                        (MerchantIdentificationRules.IsKnown(earlier,data) ? earlier[1] : (byte)0xfa)>subtype) break;
+                    position++;
+                }
+                if (position == index) continue;
+                container.AsSpan(40+position*5,(index-position)*5).CopyTo(container.AsSpan(45+position*5));
+                Put(container,43+position*5,handle);
+            }
+        }
+        List<ushort> invalidated=[];
+        for (int index=0;index<unchecked((short)Word(data,0x4cbc));index++)
+            if (Word(data,0x4b6f+index*17) == bag) invalidated.Add(Word(data,0x4b60+index*17));
+        return invalidated.ToArray();
+    }
     public ushort[] Contents(ushort handle)
     {
         var record = Record(handle); ValidateContainer(record);

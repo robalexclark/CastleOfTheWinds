@@ -8177,25 +8177,31 @@
       "callers": [
         "original WNDPROC menu0xb6"
       ],
-      "status": "not-started",
+      "status": "stub",
       "dependencies": [
         "e1-town-merchant-dispatch"
       ],
       "evidenceReferences": [
         "evidence/ghidra/episode-1-application-window-init/1068_1b7c-FUN_1068_1b7c.asm",
         "evidence/ghidra/episode-1-item-transfer/1068_1956-FUN_1068_1956.asm",
-        "analysis/recovery/episode-1-sort-pack-protocol.json"
+        "analysis/recovery/episode-1-sort-pack-protocol.json",
+        "Runtime/ItemStore.cs",
+        "Runtime/OpeningGameSession.cs",
+        "analysis/recovery/episode-1-sort-pack.md",
+        "analysis/check_public_chapters.py",
+        "analysis/check_play_controls.cjs"
       ],
       "owningTests": [
-        "analysis/test_turn_driver.py"
+        "analysis/test_turn_driver.py",
+        "analysis/check_public_chapters.py"
       ],
       "missingOperations": [
-        "1068:1bd8 stable kind/effective-subtype sort and1068:1b7c bag-owner window invalidation are not implemented or compared yet."
+        "1068:1b7c/1bd8 whole command recovery is implemented and passes focused comparisons, but committed full-suite/public verification is pending before general promotion."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "0b364e4b",
       "knownDivergences": [],
-      "notes": "Four factory RNG inputs reserved before implementation. Static inspection includes original overlap-safe CRT1010:0932. Counts are inventory accounting, not completion progress."
+      "notes": "Shared property-driven candidate has no fingerprint/seed/move/position admission. Four reserved factory inputs compared without changing the C# rule; native capacity rejection remains explicit in test preparation. Awaiting clean committed verification."
     }
   ]
 }

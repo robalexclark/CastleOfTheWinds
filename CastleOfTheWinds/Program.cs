@@ -369,6 +369,12 @@ app.MapPost("/api/games/{id:guid}/scores", (Guid id, HighScoreAction request) =>
     catch (ArgumentException ex) { return Results.BadRequest(new { Message=ex.Message }); }
     catch (NotSupportedException ex) { return Results.Conflict(new { Message=ex.Message }); }
 });
+app.MapPost("/api/games/{id:guid}/inventory/sort", (Guid id) =>
+{
+    if (!sessions.TryGetValue(id,out var session)) return Results.NotFound();
+    try { return Results.Ok(session.SortPack()); }
+    catch (NotSupportedException ex) { return Results.Conflict(new { Message=ex.Message }); }
+});
 app.MapPost("/api/games/{id:guid}/items/free-hand", (Guid id) =>
 {
     if (!sessions.TryGetValue(id, out var session)) return Results.NotFound();

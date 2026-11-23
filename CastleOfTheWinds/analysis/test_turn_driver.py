@@ -136,6 +136,96 @@ class TurnDriverTest(unittest.TestCase):
         self.assertNotIn('error', response)
         return response
 
+    def sort_pack_source(self,random_state=None):
+        state=json.loads(json.dumps(self.traces[5]['before']))
+        if random_state is not None:
+            data=bytearray.fromhex(state['data']);struct.pack_into('<I',data,0x4eb2,random_state);state['data']=data.hex()
+        attachments=[]
+        producers=[(kind,0) for kind in range(1,17)] if random_state is not None else [(5,0),(1,7),(2,3),(1,0),(1,7),(1,16),(5,0)]
+        for kind,subtype in producers:
+            made=step(dict(operation='item-factory',state=state,input=dict(kind=kind,subtype=subtype,mode=64,depth=3,attachToBag=True,allowAttachFailure=True)))
+            attachments.append(dict(kind=kind,attached=made['factoryAttachment']));state=made['state']
+        self.sort_pack_attachments=attachments
+        data=bytearray.fromhex(state['data']);player=struct.unpack_from('<H',data,0x4dea)[0]
+        bag=struct.unpack_from('<H',bytes.fromhex(state['records'][str(player)]),0x6c)[0]
+        raw=bytearray.fromhex(state['records'][str(bag)]);count=struct.unpack_from('<H',raw,36)[0]
+        slots=[raw[40+i*5:45+i*5] for i in range(count)]
+        for i,slot in enumerate(reversed(slots)):
+            if random_state is None:slot[:3]=bytes((i+1,18,i+3))
+            raw[40+i*5:45+i*5]=slot
+        state['records'][str(bag)]=raw.hex()
+        struct.pack_into('<H',data,0x4cbc,3)
+        for i,owner in enumerate((bag,player,bag)):
+            struct.pack_into('<H',data,0x4b60+i*17,0x911+i);struct.pack_into('<H',data,0x4b6f+i*17,owner)
+        state['data']=data.hex();return state,bag
+
+    def test_sort_pack_native_command_matches_shared_rule(self):
+        state,bag=self.sort_pack_source()
+        native,managed=self.compare(dict(operation='sort-pack',state=state,input={}))
+        self.assertEqual(native['sortInvalidatedWindows'],[0x911,0x913]);self.assertEqual(native['sortInvalidatedWindows'],managed['sortInvalidatedWindows'])
+        self.assertEqual(native['randomDraws'],[])
+        again,_=self.compare(dict(operation='sort-pack',state=native['state'],input={}))
+        self.assertEqual(bytes.fromhex(native['state']['data'])[:0x6000],bytes.fromhex(again['state']['data'])[:0x6000])
+        for field in ('records','nextHandle','levelCaches'):self.assertEqual(native['state'].get(field),again['state'].get(field))
+
+    def test_sort_pack_fixed_empty_and_knowledge_modes(self):
+        source,bag=self.sort_pack_source()
+        for mode in ('unknown','record-known','shared-known','fixed','empty','missing'):
+            with self.subTest(mode=mode):
+                state=json.loads(json.dumps(source));data=bytearray.fromhex(state['data']);raw=bytearray.fromhex(state['records'][str(bag)])
+                data[0x3d6c:0x3d80]=bytes(20);data[0x4100:0x4104]=bytes(4);data[0x3d81:0x3d84]=bytes(3)
+                for index in range(struct.unpack_from('<H',raw,36)[0]):
+                    handle=struct.unpack_from('<H',raw,43+index*5)[0];item=bytearray.fromhex(state['records'][str(handle)])
+                    item[9]=(item[9]&254)|(1 if mode=='record-known' else 0)
+                    if mode=='shared-known':
+                        offset={1:0x3d6c,2:0x3d7c,3:0x4100,4:0x3d81}.get(item[0])
+                        if offset is not None:data[offset+(item[1]>>3)]|=1<<(item[1]&7)
+                    state['records'][str(handle)]=item.hex()
+                if mode=='fixed':raw[9]|=64
+                if mode=='empty':struct.pack_into('<H',raw,36,0)
+                if mode=='missing':
+                    player=struct.unpack_from('<H',data,0x4dea)[0];player_raw=bytearray.fromhex(state['records'][str(player)]);struct.pack_into('<H',player_raw,0x6c,0);state['records'][str(player)]=player_raw.hex()
+                state['data']=data.hex();state['records'][str(bag)]=raw.hex()
+                native,managed=self.compare(dict(operation='sort-pack',state=state,input={}))
+                self.assertEqual(native['sortInvalidatedWindows'],managed['sortInvalidatedWindows'])
+                self.assertEqual(native['randomDraws'],[])
+                if mode in ('fixed','empty','missing'):
+                    self.assertEqual(bytes.fromhex(native['state']['data'])[:0x6000],bytes.fromhex(state['data'])[:0x6000])
+                    for field in ('records','nextHandle','levelCaches'):self.assertEqual(native['state'].get(field),state.get(field))
+
+    def test_sort_pack_each_native_factory_kind(self):
+        covered=set()
+        for kind in range(1,17):
+            with self.subTest(kind=kind):
+                made=step(dict(operation='item-factory',state=self.traces[5]['before'],input=dict(kind=kind,subtype=0,mode=64,depth=3,attachToBag=True,allowAttachFailure=True)))
+                state=made['state'];data=bytes.fromhex(state['data']);player=struct.unpack_from('<H',data,0x4dea)[0]
+                bag=struct.unpack_from('<H',bytes.fromhex(state['records'][str(player)]),0x6c)[0];raw=bytes.fromhex(state['records'][str(bag)])
+                for index in range(struct.unpack_from('<H',raw,36)[0]):
+                    handle=struct.unpack_from('<H',raw,43+index*5)[0];covered.add(bytes.fromhex(state['records'][str(handle)])[0])
+                native,managed=self.compare(dict(operation='sort-pack',state=state,input={}))
+                self.assertEqual(native['sortInvalidatedWindows'],managed['sortInvalidatedWindows'])
+        # Retain the Small Pack rejection above. A separately prepared original Large Pack exercises the bulky shield branch.
+        large=step(dict(operation='item-factory',state=self.traces[5]['before'],input=dict(kind=16,subtype=3,mode=64,depth=3,replacePack=True)))['state']
+        shield=step(dict(operation='item-factory',state=large,input=dict(kind=8,subtype=0,mode=64,depth=3,attachToBag=True)))
+        large_state=step(dict(operation='item-factory',state=shield['state'],input=dict(kind=1,subtype=7,mode=64,depth=3,attachToBag=True)))['state']
+        native,managed=self.compare(dict(operation='sort-pack',state=large_state,input={}))
+        covered.add(8)
+        self.assertEqual(native['sortInvalidatedWindows'],managed['sortInvalidatedWindows'])
+        self.assertEqual(covered,set(range(1,17)))
+
+    def test_sort_pack_reserved_factory_inputs(self):
+        protocol=json.loads((ROOT/'analysis/recovery/episode-1-sort-pack-protocol.json').read_text())
+        self.assertEqual(protocol['heldOutFactoryRandomStates'],[9157,27183,40829,62011])
+        self.assertEqual(protocol['reservedBeforeImplementation'],'0b364e4b')
+        for random_state in protocol['heldOutFactoryRandomStates']:
+            with self.subTest(randomState=random_state):
+                state,bag=self.sort_pack_source(random_state)
+                self.assertEqual([row['kind'] for row in self.sort_pack_attachments],list(range(1,17)))
+                print('SORT_PACK_PREPARATION '+json.dumps(dict(randomState=random_state,attachments=self.sort_pack_attachments)))
+                native,managed=self.compare(dict(operation='sort-pack',state=state,input={}))
+                self.assertEqual(native['sortInvalidatedWindows'],managed['sortInvalidatedWindows'])
+                self.assertEqual(native['randomDraws'],[])
+
     def test_mode_zero_item_names_custom_quality_and_charge_knowledge(self):
         # Development matrix, original factory sources; no capture or corpus replay.
         cases = 0

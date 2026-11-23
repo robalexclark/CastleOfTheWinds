@@ -26,6 +26,10 @@ const base={x:11,y:18,health:20,maximumHealth:20,mana:10,maximumMana:10,level:1,
 const entered={...base,x:10,merchant:{name:'Merchant',stock:[{handle:1,name:'Normal Armor',price:1000},{handle:2,name:'Normal Sword',price:2000}]}};
 (async()=>{
  vm.runInContext(`id='test';state=${JSON.stringify(base)};background={};backgroundArea=0;avatar={};game.hidden=false;form.hidden=true;draw();`,context);
+ const sortedBag={...base,bag:[{handle:2,name:'First',price:1},{handle:1,name:'Second',price:2}]};
+ responses.push(sortedBag);const sortCalls=calls.length;await elements.get('sort-pack').listeners.click();assert.equal(calls.length,sortCalls+1);assert.equal(calls.at(-1).url,'/api/games/test/inventory/sort');assert.equal(elements.get('bag-list').children[0].textContent,'First');
+ vm.runInContext(`state=${JSON.stringify({...base,story:{id:1,text:'Pending'}})};draw();`,context);assert(elements.get('sort-pack').disabled);const guardedSort=calls.length;await elements.get('sort-pack').listeners.click();assert.equal(calls.length,guardedSort);
+ vm.runInContext(`state=${JSON.stringify(base)};draw();`,context);
  for(const key of [' ','.']){
   responses.push(base);let prevented=false;
   elements.get('scene').listeners.keydown({key,preventDefault(){prevented=true;}});
