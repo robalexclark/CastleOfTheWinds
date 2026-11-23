@@ -787,7 +787,9 @@
         "Recovery/ItemNameRecovery.cs",
         "Recovery/TableItemNameRecovery.cs",
         "evidence/ghidra/episode-1-item-transfer/1078_0808-FUN_1078_0808.asm",
-        "evidence/ghidra/episode-1-pricing/1010_08d8-FUN_1010_08d8.asm"
+        "evidence/ghidra/episode-1-pricing/1010_08d8-FUN_1010_08d8.asm",
+        "analysis/recovery/episode-1-charged-ordered.md",
+        "analysis/recovery/episode-1-charged-ordered-protocol.json"
       ],
       "owningTests": [
         "HealingItemUseSelfTest",
@@ -875,7 +877,8 @@
         "For animationON/phase1 the ordered callback reuses the existing learned Phase32-frame renderer and immutable ItemUseProgress:16 disappearance batches precede destination RNG/position commit,16 appearance batches follow,4c28 source remains live until callback return, then subsequent descriptors and identification/consumption/cost run once. Phase2 orB6off performs the same relocation synchronously. Existing command-start checkpoints and buffered listener draws restore map/array identity/caches/casting/RNG on later genuine unintegrated105/25. Duplicate final-frame retries do not repeat RNG or time. No new item cursor or animation-clock input is introduced.",
         "Native whole-item differential retains the existing3854 pixel-wrapper boundary: original37cc executes16 fixed64-pixel batches with pure1cb4 waits, no gameplay/RNG writes; actual Win16 pixel/timing and async poll-clock equivalence are NOT claimed. Native animation-clock calls remain0 under that declared partial oracle, while mixed2470 callbacks still receive explicit required samples. Development property tests cover kind1/2/5, canonical and noncanonical names/value/arguments/spare capacity,ON/OFF/retention,ordered scalar/heal/target/timed/Phase mixtures,cooldown equality/expiry and actualphase2 merchant state; existing exact4 negative inputs are preserved as positives with separate25 atomic controls. Parent status remains captured-only; no fixture,reservation,campaign or full arbitrary1522/window-lifecycle promotion.",
         "2026-11-18 bounded1078:0808 mode0 naming: shared ItemNameRecovery now serves public inventory/Use-menu and Get/FreeHand names. Custom names kinds1..16 suppress identified quality prefixes; unidentified wand names still use1068:1956 mode0 knowledge and truncate at the first digit via1010:08d8/DS04ee. Staff custom names return before that tail; uncustomized unidentified staffs useDS3d81 knowledge and identical digit truncation viaDS04f9. All37 wand/staff subtype tables and varied valid custom/quality names compare with original0808 without gameplay DS/heap/RNG/message differences. The name-only driver places its output buffer atDSf000..f1ff, above the heap limitdc00 and call stack entrye000, and exports only the first-NUL string; overwritten suffix bytes are caller scratch, not logical records. Initial full-bag factory insertion and output-suffix comparison failures were harness errors; same naming matrix retained, no fixture regenerated. Existing DS-heap alias/string-overrun limitation remains. Finite development comparisons do not promote the whole item-use entry or claim held-out generality; Examine command remains separate.",
-        "Ordered immediate103 now uses the shared XP engine and resumable1522 loop, replacing IsGainLevelPotion exact-record admission. It preserves actual descriptor ownership/continuations; scheduled103, non-item callers and modeless story-to-XP windows remain explicit limitations under e1-effect-103/e1-hrungnir-amulet-use. Native/public component proof does not generalize every valid compound item record."
+        "Ordered immediate103 now uses the shared XP engine and resumable1522 loop, replacing IsGainLevelPotion exact-record admission. It preserves actual descriptor ownership/continuations; scheduled103, non-item callers and modeless story-to-XP windows remain explicit limitations under e1-effect-103/e1-hrungnir-amulet-use. Native/public component proof does not generalize every valid compound item record.",
+        "Charged follow-up reserved before implementation: original1068:1522 consumes packed charges before callbacks,1070:2c00 subtracts the kind/subtype table price, and the captured-count/live-descriptor loop is independent of factory two-effect layout. Current ordered path excludes3/4, while ChargedItemUseRules.TryRead still requires the exact factory profile. Shared generic dispatch needs the charge/value publication, family-knowledge and deferred callback integration, not relaxed byte checks."
       ],
       "notes": [
         "Public Chromium route 2026-11-10: a normal difficulty0 Phase Door character bought ordinary armor and gauntlets/bracers through the UI, reached generated area6 through public movement/stairs, picked up the factory-generated Potion and kind20/subtype1 parchment, and viewed story page2. The character then died to seven Kobold hits during Potion use while an actor was adjacent. No exact pre-use state or ordered RNG trace was captured, so this death is unclassified and is not regression evidence. To classify, capture the pre-use state and compare native item dispatch 1068:1522 plus scheduler callbacks 1058:0bb0; no fixture or held-out reservation was added.",
@@ -8197,14 +8200,14 @@
         "analysis/check_public_chapters.py"
       ],
       "missingOperations": [
-        "The1068:1b7c/1bd8 sorting routine and1000:019c menu caller match native for the covered queued0/39 paths. Unrestricted menu-command equivalence still depends on the remaining1038:04a4 continuations owned by e1-calendar, including1048:062a/0674 Examine and1058:0ff6 repeat control. Those operations still refuse atomically; no replacement input admits them."
+        "1038:04a4 queued continuations beyond movement/door/19/39 remain missing, including1040:0eb2 commands13/14/1b, queued1a target-input ownership, generic15 modal cancellation, and1058:0ff6 repeat control. Queued19 now opens the recovered Examine candidate. Remaining operations refuse atomically; no input replacement or guard deletion admits them."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "1829aec93395968bc019417e5bc008e7299d5d22",
+      "lastVerifiedCommit": "214c74c59181fbf6c8e367d03f12fdb0c05e05af",
       "knownDivergences": [
         "The sort-pack driver operation covers the whole1068:1b7c routine, not the outer main-window command. sort-pack-command executes the original1000:019c menu0xb6 caller and0ab7 queued tail. The public caller now shares FinishItemCommandInput; unrecovered shared queued actions refuse atomically via e1-calendar. No full player-dispatcher generality claim."
       ],
-      "notes": "Clean1829aec9 canonical all exits0 in583.040s/1100s (627.797s wall), managed269.846/native643.048 worker-seconds; source/assemblies unchanged and all public/publish phases pass. Core sorting is property-driven and unchanged after held-out comparisons. Candidate command status remains stub because the shared parent queued dispatcher is incomplete, not because validation is pending. No campaign or full dispatcher completion claim."
+      "notes": "Clean1829aec9 canonical all exits0 in583.040s/1100s (627.797s wall), managed269.846/native643.048 worker-seconds; source/assemblies unchanged and all public/publish phases pass. Core sorting is property-driven and unchanged after held-out comparisons. Candidate command status remains stub because the shared parent queued dispatcher is incomplete, not because validation is pending. No campaign or full dispatcher completion claim. Clean214c74c5 canonical all exits0 in517.223s/1100s (558.856s wall), managed262.932/native654.775 worker-seconds, all phases/workers0, source/assemblies unchanged and tree clean. Prepared HTTP ending/save stream is unchanged. No campaign or visual-browser completion claim."
     },
     {
       "id": "e1-examine",
@@ -8238,14 +8241,15 @@
       ],
       "missingOperations": [
         "1038:04a4 queued1a ->1058:0066 needs its current host cursor input and queued15 must cancel the owning modal continuation through the shared dispatcher. Direct public Examine begin/target/cancel is connected; generic queued modal ownership is not recovered.",
-        "1058:0ff6 repeat-control integration remains guarded in the shared parent command tail. Committed canonical verification of this candidate is pending."
+        "1058:0ff6 repeat-control integration remains guarded in the shared parent command tail."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "e93a52ef",
+      "lastVerifiedCommit": "214c74c59181fbf6c8e367d03f12fdb0c05e05af",
       "knownDivergences": [
-        "Native target input1058:0066 is supplied as explicit logical coordinates;1058:0252 cursor pixels remain an existing presentation boundary. Browser visuals are unverified."
+        "Native target input1058:0066 is supplied as explicit logical coordinates;1058:0252 cursor pixels remain an existing presentation boundary. Browser visuals are unverified.",
+        "2026-11-23 visual check: IAB discovery finds no backend and the separate Playwright browser_tabs connection returns Transport closed; native/HTTP/DOM evidence does not establish rendered-browser correctness."
       ],
-      "notes": "Shared candidate compares136 terrain codes, hidden/revealed traps, story and floor items,51 original species, health descriptors, exclusive target bounds and queued39 durations0/1/50. Eight pre-reserved unchanged native states pass24 resolutions and8 cancellations with no core rule changes after the reserved run. Public session connection is in progress; no generality or campaign promotion. Native callees: 10a0:14ce line of sight; 10a0:2210/21a8/21ce terrain description tables; 1058:1628 creature visibility; 1090:30a4 mode1 species text; 1060:5150/4d72 health formatting; 1078:0808 shared mode0 item names; 1038:04a4 queued command dispatcher. Public session, HTTP, keyboard/mouse DOM selection, atomic input/save guards and fresh-process save loading now compare. Sort Pack queued19 also matches native and public state. Actual browser pixels and the canonical candidate run remain unverified."
+      "notes": "Shared candidate compares136 terrain codes, hidden/revealed traps, story and floor items,51 original species, health descriptors, exclusive target bounds and queued39 durations0/1/50. Eight pre-reserved unchanged native states pass24 resolutions and8 cancellations with no core rule changes after the reserved run. Public session connection is in progress; no generality or campaign promotion. Native callees: 10a0:14ce line of sight; 10a0:2210/21a8/21ce terrain description tables; 1058:1628 creature visibility; 1090:30a4 mode1 species text; 1060:5150/4d72 health formatting; 1078:0808 shared mode0 item names; 1038:04a4 queued command dispatcher. Public session, HTTP, keyboard/mouse DOM selection, atomic input/save guards and fresh-process save loading now compare. Sort Pack queued19 also matches native and public state. Actual browser pixels and the canonical candidate run remain unverified. Clean214c74c5 canonical all exits0 in517.223s/1100s (558.856s wall), managed262.932/native654.775 worker-seconds, all phases/workers0, source/assemblies unchanged and tree clean. Prepared HTTP ending/save stream is unchanged. No campaign or visual-browser completion claim."
     }
   ]
 }

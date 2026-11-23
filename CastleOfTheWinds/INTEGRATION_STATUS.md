@@ -34,9 +34,9 @@ cumulative intents,2loads and87.901 active seconds, with no ending. A/D1 remains
 blocked and the other six matrix cases are unexecuted. Profiles, cumulative
 budgets and the November23 cutoff have not been reset or extended.
 
-Owned terminal phase4/5/6 painting and functional high-score persistence/modal
-flow are now integrated. Clean code commit ee532862 passes canonical all in
-573.021s/1050s, including native differentials, prepared public ending/restart
+Owned terminal phase4/5/6 painting, functional high-score flow, Sort Pack and
+Examine target descriptions are integrated for their documented scopes. Clean code commit214c74c5 passes canonical all in
+517.223s/1100s, including native differentials, prepared public ending/restart
 and clean distribution. This is not new campaign or browser-visual evidence;
 browser access was unavailable. Exact results remain in the validation report.
 

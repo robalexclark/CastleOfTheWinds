@@ -1,0 +1,117 @@
+{
+  "schemaVersion": 1,
+  "episode": 1,
+  "operation": "1068:1522 charged prelude/live descriptors ->1070:2c00/1068:1956",
+  "reservedBeforeImplementation": "214c74c59181fbf6c8e367d03f12fdb0c05e05af",
+  "status": "reserved-not-run",
+  "source": "evidence/ghidra/default-creature-scheduler-episode-1.json.gz trace5 before",
+  "heldOutCases": [
+    {
+      "id": "charged-property-1",
+      "kind": 3,
+      "subtype": 2,
+      "count": 1,
+      "packedCharge": 7,
+      "flags8": 100,
+      "flags9": 0,
+      "value": 0
+    },
+    {
+      "id": "charged-property-2",
+      "kind": 3,
+      "subtype": 4,
+      "count": 3,
+      "packedCharge": 11,
+      "flags8": 100,
+      "flags9": 1,
+      "value": 1
+    },
+    {
+      "id": "charged-property-3",
+      "kind": 3,
+      "subtype": 9,
+      "count": 4,
+      "packedCharge": 4,
+      "flags8": 100,
+      "flags9": 2,
+      "value": 4294967295
+    },
+    {
+      "id": "charged-property-4",
+      "kind": 3,
+      "subtype": 19,
+      "count": 15,
+      "packedCharge": 65532,
+      "flags8": 116,
+      "flags9": 3,
+      "value": 305419896
+    },
+    {
+      "id": "charged-property-5",
+      "kind": 4,
+      "subtype": 1,
+      "count": 0,
+      "packedCharge": 0,
+      "flags8": 68,
+      "flags9": 0,
+      "value": 0
+    },
+    {
+      "id": "charged-property-6",
+      "kind": 4,
+      "subtype": 2,
+      "count": 2,
+      "packedCharge": 63,
+      "flags8": 36,
+      "flags9": 5,
+      "value": 4294967295
+    },
+    {
+      "id": "charged-property-7",
+      "kind": 4,
+      "subtype": 4,
+      "count": 5,
+      "packedCharge": 1,
+      "flags8": 100,
+      "flags9": 7,
+      "value": 1
+    },
+    {
+      "id": "charged-property-8",
+      "kind": 4,
+      "subtype": 6,
+      "count": 6,
+      "packedCharge": 19,
+      "flags8": 100,
+      "flags9": 6,
+      "value": 2309737967
+    }
+  ],
+  "generation": "For each case clone the unchanged source, create its original native item-factory mode64/depth3/attachToBag record, move it to the hand with native inventory-transfer, then preserve its handle/ownership and resize its logical allocation to max(22,12+10*count), capacity=count. Clear descriptor bytes, set header10=(count<<4)|count, header8/header9/value and word14 exactly from the vector. If count>0 descriptor0 is inactive kind0 carrying packedCharge at14. Remaining descriptors are active kind0 no-ops (word1000), except the final descriptor is immediate100/parameter20/arg0=8/arg1=0. Count1 has only its inactive charge descriptor. No preparation substitution; record any native failure.",
+  "developmentBranches": [
+    "all original charged factory subtypes",
+    "zero/last/multiple charges and low packed bits",
+    "arbitrary value and unsigned debit wrap",
+    "usable/nonusable and charged/noncharged header bits",
+    "shared knowledge versus record-known bits",
+    "count/capacity/spare descriptors",
+    "live source writes before modal and animation callbacks",
+    "compound immediate/scheduled/cooldown effects",
+    "source identification and source consumption",
+    "original hand/belt selection and main-window tail",
+    "named unsupported-operation atomic refusal"
+  ],
+  "comparison": [
+    "gameplay DS including future-use mappings",
+    "every logical record byte and allocator cursor",
+    "ordered messages and RNG",
+    "source charge/value at observable callback boundaries",
+    "action time and pending target state",
+    "fresh-process persistence"
+  ],
+  "policy": "Do not execute held-out item-use comparisons until the shared implementation is complete. Retain every input/outcome; no replacement, seed rotation, new native fixture, or original frozen12 replay. These cases are structural valid-state unit comparisons, not new-character campaigns.",
+  "limitations": [
+    "Read-only original1070:2c00 arithmetic and existing two-effect regressions do not establish compound charged dispatch.",
+    "Prepared property combinations supplement shipped factory records; they do not claim every combination has a natural campaign producer."
+  ]
+}
