@@ -1,0 +1,177 @@
+{
+  "schemaVersion": 1,
+  "episode": 1,
+  "operation": "1058:0066 original cursor-to-map projection with USER17 GetCursorPos and USER28 ScreenToClient",
+  "reservedBeforeImplementation": "c5688134",
+  "status": "reserved-not-run",
+  "source": "evidence/ghidra/default-creature-scheduler-episode-1.json.gz trace0 before",
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "heldOutCases": [
+    {
+      "id": "cursor-projection-1",
+      "clientSize": [
+        96,
+        64
+      ],
+      "viewOrigin": [
+        0,
+        0
+      ],
+      "clientOrigin": [
+        0,
+        0
+      ],
+      "screenPoint": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "cursor-projection-2",
+      "clientSize": [
+        96,
+        64
+      ],
+      "viewOrigin": [
+        7,
+        9
+      ],
+      "clientOrigin": [
+        300,
+        -200
+      ],
+      "screenPoint": [
+        395,
+        -137
+      ]
+    },
+    {
+      "id": "cursor-projection-3",
+      "clientSize": [
+        96,
+        64
+      ],
+      "viewOrigin": [
+        7,
+        9
+      ],
+      "clientOrigin": [
+        300,
+        -200
+      ],
+      "screenPoint": [
+        396,
+        -168
+      ]
+    },
+    {
+      "id": "cursor-projection-4",
+      "clientSize": [
+        96,
+        64
+      ],
+      "viewOrigin": [
+        4,
+        5
+      ],
+      "clientOrigin": [
+        -80,
+        120
+      ],
+      "screenPoint": [
+        -49,
+        184
+      ]
+    },
+    {
+      "id": "cursor-projection-5",
+      "clientSize": [
+        1,
+        1
+      ],
+      "viewOrigin": [
+        65535,
+        32767
+      ],
+      "clientOrigin": [
+        -32768,
+        32767
+      ],
+      "screenPoint": [
+        -32768,
+        32767
+      ]
+    },
+    {
+      "id": "cursor-projection-6",
+      "clientSize": [
+        32767,
+        32767
+      ],
+      "viewOrigin": [
+        65000,
+        65000
+      ],
+      "clientOrigin": [
+        32000,
+        -32000
+      ],
+      "screenPoint": [
+        -770,
+        766
+      ]
+    },
+    {
+      "id": "cursor-projection-7",
+      "clientSize": [
+        32768,
+        100
+      ],
+      "viewOrigin": [
+        2,
+        3
+      ],
+      "clientOrigin": [
+        0,
+        0
+      ],
+      "screenPoint": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "cursor-projection-8",
+      "clientSize": [
+        120,
+        80
+      ],
+      "viewOrigin": [
+        65530,
+        65530
+      ],
+      "clientOrigin": [
+        -1000,
+        1000
+      ],
+      "screenPoint": [
+        -1001,
+        1000
+      ]
+    }
+  ],
+  "preparation": "Clone source without changing heap/RNG/actors. Set DS412c/412e to clientSize, DS3d84/4be8 to viewOrigin, DS4eae=0x1234 declared logical HWND. Pass signed16 screenPoint/clientOrigin to the explicit Win16 host; run original0066, not its map-coordinate shim. Fixed output words DSf000..f004 are caller scratch above logical heap limitdc00 and below no live allocation; only successful output is returned as a map point. Failure must leave those output words untouched. Preserve every vector/outcome; no replacements.",
+  "comparison": [
+    "native return and projected signed16 coordinates",
+    "all gameplay DS below6000",
+    "every logical record and allocator",
+    "ordered RNG/messages (none)",
+    "actual GetCursorPos/ScreenToClient host-call order and original0066 entry count"
+  ],
+  "limitations": [
+    "This proves a cursor routine with declared host inputs, not full WM_SIZE/bootstrap or queued target/modal ownership.",
+    "Existing map-coordinate player-examine/disarm regressions remain component oracles and must be labeled explicitly.",
+    "No frozen12 replay, new capture, seed rotation or runtime evidence lookup."
+  ],
+  "policy": "Run reserved inputs only after development branches are implemented and green. Keep all failures. No generality promotion until production host dimensions and target ownership are integrated and compared."
+}
