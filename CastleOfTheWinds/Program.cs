@@ -106,6 +106,12 @@ builder.WebHost.UseUrls(Environment.GetEnvironmentVariable("CASTLE_HTTP_URL") ??
 var app = builder.Build();
 app.UseDefaultFiles();
 app.UseStaticFiles();
+#if !GAME_DISTRIBUTION
+string scoreDirectory=Environment.GetEnvironmentVariable("COTW_TEST_SCORE_DIRECTORY") ?? AppContext.BaseDirectory;
+#else
+string scoreDirectory=AppContext.BaseDirectory;
+#endif
+var scoreStore=new HighScoreStore(scoreDirectory);
 var sessions = new ConcurrentDictionary<Guid, OpeningGameSession>();
 var episodeTwoSessions = new ConcurrentDictionary<Guid, EpisodeTwoStartSession>();
 object SessionResponse(Guid id, OpeningGameSession session)
@@ -139,6 +145,7 @@ app.MapPost("/api/games", (GameCreation request) =>
         uint seed = StartupClockRules.Sample(() => timeProvider.GetLocalNow().DateTime, startupTimeZone);
         var session = new OpeningGameSession(games[0], request.Attributes.Select(value => (byte)value).ToArray(), request.Female, request.StartingSpell, seed,
             timeProvider: timeProvider, startupTimeZone: startupTimeZone, animationTimeProvider: TimeProvider.System);
+        session.BindHighScoreStore(scoreStore);
         ItemStore.Put(session.Data, 0x4c60, checked((ushort)request.Difficulty));
         Guid id = Guid.NewGuid(); sessions[id] = session;
         return Results.Ok(SessionResponse(id, session));
@@ -336,6 +343,7 @@ app.MapPost("/api/games/load", async (HttpRequest request) =>
         uint seed = StartupClockRules.Sample(() => timeProvider.GetLocalNow().DateTime, startupTimeZone);
         var session = OpeningGameSession.RestoreApplicationSave(games[0], bytes!, seed, timeProvider: timeProvider,
             startupTimeZone: startupTimeZone, animationTimeProvider: TimeProvider.System);
+        session.BindHighScoreStore(scoreStore);
         Guid id = Guid.NewGuid(); var response = SessionResponse(id, session);
         sessions[id] = session;
         return Results.Ok(response);
@@ -347,8 +355,19 @@ app.MapPost("/api/games/load", async (HttpRequest request) =>
 app.MapGet("/api/games/{id:guid}/scene", (Guid id) =>
 {
     if (!sessions.TryGetValue(id, out var session)) return Results.NotFound();
-    try { return Results.Ok(session.Scene()); }
+    try
+    {
+        var scene=session.Scene();
+        return Results.Ok(new { scene.Scene,scene.Operations,scene.Assets,scene.Brushes,scene.Limitations,State=session.Snapshot() });
+    }
     catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
+});
+app.MapPost("/api/games/{id:guid}/scores", (Guid id, HighScoreAction request) =>
+{
+    if (!sessions.TryGetValue(id,out var session)) return Results.NotFound();
+    try { return Results.Ok(session.ResolveHighScores(request.Action)); }
+    catch (ArgumentException ex) { return Results.BadRequest(new { Message=ex.Message }); }
+    catch (NotSupportedException ex) { return Results.Conflict(new { Message=ex.Message }); }
 });
 app.MapPost("/api/games/{id:guid}/items/free-hand", (Guid id) =>
 {
@@ -749,3 +768,5 @@ sealed class FixedTimeProvider(DateTimeOffset now) : TimeProvider
     public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
 }
 #endif
+
+record HighScoreAction(string Action);

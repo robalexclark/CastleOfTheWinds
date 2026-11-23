@@ -337,6 +337,7 @@ def main():
         validation_env = dict(os.environ)
         if args.suite == 'all':
             prepared_ending_dir = tempfile.TemporaryDirectory(prefix='cotw-prepared-ending-')
+            validation_env['COTW_TEST_SCORE_DIRECTORY'] = prepared_ending_dir.name
             validation_env['COTW_PREPARED_ENDING_SAVE_PATH'] = str(
                 Path(prepared_ending_dir.name) / 'episode-1-pre-ending.sav')
         groups = json.loads(phase('managed-discovery', ['dotnet', str(ROOT / 'bin/Release/net10.0/CastleOfTheWinds.dll'),

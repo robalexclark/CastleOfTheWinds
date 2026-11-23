@@ -46,6 +46,7 @@ public static class SelfTest
         var groups = new List<Group>();
         void Run(string category, string name, Action test) => groups.Add(new(category, name, test));
         Run("contract", nameof(RecoveryBoundarySelfTest), () => RecoveryBoundarySelfTest.Run());
+        Run("regression", nameof(HighScoreStoreSelfTest), () => HighScoreStoreSelfTest.Run());
         Run("contract", nameof(RecoveryEvidenceSelfTest), () => RecoveryEvidenceSelfTest.Run(games));
         Run("contract", nameof(TurnDriverSelfTest), () => TurnDriverSelfTest.Run(games));
         Run("contract", "SourceAndResources", () =>

@@ -581,6 +581,78 @@ class TurnDriverTest(unittest.TestCase):
     def score_paint_context(self,success=True):
         return dict(clientRect=[0,0,476,422],dirtyRects=[[0,0,476,422]],paintDC=0x7776 if success else 0,beginPaintSuccess=success)
 
+    def terminal_window_request(self,phase=4,winner=False,success=True,name='',clock='2000-02-29T23:59:59Z'):
+        state=self.score_paint_state(winner);data=bytearray.fromhex(state['data'])
+        data[0x4eb6]=phase;struct.pack_into('<H',data,0x4eae,0x1234)
+        encoded=name.encode('latin1');data[0x40ae:0x40fe]=encoded+bytes(80-len(encoded))
+        return dict(operation='terminal-window',state=dict(state,data=data.hex()),
+            input=dict(scoreFile=None,highScoreCreateSuccess=False),mainPaintContext=dict(
+                clientRect=[0,0,640,480],dirtyRects=[[1,2,31,40]],beginPaintSuccess=success,
+                paintDC=0x7776 if success else 0,localDateTime=clock))
+
+    def test_terminal_window_actual_wm_paint_phase_dispatch_name_date_and_failed_begin(self):
+        # Actual1000:0b72 WM_PAINT, not raw18b8/1b94 or a skipped failed painter.
+        for phase in (4,5,6):
+            for winner in (False,True):
+                for success in (False,True):
+                    with self.subTest(phase=phase,winner=winner,success=success):
+                        request=self.terminal_window_request(phase,winner,success);native=step(request)
+                        before=bytes.fromhex(request['state']['data']);after=bytes.fromhex(native['state']['data'])
+                        death=phase==5 or phase==4 and not winner;event=native['terminalWindowPaints'][0]
+                        self.assertEqual(event['nativeEntry'],'1008:18b8' if death else '1008:1b94')
+                        self.assertEqual(event['beginSucceeded'],success);self.assertEqual(event['endWindow'],0x1234 if success else None)
+                        self.assertEqual(event['lines'],(['John Doe','Died','2-29-2000','a dev foe'] if death else ['', 'Victorious this day, 2-29-2000']) if success else [])
+                        self.assertEqual(after[0x40ae:0x40fe].split(b'\0',1)[0],b'John Doe' if death and success else b'')
+                        self.assertEqual(native['randomDraws'],[])
+                        if phase==4:
+                            self.assertEqual(after[0x4eb6],6 if winner else 5);self.assertTrue(native['terminalCleanup']['freeOrder'])
+                            self.assertTrue(native['scoreUpdate']['operations'])
+                        else:
+                            self.assertEqual(native['state']['records'],request['state']['records'])
+                            self.assertEqual(native['terminalCleanup']['freeOrder'],[]);self.assertEqual(native['terminalPhase']['hostCalls'],[])
+                            self.assertEqual(native['scoreUpdate']['operations'],[]);self.assertEqual(after[0x4eb6],phase)
+                        if success:
+                            formatter=native['nativeTerminalFormatters'][0];current,count,base,flags=struct.unpack('<4H',bytes.fromhex(formatter['scratch']))
+                            length=len(formatter['text'].encode('latin1'))
+                            self.assertEqual(base,formatter['destination']);self.assertEqual(current,base+length+1)
+                            self.assertEqual(count,0x7ffe-length);self.assertEqual(flags,0x42)
+                        else:
+                            self.assertEqual(native['nativeTerminalFormatters'],[]);self.assertEqual(after[0xccc:0xcd4],before[0xccc:0xcd4])
+
+    def test_terminal_window_whole_paint_and_finalizer_match_managed_with_scoped_stream_roles(self):
+        for phase in (4,5,6):
+            for winner in (False,True):
+                for success in (False,True):
+                    with self.subTest(phase=phase,winner=winner,success=success):
+                        request=self.terminal_window_request(phase,winner,success)
+                        data=bytearray.fromhex(request['state']['data']);data[0xcd3]=0xa5;request['state']['data']=data.hex()
+                        native,managed=self.compare(request)
+                        self.assertEqual(bytes.fromhex(native['state']['data'])[0xcd3],0xa5)
+                        for field in ('scoreWindow','terminalPhase','scoreWindowPaints'):self.assertEqual(native[field],managed[field])
+                        for field in ('file','table'):self.assertEqual(native['scoreUpdate'][field],managed['scoreUpdate'][field])
+                        for field in ('freeOrder','retainedHandles','destroyedWindows'):self.assertEqual(native['terminalCleanup'][field],managed['terminalCleanup'][field])
+
+    def test_terminal_window_actual_main_paint_score_paint_and_posted_close_match(self):
+        for winner in (False,True):
+            with self.subTest(winner=winner):
+                request=self.terminal_window_request(winner=winner,clock='1993-08-07T14:22:09Z')
+                request['input'].update(highScoreCreateSuccess=True,highScoreActions=['paint','done','dispatch-posted'])
+                request['highScoreWindowContext']=self.high_score_window_context();request['highScorePaintContext']=self.score_paint_context()
+                native,managed=self.compare(request)
+                for field in ('scoreWindow','terminalPhase','scoreWindowPaints'):self.assertEqual(native[field],managed[field])
+                self.assertFalse(native['scoreWindow']['open']);self.assertTrue(native['scoreWindow']['ownerEnabled'])
+                self.assertTrue(native['scoreWindowPaints'][0]['lines'])
+                for field in ('file','table'):self.assertEqual(native['scoreUpdate'][field],managed['scoreUpdate'][field])
+                self.assertEqual(native['terminalCleanup']['freeOrder'],managed['terminalCleanup']['freeOrder'])
+
+    def test_terminal_window_native_named_player_and_empty_reason_controls(self):
+        for phase,winner,name,clock in ((4,False,'Named hero','1993-08-07T14:22:09Z'),(4,True,'Victor','1999-12-31T23:59:59Z'),(5,False,'Repaint','2001-01-01T00:00:00Z')):
+            with self.subTest(phase=phase,winner=winner):
+                request=self.terminal_window_request(phase,winner,True,name,clock)
+                data=bytearray.fromhex(request['state']['data']);data[0x4d8e:0x4dde]=bytes(80);request['state']['data']=data.hex()
+                native=step(request);self.assertEqual(native['terminalWindowPaints'][0]['lines'][0],name)
+                self.assertEqual(native['scoreUpdate']['operations'],[]);self.assertFalse(native['scoreWindow']['attempted']);self.assertEqual(native['randomDraws'],[])
+
     def test_high_score_actual_reset_done_close_and_posted_message_dispatch(self):
         cases=([],['done'],['done','dispatch-posted'],['close'],['reset'],['reset','done','dispatch-posted'],['done','done','dispatch-posted'])
         for actions in cases:
@@ -2320,6 +2392,25 @@ class TurnDriverTest(unittest.TestCase):
         # DS:6000-6fff handle words, 7000-dbff heap backing and e000-ffff stack are normalized via records/nextHandle.
         native_data = bytearray.fromhex(native['state']['data'])[:0x6000]
         managed_data = bytearray.fromhex(managed['state']['data'])[:0x6000]
+        if request.get('operation')=='terminal-window':
+            self.assertEqual(native['terminalWindowPaints'],managed['terminalWindowPaints'])
+            self.assertEqual(native['mainPaintHost']['clientRect'],managed['mainPaintHost']['clientRect'])
+            self.assertEqual(exact_rectangle_union(native['mainPaintHost']['dirtyRects']),exact_rectangle_union(managed['mainPaintHost']['dirtyRects']))
+            logical=[]
+            for formatter in native['nativeTerminalFormatters']:
+                current,remaining,base=struct.unpack('<3H',bytes.fromhex(formatter['scratch'])[:6])
+                length=len(formatter['text'].encode('latin1'))
+                self.assertEqual(base,formatter['destination']);self.assertEqual(current,base+length+1)
+                self.assertEqual(remaining,0x7ffe-length);self.assertEqual(bytes.fromhex(formatter['scratch'])[6],0x42)
+                logical.append(dict(text=formatter['text'],format=formatter['format'],destinationIdentity='terminal-date-output',position=length+1,remaining=remaining,flags=0x42))
+            self.assertEqual(logical,managed['logicalTerminalFormatters'])
+            if logical:
+                # Exact EpisodeI CRT07e6 transient pointer-role projection ONLY.
+                # Raw AFTER states and native destination/stream invariants remain
+                # above; count0cce/f, flagcd2, untouchedcd3 and all other DS strict.
+                # Source1008:18b8/1b94; streamCCC is separate from FILEtableA30..AC8.
+                for offset in (0xccc,0xcd0):
+                    native_data[offset:offset+2]=bytes(2);managed_data[offset:offset+2]=bytes(2)
         if project_inventory_view:
             context=request['inventoryWindowContext'];windows=native['inventoryWindowState']
             before=bytes.fromhex(request['state']['data']);count=struct.unpack_from('<H',before,0x4cbc)[0]

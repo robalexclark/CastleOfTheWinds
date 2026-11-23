@@ -1992,7 +1992,7 @@ internal sealed partial class LevelWorld
             if (draws is not null) foreach (var draw in draws) trace!(draw.Before, draw.Bound, draw.Result);
             return result;
         }
-        catch (NotSupportedException)
+        catch
         {
             rollback();
             throw;

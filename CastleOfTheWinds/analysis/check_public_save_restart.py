@@ -7,6 +7,7 @@ import struct
 import subprocess
 import sys
 import time
+import tempfile
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -27,11 +28,13 @@ def port():
 
 def start_server():
     address = f'http://127.0.0.1:{port()}'
+    score_directory=tempfile.TemporaryDirectory(prefix='cotw-score-http-')
     environment = os.environ | {'CASTLE_HTTP_URL': address, 'COTW_DEV_STEP_STATE': '1',
-                                'COTW_TEST_NOW': TEST_NOW, 'Logging__LogLevel__Default': 'Warning',
+                                'COTW_TEST_NOW': TEST_NOW, 'COTW_TEST_SCORE_DIRECTORY':score_directory.name, 'Logging__LogLevel__Default': 'Warning',
                                 'DOTNET_USE_POLLING_FILE_WATCHER': '1'}
     process = subprocess.Popen(['dotnet', str(DLL), '--source', str(SOURCE)], cwd=ROOT,
                                env=environment, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    process.score_directory=score_directory
     for _ in range(100):
         if process.poll() is not None:
             raise RuntimeError(f'HTTP server exited with status {process.returncode}')
@@ -66,6 +69,7 @@ def stop_server(process):
     except subprocess.TimeoutExpired:
         process.kill()
         process.wait(timeout=5)
+    process.score_directory.cleanup()
 
 
 def cache_levels(save):
@@ -180,12 +184,25 @@ def open_ending_flow(base, save):
     if state['ending'] is None or state['ending']['phase'] != 'save':
         raise AssertionError(('Page15 did not open the Part One save flow', state['ending']))
     phase, prompt = state['ending']['phase'], state['ending']['text']
+    source_scene=request(base,prefix+'/scene')['scene']
     stream = request(base, prefix + '/save', binary_response=True)
     completed = request(base, prefix + '/story/ending', {'result': 1})
     if completed['ending'] is not None or not completed['deathReason']:
         raise AssertionError(('Successful Save As response did not resolve Part One', completed))
+    scene=request(base,prefix+'/scene')
+    terminal=scene['state']
+    if terminal['area'] != 65535 or not terminal['terminal']['winner'] or terminal['terminal']['date'] != 'Victorious this day, 8-7-1993':
+        raise AssertionError(('Public terminal painter did not finalize the winner',terminal))
+    if terminal['bag'] or terminal['equipment'] or not terminal['highScores']:
+        raise AssertionError('Terminal cleanup/modal projection is incomplete')
+    repeated=request(base,prefix+'/scene')['state']
+    if repeated != terminal:
+        raise AssertionError('Repeated terminal repaint changed public state')
+    done=request(base,prefix+'/scores',{'action':'done'})
+    if done['highScores'] is not None or not done['terminal']['winner']:
+        raise AssertionError('Public Done did not close only the score window')
     return {'loaded': loaded, 'state': state, 'completed': completed, 'page': page,
-            'phase': phase, 'prompt': prompt, 'stream': stream,
+            'phase': phase, 'prompt': prompt, 'stream': stream, 'sourceScene':source_scene,
             'streamSha256': hashlib.sha256(stream).hexdigest(), 'prefix': prefix}
 
 
@@ -236,7 +253,7 @@ def main():
                 (x['name'], x['price']) for x in source_state['bag']]:
             raise AssertionError('Fresh-process ending-save round-trip changed inventory')
         reloaded_scene = request(roundtrip_base, reloaded_prefix + '/scene')['scene']
-        source_scene = request(first_base, first['prefix'] + '/scene')['scene']
+        source_scene = first['sourceScene']
         if reloaded_scene['cells'] != source_scene['cells']:
             raise AssertionError('Fresh-process ending-save round-trip changed the area20 map')
         roundtripped_stream = request(roundtrip_base, reloaded_prefix + '/save', binary_response=True)

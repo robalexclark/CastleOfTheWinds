@@ -80,6 +80,12 @@ internal sealed class HighScoreWindow(byte[] data, NeImage image, HighScoreWindo
         if (!IsOpen) throw new ArgumentException("No high-score window is open.");
     }
 
+    internal Action CaptureRollback()
+    {
+        bool wasAttempted=attempted,wasPosted=closePosted,wasOpen=IsOpen,wasEnabled=OwnerEnabled;
+        return () => { attempted=wasAttempted; closePosted=wasPosted; IsOpen=wasOpen; OwnerEnabled=wasEnabled; };
+    }
+
     internal object Snapshot()
     {
         byte[] code=image.Data(image.Segments.Single(segment=>segment.Number == 2));

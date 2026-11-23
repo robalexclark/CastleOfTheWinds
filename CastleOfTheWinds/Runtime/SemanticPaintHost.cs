@@ -19,6 +19,7 @@ internal sealed class SemanticPaintHost(Func<RecoveredOpeningGame> world, ItemSt
     }
     internal sealed record Context(int[] Client, int[][] Dirty, bool VirtualResources);
     Context? paintHost;
+    internal Action<bool,bool>? TerminalPainter { get; set; }
     readonly List<object> paintEvents = [];
     internal IReadOnlyList<object> Events => paintEvents.ToArray();
     internal object PendingRegions => paintHost is { Dirty.Length: > 0 } host
@@ -80,9 +81,20 @@ internal sealed class SemanticPaintHost(Func<RecoveredOpeningGame> world, ItemSt
         if (paintHost is not { } host)
             throw new NotSupportedException("Native10a0:03aa synchronous scrolling paint requires declared host dirty-region provenance."); // recovery-guard: e1-run-scroll-paint
         if (host.Dirty.Length == 0) return;
+        if (Data[0x4eb6] is 4 or 5 or 6 && TerminalPainter is not null)
+        {
+            PaintTerminalRaw(true); return;
+        }
         if (Data[0x4eb6] != 1)
             throw new NotSupportedException($"Native1000:0d30 synchronous paint for phase{Data[0x4eb6]} requires its phase-specific painter."); // recovery-guard: e1-run-scroll-paint
         PaintCore(host);
+    }
+    internal void PaintTerminalRaw(bool beginSucceeded)
+    {
+        if (paintHost is not { } host || TerminalPainter is null)
+            throw new NotSupportedException("Native1000:0d30 terminal paint requires its owned window continuation."); // recovery-guard: e1-run-scroll-paint
+        if (beginSucceeded) paintHost=host with { Dirty=[] };
+        TerminalPainter(beginSucceeded,host.VirtualResources);
     }
     // Diagnostic raw03aa executes its registered-actor tail even with an empty rcPaint.
     internal void PaintRawNormal()

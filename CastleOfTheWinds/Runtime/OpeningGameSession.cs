@@ -30,7 +30,7 @@ public sealed record MerchantPurchaseView(ushort Handle, uint Price, string Titl
 public sealed record ItemSelectionConfirmationView(string Title, string Text);
 
 public sealed record OpeningSnapshot(short X, short Y, short Health, short MaximumHealth, short Mana, short MaximumMana,
-    ushort Level, uint Clock, int[] Calendar, int[] Attributes, bool Female, string Message, uint Wallet, uint Bank, MerchantView? Merchant, ItemView[] Bag, SpellView[] Spells, GearView[] Equipment, ushort Area, StoryView? Story, SpellChoiceView? SpellChoice, string? DeathReason, ItemView[] Ground, CastingView? Casting = null, PartOneEndingView? Ending = null, MerchantIdentificationView? Identification = null, ItemView[]? IdentifyTargets = null, ItemView[]? RemoveCurseTargets = null, ChurchView? Church = null, ContainerInventoryView? Container = null, BankDepositView? BankDeposit = null, JunkSaleView? JunkSale = null, UseMenuView[]? UseMenu = null, QuantitySelectionView? QuantitySelection = null, MerchantPurchaseView? Purchase = null, ItemSelectionConfirmationView? SelectionConfirmation = null, DisarmTargetView? Disarm = null);
+    ushort Level, uint Clock, int[] Calendar, int[] Attributes, bool Female, string Message, uint Wallet, uint Bank, MerchantView? Merchant, ItemView[] Bag, SpellView[] Spells, GearView[] Equipment, ushort Area, StoryView? Story, SpellChoiceView? SpellChoice, string? DeathReason, ItemView[] Ground, CastingView? Casting = null, PartOneEndingView? Ending = null, MerchantIdentificationView? Identification = null, ItemView[]? IdentifyTargets = null, ItemView[]? RemoveCurseTargets = null, ChurchView? Church = null, ContainerInventoryView? Container = null, BankDepositView? BankDeposit = null, JunkSaleView? JunkSale = null, UseMenuView[]? UseMenu = null, QuantitySelectionView? QuantitySelection = null, MerchantPurchaseView? Purchase = null, ItemSelectionConfirmationView? SelectionConfirmation = null, DisarmTargetView? Disarm = null, TerminalView? Terminal = null, HighScoreView? HighScores = null);
 
 public sealed partial class OpeningGameSession
 {
@@ -145,7 +145,8 @@ public sealed partial class OpeningGameSession
         if (partOneEndingPhase is not null) throw new NotSupportedException("Resolve the Part One ending before continuing.");
         if (casting is not null) throw new NotSupportedException("Finish casting before continuing.");
         if (disarming is not null) throw new NotSupportedException("Finish the native1040:0bf2 Disarm target selection before continuing."); // recovery-guard: e1-disarm-trap
-        if (world.Player.Data[0x4eb6] == 4) throw new NotSupportedException("This character has died.");
+        if (world.Player.Data[0x4eb6] is 4 or 5 or 6) throw new NotSupportedException("This character has died."); // recovery-guard: e1-run-scroll-paint
+        if (scoreWindow is { IsOpen:true }) throw new NotSupportedException("Close the high-score window before continuing."); // recovery-guard: e1-run-scroll-paint
         if (story is not null) throw new NotSupportedException("Close the story window before continuing.");
         if (levels.HasSpellChoice) throw new NotSupportedException("Choose a spell before continuing.");
         if (merchantIdentification is not null) throw new NotSupportedException("Resolve the merchant identification prompt before continuing.");
@@ -273,7 +274,7 @@ public sealed partial class OpeningGameSession
     public bool Supports(ushort action) => Supports(action, false);
     bool Supports(ushort action, bool queuedMovement)
     {
-        if (partOneEndingPhase is not null || churchOpen || bankDeposit is not null || junkSale is not null || purchase is not null || quantitySelection is not null || !queuedMovement && casting is not null || story is not null && !(queuedMovement && (levels.IsItemCommandInput || running is not null)) || merchantIdentification is not null || levels.HasSpellChoice || world.Player.Data[0x4eb6] == 4 && !(queuedMovement && running is not null) || action is not (>= 1 and <= 10 or >= 43 and <= 50)) return false;
+        if (partOneEndingPhase is not null || churchOpen || bankDeposit is not null || junkSale is not null || purchase is not null || quantitySelection is not null || !queuedMovement && casting is not null || story is not null && !(queuedMovement && (levels.IsItemCommandInput || running is not null)) || merchantIdentification is not null || levels.HasSpellChoice || world.Player.Data[0x4eb6] is 4 or 5 or 6 && !(queuedMovement && running is not null) || action is not (>= 1 and <= 10 or >= 43 and <= 50)) return false;
         if (action is 9 or 10)
         {
             var stair = EvaluateStair(action);
@@ -306,6 +307,8 @@ public sealed partial class OpeningGameSession
 
     Action CapturePresentationRollback()
     {
+        var previousScoreWindow=scoreWindow; var restoreScoreWindow=scoreWindow?.CaptureRollback();
+        var previousScores=pendingScores; var previousScoreLines=scoreLines; var previousTerminal=terminalView;
         StoryView? previousStory = story;
         StoryView[] previousPending = pendingStories.ToArray();
         var previousDisarming = disarming;
@@ -340,6 +343,7 @@ public sealed partial class OpeningGameSession
         var previousItemTrace = itemCommandTrace;
         return () =>
         {
+            scoreWindow=previousScoreWindow; restoreScoreWindow?.Invoke(); pendingScores=previousScores; scoreLines=previousScoreLines; terminalView=previousTerminal;
             story = previousStory;
             pendingStories.Clear();
             foreach (var pending in previousPending) pendingStories.Enqueue(pending);
@@ -388,7 +392,12 @@ public sealed partial class OpeningGameSession
         if (draws is not null) OriginalRandomRules.Trace = (before, bound, result) => draws.Add((before, bound, result));
         try
         {
-            var result = levels.RunAtomically(operation);
+            var result = levels.RunAtomically(() =>
+            {
+                var snapshot=operation();
+                if (!orderedItemPending && running is null) CommitScores();
+                return snapshot;
+            });
             if (orderedItemPending || running is not null)
             {
                 itemCommandRollback ??= rollbackCommand ?? throw new InvalidOperationException("Suspended command continuation lacks its command checkpoint.");
@@ -407,7 +416,7 @@ public sealed partial class OpeningGameSession
             }
             return result;
         }
-        catch (NotSupportedException)
+        catch
         {
             rollbackPresentation();
             rollbackCommand?.Invoke(); // Command-start restore must run AFTER the nested per-frame rollback.
@@ -796,13 +805,17 @@ public sealed partial class OpeningGameSession
                 return levels.RunAtomically(() =>
                 {
                     // DUNGEONWNDPROC1000:0d30 dispatches normal03aa only in phase1.
-                    // Other phases retain dirty provenance; their projection is read-only.
-                    if (Data[0x4eb6] == 1)
+                    // Bound terminal phases dispatch their own painter and phase4 finalizer.
+                    if (Data[0x4eb6] == 1 || Data[0x4eb6] is 4 or 5 or 6 && PaintHost.TerminalPainter is not null)
                     {
                         if (!PaintHost.IsConfigured) InitializePaintHost();
                         InvalidatePaint(null); PaintWindow();
                     }
-                    return liveGraphics.Read(world,items,applyGameplay:false);
+                    PaintScores();
+                    var scene=Data[0x4eb6] is 5 or 6 ? ReadTerminalScene() : liveGraphics.Read(world,items,applyGameplay:false);
+                    _=SnapshotCore("");
+                    if (!orderedItemPending && running is null) CommitScores();
+                    return scene;
                 });
             }
             catch { restorePresentation(); throw; }
@@ -2514,7 +2527,7 @@ public sealed partial class OpeningGameSession
             {
             if (partOneEndingPhase is null)
             {
-                if (Data[0x4eb6] == 4 && (Data[0x4eb7] & 1) != 0) return SnapshotCore("");
+                if (Data[0x4eb6] == 6 || Data[0x4eb6] == 4 && (Data[0x4eb7] & 1) != 0) return SnapshotCore("");
                 throw new ArgumentException("No Part One ending save or confirmation is pending.");
             }
             if (partOneEndingPhase == "save")
@@ -2920,6 +2933,14 @@ public sealed partial class OpeningGameSession
     {
         message = string.Join("\r\n", (message.Length == 0 ? Array.Empty<string>() : new[] { message }).Concat(levels.Messages));
         string? deathReason = world.Player.Data[0x4eb6] == 4 ? System.Text.Encoding.Latin1.GetString(Data.Slice(0x4d8e, 80)).Split('\0')[0] : null;
+        if (Data[0x4eb6] is 5 or 6)
+        {
+            uint bank=ItemStore.Read32(Data,0x4c62),wealth=ItemStore.Read32(Data,0x834);
+            return new(Position.X,Position.Y,unchecked((short)Word(0x4cfc)),unchecked((short)Word(0x4cfe)),unchecked((short)Word(0x4d00)),unchecked((short)Word(0x4d02)),
+                Word(0x4d04),ItemStore.Read32(Data,0x3cfa),Data.Slice(0x4c52,7).ToArray().Select(value=>(int)value).ToArray(),
+                Data.Slice(0x4cec,4).ToArray().Select(value=>(int)value).ToArray(),female,message,unchecked(wealth-bank),bank,null,[],[],[],Word(0x96),null,null,
+                System.Text.Encoding.Latin1.GetString(Data.Slice(0x4d8e,80)).Split('\0')[0],[],Terminal:terminalView,HighScores:ReadScoreView());
+        }
         var wallet = items.Wallet();
         // Original fixed-slot/belt Use remains valid when the bag slot is empty.
         ushort bagHandle = items.PlayerSlot(13);

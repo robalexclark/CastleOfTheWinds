@@ -8120,18 +8120,29 @@
         "Runtime/LevelWorld.Terminal.cs",
         "Runtime/ItemStore.cs",
         "Game/ShopEntryRules.cs",
-        "analysis/recovery/episode-1-terminal-cleanup.md"
+        "analysis/recovery/episode-1-terminal-cleanup.md",
+        "Runtime/HighScoreStore.cs",
+        "Runtime/OpeningGameSession.Terminal.cs",
+        "Runtime/TerminalWindowPaint.cs",
+        "Recovery/HighScoreStoreSelfTest.cs",
+        "analysis/recovery/episode-1-terminal-formatter-tier-c.md",
+        "Program.cs",
+        "wwwroot/play.js",
+        "wwwroot/play.html",
+        "analysis/check_public_save_restart.py"
       ],
       "owningTests": [
         "RunningSelfTest",
         "analysis/test_turn_driver.py",
         "EntityGraphicsSelfTest",
         "analysis/check_public_chapters.py",
-        "analysis/test_recovery_gates.py"
+        "analysis/test_recovery_gates.py",
+        "HighScoreStoreSelfTest"
       ],
       "missingOperations": [
-        "1000:0d30 phase-specific non-normal synchronous window dispatch: phase4/5 ->1008:18b8 or phase4/6 ->1008:1b94 and owning integration of the recovered1008:35b8 component; phase2 default-window and phase7 painter. Failed/uninitialized native1058:1e92 compatible-DC acquisition remain unrecovered contexts.",
-        "1018:0000/1020:0000 terminal parent/child WM_DESTROY dispatch for unbound/imported inventory hosts without declared owned callbacks; known software/public host callbacks are connected. Whole1000:0d30 phase4/5/6 painters, physical score-file publication and terminal public projection remain unintegrated. Composed35b8 acknowledgement/scoring/wealth/cleanup and29e6/2a74 functional window callbacks now have native comparisons under declared host resources; this is not connected public continuation."
+        "1000:0d30 phase2 default-window and phase7 painter; failed/uninitialized native1058:1e92 compatible-DC acquisition remain unrecovered contexts.",
+        "1018:0000/1020:0000 terminal parent/child WM_DESTROY dispatch for unbound/imported inventory hosts without declared owned callbacks; known software/public host callbacks are connected.",
+        "1008:260c/26ec physical score-file partial-transfer and publication-failure continuation; the staged store explicitly refuses post-open I/O failure."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "b5cabea5c68fcab59995c75e83ee2a58ea4ac922",
@@ -8144,12 +8155,13 @@
         "Actual-host Manticore regression exposed shared1090:2044 heading invalidation at21a3. All production ordinary, special and stack-descriptor attacks now queue the native visible-heading redraw;2044 spends4d28 before its heading tail,1e62 after1fc2. Actual retained0444 end fields are supplied by ordinary movement, trap/Phase Door relocation and floor entry as well as load; unchanged bounds are not normalized.",
         "Full native gate exposed an existing clone-capacity failure whose registered actor retains Y255. Newly recovered1418 redraw reached1058:1628; native first calls1268 and returns off-viewport before reveal/map access. Shared EntityGraphicsRules now follows that order instead of rejecting the valid off-screen transient record. Map-mode/in-view out-of-allocation validation remains. Original clone input and assertion remain unchanged; no generality promotion.",
         "Public development export now carries coherent immutable client/dirty provenance. Native and managed replay share the actual BEFORE host, compare actual AFTER geometric region unions and ordered paint events, and retain strict actor records/RNG. Successful software-host HWND/DC identities alone project to declared raw resources. Four synthetic public components cover scrolling, empty and pending Manticore prepaint, and post-EndPaint invalidation; they are not campaign or held-out proof. Scene replay explicitly compares full invalidation plus normal semantic paint as a presentation component, not a whole original gameplay command. Native status UpdateWindow(NULL) is a no-op that retains main-window dirt; unknown nonzero status HWND still refuses. Shield-death staged queue insertion retains its copied host through the following turn; public AFTER provenance without matching BEFORE provenance now refuses comparison instead of falling back to headless.",
-        "Read-only next-unit review:1000:0d30 phase4 selects18b8/1b94 through4eb7 bit0 and phases5/6 select those painters directly; death painter18b8 supplies John Doe in40ae..40b6 when name is empty. Crucially sharedWndProc0fa1 invokes1008:35b8 when live phase4, including after failed BeginPaint. That tail can acknowledge1c9, update scores27ba, write wealth0834/0836 and call1000:1e96(5/6)->1008:336c world/inventory/cache/effect cleanup and full invalidation. These are unrecovered gameplay/structural dependencies, not an incidental image-only operation. Static evidence only; no runtime comparison or implementation claimed. Retain the existing non-normal synchronous guard until the whole continuation is recovered.",
+        "Historical component-stage limitation, superseded for owned phase4/5/6 by the current terminal-window differential and public prepared-ending check: Read-only next-unit review:1000:0d30 phase4 selects18b8/1b94 through4eb7 bit0 and phases5/6 select those painters directly; death painter18b8 supplies John Doe in40ae..40b6 when name is empty. Crucially sharedWndProc0fa1 invokes1008:35b8 when live phase4, including after failed BeginPaint. That tail can acknowledge1c9, update scores27ba, write wealth0834/0836 and call1000:1e96(5/6)->1008:336c world/inventory/cache/effect cleanup and full invalidation. These are unrecovered gameplay/structural dependencies, not an incidental image-only operation. Static evidence only; no runtime comparison or implementation claimed. Retain the existing non-normal synchronous guard until the whole continuation is recovered.",
         "The necessary1008:27ba->260c/26ec score dependency now has a shared property-driven rule and an original-instruction score-update differential. It preserves separate signed-XP/unsigned-clock ranking loops and ties, flags/string copies, wrapping purse+bank/100, AX-only file-length check, failed opens/rejected-file preservation and live-table XOR after write. The adapter supplies file bytes/open outcomes, not captured score outputs; fullDS/heap/cache/messages/RNG/file bytes remain strict. It does not recover physical filesystem/partial-transfer errors,35b8 acknowledgement,29e6 HighScore callbacks or336c cleanup. Existing non-normal paint guard stays; no status promotion or public phase4 claim.",
         "1008:336c resource cleanup now uses shared1050:1b22/1088:0196 map-owner release in actual index order, one retained object spare,1068:00f0 reverse recursive destruction, and explicit shop/player/queue/cache ownership. Registry-only unpositioned actors remain allocated; neither local heap nor all payload dictionaries are cleared indiscriminately. Real frees and owned window removals are observed at their operations. Parent1018 WM_DESTROY precedes child1020/03f0 compaction, preventing layout reads after player free; shared row removal also serves ordinary public child close. Native component comparisons cover actual constructed worlds, caches/queues, retail stock, orphan retention, declared parent/child hosts/layout/active fields and custom-icon outcomes. This is finite component proof, not whole phase4/public terminal integration or general status promotion.",
-        "The first actual336c test exposed two distinct errors: managed inventory children were freed forward instead of original00f0 reverse; native1e5c shim returned only near IP despite original10a8:1f94 RETF. That wrong CS entered10a8:34e6 and corrupted07aa (8->16). Fixed the shared destructor and true FAR ABI, retaining the same inputs and XP/learning neighbors; no DS mask/fixture regeneration. An old scheduler-only source had unresolved shop handle7 and is not a valid whole-cleanup setup. An additional nested-bag factory preparation hit1070:2a35 instruction budget with its initialized RNG0; no seed was rotated, no cleanup parity or factory nontermination is claimed for that unvalidated preparation."
+        "The first actual336c test exposed two distinct errors: managed inventory children were freed forward instead of original00f0 reverse; native1e5c shim returned only near IP despite original10a8:1f94 RETF. That wrong CS entered10a8:34e6 and corrupted07aa (8->16). Fixed the shared destructor and true FAR ABI, retaining the same inputs and XP/learning neighbors; no DS mask/fixture regeneration. An old scheduler-only source had unresolved shop handle7 and is not a valid whole-cleanup setup. An additional nested-bag factory preparation hit1070:2a35 instruction budget with its initialized RNG0; no seed was rotated, no cleanup parity or factory nontermination is claimed for that unvalidated preparation.",
+        "Successful EpisodeI terminal sprintf comparison projects only transient pointer words0ccc/0cd0 after verifying raw Base/Current relations; count, flags, cd3, all other DS/heap/cache/messages/RNG remain strict. See episode-1-terminal-formatter-tier-c.md. Development phase4/5/6 whole WM_PAINT/finalizer matrix is compared, not held-out/public integration or general status promotion."
       ],
-      "notes": "Partial operation entry retained honestly: successful normal semantic paint and persistent host lifetime recovered; non-normal synchronous painters and resource failure remain explicit named limitations. Native original instructions execute using declared host resources/regions, never expected-output metadata."
+      "notes": "Partial entry retained: normal paint and owned phase4/5/6 WM_PAINT/finalizer have native development comparisons. Public terminal scene and functional score modal are connected; prepared public ending is verified. Resource failures, phase2/7 and unbound inventory hosts remain explicit limitations; no generality or campaign completion promotion."
     }
   ]
 }

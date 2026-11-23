@@ -256,7 +256,7 @@ internal static class TurnStepDriver
                     quantityDialog: new { sourceHandle = handle, sourceContainer = source, purseSource = purse, defaultText,
                         selectedHandle = selected.Handle, removeOriginal = selected.RemoveOriginal, pending });
             }
-            if (operation is not ("terminal-cleanup" or "terminal-phase" or "terminal-complete" or "scene" or "normal-paint" or "player-run" or "player-disarm" or "free-hand" or "turn" or "player-door" or "queued-door" or "queued-movement" or "merchant-close" or "merchant-sale" or "merchant-buy" or "bank-visit" or "church-visit" or "player-search" or "player-wait" or "health-rest" or "mana-rest" or "spell-phase-door" or "spell-immediate" or "spell-magic-arrow" or "spell-sleep-monster" or "spell-slow-monster" or "spell-haste-monster" or "spell-fireball" or "spell-ball-lightning" or "spell-cold-ball" or "spell-teleport-away" or "spell-clone-monster" or "spell-transmogrify" or "item-use" or "item-use-selection" or "item-use-command" or "item-drop" or "player-expiry" or "rune-begin" or "creature-melee" or "creature-effect-cleanup" or "queue-effect-insert" or "level-enter" or "container-open" or "container-take" or "inventory-transfer")) throw new ArgumentException("Unknown step operation.");
+            if (operation is not ("terminal-cleanup" or "terminal-phase" or "terminal-complete" or "terminal-window" or "scene" or "normal-paint" or "player-run" or "player-disarm" or "free-hand" or "turn" or "player-door" or "queued-door" or "queued-movement" or "merchant-close" or "merchant-sale" or "merchant-buy" or "bank-visit" or "church-visit" or "player-search" or "player-wait" or "health-rest" or "mana-rest" or "spell-phase-door" or "spell-immediate" or "spell-magic-arrow" or "spell-sleep-monster" or "spell-slow-monster" or "spell-haste-monster" or "spell-fireball" or "spell-ball-lightning" or "spell-cold-ball" or "spell-teleport-away" or "spell-clone-monster" or "spell-transmogrify" or "item-use" or "item-use-selection" or "item-use-command" or "item-drop" or "player-expiry" or "rune-begin" or "creature-melee" or "creature-effect-cleanup" or "queue-effect-insert" or "level-enter" or "container-open" or "container-take" or "inventory-transfer")) throw new ArgumentException("Unknown step operation.");
             var objects = new Dictionary<byte, byte[]>();
             var handles = new Dictionary<byte, ushort>();
             for (int index = 1; index < 256; index++)
@@ -984,6 +984,20 @@ internal static class TurnStepDriver
                     ? DateTimeOffset.Parse(entryDateTime.GetString()!) : null);
                 readLocalClock = () => entryClock.GetLocalNow().DateTime;
             }
+            JsonElement mainContext=default;
+            if (operation == "terminal-window")
+            {
+                mainContext=request.GetProperty("mainPaintContext");
+                string[] fields=["clientRect","dirtyRects","beginPaintSuccess","paintDC","localDateTime"];
+                if (request.TryGetProperty("paintContext",out _) || !mainContext.EnumerateObject().Select(p=>p.Name).Order().SequenceEqual(fields.Order()))
+                    throw new ArgumentException("Terminal window requires only its explicit main paint context.");
+                bool success=mainContext.GetProperty("beginPaintSuccess").GetBoolean();
+                if (success && mainContext.GetProperty("paintDC").GetUInt16() == 0) throw new ArgumentException("Successful main paint requires a non-null DC.");
+                DateTime pinned=DateTimeOffset.Parse(mainContext.GetProperty("localDateTime").GetString()!,System.Globalization.CultureInfo.InvariantCulture).DateTime;
+                readLocalClock=()=>pinned;
+            }
+            List<object>? terminalWindowPaints=operation == "terminal-window" ? [] : null;
+            List<object>? logicalTerminalFormatters=operation == "terminal-window" ? [] : null;
             SemanticPaintHost? directPaintHost = null;
             List<ushort>? terminalFrees = null;
             List<object>? terminalHostCalls = null;
@@ -992,7 +1006,7 @@ internal static class TurnStepDriver
             List<object>? terminalScorePaints = null;
             List<ushort> destroyedWindows = [];
             Action? destroyInventoryHost = null;
-            if (operation is ("terminal-cleanup" or "terminal-phase" or "terminal-complete") && request.TryGetProperty("inventoryWindowContext",out var inventoryHost))
+            if (operation is ("terminal-cleanup" or "terminal-phase" or "terminal-complete" or "terminal-window") && request.TryGetProperty("inventoryWindowContext",out var inventoryHost))
             {
                 ushort parent = inventoryHost.GetProperty("parent").GetProperty("handle").GetUInt16();
                 ushort[] children = inventoryHost.GetProperty("windows").EnumerateArray().Select(window=>window.GetProperty("handle").GetUInt16()).ToArray();
@@ -1023,6 +1037,13 @@ internal static class TurnStepDriver
                 ConfigurePaintHost(directPaintHost,directContext);
                 stepPaintHost.Value=directPaintHost;
             }
+            if (operation == "terminal-window")
+            {
+                directPaintHost=levels.PaintHost;
+                directPaintHost.Configure(mainContext.GetProperty("clientRect").EnumerateArray().Select(v=>v.GetInt32()).ToArray(),
+                    mainContext.GetProperty("dirtyRects").EnumerateArray().Select(r=>r.EnumerateArray().Select(v=>v.GetInt32()).ToArray()).ToArray());
+                stepPaintHost.Value=directPaintHost;
+            }
             ItemStore.Put(data, 0x495e, viewportWidth); ItemStore.Put(data, 0x4d68, viewportHeight);
             levels.RestoreStepCachePayloads(memoryCaches, diskCaches, nextCacheHandle, nextDiskCacheToken);
             levels.RestoreFreeObjectRecord(freeRecord!);
@@ -1031,7 +1052,7 @@ internal static class TurnStepDriver
             ushort nativeResult = 0;
             try
             {
-                if (operation is "terminal-cleanup" or "terminal-phase" or "terminal-complete")
+                if (operation is "terminal-cleanup" or "terminal-phase" or "terminal-complete" or "terminal-window")
                 {
                     if (operation == "terminal-cleanup" && input.EnumerateObject().Any()) throw new ArgumentException("Terminal cleanup takes no gameplay inputs.");
                     byte terminalPhase=0;
@@ -1047,7 +1068,7 @@ internal static class TurnStepDriver
                     void HostCall(string api,ushort[] args) => terminalHostCalls!.Add(new { api,args,phase=data[0x4eb6] });
                     byte[]? scoreFile=null;
                     bool writeOpen=true,readOpen=true,createScores=false;
-                    if (operation == "terminal-complete")
+                    if (operation is "terminal-complete" or "terminal-window")
                     {
                         if (input.EnumerateObject().Any(property=>property.Name is not ("scoreFile" or "writeOpenSuccess" or "readOpenSuccess" or "highScoreCreateSuccess" or "highScoreActions")))
                             throw new ArgumentException("Terminal completion takes scoreFile and declared file/window outcomes.");
@@ -1072,9 +1093,25 @@ internal static class TurnStepDriver
                     }
                     try { levels.RunAtomically(() =>
                     {
-                        if (operation == "terminal-complete")
+                        if (operation is "terminal-complete" or "terminal-window")
                         {
-                            terminalScore=levels.CompleteTerminalGame(scoreFile,writeOpen,readOpen,HostCall,()=>terminalScoreWindow!.Create(createScores));
+                            if (operation == "terminal-window")
+                            {
+                                directPaintHost!.TerminalPainter=(success,virtualResources)=>
+                                {
+                                    bool finalize=data[0x4eb6] == 4;
+                                    ushort window=ItemStore.Word(data,0x4eae);
+                                    var painted=levels.PaintTerminalWindow(success,virtualResources);
+                                    terminalWindowPaints!.Add(new { nativeEntry=painted.NativeEntry,beginWindow=window,beginSucceeded=success,endWindow=success ? (ushort?)window : null,lines=painted.Lines });
+                                    if (painted.Formatter is { } formatter) logicalTerminalFormatters!.Add(new {
+                                        format=painted.NativeEntry == "1008:1b94" ? 0x17b : 0x172,text=formatter.Text,
+                                        destinationIdentity=formatter.DestinationIdentity,position=formatter.Position,remaining=formatter.Remaining,flags=formatter.Flags });
+                                    if (finalize) terminalScore=levels.CompleteTerminalGame(scoreFile,writeOpen,readOpen,HostCall,()=>terminalScoreWindow!.Create(createScores));
+                                    else terminalScore=new(false,scoreFile,false);
+                                };
+                                directPaintHost.PaintTerminalRaw(mainContext.GetProperty("beginPaintSuccess").GetBoolean());
+                            }
+                            else terminalScore=levels.CompleteTerminalGame(scoreFile,writeOpen,readOpen,HostCall,()=>terminalScoreWindow!.Create(createScores));
                             if (input.TryGetProperty("highScoreActions",out var actions))
                             {
                                 terminalScorePaints=[];
@@ -1091,12 +1128,12 @@ internal static class TurnStepDriver
                                             ushort paintDC=paintContext.GetProperty("paintDC").GetUInt16();
                                             bool beginSucceeded=paintContext.GetProperty("beginPaintSuccess").GetBoolean();
                                             if (beginSucceeded && paintDC == 0) throw new ArgumentException("Successful score paint requires a non-null DC.");
-                                            string[] lines=terminalScoreWindow!.Paint(terminalScore.Value.File,readOpen,beginSucceeded);
+                                            string[] lines=terminalScoreWindow!.Paint(terminalScore!.Value.File,readOpen,beginSucceeded);
                                             terminalScorePaints.Add(new { beginWindow=terminalScoreWindow!.Handle,beginSucceeded,
                                                 endWindow=beginSucceeded ? (ushort?)ItemStore.Word(data,0x4eae) : null,lines });
                                             break;
                                         case "reset":
-                                            var reset=terminalScoreWindow!.Reset(terminalScore.Value.File,writeOpen);
+                                            var reset=terminalScoreWindow!.Reset(terminalScore!.Value.File,writeOpen);
                                             terminalScore=new(terminalScore.Value.Inserted,reset.File,reset.WriteFailed);
                                             if (reset.WriteFailed) levels.AppendScoreWriteFailure();
                                             break;
@@ -1112,7 +1149,7 @@ internal static class TurnStepDriver
                         else levels.ReleaseGameResources();
                         return 0;
                     }); }
-                    catch { terminalFrees.Clear(); destroyedWindows.Clear(); terminalHostCalls?.Clear(); terminalScorePaints?.Clear(); terminalScore=null; terminalScoreWindow=null; throw; }
+                    catch { terminalFrees.Clear(); destroyedWindows.Clear(); terminalHostCalls?.Clear(); terminalScorePaints?.Clear(); terminalWindowPaints?.Clear(); logicalTerminalFormatters?.Clear(); terminalScore=null; terminalScoreWindow=null; throw; }
                     finally { items.FreeObserver=null; }
                 }
                 else if (operation == "level-enter")
@@ -1211,7 +1248,8 @@ internal static class TurnStepDriver
                 terminalPhase: terminalHostCalls is null ? null : new { hostCalls=terminalHostCalls },
                 scoreUpdate: terminalScore is null ? null : new { file=terminalScore.Value.File is null ? null : Convert.ToHexStringLower(terminalScore.Value.File),
                     table=Convert.ToHexStringLower(data.AsSpan(HighScoreRules.TableOffset,HighScoreRules.TableSize)) },
-                scoreWindow: terminalScoreWindow?.Snapshot(),scoreWindowPaints:terminalScorePaints);
+                scoreWindow: terminalScoreWindow?.Snapshot(),scoreWindowPaints:terminalScorePaints,terminalWindowPaints:terminalWindowPaints,
+                logicalTerminalFormatters:logicalTerminalFormatters,mainPaintHost:operation == "terminal-window" ? directPaintHost?.ExportContext : null);
         }
         finally
         {
@@ -1339,7 +1377,7 @@ internal static class TurnStepDriver
     static object Result(byte[] data, IReadOnlyDictionary<ushort, byte[]> records, ushort next,
         ushort result, IReadOnlyList<string> messages, List<object> draws, List<string> evidenceReads,
         string? unsupported = null, ushort? storyPage = null, object? levelCaches = null,
-        IReadOnlyList<string>? targetPrompts = null, IReadOnlyList<UseMenuView>? beforeUseMenu = null, object? inventoryTransferTail = null, IReadOnlyList<ItemView>? churchRemoveCurseTargets = null, object? quantityDialog = null, object? pendingSpellChoice = null, object? identifyDialog = null, object? removeCurseDialog = null, object? purchaseDialog = null, IReadOnlyList<object>? selectorQuestions = null, object? selectionConfirmation = null, object? oracleContract = null, object? disarmTarget = null, string? itemName = null, object? nativePaintEvents = null, object? nativePaintPendingRegions = null, object? scoreUpdate = null, object? terminalCleanup = null, object? terminalPhase = null, object? scoreWindow = null, object? scoreWindowPaints = null)
+        IReadOnlyList<string>? targetPrompts = null, IReadOnlyList<UseMenuView>? beforeUseMenu = null, object? inventoryTransferTail = null, IReadOnlyList<ItemView>? churchRemoveCurseTargets = null, object? quantityDialog = null, object? pendingSpellChoice = null, object? identifyDialog = null, object? removeCurseDialog = null, object? purchaseDialog = null, IReadOnlyList<object>? selectorQuestions = null, object? selectionConfirmation = null, object? oracleContract = null, object? disarmTarget = null, string? itemName = null, object? nativePaintEvents = null, object? nativePaintPendingRegions = null, object? scoreUpdate = null, object? terminalCleanup = null, object? terminalPhase = null, object? scoreWindow = null, object? scoreWindowPaints = null, object? terminalWindowPaints = null, object? logicalTerminalFormatters = null, object? mainPaintHost = null)
     {
         var state = new Dictionary<string, object?>
         {
@@ -1351,7 +1389,7 @@ internal static class TurnStepDriver
         nativePaintEvents ??= stepPaintHost.Value?.Events;
         nativePaintPendingRegions ??= stepPaintHost.Value?.PendingRegions;
         object? paintHost=stepPaintHost.Value?.ExportContext;
-        return new { state, result, messages, paintHost, randomDraws = draws, evidenceReads, unsupported, storyPage, targetPrompts, beforeUseMenu, inventoryTransferTail, churchRemoveCurseTargets, quantityDialog, pendingSpellChoice, identifyDialog, removeCurseDialog, purchaseDialog, selectorQuestions, selectionConfirmation, oracleContract, disarmTarget, itemName, nativePaintEvents, nativePaintPendingRegions, scoreUpdate, terminalCleanup, terminalPhase, scoreWindow, scoreWindowPaints,
+        return new { state, result, messages, paintHost, randomDraws = draws, evidenceReads, unsupported, storyPage, targetPrompts, beforeUseMenu, inventoryTransferTail, churchRemoveCurseTargets, quantityDialog, pendingSpellChoice, identifyDialog, removeCurseDialog, purchaseDialog, selectorQuestions, selectionConfirmation, oracleContract, disarmTarget, itemName, nativePaintEvents, nativePaintPendingRegions, scoreUpdate, terminalCleanup, terminalPhase, scoreWindow, scoreWindowPaints, terminalWindowPaints, logicalTerminalFormatters, mainPaintHost,
             animationClockReads = animationClockReads.Value };
     }
 }

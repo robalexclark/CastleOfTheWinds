@@ -32,7 +32,7 @@ ITEM_USE_ORACLE_CONTRACT = dict(
 # queue producer itself has no UI and carries an existing host through unchanged.
 # Existing partial command oracle contracts below remain partial.
 PAINT_CONTEXT_OPERATIONS = frozenset({
-    'normal-paint','scene','terminal-cleanup','terminal-phase','terminal-complete','turn','player-run','queued-movement','player-door','queued-door','player-disarm',
+    'normal-paint','scene','terminal-cleanup','terminal-phase','terminal-complete','terminal-window','turn','player-run','queued-movement','player-door','queued-door','player-disarm',
     'player-search','player-wait','health-rest','mana-rest','free-hand','item-drop','container-open',
     'container-take','inventory-transfer','merchant-sale','merchant-buy','merchant-close','bank-visit','church-visit',
     'item-use','item-use-selection','item-use-command','spell-phase-door','spell-immediate',
@@ -580,7 +580,7 @@ def step(request):
     sale_window_words = {(2, 0): 0, (3, 0): 1}
     object_list_target_window = 3
     inventory_target_slot = None
-    allocation_trace = [] if request.get('traceLocalAllocations') or request.get('operation') in ('terminal-cleanup','terminal-phase','terminal-complete') else None
+    allocation_trace = [] if request.get('traceLocalAllocations') or request.get('operation') in ('terminal-cleanup','terminal-phase','terminal-complete','terminal-window') else None
     queue_allocation_outcomes=request.get('scheduledQueueAllocationOutcomes')
     if queue_allocation_outcomes is not None:
         if not isinstance(queue_allocation_outcomes,list) or any(type(x)is not bool for x in queue_allocation_outcomes):raise ValueError('Invalid scheduled queue allocation outcomes')
@@ -616,10 +616,23 @@ def step(request):
                      'confirmationIndex':0,'selector':None,'selectionIndex':0,'selectors':[]} if request.get('operation') in ('queued-movement','church-visit') else None
     purchase_dialog=dict(pending=False,answered=False,text=None,price=None,reachedUiTail=False,sourceCount=None) if request.get('operation')=='merchant-buy' else None
     quantity_dialog=dict(context=None,core=False,started=False,ended=False,result=None,removeOriginal=False,text='',defaultText=None,callback=False) if request.get('operation') in ('inventory-transfer','merchant-sale','merchant-buy','quantity-select') else None
+    main_paint_context=None;main_region=None;main_painting=False;main_paints=[];main_formatters=[];formatter_return=None
+    if request.get('operation')=='terminal-window':
+        main_paint_context=request.get('mainPaintContext')
+        fields={'clientRect','dirtyRects','beginPaintSuccess','paintDC','localDateTime'}
+        if not isinstance(main_paint_context,dict) or set(main_paint_context)!=fields:raise ValueError('Terminal window requires explicit mainPaintContext')
+        if type(main_paint_context['beginPaintSuccess']) is not bool or type(main_paint_context['paintDC']) is not int or not 0<=main_paint_context['paintDC']<=65535:raise ValueError('Invalid main paint resource context')
+        stamp=datetime.fromisoformat(main_paint_context['localDateTime'].replace('Z','+00:00'))
+        if stamp.utcoffset() is None:raise ValueError('Main paint DOS date requires explicit UTC offset')
+        if not struct.unpack_from('<H',data,0x4eae)[0]:raise ValueError('Terminal window requires nonzero main HWND')
+        if data[0x4eb6] not in (4,5,6):raise ValueError('Terminal WM_PAINT supports phases4,5,6')
+        if main_paint_context['beginPaintSuccess'] and (not main_paint_context['paintDC'] or not struct.unpack_from('<H',data,0x413c)[0] or not struct.unpack_from('<H',data,0x413e)[0] or struct.unpack_from('<HH',data,0x4140)!=(0,0)):raise ValueError('Main paint requires initialized cached DCs and idle slots')
+        main_region=Win16PaintRegion({k:main_paint_context[k] for k in ('clientRect','dirtyRects')})
+        main_region.regions(struct.unpack_from('<H',data,0x4eae)[0])
     score_environment=None
-    if request.get('operation') in ('score-update','terminal-complete'):
+    if request.get('operation') in ('score-update','terminal-complete','terminal-window'):
         inputs=request['input']
-        allowed={'scoreFile','readOpenSuccess','writeOpenSuccess'}|({'highScoreCreateSuccess','highScoreActions'} if request.get('operation')=='terminal-complete' else set())
+        allowed={'scoreFile','readOpenSuccess','writeOpenSuccess'}|({'highScoreCreateSuccess','highScoreActions'} if request.get('operation') in ('terminal-complete','terminal-window') else set())
         if set(inputs)-allowed or 'scoreFile' not in inputs or any(type(inputs.get(key,True)) is not bool for key in ('readOpenSuccess','writeOpenSuccess')):
             raise ValueError('Score update requires scoreFile null/hex and optional boolean readOpenSuccess/writeOpenSuccess')
         encoded=inputs['scoreFile']
@@ -628,7 +641,7 @@ def step(request):
         score_environment=dict(contents=contents,position=0,stream=None,operations=[],moduleFilename=r'C:\COTW\CASTLE1.EXE',readOpenSuccess=inputs.get('readOpenSuccess',True),writeOpenSuccess=inputs.get('writeOpenSuccess',True))
     score_window=None;score_context=None;score_button_procedures={};score_creating=False;score_callbacks=[];score_window_calls=[];score_callback_active=False
     score_posted=[];score_painting=False;score_paints=[];score_region=None;score_paint_context=None
-    if request.get('operation')=='terminal-complete':
+    if request.get('operation') in ('terminal-complete','terminal-window'):
         if type(request['input'].get('highScoreCreateSuccess')) is not bool:raise ValueError('Terminal complete requires explicit highScoreCreateSuccess')
         score_context=request.get('highScoreWindowContext')
         if request['input']['highScoreCreateSuccess']:
@@ -650,7 +663,7 @@ def step(request):
         score_window=dict(attempted=False,open=False,owner=struct.unpack_from('<H',data,0x4cc0)[0],ownerEnabled=True,handle=0,buttons=[])
     terminal_host_calls=[];terminal_raw_host_calls=[];terminal_menu_owners={};terminal_menu_return=None
     terminal_host_apis={}
-    if request.get('operation') in ('terminal-phase','terminal-complete'):
+    if request.get('operation') in ('terminal-phase','terminal-complete','terminal-window'):
         import xml.etree.ElementTree as ET
         names={'GETMENU':('GetMenu',1),'ENABLEMENUITEM':('EnableMenuItemForWindow',3),
             'ENABLEWINDOW':('EnableWindow',2),'DRAWMENUBAR':('DrawMenuBar',1),
@@ -738,7 +751,7 @@ def step(request):
             bp = saved_bp
         return callers
 
-    clock_text = request.get('input', {}).get('localDateTime', '1993-08-07T14:22:09+00:00')
+    clock_text = main_paint_context['localDateTime'] if main_paint_context is not None else request.get('input', {}).get('localDateTime', '1993-08-07T14:22:09+00:00')
     local_now = datetime.fromisoformat(clock_text.replace('Z', '+00:00')).astimezone(timezone.utc)
 
     def set_clock_result(function):
@@ -798,7 +811,7 @@ def step(request):
                 purchase_dialog['sourceCount']=struct.unpack('<H',cpu.mem_read(0xd0000+pointer+36,2))[0]
         nonlocal disarm_default, update_window_calls
         nonlocal pending_spell_choice, selector_dialog
-        nonlocal terminal_menu_return, score_creating
+        nonlocal terminal_menu_return, score_creating, main_painting, formatter_return
         nonlocal visibility_calls, refresh_calls, invalidation_calls, status_calls, sound_calls, drawing_calls, clock_index, animation_clock_calls, animation_pixel_calls, presentation_wait_skips
         nonlocal global_handle_next, queue_allocation_return, next_disk_cache, fail_initial_cache_allocation, cache_write_bytes
         if env['stubs'].get(address)==(3,124):update_window_calls+=1
@@ -821,6 +834,55 @@ def step(request):
             window_callback_results.append(dict(callbacks=action['callbacks'],count=count,activeIndex=word(0x4914),
                 rows=bytes(cpu.mem_read(0xd4b60,(count+1)*17)).hex()))
         imported=env['stubs'].get(address)
+        if main_paint_context is not None:
+            if address in (segments[1]['address']+0x18b8,segments[1]['address']+0x1b94):
+                main_painting=True;main_paints.append(dict(nativeEntry='1008:'+('18b8' if address==segments[1]['address']+0x18b8 else '1b94'),beginWindow=0,beginSucceeded=False,endWindow=None,lines=[]))
+            if address==segments[2]['address']+0x07e6 and main_painting:
+                sp=cpu.reg_read(UC_X86_REG_SP);ip,cs=struct.unpack('<2H',cpu.mem_read(0xd0000+sp,4))
+                dest,fmt=struct.unpack('<2H',cpu.mem_read(0xd0000+sp+4,4))
+                formatter_return=(cs*16+ip,dest,cpu.reg_read(UC_X86_REG_DS),fmt)
+            if formatter_return is not None and address==formatter_return[0]:
+                _,dest,segment,fmt=formatter_return
+                text=bytes(cpu.mem_read(segment*16+dest,256)).split(b'\0',1)[0].decode('latin1')
+                main_formatters.append(dict(destination=dest,segment=segment,format=fmt,text=text,scratch=bytes(cpu.mem_read(0xd0ccc,8)).hex()))
+                formatter_return=None
+            if address==segments[1]['address']+0x35b8:main_painting=False
+        if main_region is not None and imported==(3,125):
+            sp=cpu.reg_read(UC_X86_REG_SP);erase,off,seg,hwnd=struct.unpack('<4H',cpu.mem_read(0xd0000+sp+4,8))
+            if hwnd==word(0x4eae):
+                rect=list(struct.unpack('<4h',cpu.mem_read(seg*16+off,8))) if off or seg else None
+                main_region.invalidate(hwnd,rect)  # Actual finalizer invalidation remains pending after painter returns.
+        if main_painting and imported is not None:
+            sp=cpu.reg_read(UC_X86_REG_SP);args=0xd0000+sp+4
+            def main_args(n):return struct.unpack('<'+'H'*n,cpu.mem_read(args,n*2))
+            if imported==(3,33):
+                off,seg,hwnd=main_args(3)
+                if hwnd!=word(0x4eae):raise ValueError('Unexpected main client HWND')
+                cpu.mem_write(seg*16+off,struct.pack('<4h',*main_region.client));ret(6,1);return
+            if imported==(3,39):
+                off,seg,hwnd=main_args(3)
+                if hwnd!=word(0x4eae):raise ValueError('Unexpected main BeginPaint HWND')
+                success=main_paint_context['beginPaintSuccess'];main_paints[-1].update(beginWindow=hwnd,beginSucceeded=success)
+                if success:
+                    bounds=main_region.bounds(hwnd) or [0,0,0,0]
+                    cpu.mem_write(seg*16+off,struct.pack('<HH4h',main_paint_context['paintDC'],0,*bounds)+bytes(20));main_region.dirty[hwnd]=[]
+                ret(6,main_paint_context['paintDC'] if success else 0);return
+            if imported==(3,40):
+                off,seg,hwnd=main_args(3);main_paints[-1]['endWindow']=hwnd;main_painting=False;ret(6,1);return
+            if imported==(3,85):
+                flags,off,seg,count,textoff,textseg,dc=main_args(7)
+                text=bytes(cpu.mem_read(textseg*16+textoff,count)).decode('latin1')
+                if flags&0x400:
+                    l,t,r,b=struct.unpack('<4h',cpu.mem_read(seg*16+off,8));cpu.mem_write(seg*16+off,struct.pack('<4h',l,t,r,t+16))
+                else:main_paints[-1]['lines'].append(text)
+                ret(14,16);return
+            if imported==(2,91):
+                count,off,seg,dc=main_args(4);cpu.reg_write(UC_X86_REG_DX,16);ret(8,count*8);return
+            if imported==(2,33):
+                count,off,seg,y,x,dc=main_args(6);main_paints[-1]['lines'].append(bytes(cpu.mem_read(seg*16+off,count)).decode('latin1'));ret(12,1);return
+            if imported==(2,2):ret(4,1);return
+            if imported==(1,88):
+                src,ss,dst,ds=main_args(4);raw=bytes(cpu.mem_read(ss*16+src,256)).split(b'\0',1)[0]+b'\0';cpu.mem_write(ds*16+dst,raw);cpu.reg_write(UC_X86_REG_DX,ds);ret(8,dst);return
         if terminal_menu_return is not None and address==terminal_menu_return[0]:
             terminal_menu_owners[cpu.reg_read(UC_X86_REG_AX)]=terminal_menu_return[1];terminal_menu_return=None
         if imported in terminal_host_apis:
@@ -920,7 +982,7 @@ def step(request):
                 source,source_segment,target,target_segment=struct.unpack('<4H',cpu.mem_read(args,8))
                 raw=bytes(cpu.mem_read((source_segment<<4)+source,256)).split(b'\0',1)[0]+b'\0'
                 cpu.mem_write((target_segment<<4)+target,raw);cpu.reg_write(UC_X86_REG_DX,target_segment);ret(8,target);return
-        if request.get('operation') in ('terminal-cleanup','terminal-phase','terminal-complete') and imported==(3,457):
+        if request.get('operation') in ('terminal-cleanup','terminal-phase','terminal-complete','terminal-window') and imported==(3,457):
             sp=cpu.reg_read(UC_X86_REG_SP)
             if struct.unpack('<2H',cpu.mem_read(0xd0000+sp,4))!=(0x34f6,segments[1]['address']>>4):
                 raise NotImplementedError('DestroyIcon outside original terminal336c resource tail')
@@ -931,7 +993,7 @@ def step(request):
             paint_seen_sites.append(f'10a0:{address-segments[20]["address"]:04x}')
         if paint_frames and address == paint_frames[-1]['finish']:
             paint_frames.pop()
-        if (paint is not None or score_painting) and imported is not None:
+        if (paint is not None or score_painting or main_painting) and imported is not None:
             sp = cpu.reg_read(UC_X86_REG_SP); args = 0xd0000+sp+4
             def paint_args(count): return struct.unpack('<'+'H'*count, cpu.mem_read(args, count*2))
             def far_rect(offset, selector):
@@ -960,7 +1022,7 @@ def step(request):
                     start_paint(hwnd)
                 else: ret(2,1)
                 return
-            if paint_frames or score_painting:
+            if paint_frames or score_painting or main_painting:
                 if imported == (3,39):  # BEGINPAINT actual six-byte ABI; PAINTSTRUCT rcPaint starts+4.
                     offset, selector, hwnd = paint_args(3)
                     bounds = paint.bounds(hwnd) or [0,0,0,0]
@@ -989,7 +1051,7 @@ def step(request):
                 # These successful GDI calls have no game-memory outputs. Original
                 #03aa/137e/1106/08c4 still execute ALL their DS/actor writes.
                 gdi_purge = {1:6,4:4,9:6,19:6,20:6,29:14,34:20,35:24,45:4,51:6,52:2,68:2,69:2,87:2,148:6,150:2}
-                if score_painting:gdi_purge.update({57:4,66:4})  # Score-only font/solid-brush host contract.
+                if score_painting or main_painting:gdi_purge.update({57:4,66:4})  # Score-only font/solid-brush host contract.
                 if imported[0] == 2 and imported[1] in gdi_purge:
                     ordinal = imported[1]
                     ret(gdi_purge[ordinal], 0x7777 if ordinal==52 else 0x7778 if ordinal==51 else 0x8000 if ordinal==87 else 1)
@@ -1064,7 +1126,7 @@ def step(request):
                     return list(struct.unpack('<'+'h'*count,cpu.mem_read((selector<<4)+offset,count*2)))
                 def write_rect(selector,offset,values):
                     cpu.mem_write((selector<<4)+offset,struct.pack('<'+'H'*len(values),*(value&65535 for value in values)))
-                if request.get('operation') in ('terminal-phase','terminal-complete') and name=='SETSCROLLRANGE' and read(5)[4]==word(0x4eae):
+                if request.get('operation') in ('terminal-phase','terminal-complete','terminal-window') and name=='SETSCROLLRANGE' and read(5)[4]==word(0x4eae):
                     # This is the separately bound main dungeon window, not an
                     # inventory child. Its actual import was observed above.
                     ret(10,1);return
@@ -1832,7 +1894,7 @@ def step(request):
         env['call'](11,0x494,[0,request['input']['entry'],request['input']['area']],instruction_budget=100_000_000)
     elif operation=='score-update':
         env['call'](2,0x27ba,[],instruction_budget=100_000_000)
-    elif operation in ('terminal-cleanup','terminal-phase','terminal-complete'):
+    elif operation in ('terminal-cleanup','terminal-phase','terminal-complete','terminal-window'):
         if operation=='terminal-cleanup' and request['input']:raise ValueError('Terminal cleanup takes empty input')
         if operation=='terminal-phase' and (set(request['input'])!={'phase'} or type(request['input']['phase']) is not int or request['input']['phase'] not in (5,6,7)):
             raise ValueError('Terminal phase requires phase5,6or7')
@@ -1841,7 +1903,8 @@ def step(request):
         if operation=='terminal-cleanup':env['call'](2,0x336c,[],instruction_budget=100_000_000)
         elif operation=='terminal-phase':env['call'](1,0x1e96,[request['input']['phase']],instruction_budget=100_000_000)
         else:
-            env['call'](2,0x35b8,[],instruction_budget=100_000_000)
+            if operation=='terminal-window':env['call'](1,0x0b72,[0,0,0,15,word(0x4eae)],instruction_budget=100_000_000)
+            else:env['call'](2,0x35b8,[],instruction_budget=100_000_000)
             for action in request['input'].get('highScoreActions',[]):
                 if action=='dispatch-posted':
                     pending=list(score_posted);score_posted.clear()
@@ -2487,7 +2550,7 @@ def step(request):
                   records={str(h): bytes(cpu.mem_read(0xd0000+p, n)).hex() for h, (p, n) in sorted(heap.items())},
                   nextHandle=machine['next_handle'], levelCaches=cache_output)
     result = 0 if operation in ('player-run', 'player-disarm', 'player-door', 'queued-door', 'queued-movement', 'player-wait', 'health-rest', 'mana-rest', 'spell-phase-door', 'spell-immediate', 'spell-magic-arrow', 'spell-sleep-monster', 'spell-slow-monster', 'spell-haste-monster', 'spell-fireball', 'spell-ball-lightning', 'spell-cold-ball', 'spell-teleport-away', 'spell-clone-monster', 'spell-transmogrify', 'item-use', 'item-use-selection', 'player-expiry', 'creature-effect-cleanup', 'equipment-weight-effect', 'health-effect', 'creature-melee', 'creature-template-melee') else turn_result if operation == 'turn' else cpu.reg_read(UC_X86_REG_AX)
-    if operation in ('level-enter','construct-fixed-state','rune-begin','normal-paint','scene','terminal-cleanup','terminal-phase','terminal-complete'): result = 0  # Void routines; final presentation return is incidental.
+    if operation in ('level-enter','construct-fixed-state','rune-begin','normal-paint','scene','terminal-cleanup','terminal-phase','terminal-complete','terminal-window'): result = 0  # Void routines; final presentation return is incidental.
     if operation == 'item-use-command':result=whole_initial_result
     if operation in ('equipment-transfer', 'item-name'): result = 0
     if operation in ('container-open', 'container-take', 'item-drop', 'free-hand'): result = 0
@@ -2585,17 +2648,17 @@ def step(request):
         result_data['oracleContract']=dict(name='original-currency-helper',
             nativeEntry={'pay':'1058:176a','credit':'1058:18f6','collect':'1068:179a'}[request['input']['mode']],
             wholeNativeCommand=False,scope='complete original currency helper; caller admission and UI/scheduler envelope are separate')
-    if operation in ('terminal-cleanup','terminal-phase','terminal-complete'):
+    if operation in ('terminal-cleanup','terminal-phase','terminal-complete','terminal-window'):
         result_data['terminalCleanup']=dict(freeOrder=[event['handle'] for event in allocation_trace if event['operation']=='free'],retainedHandles=sorted(heap),destroyedWindows=inventory_windows.destroyed if inventory_windows is not None else [],destroyedIcons=destroyed_icons)
     if operation=='terminal-cleanup':
         result_data['oracleContract']=dict(nativeEntry='1008:336c',wholeNativeCommand=False,scope='actual terminal world/inventory/cache/effect teardown; no phase4 painter,35b8 score or phase-transition caller',
             windowHostBoundary='declared WM_DESTROY parent-first then children; actual1018/1020 callbacks, primary Microsoft message ordering, no claim of complete Win3.1 host emulation')
-    if operation in ('terminal-phase','terminal-complete'):
+    if operation in ('terminal-phase','terminal-complete','terminal-window'):
         result_data['terminalPhase']=dict(hostCalls=terminal_host_calls)
         result_data['nativeTerminalHostCalls']=terminal_raw_host_calls
         result_data['oracleContract']=dict(nativeEntry='1000:1e96(5/6/7) ->1008:336c ->1000:1b7c',wholeNativeCommand=False,
             scope='actual terminal phase continuation; hostCalls observe outer1e96/1b7c imports with GetMenu-return identity projected to its owning window; cleanup host regions separate; no phase4 WM_PAINT/score caller')
-    if operation=='terminal-complete':
+    if operation in ('terminal-complete','terminal-window'):
         result_data['scoreWindow']=score_window
         result_data['nativeScoreCallbacks']=score_callbacks
         result_data['nativeScoreWindowCalls']=score_window_calls
@@ -2603,6 +2666,14 @@ def step(request):
         result_data['scoreWindowPaints']=score_paints if 'highScoreActions' in request['input'] else None
         result_data['oracleContract']=dict(nativeEntry='1008:35b8 ->27ba/1000:1e96/336c/29e6',wholeNativeCommand=False,
             scope='actual terminal finalizer; successful HighScore creation executes original2a74 WM_CREATE with declared standard Button controls/procedure identities; only explicit highScoreActions trigger actual2a74 Paint/Reset/Done/Close; declared standard-control host and GDI, not complete Win3.1 window emulation')
+    if operation=='terminal-window':
+        result_data['terminalWindowPaints']=main_paints
+        result_data['nativeTerminalFormatters']=main_formatters
+        result_data['nativeFormatterScratch']=output_data[0x0ccc:0x0cd4].hex()
+        result_data['terminalFormatterContract']=dict(nativeEntry='1010:07e6',producerEntries=['1008:18b8','1008:1b94'],pointerWords=[0xccc,0xcd0] if main_formatters else [],strictBytes=[0xcce,0xccf,0xcd2,0xcd3],identity='terminal-date-output',scope='EpisodeI successful terminal date formatter only; actual Base/Current invariants retained; unrelated FILE tableA30..AC8 and all other data unchanged')
+        result_data['mainPaintHost']=dict(clientRect=main_region.client,dirtyRects=main_region.regions(word(0x4eae)))
+        result_data['oracleContract']=dict(nativeEntry='1000:0b72 WM_PAINT ->1008:18b8/1b94 ->0fa1/35b8',wholeNativeCommand=True,
+            scope='actual phase4/5/6 main WM_PAINT and original phase4 finalizer; declared successful MM_TEXT GDI resources, fixed 8x16 text measurement presentation host; raw CRT formatter stream pointers retained, not normalized')
     if score_environment is not None:
         result_data['scoreUpdate']=dict(nativeEntry='1008:27ba ->260c/26ec',wholeNativeCommand=False,
             file=None if score_environment['contents'] is None else score_environment['contents'].hex(),

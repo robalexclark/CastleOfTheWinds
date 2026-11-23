@@ -1,3 +1,4 @@
+using CastleOfTheWinds.Runtime;
 using System.Reflection;
 using System.Reflection.Emit;
 using IO = System.IO.File;
@@ -65,7 +66,11 @@ public static class RecoveryBoundarySelfTest
         return kind switch
         {
             "filesystem-read" => owner == typeof(NeImage) && caller.IsConstructor && parameters.SequenceEqual(new[] { typeof(string) }) &&
-                target.DeclaringType == typeof(File) && target.Name == nameof(File.ReadAllBytes),
+                target.DeclaringType == typeof(File) && target.Name == nameof(File.ReadAllBytes) ||
+                owner == typeof(HighScoreStore) && parameters.Length == 0 &&
+                target.DeclaringType == typeof(FileStream) && target.IsConstructor &&
+                (caller.Name == "Read" && target.GetParameters().Select(p=>p.ParameterType).SequenceEqual(new[] { typeof(string),typeof(FileMode),typeof(FileAccess),typeof(FileShare) }) ||
+                 caller.Name == "CanWrite" && target.GetParameters().Select(p=>p.ParameterType).SequenceEqual(new[] { typeof(string),typeof(FileMode),typeof(FileAccess),typeof(FileShare),typeof(int),typeof(FileOptions) })),
             "embedded-resource" => owner == typeof(RecoveryEvidenceAccess) && caller.Name == nameof(RecoveryEvidenceAccess.Open) &&
                 parameters.SequenceEqual(new[] { typeof(string) }) && target.Name == nameof(Assembly.GetManifestResourceStream),
             // recovery-debt: e2-scene-composition; these are the three pre-existing scene reads.
@@ -110,7 +115,7 @@ public static class RecoveryBoundarySelfTest
         }
         if (violations.Count != 0)
             throw new InvalidDataException("Unregistered compiled evidence/input access:\n" + string.Join("\n", violations));
-        Console.WriteLine("PASS compiled production evidence boundary: executable input and registered legacy scene reads only.");
+        Console.WriteLine("PASS compiled production evidence boundary: executable input, native score-store input and registered legacy scene reads only.");
     }
 
     // These probes are inspected, never executed; the alias deliberately bypasses a File.Read source pattern.
