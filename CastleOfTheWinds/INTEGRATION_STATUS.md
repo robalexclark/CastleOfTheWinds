@@ -26,20 +26,19 @@ is unknown. A passing syntactic ratchet is not evidence of zero admissions.
 
 ## Current readiness phase
 
-The approved phase runs17–23November2026 (five working days). The eight-case
-protocol is frozen to tested code460ddbba, with stagedA/D0 then conditionalA/D1.
-The firstA/D0 case stopped at area2, level1, after exhausting safe training
-creatures:275 recorded intents, no loads,41.195 active seconds. It reached no
-ending. Its failed result is retained; A/D1 remains blocked. Other six cases
-remain unexecuted. No replacement trial or policy amendment has been made.
+The five-day readiness protocol runs17–23November2026, with its original and v2
+histories retained. The latest separately frozen harness-repair A/D0 continuation
+reached area3, then stopped alive at health1/mana0 when the controller could not
+route its critical-health retreat to the up stair. Its sealed result records702
+cumulative intents,2loads and87.901 active seconds, with no ending. A/D1 remains
+blocked and the other six matrix cases are unexecuted. Profiles, cumulative
+budgets and the November23 cutoff have not been reset or extended.
 
-The v2 policy permits descent after the level target or freshly verified safe-target
-exhaustion. It is a separately recorded same-character continuation, with sealed
-v1 artifacts and cumulative counters. V1 has not been rewritten. V2 froze clean candidate889b6c0a after the full gate passed in506.140s/900s.
-Its one continuation failed immediately in safe-target enumeration after loading
-the sealed checkpoint:276 cumulative intents,1 load,41.980 active seconds.
-No ending or dungeon progress resulted; A/D1 remains blocked. The failure is
-classified as a harness defect, with no further campaign execution this phase.
+Owned terminal phase4/5/6 painting and functional high-score persistence/modal
+flow are now integrated. Clean code commit ee532862 passes canonical all in
+573.021s/1050s, including native differentials, prepared public ending/restart
+and clean distribution. This is not new campaign or browser-visual evidence;
+browser access was unavailable. Exact results remain in the validation report.
 
 Immediate spell-learning104 and Rune126 item integration use the recovered
 callbacks through the ordered descriptor loop. Their scoped native comparisons
@@ -47,7 +46,7 @@ replace factory-profile recognition; the parent item dispatcher remains partial.
 Scheduled104, remaining105 producers, compound charged records and nested
 transition/window continuations remain separate missing operations.
 
-The current acceptance board is analysis/recovery/episode-1-acceptance-v2.json;
+The current acceptance board is analysis/recovery/episode-1-acceptance-v2-harness-repair.json;
 the original board retains the frozen v1 result and earlier bounded audit.
 Exact validated source, timings and cleanliness belong in the validation report
 and protocol freezeEvidence. A frozen candidate is built once; metadata-only

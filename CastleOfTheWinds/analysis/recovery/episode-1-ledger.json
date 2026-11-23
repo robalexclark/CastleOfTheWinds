@@ -142,7 +142,7 @@
         "10a8:01e0 case5 -> 10a8:0e90 native Heal Minor Wounds animation interleaved with due 1058:0bb0 creature callbacks; the step driver cannot yet compare the composite cast-frame scheduler order and RNG."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "1182771f8c15fb6da4f132eee33d50eee461f31c",
+      "lastVerifiedCommit": "ee5328627b8bc363100b12b55506a2024413b2fd",
       "knownDivergences": [
         "Browser integration branch browser-e1-floor6-occupied-upstair-2026-11-09: a public UI session reached area6 with a Kobold on the player's arrival stair. Three action9 inputs followed native 1040:125a encounter handling through 1058:10b8 and 1058:0bb0; the managed character died before transition. This is not classified as valid native death or a gameplay mismatch because no same-state native comparison was made. No fixture or reservation was added. Recover and compare the occupied-arrival stair combat branch before treating it as a campaign result.",
         "Full native branch and held-out validation pending.",
@@ -8146,7 +8146,7 @@
         "1008:260c/26ec physical score-file partial-transfer and publication-failure continuation; the staged store explicitly refuses post-open I/O failure."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "b5cabea5c68fcab59995c75e83ee2a58ea4ac922",
+      "lastVerifiedCommit": "ee5328627b8bc363100b12b55506a2024413b2fd",
       "knownDivergences": [
         "Normal phase1 scrolling Run uses a persistent host dirty region established FULL by original startup/load invalidations. Move and Scene share the same semantic paint boundary; Scene in other phases projects read-only and retains dirty. Unknown host, non-normal synchronous painter and uninitialized raw DC resources refuse explicitly and atomically. No viewport is expanded to avoid painting.",
         "Recovered10a0:03aa dirty known-map tile pass and1106 complete registered actor pass preserve actual map-actor identity, visible seen OR, invisible seen clear and post-EndPaint tile invalidation. Native whole repeated-scroll Run then subsequent1418 AI matches actor state, regions, messages and ordered RNG; XP pause/resume is independently compared. This is finite development evidence, not held-out/general promotion.",
@@ -8163,7 +8163,7 @@
         "Successful EpisodeI terminal sprintf comparison projects only transient pointer words0ccc/0cd0 after verifying raw Base/Current relations; count, flags, cd3, all other DS/heap/cache/messages/RNG remain strict. See episode-1-terminal-formatter-tier-c.md. Development phase4/5/6 whole WM_PAINT/finalizer matrix is compared, not held-out/public integration or general status promotion.",
         "Terminal integration regression atd09485c5: broad session exception handling incorrectly restored the Run command-start checkpoint for invalid modal input. Existing RunningSelfTest reproduces it. Corrected session rollback now aborts the whole suspended command only for NotSupportedException; other exceptions restore the current world frame and presentation, retaining the valid pending command. No guard or input was removed."
       ],
-      "notes": "Partial entry retained: normal paint and owned phase4/5/6 WM_PAINT/finalizer have native development comparisons. Public terminal scene and functional score modal are connected; prepared public ending is verified. Resource failures, phase2/7 and unbound inventory hosts remain explicit limitations; no generality or campaign completion promotion."
+      "notes": "Partial entry retained: normal paint and owned phase4/5/6 WM_PAINT/finalizer have native development comparisons. Public terminal scene and functional score modal are connected; prepared public ending is verified. Resource failures, phase2/7 and unbound inventory hosts remain explicit limitations; no generality or campaign completion promotion. Clean ee532862 canonical all exits0 in573.021s/1050s; all managed/native workers, prepared public ending/restart, chapter/temple and clean distribution checks pass with source/assemblies unchanged. Actual browser access was unavailable; no new campaign or status promotion."
     }
   ]
 }
