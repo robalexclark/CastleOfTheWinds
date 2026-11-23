@@ -19,3 +19,9 @@ Public HTTP checks compare native gameplay data, every logical record and alloca
 ## Main-window caller continuation
 
 The original main WNDPROC reaches1000:0ab7 after the menu switch: ifDS032c is nonzero,0ac1 saves it, clears it and calls1038:04a4. The initial sort-pack driver covered1068:1b7c only; its oracle metadata now explicitly excludes this outer caller. New sort-pack-command executes actual1000:019c WM_COMMAND0xb6 through that tail. Read-only probing on80ea819e established identical core state with no pending action, but a032c mismatch for queued39. The public method now reuses FinishItemCommandInput. Strict comparisons cover pending39 durations0/1/50; unknown queued Examine19 refuses and rolls back sorting/state/RNG. Remaining shared queued commands are explicitly owned by e1-calendar, not silently admitted by this command. Public HTTP also compares an original-format prepared save carrying39 and fresh-process order preservation.
+
+## Committed verification and remaining command boundary
+
+Clean1829aec93395968bc019417e5bc008e7299d5d22 passes canonical all in583.040s/1100s (627.797s wall). Managed269.846 and native643.048 worker-seconds; every worker and prerequisite/public/distribution phase exits0. Source and assemblies remain unchanged. Original frozen12 remains the sole consumed-reservation skip, not a rerun. Public ordinary and pending39 Sort Pack compare the original menu caller, preserve sorted order across a fresh process and pass alongside page15/save/winner/score flow. The ending stream remains50705 bytes, SHA256 b9ed62bd5c4c90049ca01b62cc24e6ee90378e753942dde6d322ab72d06a20ab.
+
+The entry retains stub command status: valid pending actions outside the shared dispatcher still refuse atomically via e1-calendar. Native1048:062a/0674 Examine and1058:0ff6 repeat control remain named operations. This does not reduce the full public-command completion requirement. No additional campaign or actual browser-visual result is claimed.
