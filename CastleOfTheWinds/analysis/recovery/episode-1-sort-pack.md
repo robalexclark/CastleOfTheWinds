@@ -1,6 +1,6 @@
 # Episode I Sort Pack recovery
 
-Source: supplied CASTLE1.EXE, SHA-256 e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0. Native menu0xb6 at1000:019c calls1068:1b7c. No scheduler, clock or random operation occurs.
+Source: supplied CASTLE1.EXE, SHA-256 e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0. Native menu0xb6 at1000:019c calls1068:1b7c. The1068 sorting routine itself has no scheduler, clock or random operation. The main-window caller may dispatch a previously queued action afterward.
 
 The wrapper reads the player handle atDS4dea and bag slot at player+6c. Null bag returns. Otherwise1068:1bd8 sorts it, then1b9d..1bcc invalidates every live inventory row whose owner at4b6f+17*i equals that bag. Row count4cbc is signed; invalidation is erase=true, rectangle=NULL and the row HWND at4b60+17*i. The driver observes these imports; it does not run asynchronous window repaint. The browser refreshes the returned inventory view.
 
@@ -15,3 +15,7 @@ Validation uses existing parameterized native/managed drivers. Development cases
 The four factory random states in episode-1-sort-pack-protocol.json were reserved before C# implementation. Initial preparation stopped on real native0162 capacity rejection. The adapter now reports attachment failure while retaining the exact native state/allocated item, allowing all sixteen requested factories to run without selecting replacement inputs. The combined packs do not contain rejected items; every outcome is recorded. An erroneous whole-DS idempotence assertion was corrected to the existing logical-state boundary; no new gameplay mask was introduced. The held-out builder also stopped injecting development-only slot metadata, honoring the frozen instruction to preserve slot bytes. No shared C# sorting rule changed in response to these harness corrections.
 
 Public HTTP checks compare native gameplay data, every logical record and allocator cursor, confirm zero RNG/time/stat changes, and round-trip sorted names/order through a fresh process. DOM controls check the endpoint and modal input guard. These checks are prepared integration evidence, not a new-character campaign or actual visual-browser proof.
+
+## Main-window caller continuation
+
+The original main WNDPROC reaches1000:0ab7 after the menu switch: ifDS032c is nonzero,0ac1 saves it, clears it and calls1038:04a4. The initial sort-pack driver covered1068:1b7c only; its oracle metadata now explicitly excludes this outer caller. New sort-pack-command executes actual1000:019c WM_COMMAND0xb6 through that tail. Read-only probing on80ea819e established identical core state with no pending action, but a032c mismatch for queued39. The public method now reuses FinishItemCommandInput. Strict comparisons cover pending39 durations0/1/50; unknown queued Examine19 refuses and rolls back sorting/state/RNG. Remaining shared queued commands are explicitly owned by e1-calendar, not silently admitted by this command. Public HTTP also compares an original-format prepared save carrying39 and fresh-process order preservation.

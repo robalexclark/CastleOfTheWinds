@@ -32,7 +32,7 @@ ITEM_USE_ORACLE_CONTRACT = dict(
 # queue producer itself has no UI and carries an existing host through unchanged.
 # Existing partial command oracle contracts below remain partial.
 PAINT_CONTEXT_OPERATIONS = frozenset({
-    'normal-paint','scene','terminal-cleanup','terminal-phase','terminal-complete','terminal-window','turn','player-run','queued-movement','player-door','queued-door','player-disarm',
+    'sort-pack-command','normal-paint','scene','terminal-cleanup','terminal-phase','terminal-complete','terminal-window','turn','player-run','queued-movement','player-door','queued-door','player-disarm',
     'player-search','player-wait','health-rest','mana-rest','free-hand','item-drop','container-open',
     'container-take','inventory-transfer','merchant-sale','merchant-buy','merchant-close','bank-visit','church-visit',
     'item-use','item-use-selection','item-use-command','spell-phase-door','spell-immediate',
@@ -630,7 +630,8 @@ def step(request):
         main_region=Win16PaintRegion({k:main_paint_context[k] for k in ('clientRect','dirtyRects')})
         main_region.regions(struct.unpack_from('<H',data,0x4eae)[0])
     factory_attachment=None
-    sort_invalidations=[] if request.get("operation")=="sort-pack" else None
+    is_sort_operation=request.get("operation") in ("sort-pack","sort-pack-command")
+    sort_invalidations=[] if is_sort_operation else None
     score_environment=None
     if request.get('operation') in ('score-update','terminal-complete','terminal-window'):
         inputs=request['input']
@@ -984,7 +985,7 @@ def step(request):
                 source,source_segment,target,target_segment=struct.unpack('<4H',cpu.mem_read(args,8))
                 raw=bytes(cpu.mem_read((source_segment<<4)+source,256)).split(b'\0',1)[0]+b'\0'
                 cpu.mem_write((target_segment<<4)+target,raw);cpu.reg_write(UC_X86_REG_DX,target_segment);ret(8,target);return
-        if request.get('operation')=='sort-pack' and imported==(3,125):
+        if is_sort_operation and imported==(3,125):
             sp=cpu.reg_read(UC_X86_REG_SP)
             erase,offset,selector,window=struct.unpack('<4H',cpu.mem_read(0xd0000+sp+4,8))
             if (erase,offset,selector)!=(1,0,0):raise ValueError('Unexpected Sort Pack invalidation ABI')
@@ -2103,6 +2104,9 @@ def step(request):
     elif operation == 'sort-pack':
         if request['input']:raise ValueError('Sort Pack takes no gameplay arguments')
         env['call'](14,0x1b7c,[])
+    elif operation == 'sort-pack-command':
+        if request['input']:raise ValueError('Sort Pack menu command takes no gameplay arguments')
+        call_observing_spell_choice(1,0x019c,[0,0,0xb6,0x111,word(0x4eae)])
     elif operation == 'player-door':
         inputs = request['input']
         action, x, y = inputs.get('action'), inputs.get('x'), inputs.get('y')
@@ -2573,7 +2577,7 @@ def step(request):
     result = 0 if operation in ('player-run', 'player-disarm', 'player-door', 'queued-door', 'queued-movement', 'player-wait', 'health-rest', 'mana-rest', 'spell-phase-door', 'spell-immediate', 'spell-magic-arrow', 'spell-sleep-monster', 'spell-slow-monster', 'spell-haste-monster', 'spell-fireball', 'spell-ball-lightning', 'spell-cold-ball', 'spell-teleport-away', 'spell-clone-monster', 'spell-transmogrify', 'item-use', 'item-use-selection', 'player-expiry', 'creature-effect-cleanup', 'equipment-weight-effect', 'health-effect', 'creature-melee', 'creature-template-melee') else turn_result if operation == 'turn' else cpu.reg_read(UC_X86_REG_AX)
     if operation in ('level-enter','construct-fixed-state','rune-begin','normal-paint','scene','terminal-cleanup','terminal-phase','terminal-complete','terminal-window'): result = 0  # Void routines; final presentation return is incidental.
     if operation == 'item-use-command':result=whole_initial_result
-    if operation in ('equipment-transfer', 'item-name', 'sort-pack'): result = 0
+    if operation in ('equipment-transfer', 'item-name', 'sort-pack', 'sort-pack-command'): result = 0
     if operation in ('container-open', 'container-take', 'item-drop', 'free-hand'): result = 0
     if operation in ('merchant-close', 'bank-deposit', 'bank-visit', 'church-visit', 'merchant-sale', 'merchant-buy', 'inventory-transfer'): result = 0
     if operation=='currency-change' and request['input']['mode']!='collect':result=0
@@ -2723,9 +2727,9 @@ def step(request):
             windows={str(handle):window for handle,window in inventory_windows.windows.items()},selectionChecks=inventory_selection_checks)
     if operation=='item-factory' and request['input'].get('allowAttachFailure'):
         result_data['factoryAttachment']=factory_attachment
-    if operation=='sort-pack':
+    if is_sort_operation:
         result_data['sortInvalidatedWindows']=sort_invalidations
-        result_data['oracleContract']=dict(nativeEntry='1068:1b7c ->1bd8/1956/1010:0932',wholeNativeCommand=True,scope='actual Sort Pack command; asynchronous window repaint not dispatched')
+        result_data['oracleContract']=dict(nativeEntry='1000:019c menuB6 ->1068:1b7c ->1000:0ab7/1038:04a4' if operation=='sort-pack-command' else '1068:1b7c ->1bd8/1956/1010:0932',wholeNativeCommand=operation=='sort-pack-command',wholeNativeRoutine=True,scope='actual menu caller and queued-input tail' if operation=='sort-pack-command' else 'actual sort routine; parent window-procedure tail and asynchronous repaint excluded')
     if operation in ('container-open', 'container-take'):
         result_data['oracleContract'] = dict(
             name='headless-container-first-open-tail' if operation == 'container-open' else 'container-transfer-helper-composition',

@@ -139,7 +139,8 @@
         "A reserved awake Manticore near-wrap state matches the due tailspike branch, full gameplay state, actor counter, messages and12 ordered RNG draws. The documented DS:4142 presentation latch is the sole allowed data difference; other Manticore state combinations remain open.",
         "A reserved wounded Gruesome Troll near-wrap state matches native timer arming, periodic healing at clocks52 and102, due attack, full gameplay state and three ordered RNG draws. A scheduler self-check covers exact +50 low-word orbit deadlines and parity-unreachable timers; native differential coverage of those timer-edge states and broader Troll states remains open.",
         "A reserved sleeping default actor wakes on the first wrapped tick and continues through its due action with native/managed state and five ordered RNG draws matching. A second reserved case verifies the0x0200 wake-suppression flag, final next-action synchronization and roster ordering before a due Goblin attack at clock102; managed self-check verifies synchronization at the distant target. Native no-activity full-loop validation exceeds the harness instruction budget; wake-roll branches and custom sleeping handlers remain guarded.",
-        "10a8:01e0 case5 -> 10a8:0e90 native Heal Minor Wounds animation interleaved with due 1058:0bb0 creature callbacks; the step driver cannot yet compare the composite cast-frame scheduler order and RNG."
+        "10a8:01e0 case5 -> 10a8:0e90 native Heal Minor Wounds animation interleaved with due 1058:0bb0 creature callbacks; the step driver cannot yet compare the composite cast-frame scheduler order and RNG.",
+        "1000:0ab7 ->1038:04a4 queued player-command continuations beyond the shared movement/door/39 dispatcher, including1048:062a/0674 Examine and1058:0ff6 repeat control. Public menu callers must refuse these atomically, not silently retain the queued action."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "ee5328627b8bc363100b12b55506a2024413b2fd",
@@ -8196,12 +8197,14 @@
         "analysis/check_public_chapters.py"
       ],
       "missingOperations": [
-        "1068:1b7c/1bd8 whole command recovery is implemented and passes focused comparisons, but committed full-suite/public verification is pending before general promotion."
+        "1000:019c menu0xb6 ->0ab7 public queued-input caller integration awaits committed canonical verification; unsupported inherited player commands remain owned by e1-calendar. The1068:1b7c/1bd8 sorting routine itself is verified at80ea819e."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "0b364e4b",
-      "knownDivergences": [],
-      "notes": "Shared property-driven candidate has no fingerprint/seed/move/position admission. Four reserved factory inputs compared without changing the C# rule; native capacity rejection remains explicit in test preparation. Awaiting clean committed verification."
+      "lastVerifiedCommit": "80ea819eaa1f6a4f30a240936598683448c5d05a",
+      "knownDivergences": [
+        "The sort-pack driver operation covers the whole1068:1b7c routine, not the outer main-window command. sort-pack-command executes the original1000:019c menu0xb6 caller and0ab7 queued tail. The public caller now shares FinishItemCommandInput; unrecovered shared queued actions refuse atomically via e1-calendar. No full player-dispatcher generality claim."
+      ],
+      "notes": "Clean80ea819e canonical all exits0 in841.179s/1050s, source/assemblies unchanged. A subsequent caller audit found the omitted032c continuation; that gap is now exposed by actual menu comparisons and fixed using the existing dispatcher. Core rule unchanged; candidate status retained pending new canonical proof."
     }
   ]
 }

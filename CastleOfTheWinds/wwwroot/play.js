@@ -30,10 +30,9 @@ async function saveEnding(){if(!id||moving||state?.ending?.phase!=='save')return
 async function loadSave(input){if(state?.quantitySelection||state?.purchase)return;const file=input.files?.[0];if(!file)return;input.disabled=true;try{if(file.size>1048576)throw Error('Native save files larger than 1 MiB are not accepted.');const data=await request('/api/games/load',{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:file});await attach(data);}catch(error){message.textContent=error.message;}finally{input.disabled=false;input.value='';}}
 async function imageAt(url){const image=new Image();image.src=url;await image.decode();return image;}
 async function loadScene(area=0,session=id){
- if(background&&backgroundArea===area&&area!==2&&!state?.deathReason)return;
- if(area===2){background=null;backgroundArea=null;}
+ background=null;backgroundArea=null;
  const scene=await request(`/api/games/${session}/scene`),images=new Map();
- if(scene.state&&session===id){state=scene.state;area=state.area||0;}
+ if(scene.state){area=scene.state.area||0;if(session===id)state=scene.state;}
  await Promise.all(scene.assets.map(async asset=>images.set(`${asset.kind}:${asset.resourceId}`,await imageAt(`/api/1/resource/${asset.resourceIndex}`))));
  const layer=document.createElement('canvas');layer.width=scene.scene.width*32;layer.height=scene.scene.height*32;
  const context=layer.getContext('2d');if(!context)throw Error('Canvas rendering is unavailable.');context.imageSmoothingEnabled=false;context.fillStyle='white';context.fillRect(0,0,layer.width,layer.height);
@@ -104,7 +103,7 @@ function drawJunkSale(){
 }
 async function trade(action,body,area='merchant'){
  if(moving||!id||state?.disarm||(state?.quantitySelection&&!(area==='items'&&action==='quantity/resolve'))||state?.casting||state?.deathReason||(state?.purchase&&!(area==='merchant'&&action==='buy/resolve'))||(state?.junkSale&&!(area==='merchant'&&['sale/resolve','sale/acknowledge'].includes(action)))||(state?.church&&area!=='church')||(state?.bankDeposit&&area!=='bank')||(state?.identification&&!(area==='merchant'&&action==='identify/resolve'))||(state?.ending&&!(area==='story'&&action==='ending'))||(state?.spellChoice&&area!=='spells')||(state?.story&&area!=='story'))return;moving=true;draw();
- try{state=await request(`/api/games/${id}/${area}/${action}`,{method:'POST',headers:{'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});if(area==='fountain'){background=null;backgroundArea=null;await loadScene(state.area||0);}else if(state.area===2&&!state.casting&&area!=='inventory')await loadScene(2);message.textContent=state.deathReason||state.message||' ';}
+ try{state=await request(`/api/games/${id}/${area}/${action}`,{method:'POST',headers:{'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});if(area==='fountain'){background=null;backgroundArea=null;await loadScene(state.area||0);}else if(!state.casting)await loadScene(state.area||0);message.textContent=state.deathReason||state.message||' ';}
  catch(error){message.textContent=backgroundArea!==(state.area||0)?`${error.message} Reload to retry loading this area.`:error.message;}
  finally{moving=false;draw();focusGame();}
  if(state?.ending?.phase==='save')return saveEnding();
@@ -136,7 +135,7 @@ async function resumeCasting(){
 }
 async function selectIdentify(handle,submit=false,proceed){
  if(moving||state?.casting?.phase!=='item-selection')return;const previousClock=state.clock,route=state.casting.spellIndex===17?'remove-curse':'identify';moving=true;draw();
- try{state=await request(`/api/games/${id}/spells/${route}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({castId:state.casting.id,...(proceed===undefined?{handle,...(submit?{submit:true}:{})}:{handle:null,proceed})})});if(state.area===2&&state.clock!==previousClock)await loadScene(2);message.textContent=state.deathReason||state.message||' ';}
+ try{state=await request(`/api/games/${id}/spells/${route}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({castId:state.casting.id,...(proceed===undefined?{handle,...(submit?{submit:true}:{})}:{handle:null,proceed})})});if(state.clock!==previousClock||!state.casting)await loadScene(state.area||0);message.textContent=state.deathReason||state.message||' ';}
  catch(error){message.textContent=error.message;}
  finally{moving=false;draw();focusGame();}
  if(state?.casting?.phase==='animation')return resumeCasting();
@@ -144,7 +143,7 @@ async function selectIdentify(handle,submit=false,proceed){
 async function castSpell(index,handle){
  if(index===10||index===17)handle=undefined;
  if(!id||moving||state?.quantitySelection||state?.purchase||state?.casting||state?.deathReason||state?.merchant||state?.bankDeposit||state?.story||state?.spellChoice)return;const previousClock=state.clock;moving=true;draw();
- try{state=await request(`/api/games/${id}/spells/cast`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(handle===undefined?{index}:{index,handle})});if(state.area===2&&state.clock!==previousClock)await loadScene(2);message.textContent=state.deathReason||state.message||' ';}
+ try{state=await request(`/api/games/${id}/spells/cast`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(handle===undefined?{index}:{index,handle})});if(state.clock!==previousClock||!state.casting)await loadScene(state.area||0);message.textContent=state.deathReason||state.message||' ';}
  catch(error){message.textContent=`${error.message} Reload to recover a pending cast.`;}
  finally{moving=false;draw();focusGame();}
  if(state?.casting?.phase==='animation')return resumeCasting();
@@ -153,7 +152,7 @@ async function confirmCast(proceed){
  if(state?.selectionConfirmation){if(state.church?.selectingRemoveCurseTarget)return trade('service/target',{handle:null,proceed},'church');return selectIdentify(undefined,false,proceed);}
  if(state?.ending?.phase==='confirm')return trade('ending',{result:proceed?6:7},'story');
  if(!id||moving||state?.casting?.phase!=='confirmation')return;const previousClock=state.clock;moving=true;renderInventory();
- try{state=await request(`/api/games/${id}/spells/confirm`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({castId:state.casting.id,proceed})});if(state.area===2&&state.clock!==previousClock)await loadScene(2);message.textContent=state.deathReason||state.message||' ';}
+ try{state=await request(`/api/games/${id}/spells/confirm`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({castId:state.casting.id,proceed})});if(state.clock!==previousClock||!state.casting)await loadScene(state.area||0);message.textContent=state.deathReason||state.message||' ';}
  catch(error){message.textContent=`${error.message} Reload to recover the pending cast.`;}
  finally{moving=false;draw();focusGame();}
  if(state?.casting?.phase==='animation')return resumeCasting();

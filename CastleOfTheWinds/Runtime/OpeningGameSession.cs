@@ -1168,7 +1168,7 @@ public sealed partial class OpeningGameSession
     {
         lock (gate) return AtomicCommand(()=>
         {
-            RequireInput(); items.SortPack(); return SnapshotCore("");
+            RequireInput(); items.SortPack(); levels.FinishItemCommandInput(); return SnapshotCore("");
         });
     }
     public OpeningSnapshot Unequip(ushort slot)

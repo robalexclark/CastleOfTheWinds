@@ -213,6 +213,24 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(native['sortInvalidatedWindows'],managed['sortInvalidatedWindows'])
         self.assertEqual(covered,set(range(1,17)))
 
+    def test_sort_pack_original_menu_caller_consumes_pending_time(self):
+        source,bag=self.sort_pack_source()
+        for action,duration in ((0,0),(0x39,0),(0x39,1),(0x39,50)):
+            with self.subTest(action=action,duration=duration):
+                state=json.loads(json.dumps(source));data=bytearray.fromhex(state['data'])
+                struct.pack_into('<H',data,0x4eae,0x1234);struct.pack_into('<H',data,0x32c,action);struct.pack_into('<H',data,0x32e,duration);state['data']=data.hex()
+                native,managed=self.compare(dict(operation='sort-pack-command',state=state,input={}))
+                self.assertTrue(native['oracleContract']['wholeNativeCommand'])
+                self.assertEqual(struct.unpack_from('<H',bytes.fromhex(native['state']['data']),0x32c)[0],0)
+
+    def test_sort_pack_unknown_queued_command_refuses_and_restores_sort(self):
+        state,bag=self.sort_pack_source();data=bytearray.fromhex(state['data']);struct.pack_into('<H',data,0x32c,0x19);state['data']=data.hex()
+        managed=self.managed_step(dict(operation='sort-pack-command',state=state,input={}))
+        self.assertIsNotNone(managed['unsupported']);self.assertIn('Queued action',managed['unsupported'])
+        self.assertEqual(bytes.fromhex(managed['state']['data'])[:0x6000],data[:0x6000])
+        self.assertEqual(managed['state']['records'],state['records']);self.assertEqual(managed['state']['nextHandle'],state['nextHandle'])
+        self.assertEqual(managed['randomDraws'],[])
+
     def test_sort_pack_reserved_factory_inputs(self):
         protocol=json.loads((ROOT/'analysis/recovery/episode-1-sort-pack-protocol.json').read_text())
         self.assertEqual(protocol['heldOutFactoryRandomStates'],[9157,27183,40829,62011])

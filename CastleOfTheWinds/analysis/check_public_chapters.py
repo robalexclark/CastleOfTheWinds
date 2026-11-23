@@ -1,7 +1,8 @@
 """Check bounded Episode I public chapters without claiming a completed campaign.
 
 The prepared ending save is produced by the managed all suite. This check uses
-only public HTTP commands; it never edits a game state or creates a fixture.
+public HTTP commands. Some bounded comparisons prepare native-format save fields
+in memory; no campaign save or fixture is rewritten.
 """
 
 import argparse
@@ -777,16 +778,21 @@ def public_step_comparator():
     return namespace
 
 
-def sort_pack(base, save):
+def sort_pack(base, save, pending_action=0):
+    if pending_action:
+        save=bytearray(save);state_offset=struct.unpack_from('<H',save,12)[0]
+        struct.pack_into('<H',save,state_offset+17,pending_action);save=bytes(save)
     loaded=request(base,'/api/games/load',save,'application/octet-stream');game=loaded['id'];prefix='/api/games/'+game
     before=request(base,'/__dev/games/'+game+'/step-state')['state']
     native=json.loads(subprocess.run([str(Path(__file__).parent/'venv/bin/python'),str(Path(__file__).parent/'turn_driver.py')],
-        input=json.dumps(dict(operation='sort-pack',state=before,input={})),text=True,capture_output=True,check=True).stdout)
+        input=json.dumps(dict(operation='sort-pack-command',state=before,input={})),text=True,capture_output=True,check=True).stdout)
+    if not native['oracleContract']['wholeNativeCommand']:raise AssertionError('Sort Pack oracle omitted its caller')
     sorted_state=request(base,prefix+'/inventory/sort',{})
     after=request(base,'/__dev/games/'+game+'/step-state')['state']
     if bytes.fromhex(native['state']['data'])[:0x6000] != bytes.fromhex(after['data'])[:0x6000] or native['state']['records'] != after['records'] or native['state']['nextHandle'] != after['nextHandle']:
         raise AssertionError('Public Sort Pack changed native gameplay or logical records')
-    if native['randomDraws']:raise AssertionError('Sort Pack unexpectedly consumed RNG')
+    if native['randomDraws']:raise AssertionError('Prepared zero-duration Sort Pack unexpectedly consumed RNG')
+    if struct.unpack_from('<H',bytes.fromhex(after['data']),0x32c)[0] != 0:raise AssertionError('Sort Pack left its queued caller action pending')
     for field in ('clock','health','mana','wallet','bank','level'):
         if sorted_state[field] != loaded['state'][field]:raise AssertionError('Sort Pack changed '+field)
     stream=request(base,prefix+'/save',binary_response=True)
@@ -1071,6 +1077,7 @@ def main():
     try:
         opening = opening_to_town(base)
         sorted_pack = sort_pack(base,args.prepared_save.read_bytes())
+        sorted_pack_pending = sort_pack(base,args.prepared_save.read_bytes(),0x39)
         bank = bank_deposit(base, args.prepared_save.with_name('bank-deposit.sav').read_bytes())
         free_hand_result = free_hand(base, args.prepared_save.with_name('equipment-ring-boots.sav').read_bytes())
         disarm = disarm_trap(base, args.prepared_save.with_name('disarm-trap.sav').read_bytes())
@@ -1121,6 +1128,7 @@ def main():
             'freeHand': free_hand_result,
             'runningCommand': running_result,
             'sortPack':sorted_pack,
+            'sortPackPendingTime':sorted_pack_pending,
             'paintHostReplay': paint_transport,
             'equipmentRingBoots': equipment,
             'disarmTrap': disarm,
