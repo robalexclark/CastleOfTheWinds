@@ -68,6 +68,19 @@ internal static class TurnStepDriver
         ushort next = state.GetProperty("nextHandle").GetUInt16();
         if ((next & 1) != 0 || next < records.Keys.Select(h => (int)h + 2).DefaultIfEmpty(0x6000).Max())
             throw new InvalidDataException("Next handle must be aligned and above retained records.");
+        if (request.GetProperty("operation").GetString() == "cursor-to-map")
+        {
+            var input = request.GetProperty("input");
+            if (input.EnumerateObject().Count() != 2 || ItemStore.Word(data, 0x4eae) != 0x1234)
+                throw new ArgumentException("Cursor projection requires the declared HWND and screenPoint/clientOrigin.");
+            short[] screen = input.GetProperty("screenPoint").EnumerateArray().Select(v => v.GetInt16()).ToArray();
+            short[] origin = input.GetProperty("clientOrigin").EnumerateArray().Select(v => v.GetInt16()).ToArray();
+            if (screen.Length != 2 || origin.Length != 2) throw new ArgumentException("Cursor host points must be signed16 pairs.");
+            var point = CursorProjectionRules.FromClient(unchecked((short)(screen[0]-origin[0])), unchecked((short)(screen[1]-origin[1])),
+                ItemStore.Word(data,0x412c),ItemStore.Word(data,0x412e),ItemStore.Word(data,0x3d84),ItemStore.Word(data,0x4be8));
+            return new { result = point is null ? 0 : 1, cursorProjection = point is { } target ? new { x=(int)target.X,y=(int)target.Y } : null,
+                state=state.Clone(),randomDraws=Array.Empty<object>(),messages=Array.Empty<string>(),evidenceReads=Array.Empty<string>() };
+        }
         var (memoryCaches, diskCaches, nextCacheHandle, nextDiskCacheToken) = ReadStepCaches(state);
         var draws = new List<object>();
         var selectorQuestions = new List<object>();

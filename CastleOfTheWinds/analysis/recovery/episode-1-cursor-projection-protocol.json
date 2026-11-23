@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "episode": 1,
-  "operation": "1058:0066 original cursor-to-map projection with USER17 GetCursorPos and USER28 ScreenToClient",
+  "operation": "1058:0066 original cursor-to-map projection with USER17 GetCursorPos and USER29 ScreenToClient",
   "reservedBeforeImplementation": "c5688134",
-  "status": "reserved-not-run",
+  "status": "validated",
   "source": "evidence/ghidra/default-creature-scheduler-episode-1.json.gz trace0 before",
   "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
   "heldOutCases": [
@@ -173,5 +173,192 @@
     "Existing map-coordinate player-examine/disarm regressions remain component oracles and must be labeled explicitly.",
     "No frozen12 replay, new capture, seed rotation or runtime evidence lookup."
   ],
-  "policy": "Run reserved inputs only after development branches are implemented and green. Keep all failures. No generality promotion until production host dimensions and target ownership are integrated and compared."
+  "policy": "Run reserved inputs only after development branches are implemented and green. Keep all failures. No generality promotion until production host dimensions and target ownership are integrated and compared.",
+  "validationAttempts": [
+    {
+      "attempt": 1,
+      "result": "matched",
+      "cases": [
+        {
+          "id": "cursor-projection-1",
+          "outcome": "matched"
+        },
+        {
+          "id": "cursor-projection-2",
+          "outcome": "matched"
+        },
+        {
+          "id": "cursor-projection-3",
+          "outcome": "matched"
+        },
+        {
+          "id": "cursor-projection-4",
+          "outcome": "matched"
+        },
+        {
+          "id": "cursor-projection-5",
+          "outcome": "matched"
+        },
+        {
+          "id": "cursor-projection-6",
+          "outcome": "matched"
+        },
+        {
+          "id": "cursor-projection-7",
+          "outcome": "matched"
+        },
+        {
+          "id": "cursor-projection-8",
+          "outcome": "matched"
+        }
+      ],
+      "ruleChangedAfterValidation": false,
+      "rngDraws": 0,
+      "comparison": "Actual0066 entry once and declared USER17/29 call sequence; strict gameplay DS/records/allocator/return/output; no gameplay messages or RNG."
+    }
+  ],
+  "runtimeIntegrationReservation": {
+    "reservedBeforeRuntimeImplementation": "39cecc24",
+    "status": "reserved-not-run",
+    "cases": [
+      {
+        "id": "examine-host-1",
+        "traceIndex": 6,
+        "clientSize": [
+          1536,
+          1280
+        ],
+        "clientOrigin": [
+          300,
+          -200
+        ],
+        "point": "player-center",
+        "queuedAction": 0,
+        "queuedElapsed": 0
+      },
+      {
+        "id": "examine-host-2",
+        "traceIndex": 8,
+        "clientSize": [
+          1536,
+          1280
+        ],
+        "clientOrigin": [
+          -240,
+          160
+        ],
+        "point": "player-center",
+        "queuedAction": 0,
+        "queuedElapsed": 0
+      },
+      {
+        "id": "examine-host-3",
+        "traceIndex": 10,
+        "clientSize": [
+          1536,
+          1280
+        ],
+        "clientOrigin": [
+          0,
+          0
+        ],
+        "point": "player-center",
+        "queuedAction": 57,
+        "queuedElapsed": 9
+      },
+      {
+        "id": "examine-host-4",
+        "traceIndex": 12,
+        "clientSize": [
+          1536,
+          1280
+        ],
+        "clientOrigin": [
+          80,
+          90
+        ],
+        "point": "outside-left",
+        "queuedAction": 0,
+        "queuedElapsed": 0
+      }
+    ],
+    "stages": [
+      "begin",
+      "resolve",
+      "cancel"
+    ],
+    "preparation": "Clone each fixed original before-state. Bind logical HWND1234 and client dimensions exactly as declared; keep the source viewport origin. For player-center, use the source player tile center relative to source view plus declared clientOrigin, with signed16 wrap. Outside-left supplies client(-1,16). Set032c/032e as declared; no seed/actor/source replacement. Execute original1038 beginning19 then requested1a/15. Use actual0066 for host resolution. Compare same staged managed caller and all state/RNG/messages."
+  },
+  "integrationReservation": {
+    "status": "reserved-not-run",
+    "reservedBeforeRuntimeIntegration": "39cecc24",
+    "cases": [
+      {
+        "id": "examine-host-1",
+        "traceIndex": 6,
+        "clientSize": [
+          1536,
+          1280
+        ],
+        "clientOrigin": [
+          -240,
+          140
+        ],
+        "point": "player-center",
+        "queuedAction": 0,
+        "queuedTime": 0
+      },
+      {
+        "id": "examine-host-2",
+        "traceIndex": 8,
+        "clientSize": [
+          1536,
+          1280
+        ],
+        "clientOrigin": [
+          -240,
+          140
+        ],
+        "point": "player-center",
+        "queuedAction": 57,
+        "queuedTime": 9
+      },
+      {
+        "id": "examine-host-3",
+        "traceIndex": 10,
+        "clientSize": [
+          1536,
+          1280
+        ],
+        "clientOrigin": [
+          -240,
+          140
+        ],
+        "point": "player-center",
+        "queuedAction": 57,
+        "queuedTime": 9
+      },
+      {
+        "id": "examine-host-4",
+        "traceIndex": 12,
+        "clientSize": [
+          1536,
+          1280
+        ],
+        "clientOrigin": [
+          -240,
+          140
+        ],
+        "point": "outside-client-left",
+        "queuedAction": 0,
+        "queuedTime": 0
+      }
+    ],
+    "stages": [
+      "begin",
+      "resolve",
+      "cancel"
+    ],
+    "preparation": "Clone each original before state; declare HWND1234 and client dimensions. Preserve source view origin. Set032c/032e exactly from row. Use player tile center relative to source viewport plus the declared client origin as screenPoint, or client[-1,0] for the outside case. Run original04a4 begin19 then resolve1a/cancel15 as staged. Keep every result; no replacements."
+  }
 }

@@ -136,6 +136,49 @@ class TurnDriverTest(unittest.TestCase):
         self.assertNotIn('error', response)
         return response
 
+    def compare_cursor_projection(self, request):
+        global DENY_EVIDENCE_WRITES
+        DENY_EVIDENCE_WRITES=True
+        try:native=step(request)
+        finally:DENY_EVIDENCE_WRITES=False
+        managed=self.managed_step(request)
+        self.assertEqual(native['oracleContract'],'original-1058:0066-with-declared-Win16-host')
+        self.assertEqual(native['nativeProjectionEntries'],1)
+        self.assertEqual(native['result'],managed['result'])
+        self.assertEqual(native['cursorProjection'],managed['cursorProjection'])
+        inputs=request['input'];client=[(inputs['screenPoint'][i]-inputs['clientOrigin'][i]+32768)%65536-32768 for i in range(2)]
+        self.assertEqual(native['cursorHostCalls'],[dict(api='GetCursorPos',point=inputs['screenPoint']),dict(api='ScreenToClient',window=0x1234,point=client)])
+        for outcome in (native,managed):
+            self.assertEqual(outcome['randomDraws'],[]);self.assertEqual(outcome['messages'],[])
+            self.assertEqual(bytes.fromhex(outcome['state']['data'])[:0x6000],bytes.fromhex(request['state']['data'])[:0x6000])
+            for field in ('records','nextHandle'):self.assertEqual(outcome['state'][field],request['state'][field],field)
+        self.assertEqual(managed['evidenceReads'],[])
+        return native,managed
+
+    def test_reserved_cursor_projection_host_vectors_match_native(self):
+        protocol=json.loads((ROOT/'analysis/recovery/episode-1-cursor-projection-protocol.json').read_text())
+        for case in protocol['heldOutCases']:
+            with self.subTest(case=case['id']):
+                state=json.loads(json.dumps(self.traces[0]['before']));data=bytearray.fromhex(state['data'])
+                for offset,value in ((0x412c,case['clientSize'][0]),(0x412e,case['clientSize'][1]),(0x3d84,case['viewOrigin'][0]),(0x4be8,case['viewOrigin'][1]),(0x4eae,0x1234)):
+                    struct.pack_into('<H',data,offset,value)
+                state['data']=data.hex()
+                self.compare_cursor_projection(dict(operation='cursor-to-map',state=state,input=dict(screenPoint=case['screenPoint'],clientOrigin=case['clientOrigin'])))
+
+    def test_cursor_projection_original_instructions_signed_bounds_and_wrapping(self):
+        wrap=lambda value:(value+32768)%65536-32768
+        for width,height in ((0,64),(1,1),(32,64),(256,120),(32767,32767),(32768,64),(65535,65535)):
+            points=[[-1,0],[0,-1],[0,0],[31,31],[32,32],[wrap(width-1),0],[wrap(width),0],[0,wrap(height-1)],[0,wrap(height)],[32767,32767]]
+            for view in ([0,0],[65530,32760]):
+                for origin in ([0,0],[-30000,31000]):
+                    for point in points:
+                        with self.subTest(size=[width,height],view=view,origin=origin,client=point):
+                            state=json.loads(json.dumps(self.traces[5]['before']));data=bytearray.fromhex(state['data'])
+                            for offset,value in ((0x412c,width),(0x412e,height),(0x3d84,view[0]),(0x4be8,view[1]),(0x4eae,0x1234)):
+                                struct.pack_into('<H',data,offset,value)
+                            state['data']=data.hex();screen=[wrap(point[i]+origin[i]) for i in range(2)]
+                            self.compare_cursor_projection(dict(operation='cursor-to-map',state=state,input=dict(screenPoint=screen,clientOrigin=origin)))
+
     def test_examine_native_target_lifecycle_characterization(self):
         source=json.loads(json.dumps(self.traces[5]['before']))
         before=bytes.fromhex(source['data'])
@@ -144,6 +187,8 @@ class TurnDriverTest(unittest.TestCase):
             if target is not None:inputs['target']=target
             result=step(dict(operation='player-examine',state=source,input=inputs))
             self.assertEqual(result['oracleContract'],'whole-native-1038:04a4-examine-19-1a-15')
+            self.assertFalse(result['cursorContract']['wholeHostInput'])
+            self.assertFalse(result['cursorContract']['original0066Executed'])
             self.assertEqual(result['randomDraws'],[])
             self.assertEqual(result['state']['records'],source['records'])
             after=bytes.fromhex(result['state']['data'])

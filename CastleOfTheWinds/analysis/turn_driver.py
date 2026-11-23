@@ -456,6 +456,9 @@ def step(request):
     # Native0bf2 leaves a valid current cursor in place without SETCURSORPOS.
     disarm_default = None if disarm_cursor is None else list(disarm_cursor)
     examine_beeps = []
+    cursor_host_calls = []
+    cursor_projection_entries = 0
+    cursor_projection = None
     magic_arrow_target = None
     magic_arrow_prompts = []
     whole_use_prompt_indices = []
@@ -813,7 +816,7 @@ def step(request):
                 # Observe original source count before the scheduler can mutate it.
                 pointer=struct.unpack('<H',cpu.mem_read(0xd0000+purchase_dialog['stockHandle'],2))[0]
                 purchase_dialog['sourceCount']=struct.unpack('<H',cpu.mem_read(0xd0000+pointer+36,2))[0]
-        nonlocal disarm_default, update_window_calls
+        nonlocal disarm_default, update_window_calls, cursor_projection_entries
         nonlocal pending_spell_choice, selector_dialog
         nonlocal terminal_menu_return, score_creating, main_painting, formatter_return
         nonlocal visibility_calls, refresh_calls, invalidation_calls, status_calls, sound_calls, drawing_calls, clock_index, animation_clock_calls, animation_pixel_calls, presentation_wait_skips
@@ -1300,6 +1303,8 @@ def step(request):
             cpu.mem_write(0xd0000 + 0x4d2e + page, b'\x01')
             ret(6)
             return
+        if request.get('operation') == 'cursor-to-map' and address == segments[11]['address'] + 0x66:
+            cursor_projection_entries += 1
         if request.get('operation') in ('player-disarm','player-examine') and address == segments[11]['address'] + 0x66:
             sp = cpu.reg_read(UC_X86_REG_SP)
             if disarm_cursor is not None:
@@ -1648,13 +1653,25 @@ def step(request):
             if module == 3 and ordinal == 17:  # GETCURSORPOS: provide the requested map tile's center.
                 sp = cpu.reg_read(UC_X86_REG_SP)
                 point, selector = struct.unpack('<2H', cpu.mem_read(0xd0000 + sp + 4, 4))
-                x, y = magic_arrow_target
-                left, top = word(0x3d84), word(0x4be8)
-                cpu.mem_write((selector << 4) + point,
-                              struct.pack('<2h', (x - left) * 32 + 16, (y - top) * 32 + 16))
+                if request.get('operation') == 'cursor-to-map':
+                    screen = request['input']['screenPoint']
+                    cursor_host_calls.append(dict(api='GetCursorPos',point=list(screen)))
+                else:
+                    x, y = magic_arrow_target
+                    left, top = word(0x3d84), word(0x4be8)
+                    screen = [(x-left)*32+16,(y-top)*32+16]
+                cpu.mem_write((selector << 4) + point, struct.pack('<2h', *screen))
                 ret(4, 1)
                 return
-            if module == 3 and ordinal in (28, 29):  # Client/screen conversion preserves the virtual origin.
+            if module == 3 and ordinal in (28, 29):  # Explicit host translation; legacy component hosts retain origin zero.
+                if request.get('operation') == 'cursor-to-map':
+                    sp=cpu.reg_read(UC_X86_REG_SP)
+                    point,selector,window=struct.unpack('<3H',cpu.mem_read(0xd0000+sp+4,6))
+                    if ordinal!=29 or window!=0x1234:raise ValueError('Undeclared cursor host conversion')
+                    screen=struct.unpack('<2h',cpu.mem_read((selector<<4)+point,4));origin=request['input']['clientOrigin']
+                    client=[(screen[i]-origin[i]+32768)%65536-32768 for i in range(2)]
+                    cursor_host_calls.append(dict(api='ScreenToClient',window=window,point=client))
+                    cpu.mem_write((selector<<4)+point,struct.pack('<2h',*client))
                 ret(6, 1)
                 return
             if module == 3 and ordinal in (18, 19):  # SETCAPTURE / RELEASECAPTURE: cursor presentation boundary.
@@ -1893,7 +1910,20 @@ def step(request):
     turn_result = None
     use_command_menu = None
     whole_initial_result = None
-    if operation=='construct-fixed-state':
+    if operation=='cursor-to-map':
+        inputs=request['input']
+        if set(inputs)!={'screenPoint','clientOrigin'}:raise ValueError('Cursor projection requires only screenPoint/clientOrigin')
+        for name in ('screenPoint','clientOrigin'):
+            point=inputs[name]
+            if not isinstance(point,list) or len(point)!=2 or any(type(v)is not int or not -32768<=v<=32767 for v in point):
+                raise ValueError('Cursor host points must be signed16 pairs')
+        if word(0x4eae)!=0x1234:raise ValueError('Cursor projection requires declared HWND1234')
+        sentinel=struct.pack('<2H',0x7a7a,0x6b6b);cpu.mem_write(0xdf000,sentinel)
+        env['call'](12,0x0066,[0xf000,0xf002])
+        output=bytes(cpu.mem_read(0xdf000,4));inside=cpu.reg_read(UC_X86_REG_AX)!=0
+        if not inside and output!=sentinel:raise AssertionError('Original0066 wrote output on failure')
+        x,y=struct.unpack('<2h',output);cursor_projection=dict(x=x,y=y) if inside else None
+    elif operation=='construct-fixed-state':
         for reg,value in ((UC_X86_REG_CS,segments[1]['address']>>4),(UC_X86_REG_DS,0xd000),
                 (UC_X86_REG_SS,0xd000),(UC_X86_REG_BP,0xf800),(UC_X86_REG_SP,0xf000)):
             cpu.reg_write(reg,value)
@@ -2622,10 +2652,13 @@ def step(request):
         result_data['oracleContract']=dict(name='original-direct-rune-producer',nativeEntry='1080:070a type126',
             arguments=[0,0,0,0,0,126],wholeNativeCommand=False,
             scope='actual shared direct126 producer, not an item-use caller or substituted expiry queue; no turn/time advance')
+    if operation=='cursor-to-map':
+        result_data.update(cursorProjection=cursor_projection,cursorHostCalls=cursor_host_calls,nativeProjectionEntries=cursor_projection_entries,oracleContract='original-1058:0066-with-declared-Win16-host')
     if operation in ('player-disarm','player-examine'):
         result_data['examineTarget' if operation=='player-examine' else 'disarmTarget']=disarm_default
         result_data['oracleContract']='whole-native-1038:04a4-examine-19-1a-15' if operation=='player-examine' else 'whole-native-1038:04a4-disarm-36-35-15'
         if operation=='player-examine':result_data['examineBeeps']=examine_beeps
+        result_data['cursorContract']=dict(boundary='map-coordinate-0066-component-shim',wholeHostInput=False,original0066Executed=False)
     if operation in PAINT_CONTEXT_OPERATIONS and operation!='normal-paint':
         result_data['paintContract']=dict(nativeEntry='USER.UpdateWindow ->10a0:03aa(mode0)',
             normalCallerSites=['1040:0392','10a0:1cdf'],
