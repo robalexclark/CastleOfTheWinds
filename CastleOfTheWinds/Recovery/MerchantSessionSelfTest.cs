@@ -270,7 +270,7 @@ public static class MerchantSessionSelfTest
             if (purchased.Wallet != test.GetProperty("wallet").GetUInt32() || purchased.Clock != test.GetProperty("clock").GetUInt32() ||
                 ItemStore.Read32(session.Data, 0x4eb2) != test.GetProperty("rng").GetUInt32() ||
                 knowledgeOffset >= 0 && session.Data[knowledgeOffset] != test.GetProperty("knowledgeByte").GetByte() ||
-                purchased.Bag.All(entry => entry.Handle != item) || purchased.Merchant?.Stock.Length != test.GetProperty("stockCount").GetInt32() ||
+                purchased.Bag.All(entry => entry.Handle != item) || purchased.Merchant is not null || items.Contents(stock).Length != test.GetProperty("stockCount").GetInt32() ||
                 ItemStore.Word(items.Record(items.PlayerSlot(13)), 36) != test.GetProperty("bagCount").GetInt32() ||
                 StateHash(session) != test.GetProperty("stateSha256").GetString())
                 throw new InvalidDataException($"Shop-{shop} purchase case {itemIndex}, kind {raw[0]}/{raw[1]}, differs from native state.");
@@ -278,7 +278,7 @@ public static class MerchantSessionSelfTest
             var sold = CompleteSale(session, item);
             if (sold.Wallet != sale.GetProperty("wallet").GetUInt32() || sold.Clock != sale.GetProperty("clock").GetUInt32() ||
                 ItemStore.Read32(session.Data, 0x4eb2) != sale.GetProperty("rng").GetUInt32() ||
-                sold.Merchant?.Stock.Length != sale.GetProperty("stockCount").GetInt32() ||
+                sold.Merchant is not null || items.Contents(stock).Length != sale.GetProperty("stockCount").GetInt32() ||
                 ItemStore.Word(items.Record(items.PlayerSlot(13)), 36) != sale.GetProperty("bagCount").GetInt32() ||
                 StateHash(session) != sale.GetProperty("stateSha256").GetString())
                 throw new InvalidDataException($"Shop-{shop} sale case {itemIndex}, kind {raw[0]}/{raw[1]}, differs from native state.");
@@ -369,7 +369,9 @@ public static class MerchantSessionSelfTest
                 ItemStore.Word(items.Record(items.PlayerSlot(13)), 36) != test.GetProperty("bagCountBefore").GetInt32())
                 throw new InvalidDataException($"Unidentified sale kind{kind}/{subtype} failed pre-sale state.");
             uint salePrice = test.GetProperty("salePrice").GetUInt32();
-            if (before.Bag.Single(entry => entry.Handle == handle).Price != salePrice)
+            // The native fixture composes phase1 pricing helpers; it never opens the merchant view.
+            if (before.Merchant is not null || MerchantPricingRules.Sell(raw, ItemDataRecovery.ReadBuilderSegment(image),
+                session.Data, merchant, ItemStore.Word(session.Data, 0x4c60), ItemStore.Word(session.Data, 0xb0)) != salePrice)
                 throw new InvalidDataException("Historical unidentified quote differs from native1070:2a9c.");
             // For ALL twelve rows check_shop7_purchase.py composes the helpers below;
             // it never executes the 1020:0ed0 public sale caller (including its modal,
@@ -385,7 +387,7 @@ public static class MerchantSessionSelfTest
             if (sold.Wallet != test.GetProperty("walletAfter").GetUInt32() || sold.Wallet - before.Wallet != salePrice ||
                 sold.Clock != test.GetProperty("clockAfter").GetUInt32() || ItemStore.Read32(session.Data, 0x4eb2) != test.GetProperty("rngAfter").GetUInt32() ||
                 knowledgeOffset >= 0 && session.Data[knowledgeOffset] != test.GetProperty("knowledgeAfter").GetByte() ||
-                sold.Bag.Any(entry => entry.Handle == handle) || sold.Merchant?.Stock.Length != test.GetProperty("stockCountAfter").GetInt32() ||
+                sold.Bag.Any(entry => entry.Handle == handle) || sold.Merchant is not null || items.Contents(stock).Length != test.GetProperty("stockCountAfter").GetInt32() ||
                 ItemStore.Word(items.Record(items.PlayerSlot(13)), 36) != test.GetProperty("bagCountAfter").GetInt32() ||
                 ItemStore.Word(items.Record(stock), 36) != test.GetProperty("stockCountAfter").GetInt32() ||
                 !items.Contents(stock).Contains(handle) || !items.Record(handle).AsSpan().SequenceEqual(Convert.FromHexString(test.GetProperty("itemHexAfter").GetString()!)))

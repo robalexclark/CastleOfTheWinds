@@ -200,7 +200,7 @@ public sealed partial class OpeningGameSession
         levels = new(initial, items, image, objectHandles, readLocalClock: () => this.timeProvider.GetLocalNow().DateTime,
             presentStory: PresentStoryWindow, startupTimeZone: startupTimeZone ?? StartupClockRules.CompiledDefault,
             presentMessageBox: PresentMessageBox, beginTargetSpell: BeginWorldEffectTarget, dispatchQueuedMovement: DispatchQueuedMovement,
-            readAnimationClock: EffectAnimationClock, finishInventoryHost: FinishInventoryHost, invalidateTile:InvalidatePaintTile, invalidateMap:()=>InvalidatePaint(null), beforeRangedAnimation:PaintBeforeRangedAnimation, destroyInventoryHost:DestroyTerminalInventoryHost);
+            readAnimationClock: EffectAnimationClock, finishInventoryHost: FinishInventoryHost, invalidateTile:InvalidatePaintTile, invalidateMap:()=>InvalidatePaint(null), beforeRangedAnimation:PaintBeforeRangedAnimation, destroyInventoryHost:DestroyTerminalInventoryHost, finishQueuedInput:ContinueQueuedInput);
         _ = levels.PaintHost;
         liveGraphics = new(image);
         itemDefinitions = ItemDataRecovery.ReadBuilderSegment(image); spellDefinitions = StartingSpellRecovery.ReadTable(image); titleIds = ShopDataRecovery.ReadTitleIds(image);
@@ -388,6 +388,7 @@ public sealed partial class OpeningGameSession
             Action rollbackWorld = levels.CaptureRollback();
             rollbackCommand = () => { rollbackWorld(); rollbackPresentation(); };
         }
+        bool HasPendingCommand() => orderedItemPending || running is not null || levels.HasSpellChoice && rollbackCommand is not null;
         var trace = OriginalRandomRules.Trace;
         List<(uint Before, ushort Bound, RandomStep Result)>? draws = trace is null ? null : [];
         if (draws is not null) OriginalRandomRules.Trace = (before, bound, result) => draws.Add((before, bound, result));
@@ -396,10 +397,10 @@ public sealed partial class OpeningGameSession
             var result = levels.RunAtomically(() =>
             {
                 var snapshot=operation();
-                if (!orderedItemPending && running is null) CommitScores();
+                if (!HasPendingCommand()) CommitScores();
                 return snapshot;
             });
-            if (orderedItemPending || running is not null)
+            if (HasPendingCommand())
             {
                 itemCommandRollback ??= rollbackCommand ?? throw new InvalidOperationException("Suspended command continuation lacks its command checkpoint.");
                 if (draws is not null)
@@ -442,6 +443,17 @@ public sealed partial class OpeningGameSession
                 return ContinueRunning();
             }, itemCommand: true);
         }
+    }
+    void ContinueQueuedInput()
+    {
+        ushort action = Word(0x32c);
+        if (action == 0) return;
+        if (Word(0x330) != 0 && action is not (>= 1 and <= 10 or >= 43 and <= 50))
+            throw new NotSupportedException($"Native1038:04a4 nonmovement repeat command {action:#06x} has no recovered owning input/stop continuation beyond1058:0ff6."); // recovery-guard: e1-calendar
+        ItemStore.Put(Data, 0x32c, 0);
+        running = new(action, false, []);
+        levels.BeginRunningInput();
+        _ = ContinueRunning();
     }
     OpeningSnapshot ContinueRunning()
     {
@@ -590,7 +602,7 @@ public sealed partial class OpeningGameSession
     {
             if (requireInput) RequireInput();
             if (action is not (>= 1 and <= 10 or >= 43 and <= 50)) throw new ArgumentOutOfRangeException(nameof(action));
-            if (Word(0x5ae) != 0xffff) throw new NotSupportedException("Close the merchant before moving.");
+            if (Data[0x4eb6] == 2 && Word(0x5ae) != 0xffff) throw new NotSupportedException("Close the merchant before moving."); // recovery-guard: e1-calendar
             if (action is 9 or 10) return UseStair(action);
             if (!Supports(action, !requireInput))
             {
@@ -631,7 +643,7 @@ public sealed partial class OpeningGameSession
             }
             string message = requireInput && plan.Route == PlayerStepRoute.Stopped ? "That way is blocked." : "";
             string? merchantNotice = null;
-            bool entryQueuesReturn = false, enteredLevel = false;
+            bool entryQueuesReturn = false, enteredLevel = false, enteredMerchant = false;
             bool categoryElevenTrapTypeTwelve = (plan.Flags & 1) != 0 && categories[plan.Terrain] == 11 && obj is not null && (obj[4] & 0x7f) == 12;
             ushort? scheduledElapsed = null;
             foreach (var request in movement.Requests)
@@ -659,6 +671,7 @@ public sealed partial class OpeningGameSession
                             EnterMerchant(obj, eventType switch { 1 => (ushort)2, 3 => (ushort)0, 4 => (ushort)1, 6 => (ushort)3,
                                 15 => (ushort)4, 16 => (ushort)5, 17 => (ushort)6, _ => (ushort)7 });
                             if (Word(0x508) != 0) { merchantNotice = levels.Messages[^1]; entryQueuesReturn = true; }
+                            else enteredMerchant = true;
                         }
                         else if (eventType == 12)
                         {
@@ -756,7 +769,7 @@ public sealed partial class OpeningGameSession
             // The native message window precedes the scheduled return step. Keep its
             // notice when Advance/queued movement starts a new combat message batch.
             if (merchantNotice is not null) levels.PrependMessage(merchantNotice);
-            if (Word(0x5ae) != 0xffff) { world.Player.Data[0x4eb6] = 2; }
+            if (enteredMerchant) world.Player.Data[0x4eb6] = 2;
             // Native1038:04a4 preserves map/trap text before scheduler messages,
             // including when an outer command drains queued movement.
             if (message.Length != 0) levels.PrependMessage(message);
@@ -2102,7 +2115,7 @@ public sealed partial class OpeningGameSession
             else if (targetProduced) levels.FinishItemTargetInput(); // Existing legacy target-dispatch composition, not a whole caller claim.
         }
         else levels.AdvanceItemCommand(elapsed, wholeCommand);
-        if (item[0] is 1 or 2 && !keepMessages) return SnapshotCore(string.Join("\r\n", messages));
+        if (item[0] is 1 or 2 && !keepMessages && !levels.HasSpellChoice) return SnapshotCore(string.Join("\r\n", messages));
         foreach (string message in messages.AsEnumerable().Reverse()) levels.PrependMessage(message);
         return SnapshotCore("");
 
@@ -2520,7 +2533,7 @@ public sealed partial class OpeningGameSession
                 return resumed;
             }
             return running is not null && !levels.HasSpellChoice ? ContinueRunning() : SnapshotCore("");
-            }, itemContinuation: orderedItemPending || running is not null);
+            }, itemContinuation: orderedItemPending || running is not null || itemCommandRollback is not null);
         }
     }
     public OpeningSnapshot CastSpell(int index, ushort? itemHandle = null)
@@ -2893,7 +2906,7 @@ public sealed partial class OpeningGameSession
             openContainers.Count > 1 ? openContainers[^2] : null, items.Contents(openContainers[^1]).Select((handle, index) => (handle, index)).Where(entry => entry.handle != 0)
                 .Select(entry => new ItemView(entry.handle, ItemName(entry.handle), 0, CanOpen: (items.Record(entry.handle)[9] & 128) != 0, InventorySlot: (ushort)entry.index)).ToArray(),
             (ushort)items.Contents(openContainers[^1]).Length, (items.Record(openContainers[^1])[9] & 64) != 0);
-        ushort merchantType = Word(0x5ae);
+        ushort merchantType = Data[0x4eb6] == 2 ? Word(0x5ae) : ushort.MaxValue;
         ushort stockHandle = merchantType <= 7 ? Word(0x52e + merchantType * 14) : (ushort)0;
         MerchantView? merchant = merchantType <= 7 ? new(merchantType, OriginalTextRecovery.Read(image, titleIds[merchantType]),
             stockHandle == 0 ? [] : items.Contents(stockHandle).Select(handle => new ItemView(handle, ItemName(handle), BuyPrice(handle))).ToArray()) : null;

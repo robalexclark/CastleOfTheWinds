@@ -26,9 +26,35 @@ public static class OriginalItemFlowSelfTest
             "Free Hand item did not survive application save.");
     }
 
+    static void CheckQueuedWaterChoice(NeImage image)
+    {
+        var session = new OpeningGameSession(image, [45,45,45,45], timeProvider:new Clock());
+        var items = (ItemStore)typeof(OpeningGameSession).GetField("items", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(session)!;
+        session.Data.Slice(0xce2,64*64*3).Clear(); session.Data[0x4d1c]=5; session.Data[0x4d1d]=5;
+        for (int x=1;x<=10;x++) { session.Data[0xce2+(5*64+x)*3]=2; session.Data[0xce3+(5*64+x)*3]=6; }
+        uint random=0;
+        byte[] item=ConsumableItemFactoryRules.Create(new(64,0,1,0),ItemDataRecovery.ReadBuilderSegment(image),session.Data.Slice(0x63a,432),ref random);
+        ushort handle=items.Allocate(item); Require(items.InsertPlayer(7,handle),"Queued Water hand setup failed.");
+        new byte[] {11,4,9}.CopyTo(session.Data.Slice(0x4c56,3));
+        ItemStore.Put(session.Data,0x4de0,1); ItemStore.Put(session.Data,0x4de2,103);
+        ItemStore.Put(session.Data,0x32c,45);
+        string? path=Environment.GetEnvironmentVariable("COTW_PREPARED_ENDING_SAVE_PATH");
+        if (!string.IsNullOrWhiteSpace(path))
+            File.WriteAllBytes(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(path))!,"item-queued-experience.sav"),session.EncodeApplicationSave());
+        var pending=session.UseSelection(7);
+        Require(pending.SpellChoice is not null && pending.X==5 && ItemStore.Word(session.Data,0x32c)==45,
+            "Item scheduler choice consumed its queued movement before resumption.");
+        var complete=session.ChooseSpell(pending.SpellChoice!.Choices[0].Index);
+        Require(complete.SpellChoice is null && complete.X==6 && ItemStore.Word(session.Data,0x32c)==0 && !session.ItemRecords.ContainsKey(handle),
+            "Item scheduler choice did not resume its queued command exactly once.");
+        var restored=OpeningGameSession.RestoreApplicationSave(image,session.EncodeApplicationSave(),timeProvider:new Clock());
+        Require(restored.Snapshot().X==6 && restored.Snapshot().Level==complete.Level,"Queued item completion did not survive save/load.");
+    }
+
     public static void Run(NeImage[] games)
     {
         CheckFreeHand(games[0]);
+        CheckQueuedWaterChoice(games[0]);
         var session = new OpeningGameSession(games[0], [45,45,45,45], timeProvider: new Clock());
         var items = (ItemStore)typeof(OpeningGameSession).GetField("items", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(session)!;
         uint random = 0;

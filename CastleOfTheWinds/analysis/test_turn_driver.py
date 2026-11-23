@@ -2146,6 +2146,80 @@ class TurnDriverTest(unittest.TestCase):
                             self.assertEqual(struct.unpack_from('<H',after,14)[0],packed-4 if packed>=4 else packed)
                             self.assertEqual(struct.unpack_from('<I',after,2)[0],(price-rate)&0xffffffff if packed>=4 and subtype else price)
 
+    def test_reserved_item_repeat_caller_states_match_native(self):
+        protocol=json.loads((ROOT/'analysis/recovery/episode-1-item-repeat-protocol.json').read_text())
+        for case in protocol['heldOutCases']:
+            with self.subTest(case=case['id']):
+                source=json.loads(json.dumps(self.traces[case['traceIndex']]['before']))
+                made=step(dict(operation='item-factory',state=source,input=dict(kind=1,subtype=0,mode=64,depth=3,attachToBag=True)))
+                transferred,_=self.compare(dict(operation='inventory-transfer',state=made['state'],input=dict(handle=made['result'],destination='hand')))
+                state=transferred['state'];data=bytearray.fromhex(state['data'])
+                if data[0x4eb6]==4:
+                    print('HELD_OUT_ITEM_REPEAT_RESULT '+json.dumps(dict(id=case['id'],outcome='matched-preparation-death',limitation='Native inventory-transfer scheduler killed the player before item-use; repeat dispatch not validated for this case.')))
+                    continue
+                self.assertEqual(data[0x4eb6],1,'Held-out preparation must preserve a normal living command state')
+                for offset,value in ((0xb6,0),(0x32c,case['action']),(0x330,case['repeat']),(0x332,case['firstStep'])):
+                    struct.pack_into('<H',data,offset,value)
+                state['data']=data.hex()
+                native,_=self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
+                print('HELD_OUT_ITEM_REPEAT_RESULT '+json.dumps(dict(id=case['id'],outcome='matched-command',phase=bytes.fromhex(native['state']['data'])[0x4eb6],rngDraws=len(native['randomDraws']))))
+
+    def test_whole_item_queued_movement_uses_phase_not_stale_shop_index(self):
+        original,handle=self.inventory_transfer_state(1,0)
+        original=step(dict(operation='inventory-transfer',state=original,input=dict(handle=handle,destination='hand')))['state']
+        for shop in (0,7,65535):
+            for repeat in (0,1):
+                with self.subTest(shop=shop,repeat=repeat):
+                    state=json.loads(json.dumps(original));data=bytearray.fromhex(state['data'])
+                    for offset,value in ((0x5ae,shop),(0xb6,0),(0x32c,43),(0x330,repeat),(0x332,1)):
+                        struct.pack_into('<H',data,offset,value)
+                    state['data']=data.hex()
+                    native,_=self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
+                    self.assertEqual(bytes.fromhex(native['state']['data'])[0x4eb6],1)
+
+    def test_whole_item_repeat_experience_pause_and_resume(self):
+        with gzip.open(ROOT/'analysis/recovery/episode-1-global-cache-arena-regression.json.gz','rt') as stream:source=json.load(stream)['state']
+        source=json.loads(json.dumps(source));initial=bytearray.fromhex(source['data'])
+        registry=str(struct.unpack_from('<H',initial,0x4eba)[0]);roster=bytearray.fromhex(source['records'][registry])
+        struct.pack_into('<H',roster,0,0);source['records'][registry]=roster.hex()
+        initial[0xce2:0xce2+64*64*3]=bytes(64*64*3)
+        initial[0x4d1c:0x4d1e]=bytes((5,5));struct.pack_into('<HH',initial,0x480,12,12)
+        for x in range(1,11):off=0xce2+(5*64+x)*3;initial[off:off+2]=bytes((2,6))
+        source['data']=initial.hex()
+        made=step(dict(operation='item-factory',state=source,input=dict(kind=1,subtype=0,mode=64,depth=3,attachToBag=True)))
+        handle=made['result'];original=step(dict(operation='inventory-transfer',state=made['state'],input=dict(handle=handle,destination='hand')))['state']
+        for five_seconds,choices in ((tick,choice) for tick in (11,8) for choice in ([],[0])):
+            with self.subTest(fiveSeconds=five_seconds,spellChoices=choices):
+                state=json.loads(json.dumps(original));data=bytearray.fromhex(state['data'])
+                data[0xce2:0xce2+64*64*3]=bytes(64*64*3)
+                data[0x4d1c:0x4d1e]=bytes((5,5));struct.pack_into('<HH',data,0x480,12,12)
+                for x in range(1,11):off=0xce2+(5*64+x)*3;data[off:off+2]=bytes((2,6))
+                for offset,value in ((0x5ae,65535),(0xb6,0),(0x32c,45),(0x330,1),(0x332,1),(0x4d04,1)):
+                    struct.pack_into('<H',data,offset,value)
+                struct.pack_into('<II',data,0x4d06,0,0);struct.pack_into('<10h',data,0x81c,*([-1]*10))
+                data[0x4c56:0x4c59]=bytes((five_seconds,4,9));struct.pack_into('<5H',data,0x4de0,1,103,0,0,0)
+                self.assertEqual(data[0x4eb6],1,'XP preparation must be alive before Use')
+                state['data']=data.hex()
+                native,managed=self.compare_movement_with_declared_paint_host(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7,spellChoices=choices)),logical_heap_handles=True)
+                self.assertEqual(native.get('pendingSpellChoice'),managed.get('pendingSpellChoice'))
+                if not choices:
+                    self.assertIsNotNone(native['pendingSpellChoice'])
+                    if five_seconds==8:self.assertGreater(bytes.fromhex(native['state']['data'])[0x4d1d],5,'XP must occur inside repeated movement')
+                else:self.assertIsNone(native['pendingSpellChoice'])
+
+    def test_whole_item_repeat_retains_action_until_native_tail_consumes_queue(self):
+        original,handle=self.inventory_transfer_state(1,0)
+        original=step(dict(operation='inventory-transfer',state=original,input=dict(handle=handle,destination='hand')))['state']
+        for repeat in (0,1):
+            for action in (*range(1,9),*range(43,51)):
+                with self.subTest(repeat=repeat,action=action):
+                    state=json.loads(json.dumps(original));data=bytearray.fromhex(state['data'])
+                    for offset,value in ((0xb6,0),(0x32c,action),(0x330,repeat),(0x332,1)):
+                        struct.pack_into('<H',data,offset,value)
+                    state['data']=data.hex()
+                    native,_=self.compare_movement_with_declared_paint_host(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
+                    self.assertEqual(struct.unpack_from('<H',bytes.fromhex(native['state']['data']),0x330)[0],0)
+
     def test_whole_use_initial_command_with_existing_target_continuations(self):
         state=dict(self.traces[0]['before'],records=dict(self.traces[0]['before']['records']))
         data=bytearray.fromhex(state['data']);struct.pack_into('<H',data,0x5ae,65535)
@@ -3182,7 +3256,7 @@ class TurnDriverTest(unittest.TestCase):
 
     def compare_movement_with_declared_paint_host(self,request,**options):
         """Retain raw legacy input, then bind ONLY an explicit valid Win16 host."""
-        self.assertIn(request['operation'],('player-run','queued-movement'))
+        self.assertIn(request['operation'],('player-run','queued-movement','item-use-command'))
         self.assertNotIn('paintContext',request)
         raw_native=step(request);raw_managed=self.managed_step(request)
         if raw_managed['unsupported'] is not None:

@@ -3,7 +3,7 @@
   "episode": 1,
   "operation": "1000:0ab7 ->1038:04a4 retained-action repeat tail ->1058:0ff6",
   "reservedBeforeImplementation": "d98ddbff",
-  "status": "reserved-not-run",
+  "status": "validated",
   "source": "evidence/ghidra/default-creature-scheduler-episode-1.json.gz",
   "heldOutCases": [
     {
@@ -74,7 +74,8 @@
     "death",
     "whole-command atomic refusal for genuinely missing queued operation",
     "paint-host state and ordered RNG",
-    "public HTTP and fresh-process persistence"
+    "public HTTP and fresh-process persistence",
+    "XP occurs both in item prelude and inside repeated movement, with pending/completed choices and whole-command late-refusal rollback"
   ],
   "comparison": [
     "all gameplay DS",
@@ -84,5 +85,136 @@
     "pending level-up choice and resume",
     "paint-host state"
   ],
-  "policy": "Run held-out only after development implementation passes. Retain all outcomes and inputs; no seed rotation, fixture generation or frozen12 replay. These are prepared-state command comparisons, not campaign completion."
+  "policy": "Run held-out only after development implementation passes. Retain all outcomes and inputs; no seed rotation, fixture generation or frozen12 replay. These are prepared-state command comparisons, not campaign completion.",
+  "validationAttempts": [
+    {
+      "attempt": 1,
+      "result": "managed-refusal",
+      "elapsedSeconds": 1.483,
+      "cases": [
+        {
+          "id": "item-repeat-1",
+          "outcome": "native command completed; managed refused Close the merchant before moving",
+          "classification": "genuine production restriction mismatch: phase1 with stale shop index is treated as an active merchant",
+          "operation": "1040:0000 /1000:1e96 phase versus DS05ae ownership"
+        },
+        {
+          "id": "item-repeat-2",
+          "outcome": "native command completed; managed refused Close the merchant before moving",
+          "classification": "genuine production restriction mismatch: phase1 with stale shop index is treated as an active merchant",
+          "operation": "1040:0000 /1000:1e96 phase versus DS05ae ownership"
+        },
+        {
+          "id": "item-repeat-3",
+          "outcome": "native command completed; managed refused Close the merchant before moving",
+          "classification": "genuine production restriction mismatch: phase1 with stale shop index is treated as an active merchant",
+          "operation": "1040:0000 /1000:1e96 phase versus DS05ae ownership"
+        },
+        {
+          "id": "item-repeat-4",
+          "outcome": "native command completed; managed refused Close the merchant before moving",
+          "classification": "genuine production restriction mismatch: phase1 with stale shop index is treated as an active merchant",
+          "operation": "1040:0000 /1000:1e96 phase versus DS05ae ownership"
+        },
+        {
+          "id": "item-repeat-5",
+          "outcome": "native command completed; managed refused Close the merchant before moving",
+          "classification": "genuine production restriction mismatch: phase1 with stale shop index is treated as an active merchant",
+          "operation": "1040:0000 /1000:1e96 phase versus DS05ae ownership"
+        },
+        {
+          "id": "item-repeat-6",
+          "outcome": "native command completed; managed refused Close the merchant before moving",
+          "classification": "genuine production restriction mismatch: phase1 with stale shop index is treated as an active merchant",
+          "operation": "1040:0000 /1000:1e96 phase versus DS05ae ownership"
+        },
+        {
+          "id": "item-repeat-7",
+          "outcome": "native command completed; managed refused Close the merchant before moving",
+          "classification": "genuine production restriction mismatch: phase1 with stale shop index is treated as an active merchant",
+          "operation": "1040:0000 /1000:1e96 phase versus DS05ae ownership"
+        },
+        {
+          "id": "item-repeat-8",
+          "outcome": "native command completed; managed refused Close the merchant before moving",
+          "classification": "genuine production restriction mismatch: phase1 with stale shop index is treated as an active merchant",
+          "operation": "1040:0000 /1000:1e96 phase versus DS05ae ownership"
+        }
+      ],
+      "action": "Recover movement phase semantics and rerun identical source/preparation/action inputs. No replacement or fixture."
+    },
+    {
+      "attempt": 2,
+      "result": "matched",
+      "elapsedSeconds": 1.569,
+      "cases": [
+        {
+          "id": "item-repeat-1",
+          "outcome": "matched-command",
+          "phase": 1,
+          "rngDraws": 0
+        },
+        {
+          "id": "item-repeat-2",
+          "outcome": "matched-command",
+          "phase": 1,
+          "rngDraws": 2
+        },
+        {
+          "id": "item-repeat-3",
+          "outcome": "matched-command",
+          "phase": 1,
+          "rngDraws": 6
+        },
+        {
+          "id": "item-repeat-4",
+          "outcome": "matched-command",
+          "phase": 1,
+          "rngDraws": 8
+        },
+        {
+          "id": "item-repeat-5",
+          "outcome": "matched-command",
+          "phase": 1,
+          "rngDraws": 6
+        },
+        {
+          "id": "item-repeat-6",
+          "outcome": "matched-command",
+          "phase": 1,
+          "rngDraws": 0
+        },
+        {
+          "id": "item-repeat-7",
+          "outcome": "matched-command",
+          "phase": 1,
+          "rngDraws": 6
+        },
+        {
+          "id": "item-repeat-8",
+          "outcome": "matched-command",
+          "phase": 1,
+          "rngDraws": 0
+        }
+      ],
+      "ruleCorrection": "Use current phase for movement/merchant ownership; stale shop index is not an active view. Repeat loop and original source/vector inputs unchanged.",
+      "rngDrawsTotal": 28,
+      "runtimeEvidenceReads": 0
+    }
+  ],
+  "limitations": [
+    "Prepared native caller states, not native-produced repeat/menu action sequences or a campaign.",
+    "No HTTP save proof of persistent repeat flags: native saves retain032c but omit0330/0332. HTTP verifies queued item/XP ownership, normal movement and fresh-process persistence.",
+    "Nonmovement repeat producer/stop ownership remains refused; direct standalone LevelWorld without an opening-session dispatcher retains its guard.",
+    "Queued1a/15 target/modal ownership and remaining commands remain unresolved.",
+    "All eight originally reserved inputs informed the stale-index phase correction after their first failure; second-pass success is repaired-input regression evidence, not an untouched independent pass."
+  ],
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "publicValidation": {
+    "operation": "item scheduler XP choice -> queued normal movement -> fresh-process save/load",
+    "nativeManagedPublicMatched": true,
+    "pendingCommandsAtomic": true,
+    "nativeRepeatFlagsSaved": false,
+    "campaignComplete": false
+  }
 }

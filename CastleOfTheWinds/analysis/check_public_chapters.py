@@ -718,6 +718,43 @@ def running_command(base, prepared_save, experience_save):
 
 
 
+def item_queued_experience(base, prepared_save):
+    import campaign_route_rules as rules
+    compare=public_step_comparator()['_compare_public_step']
+    loaded=request(base,'/api/games/load',prepared_save,'application/octet-stream')
+    prefix='/api/games/'+loaded['id'];initial=loaded['state']
+    def probe():
+        exported=request(base,'/__dev/games/'+loaded['id']+'/step-state')
+        return rules.AnimationClockState(exported['state'],exported['animationClockTrace'],loaded['id'],exported['paintHost'])
+    before=probe()
+    # Native saves retain032c but not0330/0332: this HTTP check covers the queued choice owner, not a saved repeat flag.
+    assert struct.unpack_from('<H',bytes.fromhex(before['data']),0x330)[0]==0
+    pending=request(base,prefix+'/items/use',{'selectionIndex':7});paused=probe()
+    assert pending['spellChoice'] is not None and pending['x']==initial['x']
+    compare('item-use-command',dict(selectionIndex=7,spellChoices=[]),before,expected_state=paused,
+            expected_messages=pending['message'].splitlines())
+    for path,body,status in (('/move',{'action':1},409),('/save',None,409),('/spells/learn',{'index':999},400)):
+        try:request(base,prefix+path,body,binary_response=path=='/save')
+        except RuntimeError as error:assert isinstance(error.__cause__,urllib.error.HTTPError) and error.__cause__.code==status,(path,str(error))
+        else:raise AssertionError('Pending item scheduler admitted '+path)
+        assert probe()==paused
+    choice=pending['spellChoice']['choices'][0]['index']
+    completed=request(base,prefix+'/spells/learn',{'index':choice});after=probe()
+    assert completed['spellChoice'] is None and completed['x']==initial['x']+1
+    compare('item-use-command',dict(selectionIndex=7,spellChoices=[choice]),before,expected_state=after,
+            expected_messages=completed['message'].splitlines())
+    saved=request(base,prefix+'/save',binary_response=True)
+    process,fresh_base=start_server()
+    try:
+        restored=request(fresh_base,'/api/games/load',saved,'application/octet-stream')['state']
+        for field in ('area','x','y','clock','health','mana','level','spells'):
+            assert restored[field]==completed[field],field
+        assert restored['spellChoice'] is None and next(slot for slot in restored['equipment'] if slot['slot']==7)['handle']==0
+    finally:stop_server(process)
+    return dict(preparedComponent=True,nativeManagedPublicMatched=True,queuedMovementAfterChoice=True,
+                pendingCommandsAtomic=True,freshProcessSaveLoad=True,repeatFlagPersisted=False,campaignComplete=False)
+
+
 def compound_charged(base, prepared_save):
     import campaign_route_rules as rules
     compare=public_step_comparator()['_compare_public_step']
@@ -1184,6 +1221,7 @@ def main():
         learned_curse = learned_remove_curse(base, args.prepared_save.with_name('learned-remove-curse.sav').read_bytes(), args.prepared_save.with_name('learned-remove-curse-empty.sav').read_bytes())
         remove_curse = ordered_remove_curse(base, args.prepared_save.with_name('ordered-remove-curse.sav').read_bytes())
         identify = ordered_identify(base, args.prepared_save.with_name('ordered-identify.sav').read_bytes())
+        queued_item_choice = item_queued_experience(base, args.prepared_save.with_name('item-queued-experience.sav').read_bytes())
         charged = compound_charged(base, args.prepared_save.with_name('compound-charged.sav').read_bytes())
         gain_level = ordered_gain_level(base, args.prepared_save.with_name('ordered-gain-level.sav').read_bytes())
         quantities = quantity_selection(base, args.prepared_save.with_name('quantity-selection.sav').read_bytes())
@@ -1204,6 +1242,7 @@ def main():
             'orderedIdentify': identify,
             'orderedGainLevel': gain_level,
             'compoundCharged': charged,
+            'itemQueuedExperience': queued_item_choice,
             'orderedRemoveCurse': remove_curse,
             'learnedRemoveCurse': learned_curse,
             'learnedRemoveCurseLevelChoice': learned_curse_xp,

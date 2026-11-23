@@ -205,6 +205,7 @@ internal sealed partial class LevelWorld
     readonly Action<ushort, ushort>? presentMessageBox;
     readonly Action<ushort>? beginTargetSpell;
     readonly Action<ushort>? dispatchQueuedMovement;
+    readonly Action? finishQueuedInput;
     readonly Action? finishInventoryHost;
     readonly Action? destroyInventoryHost;
     readonly StartupTimeZone startupTimeZone;
@@ -217,11 +218,11 @@ internal sealed partial class LevelWorld
     public LevelWorld(RecoveredOpeningGame world, ItemStore items, NeImage image, IReadOnlyDictionary<byte, ushort>? objectHandles = null,
         Func<DateTime>? readLocalClock = null, Action<ushort, ushort>? presentStory = null, StartupTimeZone? startupTimeZone = null,
         Action<ushort, ushort>? presentMessageBox = null, Action<ushort>? beginTargetSpell = null,
-        Action<ushort>? dispatchQueuedMovement = null, Func<int>? readAnimationClock = null, Action? finishInventoryHost = null, Action<MapPosition>? invalidateTile = null, Action? invalidateMap = null, Action? beforeRangedAnimation = null, Action? destroyInventoryHost = null)
+        Action<ushort>? dispatchQueuedMovement = null, Func<int>? readAnimationClock = null, Action? finishInventoryHost = null, Action<MapPosition>? invalidateTile = null, Action? invalidateMap = null, Action? beforeRangedAnimation = null, Action? destroyInventoryHost = null, Action? finishQueuedInput = null)
     {
         World = world; this.items = items; this.image = image; this.readLocalClock = readLocalClock ?? (() => DateTime.Now); this.presentStory = presentStory;
         this.startupTimeZone = startupTimeZone ?? StartupClockRules.CompiledDefault; this.presentMessageBox = presentMessageBox; this.beginTargetSpell = beginTargetSpell;
-        this.dispatchQueuedMovement = dispatchQueuedMovement;
+        this.dispatchQueuedMovement = dispatchQueuedMovement; this.finishQueuedInput = finishQueuedInput;
         this.readAnimationClock = readAnimationClock; this.finishInventoryHost = finishInventoryHost;
         this.destroyInventoryHost = destroyInventoryHost;
         this.invalidateTile=invalidateTile; this.invalidateMap=invalidateMap; this.beforeRangedAnimation=beforeRangedAnimation;
@@ -2021,7 +2022,11 @@ internal sealed partial class LevelWorld
         if (Word(0x32c) == 0) return;
         string[] before = combatMessages.ToArray(); combatMessages.Clear();
         deferredQueuedInputDepth++;
-        try { DispatchQueuedTimeCore(honorRepeatControl: true); }
+        try
+        {
+            if (finishQueuedInput is not null) finishQueuedInput();
+            else DispatchQueuedTimeCore(honorRepeatControl: true);
+        }
         finally { deferredQueuedInputDepth--; }
         combatMessages.InsertRange(0, before);
     }
