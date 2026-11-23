@@ -216,5 +216,20 @@
     "pendingCommandsAtomic": true,
     "nativeRepeatFlagsSaved": false,
     "campaignComplete": false
+  },
+  "verifiedImplementationCommit": "d469164acee29624db6db7e51e453be44f152bbb",
+  "canonicalValidation": {
+    "suite": "all",
+    "elapsedSeconds": 919.735,
+    "budgetSeconds": 1100,
+    "totalWallSeconds": 970.227,
+    "exitCode": 0,
+    "sourceUnchanged": true,
+    "assembliesUnchanged": true,
+    "managedWorkerSeconds": 387.351,
+    "nativeWorkerSeconds": 1012.919,
+    "publicQueuedItemXpFreshProcessMatched": true,
+    "preparedEndingAndCleanDistributionPassed": true,
+    "newCampaignCompletion": false
   }
 }
