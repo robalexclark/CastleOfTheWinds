@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "episode": 1,
+  "operation": "1038:04a4 actions19/1a/15 ->1048:062a/0674/0948",
+  "reservedBeforeImplementation": "d2a916d1",
+  "status": "reserved-not-run",
+  "source": "evidence/ghidra/default-creature-scheduler-episode-1.json.gz",
+  "heldOutTraceIndices": [
+    31,
+    59,
+    83,
+    107,
+    139,
+    167,
+    193,
+    227
+  ],
+  "generation": "Clone each original before state unchanged. Resolve targets in order: original player coordinate; first row-major map object containing a creature; first row-major map object containing an item container. If a target type is absent, record that limitation without substitution. Each resolution starts from its own unchanged clone; begin/cancel is a separate branch.",
+  "comparison": [
+    "gameplay DS",
+    "every logical record byte",
+    "allocator cursor",
+    "ordered messages",
+    "ordered RNG",
+    "cursor/action state",
+    "pending queued caller behavior"
+  ],
+  "developmentBranches": [
+    "begin/cancel",
+    "right/bottom-exclusive outside target stays pending",
+    "unknown/revealed terrain",
+    "each shipped terrain description category",
+    "hidden/revealed traps",
+    "floor item names and order",
+    "story text",
+    "visible and invisible creatures",
+    "species and health descriptors",
+    "terrain plus items plus actor",
+    "queued continuation"
+  ],
+  "policy": "Do not execute held-out Examine calls until the managed shared implementation is complete. Preserve every trace and outcome; no replacement or fixture generation. Original frozen12-case corpus is unrelated and must not run.",
+  "limitations": [
+    "This matrix supplements exhaustive development branches; it does not prove complete campaign or player dispatcher coverage."
+  ]
+}
