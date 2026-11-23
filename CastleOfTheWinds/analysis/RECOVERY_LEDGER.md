@@ -4,7 +4,7 @@ Generated from analysis/recovery/episode-*-ledger.json. Do not edit counts by ha
 
 ## Episode 1
 
-general: 162, captured-only: 29, stub: 11, not-started: 0
+general: 162, captured-only: 29, stub: 11, not-started: 1
 
 | ID | Native entry | Routine | Status | Missing operations |
 | --- | --- | --- | --- | --- |
@@ -210,6 +210,7 @@ general: 162, captured-only: 29, stub: 11, not-started: 0
 | e1-inventory-window-save | 10b0:01fe | Fixed inventory-window save descriptors and logical restoration | captured-only | Independently reserved valid-state validation of the complete1018:007a restore and10b0:06dd writer across nested inventory capacities and nonempty ground owners is not established by the development matrix.; Independent valid-state validation and arbitrary Win16 window/presenter/message lifecycles remain outside this development proof; native save ancestry for non-player-root ordinary windows is not a valid player-slot path. |
 | e1-disarm-trap | 1040:0bf2 | Disarm Trap target command and resolution | captured-only | 1040:0d12 whole Disarm caller: independently reserved held-out arithmetic, scheduler interruption and queued trap continuation coverage remains unvalidated. |
 | e1-run-scroll-paint | 10a0:03aa | Synchronous window painting and terminal score/window continuation | stub | 1000:0d30 phase2 default-window and phase7 painter; failed/uninitialized native1058:1e92 compatible-DC acquisition remain unrecovered contexts.; 1018:0000/1020:0000 terminal parent/child WM_DESTROY dispatch for unbound/imported inventory hosts without declared owned callbacks; known software/public host callbacks are connected.; 1008:260c/26ec physical score-file partial-transfer and publication-failure continuation; the staged store explicitly refuses post-open I/O failure. |
+| e1-sort-pack | 1068:1b7c | Sort Pack menu command and stable inventory insertion sort | not-started | 1068:1bd8 stable kind/effective-subtype sort and1068:1b7c bag-owner window invalidation are not implemented or compared yet. |
 
 ## Episode 2
 

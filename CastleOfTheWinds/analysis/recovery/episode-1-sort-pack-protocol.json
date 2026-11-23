@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "episode": 1,
+  "operation": "1068:1b7c ->1bd8 ->1956/1010:0932",
+  "reservedBeforeImplementation": "0b364e4b",
+  "heldOutFactoryRandomStates": [
+    9157,
+    27183,
+    40829,
+    62011
+  ],
+  "generation": "Existing native item-factory, kinds1..16, subtype0, mode64, depth3, attachToBag; retain every input and report any preparation limitation. After preparation reverse active five-byte bag slots, preserving their bytes.",
+  "comparisons": [
+    "full DS gameplay range",
+    "every logical record byte",
+    "allocator cursor",
+    "ordered RNG",
+    "messages",
+    "matching bag-window invalidations"
+  ],
+  "developmentBranches": [
+    "empty/missing pack",
+    "fixed slots",
+    "kind and effective subtype order",
+    "known bit and shared knowledge",
+    "ties",
+    "distinct slot metadata",
+    "repaint owners"
+  ],
+  "constraint": "Do not run held-out sorting until the shared implementation is complete. Do not replace failing inputs. No new capture files or original frozen12 replay."
+}

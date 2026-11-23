@@ -8164,6 +8164,38 @@
         "Terminal integration regression atd09485c5: broad session exception handling incorrectly restored the Run command-start checkpoint for invalid modal input. Existing RunningSelfTest reproduces it. Corrected session rollback now aborts the whole suspended command only for NotSupportedException; other exceptions restore the current world frame and presentation, retaining the valid pending command. No guard or input was removed."
       ],
       "notes": "Partial entry retained: normal paint and owned phase4/5/6 WM_PAINT/finalizer have native development comparisons. Public terminal scene and functional score modal are connected; prepared public ending is verified. Resource failures, phase2/7 and unbound inventory hosts remain explicit limitations; no generality or campaign completion promotion. Clean ee532862 canonical all exits0 in573.021s/1050s; all managed/native workers, prepared public ending/restart, chapter/temple and clean distribution checks pass with source/assemblies unchanged. Actual browser access was unavailable; no new campaign or status promotion."
+    },
+    {
+      "id": "e1-sort-pack",
+      "nativeSegment": "1068",
+      "nativeAddress": "1b7c",
+      "routine": "Sort Pack menu command and stable inventory insertion sort",
+      "entryPoints": [
+        "1000:019c menu0xb6 ->1068:1b7c",
+        "1068:1bd8"
+      ],
+      "callers": [
+        "original WNDPROC menu0xb6"
+      ],
+      "status": "not-started",
+      "dependencies": [
+        "e1-town-merchant-dispatch"
+      ],
+      "evidenceReferences": [
+        "evidence/ghidra/episode-1-application-window-init/1068_1b7c-FUN_1068_1b7c.asm",
+        "evidence/ghidra/episode-1-item-transfer/1068_1956-FUN_1068_1956.asm",
+        "analysis/recovery/episode-1-sort-pack-protocol.json"
+      ],
+      "owningTests": [
+        "analysis/test_turn_driver.py"
+      ],
+      "missingOperations": [
+        "1068:1bd8 stable kind/effective-subtype sort and1068:1b7c bag-owner window invalidation are not implemented or compared yet."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": "0b364e4b",
+      "knownDivergences": [],
+      "notes": "Four factory RNG inputs reserved before implementation. Static inspection includes original overlap-safe CRT1010:0932. Counts are inventory accounting, not completion progress."
     }
   ]
 }
