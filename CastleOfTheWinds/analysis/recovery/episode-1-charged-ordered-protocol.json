@@ -168,5 +168,21 @@
       "developmentElapsedSeconds": 20.194,
       "evidenceReads": 0
     }
-  ]
+  ],
+  "lastVerifiedCommit": "0736e7a187595982cd0a9b03837561d31a4468c1",
+  "canonicalValidation": {
+    "command": "python3 analysis/validate_recovery.py --suite all",
+    "exitCode": 0,
+    "elapsedSeconds": 599.147,
+    "budgetSeconds": 1100,
+    "totalWallSeconds": 643.198,
+    "workerSeconds": {
+      "managed": 264.288,
+      "native": 658.331
+    },
+    "sourceUnchanged": true,
+    "assembliesUnchanged": true,
+    "publicCompoundCharged": "native/managed/public matched; pre-animation charge/value debit; fresh-process save/load matched",
+    "limitations": "No new campaign completion or browser appearance verification; dispatcher remains partial."
+  }
 }

@@ -822,7 +822,7 @@
         "Native10a8:0000 explicit spell indices outside the shipped36-record table (other than FFFF automatic selection) require original DS alias storage; shared immediate104 rejects that unresolved operation atomically."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "cf932b3528365009e1b29f69a0192963ec0cac8d",
+      "lastVerifiedCommit": "0736e7a187595982cd0a9b03837561d31a4468c1",
       "knownDivergences": [
         "This audit entry records stage C debt and does not promote any item-use branch to general.",
         "The native step driver maps a bag handle to the 1068:1522 list selection and supplies the temporary player+0x3f active-container pointer; the item-use differential regression confirms the Water path. This reconstructs harness selection context and does not change production item-use coverage.",
@@ -911,7 +911,8 @@
         "Clean5cf66d34 canonical all validation passed448.172s/900s, source/assemblies unchanged, including public Disarm/Free Hand/Wait persistence and prepared ending. This validates the stated partial implementation and its owning tests; no generality promotion or new campaign/held-out claim.",
         "Cleanbdd54a39 naming checkpoint passed canonical all601.142s/900s (654.097s with prerequisites/build), managed416.550 and native696.404 worker-seconds, source/assemblies unchanged. Validates stated shared mode0 naming scope and existing inventory callers, not arbitrary DS aliases, all item-use dispatch, new campaigns or complete semantic admissions.",
         "2026-11-23: charged kind3/4 now use shared captured-count/live-descriptor1522 loop, independent of factory layout.1070:2c00 table debit precedes callbacks;1956 mode2 knowledge and header consumption are shared. Original summon124/125 arguments,105/26 Rune and105/32 CreateTraps reuse recovered rules. Eight reserved structural vectors match native after explicit animation-clock harness repair, with original failures retained and no rule change after validation. Whole dispatcher remains captured-only; scheduled/modal callbacks and other named operations remain unresolved. Prepared HTTP/fresh-process proof is required in the same packet; no campaign or global admission completion claimed.",
-        "Prepared compound native/managed/public HTTP comparison and fresh-process persistence now pass with observed clock provenance. Strict paint-host checks exposed and corrected original2470/228a\u21921326 tile invalidation and ordered0f68/1036/070a case93 map invalidations. Same eight held-out vectors rerun unchanged after those caller-tail fixes. No additional general entry promotion, fixture or original12 replay."
+        "Prepared compound native/managed/public HTTP comparison and fresh-process persistence now pass with observed clock provenance. Strict paint-host checks exposed and corrected original2470/228a\u21921326 tile invalidation and ordered0f68/1036/070a case93 map invalidations. Same eight held-out vectors rerun unchanged after those caller-tail fixes. No additional general entry promotion, fixture or original12 replay.",
+        "Clean0736e7a1 canonical all exits0 in599.147s/1100s (643.198s wall), managed264.288/native658.331 worker-seconds. Source/assemblies unchanged; all prerequisite, public ending/chapters/temple and clean-distribution phases exit0. Prepared compound charged HTTP confirms pre-animation debit, completed native/managed/public parity and fresh-process descriptor persistence. This validates the stated partial recovery, not full dispatcher generality, campaign completion or zero global admissions."
       ]
     },
     {
@@ -4387,7 +4388,7 @@
         "Scheduled player105 producer/expiry livequeue interaction and additional1000:1e96 phase0/unresolved merchant/window contexts; existing phase2 realmerchant-close/queuedreturn initialcommand is compared."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "5cf66d343426aff58e96dfa929e58eea29c27dc0",
+      "lastVerifiedCommit": "0736e7a187595982cd0a9b03837561d31a4468c1",
       "knownDivergences": [
         "Native 1090:27de case0 dispatches 10a8:01e0 with effect index0, which calls 1080:070a type0x64 using a 20-percent heal and minimum8. Four reserved health/animation strata match native full state, logical records, messages and RNG (792 ordered draws). Indices1 through0x23 remain guarded and unrecovered.",
         "Native 10a8:01e0 case0x0e calls 1080:070a type0x64 with a 40-percent heal and minimum16. Four reserved health/animation strata match native full state, logical records, messages and RNG (792 ordered draws). Other indices remain guarded and unrecovered.",
@@ -4425,7 +4426,8 @@
         "Immediate ordered item8/11 uses existing1112/116a successful counter-plus-timer operations with exactmode0 duration15 and existing2096 presentation boundary. No scheduled-player105/livequeue/failure-modal generality or full105 status promotion.",
         "2026-11-18: ordered1068:1522 now recovers105/index5 through10a8:0e90 and indices18..22 through13a4, sharing player counter/reverse-expiry helpers with world callbacks. Shield counts current/nonzero and pending type3/parameterFFFA independently of callback arguments, caps at five before animation, applies+6 after228a, then inserts duration10. Resistance uses2470 for all five slots, wrapping level+10 even mode0,146c messageMode0 and counter-before-queue order. Whole native Use compares arbitrary kind1/2 properties, signed/wrapped limits, animation/cap, mixtures, cooldown, Identify continuation, phase2 and due-expiry notices; no new masks or fixtures. Existing former Shield/resistance profile negatives remain identical positive inputs; missing105/index4 controls retain atomic rollback coverage. EpisodeII shield qualification remains separate. Modeless A6/91 page-to-particle presentation timing and arbitrary charged-item composition remain partial; no general status promotion or held-out claim.",
         "Clean5cf66d34 canonical all validation passed448.172s/900s, source/assemblies unchanged, including public Disarm/Free Hand/Wait persistence and prepared ending. This validates the stated partial implementation and its owning tests; no generality promotion or new campaign/held-out claim.",
-        "2026-11-23: ordered105/26 Rune and105/32 CreateTraps connected through the existing shared rules for charged/property items; native original factory/compound comparisons cover integration. Rune cache limitations remain at actual expiry.105/25, scheduled modal ownership and unresolved window phases remain partial."
+        "2026-11-23: ordered105/26 Rune and105/32 CreateTraps connected through the existing shared rules for charged/property items; native original factory/compound comparisons cover integration. Rune cache limitations remain at actual expiry.105/25, scheduled modal ownership and unresolved window phases remain partial.",
+        "Clean0736e7a1 canonical all exits0 in599.147s/1100s (643.198s wall), managed264.288/native658.331 worker-seconds. Source/assemblies unchanged; all prerequisite, public ending/chapters/temple and clean-distribution phases exit0. Prepared compound charged HTTP confirms pre-animation debit, completed native/managed/public parity and fresh-process descriptor persistence. This validates the stated partial recovery, not full dispatcher generality, campaign completion or zero global admissions."
       ]
     },
     {
