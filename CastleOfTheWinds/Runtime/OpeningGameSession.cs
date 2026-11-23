@@ -416,10 +416,11 @@ public sealed partial class OpeningGameSession
             }
             return result;
         }
-        catch
+        catch (Exception error)
         {
             rollbackPresentation();
-            rollbackCommand?.Invoke(); // Command-start restore must run AFTER the nested per-frame rollback.
+            // An invalid modal answer preserves the pending command; an unrecovered operation aborts it.
+            if (error is NotSupportedException) rollbackCommand?.Invoke();
             throw;
         }
         finally { OriginalRandomRules.Trace = trace; }
