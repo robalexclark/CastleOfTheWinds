@@ -60,6 +60,18 @@ const entered={...base,x:10,merchant:{name:'Merchant',stock:[{handle:1,name:'Nor
   const call=calls.findLast(call=>call.url!== '/api/games/test/scene');assert.equal(call.url,`/api/games/test/${endpoint}`);assert.equal(JSON.parse(call.options.body).action,action);
  }
  elements.get('scene').width=864;elements.get('scene').height=896;
+ const examinePending={...base,examine:{x:12,y:18},message:'Command Pending: Look...'};
+ responses.push(examinePending);await elements.get('examine').listeners.click();
+ assert.equal(lastAction().url,'/api/games/test/examine');assert.equal(elements.get('scene').style.cursor,'crosshair');
+ assert(elements.get('examine').disabled&&elements.get('save-game').disabled&&elements.get('load-save').disabled&&directions.every(button=>button.disabled));
+ const examineBlocked=calls.length;await vm.runInContext("move(40);takeFreeHand();getItems();trade('sort',undefined,'inventory');disarmCommand();saveGame();loadSave({files:[{}]})",context);assert.equal(calls.length,examineBlocked);
+ await elements.get('scene').listeners.keydown({key:'ArrowRight',preventDefault(){}});assert.equal(vm.runInContext('mapTargetCell.x',context),13);
+ responses.push(new Error('Examine temporarily unavailable'));await elements.get('scene').listeners.keydown({key:'Enter',preventDefault(){}});
+ assert.equal(lastAction().url,'/api/games/test/examine/target');assert(vm.runInContext('!!state.examine',context));
+ responses.push({...base,message:'You see: The dungeon floor'});await elements.get('scene').listeners.click({clientX:13*32+1,clientY:18*32+1});
+ assert.equal(lastAction().url,'/api/games/test/examine/target');assert.deepEqual(JSON.parse(lastAction().options.body),{x:13,y:18});assert.equal(vm.runInContext('mapTargetCell',context),null);
+ responses.push(examinePending);await elements.get('examine').listeners.click();responses.push({...base,message:'Command Aborted.'});
+ await elements.get('scene').listeners.keydown({key:'Escape',preventDefault(){}});assert.equal(lastAction().url,'/api/games/test/examine/cancel');assert(!elements.get('save-game').disabled);
  const disarmPending={...base,disarm:{x:12,y:18},message:'Command Pending: Disarm Trap...'};
  responses.push(disarmPending);await elements.get('disarm-trap').listeners.click();
  assert.equal(lastAction().url,'/api/games/test/traps/disarm');
@@ -69,7 +81,7 @@ const entered={...base,x:10,merchant:{name:'Merchant',stock:[{handle:1,name:'Nor
  await vm.runInContext("move(40);takeFreeHand();getItems();trade('get',undefined,'items');saveGame()",context);
  assert.equal(calls.length,pendingCalls,'Pending Disarm allowed an unrelated command');
  await elements.get('scene').listeners.keydown({key:'ArrowRight',preventDefault(){}});
- assert.equal(vm.runInContext('disarmCell.x',context),13);
+ assert.equal(vm.runInContext('mapTargetCell.x',context),13);
  responses.push({...base,message:'Command Aborted.'});
  await elements.get('scene').listeners.keydown({key:'Escape',preventDefault(){}});
  assert.equal(lastAction().url,'/api/games/test/traps/disarm/cancel');
@@ -85,7 +97,7 @@ const entered={...base,x:10,merchant:{name:'Merchant',stock:[{handle:1,name:'Nor
  await elements.get('scene').listeners.keydown({key:'Enter',preventDefault(){}});
  assert.equal(calls.at(-2).url,'/api/games/test/traps/disarm/target');
  assert.equal(calls.at(-1).url,'/api/games/test/scene','Disarm did not refresh changed terrain');
- assert.equal(vm.runInContext('disarmCell',context),null);
+ assert.equal(vm.runInContext('mapTargetCell',context),null);
  responses.push(entered);await vm.runInContext('move(7)',context);
  const buyButtons=()=>elements.get('stock').children.map(row=>row.children[2].children[0]);
  assert.equal(buyButtons()[0].disabled,false,'Affordable buy stayed disabled after entering');assert.equal(buyButtons()[1].disabled,false,'Native purchase quote must remain available before its affordability check');

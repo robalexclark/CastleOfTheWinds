@@ -2151,6 +2151,12 @@ internal sealed partial class LevelWorld
         }
         while (Word(0x32c) != 0 && !HasSpellChoice)
         {
+            if (Word(0x32c) == 0x19)
+            {
+                ItemStore.Put(Data, 0x32c, 0); BeginExamine(); RequireRepeatControl();
+                if (singleAction) return;
+                continue;
+            }
             if (Word(0x32c) is 11 or 22)
             {
                 ushort action = Word(0x32c);

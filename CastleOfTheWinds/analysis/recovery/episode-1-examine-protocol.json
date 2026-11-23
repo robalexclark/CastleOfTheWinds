@@ -3,7 +3,7 @@
   "episode": 1,
   "operation": "1038:04a4 actions19/1a/15 ->1048:062a/0674/0948",
   "reservedBeforeImplementation": "d2a916d1",
-  "status": "reserved-not-run",
+  "status": "validated-shared-candidate",
   "source": "evidence/ghidra/default-creature-scheduler-episode-1.json.gz",
   "heldOutTraceIndices": [
     31,
@@ -41,5 +41,14 @@
   "policy": "Do not execute held-out Examine calls until the managed shared implementation is complete. Preserve every trace and outcome; no replacement or fixture generation. Original frozen12-case corpus is unrelated and must not run.",
   "limitations": [
     "This matrix supplements exhaustive development branches; it does not prove complete campaign or player dispatcher coverage."
-  ]
+  ],
+  "validation": {
+    "comparedTargetCases": 24,
+    "cancellationCases": 8,
+    "missingTargetTypes": [],
+    "replacementInputs": false,
+    "sharedRuleChangedAfterReservedRun": false,
+    "originalFrozenReservationReplayed": false,
+    "scope": "Shared description rule plus public session/HTTP candidate; actual browser visuals and committed canonical verification remain. Generic queued1a/15 ownership is not established by these unchanged source states."
+  }
 }

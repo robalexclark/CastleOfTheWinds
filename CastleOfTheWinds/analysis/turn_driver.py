@@ -32,7 +32,7 @@ ITEM_USE_ORACLE_CONTRACT = dict(
 # queue producer itself has no UI and carries an existing host through unchanged.
 # Existing partial command oracle contracts below remain partial.
 PAINT_CONTEXT_OPERATIONS = frozenset({
-    'sort-pack-command','normal-paint','scene','terminal-cleanup','terminal-phase','terminal-complete','terminal-window','turn','player-run','queued-movement','player-door','queued-door','player-disarm',
+    'sort-pack-command','normal-paint','scene','terminal-cleanup','terminal-phase','terminal-complete','terminal-window','turn','player-run','queued-movement','player-door','queued-door','player-disarm','player-examine',
     'player-search','player-wait','health-rest','mana-rest','free-hand','item-drop','container-open',
     'container-take','inventory-transfer','merchant-sale','merchant-buy','merchant-close','bank-visit','church-visit',
     'item-use','item-use-selection','item-use-command','spell-phase-door','spell-immediate',
@@ -452,9 +452,10 @@ def step(request):
         # stdlib-only boundary is used by the public comparison projection.
         transfer_context = inventory_transfer_context(request['state'], request['input'])
         request = dict(request, state=apply_inventory_transfer_context(request['state'], transfer_context['before']))
-    disarm_cursor = request.get("input", {}).get("cursor") if request.get("operation") == "player-disarm" else None
+    disarm_cursor = request.get("input", {}).get("cursor") if request.get("operation") in ("player-disarm","player-examine") else None
     # Native0bf2 leaves a valid current cursor in place without SETCURSORPOS.
     disarm_default = None if disarm_cursor is None else list(disarm_cursor)
+    examine_beeps = []
     magic_arrow_target = None
     magic_arrow_prompts = []
     whole_use_prompt_indices = []
@@ -590,7 +591,7 @@ def step(request):
     scripted_spell_choices = request.get('input', {}).get('spellChoices', [])
     if not isinstance(scripted_spell_choices, list) or any(type(choice) is not int or not 0 <= choice < 36 for choice in scripted_spell_choices):
         raise ValueError('Scripted spell choices must be valid spell indices')
-    observe_spell_choice=request.get('operation','turn') in ('level-enter','player-disarm','player-run','item-use-command') or (request.get('operation')=='spell-immediate' and request['input'].get('index') in (10,17))
+    observe_spell_choice=request.get('operation','turn') in ('level-enter','player-disarm','player-examine','player-run','item-use-command') or (request.get('operation')=='spell-immediate' and request['input'].get('index') in (10,17))
     native_spell_choices = []
     selector_dialog = None
     selector_questions=[]
@@ -1299,7 +1300,7 @@ def step(request):
             cpu.mem_write(0xd0000 + 0x4d2e + page, b'\x01')
             ret(6)
             return
-        if request.get('operation') == 'player-disarm' and address == segments[11]['address'] + 0x66:
+        if request.get('operation') in ('player-disarm','player-examine') and address == segments[11]['address'] + 0x66:
             sp = cpu.reg_read(UC_X86_REG_SP)
             if disarm_cursor is not None:
                 x_pointer, y_pointer = struct.unpack('<2H', cpu.mem_read(0xd0000 + sp + 4, 4))
@@ -1637,7 +1638,7 @@ def step(request):
                     return
                 ret(12, (6 if request.get('input', {}).get('proceed', True) else 7) if style in (3, 4) else 1)
                 return
-            if module == 3 and ordinal == 70 and request.get('operation') == 'player-disarm':
+            if module == 3 and ordinal == 70 and request.get('operation') in ('player-disarm','player-examine'):
                 # SETCURSORPOS takes y,x on the Pascal stack. Retain only its logical tile.
                 sp = cpu.reg_read(UC_X86_REG_SP)
                 y, x = struct.unpack('<2h', cpu.mem_read(0xd0000 + sp + 4, 4))
@@ -1664,6 +1665,10 @@ def step(request):
                 return
             if module == 3 and ordinal == 107:  # DEFWINDOWPROC: window-chain fallback has no gameplay result here.
                 ret(10, 0)
+                return
+            if module == 3 and ordinal == 104 and request.get('operation') == 'player-examine':
+                examine_beeps.append(word(cpu.reg_read(UC_X86_REG_SP)+4))
+                ret(2,1)
                 return
             if module == 3 and ordinal == 71:  # SHOWCURSOR is presentation-only.
                 ret(2, 0)
@@ -2317,21 +2322,21 @@ def step(request):
                 env['call'](8, 0x04a4, [21])
             else:
                 env['call'](22, 0x0332, [], instruction_budget=100_000_000)
-    elif operation == 'player-disarm':
+    elif operation in ('player-disarm','player-examine'):
         inputs = request['input']
         stage = inputs.get('stage', 'resolve')
         if stage not in ('begin', 'cancel', 'resolve'):
-            raise ValueError('Unknown Disarm target stage')
+            raise ValueError('Unknown target stage')
         for point in (inputs.get('cursor'), inputs.get('target')):
             if point is not None and (not isinstance(point,list) or len(point)!=2 or any(type(v) is not int or not 0<=v<64 for v in point)):
-                raise ValueError('Disarm cursor and target must be two map coordinates')
+                raise ValueError('Cursor and target must be two map coordinates')
         if stage == 'resolve' and inputs.get('target') is None:
-            raise ValueError('Disarm resolution requires a target')
-        env['call'](8, 0x4a4, [0x36])
+            raise ValueError('Target resolution requires a target')
+        env['call'](8, 0x4a4, [0x19 if operation=='player-examine' else 0x36])
         if stage == 'cancel': env['call'](8, 0x4a4, [0x15])
         elif stage == 'resolve':
             disarm_cursor = inputs['target']
-            call_observing_spell_choice(8, 0x4a4, [0x35])
+            call_observing_spell_choice(8, 0x4a4, [0x1a if operation=='player-examine' else 0x35])
     elif operation == 'queued-door':
         inputs = request['input']
         action, x, y = inputs.get('action'), inputs.get('x'), inputs.get('y')
@@ -2574,7 +2579,7 @@ def step(request):
     output = dict(data=output_data.hex(),
                   records={str(h): bytes(cpu.mem_read(0xd0000+p, n)).hex() for h, (p, n) in sorted(heap.items())},
                   nextHandle=machine['next_handle'], levelCaches=cache_output)
-    result = 0 if operation in ('player-run', 'player-disarm', 'player-door', 'queued-door', 'queued-movement', 'player-wait', 'health-rest', 'mana-rest', 'spell-phase-door', 'spell-immediate', 'spell-magic-arrow', 'spell-sleep-monster', 'spell-slow-monster', 'spell-haste-monster', 'spell-fireball', 'spell-ball-lightning', 'spell-cold-ball', 'spell-teleport-away', 'spell-clone-monster', 'spell-transmogrify', 'item-use', 'item-use-selection', 'player-expiry', 'creature-effect-cleanup', 'equipment-weight-effect', 'health-effect', 'creature-melee', 'creature-template-melee') else turn_result if operation == 'turn' else cpu.reg_read(UC_X86_REG_AX)
+    result = 0 if operation in ('player-run', 'player-disarm', 'player-examine', 'player-door', 'queued-door', 'queued-movement', 'player-wait', 'health-rest', 'mana-rest', 'spell-phase-door', 'spell-immediate', 'spell-magic-arrow', 'spell-sleep-monster', 'spell-slow-monster', 'spell-haste-monster', 'spell-fireball', 'spell-ball-lightning', 'spell-cold-ball', 'spell-teleport-away', 'spell-clone-monster', 'spell-transmogrify', 'item-use', 'item-use-selection', 'player-expiry', 'creature-effect-cleanup', 'equipment-weight-effect', 'health-effect', 'creature-melee', 'creature-template-melee') else turn_result if operation == 'turn' else cpu.reg_read(UC_X86_REG_AX)
     if operation in ('level-enter','construct-fixed-state','rune-begin','normal-paint','scene','terminal-cleanup','terminal-phase','terminal-complete','terminal-window'): result = 0  # Void routines; final presentation return is incidental.
     if operation == 'item-use-command':result=whole_initial_result
     if operation in ('equipment-transfer', 'item-name', 'sort-pack', 'sort-pack-command'): result = 0
@@ -2617,9 +2622,10 @@ def step(request):
         result_data['oracleContract']=dict(name='original-direct-rune-producer',nativeEntry='1080:070a type126',
             arguments=[0,0,0,0,0,126],wholeNativeCommand=False,
             scope='actual shared direct126 producer, not an item-use caller or substituted expiry queue; no turn/time advance')
-    if operation=='player-disarm':
-        result_data['disarmTarget']=disarm_default
-        result_data['oracleContract']='whole-native-1038:04a4-disarm-36-35-15'
+    if operation in ('player-disarm','player-examine'):
+        result_data['examineTarget' if operation=='player-examine' else 'disarmTarget']=disarm_default
+        result_data['oracleContract']='whole-native-1038:04a4-examine-19-1a-15' if operation=='player-examine' else 'whole-native-1038:04a4-disarm-36-35-15'
+        if operation=='player-examine':result_data['examineBeeps']=examine_beeps
     if operation in PAINT_CONTEXT_OPERATIONS and operation!='normal-paint':
         result_data['paintContract']=dict(nativeEntry='USER.UpdateWindow ->10a0:03aa(mode0)',
             normalCallerSites=['1040:0392','10a0:1cdf'],

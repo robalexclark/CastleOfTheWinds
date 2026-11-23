@@ -256,7 +256,7 @@ internal static class TurnStepDriver
                     quantityDialog: new { sourceHandle = handle, sourceContainer = source, purseSource = purse, defaultText,
                         selectedHandle = selected.Handle, removeOriginal = selected.RemoveOriginal, pending });
             }
-            if (operation is not ("sort-pack-command" or "sort-pack" or "terminal-cleanup" or "terminal-phase" or "terminal-complete" or "terminal-window" or "scene" or "normal-paint" or "player-run" or "player-disarm" or "free-hand" or "turn" or "player-door" or "queued-door" or "queued-movement" or "merchant-close" or "merchant-sale" or "merchant-buy" or "bank-visit" or "church-visit" or "player-search" or "player-wait" or "health-rest" or "mana-rest" or "spell-phase-door" or "spell-immediate" or "spell-magic-arrow" or "spell-sleep-monster" or "spell-slow-monster" or "spell-haste-monster" or "spell-fireball" or "spell-ball-lightning" or "spell-cold-ball" or "spell-teleport-away" or "spell-clone-monster" or "spell-transmogrify" or "item-use" or "item-use-selection" or "item-use-command" or "item-drop" or "player-expiry" or "rune-begin" or "creature-melee" or "creature-effect-cleanup" or "queue-effect-insert" or "level-enter" or "container-open" or "container-take" or "inventory-transfer")) throw new ArgumentException("Unknown step operation.");
+            if (operation is not ("player-examine" or "sort-pack-command" or "sort-pack" or "terminal-cleanup" or "terminal-phase" or "terminal-complete" or "terminal-window" or "scene" or "normal-paint" or "player-run" or "player-disarm" or "free-hand" or "turn" or "player-door" or "queued-door" or "queued-movement" or "merchant-close" or "merchant-sale" or "merchant-buy" or "bank-visit" or "church-visit" or "player-search" or "player-wait" or "health-rest" or "mana-rest" or "spell-phase-door" or "spell-immediate" or "spell-magic-arrow" or "spell-sleep-monster" or "spell-slow-monster" or "spell-haste-monster" or "spell-fireball" or "spell-ball-lightning" or "spell-cold-ball" or "spell-teleport-away" or "spell-clone-monster" or "spell-transmogrify" or "item-use" or "item-use-selection" or "item-use-command" or "item-drop" or "player-expiry" or "rune-begin" or "creature-melee" or "creature-effect-cleanup" or "queue-effect-insert" or "level-enter" or "container-open" or "container-take" or "inventory-transfer")) throw new ArgumentException("Unknown step operation.");
             var objects = new Dictionary<byte, byte[]>();
             var handles = new Dictionary<byte, ushort>();
             for (int index = 1; index < 256; index++)
@@ -781,7 +781,7 @@ internal static class TurnStepDriver
                 return Result(session.Data.ToArray(), restRecords, session.NextHandle, 0,
                     session.Messages.ToArray(), draws, evidenceReads, levelCaches: session.StepCachePayloads);
             }
-            if (operation == "player-disarm")
+            if (operation is "player-disarm" or "player-examine")
             {
                 DateTimeOffset? clock = input.TryGetProperty("localDateTime", out var date) ? DateTimeOffset.Parse(date.GetString()!) : null;
                 var session = new OpeningGameSession(image, world, data[0x4d22] != 0, new DriverClock(clock), null, handles, next);
@@ -795,16 +795,18 @@ internal static class TurnStepDriver
                 try
                 {
                     int[]? cursor = input.TryGetProperty("cursor", out var cursorInput) ? cursorInput.EnumerateArray().Select(v => v.GetInt32()).ToArray() : null;
-                    disarmTarget = session.BeginDisarm(cursor?[0], cursor?[1]).Disarm;
+                    if (operation == "player-examine") session.BeginExamine();
+                    else disarmTarget = session.BeginDisarm(cursor?[0], cursor?[1]).Disarm;
                     string stage = input.TryGetProperty("stage", out var stageInput) ? stageInput.GetString()! : "resolve";
                     if (stage != "begin")
                     {
                         notices.AddRange(session.Messages);
-                        if (stage == "cancel") session.CancelDisarm();
+                        if (stage == "cancel") { if (operation == "player-examine") session.CancelExamine(); else session.CancelDisarm(); }
                         else if (stage == "resolve")
                         {
                             int[] target = input.GetProperty("target").EnumerateArray().Select(v => v.GetInt32()).ToArray();
-                            session.ResolveDisarm(target[0], target[1]);
+                            if (operation == "player-examine") session.ResolveExamine(target[0], target[1]);
+                            else session.ResolveDisarm(target[0], target[1]);
                         }
                         else throw new ArgumentException("Unknown Disarm target stage.");
                     }

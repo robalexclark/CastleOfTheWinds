@@ -136,6 +136,133 @@ class TurnDriverTest(unittest.TestCase):
         self.assertNotIn('error', response)
         return response
 
+    def test_examine_native_target_lifecycle_characterization(self):
+        source=json.loads(json.dumps(self.traces[5]['before']))
+        before=bytes.fromhex(source['data'])
+        def native(stage,target=None):
+            inputs=dict(stage=stage)
+            if target is not None:inputs['target']=target
+            result=step(dict(operation='player-examine',state=source,input=inputs))
+            self.assertEqual(result['oracleContract'],'whole-native-1038:04a4-examine-19-1a-15')
+            self.assertEqual(result['randomDraws'],[])
+            self.assertEqual(result['state']['records'],source['records'])
+            after=bytes.fromhex(result['state']['data'])
+            self.assertEqual(after[0x4cec:0x4d2e],before[0x4cec:0x4d2e])
+            return result,after
+        begin,data=native('begin')
+        self.assertEqual(begin['messages'],['Command Pending: Look...'])
+        self.assertEqual(struct.unpack_from('<H',data,0x32a)[0],0x1a)
+        cancel,data=native('cancel')
+        self.assertEqual(cancel['messages'],['Command Pending: Look...','Command Aborted.'])
+        self.assertEqual(struct.unpack_from('<H',data,0x32a)[0],0)
+        target=[before[0x4d1d],before[0x4d1c]]
+        resolved,data=native('resolve',target)
+        self.assertEqual(resolved['messages'],['Command Pending: Look...',"You haven't seen that location!"])
+        self.assertEqual(struct.unpack_from('<H',data,0x32a)[0],0)
+        right,bottom=struct.unpack_from('<H',before,0x4dde)[0],struct.unpack_from('<H',before,0x3cf6)[0]
+        for point in ([right,target[1]],[target[0],bottom]):
+            with self.subTest(outside=point):
+                refused,data=native('resolve',point)
+                self.assertEqual(refused['messages'],['Command Pending: Look...'])
+                self.assertEqual(refused['examineBeeps'],[0])
+                self.assertEqual(struct.unpack_from('<H',data,0x32a)[0],0x1a)
+
+    def test_examine_shared_rule_development_lifecycle_and_descriptions(self):
+        source=json.loads(json.dumps(self.traces[5]['before']))
+        data=bytearray.fromhex(source['data']);player=[data[0x4d1d],data[0x4d1c]]
+        for stage,target in (('begin',None),('cancel',None),('resolve',player),('resolve',[48,19]),('resolve',[25,40])):
+            with self.subTest(stage=stage,target=target):
+                inputs=dict(stage=stage)
+                if target is not None:inputs['target']=target
+                self.compare(dict(operation='player-examine',state=source,input=inputs))
+        cell=0xce2+3*(64*player[1]+player[0]);data[cell+1]|=2;source['data']=data.hex()
+        self.compare(dict(operation='player-examine',state=source,input=dict(target=player)))
+        state=json.loads(json.dumps(self.traces[0]['before']));data=bytearray.fromhex(state['data']);target=[19,19]
+        cell=0xce2+3*(64*target[1]+target[0]);data[cell+1]|=6;index=data[cell+2]
+        obj=struct.unpack_from('<H',data,0x4960+2*index)[0];actor=struct.unpack_from('<H',bytes.fromhex(state['records'][str(obj)]))[0]
+        original=bytes.fromhex(state['records'][str(actor)]);maximum=struct.unpack_from('<H',original,4)[0]
+        for health in sorted({1,maximum//2,maximum}):
+            with self.subTest(health=health):
+                entity=bytearray(original);struct.pack_into('<H',entity,2,health);state['records'][str(actor)]=entity.hex();state['data']=data.hex()
+                self.compare(dict(operation='player-examine',state=state,input=dict(target=target)))
+
+    def test_examine_terrain_trap_story_and_floor_item_descriptions(self):
+        source,target,cell,index=self.disarm_state()
+        obj=struct.unpack_from('<H',bytes.fromhex(source['data']),0x4960+2*index)[0]
+        for terrain in range(136):
+            for hidden in (False,True) if terrain in (0x22,0x23,0x24) else (False,):
+                with self.subTest(terrain=terrain,hidden=hidden):
+                    state=json.loads(json.dumps(source));data=bytearray.fromhex(state['data'])
+                    data[cell]=terrain;data[cell+1]=2|(0x10 if hidden else 0);state['data']=data.hex()
+                    self.compare(dict(operation='player-examine',state=state,input=dict(target=target)))
+        state=json.loads(json.dumps(source));data=bytearray.fromhex(state['data']);data[cell+1]|=2
+        record=bytearray.fromhex(state['records'][str(obj)]);record[5]=0x2c;struct.pack_into('<H',record,6,0x406)
+        state['records'][str(obj)]=record.hex();state['data']=data.hex()
+        self.compare(dict(operation='player-examine',state=state,input=dict(target=target)))
+        state=json.loads(json.dumps(self.traces[5]['before']));data=bytearray.fromhex(state['data']);target=[18,19]
+        data[0xce3+3*(target[1]*64+target[0])]|=2;state['data']=data.hex()
+        native,_=self.compare(dict(operation='player-examine',state=state,input=dict(target=target)))
+        self.assertGreater(len(native['messages']),3,'Existing floor item was not described')
+
+    def test_examine_all_shipped_species_health_descriptions(self):
+        env=turn_driver.runpy.run_path(str(ROOT/'analysis/native_episode_one.py'))
+        table=env['segments'][19]['original'];count=struct.unpack_from('<H',table,0x99c+32)[0]+struct.unpack_from('<H',table,0x276+32)[0]
+        source=json.loads(json.dumps(self.traces[0]['before']));data=bytearray.fromhex(source['data']);target=[19,19]
+        cell=0xce2+3*(64*target[1]+target[0]);data[cell+1]|=6
+        obj=struct.unpack_from('<H',data,0x4960+2*data[cell+2])[0];actor=struct.unpack_from('<H',bytes.fromhex(source['records'][str(obj)]))[0]
+        covered=[]
+        for species in range(count):
+            pointer=struct.unpack_from('<H',table,0xa96+2*species)[0]
+            if not pointer:continue
+            entity=bytearray(table[pointer:pointer+34+4*table[pointer+18]])
+            struct.pack_into('<HH',entity,2,7,10);entity[22:24]=bytes((target[1],target[0]))
+            state=json.loads(json.dumps(source));state['data']=data.hex();state['records'][str(actor)]=entity.hex()
+            with self.subTest(species=species):self.compare(dict(operation='player-examine',state=state,input=dict(target=target)))
+            covered.append(species)
+        self.assertEqual(len(covered),51)
+
+    def test_examine_visible_detected_and_hidden_creature_prefixes(self):
+        for trace,target,flags,reveal,prefix in ((0,[19,19],0,False,'You see:'),(5,[19,19],0,True,'You detect:'),(5,[19,19],2,False,'Your map shows:'),(5,[19,19],2,True,'Your map shows:')):
+            with self.subTest(trace=trace,flags=flags,reveal=reveal):
+                state=json.loads(json.dumps(self.traces[trace]['before']));data=bytearray.fromhex(state['data'])
+                data[0xce3+3*(target[1]*64+target[0])]=flags;struct.pack_into('<H',data,0x4942,int(reveal));state['data']=data.hex()
+                native,_=self.compare(dict(operation='player-examine',state=state,input=dict(target=target)))
+                self.assertEqual(native['messages'][1],prefix)
+
+    def test_examine_queued_time_continuations(self):
+        for duration in (0,1,50):
+            for stage in ('begin','cancel','resolve'):
+                with self.subTest(duration=duration,stage=stage):
+                    state=json.loads(json.dumps(self.traces[5]['before']));data=bytearray.fromhex(state['data'])
+                    struct.pack_into('<HH',data,0x32c,0x39,duration);state['data']=data.hex()
+                    self.compare(dict(operation='player-examine',state=state,input=dict(stage=stage,target=[data[0x4d1d],data[0x4d1c]])))
+
+    def test_examine_reserved_unchanged_native_states(self):
+        protocol=json.loads((ROOT/'analysis/recovery/episode-1-examine-protocol.json').read_text())
+        self.assertEqual(protocol['heldOutTraceIndices'],[31,59,83,107,139,167,193,227])
+        outcomes=[]
+        for trace in protocol['heldOutTraceIndices']:
+            source=json.loads(json.dumps(self.traces[trace]['before']));data=bytes.fromhex(source['data'])
+            targets={'player':[data[0x4d1d],data[0x4d1c]]}
+            width,height=struct.unpack_from('<H',data,0x482)[0],struct.unpack_from('<H',data,0x480)[0]
+            for y in range(height):
+                for x in range(width):
+                    index=data[0xce4+3*(y*64+x)]
+                    if not index:continue
+                    handle=struct.unpack_from('<H',data,0x4960+2*index)[0]
+                    if not handle:continue
+                    obj=bytes.fromhex(source['records'][str(handle)])
+                    if struct.unpack_from('<H',obj)[0] and 'creature' not in targets:targets['creature']=[x,y]
+                    if struct.unpack_from('<H',obj,2)[0] and 'items' not in targets:targets['items']=[x,y]
+            for kind in ('player','creature','items'):
+                if kind not in targets:
+                    outcomes.append(dict(trace=trace,target=kind,status='absent-no-substitution'));continue
+                with self.subTest(trace=trace,target=kind):
+                    self.compare(dict(operation='player-examine',state=source,input=dict(target=targets[kind])))
+                outcomes.append(dict(trace=trace,target=kind,status='compared'))
+            self.compare(dict(operation='player-examine',state=source,input=dict(stage='cancel')))
+        print('EXAMINE_RESERVED_OUTCOMES '+json.dumps(outcomes))
+
     def sort_pack_source(self,random_state=None):
         state=json.loads(json.dumps(self.traces[5]['before']))
         if random_state is not None:
@@ -215,7 +342,7 @@ class TurnDriverTest(unittest.TestCase):
 
     def test_sort_pack_original_menu_caller_consumes_pending_time(self):
         source,bag=self.sort_pack_source()
-        for action,duration in ((0,0),(0x39,0),(0x39,1),(0x39,50)):
+        for action,duration in ((0,0),(0x19,0),(0x39,0),(0x39,1),(0x39,50)):
             with self.subTest(action=action,duration=duration):
                 state=json.loads(json.dumps(source));data=bytearray.fromhex(state['data'])
                 struct.pack_into('<H',data,0x4eae,0x1234);struct.pack_into('<H',data,0x32c,action);struct.pack_into('<H',data,0x32e,duration);state['data']=data.hex()
@@ -224,7 +351,7 @@ class TurnDriverTest(unittest.TestCase):
                 self.assertEqual(struct.unpack_from('<H',bytes.fromhex(native['state']['data']),0x32c)[0],0)
 
     def test_sort_pack_unknown_queued_command_refuses_and_restores_sort(self):
-        state,bag=self.sort_pack_source();data=bytearray.fromhex(state['data']);struct.pack_into('<H',data,0x32c,0x19);state['data']=data.hex()
+        state,bag=self.sort_pack_source();data=bytearray.fromhex(state['data']);struct.pack_into('<H',data,0x32c,0x1b);state['data']=data.hex()
         managed=self.managed_step(dict(operation='sort-pack-command',state=state,input={}))
         self.assertIsNotNone(managed['unsupported']);self.assertIn('Queued action',managed['unsupported'])
         self.assertEqual(bytes.fromhex(managed['state']['data'])[:0x6000],data[:0x6000])

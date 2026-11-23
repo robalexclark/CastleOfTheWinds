@@ -795,6 +795,9 @@ def sort_pack(base, save, pending_action=0):
     if struct.unpack_from('<H',bytes.fromhex(after['data']),0x32c)[0] != 0:raise AssertionError('Sort Pack left its queued caller action pending')
     for field in ('clock','health','mana','wallet','bank','level'):
         if sorted_state[field] != loaded['state'][field]:raise AssertionError('Sort Pack changed '+field)
+    if pending_action==0x19:
+        if sorted_state.get('examine') is None:raise AssertionError('Queued Examine did not enter its public target state')
+        request(base,prefix+'/examine/cancel',{})
     stream=request(base,prefix+'/save',binary_response=True)
     process,restored_base=start_server()
     try:
@@ -1062,6 +1065,46 @@ def disarm_trap(base, prepared_save):
             'pendingCommandsAtomic':True,'trapCleared':True,'timeSpent':600,'freshProcessMapAndExperience':True}
 
 
+def examine(base, prepared_save):
+    """Prepared public component, not a campaign or visual browser check."""
+    from check_public_save_restart import ROOT, DLL
+    for stage in ('cancel','resolve'):
+        loaded=request(base,'/api/games/load',prepared_save,'application/octet-stream')
+        prefix='/api/games/'+loaded['id'];initial=loaded['state']
+        def raw():return request(base,'/__dev/games/'+loaded['id']+'/step-state')['state']
+        before=raw();pending=request(base,prefix+'/examine',{})
+        assert pending['examine']=={'x':initial['x'],'y':initial['y']}
+        pending_raw=raw()
+        for route,body,status in (('/move',{'action':1},409),('/save',None,409),('/inventory/sort',{},409),('/examine/target',{'x':-1,'y':0},400)):
+            try:request(base,prefix+route,body)
+            except RuntimeError as error:assert isinstance(error.__cause__,urllib.error.HTTPError) and error.__cause__.code==status
+            else:raise AssertionError('Pending Examine accepted '+route)
+            assert raw()==pending_raw
+        if stage=='cancel':completed=request(base,prefix+'/examine/cancel',{})
+        else:completed=request(base,prefix+'/examine/target',{'x':initial['x'],'y':initial['y']})
+        assert completed['examine'] is None
+        for field in ('clock','health','mana','level','wallet','bank','x','y'):assert completed[field]==initial[field],field
+        inputs=dict(stage=stage,target=[initial['x'],initial['y']])
+        line=json.dumps(dict(operation='player-examine',state=before,input=inputs))+'\n'
+        native=json.loads(subprocess.run([str(ROOT/'analysis/venv/bin/python'),str(ROOT/'analysis/turn_driver.py')],input=line,text=True,capture_output=True,check=True).stdout)
+        managed=json.loads(subprocess.run(['dotnet',str(DLL),'--turn-driver'],input=line,text=True,capture_output=True,check=True).stdout)
+        assert 'error' not in native and 'error' not in managed and managed['unsupported'] is None
+        assert not managed['evidenceReads'] and native['randomDraws']==managed['randomDraws']==[]
+        assert native['messages']==managed['messages']==pending['message'].splitlines()+completed['message'].splitlines()
+        after=raw()
+        assert bytes.fromhex(native['state']['data'])[:0x6000]==bytes.fromhex(managed['state']['data'])[:0x6000]==bytes.fromhex(after['data'])[:0x6000]
+        for field in ('records','nextHandle'):assert native['state'][field]==managed['state'][field]==after[field],field
+        saved=request(base,prefix+'/save',binary_response=True)
+        process,fresh_base=start_server()
+        try:
+            restored=request(fresh_base,'/api/games/load',saved,'application/octet-stream')['state']
+            assert restored['examine'] is None
+            for field in ('area','clock','health','mana','level','x','y'):assert restored[field]==completed[field],field
+            assert restored['bag']==completed['bag']
+        finally:stop_server(process)
+    return dict(preparedComponent=True,nativeManagedPublicMatched=True,zeroTimeAndRng=True,pendingCommandsAtomic=True,freshProcessLoad=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--prepared-save', type=Path,
@@ -1076,8 +1119,10 @@ def main():
     process, base = start_server()
     try:
         opening = opening_to_town(base)
+        examined = examine(base,args.prepared_save.read_bytes())
         sorted_pack = sort_pack(base,args.prepared_save.read_bytes())
         sorted_pack_pending = sort_pack(base,args.prepared_save.read_bytes(),0x39)
+        sorted_pack_examine = sort_pack(base,args.prepared_save.read_bytes(),0x19)
         bank = bank_deposit(base, args.prepared_save.with_name('bank-deposit.sav').read_bytes())
         free_hand_result = free_hand(base, args.prepared_save.with_name('equipment-ring-boots.sav').read_bytes())
         disarm = disarm_trap(base, args.prepared_save.with_name('disarm-trap.sav').read_bytes())
@@ -1108,6 +1153,7 @@ def main():
         print(json.dumps({
             'result': 'bounded-public-chapters-pass',
             'opening': opening,
+            'examine':examined,
             'containers': containers,
             'inventoryWindows': inventory_windows,
             'groundInventoryWindows': ground_windows,
@@ -1129,6 +1175,7 @@ def main():
             'runningCommand': running_result,
             'sortPack':sorted_pack,
             'sortPackPendingTime':sorted_pack_pending,
+            'sortPackPendingExamine':sorted_pack_examine,
             'paintHostReplay': paint_transport,
             'equipmentRingBoots': equipment,
             'disarmTrap': disarm,
