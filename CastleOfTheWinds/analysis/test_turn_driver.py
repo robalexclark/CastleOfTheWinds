@@ -6007,6 +6007,37 @@ class TurnDriverTest(unittest.TestCase):
                     else:self.assertTrue(any('Take it?' in text for text in native['messages']))
                     self.assertEqual(native['quantityDialog']['selectedHandle'],managed['quantityDialog']['selectedHandle'])
 
+    def test_inventory_merge_moves_empty_purse_without_dereferencing_denominations(self):
+        for nested in (False,True):
+            with self.subTest(nested=nested):
+                state=self.bank_state('ordinary')
+                handles=[]
+                for subtype in (3,3,13):
+                    made=step(dict(operation='item-factory',state=state,input=dict(kind=16,subtype=subtype,mode=64,depth=25)))
+                    state=made['state'];handles.append(made['result'])
+                destination,source,purse=handles
+                purse_raw=bytes.fromhex(state['records'][str(purse)])
+                self.assertEqual([struct.unpack_from('<H',purse_raw,43+i*5)[0] for i in range(4)],[0]*4)
+                child=purse
+                if nested:
+                    made=step(dict(operation='item-factory',state=state,input=dict(kind=16,subtype=3,mode=64,depth=25)))
+                    state=made['state'];child=made['result']
+                    raw=bytearray.fromhex(state['records'][str(child)])
+                    struct.pack_into('<H',raw,36,1);struct.pack_into('<H',raw,43,purse)
+                    state['records'][str(child)]=raw.hex()
+                    raw=bytearray.fromhex(state['records'][str(purse)]);struct.pack_into('<H',raw,10,child)
+                    state['records'][str(purse)]=raw.hex()
+                raw=bytearray.fromhex(state['records'][str(source)])
+                struct.pack_into('<H',raw,36,1);struct.pack_into('<H',raw,43,child)
+                state['records'][str(source)]=raw.hex()
+                raw=bytearray.fromhex(state['records'][str(child)]);struct.pack_into('<H',raw,10,source)
+                state['records'][str(child)]=raw.hex()
+                native,_=self.compare(dict(operation='inventory-merge',state=state,input=dict(destination=destination,source=source)))
+                self.assertEqual(native['result'],1)
+                self.assertNotIn(str(source),native['state']['records'])
+                self.assertIn(str(purse),native['state']['records'])
+                self.assertEqual(native['randomDraws'],[])
+
     def test_container_empty_sale_predicate_matches_native_purse_alias_and_wrap(self):
         source=self.traces[0]['before']
         data=bytes.fromhex(source['data'])

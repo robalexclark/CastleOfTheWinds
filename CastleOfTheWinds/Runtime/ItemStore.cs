@@ -329,17 +329,20 @@ internal sealed class ItemStore
         var owned = new HashSet<ushort>();
         _ = ResolveContainer(destination, owned);
         _ = ResolveContainer(source, owned);
-        RequirePurseTree(destination, new HashSet<ushort>());
-        RequirePurseTree(source, new HashSet<ushort>());
         byte[] target = Record(destination);
         if (target[0] == 16 && target[1] == 13)
+        {
+            // Only native179a/1834 dereference denomination slots; ordinary0162 moves the container intact.
+            RequirePurse(destination);
             foreach (ushort child in Contents(source))
             {
                 if (child == 0) continue;
                 byte[] item = Record(child);
                 if (item[0] == 18 && (item.Length < 22 || item[1] is < 1 or > 4))
                     throw new NotSupportedException("Only native denomination records can be merged into a quantity purse.");
+                if (item[0] == 16 && item[1] == 13) RequirePurse(child);
             }
+        }
     }
     // Native1068:0572 keeps earlier successful appends when a later one fails; source is freed only on complete success.
     public bool MergeOrdinaryInventories(ushort destination, ushort source, Action<ushort>? message = null)
@@ -376,16 +379,6 @@ internal sealed class ItemStore
             Put32(coin, 18, 0);
         }
         return false; // Native1068:0162 returns zero after its 1068:1834 purse-transfer arm.
-    }
-    void RequirePurseTree(ushort handle, HashSet<ushort> visited)
-    {
-        if (!visited.Add(handle)) throw new InvalidDataException("Container ownership is cyclic or duplicated.");
-        byte[] record = Record(handle);
-        if (record.Length < 10) throw new InvalidDataException("Truncated item record.");
-        if (record[0] == 16 && record[1] == 13) RequirePurse(handle);
-        if ((record[9] & 128) == 0) return;
-        foreach (ushort child in Contents(handle))
-            if (child != 0 && (Record(child)[9] & 128) != 0) RequirePurseTree(child, visited);
     }
     void RequirePurse(ushort handle)
     {

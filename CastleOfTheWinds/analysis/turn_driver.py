@@ -2082,6 +2082,8 @@ def step(request):
         if handle not in children:raise ValueError('Quantity source does not own the selected child')
         cpu.mem_write(0xd3d66,struct.pack('<3H',handle,int(parent[:2]==bytes((16,13))),source))
         quantity_dialog.update(core=True,started=True)
+    elif operation == 'inventory-merge':
+        env['call'](14,0x0572,[request['input']['destination'],request['input']['source']])
     elif operation == 'container-empty':
         env['call'](14,0x1d74,[request['input']['handle']])
     elif operation == 'currency-change':

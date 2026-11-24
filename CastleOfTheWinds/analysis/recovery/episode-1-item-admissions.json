@@ -56,5 +56,23 @@
         "cleanAtBothEndpoints": true
       }
     }
+  ],
+  "openSemanticFindings": [
+    {
+      "id": "purse-selected-slot-preflight",
+      "path": "Runtime/ItemStore.cs",
+      "ledgerId": "e1-container-transfer",
+      "nativeEntry": "1068:179a/1834",
+      "status": "confirmed-unresolved",
+      "finding": "RequirePurse requires all four denomination records;179a returns success for subtype0 before accessing any slot, and otherwise accesses only the selected slot. Native DS-heap alias writes for unresolved slots remain unrecovered. Ordinary0572 merge no longer applies this restriction to opaque purse children."
+    },
+    {
+      "id": "wallet-null-denomination-alias",
+      "path": "Runtime/ItemStore.cs",
+      "ledgerId": "e1-container-transfer",
+      "nativeEntry": "1058:16b6 ->1058:1700",
+      "status": "confirmed-unresolved",
+      "finding": "Wallet treats null denomination handles as quantity0; native dereferences DS:0 and reads quantity at the aliased pointer+18. IsEmptyForSale already models that alias. Native comparison and downstream payment mutation recovery remain required."
+    }
   ]
 }

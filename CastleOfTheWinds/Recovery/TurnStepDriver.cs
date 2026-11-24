@@ -146,6 +146,18 @@ internal static class TurnStepDriver
                 object? caches = state.TryGetProperty("levelCaches", out var savedCaches) ? savedCaches.Clone() : null;
                 return Result(data, records, next, result, [], draws, evidenceReads, levelCaches: caches);
             }
+            if (operation == "inventory-merge")
+            {
+                var mergePlayer = new RecoveredStartingPlayer(data, ItemStore.Word(data, 0x4dea), records, []);
+                var mergeItems = new ItemStore(new RecoveredOpeningGame(mergePlayer, (short)ItemStore.Word(data, 0x482),
+                    (short)ItemStore.Word(data, 0x480), new Dictionary<byte, byte[]>()), image, next);
+                List<string> mergeMessages = [];
+                bool merged = mergeItems.MergeOrdinaryInventories(input.GetProperty("destination").GetUInt16(), input.GetProperty("source").GetUInt16(),
+                    id => mergeMessages.Add(OriginalTextRecovery.Read(image, id)));
+                object? caches = state.TryGetProperty("levelCaches", out var savedCaches) ? savedCaches.Clone() : null;
+                return Result(data, mergeItems.Records.ToDictionary(pair => pair.Key, pair => pair.Value), mergeItems.NextHandle, merged ? (ushort)1 : (ushort)0,
+                    mergeMessages, draws, evidenceReads, levelCaches: caches);
+            }
             if (operation == "container-empty")
             {
                 var salePlayer = new RecoveredStartingPlayer(data, ItemStore.Word(data, 0x4dea), records, []);
