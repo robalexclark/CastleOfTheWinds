@@ -63,16 +63,16 @@
       "path": "Runtime/ItemStore.cs",
       "ledgerId": "e1-container-transfer",
       "nativeEntry": "1068:179a/1834",
-      "status": "confirmed-unresolved",
-      "finding": "RequirePurse requires all four denomination records;179a returns success for subtype0 before accessing any slot, and otherwise accesses only the selected slot. Native DS-heap alias writes for unresolved slots remain unrecovered. Ordinary0572 merge no longer applies this restriction to opaque purse children."
+      "status": "selected-stack-recovered-full-purse-transfer-unresolved",
+      "finding": "1068:179a selected-slot/subtype0 behavior is recovered in shared StackCurrency (C2 equivalent1050:17b0). Merge no longer preflights unrelated slots for coin children. RequirePurse remains for1068:1834 full-purse transfer and1088:0534 deposit alias traversal; preflight can refuse before earlier native partial progress."
     },
     {
       "id": "wallet-null-denomination-alias",
       "path": "Runtime/ItemStore.cs",
       "ledgerId": "e1-container-transfer",
       "nativeEntry": "1058:16b6 ->1058:1700",
-      "status": "read-recovered-mutation-unresolved",
-      "finding": "Read-only Wallet and IsEmptyForSale share1058:1700 DS:0 alias quantities with independently wrapped16-bit word offsets;337 strict native comparisons cover all slot masks, five pointers including the split segment-end dword, and unsigned wrap. Native176a/1822 payment and18f6 credit alias-write order remains unrecovered. ApplyPayment refuses before writes. A word starting at0xffff crosses the retained DS arena; that case and heap alias mutation remain unverified.",
+      "status": "read-and-selected-add-recovered-payment-unresolved",
+      "finding": "Wallet/IsEmptyForSale read aliases with independently wrapped word offsets.179a selected additions now capture the pointer before low/high alias writes and always refresh player load;18f6 only writes its selected nonnull denomination and does not refresh load.176a/1822 payment alias borrowing remains guarded. Full-purse transfer/deposit, heap aliases and a word beginning at0xffff remain unresolved.",
       "owningTests": [
         "analysis/test_turn_driver.py:test_wallet_value_null_slots_follow_native_ds_alias_and_dword_wrap",
         "BankDepositSelfTest"

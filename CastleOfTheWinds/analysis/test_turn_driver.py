@@ -6007,6 +6007,87 @@ class TurnDriverTest(unittest.TestCase):
                     else:self.assertTrue(any('Take it?' in text for text in native['messages']))
                     self.assertEqual(native['quantityDialog']['selectedHandle'],managed['quantityDialog']['selectedHandle'])
 
+    def test_currency_credit_and_collect_touch_only_native_selected_denomination(self):
+        for operation in ('credit','collect'):
+            for mask in range(16):
+                for index in range(4):
+                    for pointer in (0,0x500,0xfff0,0xffec):
+                        with self.subTest(operation=operation,mask=mask,index=index,pointer=pointer):
+                            state=self.bank_state('ordinary')
+                            data=bytearray.fromhex(state['data']);player=struct.unpack_from('<H',data,0x4dea)[0]
+                            inventory=bytes.fromhex(state['records'][str(player)])
+                            purse=struct.unpack_from('<H',inventory,113)[0]
+                            raw=bytearray.fromhex(state['records'][str(purse)])
+                            coin=struct.unpack_from('<H',raw,43+index*5)[0]
+                            incoming=bytearray.fromhex(state['records'][str(coin)])
+                            struct.pack_into('<I',incoming,18,1)
+                            for slot in range(4):
+                                if mask&(1<<slot):struct.pack_into('<H',raw,43+slot*5,0)
+                            alias=0xffecffff if pointer==0xffec else 0xffffffff if pointer==0x500 else 7
+                            struct.pack_into('<H',data,0,pointer)
+                            struct.pack_into('<H',data,(pointer+18)&65535,alias&65535)
+                            struct.pack_into('<H',data,(pointer+20)&65535,alias>>16)
+                            struct.pack_into('<H',data,0x4d18,321)
+                            state['data']=data.hex();state['records'][str(purse)]=raw.hex()
+                            inputs=dict(mode=operation,index=index,amount=1)
+                            if operation=='collect':
+                                handle=state['nextHandle'];state['nextHandle']+=2;state['records'][str(handle)]=incoming.hex()
+                                inputs=dict(mode=operation,handle=handle)
+                            native,_=self.compare(dict(operation='currency-change',state=state,input=inputs))
+                            self.assertEqual(native['randomDraws'],[])
+                            self.assertEqual(native['result'],1 if operation=='collect' else 0)
+        for full in (False,True):
+            state=self.bank_state('ordinary');data=bytearray.fromhex(state['data'])
+            player=struct.unpack_from('<H',data,0x4dea)[0];inventory=bytes.fromhex(state['records'][str(player)])
+            purse=struct.unpack_from('<H',inventory,113)[0];raw=bytearray.fromhex(state['records'][str(purse)])
+            coin=struct.unpack_from('<H',raw,43)[0];incoming=bytearray.fromhex(state['records'][str(coin)])
+            incoming[1]=0;struct.pack_into('<I',incoming,18,0xffffffff)
+            for slot in range(4):struct.pack_into('<H',raw,43+slot*5,0)
+            if full:struct.pack_into('<II',raw,20,0,0)
+            state['records'][str(purse)]=raw.hex();handle=state['nextHandle'];state['nextHandle']+=2
+            state['records'][str(handle)]=incoming.hex()
+            native,_=self.compare(dict(operation='currency-change',state=state,input=dict(mode='collect',handle=handle)))
+            self.assertEqual(native['result'],1);self.assertEqual(native['randomDraws'],[])
+
+    def test_bank_null_denomination_alias_remains_named_unrecovered_operation(self):
+        state=self.bank_state('ordinary');data=bytearray.fromhex(state['data'])
+        player=struct.unpack_from('<H',data,0x4dea)[0];inventory=bytes.fromhex(state['records'][str(player)])
+        purse=struct.unpack_from('<H',inventory,113)[0];raw=bytearray.fromhex(state['records'][str(purse)])
+        for slot in range(4):struct.pack_into('<H',raw,43+slot*5,0)
+        struct.pack_into('<H',data,0,0);struct.pack_into('<I',data,18,7)
+        state['data']=data.hex();state['records'][str(purse)]=raw.hex()
+        request=dict(operation='bank-deposit',state=state,input={})
+        native=step(request);after=bytes.fromhex(native['state']['data'])
+        baseline_data=bytearray(data);struct.pack_into('<I',baseline_data,18,0)
+        baseline=step(dict(request,state=dict(state,data=baseline_data.hex())))
+        baseline_bank=struct.unpack_from('<I',bytes.fromhex(baseline['state']['data']),0x4c62)[0]
+        self.assertEqual(struct.unpack_from('<I',after,0x4c62)[0],(baseline_bank+7777)&0xffffffff)
+        self.assertEqual(struct.unpack_from('<I',after,18)[0],0)
+        self.managed.stdin.write(json.dumps(request)+'\n');self.managed.stdin.flush()
+        refused=json.loads(self.managed.stdout.readline())
+        self.assertEqual(refused['errorType'],'NotSupportedException')
+        self.assertIn('1088:0534',refused['error'])
+
+    def test_inventory_merge_stacks_currency_into_partial_purse(self):
+        for subtype in range(5):
+            with self.subTest(subtype=subtype):
+                state=self.bank_state('ordinary');data=bytes.fromhex(state['data'])
+                player=struct.unpack_from('<H',data,0x4dea)[0];inventory=bytes.fromhex(state['records'][str(player)])
+                purse=struct.unpack_from('<H',inventory,113)[0];wallet=bytearray.fromhex(state['records'][str(purse)])
+                coin=struct.unpack_from('<H',wallet,43)[0];incoming=bytearray.fromhex(state['records'][str(coin)])
+                incoming[1]=subtype;struct.pack_into('<I',incoming,18,1)
+                for slot in range(4):struct.pack_into('<H',wallet,43+slot*5,0)
+                state['records'][str(purse)]=wallet.hex()
+                made=step(dict(operation='item-factory',state=state,input=dict(kind=16,subtype=3,mode=64,depth=25)))
+                state=made['state'];source=made['result'];handle=state['nextHandle'];state['nextHandle']+=2
+                state['records'][str(handle)]=incoming.hex();raw=bytearray.fromhex(state['records'][str(source)])
+                struct.pack_into('<H',raw,36,1);struct.pack_into('<H',raw,43,handle)
+                state['records'][str(source)]=raw.hex()
+                native,_=self.compare(dict(operation='inventory-merge',state=state,input=dict(destination=purse,source=source)))
+                self.assertEqual(native['result'],1)
+                self.assertNotIn(str(source),native['state']['records']);self.assertNotIn(str(handle),native['state']['records'])
+                self.assertEqual(native['randomDraws'],[])
+
     def test_wallet_value_null_slots_follow_native_ds_alias_and_dword_wrap(self):
         quantities=(1,255,65536,0x80000000)
         for mask in range(16):

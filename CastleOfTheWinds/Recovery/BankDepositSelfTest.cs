@@ -46,15 +46,16 @@ public static class BankDepositSelfTest
         ItemStore.Put32(world.Player.Data, 18, 9);
         byte[] data = world.Player.Data.ToArray();
         var records = items.Records.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
-        foreach (Action action in new Action[] { () => items.Pay(1), () => items.CreditAdmittedQuantity(0, 1) })
-        {
-            bool refused = false;
-            try { action(); }
-            catch (NotSupportedException error) { refused = error.Message.Contains("alias-write", StringComparison.Ordinal); }
-            Require(refused && data.SequenceEqual(world.Player.Data) &&
-                records.All(pair => pair.Value.SequenceEqual(items.Record(pair.Key))),
-                "Unrecovered denomination alias mutation must refuse before writing any record or DS data.");
-        }
+        bool refused = false;
+        try { items.Pay(1); }
+        catch (NotSupportedException error) { refused = error.Message.Contains("alias-write", StringComparison.Ordinal); }
+        Require(refused && data.SequenceEqual(world.Player.Data) &&
+            records.All(pair => pair.Value.SequenceEqual(items.Record(pair.Key))),
+            "Unrecovered denomination alias payment must refuse before writing any record or DS data.");
+        uint before = ItemStore.Read32(items.Record(items.Contents(items.PlayerSlot(14))[0]), 18);
+        items.CreditAdmittedQuantity(0, 1);
+        Require(ItemStore.Read32(items.Record(items.Contents(items.PlayerSlot(14))[0]), 18) == unchecked(before + 1) &&
+            items.Contents(items.PlayerSlot(14))[3] == 0, "Selected-denomination credit must not require an unrelated null slot.");
     }
     static void Require(bool condition, string message) { if (!condition) throw new InvalidDataException(message); }
 }

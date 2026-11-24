@@ -8202,7 +8202,9 @@
         "evidence/ghidra/episode-1-inventory-items/1068_179a-FUN_1068_179a.asm",
         "evidence/ghidra/episode-1-currency/1058_16b6-FUN_1058_16b6.asm",
         "evidence/ghidra/episode-1-currency/1058_1700-FUN_1058_1700.asm",
-        "Recovery/BankDepositSelfTest.cs"
+        "Recovery/BankDepositSelfTest.cs",
+        "evidence/ghidra/episode-1-currency/1058_18f6-FUN_1058_18f6.asm",
+        "evidence/ghidra/episode-2-floor-pickup/1050_17b0-FUN_1050_17b0.asm"
       ],
       "owningTests": [
         "ContainerInventorySelfTest",
@@ -8222,12 +8224,12 @@
       "missingOperations": [
         "1030:23b0 ->1058:1f58 allocation-pressure/history-cleanup retry and null-allocation aliasing; shallow custom-name-handle lifetime across split disposal remains unverified. Successful allocation, explicit text/Cancel and caller source-removal distinction now have original callback/whole-transfer comparisons. Whole quantity Buy1020:0ed0 and ground Drop1028:07d0/0ed0 public composition still needs original whole-caller differential coverage; container-take currently combines the independently compared quantity core with the existing transfer composition.",
         "Native item-drop harness coverage does not yet recover1020:0ed0 actor-occupied destination handling,1028:07d0 allocation failure, or checked1068:0162 insertion failure/rollback; these fail explicitly in the development driver rather than claiming successful parity.",
-        "1058:1700 null-slot valuation and1068:1d74 sale predicate now have direct and whole-sale comparisons. Factory16/13 caller invariants for active-wallet deposit/transfer paths remain unproved; their denomination guards stay. Frozen junk case07 remains historically unvalidated and was not replayed or replaced.",
+        "1058:1700 null-slot valuation and1068:1d74 sale predicate now have direct and whole-sale comparisons. Full-purse1088:0534 deposit and1068:1834 transfer alias traversal remain unrecovered; their named denomination guards stay. Selected1068:179a coin stacking no longer requires unrelated nonnull slots. Frozen junk case07 remains historically unvalidated and was not replayed or replaced.",
         "Native1020:0ed0 post-action1038:1000/1058:1d72 warning is recovered for shared junk and ordinary retail sale completion; non-sale caller-tail integration beyond ordinary stock\u2192bag Buy and the separately validated direct bag/freehand7/actual-belt transfer remains unestablished by older direct-core harnesses.",
         "Native1020:0ed0 non-sale transfer branches beyond bounded direct bag/freehand7/actual-belt transfer and equipment-conflict preflight remain partial; successful general equipment134c/1422 effects and full caller composition are not established by the recovered sale caller. Ordinary retail sale confirmation,1068:1956 knowledge,052a descriptor-counter and1070:2c6a reconditioning/discard are separately integrated and validated. Historical shop7 unidentified traces remain helper-composition coverage only and do not establish those remaining callers.",
         "Remaining whole1020:0ed0 arbitrary object-window/fixed-slot contexts, opened-bag LIST target and callback-driven window lifecycle/selection changes are not established by the bounded direct bag/freehand7/actual-belt adapter. Native179f menu04c4 is not a whole-menu proof: the existing native drag envelope uses unsuccessful USER CreateMenu unless its separate menu envelope is enabled. Existing container-take direct compositions remain partial.",
         "Native1020:0ed0 transfers from an equipped fixed slot to hand, belt or another equipment target (rather than the recovered BAG ICON removal) still require those specific caller continuations; the development driver refuses explicitly instead of misrouting to bag removal.",
-        "1068:179a subtype0 immediate success and selected-slot-only dereference versus current RequirePurse full-denomination preflight;1058:176a/1822 and18f6 ordered denomination alias writes. Read-only16b6/1700 DS:0 alias values are recovered for the documented arena ranges; payment/credit alias mutations refuse before writes. These are semantic audit findings, not native invariants."
+        "1058:176a/1822 ordered payment alias borrowing/writes;1068:1834 full-purse transfer and1088:0534 deposit traversal/mutation through null or arbitrary denomination aliases. RequirePurse preflight can refuse a later unsupported purse before earlier source children are transferred; this is an atomic refusal, not native partial-success equivalence. Selected179a/18f6 credits and stacks are recovered for the compared logical/DS arena ranges. Native heap aliases and word operands beginning at0xffff remain separate unresolved storage semantics."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "ee5ec192a5a78dcf29d0488eddb979f62e2f4794",
@@ -8251,7 +8253,8 @@
         "2026-11-17: original1070:1804 ring table1914 (7subtypes) and068a boot table079a (10subtypes) produce immediate activation/removal flags3. Whole1020:0ed0\u2192134c/1422 comparisons cover all17 original-factory records, both ring destinations3/8 and fixed boot slot9, then exact removal/cursed refusal:24pairs/48actions. Equip pays100 scaled after activation (cursed slowing boot5 pays150); removal to BAG ICON pays50 after deactivation; cursed removal reports resource28d without time/effect/tail. Synthetic Equipped/Moved messages are removed. API forwards optional original slot, browser exposes only eligible ring choices, and immutable transfer outcome publishes before time with actual target/source slot. Shared logical selection reducer no longer hardcodes destination7; fixed-source context uses BEFORE ownership and original slot rather than assuming hand7. This is a whole0ed0 caller envelope, not whole WNDPROC/menu equality or arbitrary compound/scheduled equipment generality.",
         "Canonical ec8bd306 exposed a development-boundary mismatch without a gameplay-state change: native container-open patches1028:0298 after its prologue to execute only03bf first-open/page6 tail, and container-take composes1068:06d4\u21920162 (restore0162 on failure)\u21921058:10b8\u21920bb0 for an already-open ordinary source. Neither oracle executes child creation, logical rows/selection, layout or whole1020:0ed0. Both drivers now publish equal oracleContract metadata with wholeNativeCommand=false and the exact exclusions. The managed development adapter binds only the component source and shares ContainerFirstOpen/TakeFromContainer logic, instead of invoking public OpenContainer. The four original open-false/open-true/take-success/capacity-failure inputs remain unchanged and retain every strict DS/heap/cache/message/RNG assertion. Public OpenContainer and its full logical window lifecycle remain separate, with original native window-contract and fresh-process HTTP regression coverage; no byte mask, fixture regeneration, state guard or status promotion was added.",
         "2026-11-24: RequireOrdinaryMerge now preflights denomination storage only for a purse destination entering179a/1834. Original0572->0162 moves direct/nested empty purses intact into ordinary destinations; two strict native comparisons cover records, parent links, source disposal, data/messages and zero RNG draws. Native stacking subtype0 and null denomination DS:0 aliases remain separate unresolved operations; no broad purse guard removal or general promotion.",
-        "2026-11-24: Wallet null denomination reads now follow native1058:1700 through DS:0 instead of substituting zero. Direct1058:16b6 comparisons cover337 cases: all16 slot masks, pointers0/0x500/0xfff0/0xfffe/0xffec, alias quantities0/1/65536/0x80000000/0xffffffff, mixed nonnull quantities, unsigned dword wrap, bank exclusion and missing purse. Development inputs, not held-out coverage. ApplyPayment now names/refuses unresolved ordered alias writes before mutating earlier denomination records; atomic Pay and credit refusal is self-checked. Effective word addresses wrap independently, including low-word0xfffe/high-word0 split. A word operand beginning at0xffff crosses the retained DS arena and remains unverified; native heap-alias mutation semantics remain unverified; no general promotion."
+        "2026-11-24: Wallet null denomination reads now follow native1058:1700 through DS:0 instead of substituting zero. Direct1058:16b6 comparisons cover337 cases: all16 slot masks, pointers0/0x500/0xfff0/0xfffe/0xffec, alias quantities0/1/65536/0x80000000/0xffffffff, mixed nonnull quantities, unsigned dword wrap, bank exclusion and missing purse. Development inputs, not held-out coverage. ApplyPayment now names/refuses unresolved ordered alias writes before mutating earlier denomination records; atomic Pay and credit refusal is self-checked. Effective word addresses wrap independently, including low-word0xfffe/high-word0 split. A word operand beginning at0xffff crosses the retained DS arena and remains unverified; native heap-alias mutation semantics remain unverified; no general promotion.",
+        "2026-11-24: selected-denomination credit18f6 and stacking179a no longer use whole-wallet ApplyPayment.179a accepts subtype0 as success without admission or refresh; otherwise it writes only the selected record/DS:0 alias, updates totals, then refreshes load unconditionally. C2 counterpart1050:17b0 establishes equivalent control flow with its own1cfc refresh offset.519 new strict comparisons (514 credit/collect cases plus5 merge cases) cover all null masks, four denominations, four DS alias pointers, low-word carry/full dword wrap, subtype0 full/empty capacity, and partial-purse merge/source disposal. Existing three load/thief methods pass. No masks/fixtures or held-out promotion. Full-purse transfer/deposit and payment remain partial."
       ],
       "notes": [
         "Historical junk-sale adapter excluded six logical selection bytes; these were never TierC. Shared sale and the bounded direct bag/freehand7/actual-belt transfer now compare row+13 at4b6d/4b7e and active4914 strictly, with no zeros. Native/managed declared context compares full logical DS; public comparison uses an explicit TierB Win16 context projection from BEFORE ownership plus actual immutable pre-191c outcome, retaining raw browser snapshots. Row+15 references, counts, heap, time, messages and RNG remain strict; no native AFTER values are copied.",
@@ -8405,10 +8408,11 @@
         "OpeningGameSession.CloseBankDeposit",
         "ItemStore.DepositAllCurrency"
       ],
-      "status": "general",
+      "status": "captured-only",
       "dependencies": [
         "e1-calendar",
-        "e1-player-movement-post-action-event-order"
+        "e1-player-movement-post-action-event-order",
+        "e1-container-transfer"
       ],
       "evidenceReferences": [
         "evidence/ghidra/episode-1-opening-events/1088_02b4-FUN_1088_02b4.asm",
@@ -8430,30 +8434,23 @@
         "BurnedTownEntryStorySelfTest",
         "analysis/check_public_chapters.py"
       ],
-      "missingOperations": [],
+      "missingOperations": [
+        "1088:0534 ordered deposit of a valid four-slot purse with null denomination aliases (and arbitrary aliased slot records), including value1700 followed by per-slot clear/ancestor-total updates. Current RequirePurse refuses explicitly; the prior general status was broader than its coverage."
+      ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "9bc421a6f6c473f8d234d1a4315dfd740bb009e8",
       "knownDivergences": [
-        "The browser preserves both original synchronous modal boundaries (confirmation and receipt) without reproducing Win16 window handles. Other gameplay inputs and saving refuse atomically while either is pending. Existing named scheduler/creature refusals remain dependencies; this entry does not declare their unrelated missing operations recovered."
+        "The browser preserves both original synchronous modal boundaries (confirmation and receipt) without reproducing Win16 window handles. Other gameplay inputs and saving refuse atomically while either is pending. Existing named scheduler/creature refusals remain dependencies; this entry does not declare their unrelated missing operations recovered.",
+        "2026-11-24 semantic review corrects general to captured-only: original bank035c/0534 accepts a purse with four null slots. With DS:0 pointing0 and aliased quantity7, native bank credit is7777 greater than the same input with alias0, then clears the shared aliased quantity. Managed refuses named0534 traversal. Existing successful bank corpus/modal/browser evidence is retained but does not prove this valid format branch. The new limitation test asserts the known native/managed distinction, not parity."
       ],
       "notes": [
         "Recovered02b4 No/Yes/charged branches,035c ascending15 player slots,0436 descending child traversal/removal,0534 persistent purse denomination records, wrappingDWORD currency arithmetic and ancestor weight/bulk propagation. OnlyYes refreshes load1068:1ce4 after receipt; base entry cost is scaled afterward. Original1040:03b0 entry scheduling precedes1020:0800 queued return, including a due actor occupying the return tile and forcing an attack in place.",
         "Parameterized native coverage:8 core inventory profiles, each initial/repeat deposit, plus8 composed visits covering No/Yes/blocked, future/due actors and stale load321. Native/managed gameplay data, ordered logical records/count/content, messages and RNG match. Full HTTP chapters verify pending command/save refusals, invalid/duplicate decisions, no time advance at question/receipt, return movement, and bank credit in a fresh process.",
         "Independent held-out earned-state comparison used the unchanged original D3 checkpoint reserved/frozen before bank implementation:34736bytes,SHA2565f416f2a34f68f30cd1223944785293bc5afe811b9dbf59a4db8da2032c67abc. A separate component host reached the original bank through12 public moves; No retained wallet30/bank0,Yes yielded wallet0/bank30, with full native/managed/public state and0draws matching. This state was unused to develop the rule. Original campaign host/journal/deadline were untouched; this is not another completed campaign or a replay of the frozen12-case turn corpus. Runtime save/report stay outsidegit.",
         "The managed composed-story test supplies a temporary bank-component save from its existing restored Town7 clone, using ordinary inputs to approach the original bank object. It is explicitly prepared component evidence (including prepared character statistics), not new-character acceptance. No runtime save is committed or used by production. Real Chromium verified the original texts, No/Yes/receipt and return, with1350 carried funds becoming1350 reserve and no JavaScript errors.",
-        "Coverage boundary: the existing due-actor input with HP1, and the same input with player resistances zero, matched all three No/Yes/blocked continuations but remained nonfatal (six ordered draws). These cases do not establish bank-entry death-phase coverage; no seeds or actor descriptors were searched to force a result. Shared scheduler/death regressions remain separate evidence."
-      ],
-      "nativeRestrictions": [
-        {
-          "guard": "if (bankDeposit is not null) throw new NotSupportedException(\"Resolve the bank dialog before continuing.\"); // recovery-guard: e1-bank-deposit",
-          "nativeEntry": "1088:02b4",
-          "reason": "Native synchronous MESSAGEBOX disables gameplay commands and Save As until confirmation/receipt returns; the public pending dialog preserves that input boundary."
-        },
-        {
-          "guard": "throw new NotSupportedException(\"Resolve the bank dialog before saving.\"); // recovery-guard: e1-bank-deposit",
-          "nativeEntry": "1088:02b4",
-          "reason": "Native synchronous MESSAGEBOX disables gameplay commands and Save As until confirmation/receipt returns; the public pending dialog preserves that input boundary."
-        }
+        "Coverage boundary: the existing due-actor input with HP1, and the same input with player resistances zero, matched all three No/Yes/blocked continuations but remained nonfatal (six ordered draws). These cases do not establish bank-entry death-phase coverage; no seeds or actor descriptors were searched to force a result. Shared scheduler/death regressions remain separate evidence.",
+        "Recovered modal restriction retained within this partial operation: if (bankDeposit is not null) throw new NotSupportedException(\"Resolve the bank dialog before continuing.\"); // recovery-guard: e1-bank-deposit Native 1088:02b4: Native synchronous MESSAGEBOX disables gameplay commands and Save As until confirmation/receipt returns; the public pending dialog preserves that input boundary.",
+        "Recovered modal restriction retained within this partial operation: throw new NotSupportedException(\"Resolve the bank dialog before saving.\"); // recovery-guard: e1-bank-deposit Native 1088:02b4: Native synchronous MESSAGEBOX disables gameplay commands and Save As until confirmation/receipt returns; the public pending dialog preserves that input boundary."
       ]
     },
     {

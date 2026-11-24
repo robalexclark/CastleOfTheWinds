@@ -2220,14 +2220,21 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
                 check_guards(line, bad)
 
     def test_native_restriction_schema_rejects_unowned_or_inexact_entries(self):
+        # Bank deposit is now partial; build a synthetic general-entry schema fixture.
+        ledger = copy.deepcopy(self.ledger)
+        entry = next(row for row in ledger['entries'] if row['id'] == 'e1-bank-deposit')
+        entry.update(status='general', missingOperations=[], nativeRestrictions=[dict(
+            guard='throw new NotSupportedException("Resolve the bank dialog before saving."); // recovery-guard: e1-bank-deposit',
+            nativeEntry='1088:02b4', reason='Original synchronous modal ownership')])
+        validate(ledger)
         for change in ({'nativeRestrictions': []}, {'status': 'captured-only', 'missingOperations': ['Missing operation']}):
-            bad = copy.deepcopy(self.ledger)
+            bad = copy.deepcopy(ledger)
             entry = next(row for row in bad['entries'] if row['id'] == 'e1-bank-deposit')
             entry.update(change)
             with self.subTest(change=change), self.assertRaises(ValueError):
                 validate(bad)
         for change in ({'guard': 'Unowned guard'}, {'nativeEntry': 'ffff:ffff'}, {'reason': ''}):
-            bad = copy.deepcopy(self.ledger)
+            bad = copy.deepcopy(ledger)
             entry = next(row for row in bad['entries'] if row['id'] == 'e1-bank-deposit')
             entry['nativeRestrictions'][0].update(change)
             with self.subTest(change=change), self.assertRaises(ValueError):
