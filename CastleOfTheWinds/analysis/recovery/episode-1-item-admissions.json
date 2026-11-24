@@ -63,8 +63,9 @@
       "ledgerId": "e1-item-record-admission",
       "nativeEntry": "1080:070a ->10a8:01e0/1f96",
       "classification": "missing-public-item-operation",
-      "status": "focused-native-verified",
-      "finding": "Original scroll factory2/17 produces105/25, but CanUse/ordered dispatch refused it. Shared Teleport inner rule and two-phase continuation now accept properties without a record profile; source item survives until completion. Final whole-command state compares, not intermediate painter equality."
+      "status": "verified-on-clean-candidate",
+      "finding": "Original scroll factory2/17 produces105/25, but CanUse/ordered dispatch refused it. Shared Teleport inner rule and two-phase continuation now accept properties without a record profile; source item survives until completion. Final whole-command state compares, not intermediate painter equality.",
+      "canonicalVerifiedCommit": "9ccb1fef625d4da34f526c65aa3bd1d43e3a1f72"
     }
   ],
   "openSemanticFindings": [
@@ -98,6 +99,14 @@
       "nativeEntry": "1088:0b70 case19 ->1050:097a/0494",
       "status": "confirmed-unresolved",
       "finding": "Supports requires text0x36b; MoveCore also source area1. Native special text handling joins the generic message/connection/transition path. Current supplied-campaign reachability for another text/source has not been established."
+    },
+    {
+      "id": "merchant-close-relocated-zero-object-owner",
+      "path": "Runtime/OpeningGameSession.cs",
+      "ledgerId": "e1-town-merchant-dispatch",
+      "nativeEntry": "1088:0ab6 ->1000:1e96/1038:04a4",
+      "status": "confirmed-unresolved",
+      "finding": "After a relocation item leaves a merchant on an empty tile, native closes through map-table0/DS alias; managed direct world.MapObjects[index] assumes an actual object at current position and fails KeyNotFoundException. Native diagnostic: y38,x24,mapIndex0,phase2 ->phase1/shopffff,zero draws. Covers an ordinary follow-on command, not a new captured input admission."
     }
   ]
 }

@@ -36,8 +36,8 @@ budgets and the November23 cutoff have not been reset or extended.
 
 Owned terminal phase4/5/6 painting, functional high-score flow, Sort Pack and
 Examine target descriptions are integrated for their documented scopes. The latest
-clean isolated canonical source is 6baa93c4:712.831s/1800s, with
-managed251.601/native997.329 worker-seconds. Source/assemblies were unchanged
+clean isolated canonical source is 9ccb1fef:763.563s/1800s, with
+managed264.351/native1062.643 worker-seconds. Source/assemblies were unchanged
 and the isolated tree clean at both endpoints. The primary tree retains an
 unrelated untracked Ghidra exporter, left untouched. Typed Examine host/cancel passes its scoped comparisons; broader
 input ownership remains partial. No new campaign or browser-visual evidence is claimed. Exact source
@@ -65,7 +65,11 @@ including subtype0 no-op and wrapped DS:0 alias adds. Shared C2 stacking reuse
 is established by1050:17b0. Ordered176a/1822 payment borrowing and1834 full-purse transfer remain missing.
 Bank0534 now follows live alias-aware credit/read/clear order, with atomic deposit
 refusal and staged free notifications. It remains partial for adjacent-segment/native
-heap alias storage; its former general classification has not been restored. The full admission audit
+heap alias storage; its former general classification has not been restored. Original scroll2/17 now executes Teleport through ordered Use, including charged,
+level-up, selector and mixed-descriptor continuations. The confirmed next public
+flow defect is merchant close after relocation to a map-index0 tile: native0ab6
+closes through its zero-handle alias; managed lookup throws. Generic event19
+text/source restrictions are separately recorded. The full admission audit
 remains incomplete; there is no global zero-admission claim.
 
 The current acceptance board is analysis/recovery/episode-1-acceptance-v2-harness-repair.json;

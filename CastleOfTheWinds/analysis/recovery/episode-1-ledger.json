@@ -838,7 +838,7 @@
         "Native10a8:0000 explicit spell indices outside the shipped36-record table (other than FFFF automatic selection) require original DS alias storage; shared immediate104 rejects that unresolved operation atomically."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "7624e841d358a9b57f06c59c29e64ad1ef544b44",
+      "lastVerifiedCommit": "9ccb1fef625d4da34f526c65aa3bd1d43e3a1f72",
       "knownDivergences": [
         "This audit entry records stage C debt and does not promote any item-use branch to general.",
         "The native step driver maps a bag handle to the 1068:1522 list selection and supplies the temporary player+0x3f active-container pointer; the item-use differential regression confirms the Water path. This reconstructs harness selection context and does not change production item-use coverage.",
@@ -4412,7 +4412,7 @@
         "Scheduled player105 producer/expiry livequeue interaction and additional1000:1e96 phase0/unresolved merchant/window contexts; existing phase2 realmerchant-close/queuedreturn initialcommand is compared."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "0736e7a187595982cd0a9b03837561d31a4468c1",
+      "lastVerifiedCommit": "9ccb1fef625d4da34f526c65aa3bd1d43e3a1f72",
       "knownDivergences": [
         "Native 1090:27de case0 dispatches 10a8:01e0 with effect index0, which calls 1080:070a type0x64 using a 20-percent heal and minimum8. Four reserved health/animation strata match native full state, logical records, messages and RNG (792 ordered draws). Indices1 through0x23 remain guarded and unrecovered.",
         "Native 10a8:01e0 case0x0e calls 1080:070a type0x64 with a 40-percent heal and minimum16. Four reserved health/animation strata match native full state, logical records, messages and RNG (792 ordered draws). Other indices remain guarded and unrecovered.",
@@ -8339,7 +8339,8 @@
         "analysis/check_play_controls.cjs",
         "analysis/check_opening_http.py",
         "wwwroot/play.js",
-        "Program.cs"
+        "Program.cs",
+        "evidence/ghidra/episode-1-life-drain/1088_0ab6-FUN_1088_0ab6.asm"
       ],
       "owningTests": [
         "OpeningSessionSelfTest",
@@ -8363,7 +8364,8 @@
       "missingOperations": [
         "1030:23b0 allocation-pressure and wider transfer caller continuations remain partial; see e1-container-transfer. Native1058:1700 null-slot sale valuation is now compared directly and through whole1020:0ed0. Active-wallet deposit/transfer purse invariants remain separate.",
         "1018:0f06 unresolved container ancestry/window-table storage; broader oldphase2\u2192phase4 caller composition remains unintegrated (known logical destruction is recovered).",
-        "Development sale-view adapter: native1020:1890\u201318d4 source selection precedes191c\u21921058:0bb0. General inventory-changing due-callback contexts need a pre-time selection seam; current post-response-count adapter is not proof for those contexts. Active phase2 is a caller-envelope qualification, not a scheduler-pause guarantee; all DS remains strict, with no selection/load mask."
+        "Development sale-view adapter: native1020:1890\u201318d4 source selection precedes191c\u21921058:0bb0. General inventory-changing due-callback contexts need a pre-time selection seam; current post-response-count adapter is not proof for those contexts. Active phase2 is a caller-envelope qualification, not a scheduler-pause guarantee; all DS remains strict, with no selection/load mask.",
+        "1088:0ab6/1000:1e96 merchant close after item relocation onto a tile whose map index is0: native resolves map-table slot0/zero-handle DS alias and successfully closes; OpeningGameSession.CloseMerchant indexes world.MapObjects[0] and throws KeyNotFoundException. Reproduced after original scroll2/17 from real shop0 at position(y38,x24), phase2; native close reaches phase1/shopffff with zero RNG draws. Also applies to existing Phase Door relocation semantics. Recover shared object-owner alias restoration and close/queued return before claiming the complete shop-use-close flow."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "bdf0c0b88682f7620059ef7ab69d312ae2c93c8d",
