@@ -12,7 +12,7 @@ internal static class DungeonLevelResumeBuilder
         WorldEffectQueue.RequireSupported(data, items, image);
         if (WorldEffectQueue.RequiresPhaseDoor(data, items, image) && phaseDoor is null)
             throw new NotSupportedException("World-effect Phase Door requires an active level handler."); // recovery-guard: e1-world-expiry
-        var resume = Begin(image, data, items, objects, handles, savedClock);
+        var resume = Begin(image, data, items, objects, handles, savedClock, messages.Add);
         if (resume.EffectTicks != 0)
         {
             void RevealObjects() => ObjectDetectionRules.Reveal(data.AsSpan(0xce2, ItemStore.Word(data, 0x480) * 64 * 3),
@@ -24,7 +24,7 @@ internal static class DungeonLevelResumeBuilder
         resume.Complete();
     }
     internal static (ushort EffectTicks, Action Complete) Begin(NeImage image, byte[] data, ItemStore items,
-        IDictionary<byte, byte[]> objects, IDictionary<byte, ushort> handles, uint savedClock)
+        IDictionary<byte, byte[]> objects, IDictionary<byte, ushort> handles, uint savedClock, Action<string>? message = null)
     {
         if (data.Length != 65536) throw new ArgumentException("Expected original data segment.", nameof(data));
         ushort level = ItemStore.Word(data, 0x96);
@@ -38,7 +38,7 @@ internal static class DungeonLevelResumeBuilder
         if (plan.SpawnAttempts != 0)
         {
             uint random = ItemStore.Read32(data, 0x4eb2);
-            DungeonCreaturePopulationBuilder.Populate(image, data, items, objects, handles, ref random, plan.SpawnAttempts);
+            DungeonCreaturePopulationBuilder.Populate(image, data, items, objects, handles, ref random, plan.SpawnAttempts, message);
         }
         void Complete()
         {

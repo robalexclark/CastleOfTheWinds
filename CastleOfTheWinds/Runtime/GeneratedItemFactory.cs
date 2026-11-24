@@ -8,18 +8,32 @@ internal sealed class GeneratedItemFactory
     readonly ItemStore items;
     readonly byte[] data, definitions;
     readonly ushort[] thresholds;
-    public GeneratedItemFactory(ItemStore items, NeImage image, byte[] data)
+    readonly NeImage image;
+    readonly Action<string>? message;
+    public GeneratedItemFactory(ItemStore items, NeImage image, byte[] data, Action<string>? message = null)
     {
-        this.items = items; this.data = data;
+        this.items = items; this.data = data; this.image = image; this.message = message;
         definitions = ItemDataRecovery.ReadBuilderSegment(image); thresholds = ItemDataRecovery.ReadCategoryThresholds(image);
     }
-    // Episode I1068:07c2; contextual mode restrictions remain integration debt, not native input validation.
+    // Native1068:07c2; publish a complete recursive construction or restore its whole checkpoint.
     public ushort Create(ShopItemRequest request, ref uint random)
     {
-        bool recoveredModeBranches = request.Kind is >= 1 and <= 14 or >= 17 and <= 20;
-        bool shopSevenStock = request.Mode == 2 && request.Kind is 15 or 16;
-        if (request.Mode is not (0 or 32 or 162) && !recoveredModeBranches && !shopSevenStock || request.Kind > 20)
-            throw new NotSupportedException("Only recovered dungeon item creation is connected."); // recovery-guard: e1-item-factory-dispatch
+        var checkpoint = items.Checkpoint(); byte[] savedData = data.ToArray();
+        var observer = items.FreeObserver; List<Action> notifications = [];
+        uint staged = random; ushort result;
+        if (observer is not null) items.FreeObserver = handle => notifications.Add(() => observer(handle));
+        try { result = CreateCore(request, ref staged, text => notifications.Add(() => message?.Invoke(text))); }
+        catch
+        {
+            items.Restore(checkpoint); savedData.CopyTo(data, 0); throw;
+        }
+        finally { items.FreeObserver = observer; }
+        random = staged;
+        foreach (var notify in notifications) notify();
+        return result;
+    }
+    ushort CreateCore(ShopItemRequest request, ref uint random, Action<string> notice)
+    {
         var selected = ItemFactorySelectionRules.Select(request.Kind, request.Subtype, request.Level, thresholds, ref random);
         request = request with { Kind = selected.Kind, Subtype = selected.Subtype };
         byte[] record = request.Kind switch
@@ -38,8 +52,18 @@ internal sealed class GeneratedItemFactory
         };
         ushort handle = items.Allocate(record);
         if (request.Kind is 15 or 16)
-            ContainerContentRules.Populate(request.Mode, request.Level, record, definitions, ref random, Create,
-                (child, slot, check) => slot == ushort.MaxValue ? items.Append(handle, child, check) : items.Insert(handle, slot, child, check), items.FreeInventory);
+            ContainerContentRules.Populate(request.Mode, request.Level, record, definitions, ref random,
+                (ShopItemRequest child, ref uint state) => CreateCore(child, ref state, notice),
+                (child, slot, check) =>
+                {
+                    void Warn(ushort id)
+                    {
+                        string text = OriginalTextRecovery.Read(image, id);
+                        if (id is 0x2bd or 0x2be) text += TableItemNameRecovery.ReadBaseName(image, items.Record(handle), data);
+                        notice(text);
+                    }
+                    return slot == ushort.MaxValue ? items.Append(handle, child, check, Warn) : items.Insert(handle, slot, child, check, Warn);
+                }, items.FreeInventory);
         return handle;
     }
 }

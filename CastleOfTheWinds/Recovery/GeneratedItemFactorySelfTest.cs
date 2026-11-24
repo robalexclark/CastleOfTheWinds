@@ -54,6 +54,29 @@ public static class GeneratedItemFactorySelfTest
         }
         if (cases != 4105 || records != 6264 || mode162Cases != 4 || mode6Cases != 1)
             throw new InvalidDataException("Complete generated-item fixture cases missing.");
+        CheckAtomicRefusal(image);
         Console.WriteLine("PASS bounded recorded recursive dungeon item factory: 4,096 native random/recursive calls, four fixed-room parchment calls, two level17 mode162 container calls, two charged-item subtype retries and one level20 Hrungnir mode6 item, with exact live records, nested contents, insertion/disposal, totals, parent links and final RNG.");
     }
+    static void CheckAtomicRefusal(NeImage image)
+    {
+        foreach (var request in new ShopItemRequest[] { new(160, 1, 15, 0), new(5, 65535, 0, 1) })
+        {
+            var data = new byte[65536]; image.Data(image.Segments[31]).CopyTo(data, 0);
+            StartingSpellRecovery.ReadTable(image).CopyTo(data, 0x63a);
+            for (int i = 0; i < 32; i++) data[0x63a + i * 12 + 4] = 0xfe;
+            byte[] retained = new byte[22]; retained[0] = 17; retained[10] = 0x10;
+            var world = new RecoveredOpeningGame(new(data, 0, new Dictionary<ushort, byte[]> { [0x6000] = retained }, []), 1, 1, new Dictionary<byte, byte[]>());
+            var items = new ItemStore(world, image, 0x6002); List<string> published = [];
+            Action<ushort> observer = handle => published.Add($"free:{handle}"); items.FreeObserver = observer;
+            var factory = new GeneratedItemFactory(items, image, data, published.Add);
+            string before = items.StateSha256(); ushort next = items.NextHandle; uint random = 0; bool refused = false;
+            try { factory.Create(request, ref random); }
+            catch (ArgumentException error) when (request.Kind == 15 && error.Message.Contains("No eligible spell", StringComparison.Ordinal)) { refused = true; }
+            catch (NotSupportedException error) when (request.Kind == 0 && error.Message.StartsWith("Native1070:", StringComparison.Ordinal)) { refused = true; }
+            if (!refused || random != 0 || items.NextHandle != next || items.StateSha256() != before || published.Count != 0 ||
+                !ReferenceEquals(items.Record(0x6000), retained) || !ReferenceEquals(items.FreeObserver, observer))
+                throw new InvalidDataException("Factory refusal must restore DS, prior record identities/order, allocator, RNG and deferred notifications.");
+        }
+    }
+
 }

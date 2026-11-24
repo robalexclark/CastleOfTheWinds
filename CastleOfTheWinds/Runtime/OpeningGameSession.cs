@@ -842,7 +842,7 @@ public sealed partial class OpeningGameSession
     void EnterMerchant(byte[] mapObject, ushort shop)
     {
         uint random = ItemStore.Read32(Data, 0x4eb2);
-        var generatedFactory = shop is 1 or 5 or 6 or 7 ? new GeneratedItemFactory(items, image, world.Player.Data) : null;
+        var generatedFactory = shop is 1 or 5 or 6 or 7 ? new GeneratedItemFactory(items, image, world.Player.Data, levels.AppendMessage) : null;
         ushort Create(ShopItemRequest request)
         {
             if (generatedFactory is not null) return generatedFactory.Create(request, ref random);

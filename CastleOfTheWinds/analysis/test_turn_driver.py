@@ -416,6 +416,65 @@ class TurnDriverTest(unittest.TestCase):
         self.assertGreaterEqual(max(counts),5,'Cover combined distributed and special enchantments')
         self.assertGreater(len(special),8,'Cover varied enchantment callbacks, not just final RNG')
 
+    def test_container_factory_header_modes_and_filter_boundaries(self):
+        modes=tuple(range(16))+tuple(range(64,80))+(16,128,256,32768)
+        for kind,count in ((15,6),(16,14)):
+            for mode in modes:
+                for subtype in range(count):
+                    for depth in (0,25,65535):
+                        rejected=mode&4 and subtype<10 or mode&1 and subtype in (10,11)
+                        if kind==16 and mode&4 and rejected and depth<(16 if mode&1 else 10):continue
+                        with self.subTest(kind=kind,mode=mode,subtype=subtype,depth=depth):
+                            self.compare(dict(operation='item-factory',state=self.traces[0]['before'],
+                                              input=dict(kind=kind,subtype=subtype,mode=mode,depth=depth)))
+        for mode in (4,5,6,68,69):
+            for subtype in (0,9,10,11,12,13):
+                for depth in (0,9,10,13,15,16,24,25):
+                    rejected=mode&4 and subtype<10 or mode&1 and subtype in (10,11)
+                    if rejected and depth<(16 if mode&1 else 10):continue
+                    self.compare(dict(operation='item-factory',state=self.traces[0]['before'],
+                                      input=dict(kind=16,subtype=subtype,mode=mode,depth=depth)))
+        for kind,subtype in ((15,0),(16,13)):
+            native,_=self.compare(dict(operation='item-factory',state=self.traces[0]['before'],
+                                      input=dict(kind=kind,subtype=subtype,mode=65535,depth=0)))
+            if kind==16:
+                record=bytes.fromhex(native['state']['records'][str(native['result'])])
+                self.assertEqual(len(record),65)
+                self.assertEqual([struct.unpack_from('<H',record,43+i*5)[0] for i in range(4)],[0]*4)
+
+    def test_recursive_container_factory_modes_messages_and_disposal(self):
+        saw_notice=False
+        profiles=((32,(1,25)),(33,(1,25)),(34,(1,25)),(36,(25,)),(40,(25,)),(48,(1,25)),
+                  (96,(1,25)),(160,(1,25)),(162,(1,25)),(164,(25,)),(168,(25,)),(176,(1,25)))
+        for seed in (0,1,7,65535,0x12345678,0xffffffff):
+            for silent in (0,128):
+                for kind,words in ((15,(1,4,5)),(16,(1,3,10,11,12,13))):
+                    for subtype in words:
+                        for mode,depths in profiles:
+                            for depth in depths:
+                                with self.subTest(seed=seed,silent=silent,kind=kind,subtype=subtype,mode=mode,depth=depth):
+                                    state=dict(self.traces[0]['before']);data=bytearray.fromhex(state['data'])
+                                    struct.pack_into('<I',data,0x4eb2,seed);data[0x4eb7]=(data[0x4eb7]&127)|silent
+                                    state['data']=data.hex()
+                                    native,_=self.compare(dict(operation='item-factory',state=state,
+                                                              input=dict(kind=kind,subtype=subtype,mode=mode,depth=depth)))
+                                    saw_notice|=bool(native['messages'])
+        self.assertTrue(saw_notice,'Expanded constructors must exercise native insertion/nesting notices')
+
+    def test_random_category_factory_binds_recovered_callees(self):
+        for seed in (0,1,7,31,255,65535,0x12345678,0xffffffff):
+            for mode in (0,1,2,4,8,16,32,34,36,40,64,65,128,160,162,164,168,176):
+                with self.subTest(seed=seed,mode=mode):
+                    state=dict(self.traces[0]['before']);data=bytearray.fromhex(state['data'])
+                    struct.pack_into('<I',data,0x4eb2,seed);state['data']=data.hex()
+                    self.compare(dict(operation='item-factory',state=state,input=dict(kind=0,subtype=65535,mode=mode,depth=25)))
+        for depth in (0,3,4,7,8):
+            for mode in (0,1,2,64,65):
+                for seed in (0,1,7,65535,0x12345678,0xffffffff):
+                    state=dict(self.traces[0]['before']);data=bytearray.fromhex(state['data'])
+                    struct.pack_into('<I',data,0x4eb2,seed);state['data']=data.hex()
+                    self.compare(dict(operation='item-factory',state=state,input=dict(kind=0,subtype=65535,mode=mode,depth=depth)))
+
     def test_currency_factory_native_mode_aliases_and_depth_cap(self):
         for mode in tuple(range(16))+(32,64,128,162,256,32768,65535):
             for subtype in range(5):

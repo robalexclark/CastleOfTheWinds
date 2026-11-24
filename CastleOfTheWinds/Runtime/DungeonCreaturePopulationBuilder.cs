@@ -8,7 +8,7 @@ internal static class DungeonCreaturePopulationBuilder
     // Episode I 1050:1dbc and1098:133a/12a6, using recovered random-item and coin-loot creation paths.
     // shortcut: loot variants other than0/1/6..10 reject; recover before widening population.
     public static void Populate(NeImage image, byte[] data, ItemStore items, IDictionary<byte, byte[]> objects,
-        IDictionary<byte, ushort> objectHandles, ref uint random, ushort? spawnAttempts = null)
+        IDictionary<byte, ushort> objectHandles, ref uint random, ushort? spawnAttempts = null, Action<string>? message = null)
     {
         if (data.Length != 65536) throw new ArgumentException("Expected original data segment.", nameof(data));
         ushort level = ItemStore.Word(data, 0x96);
@@ -17,7 +17,7 @@ internal static class DungeonCreaturePopulationBuilder
         if (width is < 1 or > 64 || height is < 1 or > 64) throw new ArgumentException("Invalid dungeon map dimensions.");
         ushort depth = ItemStore.Word(data, 0x3d88 + level * 36);
         var templates = EntityDataRecovery.ReadTemplates(image); byte[] definitions = EntityDataRecovery.ReadSelectionSegment(image), itemDefinitions = ItemDataRecovery.ReadBuilderSegment(image), graphics = image.Data(image.Segments[20]);
-        var itemFactory = new GeneratedItemFactory(items, image, data);
+        var itemFactory = new GeneratedItemFactory(items, image, data, message);
         byte[] directions = image.Data(image.Segments[18]).AsSpan(0x627, 49).ToArray();
         var player = new MapPosition(data[0x4d1d], data[0x4d1c]);
         bool Visible(MapPosition point) => VisibilityRules.HasLineOfSight(point, player,

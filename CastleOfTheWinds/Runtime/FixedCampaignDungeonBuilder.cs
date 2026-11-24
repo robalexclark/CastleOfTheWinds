@@ -6,7 +6,7 @@ namespace CastleOfTheWinds.Runtime;
 internal static class FixedCampaignDungeonBuilder
 {
     public static (RecoveredOpeningGame World, IReadOnlyDictionary<byte, ushort> Handles) Create(
-        NeImage image, RecoveredOpeningGame current, ItemStore items)
+        NeImage image, RecoveredOpeningGame current, ItemStore items, Action<string>? message = null)
     {
         byte[] data = current.Player.Data; ushort level = ItemStore.Word(data, 0x96);
         var recovered = FixedCampaignDungeonRecovery.Read(image, level);
@@ -35,7 +35,7 @@ internal static class FixedCampaignDungeonBuilder
         if (recovered.CreatureDescriptors.Length != 0)
         {
             var templates = EntityDataRecovery.ReadTemplates(image); byte[] definitions = ItemDataRecovery.ReadBuilderSegment(image);
-            var factory = new GeneratedItemFactory(items, image, data);
+            var factory = new GeneratedItemFactory(items, image, data, message);
             byte[] directions = image.Data(image.Segments[18]).AsSpan(0x627, 49).ToArray();
             for (int offset = 0; offset < recovered.CreatureDescriptors.Length; offset += 4)
             {

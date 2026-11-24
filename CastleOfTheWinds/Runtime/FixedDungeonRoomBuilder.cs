@@ -8,13 +8,13 @@ internal static class FixedDungeonRoomBuilder
     // Native1050:224c descriptors are recovered for levels6,10,13,15,17 and20.
     public static void Populate(NeImage image, byte[] data, ItemStore items, IDictionary<byte, byte[]> objects,
         IDictionary<byte, ushort> handles, byte[] descriptor, (MapPosition Origin, short Width, short Height) room,
-        Func<(byte Index, byte[] Record)> allocate, ref uint random)
+        Func<(byte Index, byte[] Record)> allocate, ref uint random, Action<string>? message = null)
     {
         ushort level = ItemStore.Word(data, 0x96);
         if (level is not (6 or 10 or 13 or 15 or 17 or 20) || descriptor.Length != 27) throw new NotSupportedException("This fixed-room descriptor is not recovered."); // recovery-guard: e1-level-cache-transition
         uint state = random;
         ushort depth = ItemStore.Word(data, 0x3d88 + level * 36);
-        var factory = new GeneratedItemFactory(items, image, data);
+        var factory = new GeneratedItemFactory(items, image, data, message);
         ushort firstFloorItem = 0;
         if (descriptor[2] != 0 && descriptor[4] != 255)
             firstFloorItem = AddItem(ItemStore.Word(descriptor, 10), descriptor[2], descriptor[3], descriptor[4], descriptor[5]);

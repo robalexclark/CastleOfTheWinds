@@ -7696,7 +7696,7 @@
       "sourceBindings": {
         "Runtime/SpecialRoomBuilder.cs": "e334673c39a7fafa7f4a8b536c7f09be3dd2f5ea2eed4392acffba4acb7281b5",
         "Runtime/DungeonTerrainBuilder.cs": "ed0b4303981e1432930abdad13be35cc2c83f0b6237268719b11c9b9937e3930",
-        "Runtime/FixedDungeonRoomBuilder.cs": "905ff2a48cb572debeff6730ec4954b93a5266652db4b06fac82c5f23a215c7c",
+        "Runtime/FixedDungeonRoomBuilder.cs": "3c56c96e84d9f53d541668be42f490b3b61270be37e18b3ba29def023d19a840",
         "Game/SpecialRoomRules.cs": "a281426530a77ccb911a2420f94d76a95e5174c3f47f77694cbff852c9606a4e",
         "Recovery/SpecialRoomRecovery.cs": "f5cee2ed90afb72d74bd6fce93ee721af797654a84c2753263ee5b3eb32a1124"
       },
@@ -8814,7 +8814,9 @@
         "evidence/ghidra/episode-1-item-factory/1070_1804-FUN_1070_1804.asm",
         "evidence/ghidra/episode-1-item-factory/1070_068a-FUN_1070_068a.asm",
         "evidence/ghidra/episode-1-item-factory/1070_1fda-FUN_1070_1fda.asm",
-        "evidence/ghidra/episode-1-item-factory/1070_20d8-FUN_1070_20d8.asm"
+        "evidence/ghidra/episode-1-item-factory/1070_20d8-FUN_1070_20d8.asm",
+        "evidence/ghidra/episode-1-item-factory/1070_0470-FUN_1070_0470.asm",
+        "evidence/ghidra/episode-1-item-factory/1070_0a58-FUN_1070_0a58.asm"
       ],
       "owningTests": [
         "GeneratedItemFactorySelfTest",
@@ -8830,7 +8832,7 @@
         "ChargedItemUseSelfTest"
       ],
       "missingOperations": [
-        "1068:07c2 mode/operand dispatch outside successful non-container constructors1..14/17..20, including kind0 caller-mode binding and remaining15/16 restrictions; native allocation/lock/growth failures and independent held-out validation remain unresolved.",
+        "1068:07c2 native allocation/lock/growth failure continuations and independent held-out validation remain unresolved; successful original20-kind dispatch, recursive mode/content and category staging semantics are recovered.",
         "1068:0000/00a8 allocation failure and downstream record-growth/insertion failure continuations beyond the current successful logical allocation model."
       ],
       "owner": "codex",
@@ -8853,7 +8855,9 @@
         "2026-11-24: recover07ea/0eda full-word switch defaults, safe narrowing and plain/forced subtype timing;0900 once-only overrides plus low-subtype retry;1804 repeated plain reset plus0c zero rejection;068a once-only force5/plain1 precedence then bit2 retry5. Explicit original forced loops refuse atomically, not by a retry/seed cap.10409 whole07c2 development vectors pass176.051s; nine atomic-loop and three retained-boundary checks pass. Bounds stay outside safely overwritten table domains;10/11 now recover defined defaults instead of refusing them. No independent held-out, host-failure or generality claim.",
         "2026-11-24: whole1fda/20d8 mode integration matches1525 native development vectors in21.186s, including mode40 random selection, ten-slot selector, depth cap6, fixed denominations3/4, wrapped ushort scale and minimum quantity1. Signed division is equivalent to current unsigned arithmetic for original1..4 bounds because product<=78,642,000. Only parent kind18 gate changes; no new wallet/deposit/transfer support. Eleven registered groups1.158s; Release0 warnings/errors. Containers15/16, kind0 mode binding, native host failures and independent held-out validation remain partial.",
         "Clean isolated294d8c24 canonical all passes901.712s/1800s (973.246s total), managed632.609/native1036.270 worker-seconds. All phases exit0, including non-container mode/default/retry matrices, original EpisodeII shared-helper regressions, public ending/save/chapter/temple and clean distribution. Source/assemblies unchanged; isolated tree clean at both endpoints. No original frozen12 replay, fixture, new mask, campaign attempt or general-status promotion.",
-        "Read-only next-operation review: native16 adds mask4 rejection of subtype<10 before plain1 rejection of10/11; thresholds10/11/12/13 are10/13/16/25. If a reroll is required, mask4 has no accepted choice below depth10 (below16 with plain); explicit accepted subtypes can return at lower depth.15 has no such filter. Kind16/subtype13 population table is0/0/0, so four typed slots remain null under every mode; this proves constructor output, not permission to relax active-wallet/deposit/transfer guards. Kind0 mode binding requires staged category/child RNG plus whole ItemStore and affected DS rollback on deeper refusal. Static findings only; expanded recursive parity remains unverified."
+        "Read-only next-operation review: native16 adds mask4 rejection of subtype<10 before plain1 rejection of10/11; thresholds10/11/12/13 are10/13/16/25. If a reroll is required, mask4 has no accepted choice below depth10 (below16 with plain); explicit accepted subtypes can return at lower depth.15 has no such filter. Kind16/subtype13 population table is0/0/0, so four typed slots remain null under every mode; this proves constructor output, not permission to relax active-wallet/deposit/transfer guards. Kind0 mode binding requires staged category/child RNG plus whole ItemStore and affected DS rollback on deeper refusal. Static findings only; expanded recursive parity remains unverified.",
+        "2026-11-24: successful15/16 mode/content and kind0 binding now have whole-native parity across4628 development vectors in53.354s. Table-derived16 rejection reachability preserves accepted explicit low-depth inputs. Public construction stages RNG and checkpoints DS/store once, recurses privately and buffers notices/frees until success. Tests prove all-FE second-child and category-before-refusal rollback, including original record identity/order and nextHandle; no notifications escape. Post-commit callback exceptions are outside this atomic-refusal contract. No new masks, fixture or original frozen12 replay.",
+        "Native capacity/nesting/fixed-slot messages are no longer dropped: fresh parent names use read-only base naming, semantic notices publish through all six production factory sites and builder/spawn/resume/merchant chains. Silent flags unchanged. Native matrix observes and compares notices in silent/non-silent inputs; it does not assert that each notice family was independently isolated. Eight registered groups1.793s and Release0 warnings/errors. Native host failures and independent held-out validation remain missing, so entry/cases are not promoted to general."
       ],
       "dispatchCases": [
         {
@@ -9003,7 +9007,7 @@
           "status": "captured-only",
           "implementation": "ContainerFactoryRules.CreateEmpty / ContainerContentRules.Populate",
           "missingOperations": [
-            "1070:0470 general mode/content binding,0525 LocalRealloc failure and continued content path, plus1068:00a8/LocalLock host failures and0162/0066 insertion/disposal continuations; preserve native null-child continue versus failed-insert stop."
+            "1070:0470 native1068:00a8 initial allocation, LocalLock/Unlock, LocalRealloc and0162/0066 environmental failure continuations, plus independent held-out validation; successful recursive mode/filter/content behavior is recovered."
           ]
         },
         {
@@ -9013,7 +9017,7 @@
           "status": "captured-only",
           "implementation": "ContainerFactoryRules.CreateEmpty / ContainerContentRules.Populate",
           "missingOperations": [
-            "1070:0a58 mask4/plain subtype rejection and depth-liveness classification, general recursive mode/content binding,0baa purse LocalRealloc failure,1068:00a8/LocalLock and0162/0066 append/disposal failures. Null denomination-slot factory output does not establish wallet/transfer caller safety."
+            "1070:0a58 native1068:00a8 initial allocation, LocalLock/Unlock, LocalRealloc and0162/0066 environmental failure continuations, plus independent held-out validation; successful recursive mode/filter/content behavior is recovered."
           ]
         },
         {
@@ -9059,11 +9063,11 @@
       ],
       "reviewScope": "Fourteen source-bound factory/selection/content files, original20 dispatch slots and current native constructor/refusal branches. Not all callee modes, heap failures or the complete Episode I semantic audit.",
       "sourceBindings": {
-        "Runtime/GeneratedItemFactory.cs": "19af9a942cb30228d4b83ab5361215246fa568227a24eef15f1f6a3e8d93c377",
+        "Runtime/GeneratedItemFactory.cs": "ca9b8eb6a5f8ecaaf97997ba2fcd3b680c66d94c976ff9ef47a1180aecd0e95d",
         "Game/ChargedItemFactoryRules.cs": "59e4b3378a460093cd5d9058c2737aca03190a21ea6161c6984a8305d52aaa69",
         "Game/ConsumableItemFactoryRules.cs": "83333578cd1e2ad78b871fb6c97a6e99394957e0fdc5d21493d99fd50e72a2c3",
         "Game/EffectItemFactoryRules.cs": "923170ebd02412e541630d70904460415c1a2ce11c06b01e845072d2fa599d15",
-        "Game/ContainerFactoryRules.cs": "f69cc4430aa869199ceb731ff47f1a2a0237929d0ab7eabbd09dc04589fbf5b5",
+        "Game/ContainerFactoryRules.cs": "96c3e0a85497ffab91f68bcc8cf03aa7c848ae8be8528101c66bff1022504e5d",
         "Game/PlainItemFactoryRules.cs": "25fa1a368c64777fd7df52b3038ee00ae501a840e13457888a719f4701b1727d",
         "Game/WeaponFactoryRules.cs": "6c79680654b0be3b86d0a1d15655fa93f2e00e6944328983d2c40bd1ebbde827",
         "Game/ItemFactorySelectionRules.cs": "f09cd325f1126ee07b26627225ec852d5089836e29535e80dd74289635003f8d",
@@ -9152,8 +9156,8 @@
       ],
       "sourceBindings": {
         "Game/FountainDrinkRules.cs": "4d6ec8cc3eab61c72862796f51e9ca92fc1e548560d024e18e40db576d573ce9",
-        "Runtime/LevelWorld.cs": "fc12ecec3db85dc0a1a92d44c792160d6307f6169620be2bb606ac58ab16c86b",
-        "Runtime/OpeningGameSession.cs": "e251606e99136234d6609e54581cacd35990c19d9f3e4717055b8f9c5050ab04"
+        "Runtime/LevelWorld.cs": "97495dd785c29425b4b29b94cbde28c68732ee54f65d75a4cfbfba18f4a99c61",
+        "Runtime/OpeningGameSession.cs": "de5d32659e72d5ac5f500f312b5b2867193ae32cfefe2fe4a76cfba390b7e7c7"
       },
       "tableCases": [
         {

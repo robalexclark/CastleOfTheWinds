@@ -61,6 +61,7 @@ internal sealed partial class LevelWorld
     internal void ClearMessages() => combatMessages.Clear();
     internal void PrependMessage(string message) => combatMessages.Insert(0, message);
     internal void AppendMessage(ushort textId) => combatMessages.Add(OriginalTextRecovery.Read(image, textId));
+    internal void AppendMessage(string message) => combatMessages.Add(message);
     internal bool HasSpellChoice => experience is not null;
     internal bool? ResumedSchedulerResult => resumedSchedulerResult;
     internal ushort PendingSpellLevel => experience?.Level ?? 0;
@@ -295,7 +296,7 @@ internal sealed partial class LevelWorld
     {
         var objects = World.MapObjects.ToDictionary(pair => pair.Key, pair => pair.Value);
         uint random = ItemStore.Read32(Data, 0x4eb2);
-        DungeonCreaturePopulationBuilder.Populate(image, Data, items, objects, handles, ref random, 1);
+        DungeonCreaturePopulationBuilder.Populate(image, Data, items, objects, handles, ref random, 1, AppendMessage);
         World = World with { MapObjects = objects };
     }
     internal void PlaceStairCompanion(ushort actor, MapPosition point)
@@ -480,7 +481,7 @@ internal sealed partial class LevelWorld
     ushort CreateCreature(byte[] template, ushort group, ushort depth, ref uint random)
     {
         byte[] itemDefinitions = ItemDataRecovery.ReadBuilderSegment(image);
-        var itemFactory = new GeneratedItemFactory(items, image, Data);
+        var itemFactory = new GeneratedItemFactory(items, image, Data, AppendMessage);
         ushort actor = EntityCreationRules.Create(template, group, depth, Word(0x4c60), Word(0xa8),
             ItemStore.Read32(Data, 0x3cfa), itemDefinitions, ref random, items.Allocate, items.CreateContainer,
             (container, child) => items.Append(container, child, false), items.Free, itemFactory.Create,
@@ -2789,12 +2790,12 @@ internal sealed partial class LevelWorld
                 case LevelTransitionCall.Construct:
                     if (IsProcedural(level))
                     {
-                        var dungeon = DungeonLevelBuilder.Create(image, World, items, readLocalClock, startupTimeZone);
+                        var dungeon = DungeonLevelBuilder.Create(image, World, items, readLocalClock, startupTimeZone, AppendMessage);
                         World = dungeon.World; handles = dungeon.Handles.ToDictionary(pair => pair.Key, pair => pair.Value); break;
                     }
                     if (level <= 1 || IsFixedCampaignDungeon(level) || IsBurnedTown(level))
                     {
-                        var dungeon = FixedCampaignDungeonBuilder.Create(image, World, items);
+                        var dungeon = FixedCampaignDungeonBuilder.Create(image, World, items, AppendMessage);
                         World = dungeon.World; handles = dungeon.Handles.ToDictionary(pair => pair.Key, pair => pair.Value); break;
                     }
                     if (level == 2)
@@ -2845,7 +2846,7 @@ internal sealed partial class LevelWorld
                     if (IsProcedural(level))
                     {
                         var resumed = World.MapObjects.ToDictionary(pair => pair.Key, pair => pair.Value);
-                        var resume = DungeonLevelResumeBuilder.Begin(image, Data, items, resumed, handles, request.Value);
+                        var resume = DungeonLevelResumeBuilder.Begin(image, Data, items, resumed, handles, request.Value, AppendMessage);
                         World = World with { MapObjects = resumed };
                         BeginCachedEntry(resume.EffectTicks, resume.Complete, canPauseEntry);
                     }

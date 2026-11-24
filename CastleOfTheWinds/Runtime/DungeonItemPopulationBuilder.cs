@@ -7,7 +7,7 @@ internal static class DungeonItemPopulationBuilder
 {
     // Episode I 1050:1b90; successful logical allocation, preserving partial placement on early return.
     public static void Populate(NeImage image, byte[] data, ItemStore items, IDictionary<byte, byte[]> objects,
-        IDictionary<byte, ushort> objectHandles, ref uint random)
+        IDictionary<byte, ushort> objectHandles, ref uint random, Action<string>? message = null)
     {
         if (data.Length != 65536) throw new ArgumentException("Expected original data segment.", nameof(data));
         ushort level = ItemStore.Word(data, 0x96);
@@ -17,7 +17,7 @@ internal static class DungeonItemPopulationBuilder
         foreach (var pair in objects)
             if (pair.Key == 0 || pair.Value.Length != 8 || !objectHandles.TryGetValue(pair.Key, out var handle) || handle == 0 || ItemStore.Word(data, 0x4960 + pair.Key * 2) != handle)
                 throw new ArgumentException("Expected resolved dungeon object records and handles.");
-        var factory = new GeneratedItemFactory(items, image, data);
+        var factory = new GeneratedItemFactory(items, image, data, message);
         ushort depth = ItemStore.Word(data, 0x3d88 + level * 36);
         var counts = DungeonItemPopulationRules.Counts(level, depth, ItemStore.Word(data, 0x4c60));
         var player = new MapPosition(data[0x4d1d], data[0x4d1c]);

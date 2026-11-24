@@ -22,6 +22,13 @@ public static class ContainerFactorySelfTest
         }
         if (Convert.ToHexStringLower(hash.GetHashAndReset()) != "089e7be3a4fccd8c923d6f7e39471cd7b77ff1469f13ce68d0099904e4d435c5")
             throw new InvalidDataException("Container header records/RNG differ from original factory execution.");
+        foreach (var request in new ShopItemRequest[] { new(4, 0, 16, 9), new(68, 0, 16, 9), new(5, 10, 16, 15), new(5, 11, 16, 15) })
+        {
+            uint random = 0x12345678; bool refused = false;
+            try { ContainerFactoryRules.CreateEmpty(request, definitions, ref random); }
+            catch (NotSupportedException error) when (error.Message.StartsWith("Native1070:0a9d", StringComparison.Ordinal)) { refused = true; }
+            if (!refused || random != 0x12345678) throw new InvalidDataException("The original unreachable container filter must refuse without RNG mutation.");
+        }
         Console.WriteLine("PASS episode-one container headers: 8,192 native complete records, subtype selection, fixed slots, capacity, flags, prices and RNG cases.");
     }
 }
