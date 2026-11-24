@@ -76,7 +76,8 @@
       "owningTests": [
         "analysis/test_turn_driver.py:test_wallet_value_null_slots_follow_native_ds_alias_and_dword_wrap",
         "BankDepositSelfTest"
-      ]
+      ],
+      "readVerifiedCommit": "ee5ec192a5a78dcf29d0488eddb979f62e2f4794"
     }
   ]
 }
