@@ -4,7 +4,7 @@ The faithful browser port remains incomplete. Episode I is first; Episode II
 implementation follows its completion. Ledger counts describe operations, not
 percentage completion of the game.
 
-Episode I: **162/206 general**, 31 captured-only, 13 stub; effect dispatch is
+Episode I: **161/206 general**, 32 captured-only, 13 stub; effect dispatch is
 **150/166 general**. Episode II has six initial entries, none general; this is
 not a complete inventory. The generated ledger summary is authoritative for counts.
 
@@ -36,8 +36,8 @@ budgets and the November23 cutoff have not been reset or extended.
 
 Owned terminal phase4/5/6 painting, functional high-score flow, Sort Pack and
 Examine target descriptions are integrated for their documented scopes. The latest
-clean isolated canonical source is ee5ec192:730.363s/1800s, with
-managed288.867/native989.597 worker-seconds. Source/assemblies were unchanged
+clean isolated canonical source is dcfe76d6:818.136s/1800s, with
+managed308.304/native1048.825 worker-seconds. Source/assemblies were unchanged
 and the isolated tree clean at both endpoints. The primary tree retains an
 unrelated untracked Ghidra exporter, left untouched. Typed Examine host/cancel passes its scoped comparisons; broader
 input ownership remains partial. No new campaign or browser-visual evidence is claimed. Exact source
@@ -60,10 +60,11 @@ native switch defaults and per-routine retry order. Allocation failures and
 independent held-out validation remain unresolved. Container15/16 recursive mode/content
 binding, kind0 category selection and atomic state/RNG rollback are connected.
 Their parent remains partial for allocator failure behavior and independent held-out validation. Ordinary inventory merges now preserve direct/nested empty purses without applying
-currency-operation preflight. The semantic audit names remaining179a subtype0/selected-slot
-and ordered payment/credit alias-write discrepancies. Wallet/sale alias reads now
-match native1700, including independent16-bit word-offset wrap; unrecovered alias
-mutations refuse before writes. The full admission audit
+currency-operation preflight. Selected179a/18f6 stacking and credits now write only their native denomination,
+including subtype0 no-op and wrapped DS:0 alias adds. Shared C2 stacking reuse
+is established by1050:17b0. Ordered176a/1822 payment borrowing,1834 full-purse
+transfer and1088:0534 deposit alias traversal remain missing. Bank deposit was
+reclassified from general after its null-slot refusal was demonstrated against native. The full admission audit
 remains incomplete; there is no global zero-admission claim.
 
 The current acceptance board is analysis/recovery/episode-1-acceptance-v2-harness-repair.json;

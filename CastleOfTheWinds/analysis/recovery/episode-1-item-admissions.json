@@ -64,7 +64,8 @@
       "ledgerId": "e1-container-transfer",
       "nativeEntry": "1068:179a/1834",
       "status": "selected-stack-recovered-full-purse-transfer-unresolved",
-      "finding": "1068:179a selected-slot/subtype0 behavior is recovered in shared StackCurrency (C2 equivalent1050:17b0). Merge no longer preflights unrelated slots for coin children. RequirePurse remains for1068:1834 full-purse transfer and1088:0534 deposit alias traversal; preflight can refuse before earlier native partial progress."
+      "finding": "1068:179a selected-slot/subtype0 behavior is recovered in shared StackCurrency (C2 equivalent1050:17b0). Merge no longer preflights unrelated slots for coin children. RequirePurse remains for1068:1834 full-purse transfer and1088:0534 deposit alias traversal; preflight can refuse before earlier native partial progress.",
+      "selectedWritesVerifiedCommit": "dcfe76d6aa5172d121f19aedf67193bf5eecd5c9"
     },
     {
       "id": "wallet-null-denomination-alias",
@@ -77,7 +78,8 @@
         "analysis/test_turn_driver.py:test_wallet_value_null_slots_follow_native_ds_alias_and_dword_wrap",
         "BankDepositSelfTest"
       ],
-      "readVerifiedCommit": "ee5ec192a5a78dcf29d0488eddb979f62e2f4794"
+      "readVerifiedCommit": "ee5ec192a5a78dcf29d0488eddb979f62e2f4794",
+      "selectedWritesVerifiedCommit": "dcfe76d6aa5172d121f19aedf67193bf5eecd5c9"
     }
   ]
 }
