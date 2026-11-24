@@ -36,8 +36,8 @@ budgets and the November23 cutoff have not been reset or extended.
 
 Owned terminal phase4/5/6 painting, functional high-score flow, Sort Pack and
 Examine target descriptions are integrated for their documented scopes. The latest
-clean isolated canonical source is fdd7e152:983.968s/1800s, with
-managed374.966/native1175.237 worker-seconds. Source/assemblies were unchanged
+clean isolated canonical source is 294d8c24:901.712s/1800s, with
+managed632.609/native1036.270 worker-seconds. Source/assemblies were unchanged
 and the isolated tree clean at both endpoints. The primary tree retains an
 unrelated untracked Ghidra exporter, left untouched. Typed Examine host/cancel passes its scoped comparisons; broader
 input ownership remains partial. No new campaign or browser-visual evidence is claimed. Exact source
@@ -55,10 +55,10 @@ fresh-process-load flow. This is separate from the expired campaign protocol.
 Semantic review found a kind20 item-use record-profile restriction missed by the
 syntactic ratchet; its shared-descriptor replacement passed clean canonical
 validation at7624e841. Factory review accounts for all20native kinds at1068:07c2. Successful operand
-branches for kinds1..9/17/19/20 are connected; allocation failures and
-independent held-out validation remain unresolved. Other callee mode admissions,
-including1070:07ea forced-subtype and1070:0eda override/default branches,
-remain partial. The full admission audit
+branches for explicit non-container kinds1..14/17..20 are connected, including
+native switch defaults and per-routine retry order. Allocation failures and
+independent held-out validation remain unresolved. Container15/16 mode/content
+binding and kind0 category/RNG rollback remain partial. The full admission audit
 remains incomplete; there is no global zero-admission claim.
 
 The current acceptance board is analysis/recovery/episode-1-acceptance-v2-harness-repair.json;

@@ -8834,7 +8834,7 @@
         "1068:0000/00a8 allocation failure and downstream record-growth/insertion failure continuations beyond the current successful logical allocation model."
       ],
       "owner": "codex",
-      "lastVerifiedCommit": "fdd7e1522f97f7d2743987a43adff495be09265e",
+      "lastVerifiedCommit": "294d8c24b313c9b87c78cdf4a24d889a86943c2e",
       "knownDivergences": [
         "This central dispatcher was absent from the previous ledger inventory. Native jump slots0870..0897 enumerate exactly twenty kinds; kind0 performs category selection first and is not an extra jump-table slot. No general completion is inferred from the existing4105 recorded cases.",
         "2026-11-24: recovered whole1070:0000 successful kind5 constructor and1070:2a26 selection branches. Removed the mode6/subtype10/depth8-only integration predicate; fixed modebit8 forced curse. Development native comparisons cover972 mode/subtype/depth operands plus36 varied-RNG inputs, strict records/allocator/messages/draw order. Native mode1 ignores explicit high-word subtypes after any required selection draw. No independent held-out or allocation-failure proof is inferred.",
@@ -8851,7 +8851,9 @@
         "Clean isolatedfdd7e152 canonical all passes983.968s/1800s (1032.280s total), managed374.966/native1175.237 worker-seconds. Every phase exits0, including charged/armor whole-constructor matrices, existing EpisodeII helper regressions, public ending/save/chapter/temple and clean distribution. Source/assemblies unchanged; isolated tree clean at both endpoints. Original frozen12 remains consumed and unreplayed. No new fixture, mask, campaign attempt or general-status promotion.",
         "Read-only next-operation review:1070:07ea kind10 plain1 forces subtype1 before selection; otherwise mask0c forces2 before selection. Kind11 at1070:0eda selects first then plain1 forces1. Safe high-word overwrite requires kind10 mask0d or kind11 mask1. Other high-word native default records differ from current managed fallbacks, so bounds must stay until those defaults are recovered. No currently admitted mismatch or forced loop found for valid subtypes; these findings are static only, not expanded-input parity.",
         "2026-11-24: recover07ea/0eda full-word switch defaults, safe narrowing and plain/forced subtype timing;0900 once-only overrides plus low-subtype retry;1804 repeated plain reset plus0c zero rejection;068a once-only force5/plain1 precedence then bit2 retry5. Explicit original forced loops refuse atomically, not by a retry/seed cap.10409 whole07c2 development vectors pass176.051s; nine atomic-loop and three retained-boundary checks pass. Bounds stay outside safely overwritten table domains;10/11 now recover defined defaults instead of refusing them. No independent held-out, host-failure or generality claim.",
-        "2026-11-24: whole1fda/20d8 mode integration matches1525 native development vectors in21.186s, including mode40 random selection, ten-slot selector, depth cap6, fixed denominations3/4, wrapped ushort scale and minimum quantity1. Signed division is equivalent to current unsigned arithmetic for original1..4 bounds because product<=78,642,000. Only parent kind18 gate changes; no new wallet/deposit/transfer support. Eleven registered groups1.158s; Release0 warnings/errors. Containers15/16, kind0 mode binding, native host failures and independent held-out validation remain partial."
+        "2026-11-24: whole1fda/20d8 mode integration matches1525 native development vectors in21.186s, including mode40 random selection, ten-slot selector, depth cap6, fixed denominations3/4, wrapped ushort scale and minimum quantity1. Signed division is equivalent to current unsigned arithmetic for original1..4 bounds because product<=78,642,000. Only parent kind18 gate changes; no new wallet/deposit/transfer support. Eleven registered groups1.158s; Release0 warnings/errors. Containers15/16, kind0 mode binding, native host failures and independent held-out validation remain partial.",
+        "Clean isolated294d8c24 canonical all passes901.712s/1800s (973.246s total), managed632.609/native1036.270 worker-seconds. All phases exit0, including non-container mode/default/retry matrices, original EpisodeII shared-helper regressions, public ending/save/chapter/temple and clean distribution. Source/assemblies unchanged; isolated tree clean at both endpoints. No original frozen12 replay, fixture, new mask, campaign attempt or general-status promotion.",
+        "Read-only next-operation review: native16 adds mask4 rejection of subtype<10 before plain1 rejection of10/11; thresholds10/11/12/13 are10/13/16/25. If a reroll is required, mask4 has no accepted choice below depth10 (below16 with plain); explicit accepted subtypes can return at lower depth.15 has no such filter. Kind16/subtype13 population table is0/0/0, so four typed slots remain null under every mode; this proves constructor output, not permission to relax active-wallet/deposit/transfer guards. Kind0 mode binding requires staged category/child RNG plus whole ItemStore and affected DS rollback on deeper refusal. Static findings only; expanded recursive parity remains unverified."
       ],
       "dispatchCases": [
         {
@@ -9001,7 +9003,7 @@
           "status": "captured-only",
           "implementation": "ContainerFactoryRules.CreateEmpty / ContainerContentRules.Populate",
           "missingOperations": [
-            "1068:07c2 binding of 1070:0470 kind15 across valid mode/operand combinations outside the current request-profile restrictions, plus native allocation-failure continuation."
+            "1070:0470 general mode/content binding,0525 LocalRealloc failure and continued content path, plus1068:00a8/LocalLock host failures and0162/0066 insertion/disposal continuations; preserve native null-child continue versus failed-insert stop."
           ]
         },
         {
@@ -9011,7 +9013,7 @@
           "status": "captured-only",
           "implementation": "ContainerFactoryRules.CreateEmpty / ContainerContentRules.Populate",
           "missingOperations": [
-            "1068:07c2 binding of 1070:0a58 kind16 across valid mode/operand combinations outside the current request-profile restrictions, plus native allocation-failure continuation."
+            "1070:0a58 mask4/plain subtype rejection and depth-liveness classification, general recursive mode/content binding,0baa purse LocalRealloc failure,1068:00a8/LocalLock and0162/0066 append/disposal failures. Null denomination-slot factory output does not establish wallet/transfer caller safety."
           ]
         },
         {
