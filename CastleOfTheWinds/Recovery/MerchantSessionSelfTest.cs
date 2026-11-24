@@ -28,7 +28,9 @@ public static class MerchantSessionSelfTest
             () => session.InteractDoor(11,state.X,state.Y),
             () => session.InteractDoor(22,state.X,state.Y),
             () => session.InteractDoor(24,state.X,state.Y),
-            () => session.CastSpell(0)
+            () => session.CastSpell(0),
+            () => session.Pickup(),
+            () => session.TakeFloorItemToFreeHand()
         })
         {
             string beforeBlocked = StateHash(session); bool blockedCommand = false;
@@ -54,9 +56,22 @@ public static class MerchantSessionSelfTest
         if (insufficient.Clock != clock || insufficient.Wallet != 240 || insufficient.Merchant!.Stock.Length != 23 ||
             insufficient.Message != OriginalTextRecovery.Read(games[0], 599) || StateHash(session) != beforeInsufficient)
             throw new InvalidOperationException("Insufficient-funds refusal differs from native text or mutated trade state.");
+        string beforeDropRefusal = StateHash(session); bool dropRefused = false;
+        try { session.Drop(state.Bag[0].Handle); }
+        catch (NotSupportedException error) when (error.Message.Contains("merchant", StringComparison.OrdinalIgnoreCase)) { dropRefused = true; }
+        if (!dropRefused || StateHash(session) != beforeDropRefusal)
+            throw new InvalidOperationException("Active merchant Drop refusal changed session state.");
         session.CloseMerchant();
         string actual = StateHash(session);
         if (actual != "d2d0f1507520be1760f30ec7953bdfab770ba8297e6246c4c8fbc2177e5c5337") throw new InvalidOperationException($"Playable merchant session differs from native state: {actual}.");
+        foreach (ushort retainedShop in new ushort[] { 0, 2, 7, ushort.MaxValue })
+        {
+            ItemStore.Put(session.Data,0x5ae,retainedShop);
+            var ordinary = session.Snapshot();
+            if (ordinary.Merchant is not null || ordinary.Bag.Any(item => item.CanSell || item.CanIdentify))
+                throw new InvalidOperationException("Ordinary inventory exposed capabilities from a retained merchant index.");
+        }
+        ItemStore.Put(session.Data,0x5ae,ushort.MaxValue);
         var blocked = new OpeningGameSession(games[0], [45, 45, 45, 45]);
         foreach (ushort action in new ushort[] { 6, 7, 7 }) blocked.Move(action);
         ushort first = blocked.Snapshot().Merchant!.Stock[0].Handle;

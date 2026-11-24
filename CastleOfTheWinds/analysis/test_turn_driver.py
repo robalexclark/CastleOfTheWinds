@@ -136,6 +136,34 @@ class TurnDriverTest(unittest.TestCase):
         self.assertNotIn('error', response)
         return response
 
+    def test_floor_pickup_public_command_uses_phase_not_retained_shop_index(self):
+        with gzip.open(ROOT/'evidence/ghidra/floor-pickup-episode-1.json.gz','rt') as stream:
+            traces=json.load(stream)['traces']
+        for index,trace in enumerate(traces):
+            for shop in (0,7,65535):
+                with self.subTest(index=index,name=trace.get('name'),shop=shop):
+                    state=json.loads(json.dumps(trace['before']))
+                    state['nextHandle']=state.get('nextHandle',max(map(int,state['records']))+2)
+                    data=bytearray.fromhex(state['data']);self.assertEqual(data[0x4eb6],1)
+                    struct.pack_into('<H',data,0x5ae,shop);state['data']=data.hex()
+                    native,_=self.compare(dict(operation='floor-pickup',state=state,input={}))
+                    self.assertEqual(native['oracleContract'],'original-1038:04a4-pickup-28')
+
+    def test_floor_free_hand_and_drop_use_phase_not_retained_shop_index(self):
+        with gzip.open(ROOT/'evidence/ghidra/floor-pickup-episode-1.json.gz','rt') as stream:
+            pickup=json.load(stream)['traces'][:12]
+        with gzip.open(ROOT/'evidence/ghidra/player-two-handed-sword-episode-1.json.gz','rt') as stream:
+            drops=json.load(stream)['itemDrops']
+        cases=[('free-hand',trace,{}) for trace in pickup]+[('item-drop',trace,dict(handle=trace['item'])) for trace in drops]
+        for operation,trace,inputs in cases:
+            for shop in (0,7,65535):
+                with self.subTest(operation=operation,name=trace.get('name'),shop=shop):
+                    state=json.loads(json.dumps(trace['before']))
+                    state['nextHandle']=state.get('nextHandle',max(map(int,state['records']))+2)
+                    data=bytearray.fromhex(state['data']);self.assertEqual(data[0x4eb6],1)
+                    struct.pack_into('<H',data,0x5ae,shop);state['data']=data.hex()
+                    self.compare(dict(operation=operation,state=state,input=inputs),logical_heap_handles=True)
+
     def test_door_session_uses_phase_not_retained_shop_index(self):
         source=self.troll_traces[0]['before'];original=bytes.fromhex(source['data'])
         x,y=original[0x4d1d]+1,original[0x4d1c]

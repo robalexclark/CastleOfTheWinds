@@ -950,6 +950,7 @@ public sealed partial class OpeningGameSession
     }
     bool CanSell(ushort handle)
     {
+        if (!HasOpenMerchant) return false; // recovery-guard: e1-town-merchant-dispatch
         var item = items.Record(handle);
         ushort shop = Word(0x5ae);
         if (shop > 7 || shop == 2 || item[0] is < 1 or > 20 ||
@@ -963,7 +964,7 @@ public sealed partial class OpeningGameSession
     bool CanIdentify(ushort handle)
     {
         byte[] item = items.Record(handle);
-        return Word(0x5ae) == 2 && item[0] is >= 1 and <= 18 && !MerchantIdentificationRules.IsKnown(item, Data);
+        return HasOpenMerchant && Word(0x5ae) == 2 && item[0] is >= 1 and <= 18 && !MerchantIdentificationRules.IsKnown(item, Data);
     }
     ItemView[] IdentifySpellTargets() => levels.IdentifyChoices().Select(SelectorItemView).ToArray();
     ItemView[] RemoveCurseChoices() => levels.RemoveCurseTargets().Select(SelectorItemView).ToArray();
@@ -1509,7 +1510,7 @@ public sealed partial class OpeningGameSession
             return AtomicCommand(() =>
             {
                 RequireInput();
-                if (Word(0x5ae) != 0xffff) throw new NotSupportedException("Close the merchant before taking a floor item."); // recovery-guard: e1-container-transfer
+                if (HasOpenMerchant) throw new NotSupportedException("Close the merchant before taking a floor item."); // recovery-guard: e1-container-transfer
                 if (levels.TakeFloorItemToFreeHand()) { InvalidatePaintTile(Position); _ = ReadUseMenu(writeMapping: true); }
                 return SnapshotCore("");
             });
@@ -1522,7 +1523,7 @@ public sealed partial class OpeningGameSession
             return AtomicCommand(() =>
             {
             RequireInput();
-            if (Word(0x5ae) != 0xffff) throw new NotSupportedException("Close the merchant before getting floor items.");
+            if (HasOpenMerchant) throw new NotSupportedException("Close the merchant before getting floor items."); // recovery-guard: e1-container-transfer
             levels.PickupFloor(); FinishInventoryHost(); return SnapshotCore("");
             });
         }
@@ -1534,7 +1535,7 @@ public sealed partial class OpeningGameSession
             return AtomicCommand(() =>
             {
             RequireInput();
-            if (Word(0x5ae) != 0xffff) throw new NotSupportedException("Close the merchant before dropping floor items.");
+            if (HasOpenMerchant) throw new NotSupportedException("Close the merchant before dropping floor items."); // recovery-guard: e1-container-transfer
             ushort bag = items.PlayerSlot(13);
             if (bag == 0 || !items.Contents(bag).Contains(handle)) throw new ArgumentException("Select an item currently in your bag.", nameof(handle));
             WorldScheduler.RequireSupported(levels, items);
