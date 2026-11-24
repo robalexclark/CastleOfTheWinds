@@ -8802,7 +8802,8 @@
         "evidence/ghidra/episode-1-item-factory/1070_2686-FUN_1070_2686.asm",
         "evidence/ghidra/episode-1-weapon-enchantment/1070_29fe-FUN_1070_29fe.asm",
         "evidence/ghidra/episode-1-item-factory/1070_131e-FUN_1070_131e.asm",
-        "evidence/ghidra/episode-1-item-factory/1070_193e-FUN_1070_193e.asm"
+        "evidence/ghidra/episode-1-item-factory/1070_193e-FUN_1070_193e.asm",
+        "evidence/ghidra/episode-1-item-factory/1070_212e-FUN_1070_212e.asm"
       ],
       "owningTests": [
         "GeneratedItemFactorySelfTest",
@@ -8818,11 +8819,11 @@
         "ChargedItemUseSelfTest"
       ],
       "missingOperations": [
-        "1068:07c2 mode/operand dispatch beyond the current GeneratedItemFactory and callee restrictions for kinds other than1/2/4/5/6/17/19/20. Kind4 successful branches at1070:1e1e kind5 at1070:0000 and kind6 at1070:23ea/2686 are recovered across mode bits and depths; native host allocation failures remain unresolved.",
+        "1068:07c2 mode/operand dispatch beyond current callee restrictions for kinds other than1/2/4/5/6/17/19/20; successful operand semantics for those eight kinds are recovered, with native allocation/lock/growth failures and independent held-out validation still unresolved.",
         "1068:0000/00a8 allocation failure and downstream record-growth/insertion failure continuations beyond the current successful logical allocation model."
       ],
       "owner": "codex",
-      "lastVerifiedCommit": "7624e841d358a9b57f06c59c29e64ad1ef544b44",
+      "lastVerifiedCommit": "2fd2a4ff1065a2a696b713f7a1a9db878dd0fc1b",
       "knownDivergences": [
         "This central dispatcher was absent from the previous ledger inventory. Native jump slots0870..0897 enumerate exactly twenty kinds; kind0 performs category selection first and is not an extra jump-table slot. No general completion is inferred from the existing4105 recorded cases.",
         "2026-11-24: recovered whole1070:0000 successful kind5 constructor and1070:2a26 selection branches. Removed the mode6/subtype10/depth8-only integration predicate; fixed modebit8 forced curse. Development native comparisons cover972 mode/subtype/depth operands plus36 varied-RNG inputs, strict records/allocator/messages/draw order. Native mode1 ignores explicit high-word subtypes after any required selection draw. No independent held-out or allocation-failure proof is inferred.",
@@ -8831,7 +8832,9 @@
         "2026-11-24: recover whole1070:1e1e successful kind4 mode branch: initial subtype selection precedes modebit1 plain reset; otherwise bit8 forces subtype3 and overrides bits2/4; otherwise bits2/4 retry subtype3. Full-word operands overwritten by native bits1/8 are accepted before table indexing.751 mode/subtype/depth combinations cover all32 meaningful mode-bit patterns and72 varied-RNG comparisons cover selection retry and charges, with strict original state/heap/allocator/messages/draw sequence. Kind3 remains mode-limited; its distinct1070:212e rejection/liveness branches are not generalized.",
         "2026-11-24: original1070:23ea/2686 and29fe instruction review plus2394 whole1068:07c2 development comparisons establish successful weapon mode/subtype/depth integration.1998 vectors cover all18 original subtypes, every combination of the five read mode bits, ignored high bits and depths0/8/ffff;396 varied-RNG vectors cover enchantment thresholds and word-wrap limits, plain/blessed/cursed records and distributed/special/additional descriptors. Strict complete state, logical heap, messages and draw sequence pass in38.765s. GeneratedItemFactory removes only its kind6 caller-profile gate and the now-redundant shop5 exception; native table bounds and other kind/heap-failure guards stay. No fixture, mask, held-out replacement or general-status promotion.",
         "2026-11-24: original1070:131e/193e selection/rejection recovery fixes existing admitted potion mode2 valuable-subtype reroll and mode162 zero-value acceptance. Native masks6 and8 govern value rejection, initial selection precedes plain reset, and kind2 retry draws5 before2a26. Structurally contradictory modes explicitly refuse before mutation: mask6 with plain1 for both; mask6 with8 for kind1. Kind1 depth0/mask4 without2 and a zero-value starting subtype also cannot terminate; valuable explicit subtypes remain admitted. This native forced-loop classification is range/table-specific, not seed-based or an arbitrary iteration cap. Native allocation/lock/growth failures remain unresolved; no general promotion.",
-        "2455 strict whole1068:07c2 development comparisons cover explicit potion mode2/mode162 defects, every original consumable subtype across terminating native mode-bit patterns, high-word plain reset and varied RNG/depth arithmetic. Native structural loops are excluded only by the separately documented original mode/table proof and six atomic refusal checks; no seed or timeout selection. Native matrix24.700s, seven registered managed groups0.684s, Release0 warnings/errors. No held-out/allocation-failure/general claim."
+        "2455 strict whole1068:07c2 development comparisons cover explicit potion mode2/mode162 defects, every original consumable subtype across terminating native mode-bit patterns, high-word plain reset and varied RNG/depth arithmetic. Native structural loops are excluded only by the separately documented original mode/table proof and six atomic refusal checks; no seed or timeout selection. Native matrix24.700s, seven registered managed groups0.684s, Release0 warnings/errors. No held-out/allocation-failure/general claim.",
+        "Clean isolated2fd2a4ff canonical all passes577.894s/1800s (619.925s total); managed262.289/native769.180 worker-seconds. All phases exit0, including native weapon/consumable matrices, public ending/save/chapter/temple and clean distribution. Source/assemblies unchanged, isolated tree clean at both endpoints. No generality or campaign promotion.",
+        "Read-only independent next-operation review:1070:212e kind3 initial selection precedes plain reset; mask6 rejects{0,6,7,12,15}, mask8 rejects the complement. Contradictory masks and depth0/mask4 without2 with a rejected starting subtype force loops; explicit nonrejected depth0 inputs return. Native mask8 also permits high subtype words by reselection before indexing. Existing admitted modes appear consistent; this is static evidence only, not new runtime parity, an implemented branch or a general-status claim."
       ],
       "dispatchCases": [
         {
@@ -8861,7 +8864,7 @@
           "status": "captured-only",
           "implementation": "ChargedItemFactoryRules.Create",
           "missingOperations": [
-            "1068:07c2 binding of 1070:212e kind3 across valid mode/operand combinations outside the current request-profile restrictions, plus native allocation-failure continuation."
+            "1070:212e native mask6/mask8 rejection and plain-reset loop integration beyond current mode profiles, including high-word retry before indexing and original forced-loop classification at2158..21bd; allocation/lock and1068:0b7c growth-failure continuations remain unresolved."
           ]
         },
         {
