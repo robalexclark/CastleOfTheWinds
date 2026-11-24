@@ -2193,6 +2193,9 @@ def step(request):
             if word(0x4d88) == 0:
                 raise NotImplementedError('Native merchant presentation requires an existing inventory window (1008:0d4c)')
             env['call'](8, 0x4a4, [51])
+    elif operation == 'merchant-close-core':
+        if request['input']:raise ValueError('Merchant close core takes no input')
+        env['call'](18,0x0ab6,[])
     elif operation == 'merchant-close':
         if request['input']:
             raise ValueError('Merchant close takes no input')
@@ -2637,7 +2640,7 @@ def step(request):
                   records={str(h): bytes(cpu.mem_read(0xd0000+p, n)).hex() for h, (p, n) in sorted(heap.items())},
                   nextHandle=machine['next_handle'], levelCaches=cache_output)
     result = 0 if operation in ('player-run', 'player-disarm', 'player-examine', 'player-examine-host', 'player-door', 'queued-door', 'queued-movement', 'player-wait', 'player-rest', 'fountain-drink', 'floor-pickup', 'health-rest', 'mana-rest', 'spell-phase-door', 'spell-immediate', 'spell-magic-arrow', 'spell-sleep-monster', 'spell-slow-monster', 'spell-haste-monster', 'spell-fireball', 'spell-ball-lightning', 'spell-cold-ball', 'spell-teleport-away', 'spell-clone-monster', 'spell-transmogrify', 'item-use', 'item-use-selection', 'player-expiry', 'creature-effect-cleanup', 'equipment-weight-effect', 'health-effect', 'creature-melee', 'creature-template-melee') else turn_result if operation == 'turn' else cpu.reg_read(UC_X86_REG_AX)
-    if operation in ('level-enter','construct-fixed-state','rune-begin','normal-paint','scene','terminal-cleanup','terminal-phase','terminal-complete','terminal-window'): result = 0  # Void routines; final presentation return is incidental.
+    if operation in ('level-enter','construct-fixed-state','rune-begin','merchant-close-core','normal-paint','scene','terminal-cleanup','terminal-phase','terminal-complete','terminal-window'): result = 0  # Void routines; final presentation return is incidental.
     if operation == 'item-use-command':result=whole_initial_result
     if operation in ('equipment-transfer', 'item-name', 'sort-pack', 'sort-pack-command'): result = 0
     if operation in ('container-open', 'container-take', 'item-drop', 'free-hand'): result = 0

@@ -251,6 +251,24 @@ internal sealed partial class LevelWorld
         if (record.Length != 8) throw new InvalidDataException("Expected an eight-byte cached map object.");
         freeObjectRecord = record.ToArray();
     }
+    internal (byte[] Storage, int Offset) MerchantContentsDestination()
+    {
+        byte index = Data[0xce4 + (Data[0x4d1c] * 64 + Data[0x4d1d]) * 3];
+        ushort handle = Word(0x4960 + index * 2);
+        if (handle == 0)
+        {
+            ushort offset = unchecked((ushort)(Word(0) + 2));
+            if (offset == ushort.MaxValue)
+                throw new NotSupportedException("Native1088:0ab6 merchant contents alias crosses the retained DS arena and requires adjacent-segment storage."); // recovery-guard: e1-town-merchant-dispatch
+            return (Data, offset);
+        }
+        // Active map records are owned by World; cache restoration removes them from ItemStore.
+        foreach (var pair in handles)
+            if (pair.Value == handle && World.MapObjects.TryGetValue(pair.Key, out byte[]? active)) return (active, 2);
+        if (handle == FreeObjectHandle) return (freeObjectRecord, 2);
+        if (items.Records.TryGetValue(handle, out byte[]? retained) && retained.Length >= 4) return (retained, 2);
+        throw new NotSupportedException("Native1088:0ab6 merchant contents handle has no resolved logical record storage."); // recovery-guard: e1-town-merchant-dispatch
+    }
     byte[] TakeFreeObject(out ushort handle)
     {
         handle = Word(0x4960);
@@ -1529,14 +1547,13 @@ internal sealed partial class LevelWorld
         if (!WorldEffectQueue.IsTargetSpell(index)) throw new NotSupportedException($"World-effect target spell {index} is not recovered."); // recovery-guard: e1-effect-105
         if (Data[0x4eb6] == 2)
         {
-            int cell = 0xce2 + (Data[0x4d1c] * 64 + Data[0x4d1d]) * 3;
-            byte objectIndex = Data[cell + 2];
-            if (Word(0x5ae) > 7 || objectIndex == 0 || !World.MapObjects.TryGetValue(objectIndex, out byte[]? merchantObject))
-                throw new NotSupportedException("Phase-two target transition requires closing the active merchant at the current tile."); // recovery-guard: e1-effect-105
+            if (Word(0x5ae) > 7)
+                throw new NotSupportedException("Phase-two target transition requires an active merchant."); // recovery-guard: e1-effect-105
+            var destination = MerchantContentsDestination();
             WindowClosePlan windowClose = ShopEntryRules.PreflightWindowClose(Data, items.Records, items.PlayerHandle);
             Data[0x4eb6] = 1;
             ShopEntryRules.ApplyWindowClose(Data, windowClose);
-            ShopEntryRules.Close(Data, merchantObject);
+            ShopEntryRules.Close(Data, destination.Storage, destination.Offset);
         }
         else if (Data[0x4eb6] == 0)
             throw new NotSupportedException("Phase-zero target transition scheduler phase is not recovered."); // recovery-guard: e1-effect-105
@@ -1842,16 +1859,16 @@ internal sealed partial class LevelWorld
         if (Data[0x4eb6] == 2)
         {
             WindowClosePlan windowClose = ShopEntryRules.PreflightWindowClose(Data, items.Records, items.PlayerHandle);
-            byte[]? merchantObject = null;
+            (byte[] Storage, int Offset)? merchantDestination = null;
             if (Word(0x5ae) != ushort.MaxValue)
             {
-                byte index = Data[0xce2 + (Data[0x4d1c] * 64 + Data[0x4d1d]) * 3 + 2];
-                if (Word(0x5ae) > 7 || index == 0 || !World.MapObjects.TryGetValue(index, out merchantObject))
-                    throw new NotSupportedException("Native1000:1e96 Rune transition requires the active merchant map object."); // recovery-guard: e1-player-expiry
+                if (Word(0x5ae) > 7)
+                    throw new NotSupportedException("Native1000:1e96 Rune transition requires an active merchant."); // recovery-guard: e1-player-expiry
+                merchantDestination = MerchantContentsDestination();
             }
             Data[0x4eb6] = 1;
             ShopEntryRules.ApplyWindowClose(Data, windowClose);
-            if (merchantObject is not null) ShopEntryRules.Close(Data, merchantObject);
+            if (merchantDestination is { } target) ShopEntryRules.Close(Data, target.Storage, target.Offset);
         }
         EnterRuneReturn(destination);
         ItemStore.Put(Data, 0x508, 0);

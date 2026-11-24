@@ -89,11 +89,19 @@ public static class ShopEntryRules
     public static void Close(Span<byte> data, Span<byte> mapObject)
     {
         Validate(data, mapObject);
+        Close(data, mapObject, 2);
+    }
+    internal static void Close(Span<byte> data, Span<byte> restoreStorage, int restoreOffset)
+    {
+        if (data.Length != 65536 || restoreOffset < 0 || restoreOffset > restoreStorage.Length - 2)
+            throw new ArgumentException("Expected complete player data and writable merchant contents word.");
+        if (data.Slice(0x4d1c, 4).ContainsAnyInRange((byte)64, byte.MaxValue))
+            throw new ArgumentException("Expected bounded current and previous map positions.");
         ushort shop = Word(data, 0x5ae);
         if (shop > 7) throw new InvalidOperationException("No active recovered merchant to close.");
         data.Slice(0x3cfa, 4).CopyTo(data.Slice(0x524 + shop * 14, 4));
         Put(data, 0x5ae, 0xffff);
-        Put(mapObject, 2, Word(data, 0x5b0));
+        Put(restoreStorage, restoreOffset, Word(data, 0x5b0));
         Put(data, 0x32c, ReturnDirection(data));
     }
     internal static ushort ReturnDirection(ReadOnlySpan<byte> data)

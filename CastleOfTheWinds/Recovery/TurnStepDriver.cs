@@ -32,7 +32,7 @@ internal static class TurnStepDriver
         stepPaintHost.Value = null;
         if (request.TryGetProperty("paintContext",out _) && request.TryGetProperty("operation",out var paintOperation) &&
             paintOperation.GetString() is "application-save-state" or "clean-start-state" or "win16-muldiv" or
-                "score-update" or "item-name" or "item-identify" or "container-empty" or "currency-wallet" or "currency-change" or "bank-deposit" or "random" or "score-update" or
+                "score-update" or "item-name" or "item-identify" or "container-empty" or "merchant-close-core" or "currency-wallet" or "currency-change" or "bank-deposit" or "random" or "score-update" or
                 "creature-melee" or "creature-template-melee" or "equipment-weight-effect" or "health-effect" or "quantity-select")
             throw new ArgumentException("This component does not own a replayable window paint host.");
 
@@ -316,7 +316,7 @@ internal static class TurnStepDriver
                     quantityDialog: new { sourceHandle = handle, sourceContainer = source, purseSource = purse, defaultText,
                         selectedHandle = selected.Handle, removeOriginal = selected.RemoveOriginal, pending });
             }
-            if (operation is not ("player-examine-host" or "player-examine" or "sort-pack-command" or "sort-pack" or "terminal-cleanup" or "terminal-phase" or "terminal-complete" or "terminal-window" or "scene" or "normal-paint" or "player-run" or "player-disarm" or "free-hand" or "fountain-drink" or "floor-pickup" or "turn" or "player-door" or "queued-door" or "queued-movement" or "merchant-close" or "merchant-sale" or "merchant-buy" or "bank-visit" or "church-visit" or "player-search" or "player-wait" or "player-rest" or "health-rest" or "mana-rest" or "spell-phase-door" or "spell-immediate" or "spell-magic-arrow" or "spell-sleep-monster" or "spell-slow-monster" or "spell-haste-monster" or "spell-fireball" or "spell-ball-lightning" or "spell-cold-ball" or "spell-teleport-away" or "spell-clone-monster" or "spell-transmogrify" or "item-use" or "item-use-selection" or "item-use-command" or "item-drop" or "player-expiry" or "rune-begin" or "creature-melee" or "creature-effect-cleanup" or "queue-effect-insert" or "level-enter" or "container-open" or "container-take" or "inventory-transfer")) throw new ArgumentException("Unknown step operation.");
+            if (operation is not ("player-examine-host" or "player-examine" or "sort-pack-command" or "sort-pack" or "terminal-cleanup" or "terminal-phase" or "terminal-complete" or "terminal-window" or "scene" or "normal-paint" or "player-run" or "player-disarm" or "free-hand" or "fountain-drink" or "floor-pickup" or "turn" or "player-door" or "queued-door" or "queued-movement" or "merchant-close" or "merchant-close-core" or "merchant-sale" or "merchant-buy" or "bank-visit" or "church-visit" or "player-search" or "player-wait" or "player-rest" or "health-rest" or "mana-rest" or "spell-phase-door" or "spell-immediate" or "spell-magic-arrow" or "spell-sleep-monster" or "spell-slow-monster" or "spell-haste-monster" or "spell-fireball" or "spell-ball-lightning" or "spell-cold-ball" or "spell-teleport-away" or "spell-clone-monster" or "spell-transmogrify" or "item-use" or "item-use-selection" or "item-use-command" or "item-drop" or "player-expiry" or "rune-begin" or "creature-melee" or "creature-effect-cleanup" or "queue-effect-insert" or "level-enter" or "container-open" or "container-take" or "inventory-transfer")) throw new ArgumentException("Unknown step operation.");
             var objects = new Dictionary<byte, byte[]>();
             var handles = new Dictionary<byte, ushort>();
             for (int index = 1; index < 256; index++)
@@ -1243,6 +1243,11 @@ internal static class TurnStepDriver
                     }); }
                     catch { terminalFrees.Clear(); destroyedWindows.Clear(); terminalHostCalls?.Clear(); terminalScorePaints?.Clear(); terminalWindowPaints?.Clear(); logicalTerminalFormatters?.Clear(); terminalScore=null; terminalScoreWindow=null; throw; }
                     finally { items.FreeObserver=null; }
+                }
+                else if (operation == "merchant-close-core")
+                {
+                    var destination = levels.MerchantContentsDestination();
+                    ShopEntryRules.Close(data, destination.Storage, destination.Offset);
                 }
                 else if (operation == "sort-pack")
                 {

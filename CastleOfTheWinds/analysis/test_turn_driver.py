@@ -2102,6 +2102,52 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(bytes.fromhex(native['state']['data'])[0x4eb6],2)
         self.assertEqual(bytes.fromhex(native['state']['data'])[0x5ae:0x5b0],bytes.fromhex(shop['data'])[0x5ae:0x5b0])
 
+    def test_merchant_close_core_retains_native_alias_write_and_return_direction_order(self):
+        source,handle=self.junk_sale_state(kind=2,subtype=17,shop=0)
+        source=step(dict(operation='inventory-transfer',state=source,input=dict(handle=handle,destination='hand')))['state']
+        relocated=step(dict(operation='item-use-command',state=source,input=dict(selectionIndex=7)))['state']
+        moved=bytes.fromhex(relocated['data'])
+        self.assertEqual(moved[0xce4+(moved[0x4d1c]*64+moved[0x4d1d])*3],0)
+        for pointer in (0,0x500,0xfffe,0x5ac,0x3cf8,0x4d1a):
+            for previous in (0,0x0102):
+                with self.subTest(pointer=pointer,previous=previous):
+                    state=dict(relocated,records=dict(relocated['records']));data=bytearray.fromhex(state['data'])
+                    struct.pack_into('<H',data,0x4960,0);struct.pack_into('<H',data,0,pointer)
+                    struct.pack_into('<H',data,0x5b0,previous)
+                    state['data']=data.hex()
+                    self.compare(dict(operation='merchant-close-core',state=state,input={}))
+        for previous in (0,0x0102,65535):
+            state=dict(relocated,records=dict(relocated['records']));data=bytearray.fromhex(state['data'])
+            free=state['nextHandle'];state['nextHandle']+=2
+            state['records'][str(free)]=bytes.fromhex('1122334455667788').hex()
+            struct.pack_into('<H',data,0x4960,free);struct.pack_into('<H',data,0x5b0,previous)
+            state['data']=data.hex()
+            native,_=self.compare(dict(operation='merchant-close-core',state=state,input={}))
+            self.assertEqual(bytes.fromhex(native['state']['records'][str(free)])[2:4],struct.pack('<H',previous))
+        # The original current building record still uses the same shared close rule.
+        self.compare(dict(operation='merchant-close-core',state=source,input={}))
+
+    def test_merchant_close_after_relocation_follows_native_current_object_owner(self):
+        empty=0
+        for producer,subtype in ((4,6),(25,17)):
+            for shop in (0,1,3,7):
+                source,handle=self.junk_sale_state(kind=2,subtype=subtype,shop=shop)
+                source=step(dict(operation='inventory-transfer',state=source,input=dict(handle=handle,destination='hand')))['state']
+                for animation in (0,1):
+                    for seed in (0,0x12345678,0xffffffff):
+                        with self.subTest(producer=producer,shop=shop,animation=animation,seed=seed):
+                            state=dict(source,records=dict(source['records']));data=bytearray.fromhex(state['data'])
+                            struct.pack_into('<H',data,0xb6,animation);struct.pack_into('<I',data,0x4eb2,seed)
+                            state['data']=data.hex()
+                            used,_=self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
+                            moved=bytes.fromhex(used['state']['data']);index=moved[0xce4+(moved[0x4d1c]*64+moved[0x4d1d])*3]
+                            empty+=index==0
+                            closed,_=self.compare(dict(operation='merchant-close',state=used['state'],input={}))
+                            after=bytes.fromhex(closed['state']['data'])
+                            self.assertEqual(struct.unpack_from('<H',after,0x5ae)[0],65535)
+                            self.assertNotEqual(after[0x4eb6],2)
+        self.assertGreater(empty,0,'Fixed relocation matrix did not cover an empty current map cell')
+
     def test_ordered_shield_and_resistance_producers_match_whole_native_use(self):
         scenarios=((7,0,0),(65535,32767,0),(65526,65535,0),(1,1,1))
         for kind,subtype in ((1,2),(2,8)):

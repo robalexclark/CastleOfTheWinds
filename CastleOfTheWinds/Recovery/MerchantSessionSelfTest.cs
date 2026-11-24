@@ -11,6 +11,7 @@ public static class MerchantSessionSelfTest
     public static void Run(NeImage[] games)
     {
         CheckPurchaseConfirmation(games[0]);
+        CheckMerchantAliasRefusal(games[0]);
         var session = new OpeningGameSession(games[0], [45, 45, 45, 45]);
         foreach (ushort action in new ushort[] { 6, 7, 7 }) session.Move(action);
         var state = session.Snapshot();
@@ -195,6 +196,22 @@ public static class MerchantSessionSelfTest
             purchased.Clock != before.Clock + 100 || purchased.Bag.All(entry => entry.Handle != item.Handle) ||
             purchased.Merchant!.Stock.Any(entry => entry.Handle == item.Handle))
             throw new InvalidDataException("Purchase Yes did not complete the quoted ownership, payment and time changes.");
+    }
+    static void CheckMerchantAliasRefusal(NeImage image)
+    {
+        var session = new OpeningGameSession(image, [45, 45, 45, 45], timeProvider: new PurchaseClock());
+        foreach (ushort action in new ushort[] { 6, 7, 7 }) session.Move(action);
+        session.Data[0xce4 + (session.Data[0x4d1c] * 64 + session.Data[0x4d1d]) * 3] = 0;
+        ItemStore.Put(session.Data, 0x4960, 0);
+        ItemStore.Put(session.Data, 0, 0xfffd);
+        byte[] before = session.Data.ToArray();
+        var records = session.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
+        bool refused = false;
+        try { session.CloseMerchant(); }
+        catch (NotSupportedException error) when (error.Message.Contains("adjacent-segment")) { refused = true; }
+        if (!refused || !session.Data.SequenceEqual(before) || records.Count != session.ItemRecords.Count ||
+            records.Any(pair => !session.ItemRecords.TryGetValue(pair.Key, out var current) || !current.SequenceEqual(pair.Value)))
+            throw new InvalidDataException("Unresolved merchant alias changed data or heap before refusal.");
     }
     sealed class PurchaseClock : TimeProvider
     {
