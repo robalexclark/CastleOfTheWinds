@@ -2189,3 +2189,9 @@ Release clean; five managed owning groups1.381s including full data/heap rollbac
 ### 2026-11-24 — merchant close component boundary follow-up
 
 Canonical candidatecccf0cb9 is red656.450s aggregate/1800s,706.590s total wall; managed271.719/native989.922 worker-seconds; source/assemblies unchanged. Exactly one native-driver negative expected the obsolete current-tile-object guard. Its unchanged phase2 world-effect component input now reaches the later named queued-movement-without-opening-session refusal atLevelWorld2233. Update the expected operation, retaining exact whole-state rollback assertion. This is component-envelope coverage, not a whole public target command or new native-parity claim. No guard removed or input rotated. Raw log `/tmp/cotw-merchant-relocation-all.log`; failed report retained before rerun.
+
+### 2026-11-24 — merchant relocation canonical checkpoint
+
+Clean isolated source `a997facb3683d5a1d105f5ddb2600d77ae7dd615` passes complete canonical all: aggregate691.198s/1800s,total wall736.262s; managed245.329/native979.593 worker-seconds. All phases exit0, including prepared HTTP ending/save/fresh-process reload, chapters, temple and clean distribution. Source/assemblies unchanged; isolated worktree clean at start/end. Report `bin/Release/recovery-validation-isolated.json`, identical copy `/tmp/cotw-merchant-relocation-validation-report.json`; raw log `/tmp/cotw-merchant-relocation-followup-all.log`. Earlier red candidate remains recorded separately.
+
+Merchant current-owner close and native queued-message semantics now work in the strict development matrix; ledger161/206 general unchanged. No campaign acceptance, actual browser check, fixture generation, consumed12 reservation replay or Episode II implementation. Adjacent-segment/native heap alias storage and independently compared relocated target/Rune/ending compositions remain limitations; global semantic audit remains incomplete. Primary untracked exporter untouched.

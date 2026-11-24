@@ -8368,7 +8368,7 @@
         "1088:0ab6 merchant contents alias requires adjacent-segment storage for a word beginning at DS:ffff, or unresolved logical handle storage. These cases refuse atomically; no native adjacent-segment heap model is claimed."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "bdf0c0b88682f7620059ef7ab69d312ae2c93c8d",
+      "lastVerifiedCommit": "a997facb3683d5a1d105f5ddb2600d77ae7dd615",
       "knownDivergences": [
         "Retail and event6 junk-store entry/close are implemented through0704/0ab6. Junk sales preserve quote, identification notice, credit-before-free and post-action warning. This entry remains partial for unresolved inventory-transfer dependencies.",
         "Public retail comparison setup is derived only from the pre-command position. Recomputing the same move against the after-position incorrectly supplied HWND4d88 for a hypothetical next tile; the actual-function regression preserves ordinary moves and retains the exact process-local setup only when the real command enters retail.",
