@@ -136,6 +136,31 @@ class TurnDriverTest(unittest.TestCase):
         self.assertNotIn('error', response)
         return response
 
+    def test_door_session_uses_phase_not_retained_shop_index(self):
+        source=self.troll_traces[0]['before'];original=bytes.fromhex(source['data'])
+        x,y=original[0x4d1d]+1,original[0x4d1c]
+        for shop in (0,7,65535):
+            for action,terrain in ((11,16),(11,17),(11,1),(22,17),(22,16),(22,1),(24,16),(24,17),(24,1)):
+                with self.subTest(shop=shop,action=action,terrain=terrain):
+                    state=json.loads(json.dumps(source));data=bytearray(original)
+                    self.assertEqual(data[0x4eb6],1)
+                    struct.pack_into('<H',data,0x5ae,shop)
+                    cell=0xce2+(y*64+x)*3;data[cell]=terrain;data[cell+2]=0;state['data']=data.hex()
+                    native,_=self.compare(dict(operation='queued-door',state=state,input=dict(action=action,x=x,y=y)))
+                    self.assertEqual(native['oracleContract'],'original-1038:04a4-door-with-map-coordinate-0066-boundary')
+
+    def test_cast_session_uses_phase_not_retained_shop_index(self):
+        for shop in (0,7,65535):
+            for index in (5,18,19,20):
+                for mana,proceed in ((10,True),(0,False),(0,True)):
+                    with self.subTest(shop=shop,index=index,mana=mana,proceed=proceed):
+                        state=json.loads(json.dumps(self.traces[0]['before']));data=bytearray.fromhex(state['data'])
+                        self.assertEqual(data[0x4eb6],1)
+                        struct.pack_into('<H',data,0x5ae,shop);data[0x63e+index*12]=3
+                        struct.pack_into('<HH',data,0x4d00,mana,10);state['data']=data.hex()
+                        self.compare(dict(operation='spell-immediate',state=state,input=dict(index=index,proceed=proceed,
+                                          animationClockCentiseconds=list(range(0,102400,100)),localDateTime='1993-08-07T14:22:09+00:00')))
+
     def test_ordinary_commands_use_phase_not_retained_shop_index(self):
         for shop in (0,7,65535):
             for wounded in (False,True):

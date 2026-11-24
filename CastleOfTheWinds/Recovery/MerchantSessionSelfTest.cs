@@ -23,6 +23,20 @@ public static class MerchantSessionSelfTest
             if (!blockedCommand || StateHash(session) != beforeBlocked)
                 throw new InvalidOperationException("Active merchant command refusal changed session state.");
         }
+        foreach (Action command in new Action[]
+        {
+            () => session.InteractDoor(11,state.X,state.Y),
+            () => session.InteractDoor(22,state.X,state.Y),
+            () => session.InteractDoor(24,state.X,state.Y),
+            () => session.CastSpell(0)
+        })
+        {
+            string beforeBlocked = StateHash(session); bool blockedCommand = false;
+            try { command(); }
+            catch (NotSupportedException error) when (error.Message.Contains("merchant", StringComparison.OrdinalIgnoreCase)) { blockedCommand = true; }
+            if (!blockedCommand || StateHash(session) != beforeBlocked)
+                throw new InvalidOperationException("Active merchant door/cast refusal changed session state.");
+        }
         for (int i = 0; i < 3; i++)
         {
             session.Buy(state.Merchant!.Stock[0].Handle);

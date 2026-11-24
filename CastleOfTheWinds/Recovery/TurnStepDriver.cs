@@ -867,14 +867,16 @@ internal static class TurnStepDriver
                     pendingSpellChoice: session.Snapshot().SpellChoice is { } disarmChoice ? new { level = disarmChoice.Level, choices = disarmChoice.Choices.Select(c => c.Index).ToArray() } : null,
                     disarmTarget: disarmTarget is null ? null : new[] { disarmTarget.X, disarmTarget.Y });
             }
-            if (request.TryGetProperty("operation", out var queueOperation) && queueOperation.GetString() is "scene" or "player-run" or "queued-movement" or "player-search" or "player-wait" or "merchant-close" or "bank-visit" or "church-visit")
+            if (request.TryGetProperty("operation", out var queueOperation) && queueOperation.GetString() is "scene" or "player-run" or "queued-movement" or "queued-door" or "player-search" or "player-wait" or "merchant-close" or "bank-visit" or "church-visit")
             {
                 bool closeMerchant = queueOperation.GetString() == "merchant-close";
+                bool doorCommand = queueOperation.GetString() == "queued-door";
                 bool sceneCommand = queueOperation.GetString() == "scene";
                 if (sceneCommand && (input.EnumerateObject().Any() || !request.TryGetProperty("paintContext",out _)))
                     throw new ArgumentException("Scene requires empty input and explicit paint context.");
                 if (sceneCommand && data[0x4eb6] != 1) throw new ArgumentException("Scene comparison component requires native normal phase1.");
                 ushort action = closeMerchant || sceneCommand ? (ushort)0 : input.GetProperty("action").GetUInt16();
+                if (doorCommand && action is not (11 or 22 or 24)) throw new ArgumentOutOfRangeException(nameof(action));
                 if (queueOperation.GetString() == "player-wait" && action != 40) throw new ArgumentOutOfRangeException(nameof(action));
                 if (queueOperation.GetString() == "player-search" && action != 42) throw new ArgumentOutOfRangeException(nameof(action));
                 var sessionClock = input.TryGetProperty("localDateTime", out var localDateTime)
@@ -895,6 +897,7 @@ internal static class TurnStepDriver
                 try
                 {
                     if (sceneCommand) { _=session.Scene(); queueSnapshot=session.Snapshot(); }
+                    else if (doorCommand) queueSnapshot = session.InteractDoor(action,input.GetProperty("x").GetInt16(),input.GetProperty("y").GetInt16());
                     else queueSnapshot = queueOperation.GetString() == "player-run" ? session.Run(action) : closeMerchant ? session.CloseMerchant() : queueOperation.GetString() is "player-search" or "player-wait"
                         ? session.MovePlayerInput(action)
                         : session.RunQueuedMovement(action);
@@ -1226,12 +1229,6 @@ internal static class TurnStepDriver
                     var target = new MapPosition(input.GetProperty("x").GetInt16(), input.GetProperty("y").GetInt16());
                     if (action == 24) levels.RunAtomically(() => { levels.ToggleDoor(target); return 0; });
                     else levels.QueueDoorAction(action, target);
-                }
-                else if (operation == "queued-door")
-                {
-                    ushort action = input.GetProperty("action").GetUInt16();
-                    if (action is not (11 or 22)) throw new ArgumentOutOfRangeException(nameof(action));
-                    levels.QueueDoorAction(action, new MapPosition(input.GetProperty("x").GetInt16(), input.GetProperty("y").GetInt16()));
                 }
                 else if (operation == "health-rest")
                 {

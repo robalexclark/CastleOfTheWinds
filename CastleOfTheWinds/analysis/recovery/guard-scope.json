@@ -96,6 +96,14 @@
       {
         "start": "    internal OpeningSnapshot MovePlayerInput(ushort action)",
         "end": "    internal OpeningSnapshot RunQueuedMovement(ushort action)"
+      },
+      {
+        "start": "    public OpeningSnapshot InteractDoor(ushort action, int x, int y)",
+        "end": "    void RequirePlayerInputRoute(ushort action)"
+      },
+      {
+        "start": "    public OpeningSnapshot CastSpell(int index, ushort? itemHandle = null)",
+        "end": "    public OpeningSnapshot SelectIdentifyItem("
       }
     ]
   },

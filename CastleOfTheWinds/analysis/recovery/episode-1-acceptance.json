@@ -1740,6 +1740,28 @@
           "New campaign or browser completion",
           "Complete semantic admission audit"
         ]
+      },
+      {
+        "id": "door-cast-retained-merchant-index-closure",
+        "sourceAtDiscovery": "f491321e",
+        "ledgerId": "e1-calendar",
+        "scope": "Public InteractDoor11/22/24 and CastSpell merchant activity checks; original1038:04a4 door dispatcher and10a8:00e4 spell body.",
+        "outcome": "removed-two-retained-index-admissions-with-public-boundary-comparisons",
+        "findings": [
+          "Queued-door managed comparisons now invoke the public method; legacy direct player-door component comparisons are preserved. Native map-coordinate0066 boundary remains explicit.",
+          "27 door comparisons cover Open/Close/Toggle and door/non-door targets across phase1 retained shop indices0/7/ffff.",
+          "36 cast comparisons cover four existing immediate spell families and enough-mana/cancelled-overdraw/proceeded-overdraw decisions with pinned clock samples.",
+          "Active phase2 shop door/cast refusals preserve all session state. Other spell admission rules and floor/container/fountain guards remain."
+        ],
+        "doesNotEstablish": [
+          "All spell-family combinations",
+          "Physical cursor/window-message input proof",
+          "New campaign or browser completion",
+          "Complete semantic admission audit"
+        ],
+        "relatedLedgerIds": [
+          "e1-spell-dispatch"
+        ]
       }
     ],
     "currentReviewNote": "Historical findings above retain their discovery source. Current scoped closures are recorded in episode-1-item-admissions.json and currentScopeReviews. Whole-production confirmedAdmissionCount remains null and zeroAdmissionsEstablished remains false."

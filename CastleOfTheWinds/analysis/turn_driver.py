@@ -2385,7 +2385,7 @@ def step(request):
     elif operation == 'queued-door':
         inputs = request['input']
         action, x, y = inputs.get('action'), inputs.get('x'), inputs.get('y')
-        if type(action) is not int or action not in (11, 22) or type(x) is not int or not 0 <= x < 64 or type(y) is not int or not 0 <= y < 64:
+        if type(action) is not int or action not in (11, 22, 24) or type(x) is not int or not 0 <= x < 64 or type(y) is not int or not 0 <= y < 64:
             raise ValueError('Invalid queued door input')
         env['call'](8, 0x4a4, [action])
     elif operation == 'player-expiry':
@@ -2658,6 +2658,7 @@ def step(request):
                 eligibleHandles=selector_dialog['eligibleHandles'] if pending else [],mode=mode if pending else 0,
                 selectionConfirmation={k:selector_dialog['confirmation'][k] for k in ('title','text')} if pending and selector_dialog['confirmation'] else None,
                 completedSelectors=len(completed),selectorResults=completed,wholeCallerCompleted=selector_dialog is None and pending_spell_choice is None)
+    if operation=='queued-door':result_data['oracleContract']='original-1038:04a4-door-with-map-coordinate-0066-boundary'
     if operation=='player-rest':result_data['oracleContract']='whole-native-1038:04a4-rest-59-80'
     if operation=='construct-fixed-state':
         result_data['oracleContract']=dict(name='original-fixed-state-construction',nativeEntry='1008:3194..32f7 ->1050:0000 ->1050:0494',

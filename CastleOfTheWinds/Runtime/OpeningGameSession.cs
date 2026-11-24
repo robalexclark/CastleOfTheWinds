@@ -558,7 +558,7 @@ public sealed partial class OpeningGameSession
                 RequireInput();
                 if (action is not (11 or 22 or 24)) throw new ArgumentOutOfRangeException(nameof(action));
                 if ((uint)x >= world.Width || (uint)y >= world.Height) throw new ArgumentOutOfRangeException(nameof(x));
-                if (Word(0x5ae) != 0xffff) throw new NotSupportedException("Close the merchant before interacting with a door."); // recovery-guard: e1-calendar
+                if (HasOpenMerchant) throw new NotSupportedException("Close the merchant before interacting with a door."); // recovery-guard: e1-calendar
                 levels.ClearMessages();
                 var target = new MapPosition((short)x, (short)y);
                 if (action == 24) levels.ToggleDoor(target); else levels.QueueDoorAction(action, target);
@@ -2538,7 +2538,7 @@ public sealed partial class OpeningGameSession
             if (index == 10 ? itemHandle is ushort identifyTarget && !IdentifySpellTargets().Any(item => item.Handle == identifyTarget) :
                 index == 17 ? itemHandle is ushort curseTarget && !RemoveCurseSpellTargets().Any(item => item.Handle == curseTarget) : itemHandle is not null)
                 throw new ArgumentException(index == 10 ? "Choose an eligible Identify item." : index == 17 ? "Choose an identified cursed carried item." : "This spell does not take an item target.", nameof(itemHandle));
-            if (Word(0x5ae) != 0xffff) throw new NotSupportedException("Leave the merchant before casting.");
+            if (HasOpenMerchant) throw new NotSupportedException("Leave the merchant before casting."); // recovery-guard: e1-spell-dispatch
             Guid castId = Guid.NewGuid();
             if (unchecked((short)Word(0x4d00)) < unchecked((sbyte)world.Player.Data[0x63e + index * 12]))
             {
