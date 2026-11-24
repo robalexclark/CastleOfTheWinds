@@ -2026,6 +2026,81 @@ class TurnDriverTest(unittest.TestCase):
                 used,_=self.compare(dict(operation='item-use-command',state=held['state'],input=dict(selectionIndex=7)))
                 self.assertNotIn(str(made['result']),used['state']['records'])
 
+    def test_original_equipment_passive_use_matches_native(self):
+        for kind in (*range(6,15),19):
+            with self.subTest(kind=kind):
+                state,_=self.inventory_transfer_state(1,2)
+                data=bytes.fromhex(state['data']);player=struct.unpack_from('<H',data,0x4dea)[0]
+                bag=struct.unpack_from('<H',bytes.fromhex(state['records'][str(player)]),108)[0]
+                for owner in (player,bag):
+                    record=bytearray.fromhex(state['records'][str(owner)])
+                    struct.pack_into('<II',record,20,100000,100000);state['records'][str(owner)]=record.hex()
+                made=step(dict(operation='item-factory',state=state,input=dict(kind=kind,subtype=1,mode=65,depth=3,attachToBag=True)))
+                state,handle=made['state'],made['result']
+                held,_=self.compare(dict(operation='inventory-transfer',state=state,input=dict(handle=handle,destination='hand')))
+                state=held['state'];before=bytes.fromhex(state['records'][str(handle)])
+                self.assertEqual(before[8]&4,0)
+                self.assertEqual(before[9]&1,0)
+                clock=struct.unpack_from('<I',bytes.fromhex(state['data']),0x3cfa)[0]
+                used,_=self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
+                self.assertEqual(used['state']['records'][str(handle)],before.hex())
+                raw_cost=50 if kind==13 else 0 if kind==19 else 100
+                self.assertEqual(struct.unpack_from('<I',bytes.fromhex(used['state']['data']),0x3cfa)[0]-clock,max(1,raw_cost))
+
+    def test_equipment_use_scaled_cost_and_late_refusal(self):
+        for kind,raw_cost in ((6,100),(13,50),(17,300),(19,0)):
+            for numerator,denominator in ((1,1),(3,2),(1,200)):
+                with self.subTest(kind=kind,ratio=(numerator,denominator)):
+                    state,handle=self.inventory_transfer_state(kind,1)
+                    held=step(dict(operation='inventory-transfer',state=state,input=dict(handle=handle,destination='hand')))['state']
+                    data=bytearray.fromhex(held['data']);struct.pack_into('<HH',data,0x4d14,denominator,numerator)
+                    raw=bytearray.fromhex(held['records'][str(handle)]);raw[8]&=~4;raw[9]&=~1
+                    # Include the valid no-use branch for an initially known book; not ordinary loot reachability.
+                    held=dict(held,data=data.hex(),records=dict(held['records'],**{str(handle):raw.hex()}))
+                    native,_=self.compare(dict(operation='item-use-command',state=held,input=dict(selectionIndex=7)))
+                    before=struct.unpack_from('<I',data,0x3cfa)[0];after=struct.unpack_from('<I',bytes.fromhex(native['state']['data']),0x3cfa)[0]
+                    self.assertEqual(after-before,max(1,raw_cost*numerator//denominator))
+        state,handle=self.inventory_transfer_state(6,1)
+        state=step(dict(operation='inventory-transfer',state=state,input=dict(handle=handle,destination='hand')))['state']
+        raw=bytearray.fromhex(state['records'][str(handle)])[:12]
+        raw.extend(struct.pack('<5H',0x1064,0,100,0,0)+struct.pack('<5H',0x9069,120,0,0,0))
+        raw[8]|=4;raw[10]=0x22
+        data=bytearray.fromhex(state['data']);struct.pack_into('<H',data,0xb6,0)
+        state=dict(state,data=data.hex(),records=dict(state['records'],**{str(handle):raw.hex()}))
+        result=self.managed_step(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
+        self.assertIn('1080:0332',result['unsupported'])
+        for field in ('data','records','nextHandle'):self.assertEqual(result['state'][field],state[field],field)
+        self.assertEqual(result['randomDraws'],[]);self.assertEqual(result['messages'],[])
+        self.assertEqual(result['evidenceReads'],[])
+
+    def test_original_factory_weapon_active_use_and_cooldown(self):
+        effects_seen=set()
+        # Fixed development matrix, including every inactive result; no held-out or campaign claim.
+        for seed in (*range(32), *((index*0x9e3779b9)&0xffffffff for index in range(32))):
+            with self.subTest(seed=seed):
+                state,_=self.inventory_transfer_state(1,2);data=bytearray.fromhex(state['data'])
+                struct.pack_into('<I',data,0x4eb2,seed);struct.pack_into('<H',data,0xb6,0)
+                state['data']=data.hex();inputs=dict(kind=6,subtype=1,mode=68,depth=25)
+                self.compare(dict(operation='item-factory',state=state,input=inputs))
+                made=step(dict(operation='item-factory',state=state,input=dict(inputs,attachToBag=True)))
+                handle=made['result']
+                held,_=self.compare(dict(operation='inventory-transfer',state=made['state'],input=dict(handle=handle,destination='hand')))
+                state=held['state'];raw=bytes.fromhex(state['records'][str(handle)])
+                active=[offset for offset in range(12,12+(raw[10]&15)*10,10) if struct.unpack_from('<H',raw,offset)[0]&0x1000]
+                used,_=self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
+                self.assertIn(str(handle),used['state']['records'])
+                after=bytes.fromhex(used['state']['records'][str(handle)])
+                now=struct.unpack_from('<I',bytes.fromhex(state['data']),0x3cfa)[0]
+                for offset in active:
+                    word,duration=struct.unpack_from('<HH',raw,offset);effects_seen.add(word&0x3ff)
+                    self.assertEqual(word&0x5000,0x5000)
+                    self.assertEqual(struct.unpack_from('<I',after,offset+6)[0],(now+(duration>>2)*36000)&0xffffffff)
+                    # Equal timestamp remains menu-enabled but the descriptor itself skips execution.
+                    equal=dict(state,records=dict(state['records']));copy=bytearray(raw)
+                    struct.pack_into('<I',copy,offset+6,now);equal['records'][str(handle)]=copy.hex()
+                    self.compare(dict(operation='item-use-command',state=equal,input=dict(selectionIndex=7)))
+        self.assertEqual(effects_seen,{100,114})
+
     def test_original_factory_sleep_scroll_reaches_whole_use_command(self):
         for seed in (0,1,7,0x12345678,0xffffffff):
             with self.subTest(seed=seed):

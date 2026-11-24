@@ -54,6 +54,9 @@ callbacks through the ordered descriptor loop. Their scoped native comparisons
 replace factory-profile recognition; the parent item dispatcher remains partial.
 Immediate143 now shares native queued sleep with world expiry; original scroll24
 works through public Use and native144 is consistently a no-op across callers.
+Supplied passive equipment and factory active healing/mana weapons now use the
+shared descriptor path, including native kind costs and cooldown/save behavior.
+This is bounded native/managed/public component evidence, not earned campaign items.
 Nonmovement repeat039/1058:0ff6 and scheduled143 remain missing. Scheduled104,
 remaining105 producers, compound charged records and nested transition/window
 continuations remain separate missing operations.

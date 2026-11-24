@@ -33,6 +33,33 @@ public static class OriginalItemFlowSelfTest
             !session.ItemRecords.ContainsKey(handle) && ItemStore.Word(session.Data, 0x32c) == 0 && ItemStore.Word(session.Data, 0x32e) == 0,
             "Sleep scroll did not consume, spend ordinary time then queued time, and clear its action.");
     }
+    static void CheckEquipmentUse(NeImage image)
+    {
+        foreach (uint seed in new uint[] { 0x9e3779b9, 0x3c6ef372 })
+        {
+            var session = new OpeningGameSession(image, [45,45,45,45], timeProvider: new Clock());
+            var items = (ItemStore)typeof(OpeningGameSession).GetField("items", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(session)!;
+            uint random = seed;
+            byte[] item = WeaponFactoryRules.Create(new(68,1,6,25), ItemDataRecovery.ReadBuilderSegment(image), ref random);
+            ItemStore.Put32(session.Data, 0x4eb2, random); ItemStore.Put(session.Data, 0xb6, 0);
+            ushort handle = items.Allocate(item); Require(items.InsertPlayer(7, handle), "Weapon Use hand setup failed.");
+            Require((item[8] & 4) != 0 && session.SupportsBagComposition(handle), "Factory active weapon lost recovered descriptor eligibility.");
+            if (Environment.GetEnvironmentVariable("COTW_PREPARED_ENDING_SAVE_PATH") is { Length: > 0 } output)
+            {
+                string directory = Path.GetDirectoryName(Path.GetFullPath(output))!; Directory.CreateDirectory(directory);
+                File.WriteAllBytes(Path.Combine(directory, $"active-weapon-{seed:x}.sav"), session.EncodeApplicationSave());
+            }
+            uint before = session.Snapshot().Clock;
+            var used = session.UseSelection(7);
+            Require(used.Clock == before + 100 && used.Casting is null && session.ItemRecords.ContainsKey(handle) &&
+                !used.UseMenu!.Single(entry => entry.Handle == handle).Enabled,
+                "Active weapon did not retain itself, charge ordinary time and start cooldown.");
+            string frozen = System.Text.Json.JsonSerializer.Serialize(TurnStepDriver.ExportState(session));
+            try { session.UseSelection(7); throw new InvalidDataException("Weapon cooldown was ignored."); }
+            catch (ArgumentException) { }
+            Require(frozen == System.Text.Json.JsonSerializer.Serialize(TurnStepDriver.ExportState(session)), "Disabled weapon Use changed gameplay.");
+        }
+    }
     static void CheckFreeHand(NeImage image)
     {
         var session = new OpeningGameSession(image, [45,45,45,45], timeProvider: new Clock());
@@ -83,6 +110,7 @@ public static class OriginalItemFlowSelfTest
     {
         CheckFreeHand(games[0]);
         CheckSleepScroll(games[0]);
+        CheckEquipmentUse(games[0]);
         CheckQueuedWaterChoice(games[0]);
         var session = new OpeningGameSession(games[0], [45,45,45,45], timeProvider: new Clock());
         var items = (ItemStore)typeof(OpeningGameSession).GetField("items", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(session)!;

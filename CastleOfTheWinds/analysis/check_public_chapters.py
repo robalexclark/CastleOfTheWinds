@@ -463,6 +463,37 @@ def sleep_scroll(base, prepared_save):
     return dict(originalFactory=True,ordinaryAndQueuedTime=700,consumed=True,saveReload=True,campaign=False)
 
 
+def active_weapon(base, prepared_save):
+    """Original factory cooldown descriptor through public Use, not a campaign item."""
+    import campaign_route_rules as rules
+    compare=public_step_comparator()['_compare_public_step']
+    loaded=request(base,'/api/games/load',prepared_save,'application/octet-stream')
+    prefix='/api/games/'+loaded['id'];before=loaded['state']
+    hand=next(item for item in before['equipment'] if item['slot']==7)
+    selected=next(item for item in before['useMenu'] if item['handle']==hand['handle'])
+    assert selected['enabled']
+    def probe():
+        exported=request(base,'/__dev/games/'+loaded['id']+'/step-state')
+        return rules.AnimationClockState(exported['state'],exported['animationClockTrace'],loaded['id'],exported['paintHost'])
+    native_before=probe()
+    used=request(base,prefix+'/items/use',{'selectionIndex':selected['selectionIndex']})
+    for _ in range(512):
+        frame=used.get('casting')
+        if not frame or frame['phase']!='animation':break
+        time.sleep(1/60)
+        used=request(base,prefix+'/spells/frame',{'castId':frame['id'],'sequence':frame['sequence']})
+    else:raise AssertionError('Active weapon animation did not complete')
+    compare('item-use-command',dict(selectionIndex=selected['selectionIndex']),native_before,expected_state=probe(),
+            expected_messages=used['message'].splitlines())
+    assert used['clock']==before['clock']+100 and used['casting'] is None
+    assert next(item for item in used['equipment'] if item['slot']==7)['handle']==hand['handle']
+    assert not next(item for item in used['useMenu'] if item['handle']==hand['handle'])['enabled']
+    stream=request(base,prefix+'/save',binary_response=True)
+    restored=request(base,'/api/games/load',stream,'application/octet-stream')['state']
+    for field in ('clock','area','x','y','health','mana','equipment','useMenu'):assert restored[field]==used[field],field
+    return dict(originalFactory=True,nativeManagedPublicMatched=True,retained=True,cooldown=True,saveReload=True,campaign=False)
+
+
 def highway_modal(base, prepared_save):
     """Prepared event19 operation, not a shipped opening object or campaign run."""
     loaded=request(base,'/api/games/load',prepared_save,'application/octet-stream')
@@ -1428,6 +1459,7 @@ def main():
     process, base = start_server()
     try:
         sleep = sleep_scroll(base,args.prepared_save.with_name('sleep-scroll.sav').read_bytes())
+        weapons = [active_weapon(base,args.prepared_save.with_name(f'active-weapon-{seed:x}.sav').read_bytes()) for seed in (0x9e3779b9,0x3c6ef372)]
         highway = highway_modal(base,args.prepared_save.with_name('highway-modal.sav').read_bytes())
         opening = opening_to_town(base)
         fixed_roundtrip = fixed_area_round_trip()
@@ -1471,6 +1503,7 @@ def main():
             'opening': opening,
             'highwayModal': highway,
             'sleepScroll': sleep,
+            'activeWeapons': weapons,
             'fixedAreaRoundTrip': fixed_roundtrip,
             'emptyPlayerExpiryRestart': empty_expiry,
             'examine':examined,

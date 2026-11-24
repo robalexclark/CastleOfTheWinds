@@ -1787,7 +1787,7 @@ public sealed partial class OpeningGameSession
         if (customName != 0 && !items.Records.ContainsKey(customName))
             throw new NotSupportedException("Native1078:0a94 custom-name handle outside the logical item store requires DS alias storage before item consumption."); // recovery-guard: e1-item-record-admission
         int count = progress?.Count ?? (item[10] & 15);
-        if (!ItemEffectRecordRules.HasLayout(item, item[10] & 15)) throw new InvalidDataException("Invalid native item effect allocation.");
+        if ((item[8] & 4) != 0 && !ItemEffectRecordRules.HasLayout(item, item[10] & 15)) throw new InvalidDataException("Invalid native item effect allocation.");
         // Plan against a private copy: callbacks rewrite the FIRST descriptor, while
         // 1522 captures the count once and reads each following descriptor live.
         byte[] planned = progress?.Planned.ToArray() ?? item.ToArray();
@@ -2131,8 +2131,8 @@ public sealed partial class OpeningGameSession
         // captions from live inventory/wealth. Snapshot exposes the same owners
         // and current contents without rewriting native row identity/order/count.
         levels.ClearMessages();
-        // Native1068:1522 gives kind20 the default raw cost0;1058:10b8 still clamps it to one tick.
-        ushort elapsed = ActionCostRules.ScaleRatio(item[0] switch { 5 => 50u, 20 => 0u, _ => 100u }, Word(0x4d16), Word(0x4d14));
+        // Native1068:1522 selects raw cost by kind;1058:10b8 clamps even the default zero to one tick.
+        ushort elapsed = ActionCostRules.ScaleRatio(item[0] switch { >= 1 and <= 4 or >= 6 and <= 12 or 14 => 100u, 5 or 13 => 50u, 17 => 300u, _ => 0u }, Word(0x4d16), Word(0x4d14));
         if (Word(0x32a) != 0)
         {
             if (casting is null && progress?.PendingTarget is { } pendingTarget) casting = pendingTarget;
@@ -2190,17 +2190,19 @@ public sealed partial class OpeningGameSession
             RequireInput();
             var (parent, handle) = select();
             var item = items.Record(handle);
-            if (item[0] is 3 or 4 or 5 or 20 || IsSynchronousConsumable(item)) return UseOrderedImmediateItem(parent, handle, item, wholeCommand);
+            if (item[0] is 3 or 4 or 5 or 20 || HasRecoveredItemUse(item)) return UseOrderedImmediateItem(parent, handle, item, wholeCommand);
             throw new NotSupportedException("This item-use effect is still being reconstructed."); // recovery-guard: e1-item-record-admission
             }, itemCommand: true);
         }
     }
     // Select a recovered operation family by descriptor properties, never price/name/subtype.
     // Once any supported operation is selected, a later unknown executed descriptor must refuse atomically.
-    bool IsSynchronousConsumable(ReadOnlySpan<byte> item)
+    bool HasRecoveredItemUse(ReadOnlySpan<byte> item)
     {
-        if (item.Length < 22 || item[0] is not (1 or 2) || !ItemEffectRecordRules.HasLayout(item, item[10] & 15)) return false;
-        if ((item[8] & 4) == 0 || (item[10] & 15) == 0) return true;
+        if (item.Length < 12) return false;
+        if ((item[8] & 4) == 0) return true; // Native1522 does not read an effect allocation on the no-use branch.
+        if (!ItemEffectRecordRules.HasLayout(item, item[10] & 15)) return false;
+        if ((item[10] & 15) == 0) return true;
         bool recovered = false, active = false;
         for (int i = 0; i < (item[10] & 15); i++)
         {
@@ -2220,7 +2222,7 @@ public sealed partial class OpeningGameSession
         }
         return recovered || !active;
     }
-    bool CanUseItem(ReadOnlySpan<byte> item) => IsSynchronousConsumable(item) ||
+    bool CanUseItem(ReadOnlySpan<byte> item) => HasRecoveredItemUse(item) ||
         (item[0] is 3 or 4 or 5 or 20 && ItemEffectRecordRules.HasLayout(item, item[10] & 15));
     public OpeningSnapshot DrinkFromFountain()
     {
