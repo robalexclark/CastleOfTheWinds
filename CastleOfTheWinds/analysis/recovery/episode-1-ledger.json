@@ -145,7 +145,7 @@
         "1000:0ab7 ->1038:04a4 queued continuations beyond shared movement/door/19/39, including1040:0eb2 commands13/14/1b, queued1a target-input ownership and generic15 modal-owner cancellation, and nonmovement repeat producer/stop ownership at1038:04a4 (1058:0ff6 is recovered for movement). The recovered19 branch now opens Examine; remaining operations refuse atomically."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "d469164acee29624db6db7e51e453be44f152bbb",
+      "lastVerifiedCommit": "43af5c2bf86b6ec3ada3934342d39ff0a039a274",
       "knownDivergences": [
         "Browser integration branch browser-e1-floor6-occupied-upstair-2026-11-09: a public UI session reached area6 with a Kobold on the player's arrival stair. Three action9 inputs followed native 1040:125a encounter handling through 1058:10b8 and 1058:0bb0; the managed character died before transition. This is not classified as valid native death or a gameplay mismatch because no same-state native comparison was made. No fixture or reservation was added. Recover and compare the occupied-arrival stair combat branch before treating it as a campaign result.",
         "Full native branch and held-out validation pending.",
@@ -6899,7 +6899,7 @@
         "1088:1aee modeless story window followed by blocking1030:019c selector or1058:1398 XP dialog requires publication/input ownership for the stacked windows before the item loop finishes. The shared loop still buffers modeless pages until finalization and explicitly refuses that composition before publication."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "d469164acee29624db6db7e51e453be44f152bbb",
+      "lastVerifiedCommit": "43af5c2bf86b6ec3ada3934342d39ff0a039a274",
       "knownDivergences": [
         "Semantic audit corrected an overclaimed general status. MatchesHrungnirAmuletRecord requires factory bytes6..9 (including zero custom-name handle) and capacity<=13. Native1078:0808 kind5 naming accepts custom names,10b0:2190 serializes them, and1068:1522 does not inspect that handle before dispatch. Generic1068:0b7c supports full capacity nibble, but no high-capacity amulet producer is claimed. Canonical amulet/page15 HTTP ending remains verified; no gameplay guard was removed or added.",
         "Factory-header/effect-list admissions replaced by native-format kind5 ordered immediateA6/91 descriptor execution: captured lowcount, live descriptor order, cooldown equality/future323 skip before dispatch, expired deadline refresh, whole-item firstdescriptor mutation including+20zero, actualparent consumption andone50cost. Other executing operations refuse by native address before publication; skipped/inactive effects do not refuse. Status remainscaptured-only, no general wholeUse claim.",
@@ -8223,7 +8223,7 @@
         "1038:04a4 remaining queued1040:0eb2 commands13/14/1b, current-pointer ownership for1a outside typed public Examine, and nonmovement1058:0ff6 repeat continuation remain missing. Queued19 opens Examine; typed1a uses shared projection;15 performs native target-state cancellation and clears the owned nonblocking target view, not a blocking dialog. Other operations retain atomic refusal."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "214c74c59181fbf6c8e367d03f12fdb0c05e05af",
+      "lastVerifiedCommit": "43af5c2bf86b6ec3ada3934342d39ff0a039a274",
       "knownDivergences": [
         "The sort-pack driver operation covers the whole1068:1b7c routine, not the outer main-window command. sort-pack-command executes the original1000:019c menu0xb6 caller and0ab7 queued tail. The public caller now shares FinishItemCommandInput; unrecovered shared queued actions refuse atomically via e1-calendar. No full player-dispatcher generality claim."
       ],
@@ -8269,7 +8269,7 @@
         "1038:04a4 nonmovement repeat producer and owning stop/input continuation remain guarded; movement item tails reuse1058:0ff6 Run ownership. Stacked XP/blocking-selector input ownership remains separate."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "d469164acee29624db6db7e51e453be44f152bbb",
+      "lastVerifiedCommit": "43af5c2bf86b6ec3ada3934342d39ff0a039a274",
       "knownDivergences": [
         "Legacy player-examine/disarm regressions still shim0066 with map coordinates, explicitly labelled wholeHostInput=false. New player-examine-host executes original0066 with declared GetCursorPos/ScreenToClient and compares queued19/1a/15. Public semantic tile input maps to its logical tile-center client position, not an observed OS mouse event.",
         "2026-11-23 visual check: IAB discovery finds no backend and the separate Playwright browser_tabs connection returns Transport closed; native/HTTP/DOM evidence does not establish rendered-browser correctness.",

@@ -445,7 +445,18 @@
       "limitations": [
         "Declared Win16 child client, not the Windows message loop or physical browser pointer.",
         "Original frozen clean-start12 was not replayed."
-      ]
+      ],
+      "canonicalVerification": {
+        "sourceCommit": "43af5c2bf86b6ec3ada3934342d39ff0a039a274",
+        "exitCode": 0,
+        "aggregateSeconds": 546.608,
+        "budgetSeconds": 1200,
+        "managedWorkerSeconds": 263.044,
+        "nativeWorkerSeconds": 670.11,
+        "sourceUnchanged": true,
+        "assembliesUnchanged": true,
+        "cleanAtBothEndpoints": true
+      }
     }
   }
 }

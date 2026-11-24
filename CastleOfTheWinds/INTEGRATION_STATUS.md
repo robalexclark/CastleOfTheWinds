@@ -36,10 +36,10 @@ budgets and the November23 cutoff have not been reset or extended.
 
 Owned terminal phase4/5/6 painting, functional high-score flow, Sort Pack and
 Examine target descriptions are integrated for their documented scopes. The last
-clean canonical source is d469164a:919.735s against its then1100s budget, with
-managed387.351/native1012.919 worker-seconds. The current all budget is1200s.
-The typed Examine host/cancel packet is a candidate pending clean canonical
-validation. No new campaign or browser-visual evidence is claimed. Exact source
+clean canonical source is43af5c2b:546.608s/1200s, with managed263.044/native670.110
+worker-seconds. Source/assemblies were unchanged and the tree clean at both
+endpoints. Typed Examine host/cancel passes its scoped comparisons; broader
+input ownership remains partial. No new campaign or browser-visual evidence is claimed. Exact source
 and results belong in the validation report.
 
 Immediate spell-learning104 and Rune126 item integration use the recovered
