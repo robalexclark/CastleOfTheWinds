@@ -4,7 +4,7 @@ The faithful browser port remains incomplete. Episode I is first; Episode II
 implementation follows its completion. Ledger counts describe operations, not
 percentage completion of the game.
 
-Episode I: **162/205 general**, 30 captured-only, 13 stub; effect dispatch is
+Episode I: **162/206 general**, 31 captured-only, 13 stub; effect dispatch is
 **150/166 general**. Episode II has six initial entries, none general; this is
 not a complete inventory. The generated ledger summary is authoritative for counts.
 
@@ -35,10 +35,11 @@ blocked and the other six matrix cases are unexecuted. Profiles, cumulative
 budgets and the November23 cutoff have not been reset or extended.
 
 Owned terminal phase4/5/6 painting, functional high-score flow, Sort Pack and
-Examine target descriptions are integrated for their documented scopes. The last
-clean canonical source is7624e841:547.461s/1200s, with managed262.008/native672.996
-worker-seconds. Source/assemblies were unchanged and the tree clean at both
-endpoints. Typed Examine host/cancel passes its scoped comparisons; broader
+Examine target descriptions are integrated for their documented scopes. The latest
+clean isolated canonical source is bdf0c0b8:1021.963s/1800s, with
+managed402.753/native1095.284 worker-seconds. Source/assemblies were unchanged
+and the isolated tree clean at both endpoints. The primary tree retains an
+unrelated untracked Ghidra exporter, left untouched. Typed Examine host/cancel passes its scoped comparisons; broader
 input ownership remains partial. No new campaign or browser-visual evidence is claimed. Exact source
 and results belong in the validation report.
 
