@@ -238,7 +238,7 @@ public static class FountainDrinkSelfTest
 
             if (traceName == "healing-fountain-remains")
             {
-                byte index = trace.GetProperty("objectIndex").GetByte(); levels.World.MapObjects[index][4] = 10;
+                byte index = trace.GetProperty("objectIndex").GetByte(); levels.World.MapObjects[index][4] = 11; // Native ground11 damage15 remains unconnected; ground10 fastness is now recovered.
                 byte[] savedData = data.ToArray(); var savedRecords = actualRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
                 bool refused = false; try { levels.DrinkFromFountain(); } catch (NotSupportedException ex) { refused = ex.Message.Contains("fountain effect", StringComparison.OrdinalIgnoreCase); }
                 var currentRecords = items.Records.Concat(levels.ObjectHandles.Select(pair => new KeyValuePair<ushort, byte[]>(pair.Value, levels.World.MapObjects[pair.Key])))

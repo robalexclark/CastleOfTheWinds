@@ -10,6 +10,7 @@ public static class FountainDrinkRules
     static ReadOnlySpan<byte> MediumHealingEffect => [0x69, 0, 0x0e, 0, 0, 0, 0, 0, 0];
     static ReadOnlySpan<byte> RuneOfReturnEffect => [0x69, 0, 0x1a, 0, 0, 0, 0, 0, 0];
     static ReadOnlySpan<byte> SpeedEffect => [0x3c, 0, 0x32, 0, 0, 0, 0, 0, 1];
+    static ReadOnlySpan<byte> FastnessEffect => [0x40, 0, 0x32, 0, 0, 0, 0, 0, 1];
     static ReadOnlySpan<byte> PoisonCureEffect => [0x69, 0, 0x0c, 0, 0, 0, 0, 0, 0];
     static ReadOnlySpan<byte> ClairvoyanceEffect => [0x69, 0, 0x06, 0, 0, 0, 0, 0, 0];
     static ReadOnlySpan<byte> ThiefSummonEffect => [0x7c, 0, 0, 0, 0, 0, 0, 0, 0];
@@ -27,7 +28,9 @@ public static class FountainDrinkRules
     internal static bool IsRuneOfReturn(byte category, byte[]? mapObject, ReadOnlySpan<byte> effect) =>
         category == 9 && mapObject is { Length: 8 } && (mapObject[4] & 0x7f) == 4 && effect.SequenceEqual(RuneOfReturnEffect);
     internal static bool IsSpeedIncrease(byte category, byte[]? mapObject, ReadOnlySpan<byte> effect) =>
-        category == 5 && mapObject is { Length: 8 } && (mapObject[4] & 0x7f) == 9 && effect.SequenceEqual(SpeedEffect);
+        mapObject is { Length: 8 } && ((category, (byte)(mapObject[4] & 0x7f)) is (5, 9) or (9, 10)) && effect.SequenceEqual(SpeedEffect);
+    internal static bool IsFastnessIncrease(byte category, byte[]? mapObject, ReadOnlySpan<byte> effect) =>
+        mapObject is { Length: 8 } && ((category, (byte)(mapObject[4] & 0x7f)) is (5, 10) or (9, 11)) && effect.SequenceEqual(FastnessEffect);
     internal static bool IsThiefSummon(byte category, byte[]? mapObject, ReadOnlySpan<byte> effect) =>
         category == 9 && mapObject is { Length: 8 } && (mapObject[4] & 0x7f) == 2 && effect.SequenceEqual(ThiefSummonEffect);
     internal static bool IsType32Damage(byte category, byte[]? mapObject, ReadOnlySpan<byte> effect) =>
@@ -59,6 +62,7 @@ public static class FountainDrinkRules
         bool mediumHealing = IsMediumHealing(terrainCategory, mapObject, effect);
         bool runeOfReturn = IsRuneOfReturn(terrainCategory, mapObject, effect);
         bool speedIncrease = IsSpeedIncrease(terrainCategory, mapObject, effect);
+        bool fastnessIncrease = IsFastnessIncrease(terrainCategory, mapObject, effect);
         bool curePoison = IsPoisonCure(terrainCategory, mapObject, effect);
         bool clairvoyance = IsClairvoyance(terrainCategory, mapObject, effect);
         bool summonThief = IsThiefSummon(terrainCategory, mapObject, effect);
@@ -66,8 +70,8 @@ public static class FountainDrinkRules
         bool revealObjects = IsObjectReveal(terrainCategory, mapObject, effect);
         bool revealTraps = IsTrapReveal(terrainCategory, mapObject, effect);
         bool detectMonsters = IsMonsterDetection(terrainCategory, mapObject, effect);
-        if (!minorHealing && !mediumHealing && !runeOfReturn && !speedIncrease && !curePoison && !clairvoyance && !summonThief && !type32Damage && !revealObjects && !revealTraps && !detectMonsters)
-            throw new NotSupportedException("This fountain effect is still being reconstructed.");
+        if (!minorHealing && !mediumHealing && !runeOfReturn && !speedIncrease && !fastnessIncrease && !curePoison && !clairvoyance && !summonThief && !type32Damage && !revealObjects && !revealTraps && !detectMonsters)
+            throw new NotSupportedException("This fountain effect is still being reconstructed."); // recovery-guard: e1-fountain-command
 
         if (minorHealing || mediumHealing)
         {

@@ -9071,7 +9071,10 @@
         "analysis/test_turn_driver.py",
         "analysis/turn_driver.py",
         "Recovery/TurnStepDriver.cs",
-        "Game/SpellAnimationRules.cs"
+        "Game/SpellAnimationRules.cs",
+        "evidence/ghidra/episode-1-dungeon-generation/1050_206c-FUN_1050_206c.asm",
+        "evidence/ghidra/episode-1-timed-effects/1080_070a-FUN_1080_070a.c",
+        "analysis/audit_effect_dispatch.py"
       ],
       "owningTests": [
         "FountainDrinkSelfTest",
@@ -9079,7 +9082,7 @@
         "analysis/test_turn_driver.py"
       ],
       "missingOperations": [
-        "1088:2134 category5/9 subtype tables2335/2428 require exhaustive dispatch accounting and varied valid callback/expiry combinations; current FountainDrinkRules recognizes bounded original effect descriptors."
+        "1088:2134 remaining category5 subtypes11..22 and category9 subtypes12..26 callback routes via1080:070a (see tableCases); generic binding, allocation/error and varied callback combinations remain."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "95cd132e",
@@ -9088,7 +9091,765 @@
       ],
       "notes": [
         "Existing native body comparisons previously bypassed the public merchant guard. New step operation invokes untouched1088:2134 and real public DrinkFromFountain with retained index variations; physical Windows menu dispatch is outside this body contract.",
-        "Public phase1 activity comparisons retain all35 existing states across indices0/7/ffff. Untouched1088:2134 exposed an actual missing2470 animation in healing and poison-cure paths: ordered300-draw batches precede depletion RNG100. Public caller now supplies the existing SpellAnimationRules batch/clock loop and tile invalidation; body-only historical captures explicitly omit this callback. One/two batches, midnight rollover and disabled animation compare without new masks. Active phase2 merchant refusal stays atomic."
+        "Public phase1 activity comparisons retain all35 existing states across indices0/7/ffff. Untouched1088:2134 exposed an actual missing2470 animation in healing and poison-cure paths: ordered300-draw batches precede depletion RNG100. Public caller now supplies the existing SpellAnimationRules batch/clock loop and tile invalidation; body-only historical captures explicitly omit this callback. One/two batches, midnight rollover and disabled animation compare without new masks. Active phase2 merchant refusal stays atomic.",
+        "1050:206c generates ground subtypes1..22 and water1..26 (caps23/27), with slot0 empty. All50 original slots now enumerated and source-bound. Water10 speed and ground10/water11 fastness use recovered native60/64 callbacks and30-step inverse expiry; tests cover wrapping0/50/ffff operands, repeat drink and expiry.23 descriptor slots connected,27 remain stub; no general-status promotion."
+      ],
+      "sourceBindings": {
+        "Game/FountainDrinkRules.cs": "4b4f16620152007acc6b76731136a7ea08e166699c1041d78a8ff5540ff5fe24",
+        "Runtime/LevelWorld.cs": "805b36ddf3877ed6b000c0d62a039dcf5c7493016a61a6fa77b912344b9f9ce7",
+        "Runtime/OpeningGameSession.cs": "e8e806dc922812d283a0e910e89c6c6c53dd12343fab8fb84dda71613e909055"
+      },
+      "tableCases": [
+        {
+          "category": 5,
+          "subtype": 0,
+          "nativeEntry": "1088:2428",
+          "effect": 0,
+          "parameter": 0,
+          "arg0": 0,
+          "arg1": 0,
+          "timed": false,
+          "status": "captured-only",
+          "implementation": "FountainDrinkRules / LevelWorld",
+          "missingOperations": [
+            "1088:2134 generic callback binding through1080:070a and remaining allocation/error/callback combinations are not recovered beyond descriptor-specific paths."
+          ]
+        },
+        {
+          "category": 5,
+          "subtype": 1,
+          "nativeEntry": "1088:2431",
+          "effect": 105,
+          "parameter": 0,
+          "arg0": 0,
+          "arg1": 0,
+          "timed": false,
+          "status": "captured-only",
+          "implementation": "FountainDrinkRules / LevelWorld",
+          "missingOperations": [
+            "1088:2134 generic callback binding through1080:070a and remaining allocation/error/callback combinations are not recovered beyond descriptor-specific paths."
+          ]
+        },
+        {
+          "category": 5,
+          "subtype": 2,
+          "nativeEntry": "1088:243a",
+          "effect": 105,
+          "parameter": 12,
+          "arg0": 0,
+          "arg1": 0,
+          "timed": false,
+          "status": "captured-only",
+          "implementation": "FountainDrinkRules / LevelWorld",
+          "missingOperations": [
+            "1088:2134 generic callback binding through1080:070a and remaining allocation/error/callback combinations are not recovered beyond descriptor-specific paths."
+          ]
+        },
+        {
+          "category": 5,
+          "subtype": 3,
+          "nativeEntry": "1088:2443",
+          "effect": 32,
+          "parameter": 5,
+          "arg0": 0,
+          "arg1": 0,
+          "timed": false,
+          "status": "captured-only",
+          "implementation": "FountainDrinkRules / LevelWorld",
+          "missingOperations": [
+            "1088:2134 generic callback binding through1080:070a and remaining allocation/error/callback combinations are not recovered beyond descriptor-specific paths."
+          ]
+        },
+        {
+          "category": 5,
+          "subtype": 4,
+          "nativeEntry": "1088:244c",
+          "effect": 105,
+          "parameter": 6,
+          "arg0": 0,
+          "arg1": 0,
+          "timed": false,
+          "status": "captured-only",
+          "implementation": "FountainDrinkRules / LevelWorld",
+          "missingOperations": [
+            "1088:2134 generic callback binding through1080:070a and remaining allocation/error/callback combinations are not recovered beyond descriptor-specific paths."
+          ]
+        },
+        {
+          "category": 5,
+          "subtype": 5,
+          "nativeEntry": "1088:2455",
+          "effect": 105,
+          "parameter": 8,
+          "arg0": 0,
+          "arg1": 0,
+          "timed": false,
+          "status": "captured-only",
+          "implementation": "FountainDrinkRules / LevelWorld",
+          "missingOperations": [
+            "1088:2134 generic callback binding through1080:070a and remaining allocation/error/callback combinations are not recovered beyond descriptor-specific paths."
+          ]
+        },
+        {
+          "category": 5,
+          "subtype": 6,
+          "nativeEntry": "1088:245e",
+          "effect": 105,
+          "parameter": 1,
+          "arg0": 0,
+          "arg1": 0,
+          "timed": false,
+          "status": "captured-only",
+          "implementation": "FountainDrinkRules / LevelWorld",
+          "missingOperations": [
+            "1088:2134 generic callback binding through1080:070a and remaining allocation/error/callback combinations are not recovered beyond descriptor-specific paths."
+          ]
+        },
+        {
+          "category": 5,
+          "subtype": 7,
+          "nativeEntry": "1088:2467",
+          "effect": 105,
+          "parameter": 9,
+          "arg0": 0,
+          "arg1": 0,
+          "timed": false,
+          "status": "captured-only",
+          "implementation": "FountainDrinkRules / LevelWorld",
+          "missingOperations": [
+            "1088:2134 generic callback binding through1080:070a and remaining allocation/error/callback combinations are not recovered beyond descriptor-specific paths."
+          ]
+        },
+        {
+          "category": 5,
+          "subtype": 8,
+          "nativeEntry": "1088:2470",
+          "effect": 105,
+          "parameter": 14,
+          "arg0": 0,
+          "arg1": 0,
+          "timed": false,
+          "status": "captured-only",
+          "implementation": "FountainDrinkRules / LevelWorld",
+          "missingOperations": [
+            "1088:2134 generic callback binding through1080:070a and remaining allocation/error/callback combinations are not recovered beyond descriptor-specific paths."
+          ]
+        },
+        {
+          "category": 5,
+          "subtype": 9,
+          "nativeEntry": "1088:2479",
+          "effect": 60,
+          "parameter": 50,
+          "arg0": 0,
+          "arg1": 0,
+          "timed": true,
+          "status": "captured-only",
+          "implementation": "FountainDrinkRules / LevelWorld",
+          "missingOperations": [
+            "1088:2134 generic callback binding through1080:070a and remaining allocation/error/callback combinations are not recovered beyond descriptor-specific paths."
+          ]
+        },
+        {
+          "category": 5,
+          "subtype": 10,
+          "nativeEntry": "1088:2482",
+          "effect": 64,
+          "parameter": 50,
+          "arg0": 0,
+          "arg1": 0,
+          "timed": true,
+          "status": "captured-only",
+          "implementation": "FountainDrinkRules / LevelWorld",
+          "missingOperations": [
+            "1088:2134 generic callback binding through1080:070a and remaining allocation/error/callback combinations are not recovered beyond descriptor-specific paths."
+          ]
+        },
+        {
+          "category": 5,
+          "subtype": 11,
+          "nativeEntry": "1088:248b",
+          "effect": 32,
+          "parameter": 15,
+          "arg0": 0,
+          "arg1": 0,
+          "timed": false,
+          "status": "stub",
+          "implementation": "Not connected",
+          "missingOperations": [
+            "1088:2134 category5 subtype11 dispatches1080:070a type32/parameter15; public fountain callback not connected."
+          ]
+        },
+        {
+          "category": 5,
+          "subtype": 12,
+          "nativeEntry": "1088:2494",
+          "effect": 105,
+          "parameter": 27,
+          "arg0": 0,
+          "arg1": 0,
+          "timed": false,
+          "status": "stub",
+          "implementation": "Not connected",
+          "missingOperations": [
+            "1088:2134 category5 subtype12 dispatches1080:070a type105/parameter27; public fountain callback not connected."
+          ]
+        },
+        {
+          "category": 5,
+          "subtype": 13,
+          "nativeEntry": "1088:249d",
+          "effect": 4,
+          "parameter": 65531,
+          "arg0": 4,
+          "arg1": 0,
+          "timed": false,
+          "status": "stub",
+          "implementation": "Not connected",
+          "missingOperations": [
+            "1088:2134 category5 subtype13 dispatches1080:070a type4/parameter65531; public fountain callback not connected."
+          ]
+        },
+        {
+          "category": 5,
+          "subtype": 14,
+          "nativeEntry": "1088:24a6",
+          "effect": 5,
+          "parameter": 65531,
+          "arg0": 4,
+          "arg1": 0,
+          "timed": false,
+          "status": "stub",
+          "implementation": "Not connected",
+          "missingOperations": [
+            "1088:2134 category5 subtype14 dispatches1080:070a type5/parameter65531; public fountain callback not connected."
+          ]
+        },
+        {
+          "category": 5,
+          "subtype": 15,
+          "nativeEntry": "1088:24af",
+          "effect": 6,
+          "parameter": 65531,
+          "arg0": 4,
+          "arg1": 0,
+          "timed": false,
+          "status": "stub",
+          "implementation": "Not connected",
+          "missingOperations": [
+            "1088:2134 category5 subtype15 dispatches1080:070a type6/parameter65531; public fountain callback not connected."
+          ]
+        },
+        {
+          "category": 5,
+          "subtype": 16,
+          "nativeEntry": "1088:24b8",
+          "effect": 7,
+          "parameter": 65531,
+          "arg0": 4,
+          "arg1": 0,
+          "timed": false,
+          "status": "stub",
+          "implementation": "Not connected",
+          "missingOperations": [
+            "1088:2134 category5 subtype16 dispatches1080:070a type7/parameter65531; public fountain callback not connected."
+          ]
+        },
+        {
+          "category": 5,
+          "subtype": 17,
+          "nativeEntry": "1088:24c1",
+          "effect": 4,
+          "parameter": 5,
+          "arg0": 4,
+          "arg1": 0,
+          "timed": false,
+          "status": "stub",
+          "implementation": "Not connected",
+          "missingOperations": [
+            "1088:2134 category5 subtype17 dispatches1080:070a type4/parameter5; public fountain callback not connected."
+          ]
+        },
+        {
+          "category": 5,
+          "subtype": 18,
+          "nativeEntry": "1088:24ca",
+          "effect": 5,
+          "parameter": 5,
+          "arg0": 4,
+          "arg1": 0,
+          "timed": false,
+          "status": "stub",
+          "implementation": "Not connected",
+          "missingOperations": [
+            "1088:2134 category5 subtype18 dispatches1080:070a type5/parameter5; public fountain callback not connected."
+          ]
+        },
+        {
+          "category": 5,
+          "subtype": 19,
+          "nativeEntry": "1088:24d3",
+          "effect": 6,
+          "parameter": 5,
+          "arg0": 4,
+          "arg1": 0,
+          "timed": false,
+          "status": "stub",
+          "implementation": "Not connected",
+          "missingOperations": [
+            "1088:2134 category5 subtype19 dispatches1080:070a type6/parameter5; public fountain callback not connected."
+          ]
+        },
+        {
+          "category": 5,
+          "subtype": 20,
+          "nativeEntry": "1088:24dc",
+          "effect": 7,
+          "parameter": 5,
+          "arg0": 4,
+          "arg1": 0,
+          "timed": false,
+          "status": "stub",
+          "implementation": "Not connected",
+          "missingOperations": [
+            "1088:2134 category5 subtype20 dispatches1080:070a type7/parameter5; public fountain callback not connected."
+          ]
+        },
+        {
+          "category": 5,
+          "subtype": 21,
+          "nativeEntry": "1088:24e5",
+          "effect": 32,
+          "parameter": 25,
+          "arg0": 0,
+          "arg1": 0,
+          "timed": false,
+          "status": "stub",
+          "implementation": "Not connected",
+          "missingOperations": [
+            "1088:2134 category5 subtype21 dispatches1080:070a type32/parameter25; public fountain callback not connected."
+          ]
+        },
+        {
+          "category": 5,
+          "subtype": 22,
+          "nativeEntry": "1088:24ee",
+          "effect": 105,
+          "parameter": 30,
+          "arg0": 0,
+          "arg1": 0,
+          "timed": false,
+          "status": "stub",
+          "implementation": "Not connected",
+          "missingOperations": [
+            "1088:2134 category5 subtype22 dispatches1080:070a type105/parameter30; public fountain callback not connected."
+          ]
+        },
+        {
+          "category": 9,
+          "subtype": 0,
+          "nativeEntry": "1088:2335",
+          "effect": 0,
+          "parameter": 0,
+          "arg0": 0,
+          "arg1": 0,
+          "timed": false,
+          "status": "captured-only",
+          "implementation": "FountainDrinkRules / LevelWorld",
+          "missingOperations": [
+            "1088:2134 generic callback binding through1080:070a and remaining allocation/error/callback combinations are not recovered beyond descriptor-specific paths."
+          ]
+        },
+        {
+          "category": 9,
+          "subtype": 1,
+          "nativeEntry": "1088:233e",
+          "effect": 105,
+          "parameter": 0,
+          "arg0": 0,
+          "arg1": 0,
+          "timed": false,
+          "status": "captured-only",
+          "implementation": "FountainDrinkRules / LevelWorld",
+          "missingOperations": [
+            "1088:2134 generic callback binding through1080:070a and remaining allocation/error/callback combinations are not recovered beyond descriptor-specific paths."
+          ]
+        },
+        {
+          "category": 9,
+          "subtype": 2,
+          "nativeEntry": "1088:2347",
+          "effect": 124,
+          "parameter": 0,
+          "arg0": 0,
+          "arg1": 0,
+          "timed": false,
+          "status": "captured-only",
+          "implementation": "FountainDrinkRules / LevelWorld",
+          "missingOperations": [
+            "1088:2134 generic callback binding through1080:070a and remaining allocation/error/callback combinations are not recovered beyond descriptor-specific paths."
+          ]
+        },
+        {
+          "category": 9,
+          "subtype": 3,
+          "nativeEntry": "1088:2350",
+          "effect": 32,
+          "parameter": 5,
+          "arg0": 0,
+          "arg1": 0,
+          "timed": false,
+          "status": "captured-only",
+          "implementation": "FountainDrinkRules / LevelWorld",
+          "missingOperations": [
+            "1088:2134 generic callback binding through1080:070a and remaining allocation/error/callback combinations are not recovered beyond descriptor-specific paths."
+          ]
+        },
+        {
+          "category": 9,
+          "subtype": 4,
+          "nativeEntry": "1088:2359",
+          "effect": 105,
+          "parameter": 26,
+          "arg0": 0,
+          "arg1": 0,
+          "timed": false,
+          "status": "captured-only",
+          "implementation": "FountainDrinkRules / LevelWorld",
+          "missingOperations": [
+            "1088:2134 generic callback binding through1080:070a and remaining allocation/error/callback combinations are not recovered beyond descriptor-specific paths."
+          ]
+        },
+        {
+          "category": 9,
+          "subtype": 5,
+          "nativeEntry": "1088:2362",
+          "effect": 105,
+          "parameter": 6,
+          "arg0": 0,
+          "arg1": 0,
+          "timed": false,
+          "status": "captured-only",
+          "implementation": "FountainDrinkRules / LevelWorld",
+          "missingOperations": [
+            "1088:2134 generic callback binding through1080:070a and remaining allocation/error/callback combinations are not recovered beyond descriptor-specific paths."
+          ]
+        },
+        {
+          "category": 9,
+          "subtype": 6,
+          "nativeEntry": "1088:236b",
+          "effect": 105,
+          "parameter": 8,
+          "arg0": 0,
+          "arg1": 0,
+          "timed": false,
+          "status": "captured-only",
+          "implementation": "FountainDrinkRules / LevelWorld",
+          "missingOperations": [
+            "1088:2134 generic callback binding through1080:070a and remaining allocation/error/callback combinations are not recovered beyond descriptor-specific paths."
+          ]
+        },
+        {
+          "category": 9,
+          "subtype": 7,
+          "nativeEntry": "1088:2374",
+          "effect": 105,
+          "parameter": 1,
+          "arg0": 0,
+          "arg1": 0,
+          "timed": false,
+          "status": "captured-only",
+          "implementation": "FountainDrinkRules / LevelWorld",
+          "missingOperations": [
+            "1088:2134 generic callback binding through1080:070a and remaining allocation/error/callback combinations are not recovered beyond descriptor-specific paths."
+          ]
+        },
+        {
+          "category": 9,
+          "subtype": 8,
+          "nativeEntry": "1088:237d",
+          "effect": 105,
+          "parameter": 9,
+          "arg0": 0,
+          "arg1": 0,
+          "timed": false,
+          "status": "captured-only",
+          "implementation": "FountainDrinkRules / LevelWorld",
+          "missingOperations": [
+            "1088:2134 generic callback binding through1080:070a and remaining allocation/error/callback combinations are not recovered beyond descriptor-specific paths."
+          ]
+        },
+        {
+          "category": 9,
+          "subtype": 9,
+          "nativeEntry": "1088:2386",
+          "effect": 105,
+          "parameter": 14,
+          "arg0": 0,
+          "arg1": 0,
+          "timed": false,
+          "status": "captured-only",
+          "implementation": "FountainDrinkRules / LevelWorld",
+          "missingOperations": [
+            "1088:2134 generic callback binding through1080:070a and remaining allocation/error/callback combinations are not recovered beyond descriptor-specific paths."
+          ]
+        },
+        {
+          "category": 9,
+          "subtype": 10,
+          "nativeEntry": "1088:238f",
+          "effect": 60,
+          "parameter": 50,
+          "arg0": 0,
+          "arg1": 0,
+          "timed": true,
+          "status": "captured-only",
+          "implementation": "FountainDrinkRules / LevelWorld",
+          "missingOperations": [
+            "1088:2134 generic callback binding through1080:070a and remaining allocation/error/callback combinations are not recovered beyond descriptor-specific paths."
+          ]
+        },
+        {
+          "category": 9,
+          "subtype": 11,
+          "nativeEntry": "1088:2398",
+          "effect": 64,
+          "parameter": 50,
+          "arg0": 0,
+          "arg1": 0,
+          "timed": true,
+          "status": "captured-only",
+          "implementation": "FountainDrinkRules / LevelWorld",
+          "missingOperations": [
+            "1088:2134 generic callback binding through1080:070a and remaining allocation/error/callback combinations are not recovered beyond descriptor-specific paths."
+          ]
+        },
+        {
+          "category": 9,
+          "subtype": 12,
+          "nativeEntry": "1088:23a1",
+          "effect": 104,
+          "parameter": 65535,
+          "arg0": 0,
+          "arg1": 0,
+          "timed": false,
+          "status": "stub",
+          "implementation": "Not connected",
+          "missingOperations": [
+            "1088:2134 category9 subtype12 dispatches1080:070a type104/parameter65535; public fountain callback not connected."
+          ]
+        },
+        {
+          "category": 9,
+          "subtype": 13,
+          "nativeEntry": "1088:23aa",
+          "effect": 32,
+          "parameter": 15,
+          "arg0": 0,
+          "arg1": 0,
+          "timed": false,
+          "status": "stub",
+          "implementation": "Not connected",
+          "missingOperations": [
+            "1088:2134 category9 subtype13 dispatches1080:070a type32/parameter15; public fountain callback not connected."
+          ]
+        },
+        {
+          "category": 9,
+          "subtype": 14,
+          "nativeEntry": "1088:23b3",
+          "effect": 105,
+          "parameter": 27,
+          "arg0": 0,
+          "arg1": 0,
+          "timed": false,
+          "status": "stub",
+          "implementation": "Not connected",
+          "missingOperations": [
+            "1088:2134 category9 subtype14 dispatches1080:070a type105/parameter27; public fountain callback not connected."
+          ]
+        },
+        {
+          "category": 9,
+          "subtype": 15,
+          "nativeEntry": "1088:23bc",
+          "effect": 4,
+          "parameter": 65526,
+          "arg0": 4,
+          "arg1": 0,
+          "timed": false,
+          "status": "stub",
+          "implementation": "Not connected",
+          "missingOperations": [
+            "1088:2134 category9 subtype15 dispatches1080:070a type4/parameter65526; public fountain callback not connected."
+          ]
+        },
+        {
+          "category": 9,
+          "subtype": 16,
+          "nativeEntry": "1088:23c5",
+          "effect": 5,
+          "parameter": 65526,
+          "arg0": 4,
+          "arg1": 0,
+          "timed": false,
+          "status": "stub",
+          "implementation": "Not connected",
+          "missingOperations": [
+            "1088:2134 category9 subtype16 dispatches1080:070a type5/parameter65526; public fountain callback not connected."
+          ]
+        },
+        {
+          "category": 9,
+          "subtype": 17,
+          "nativeEntry": "1088:23ce",
+          "effect": 6,
+          "parameter": 65526,
+          "arg0": 4,
+          "arg1": 0,
+          "timed": false,
+          "status": "stub",
+          "implementation": "Not connected",
+          "missingOperations": [
+            "1088:2134 category9 subtype17 dispatches1080:070a type6/parameter65526; public fountain callback not connected."
+          ]
+        },
+        {
+          "category": 9,
+          "subtype": 18,
+          "nativeEntry": "1088:23d7",
+          "effect": 7,
+          "parameter": 65526,
+          "arg0": 4,
+          "arg1": 0,
+          "timed": false,
+          "status": "stub",
+          "implementation": "Not connected",
+          "missingOperations": [
+            "1088:2134 category9 subtype18 dispatches1080:070a type7/parameter65526; public fountain callback not connected."
+          ]
+        },
+        {
+          "category": 9,
+          "subtype": 19,
+          "nativeEntry": "1088:23e0",
+          "effect": 4,
+          "parameter": 10,
+          "arg0": 4,
+          "arg1": 0,
+          "timed": false,
+          "status": "stub",
+          "implementation": "Not connected",
+          "missingOperations": [
+            "1088:2134 category9 subtype19 dispatches1080:070a type4/parameter10; public fountain callback not connected."
+          ]
+        },
+        {
+          "category": 9,
+          "subtype": 20,
+          "nativeEntry": "1088:23e9",
+          "effect": 5,
+          "parameter": 10,
+          "arg0": 4,
+          "arg1": 0,
+          "timed": false,
+          "status": "stub",
+          "implementation": "Not connected",
+          "missingOperations": [
+            "1088:2134 category9 subtype20 dispatches1080:070a type5/parameter10; public fountain callback not connected."
+          ]
+        },
+        {
+          "category": 9,
+          "subtype": 21,
+          "nativeEntry": "1088:23f2",
+          "effect": 6,
+          "parameter": 10,
+          "arg0": 4,
+          "arg1": 0,
+          "timed": false,
+          "status": "stub",
+          "implementation": "Not connected",
+          "missingOperations": [
+            "1088:2134 category9 subtype21 dispatches1080:070a type6/parameter10; public fountain callback not connected."
+          ]
+        },
+        {
+          "category": 9,
+          "subtype": 22,
+          "nativeEntry": "1088:23fb",
+          "effect": 7,
+          "parameter": 10,
+          "arg0": 4,
+          "arg1": 0,
+          "timed": false,
+          "status": "stub",
+          "implementation": "Not connected",
+          "missingOperations": [
+            "1088:2134 category9 subtype22 dispatches1080:070a type7/parameter10; public fountain callback not connected."
+          ]
+        },
+        {
+          "category": 9,
+          "subtype": 23,
+          "nativeEntry": "1088:2404",
+          "effect": 32,
+          "parameter": 25,
+          "arg0": 0,
+          "arg1": 0,
+          "timed": false,
+          "status": "stub",
+          "implementation": "Not connected",
+          "missingOperations": [
+            "1088:2134 category9 subtype23 dispatches1080:070a type32/parameter25; public fountain callback not connected."
+          ]
+        },
+        {
+          "category": 9,
+          "subtype": 24,
+          "nativeEntry": "1088:240d",
+          "effect": 105,
+          "parameter": 30,
+          "arg0": 0,
+          "arg1": 0,
+          "timed": false,
+          "status": "stub",
+          "implementation": "Not connected",
+          "missingOperations": [
+            "1088:2134 category9 subtype24 dispatches1080:070a type105/parameter30; public fountain callback not connected."
+          ]
+        },
+        {
+          "category": 9,
+          "subtype": 25,
+          "nativeEntry": "1088:2416",
+          "effect": 103,
+          "parameter": 0,
+          "arg0": 0,
+          "arg1": 0,
+          "timed": false,
+          "status": "stub",
+          "implementation": "Not connected",
+          "missingOperations": [
+            "1088:2134 category9 subtype25 dispatches1080:070a type103/parameter0; public fountain callback not connected."
+          ]
+        },
+        {
+          "category": 9,
+          "subtype": 26,
+          "nativeEntry": "1088:241f",
+          "effect": 106,
+          "parameter": 0,
+          "arg0": 0,
+          "arg1": 0,
+          "timed": false,
+          "status": "stub",
+          "implementation": "Not connected",
+          "missingOperations": [
+            "1088:2134 category9 subtype26 dispatches1080:070a type106/parameter0; public fountain callback not connected."
+          ]
+        }
       ]
     }
   ]

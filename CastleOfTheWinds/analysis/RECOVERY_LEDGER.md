@@ -213,7 +213,7 @@ general: 162, captured-only: 31, stub: 13, not-started: 0
 | e1-sort-pack | 1068:1b7c | Sort Pack menu command and stable inventory insertion sort | stub | 1038:04a4 remaining queued1040:0eb2 commands13/14/1b, current-pointer ownership for1a outside typed public Examine, and nonmovement1058:0ff6 repeat continuation remain missing. Queued19 opens Examine; typed1a uses shared projection;15 performs native target-state cancellation and clears the owned nonblocking target view, not a blocking dialog. Other operations retain atomic refusal. |
 | e1-examine | 1048:062a | Examine target lifecycle and ordered map descriptions | stub | 1038:04a4 queued1a outside the typed public Examine response requires a current host pointer provider. Missing pointer refuses the entire command atomically; no captured/player-position fallback.; 1038:04a4 nonmovement repeat producer and owning stop/input continuation remain guarded; movement item tails reuse1058:0ff6 Run ownership. Stacked XP/blocking-selector input ownership remains separate. |
 | e1-item-factory-dispatch | 1068:07c2 | Episode I item creation dispatcher and complete native kind inventory | captured-only | 1068:07c2 mode/operand dispatch beyond the current GeneratedItemFactory and callee restrictions for kinds other than4/5/17/19/20. Kind4 successful branches at1070:1e1e and kind5 at1070:0000 are recovered across mode bits and depths; native host allocation failures remain unresolved.; 1068:0000/00a8 allocation failure and downstream record-growth/insertion failure continuations beyond the current successful logical allocation model. |
-| e1-fountain-command | 1088:2134 | Drink command terrain-category effect dispatch and depletion | captured-only | 1088:2134 category5/9 subtype tables2335/2428 require exhaustive dispatch accounting and varied valid callback/expiry combinations; current FountainDrinkRules recognizes bounded original effect descriptors. |
+| e1-fountain-command | 1088:2134 | Drink command terrain-category effect dispatch and depletion | captured-only | 1088:2134 remaining category5 subtypes11..22 and category9 subtypes12..26 callback routes via1080:070a (see tableCases); generic binding, allocation/error and varied callback combinations remain. |
 
 ### Item factory dispatch cases
 
@@ -241,6 +241,63 @@ general: 0, captured-only: 20, stub: 0, not-started: 0
 | 18 | 1068:0a10 | 1070:1fda | captured-only | CurrencyFactoryRules.Create/CreateRandom |
 | 19 | 1068:0a26 | 1070:12d4 | captured-only | FixedRecordItemFactoryRules.Create |
 | 20 | 1068:0a3c | 1070:1da2 | captured-only | Kind20ItemFactoryRules.Create |
+
+### Fountain table slots
+
+general: 0, captured-only: 23, stub: 27, not-started: 0
+
+| Category | Subtype | Native table entry | Effect | Parameter | Status |
+| --- | --- | --- | --- | --- | --- |
+| 5 | 0 | 1088:2428 | 0 | 0 | captured-only |
+| 5 | 1 | 1088:2431 | 105 | 0 | captured-only |
+| 5 | 2 | 1088:243a | 105 | 12 | captured-only |
+| 5 | 3 | 1088:2443 | 32 | 5 | captured-only |
+| 5 | 4 | 1088:244c | 105 | 6 | captured-only |
+| 5 | 5 | 1088:2455 | 105 | 8 | captured-only |
+| 5 | 6 | 1088:245e | 105 | 1 | captured-only |
+| 5 | 7 | 1088:2467 | 105 | 9 | captured-only |
+| 5 | 8 | 1088:2470 | 105 | 14 | captured-only |
+| 5 | 9 | 1088:2479 | 60 | 50 | captured-only |
+| 5 | 10 | 1088:2482 | 64 | 50 | captured-only |
+| 5 | 11 | 1088:248b | 32 | 15 | stub |
+| 5 | 12 | 1088:2494 | 105 | 27 | stub |
+| 5 | 13 | 1088:249d | 4 | 65531 | stub |
+| 5 | 14 | 1088:24a6 | 5 | 65531 | stub |
+| 5 | 15 | 1088:24af | 6 | 65531 | stub |
+| 5 | 16 | 1088:24b8 | 7 | 65531 | stub |
+| 5 | 17 | 1088:24c1 | 4 | 5 | stub |
+| 5 | 18 | 1088:24ca | 5 | 5 | stub |
+| 5 | 19 | 1088:24d3 | 6 | 5 | stub |
+| 5 | 20 | 1088:24dc | 7 | 5 | stub |
+| 5 | 21 | 1088:24e5 | 32 | 25 | stub |
+| 5 | 22 | 1088:24ee | 105 | 30 | stub |
+| 9 | 0 | 1088:2335 | 0 | 0 | captured-only |
+| 9 | 1 | 1088:233e | 105 | 0 | captured-only |
+| 9 | 2 | 1088:2347 | 124 | 0 | captured-only |
+| 9 | 3 | 1088:2350 | 32 | 5 | captured-only |
+| 9 | 4 | 1088:2359 | 105 | 26 | captured-only |
+| 9 | 5 | 1088:2362 | 105 | 6 | captured-only |
+| 9 | 6 | 1088:236b | 105 | 8 | captured-only |
+| 9 | 7 | 1088:2374 | 105 | 1 | captured-only |
+| 9 | 8 | 1088:237d | 105 | 9 | captured-only |
+| 9 | 9 | 1088:2386 | 105 | 14 | captured-only |
+| 9 | 10 | 1088:238f | 60 | 50 | captured-only |
+| 9 | 11 | 1088:2398 | 64 | 50 | captured-only |
+| 9 | 12 | 1088:23a1 | 104 | 65535 | stub |
+| 9 | 13 | 1088:23aa | 32 | 15 | stub |
+| 9 | 14 | 1088:23b3 | 105 | 27 | stub |
+| 9 | 15 | 1088:23bc | 4 | 65526 | stub |
+| 9 | 16 | 1088:23c5 | 5 | 65526 | stub |
+| 9 | 17 | 1088:23ce | 6 | 65526 | stub |
+| 9 | 18 | 1088:23d7 | 7 | 65526 | stub |
+| 9 | 19 | 1088:23e0 | 4 | 10 | stub |
+| 9 | 20 | 1088:23e9 | 5 | 10 | stub |
+| 9 | 21 | 1088:23f2 | 6 | 10 | stub |
+| 9 | 22 | 1088:23fb | 7 | 10 | stub |
+| 9 | 23 | 1088:2404 | 32 | 25 | stub |
+| 9 | 24 | 1088:240d | 105 | 30 | stub |
+| 9 | 25 | 1088:2416 | 103 | 0 | stub |
+| 9 | 26 | 1088:241f | 106 | 0 | stub |
 
 ### Special-room definitions and fixed callers
 

@@ -39,7 +39,8 @@
     "Runtime/DungeonTerrainBuilder.cs": "e1-level-cache-transition",
     "Runtime/FixedDungeonRoomBuilder.cs": "e1-level-cache-transition",
     "Game/SpecialRoomRules.cs": "e1-level-cache-transition",
-    "Recovery/SpecialRoomRecovery.cs": "e1-level-cache-transition"
+    "Recovery/SpecialRoomRecovery.cs": "e1-level-cache-transition",
+    "Game/FountainDrinkRules.cs": "e1-fountain-command"
   },
   "ranges": {
     "Runtime/LevelWorld.cs": [

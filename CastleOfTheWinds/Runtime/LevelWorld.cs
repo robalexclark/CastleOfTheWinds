@@ -338,6 +338,7 @@ internal sealed partial class LevelWorld
         uint random = ItemStore.Read32(Data, 0x4eb2);
         bool runeOfReturn = FountainDrinkRules.IsRuneOfReturn(category, obj, effect);
         bool speedIncrease = FountainDrinkRules.IsSpeedIncrease(category, obj, effect);
+        bool fastnessIncrease = FountainDrinkRules.IsFastnessIncrease(category, obj, effect);
         bool curePoison = FountainDrinkRules.IsPoisonCure(category, obj, effect);
         bool clairvoyance = FountainDrinkRules.IsClairvoyance(category, obj, effect);
         bool summonThief = FountainDrinkRules.IsThiefSummon(category, obj, effect);
@@ -346,6 +347,11 @@ internal sealed partial class LevelWorld
         bool detectMonsters = FountainDrinkRules.IsMonsterDetection(category, obj, effect);
         ushort runeMessage = 0;
         string? speedMessage = speedIncrease ? ApplySpeedPotion() : null;
+        if (fastnessIncrease)
+        {
+            PlayerExpiryQueue.InsertFastness(Data, items);
+            speedMessage = PlayerExpiryQueue.ApplySpeedChange(Data, image, new TimedEffect(0, 64, 50, 0, 0), fastness: true);
+        }
         if (runeOfReturn) runeMessage = ApplyRuneOfReturnEffect(ref random);
         if (detectMonsters) PlayerExpiryQueue.RequireSupported(Data, items);
         if (type32Damage)
@@ -398,7 +404,7 @@ internal sealed partial class LevelWorld
         }
         if (result.CurePoison)
             return [OriginalTextRecovery.Read(image, result.MessageId)];
-        if (speedIncrease) return [speedMessage!];
+        if (speedIncrease || fastnessIncrease) return [speedMessage!];
         if (runeOfReturn) return [OriginalTextRecovery.Read(image, runeMessage)];
         if (result.MessageId != 0) return [OriginalTextRecovery.Read(image, result.MessageId)];
         if (detectMonsters) return monsterMessage is null ? [] : [monsterMessage];

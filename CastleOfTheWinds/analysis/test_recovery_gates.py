@@ -25,6 +25,22 @@ from check_recovery_admissions import candidates, guards, check_admissions, chec
 
 
 class RecoveryGatesTest(unittest.TestCase):
+    def test_fountain_inventory_requires_all_native_slots_and_current_source(self):
+        from audit_effect_dispatch import SOURCE, fountain_inventory
+        native=fountain_inventory(SOURCE.read_bytes())
+        self.assertEqual([sum(row['category']==category for row in native) for category in (5,9)],[23,27])
+        entry=next(e for e in json.loads((ROOT/'analysis/recovery/episode-1-ledger.json').read_text())['entries'] if e['id']=='e1-fountain-command')
+        check_recovery_ledger.validate_fountain_inventory(entry,native)
+        for mutation in ('missing-slot','changed-descriptor','missing-source','stale-source','false-general'):
+            changed=copy.deepcopy(entry)
+            if mutation=='missing-slot':changed['tableCases'].pop()
+            elif mutation=='changed-descriptor':changed['tableCases'][10]['effect']+=1
+            elif mutation=='missing-source':changed['sourceBindings'].pop('Runtime/LevelWorld.cs')
+            elif mutation=='stale-source':changed['sourceBindings']['Runtime/LevelWorld.cs']='0'*64
+            else:changed['status']='general'
+            with self.subTest(mutation=mutation),self.assertRaises(ValueError):
+                check_recovery_ledger.validate_fountain_inventory(changed,native)
+
     def test_room_inventory_accounts_for_actual_native_callers(self):
         from audit_effect_dispatch import SOURCE, room_inventory
         native=room_inventory(SOURCE.read_bytes())

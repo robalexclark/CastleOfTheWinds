@@ -149,6 +149,26 @@ class TurnDriverTest(unittest.TestCase):
                         animationClockCentiseconds=list(range(0,102400,100)),localDateTime='1993-08-07T14:22:09+00:00')))
                     self.assertEqual(native['oracleContract'],'original-1088:2134-command-body')
 
+    def test_fountain_speed_and_fastness_tables_match_native(self):
+        with gzip.open(ROOT/'evidence/ghidra/fountain-drink-episode-1.json.gz','rt') as stream:
+            traces={t['name']:t['before'] for t in json.load(stream)['traces']}
+        for category,subtype,effect in ((5,9,60),(9,10,60),(5,10,64),(9,11,64)):
+            for initial in (0,50,65535):
+                with self.subTest(category=category,subtype=subtype,initial=initial):
+                    name='category5-speed-increase-remains' if category==5 else 'water-healing-fountain-removed'
+                    state=json.loads(json.dumps(traces[name]));data=bytearray.fromhex(state['data'])
+                    index=data[0xce4+(data[0x4d1c]*64+data[0x4d1d])*3]
+                    handle=struct.unpack_from('<H',data,0x4960+index*2)[0]
+                    raw=bytearray.fromhex(state['records'][str(handle)]);raw[4]=(raw[4]&128)|subtype
+                    state['records'][str(handle)]=raw.hex()
+                    offset=0x4d14 if effect==60 else 0x4d16
+                    struct.pack_into('<H',data,offset,initial);state['data']=data.hex()
+                    native,_=self.compare(dict(operation='fountain-drink',state=state,input={}))
+                    self.assertEqual(struct.unpack_from('<H',bytes.fromhex(native['state']['data']),offset)[0],(initial+50)&65535)
+                    self.compare(dict(operation='fountain-drink',state=native['state'],input={}))
+                    expired,_=self.compare(dict(operation='player-expiry',state=native['state'],input=dict(elapsed=30)))
+                    self.assertEqual(struct.unpack_from('<H',bytes.fromhex(expired['state']['data']),offset)[0],initial)
+
     def test_fountain_healing_animation_clock_and_disabled_paths(self):
         with gzip.open(ROOT/'evidence/ghidra/fountain-drink-episode-1.json.gz','rt') as stream:
             source=next(t['before'] for t in json.load(stream)['traces'] if t['name']=='healing-fountain-remains')

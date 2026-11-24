@@ -52,6 +52,16 @@ def inventory(source):
                 cases=[dict(effect=index + 1, target=f'{target:04x}') for index, target in enumerate(targets)])
 
 
+def fountain_inventory(source):
+    segment, _ = native_segment(source, 17)
+    # Original1050:206c caps category5/9 generation at23/27 before RNG(cap-1)+1.
+    return [dict(category=category, subtype=index, nativeEntry=f'1088:{start+index*9:04x}',
+                 effect=effect, parameter=parameter, arg0=arg0, arg1=arg1, timed=bool(timed))
+            for category, start, count in ((5,0x2428,23),(9,0x2335,27))
+            for index in range(count)
+            for effect,parameter,arg0,arg1,timed in [struct.unpack_from('<4HB',segment,start+index*9)]]
+
+
 def factory_inventory(source):
     """Read1068:07c2's twenty original jump slots and their actual far callees."""
     segment, relocations = native_segment(source, 13)

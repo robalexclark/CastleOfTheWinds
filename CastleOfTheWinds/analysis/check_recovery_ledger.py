@@ -55,6 +55,28 @@ def validate_room_inventory(entry, native):
         require(all(case['status']=='general' for case in cases),'General room integration cannot contain partial definitions')
 
 
+def validate_fountain_inventory(entry, native):
+    bindings=entry.get('sourceBindings',{})
+    require(set(bindings)=={'Game/FountainDrinkRules.cs','Runtime/LevelWorld.cs','Runtime/OpeningGameSession.cs'},
+            'Fountain review needs its rule and both production callers')
+    validate_source_bindings(bindings)
+    cases=entry.get('tableCases',[])
+    require(len(cases)==50,'Fountain inventory must account for all50 native slots')
+    for case,original in zip(cases,native):
+        require(all(case.get(key)==value for key,value in original.items()),'Fountain native descriptor changed')
+        require(case.get('status') in STATUSES and case.get('implementation') and
+                isinstance(case.get('missingOperations'),list),'Fountain case needs status and implementation')
+        if case['status']=='general':
+            require(not case['missingOperations'] and case.get('owningTests') and
+                    all(test in entry['owningTests'] for test in case['owningTests']) and
+                    case.get('lastVerifiedCommit')==entry['lastVerifiedCommit'],'General fountain needs owning proof')
+        else:
+            require(case['missingOperations'] and all('1088:2134' in op or '1080:070a' in op
+                    for op in case['missingOperations']),'Partial fountain must name its native dispatch operation')
+    if entry['status']=='general':
+        require(all(case['status']=='general' for case in cases),'General fountain cannot contain partial slots')
+
+
 def validate_factory_dispatch(entry, native_cases):
     bindings = entry.get('sourceBindings', {})
     require(isinstance(bindings, dict) and 'Runtime/GeneratedItemFactory.cs' in bindings,
@@ -897,6 +919,9 @@ def validate(document):
             require((ROOT / reference).is_file(), f'Missing evidence: {reference}')
     for entry in document['entries']:
         require(all(dep in ids for dep in entry['dependencies']), 'Unresolved ledger dependency')
+        if entry['id'] == 'e1-fountain-command':
+            from audit_effect_dispatch import SOURCE, fountain_inventory
+            validate_fountain_inventory(entry, fountain_inventory(SOURCE.read_bytes()))
         if entry['id'] == 'e1-item-factory-dispatch':
             from audit_effect_dispatch import SOURCE, factory_inventory
             validate_factory_dispatch(entry, factory_inventory(SOURCE.read_bytes()))
@@ -947,6 +972,14 @@ def summary(documents):
                       '| Kind | Native jump target | Native callee | Status | Implementation |',
                       '| --- | --- | --- | --- | --- |']
             lines += [f"| {case['kind']} | 1068:{case['target']} | {case['nativeEntry']} | {case['status']} | {case['implementation']} |" for case in cases]
+        fountain = next((entry for entry in document['entries'] if entry['id']=='e1-fountain-command'),None)
+        if fountain is not None:
+            cases=fountain['tableCases']
+            lines += ['', '### Fountain table slots', '',
+                      ', '.join(f"{status}: {sum(case['status']==status for case in cases)}" for status in STATUSES), '',
+                      '| Category | Subtype | Native table entry | Effect | Parameter | Status |',
+                      '| --- | --- | --- | --- | --- | --- |']
+            lines += [f"| {c['category']} | {c['subtype']} | {c['nativeEntry']} | {c['effect']} | {c['parameter']} | {c['status']} |" for c in cases]
         rooms = next((entry.get('roomTableInventory') for entry in document['entries'] if 'roomTableInventory' in entry), None)
         if rooms is not None:
             lines += ['', '### Special-room definitions and fixed callers', '',
