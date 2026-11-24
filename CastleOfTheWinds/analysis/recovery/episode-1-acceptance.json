@@ -1722,6 +1722,24 @@
           "Zero global admissions",
           "New native comparisons or campaign/browser completion"
         ]
+      },
+      {
+        "id": "ordinary-command-retained-merchant-index-closure",
+        "sourceAtDiscovery": "6b9705c3",
+        "ledgerId": "e1-calendar",
+        "scope": "OpeningGameSession MovePlayerInput40/42/59/80 and movement preflight, original1038:04a4 dispatch; active merchant predicate only.",
+        "outcome": "recovered-phase-owned-command-admission",
+        "findings": [
+          "Normal merchant close does clear05ae; do not claim ordinary close creates a stale index. Existing native phase1 states nevertheless retain05ae=0, and the command dispatcher does not treat that alone as an open merchant.",
+          "24 strict native/session comparisons cover indices0/7/ffff, full/wounded resources and Wait/Search/both rests. New whole-native player-rest comparison avoids bypassing the production session guard; legacy direct rest-body comparisons remain unchanged.",
+          "Active phase2 command refusal remains atomic. Continuous public fixed-area shop/restart smoke exercises all four ordinary commands after close."
+        ],
+        "doesNotEstablish": [
+          "Other door/container/floor/fountain/cast guards",
+          "General calendar/scheduler status",
+          "New campaign or browser completion",
+          "Complete semantic admission audit"
+        ]
       }
     ],
     "currentReviewNote": "Historical findings above retain their discovery source. Current scoped closures are recorded in episode-1-item-admissions.json and currentScopeReviews. Whole-production confirmedAdmissionCount remains null and zeroAdmissionsEstablished remains false."

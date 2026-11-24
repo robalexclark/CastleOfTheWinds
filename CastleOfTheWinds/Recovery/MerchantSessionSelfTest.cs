@@ -15,6 +15,14 @@ public static class MerchantSessionSelfTest
         foreach (ushort action in new ushort[] { 6, 7, 7 }) session.Move(action);
         var state = session.Snapshot();
         if (state.Merchant?.Stock.Length != 26 || state.Wallet != 1500) throw new InvalidOperationException("Merchant opening/starting credit failed.");
+        foreach (ushort action in new ushort[] { 40, 42, 59, 80 })
+        {
+            string beforeBlocked = StateHash(session); bool blockedCommand = false;
+            try { session.MovePlayerInput(action); }
+            catch (NotSupportedException error) when (error.Message.Contains("merchant", StringComparison.OrdinalIgnoreCase)) { blockedCommand = true; }
+            if (!blockedCommand || StateHash(session) != beforeBlocked)
+                throw new InvalidOperationException("Active merchant command refusal changed session state.");
+        }
         for (int i = 0; i < 3; i++)
         {
             session.Buy(state.Merchant!.Stock[0].Handle);

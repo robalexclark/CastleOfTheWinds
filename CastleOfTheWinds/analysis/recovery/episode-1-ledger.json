@@ -114,7 +114,10 @@
         "evidence/ghidra/episode-1-position-time/1058_0ff6-FUN_1058_0ff6.asm",
         "evidence/ghidra/episode-1-rest-trace/1008_2242-FUN_1008_2242.asm",
         "analysis/recovery/episode-1-item-repeat-protocol.json",
-        "analysis/recovery/episode-1-cursor-projection-protocol.json"
+        "analysis/recovery/episode-1-cursor-projection-protocol.json",
+        "Recovery/TurnStepDriver.cs",
+        "Recovery/MerchantSessionSelfTest.cs",
+        "analysis/turn_driver.py"
       ],
       "owningTests": [
         "SchedulerCompleteSelfTest",
@@ -126,7 +129,8 @@
         "SchedulerTurnSelfTest",
         "RunningSelfTest",
         "analysis/check_play_controls.cjs",
-        "analysis/check_public_chapters.py"
+        "analysis/check_public_chapters.py",
+        "MerchantSessionSelfTest"
       ],
       "missingOperations": [
         "1058:0bb0 calendar callback inventory and ordering across all reachable mixed world/player/timed-effect queue combinations; reserved due-creature strata, 48 mixed expiry callback/queue-promotion comparisons, and the new four-case two-due-actor order matrix cover only selected combinations.",
@@ -226,7 +230,8 @@
         "2026-11-17: native-only construct-fixed-state now executes fresh1008:3194..32f7,1050:0000 and0494 with explicit attributes/difficulty/RNG/offset clock. Direct126 is compared through the actual070a tuple. Virtual native temporary-file create/write/close/delete executes real cache serialization; FILE close now releases its mode byte. The reserved24 input specifications remain unchanged:14 independent validations,3 regression confirmations after exposed Search return failures,7 named setup limitations. Native0bb0 snapshots0508 before player/world expiry then compares its live value; WorldScheduler now refreshes QueueRevision after callbacks, restoring the existing Search interruption path without caller text injection. Existing bitmap0/1234 normalization is symmetric within the same bounded handle array, other values remain strict. No general promotion, new production admission or runtime fixture lookup.",
         "Run scrolling-painter integration remains unverified: native1040:0000 calls USER.UpdateWindow after viewport3d84/4be8 changes and no destination event. Native whole-step harness currently shims UpdateWindow without dispatching WM_PAINT; managed movement updates viewport but final browserScene paints only after the complete Run. Native10a0:0000/03aa ->1106/0868/08c4 may set or clear actor+0b bit1 during synchronous paint, which can affect later AI and is NOT incidental/TierC. Current Run actor comparisons use unchanged full viewport and do not prove scrolling/seen interleavings. Recover this exact painter gameplay boundary separately; no guard or mask was added to conceal it.",
         "Terminal integration regression atd09485c5: broad session exception handling incorrectly restored the Run command-start checkpoint for invalid modal input. Existing RunningSelfTest reproduces it. Corrected session rollback now aborts the whole suspended command only for NotSupportedException; other exceptions restore the current world frame and presentation, retaining the valid pending command. No guard or input was removed.",
-        "2026-11-24 candidate: direct session actions preserve an already queued032c rather than overwrite it; typed Examine19/1a/15 shares RunCursor and actual0066 projection. Arbitrary queued1a still needs current pointer provenance, nonmovement repeat remains refused, and no general main-window/calendar claim is made."
+        "2026-11-24 candidate: direct session actions preserve an already queued032c rather than overwrite it; typed Examine19/1a/15 shares RunCursor and actual0066 projection. Arbitrary queued1a still needs current pointer provenance, nonmovement repeat remains refused, and no general main-window/calendar claim is made.",
+        "2026-11-24: existing native default-creature states have phase1 and retained DS05ae=0. Original1038:04a4 Wait/Search and rest59/80 dispatch do not use that retained index as an open merchant. OpeningGameSession now shares the already recovered phase2-plus-index merchant activity predicate across Wait, Search, health/mana rest and movement preflight. Active phase2 refusals remain and are checked atomically.24 native/public-session comparisons cover shop0/7/ffff, full/wounded resources and all four commands with full DS/heap/allocator/messages/RNG. New player-rest executes whole04a4; legacy direct0f62 health-rest comparison remains unchanged. Other raw05ae guards (door, floor/container, fountain and casting paths) retain their limits pending owning command evidence; this is not a blanket admission change."
       ],
       "notes": [
         "2026-11-10 harness gate checkpoint at 430965a4: Release build, managed all suite, native turn driver, validator all, fresh-process public save restart, and clean published distribution passed. The clean-start reservation remains validated once at 12/12 prepared states and 96/96 actions; this checkpoint did not rerun it. The unresolved native scheduler operation and combinations listed above remain open.",

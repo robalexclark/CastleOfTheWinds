@@ -91,6 +91,12 @@
         "start": "    internal ushort RuneReturnDestination()",
         "end": "    internal bool CanEnterPlayerRoute("
       }
+    ],
+    "Runtime/OpeningGameSession.cs": [
+      {
+        "start": "    internal OpeningSnapshot MovePlayerInput(ushort action)",
+        "end": "    internal OpeningSnapshot RunQueuedMovement(ushort action)"
+      }
     ]
   },
   "formatValidationFiles": [

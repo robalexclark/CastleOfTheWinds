@@ -174,6 +174,7 @@ public sealed partial class OpeningGameSession
     Span<byte> Map => world.Player.Data.AsSpan(0xce2, world.Height * 64 * 3);
     MapPosition Position => new(world.Player.Data[0x4d1d], world.Player.Data[0x4d1c]);
     ushort Word(int offset) => BinaryPrimitives.ReadUInt16LittleEndian(Data[offset..]);
+    bool HasOpenMerchant => Data[0x4eb6] == 2 && Word(0x5ae) != ushort.MaxValue;
 
     public OpeningGameSession(NeImage image, byte[] attributes, bool female = false, int startingSpell = 0, uint randomSeed = 0, TimeProvider? timeProvider = null,
         StartupTimeZone? startupTimeZone = null, TimeProvider? animationTimeProvider = null)
@@ -501,7 +502,7 @@ public sealed partial class OpeningGameSession
             RequireInput();
             if (action == 40)
             {
-                if (Word(0x5ae) != 0xffff) throw new NotSupportedException("Close the merchant before waiting."); // recovery-guard: e1-calendar
+                if (HasOpenMerchant) throw new NotSupportedException("Close the merchant before waiting."); // recovery-guard: e1-calendar
                 levels.ClearMessages();
                 // Native1038:068a passes50 directly; waiting is independent of movement speed.
                 levels.AdvanceTurns(50, true);
@@ -509,13 +510,13 @@ public sealed partial class OpeningGameSession
             }
             if (action == 59)
             {
-                if (Word(0x5ae) != 0xffff) throw new NotSupportedException("Close the merchant before resting.");
+                if (HasOpenMerchant) throw new NotSupportedException("Close the merchant before resting."); // recovery-guard: e1-calendar
                 levels.ClearMessages(); levels.RestUntilHealed();
                 return SnapshotCore("");
             }
             if (action == 80)
             {
-                if (Word(0x5ae) != 0xffff) throw new NotSupportedException("Close the merchant before resting.");
+                if (HasOpenMerchant) throw new NotSupportedException("Close the merchant before resting."); // recovery-guard: e1-calendar
                 levels.ClearMessages(); Data[0x4eb7] |= 0x40;
                 try
                 {
@@ -527,10 +528,10 @@ public sealed partial class OpeningGameSession
             }
             if (action == 42)
             {
-                if (Word(0x5ae) != 0xffff) throw new NotSupportedException("Close the merchant before searching.");
+                if (HasOpenMerchant) throw new NotSupportedException("Close the merchant before searching."); // recovery-guard: e1-calendar
                 levels.ClearMessages(); levels.SearchNearby(); return SnapshotCore("");
             }
-            if (Word(0x5ae) == 0xffff && action is >= 1 and <= 10 or >= 43 and <= 50) RequirePlayerInputRoute(action);
+            if (!HasOpenMerchant && action is >= 1 and <= 10 or >= 43 and <= 50) RequirePlayerInputRoute(action);
             return Move(action);
             });
         }
@@ -604,7 +605,7 @@ public sealed partial class OpeningGameSession
     {
             if (requireInput) RequireInput();
             if (action is not (>= 1 and <= 10 or >= 43 and <= 50)) throw new ArgumentOutOfRangeException(nameof(action));
-            if (Data[0x4eb6] == 2 && Word(0x5ae) != 0xffff) throw new NotSupportedException("Close the merchant before moving."); // recovery-guard: e1-calendar
+            if (HasOpenMerchant) throw new NotSupportedException("Close the merchant before moving."); // recovery-guard: e1-calendar
             if (action is 9 or 10) return UseStair(action);
             if (!Supports(action, !requireInput))
             {

@@ -33,7 +33,7 @@ ITEM_USE_ORACLE_CONTRACT = dict(
 # Existing partial command oracle contracts below remain partial.
 PAINT_CONTEXT_OPERATIONS = frozenset({
     'sort-pack-command','normal-paint','scene','terminal-cleanup','terminal-phase','terminal-complete','terminal-window','turn','player-run','queued-movement','player-door','queued-door','player-disarm','player-examine','player-examine-host',
-    'player-search','player-wait','health-rest','mana-rest','free-hand','item-drop','container-open',
+    'player-search','player-wait','player-rest','health-rest','mana-rest','free-hand','item-drop','container-open',
     'container-take','inventory-transfer','merchant-sale','merchant-buy','merchant-close','bank-visit','church-visit',
     'item-use','item-use-selection','item-use-command','spell-phase-door','spell-immediate',
     'spell-magic-arrow','spell-sleep-monster','spell-slow-monster','spell-haste-monster','spell-fireball',
@@ -2194,6 +2194,10 @@ def step(request):
         if request['input'].get('action') != 42:
             raise ValueError('Player search input must use action 42')
         env['call'](8, 0x4a4, [42])
+    elif operation == 'player-rest':
+        if set(request['input'])-{'action','animationClockCentiseconds','localDateTime'} or request['input'].get('action') not in (59,80):
+            raise ValueError('Player rest takes action59/80 and optional pinned clock inputs')
+        env['call'](8,0x04a4,[request['input']['action']],instruction_budget=100_000_000)
     elif operation == 'health-rest':
         if set(request['input']) - {'animationClockCentiseconds', 'localDateTime'}:
             raise ValueError('Health rest takes only optional pinned clock fields')
@@ -2620,7 +2624,7 @@ def step(request):
     output = dict(data=output_data.hex(),
                   records={str(h): bytes(cpu.mem_read(0xd0000+p, n)).hex() for h, (p, n) in sorted(heap.items())},
                   nextHandle=machine['next_handle'], levelCaches=cache_output)
-    result = 0 if operation in ('player-run', 'player-disarm', 'player-examine', 'player-examine-host', 'player-door', 'queued-door', 'queued-movement', 'player-wait', 'health-rest', 'mana-rest', 'spell-phase-door', 'spell-immediate', 'spell-magic-arrow', 'spell-sleep-monster', 'spell-slow-monster', 'spell-haste-monster', 'spell-fireball', 'spell-ball-lightning', 'spell-cold-ball', 'spell-teleport-away', 'spell-clone-monster', 'spell-transmogrify', 'item-use', 'item-use-selection', 'player-expiry', 'creature-effect-cleanup', 'equipment-weight-effect', 'health-effect', 'creature-melee', 'creature-template-melee') else turn_result if operation == 'turn' else cpu.reg_read(UC_X86_REG_AX)
+    result = 0 if operation in ('player-run', 'player-disarm', 'player-examine', 'player-examine-host', 'player-door', 'queued-door', 'queued-movement', 'player-wait', 'player-rest', 'health-rest', 'mana-rest', 'spell-phase-door', 'spell-immediate', 'spell-magic-arrow', 'spell-sleep-monster', 'spell-slow-monster', 'spell-haste-monster', 'spell-fireball', 'spell-ball-lightning', 'spell-cold-ball', 'spell-teleport-away', 'spell-clone-monster', 'spell-transmogrify', 'item-use', 'item-use-selection', 'player-expiry', 'creature-effect-cleanup', 'equipment-weight-effect', 'health-effect', 'creature-melee', 'creature-template-melee') else turn_result if operation == 'turn' else cpu.reg_read(UC_X86_REG_AX)
     if operation in ('level-enter','construct-fixed-state','rune-begin','normal-paint','scene','terminal-cleanup','terminal-phase','terminal-complete','terminal-window'): result = 0  # Void routines; final presentation return is incidental.
     if operation == 'item-use-command':result=whole_initial_result
     if operation in ('equipment-transfer', 'item-name', 'sort-pack', 'sort-pack-command'): result = 0
@@ -2654,6 +2658,7 @@ def step(request):
                 eligibleHandles=selector_dialog['eligibleHandles'] if pending else [],mode=mode if pending else 0,
                 selectionConfirmation={k:selector_dialog['confirmation'][k] for k in ('title','text')} if pending and selector_dialog['confirmation'] else None,
                 completedSelectors=len(completed),selectorResults=completed,wholeCallerCompleted=selector_dialog is None and pending_spell_choice is None)
+    if operation=='player-rest':result_data['oracleContract']='whole-native-1038:04a4-rest-59-80'
     if operation=='construct-fixed-state':
         result_data['oracleContract']=dict(name='original-fixed-state-construction',nativeEntry='1008:3194..32f7 ->1050:0000 ->1050:0494',
             wholeNativeCommand=False,attributesAppliedBeforeInitialization=True,

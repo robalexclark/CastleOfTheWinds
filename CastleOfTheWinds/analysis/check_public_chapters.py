@@ -125,6 +125,11 @@ def fixed_area_round_trip():
         assert state['wallet']==wallet-item['price'] and len(state['merchant']['stock'])==stock-1
         assert any(entry['handle']==item['handle'] for entry in state['bag'])
         state=request(base,prefix+'/merchant/close',{})
+        after_shop=[]
+        for action in (40,42,59,80):
+            state=request(base,prefix+'/move',{'action':action})
+            assert state['merchant'] is None and not state['deathReason'] and not state['story']
+            after_shop.append(action)
         stream=request(base,prefix+'/save',binary_response=True)
     finally:stop_server(process)
     with tempfile.TemporaryDirectory(prefix='cotw-fixed-area-restart-') as directory:
@@ -143,7 +148,7 @@ def fixed_area_round_trip():
             cached=require_inactive_caches_preserved(stream,roundtrip,state['area'])
             assert story_flags(stream)==story_flags(roundtrip) and effect(stream)==effect(roundtrip)
         finally:stop_server(process)
-    return dict(newCharacter=True,visitedAreas=visited,retailPurchase=True,diskSaveBytes=len(stream),
+    return dict(newCharacter=True,visitedAreas=visited,retailPurchase=True,ordinaryCommandsAfterShop=after_shop,diskSaveBytes=len(stream),
         diskSaveSha256=hashlib.sha256(stream).hexdigest(),originProcessStopped=True,freshProcessLoad=True,
         inactiveFloorsPreserved=cached,generatedDungeonCampaign=False)
 

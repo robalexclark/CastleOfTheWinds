@@ -286,7 +286,7 @@ internal static class TurnStepDriver
                     quantityDialog: new { sourceHandle = handle, sourceContainer = source, purseSource = purse, defaultText,
                         selectedHandle = selected.Handle, removeOriginal = selected.RemoveOriginal, pending });
             }
-            if (operation is not ("player-examine-host" or "player-examine" or "sort-pack-command" or "sort-pack" or "terminal-cleanup" or "terminal-phase" or "terminal-complete" or "terminal-window" or "scene" or "normal-paint" or "player-run" or "player-disarm" or "free-hand" or "turn" or "player-door" or "queued-door" or "queued-movement" or "merchant-close" or "merchant-sale" or "merchant-buy" or "bank-visit" or "church-visit" or "player-search" or "player-wait" or "health-rest" or "mana-rest" or "spell-phase-door" or "spell-immediate" or "spell-magic-arrow" or "spell-sleep-monster" or "spell-slow-monster" or "spell-haste-monster" or "spell-fireball" or "spell-ball-lightning" or "spell-cold-ball" or "spell-teleport-away" or "spell-clone-monster" or "spell-transmogrify" or "item-use" or "item-use-selection" or "item-use-command" or "item-drop" or "player-expiry" or "rune-begin" or "creature-melee" or "creature-effect-cleanup" or "queue-effect-insert" or "level-enter" or "container-open" or "container-take" or "inventory-transfer")) throw new ArgumentException("Unknown step operation.");
+            if (operation is not ("player-examine-host" or "player-examine" or "sort-pack-command" or "sort-pack" or "terminal-cleanup" or "terminal-phase" or "terminal-complete" or "terminal-window" or "scene" or "normal-paint" or "player-run" or "player-disarm" or "free-hand" or "turn" or "player-door" or "queued-door" or "queued-movement" or "merchant-close" or "merchant-sale" or "merchant-buy" or "bank-visit" or "church-visit" or "player-search" or "player-wait" or "player-rest" or "health-rest" or "mana-rest" or "spell-phase-door" or "spell-immediate" or "spell-magic-arrow" or "spell-sleep-monster" or "spell-slow-monster" or "spell-haste-monster" or "spell-fireball" or "spell-ball-lightning" or "spell-cold-ball" or "spell-teleport-away" or "spell-clone-monster" or "spell-transmogrify" or "item-use" or "item-use-selection" or "item-use-command" or "item-drop" or "player-expiry" or "rune-begin" or "creature-melee" or "creature-effect-cleanup" or "queue-effect-insert" or "level-enter" or "container-open" or "container-take" or "inventory-transfer")) throw new ArgumentException("Unknown step operation.");
             var objects = new Dictionary<byte, byte[]>();
             var handles = new Dictionary<byte, ushort>();
             for (int index = 1; index < 256; index++)
@@ -789,10 +789,10 @@ internal static class TurnStepDriver
                         completedSelectors = completedRemoveCurseSelectors, wholeCallerCompleted = snapshot.Casting is null && snapshot.SpellChoice is null
                     } : null, selectorQuestions: selectorQuestions);
             }
-            if (operation == "mana-rest")
+            if (operation is "mana-rest" or "player-rest")
             {
-                if (input.EnumerateObject().Any(property => property.Name is not ("animationClockCentiseconds" or "localDateTime")))
-                    throw new ArgumentException("Mana rest takes only optional pinned clock fields.");
+                if (input.EnumerateObject().Any(property => property.Name is not ("animationClockCentiseconds" or "localDateTime") && !(operation == "player-rest" && property.Name == "action")))
+                    throw new ArgumentException("Rest takes only optional pinned clock fields.");
                 var sessionClock = input.TryGetProperty("localDateTime", out var restDateTime)
                     ? DateTimeOffset.Parse(restDateTime.GetString()!) : (DateTimeOffset?)null;
                 TimeProvider animationClock = input.TryGetProperty("animationClockCentiseconds", out var restSamples)
@@ -803,7 +803,9 @@ internal static class TurnStepDriver
                 BindPaintHost(session,request);
                 session.RestoreStepCachePayloads(memoryCaches, diskCaches, nextCacheHandle, nextDiskCacheToken);
                 session.RestoreFreeObjectRecord(freeRecord!);
-                session.MovePlayerInput(80);
+                ushort restAction = operation == "mana-rest" ? (ushort)80 : input.GetProperty("action").GetUInt16();
+                if (restAction is not (59 or 80)) throw new ArgumentOutOfRangeException(nameof(restAction));
+                session.MovePlayerInput(restAction);
                 var restRecords = session.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value);
                 foreach (var pair in session.ObjectHandles) restRecords.Add(pair.Value, session.MapObject(pair.Key).ToArray());
                 ushort restFreeHandle = ItemStore.Word(session.Data, 0x4960);

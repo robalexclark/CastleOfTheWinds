@@ -136,6 +136,22 @@ class TurnDriverTest(unittest.TestCase):
         self.assertNotIn('error', response)
         return response
 
+    def test_ordinary_commands_use_phase_not_retained_shop_index(self):
+        for shop in (0,7,65535):
+            for wounded in (False,True):
+                for operation,inputs in (('player-wait',dict(action=40)),('player-search',dict(action=42)),
+                                         ('player-rest',dict(action=59)),('player-rest',dict(action=80))):
+                    with self.subTest(shop=shop,wounded=wounded,operation=operation):
+                        state=json.loads(json.dumps(self.traces[0]['before']));data=bytearray.fromhex(state['data'])
+                        self.assertEqual(data[0x4eb6],1)
+                        struct.pack_into('<H',data,0x5ae,shop)
+                        maximum_health,maximum_mana=struct.unpack_from('<H',data,0x4cfe)[0],struct.unpack_from('<H',data,0x4d02)[0]
+                        struct.pack_into('<H',data,0x4cfc,maximum_health-int(wounded))
+                        struct.pack_into('<H',data,0x4d00,maximum_mana-int(wounded))
+                        state['data']=data.hex()
+                        native,_=self.compare(dict(operation=operation,state=state,input=inputs))
+                        if operation=='player-rest':self.assertEqual(native['oracleContract'],'whole-native-1038:04a4-rest-59-80')
+
     def test_staff_factory_mode_precedence_matches_native(self):
         for mode in tuple(range(16))+tuple(range(0x40,0x50))+(0xa2,0x100,0xffff):
             for depth in (0,8,0xffff):
