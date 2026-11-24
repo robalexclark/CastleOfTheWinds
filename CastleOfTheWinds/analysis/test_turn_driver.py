@@ -352,6 +352,33 @@ class TurnDriverTest(unittest.TestCase):
                         native,_=self.compare(dict(operation=operation,state=state,input=inputs))
                         if operation=='player-rest':self.assertEqual(native['oracleContract'],'whole-native-1038:04a4-rest-59-80')
 
+    def test_weapon_factory_mode_bits_and_all_native_subtypes(self):
+        # Exhaust the five mode bits read by23ea/2686, plus ignored high bits.
+        modes=tuple(range(16))+tuple(range(0x40,0x50))+(0x10,0x20,0x80,0x100,0xffff)
+        for mode in modes:
+            for subtype in range(18):
+                for depth in (0,8,0xffff):
+                    with self.subTest(mode=mode,subtype=subtype,depth=depth):
+                        self.compare(dict(operation='item-factory',state=self.traces[0]['before'],
+                                          input=dict(kind=6,subtype=subtype,mode=mode,depth=depth)))
+
+    def test_weapon_factory_enchantment_limits_and_ordered_rng(self):
+        outcomes=set();counts=set();special=set()
+        for seed in (0,1,2,3,7,31,255,256,65535,0x12345678,0x7fffffff,0xffffffff):
+            for mode in (0,6,8):
+                for depth in (1,4,7,8,14,15,24,25,32758,32768,65535):
+                    with self.subTest(seed=seed,mode=mode,depth=depth):
+                        state=dict(self.traces[0]['before']);data=bytearray.fromhex(state['data'])
+                        struct.pack_into('<I',data,0x4eb2,seed);state['data']=data.hex()
+                        native,_=self.compare(dict(operation='item-factory',state=state,
+                                                 input=dict(kind=6,subtype=1,mode=mode,depth=depth)))
+                        item=bytes.fromhex(native['state']['records'][str(native['result'])])
+                        outcomes.add(item[9]&6);counts.add(item[10]&15)
+                        special.update(struct.unpack_from('<H',item,12+i*10)[0]&0x3ff for i in range(item[10]&15))
+        self.assertTrue({0,2,4}.issubset(outcomes),'Cover plain, blessed and cursed weapons')
+        self.assertGreaterEqual(max(counts),5,'Cover combined distributed and special enchantments')
+        self.assertGreater(len(special),8,'Cover varied enchantment callbacks, not just final RNG')
+
     def test_staff_factory_mode_precedence_matches_native(self):
         for mode in tuple(range(16))+tuple(range(0x40,0x50))+(0xa2,0x100,0xffff):
             for depth in (0,8,0xffff):
