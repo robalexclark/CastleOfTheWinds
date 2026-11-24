@@ -22,6 +22,19 @@ FROZEN_RESERVATION_TEST_ID = 'test_turn_driver.TurnDriverTest.test_reserved_clea
 FROZEN_RESERVATION_SKIP_REASON = 'Frozen 12-case reservation has already run; ordinary driver gates do not replay it'
 
 
+def ensure_original_resource_manifests(run):
+    missing=[episode for episode in (1,2) if not (ROOT/f'recovered/episode-{episode}/manifest.json').is_file()]
+    if not missing:return
+    with tempfile.TemporaryDirectory(prefix='cotw-resource-manifests-') as directory:
+        exported=Path(directory)/'export'
+        run('original-resource-manifests',['dotnet',str(ROOT/'bin/Release/net10.0/CastleOfTheWinds.dll'),
+                                        '--export-manifests',str(exported)])
+        for episode in missing:
+            destination=ROOT/f'recovered/episode-{episode}/manifest.json'
+            destination.parent.mkdir(parents=True,exist_ok=True)
+            destination.write_bytes((exported/f'episode-{episode}/manifest.json').read_bytes())
+
+
 def unexpected_native_skips(outcomes, env):
     return [outcome for outcome in outcomes if outcome['status'] == 'skipped' and not (
         outcome['id'] == FROZEN_RESERVATION_TEST_ID and outcome.get('reason') == FROZEN_RESERVATION_SKIP_REASON and
@@ -331,6 +344,7 @@ def main():
                                      'analysis.test_campaign_progress', 'analysis.test_campaign_protocol'])
         phase('browser-controls', ['node', str(ROOT / 'analysis/check_play_controls.cjs')])
         phase('release-build', ['dotnet', 'build', str(ROOT), '-c', 'Release', '--nologo'])
+        ensure_original_resource_manifests(phase)
         binaries = assembly_manifest()
         # Preserve the existing budget boundary: prerequisites and the single Release build are outside it.
         validation_started = time.monotonic()

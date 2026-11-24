@@ -25,6 +25,22 @@ from check_recovery_admissions import candidates, guards, check_admissions, chec
 
 
 class RecoveryGatesTest(unittest.TestCase):
+    def test_missing_resource_manifests_use_reader_without_replacing_existing_cache(self):
+        with tempfile.TemporaryDirectory() as directory,patch.object(validate_recovery,'ROOT',Path(directory)):
+            root=Path(directory);existing=root/'recovered/episode-1/manifest.json'
+            existing.parent.mkdir(parents=True);existing.write_bytes(b'existing resource metadata')
+            calls=[]
+            def export(name,command):
+                calls.append((name,command));self.assertEqual(command[-2],'--export-manifests')
+                for episode in (1,2):
+                    path=Path(command[-1])/f'episode-{episode}/manifest.json'
+                    path.parent.mkdir(parents=True);path.write_bytes(f'episode{episode}'.encode())
+            validate_recovery.ensure_original_resource_manifests(export)
+            self.assertEqual(existing.read_bytes(),b'existing resource metadata')
+            self.assertEqual((root/'recovered/episode-2/manifest.json').read_bytes(),b'episode2')
+            validate_recovery.ensure_original_resource_manifests(export)
+            self.assertEqual(len(calls),1)
+
     def test_fountain_inventory_requires_all_native_slots_and_current_source(self):
         from audit_effect_dispatch import SOURCE, fountain_inventory
         native=fountain_inventory(SOURCE.read_bytes())
@@ -2342,7 +2358,11 @@ class ValidationBudgetTest(unittest.TestCase):
                     if branch.startswith('head-changed'): state['head'] = 'different-end'
                     if branch == 'dirty-end': state['status'] = ' M source.py'
                 if name == 'browser-controls' and branch == 'prerequisite-failure': code = 7
-                if '--self-test-list' in command: output = json.dumps(groups)
+                if '--export-manifests' in command:
+                    for episode in (1,2):
+                        target=Path(command[-1])/f'episode-{episode}/manifest.json'
+                        target.parent.mkdir(parents=True);target.write_text('{}')
+                elif '--self-test-list' in command: output = json.dumps(groups)
                 elif '--native-list' in command: output = json.dumps(native)
                 elif '--self-test' in command:
                     ids = json.loads(Path(command[-1]).read_text())
@@ -2384,6 +2404,7 @@ class ValidationBudgetTest(unittest.TestCase):
         self.assertIn('after prerequisites and Release build', report['budgetBoundary'])
         names = [call[0] for call in calls]
         self.assertEqual(names.count('release-build'), 1)
+        self.assertLess(names.index('original-resource-manifests'),names.index('managed-discovery'))
         workers = [call for call in calls if '--self-test' in call[1] or '--native-worker' in call[1]]
         self.assertTrue(all(names.index(call[0]) < names.index('public-save-restart') for call in workers))
         self.assertGreater(names.index('clean-distribution'), names.index('public-temple'))

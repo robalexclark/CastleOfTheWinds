@@ -49,7 +49,7 @@ if (args is ["--self-test"] or ["--self-test", "--suite", _] or
 }
 #endif
 #if !GAME_DISTRIBUTION
-if (args is ["--export", var directory])
+if (args is ["--export" or "--export-manifests", var directory])
 {
     string output = Path.GetFullPath(directory);
     if (Directory.Exists(output)) throw new IOException("Export destination must be new to preserve existing work.");
@@ -60,6 +60,7 @@ if (args is ["--export", var directory])
         string folder = Path.Combine(output, $"episode-{episode + 1}");
         Directory.CreateDirectory(folder);
         File.WriteAllText(Path.Combine(folder, "manifest.json"), JsonSerializer.Serialize(game.Manifest(), json));
+        if (args[0] == "--export-manifests") continue;
         if (episode == 0)
         {
             File.WriteAllText(Path.Combine(folder, "opening-map.json"), JsonSerializer.Serialize(OpeningMapRecovery.Read(game), json));
@@ -90,7 +91,7 @@ if (args.Length != 0 && args[0] != "--source")
 #if GAME_DISTRIBUTION
     Console.Error.WriteLine("Usage: CastleOfTheWinds [--source CASTWIND_DIRECTORY]");
 #else
-    Console.Error.WriteLine("Usage: dotnet run [-- --self-test [--suite all|default|contract|regression|evidence] | --export NEW_DIRECTORY | --source CASTWIND_DIRECTORY]");
+    Console.Error.WriteLine("Usage: dotnet run [-- --self-test [--suite all|default|contract|regression|evidence] | --export NEW_DIRECTORY | --export-manifests NEW_DIRECTORY | --source CASTWIND_DIRECTORY]");
 #endif
     return 1;
 }
