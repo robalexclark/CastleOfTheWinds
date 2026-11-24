@@ -433,7 +433,11 @@ public static class HealingItemUseSelfTest
             CheckSupportedPropertyVariant(games[0], malformedMonster); // Preserve the exact former Phase Door refusal as positive.
             ItemStore.Put(malformedMonster,16,25);
             CheckSupportedPropertyVariant(games[0], malformedMonster); // Preserve the former Teleport refusal as positive.
-            ItemStore.Put(malformedMonster,12,0x108f); ItemStore.Put(malformedMonster,16,0); // Unrecovered immediate1080:1010 sleep operation.
+            ItemStore.Put(malformedMonster,12,0x108f); ItemStore.Put(malformedMonster,16,0);
+            CheckSupportedPropertyVariant(games[0], malformedMonster); // Preserve the former sleep refusal as a positive.
+            ItemStore.Put(malformedMonster,12,0x1090);
+            CheckSupportedPropertyVariant(games[0], malformedMonster); // The native144 callback is an unconditional no-op.
+            ItemStore.Put(malformedMonster,12,0x9069);ItemStore.Put(malformedMonster,14,120); // Scheduled105 remains unintegrated.
             ushort malformedMonsterHandle = AttachItem(session, games[0], malformedMonster);
             if (session.SnapshotBagComposition().Bag.Single(item => item.Handle == malformedMonsterHandle).CanUse)
                 throw new InvalidDataException("A modified Detect Monsters item record was admitted for use.");
@@ -699,13 +703,29 @@ public static class HealingItemUseSelfTest
                 throw new InvalidDataException("Former Identify→Teleport input did not complete relocation and ordered RNG.");
             reset();emitted=0;
             items.Resize(handle,42);item=items.Record(handle);item[10]=0x33;
-            ItemStore.Put(item,32,0x108f);ItemStore.Put(item,36,0); // Separate unrecovered immediate sleep continuation1080:1010.
+            ItemStore.Put(item,32,0x108f);ItemStore.Put(item,36,0);
+            failedStart=session.UseSelection(7);clock.Advance(TimeSpan.FromSeconds(1));
+            failedChoice=session.AdvanceCast(failedStart.Casting!.Id,failedStart.Casting.Sequence);
+            var slept=session.SelectIdentifyItem(failedChoice.Casting!.Id,handle);
+            if(slept.Casting is not null||session.ItemRecords.ContainsKey(handle))
+                throw new InvalidDataException("Former Identify-to-sleep input lost ordered completion.");
+            reset();emitted=0;
+            items.Resize(handle,42);item=items.Record(handle);item[10]=0x33;
+            ItemStore.Put(item,32,0x1090);ItemStore.Put(item,36,0);
+            failedStart=session.UseSelection(7);clock.Advance(TimeSpan.FromSeconds(1));
+            failedChoice=session.AdvanceCast(failedStart.Casting!.Id,failedStart.Casting.Sequence);
+            var noOp=session.SelectIdentifyItem(failedChoice.Casting!.Id,handle);
+            if(noOp.Casting is not null||session.ItemRecords.ContainsKey(handle))
+                throw new InvalidDataException("Native144 no-op lost ordered completion.");
+            reset();emitted=0;
+            items.Resize(handle,42);item=items.Record(handle);item[10]=0x33;
+            ItemStore.Put(item,32,0x9069);ItemStore.Put(item,34,120);ItemStore.Put(item,36,0);
             before=JsonSerializer.Serialize(TurnStepDriver.ExportState(session));
             references=session.ItemRecords.ToDictionary(pair=>pair.Key,pair=>pair.Value);
             failedStart=session.UseSelection(7);clock.Advance(TimeSpan.FromSeconds(1));
             failedChoice=session.AdvanceCast(failedStart.Casting!.Id,failedStart.Casting.Sequence);
             try { session.SelectIdentifyItem(failedChoice.Casting!.Id, handle); throw new InvalidDataException("Late unrecovered producer was accepted."); }
-            catch (NotSupportedException error) when (error.Message.Contains("effect8f", StringComparison.Ordinal)) { }
+            catch (NotSupportedException error) when (error.Message.Contains("1080:0332", StringComparison.Ordinal)) { }
             if (JsonSerializer.Serialize(TurnStepDriver.ExportState(session)) != before || session.Snapshot().Casting is not null || emitted != 0 ||
                 references.Any(pair => !ReferenceEquals(pair.Value, session.ItemRecords[pair.Key])))
                 throw new InvalidDataException("Late Identify continuation refusal did not restore command-start state, arrays and RNG.");

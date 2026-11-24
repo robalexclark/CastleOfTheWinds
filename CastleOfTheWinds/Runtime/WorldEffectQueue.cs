@@ -7,6 +7,14 @@ internal static class WorldEffectQueue
 {
     const int QueuePointer = 0x4154, LocalEffect = 0x4de0, EntityList = 0x4eba;
 
+    // Native1080:1010 queues time; its caller owns the later action dispatch.
+    internal static void QueueSleep(byte[] data, NeImage image, ushort duration, Action<string> emit)
+    {
+        emit(OriginalTextRecovery.Read(image, 0x33c));
+        ItemStore.Put(data, 0x32c, 0x39);
+        ItemStore.Put(data, 0x32e, duration);
+    }
+
     // Native1080:0b72 calls10a8:0000 with Parameter only; no item/profile or expiry semantics here.
     internal static void LearnSpell(byte[] data, NeImage image, ushort parameter, Action<string> emit)
     {
@@ -111,7 +119,8 @@ internal static class WorldEffectQueue
             EntityDataRecovery.ReadTemplates(image).ContainsKey((byte)effect.Arg0);
     }
 
-    internal static bool IsEpisodeOneNoOp(ushort type) => type == 0 || type > 166 || IsNativeNoOp(type);
+    // Native144 calls empty1088:24f8 rather than the near jump-table epilogue.
+    internal static bool IsEpisodeOneNoOp(ushort type) => type is 0 or 144 || type > 166 || IsNativeNoOp(type);
     internal static bool IsNativeNoOp(ushort type) => type is 8 or 9 or (>= 15 and <= 24) or (>= 27 and <= 31) or
         33 or 34 or (>= 46 and <= 55) or 59 or (>= 65 and <= 69) or (>= 74 and <= 91) or 94 or
         (>= 96 and <= 99) or 102 or (>= 107 and <= 109) or (>= 116 and <= 119) or
@@ -299,7 +308,7 @@ internal static class WorldEffectQueue
                     0x1a => effect with { Type = 0x7e },
                     _ => effect
                 };
-            if (effect.Type == 0x90 || IsEpisodeOneNoOp(effect.Type)) return;
+            if (IsEpisodeOneNoOp(effect.Type)) return;
             if (effect.Type == 0x7e)
             {
                 BeginRune(data, items, image, messages.Add);
@@ -314,9 +323,7 @@ internal static class WorldEffectQueue
             }
             if (effect.Type == 0x8f)
             {
-                messages.Add(OriginalTextRecovery.Read(image, 0x33c));
-                ItemStore.Put(data, 0x32c, 0x39);
-                ItemStore.Put(data, 0x32e, effect.Parameter);
+                QueueSleep(data, image, effect.Parameter, messages.Add);
                 return;
             }
             if (effect.Type == TimedDamageQueue.Damage32)

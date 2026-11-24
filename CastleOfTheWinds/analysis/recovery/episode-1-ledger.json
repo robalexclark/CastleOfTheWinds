@@ -828,7 +828,7 @@
         "FixedItemNameSelfTest"
       ],
       "missingOperations": [
-        "1068:1522 property dispatch beyond recovered synchronous kind1/2 immediate100/103/114/120/101/115/1..7/10/12..14/25/26/35..45/56/60..64/70..73/110..113 and nonmodal105 target producers plus recovered01e0 recovery indices0/12/14/27/30 and detection1/8/9 and levitation11 and Shield5/resistance18..22 and Phase Door4/Teleport25 plus immediate104 learning/126 Rune producers and kind5 A5/A6/91; other operation integrations remain partial, including105 queued callback contexts,106 progression and scheduled103 integration and remaining timed callback families. CurePoison/Water/healing/mana/fear synchronous production admissions are replaced by descriptor-driven dispatch, not general entry completion.",
+        "1068:1522 property dispatch beyond recovered synchronous kind1/2 immediate100/103/114/120/101/115/1..7/10/12..14/25/26/35..45/56/60..64/70..73/110..113 and nonmodal105 target producers plus recovered01e0 recovery indices0/12/14/27/30 and detection1/8/9 and levitation11 and Shield5/resistance18..22 and Phase Door4/Teleport25 plus immediate104 learning/126 Rune/143 queued-time and144 native no-op producers and kind5 A5/A6/91; other operation integrations remain partial, including105 queued callback contexts,106 progression and scheduled103 integration and remaining timed callback families. CurePoison/Water/healing/mana/fear synchronous production admissions are replaced by descriptor-driven dispatch, not general entry completion.",
         "Native1028:073e scans(item10 low nibble)*10 bytes from12 without a container special case; when that exceeds a logical item allocation, original DS-heap alias semantics remain unrecovered and refuse explicitly before use. No general original Use-menu lifecycle is claimed for that range.",
         "1068:163a\u201316ab cooldown order is recovered for the shared ordered kind1/2/3/4/5 interpreter; other legacy profile producer integrations still require the shared loop: deadline>=clock branches164a/1651 to169e message0323 and then continues16d5 (not necessarily whole-command refusal); an expired deadline refreshes at1653\u2013166a before dispatch. This differs intentionally from1028:073e menu disabling only when deadline>clock. No general arbitrary timed-record Use claim is made.",
         "1068:1692 scheduled item producer callbacks outside shared scalar1..7/10/12..14/25/26/56/64/110..113, resistance35..39/60..63/70..73, contextual58/92/93/95 and proven E1 native no-ops and interactive/queue-mutating expiry composition; allocation warning USERMESSAGEBOX4b6/titleb8/style10 blocking continuation remains partial despite tested post-OK retry/history/queue/tail semantics.",
@@ -898,7 +898,8 @@
         "2026-11-24 semantic review found IsFixedRoomParchment was an exact kind20/subtype1/descriptor tuple admission, missed by the syntactic detector. Native accepts unchanged subtype2 and the original duration-word negative. Remove the recognizer/duplicate story path, reuse ordered1522 callbacks for kind20 and its native default raw cost0 (scaled minimum1). Seven whole-command variations match state/heap/messages/RNG; late105/25 still restores the entire command. No general item lifecycle or global zero-admission claim; broader audit remains incomplete.",
         "2026-11-24: ordered105/25 Teleport now calls shared1f96 destination/relocation semantics without learned00e4 mana or50-tick cost;1522 retains its own item cost. Native original subtype17 scroll reaches wholeUse after native construction/attachment and whole1020:0ed0 hand transfer across five development seeds. Four item kinds, arbitrary subtype/price/duration/storage, consumption/retention, animation, compound descriptors, cooldown and real merchant phase compare strictly (43 new comparisons), plus28 existing Phase Door cases. Identify\u2192Teleport former negatives now complete asynchronously with current-item handle retained and time uncharged until both phases finish; unknown immediate143 retains rollback coverage. No new general/held-out claim.",
         "Teleport follow-up: full managed gate exposed additional former25 negatives in OriginalItemFlow/ChargedItemUse. Retain them as successes across learning/Rune/detection/Phase Door/charged/kind5/story compositions;143 remains the distinct unrecovered late-operation rollback input. Native compounds charged-heal/Rune\u2192Teleport, kind20 story\u2192Teleport and cached-context recovery\u2192Teleport now compare their exact former inputs before separately checking143 refusal. Failure log retained; no input retired or captured evidence rewritten.",
-        "Second complete candidate1b14e6fe passed managed/native inventory except two gain-level\u219225 historical refusal assertions. Their exact original inputs now compare as native positives (1.245s), then the same choice scenarios retain143 as unknown. The failed aggregate723.117s/1800s is preserved with clean/unchanged source and assemblies, not reported as green. No runtime rule or admission changed in this follow-up."
+        "Second complete candidate1b14e6fe passed managed/native inventory except two gain-level\u219225 historical refusal assertions. Their exact original inputs now compare as native positives (1.245s), then the same choice scenarios retain143 as unknown. The failed aggregate723.117s/1800s is preserved with clean/unchanged source and assemblies, not reported as green. No runtime rule or admission changed in this follow-up.",
+        "Immediate143 queues sleep through the shared native1010 rule; original subtype24 is admitted by descriptor properties, not subtype/price/factory bytes. Native144 empty callback is shared across callers too. Former143 and temporary144 negative inputs are positive regressions; late rollback controls use genuinely unintegrated scheduled105/1080:0332 with duration120/parameter0. Nonmovement repeat039/1058:0ff6 remains an atomic named refusal, not silently cleared."
       ],
       "notes": [
         "Public Chromium route 2026-11-10: a normal difficulty0 Phase Door character bought ordinary armor and gauntlets/bracers through the UI, reached generated area6 through public movement/stairs, picked up the factory-generated Potion and kind20/subtype1 parchment, and viewed story page2. The character then died to seven Kobold hits during Potion use while an actor was adjacent. No exact pre-use state or ordered RNG trace was captured, so this death is unclassified and is not regression evidence. To classify, capture the pre-use state and compare native item dispatch 1068:1522 plus scheduler callbacks 1058:0bb0; no fixture or held-out reservation was added.",
@@ -5691,27 +5692,42 @@
         "1080:070a case 0x8f -> 1010"
       ],
       "callers": [
-        "1080:070a"
+        "1080:070a",
+        "1068:1522 ordered immediate Use",
+        "1038:04a4 queued0039"
       ],
-      "status": "stub",
-      "dependencies": [],
+      "status": "captured-only",
+      "dependencies": [
+        "e1-calendar",
+        "e1-player-expiry"
+      ],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
         "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
-        "analysis/test_turn_driver.py"
+        "analysis/test_turn_driver.py",
+        "Runtime/WorldEffectQueue.cs",
+        "Runtime/OpeningGameSession.cs",
+        "evidence/ghidra/episode-1-timed-effects/1080_070a-FUN_1080_070a.asm",
+        "evidence/ghidra/episode-1-application-window-init/1068_1522-FUN_1068_1522.asm"
       ],
       "owningTests": [
         "analysis/test_effect_dispatch.py",
         "analysis/test_recovery_gates.py",
-        "analysis/test_turn_driver.py"
+        "analysis/test_turn_driver.py",
+        "OriginalItemFlowSelfTest",
+        "HealingItemUseSelfTest",
+        "analysis/check_public_chapters.py"
       ],
       "missingOperations": [
-        "1068:1522 immediate item143 ->1080:070a/1010 queued-time integration: supplied E1 kind2/subtype24 factory descriptor emits143(parameter600), but IsSynchronousConsumable excludes it and the ordered Use loop refuses. Native1010 queues032c=0039/032e=parameter and text033c without a caller-mode branch; that callback exists for world expiry/sleep traps. Recover public eligibility, descriptor/consumption order and the owning queued-time continuation; compare whole factory/transfer/Use and RNG before replacing synthetic143 refusal tests. Other producer integration remains unverified; supplied loot/shop placement is not established by this static table finding."
+        "1038:04a4 queued0039 with nonzero0330 ->1058:0ff6 nonmovement repeat/stop input ownership remains unrecovered. Existing shared guard refuses and rolls back the whole item command; no repeat/seed/position admission was added.",
+        "1080:0332 ->1080:02e4 scheduled player-item producer143 and its nested0039 caller continuation remain unintegrated; ordinary immediate Use and world expiry are recovered. See e1-player-expiry/e1-calendar for outer callback ownership."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "22afefa",
       "knownDivergences": [
-        "WorldEffectQueue expiry matches native resource 0x33c and delayed action 0x39 across zero, boundary, and 20,000-unit delay comparisons; the native driver exceeds its instruction budget at 32,767 and 65,535 units. Trap kind12 matches native text, spent flag and queued delay. Other caller modes and producers remain unresolved."
+        "Native1080:1010 is mode-independent: emit033c, set032c=0039 and032e=parameter. World expiry, sleep trap and ordered immediate item Use now share QueueSleep. The descriptor loop continues, identifies/consumes the item and advances ordinary cost before the queued action; target-mode032e overwrite follows the existing original item tail. Public factory subtype24 and arbitrary descriptor/property cases compare without record-byte recognition.",
+        "Development comparisons cover factory/hand/whole Use, kinds1/2/3/4/5/20, durations0/1/600/20000, mixed/repeated/target/Identify descriptors, four merchant phases, poison death and survival, and active-creature RNG order. Existing native instruction-budget limits for long active-world32767/65535 delays remain validation limitations, not new runtime guards or proven word-limit coverage. No new held-out/general promotion or supplied loot/shop reachability claim.",
+        "Public HTTP prepared factory scroll compares use-menu eligibility, original selection, consumption,100 ordinary plus600 queued clock and save/reload. Its runtime save is generated only in the existing isolated prepared-test directory; not an earned campaign item or committed fixture."
       ]
     },
     {
@@ -5730,7 +5746,8 @@
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
         "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
-        "evidence/ghidra/episode-1-timed-effects/1088_24f8-FUN_1088_24f8.asm"
+        "evidence/ghidra/episode-1-timed-effects/1088_24f8-FUN_1088_24f8.asm",
+        "Runtime/WorldEffectQueue.cs"
       ],
       "owningTests": [
         "analysis/test_turn_driver.py",
@@ -5740,7 +5757,8 @@
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "20e79ad",
       "knownDivergences": [
-        "The type0x90 expiry callback is a native no-op; differential coverage matches current and queued entries across varied parameters. The producers and other world-effect dispatch cases remain under e1-world-expiry."
+        "The type0x90 expiry callback is a native no-op; differential coverage matches current and queued entries across varied parameters. The producers and other world-effect dispatch cases remain under e1-world-expiry.",
+        "Native1088:24f8 is an unconditional empty body (RETF6). Shared Episode I no-op classification now includes144 instead of treating it only in world expiry, so immediate item use and generic scheduled item expiry reuse the same no-op. Property inputs include65535 ignored parameter and arbitrary unused arguments; former attempted refusal controls are retained as native positives. No status promotion."
       ]
     },
     {
@@ -9179,7 +9197,7 @@
       "sourceBindings": {
         "Game/FountainDrinkRules.cs": "4d6ec8cc3eab61c72862796f51e9ca92fc1e548560d024e18e40db576d573ce9",
         "Runtime/LevelWorld.cs": "e4b88ee9789489a56022ca5359f7b5db056e30f70ca421734d4895df8d902d70",
-        "Runtime/OpeningGameSession.cs": "569fa19be52dbca7f3900efe9e84450c46830e6fcfb8e3266ba6cbc4b198e6b5"
+        "Runtime/OpeningGameSession.cs": "abff65c7512a5a15198aca9465722d626870428fee4448287b8cfae5cf83276a"
       },
       "tableCases": [
         {

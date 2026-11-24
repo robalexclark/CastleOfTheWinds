@@ -4,7 +4,7 @@ The faithful browser port remains incomplete. Episode I is first; Episode II
 implementation follows its completion. Ledger counts describe operations, not
 percentage completion of the game.
 
-Episode I: **161/206 general**, 32 captured-only, 13 stub; effect dispatch is
+Episode I: **161/206 general**, 33 captured-only, 12 stub; effect dispatch is
 **150/166 general**. Episode II has six initial entries, none general; this is
 not a complete inventory. The generated ledger summary is authoritative for counts.
 
@@ -52,8 +52,11 @@ composition has managed integration coverage, not a new native campaign trace.
 Immediate spell-learning104 and Rune126 item integration use the recovered
 callbacks through the ordered descriptor loop. Their scoped native comparisons
 replace factory-profile recognition; the parent item dispatcher remains partial.
-Scheduled104, remaining105 producers, compound charged records and nested
-transition/window continuations remain separate missing operations.
+Immediate143 now shares native queued sleep with world expiry; original scroll24
+works through public Use and native144 is consistently a no-op across callers.
+Nonmovement repeat039/1058:0ff6 and scheduled143 remain missing. Scheduled104,
+remaining105 producers, compound charged records and nested transition/window
+continuations remain separate missing operations.
 
 The approved readiness continuation has closed the paused typed-input packet and
 verified a continuous public fixed-area0→1→2→1→0 shop/disk-save/server-shutdown/

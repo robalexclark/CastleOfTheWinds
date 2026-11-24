@@ -1179,7 +1179,7 @@ class TurnDriverTest(unittest.TestCase):
         if enable_use:raw[8]|=4
         struct.pack_into('<I',raw,2,0x89abcdef)
         for i,(effect,param,arg0,arg1) in enumerate(effects):
-            struct.pack_into('<5H',raw,12+i*10,0x1000|effect,0,param,arg0,arg1)
+            struct.pack_into('<5H',raw,12+i*10,0x1000|effect,120 if effect==0x8069 else 0,param,arg0,arg1)
         state.update(data=data.hex());state['records'][str(handle)]=raw.hex()
         return state,handle
 
@@ -1238,7 +1238,13 @@ class TurnDriverTest(unittest.TestCase):
                 request=dict(operation='item-use-command',state=state,input=dict(selectionIndex=7,spellChoices=choices))
                 if effects[-1]==(105,25,0,0):
                     self.compare(request) # Preserve the former Teleport input as a whole native positive.
-                    missing=[*effects[:-1],(143,0,0,0)]
+                    sleep=[*effects[:-1],(143,0,0,0)]
+                    state,handle=self.ordered_gain_level_state(1,42,sleep)
+                    self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7,spellChoices=choices)))
+                    no_op=[*effects[:-1],(144,0,0,0)]
+                    state,handle=self.ordered_gain_level_state(1,42,no_op)
+                    self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7,spellChoices=choices)))
+                    missing=[*effects[:-1],(0x8069,0,0,0)]
                     state,handle=self.ordered_gain_level_state(1,42,missing)
                     request=dict(operation='item-use-command',state=state,input=dict(selectionIndex=7,spellChoices=choices))
                 refused=self.managed_step(request)
@@ -2020,6 +2026,119 @@ class TurnDriverTest(unittest.TestCase):
                 used,_=self.compare(dict(operation='item-use-command',state=held['state'],input=dict(selectionIndex=7)))
                 self.assertNotIn(str(made['result']),used['state']['records'])
 
+    def test_original_factory_sleep_scroll_reaches_whole_use_command(self):
+        for seed in (0,1,7,0x12345678,0xffffffff):
+            with self.subTest(seed=seed):
+                state,_=self.inventory_transfer_state(1,2);data=bytearray.fromhex(state['data'])
+                struct.pack_into('<I',data,0x4eb2,seed);struct.pack_into('<H',data,0xb6,0)
+                state['data']=data.hex();inputs=dict(kind=2,subtype=24,mode=64,depth=25)
+                native,_=self.compare(dict(operation='item-factory',state=state,input=inputs))
+                raw=bytes.fromhex(native['state']['records'][str(native['result'])])
+                self.assertEqual(struct.unpack_from('<H',raw,12)[0]&0x3ff,143)
+                self.assertEqual(struct.unpack_from('<H',raw,16)[0],600)
+                # Original setup attaches the freshly constructed item, retaining real totals and ownership.
+                made=step(dict(operation='item-factory',state=state,input=dict(inputs,attachToBag=True)))
+                held,_=self.compare(dict(operation='inventory-transfer',state=made['state'],input=dict(handle=made['result'],destination='hand')))
+                used,_=self.compare(dict(operation='item-use-command',state=held['state'],input=dict(selectionIndex=7)))
+                self.assertNotIn(str(made['result']),used['state']['records'])
+
+    def test_ordered_sleep_properties_and_native_time_continuation(self):
+        for kind,subtype in ((1,2),(2,24),(3,1),(4,3),(5,10),(20,1)):
+            original,handle=self.inventory_transfer_state(kind,subtype)
+            original=step(dict(operation='inventory-transfer',state=original,input=dict(handle=handle,destination='hand')))['state']
+            for effect in (143,144):
+                for duration in ((0,1,600,20000) if effect==143 else (0,1,600,20000,65535)):
+                    with self.subTest(kind=kind,effect=effect,duration=duration):
+                        state=dict(original,records=dict(original['records']));data=bytearray.fromhex(state['data'])
+                        struct.pack_into('<H',data,0xb6,0);raw=bytearray.fromhex(state['records'][str(handle)])
+                        prefix=raw[12:22] if raw[8]&0x20 else b''
+                        raw=raw[:12]+prefix+struct.pack('<5H',0x1000|effect,0x4321,duration,0xabcd,0xffff)
+                        count=(len(raw)-12)//10;raw[10]=count*17;raw[8]|=4;raw[9]|=1
+                        state.update(data=data.hex());state['records'][str(handle)]=raw.hex()
+                        native,_=self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
+                        after=bytes.fromhex(native['state']['data'])
+                        self.assertEqual(struct.unpack_from('<H',after,0x32c)[0],0)
+                        raw_cost=50 if kind==5 else 0 if kind==20 else 100
+                        ordinary=max(1,raw_cost*struct.unpack_from('<H',data,0x4d16)[0]//struct.unpack_from('<H',data,0x4d14)[0])
+                        self.assertEqual((struct.unpack_from('<I',after,0x3cfa)[0]-struct.unpack_from('<I',data,0x3cfa)[0])&0xffffffff,ordinary+(duration if effect==143 else 0))
+                        self.assertEqual(str(handle) in native['state']['records'],not bool(raw[8]&0x10))
+        cases=(((143,31,0,0),(3,5,0,0)),((3,5,0,0),(143,31,0,0)),
+               ((143,31,0,0),(143,2,0,0)),((105,3,0,0),(143,31,0,0)),
+               ((143,31,0,0),(105,3,0,0)),((105,10,0,0),(143,31,0,0)))
+        for effects in cases:
+            with self.subTest(effects=effects):
+                state,handle=self.ordered_gain_level_state(1,2,effects)
+                extra=dict(cancel=True) if any(effect[:2]==(105,3) for effect in effects) else dict(cancelIdentify=True) if effects[0][:2]==(105,10) else {}
+                self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7,**extra)))
+        for shop in (0,1,3,7):
+            with self.subTest(shop=shop):
+                state,handle=self.junk_sale_state(kind=2,subtype=24,shop=shop)
+                held=step(dict(operation='inventory-transfer',state=state,input=dict(handle=handle,destination='hand')))['state']
+                native,_=self.compare(dict(operation='item-use-command',state=held,input=dict(selectionIndex=7)))
+                after=bytes.fromhex(native['state']['data'])
+                self.assertEqual(after[0x4eb6],2);self.assertEqual(struct.unpack_from('<H',after,0x5ae)[0],shop)
+
+    def test_native144_noop_is_shared_with_scheduled_item_expiry(self):
+        for kind,subtype in ((1,2),(2,24)):
+            with self.subTest(kind=kind):
+                state,handle=self.inventory_transfer_state(kind,subtype)
+                state=step(dict(operation='inventory-transfer',state=state,input=dict(handle=handle,destination='hand')))['state']
+                state=dict(state,records=dict(state['records']));raw=bytearray.fromhex(state['records'][str(handle)])[:12]
+                raw[8]|=4;raw[10]=0x11;raw.extend(struct.pack('<5H',0x9090,120,0xffff,0xabcd,0x1234))
+                state['records'][str(handle)]=raw.hex()
+                native,_=self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
+                self.compare(dict(state=native['state'],input=dict(elapsed=2000,stop=False)))
+
+    def test_sleep_item_death_during_ordinary_cost_and_queued_delay_matches_native(self):
+        original,handle=self.inventory_transfer_state(2,24)
+        original=step(dict(operation='inventory-transfer',state=original,input=dict(handle=handle,destination='hand')))['state']
+        cases=((0x90,1,False,False,1),(0x20,1,True,False,4),(0x20,1,False,False,4),
+               (0x20,2,True,False,1),(0x20,1,True,True,4),(0x20,2,True,True,4))
+        for callback,remaining,near_minute,last_five_seconds,phase in cases:
+            with self.subTest(callback=callback,remaining=remaining,near_minute=near_minute,last_five_seconds=last_five_seconds):
+                state=dict(original,records=dict(original['records']));data=bytearray.fromhex(state['data'])
+                struct.pack_into('<H',data,0x4cfc,1);data[0x4918:0x492e]=bytes(22)
+                if near_minute:data[0x4c57],data[0x4c58]=4,9
+                if last_five_seconds:data[0x4c56]=11
+                struct.pack_into('<5H',data,0x4de0,remaining,callback,1000,0,0)
+                state['data']=data.hex()
+                native,_=self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
+                self.assertEqual(bytes.fromhex(native['state']['data'])[0x4eb6],phase)
+                self.assertNotIn(str(handle),native['state']['records'])
+
+    def test_sleep_scroll_due_creature_turns_match_native(self):
+        original,handle=self.inventory_transfer_state(2,24)
+        original=step(dict(operation='inventory-transfer',state=original,input=dict(handle=handle,destination='hand')))['state']
+        data=bytes.fromhex(original['data'])
+        registry=bytes.fromhex(original['records'][str(struct.unpack_from('<H',data,0x4eba)[0])])
+        actors=[struct.unpack_from('<H',registry,4+2*i)[0] for i in range(struct.unpack_from('<H',registry)[0])]
+        def distance(actor):
+            raw=bytes.fromhex(original['records'][str(actor)])
+            return abs(raw[22]-data[0x4d1c])+abs(raw[23]-data[0x4d1d])
+        actor=min(actors,key=distance)
+        for health in (1,1200):
+            with self.subTest(health=health):
+                state=dict(original,records=dict(original['records']));before=bytearray(data)
+                struct.pack_into('<H',before,0x4cfc,health)
+                raw=bytearray.fromhex(state['records'][str(actor)]);raw[10]|=1
+                struct.pack_into('<I',raw,14,struct.unpack_from('<I',data,0x3cfa)[0])
+                state.update(data=before.hex());state['records'][str(actor)]=raw.hex()
+                native,_=self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
+                self.assertNotIn(str(handle),native['state']['records'])
+
+        # Retain the due/idle inputs above, then exercise the untouched combat world.
+        source=dict(self.traces[0]['before'],records=dict(self.traces[0]['before']['records']))
+        source['nextHandle']=source.get('nextHandle',max(map(int,source['records']))+2)
+        made=step(dict(operation='item-factory',state=source,input=dict(kind=2,subtype=24,mode=64,depth=3,attachToBag=True)))
+        held=step(dict(operation='inventory-transfer',state=made['state'],input=dict(handle=made['result'],destination='hand')))['state']
+        for health in (1,1200):
+            with self.subTest(combat_health=health):
+                state=dict(held,records=dict(held['records']));data=bytearray.fromhex(state['data'])
+                struct.pack_into('<H',data,0x4cfc,health);state['data']=data.hex()
+                native,_=self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
+                self.assertTrue(native['randomDraws'])
+                self.assertNotIn(str(made['result']),native['state']['records'])
+
     def test_ordered_teleport_producer_varied_properties_animation_and_retention(self):
         for kind,subtype in ((1,2),(2,1),(4,3),(5,10)):
             source,handle=self.inventory_transfer_state(kind,subtype)
@@ -2433,11 +2552,17 @@ class TurnDriverTest(unittest.TestCase):
         struct.pack_into('<H',unknown_raw,26,4)
         phase=dict(candidate,records=dict(candidate['records'],**{str(handle):unknown_raw.hex()}))
         self.compare(dict(operation='item-use-command',state=phase,input=dict(selectionIndex=7)))
-        # Preserve actual105/25 as positive; immediate143 remains a named unrecovered operation.
+        # Preserve actual105/25 and the former immediate143 refusal as native positives.
         struct.pack_into('<H',unknown_raw,26,25)
         teleport=dict(candidate,records=dict(candidate['records'],**{str(handle):unknown_raw.hex()}))
         self.compare(dict(operation='item-use-command',state=teleport,input=dict(selectionIndex=7)))
         struct.pack_into('<HH',unknown_raw,22,0x108f,0);struct.pack_into('<H',unknown_raw,26,0)
+        sleep=dict(candidate,records=dict(candidate['records'],**{str(handle):unknown_raw.hex()}))
+        self.compare(dict(operation='item-use-command',state=sleep,input=dict(selectionIndex=7)))
+        struct.pack_into('<H',unknown_raw,22,0x1090)
+        no_op=dict(candidate,records=dict(candidate['records'],**{str(handle):unknown_raw.hex()}))
+        self.compare(dict(operation='item-use-command',state=no_op,input=dict(selectionIndex=7)))
+        struct.pack_into('<HH',unknown_raw,22,0x9069,120)
         unknown=dict(candidate,records=dict(candidate['records'],**{str(handle):unknown_raw.hex()}))
         refused=self.managed_step(dict(operation='item-use-selection',state=unknown,input=dict(selectionIndex=7)))
         self.assertIn('1080:070a',refused['unsupported'])
@@ -2896,8 +3021,14 @@ class TurnDriverTest(unittest.TestCase):
             self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
             struct.pack_into('<5H',raw,32,0x108f,0,0,0,0)
             state=dict(state,records=dict(state['records'],**{str(handle):raw.hex()}))
+            self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
+            struct.pack_into('<H',raw,32,0x1090)
+            state=dict(state,records=dict(state['records'],**{str(handle):raw.hex()}))
+            self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
+            struct.pack_into('<HH',raw,32,0x9069,120)
+            state=dict(state,records=dict(state['records'],**{str(handle):raw.hex()}))
             refused=self.managed_step(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
-            self.assertIn('effect8f',refused['unsupported'])
+            self.assertIn('1080:0332',refused['unsupported'])
             for field in ('data','records','nextHandle'):self.assertEqual(refused['state'][field],state[field],field)
             # Absent versus explicitly empty cache arenas encode the same driver state.
             empty=dict(memory={},disk={})
@@ -3515,8 +3646,14 @@ class TurnDriverTest(unittest.TestCase):
         self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
         struct.pack_into('<5H',raw,22,0x108f,0,0,0,0)
         state=dict(state,records=dict(state['records'],**{str(handle):raw.hex()}))
+        self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
+        struct.pack_into('<H',raw,22,0x1090)
+        state=dict(state,records=dict(state['records'],**{str(handle):raw.hex()}))
+        self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
+        struct.pack_into('<HH',raw,22,0x9069,120)
+        state=dict(state,records=dict(state['records'],**{str(handle):raw.hex()}))
         result=self.managed_step(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
-        self.assertIn('effect8f',result['unsupported'])
+        self.assertIn('1080:0332',result['unsupported'])
         for field in ('data','records','nextHandle'):self.assertEqual(result['state'][field],state[field],field)
         self.assertEqual(result['randomDraws'],[]);self.assertEqual(result['messages'],[])
         self.assertEqual(result['evidenceReads'],[]);self.assertIsNone(result['storyPage'])
@@ -9634,9 +9771,9 @@ class TurnDriverTest(unittest.TestCase):
         with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
             rune_source = json.load(stream)['state']
         potions = sorted({0, 1, 3, 4, 5, 8, 9, 11, 12, 14, 15, 17, *range(18, 27), 28, 29, *range(30, 43)})
-        scrolls = [1, 4, 6, 7, 8, 9, 10, 11, 15, 18, *range(25, 30), 38]
+        scrolls = [1, 4, 6, 7, 8, 9, 10, 11, 15, 18, 24, *range(25, 30), 38]
         cases = [(1, subtype) for subtype in potions] + [(2, subtype) for subtype in scrolls]
-        self.assertEqual(len(cases), 52)
+        self.assertEqual(len(cases), 53)
         for kind, subtype in cases:
             with self.subTest(kind=kind, subtype=subtype):
                 # Rune requires a resolved destination payload; use the existing

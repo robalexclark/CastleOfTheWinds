@@ -446,6 +446,23 @@ def quantity_selection(base, prepared_save):
     return {'preparedComponent':True,'cancelRetainsSource':True,'partialTransfer':True,'freshProcessOwnershipPreserved':True}
 
 
+def sleep_scroll(base, prepared_save):
+    """Original factory descriptor through public Use; not an earned campaign item."""
+    loaded=request(base,'/api/games/load',prepared_save,'application/octet-stream')
+    prefix='/api/games/'+loaded['id'];before=loaded['state']
+    hand=next(item for item in before['equipment'] if item['slot']==7)
+    selected=next(item for item in before['useMenu'] if item['handle']==hand['handle'])
+    assert selected['enabled']
+    used=request(base,prefix+'/items/use',{'selectionIndex':selected['selectionIndex']})
+    assert used['clock']==before['clock']+700 and used['casting'] is None and used['story'] is None
+    assert 'You fall asleep!' in used['message']
+    assert next(item for item in used['equipment'] if item['slot']==7)['handle']==0
+    stream=request(base,prefix+'/save',binary_response=True)
+    restored=request(base,'/api/games/load',stream,'application/octet-stream')['state']
+    for field in ('clock','area','x','y','health','mana','casting','story'):assert restored[field]==used[field],field
+    return dict(originalFactory=True,ordinaryAndQueuedTime=700,consumed=True,saveReload=True,campaign=False)
+
+
 def highway_modal(base, prepared_save):
     """Prepared event19 operation, not a shipped opening object or campaign run."""
     loaded=request(base,'/api/games/load',prepared_save,'application/octet-stream')
@@ -1410,6 +1427,7 @@ def main():
 
     process, base = start_server()
     try:
+        sleep = sleep_scroll(base,args.prepared_save.with_name('sleep-scroll.sav').read_bytes())
         highway = highway_modal(base,args.prepared_save.with_name('highway-modal.sav').read_bytes())
         opening = opening_to_town(base)
         fixed_roundtrip = fixed_area_round_trip()
@@ -1452,6 +1470,7 @@ def main():
             'result': 'bounded-public-chapters-pass',
             'opening': opening,
             'highwayModal': highway,
+            'sleepScroll': sleep,
             'fixedAreaRoundTrip': fixed_roundtrip,
             'emptyPlayerExpiryRestart': empty_expiry,
             'examine':examined,

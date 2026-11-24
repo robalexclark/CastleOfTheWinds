@@ -5,6 +5,34 @@ namespace CastleOfTheWinds.Recovery;
 
 public static class OriginalItemFlowSelfTest
 {
+    static void CheckSleepScroll(NeImage image)
+    {
+        var session = new OpeningGameSession(image, [45,45,45,45], timeProvider: new Clock());
+        var items = (ItemStore)typeof(OpeningGameSession).GetField("items", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(session)!;
+        uint random = ItemStore.Read32(session.Data, 0x4eb2);
+        byte[] item = ConsumableItemFactoryRules.Create(new(64,24,2,0), ItemDataRecovery.ReadBuilderSegment(image), session.Data.Slice(0x63a,432), ref random);
+        ItemStore.Put32(session.Data, 0x4eb2, random);
+        ushort handle = items.Allocate(item); Require(items.InsertPlayer(7, handle), "Sleep scroll hand setup failed.");
+        Require(session.Snapshot().UseMenu!.Single(entry => entry.Handle == handle).Enabled, "Original sleep scroll was not eligible for Use.");
+        ItemStore.Put(session.Data, 0x330, 1);
+        string repeated = System.Text.Json.JsonSerializer.Serialize(TurnStepDriver.ExportState(session));
+        bool repeatRefused = false;
+        try { session.UseSelection(7); }
+        catch (NotSupportedException error) when (error.Message.Contains("1058:0ff6")) { repeatRefused = true; }
+        Require(repeatRefused && repeated == System.Text.Json.JsonSerializer.Serialize(TurnStepDriver.ExportState(session)),
+            "Unrecovered nonmovement repeat continuation did not refuse the whole item command atomically.");
+        ItemStore.Put(session.Data, 0x330, 0);
+        if (Environment.GetEnvironmentVariable("COTW_PREPARED_ENDING_SAVE_PATH") is { Length: > 0 } output)
+        {
+            string directory = Path.GetDirectoryName(Path.GetFullPath(output))!; Directory.CreateDirectory(directory);
+            File.WriteAllBytes(Path.Combine(directory, "sleep-scroll.sav"), session.EncodeApplicationSave());
+        }
+        uint before = session.Snapshot().Clock;
+        var used = session.UseSelection(7);
+        Require(used.Clock == before + 700 && used.Casting is null && used.Message.Contains(OriginalTextRecovery.Read(image, 0x33c)) &&
+            !session.ItemRecords.ContainsKey(handle) && ItemStore.Word(session.Data, 0x32c) == 0 && ItemStore.Word(session.Data, 0x32e) == 0,
+            "Sleep scroll did not consume, spend ordinary time then queued time, and clear its action.");
+    }
     static void CheckFreeHand(NeImage image)
     {
         var session = new OpeningGameSession(image, [45,45,45,45], timeProvider: new Clock());
@@ -54,6 +82,7 @@ public static class OriginalItemFlowSelfTest
     public static void Run(NeImage[] games)
     {
         CheckFreeHand(games[0]);
+        CheckSleepScroll(games[0]);
         CheckQueuedWaterChoice(games[0]);
         var session = new OpeningGameSession(games[0], [45,45,45,45], timeProvider: new Clock());
         var items = (ItemStore)typeof(OpeningGameSession).GetField("items", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(session)!;
@@ -192,9 +221,9 @@ public static class OriginalItemFlowSelfTest
         Require(directData.SequenceEqual(directBefore)&&directMessages==0,"Direct learning alias refusal mutated state/messages.");
         foreach (ushort callback in new ushort[] { 104, 126 })
         foreach (byte kind in new byte[] { 1, 2 })
-        foreach (ushort followingProducer in new ushort[] { 0, 1, 5, 4, 25, 143 })
+        foreach (ushort followingProducer in new ushort[] { 0, 1, 5, 4, 25, 143, 144, 0x8069 })
         {
-            bool lateUnsupported=followingProducer==143;
+            bool lateUnsupported=followingProducer==0x8069;
             var session = new OpeningGameSession(image, [45,45,45,45], timeProvider: new Clock());
             var items = (ItemStore)typeof(OpeningGameSession).GetField("items", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(session)!;
             uint random = 0;
@@ -204,8 +233,8 @@ public static class OriginalItemFlowSelfTest
             ItemStore.Put32(item,2,0x89abcdef);
             ItemStore.Put(item,6,items.Allocate(System.Text.Encoding.Latin1.GetBytes("Uncatalogued learning item\0")));
             ItemStore.Put(item,12,(ushort)(0x1000|callback));ItemStore.Put(item,14,0);ItemStore.Put(item,16,17);ItemStore.Put(item,18,0x9876);ItemStore.Put(item,20,0xabcd);
-            ItemStore.Put(item,22,lateUnsupported ? (ushort)0x108f : followingProducer!=0 ? (ushort)0x1069 : (ushort)0x1065);
-            ItemStore.Put(item,24,0);ItemStore.Put(item,26,lateUnsupported ? (ushort)0 : followingProducer==0 ? (ushort)1 : followingProducer);ItemStore.Put(item,28,0);ItemStore.Put(item,30,0);
+            ItemStore.Put(item,22,followingProducer is 143 or 144 or 0x8069 ? (ushort)(0x1000|followingProducer) : followingProducer!=0 ? (ushort)0x1069 : (ushort)0x1065);
+            ItemStore.Put(item,24,lateUnsupported?(ushort)120:(ushort)0);ItemStore.Put(item,26,followingProducer is 143 or 144 or 0x8069 ? (ushort)0 : followingProducer==0 ? (ushort)1 : followingProducer);ItemStore.Put(item,28,0);ItemStore.Put(item,30,0);
             ushort handle=items.Allocate(item);Require(items.InsertPlayer(7,handle),"Learning source setup failed.");
             ItemStore.Put(session.Data,0xb6,0);session.Data[0x63a+17*12+4]=255;
             _=session.EncodeApplicationSave();
@@ -218,8 +247,8 @@ public static class OriginalItemFlowSelfTest
             {
                 if (lateUnsupported)
                 {
-                    try { session.UseSelection(7);throw new InvalidDataException("Unrecovered immediate sleep producer was admitted."); }
-                    catch (NotSupportedException error) { Require(error.Message.Contains("1080:070a"),"Late refusal did not name its native operation."); }
+                    try { session.UseSelection(7);throw new InvalidDataException("Unrecovered scheduled1080:0332 producer was admitted."); }
+                    catch (NotSupportedException error) { Require(error.Message.Contains("1080:0332"),"Late refusal did not name its native operation."); }
                     Require(session.Data.SequenceEqual(before) && session.NextHandle==next && session.Snapshot().Casting is null && session.Snapshot().Story is null &&
                         items.Records.Count==records.Count && records.All(p=>items.Records[p.Key].SequenceEqual(p.Value) && ReferenceEquals(items.Records[p.Key],refs[p.Key])) &&
                         caches==System.Text.Json.JsonSerializer.Serialize(session.StepCachePayloads) && draws==0,
@@ -239,15 +268,15 @@ public static class OriginalItemFlowSelfTest
 
     static void CheckOrderedPhaseDoorFrames(NeImage image)
     {
-        foreach(ushort tail in new ushort[]{0,25,143})
+        foreach(ushort tail in new ushort[]{0,25,143,144,0x8069})
         {
-            bool fail=tail==143;
+            bool fail=tail==0x8069;
             var session=new OpeningGameSession(image,[45,45,45,45],timeProvider:new Clock());
             var items=(ItemStore)typeof(OpeningGameSession).GetField("items",BindingFlags.Instance|BindingFlags.NonPublic)!.GetValue(session)!;
             uint random=0;byte[] item=ConsumableItemFactoryRules.Create(new(64,2,1,0),ItemDataRecovery.ReadBuilderSegment(image),session.Data.Slice(0x63a,432),ref random);
             Array.Resize(ref item,32);item[10]=0x22;
             ItemStore.Put(item,12,0x1069);ItemStore.Put(item,16,4);ItemStore.Put(item,18,0xffff);ItemStore.Put(item,20,0xabcd);
-            ItemStore.Put(item,22,fail?(ushort)0x108f:tail==25?(ushort)0x1069:(ushort)0x1003);ItemStore.Put(item,26,fail?(ushort)0:tail==25?(ushort)25:(ushort)1);
+            ItemStore.Put(item,24,fail?(ushort)120:(ushort)0);ItemStore.Put(item,22,tail is 143 or 144 or 0x8069?(ushort)(0x1000|tail):tail==25?(ushort)0x1069:(ushort)0x1003);ItemStore.Put(item,26,tail is 143 or 144 or 0x8069?(ushort)0:tail==25?(ushort)25:(ushort)1);
             ushort handle=items.Allocate(item);Require(items.InsertPlayer(7,handle),"Phase Door hand preparation failed.");
             ItemStore.Put(session.Data,0xb6,1);_=session.EncodeApplicationSave();
             byte[] before=session.Data.ToArray();var refs=items.Records.ToDictionary(p=>p.Key,p=>p.Value);var bytes=refs.ToDictionary(p=>p.Key,p=>p.Value.ToArray());
@@ -270,7 +299,7 @@ public static class OriginalItemFlowSelfTest
                     "Repeated disappearance completion advanced the destination twice.");
                 bool refused=false;Guid finalId=id;int finalSequence=31;
                 try {for(int frame=16;result.Casting is {Phase:"animation"} pending&&frame<96;frame++){finalId=pending.Id;finalSequence=pending.Sequence;result=session.AdvanceCast(pending.Id,pending.Sequence);}}
-                catch(NotSupportedException error) when(error.Message.Contains("effect8f",StringComparison.Ordinal)){refused=true;}
+                catch(NotSupportedException error) when(error.Message.Contains("1080:0332",StringComparison.Ordinal)){refused=true;}
                 if(fail)Require(refused&&session.Data.SequenceEqual(before)&&session.NextHandle==next&&session.Snapshot().Casting is null&&emitted==0&&
                     caches==System.Text.Json.JsonSerializer.Serialize(session.StepCachePayloads)&&items.Records.Count==bytes.Count&&
                     bytes.All(p=>items.Records[p.Key].SequenceEqual(p.Value)&&ReferenceEquals(refs[p.Key],items.Records[p.Key])),
@@ -291,15 +320,15 @@ public static class OriginalItemFlowSelfTest
     static void CheckOrderedDetection(NeImage image)
     {
         foreach(ushort producer in new ushort[]{9,8,11,5,18,19,20,21,22})
-        foreach(ushort tail in new ushort[]{0,5,4,25,143})
+        foreach(ushort tail in new ushort[]{0,5,4,25,143,144,0x8069})
         {
-            bool fail=tail==143;
+            bool fail=tail==0x8069;
             var session=new OpeningGameSession(image,[45,45,45,45],timeProvider:new Clock(),animationTimeProvider:new FrameClock());
             var items=(ItemStore)typeof(OpeningGameSession).GetField("items",BindingFlags.Instance|BindingFlags.NonPublic)!.GetValue(session)!;
             uint random=0;byte[] item=ConsumableItemFactoryRules.Create(new(64,2,1,0),ItemDataRecovery.ReadBuilderSegment(image),session.Data.Slice(0x63a,432),ref random);
             Array.Resize(ref item,32);item[10]=0x22;
             ItemStore.Put(item,12,0x1069);ItemStore.Put(item,16,producer);ItemStore.Put(item,18,0xffff);ItemStore.Put(item,20,0x9876);
-            ItemStore.Put(item,22,fail?(ushort)0x108f:tail!=0?(ushort)0x1069:(ushort)0x1065);ItemStore.Put(item,26,fail?(ushort)0:tail);
+            ItemStore.Put(item,24,fail?(ushort)120:(ushort)0);ItemStore.Put(item,22,tail is 143 or 144 or 0x8069?(ushort)(0x1000|tail):tail!=0?(ushort)0x1069:(ushort)0x1065);ItemStore.Put(item,26,tail is 143 or 144 or 0x8069?(ushort)0:tail);
             ushort handle=items.Allocate(item);Require(items.InsertPlayer(7,handle),"Detection hand setup failed.");
             byte[] definitions=image.Data(image.Segments[20]);byte trap=(byte)Enumerable.Range(0,256).First(i=>definitions[0x10f+i*4]==11);
             int width=ItemStore.Word(session.Data,0x480),height=ItemStore.Word(session.Data,0x482);
@@ -319,7 +348,7 @@ public static class OriginalItemFlowSelfTest
                     else Require(tail==5 ? result.Casting is {Phase:"animation",SpellIndex:5} : tail==4 ? result.Casting is {Phase:"animation",SpellIndex:4} : tail==25 ? result.Casting is {Phase:"animation",SpellIndex:25} : result.Casting is null,"Levitation mode0 unexpectedly opened an animation.");
                     for(int frame=0;result.Casting is {Phase:"animation"} pending&&frame<64;frame++)result=session.AdvanceCast(pending.Id,pending.Sequence);
                 }
-                catch(NotSupportedException error) when(error.Message.Contains("effect8f",StringComparison.Ordinal)){refused=true;}
+                catch(NotSupportedException error) when(error.Message.Contains("1080:0332",StringComparison.Ordinal)){refused=true;}
                 if(fail)Require(refused && session.Data.SequenceEqual(before) && session.NextHandle==next && draws==0 && session.Snapshot().Casting is null &&
                     items.Records.Count==bytes.Count && bytes.All(p=>items.Records[p.Key].SequenceEqual(p.Value)&&ReferenceEquals(items.Records[p.Key],refs[p.Key])) &&
                     caches==System.Text.Json.JsonSerializer.Serialize(session.StepCachePayloads),"Late detection refusal leaked map/RNG/source arrays/cache or presentation.");
@@ -464,10 +493,23 @@ public static class OriginalItemFlowSelfTest
         session.Data.CopyTo(teleport.Data);var teleportOrigin=(teleport.Snapshot().X,teleport.Snapshot().Y);
         Require(UseRendered(teleport,7).Story?.Id==12&&(teleport.Snapshot().X,teleport.Snapshot().Y)!=teleportOrigin&&ItemStore.Word(teleportItems.Record(teleportHandle),14)==3,
             "Former kind5 Teleport input lost source/relocation completion.");
-        ItemStore.Put(item,22,0x108f);ItemStore.Put(item,26,0); // Unrecovered immediate1080:1010 sleep operation retains atomic refusal.
+        ItemStore.Put(item,22,0x108f);ItemStore.Put(item,26,0);
+        var sleep=new OpeningGameSession(image,[45,45,45,45],timeProvider:new Clock());
+        var sleepItems=(ItemStore)typeof(OpeningGameSession).GetField("items",BindingFlags.Instance|BindingFlags.NonPublic)!.GetValue(sleep)!;
+        ushort sleepHandle=sleepItems.Allocate(item.ToArray());Require(sleepHandle==handle&&sleepItems.InsertPlayer(7,sleepHandle),"Equivalent kind5 sleep setup changed handles.");
+        session.Data.CopyTo(sleep.Data);
+        Require(UseRendered(sleep,7).Story?.Id==12&&ItemStore.Word(sleepItems.Record(sleepHandle),14)==3,
+            "Former kind5 sleep refusal did not finish its source and queued time.");
+        ItemStore.Put(item,22,0x1090);
+        var noOp=new OpeningGameSession(image,[45,45,45,45],timeProvider:new Clock());
+        var noOpItems=(ItemStore)typeof(OpeningGameSession).GetField("items",BindingFlags.Instance|BindingFlags.NonPublic)!.GetValue(noOp)!;
+        ushort noOpHandle=noOpItems.Allocate(item.ToArray());Require(noOpHandle==handle&&noOpItems.InsertPlayer(7,noOpHandle),"Equivalent kind5 no-op setup changed handles.");
+        session.Data.CopyTo(noOp.Data);
+        Require(UseRendered(noOp,7).Story?.Id==12,"Native144 no-op did not finish its source story.");
+        ItemStore.Put(item,22,0x9069);ItemStore.Put(item,24,120); // Scheduled105/1080:0332 remains unrecovered.
         before=session.Data.ToArray();original=item.ToArray();
         try {session.UseSelection(7);throw new InvalidDataException("Late kind5 operation was admitted.");}catch(NotSupportedException error)
-        {Require(error.Message.Contains("1080:070a",StringComparison.Ordinal),"Late refusal did not name its operation.");}
+        {Require(error.Message.Contains("1080:0332",StringComparison.Ordinal),"Late refusal did not name its operation.");}
         Require(session.Data.SequenceEqual(before)&&item.SequenceEqual(original)&&session.Snapshot().Story is null,"Late refusal published state or story.");
         Require(ReferenceEquals(item,items.Record(handle)),"Rollback replaced the original item array.");
         ItemStore.Put(item,22,0); // ordinary retry on the same source record
