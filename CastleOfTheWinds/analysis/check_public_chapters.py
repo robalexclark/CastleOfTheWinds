@@ -840,6 +840,65 @@ def running_command(base, prepared_save, experience_save):
 
 
 
+def fountain_level_choice(prepared_save):
+    import campaign_route_rules as rules
+    compare=public_step_comparator()['_compare_public_step']
+    process,base=start_server()
+    try:
+        loaded=request(base,'/api/games/load',prepared_save,'application/octet-stream')
+        prefix='/api/games/'+loaded['id'];initial=loaded['state']
+        def probe():
+            exported=request(base,'/__dev/games/'+loaded['id']+'/step-state')
+            return rules.AnimationClockState(exported['state'],exported['animationClockTrace'],loaded['id'],exported['paintHost'])
+        before=probe()
+        pending=request(base,prefix+'/fountain/drink',{});paused=probe()
+        assert pending['spellChoice'] is not None and pending['level']==initial['level']+1
+        compare('fountain-drink',dict(spellChoices=[]),before,expected_state=paused,
+                expected_messages=pending['message'].splitlines())
+        for path,body,status in (('/move',{'action':40},409),('/save',None,409),('/spells/learn',{'index':999},400)):
+            try:request(base,prefix+path,body,binary_response=path=='/save')
+            except RuntimeError as error:assert isinstance(error.__cause__,urllib.error.HTTPError) and error.__cause__.code==status,(path,str(error))
+            else:raise AssertionError('Pending fountain choice admitted '+path)
+            assert probe()==paused
+        choice=pending['spellChoice']['choices'][0]['index']
+        completed=request(base,prefix+'/spells/learn',{'index':choice});after=probe()
+        assert completed['spellChoice'] is None and completed['clock']==initial['clock']
+        compare('fountain-drink',dict(spellChoices=[choice]),before,expected_state=after,
+                expected_messages=completed['message'].splitlines())
+        saved=request(base,prefix+'/save',binary_response=True)
+    finally:stop_server(process)
+    with tempfile.TemporaryDirectory(prefix='cotw-fountain-restart-') as directory:
+        path=Path(directory)/'fountain.sav';path.write_bytes(saved)
+        process,fresh_base=start_server()
+        try:
+            loaded=request(fresh_base,'/api/games/load',path.read_bytes(),'application/octet-stream')
+            restored=loaded['state']
+            for field in ('area','x','y','clock','calendar','health','maximumHealth','mana','maximumMana','level','attributes','spells','wallet','bank','deathReason'):
+                assert restored[field]==completed[field],field
+            for field in ('bag','equipment'):
+                semantic=lambda values:[{k:v for k,v in item.items() if k!='handle'} for item in values]
+                assert semantic(restored[field])==semantic(completed[field]),field
+            assert restored['spellChoice'] is None
+            reloaded_export=request(fresh_base,'/__dev/games/'+loaded['id']+'/step-state')
+            reloaded=reloaded_export['state']
+            original=bytes.fromhex(after['data']);current=bytes.fromhex(reloaded['data'])
+            height,width=struct.unpack_from('<HH',original,0x480)
+            assert struct.unpack_from('<HH',current,0x480)==(height,width)
+            for row in range(height):
+                start=0xce2+row*192
+                assert original[start:start+width*3]==current[start:start+width*3],('floor',row)
+            scene_before=rules.AnimationClockState(reloaded,reloaded_export['animationClockTrace'],loaded['id'],reloaded_export['paintHost'])
+            scene=request(fresh_base,'/api/games/'+loaded['id']+'/scene')
+            assert scene['operations'] and scene['state']['level']==completed['level']
+            scene_export=request(fresh_base,'/__dev/games/'+loaded['id']+'/step-state')
+            scene_after=rules.AnimationClockState(scene_export['state'],scene_export['animationClockTrace'],loaded['id'],scene_export['paintHost'])
+            compare('scene',{},scene_before,expected_state=scene_after,expected_messages=scene['state']['message'].splitlines())
+        finally:stop_server(process)
+    return dict(preparedComponent=True,nativeManagedPublicMatched=True,pendingCommandsAtomic=True,
+                depletionAfterChoice=True,freshProcessDiskSaveLoad=True,sceneProduced=True,nativePaintPipelineMatched=True,saveBytes=len(saved),
+                saveSha256=hashlib.sha256(saved).hexdigest(),campaignComplete=False)
+
+
 def item_queued_experience(base, prepared_save):
     import campaign_route_rules as rules
     compare=public_step_comparator()['_compare_public_step']
@@ -1349,6 +1408,7 @@ def main():
         remove_curse = ordered_remove_curse(base, args.prepared_save.with_name('ordered-remove-curse.sav').read_bytes())
         identify = ordered_identify(base, args.prepared_save.with_name('ordered-identify.sav').read_bytes())
         queued_item_choice = item_queued_experience(base, args.prepared_save.with_name('item-queued-experience.sav').read_bytes())
+        fountain_choice = fountain_level_choice(args.prepared_save.with_name('fountain-next-level.sav').read_bytes())
         charged = compound_charged(base, args.prepared_save.with_name('compound-charged.sav').read_bytes())
         gain_level = ordered_gain_level(base, args.prepared_save.with_name('ordered-gain-level.sav').read_bytes())
         quantities = quantity_selection(base, args.prepared_save.with_name('quantity-selection.sav').read_bytes())
@@ -1372,6 +1432,7 @@ def main():
             'orderedGainLevel': gain_level,
             'compoundCharged': charged,
             'itemQueuedExperience': queued_item_choice,
+            'fountainLevelChoice': fountain_choice,
             'orderedRemoveCurse': remove_curse,
             'learnedRemoveCurse': learned_curse,
             'learnedRemoveCurseLevelChoice': learned_curse_xp,

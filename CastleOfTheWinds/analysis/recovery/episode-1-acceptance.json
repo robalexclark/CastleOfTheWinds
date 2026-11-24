@@ -1818,6 +1818,28 @@
           "New campaign or browser completion",
           "Complete semantic admission audit"
         ]
+      },
+      {
+        "id": "fountain-http-choice-restart",
+        "sourceAtDiscovery": "1a688d47",
+        "ledgerId": "e1-fountain-command",
+        "scope": "Prepared public HTTP fountain award, choice boundary, native comparison and fresh-process disk save/load.",
+        "outcome": "native-managed-public-component-and-restart-verified",
+        "findings": [
+          "Temporary input is produced by a fixed-clock fresh session with a complete cache model and one explicit original water25 descriptor; no native fixture or campaign checkpoint is committed.",
+          "Public /fountain/drink and /spells/learn states and messages match original2134 and managed driver before/after resource133 selection.",
+          "Move/save and invalid choice are rejected atomically; depletion follows choice and clock is unchanged.",
+          "Save4217bytes SHA256500d05d3155afdf4f6a59667fa73669fe728dc1864ee9274624e17a361a76c8d is written to disk, origin stopped, and loaded by a fresh process. Player, spells, inventory semantics and logical active-floor rows survive.",
+          "Fresh /scene returns operations and native/managed/public paint-host/state match; readonly pixel projection is outside the existing scene comparator."
+        ],
+        "doesNotEstablish": [
+          "A campaign route to a fountain",
+          "All50 HTTP fountain cases",
+          "Nonempty inactive floors or effects in this component",
+          "Browser verification: IAB absent, alternative Playwright transport closed",
+          "Independent held-out whole-command validation",
+          "Native memory-exhaustion behavior"
+        ]
       }
     ],
     "currentReviewNote": "Historical findings above retain their discovery source. Current scoped closures are recorded in episode-1-item-admissions.json and currentScopeReviews. Whole-production confirmedAdmissionCount remains null and zeroAdmissionsEstablished remains false."

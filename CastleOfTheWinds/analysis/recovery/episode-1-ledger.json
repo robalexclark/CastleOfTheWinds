@@ -9092,12 +9092,14 @@
         "Game/ExperienceRules.cs",
         "Game/ExperienceProgress.cs",
         "Game/SpellCastingRules.cs",
-        "evidence/ghidra/episode-1-timed-effects/10a8_01e0-FUN_10a8_01e0.c"
+        "evidence/ghidra/episode-1-timed-effects/10a8_01e0-FUN_10a8_01e0.c",
+        "analysis/check_public_chapters.py"
       ],
       "owningTests": [
         "FountainDrinkSelfTest",
         "MerchantSessionSelfTest",
-        "analysis/test_turn_driver.py"
+        "analysis/test_turn_driver.py",
+        "analysis/check_public_chapters.py"
       ],
       "missingOperations": [
         "1088:2134 ->1088:2184 LocalLock failure continuation and1080:0000 reverse-effect queue allocation-error continuations under native memory exhaustion remain unmodeled."
@@ -9113,7 +9115,9 @@
         "Public phase1 activity comparisons retain all35 existing states across indices0/7/ffff. Untouched1088:2134 exposed an actual missing2470 animation in healing and poison-cure paths: ordered300-draw batches precede depletion RNG100. Public caller now supplies the existing SpellAnimationRules batch/clock loop and tile invalidation; body-only historical captures explicitly omit this callback. One/two batches, midnight rollover and disabled animation compare without new masks. Active phase2 merchant refusal stays atomic.",
         "1050:206c generates ground subtypes1..22 and water1..26 (caps23/27), with slot0 empty. All50 original slots now enumerated and source-bound. Water10 speed and ground10/water11 fastness use recovered native60/64 callbacks and30-step inverse expiry; tests cover wrapping0/50/ffff operands, repeat drink and expiry.23 descriptor slots connected,27 remain stub; no general-status promotion.",
         "2026-11-24: connect all remaining27 table slots through shared native rules: type32 table-supplied damage, type105 healing indices27/30, type4..7 attribute changes, type104 first-unlearned spell, type106 experience drain and type103 next-level award. Award continuation defers depletion until the original spell-choice boundary resolves, including pending command/save and invalid-choice atomicity. Public messages retain native ordered notices. All50 slots connected but captured-only; no independent held-out promotion or memory-exhaustion claim.",
-        "The retained unknown-descriptor refusal protects nonshipped/corrupt table inputs, not an unresolved valid shipped case. Its atomic negative regression now supplies explicit invalid typeffff rather than relabeling a recovered subtype unsupported. Native successful cases remain unchanged in the differential matrices."
+        "The retained unknown-descriptor refusal protects nonshipped/corrupt table inputs, not an unresolved valid shipped case. Its atomic negative regression now supplies explicit invalid typeffff rather than relabeling a recovered subtype unsupported. Native successful cases remain unchanged in the differential matrices.",
+        "2026-11-24: public HTTP fountain-next-level component compares original2134, managed driver and public state at resource133 pause and after choice. Move/save/invalid-choice refusals are atomic. A4217-byte own save SHA256500d05d3155afdf4f6a59667fa73669fe728dc1864ee9274624e17a361a76c8d survives disk write, origin termination and a fresh server, preserving active floor, learned spells, player and inventory semantics. Temporary prepared save comes from a fixed-clock clean-start cache model with one explicitly composed original water-fountain descriptor, not a native fixture or campaign route. Historical isolated fountain captures lack inactive cache payloads and are not full-session save inputs; their native regressions remain unchanged.",
+        "Fresh-process HTTP /scene produces operations and matches native/managed/public paint-host and gameplay state through the existing scene-body contract. Readonly pixel projection and browser visuals are not compared."
       ],
       "sourceBindings": {
         "Game/FountainDrinkRules.cs": "4d6ec8cc3eab61c72862796f51e9ca92fc1e548560d024e18e40db576d573ce9",

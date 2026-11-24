@@ -257,6 +257,7 @@ public static class FountainDrinkSelfTest
             count++;
         }
         if (count != 35) throw new InvalidDataException("Fountain fixture must cover its thirty-five captured command/target cases.");
+        WritePreparedNextLevelSave(games[0]);
         Console.WriteLine($"PASS fountain legacy body captures: {count} cases match their animation-skipping data/heap/RNG/message contract; public Clairvoyance and next-level choice boundaries pass. Whole original command comparisons run in the native step suite.");
     }
     static void CheckNextLevelChoiceBoundary(OpeningGameSession session, byte index)
@@ -285,6 +286,34 @@ public static class FountainDrinkSelfTest
             throw new InvalidDataException("Invalid fountain choice changed its retained continuation.");
         if (session.ChooseSpell(pending.SpellChoice.Choices[0].Index).SpellChoice is not null)
             throw new InvalidDataException("Fountain level-up continuation did not finish after a valid choice.");
+    }
+
+    static void WritePreparedNextLevelSave(NeImage image)
+    {
+        if (Environment.GetEnvironmentVariable("COTW_PREPARED_ENDING_SAVE_PATH") is not { Length: > 0 } endingPath) return;
+        // Prepared HTTP component: a real clean-start cache model with one original water-fountain descriptor.
+        var session = new OpeningGameSession(image, [45,45,45,45], timeProvider: new Clock());
+        var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+        var world = (RecoveredOpeningGame)typeof(OpeningGameSession).GetProperty("world", flags)!.GetValue(session)!;
+        var items = (ItemStore)typeof(OpeningGameSession).GetField("items", flags)!.GetValue(session)!;
+        byte index = (byte)Enumerable.Range(1,255).First(i => ItemStore.Word(session.Data,0x4960+i*2)==0);
+        ushort handle = items.ReserveHandle();
+        ((Dictionary<byte,byte[]>)world.MapObjects).Add(index, [0,0,0,0,25,0,0,0]);
+        ((Dictionary<byte,ushort>)session.ObjectHandles).Add(index,handle);
+        ItemStore.Put(session.Data,0x4960+index*2,handle);
+        byte[] terrain = image.Data(image.Segments[20]);
+        int cell=0xce2+(session.Data[0x4d1c]*64+session.Data[0x4d1d])*3;
+        if (session.Data[cell+2]!=0) throw new InvalidDataException("Prepared fountain would overwrite an original object.");
+        session.Data[cell]=(byte)Enumerable.Range(0,256).First(tile => terrain[0x10f+tile*4]==9);
+        session.Data[cell+1]|=1;session.Data[cell+2]=index;
+        string path=Path.Combine(Path.GetDirectoryName(Path.GetFullPath(endingPath))!,"fountain-next-level.sav");
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllBytes(path,session.EncodeApplicationSave());
+    }
+    sealed class Clock : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => new(1993,8,7,14,22,9,TimeSpan.Zero);
+        public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
     }
 
 }
