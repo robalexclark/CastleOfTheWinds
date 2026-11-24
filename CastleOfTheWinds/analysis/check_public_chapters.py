@@ -148,6 +148,38 @@ def fixed_area_round_trip():
         inactiveFloorsPreserved=cached,generatedDungeonCampaign=False)
 
 
+def empty_player_expiry_restart(prepared_save):
+    """A format edge composed by ApplicationSaveSelfTest, not a campaign save."""
+    def queue(base,game):
+        state=request(base,'/__dev/games/'+game+'/step-state')['state']
+        data=bytes.fromhex(state['data']);handle=struct.unpack_from('<H',data,0x4ce6)[0]
+        assert handle!=0
+        record=bytes.fromhex(state['records'][str(handle)])
+        assert len(record)==14 and struct.unpack_from('<HH',record)==(0,0)
+        return record,data[0x4e1e:0x4e28]
+    process,base=start_server()
+    try:
+        loaded=request(base,'/api/games/load',prepared_save,'application/octet-stream')
+        expected=loaded['state'];expected_queue=queue(base,loaded['id'])
+        stream=request(base,'/api/games/'+loaded['id']+'/save',binary_response=True)
+    finally:stop_server(process)
+    with tempfile.TemporaryDirectory(prefix='cotw-empty-expiry-restart-') as directory:
+        path=Path(directory)/'empty-expiry.sav';path.write_bytes(stream)
+        process,base=start_server()
+        try:
+            loaded=request(base,'/api/games/load',path.read_bytes(),'application/octet-stream')
+            assert queue(base,loaded['id'])==expected_queue
+            for field in ('area','x','y','level','clock','health','mana','wallet','bank','spells'):
+                assert loaded['state'][field]==expected[field],field
+            second=request(base,'/api/games/'+loaded['id']+'/save',binary_response=True)
+            reloaded=request(base,'/api/games/load',second,'application/octet-stream')
+            assert queue(base,reloaded['id'])==expected_queue
+        finally:stop_server(process)
+    return dict(preparedComponent=True,allocatedEmptyPlayerExpiryPreserved=True,capacity=0,storageBytes=14,
+                sourceProcessStopped=True,freshProcessLoad=True,repeatedSaveLoad=True,saveBytes=len(stream),
+                saveSha256=hashlib.sha256(stream).hexdigest(),campaignComplete=False)
+
+
 def bank_deposit(base, prepared_save):
     loaded = request(base, '/api/games/load', prepared_save, 'application/octet-stream')
     prefix = '/api/games/' + loaded['id']
@@ -1287,6 +1319,7 @@ def main():
     try:
         opening = opening_to_town(base)
         fixed_roundtrip = fixed_area_round_trip()
+        empty_expiry = empty_player_expiry_restart(args.prepared_save.with_name('empty-player-expiry.sav').read_bytes())
         examined = examine(base,args.prepared_save.read_bytes())
         sorted_pack = sort_pack(base,args.prepared_save.read_bytes())
         sorted_pack_pending = sort_pack(base,args.prepared_save.read_bytes(),0x39)
@@ -1324,6 +1357,7 @@ def main():
             'result': 'bounded-public-chapters-pass',
             'opening': opening,
             'fixedAreaRoundTrip': fixed_roundtrip,
+            'emptyPlayerExpiryRestart': empty_expiry,
             'examine':examined,
             'containers': containers,
             'inventoryWindows': inventory_windows,

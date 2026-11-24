@@ -124,7 +124,7 @@ internal static class NativeApplicationSaveReader
             int count = Word(file, effectCursor), capacity = Word(file, effectCursor + 2), length = checked(Math.Max(1, count) * 10 + 4);
             if (count > capacity || effectLimit - effectCursor < length) throw new InvalidDataException("Invalid native timed-effect list count or length.");
             byte[] effects = file.AsSpan(effectCursor, length).ToArray();
-            // Native10b0:22e6 restores the stored entries and rebuilds the capacity word from their count.
+            // Native10b0:0ba6 restores the stored entries and rebuilds the capacity word from their count.
             Put(effects, 2, (ushort)count);
             Put(data, pointer, Allocate(effects)); effectCursor += length;
         }

@@ -1943,6 +1943,24 @@ public static class ApplicationSaveSelfTest
             restoredPendingRecord.Length != 14 || Word(restoredPendingRecord, 0) != 1 || Word(restoredPendingRecord, 2) != 1 ||
             !restoredPendingRecord.AsSpan(4).SequenceEqual(pendingRecord.AsSpan(4, 10)))
             throw new InvalidDataException("Application-save player expiry record did not survive a managed save/load round trip.");
+        byte[] emptyPendingRecord = new byte[44]; emptyPendingRecord[2] = 4;
+        // Native01fe writes14 bytes at count0;0ba6 restores capacity0 in a14-byte allocation.
+        for (int offset = 4; offset < 14; offset++) emptyPendingRecord[offset] = (byte)(offset * 7);
+        var emptyPendingRecords = new Dictionary<ushort, byte[]>(records) { [pendingHandle] = emptyPendingRecord };
+        byte[] emptyPendingSave = NativeApplicationSavePrefix.Encode(pendingData, handle => emptyPendingRecords[handle], cachePayloads);
+        var restoredEmptyPending = NativeApplicationSaveReader.Decode(emptyPendingSave, pendingData);
+        ushort emptyPendingHandle = Word(restoredEmptyPending.Data, 0x4ce6);
+        byte[] emptyPending = restoredEmptyPending.Items[emptyPendingHandle];
+        if (emptyPending.Length != 14 || Word(emptyPending, 0) != 0 || Word(emptyPending, 2) != 0 ||
+            !emptyPending.AsSpan(4).SequenceEqual(emptyPendingRecord.AsSpan(4, 10)))
+            throw new InvalidDataException("Empty native expiry-list storage changed on load.");
+        byte[] emptyPendingAgain = NativeApplicationSavePrefix.Encode(restoredEmptyPending.Data,
+            handle => restoredEmptyPending.Items[handle], restoredEmptyPending.CachePayloads, restoredEmptyPending.Windows);
+        var secondEmptyPending = NativeApplicationSaveReader.Decode(emptyPendingAgain, pendingData);
+        if (!secondEmptyPending.Items[Word(secondEmptyPending.Data, 0x4ce6)].AsSpan().SequenceEqual(emptyPending))
+            throw new InvalidDataException("An allocated empty expiry list did not survive repeated save/load.");
+        if (label == "opening" && Environment.GetEnvironmentVariable("COTW_PREPARED_ENDING_SAVE_PATH") is { Length: > 0 } outputPath)
+            File.WriteAllBytes(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(outputPath))!, "empty-player-expiry.sav"), emptyPendingAgain);
         byte[] missingInventory = data.ToArray(); missingInventory.AsSpan(0x4dea, 2).Clear();
         try { _ = NativeApplicationSavePrefix.Encode(missingInventory, handle => records[handle], cachePayloads); throw new InvalidDataException("Missing application-save player inventory was emitted."); }
         catch (InvalidDataException ex) when (ex.Message.Contains("no player inventory", StringComparison.Ordinal)) { }

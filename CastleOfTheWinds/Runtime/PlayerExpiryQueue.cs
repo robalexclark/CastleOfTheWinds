@@ -19,7 +19,9 @@ internal static class PlayerExpiryQueue
             byte[] raw = items.Record(handle);
             if (raw.Length < 4) throw new InvalidDataException("Truncated expiry queue header.");
             ushort count = ItemStore.Word(raw, 0), capacity = ItemStore.Word(raw, 2);
-            if (count > capacity || raw.Length != 4 + capacity * 10) throw new InvalidDataException("Truncated expiry queue.");
+            // E1 load0ba6 reserves14 bytes even when its restored capacity is0; keep C2's existing contract.
+            bool paddedEmpty = !episodeTwo && capacity == 0 && raw.Length == 14;
+            if (count > capacity || raw.Length != 4 + capacity * 10 && !paddedEmpty) throw new InvalidDataException("Truncated expiry queue.");
             for (int i = 0; i < count; i++) pending.Add(Effect(raw, 4 + i * 10));
         }
         if ((current.Remaining != 0 && !Supported(current, episodeTwo)) || pending.Any(effect => !Supported(effect, episodeTwo)))

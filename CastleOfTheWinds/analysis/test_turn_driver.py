@@ -136,6 +136,18 @@ class TurnDriverTest(unittest.TestCase):
         self.assertNotIn('error', response)
         return response
 
+    def test_loaded_empty_player_expiry_queue_matches_native(self):
+        for insert_duration in (None,5,20):
+            with self.subTest(insertDuration=insert_duration):
+                state=json.loads(json.dumps(self.traces[0]['before']));data=bytearray.fromhex(state['data'])
+                handle=state['nextHandle'];state['nextHandle']=handle+2
+                struct.pack_into('<H',data,0x4ce6,handle)
+                struct.pack_into('<5H',data,0x4e1e,*( (0,0,0,0,0) if insert_duration is None else (10,1,1,0,0)))
+                state['data']=data.hex();state['records'][str(handle)]=(bytes(4)+bytes(range(4,14))).hex()
+                request=(dict(operation='player-expiry',state=state,input=dict(elapsed=1)) if insert_duration is None else
+                         dict(operation='queue-effect-insert',state=state,input=dict(duration=insert_duration,type=1,parameter=1,arg0=0,arg1=0)))
+                self.compare(request)
+
     def test_omitted_operation_keeps_default_turn_protocol(self):
         request=dict(state=self.traces[0]['before'],input=dict(elapsed=1,stop=False))
         explicit=self.managed_step(dict(request,operation='turn'))

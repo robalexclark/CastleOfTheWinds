@@ -52,7 +52,7 @@ internal static class NativeApplicationSavePrefix
             byte[] expiry = record(expiryHandle);
             if (expiry.Length < 4) throw new InvalidDataException("Application-save player expiry-list header is truncated.");
             int count = Word(expiry, 0), capacity = Word(expiry, 2);
-            if (count > capacity || expiry.Length != 4 + capacity * 10)
+            if (count > capacity || expiry.Length != Math.Max(14, 4 + capacity * 10))
                 throw new InvalidDataException("Application-save player expiry-list count or capacity is invalid.");
             int length = checked(Math.Max(1, count) * 10 + 4);
             output.Write(expiry.AsSpan(0, length));
