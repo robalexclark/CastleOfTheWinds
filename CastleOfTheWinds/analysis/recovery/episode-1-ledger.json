@@ -8803,7 +8803,11 @@
         "evidence/ghidra/episode-1-weapon-enchantment/1070_29fe-FUN_1070_29fe.asm",
         "evidence/ghidra/episode-1-item-factory/1070_131e-FUN_1070_131e.asm",
         "evidence/ghidra/episode-1-item-factory/1070_193e-FUN_1070_193e.asm",
-        "evidence/ghidra/episode-1-item-factory/1070_212e-FUN_1070_212e.asm"
+        "evidence/ghidra/episode-1-item-factory/1070_212e-FUN_1070_212e.asm",
+        "evidence/ghidra/episode-1-item-factory/1070_02ac-FUN_1070_02ac.asm",
+        "evidence/ghidra/episode-1-item-factory/1070_1c3c-FUN_1070_1c3c.asm",
+        "evidence/ghidra/episode-1-item-factory/1070_10e4-FUN_1070_10e4.asm",
+        "evidence/ghidra/episode-1-item-factory/1070_258e-FUN_1070_258e.asm"
       ],
       "owningTests": [
         "GeneratedItemFactorySelfTest",
@@ -8819,7 +8823,7 @@
         "ChargedItemUseSelfTest"
       ],
       "missingOperations": [
-        "1068:07c2 mode/operand dispatch beyond current callee restrictions for kinds other than1/2/3/4/5/6/17/19/20; successful operand semantics for those nine kinds are recovered, with native allocation/lock/growth failures and independent held-out validation still unresolved.",
+        "1068:07c2 mode/operand dispatch beyond current callee restrictions for kinds other than1..9/17/19/20; successful operand semantics for those twelve kinds are recovered, with native allocation/lock/growth failures and independent held-out validation still unresolved.",
         "1068:0000/00a8 allocation failure and downstream record-growth/insertion failure continuations beyond the current successful logical allocation model."
       ],
       "owner": "codex",
@@ -8835,7 +8839,8 @@
         "2455 strict whole1068:07c2 development comparisons cover explicit potion mode2/mode162 defects, every original consumable subtype across terminating native mode-bit patterns, high-word plain reset and varied RNG/depth arithmetic. Native structural loops are excluded only by the separately documented original mode/table proof and six atomic refusal checks; no seed or timeout selection. Native matrix24.700s, seven registered managed groups0.684s, Release0 warnings/errors. No held-out/allocation-failure/general claim.",
         "Clean isolated2fd2a4ff canonical all passes577.894s/1800s (619.925s total); managed262.289/native769.180 worker-seconds. All phases exit0, including native weapon/consumable matrices, public ending/save/chapter/temple and clean distribution. Source/assemblies unchanged, isolated tree clean at both endpoints. No generality or campaign promotion.",
         "Read-only independent next-operation review:1070:212e kind3 initial selection precedes plain reset; mask6 rejects{0,6,7,12,15}, mask8 rejects the complement. Contradictory masks and depth0/mask4 without2 with a rejected starting subtype force loops; explicit nonrejected depth0 inputs return. Native mask8 also permits high subtype words by reselection before indexing. Existing admitted modes appear consistent; this is static evidence only, not new runtime parity, an implemented branch or a general-status claim.",
-        "2026-11-24:1070:212e initial selection precedes plain reset on every retry; native2176 jump-table group{0,6,7,12,15} retries under mask6, its complement under8. High subtype words are accepted only when native plain reset or mask8 retry overwrites them before table access. Original contradictory modes and depth0/mask4 without2 with a rejected starting subtype cannot return; explicit nonrejected depth0 inputs remain supported. Named atomic refusals preserve RNG. Charge/divisor/price and subtype7 argument arithmetic remain shared; native allocation failures and independent held-out evidence are unresolved. No general-status promotion."
+        "2026-11-24:1070:212e initial selection precedes plain reset on every retry; native2176 jump-table group{0,6,7,12,15} retries under mask6, its complement under8. High subtype words are accepted only when native plain reset or mask8 retry overwrites them before table access. Original contradictory modes and depth0/mask4 without2 with a rejected starting subtype cannot return; explicit nonrejected depth0 inputs remain supported. Named atomic refusals preserve RNG. Charge/divisor/price and subtype7 argument arithmetic remain shared; native allocation failures and independent held-out evidence are unresolved. No general-status promotion.",
+        "2026-11-24: original02ac/1c3c/10e4 mode0c bypasses initial chance100; kind7 mode10 bypasses special chance100 only with nonzero bonus. Shared rule preserves subtype0/plain/fixed-extra precedence,258e sequential sign overrides, wrapped word thresholds, descriptor order and positive-only special price increment. 3604 whole07c2 development comparisons pass46.764s, including every original subtype/mode bit pattern, probability arithmetic boundaries and exact skipped-draw contracts. Native subtype bounds remain; redundant Level10-only construction exception is removed by recovered kind semantics, not a new admission. Eight registered groups0.878s; Release0 warnings/errors. Status remains partial for native host failures and independent held-out validation."
       ],
       "dispatchCases": [
         {
@@ -8905,7 +8910,7 @@
           "status": "captured-only",
           "implementation": "EffectItemFactoryRules.Create",
           "missingOperations": [
-            "1068:07c2 binding of 1070:02ac kind7 across valid mode/operand combinations outside the current request-profile restrictions, plus native allocation-failure continuation."
+            "1070:02ac native allocation/lock and1068:0b7c growth-failure continuations, plus independent held-out validation; successful mode/subtype/depth and probability bypass semantics are recovered."
           ]
         },
         {
@@ -8915,7 +8920,7 @@
           "status": "captured-only",
           "implementation": "EffectItemFactoryRules.Create",
           "missingOperations": [
-            "1068:07c2 binding of 1070:1c3c kind8 across valid mode/operand combinations outside the current request-profile restrictions, plus native allocation-failure continuation."
+            "1070:1c3c native allocation/lock and1068:0b7c growth-failure continuations, plus independent held-out validation; successful mode/subtype/depth and probability bypass semantics are recovered."
           ]
         },
         {
@@ -8925,7 +8930,7 @@
           "status": "captured-only",
           "implementation": "EffectItemFactoryRules.Create",
           "missingOperations": [
-            "1068:07c2 binding of 1070:10e4 kind9 across valid mode/operand combinations outside the current request-profile restrictions, plus native allocation-failure continuation."
+            "1070:10e4 native allocation/lock and1068:0b7c growth-failure continuations, plus independent held-out validation; successful mode/subtype/depth and probability bypass semantics are recovered."
           ]
         },
         {
@@ -9041,10 +9046,10 @@
       ],
       "reviewScope": "Fourteen source-bound factory/selection/content files, original20 dispatch slots and current native constructor/refusal branches. Not all callee modes, heap failures or the complete Episode I semantic audit.",
       "sourceBindings": {
-        "Runtime/GeneratedItemFactory.cs": "a637f1ca5ed00d126acef57818be6a6e3db715e2a685307e6abc30bf77a520d8",
+        "Runtime/GeneratedItemFactory.cs": "ef25d5efceefebf6322be80c487b58d420822f95849658d3550f52911c62bf6a",
         "Game/ChargedItemFactoryRules.cs": "59e4b3378a460093cd5d9058c2737aca03190a21ea6161c6984a8305d52aaa69",
         "Game/ConsumableItemFactoryRules.cs": "83333578cd1e2ad78b871fb6c97a6e99394957e0fdc5d21493d99fd50e72a2c3",
-        "Game/EffectItemFactoryRules.cs": "daafc69dbd1f5bbb1fee785e4369e0b8baace47d4cd3ec7230097e8b85429ed4",
+        "Game/EffectItemFactoryRules.cs": "520353973847c9d412c81805720de2a5c2f15a6a34515e2f4cde20ff47b6af0c",
         "Game/ContainerFactoryRules.cs": "f69cc4430aa869199ceb731ff47f1a2a0237929d0ab7eabbd09dc04589fbf5b5",
         "Game/PlainItemFactoryRules.cs": "25fa1a368c64777fd7df52b3038ee00ae501a840e13457888a719f4701b1727d",
         "Game/WeaponFactoryRules.cs": "6c79680654b0be3b86d0a1d15655fa93f2e00e6944328983d2c40bd1ebbde827",

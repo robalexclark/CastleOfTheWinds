@@ -7,11 +7,11 @@ public static class EffectItemFactoryRules
     // Episode I builders for kinds 5 and 7..14, with successful logical heap imports.
     public static byte[] Create(ShopItemRequest request, ReadOnlySpan<byte> definitions, ref uint random)
     {
-        bool shopFourEquipment = request.Mode == 2 && request.Kind is >= 7 and <= 11;
-        bool shopSixEquipment = request.Mode == 2 && request.Kind is 5 or 13;
+        bool shopFourEquipment = request.Mode == 2 && request.Kind is 10 or 11;
+        bool shopSixEquipment = request.Mode == 2 && request.Kind == 13;
         bool shopSevenAccessories = request.Mode == 2 && request.Kind is 12 or 14;
         if ((request.Kind != 5 && request.Kind is < 7 or > 14) ||
-            (request.Kind != 5 && request.Mode is not (0 or 32 or 64 or 1 or 3 or 65 or 67 or 162) && !shopFourEquipment && !shopSixEquipment && !shopSevenAccessories))
+            (request.Kind is >= 10 and <= 14 && request.Mode is not (0 or 32 or 64 or 1 or 3 or 65 or 67 or 162) && !shopFourEquipment && !shopSixEquipment && !shopSevenAccessories))
             throw new NotSupportedException("Only the recovered effect-item factory modes are supported."); // recovery-guard: e1-item-factory-dispatch
         int count = request.Kind switch { 5 or 7 => 11, 8 => 14, 9 => 9, 10 => 3, 12 => 8, 14 => 10, _ => 7 };
         int selection = request.Kind switch { 5 => 0x201, 7 => 0x29a, 8 => 0x215, 9 => 0x20c, 10 => 0x19a, 11 => 0x223, 12 => 0x171, 14 => 0x290, _ => 0x179 };
@@ -70,23 +70,17 @@ public static class EffectItemFactoryRules
             ushort extra = request.Kind == 9 ? Word(definitions, offset + 2) : (ushort)0;
             if (subtype == 0) { item[9] |= 1; if (request.Kind == 9) item[8] = 0; }
             short bonus = 0;
-            if (subtype != 0 && extra == 0 && (request.Mode & 1) == 0)
-            {
-                var step = OriginalRandomRules.Next(random, 100); random = step.State;
-                if (step.Value < unchecked((ushort)((request.Level + 10) * 2)))
-                    bonus = ItemEnchantmentRules.Apply(request.Mode, 15, request.Level, item, ref random);
-            }
+            if (subtype != 0 && extra == 0 && (request.Mode & 1) == 0 &&
+                ((request.Mode & 12) != 0 || Next(ref random, 100) < unchecked((ushort)((request.Level + 10) * 2))))
+                bonus = ItemEnchantmentRules.Apply(request.Mode, 15, request.Level, item, ref random);
             ItemEffectRecordRules.Append(ref item, 0, 0, 0, Word(definitions, offset), 56, 3);
             if (bonus != 0) ItemEffectRecordRules.Append(ref item, 0, 0, 0, unchecked((ushort)(bonus * 5)), 3, 3);
-            if (request.Kind == 7 && bonus != 0)
+            if (request.Kind == 7 && bonus != 0 &&
+                ((request.Mode & 16) != 0 || Next(ref random, 100) < unchecked((ushort)(request.Level * 3))))
             {
-                var step = OriginalRandomRules.Next(random, 100); random = step.State;
-                if (step.Value < unchecked((ushort)(request.Level * 3)))
-                {
-                    step = OriginalRandomRules.Next(random, 5); random = step.State;
-                    ItemEffectRecordRules.Append(ref item, 0, 0, 0, bonus > 0 ? (ushort)1 : ushort.MaxValue, Word(definitions, 0x466 + step.Value * 2), 3);
-                    if (bonus > 0) BinaryPrimitives.WriteUInt32LittleEndian(item.AsSpan(2), unchecked(BinaryPrimitives.ReadUInt32LittleEndian(item.AsSpan(2)) + 20000));
-                }
+                ushort selected = Next(ref random, 5);
+                ItemEffectRecordRules.Append(ref item, 0, 0, 0, bonus > 0 ? (ushort)1 : ushort.MaxValue, Word(definitions, 0x466 + selected * 2), 3);
+                if (bonus > 0) BinaryPrimitives.WriteUInt32LittleEndian(item.AsSpan(2), unchecked(BinaryPrimitives.ReadUInt32LittleEndian(item.AsSpan(2)) + 20000));
             }
             if (extra != 0)
             {
@@ -133,6 +127,10 @@ public static class EffectItemFactoryRules
         ushort effect = BinaryPrimitives.ReadUInt16LittleEndian(definitions[entry..]);
         if (effect != 0) ItemEffectRecordRules.Append(ref item, 0, argument, 0, unchecked((ushort)strength), effect, 3);
         return item;
+    }
+    static ushort Next(ref uint random, ushort bound)
+    {
+        var step = OriginalRandomRules.Next(random, bound); random = step.State; return step.Value;
     }
     static ushort Word(ReadOnlySpan<byte> data, int offset) => BinaryPrimitives.ReadUInt16LittleEndian(data[offset..]);
 }
