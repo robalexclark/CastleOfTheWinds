@@ -494,6 +494,40 @@ def active_weapon(base, prepared_save):
     return dict(originalFactory=True,nativeManagedPublicMatched=True,retained=True,cooldown=True,saveReload=True,campaign=False)
 
 
+def missing_cache_fallback(prepared_save):
+    """Resume a native-format save produced after the missing-file Rune fallback."""
+    compare=public_step_comparator()['_compare_public_step']
+    table=struct.unpack_from('<H',prepared_save,28)[0];descriptor=table+23*4+9*36+6
+    memory,disk=struct.unpack_from('<HH',prepared_save,descriptor)
+    assert memory and disk==65535
+    process,base=start_server()
+    try:
+        loaded=request(base,'/api/games/load',prepared_save,'application/octet-stream')
+        prefix='/api/games/'+loaded['id'];initial=loaded['state'];assert initial['area']==9
+        def probe():return request(base,'/__dev/games/'+loaded['id']+'/step-state')['state']
+        before=probe();assert struct.unpack_from('<HH',bytes.fromhex(before['data']),0x3d8c+9*36)==(0,0)
+        completed=request(base,prefix+'/move',{'action':40})
+        after=probe()
+        compare('player-wait',dict(action=40),before,expected_state=after,expected_messages=completed['message'].splitlines())
+        assert completed['clock']==initial['clock']+50
+        stream=request(base,prefix+'/save',binary_response=True)
+        saved_state=probe()
+        assert struct.unpack_from('<HH',bytes.fromhex(saved_state['data']),0x3d8c+9*36)==(0,0)
+        assert saved_state['levelCaches']['memory']==before['levelCaches']['memory']
+    finally:stop_server(process)
+    process,base=start_server()
+    try:
+        loaded=request(base,'/api/games/load',stream,'application/octet-stream');restored=loaded['state']
+        for field in ('clock','area','x','y','health','mana','level','equipment','bag','spells'):
+            assert restored[field]==completed[field],field
+        final=request(base,'/__dev/games/'+loaded['id']+'/step-state')['state']
+        assert final['levelCaches']['memory']==before['levelCaches']['memory']
+        assert final['levelCaches']['disk']==before['levelCaches']['disk']
+    finally:stop_server(process)
+    return dict(preparedComponent=True,dualDescriptorLoad=True,activeCacheConsumed=True,postSaveCacheReleased=True,
+                nativeManagedPublicWaitMatched=True,inactiveCachesPreserved=True,freshProcessSaveReload=True,campaign=False)
+
+
 def highway_modal(base, prepared_save):
     """Prepared event19 operation, not a shipped opening object or campaign run."""
     loaded=request(base,'/api/games/load',prepared_save,'application/octet-stream')
@@ -1460,6 +1494,7 @@ def main():
     try:
         sleep = sleep_scroll(base,args.prepared_save.with_name('sleep-scroll.sav').read_bytes())
         weapons = [active_weapon(base,args.prepared_save.with_name(f'active-weapon-{seed:x}.sav').read_bytes()) for seed in (0x9e3779b9,0x3c6ef372)]
+        cache_fallback = missing_cache_fallback(args.prepared_save.with_name('missing-cache-fallback.sav').read_bytes())
         highway = highway_modal(base,args.prepared_save.with_name('highway-modal.sav').read_bytes())
         opening = opening_to_town(base)
         fixed_roundtrip = fixed_area_round_trip()
@@ -1504,6 +1539,7 @@ def main():
             'highwayModal': highway,
             'sleepScroll': sleep,
             'activeWeapons': weapons,
+            'missingCacheFallback': cache_fallback,
             'fixedAreaRoundTrip': fixed_roundtrip,
             'emptyPlayerExpiryRestart': empty_expiry,
             'examine':examined,

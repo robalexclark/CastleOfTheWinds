@@ -3368,6 +3368,24 @@ class TurnDriverTest(unittest.TestCase):
                 self.assertEqual(call['entry'],before);self.assertEqual(call['returned'],after)
                 self.assertEqual(result['inventoryBefore'],result['inventoryAfter'])
 
+    def test_application_load_accepts_dual_cache_descriptor_from_missing_file_fallback(self):
+        for token in (1,65535):
+            with self.subTest(token=token):
+                specification=dict(dimensions=[640,480],views=[dict(path=[13],rect=[20,30,240,160])],currentDiskToken=token)
+                process=subprocess.run([sys.executable,str(ROOT/'analysis/check_application_save.py'),'--window-contract'],
+                                       input=json.dumps(specification),text=True,capture_output=True,check=True)
+                native=json.loads(process.stdout);save=bytes.fromhex(native['save'])
+                self.assertEqual(native['currentCacheAfterSave'],[0,0])
+                table=struct.unpack_from('<H',save,28)[0];metadata=table+23*4
+                self.assertEqual(sum(bool(struct.unpack_from('<I',save,table+index*4)[0]) for index in range(22)),1)
+                self.assertNotEqual(struct.unpack_from('<H',save,metadata+6)[0],0)
+                self.assertEqual(struct.unpack_from('<H',save,metadata+8)[0],token)
+                self.assertEqual(struct.unpack_from('<HH',bytes.fromhex(native['data']),0x3d8c),(0,0))
+                managed=self.managed_step(dict(operation='application-save-state',input=dict(save=base64.b64encode(save).decode('ascii'))))
+                actual=bytes.fromhex(managed['state']['data']);expected=bytes.fromhex(native['data'])
+                for offset,length in ((0x96,2),(0x4cfc,8),(0x4d1c,2),(0xce2,0x3000),(0x3d8c,4)):
+                    self.assertEqual(actual[offset:offset+length],expected[offset:offset+length],hex(offset))
+
     def test_application_save_live_windows_refresh_exit_and_ordinary_movement(self):
         # Original WM_CREATE/writer/loader, then actual33 refresh +34 exit. This
         # is a development comparison, not a captured application-save fixture.
@@ -5304,6 +5322,44 @@ class TurnDriverTest(unittest.TestCase):
             self.assertEqual(struct.unpack_from('<H', after, 0x96)[0], 9)
             self.assertEqual(struct.unpack_from('<H', after, 0x3d8e + 9 * 36)[0], 0)
             self.assertNotIn('1', result['state']['levelCaches']['disk'])
+
+    def test_rune_missing_disk_file_constructs_fixed_floor_and_retains_token(self):
+        with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
+            source = json.load(stream)['state']
+        for token in (1,65535):
+            with self.subTest(token=token):
+                data=bytearray.fromhex(source['data'])
+                struct.pack_into('<5H',data,0x4e1e,1,127,0,0,0);data[0x508]=1
+                struct.pack_into('<HH',data,0x3d8c+9*36,0,token)
+                memory=dict(source['levelCaches']['memory']);memory.pop('9')
+                caches=dict(source['levelCaches'],memory=memory,disk={},nextDiskCacheToken=2)
+                state=dict(source,data=data.hex(),levelCaches=caches)
+                native,_=self.compare(dict(operation='player-expiry',state=state,input=dict(elapsed=10)),
+                                      logical_heap_handles=True,allowed_data_differences=range(0x4140,0x4144))
+                after=bytes.fromhex(native['state']['data'])
+                self.assertEqual(struct.unpack_from('<H',after,0x96)[0],9)
+                self.assertEqual(struct.unpack_from('<H',after,0x3d8e+9*36)[0],token)
+                self.assertEqual(len(native['randomDraws']),10)
+                self.assertNotIn(str(token),native['state']['levelCaches']['disk'])
+                self.assertIn(dict(operation='open-missing',path=f'CW{token:04X}.TMP'),native['nativeCacheFileOperations'])
+
+    def test_missing_disk_file_falls_back_on_normal_fixed_and_procedural_returns(self):
+        with gzip.open(ROOT/'analysis/recovery/episode-1-global-cache-arena-regression.json.gz','rt') as stream:
+            original=json.load(stream)['state']
+        # Native setup supplies actual source worlds; these are component inputs, not campaign routes.
+        for source,destination,entry in ((8,7,2),(9,8,2),(10,9,2),(21,1,0),(21,0,0),(2,6,0),(9,14,0)):
+            with self.subTest(source=source,destination=destination):
+                prepared=step(dict(operation='level-enter',state=original,input=dict(level=source,entry=0)))['state']
+                data=bytearray.fromhex(prepared['data']);struct.pack_into('<HH',data,0x3d8c+destination*36,0,1)
+                memory=dict(prepared['levelCaches']['memory']);memory.pop(str(destination),None)
+                caches=dict(prepared['levelCaches'],memory=memory,disk={},nextDiskCacheToken=2)
+                state=dict(prepared,data=data.hex(),levelCaches=caches)
+                native,_=self.compare(dict(operation='level-enter',state=state,
+                                          input=dict(level=destination,entry=entry,localDateTime='1993-08-07T14:22:09+00:00')),
+                                      logical_heap_handles=True,allowed_data_differences=range(0x4140,0x4144),normalize_bitmap_handles=True)
+                after=bytes.fromhex(native['state']['data'])
+                self.assertEqual(struct.unpack_from('<H',after,0x96)[0],destination)
+                self.assertEqual(struct.unpack_from('<H',after,0x3d8e+destination*36)[0],1)
 
     def test_rune_expiry_constructs_uncached_fixed_floor(self):
         with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
@@ -13527,7 +13583,7 @@ class TurnDriverTest(unittest.TestCase):
                         self.compare(request,logical_heap_handles=True,allowed_data_differences=allowed,
                             normalize_bitmap_handles=True)
 
-    def test_zero_timestamp_memory_with_unresolved_disk_descriptor_refuses_atomically(self):
+    def test_zero_timestamp_memory_with_missing_disk_file_constructs(self):
         with gzip.open(ROOT/'analysis/recovery/episode-1-global-cache-arena-regression.json.gz','rt') as stream:
             original=json.load(stream)['state']
         data=bytearray.fromhex(original['data']);level=14
@@ -13538,9 +13594,13 @@ class TurnDriverTest(unittest.TestCase):
         caches['memory'][str(level)]=cached.hex()
         state=dict(original,data=data.hex(),levelCaches=caches)
         request=dict(operation='level-enter',state=state,input=dict(level=level,entry=0,localDateTime='1993-08-07T14:22:09+00:00'))
-        managed=self.managed_step(request)
+        self.compare(request,logical_heap_handles=True,
+                     allowed_data_differences=range(0x4140,0x4144),normalize_bitmap_handles=True)
+        # Present but truncated storage is not the native OPENFILE=-1 path.
+        malformed=dict(state,levelCaches=dict(caches,disk={'1':'00'}))
+        managed=self.managed_step(dict(request,state=malformed))
         self.assertIn('described level-cache payload',managed['unsupported'])
-        self.assertEqual(managed['state'],state)
+        self.assertEqual(managed['state'],malformed)
         self.assertEqual(managed['messages'],[])
         self.assertEqual(managed['randomDraws'],[])
         self.assertEqual(managed['evidenceReads'],[])
@@ -13943,7 +14003,11 @@ class TurnDriverTest(unittest.TestCase):
                 struct.pack_into('<HH', data, 0x3d8c + 14 * 36, 0, 1 if scenario == 'unresolved-disk' else 0)
                 struct.pack_into('<H', data, 0x486, int(scenario == 'regeneration'))
                 state = dict(source, data=data.hex(), levelCaches=caches)
-                result = self.managed_step(dict(operation='level-enter', state=state, input=dict(level=14, entry=65535)))
+                request=dict(operation='level-enter',state=state,input=dict(level=14,entry=65535,localDateTime='1993-08-07T14:22:09+00:00'))
+                if scenario=='unresolved-disk':
+                    self.compare(request,logical_heap_handles=True,allowed_data_differences=range(0x4140,0x4144),normalize_bitmap_handles=True)
+                    continue
+                result = self.managed_step(request)
                 self.assertIn('regeneration' if scenario == 'regeneration' else 'described level-cache payload', result['unsupported'])
                 self.assertEqual(result['state'], state); self.assertEqual(result['randomDraws'], [])
 

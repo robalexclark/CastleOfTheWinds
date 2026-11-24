@@ -135,7 +135,13 @@ internal static class NativeApplicationSaveReader
         for (int level = 0; level < 22; level++)
         {
             int descriptor = 0x3d8c + level * 36; ushort memoryHandle = Word(data, descriptor), diskToken = Word(data, descriptor + 2);
-            if (memoryHandle != 0 && diskToken != 0) throw new NotSupportedException($"Level{level} has both memory and disk cache descriptors."); // recovery-guard: e1-inventory-window-save
+            if (memoryHandle != 0 && diskToken != 0)
+            {
+                if (Word(data, 0x4c6e) != 0)
+                    throw new NotSupportedException("Native10b0:0ba6 forced-disk reconstruction of dual cache descriptors requires its temporary-file allocation continuation."); // recovery-guard: e1-inventory-window-save
+                // Native1329 reconstructs one payload in memory and clears the alternate disk descriptor.
+                Put(data, descriptor + 2, 0); diskToken = 0;
+            }
             if ((offsets[level] != 0) != (memoryHandle != 0 || diskToken != 0))
                 throw new InvalidDataException($"Native level{level} cache descriptor and offset differ."); // recovery-guard: e1-inventory-window-save
             if (offsets[level] == 0) continue;

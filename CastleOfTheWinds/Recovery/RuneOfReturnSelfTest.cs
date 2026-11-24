@@ -63,7 +63,50 @@ public static class RuneOfReturnSelfTest
         CheckOpeningNoCacheExpiry(games[0]);
         CheckExpiryTransitions(games[0], definitions);
         CheckDeepDungeonExpiryTransitions(games[0]);
+        CheckMissingDiskFallbackSave(games[0]);
         Console.WriteLine("PASS Rune of Return: native selector targets through floor20, Helm guards and live cached-floor returns through floor20.");
+    }
+
+    static void CheckMissingDiskFallbackSave(NeImage image)
+    {
+        var session = new OpeningGameSession(image, [45,45,45,45], timeProvider: TestClock);
+        var levels = (LevelWorld)typeof(OpeningGameSession).GetField("levels", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(session)!;
+        levels.Enter(1, 0); session.Data[0x4eb7] |= 16;
+        foreach (ushort floor in new ushort[] { 7, 8, 9, 10 })
+        {
+            levels.Enter(floor, 0);
+            while (session.Snapshot().Story is not null) session.CloseStory();
+        }
+        var memory = (Dictionary<ushort, byte[]>)typeof(LevelWorld).GetField("cache", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(levels)!;
+        memory.Remove(9); ItemStore.Put(session.Data, 0x3d8c + 9 * 36, 0); ItemStore.Put(session.Data, 0x3d8e + 9 * 36, ushort.MaxValue);
+        var items = (ItemStore)typeof(OpeningGameSession).GetField("items", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(session)!;
+        PlayerExpiryQueue.InsertRuneOfReturn(levels.World.Player.Data, items, 1); ItemStore.Put(session.Data, 0x508, 1);
+        levels.AdvancePlayerExpiry(1);
+        if (session.Snapshot().Area != 9 || ItemStore.Word(session.Data, 0x3d8e + 9 * 36) != ushort.MaxValue)
+            throw new InvalidDataException("Missing disk-cache Rune fallback did not construct and retain its token.");
+        byte[] save = session.EncodeApplicationSave();
+        if (ItemStore.Word(session.Data, 0x3d8c + 9 * 36) != 0 || ItemStore.Word(session.Data, 0x3d8e + 9 * 36) != 0)
+            throw new InvalidDataException("Successful fallback Save retained its live cache descriptors.");
+        int metadata = ItemStore.Word(save, 28) + 23 * 4 + 9 * 36;
+        if (ItemStore.Word(save, metadata + 6) == 0 || ItemStore.Word(save, metadata + 8) != ushort.MaxValue)
+            throw new InvalidDataException("Fallback save did not preserve native dual cache descriptors.");
+        var restored = OpeningGameSession.RestoreApplicationSave(image, save, timeProvider: TestClock);
+        byte[] expected = session.Data.ToArray();
+        // Native0ba6 calls0444(mode1), setting the previous paint position to the loaded hero position.
+        expected[0x4d1e] = expected[0x4d1c]; expected[0x4d1f] = expected[0x4d1d];
+        foreach (var (offset, length) in new (int, int)[] { (0x96,2), (0x4ce8,128), (0xce2,0x3000), (0x3cfa,4), (0x4eb2,4), (0x4eb7,1) })
+            if (!expected.AsSpan(offset,length).SequenceEqual(restored.Data.Slice(offset,length)))
+                throw new InvalidDataException($"Fallback save differs: {string.Join(", ", Enumerable.Range(offset,length).Where(index => expected[index] != restored.Data[index]).Select(index => $"{index:x}:{expected[index]:x2}/{restored.Data[index]:x2}"))}.");
+        if (ItemStore.Word(restored.Data, 0x3d8c + 9 * 36) != 0 || ItemStore.Word(restored.Data, 0x3d8e + 9 * 36) != 0)
+            throw new InvalidDataException("Application load retained its consumed active cache.");
+        byte[] forcedHost = session.Data.ToArray(); ItemStore.Put(forcedHost, 0x4c6e, 1);
+        try { NativeApplicationSaveReader.Decode(save, forcedHost); throw new InvalidDataException("Unrecovered forced-disk dual cache reload was admitted."); }
+        catch (NotSupportedException error) when (error.Message.Contains("forced-disk reconstruction", StringComparison.Ordinal)) { }
+        if (Environment.GetEnvironmentVariable("COTW_PREPARED_ENDING_SAVE_PATH") is { Length: > 0 } output)
+        {
+            string directory = Path.GetDirectoryName(Path.GetFullPath(output))!; Directory.CreateDirectory(directory);
+            File.WriteAllBytes(Path.Combine(directory, "missing-cache-fallback.sav"), save);
+        }
     }
 
     static void CheckNativeExpiryResult(JsonElement trace, ushort expectedDestination, NeImage image)

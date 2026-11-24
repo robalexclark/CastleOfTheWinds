@@ -210,7 +210,10 @@ public static class OriginalItemFlowSelfTest
                 if (words[i]==0x9069) { ItemStore.Put(item,14+i*10,120); ItemStore.Put(item,16+i*10,0xffff); }
             }
             ushort handle=items.Allocate(item);Require(items.InsertPlayer(7,handle),"Consumable hand setup failed.");
-            _=session.EncodeApplicationSave(); Require(session.StepCachePayloads is not null,"Consumable refusal needs a nonempty cache.");
+            var cacheOwner=(LevelWorld)typeof(OpeningGameSession).GetField("levels",BindingFlags.Instance|BindingFlags.NonPublic)!.GetValue(session)!;
+            cacheOwner.Enter(1,0); cacheOwner.Enter(0,0); _=session.EncodeApplicationSave();
+            Require(((Dictionary<ushort,byte[]>)typeof(LevelWorld).GetField("cache",BindingFlags.Instance|BindingFlags.NonPublic)!.GetValue(cacheOwner)!).ContainsKey(1),
+                "Consumable refusal needs a real inactive cache payload.");
             ItemStore.Put(session.Data,0x4cfc,1); // Earlier healing must actually change gameplay before a late refusal.
             Require(session.SupportsBagComposition(handle) && session.Snapshot().UseMenu!.Single(entry=>entry.Handle==handle).Enabled,
                 "Mixed recovered/unrecovered descriptor lost native menu eligibility or bypassed shared classification.");
@@ -411,8 +414,9 @@ public static class OriginalItemFlowSelfTest
         var levels=(LevelWorld)typeof(OpeningGameSession).GetField("levels",BindingFlags.Instance|BindingFlags.NonPublic)!.GetValue(session)!;
         uint random=0;byte[] item=EffectItemFactoryRules.Create(new(6,10,5,8),ItemDataRecovery.ReadBuilderSegment(image),ref random);
         ushort handle=items.Allocate(item);Require(items.InsertPlayer(7,handle),"Command-boundary hand setup failed.");
-        _ = session.EncodeApplicationSave();
-        Require(session.StepCachePayloads is not null,"Command-boundary test requires a real nonempty cache payload.");
+        levels.Enter(1,0); levels.Enter(0,0); _ = session.EncodeApplicationSave();
+        Require(((Dictionary<ushort,byte[]>)typeof(LevelWorld).GetField("cache",BindingFlags.Instance|BindingFlags.NonPublic)!.GetValue(levels)!).ContainsKey(1),
+            "Command-boundary test requires a real inactive cache payload.");
         ItemStore.Put(session.Data,0x32c,0x1234);
         byte[] before=session.Data.ToArray();var records=items.Records.ToDictionary(p=>p.Key,p=>p.Value.ToArray());
         ushort allocator=session.NextHandle;string caches=System.Text.Json.JsonSerializer.Serialize(session.StepCachePayloads);

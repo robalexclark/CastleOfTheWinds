@@ -1577,8 +1577,6 @@ def step(request):
                     disk_files[f'CW{token:04X}.TMP'] = b''
                     cache_file_operations.append(dict(operation='create',path=f'CW{token:04X}.TMP',token=token))
                 path = f'CW{token:04X}.TMP'
-                if path not in disk_files:
-                    raise NotImplementedError('Unresolved native temporary-file path')
                 cpu.mem_write((output_segment << 4) + output_offset, path.encode('ascii') + b'\0')
                 ret(12, token)
                 return
@@ -1586,6 +1584,10 @@ def step(request):
                 sp = cpu.reg_read(UC_X86_REG_SP)
                 style, _, _, path_offset, path_segment = struct.unpack('<5H', cpu.mem_read(0xd0000 + sp + 4, 10))
                 path = bytes(cpu.mem_read((path_segment << 4) + path_offset, 32)).split(b'\0')[0].decode('ascii').upper()
+                if style == 0 and path not in disk_files:
+                    cache_file_operations.append(dict(operation='open-missing',path=path))
+                    ret(10, 0xffff)
+                    return
                 if style not in (0, 0x1002) or path not in disk_files:
                     raise NotImplementedError('Unrecovered native temporary-file open mode or path')
                 if style == 0x1002: disk_files[path] = b''

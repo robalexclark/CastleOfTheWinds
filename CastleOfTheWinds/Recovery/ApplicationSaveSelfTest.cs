@@ -86,7 +86,7 @@ public static class ApplicationSaveSelfTest
         int next = level + 1;
         while (next < 23 && BinaryPrimitives.ReadUInt32LittleEndian(save.AsSpan(table + next * 4)) == 0) next++;
         uint end = next < 23 ? BinaryPrimitives.ReadUInt32LittleEndian(save.AsSpan(table + next * 4)) : 0;
-        if (Word(save, 0) != 0x7776 || Word(session.Data, 0x3d8c + level * 36) == 0 || start == 0 || end < start || end > save.Length ||
+        if (Word(save, 0) != 0x7776 || Word(session.Data, 0x3d8c + level * 36) != 0 || Word(session.Data, 0x3d8e + level * 36) != 0 || Word(save, table + 23 * 4 + level * 36 + 6) == 0 || start == 0 || end < start || end > save.Length ||
             !expectedCache.AsSpan().SequenceEqual(save.AsSpan(checked((int)start), checked((int)(end - start)))))
             throw new InvalidDataException("Live session save did not embed the current level cache and native header.");
 
@@ -1663,9 +1663,14 @@ public static class ApplicationSaveSelfTest
         int table = Word(save, 28), count = 0;
         var offsets = new uint[23];
         for (int i = 0; i < offsets.Length; i++) offsets[i] = BinaryPrimitives.ReadUInt32LittleEndian(save.AsSpan(table + i * 4));
+        if (Word(data, 0x3d8c + level * 36) != 0 || Word(data, 0x3d8e + level * 36) != 0)
+            throw new InvalidDataException("Successful Save retained its temporary current cache.");
         for (int i = 0; i < 22; i++)
         {
-            bool described = Word(data, 0x3d8c + i * 36) != 0 || Word(data, 0x3d8e + i * 36) != 0;
+            int descriptor = table + 23 * 4 + i * 36 + 6;
+            bool described = Word(save, descriptor) != 0 || Word(save, descriptor + 2) != 0;
+            if (i != level && (Word(data, 0x3d8c + i * 36) != Word(save, descriptor) || Word(data, 0x3d8e + i * 36) != Word(save, descriptor + 2)))
+                throw new InvalidDataException($"Save changed inactive cache descriptors for level{i}.");
             if (described != (offsets[i] != 0)) throw new InvalidDataException($"Live generated save cache descriptor for level{i} differs from its offset.");
             if (!described) continue;
             int next = i + 1;

@@ -69,10 +69,16 @@ internal sealed partial class LevelWorld
     void RequireNoSpellChoice() { if (HasSpellChoice) throw new NotSupportedException("Choose a spell before continuing."); } // recovery-guard: e1-effect-103
     byte[] Data => World.Player.Data;
     ushort Word(int offset) => ItemStore.Word(Data, offset);
-    bool HasCachedLevel(ushort level)
+    bool HasDescribedLevelCache(ushort level)
     {
-        ushort token = Word(0x3d8e + level * 36);
-        return cache.ContainsKey(level) || token != 0 && diskCache.ContainsKey(token);
+        ushort memory = Word(0x3d8c + level * 36), disk = Word(0x3d8e + level * 36);
+        if (memory != 0)
+        {
+            if (!cache.TryGetValue(level, out var stored) || stored.Length < 4) return false; // recovery-guard: e1-level-cache-transition
+            if (ItemStore.Read32(stored, 0) != 0) return true;
+        }
+        // Native2776 returns zero on OPENFILE failure;0494 then constructs without clearing the disk token.
+        return disk != 0 ? !diskCache.TryGetValue(disk, out var payload) || payload.Length >= 4 : memory != 0;
     }
     ushort ReserveDiskCacheToken()
     {
@@ -125,8 +131,9 @@ internal sealed partial class LevelWorld
             }
         }
         byte[] result = NativeApplicationSavePrefix.Encode(saveData, items.Record, cachePayloads, windows);
-        cache[current] = currentCache;
-        ItemStore.Put(Data, 0x3d8c + current * 36, allocation.Handle);
+        // Native01fe frees both current cache descriptors only after the stream is written successfully.
+        cache.Remove(current); diskCache.Remove(Word(0x3d8e + current * 36));
+        ItemStore.Put(Data, 0x3d8c + current * 36, 0); ItemStore.Put(Data, 0x3d8e + current * 36, 0);
         nextCacheHandle = allocation.Next;
         return result;
     }
@@ -152,6 +159,11 @@ internal sealed partial class LevelWorld
         Data.AsSpan(0x4960, 512).Clear();
         ItemStore.Put(Data, 0x4eba, 0); ItemStore.Put(Data, 0x4154, 0);
         _ = RestoreCachedLevel(activeCache);
+        // Native0ba6 consumes the active cache through1efc/2776 after reconstructing the saved cache table.
+        if (Word(0x3d8c + level * 36) != 0)
+        { cache.Remove(level); ItemStore.Put(Data, 0x3d8c + level * 36, 0); }
+        else
+        { diskCache.Remove(Word(0x3d8e + level * 36)); ItemStore.Put(Data, 0x3d8e + level * 36, 0); }
         if (level != Word(0x96) || World.Width is < 1 or > 64 || World.Height is < 1 or > 64)
             throw new InvalidDataException($"Native application-save active map is invalid (expected level{level}, got level{Word(0x96)} at {World.Width}x{World.Height}).");
         var graphics = image.Data(image.Segments[20]);
@@ -2624,7 +2636,7 @@ internal sealed partial class LevelWorld
             current is >= 10 and <= 20 && destination == 9;
         if (cachedDungeonReturn)
         {
-            if (!HasCachedLevel(destination) && !(current is >= 10 and <= 20 && destination == 9 && IsFixedCampaignDungeon(9) &&
+            if (!HasDescribedLevelCache(destination) && !(current is >= 10 and <= 20 && destination == 9 && IsFixedCampaignDungeon(9) &&
                 Word(0x3d8c + 9 * 36) == 0 && Word(0x3d8e + 9 * 36) == 0))
                 throw new NotSupportedException("Rune of Return selected a floor without a resolved cache payload."); // recovery-guard: e1-player-expiry
             if (!CanEnter(destination, 0, runeReturn: true))
@@ -2652,10 +2664,10 @@ internal sealed partial class LevelWorld
         byte[]? described = DescribedLevelCache(level);
         if (described is not null && described.Length < 4) return false; // recovery-guard: e1-level-cache-transition
         // Native0494 tries the described memory cache, then disk, and constructs
-        // after zero clocks or a genuine miss. An unresolved descriptor is not a new floor.
+        // after zero clocks or a missing disk file. A dangling memory handle remains unresolved.
         if (memory != 0 && !cache.ContainsKey(level)) return false; // recovery-guard: e1-level-cache-transition
         if (memory == 0 || ItemStore.Read32(cache[level], 0) == 0)
-            return disk != 0 ? diskCache.TryGetValue(disk, out var payload) && payload.Length >= 4 : memory != 0 || !cache.ContainsKey(level); // recovery-guard: e1-level-cache-transition
+            return disk != 0 ? !diskCache.TryGetValue(disk, out var payload) || payload.Length >= 4 : memory != 0 || !cache.ContainsKey(level); // recovery-guard: e1-level-cache-transition
         return true;
     }
     bool HasPlayerConnection(ushort level, ushort entry)
@@ -2704,7 +2716,7 @@ internal sealed partial class LevelWorld
         ushort currentLevel = Word(0x96); bool fromDungeon = IsSupportedDungeon(currentLevel);
         bool dungeonRoute = currentLevel is >= 3 and <= 6 && fromDungeon && level <= 2;
         bool runeReturnRoute = runeReturn && entry == 0 &&
-            (HasCachedLevel(level) || currentLevel is >= 10 and <= 20 && level == 9 && IsFixedCampaignDungeon(9) &&
+            (HasDescribedLevelCache(level) || currentLevel is >= 10 and <= 20 && level == 9 && IsFixedCampaignDungeon(9) &&
                 Word(0x3d8c + 9 * 36) == 0 && Word(0x3d8e + 9 * 36) == 0) &&
             (currentLevel <= 2 && level is >= 3 and <= 6 || currentLevel is >= 7 and <= 9 && level is >= 10 and <= 20 ||
              currentLevel is >= 10 and <= 20 && level == 9);
@@ -2714,13 +2726,13 @@ internal sealed partial class LevelWorld
         bool randomEntry = proceduralRandomEntry;
         byte storyFlags = Data[0x4eb7];
         bool burnedTownEntry = currentLevel == 1 && level == 21 && entry == 2 && (storyFlags & 8) != 0 && Data[0x3d94 + 36] == 21;
-        bool burnedTownReturn = IsBurnedTown(currentLevel) && level is 0 or 1 && entry == 0 && (storyFlags & 24) == 24 && HasCachedLevel(level);
+        bool burnedTownReturn = IsBurnedTown(currentLevel) && level is 0 or 1 && entry == 0 && (storyFlags & 24) == 24 && HasDescribedLevelCache(level);
         bool fixedCampaignRoute = currentLevel == 1 && level == 7 && entry is 0 or 1 && (storyFlags & 16) != 0 ||
             currentLevel == 7 && level == 8 && entry == 0 ||
-            currentLevel == 8 && level == 7 && entry == 2 && HasCachedLevel(7) ||
+            currentLevel == 8 && level == 7 && entry == 2 && HasDescribedLevelCache(7) ||
             currentLevel == 8 && level == 9 && entry == 0 ||
-            currentLevel == 9 && level == 8 && entry == 2 && HasCachedLevel(8);
-        bool fixedLevel9Return = currentLevel == 10 && level == 9 && entry == 2 && HasCachedLevel(9);
+            currentLevel == 9 && level == 8 && entry == 2 && HasDescribedLevelCache(8);
+        bool fixedLevel9Return = currentLevel == 10 && level == 9 && entry == 2 && HasDescribedLevelCache(9);
         bool parchmentPromptUnavailable = level == 1 && Word(0x3d86 + 36) == 1 && (storyFlags & 8) == 0 &&
             PlayerCarries(20, 1) && (presentMessageBox is null || presentStory is null);
         bool storyUnavailable = burnedTownEntry && (storyFlags & 16) == 0 && presentStory is null;
@@ -2810,7 +2822,7 @@ internal sealed partial class LevelWorld
                 {
                     int cacheOffset = 0x3d8e + level * 36; ushort token = Word(cacheOffset);
                     if (token == 0) return 0;
-                    if (!diskCache.TryGetValue(token, out var diskStored)) throw new InvalidDataException("Temporary level-cache token has no session payload.");
+                    if (!diskCache.TryGetValue(token, out var diskStored)) return 0; // Native OPENFILE=-1 leaves the token for constructor fallback.
                     uint diskClock = RestoreCachedLevel(diskStored);
                     diskCache.Remove(token); ItemStore.Put(Data, cacheOffset, 0); return diskClock;
                 }

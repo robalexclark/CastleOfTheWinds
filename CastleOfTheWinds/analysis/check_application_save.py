@@ -698,6 +698,14 @@ def native_hook(cpu, address, size, user):
         ret(int(entry.attrib['PURGE']), 1)
         return
     if library == 'kernel' and name == 'GETTEMPFILENAME':
+        if window_contract:
+            sp = cpu.reg_read(UC_X86_REG_SP)
+            output_offset, output_segment, token, prefix_offset, prefix_segment, drive = struct.unpack('<6H', cpu.mem_read(data + sp + 4, 12))
+            if not token or far_cstring(prefix_segment, prefix_offset) != 'cw' or drive & 0xff:
+                raise NotImplementedError('Window/save contract only resolves existing cache tokens')
+            cpu.mem_write((output_segment << 4) + output_offset, f'CW{token:04X}.TMP'.encode('ascii') + b'\0')
+            ret(int(entry.attrib['PURGE']), token)
+            return
         if cache_probe:
             raise AssertionError('cache GetTempFileName unexpectedly reached a non-cache branch')
         message = 'Win16 GetTempFileName and its source-file state are not recovered.'
@@ -913,10 +921,19 @@ if window_contract:
     before_inventory = inventory_snapshot()
     cpu.mem_write(data + 0x4eb6, b'\x01')
     cpu.mem_write(data + 0x48c2, b'COW.SAV\0')
+    if 'currentDiskToken' in specification:
+        token = specification['currentDiskToken']
+        if type(token) is not int or not 1 <= token <= 65535:
+            raise ValueError('Invalid current disk token')
+        assert f'CW{token:04X}.TMP' not in virtual_files
+        current = struct.unpack('<H', cpu.mem_read(data + 0x96, 2))[0]
+        cpu.mem_write(data + 0x3d8e + current * 36, struct.pack('<H', token))
     call(23, 0x01fe, [0x48c2])
     assert cpu.reg_read(UC_X86_REG_AX) == 1 and stop_reason is None
     assert written and all(written), 'native writer left unwritten application-save bytes'
     saved = bytes(payload)
+    current = struct.unpack('<H', cpu.mem_read(data + 0x96, 2))[0]
+    current_cache_after_save = list(struct.unpack('<HH', cpu.mem_read(data + 0x3d8c + current * 36, 4)))
     start, end = struct.unpack_from('<H', saved, 24)[0], struct.unpack_from('<H', saved, 28)[0]
     assert end - start == 198
     native_block = saved[start:end]
@@ -1139,7 +1156,8 @@ if window_contract:
                       'opened': opened, 'messageBoxes': window_message_boxes,
                       'inventoryExit': exit_inventory,
                       'storyRequests': window_story_requests, 'incidentalRanges': incidental,
-                      'save': saved.hex(), 'data': bytes(cpu.mem_read(data, 65536)).hex(),
+                      'save': saved.hex(), 'currentCacheAfterSave': current_cache_after_save,
+                      'data': bytes(cpu.mem_read(data, 65536)).hex(),
                       'nextHandle': native['next_handle'], 'levelCaches': retained_caches,
                       'records': {str(handle): heap_record(handle).hex() for handle in native['heap']}}))
     raise SystemExit(0)

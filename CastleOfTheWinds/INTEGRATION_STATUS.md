@@ -24,6 +24,12 @@ Episode II scene composition still explicitly refuses its unrecovered path.
 The semantic admission audit is incomplete: its exact remaining admission count
 is unknown. A passing syntactic ratchet is not evidence of zero admissions.
 
+Missing temporary-cache files now follow native constructor fallback, with the
+retained-token save format accepted on memory-mode reload and active cache ownership
+consumed, with successful Save releasing its detached current cache too. Prepared
+native/managed/public checks cover this closure; forced-disk loader allocation
+remains a separate limitation.
+
 ## Current readiness phase
 
 The five-day readiness protocol runs17–23November2026, with its original and v2
