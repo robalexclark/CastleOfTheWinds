@@ -12851,6 +12851,37 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(bytes.fromhex(native['state']['data'])[0x508],0)
         self.assertTrue(native['messages'])
 
+    def test_event19_message_and_highway_share_native_connection_dispatch(self):
+        with gzip.open(ROOT/'analysis/recovery/episode-1-global-cache-arena-regression.json.gz','rt') as stream:
+            source=json.load(stream)['state']
+        source=step(dict(operation='level-enter',state=source,input=dict(level=6,entry=65535)))['state']
+        second=step(dict(operation='level-enter',state=source,input=dict(level=2,entry=0)))['state']
+        first=step(dict(operation='level-enter',state=second,input=dict(level=1,entry=0)))['state']
+        town=step(dict(operation='level-enter',state=first,input=dict(level=0,entry=0)))['state']
+        for area,original in ((0,town),(1,first),(2,second)):
+            for text in (0x3dd,0x3d8,0x36b):
+                with self.subTest(area=area,text=text):
+                    state=dict(original,records=dict(original['records']));data=bytearray.fromhex(state['data'])
+                    # Reuse an actual connection and original map-object allocation.
+                    for slot in range(6):
+                        y,x,destination,entry=data[0x3d92+area*36+4*slot:0x3d96+area*36+4*slot]
+                        cell=0xce2+(y*64+x)*3;index=data[cell+2]
+                        handle=struct.unpack_from('<H',data,0x4960+2*index)[0]
+                        record=bytearray.fromhex(state['records'].get(str(handle),''))
+                        if index and destination in (0,1,2) and len(record)==8 and record[5]>>2==7:break
+                    else:self.fail('Original opening area has no event7 connection to another opening area')
+                    record[5]=(19<<2)|(record[5]&3);struct.pack_into('<H',record,6,text)
+                    state['records'][str(handle)]=record.hex();data[cell+1]|=1
+                    action=3 if x>0 else 7;previous_x=x-1 if x>0 else x+1
+                    data[0x4d1c:0x4d20]=bytes((y,previous_x,y,previous_x))
+                    data[0x4eb6]=1;struct.pack_into('<H',data,0x332,0)
+                    state['data']=data.hex()
+                    native,_=self.compare(dict(operation='queued-movement',state=state,input=dict(action=action)),logical_heap_handles=True,normalize_bitmap_handles=True)
+                    after=bytes.fromhex(native['state']['data'])
+                    self.assertEqual(struct.unpack_from('<H',after,0x96)[0],destination)
+                    self.assertEqual(after[0x4c52],(data[0x4c52]+(text==0x36b))&255)
+                    self.assertEqual(len(native['messages']),1)
+
     def test_rune_no_cache_opening_areas_expire_without_reloading_world(self):
         with gzip.open(ROOT/'analysis/recovery/episode-1-global-cache-arena-regression.json.gz','rt') as stream:
             source=json.load(stream)['state']

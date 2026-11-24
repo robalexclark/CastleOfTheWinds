@@ -299,7 +299,7 @@ public sealed partial class OpeningGameSession
         if (categories[Map[offset]] == 11) return levels.SupportsTrap(index, target);
         if (index != 0 && world.MapObjects[index][5] >> 2 == 7)
             return TryConnection(target, out ushort destination, out ushort entry) && levels.CanEnterPlayerRoute(destination, entry);
-        if (index != 0 && world.MapObjects[index][5] >> 2 == 19 && ItemStore.Word(world.MapObjects[index], 6) == 0x36b)
+        if (index != 0 && world.MapObjects[index][5] >> 2 == 19)
             return TryConnection(target, out ushort destination, out ushort entry) && levels.CanEnterPlayerRoute(destination, entry);
         if (index != 0 && world.MapObjects[index][5] >> 2 == 9 && Word(0x96) == 1 && ItemStore.Word(world.MapObjects[index], 6) == 1) return true;
         byte eventType = index == 0 ? (byte)0 : (byte)(world.MapObjects[index][5] >> 2);
@@ -583,7 +583,7 @@ public sealed partial class OpeningGameSession
         }
         if (index == 0) return;
         byte eventType = (byte)(world.MapObjects[index][5] >> 2);
-        if ((eventType is 7 or 19) && (eventType != 19 || ItemStore.Word(world.MapObjects[index], 6) == 0x36b) &&
+        if ((eventType is 7 or 19) &&
             TryConnection(target, out ushort linkedDestination, out ushort linkedEntry))
             levels.RequirePlayerRoute(linkedDestination, linkedEntry);
     }
@@ -616,7 +616,7 @@ public sealed partial class OpeningGameSession
                     throw new NotSupportedException("This trap or its destination is outside the recovered dungeon route.");
                 if (failedIndex != 0 && world.MapObjects[failedIndex][5] >> 2 == 7 && TryConnection(failedTarget, out ushort destination, out ushort entry))
                     levels.RequireCanEnter(destination, entry);
-                if (failedIndex != 0 && world.MapObjects[failedIndex][5] >> 2 == 19 && ItemStore.Word(world.MapObjects[failedIndex], 6) == 0x36b &&
+                if (failedIndex != 0 && world.MapObjects[failedIndex][5] >> 2 == 19 &&
                     TryConnection(failedTarget, out ushort highwayDestination, out ushort highwayEntry))
                     levels.RequireCanEnter(highwayDestination, highwayEntry);
                 throw new NotSupportedException("This tile's story, shop or encounter interaction is still being reconstructed.");
@@ -724,21 +724,25 @@ public sealed partial class OpeningGameSession
                         }
                         else if (obj[5] >> 2 == 19)
                         {
-                            if (Word(0x96) != 1 || ItemStore.Word(obj, 6) != 0x36b)
-                                throw new NotSupportedException("Only the recovered Bjarnarhaven highway event is connected.");
-                            if (!TryConnection(target, out ushort destination, out ushort entry)) throw new InvalidDataException("Unresolved highway connection.");
+                            if (!TryConnection(target, out ushort destination, out ushort entry)) throw new InvalidDataException("Unresolved event19 connection.");
                             levels.RequireCanEnter(destination, entry);
-                            ItemStore.Put32(Data, 0x3cfa, unchecked(ItemStore.Read32(Data, 0x3cfa) + 0x000d2f00));
-                            Data[0x4c52]++;
-                            for (int hour = 0; hour < 24; hour++)
+                            ushort text = ItemStore.Word(obj, 6);
+                            if (text == 0x36b)
                             {
-                                levels.RecoverNegativeAttributes();
-                                if (unchecked((short)Word(0x4d00)) < unchecked((short)Word(0x4d02)))
-                                    ItemStore.Put(Data, 0x4d00, unchecked((ushort)(Word(0x4d00) + 1)));
+                                ItemStore.Put32(Data, 0x3cfa, unchecked(ItemStore.Read32(Data, 0x3cfa) + 0x000d2f00));
+                                Data[0x4c52]++;
+                                for (int hour = 0; hour < 24; hour++)
+                                {
+                                    levels.RecoverNegativeAttributes();
+                                    if (unchecked((short)Word(0x4d00)) < unchecked((short)Word(0x4d02)))
+                                        ItemStore.Put(Data, 0x4d00, unchecked((ushort)(Word(0x4d00) + 1)));
+                                }
+                                ItemStore.Put(Data, 0x4cfc, Word(0x4cfe));
                             }
-                            ItemStore.Put(Data, 0x4cfc, Word(0x4cfe));
+                            else message = OriginalTextRecovery.Read(image, text);
                             levels.Enter(destination, entry); enteredLevel = true;
-                            levels.AfterEntry(() => story = new(0x36b, OriginalTextRecovery.Read(image, 0x36b), OriginalTextRecovery.Read(image, 0x157)));
+                            if (text == 0x36b)
+                                levels.AfterEntry(() => story = new(text, OriginalTextRecovery.Read(image, text), OriginalTextRecovery.Read(image, 0x157)));
                         }
                         else if (obj[5] >> 2 == 9)
                         {

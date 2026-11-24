@@ -9,6 +9,40 @@ namespace CastleOfTheWinds.Recovery;
 
 public static class BurnedTownEntryStorySelfTest
 {
+    static void CheckEvent19PublicInput(NeImage image)
+    {
+        foreach (ushort text in new ushort[] { 0x3dd, 0x36b })
+        {
+            var session = new OpeningGameSession(image, [45, 45, 45, 45], timeProvider: new OpeningCastingSelfTest.CastingClock());
+            var levels = Levels(session);
+            int connection = Enumerable.Range(0, 6).Select(slot => 0x3d92 + slot * 4)
+                .First(offset => session.Data[offset + 2] == 1);
+            var target = new MapPosition(session.Data[connection + 1], session.Data[connection]);
+            byte index = session.Data[0xce4 + (target.Y * 64 + target.X) * 3];
+            byte[] record = levels.World.MapObjects[index];
+            record[5] = (byte)((19 << 2) | (record[5] & 3)); ItemStore.Put(record, 6, text);
+            ushort action = MoveIntoEvent(session, target);
+            Require(session.Supports(action), "Public event19 requires its operation, not a recorded text/source profile.");
+            byte destination = session.Data[connection + 2]; session.Data[connection + 2] = 22;
+            byte[] before = session.Data.ToArray();
+            var records = session.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
+            bool refused = false;
+            try { session.MovePlayerInput(action); }
+            catch (NotSupportedException) { refused = true; }
+            Require(refused && session.Data.SequenceEqual(before) && records.Count == session.ItemRecords.Count &&
+                records.All(pair => session.ItemRecords.TryGetValue(pair.Key, out var current) && current.SequenceEqual(pair.Value)),
+                "Unrecovered event19 destination did not refuse before changing state.");
+            session.Data[connection + 2] = destination;
+            byte day = session.Data[0x4c52];
+            var entered = session.MovePlayerInput(action);
+            Require(entered.Area == 1 && session.Data[0x4c52] == unchecked((byte)(day + (text == 0x36b ? 1 : 0))),
+                "Public event19 did not resolve its connection or selected the wrong recovery branch.");
+            if (text == 0x36b)
+                Require(entered.Story is { Id: 0x36b }, "Special event19 did not preserve its story modal.");
+            else Require(entered.Story is null && entered.Message == OriginalTextRecovery.Read(image, text),
+                "Generic event19 did not preserve its original message.");
+        }
+    }
     static OpeningSnapshot UseOriginalItem(OpeningGameSession session, ushort handle)
     {
         var snapshot = session.Snapshot();
@@ -23,6 +57,7 @@ public static class BurnedTownEntryStorySelfTest
     }
     public static void Run(NeImage[] games)
     {
+        CheckEvent19PublicInput(games[0]);
         string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../CastleOfTheWinds/evidence/ghidra/burned-town-entry-story-episode-1.json.gz"));
         using var file = File.OpenRead(path); using var gzip = new GZipStream(file, CompressionMode.Decompress); using var oracle = JsonDocument.Parse(gzip);
         var root = oracle.RootElement;
