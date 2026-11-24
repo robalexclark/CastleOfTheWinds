@@ -2240,6 +2240,26 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
             with self.subTest(change=change), self.assertRaises(ValueError):
                 validate(bad)
 
+    def test_public_save_method_remains_guard_scoped(self):
+        scope=json.loads((ROOT/'analysis/recovery/guard-scope.json').read_text())
+        boundary={'start':'    internal byte[] EncodeApplicationSave()', 'end':'    string ItemName(ushort handle)'}
+        self.assertIn(boundary,scope['ranges']['Runtime/OpeningGameSession.cs'])
+        source=(ROOT/'Runtime/OpeningGameSession.cs').read_text()
+        entries={entry['id']:entry for entry in self.ledger['entries']}
+        check_scoped_ranges(source,[boundary],entries)
+        first,last=source.index(boundary['start']),source.index(boundary['end'])
+        chunk=source[first:last]
+        tag=next(line[line.index('// recovery-guard: '):] for line in chunk.splitlines() if '// recovery-guard: ' in line)
+        unowned=source[:first]+chunk.replace(tag,'',1)+source[last:]
+        with self.assertRaises(ValueError):check_scoped_ranges(unowned,[boundary],entries)
+        baseline=json.loads((ROOT/'analysis/recovery/admission-baseline.json').read_text())
+        retired='throw new NotSupportedException("Saving while a story page is open is not covered by the native window-state fixtures.");'
+        # The original out-of-scope, unannotated refusal must not regain its old baseline exemption.
+        with self.assertRaises(ValueError):
+            check_new_guards({'Runtime/OpeningGameSession.cs':[retired]},baseline['guards'],entries)
+        with self.assertRaises(ValueError):
+            check_admissions({'Runtime/OpeningGameSession.cs':[retired]},baseline['candidates'])
+
     def test_guard_scope_checks_method_range_and_boundaries(self):
         boundaries = [{'start': 'void Start()', 'end': 'void End()'}]
         annotated = 'void Start()\nthrow new NotSupportedException(); // recovery-guard: e1-calendar\nvoid End()'

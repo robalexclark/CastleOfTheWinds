@@ -180,6 +180,15 @@ def open_ending_flow(base, save):
     if state['story'] is None or state['story']['id'] != 15:
         raise AssertionError(('Second amulet use did not open page15', state['story']))
     page = state['story']
+    before_refusal=request(base,'/__dev/games/'+loaded['id']+'/step-state')['state']
+    try:
+        request(base,prefix+'/save',binary_response=True)
+        raise AssertionError('Disabled story host accepted Save before page15 closed')
+    except RuntimeError as error:
+        if not isinstance(error.__cause__,urllib.error.HTTPError) or error.__cause__.code!=409 or 'Close the story page before saving.' not in str(error):raise
+    if request(base,'/__dev/games/'+loaded['id']+'/step-state')['state']!=before_refusal:
+        raise AssertionError('Story-open Save refusal changed gameplay')
+    if request(base,prefix)['state']['story']!=page:raise AssertionError('Save refusal closed or advanced page15')
     state = request(base, prefix + '/story/close', {})
     if state['ending'] is None or state['ending']['phase'] != 'save':
         raise AssertionError(('Page15 did not open the Part One save flow', state['ending']))

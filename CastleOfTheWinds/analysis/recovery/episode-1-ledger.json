@@ -8565,7 +8565,8 @@
         "10b0:0ba6 saved-phase continuation other than phase1 remains unrecovered; the current refusal is a port limitation, not proof that native saves forbid those phases.",
         "10b0:0ba6 complete host-dependent cache reconstruction, original GLOBALALLOC failure/disk fallback, and allocator exhaustion beyond the managed logical handle range remain unrecovered; successful memory-mode dual-descriptor streams are recovered.",
         "10b0:2190/2286/22e6 inventory ownership/stack/allocation failure behavior beyond managed depth255 and node32767 safety bounds is not recovered; these bounds are not established native-validity rules.",
-        "10b0:0ba6/1329 forced-disk host mode4c6e!=0 temporary-file reconstruction and memory-allocation failure for dual-descriptor cache streams remain unrecovered; normal successful memory reconstruction has native loader comparisons."
+        "10b0:0ba6/1329 forced-disk host mode4c6e!=0 temporary-file reconstruction and memory-allocation failure for dual-descriptor cache streams remain unrecovered; normal successful memory reconstruction has native loader comparisons.",
+        "1000:019c ->1038:04a4 File Save/Save As3d/3e with pending target/cast/selector or1058:1398 spell-choice ownership remains unverified. Native01fe/0ba6 serializes032a/0830/queued actions, but the public pending-interaction Save guard is a port limitation until the complete input/continuation is compared, not an established native prohibition."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "df1e5099a3f605af6b8326ed4fa1f5f5f836c471",
@@ -8593,7 +8594,8 @@
         "COTWCS01 is a continuation-format marker in the native-skipped256-byte block, not a fixture or world admission. Zero-slot kind15 write padding remains the existing bounded recovered case; no new byte mask, padding rule or admission is introduced.",
         "Native01fe statically writes both descriptor words but one payload, preferring memory, and0ba6:1329 reconstructs one memory cache while clearing the alternate disk descriptor. Parameterized stdout-only native window/save harness sets an absent CURRENT disk token BEFORE the original writer. Native01fe creates the memory cache, emits both words with one payload, clears both live descriptors, and0ba6 loads that stream for tokens1/FFFF; no post-write stream patch or fixture. C# Rune missing-file fallback -> save emits that format and round-trips; active-cache restoration now consumes its memory/disk descriptor and payload as native1efc/2776 does. Native forced-disk host/allocation failures remain named gaps, and existing single-descriptor imports retain their logical storage representation rather than a complete Win16 allocator reconstruction.",
         "Native successful01fe save frees both CURRENT live descriptors after writing; C# now removes only those detached current cache payloads and clears both words after encoding succeeds. Native and managed comparisons retain inactive caches and live gameplay ownership; whole arbitrary file/path/allocator failures remain separate limitations.",
-        "Bounded E1 admission audit finds no live fingerprint/seed/move/position or runtime evidence lookup in its reviewed paths, not a whole-production proof. EncodeApplicationSave story-open refusal still has fixture-based wording and no inline recovery-guard tag, outside the three scoped OpeningGameSession review ranges. Native1088:1aee at1c32..1c39 disables main4cc0; TEXTFILEWNDPROC1c4a at1f32..1f3a re-enables on final close. Thus ordinary page7/10/12 Save refusal reflects native host-input blocking, not a missing gameplay operation. Page15 WM_DESTROY has its separate Save exception. Forced commands to a disabled host are unverified; annotation/wording and complete source coverage remain audit debt, so reviewComplete stays false."
+        "Bounded E1 admission audit found no live fingerprint/seed/move/position or runtime evidence lookup in reviewed paths; this is not a whole-production proof. The Save-method annotation debt identified atdf1e5099 is now corrected and enforced. Whole OpeningGameSession/ItemStore semantic coverage remains incomplete, so reviewComplete stays false.",
+        "The complete OpeningGameSession.EncodeApplicationSave method is now CI guard-scoped, not only its existing three session ranges. Its story-open refusal names this entry and states the user action rather than fixture coverage. Native1088:1aee disables main4cc0; ordinary pages7/10/12 cannot invoke File Save until close. Page15 close/Save remains its existing separate ending path; forced messages to a disabled native host are outside this input proof. No guard was deleted or capability admitted."
       ],
       "sourceBindings": {
         "Runtime/NativeApplicationSaveReader.cs": "855e2364d45d4e110fe87ce47eac4a0823aa164dfed719ee35d74e8917fc3dcd",
@@ -9219,7 +9221,7 @@
       "sourceBindings": {
         "Game/FountainDrinkRules.cs": "4d6ec8cc3eab61c72862796f51e9ca92fc1e548560d024e18e40db576d573ce9",
         "Runtime/LevelWorld.cs": "30c724dfa5f2f55da4d1141b1cef5eb0a77c81b8be4304439e6fc9173b74db64",
-        "Runtime/OpeningGameSession.cs": "b17f429c1e85e15719f822bc59584da000b9be33b9a50e01d6af19fbc638ebc2"
+        "Runtime/OpeningGameSession.cs": "5bda926f7a5920b2ce6636ca54c07683b91b639f70b4ecfe8a7d05bf62e1a0cc"
       },
       "tableCases": [
         {

@@ -5406,9 +5406,7 @@
     "Runtime/NativeApplicationSavePrefix.cs": [
       "throw new NotSupportedException(\"Application-save nonempty window lists are not covered by native fixtures.\");"
     ],
-    "Runtime/OpeningGameSession.cs": [
-      "throw new NotSupportedException(\"Saving while a story page is open is not covered by the native window-state fixtures.\");"
-    ],
+    "Runtime/OpeningGameSession.cs": [],
     "Recovery/RecoveryEvidenceAccess.cs": [
       "return typeof(RecoveryEvidenceAccess).Assembly.GetManifestResourceStream(name);"
     ]
@@ -6583,10 +6581,6 @@
       "if (partOneEndingPhase is not null) throw new NotSupportedException(\"Resolve the Part One ending before continuing.\");",
       "if (index is not (0 or 1 or 2 or 3 or 4 or 5 or 6 or 7 or 8 or 9 or 10 or 11 or 12 or 13 or 14 or 15 or 16 or 17 or 18 or 19 or 20 or 30)) throw new NotSupportedException(\"This spell needs additional casting integration.\");",
       "if (Word(0x5ae) != 0xffff) throw new NotSupportedException(\"Leave the merchant before casting.\");",
-      "throw new NotSupportedException(\"Answer the Part One ending prompt before saving again.\");",
-      "throw new NotSupportedException(\"Native application Save As is available only during game phase 1.\");",
-      "throw new NotSupportedException(\"Saving while a story page is open is not covered by the native window-state fixtures.\");",
-      "throw new NotSupportedException(\"Saving while a spell interaction is pending is not recovered.\");",
       "_ => throw new NotSupportedException($\"Item naming is not recovered for kind {item[0]}.\")",
       "if (index is not (0 or 1 or 2 or 3 or 4 or 5 or 6 or 7 or 8 or 9 or 10 or 11 or 12 or 13 or 14 or 15 or 16 or 17 or 18 or 19 or 20 or 27 or 30)) throw new NotSupportedException(\"This spell needs additional casting integration.\"); // recovery-guard: e1-spell-dispatch"
     ],

@@ -105,6 +105,10 @@
       {
         "start": "    public OpeningSnapshot CastSpell(int index, ushort? itemHandle = null)",
         "end": "    public OpeningSnapshot SelectIdentifyItem("
+      },
+      {
+        "start": "    internal byte[] EncodeApplicationSave()",
+        "end": "    string ItemName(ushort handle)"
       }
     ]
   },

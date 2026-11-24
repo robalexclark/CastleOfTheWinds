@@ -98,12 +98,19 @@ public static class ApplicationSaveSelfTest
         if (!beforeRefusal.AsSpan().SequenceEqual(refused.Data))
             throw new InvalidDataException("Refused live application save changed session state.");
 
-        var story = new OpeningGameSession(image, [45, 45, 45, 45]); story.PresentStoryPage(7);
-        byte[] beforeStoryRefusal = story.Data.ToArray();
-        try { story.EncodeApplicationSave(); throw new InvalidDataException("Unrecovered story-window state was silently saved."); }
-        catch (NotSupportedException ex) when (ex.Message.Contains("story page is open", StringComparison.Ordinal)) { }
-        if (!beforeStoryRefusal.AsSpan().SequenceEqual(story.Data) || story.Snapshot().Story?.Id != 7)
-            throw new InvalidDataException("Refused story-window save changed the session or closed its page.");
+        foreach (ushort page in new ushort[] { 7, 10, 12 })
+        {
+            var story = new OpeningGameSession(image, [45, 45, 45, 45], timeProvider: new OpeningCastingSelfTest.CastingClock());
+            story.PresentStoryPage(page);
+            string beforeStoryRefusal = JsonSerializer.Serialize(TurnStepDriver.ExportState(story));
+            try { story.EncodeApplicationSave(); throw new InvalidDataException("Disabled story host accepted Save."); }
+            catch (NotSupportedException ex) when (ex.Message == "Close the story page before saving.") { }
+            if (beforeStoryRefusal != JsonSerializer.Serialize(TurnStepDriver.ExportState(story)) || story.Snapshot().Story?.Id != page)
+                throw new InvalidDataException("Refused story-window save changed gameplay or closed its page.");
+            story.CloseStory();
+            if (Word(story.EncodeApplicationSave(), 0) != 0x7776)
+                throw new InvalidDataException("Closing the story did not restore Save input.");
+        }
 
         var wrongPhase = new OpeningGameSession(image, [45, 45, 45, 45]); wrongPhase.Data[0x4eb6] = 4;
         byte[] beforePhaseRefusal = wrongPhase.Data.ToArray();

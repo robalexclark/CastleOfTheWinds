@@ -30,6 +30,10 @@ consumed, with successful Save releasing its detached current cache too. Prepare
 native/managed/public checks cover this closure; forced-disk loader allocation
 remains a separate limitation.
 
+Public Save now has complete method-level CI guard ownership. Ordinary story-page
+blocking follows native main-window disablement; page15 retains its separate ending
+Save flow. Pending spell/save ownership and the wider semantic audit remain open.
+
 ## Current readiness phase
 
 The five-day readiness protocol runs17–23November2026, with its original and v2

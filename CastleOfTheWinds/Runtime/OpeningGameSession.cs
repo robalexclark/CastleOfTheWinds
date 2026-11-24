@@ -2856,9 +2856,9 @@ public sealed partial class OpeningGameSession
             if (running is not null) throw new NotSupportedException("Finish the running command before saving."); // recovery-guard: e1-calendar
 
             if (partOneEndingPhase == "confirm")
-                throw new NotSupportedException("Answer the Part One ending prompt before saving again.");
+                throw new NotSupportedException("Answer the Part One ending prompt before saving again."); // recovery-guard: e1-hrungnir-amulet-use
             if (Data[0x4eb6] != 1)
-                throw new NotSupportedException("Native application Save As is available only during game phase 1.");
+                throw new NotSupportedException("Native application Save As is available only during game phase 1."); // recovery-guard: e1-inventory-window-save
             if (churchOpen)
                 throw new NotSupportedException("Close the temple before saving."); // recovery-guard: e1-church-modal-flow
             if (bankDeposit is not null)
@@ -2870,11 +2870,11 @@ public sealed partial class OpeningGameSession
             if (purchase is not null)
                 throw new NotSupportedException("Resolve the native1020:13bf purchase decision before saving."); // recovery-guard: e1-town-merchant-dispatch
             if (story is not null || pendingStories.Count != 0)
-                throw new NotSupportedException("Saving while a story page is open is not covered by the native window-state fixtures.");
+                throw new NotSupportedException("Close the story page before saving."); // recovery-guard: e1-inventory-window-save
             if (disarming is not null) throw new NotSupportedException("Finish native1040:0bf2 Disarm target selection before saving."); // recovery-guard: e1-disarm-trap
             if (HasExamineTarget) throw new NotSupportedException("Finish native1048:062a Examine target selection before saving."); // recovery-guard: e1-examine
             if (casting is not null || levels.HasSpellChoice)
-                throw new NotSupportedException("Saving while a spell interaction is pending is not recovered.");
+                throw new NotSupportedException("Finish the spell interaction before saving."); // recovery-guard: e1-inventory-window-save
             Action rollbackWorld = levels.CaptureRollback(), rollbackPresentation = CapturePresentationRollback();
             try
             {
