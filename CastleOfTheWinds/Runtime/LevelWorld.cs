@@ -332,8 +332,17 @@ internal sealed partial class LevelWorld
         byte[] code = image.Data(image.Segments[17]); int entry = table + subtype * 9;
         if (entry + 9 > code.Length) throw new InvalidDataException("Fountain effect table entry exceeds its original code segment.");
         ReadOnlySpan<byte> effect = code.AsSpan(entry, 9);
+        if (FountainDrinkRules.IsProgressionCallback(category, obj, effect) && ItemStore.Word(effect, 0) == 103)
+        {
+            AwardExperienceToNextLevel(() =>
+            {
+                uint completionRandom = ItemStore.Read32(Data, 0x4eb2);
+                ApplyFountainDepletion(category, cell, index, obj, code.AsSpan(entry, 9), ref completionRandom);
+            });
+            return [];
+        }
         if (Word(0xb6) != 0 && Data[0x4eb6] == 1 &&
-            (subtype == 1 || FountainDrinkRules.IsMediumHealing(category, obj, effect) || FountainDrinkRules.IsPoisonCure(category, obj, effect)))
+            (FountainDrinkRules.IsHealing(category, obj, effect) || FountainDrinkRules.IsPoisonCure(category, obj, effect)))
             animateHealing?.Invoke(); // Legacy body captures omit2470; public session supplies its gameplay RNG.
         uint random = ItemStore.Read32(Data, 0x4eb2);
         bool runeOfReturn = FountainDrinkRules.IsRuneOfReturn(category, obj, effect);
@@ -345,6 +354,18 @@ internal sealed partial class LevelWorld
         bool type32Damage = FountainDrinkRules.IsType32Damage(category, obj, effect);
         bool revealTraps = FountainDrinkRules.IsTrapReveal(category, obj, effect);
         bool detectMonsters = FountainDrinkRules.IsMonsterDetection(category, obj, effect);
+        string[]? callbackMessages = FountainDrinkRules.IsAttributeChange(category, obj, effect)
+            ? PlayerAttributeEffects.Apply(Data, image, ItemStore.Word(effect, 0) - 4,
+                unchecked((short)ItemStore.Word(effect, 2)), ItemStore.Word(effect, 4), items) : null;
+        if (FountainDrinkRules.IsProgressionCallback(category, obj, effect))
+        {
+            var notices = new List<string>();
+            if (ItemStore.Word(effect, 0) == 104) WorldEffectQueue.LearnSpell(Data, image, ItemStore.Word(effect, 2), notices.Add);
+            else foreach (ushort level in ExperienceRules.DrainLifeExperienceToThreshold(Data))
+                notices.Add(ProgressionTextRecovery.ReadLifeDrainLevelLoss(image, level));
+            callbackMessages = notices.ToArray();
+            random = ItemStore.Read32(Data, 0x4eb2);
+        }
         ushort runeMessage = 0;
         string? speedMessage = speedIncrease ? ApplySpeedPotion() : null;
         if (fastnessIncrease)
@@ -393,15 +414,8 @@ internal sealed partial class LevelWorld
         }
         string? monsterMessage = detectMonsters ? ApplyDetectMonsters(15) : null;
         if (clairvoyance) BeginClairvoyanceTarget();
-        var result = FountainDrinkRules.Apply(category, Data, obj, effect, ref random);
+        var result = ApplyFountainDepletion(category, cell, index, obj, effect, ref random);
         if (!result.Applied) return result.MessageId == 0 ? [] : [OriginalTextRecovery.Read(image, result.MessageId)];
-        ItemStore.Put32(Data, 0x4eb2, random);
-        if (result.TryRemove && RemoveIfEmpty(index))
-        {
-            if (category == 5) Data[cell + 1] &= 0xfe;
-            Data[cell + 2] = 0;
-            if (category == 9) Data[cell + 1] &= 0xfe;
-        }
         if (result.CurePoison)
             return [OriginalTextRecovery.Read(image, result.MessageId)];
         if (speedIncrease || fastnessIncrease) return [speedMessage!];
@@ -409,10 +423,23 @@ internal sealed partial class LevelWorld
         if (result.MessageId != 0) return [OriginalTextRecovery.Read(image, result.MessageId)];
         if (detectMonsters) return monsterMessage is null ? [] : [monsterMessage];
         if (type32Damage) return [];
+        if (callbackMessages is not null) return callbackMessages;
         if (summonThief) return noSafeSummonMessage is null ? [] : [noSafeSummonMessage];
         string template = OriginalTextRecovery.Read(image, 0x69);
         if (template != "You feel %i!") throw new InvalidDataException("Unsupported original fountain-healing message template.");
         return [template.Replace("%i", OriginalTextRecovery.Read(image, 0x383), StringComparison.Ordinal)];
+    }
+    FountainDrinkResult ApplyFountainDepletion(byte category, int cell, byte index, byte[]? obj, ReadOnlySpan<byte> effect, ref uint random)
+    {
+        var result = FountainDrinkRules.Apply(category, Data, obj, effect, ref random);
+        if (!result.Applied) return result;
+        ItemStore.Put32(Data, 0x4eb2, random);
+        if (result.TryRemove && RemoveIfEmpty(index))
+        {
+            Data[cell + 1] &= 0xfe;
+            Data[cell + 2] = 0;
+        }
+        return result;
     }
     MapPosition? FindFountainSummonPoint(ref uint random)
     {

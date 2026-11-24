@@ -9059,7 +9059,19 @@
       "status": "captured-only",
       "dependencies": [
         "e1-effect-126",
-        "e1-player-expiry"
+        "e1-player-expiry",
+        "e1-effect-4",
+        "e1-effect-5",
+        "e1-effect-6",
+        "e1-effect-7",
+        "e1-effect-32",
+        "e1-effect-60",
+        "e1-effect-64",
+        "e1-effect-103",
+        "e1-effect-104",
+        "e1-effect-105",
+        "e1-effect-106",
+        "e1-effect-124"
       ],
       "evidenceReferences": [
         "evidence/ghidra/episode-1-application-window-init/1088_2134-FUN_1088_2134.asm",
@@ -9074,7 +9086,13 @@
         "Game/SpellAnimationRules.cs",
         "evidence/ghidra/episode-1-dungeon-generation/1050_206c-FUN_1050_206c.asm",
         "evidence/ghidra/episode-1-timed-effects/1080_070a-FUN_1080_070a.c",
-        "analysis/audit_effect_dispatch.py"
+        "analysis/audit_effect_dispatch.py",
+        "Runtime/PlayerAttributeEffects.cs",
+        "Runtime/WorldEffectQueue.cs",
+        "Game/ExperienceRules.cs",
+        "Game/ExperienceProgress.cs",
+        "Game/SpellCastingRules.cs",
+        "evidence/ghidra/episode-1-timed-effects/10a8_01e0-FUN_10a8_01e0.c"
       ],
       "owningTests": [
         "FountainDrinkSelfTest",
@@ -9082,22 +9100,25 @@
         "analysis/test_turn_driver.py"
       ],
       "missingOperations": [
-        "1088:2134 remaining category5 subtypes11..22 and category9 subtypes12..26 callback routes via1080:070a (see tableCases); generic binding, allocation/error and varied callback combinations remain."
+        "1088:2134 ->1088:2184 LocalLock failure continuation and1080:0000 reverse-effect queue allocation-error continuations under native memory exhaustion remain unmodeled."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "2cb3cfa51843104de315707468dea5e4a6b13614",
       "knownDivergences": [
-        "Public phase-owned merchant guard recovered separately from remaining table/callback coverage; no general command claim."
+        "All50 shipped table slots have connected successful gameplay paths. Native Win16 memory-exhaustion/lock-failure behavior and independently held-out whole-command validation are not established; no general claim.",
+        "Native command-body comparison includes actual resource133 blocking spell choice and completed scripted choices; outer Windows menu dispatch and pixel presentation remain outside this contract."
       ],
       "notes": [
         "Existing native body comparisons previously bypassed the public merchant guard. New step operation invokes untouched1088:2134 and real public DrinkFromFountain with retained index variations; physical Windows menu dispatch is outside this body contract.",
         "Public phase1 activity comparisons retain all35 existing states across indices0/7/ffff. Untouched1088:2134 exposed an actual missing2470 animation in healing and poison-cure paths: ordered300-draw batches precede depletion RNG100. Public caller now supplies the existing SpellAnimationRules batch/clock loop and tile invalidation; body-only historical captures explicitly omit this callback. One/two batches, midnight rollover and disabled animation compare without new masks. Active phase2 merchant refusal stays atomic.",
-        "1050:206c generates ground subtypes1..22 and water1..26 (caps23/27), with slot0 empty. All50 original slots now enumerated and source-bound. Water10 speed and ground10/water11 fastness use recovered native60/64 callbacks and30-step inverse expiry; tests cover wrapping0/50/ffff operands, repeat drink and expiry.23 descriptor slots connected,27 remain stub; no general-status promotion."
+        "1050:206c generates ground subtypes1..22 and water1..26 (caps23/27), with slot0 empty. All50 original slots now enumerated and source-bound. Water10 speed and ground10/water11 fastness use recovered native60/64 callbacks and30-step inverse expiry; tests cover wrapping0/50/ffff operands, repeat drink and expiry.23 descriptor slots connected,27 remain stub; no general-status promotion.",
+        "2026-11-24: connect all remaining27 table slots through shared native rules: type32 table-supplied damage, type105 healing indices27/30, type4..7 attribute changes, type104 first-unlearned spell, type106 experience drain and type103 next-level award. Award continuation defers depletion until the original spell-choice boundary resolves, including pending command/save and invalid-choice atomicity. Public messages retain native ordered notices. All50 slots connected but captured-only; no independent held-out promotion or memory-exhaustion claim.",
+        "The retained unknown-descriptor refusal protects nonshipped/corrupt table inputs, not an unresolved valid shipped case. Its atomic negative regression now supplies explicit invalid typeffff rather than relabeling a recovered subtype unsupported. Native successful cases remain unchanged in the differential matrices."
       ],
       "sourceBindings": {
-        "Game/FountainDrinkRules.cs": "4b4f16620152007acc6b76731136a7ea08e166699c1041d78a8ff5540ff5fe24",
-        "Runtime/LevelWorld.cs": "805b36ddf3877ed6b000c0d62a039dcf5c7493016a61a6fa77b912344b9f9ce7",
-        "Runtime/OpeningGameSession.cs": "e8e806dc922812d283a0e910e89c6c6c53dd12343fab8fb84dda71613e909055"
+        "Game/FountainDrinkRules.cs": "4d6ec8cc3eab61c72862796f51e9ca92fc1e548560d024e18e40db576d573ce9",
+        "Runtime/LevelWorld.cs": "fc12ecec3db85dc0a1a92d44c792160d6307f6169620be2bb606ac58ab16c86b",
+        "Runtime/OpeningGameSession.cs": "e251606e99136234d6609e54581cacd35990c19d9f3e4717055b8f9c5050ab04"
       },
       "tableCases": [
         {
@@ -9110,9 +9131,9 @@
           "arg1": 0,
           "timed": false,
           "status": "captured-only",
-          "implementation": "FountainDrinkRules / LevelWorld",
+          "implementation": "FountainDrinkRules / LevelWorld shared callbacks",
           "missingOperations": [
-            "1088:2134 generic callback binding through1080:070a and remaining allocation/error/callback combinations are not recovered beyond descriptor-specific paths."
+            "1088:2134 ->1088:2184 LocalLock failure continuation and1080:0000 native allocation-error behavior remain unmodeled under memory exhaustion."
           ]
         },
         {
@@ -9125,9 +9146,9 @@
           "arg1": 0,
           "timed": false,
           "status": "captured-only",
-          "implementation": "FountainDrinkRules / LevelWorld",
+          "implementation": "FountainDrinkRules / LevelWorld shared callbacks",
           "missingOperations": [
-            "1088:2134 generic callback binding through1080:070a and remaining allocation/error/callback combinations are not recovered beyond descriptor-specific paths."
+            "1088:2134 ->1088:2184 LocalLock failure continuation and1080:0000 native allocation-error behavior remain unmodeled under memory exhaustion."
           ]
         },
         {
@@ -9140,9 +9161,9 @@
           "arg1": 0,
           "timed": false,
           "status": "captured-only",
-          "implementation": "FountainDrinkRules / LevelWorld",
+          "implementation": "FountainDrinkRules / LevelWorld shared callbacks",
           "missingOperations": [
-            "1088:2134 generic callback binding through1080:070a and remaining allocation/error/callback combinations are not recovered beyond descriptor-specific paths."
+            "1088:2134 ->1088:2184 LocalLock failure continuation and1080:0000 native allocation-error behavior remain unmodeled under memory exhaustion."
           ]
         },
         {
@@ -9155,9 +9176,9 @@
           "arg1": 0,
           "timed": false,
           "status": "captured-only",
-          "implementation": "FountainDrinkRules / LevelWorld",
+          "implementation": "FountainDrinkRules / LevelWorld shared callbacks",
           "missingOperations": [
-            "1088:2134 generic callback binding through1080:070a and remaining allocation/error/callback combinations are not recovered beyond descriptor-specific paths."
+            "1088:2134 ->1088:2184 LocalLock failure continuation and1080:0000 native allocation-error behavior remain unmodeled under memory exhaustion."
           ]
         },
         {
@@ -9170,9 +9191,9 @@
           "arg1": 0,
           "timed": false,
           "status": "captured-only",
-          "implementation": "FountainDrinkRules / LevelWorld",
+          "implementation": "FountainDrinkRules / LevelWorld shared callbacks",
           "missingOperations": [
-            "1088:2134 generic callback binding through1080:070a and remaining allocation/error/callback combinations are not recovered beyond descriptor-specific paths."
+            "1088:2134 ->1088:2184 LocalLock failure continuation and1080:0000 native allocation-error behavior remain unmodeled under memory exhaustion."
           ]
         },
         {
@@ -9185,9 +9206,9 @@
           "arg1": 0,
           "timed": false,
           "status": "captured-only",
-          "implementation": "FountainDrinkRules / LevelWorld",
+          "implementation": "FountainDrinkRules / LevelWorld shared callbacks",
           "missingOperations": [
-            "1088:2134 generic callback binding through1080:070a and remaining allocation/error/callback combinations are not recovered beyond descriptor-specific paths."
+            "1088:2134 ->1088:2184 LocalLock failure continuation and1080:0000 native allocation-error behavior remain unmodeled under memory exhaustion."
           ]
         },
         {
@@ -9200,9 +9221,9 @@
           "arg1": 0,
           "timed": false,
           "status": "captured-only",
-          "implementation": "FountainDrinkRules / LevelWorld",
+          "implementation": "FountainDrinkRules / LevelWorld shared callbacks",
           "missingOperations": [
-            "1088:2134 generic callback binding through1080:070a and remaining allocation/error/callback combinations are not recovered beyond descriptor-specific paths."
+            "1088:2134 ->1088:2184 LocalLock failure continuation and1080:0000 native allocation-error behavior remain unmodeled under memory exhaustion."
           ]
         },
         {
@@ -9215,9 +9236,9 @@
           "arg1": 0,
           "timed": false,
           "status": "captured-only",
-          "implementation": "FountainDrinkRules / LevelWorld",
+          "implementation": "FountainDrinkRules / LevelWorld shared callbacks",
           "missingOperations": [
-            "1088:2134 generic callback binding through1080:070a and remaining allocation/error/callback combinations are not recovered beyond descriptor-specific paths."
+            "1088:2134 ->1088:2184 LocalLock failure continuation and1080:0000 native allocation-error behavior remain unmodeled under memory exhaustion."
           ]
         },
         {
@@ -9230,9 +9251,9 @@
           "arg1": 0,
           "timed": false,
           "status": "captured-only",
-          "implementation": "FountainDrinkRules / LevelWorld",
+          "implementation": "FountainDrinkRules / LevelWorld shared callbacks",
           "missingOperations": [
-            "1088:2134 generic callback binding through1080:070a and remaining allocation/error/callback combinations are not recovered beyond descriptor-specific paths."
+            "1088:2134 ->1088:2184 LocalLock failure continuation and1080:0000 native allocation-error behavior remain unmodeled under memory exhaustion."
           ]
         },
         {
@@ -9245,9 +9266,9 @@
           "arg1": 0,
           "timed": true,
           "status": "captured-only",
-          "implementation": "FountainDrinkRules / LevelWorld",
+          "implementation": "FountainDrinkRules / LevelWorld shared callbacks",
           "missingOperations": [
-            "1088:2134 generic callback binding through1080:070a and remaining allocation/error/callback combinations are not recovered beyond descriptor-specific paths."
+            "1088:2134 ->1088:2184 LocalLock failure continuation and1080:0000 native allocation-error behavior remain unmodeled under memory exhaustion."
           ]
         },
         {
@@ -9260,9 +9281,9 @@
           "arg1": 0,
           "timed": true,
           "status": "captured-only",
-          "implementation": "FountainDrinkRules / LevelWorld",
+          "implementation": "FountainDrinkRules / LevelWorld shared callbacks",
           "missingOperations": [
-            "1088:2134 generic callback binding through1080:070a and remaining allocation/error/callback combinations are not recovered beyond descriptor-specific paths."
+            "1088:2134 ->1088:2184 LocalLock failure continuation and1080:0000 native allocation-error behavior remain unmodeled under memory exhaustion."
           ]
         },
         {
@@ -9274,10 +9295,10 @@
           "arg0": 0,
           "arg1": 0,
           "timed": false,
-          "status": "stub",
-          "implementation": "Not connected",
+          "status": "captured-only",
+          "implementation": "FountainDrinkRules / LevelWorld shared callbacks",
           "missingOperations": [
-            "1088:2134 category5 subtype11 dispatches1080:070a type32/parameter15; public fountain callback not connected."
+            "1088:2134 ->1088:2184 LocalLock failure continuation and1080:0000 native allocation-error behavior remain unmodeled under memory exhaustion."
           ]
         },
         {
@@ -9289,10 +9310,10 @@
           "arg0": 0,
           "arg1": 0,
           "timed": false,
-          "status": "stub",
-          "implementation": "Not connected",
+          "status": "captured-only",
+          "implementation": "FountainDrinkRules / LevelWorld shared callbacks",
           "missingOperations": [
-            "1088:2134 category5 subtype12 dispatches1080:070a type105/parameter27; public fountain callback not connected."
+            "1088:2134 ->1088:2184 LocalLock failure continuation and1080:0000 native allocation-error behavior remain unmodeled under memory exhaustion."
           ]
         },
         {
@@ -9304,10 +9325,10 @@
           "arg0": 4,
           "arg1": 0,
           "timed": false,
-          "status": "stub",
-          "implementation": "Not connected",
+          "status": "captured-only",
+          "implementation": "FountainDrinkRules / LevelWorld shared callbacks",
           "missingOperations": [
-            "1088:2134 category5 subtype13 dispatches1080:070a type4/parameter65531; public fountain callback not connected."
+            "1088:2134 ->1088:2184 LocalLock failure continuation and1080:0000 native allocation-error behavior remain unmodeled under memory exhaustion."
           ]
         },
         {
@@ -9319,10 +9340,10 @@
           "arg0": 4,
           "arg1": 0,
           "timed": false,
-          "status": "stub",
-          "implementation": "Not connected",
+          "status": "captured-only",
+          "implementation": "FountainDrinkRules / LevelWorld shared callbacks",
           "missingOperations": [
-            "1088:2134 category5 subtype14 dispatches1080:070a type5/parameter65531; public fountain callback not connected."
+            "1088:2134 ->1088:2184 LocalLock failure continuation and1080:0000 native allocation-error behavior remain unmodeled under memory exhaustion."
           ]
         },
         {
@@ -9334,10 +9355,10 @@
           "arg0": 4,
           "arg1": 0,
           "timed": false,
-          "status": "stub",
-          "implementation": "Not connected",
+          "status": "captured-only",
+          "implementation": "FountainDrinkRules / LevelWorld shared callbacks",
           "missingOperations": [
-            "1088:2134 category5 subtype15 dispatches1080:070a type6/parameter65531; public fountain callback not connected."
+            "1088:2134 ->1088:2184 LocalLock failure continuation and1080:0000 native allocation-error behavior remain unmodeled under memory exhaustion."
           ]
         },
         {
@@ -9349,10 +9370,10 @@
           "arg0": 4,
           "arg1": 0,
           "timed": false,
-          "status": "stub",
-          "implementation": "Not connected",
+          "status": "captured-only",
+          "implementation": "FountainDrinkRules / LevelWorld shared callbacks",
           "missingOperations": [
-            "1088:2134 category5 subtype16 dispatches1080:070a type7/parameter65531; public fountain callback not connected."
+            "1088:2134 ->1088:2184 LocalLock failure continuation and1080:0000 native allocation-error behavior remain unmodeled under memory exhaustion."
           ]
         },
         {
@@ -9364,10 +9385,10 @@
           "arg0": 4,
           "arg1": 0,
           "timed": false,
-          "status": "stub",
-          "implementation": "Not connected",
+          "status": "captured-only",
+          "implementation": "FountainDrinkRules / LevelWorld shared callbacks",
           "missingOperations": [
-            "1088:2134 category5 subtype17 dispatches1080:070a type4/parameter5; public fountain callback not connected."
+            "1088:2134 ->1088:2184 LocalLock failure continuation and1080:0000 native allocation-error behavior remain unmodeled under memory exhaustion."
           ]
         },
         {
@@ -9379,10 +9400,10 @@
           "arg0": 4,
           "arg1": 0,
           "timed": false,
-          "status": "stub",
-          "implementation": "Not connected",
+          "status": "captured-only",
+          "implementation": "FountainDrinkRules / LevelWorld shared callbacks",
           "missingOperations": [
-            "1088:2134 category5 subtype18 dispatches1080:070a type5/parameter5; public fountain callback not connected."
+            "1088:2134 ->1088:2184 LocalLock failure continuation and1080:0000 native allocation-error behavior remain unmodeled under memory exhaustion."
           ]
         },
         {
@@ -9394,10 +9415,10 @@
           "arg0": 4,
           "arg1": 0,
           "timed": false,
-          "status": "stub",
-          "implementation": "Not connected",
+          "status": "captured-only",
+          "implementation": "FountainDrinkRules / LevelWorld shared callbacks",
           "missingOperations": [
-            "1088:2134 category5 subtype19 dispatches1080:070a type6/parameter5; public fountain callback not connected."
+            "1088:2134 ->1088:2184 LocalLock failure continuation and1080:0000 native allocation-error behavior remain unmodeled under memory exhaustion."
           ]
         },
         {
@@ -9409,10 +9430,10 @@
           "arg0": 4,
           "arg1": 0,
           "timed": false,
-          "status": "stub",
-          "implementation": "Not connected",
+          "status": "captured-only",
+          "implementation": "FountainDrinkRules / LevelWorld shared callbacks",
           "missingOperations": [
-            "1088:2134 category5 subtype20 dispatches1080:070a type7/parameter5; public fountain callback not connected."
+            "1088:2134 ->1088:2184 LocalLock failure continuation and1080:0000 native allocation-error behavior remain unmodeled under memory exhaustion."
           ]
         },
         {
@@ -9424,10 +9445,10 @@
           "arg0": 0,
           "arg1": 0,
           "timed": false,
-          "status": "stub",
-          "implementation": "Not connected",
+          "status": "captured-only",
+          "implementation": "FountainDrinkRules / LevelWorld shared callbacks",
           "missingOperations": [
-            "1088:2134 category5 subtype21 dispatches1080:070a type32/parameter25; public fountain callback not connected."
+            "1088:2134 ->1088:2184 LocalLock failure continuation and1080:0000 native allocation-error behavior remain unmodeled under memory exhaustion."
           ]
         },
         {
@@ -9439,10 +9460,10 @@
           "arg0": 0,
           "arg1": 0,
           "timed": false,
-          "status": "stub",
-          "implementation": "Not connected",
+          "status": "captured-only",
+          "implementation": "FountainDrinkRules / LevelWorld shared callbacks",
           "missingOperations": [
-            "1088:2134 category5 subtype22 dispatches1080:070a type105/parameter30; public fountain callback not connected."
+            "1088:2134 ->1088:2184 LocalLock failure continuation and1080:0000 native allocation-error behavior remain unmodeled under memory exhaustion."
           ]
         },
         {
@@ -9455,9 +9476,9 @@
           "arg1": 0,
           "timed": false,
           "status": "captured-only",
-          "implementation": "FountainDrinkRules / LevelWorld",
+          "implementation": "FountainDrinkRules / LevelWorld shared callbacks",
           "missingOperations": [
-            "1088:2134 generic callback binding through1080:070a and remaining allocation/error/callback combinations are not recovered beyond descriptor-specific paths."
+            "1088:2134 ->1088:2184 LocalLock failure continuation and1080:0000 native allocation-error behavior remain unmodeled under memory exhaustion."
           ]
         },
         {
@@ -9470,9 +9491,9 @@
           "arg1": 0,
           "timed": false,
           "status": "captured-only",
-          "implementation": "FountainDrinkRules / LevelWorld",
+          "implementation": "FountainDrinkRules / LevelWorld shared callbacks",
           "missingOperations": [
-            "1088:2134 generic callback binding through1080:070a and remaining allocation/error/callback combinations are not recovered beyond descriptor-specific paths."
+            "1088:2134 ->1088:2184 LocalLock failure continuation and1080:0000 native allocation-error behavior remain unmodeled under memory exhaustion."
           ]
         },
         {
@@ -9485,9 +9506,9 @@
           "arg1": 0,
           "timed": false,
           "status": "captured-only",
-          "implementation": "FountainDrinkRules / LevelWorld",
+          "implementation": "FountainDrinkRules / LevelWorld shared callbacks",
           "missingOperations": [
-            "1088:2134 generic callback binding through1080:070a and remaining allocation/error/callback combinations are not recovered beyond descriptor-specific paths."
+            "1088:2134 ->1088:2184 LocalLock failure continuation and1080:0000 native allocation-error behavior remain unmodeled under memory exhaustion."
           ]
         },
         {
@@ -9500,9 +9521,9 @@
           "arg1": 0,
           "timed": false,
           "status": "captured-only",
-          "implementation": "FountainDrinkRules / LevelWorld",
+          "implementation": "FountainDrinkRules / LevelWorld shared callbacks",
           "missingOperations": [
-            "1088:2134 generic callback binding through1080:070a and remaining allocation/error/callback combinations are not recovered beyond descriptor-specific paths."
+            "1088:2134 ->1088:2184 LocalLock failure continuation and1080:0000 native allocation-error behavior remain unmodeled under memory exhaustion."
           ]
         },
         {
@@ -9515,9 +9536,9 @@
           "arg1": 0,
           "timed": false,
           "status": "captured-only",
-          "implementation": "FountainDrinkRules / LevelWorld",
+          "implementation": "FountainDrinkRules / LevelWorld shared callbacks",
           "missingOperations": [
-            "1088:2134 generic callback binding through1080:070a and remaining allocation/error/callback combinations are not recovered beyond descriptor-specific paths."
+            "1088:2134 ->1088:2184 LocalLock failure continuation and1080:0000 native allocation-error behavior remain unmodeled under memory exhaustion."
           ]
         },
         {
@@ -9530,9 +9551,9 @@
           "arg1": 0,
           "timed": false,
           "status": "captured-only",
-          "implementation": "FountainDrinkRules / LevelWorld",
+          "implementation": "FountainDrinkRules / LevelWorld shared callbacks",
           "missingOperations": [
-            "1088:2134 generic callback binding through1080:070a and remaining allocation/error/callback combinations are not recovered beyond descriptor-specific paths."
+            "1088:2134 ->1088:2184 LocalLock failure continuation and1080:0000 native allocation-error behavior remain unmodeled under memory exhaustion."
           ]
         },
         {
@@ -9545,9 +9566,9 @@
           "arg1": 0,
           "timed": false,
           "status": "captured-only",
-          "implementation": "FountainDrinkRules / LevelWorld",
+          "implementation": "FountainDrinkRules / LevelWorld shared callbacks",
           "missingOperations": [
-            "1088:2134 generic callback binding through1080:070a and remaining allocation/error/callback combinations are not recovered beyond descriptor-specific paths."
+            "1088:2134 ->1088:2184 LocalLock failure continuation and1080:0000 native allocation-error behavior remain unmodeled under memory exhaustion."
           ]
         },
         {
@@ -9560,9 +9581,9 @@
           "arg1": 0,
           "timed": false,
           "status": "captured-only",
-          "implementation": "FountainDrinkRules / LevelWorld",
+          "implementation": "FountainDrinkRules / LevelWorld shared callbacks",
           "missingOperations": [
-            "1088:2134 generic callback binding through1080:070a and remaining allocation/error/callback combinations are not recovered beyond descriptor-specific paths."
+            "1088:2134 ->1088:2184 LocalLock failure continuation and1080:0000 native allocation-error behavior remain unmodeled under memory exhaustion."
           ]
         },
         {
@@ -9575,9 +9596,9 @@
           "arg1": 0,
           "timed": false,
           "status": "captured-only",
-          "implementation": "FountainDrinkRules / LevelWorld",
+          "implementation": "FountainDrinkRules / LevelWorld shared callbacks",
           "missingOperations": [
-            "1088:2134 generic callback binding through1080:070a and remaining allocation/error/callback combinations are not recovered beyond descriptor-specific paths."
+            "1088:2134 ->1088:2184 LocalLock failure continuation and1080:0000 native allocation-error behavior remain unmodeled under memory exhaustion."
           ]
         },
         {
@@ -9590,9 +9611,9 @@
           "arg1": 0,
           "timed": false,
           "status": "captured-only",
-          "implementation": "FountainDrinkRules / LevelWorld",
+          "implementation": "FountainDrinkRules / LevelWorld shared callbacks",
           "missingOperations": [
-            "1088:2134 generic callback binding through1080:070a and remaining allocation/error/callback combinations are not recovered beyond descriptor-specific paths."
+            "1088:2134 ->1088:2184 LocalLock failure continuation and1080:0000 native allocation-error behavior remain unmodeled under memory exhaustion."
           ]
         },
         {
@@ -9605,9 +9626,9 @@
           "arg1": 0,
           "timed": true,
           "status": "captured-only",
-          "implementation": "FountainDrinkRules / LevelWorld",
+          "implementation": "FountainDrinkRules / LevelWorld shared callbacks",
           "missingOperations": [
-            "1088:2134 generic callback binding through1080:070a and remaining allocation/error/callback combinations are not recovered beyond descriptor-specific paths."
+            "1088:2134 ->1088:2184 LocalLock failure continuation and1080:0000 native allocation-error behavior remain unmodeled under memory exhaustion."
           ]
         },
         {
@@ -9620,9 +9641,9 @@
           "arg1": 0,
           "timed": true,
           "status": "captured-only",
-          "implementation": "FountainDrinkRules / LevelWorld",
+          "implementation": "FountainDrinkRules / LevelWorld shared callbacks",
           "missingOperations": [
-            "1088:2134 generic callback binding through1080:070a and remaining allocation/error/callback combinations are not recovered beyond descriptor-specific paths."
+            "1088:2134 ->1088:2184 LocalLock failure continuation and1080:0000 native allocation-error behavior remain unmodeled under memory exhaustion."
           ]
         },
         {
@@ -9634,10 +9655,10 @@
           "arg0": 0,
           "arg1": 0,
           "timed": false,
-          "status": "stub",
-          "implementation": "Not connected",
+          "status": "captured-only",
+          "implementation": "FountainDrinkRules / LevelWorld shared callbacks",
           "missingOperations": [
-            "1088:2134 category9 subtype12 dispatches1080:070a type104/parameter65535; public fountain callback not connected."
+            "1088:2134 ->1088:2184 LocalLock failure continuation and1080:0000 native allocation-error behavior remain unmodeled under memory exhaustion."
           ]
         },
         {
@@ -9649,10 +9670,10 @@
           "arg0": 0,
           "arg1": 0,
           "timed": false,
-          "status": "stub",
-          "implementation": "Not connected",
+          "status": "captured-only",
+          "implementation": "FountainDrinkRules / LevelWorld shared callbacks",
           "missingOperations": [
-            "1088:2134 category9 subtype13 dispatches1080:070a type32/parameter15; public fountain callback not connected."
+            "1088:2134 ->1088:2184 LocalLock failure continuation and1080:0000 native allocation-error behavior remain unmodeled under memory exhaustion."
           ]
         },
         {
@@ -9664,10 +9685,10 @@
           "arg0": 0,
           "arg1": 0,
           "timed": false,
-          "status": "stub",
-          "implementation": "Not connected",
+          "status": "captured-only",
+          "implementation": "FountainDrinkRules / LevelWorld shared callbacks",
           "missingOperations": [
-            "1088:2134 category9 subtype14 dispatches1080:070a type105/parameter27; public fountain callback not connected."
+            "1088:2134 ->1088:2184 LocalLock failure continuation and1080:0000 native allocation-error behavior remain unmodeled under memory exhaustion."
           ]
         },
         {
@@ -9679,10 +9700,10 @@
           "arg0": 4,
           "arg1": 0,
           "timed": false,
-          "status": "stub",
-          "implementation": "Not connected",
+          "status": "captured-only",
+          "implementation": "FountainDrinkRules / LevelWorld shared callbacks",
           "missingOperations": [
-            "1088:2134 category9 subtype15 dispatches1080:070a type4/parameter65526; public fountain callback not connected."
+            "1088:2134 ->1088:2184 LocalLock failure continuation and1080:0000 native allocation-error behavior remain unmodeled under memory exhaustion."
           ]
         },
         {
@@ -9694,10 +9715,10 @@
           "arg0": 4,
           "arg1": 0,
           "timed": false,
-          "status": "stub",
-          "implementation": "Not connected",
+          "status": "captured-only",
+          "implementation": "FountainDrinkRules / LevelWorld shared callbacks",
           "missingOperations": [
-            "1088:2134 category9 subtype16 dispatches1080:070a type5/parameter65526; public fountain callback not connected."
+            "1088:2134 ->1088:2184 LocalLock failure continuation and1080:0000 native allocation-error behavior remain unmodeled under memory exhaustion."
           ]
         },
         {
@@ -9709,10 +9730,10 @@
           "arg0": 4,
           "arg1": 0,
           "timed": false,
-          "status": "stub",
-          "implementation": "Not connected",
+          "status": "captured-only",
+          "implementation": "FountainDrinkRules / LevelWorld shared callbacks",
           "missingOperations": [
-            "1088:2134 category9 subtype17 dispatches1080:070a type6/parameter65526; public fountain callback not connected."
+            "1088:2134 ->1088:2184 LocalLock failure continuation and1080:0000 native allocation-error behavior remain unmodeled under memory exhaustion."
           ]
         },
         {
@@ -9724,10 +9745,10 @@
           "arg0": 4,
           "arg1": 0,
           "timed": false,
-          "status": "stub",
-          "implementation": "Not connected",
+          "status": "captured-only",
+          "implementation": "FountainDrinkRules / LevelWorld shared callbacks",
           "missingOperations": [
-            "1088:2134 category9 subtype18 dispatches1080:070a type7/parameter65526; public fountain callback not connected."
+            "1088:2134 ->1088:2184 LocalLock failure continuation and1080:0000 native allocation-error behavior remain unmodeled under memory exhaustion."
           ]
         },
         {
@@ -9739,10 +9760,10 @@
           "arg0": 4,
           "arg1": 0,
           "timed": false,
-          "status": "stub",
-          "implementation": "Not connected",
+          "status": "captured-only",
+          "implementation": "FountainDrinkRules / LevelWorld shared callbacks",
           "missingOperations": [
-            "1088:2134 category9 subtype19 dispatches1080:070a type4/parameter10; public fountain callback not connected."
+            "1088:2134 ->1088:2184 LocalLock failure continuation and1080:0000 native allocation-error behavior remain unmodeled under memory exhaustion."
           ]
         },
         {
@@ -9754,10 +9775,10 @@
           "arg0": 4,
           "arg1": 0,
           "timed": false,
-          "status": "stub",
-          "implementation": "Not connected",
+          "status": "captured-only",
+          "implementation": "FountainDrinkRules / LevelWorld shared callbacks",
           "missingOperations": [
-            "1088:2134 category9 subtype20 dispatches1080:070a type5/parameter10; public fountain callback not connected."
+            "1088:2134 ->1088:2184 LocalLock failure continuation and1080:0000 native allocation-error behavior remain unmodeled under memory exhaustion."
           ]
         },
         {
@@ -9769,10 +9790,10 @@
           "arg0": 4,
           "arg1": 0,
           "timed": false,
-          "status": "stub",
-          "implementation": "Not connected",
+          "status": "captured-only",
+          "implementation": "FountainDrinkRules / LevelWorld shared callbacks",
           "missingOperations": [
-            "1088:2134 category9 subtype21 dispatches1080:070a type6/parameter10; public fountain callback not connected."
+            "1088:2134 ->1088:2184 LocalLock failure continuation and1080:0000 native allocation-error behavior remain unmodeled under memory exhaustion."
           ]
         },
         {
@@ -9784,10 +9805,10 @@
           "arg0": 4,
           "arg1": 0,
           "timed": false,
-          "status": "stub",
-          "implementation": "Not connected",
+          "status": "captured-only",
+          "implementation": "FountainDrinkRules / LevelWorld shared callbacks",
           "missingOperations": [
-            "1088:2134 category9 subtype22 dispatches1080:070a type7/parameter10; public fountain callback not connected."
+            "1088:2134 ->1088:2184 LocalLock failure continuation and1080:0000 native allocation-error behavior remain unmodeled under memory exhaustion."
           ]
         },
         {
@@ -9799,10 +9820,10 @@
           "arg0": 0,
           "arg1": 0,
           "timed": false,
-          "status": "stub",
-          "implementation": "Not connected",
+          "status": "captured-only",
+          "implementation": "FountainDrinkRules / LevelWorld shared callbacks",
           "missingOperations": [
-            "1088:2134 category9 subtype23 dispatches1080:070a type32/parameter25; public fountain callback not connected."
+            "1088:2134 ->1088:2184 LocalLock failure continuation and1080:0000 native allocation-error behavior remain unmodeled under memory exhaustion."
           ]
         },
         {
@@ -9814,10 +9835,10 @@
           "arg0": 0,
           "arg1": 0,
           "timed": false,
-          "status": "stub",
-          "implementation": "Not connected",
+          "status": "captured-only",
+          "implementation": "FountainDrinkRules / LevelWorld shared callbacks",
           "missingOperations": [
-            "1088:2134 category9 subtype24 dispatches1080:070a type105/parameter30; public fountain callback not connected."
+            "1088:2134 ->1088:2184 LocalLock failure continuation and1080:0000 native allocation-error behavior remain unmodeled under memory exhaustion."
           ]
         },
         {
@@ -9829,10 +9850,10 @@
           "arg0": 0,
           "arg1": 0,
           "timed": false,
-          "status": "stub",
-          "implementation": "Not connected",
+          "status": "captured-only",
+          "implementation": "FountainDrinkRules / LevelWorld shared callbacks",
           "missingOperations": [
-            "1088:2134 category9 subtype25 dispatches1080:070a type103/parameter0; public fountain callback not connected."
+            "1088:2134 ->1088:2184 LocalLock failure continuation and1080:0000 native allocation-error behavior remain unmodeled under memory exhaustion."
           ]
         },
         {
@@ -9844,10 +9865,10 @@
           "arg0": 0,
           "arg1": 0,
           "timed": false,
-          "status": "stub",
-          "implementation": "Not connected",
+          "status": "captured-only",
+          "implementation": "FountainDrinkRules / LevelWorld shared callbacks",
           "missingOperations": [
-            "1088:2134 category9 subtype26 dispatches1080:070a type106/parameter0; public fountain callback not connected."
+            "1088:2134 ->1088:2184 LocalLock failure continuation and1080:0000 native allocation-error behavior remain unmodeled under memory exhaustion."
           ]
         }
       ]

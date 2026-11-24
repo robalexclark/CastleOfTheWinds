@@ -594,7 +594,7 @@ def step(request):
     scripted_spell_choices = request.get('input', {}).get('spellChoices', [])
     if not isinstance(scripted_spell_choices, list) or any(type(choice) is not int or not 0 <= choice < 36 for choice in scripted_spell_choices):
         raise ValueError('Scripted spell choices must be valid spell indices')
-    observe_spell_choice=request.get('operation','turn') in ('level-enter','player-disarm','player-examine','player-run','item-use-command') or (request.get('operation')=='spell-immediate' and request['input'].get('index') in (10,17))
+    observe_spell_choice=request.get('operation','turn') in ('level-enter','player-disarm','player-examine','player-run','item-use-command','fountain-drink') or (request.get('operation')=='spell-immediate' and request['input'].get('index') in (10,17))
     native_spell_choices = []
     selector_dialog = None
     selector_questions=[]
@@ -1980,8 +1980,8 @@ def step(request):
         cpu.mem_write(entry, prologue + b'\xe9' + struct.pack('<h', 0x03bf - (0x0298 + 18)))
         env['call'](6, 0x0298, [0, handle, 0])
     elif operation == 'fountain-drink':
-        if set(request['input'])-{'animationClockCentiseconds','localDateTime'}:raise ValueError('Fountain drink only accepts clock inputs')
-        env['call'](18,0x2134,[])
+        if set(request['input'])-{'animationClockCentiseconds','localDateTime','spellChoices'}:raise ValueError('Fountain drink accepts clock and spell-choice inputs')
+        call_observing_spell_choice(18,0x2134,[])
     elif operation == 'floor-pickup':
         if request['input']:raise ValueError('Floor pickup takes no input')
         env['call'](8,0x04a4,[28])

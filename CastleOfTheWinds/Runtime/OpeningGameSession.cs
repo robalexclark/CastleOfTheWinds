@@ -2219,9 +2219,10 @@ public sealed partial class OpeningGameSession
                 ItemStore.Put32(Data, 0x4eb2, random);
                 InvalidatePaintTile(Position);
             });
+            foreach (string message in messages.Reverse()) levels.PrependMessage(message);
             if (levels.HasClairvoyanceTarget)
                 casting = new(Guid.NewGuid(), "target", 0, Position.X, Position.Y, [], Text: OriginalTextRecovery.Read(image, 0x206), SpellIndex: 6);
-            return SnapshotCore(string.Join("\r\n", messages));
+            return SnapshotCore("");
             });
         }
     }

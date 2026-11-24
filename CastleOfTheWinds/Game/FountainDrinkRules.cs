@@ -6,15 +6,12 @@ public readonly record struct FountainDrinkResult(bool Applied, bool TryRemove, 
 
 public static class FountainDrinkRules
 {
-    static ReadOnlySpan<byte> HealingEffect => [0x69, 0, 0, 0, 0, 0, 0, 0, 0];
-    static ReadOnlySpan<byte> MediumHealingEffect => [0x69, 0, 0x0e, 0, 0, 0, 0, 0, 0];
     static ReadOnlySpan<byte> RuneOfReturnEffect => [0x69, 0, 0x1a, 0, 0, 0, 0, 0, 0];
     static ReadOnlySpan<byte> SpeedEffect => [0x3c, 0, 0x32, 0, 0, 0, 0, 0, 1];
     static ReadOnlySpan<byte> FastnessEffect => [0x40, 0, 0x32, 0, 0, 0, 0, 0, 1];
     static ReadOnlySpan<byte> PoisonCureEffect => [0x69, 0, 0x0c, 0, 0, 0, 0, 0, 0];
     static ReadOnlySpan<byte> ClairvoyanceEffect => [0x69, 0, 0x06, 0, 0, 0, 0, 0, 0];
     static ReadOnlySpan<byte> ThiefSummonEffect => [0x7c, 0, 0, 0, 0, 0, 0, 0, 0];
-    static ReadOnlySpan<byte> Type32DamageEffect => [0x20, 0, 5, 0, 0, 0, 0, 0, 0];
     static ReadOnlySpan<byte> ObjectRevealEffect => [0x69, 0, 1, 0, 0, 0, 0, 0, 0];
     static ReadOnlySpan<byte> TrapRevealEffect => [0x69, 0, 9, 0, 0, 0, 0, 0, 0];
     static ReadOnlySpan<byte> MonsterDetectionEffect => [0x69, 0, 8, 0, 0, 0, 0, 0, 0];
@@ -22,9 +19,15 @@ public static class FountainDrinkRules
         category == 5 && mapObject is { Length: 8 } && (mapObject[4] & 0x7f) == 2 && effect.SequenceEqual(PoisonCureEffect);
     internal static bool IsClairvoyance(byte category, byte[]? mapObject, ReadOnlySpan<byte> effect) =>
         mapObject is { Length: 8 } && ((category, (byte)(mapObject[4] & 0x7f)) is (5, 4) or (9, 5)) && effect.SequenceEqual(ClairvoyanceEffect);
-    internal static bool IsMediumHealing(byte category, byte[]? mapObject, ReadOnlySpan<byte> effect) =>
-        mapObject is { Length: 8 } && ((category, (byte)(mapObject[4] & 0x7f)) is (5, 8) or (9, 9)) &&
-        effect.SequenceEqual(MediumHealingEffect);
+    internal static bool IsHealing(byte category, byte[]? mapObject, ReadOnlySpan<byte> effect) =>
+        category is 5 or 9 && mapObject is { Length: 8 } && (mapObject[4] & 0x7f) != 0 && effect.Length == 9 &&
+        BinaryPrimitives.ReadUInt16LittleEndian(effect) == 105 && BinaryPrimitives.ReadUInt16LittleEndian(effect[2..]) is 0 or 14 or 27 or 30;
+    internal static bool IsAttributeChange(byte category, byte[]? mapObject, ReadOnlySpan<byte> effect) =>
+        category is 5 or 9 && mapObject is { Length: 8 } && (mapObject[4] & 0x7f) != 0 && effect.Length == 9 &&
+        BinaryPrimitives.ReadUInt16LittleEndian(effect) is >= 4 and <= 7;
+    internal static bool IsProgressionCallback(byte category, byte[]? mapObject, ReadOnlySpan<byte> effect) =>
+        category is 5 or 9 && mapObject is { Length: 8 } && (mapObject[4] & 0x7f) != 0 && effect.Length == 9 &&
+        BinaryPrimitives.ReadUInt16LittleEndian(effect) is 103 or 104 or 106;
     internal static bool IsRuneOfReturn(byte category, byte[]? mapObject, ReadOnlySpan<byte> effect) =>
         category == 9 && mapObject is { Length: 8 } && (mapObject[4] & 0x7f) == 4 && effect.SequenceEqual(RuneOfReturnEffect);
     internal static bool IsSpeedIncrease(byte category, byte[]? mapObject, ReadOnlySpan<byte> effect) =>
@@ -34,7 +37,8 @@ public static class FountainDrinkRules
     internal static bool IsThiefSummon(byte category, byte[]? mapObject, ReadOnlySpan<byte> effect) =>
         category == 9 && mapObject is { Length: 8 } && (mapObject[4] & 0x7f) == 2 && effect.SequenceEqual(ThiefSummonEffect);
     internal static bool IsType32Damage(byte category, byte[]? mapObject, ReadOnlySpan<byte> effect) =>
-        category is 5 or 9 && mapObject is { Length: 8 } && (mapObject[4] & 0x7f) == 3 && effect.SequenceEqual(Type32DamageEffect);
+        category is 5 or 9 && mapObject is { Length: 8 } && (mapObject[4] & 0x7f) != 0 &&
+        effect.Length == 9 && BinaryPrimitives.ReadUInt16LittleEndian(effect) == 32;
     internal static bool IsObjectReveal(byte category, byte[]? mapObject, ReadOnlySpan<byte> effect)
     {
         if (mapObject is not { Length: 8 }) return false;
@@ -57,9 +61,9 @@ public static class FountainDrinkRules
         if (mapObject is { Length: not 8 }) throw new ArgumentException("Expected an eight-byte map object.", nameof(mapObject));
         if (mapObject is null || (mapObject[4] & 0x7f) == 0)
             return new(false, false, terrainCategory == 5 ? (ushort)0x39b : (ushort)0x13c);
-        byte subtype = (byte)(mapObject[4] & 0x7f);
-        bool minorHealing = subtype == 1 && effect.SequenceEqual(HealingEffect);
-        bool mediumHealing = IsMediumHealing(terrainCategory, mapObject, effect);
+        bool healing = IsHealing(terrainCategory, mapObject, effect);
+        bool attributeChange = IsAttributeChange(terrainCategory, mapObject, effect);
+        bool progressionCallback = IsProgressionCallback(terrainCategory, mapObject, effect);
         bool runeOfReturn = IsRuneOfReturn(terrainCategory, mapObject, effect);
         bool speedIncrease = IsSpeedIncrease(terrainCategory, mapObject, effect);
         bool fastnessIncrease = IsFastnessIncrease(terrainCategory, mapObject, effect);
@@ -70,14 +74,16 @@ public static class FountainDrinkRules
         bool revealObjects = IsObjectReveal(terrainCategory, mapObject, effect);
         bool revealTraps = IsTrapReveal(terrainCategory, mapObject, effect);
         bool detectMonsters = IsMonsterDetection(terrainCategory, mapObject, effect);
-        if (!minorHealing && !mediumHealing && !runeOfReturn && !speedIncrease && !fastnessIncrease && !curePoison && !clairvoyance && !summonThief && !type32Damage && !revealObjects && !revealTraps && !detectMonsters)
+        if (!healing && !attributeChange && !progressionCallback && !runeOfReturn && !speedIncrease && !fastnessIncrease && !curePoison && !clairvoyance && !summonThief && !type32Damage && !revealObjects && !revealTraps && !detectMonsters)
             throw new NotSupportedException("This fountain effect is still being reconstructed."); // recovery-guard: e1-fountain-command
 
-        if (minorHealing || mediumHealing)
+        if (healing)
         {
             ushort current = BinaryPrimitives.ReadUInt16LittleEndian(player[0x4cfc..]);
             ushort maximum = BinaryPrimitives.ReadUInt16LittleEndian(player[0x4cfe..]);
-            ushort health = mediumHealing ? SpellCastingRules.HealMediumWounds(current, maximum) : SpellCastingRules.HealMinorWounds(current, maximum);
+            (ushort Minimum, ushort Percent) healingAmount = BinaryPrimitives.ReadUInt16LittleEndian(effect[2..]) switch
+            { 0 => (8,20), 14 => (16,40), 27 => (24,60), _ => (32,100) };
+            ushort health = SpellCastingRules.HealWounds(current, maximum, healingAmount.Minimum, healingAmount.Percent);
             BinaryPrimitives.WriteUInt16LittleEndian(player[0x4cfc..], health);
         }
         var roll = OriginalRandomRules.Next(randomState, 100);

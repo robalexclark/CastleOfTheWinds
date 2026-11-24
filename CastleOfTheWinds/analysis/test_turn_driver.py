@@ -149,6 +149,109 @@ class TurnDriverTest(unittest.TestCase):
                         animationClockCentiseconds=list(range(0,102400,100)),localDateTime='1993-08-07T14:22:09+00:00')))
                     self.assertEqual(native['oracleContract'],'original-1088:2134-command-body')
 
+    def test_fountain_next_level_award_waits_for_choice_before_depletion(self):
+        with gzip.open(ROOT/'evidence/ghidra/fountain-drink-episode-1.json.gz','rt') as stream:
+            source=next(t['before'] for t in json.load(stream)['traces'] if t['name']=='water-healing-fountain-removed')
+        for level in (1,2,5,28,29):
+            for all_learned in (False,True):
+                state=json.loads(json.dumps(source));data=bytearray.fromhex(state['data'])
+                index=data[0xce4+(data[0x4d1c]*64+data[0x4d1d])*3]
+                handle=struct.unpack_from('<H',data,0x4960+index*2)[0]
+                raw=bytearray.fromhex(state['records'][str(handle)]);raw[4]=(raw[4]&128)|25
+                state['records'][str(handle)]=raw.hex();struct.pack_into('<H',data,0x4d04,level)
+                if all_learned:
+                    for spell in range(36):data[0x63a+spell*12+4]=1
+                choices=[]
+                if level<29:
+                    tier=(level+1)>>1
+                    for spell in range(32):
+                        if data[0x63a+spell*12+2]>tier:break
+                        if data[0x63a+spell*12+4]==255:choices.append(spell)
+                state['data']=data.hex()
+                for complete in (False,True):
+                    with self.subTest(level=level,allLearned=all_learned,complete=complete):
+                        decisions=[choices[0]] if choices and complete else []
+                        native,managed=self.compare(dict(operation='fountain-drink',state=state,input=dict(spellChoices=decisions)))
+                        self.assertEqual(native['pendingSpellChoice'],managed['pendingSpellChoice'])
+                        if choices and not complete:
+                            self.assertIsNotNone(native['pendingSpellChoice'])
+                            self.assertEqual(native['state']['records'][str(handle)],state['records'][str(handle)])
+                            self.assertEqual([draw['bound'] for draw in native['randomDraws']],[5,4])
+                        else:
+                            self.assertIsNone(native['pendingSpellChoice'])
+                            self.assertEqual(native['randomDraws'][-1]['bound'],100)
+
+    def test_fountain_spell_learning_and_life_drain_match_native(self):
+        with gzip.open(ROOT/'evidence/ghidra/fountain-drink-episode-1.json.gz','rt') as stream:
+            source=next(t['before'] for t in json.load(stream)['traces'] if t['name']=='water-healing-fountain-removed')
+        for subtype in (12,26):
+            for learned in (False,True):
+                for level in (1,2,5,10):
+                    with self.subTest(subtype=subtype,allLearned=learned,level=level):
+                        state=json.loads(json.dumps(source));data=bytearray.fromhex(state['data'])
+                        index=data[0xce4+(data[0x4d1c]*64+data[0x4d1d])*3]
+                        handle=struct.unpack_from('<H',data,0x4960+index*2)[0]
+                        raw=bytearray.fromhex(state['records'][str(handle)]);raw[4]=(raw[4]&128)|subtype
+                        state['records'][str(handle)]=raw.hex()
+                        if learned:
+                            for spell in range(36):data[0x63a+spell*12+4]=1
+                        factor=((struct.unpack_from('<H',data,0x4c60)[0]-1)*struct.unpack_from('<H',data,0xae)[0])&65535
+                        experience=((((factor+30)&65535)<<level)-((factor+40)&65535)-1)&0xffffffff
+                        struct.pack_into('<HII',data,0x4d04,level,experience,experience)
+                        state['data']=data.hex()
+                        self.compare(dict(operation='fountain-drink',state=state,input={}))
+
+    def test_fountain_all_healing_tables_match_native(self):
+        with gzip.open(ROOT/'evidence/ghidra/fountain-drink-episode-1.json.gz','rt') as stream:
+            traces={t['name']:t['before'] for t in json.load(stream)['traces']}
+        for category,subtype in ((5,1),(5,8),(5,12),(5,22),(9,1),(9,9),(9,14),(9,24)):
+            for health,maximum in ((1,1),(1,100),(99,100),(100,100),(32760,32767)):
+                with self.subTest(category=category,subtype=subtype,health=health,maximum=maximum):
+                    name='healing-fountain-remains' if category==5 else 'water-healing-fountain-removed'
+                    state=json.loads(json.dumps(traces[name]));data=bytearray.fromhex(state['data'])
+                    index=data[0xce4+(data[0x4d1c]*64+data[0x4d1d])*3]
+                    handle=struct.unpack_from('<H',data,0x4960+index*2)[0]
+                    raw=bytearray.fromhex(state['records'][str(handle)]);raw[4]=(raw[4]&128)|subtype
+                    state['records'][str(handle)]=raw.hex();struct.pack_into('<HH',data,0x4cfc,health,maximum)
+                    state['data']=data.hex()
+                    self.compare(dict(operation='fountain-drink',state=state,input=dict(animationClockCentiseconds=[0,100])))
+
+    def test_fountain_attribute_tables_match_native(self):
+        with gzip.open(ROOT/'evidence/ghidra/fountain-drink-episode-1.json.gz','rt') as stream:
+            traces={t['name']:t['before'] for t in json.load(stream)['traces']}
+        for category,start in ((5,13),(9,15)):
+            for entry in range(8):
+                for base,modifier in ((45,0),(20,-15),(120,7),(127,0)):
+                    with self.subTest(category=category,entry=entry,base=base,modifier=modifier):
+                        name='healing-fountain-remains' if category==5 else 'water-healing-fountain-removed'
+                        state=json.loads(json.dumps(traces[name]));data=bytearray.fromhex(state['data'])
+                        index=data[0xce4+(data[0x4d1c]*64+data[0x4d1d])*3]
+                        handle=struct.unpack_from('<H',data,0x4960+index*2)[0]
+                        raw=bytearray.fromhex(state['records'][str(handle)]);raw[4]=(raw[4]&128)|(start+entry)
+                        state['records'][str(handle)]=raw.hex();attribute=entry%4
+                        data[0x4ce8+attribute]=base;data[0x4cf0+attribute]=modifier&255
+                        data[0x4cf4+attribute]=data[0x4cf8+attribute]=0;data[0x4cec+attribute]=max(0,min(100,base+modifier))
+                        state['data']=data.hex()
+                        self.compare(dict(operation='fountain-drink',state=state,input={}))
+
+    def test_fountain_damage_tables_match_native_health_and_resistance_limits(self):
+        with gzip.open(ROOT/'evidence/ghidra/fountain-drink-episode-1.json.gz','rt') as stream:
+            traces={t['name']:t['before'] for t in json.load(stream)['traces']}
+        for category,subtype in ((5,3),(5,11),(5,21),(9,3),(9,13),(9,23)):
+            for health in (1,14,15,16,24,25,26,32767):
+                for resistance in (-32768,-1,0,1,32767):
+                    with self.subTest(category=category,subtype=subtype,health=health,resistance=resistance):
+                        name='category5-type32-damage-remains' if category==5 else 'category9-type32-damage-resistant-removed'
+                        state=json.loads(json.dumps(traces[name]));data=bytearray.fromhex(state['data'])
+                        index=data[0xce4+(data[0x4d1c]*64+data[0x4d1d])*3]
+                        handle=struct.unpack_from('<H',data,0x4960+index*2)[0]
+                        raw=bytearray.fromhex(state['records'][str(handle)]);raw[4]=(raw[4]&128)|subtype
+                        state['records'][str(handle)]=raw.hex()
+                        struct.pack_into('<HH',data,0x4cfc,health,32767)
+                        for slot in range(11):struct.pack_into('<h',data,0x4918+slot*2,resistance)
+                        state['data']=data.hex()
+                        self.compare(dict(operation='fountain-drink',state=state,input={}))
+
     def test_fountain_speed_and_fastness_tables_match_native(self):
         with gzip.open(ROOT/'evidence/ghidra/fountain-drink-episode-1.json.gz','rt') as stream:
             traces={t['name']:t['before'] for t in json.load(stream)['traces']}

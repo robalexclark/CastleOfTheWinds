@@ -233,14 +233,20 @@ public static class FountainDrinkSelfTest
                         ItemStore.Word(session.Data, 0x32a) != ItemStore.Word(sessionNativeData, 0x32a) ||
                         ItemStore.Read32(session.Data, 0x4eb2) != ItemStore.Read32(sessionNativeData, 0x4eb2))
                         throw new InvalidDataException("Fountain Clairvoyance session target view, map, RNG or pending state differs from native.");
+                    if (traceName == "category9-clairvoyance-target-remains")
+                        CheckNextLevelChoiceBoundary(session, trace.GetProperty("objectIndex").GetByte());
                 }
             }
 
             if (traceName == "healing-fountain-remains")
             {
-                byte index = trace.GetProperty("objectIndex").GetByte(); levels.World.MapObjects[index][4] = 11; // Native ground11 damage15 remains unconnected; ground10 fastness is now recovered.
+                byte index = trace.GetProperty("objectIndex").GetByte();
                 byte[] savedData = data.ToArray(); var savedRecords = actualRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
-                bool refused = false; try { levels.DrinkFromFountain(); } catch (NotSupportedException ex) { refused = ex.Message.Contains("fountain effect", StringComparison.OrdinalIgnoreCase); }
+                uint unsupportedRandom = ItemStore.Read32(data, 0x4eb2);
+                bool refused = false;
+                try { FountainDrinkRules.Apply(5, data, levels.World.MapObjects[index], [0xff,0xff,0,0,0,0,0,0,0], ref unsupportedRandom); }
+                catch (NotSupportedException ex) { refused = ex.Message.Contains("fountain effect", StringComparison.OrdinalIgnoreCase); }
+                if (unsupportedRandom != ItemStore.Read32(data, 0x4eb2)) throw new InvalidDataException("Unknown fountain descriptor consumed RNG.");
                 var currentRecords = items.Records.Concat(levels.ObjectHandles.Select(pair => new KeyValuePair<ushort, byte[]>(pair.Value, levels.World.MapObjects[pair.Key])))
                     .ToDictionary(pair => pair.Key, pair => pair.Value);
                 if (levels.FreeObjectHandle != 0) currentRecords.Add(levels.FreeObjectHandle, new byte[8]);
@@ -251,6 +257,34 @@ public static class FountainDrinkSelfTest
             count++;
         }
         if (count != 35) throw new InvalidDataException("Fountain fixture must cover its thirty-five captured command/target cases.");
-        Console.WriteLine($"PASS drink from fountain: {count} native command cases match data, heap, RNG and messages; healing, speed, type32 damage, poison cure, Thief summoning/closed-door filtering, Rune of Return, object/trap reveal and Detect Monsters connect.");
+        Console.WriteLine($"PASS fountain legacy body captures: {count} cases match their animation-skipping data/heap/RNG/message contract; public Clairvoyance and next-level choice boundaries pass. Whole original command comparisons run in the native step suite.");
     }
+    static void CheckNextLevelChoiceBoundary(OpeningGameSession session, byte index)
+    {
+        session.MapObject(index)[4] = 25;
+        byte[] fountain = session.MapObject(index).ToArray();
+        var pending = session.DrinkFromFountain();
+        if (pending.SpellChoice is null || !session.MapObject(index).SequenceEqual(fountain))
+            throw new InvalidDataException("Fountain next-level award depleted before its spell choice.");
+        byte[] State() => session.Data.ToArray().Concat(BitConverter.GetBytes(session.NextHandle))
+            .Concat(session.ItemRecords.OrderBy(pair => pair.Key).SelectMany(pair => BitConverter.GetBytes(pair.Key).Concat(pair.Value)))
+            .Concat(session.MapObject(index).ToArray()).ToArray();
+        byte[] before = State();
+        foreach (Action command in new Action[] { () => session.MovePlayerInput(40), () => session.EncodeApplicationSave() })
+        {
+            bool refused = false;
+            try { command(); }
+            catch (NotSupportedException error) when (error.Message.Contains("spell", StringComparison.OrdinalIgnoreCase)) { refused = true; }
+            if (!refused || !State().SequenceEqual(before) || session.Snapshot().SpellChoice is null)
+                throw new InvalidDataException("Pending fountain choice did not atomically block command/save.");
+        }
+        bool invalidRefused = false;
+        try { session.ChooseSpell(-1); }
+        catch (ArgumentOutOfRangeException) { invalidRefused = true; }
+        if (!invalidRefused || !State().SequenceEqual(before) || session.Snapshot().SpellChoice is null)
+            throw new InvalidDataException("Invalid fountain choice changed its retained continuation.");
+        if (session.ChooseSpell(pending.SpellChoice.Choices[0].Index).SpellChoice is not null)
+            throw new InvalidDataException("Fountain level-up continuation did not finish after a valid choice.");
+    }
+
 }

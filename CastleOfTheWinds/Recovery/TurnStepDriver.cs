@@ -876,7 +876,7 @@ internal static class TurnStepDriver
             {
                 bool closeMerchant = queueOperation.GetString() == "merchant-close";
                 bool fountainCommand = queueOperation.GetString() == "fountain-drink";
-                if (fountainCommand && input.EnumerateObject().Any(p => p.Name is not ("animationClockCentiseconds" or "localDateTime"))) throw new ArgumentException("Fountain drink only accepts clock inputs.");
+                if (fountainCommand && input.EnumerateObject().Any(p => p.Name is not ("animationClockCentiseconds" or "localDateTime" or "spellChoices"))) throw new ArgumentException("Fountain drink accepts clock and spell-choice inputs.");
                 bool doorCommand = queueOperation.GetString() == "queued-door";
                 bool sceneCommand = queueOperation.GetString() == "scene";
                 if (sceneCommand && (input.EnumerateObject().Any() || !request.TryGetProperty("paintContext",out _)))

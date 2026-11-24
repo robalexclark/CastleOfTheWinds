@@ -1798,6 +1798,26 @@
           "Complete semantic audit",
           "Campaign or browser completion"
         ]
+      },
+      {
+        "id": "fountain-remaining-table-callbacks",
+        "sourceAtDiscovery": "b9aa997c",
+        "ledgerId": "e1-fountain-command",
+        "scope": "Remaining27 original ground/water slots; callback composition through public DrinkFromFountain.",
+        "outcome": "all50-successful-table-paths-connected-not-general",
+        "findings": [
+          "Descriptor type32 and parameter now drive damage rather than subtype3 whitelist; immunity, death and wrapping damage reuse original recovered rules.",
+          "All four healing levels, all16 attribute slots, automatic spell learning, experience drain and next-level award connect existing shared rules.",
+          "Native resource133 pause compares before depletion and complete spell choices compare after depletion. Public command/save and invalid-choice refusals preserve state.",
+          "Public message stream publishes each native notice in order. Development matrices cover arithmetic boundaries, deaths, immunity, critical attributes, capped healing, all-learned spell states and levels1/2/5/10/28/29."
+        ],
+        "doesNotEstablish": [
+          "Independent held-out whole-command validation",
+          "Win16 memory-exhaustion/LocalLock failure behavior",
+          "Physical Windows menu dispatch",
+          "New campaign or browser completion",
+          "Complete semantic admission audit"
+        ]
       }
     ],
     "currentReviewNote": "Historical findings above retain their discovery source. Current scoped closures are recorded in episode-1-item-admissions.json and currentScopeReviews. Whole-production confirmedAdmissionCount remains null and zeroAdmissionsEstablished remains false."
