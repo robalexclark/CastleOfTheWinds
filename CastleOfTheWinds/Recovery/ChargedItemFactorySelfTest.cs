@@ -22,6 +22,18 @@ public static class ChargedItemFactorySelfTest
         }
         if (Convert.ToHexStringLower(hash.GetHashAndReset()) != "9b580aa47163eed7db8e7bd04806ed3e20b98ca9541086e9a3f7b47dcca0111b")
             throw new InvalidDataException("Charged item records/RNG differ from original factory execution.");
+        foreach (var request in new ShopItemRequest[]
+        {
+            new(3, 1, 3, 8), new(10, 1, 3, 8), new(12, 7, 3, 8),
+            new(4, 0, 3, 0), new(4, 6, 3, 0), new(68, 15, 3, 0)
+        })
+        {
+            uint random = 0x12345678; bool refused = false;
+            try { ChargedItemFactoryRules.Create(request, definitions, ref random); }
+            catch (NotSupportedException error) when (error.Message.StartsWith("Native1070:", StringComparison.Ordinal)) { refused = true; }
+            if (!refused || random != 0x12345678)
+                throw new InvalidDataException("The structurally nonterminating native charged selection must refuse atomically.");
+        }
         Console.WriteLine("PASS episode-one charged-item factories: 8,192 native complete records, subtype selection, wrapped charge counts, prices, effects and RNG cases.");
     }
 }

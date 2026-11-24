@@ -4,16 +4,21 @@ namespace CastleOfTheWinds.Game;
 
 public static class ChargedItemFactoryRules
 {
-    // Episode I 1070:212e/1e1e; storage, dungeon, fixed-room and plain modes.
+    // Episode I 1070:212e/1e1e; successful storage and original mode/subtype dispatch.
     public static byte[] Create(ShopItemRequest request, ReadOnlySpan<byte> definitions, ref uint random,
         int kindThreeTableOffset = 0x22d1, RandomStepProvider? randomStep = null)
     {
-        if (request.Kind is not (3 or 4) || request.Kind == 3 && request.Mode is not (0 or 2 or 32 or 64 or 1 or 65 or 162))
-            throw new NotSupportedException("Only the recovered charged-item factory modes are supported."); // recovery-guard: e1-item-factory-dispatch
+        if (request.Kind is not (3 or 4))
+            throw new NotSupportedException("Expected the original charged item kind."); // recovery-guard: e1-item-factory-dispatch
+        if (request.Kind == 3 && (request.Mode & 6) != 0 && (request.Mode & 9) != 0)
+            throw new NotSupportedException("Native1070:212e subtype rejection cannot terminate with these contradictory mode bits."); // recovery-guard: e1-item-factory-dispatch
         int count = request.Kind == 3 ? 20 : 7;
-        if (request.Subtype >= count && !(request.Kind == 4 && (request.Mode & 9) != 0) || definitions.Length < 0x23e9) throw new ArgumentException("Invalid subtype or incomplete original definitions.");
+        if (request.Subtype >= count && (request.Mode & 9) == 0 || definitions.Length < 0x23e9) throw new ArgumentException("Invalid subtype or incomplete original definitions.");
         uint state = random;
         ushort subtype = request.Subtype;
+        // At depth0,2a26 returns0 without bit2's remap;212e then rejects it forever.
+        if (request.Kind == 3 && request.Level == 0 && (request.Mode & 6) == 4 && subtype is 0 or 6 or 7 or 12 or 15)
+            throw new NotSupportedException("Native1070:21a8 cannot leave the rejected subtype group at depth0 without modebit2."); // recovery-guard: e1-item-factory-dispatch
         if (subtype == 0 && (request.Mode & 64) == 0)
             subtype = LevelSelectionRules.Select(request.Mode, request.Level, definitions.Slice(request.Kind == 3 ? 0x180 : 0x2a5, count), ref state);
         if (request.Kind == 4)
@@ -25,10 +30,13 @@ public static class ChargedItemFactoryRules
         }
         else
         {
-            // The separate1070:212e subtype rejection loop remains mode-limited.
-            while (request.Mode is 2 or 162 && subtype is 0 or 6 or 7 or 12 or 15)
+            while (true)
+            {
+                if ((request.Mode & 1) != 0) subtype = 0;
+                bool retry = subtype is 0 or 6 or 7 or 12 or 15 ? (request.Mode & 6) != 0 : (request.Mode & 8) != 0;
+                if (!retry) break;
                 subtype = LevelSelectionRules.Select(request.Mode, request.Level, definitions.Slice(0x180, count), ref state);
-            if ((request.Mode & 1) != 0) subtype = 0;
+            }
         }
         int entry = (request.Kind == 3 ? kindThreeTableOffset : 0x1f77) + subtype * 14;
         ushort kind = Word(definitions, entry);

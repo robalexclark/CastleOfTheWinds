@@ -17,8 +17,8 @@ internal sealed class GeneratedItemFactory
     public ushort Create(ShopItemRequest request, ref uint random)
     {
         bool level10FixedRoomItem = request.Mode == 64 && request.Subtype == 0 && request.Kind is 7 or 9;
-        bool recoveredModeBranches = request.Kind is 1 or 2 or 4 or 5 or 6 or 17 or 19 or 20;
-        bool shopSixStock = request.Mode == 2 && request.Kind is 3 or 4 or 5 or 13;
+        bool recoveredModeBranches = request.Kind is 1 or 2 or 3 or 4 or 5 or 6 or 17 or 19 or 20;
+        bool shopSixStock = request.Mode == 2 && request.Kind == 13;
         bool shopSevenStock = request.Mode == 2 && request.Kind is 12 or 14 or 15 or 16;
         if (request.Mode is not (0 or 32 or 162) && !level10FixedRoomItem && !recoveredModeBranches && !shopSixStock && !shopSevenStock || request.Kind > 20)
             throw new NotSupportedException("Only recovered dungeon item creation is connected."); // recovery-guard: e1-item-factory-dispatch

@@ -416,6 +416,39 @@ class TurnDriverTest(unittest.TestCase):
         self.assertGreaterEqual(max(counts),5,'Cover combined distributed and special enchantments')
         self.assertGreater(len(special),8,'Cover varied enchantment callbacks, not just final RNG')
 
+    def test_kind3_factory_mode_bits_subtypes_and_original_retry_groups(self):
+        modes=tuple(range(16))+tuple(range(0x40,0x50))+(0x10,0x20,0x80,0xa2,0x100,0x8000)
+        for mode in modes:
+            # Original212e cannot return when these masks demand both retry classes.
+            if mode&6 and mode&9:continue
+            for subtype in range(20):
+                for depth in (0,1,8,0xffff):
+                    # Original2a26 returns0 at depth0 without bit2's remap.
+                    if depth==0 and mode&6==4 and subtype in (0,6,7,12,15):continue
+                    with self.subTest(mode=mode,subtype=subtype,depth=depth):
+                        self.compare(dict(operation='item-factory',state=self.traces[0]['before'],
+                                          input=dict(kind=3,subtype=subtype,mode=mode,depth=depth)))
+        for mode in (1,8,9,65,72,73,0xfff8,0xfff9):
+            for subtype in (20,255,256,0xffff):
+                for depth in (0,8):
+                    with self.subTest(overrideMode=mode,ignoredSubtype=subtype,depth=depth):
+                        self.compare(dict(operation='item-factory',state=self.traces[0]['before'],
+                                          input=dict(kind=3,subtype=subtype,mode=mode,depth=depth)))
+
+    def test_kind3_factory_charge_limits_and_ordered_rng(self):
+        for seed in (0,1,7,65535,0x12345678,0xffffffff):
+            for mode in (0,2,4,8):
+                for subtype in (0,7,19):
+                    for depth in (0,1,7,32768,65535):
+                        if mode==4 and depth==0 and subtype in (0,7):continue
+                        with self.subTest(seed=seed,mode=mode,subtype=subtype,depth=depth):
+                            state=dict(self.traces[0]['before']);data=bytearray.fromhex(state['data'])
+                            struct.pack_into('<I',data,0x4eb2,seed);state['data']=data.hex()
+                            native,_=self.compare(dict(operation='item-factory',state=state,
+                                                      input=dict(kind=3,subtype=subtype,mode=mode,depth=depth)))
+                            item=bytes.fromhex(native['state']['records'][str(native['result'])])
+                            if item[1]==7:self.assertEqual(struct.unpack_from('<HH',item,28),(0xffff,0xffff))
+
     def test_staff_factory_mode_precedence_matches_native(self):
         for mode in tuple(range(16))+tuple(range(0x40,0x50))+(0xa2,0x100,0xffff):
             for depth in (0,8,0xffff):
