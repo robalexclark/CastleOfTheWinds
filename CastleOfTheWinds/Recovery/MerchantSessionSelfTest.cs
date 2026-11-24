@@ -30,6 +30,7 @@ public static class MerchantSessionSelfTest
             () => session.InteractDoor(24,state.X,state.Y),
             () => session.CastSpell(0),
             () => session.Pickup(),
+            () => session.DrinkFromFountain(),
             () => session.TakeFloorItemToFreeHand()
         })
         {

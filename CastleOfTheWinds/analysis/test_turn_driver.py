@@ -136,6 +136,30 @@ class TurnDriverTest(unittest.TestCase):
         self.assertNotIn('error', response)
         return response
 
+    def test_fountain_public_command_uses_phase_not_retained_shop_index(self):
+        with gzip.open(ROOT/'evidence/ghidra/fountain-drink-episode-1.json.gz','rt') as stream:
+            traces=json.load(stream)['traces']
+        for index,trace in enumerate(traces):
+            for shop in (0,7,65535):
+                with self.subTest(index=index,name=trace['name'],shop=shop):
+                    state=json.loads(json.dumps(trace['before']))
+                    data=bytearray.fromhex(state['data']);self.assertEqual(data[0x4eb6],1)
+                    struct.pack_into('<H',data,0x5ae,shop);state['data']=data.hex()
+                    native,_=self.compare(dict(operation='fountain-drink',state=state,input=dict(
+                        animationClockCentiseconds=list(range(0,102400,100)),localDateTime='1993-08-07T14:22:09+00:00')))
+                    self.assertEqual(native['oracleContract'],'original-1088:2134-command-body')
+
+    def test_fountain_healing_animation_clock_and_disabled_paths(self):
+        with gzip.open(ROOT/'evidence/ghidra/fountain-drink-episode-1.json.gz','rt') as stream:
+            source=next(t['before'] for t in json.load(stream)['traces'] if t['name']=='healing-fountain-remains')
+        for enabled,samples,draws in ((True,[0,100],301),(True,[0,0,100],601),
+                                     (True,[8639990,8639990,100],601),(False,[0],1)):
+            with self.subTest(enabled=enabled,samples=samples):
+                state=json.loads(json.dumps(source));data=bytearray.fromhex(state['data'])
+                struct.pack_into('<H',data,0xb6,int(enabled));state['data']=data.hex()
+                native,_=self.compare(dict(operation='fountain-drink',state=state,input=dict(animationClockCentiseconds=samples)))
+                self.assertEqual(len(native['randomDraws']),draws)
+
     def test_floor_pickup_public_command_uses_phase_not_retained_shop_index(self):
         with gzip.open(ROOT/'evidence/ghidra/floor-pickup-episode-1.json.gz','rt') as stream:
             traces=json.load(stream)['traces']

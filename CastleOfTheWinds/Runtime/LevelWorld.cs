@@ -319,7 +319,7 @@ internal sealed partial class LevelWorld
         World = World with { MapObjects = World.MapObjects.Where(pair => pair.Key != index).ToDictionary(pair => pair.Key, pair => pair.Value) };
         return true;
     }
-    internal string[] DrinkFromFountain()
+    internal string[] DrinkFromFountain(Action? animateHealing = null)
     {
         int cell = 0xce2 + (Data[0x4d1c] * 64 + Data[0x4d1d]) * 3;
         byte category = image.Data(image.Segments[20])[0x10f + Data[cell] * 4];
@@ -331,8 +331,11 @@ internal sealed partial class LevelWorld
         int table = category == 5 ? 0x2428 : 0x2335;
         byte[] code = image.Data(image.Segments[17]); int entry = table + subtype * 9;
         if (entry + 9 > code.Length) throw new InvalidDataException("Fountain effect table entry exceeds its original code segment.");
-        uint random = ItemStore.Read32(Data, 0x4eb2);
         ReadOnlySpan<byte> effect = code.AsSpan(entry, 9);
+        if (Word(0xb6) != 0 && Data[0x4eb6] == 1 &&
+            (subtype == 1 || FountainDrinkRules.IsMediumHealing(category, obj, effect) || FountainDrinkRules.IsPoisonCure(category, obj, effect)))
+            animateHealing?.Invoke(); // Legacy body captures omit2470; public session supplies its gameplay RNG.
+        uint random = ItemStore.Read32(Data, 0x4eb2);
         bool runeOfReturn = FountainDrinkRules.IsRuneOfReturn(category, obj, effect);
         bool speedIncrease = FountainDrinkRules.IsSpeedIncrease(category, obj, effect);
         bool curePoison = FountainDrinkRules.IsPoisonCure(category, obj, effect);

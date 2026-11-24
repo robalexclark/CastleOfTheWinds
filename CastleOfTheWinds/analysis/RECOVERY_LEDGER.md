@@ -4,7 +4,7 @@ Generated from analysis/recovery/episode-*-ledger.json. Do not edit counts by ha
 
 ## Episode 1
 
-general: 162, captured-only: 30, stub: 13, not-started: 0
+general: 162, captured-only: 31, stub: 13, not-started: 0
 
 | ID | Native entry | Routine | Status | Missing operations |
 | --- | --- | --- | --- | --- |
@@ -213,6 +213,7 @@ general: 162, captured-only: 30, stub: 13, not-started: 0
 | e1-sort-pack | 1068:1b7c | Sort Pack menu command and stable inventory insertion sort | stub | 1038:04a4 remaining queued1040:0eb2 commands13/14/1b, current-pointer ownership for1a outside typed public Examine, and nonmovement1058:0ff6 repeat continuation remain missing. Queued19 opens Examine; typed1a uses shared projection;15 performs native target-state cancellation and clears the owned nonblocking target view, not a blocking dialog. Other operations retain atomic refusal. |
 | e1-examine | 1048:062a | Examine target lifecycle and ordered map descriptions | stub | 1038:04a4 queued1a outside the typed public Examine response requires a current host pointer provider. Missing pointer refuses the entire command atomically; no captured/player-position fallback.; 1038:04a4 nonmovement repeat producer and owning stop/input continuation remain guarded; movement item tails reuse1058:0ff6 Run ownership. Stacked XP/blocking-selector input ownership remains separate. |
 | e1-item-factory-dispatch | 1068:07c2 | Episode I item creation dispatcher and complete native kind inventory | captured-only | 1068:07c2 mode/operand dispatch beyond the current GeneratedItemFactory and callee restrictions for kinds other than4/5/17/19/20. Kind4 successful branches at1070:1e1e and kind5 at1070:0000 are recovered across mode bits and depths; native host allocation failures remain unresolved.; 1068:0000/00a8 allocation failure and downstream record-growth/insertion failure continuations beyond the current successful logical allocation model. |
+| e1-fountain-command | 1088:2134 | Drink command terrain-category effect dispatch and depletion | captured-only | 1088:2134 category5/9 subtype tables2335/2428 require exhaustive dispatch accounting and varied valid callback/expiry combinations; current FountainDrinkRules recognizes bounded original effect descriptors. |
 
 ### Item factory dispatch cases
 

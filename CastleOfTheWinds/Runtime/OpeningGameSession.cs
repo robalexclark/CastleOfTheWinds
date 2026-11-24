@@ -2208,8 +2208,17 @@ public sealed partial class OpeningGameSession
             return AtomicCommand(() =>
             {
             RequireInput();
-            if (Word(0x5ae) != 0xffff) throw new NotSupportedException("Close the merchant before drinking from a fountain.");
-            levels.ClearMessages(); var messages = levels.DrinkFromFountain();
+            if (HasOpenMerchant) throw new NotSupportedException("Close the merchant before drinking from a fountain."); // recovery-guard: e1-fountain-command
+            levels.ClearMessages(); var messages = levels.DrinkFromFountain(() =>
+            {
+                int start = EffectAnimationClock(); uint random = ItemStore.Read32(Data, 0x4eb2);
+                do
+                {
+                    _ = SpellAnimationRules.Batch(true, Position.X, Position.Y, ref random);
+                } while (SpellAnimationRules.Continue(start, EffectAnimationClock()));
+                ItemStore.Put32(Data, 0x4eb2, random);
+                InvalidatePaintTile(Position);
+            });
             if (levels.HasClairvoyanceTarget)
                 casting = new(Guid.NewGuid(), "target", 0, Position.X, Position.Y, [], Text: OriginalTextRecovery.Read(image, 0x206), SpellIndex: 6);
             return SnapshotCore(string.Join("\r\n", messages));

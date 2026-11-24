@@ -286,7 +286,7 @@ internal static class TurnStepDriver
                     quantityDialog: new { sourceHandle = handle, sourceContainer = source, purseSource = purse, defaultText,
                         selectedHandle = selected.Handle, removeOriginal = selected.RemoveOriginal, pending });
             }
-            if (operation is not ("player-examine-host" or "player-examine" or "sort-pack-command" or "sort-pack" or "terminal-cleanup" or "terminal-phase" or "terminal-complete" or "terminal-window" or "scene" or "normal-paint" or "player-run" or "player-disarm" or "free-hand" or "floor-pickup" or "turn" or "player-door" or "queued-door" or "queued-movement" or "merchant-close" or "merchant-sale" or "merchant-buy" or "bank-visit" or "church-visit" or "player-search" or "player-wait" or "player-rest" or "health-rest" or "mana-rest" or "spell-phase-door" or "spell-immediate" or "spell-magic-arrow" or "spell-sleep-monster" or "spell-slow-monster" or "spell-haste-monster" or "spell-fireball" or "spell-ball-lightning" or "spell-cold-ball" or "spell-teleport-away" or "spell-clone-monster" or "spell-transmogrify" or "item-use" or "item-use-selection" or "item-use-command" or "item-drop" or "player-expiry" or "rune-begin" or "creature-melee" or "creature-effect-cleanup" or "queue-effect-insert" or "level-enter" or "container-open" or "container-take" or "inventory-transfer")) throw new ArgumentException("Unknown step operation.");
+            if (operation is not ("player-examine-host" or "player-examine" or "sort-pack-command" or "sort-pack" or "terminal-cleanup" or "terminal-phase" or "terminal-complete" or "terminal-window" or "scene" or "normal-paint" or "player-run" or "player-disarm" or "free-hand" or "fountain-drink" or "floor-pickup" or "turn" or "player-door" or "queued-door" or "queued-movement" or "merchant-close" or "merchant-sale" or "merchant-buy" or "bank-visit" or "church-visit" or "player-search" or "player-wait" or "player-rest" or "health-rest" or "mana-rest" or "spell-phase-door" or "spell-immediate" or "spell-magic-arrow" or "spell-sleep-monster" or "spell-slow-monster" or "spell-haste-monster" or "spell-fireball" or "spell-ball-lightning" or "spell-cold-ball" or "spell-teleport-away" or "spell-clone-monster" or "spell-transmogrify" or "item-use" or "item-use-selection" or "item-use-command" or "item-drop" or "player-expiry" or "rune-begin" or "creature-melee" or "creature-effect-cleanup" or "queue-effect-insert" or "level-enter" or "container-open" or "container-take" or "inventory-transfer")) throw new ArgumentException("Unknown step operation.");
             var objects = new Dictionary<byte, byte[]>();
             var handles = new Dictionary<byte, ushort>();
             for (int index = 1; index < 256; index++)
@@ -872,15 +872,17 @@ internal static class TurnStepDriver
                     pendingSpellChoice: session.Snapshot().SpellChoice is { } disarmChoice ? new { level = disarmChoice.Level, choices = disarmChoice.Choices.Select(c => c.Index).ToArray() } : null,
                     disarmTarget: disarmTarget is null ? null : new[] { disarmTarget.X, disarmTarget.Y });
             }
-            if (request.TryGetProperty("operation", out var queueOperation) && queueOperation.GetString() is "scene" or "player-run" or "queued-movement" or "queued-door" or "player-search" or "player-wait" or "merchant-close" or "bank-visit" or "church-visit")
+            if (request.TryGetProperty("operation", out var queueOperation) && queueOperation.GetString() is "scene" or "player-run" or "queued-movement" or "queued-door" or "player-search" or "player-wait" or "merchant-close" or "bank-visit" or "church-visit" or "fountain-drink")
             {
                 bool closeMerchant = queueOperation.GetString() == "merchant-close";
+                bool fountainCommand = queueOperation.GetString() == "fountain-drink";
+                if (fountainCommand && input.EnumerateObject().Any(p => p.Name is not ("animationClockCentiseconds" or "localDateTime"))) throw new ArgumentException("Fountain drink only accepts clock inputs.");
                 bool doorCommand = queueOperation.GetString() == "queued-door";
                 bool sceneCommand = queueOperation.GetString() == "scene";
                 if (sceneCommand && (input.EnumerateObject().Any() || !request.TryGetProperty("paintContext",out _)))
                     throw new ArgumentException("Scene requires empty input and explicit paint context.");
                 if (sceneCommand && data[0x4eb6] != 1) throw new ArgumentException("Scene comparison component requires native normal phase1.");
-                ushort action = closeMerchant || sceneCommand ? (ushort)0 : input.GetProperty("action").GetUInt16();
+                ushort action = closeMerchant || sceneCommand || fountainCommand ? (ushort)0 : input.GetProperty("action").GetUInt16();
                 if (doorCommand && action is not (11 or 22 or 24)) throw new ArgumentOutOfRangeException(nameof(action));
                 if (queueOperation.GetString() == "player-wait" && action != 40) throw new ArgumentOutOfRangeException(nameof(action));
                 if (queueOperation.GetString() == "player-search" && action != 42) throw new ArgumentOutOfRangeException(nameof(action));
@@ -901,7 +903,8 @@ internal static class TurnStepDriver
                 ItemView[]? churchRemoveCurseTargets = null;
                 try
                 {
-                    if (sceneCommand) { _=session.Scene(); queueSnapshot=session.Snapshot(); }
+                    if (fountainCommand) queueSnapshot=session.DrinkFromFountain();
+                    else if (sceneCommand) { _=session.Scene(); queueSnapshot=session.Snapshot(); }
                     else if (doorCommand) queueSnapshot = session.InteractDoor(action,input.GetProperty("x").GetInt16(),input.GetProperty("y").GetInt16());
                     else queueSnapshot = queueOperation.GetString() == "player-run" ? session.Run(action) : closeMerchant ? session.CloseMerchant() : queueOperation.GetString() is "player-search" or "player-wait"
                         ? session.MovePlayerInput(action)

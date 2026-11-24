@@ -9043,6 +9043,53 @@
         "Game/ItemEnchantmentRules.cs": "95cd59b0f3073385cb15c49d9a13372a5b743aa6fc2293a658ec1852533f4f16",
         "Game/FixedRecordItemFactoryRules.cs": "682a180d0a5547d51294481671c1637b91eccdf297cf2e4855b19e6758868557"
       }
+    },
+    {
+      "id": "e1-fountain-command",
+      "nativeSegment": "1088",
+      "nativeAddress": "2134",
+      "routine": "Drink command terrain-category effect dispatch and depletion",
+      "entryPoints": [
+        "1088:2134"
+      ],
+      "callers": [
+        "1000:WNDPROC",
+        "OpeningGameSession.DrinkFromFountain"
+      ],
+      "status": "captured-only",
+      "dependencies": [
+        "e1-effect-126",
+        "e1-player-expiry"
+      ],
+      "evidenceReferences": [
+        "evidence/ghidra/episode-1-application-window-init/1088_2134-FUN_1088_2134.asm",
+        "evidence/ghidra/episode-1-application-window-init/1088_2134-FUN_1088_2134.c",
+        "Runtime/LevelWorld.cs",
+        "Runtime/OpeningGameSession.cs",
+        "Game/FountainDrinkRules.cs",
+        "Recovery/FountainDrinkSelfTest.cs",
+        "analysis/test_turn_driver.py",
+        "analysis/turn_driver.py",
+        "Recovery/TurnStepDriver.cs",
+        "Game/SpellAnimationRules.cs"
+      ],
+      "owningTests": [
+        "FountainDrinkSelfTest",
+        "MerchantSessionSelfTest",
+        "analysis/test_turn_driver.py"
+      ],
+      "missingOperations": [
+        "1088:2134 category5/9 subtype tables2335/2428 require exhaustive dispatch accounting and varied valid callback/expiry combinations; current FountainDrinkRules recognizes bounded original effect descriptors."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": "95cd132e",
+      "knownDivergences": [
+        "Public phase-owned merchant guard recovered separately from remaining table/callback coverage; no general command claim."
+      ],
+      "notes": [
+        "Existing native body comparisons previously bypassed the public merchant guard. New step operation invokes untouched1088:2134 and real public DrinkFromFountain with retained index variations; physical Windows menu dispatch is outside this body contract.",
+        "Public phase1 activity comparisons retain all35 existing states across indices0/7/ffff. Untouched1088:2134 exposed an actual missing2470 animation in healing and poison-cure paths: ordered300-draw batches precede depletion RNG100. Public caller now supplies the existing SpellAnimationRules batch/clock loop and tile invalidation; body-only historical captures explicitly omit this callback. One/two batches, midnight rollover and disabled animation compare without new masks. Active phase2 merchant refusal stays atomic."
+      ]
     }
   ]
 }

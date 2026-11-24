@@ -1780,6 +1780,24 @@
           "Zero global admissions",
           "New campaign or browser completion"
         ]
+      },
+      {
+        "id": "fountain-public-command-rng-closure",
+        "sourceAtDiscovery": "c65d8a80",
+        "ledgerId": "e1-fountain-command",
+        "scope": "Public DrinkFromFountain activity guard and native2470 gameplay RNG preceding1088:2134 depletion.",
+        "outcome": "recovered-public-entry-and-animation-rng",
+        "findings": [
+          "All35 existing fountain inputs retained across phase1 indices0/7/ffff; native command body has no shop-index refusal.",
+          "Healing and poison cure invoke existing healing animation batch/clock rules before depletion draw. Old animation-skipping body captures do not establish this behavior.",
+          "One/two batch, midnight and disabled paths compare ordered RNG plus state; active shop refusal remains atomic."
+        ],
+        "doesNotEstablish": [
+          "Physical Windows menu dispatch",
+          "Exhaustive fountain table and callback combinations",
+          "Complete semantic audit",
+          "Campaign or browser completion"
+        ]
       }
     ],
     "currentReviewNote": "Historical findings above retain their discovery source. Current scoped closures are recorded in episode-1-item-admissions.json and currentScopeReviews. Whole-production confirmedAdmissionCount remains null and zeroAdmissionsEstablished remains false."
