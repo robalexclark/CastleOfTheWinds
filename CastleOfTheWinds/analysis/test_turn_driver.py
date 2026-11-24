@@ -136,6 +136,32 @@ class TurnDriverTest(unittest.TestCase):
         self.assertNotIn('error', response)
         return response
 
+    def test_amulet_factory_mode_bits_and_depth_match_native(self):
+        # Development operand matrix, not a replacement reservation or a capture.
+        modes=tuple(range(16))+(0x40,0x48,0x80,0xa2,0x100,0xffff)
+        for mode in modes:
+            for subtype in range(11):
+                for depth in (4,7,8,0xffff):
+                    with self.subTest(mode=mode,subtype=subtype,depth=depth):
+                        self.compare(dict(operation='item-factory',state=self.traces[0]['before'],
+                                          input=dict(kind=5,subtype=subtype,mode=mode,depth=depth)))
+        for subtype in (11,255,0x100,0xffff):
+            with self.subTest(ignoredSubtype=subtype):
+                self.compare(dict(operation='item-factory',state=self.traces[0]['before'],
+                                  input=dict(kind=5,subtype=subtype,mode=1,depth=7)))
+
+    def test_amulet_factory_curse_roll_and_selection_rng_match_native(self):
+        outcomes=set()
+        for seed in (0,1,2,3,7,31,255,256,65535,0x12345678,0x7fffffff,0xffffffff):
+            for subtype in (0,2,10):
+                state=json.loads(json.dumps(self.traces[0]['before']));data=bytearray.fromhex(state['data'])
+                struct.pack_into('<I',data,0x4eb2,seed);state['data']=data.hex()
+                native,_=self.compare(dict(operation='item-factory',state=state,
+                                         input=dict(kind=5,subtype=subtype,mode=0,depth=7)))
+                created=bytes.fromhex(native['state']['records'][str(native['result'])])
+                if created[1]:outcomes.add(bool(created[9]&4))
+        self.assertEqual(outcomes,{False,True},'The varied-input matrix must cover both curse-roll outcomes')
+
     def test_loaded_empty_player_expiry_queue_matches_native(self):
         for insert_duration in (None,5,20):
             with self.subTest(insertDuration=insert_duration):

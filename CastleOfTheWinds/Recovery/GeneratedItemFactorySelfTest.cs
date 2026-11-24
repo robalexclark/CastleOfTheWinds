@@ -45,9 +45,10 @@ public static class GeneratedItemFactorySelfTest
             if (store.Records.Count != expectedRecords) throw new InvalidDataException($"Complete generated item case {cases} retains extra records.");
             if (mode == 6)
             {
-                uint refusedRandom = 0x12345678;
-                try { factory.Create(new(6, 10, 5, 7), ref refusedRandom); throw new InvalidDataException("The current captured-only mode6 request restriction changed without its operation recovery."); }
-                catch (NotSupportedException) { if (refusedRandom != 0x12345678) throw new InvalidDataException("Unrecovered mode6 item request mutated RNG before refusing."); }
+                uint alternateRandom = trace.GetProperty("beforeRandom").GetUInt32();
+                ushort alternate = factory.Create(new(6, 10, 5, 7), ref alternateRandom);
+                if (alternateRandom != random || !store.Records[alternate].AsSpan().SequenceEqual(store.Records[returned]))
+                    throw new InvalidDataException("Native fixed-subtype amulet construction unexpectedly depends on depth.");
             }
             records += expectedRecords; cases++;
         }

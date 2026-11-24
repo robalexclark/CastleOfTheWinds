@@ -7,16 +7,15 @@ public static class EffectItemFactoryRules
     // Episode I builders for kinds 5 and 7..14, with successful logical heap imports.
     public static byte[] Create(ShopItemRequest request, ReadOnlySpan<byte> definitions, ref uint random)
     {
-        bool level20HrungnirItem = request.Mode == 6 && request.Kind == 5 && request.Subtype == 10 && request.Level == 8;
         bool shopFourEquipment = request.Mode == 2 && request.Kind is >= 7 and <= 11;
         bool shopSixEquipment = request.Mode == 2 && request.Kind is 5 or 13;
         bool shopSevenAccessories = request.Mode == 2 && request.Kind is 12 or 14;
         if ((request.Kind != 5 && request.Kind is < 7 or > 14) ||
-            (request.Mode is not (0 or 32 or 64 or 1 or 3 or 65 or 67 or 162) && !level20HrungnirItem && !shopFourEquipment && !shopSixEquipment && !shopSevenAccessories))
+            (request.Kind != 5 && request.Mode is not (0 or 32 or 64 or 1 or 3 or 65 or 67 or 162) && !shopFourEquipment && !shopSixEquipment && !shopSevenAccessories))
             throw new NotSupportedException("Only the recovered effect-item factory modes are supported."); // recovery-guard: e1-item-factory-dispatch
         int count = request.Kind switch { 5 or 7 => 11, 8 => 14, 9 => 9, 10 => 3, 12 => 8, 14 => 10, _ => 7 };
         int selection = request.Kind switch { 5 => 0x201, 7 => 0x29a, 8 => 0x215, 9 => 0x20c, 10 => 0x19a, 11 => 0x223, 12 => 0x171, 14 => 0x290, _ => 0x179 };
-        if (request.Subtype >= count || definitions.Length < 0x1da2)
+        if (request.Subtype >= count && !(request.Kind == 5 && (request.Mode & 1) != 0) || definitions.Length < 0x1da2)
             throw new ArgumentException("Invalid subtype or incomplete original item definitions.");
         ushort subtype = request.Subtype;
         if (request.Kind is 10 or 12 or 14 && (request.Mode & 1) != 0) subtype = 1;
@@ -34,7 +33,7 @@ public static class EffectItemFactoryRules
             int offset = 0x238 + subtype * 8;
             definitions.Slice(offset + 4, 4).CopyTo(item.AsSpan(2));
             if (subtype == 0) return item;
-            bool cursed = subtype == 1;
+            bool cursed = subtype == 1 || (request.Mode & 8) != 0;
             if (!cursed && (request.Mode & 3) == 0)
             {
                 var step = OriginalRandomRules.Next(random, 100); random = step.State; cursed = step.Value < 55;

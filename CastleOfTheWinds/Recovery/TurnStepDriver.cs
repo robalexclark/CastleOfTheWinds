@@ -97,6 +97,23 @@ internal static class TurnStepDriver
         {
             string operation = request.TryGetProperty("operation", out var value) ? value.GetString()! : "turn";
             var input = request.GetProperty("input");
+            if (operation == "item-factory")
+            {
+                if (input.EnumerateObject().Any(property => property.Name is not ("mode" or "subtype" or "kind" or "depth")))
+                    throw new ArgumentException("Managed factory comparison accepts only the native constructor operands.");
+                var factoryPlayer = new RecoveredStartingPlayer(data, ItemStore.Word(data, 0x4dea), records, []);
+                var factoryWorld = new RecoveredOpeningGame(factoryPlayer, (short)ItemStore.Word(data, 0x482),
+                    (short)ItemStore.Word(data, 0x480), new Dictionary<byte, byte[]>());
+                var factoryItems = new ItemStore(factoryWorld, image, next);
+                uint random = ItemStore.Read32(data, 0x4eb2);
+                ushort created = new GeneratedItemFactory(factoryItems, image, data).Create(new(
+                    input.TryGetProperty("mode", out var mode) ? mode.GetUInt16() : (ushort)0,
+                    input.GetProperty("subtype").GetUInt16(), input.GetProperty("kind").GetUInt16(),
+                    input.TryGetProperty("depth", out var depth) ? depth.GetUInt16() : (ushort)1), ref random);
+                ItemStore.Put32(data, 0x4eb2, random);
+                object? caches = state.TryGetProperty("levelCaches", out var savedCaches) ? savedCaches.Clone() : null;
+                return Result(data, factoryItems.Records, factoryItems.NextHandle, created, [], draws, evidenceReads, levelCaches: caches);
+            }
             if (operation == "score-update")
             {
                 if (input.EnumerateObject().Any(property=>property.Name is not ("scoreFile" or "writeOpenSuccess" or "readOpenSuccess")))

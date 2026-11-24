@@ -8329,7 +8329,9 @@
         "evidence/ghidra/episode-1-item-factory/1068_07c2-FUN_1068_07c2.asm",
         "evidence/ghidra/episode-1-item-factory/1070_0e92-FUN_1070_0e92.asm",
         "evidence/ghidra/episode-1-item-factory/1070_12d4-FUN_1070_12d4.asm",
-        "evidence/ghidra/episode-1-item-factory/1070_1da2-FUN_1070_1da2.asm"
+        "evidence/ghidra/episode-1-item-factory/1070_1da2-FUN_1070_1da2.asm",
+        "evidence/ghidra/episode-1-item-factory/1070_0000-FUN_1070_0000.asm",
+        "evidence/ghidra/episode-1-item-factory/1070_2a26-FUN_1070_2a26.asm"
       ],
       "owningTests": [
         "GeneratedItemFactorySelfTest",
@@ -8344,7 +8346,7 @@
       ],
       "missingOperations": [
         "1070:0e92 kind17 and1070:12d4 kind19 native constructors are absent from the managed generated-item dispatcher.",
-        "1068:07c2 mode/operand dispatch beyond the current GeneratedItemFactory and callee mode restrictions. The original dispatcher forwards mode to each kind handler; the mode6/kind5/subtype10/depth8-only predicate is a contextual admission, not a native rule. Recover each callee mode branch before removing its restriction.",
+        "1068:07c2 mode/operand dispatch beyond the current GeneratedItemFactory and callee restrictions for kinds other than5. Kind5 successful constructor branches at1070:0000 are recovered across mode bits and depths; native host allocation failures remain unresolved.",
         "1070:1da2 full-word subtype branching before low-byte storage for kind20; the byte-only managed helper currently refuses source operands above255.",
         "1068:0000/00a8 allocation failure and downstream record-growth/insertion failure continuations beyond the current successful logical allocation model."
       ],
@@ -8352,7 +8354,7 @@
       "lastVerifiedCommit": "7624e841d358a9b57f06c59c29e64ad1ef544b44",
       "knownDivergences": [
         "This central dispatcher was absent from the previous ledger inventory. Native jump slots0870..0897 enumerate exactly twenty kinds; kind0 performs category selection first and is not an extra jump-table slot. No general completion is inferred from the existing4105 recorded cases.",
-        "Native mode6/kind5/subtype10 at depth7 produces the same record as depth8 with zero RNG draws, while the existing managed regression requires a depth7 refusal. Retain the refusal as an operation-limited debt until the admitted mode family is recovered; it is not proof that depth7 is invalid.",
+        "2026-11-24: recovered whole1070:0000 successful kind5 constructor and1070:2a26 selection branches. Removed the mode6/subtype10/depth8-only integration predicate; fixed modebit8 forced curse. Development native comparisons cover972 mode/subtype/depth operands plus36 varied-RNG inputs, strict records/allocator/messages/draw order. Native mode1 ignores explicit high-word subtypes after any required selection draw. No independent held-out or allocation-failure proof is inferred.",
         "Statuses describe public factory integration, not proof of all valid standalone helper inputs or all host allocation outcomes. All native jump targets/far callees are checked against the SHA-bound original executable and its relocation chain."
       ],
       "dispatchCases": [
@@ -8403,7 +8405,7 @@
           "status": "captured-only",
           "implementation": "EffectItemFactoryRules.Create",
           "missingOperations": [
-            "1068:07c2 binding of 1070:0000 kind5 across valid mode/operand combinations outside the current request-profile restrictions, plus native allocation-failure continuation."
+            "1070:0000 and1068:0000/0b7c allocation or record-growth failure continuations; independent held-out valid-input validation remains outstanding. Successful mode selection/forced curse behavior is recovered without a depth admission."
           ]
         },
         {
@@ -8560,10 +8562,10 @@
       ],
       "reviewScope": "Factory request admissions and native dispatch structure. This is not proof of all callee modes, heap failures or the complete Episode I semantic audit.",
       "sourceBindings": {
-        "Runtime/GeneratedItemFactory.cs": "01a4ede2d616ec724ed6606ac5e6b957bd04cb3c5954ca31d659531f36d8a52e",
+        "Runtime/GeneratedItemFactory.cs": "d490f20ff8625d07444f11bf48927b19b8e74f6bf2f6fd5809f27d8e4517c77a",
         "Game/ChargedItemFactoryRules.cs": "4fbde05497bc006942e197b6f3009c6d464d5accad6f373152c4f7cb42a8abff",
         "Game/ConsumableItemFactoryRules.cs": "60df273f94ed2bb12118df2ea9b87b7aa57c60369482bcf81c38374358de859f",
-        "Game/EffectItemFactoryRules.cs": "8b582924682f14005ed3d14e2695c39abd2dc31b291d38ad69b5e98c03ecc75c",
+        "Game/EffectItemFactoryRules.cs": "daafc69dbd1f5bbb1fee785e4369e0b8baace47d4cd3ec7230097e8b85429ed4",
         "Game/ContainerFactoryRules.cs": "f69cc4430aa869199ceb731ff47f1a2a0237929d0ab7eabbd09dc04589fbf5b5",
         "Game/PlainItemFactoryRules.cs": "25fa1a368c64777fd7df52b3038ee00ae501a840e13457888a719f4701b1727d",
         "Game/WeaponFactoryRules.cs": "6c79680654b0be3b86d0a1d15655fa93f2e00e6944328983d2c40bd1ebbde827",

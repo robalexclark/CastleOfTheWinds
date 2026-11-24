@@ -1647,6 +1647,24 @@
           "General native save/load",
           "New campaign or browser completion"
         ]
+      },
+      {
+        "id": "amulet-factory-context-admission-closure",
+        "sourceAtDiscovery": "6493e502",
+        "ledgerId": "e1-item-factory-dispatch",
+        "scope": "1068:07c2 kind5 successful allocation path ->1070:0000 and1070:2a26; production GeneratedItemFactory and shared EffectItemFactoryRules.",
+        "outcome": "removed-confirmed-depth-and-profile-admission-after-native-rule-recovery",
+        "findings": [
+          "The original constructor depends on mode bits and subtype/depth selection, not a Hrungnir floor profile.",
+          "Modebit8 forces a curse; modebit1 resets subtype after any required random selection; modebit2 floors selection depth at4 and retries subtypes<=1.",
+          "972 development mode/subtype/depth comparisons and36 varied-RNG comparisons match complete records, logical allocation order and ordered RNG; both curse-roll outcomes exercised."
+        ],
+        "doesNotEstablish": [
+          "General dispatcher status",
+          "Native allocation failure continuation",
+          "Independent held-out proof",
+          "Zero global admissions"
+        ]
       }
     ],
     "currentReviewNote": "Historical findings above retain their discovery source. Current scoped closures are recorded in episode-1-item-admissions.json and currentScopeReviews. Whole-production confirmedAdmissionCount remains null and zeroAdmissionsEstablished remains false."
