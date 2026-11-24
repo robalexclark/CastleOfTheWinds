@@ -400,7 +400,7 @@ public static class MerchantSessionSelfTest
             var before = session.Snapshot();
             if (before.Wallet != test.GetProperty("walletBefore").GetUInt32() || before.Clock != test.GetProperty("clockBefore").GetUInt32() ||
                 ItemStore.Read32(session.Data, 0x4eb2) != test.GetProperty("rngBefore").GetUInt32() ||
-                before.Bag.All(entry => entry.Handle != handle || !entry.CanSell) ||
+                before.Bag.All(entry => entry.Handle != handle) || before.Bag.Any(entry => entry.CanSell || entry.CanIdentify) ||
                 knowledgeOffset >= 0 && session.Data[knowledgeOffset] != test.GetProperty("knowledgeBefore").GetByte() ||
                 items.Contents(stock).Length != test.GetProperty("stockCountBefore").GetInt32() ||
                 ItemStore.Word(items.Record(items.PlayerSlot(13)), 36) != test.GetProperty("bagCountBefore").GetInt32())
