@@ -43,6 +43,23 @@ public static class ConsumableItemFactorySelfTest
         if (!rejected || guarded != 0x12345678) throw new InvalidDataException("Unavailable spell selection must reject without changing RNG.");
         Console.WriteLine("PASS spell-item availability: 8,192 native live-table selection cases and nonterminating-table rejection without RNG mutation.");
         CheckSpellLearningProducers(games[0], definitions, StartingSpellRecovery.ReadTable(games[0]));
+        CheckNonterminatingNativeModes(definitions, spells);
+    }
+
+    static void CheckNonterminatingNativeModes(byte[] definitions, byte[] spells)
+    {
+        foreach (var request in new ShopItemRequest[]
+        {
+            new(3, 1, 1, 8), new(10, 1, 1, 8), new(3, 1, 2, 8),
+            new(4, 0, 1, 0), new(4, 6, 1, 0), new(68, 6, 1, 0)
+        })
+        {
+            uint random = 0x12345678; bool refused = false;
+            try { ConsumableItemFactoryRules.Create(request, definitions, spells, ref random); }
+            catch (NotSupportedException error) when (error.Message.StartsWith("Native1070:", StringComparison.Ordinal)) { refused = true; }
+            if (!refused || random != 0x12345678)
+                throw new InvalidDataException("The structurally nonterminating native selection must refuse atomically.");
+        }
     }
 
     static void CheckSpellLearningProducers(NeImage image, byte[] definitions, byte[] spells)

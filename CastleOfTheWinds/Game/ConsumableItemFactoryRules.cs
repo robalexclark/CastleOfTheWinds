@@ -4,31 +4,33 @@ namespace CastleOfTheWinds.Game;
 
 public static class ConsumableItemFactoryRules
 {
-    // Episode I 1070:131e/193e; successful storage in ordinary/dungeon and plain modes.
+    // Episode I 1070:131e/193e; successful storage and original selection/rejection order.
     public static byte[] Create(ShopItemRequest request, ReadOnlySpan<byte> definitions, ReadOnlySpan<byte> spells, ref uint random)
     {
-        if (request.Kind is not (1 or 2) || request.Mode is not (0 or 2 or 32 or 64 or 1 or 65 or 162))
-            throw new NotSupportedException("Only the recovered consumable-item factory modes are supported."); // recovery-guard: e1-item-factory-dispatch
+        if (request.Kind is not (1 or 2))
+            throw new NotSupportedException("Expected the original consumable item kind."); // recovery-guard: e1-item-factory-dispatch
+        if ((request.Mode & 6) != 0 && ((request.Mode & 1) != 0 || request.Kind == 1 && (request.Mode & 8) != 0))
+            throw new NotSupportedException("Native1070:131e/193e subtype rejection cannot terminate with these contradictory mode bits."); // recovery-guard: e1-item-factory-dispatch
         int count = request.Kind == 1 ? 43 : 39;
-        if (request.Subtype >= count || definitions.Length < 0x1c3c || spells.Length < 32 * 12)
+        if (request.Subtype >= count && (request.Mode & 1) == 0 || definitions.Length < 0x1c3c || spells.Length < 32 * 12)
             throw new ArgumentException("Invalid subtype or incomplete original item/spell definitions.");
         uint state = random;
         ushort Next(ushort bound) { var step = OriginalRandomRules.Next(state, bound); state = step.State; return step.Value; }
         ushort subtype = request.Subtype;
-        if (request.Kind == 2 && request.Mode is 2 or 162)
+        // At depth0,2a26 can only return0 without bit2's remap;131e then rejects it forever.
+        if (request.Kind == 1 && request.Level == 0 && (request.Mode & 6) == 4 &&
+            Word(definitions, 0x14b8 + subtype * 20) == 0 && Word(definitions, 0x14ba + subtype * 20) == 0)
+            throw new NotSupportedException("Native1070:1393 cannot select a valuable potion at depth0 without modebit2."); // recovery-guard: e1-item-factory-dispatch
+        if (subtype == 0 && (request.Mode & 64) == 0) subtype = SelectSubtype(request, definitions, ref state);
+        while (true)
         {
-            // Native1070:193e retries choices whose two subtype definition words are both zero.
-            while (subtype == 0 || Word(definitions, 0x1ab6 + subtype * 10 + 6) == 0 && Word(definitions, 0x1ab6 + subtype * 10 + 8) == 0)
-                subtype = Next(5) == 0 ? (ushort)1 : LevelSelectionRules.Select(request.Mode, request.Level, definitions.Slice(0x1c8, count), ref state);
+            if ((request.Mode & 1) != 0) subtype = 0;
+            int value = request.Kind == 1 ? 0x14b8 + subtype * 20 : 0x1abc + subtype * 10;
+            bool zeroValue = Word(definitions, value) == 0 && Word(definitions, value + 2) == 0;
+            if ((!zeroValue || (request.Mode & 6) == 0) &&
+                (request.Kind != 1 || zeroValue || (request.Mode & 8) == 0)) break;
+            subtype = SelectSubtype(request, definitions, ref state);
         }
-        else if (request.Kind == 1 && request.Mode == 2)
-        {
-            do { subtype = LevelSelectionRules.Select(request.Mode, request.Level, definitions.Slice(0x19d, count), ref state); }
-            while (Word(definitions, 0x14a8 + subtype * 20 + 16) == 0 && Word(definitions, 0x14a8 + subtype * 20 + 18) == 0);
-        }
-        else if (subtype == 0 && (request.Mode & 64) == 0)
-            subtype = request.Kind == 2 && Next(5) == 0 ? (ushort)1 : LevelSelectionRules.Select(request.Mode, request.Level, definitions.Slice(request.Kind == 1 ? 0x19d : 0x1c8, count), ref state);
-        if ((request.Mode & 1) != 0) subtype = 0;
         var item = new byte[22]; item[0] = (byte)request.Kind; item[1] = (byte)subtype; item[8] = 0x50; item[10] = 0x10;
         if (request.Kind == 1)
         {
@@ -74,6 +76,16 @@ public static class ConsumableItemFactoryRules
         }
         random = state;
         return item;
+    }
+    static ushort SelectSubtype(ShopItemRequest request, ReadOnlySpan<byte> definitions, ref uint random)
+    {
+        if (request.Kind == 2)
+        {
+            var step = OriginalRandomRules.Next(random, 5); random = step.State;
+            if (step.Value == 0) return 1;
+        }
+        return LevelSelectionRules.Select(request.Mode, request.Level,
+            definitions.Slice(request.Kind == 1 ? 0x19d : 0x1c8, request.Kind == 1 ? 43 : 39), ref random);
     }
     static ushort Word(ReadOnlySpan<byte> data, int offset) => BinaryPrimitives.ReadUInt16LittleEndian(data[offset..]);
 }

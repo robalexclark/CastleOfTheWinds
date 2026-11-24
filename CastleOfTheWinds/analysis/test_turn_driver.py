@@ -352,6 +352,43 @@ class TurnDriverTest(unittest.TestCase):
                         native,_=self.compare(dict(operation=operation,state=state,input=inputs))
                         if operation=='player-rest':self.assertEqual(native['oracleContract'],'whole-native-1038:04a4-rest-59-80')
 
+    def test_consumable_factory_explicit_subtype_rejection_and_rng(self):
+        for kind,mode,subtype in ((1,2,1),(1,162,6),(1,2,6),(2,2,2),(2,162,2)):
+            with self.subTest(kind=kind,mode=mode,subtype=subtype):
+                native,_=self.compare(dict(operation='item-factory',state=self.traces[0]['before'],
+                                         input=dict(kind=kind,subtype=subtype,mode=mode,depth=8)))
+                if (kind,mode,subtype)==(1,2,1):self.assertEqual(native['randomDraws'],[])
+
+    def test_consumable_factory_mode_aliases_and_all_original_subtypes(self):
+        # Structurally contradictory native loops are checked as refusals separately.
+        modes=tuple(range(16))+tuple(range(0x40,0x50))+(0x10,0x20,0x80,0x100)
+        for kind,count in ((1,43),(2,39)):
+            for mode in modes:
+                if mode&6 and (mode&1 or kind==1 and mode&8):continue
+                for subtype in range(count):
+                    with self.subTest(kind=kind,mode=mode,subtype=subtype):
+                        self.compare(dict(operation='item-factory',state=self.traces[0]['before'],
+                                          input=dict(kind=kind,subtype=subtype,mode=mode,depth=8)))
+            for mode in (1,65,129,0xfff9):
+                for subtype in (count,255,256,0xffff):
+                    with self.subTest(kind=kind,plainMode=mode,ignoredSubtype=subtype):
+                        self.compare(dict(operation='item-factory',state=self.traces[0]['before'],
+                                          input=dict(kind=kind,subtype=subtype,mode=mode,depth=8)))
+
+    def test_consumable_factory_selection_depth_limits_and_ordered_rng(self):
+        for seed in (0,1,7,65535,0x12345678,0xffffffff):
+            for kind in (1,2):
+                for mode in (0,2,4,8):
+                    for subtype in (0,1,6 if kind==1 else 2):
+                        for depth in (0,1,7,32768,65535):
+                            # At depth0 this original potion loop has no valuable reachable choice.
+                            if kind==1 and mode==4 and depth==0 and subtype in (0,6):continue
+                            with self.subTest(seed=seed,kind=kind,mode=mode,subtype=subtype,depth=depth):
+                                state=dict(self.traces[0]['before']);data=bytearray.fromhex(state['data'])
+                                struct.pack_into('<I',data,0x4eb2,seed);state['data']=data.hex()
+                                self.compare(dict(operation='item-factory',state=state,
+                                                  input=dict(kind=kind,subtype=subtype,mode=mode,depth=depth)))
+
     def test_weapon_factory_mode_bits_and_all_native_subtypes(self):
         # Exhaust the five mode bits read by23ea/2686, plus ignored high bits.
         modes=tuple(range(16))+tuple(range(0x40,0x50))+(0x10,0x20,0x80,0x100,0xffff)
