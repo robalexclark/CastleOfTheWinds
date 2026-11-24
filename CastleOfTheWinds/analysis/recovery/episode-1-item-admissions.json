@@ -104,7 +104,8 @@
         "BurnedTownEntryStorySelfTest",
         "CachedEntryChoiceSelfTest"
       ],
-      "dispatchVerifiedCommit": "8d4e6f877f81e531bb6e9450f4316dd2c337c9de"
+      "dispatchVerifiedCommit": "8d4e6f877f81e531bb6e9450f4316dd2c337c9de",
+      "modalVerifiedCommit": "16ba8564f9e3f8f94720ab2b1bfd405060ec29f6"
     },
     {
       "id": "merchant-close-relocated-zero-object-owner",

@@ -36,12 +36,18 @@ budgets and the November23 cutoff have not been reset or extended.
 
 Owned terminal phase4/5/6 painting, functional high-score flow, Sort Pack and
 Examine target descriptions are integrated for their documented scopes. The latest
-clean isolated canonical source is 9ccb1fef:763.563s/1800s, with
-managed264.351/native1062.643 worker-seconds. Source/assemblies were unchanged
+clean isolated canonical source is `16ba8564`:731.104s/1800s, with
+managed249.455/native990.638 worker-seconds. Source/assemblies were unchanged
 and the isolated tree clean at both endpoints. The primary tree retains an
 unrelated untracked Ghidra exporter, left untouched. Typed Examine host/cancel passes its scoped comparisons; broader
 input ownership remains partial. No new campaign or browser-visual evidence is claimed. Exact source
 and results belong in the validation report.
+
+The native highway MessageBox now retains its source floor until acknowledgement,
+then resumes destination loading and movement time. Live native intermediate
+comparisons and bounded public HTTP checks cover this dialog flow; the latter
+uses a temporary prepared save, not a new campaign. Cached-entry spell-choice
+composition has managed integration coverage, not a new native campaign trace.
 
 Immediate spell-learning104 and Rune126 item integration use the recovered
 callbacks through the ordered descriptor loop. Their scoped native comparisons

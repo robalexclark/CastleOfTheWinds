@@ -515,7 +515,7 @@
       ],
       "missingOperations": [
         "Producers for remaining player-effect records and level-transition expiry cases.",
-        "1050:0494 Rune return when a selected destination other than fixed floor9 lacks a resolved cache payload; refuse before committing expiry or transition state."
+        "10b0:2776 OPENFILE failure ->1050:0494/0694 fallback for a Rune-selected procedural destination with a missing disk temporary file. Native returns0 and retains the disk token; the managed constructor exists, but preflight/LoadDisk refuse first. A dangling nonzero memory handle is a separate unsupported storage condition:10b0:1efc does not establish a safe null-GLOBALLOCK fallback. No ordinary campaign blocker or direct missing-disk differential is claimed."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "working-tree",
@@ -5706,7 +5706,7 @@
         "analysis/test_turn_driver.py"
       ],
       "missingOperations": [
-        "1080:070a case 0x8f -> 1080:1010: recover other caller modes and all valid producer tuples beyond world-effect expiry and sleep trap kind12."
+        "1068:1522 immediate item143 ->1080:070a/1010 queued-time integration: supplied E1 kind2/subtype24 factory descriptor emits143(parameter600), but IsSynchronousConsumable excludes it and the ordered Use loop refuses. Native1010 queues032c=0039/032e=parameter and text033c without a caller-mode branch; that callback exists for world expiry/sleep traps. Recover public eligibility, descriptor/consumption order and the owning queued-time continuation; compare whole factory/transfer/Use and RNG before replacing synthetic143 refusal tests. Other producer integration remains unverified; supplied loot/shop placement is not established by this static table finding."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "22afefa",
@@ -7674,7 +7674,7 @@
         "1050:1f42/206c/224c general fixed-definition/descriptor execution outside the supplied caller contexts, plus temporary-copy/shape allocation failure and1088:0000 event-slot exhaustion continuations. Existing guards are port coverage limits, not native callee level-validity rules."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "8d4e6f877f81e531bb6e9450f4316dd2c337c9de",
+      "lastVerifiedCommit": "16ba8564f9e3f8f94720ab2b1bfd405060ec29f6",
       "knownDivergences": [
         "Normal explicit0494 loader comparisons cover cached and constructed6/10/14/20 under two clocks and difficulty0/3, disk14, and every entry0..5 in retained and constructed14, including unused metadata0,0 behavior. Full map, logical heap/cache payload, messages and ordered RNG match without new exclusions, captures or reservation replay. Regeneration, unresolved descriptors and orphan memory payloads refuse with unchanged complete state/RNG; DungeonEntrySelfTest verifies unsupported global callbacks leave source data/queue/allocator/cache untouched. Described procedural cache timestamp0 is now rejected by pure capability/preflight before source release; direct LevelWorld.Enter tests cover memory/disk zero-clock payloads and invalid entry6 without relying on a step-driver rollback. The defensive post-load zero-clock guard remains for other transition classes. Companion placement is unchanged and not newly parameterized by this packet.",
         "Native0494 entryFFFF dispatches1058:04f4(mode1). Cached procedural random arrivals now use metadata, resolved cache payload, regeneration state and supported callback conditions rather than the old floor-origin route restrictions. Native/managed comparisons cover memory cached6/10/14, disk cached14 and19\u2192construct20\u219219\u2192cached random20, including full gameplay, logical heap/cache payloads and ordered RNG. The level-enter driver pins its constructor clock to the existing fixed native instant; no admission depends on that clock.",
