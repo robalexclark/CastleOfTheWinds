@@ -9085,7 +9085,7 @@
         "1088:2134 remaining category5 subtypes11..22 and category9 subtypes12..26 callback routes via1080:070a (see tableCases); generic binding, allocation/error and varied callback combinations remain."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "95cd132e",
+      "lastVerifiedCommit": "2cb3cfa51843104de315707468dea5e4a6b13614",
       "knownDivergences": [
         "Public phase-owned merchant guard recovered separately from remaining table/callback coverage; no general command claim."
       ],
