@@ -36,7 +36,7 @@ budgets and the November23 cutoff have not been reset or extended.
 
 Owned terminal phase4/5/6 painting, functional high-score flow, Sort Pack and
 Examine target descriptions are integrated for their documented scopes. The last
-clean canonical source is43af5c2b:546.608s/1200s, with managed263.044/native670.110
+clean canonical source isb5cc8ac2:565.377s/1200s, with managed281.383/native679.253
 worker-seconds. Source/assemblies were unchanged and the tree clean at both
 endpoints. Typed Examine host/cancel passes its scoped comparisons; broader
 input ownership remains partial. No new campaign or browser-visual evidence is claimed. Exact source
@@ -47,6 +47,14 @@ callbacks through the ordered descriptor loop. Their scoped native comparisons
 replace factory-profile recognition; the parent item dispatcher remains partial.
 Scheduled104, remaining105 producers, compound charged records and nested
 transition/window continuations remain separate missing operations.
+
+The approved readiness continuation has closed the paused typed-input packet and
+verified a continuous public fixed-area0→1→2→1→0 shop/disk-save/server-shutdown/
+fresh-process-load flow. This is separate from the expired campaign protocol.
+Semantic review found a kind20 item-use record-profile restriction missed by the
+syntactic ratchet; its shared-descriptor replacement passes focused native and
+managed checks but awaits clean canonical validation. The full admission audit
+remains incomplete; there is no global zero-admission claim.
 
 The current acceptance board is analysis/recovery/episode-1-acceptance-v2-harness-repair.json;
 the original board retains the frozen v1 result and earlier bounded audit.

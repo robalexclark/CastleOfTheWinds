@@ -2709,6 +2709,37 @@ class TurnDriverTest(unittest.TestCase):
                     self.assertEqual(len(native['randomDraws']),11)
                     self.assertTrue(native['messages'])
 
+    def test_kind20_use_follows_native_properties_not_parchment_profile(self):
+        for subtype,variant in ((1,'factory'),(1,'ignored-duration'),(2,'factory'),(2,'ignored-duration'),(1,'spare-inactive'),(2,'retain'),(1,'no-effects')):
+            with self.subTest(subtype=subtype,variant=variant):
+                state,handle=self.inventory_transfer_state(20,subtype)
+                state=step(dict(operation='inventory-transfer',state=state,input=dict(handle=handle,destination='hand')))['state']
+                state=dict(state,records=dict(state['records']));raw=bytearray.fromhex(state['records'][str(handle)])
+                if variant=='ignored-duration':struct.pack_into('<H',raw,14,1 if subtype==1 else 65535)
+                if variant=='spare-inactive':raw.extend(struct.pack('<5H',0x0333,0x4321,0x1234,0x5678,0x9abc));raw[10]=0x22
+                if variant=='retain':raw[8]&=~0x10
+                if variant=='no-effects':raw[10]=0x10
+                state['records'][str(handle)]=raw.hex()
+                before=bytes.fromhex(state['data'])
+                native,managed=self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
+                self.assertEqual(native['storyPages'],[] if variant=='no-effects' else [dict(mode=1,page=2 if subtype==1 else 5,parent=4660)])
+                self.assertEqual(managed['storyPage'],None if variant=='no-effects' else 2 if subtype==1 else 5)
+                after=bytes.fromhex(native['state']['data'])
+                self.assertEqual(struct.unpack_from('<I',after,0x3cfa)[0]-struct.unpack_from('<I',before,0x3cfa)[0],1)
+                self.assertEqual(str(handle) in native['state']['records'],variant=='retain')
+                self.assertEqual(native['randomDraws'],[])
+
+    def test_kind20_late_unknown_callback_refuses_whole_command_atomically(self):
+        state,handle=self.inventory_transfer_state(20,1)
+        state=step(dict(operation='inventory-transfer',state=state,input=dict(handle=handle,destination='hand')))['state']
+        state=dict(state,records=dict(state['records']));raw=bytearray.fromhex(state['records'][str(handle)])
+        raw.extend(struct.pack('<5H',0x1069,0,25,0,0));raw[10]=0x22;state['records'][str(handle)]=raw.hex()
+        result=self.managed_step(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
+        self.assertIn('non-target producer25',result['unsupported'])
+        for field in ('data','records','nextHandle'):self.assertEqual(result['state'][field],state[field],field)
+        self.assertEqual(result['randomDraws'],[]);self.assertEqual(result['messages'],[])
+        self.assertEqual(result['evidenceReads'],[]);self.assertIsNone(result['storyPage'])
+
     def test_kind5_story_effects_follow_live_native_descriptor_order(self):
         source=dict(self.traces[0]['before'],records=dict(self.traces[0]['before']['records']))
         data=bytearray.fromhex(source['data']);struct.pack_into('<H',data,0x5ae,65535)

@@ -453,16 +453,8 @@ public static class HealingItemUseSelfTest
             ushort malformedLevitationHandle = AttachItem(session, games[0], malformedLevitation);
             CheckIdentifyVariant(session, malformedLevitationHandle);
         }
-        byte[] malformedParchment = Kind20ItemFactoryRules.Create(1); malformedParchment[14] ^= 1;
-        ushort malformedHandle = AttachItem(session, games[0], malformedParchment);
-        if (session.SnapshotBagComposition().Bag.Single(item => item.Handle == malformedHandle).CanUse)
-            throw new InvalidDataException("A modified parchment record was admitted for use.");
-        guardedData = session.Data.ToArray(); guardedRecords = session.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray()); refused = false;
-        try { UseComponentItem(session, malformedHandle); }
-        catch (NotSupportedException error) when (error.Message == "This item-use effect is still being reconstructed.") { refused = true; }
-        if (!refused || !session.Data.SequenceEqual(guardedData) || session.ItemRecords.Count != guardedRecords.Count ||
-            guardedRecords.Any(pair => !session.ItemRecords.TryGetValue(pair.Key, out var raw) || !raw.SequenceEqual(pair.Value)))
-            throw new InvalidDataException("Modified parchment use did not refuse before changing game state.");
+        byte[] modifiedParchment = Kind20ItemFactoryRules.Create(1); modifiedParchment[14] ^= 1;
+        CheckSupportedPropertyVariant(games[0], modifiedParchment, rawCost: 0); // Native immediate91 ignores the duration word.
         byte[] propertyParchment = Kind20ItemFactoryRules.Create(1); Array.Resize(ref propertyParchment, 32);
         propertyParchment[10] = 0x21; propertyParchment[31] = 0xa5;
         ushort propertyHandle = AttachItem(session, games[0], propertyParchment);
@@ -1256,7 +1248,7 @@ public static class HealingItemUseSelfTest
         }
     }
 
-    static void CheckSupportedPropertyVariant(NeImage image, byte[] item)
+    static void CheckSupportedPropertyVariant(NeImage image, byte[] item, uint rawCost = 100)
     {
         // Retain former profile-negative inputs as native-valid positive compositions.
         var session = new OpeningGameSession(image, [45,45,45,45], timeProvider: new OpeningCastingSelfTest.CastingClock(), animationTimeProvider: new AdvancingAnimationClock());
@@ -1266,7 +1258,7 @@ public static class HealingItemUseSelfTest
         var after = UseComponentItem(session, handle);
         for(int frame=0;after.Casting is {Phase:"animation",SpellIndex:1 or 5 or 9} detection&&frame<64;frame++)
             after=session.AdvanceCast(detection.Id,detection.Sequence);
-        if (session.ItemRecords.ContainsKey(handle) || after.Clock != before.Clock + ActionCostRules.ScaleRatio(100, ItemStore.Word(session.Data, 0x4d16), ItemStore.Word(session.Data, 0x4d14)))
+        if (session.ItemRecords.ContainsKey(handle) || after.Clock != before.Clock + ActionCostRules.ScaleRatio(rawCost, ItemStore.Word(session.Data, 0x4d16), ItemStore.Word(session.Data, 0x4d14)))
             throw new InvalidDataException($"Recovered property variant {item[0]}/{item[1]} did not preserve consumption/action cost: retained={session.ItemRecords.ContainsKey(handle)} elapsed={after.Clock-before.Clock} factor={ItemStore.Word(session.Data,0x4d16)}/{ItemStore.Word(session.Data,0x4d14)}.");
     }
 

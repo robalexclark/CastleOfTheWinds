@@ -17,5 +17,33 @@
       "reviewedAtCommit": "812bd78f",
       "reason": "Retained CurePoison component/evidence recognizer; Episode I production Use already dispatches recovered120 by properties. This syntactic row does not assert a current E1 runtime admission or general item lifecycle."
     }
+  ],
+  "closedSemanticFindings": [
+    {
+      "id": "kind20-use-record-profile",
+      "discoveredAtCommit": "b5cc8ac2e53990b4c20463914992c6c6c40b26d8",
+      "path": "Runtime/OpeningGameSession.cs",
+      "historicalSymbol": "IsFixedRoomParchment",
+      "classification": "confirmed-production-record-profile-restriction",
+      "ledgerId": "e1-item-record-admission",
+      "nativeEntry": "1068:1522",
+      "callers": [
+        "CanUseItem",
+        "UseItem through public UseSelection"
+      ],
+      "historicalRestriction": "Kind20/subtype1/usebit/one descriptor/exact1091,0,2,1,0 tuple. Factory subtype2 and an immediate descriptor duration change were refused, although native accepts them.",
+      "recovery": "Remove the recognizer and its separate story/consume path. Kind20 uses the existing captured-count/live-descriptor interpreter with original raw cost0;1058:10b8 clamps the scaled zero to one tick.",
+      "evidenceReferences": [
+        "evidence/ghidra/episode-1-application-window-init/1068_1522-FUN_1068_1522.asm",
+        "analysis/test_turn_driver.py",
+        "Recovery/HealingItemUseSelfTest.cs"
+      ],
+      "regressionMethods": [
+        "test_kind20_use_follows_native_properties_not_parchment_profile",
+        "test_kind20_late_unknown_callback_refuses_whole_command_atomically"
+      ],
+      "status": "recovered-focused-validation",
+      "limitation": "This closes one semantic finding, not the complete Episode I admission audit. Existing operation-specific callback/stacked-window refusals remain."
+    }
   ]
 }

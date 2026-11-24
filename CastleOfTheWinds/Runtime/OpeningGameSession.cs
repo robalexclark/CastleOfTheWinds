@@ -2108,7 +2108,8 @@ public sealed partial class OpeningGameSession
         // captions from live inventory/wealth. Snapshot exposes the same owners
         // and current contents without rewriting native row identity/order/count.
         levels.ClearMessages();
-        ushort elapsed = ActionCostRules.ScaleRatio(item[0] == 5 ? 50u : 100u, Word(0x4d16), Word(0x4d14));
+        // Native1068:1522 gives kind20 the default raw cost0;1058:10b8 still clamps it to one tick.
+        ushort elapsed = ActionCostRules.ScaleRatio(item[0] switch { 5 => 50u, 20 => 0u, _ => 100u }, Word(0x4d16), Word(0x4d14));
         if (Word(0x32a) != 0)
         {
             if (casting is null && progress?.PendingTarget is { } pendingTarget) casting = pendingTarget;
@@ -2166,20 +2167,8 @@ public sealed partial class OpeningGameSession
             RequireInput();
             var (parent, handle) = select();
             var item = items.Record(handle);
-            if (item[0] is 3 or 4 or 5 || IsSynchronousConsumable(item)) return UseOrderedImmediateItem(parent, handle, item, wholeCommand);
-            void ConsumeUsedItem()
-            {
-                items.Remove(parent, handle); items.FreeInventory(handle);
-                if (wholeCommand) _ = ReadUseMenu(writeMapping: true);
-            }
-            if (!IsFixedRoomParchment(item))
-                throw new NotSupportedException("This item-use effect is still being reconstructed."); // recovery-guard: e1-item-record-admission
-            world.Player.Data[0x4d30] = 1;
-            world.Player.Data[0x4eb7] |= 8;
-            PresentStoryPage(2);
-            ConsumeUsedItem();
-            Advance(ActionCostRules.ScaleRatio(0, Word(0x4d16), Word(0x4d14)));
-            return SnapshotCore("");
+            if (item[0] is 3 or 4 or 5 or 20 || IsSynchronousConsumable(item)) return UseOrderedImmediateItem(parent, handle, item, wholeCommand);
+            throw new NotSupportedException("This item-use effect is still being reconstructed."); // recovery-guard: e1-item-record-admission
             }, itemCommand: true);
         }
     }
@@ -2208,11 +2197,8 @@ public sealed partial class OpeningGameSession
         }
         return recovered || !active;
     }
-    bool CanUseItem(ReadOnlySpan<byte> item) => IsSynchronousConsumable(item) || IsFixedRoomParchment(item) || (item[0] == 5 && ItemEffectRecordRules.HasLayout(item, item[10] & 15)) || (item[0] is 3 or 4 && ItemEffectRecordRules.HasLayout(item, item[10] & 15));
-    static bool IsFixedRoomParchment(ReadOnlySpan<byte> item) => item.Length >= 22 && item[0] == 20 && item[1] == 1 &&
-        (item[8] & 4) != 0 && (item[10] & 15) == 1 && BinaryPrimitives.ReadUInt16LittleEndian(item[12..]) == 0x1091 &&
-        BinaryPrimitives.ReadUInt16LittleEndian(item[14..]) == 0 && BinaryPrimitives.ReadUInt16LittleEndian(item[16..]) == 2 &&
-        BinaryPrimitives.ReadUInt16LittleEndian(item[18..]) == 1 && BinaryPrimitives.ReadUInt16LittleEndian(item[20..]) == 0;
+    bool CanUseItem(ReadOnlySpan<byte> item) => IsSynchronousConsumable(item) ||
+        (item[0] is 3 or 4 or 5 or 20 && ItemEffectRecordRules.HasLayout(item, item[10] & 15));
     public OpeningSnapshot DrinkFromFountain()
     {
         lock (gate)
