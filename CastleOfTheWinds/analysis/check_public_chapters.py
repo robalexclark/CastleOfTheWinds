@@ -13,6 +13,8 @@ import os
 import struct
 import subprocess
 import time
+import tempfile
+from collections import deque
 import urllib.error
 from pathlib import Path
 
@@ -61,6 +63,89 @@ def opening_to_town(base):
         'townSaveSha256': hashlib.sha256(town_save).hexdigest(),
     }
 
+
+
+def fixed_area_round_trip():
+    """One unchanged new character; no generated-floor tactics or prepared state."""
+    process,base=start_server()
+    visited=[]
+    def move(action):
+        state=request(base,prefix+'/move',{'action':action})
+        if state['deathReason'] or state['story'] or state['spellChoice']:
+            raise AssertionError(('Fixed-area smoke interrupted',state['area'],state['message']))
+        if not visited or visited[-1]!=state['area']:visited.append(state['area'])
+        return state
+    def event_route(state,merchant):
+        scene=request(base,prefix+'/scene')['scene']
+        graphics=public_step_comparator()['graphics']
+        objects={obj['index']:obj['state'] for obj in scene['objects']}
+        origin=(state['x'],state['y']);previous={origin:None};queue=deque([origin]);found=None
+        directions=((0,-1),(1,-1),(1,0),(1,1),(0,1),(-1,1),(-1,0),(-1,-1))
+        while queue and found is None:
+            x,y=queue.popleft()
+            for action,(dx,dy) in enumerate(directions,1):
+                point=(x+dx,y+dy)
+                if point in previous or not(0<=point[0]<scene['width'] and 0<=point[1]<scene['height']):continue
+                cell=scene['cells'][point[1]*scene['width']+point[0]];terrain=cell['terrain']
+                obj=objects.get(cell['objectIndex']);category=graphics[0x10f+terrain*4]
+                target=obj is not None and (obj[5]>>2 in (3,4,15) if merchant else obj[5]>>2==7)
+                if obj is not None and (not target or any(obj[:4])):continue
+                definition=graphics[0x10e+terrain*4]
+                if not(definition&128 or 103<=terrain<=118 and cell['objectIndex'] and definition&63):continue
+                if category==11:continue
+                previous[point]=((x,y),action)
+                if target:found=point;break
+                queue.append(point)
+        if found is None:raise AssertionError('No fixed-area public route to '+('retail shop' if merchant else 'connection'))
+        actions=[]
+        while found!=origin:
+            found,action=previous[found];actions.append(action)
+        return reversed(actions)
+    try:
+        created=request(base,'/api/games',{'attributes':[45]*4,'female':False,'difficulty':0,'startingSpell':0})
+        prefix='/api/games/'+created['id'];state=created['state'];visited.append(state['area'])
+        for _ in range(17):state=move(1)
+        assert (state['area'],state['x'],state['y'])==(1,10,39)
+        # Original fixed town corridor; independent of generated-floor reachability.
+        actions=[1]*32+[3,3,1]+[3]*6+[1]+[3]*4+[1,3,3]+[1]*4
+        for action in actions:state=move(action)
+        assert (state['area'],state['x'],state['y'])==(2,24,39)
+        state=move(1);state=move(5)
+        assert (state['area'],state['x'],state['y'])==(1,24,0)
+        for action in event_route(state,False):state=move(action)
+        assert state['area']==0
+        for action in event_route(state,True):state=move(action)
+        merchant=state['merchant'];assert merchant is not None
+        item=next((item for item in merchant['stock'] if 0<item['price']<=state['wallet']),None)
+        if item is None:raise AssertionError('Fixed-profile shop has no affordable item; no replacement profile permitted')
+        wallet=state['wallet'];stock=len(merchant['stock'])
+        quote=request(base,prefix+'/merchant/buy',{'handle':item['handle']})
+        assert quote['purchase'] is not None
+        state=request(base,prefix+'/merchant/buy/resolve',{'proceed':True})
+        assert state['wallet']==wallet-item['price'] and len(state['merchant']['stock'])==stock-1
+        assert any(entry['handle']==item['handle'] for entry in state['bag'])
+        state=request(base,prefix+'/merchant/close',{})
+        stream=request(base,prefix+'/save',binary_response=True)
+    finally:stop_server(process)
+    with tempfile.TemporaryDirectory(prefix='cotw-fixed-area-restart-') as directory:
+        path=Path(directory)/'round-trip.sav';path.write_bytes(stream)
+        process,fresh_base=start_server()
+        try:
+            loaded=request(fresh_base,'/api/games/load',path.read_bytes(),'application/octet-stream')
+            restored=loaded['state'];restored_prefix='/api/games/'+loaded['id']
+            for field in ('area','x','y','level','clock','health','maximumHealth','mana','maximumMana','wallet','bank','story','spells'):
+                assert restored[field]==state[field],field
+            for field in ('bag','equipment'):
+                normalize=lambda rows:[{k:v for k,v in row.items() if k!='handle'} for row in rows]
+                assert normalize(restored[field])==normalize(state[field]),field
+            from check_public_save_restart import require_inactive_caches_preserved,story_flags,effect
+            roundtrip=request(fresh_base,restored_prefix+'/save',binary_response=True)
+            cached=require_inactive_caches_preserved(stream,roundtrip,state['area'])
+            assert story_flags(stream)==story_flags(roundtrip) and effect(stream)==effect(roundtrip)
+        finally:stop_server(process)
+    return dict(newCharacter=True,visitedAreas=visited,retailPurchase=True,diskSaveBytes=len(stream),
+        diskSaveSha256=hashlib.sha256(stream).hexdigest(),originProcessStopped=True,freshProcessLoad=True,
+        inactiveFloorsPreserved=cached,generatedDungeonCampaign=False)
 
 
 def bank_deposit(base, prepared_save):
@@ -1201,6 +1286,7 @@ def main():
     process, base = start_server()
     try:
         opening = opening_to_town(base)
+        fixed_roundtrip = fixed_area_round_trip()
         examined = examine(base,args.prepared_save.read_bytes())
         sorted_pack = sort_pack(base,args.prepared_save.read_bytes())
         sorted_pack_pending = sort_pack(base,args.prepared_save.read_bytes(),0x39)
@@ -1237,6 +1323,7 @@ def main():
         print(json.dumps({
             'result': 'bounded-public-chapters-pass',
             'opening': opening,
+            'fixedAreaRoundTrip': fixed_roundtrip,
             'examine':examined,
             'containers': containers,
             'inventoryWindows': inventory_windows,
