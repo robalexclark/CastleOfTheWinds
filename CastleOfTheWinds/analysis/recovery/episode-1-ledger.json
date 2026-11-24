@@ -8836,7 +8836,7 @@
         "1068:0000/00a8 allocation failure and downstream record-growth/insertion failure continuations beyond the current successful logical allocation model."
       ],
       "owner": "codex",
-      "lastVerifiedCommit": "294d8c24b313c9b87c78cdf4a24d889a86943c2e",
+      "lastVerifiedCommit": "7c3071b82904c8baffa8d940a9c8184d1bddf3bf",
       "knownDivergences": [
         "This central dispatcher was absent from the previous ledger inventory. Native jump slots0870..0897 enumerate exactly twenty kinds; kind0 performs category selection first and is not an extra jump-table slot. No general completion is inferred from the existing4105 recorded cases.",
         "2026-11-24: recovered whole1070:0000 successful kind5 constructor and1070:2a26 selection branches. Removed the mode6/subtype10/depth8-only integration predicate; fixed modebit8 forced curse. Development native comparisons cover972 mode/subtype/depth operands plus36 varied-RNG inputs, strict records/allocator/messages/draw order. Native mode1 ignores explicit high-word subtypes after any required selection draw. No independent held-out or allocation-failure proof is inferred.",
