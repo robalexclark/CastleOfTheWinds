@@ -13875,7 +13875,11 @@ class TurnDriverTest(unittest.TestCase):
                 struct.pack_into('<HH',data,0x3d8c+14*36,0,1 if scenario=='unresolved-disk' else 0)
                 struct.pack_into('<H',data,0x486,int(scenario=='regeneration'))
                 state=dict(original,data=data.hex(),levelCaches=caches)
-                result=self.managed_step(dict(operation='level-enter',state=state,input=dict(level=14,entry=0)))
+                request=dict(operation='level-enter',state=state,input=dict(level=14,entry=0))
+                if scenario=='unresolved-disk':
+                    self.compare(request,logical_heap_handles=True,allowed_data_differences=range(0x4140,0x4144),normalize_bitmap_handles=True)
+                    continue
+                result=self.managed_step(request)
                 self.assertIn('regeneration' if scenario=='regeneration' else 'described level-cache payload',result['unsupported'])
                 self.assertEqual(result['state'],state);self.assertEqual(result['randomDraws'],[])
 

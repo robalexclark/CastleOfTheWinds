@@ -2288,3 +2288,8 @@ Final focused cleanup candidate: Release clean; managed core (excluding the two 
 
 
 Final preflight for the cleanup candidate: Release zero warnings/errors; complete managed core60.949s (the two separate Episode II evidence groups are deferred to canonical all), seven affected/native controls9.120s, public fallback HTTP reload/Wait/Save/terminated-origin/fresh-processLoad passes with both post-Save words cleared and inactive caches retained. The final native oracle executes original writer AND reader from a retained current disk token, checks one payload and both post-Save words, without byte-patching the emitted stream. No campaign or browser claim. Full source-bound canonical all follows.
+
+
+### 2026-11-24 — missing-cache stale explicit-entry control
+
+Canonical1d77f17e terminates red670.632s/1800s, managed243.220/native1006.700 worker-seconds; source/assemblies unchanged and isolated tree clean. Managed workers and native shard1 pass. Native shard2 has one error, not a compared gameplay mismatch: test_explicit_procedural_entry_preserves_named_atomic_operation_refusals('unresolved-disk') still expects a refusal; unsupported=None makes assertIn raise TypeError. I updated its random-entry counterpart but missed this explicit-entry control. Preserve the exact input and compare native success rather than retire it; regeneration and orphan-memory controls are unchanged. Three related explicit/random/zero-memory methods pass2.708s. Production code unchanged. Failed report retained as ignored bin/Release/cache-lifecycle-first-failed.json, raw /tmp/cotw-cache-lifecycle-all.log. Public phases skipped by this red run, not counted green; earlier focused HTTP success remains separate. Full canonical rerun follows on a coherent commit.
