@@ -105,8 +105,14 @@
       "path": "Runtime/OpeningGameSession.cs",
       "ledgerId": "e1-town-merchant-dispatch",
       "nativeEntry": "1088:0ab6 ->1000:1e96/1038:04a4",
-      "status": "confirmed-unresolved",
-      "finding": "After a relocation item leaves a merchant on an empty tile, native closes through map-table0/DS alias; managed direct world.MapObjects[index] assumes an actual object at current position and fails KeyNotFoundException. Native diagnostic: y38,x24,mapIndex0,phase2 ->phase1/shopffff,zero draws. Covers an ordinary follow-on command, not a new captured input admission."
+      "status": "represented-storage-recovered-boundary-unresolved",
+      "finding": "Native1088:0ab6 current map-table ownership is recovered for active/retained/free records and zero-handle DS aliases. Direct public close uses queued return semantics;48 whole item-use/close pairs and16 core comparisons match exact state, heap, messages and ordered RNG. Adjacent-segment words atDS:ffff and unresolved logical handles still refuse atomically. Relocated target/Rune/ending compositions share resolution but are not independently proved by this matrix.",
+      "owningTests": [
+        "analysis/test_turn_driver.py:test_merchant_close_after_relocation_follows_native_current_object_owner",
+        "analysis/test_turn_driver.py:test_merchant_close_core_retains_native_alias_write_and_return_direction_order",
+        "MerchantSessionSelfTest"
+      ],
+      "representedStorageVerifiedCommit": "cccf0cb9"
     }
   ]
 }

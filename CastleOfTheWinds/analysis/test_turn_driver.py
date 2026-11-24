@@ -12166,7 +12166,7 @@ class TurnDriverTest(unittest.TestCase):
                 state['data'] = data.hex()
                 result = self.managed_step(dict(state=state, input=dict(elapsed=600, stop=False)))
                 expected = ('World-effect target mode transition from the current phase needs recovery' if phase == 0 else
-                            'Phase-two target transition requires closing the active merchant at the current tile.')
+                            'Merchant-return movement 6 requires an active opening session.')
                 self.assertIn(expected, result['unsupported'])
                 self.assertEqual(result['state'], state)
 
