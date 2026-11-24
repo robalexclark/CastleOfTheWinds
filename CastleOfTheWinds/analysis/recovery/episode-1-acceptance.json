@@ -1701,6 +1701,27 @@
           "Independent held-out proof",
           "New campaign or browser completion"
         ]
+      },
+      {
+        "id": "terrain-special-room-table-and-guard-review",
+        "sourceAtDiscovery": "4d5160ce",
+        "ledgerId": "e1-level-cache-transition",
+        "sourceBinding": "episode-1-ledger.json e1-level-cache-transition.sourceBindings",
+        "scope": "Five bound source files for terrain, special-room application/placement, fixed-room population and original room data reader. Not the entire transition/generation call graph.",
+        "outcome": "enumerated-native-content-and-owned-existing-context-restrictions",
+        "findings": [
+          "All23 definitions and14 shapes accounted for; all18 fixed caller table slots decoded directly from the original executable.",
+          "Actual fixed calls:6:[18],10:[9],13:[2],15:[22],17:[18],20:[0]. Definitions19/20/21 exist but these callers do not select them; random placement selects0..17.",
+          "The level/definition whitelist mirrors current supplied callers, not native1050:1f42 input validation. No proof of general arbitrary fixed-definition placement is claimed.",
+          "32 explicit validation/refusal sites now cite the owned transition operation. Original executable identity checks bind resources; they are not world-state fingerprints."
+        ],
+        "enforcement": "Missing/reordered/wrong room definitions, shapes or fixed callers, unowned partial cases, unproved general promotion, and changed reviewed source fail controls. Guard-comment-only annotations preserve the admission baseline; actual code/hash changes still fail.",
+        "doesNotEstablish": [
+          "General room placement/application",
+          "Complete semantic admission audit",
+          "Zero global admissions",
+          "New native comparisons or campaign/browser completion"
+        ]
       }
     ],
     "currentReviewNote": "Historical findings above retain their discovery source. Current scoped closures are recorded in episode-1-item-admissions.json and currentScopeReviews. Whole-production confirmedAdmissionCount remains null and zeroAdmissionsEstablished remains false."

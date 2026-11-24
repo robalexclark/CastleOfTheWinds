@@ -1,7 +1,7 @@
-"""Read original Episode I effect and item-factory dispatch structure.
+"""Read original Episode I dispatch and room-table structure.
 
 The CLI records1080:070a targets. The ledger also uses factory_inventory for
-1068:07c2. Neither decoder classifies cases or declares gameplay recovered.
+1068:07c2 and room_inventory for the shipped room tables. These decoders do not classify gameplay as recovered.
 """
 import argparse
 import hashlib
@@ -75,6 +75,35 @@ def factory_inventory(source):
         callee = struct.unpack_from('<H', segment, target + 15)[0]
         result.append(dict(kind=kind, target=f'{target:04x}', nativeEntry=f'1070:{callee:04x}'))
     return result
+
+
+def room_inventory(source):
+    """Read the shipped room definitions/shapes and every level's fixed callers."""
+    rooms, _ = native_segment(source, 23)
+    generation, _ = native_segment(source, 10)
+    shapes=[]
+    for index in range(14):
+        header=struct.unpack_from('<H',rooms,0x43+index*2)[0]
+        grid=struct.unpack_from('<H',rooms,0x634+index*2)[0]
+        height,width=rooms[header:header+2]
+        if header+12>len(rooms) or not height or not width or grid+height*width>len(rooms):
+            raise ValueError('Native room shape exceeds its original segment')
+        shapes.append(dict(shape=index,header=f'{header:04x}',grid=f'{grid:04x}',width=width,height=height))
+    definitions=[]
+    for index in range(23):
+        offset=0x6e+index*25
+        shape=rooms[offset]
+        if shape>=len(shapes):raise ValueError('Native room definition has no shape')
+        definitions.append(dict(definition=index,nativeEntry=f'10b8:{offset:04x}',shape=shape))
+    fixed=[]
+    for level in range(3,21):
+        pointer=struct.unpack_from('<H',generation,0x67+level*36)[0]
+        count=struct.unpack_from('<H',generation,pointer)[0] if pointer else 0
+        if pointer and pointer+2+count*27>len(generation):raise ValueError('Native fixed room table exceeds its segment')
+        selected=[struct.unpack_from('<H',generation,pointer+2+i*27)[0] for i in range(count)]
+        if any(index>=len(definitions) for index in selected):raise ValueError('Native fixed caller has no room definition')
+        fixed.append(dict(level=level,pointer=f'{pointer:04x}',definitions=selected))
+    return dict(definitions=definitions,shapes=shapes,fixedTables=fixed)
 
 
 def main():

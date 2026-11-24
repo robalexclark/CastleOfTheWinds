@@ -25,6 +25,34 @@ from check_recovery_admissions import candidates, guards, check_admissions, chec
 
 
 class RecoveryGatesTest(unittest.TestCase):
+    def test_room_inventory_accounts_for_actual_native_callers(self):
+        from audit_effect_dispatch import SOURCE, room_inventory
+        native=room_inventory(SOURCE.read_bytes())
+        self.assertEqual(len(native['definitions']),23)
+        self.assertEqual(len(native['shapes']),14)
+        self.assertEqual([(row['level'],row['definitions']) for row in native['fixedTables'] if row['definitions']],
+                         [(6,[18]),(10,[9]),(13,[2]),(15,[22]),(17,[18]),(20,[0])])
+        entry=next(row for row in self.ledger['entries'] if row['id']=='e1-level-cache-transition')
+        check_recovery_ledger.validate_room_inventory(entry,native)
+        for mutation in ('omit','shape','caller','unowned','general','missing-source','stale'):
+            changed=copy.deepcopy(entry)
+            if mutation=='omit':changed['roomTableInventory']['definitions'].pop()
+            elif mutation=='shape':changed['roomTableInventory']['definitions'][19]['shape']=0
+            elif mutation=='caller':changed['roomTableInventory']['fixedTables'][7]['definitions']=[19]
+            elif mutation=='unowned':changed['roomTableInventory']['definitions'][19]['missingOperations']=[]
+            elif mutation=='general':changed['roomTableInventory']['definitions'][19].update(status='general',missingOperations=[])
+            elif mutation=='missing-source':del changed['sourceBindings']['Runtime/SpecialRoomBuilder.cs']
+            else:changed['sourceBindings']['Runtime/SpecialRoomBuilder.cs']='0'*64
+            with self.subTest(mutation=mutation),self.assertRaises(ValueError):
+                check_recovery_ledger.validate_room_inventory(changed,native)
+
+    def test_guard_annotation_does_not_change_admission_but_code_still_does(self):
+        before='if (image.Sha256 != "'+'a'*64+'") throw new NotSupportedException();'
+        after=before+' // recovery-guard: e1-level-cache-transition'
+        check_admissions({'Runtime/Example.cs':[after]},{'Runtime/Example.cs':[before]})
+        with self.assertRaises(ValueError):
+            check_admissions({'Runtime/Example.cs':[after.replace('a'*64,'b'*64)]},{'Runtime/Example.cs':[before]})
+
     def test_native_item_factory_inventory_requires_every_owned_case(self):
         from audit_effect_dispatch import SOURCE, factory_inventory
         entry=next(row for row in json.loads((ROOT/'analysis/recovery/episode-1-ledger.json').read_text())['entries']

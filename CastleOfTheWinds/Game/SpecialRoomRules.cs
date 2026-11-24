@@ -10,15 +10,15 @@ public static class SpecialRoomRules
         Func<(byte Index, byte[] Record)> allocate, ref uint random)
     {
         if (data.Length != 65536 || graphics.Length < 0x50c || shape.Length < 12 || definition.Length != 25)
-            throw new ArgumentException("Expected original special-room data, definitions and shape.");
-        ArgumentNullException.ThrowIfNull(allocate);
+            throw new ArgumentException("Expected original special-room data, definitions and shape."); // recovery-guard: e1-level-cache-transition
+        ArgumentNullException.ThrowIfNull(allocate); // recovery-guard: e1-level-cache-transition
         int height = shape[0], width = shape[1];
-        if (height < 1 || width < 1 || shape.Length != 12 + height * width) throw new ArgumentException("Invalid special-room grid.");
+        if (height < 1 || width < 1 || shape.Length != 12 + height * width) throw new ArgumentException("Invalid special-room grid."); // recovery-guard: e1-level-cache-transition
         Check(data, origin); Check(data, new((short)(origin.X + width - 1), (short)(origin.Y + height - 1)));
         for (int entry = 1; entry < 25; entry += 6)
             if (definition[entry] != 255) Check(data, EventPosition(origin, definition, entry));
         int metadata = 0x3d88 + Word(data, 0x96) * 36;
-        if (metadata + 2 > data.Length) throw new ArgumentException("Invalid level metadata.");
+        if (metadata + 2 > data.Length) throw new ArgumentException("Invalid level metadata."); // recovery-guard: e1-level-cache-transition
         uint state = random;
         for (int y = 0; y < height; y++)
         for (int x = 0; x < width; x++)
@@ -37,7 +37,7 @@ public static class SpecialRoomRules
             data[cell] = tile;
             if (value == 0 && kind == 0) continue;
             var allocated = allocate();
-            if (allocated.Index == 0 || allocated.Record.Length != 8) throw new NotSupportedException("Special-room event allocation failed.");
+            if (allocated.Index == 0 || allocated.Record.Length != 8) throw new NotSupportedException("Special-room event allocation failed."); // recovery-guard: e1-level-cache-transition
             data[cell + 2] = allocated.Index; byte[] record = allocated.Record;
             if (kind == 0 && value == 255)
             {
@@ -64,7 +64,7 @@ public static class SpecialRoomRules
     static void Check(ReadOnlySpan<byte> data, MapPosition point)
     {
         ushort width = Word(data, 0x482), height = Word(data, 0x480);
-        if (width is < 1 or > 64 || height is < 1 or > 64 || (uint)point.X >= width || (uint)point.Y >= height) throw new ArgumentOutOfRangeException(nameof(point));
+        if (width is < 1 or > 64 || height is < 1 or > 64 || (uint)point.X >= width || (uint)point.Y >= height) throw new ArgumentOutOfRangeException(nameof(point)); // recovery-guard: e1-level-cache-transition
     }
     static ushort Word(ReadOnlySpan<byte> data, int offset) => BinaryPrimitives.ReadUInt16LittleEndian(data[offset..]);
     static void Put(Span<byte> data, int offset, ushort value) => BinaryPrimitives.WriteUInt16LittleEndian(data[offset..], value);

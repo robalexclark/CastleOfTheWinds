@@ -34,7 +34,12 @@
     "Runtime/NativeApplicationSavePrefix.cs": "e1-inventory-window-save",
     "Runtime/NativeInventoryWindows.cs": "e1-inventory-window-save",
     "Game/InventoryStorage.cs": "e1-inventory-window-save",
-    "Game/FixedRecordItemFactoryRules.cs": "e1-item-factory-dispatch"
+    "Game/FixedRecordItemFactoryRules.cs": "e1-item-factory-dispatch",
+    "Runtime/SpecialRoomBuilder.cs": "e1-level-cache-transition",
+    "Runtime/DungeonTerrainBuilder.cs": "e1-level-cache-transition",
+    "Runtime/FixedDungeonRoomBuilder.cs": "e1-level-cache-transition",
+    "Game/SpecialRoomRules.cs": "e1-level-cache-transition",
+    "Recovery/SpecialRoomRecovery.cs": "e1-level-cache-transition"
   },
   "ranges": {
     "Runtime/LevelWorld.cs": [
@@ -93,6 +98,11 @@
     "Runtime/NativeApplicationSavePrefix.cs",
     "Runtime/NativeInventoryWindows.cs",
     "Game/InventoryStorage.cs",
-    "Game/FixedRecordItemFactoryRules.cs"
+    "Game/FixedRecordItemFactoryRules.cs",
+    "Runtime/SpecialRoomBuilder.cs",
+    "Runtime/DungeonTerrainBuilder.cs",
+    "Runtime/FixedDungeonRoomBuilder.cs",
+    "Game/SpecialRoomRules.cs",
+    "Recovery/SpecialRoomRecovery.cs"
   ]
 }

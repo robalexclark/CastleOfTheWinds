@@ -20,10 +20,39 @@ def validate_source_bindings(bindings):
     require(isinstance(bindings, dict) and bindings, 'Review needs a nonempty source binding')
     for name, expected in bindings.items():
         path = (ROOT / name).resolve()
-        require(name.startswith(('Game/', 'Runtime/')) and
-                any(path.is_relative_to(ROOT / folder) for folder in ('Game', 'Runtime')) and path.suffix == '.cs' and
+        require(name.startswith(('Game/', 'Runtime/', 'Recovery/')) and
+                any(path.is_relative_to(ROOT / folder) for folder in ('Game', 'Runtime', 'Recovery')) and 'SelfTest' not in path.name and path.suffix == '.cs' and
                 path.is_file() and hashlib.sha256(path.read_bytes()).hexdigest() == expected,
                 'Stale production source review: ' + name)
+
+
+def validate_room_inventory(entry, native):
+    required={'Runtime/SpecialRoomBuilder.cs','Runtime/DungeonTerrainBuilder.cs','Runtime/FixedDungeonRoomBuilder.cs',
+              'Game/SpecialRoomRules.cs','Recovery/SpecialRoomRecovery.cs'}
+    bindings=entry.get('sourceBindings',{})
+    require(isinstance(bindings,dict) and set(bindings)==required,'Room audit needs every reviewed production source')
+    validate_source_bindings(bindings)
+    recorded=entry.get('roomTableInventory',{})
+    require(recorded.get('shapes')==native['shapes'] and recorded.get('fixedTables')==native['fixedTables'],
+            'Room shapes or native fixed callers changed')
+    cases=recorded.get('definitions',[])
+    require(len(cases)==len(native['definitions']),'Room audit must account for all23 definitions')
+    for case,original in zip(cases,native['definitions']):
+        require(all(case.get(key)==value for key,value in original.items()) and
+                type(case.get('definition')) is int and type(case.get('shape')) is int, 'Room definition/index/shape changed')
+        require(case.get('status') in STATUSES and isinstance(case.get('missingOperations'),list),
+                'Room definition needs a fixed status and operations')
+        if case['status']=='general':
+            require(not case['missingOperations'] and case.get('owningTests') and
+                    all(test in entry['owningTests'] for test in case['owningTests']) and
+                    case.get('lastVerifiedCommit')==entry['lastVerifiedCommit'], 'General room needs owning proof')
+        else:
+            require(case['missingOperations'] and all(isinstance(op,str) and
+                    ('1050:1f42' in op or '1050:206c' in op) and 'needs more captures' not in op.lower() and
+                    'different fingerprint' not in op.lower() for op in case['missingOperations']),
+                    'Partial room needs its missing native placement/application operation')
+    if entry['status']=='general':
+        require(all(case['status']=='general' for case in cases),'General room integration cannot contain partial definitions')
 
 
 def validate_factory_dispatch(entry, native_cases):
@@ -871,6 +900,9 @@ def validate(document):
         if entry['id'] == 'e1-item-factory-dispatch':
             from audit_effect_dispatch import SOURCE, factory_inventory
             validate_factory_dispatch(entry, factory_inventory(SOURCE.read_bytes()))
+        elif entry['id'] == 'e1-level-cache-transition':
+            from audit_effect_dispatch import SOURCE, room_inventory
+            validate_room_inventory(entry, room_inventory(SOURCE.read_bytes()))
         elif entry['id'] == 'e1-inventory-window-save':
             bindings = entry.get('sourceBindings', {})
             require(set(bindings) == {'Runtime/NativeApplicationSaveReader.cs', 'Runtime/NativeApplicationSavePrefix.cs',
@@ -915,6 +947,14 @@ def summary(documents):
                       '| Kind | Native jump target | Native callee | Status | Implementation |',
                       '| --- | --- | --- | --- | --- |']
             lines += [f"| {case['kind']} | 1068:{case['target']} | {case['nativeEntry']} | {case['status']} | {case['implementation']} |" for case in cases]
+        rooms = next((entry.get('roomTableInventory') for entry in document['entries'] if 'roomTableInventory' in entry), None)
+        if rooms is not None:
+            lines += ['', '### Special-room definitions and fixed callers', '',
+                      f"{len(rooms['definitions'])} definitions, {len(rooms['shapes'])} shapes, {len(rooms['fixedTables'])} level-table slots. Status is placement/application coverage, not data-reader completeness.", '',
+                      '| Definition | Native table entry | Shape | Status |', '| --- | --- | --- | --- |']
+            lines += [f"| {row['definition']} | {row['nativeEntry']} | {row['shape']} | {row['status']} |" for row in rooms['definitions']]
+            lines += ['', '| Level | Table pointer | Fixed definitions |', '| --- | --- | --- |']
+            lines += [f"| {row['level']} | 1050:{row['pointer']} | {', '.join(map(str, row['definitions']))} |" for row in rooms['fixedTables'] if row['definitions']]
         lines += ['']
     return '\n'.join(lines)
 

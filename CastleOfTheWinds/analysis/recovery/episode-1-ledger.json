@@ -7560,7 +7560,12 @@
         "1058:04f4 mode1",
         "1040:0780",
         "1040:0444",
-        "1040:056c"
+        "1040:056c",
+        "1050:1f42",
+        "1050:206c",
+        "1050:224c",
+        "10b8:0000",
+        "10b8:071a"
       ],
       "callers": [
         "LevelWorld.Enter",
@@ -7613,7 +7618,14 @@
         "Recovery/ItemStoreSelfTest.cs",
         "Runtime/LevelWorld.Terminal.cs",
         "Game/ShopEntryRules.cs",
-        "analysis/recovery/episode-1-terminal-cleanup.md"
+        "analysis/recovery/episode-1-terminal-cleanup.md",
+        "Runtime/SpecialRoomBuilder.cs",
+        "Runtime/FixedDungeonRoomBuilder.cs",
+        "Game/SpecialRoomRules.cs",
+        "Recovery/SpecialRoomRecovery.cs",
+        "evidence/ghidra/episode-1-dungeon-generation/1050_1f42-FUN_1050_1f42.asm",
+        "evidence/ghidra/episode-1-dungeon-generation/1050_206c-FUN_1050_206c.asm",
+        "evidence/ghidra/episode-1-dungeon-generation/1050_224c-FUN_1050_224c.asm"
       ],
       "owningTests": [
         "analysis/test_turn_driver.py",
@@ -7627,13 +7639,18 @@
         "WorldEffectContinuationSelfTest",
         "analysis/check_public_chapters.py",
         "FixedCampaignDungeonSelfTest",
-        "ItemStoreSelfTest"
+        "ItemStoreSelfTest",
+        "SpecialRoomSelfTest",
+        "SpecialRoomPlacementSelfTest",
+        "SpecialRoomApplicationSelfTest",
+        "DungeonTerrainSelfTest"
       ],
       "missingOperations": [
         "1050:0494 DS0486 procedural regeneration must discard memory/disk caches and construct; saved-clock stack locals are uninitialized on this branch, so caller/provenance evidence is still required before implementing its0714 continuation.",
         "1050:0714 ->1080:02e4/0332 interactive entry nested inside a Rune/PlayerExpiry callback, trapdoor1088:0b70 case11 or an already suspended scheduler still requires the owning outer native callback continuation; these compositions retain the existing experience-pause refusal before publication.",
         "Fixed descriptor1088:0000 exhaustion returns0x1000 without a defined output pointer; recover caller stack provenance before admitting fewer free slots than constructor descriptors/items. Original heap/OS allocation failure return0 in10d8:010e/0131 and underlying factories is not modelled by the successful managed allocator; DS0486 regeneration remains separate.",
-        "1050:0494 fixed-area/story transition classes still have source/destination restrictions. Normal explicit procedural entries0..5 and random entryFFFF share recovered loader capabilities; remaining fixed story/input conditions require separate operation recovery."
+        "1050:0494 fixed-area/story transition classes still have source/destination restrictions. Normal explicit procedural entries0..5 and random entryFFFF share recovered loader capabilities; remaining fixed story/input conditions require separate operation recovery.",
+        "1050:1f42/206c/224c general fixed-definition/descriptor execution outside the supplied caller contexts, plus temporary-copy/shape allocation failure and1088:0000 event-slot exhaustion continuations. Existing guards are port coverage limits, not native callee level-validity rules."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "c043f1500f5026d94ad014265c4d79faf1430cdc",
@@ -7661,8 +7678,432 @@
         "2026-11-17: remaining0694 fixed constructors0/1 now reuse the retained-world overlay with13/8 native descriptors; only0 receives26a6 reveal. Area2 native10d8:0019-002b overwrites terrain alone over0xa00 cells, preserving inherited flags/indices/padding outside its explicit descriptor. Its descriptor and sole fixed armor item use live first-free table slots and4960 reuse, retain displaced map-object allocations/contents, and append four mode2 actors through shared18fe placement with native collision semantics. Actor creation0 skips that actor; placementfailure still registers it. Insertionfailure cleanup releases item/container, clears contents and returns before actors; heap allocationfailure injection remains unmodelled rather than claimed equivalent. The post-load zero-clock refusal is removed because all shipped constructor classes now implement restoration fallback; regeneration/nested interactive callbacks remain explicit limits. No campaign or held-out completion claim.",
         "2026-11-17: native-only construct-fixed-state now executes fresh1008:3194..32f7,1050:0000 and0494 with explicit attributes/difficulty/RNG/offset clock. Direct126 is compared through the actual070a tuple. Virtual native temporary-file create/write/close/delete executes real cache serialization; FILE close now releases its mode byte. The reserved24 input specifications remain unchanged:14 independent validations,3 regression confirmations after exposed Search return failures,7 named setup limitations. Native0bb0 snapshots0508 before player/world expiry then compares its live value; WorldScheduler now refreshes QueueRevision after callbacks, restoring the existing Search interruption path without caller text injection. Existing bitmap0/1234 normalization is symmetric within the same bounded handle array, other values remain strict. No general promotion, new production admission or runtime fixture lookup.",
         "1008:336c resource cleanup now uses shared1050:1b22/1088:0196 map-owner release in actual index order, one retained object spare,1068:00f0 reverse recursive destruction, and explicit shop/player/queue/cache ownership. Registry-only unpositioned actors remain allocated; neither local heap nor all payload dictionaries are cleared indiscriminately. Real frees and owned window removals are observed at their operations. Parent1018 WM_DESTROY precedes child1020/03f0 compaction, preventing layout reads after player free; shared row removal also serves ordinary public child close. Native component comparisons cover actual constructed worlds, caches/queues, retail stock, orphan retention, declared parent/child hosts/layout/active fields and custom-icon outcomes. This is finite component proof, not whole phase4/public terminal integration or general status promotion.",
-        "The first actual336c test exposed two distinct errors: managed inventory children were freed forward instead of original00f0 reverse; native1e5c shim returned only near IP despite original10a8:1f94 RETF. That wrong CS entered10a8:34e6 and corrupted07aa (8->16). Fixed the shared destructor and true FAR ABI, retaining the same inputs and XP/learning neighbors; no DS mask/fixture regeneration. An old scheduler-only source had unresolved shop handle7 and is not a valid whole-cleanup setup. An additional nested-bag factory preparation hit1070:2a35 instruction budget with its initialized RNG0; no seed was rotated, no cleanup parity or factory nontermination is claimed for that unvalidated preparation."
-      ]
+        "The first actual336c test exposed two distinct errors: managed inventory children were freed forward instead of original00f0 reverse; native1e5c shim returned only near IP despite original10a8:1f94 RETF. That wrong CS entered10a8:34e6 and corrupted07aa (8->16). Fixed the shared destructor and true FAR ABI, retaining the same inputs and XP/learning neighbors; no DS mask/fixture regeneration. An old scheduler-only source had unresolved shop handle7 and is not a valid whole-cleanup setup. An additional nested-bag factory preparation hit1070:2a35 instruction budget with its initialized RNG0; no seed was rotated, no cleanup parity or factory nontermination is claimed for that unvalidated preparation.",
+        "2026-11-24 source-bound room audit accounts for all23 shipped definitions,14 shapes and18 level-table slots. Actual fixed calls are6:[18],10:[9],13:[2],15:[22],17:[18],20:[0];19/20/21 exist as data but these callers do not reference them. Random selection at1050:1f42 chooses only0..17. SpecialRoomBuilder definition>=18 level guards match the current fixed callers but are not checks in the native placement routine; no generality or independent held-out proof follows. FixedDungeonRoomBuilder/DungeonTerrainBuilder six-level checks likewise mirror supplied descriptors and remain explicit port integration bounds. All explicit codec/layout/callback/operation guards across these five files now cite this operation; immutable executable identity checks are resource binding, not world-state admissions. No guard or input restriction was removed."
+      ],
+      "sourceBindings": {
+        "Runtime/SpecialRoomBuilder.cs": "e334673c39a7fafa7f4a8b536c7f09be3dd2f5ea2eed4392acffba4acb7281b5",
+        "Runtime/DungeonTerrainBuilder.cs": "ed0b4303981e1432930abdad13be35cc2c83f0b6237268719b11c9b9937e3930",
+        "Runtime/FixedDungeonRoomBuilder.cs": "905ff2a48cb572debeff6730ec4954b93a5266652db4b06fac82c5f23a215c7c",
+        "Game/SpecialRoomRules.cs": "a281426530a77ccb911a2420f94d76a95e5174c3f47f77694cbff852c9606a4e",
+        "Recovery/SpecialRoomRecovery.cs": "f5cee2ed90afb72d74bd6fce93ee721af797654a84c2753263ee5b3eb32a1124"
+      },
+      "reviewScope": "Five reviewed terrain/special-room/fixed-room sources only, including the shipped room/shape/fixed-caller tables. Not the whole cache-transition implementation or all native generation/heap outcomes.",
+      "roomTableInventory": {
+        "definitions": [
+          {
+            "definition": 0,
+            "nativeEntry": "10b8:006e",
+            "shape": 0,
+            "status": "captured-only",
+            "missingOperations": [
+              "1050:1f42/206c general placement/application beyond the current bounded successful terrain/object comparisons, including native temporary-copy and exhausted event-allocation continuations."
+            ]
+          },
+          {
+            "definition": 1,
+            "nativeEntry": "10b8:0087",
+            "shape": 3,
+            "status": "captured-only",
+            "missingOperations": [
+              "1050:1f42/206c general placement/application beyond the current bounded successful terrain/object comparisons, including native temporary-copy and exhausted event-allocation continuations."
+            ]
+          },
+          {
+            "definition": 2,
+            "nativeEntry": "10b8:00a0",
+            "shape": 4,
+            "status": "captured-only",
+            "missingOperations": [
+              "1050:1f42/206c general placement/application beyond the current bounded successful terrain/object comparisons, including native temporary-copy and exhausted event-allocation continuations."
+            ]
+          },
+          {
+            "definition": 3,
+            "nativeEntry": "10b8:00b9",
+            "shape": 2,
+            "status": "captured-only",
+            "missingOperations": [
+              "1050:1f42/206c general placement/application beyond the current bounded successful terrain/object comparisons, including native temporary-copy and exhausted event-allocation continuations."
+            ]
+          },
+          {
+            "definition": 4,
+            "nativeEntry": "10b8:00d2",
+            "shape": 5,
+            "status": "captured-only",
+            "missingOperations": [
+              "1050:1f42/206c general placement/application beyond the current bounded successful terrain/object comparisons, including native temporary-copy and exhausted event-allocation continuations."
+            ]
+          },
+          {
+            "definition": 5,
+            "nativeEntry": "10b8:00eb",
+            "shape": 7,
+            "status": "captured-only",
+            "missingOperations": [
+              "1050:1f42/206c general placement/application beyond the current bounded successful terrain/object comparisons, including native temporary-copy and exhausted event-allocation continuations."
+            ]
+          },
+          {
+            "definition": 6,
+            "nativeEntry": "10b8:0104",
+            "shape": 9,
+            "status": "captured-only",
+            "missingOperations": [
+              "1050:1f42/206c general placement/application beyond the current bounded successful terrain/object comparisons, including native temporary-copy and exhausted event-allocation continuations."
+            ]
+          },
+          {
+            "definition": 7,
+            "nativeEntry": "10b8:011d",
+            "shape": 8,
+            "status": "captured-only",
+            "missingOperations": [
+              "1050:1f42/206c general placement/application beyond the current bounded successful terrain/object comparisons, including native temporary-copy and exhausted event-allocation continuations."
+            ]
+          },
+          {
+            "definition": 8,
+            "nativeEntry": "10b8:0136",
+            "shape": 11,
+            "status": "captured-only",
+            "missingOperations": [
+              "1050:1f42/206c general placement/application beyond the current bounded successful terrain/object comparisons, including native temporary-copy and exhausted event-allocation continuations."
+            ]
+          },
+          {
+            "definition": 9,
+            "nativeEntry": "10b8:014f",
+            "shape": 6,
+            "status": "captured-only",
+            "missingOperations": [
+              "1050:1f42/206c general placement/application beyond the current bounded successful terrain/object comparisons, including native temporary-copy and exhausted event-allocation continuations."
+            ]
+          },
+          {
+            "definition": 10,
+            "nativeEntry": "10b8:0168",
+            "shape": 11,
+            "status": "captured-only",
+            "missingOperations": [
+              "1050:1f42/206c general placement/application beyond the current bounded successful terrain/object comparisons, including native temporary-copy and exhausted event-allocation continuations."
+            ]
+          },
+          {
+            "definition": 11,
+            "nativeEntry": "10b8:0181",
+            "shape": 13,
+            "status": "captured-only",
+            "missingOperations": [
+              "1050:1f42/206c general placement/application beyond the current bounded successful terrain/object comparisons, including native temporary-copy and exhausted event-allocation continuations."
+            ]
+          },
+          {
+            "definition": 12,
+            "nativeEntry": "10b8:019a",
+            "shape": 6,
+            "status": "captured-only",
+            "missingOperations": [
+              "1050:1f42/206c general placement/application beyond the current bounded successful terrain/object comparisons, including native temporary-copy and exhausted event-allocation continuations."
+            ]
+          },
+          {
+            "definition": 13,
+            "nativeEntry": "10b8:01b3",
+            "shape": 0,
+            "status": "captured-only",
+            "missingOperations": [
+              "1050:1f42/206c general placement/application beyond the current bounded successful terrain/object comparisons, including native temporary-copy and exhausted event-allocation continuations."
+            ]
+          },
+          {
+            "definition": 14,
+            "nativeEntry": "10b8:01cc",
+            "shape": 6,
+            "status": "captured-only",
+            "missingOperations": [
+              "1050:1f42/206c general placement/application beyond the current bounded successful terrain/object comparisons, including native temporary-copy and exhausted event-allocation continuations."
+            ]
+          },
+          {
+            "definition": 15,
+            "nativeEntry": "10b8:01e5",
+            "shape": 6,
+            "status": "captured-only",
+            "missingOperations": [
+              "1050:1f42/206c general placement/application beyond the current bounded successful terrain/object comparisons, including native temporary-copy and exhausted event-allocation continuations."
+            ]
+          },
+          {
+            "definition": 16,
+            "nativeEntry": "10b8:01fe",
+            "shape": 6,
+            "status": "captured-only",
+            "missingOperations": [
+              "1050:1f42/206c general placement/application beyond the current bounded successful terrain/object comparisons, including native temporary-copy and exhausted event-allocation continuations."
+            ]
+          },
+          {
+            "definition": 17,
+            "nativeEntry": "10b8:0217",
+            "shape": 1,
+            "status": "captured-only",
+            "missingOperations": [
+              "1050:1f42/206c general placement/application beyond the current bounded successful terrain/object comparisons, including native temporary-copy and exhausted event-allocation continuations."
+            ]
+          },
+          {
+            "definition": 18,
+            "nativeEntry": "10b8:0230",
+            "shape": 10,
+            "status": "captured-only",
+            "missingOperations": [
+              "1050:1f42/206c general placement/application beyond the current bounded successful terrain/object comparisons, including native temporary-copy and exhausted event-allocation continuations."
+            ]
+          },
+          {
+            "definition": 19,
+            "nativeEntry": "10b8:0249",
+            "shape": 7,
+            "status": "captured-only",
+            "missingOperations": [
+              "1050:1f42/206c general placement/application beyond the current bounded successful terrain/object comparisons, including native temporary-copy and exhausted event-allocation continuations."
+            ]
+          },
+          {
+            "definition": 20,
+            "nativeEntry": "10b8:0262",
+            "shape": 12,
+            "status": "captured-only",
+            "missingOperations": [
+              "1050:1f42/206c general placement/application beyond the current bounded successful terrain/object comparisons, including native temporary-copy and exhausted event-allocation continuations."
+            ]
+          },
+          {
+            "definition": 21,
+            "nativeEntry": "10b8:027b",
+            "shape": 6,
+            "status": "captured-only",
+            "missingOperations": [
+              "1050:1f42/206c general placement/application beyond the current bounded successful terrain/object comparisons, including native temporary-copy and exhausted event-allocation continuations."
+            ]
+          },
+          {
+            "definition": 22,
+            "nativeEntry": "10b8:0294",
+            "shape": 3,
+            "status": "captured-only",
+            "missingOperations": [
+              "1050:1f42/206c general placement/application beyond the current bounded successful terrain/object comparisons, including native temporary-copy and exhausted event-allocation continuations."
+            ]
+          }
+        ],
+        "shapes": [
+          {
+            "shape": 0,
+            "header": "0443",
+            "grid": "05c9",
+            "width": 9,
+            "height": 9
+          },
+          {
+            "shape": 1,
+            "header": "0061",
+            "grid": "0450",
+            "width": 11,
+            "height": 7
+          },
+          {
+            "shape": 2,
+            "header": "051f",
+            "grid": "06a4",
+            "width": 7,
+            "height": 7
+          },
+          {
+            "shape": 3,
+            "header": "0451",
+            "grid": "066c",
+            "width": 7,
+            "height": 8
+          },
+          {
+            "shape": 4,
+            "header": "0652",
+            "grid": "0399",
+            "width": 9,
+            "height": 9
+          },
+          {
+            "shape": 5,
+            "header": "035b",
+            "grid": "0539",
+            "width": 9,
+            "height": 9
+          },
+          {
+            "shape": 6,
+            "header": "034e",
+            "grid": "04a6",
+            "width": 11,
+            "height": 11
+          },
+          {
+            "shape": 7,
+            "header": "058a",
+            "grid": "06d9",
+            "width": 8,
+            "height": 8
+          },
+          {
+            "shape": 8,
+            "header": "061a",
+            "grid": "02df",
+            "width": 14,
+            "height": 7
+          },
+          {
+            "shape": 9,
+            "header": "0436",
+            "grid": "0598",
+            "width": 7,
+            "height": 7
+          },
+          {
+            "shape": 10,
+            "header": "0341",
+            "grid": "045e",
+            "width": 9,
+            "height": 7
+          },
+          {
+            "shape": 11,
+            "header": "0627",
+            "grid": "0368",
+            "width": 7,
+            "height": 7
+          },
+          {
+            "shape": 12,
+            "header": "052c",
+            "grid": "06d5",
+            "width": 2,
+            "height": 2
+          },
+          {
+            "shape": 13,
+            "header": "065f",
+            "grid": "03ea",
+            "width": 9,
+            "height": 7
+          }
+        ],
+        "fixedTables": [
+          {
+            "level": 3,
+            "pointer": "0000",
+            "definitions": []
+          },
+          {
+            "level": 4,
+            "pointer": "0000",
+            "definitions": []
+          },
+          {
+            "level": 5,
+            "pointer": "0000",
+            "definitions": []
+          },
+          {
+            "level": 6,
+            "pointer": "03b3",
+            "definitions": [
+              18
+            ]
+          },
+          {
+            "level": 7,
+            "pointer": "0000",
+            "definitions": []
+          },
+          {
+            "level": 8,
+            "pointer": "0000",
+            "definitions": []
+          },
+          {
+            "level": 9,
+            "pointer": "0000",
+            "definitions": []
+          },
+          {
+            "level": 10,
+            "pointer": "002b",
+            "definitions": [
+              9
+            ]
+          },
+          {
+            "level": 11,
+            "pointer": "0000",
+            "definitions": []
+          },
+          {
+            "level": 12,
+            "pointer": "0000",
+            "definitions": []
+          },
+          {
+            "level": 13,
+            "pointer": "045b",
+            "definitions": [
+              2
+            ]
+          },
+          {
+            "level": 14,
+            "pointer": "0000",
+            "definitions": []
+          },
+          {
+            "level": 15,
+            "pointer": "0423",
+            "definitions": [
+              22
+            ]
+          },
+          {
+            "level": 16,
+            "pointer": "0000",
+            "definitions": []
+          },
+          {
+            "level": 17,
+            "pointer": "03eb",
+            "definitions": [
+              18
+            ]
+          },
+          {
+            "level": 18,
+            "pointer": "0000",
+            "definitions": []
+          },
+          {
+            "level": 19,
+            "pointer": "0000",
+            "definitions": []
+          },
+          {
+            "level": 20,
+            "pointer": "037b",
+            "definitions": [
+              0
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "e1-container-transfer",

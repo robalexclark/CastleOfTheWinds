@@ -19,36 +19,36 @@ internal static class DungeonTerrainBuilder
         Action<byte, byte[]>? objectCreated = null, bool clearGenerationFlag = true,
         FixedDungeonRoomPopulator? fixedRoomPopulator = null, IReadOnlyDictionary<byte, byte[]>? inheritedObjects = null)
     {
-        ArgumentNullException.ThrowIfNull(sampleSeed);
-        if (image.Sha256 != "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0") throw new NotSupportedException("Dungeon generation requires the supplied episode-one image.");
-        if (data.Length != 65536) throw new ArgumentException("Expected original data segment.");
+        ArgumentNullException.ThrowIfNull(sampleSeed); // recovery-guard: e1-level-cache-transition
+        if (image.Sha256 != "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0") throw new NotSupportedException("Dungeon generation requires the supplied episode-one image."); // recovery-guard: e1-level-cache-transition
+        if (data.Length != 65536) throw new ArgumentException("Expected original data segment."); // recovery-guard: e1-level-cache-transition
         ushort level = ItemStore.Word(data, 0x96); int metadata = 0x3d86 + level * 36;
-        if (level is < 3 or > 20 || ItemStore.Word(data, metadata) != 2) throw new NotSupportedException("This level does not use procedural dungeon construction.");
+        if (level is < 3 or > 20 || ItemStore.Word(data, metadata) != 2) throw new NotSupportedException("This level does not use procedural dungeon construction."); // recovery-guard: e1-level-cache-transition
         byte[] code = image.Data(image.Segments[10]), graphics = image.Data(image.Segments[20]);
         ushort fixedRoomPointer = ItemStore.Word(code, 0x67 + level * 36);
-        if (fixedRoomPointer != 0 && level is not (6 or 10 or 13 or 15 or 17 or 20)) throw new NotSupportedException("Fixed quest rooms outside levels6,10,13,15,17 and20 need additional construction.");
+        if (fixedRoomPointer != 0 && level is not (6 or 10 or 13 or 15 or 17 or 20)) throw new NotSupportedException("Fixed quest rooms outside levels6,10,13,15,17 and20 need additional construction."); // recovery-guard: e1-level-cache-transition
         short width = (short)ItemStore.Word(data, 0x482), height = (short)ItemStore.Word(data, 0x480);
         if (width is < 24 or > 64 || height is < 24 or > 64)
-            throw new ArgumentException("Terrain construction requires a bounded dungeon map.");
+            throw new ArgumentException("Terrain construction requires a bounded dungeon map."); // recovery-guard: e1-level-cache-transition
         if (inheritedObjects is null && (data.AsSpan(0xce2, 0x3000).ContainsAnyExcept((byte)0) ||
             data.AsSpan(0x4960, 512).ContainsAnyExcept((byte)0)))
-            throw new ArgumentException("Terrain construction requires an empty map or explicit inherited objects.");
-        if (width != data[metadata + 11] || height != data[metadata + 10]) throw new ArgumentException("Map dimensions differ from level metadata.");
+            throw new ArgumentException("Terrain construction requires an empty map or explicit inherited objects."); // recovery-guard: e1-level-cache-transition
+        if (width != data[metadata + 11] || height != data[metadata + 10]) throw new ArgumentException("Map dimensions differ from level metadata."); // recovery-guard: e1-level-cache-transition
         var objects = inheritedObjects?.ToDictionary(pair => pair.Key, pair => pair.Value) ?? new Dictionary<byte, byte[]>();
         for (int index = 1; index < 256; index++)
             if ((ItemStore.Word(data, 0x4960 + index * 2) != 0) != objects.ContainsKey((byte)index) ||
                 objects.TryGetValue((byte)index, out var record) && record.Length != 8)
-                throw new ArgumentException("Dungeon map-object table does not match its records.");
+                throw new ArgumentException("Dungeon map-object table does not match its records."); // recovery-guard: e1-level-cache-transition
         for (int cell = 0; cell < height * 64; cell++)
         {
             byte index = data[0xce2 + cell * 3 + 2];
             if (index != 0 && !objects.ContainsKey(index))
-                throw new ArgumentException("Dungeon map references an unresolved object.");
+                throw new ArgumentException("Dungeon map references an unresolved object."); // recovery-guard: e1-level-cache-transition
         }
         (byte Index, byte[] Record) Allocate()
         {
             bool[] occupied = new bool[256]; foreach (byte index in objects.Keys) occupied[index] = true;
-            byte slot = MapObjectAllocation.FindFreeSlot(occupied); if (slot == 0) throw new NotSupportedException("Dungeon map-object slots are exhausted.");
+            byte slot = MapObjectAllocation.FindFreeSlot(occupied); if (slot == 0) throw new NotSupportedException("Dungeon map-object slots are exhausted."); // recovery-guard: e1-level-cache-transition
             byte[] record = new byte[8]; objects.Add(slot, record); objectCreated?.Invoke(slot, record); return (slot, record);
         }
         byte Trap(MapPosition point, byte kind) { var entry = Allocate(); entry.Record[4] = kind; return entry.Index; }
@@ -66,7 +66,7 @@ internal static class DungeonTerrainBuilder
         DungeonCorridorRules.FromRoom(data, graphics, origin, rw, rh, horizontal ? (ushort)6 : (ushort)4, [], Trap, ref random);
         if (fixedRoomPointer != 0)
         {
-            if (fixedRoomPopulator is null) throw new NotSupportedException("Fixed-room item and creature placement is not connected.");
+            if (fixedRoomPopulator is null) throw new NotSupportedException("Fixed-room item and creature placement is not connected."); // recovery-guard: e1-level-cache-transition
             byte[] table = SpecialRoomRecovery.ReadFixedRoomTable(image, level); int count = ItemStore.Word(table, 0);
             for (int index = 0; index < count; index++)
             {
@@ -91,7 +91,7 @@ internal static class DungeonTerrainBuilder
         }
         MapPosition Floor() => FloorPlacementRules.Find(Map(), width, height, new(data[0x4d1d], data[0x4d1c]), 0,
             index => { var record = objects[index]; return new(ItemStore.Word(record, 0), ItemStore.Word(record, 2), record[4], record[5], ItemStore.Word(record, 6)); }, ref random)
-            ?? throw new NotSupportedException("Generated dungeon has no available floor.");
+            ?? throw new NotSupportedException("Generated dungeon has no available floor."); // recovery-guard: e1-level-cache-transition
         bool Visible(MapPosition from, MapPosition to) => VisibilityRules.HasLineOfSight(from, to, point => (graphics[0x10e + data[0xce2 + (point.Y * 64 + point.X) * 3] * 4] & 64) == 0);
         void Stair(MapPosition point, byte tile, int connection)
         {

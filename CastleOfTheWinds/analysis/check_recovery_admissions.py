@@ -43,7 +43,9 @@ def inventory():
 
 def check_admissions(actual, allowed):
     for path, lines in actual.items():
-        extra = collections.Counter(lines) - collections.Counter(allowed.get(path, []))
+        def code(line):
+            return re.sub(r' // recovery-guard: e[12]-[a-z0-9-]+(?:, e[12]-[a-z0-9-]+)*$', '', line)
+        extra = collections.Counter(map(code, lines)) - collections.Counter(map(code, allowed.get(path, [])))
         require(not extra, f'New production admission/evidence candidates in {path}: {list(extra)}')
 
 

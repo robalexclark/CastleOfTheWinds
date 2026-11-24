@@ -11,7 +11,7 @@ internal static class FixedDungeonRoomBuilder
         Func<(byte Index, byte[] Record)> allocate, ref uint random)
     {
         ushort level = ItemStore.Word(data, 0x96);
-        if (level is not (6 or 10 or 13 or 15 or 17 or 20) || descriptor.Length != 27) throw new NotSupportedException("This fixed-room descriptor is not recovered.");
+        if (level is not (6 or 10 or 13 or 15 or 17 or 20) || descriptor.Length != 27) throw new NotSupportedException("This fixed-room descriptor is not recovered."); // recovery-guard: e1-level-cache-transition
         uint state = random;
         ushort depth = ItemStore.Word(data, 0x3d88 + level * 36);
         var factory = new GeneratedItemFactory(items, image, data);
@@ -37,7 +37,7 @@ internal static class FixedDungeonRoomBuilder
                 MapPosition? point = count == 1 ? new MapPosition((short)(room.Origin.X + spawn.Item5), (short)(room.Origin.Y + spawn.Item4)) :
                     FindRoomFloor(data, image.Data(image.Segments[20]), objects, room, 1, ref state);
                 if (point is not MapPosition position) continue;
-                if (!templates.TryGetValue(spawn.Item3, out var template)) throw new NotSupportedException("Fixed-room creature template is not recovered.");
+                if (!templates.TryGetValue(spawn.Item3, out var template)) throw new NotSupportedException("Fixed-room creature template is not recovered."); // recovery-guard: e1-level-cache-transition
                 ushort actor = EntityCreationRules.Create(template, spawn.Item2, depth, ItemStore.Word(data, 0x4c60), ItemStore.Word(data, 0xa8),
                     ItemStore.Read32(data, 0x3cfa), itemDefinitions, ref state, items.Allocate, items.CreateContainer,
                     (container, child) => items.Append(container, child, false), items.Free, factory.Create,
@@ -113,7 +113,7 @@ internal static class FixedDungeonRoomBuilder
                     int cell = 0xce2 + (y * 64 + x) * 3; byte index = data[cell + 2];
                     if (mode != 0 && index != 0)
                     {
-                        if (!objects.TryGetValue(index, out var mapObject)) throw new InvalidDataException("Fixed-room floor object is unresolved.");
+                        if (!objects.TryGetValue(index, out var mapObject)) throw new InvalidDataException("Fixed-room floor object is unresolved."); // recovery-guard: e1-level-cache-transition
                         if ((mode & 1) != 0 && ItemStore.Word(mapObject, 0) != 0 || (mode & 2) != 0 && ItemStore.Word(mapObject, 2) != 0) goto retry;
                     }
                     if ((mode & 8) != 0 && graphics[0x10f + data[cell] * 4] == 11) goto retry;
