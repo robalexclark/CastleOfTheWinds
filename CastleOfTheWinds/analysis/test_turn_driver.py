@@ -5402,6 +5402,21 @@ class TurnDriverTest(unittest.TestCase):
                     self.assertEqual(native['randomDraws'],[])
                     self.assertEqual(after[0x5ae:0x5b0],b'\x03\0')
 
+    def test_junk_sale_null_denomination_purse_uses_native_value(self):
+        for alias in (0,1):
+            for proceed in (False,True):
+                with self.subTest(alias=alias,proceed=proceed):
+                    state,handle=self.junk_sale_state(16,13,True)
+                    raw=bytearray.fromhex(state['records'][str(handle)])
+                    for slot in range(4):struct.pack_into('<H',raw,43+slot*5,0)
+                    state['records'][str(handle)]=raw.hex()
+                    data=bytearray.fromhex(state['data'])
+                    struct.pack_into('<H',data,0,0);struct.pack_into('<I',data,18,alias)
+                    state['data']=data.hex()
+                    native,_=self.compare(dict(operation='merchant-sale',state=state,input=dict(handle=handle,proceed=proceed)),
+                        split_multiline_messages=True)
+                    self.assertEqual(str(handle) not in native['state']['records'],proceed and alias==0)
+
     def test_junk_sale_native_zero_value_and_charged_flag_items(self):
         for property in ('zero-value','charged-flag'):
             with self.subTest(property=property):
@@ -5655,6 +5670,33 @@ class TurnDriverTest(unittest.TestCase):
                     if not quantity_variant:self.assertIn("We don't buy those...",native['messages'])
                     else:self.assertTrue(any('Take it?' in text for text in native['messages']))
                     self.assertEqual(native['quantityDialog']['selectedHandle'],managed['quantityDialog']['selectedHandle'])
+
+    def test_container_empty_sale_predicate_matches_native_purse_alias_and_wrap(self):
+        source=self.traces[0]['before']
+        data=bytes.fromhex(source['data'])
+        player=bytes.fromhex(source['records'][str(struct.unpack_from('<H',data,0x4dea)[0])])
+        purse=struct.unpack_from('<H',player,113)[0]
+        for quantities,missing,count,alias in (
+                ((0,0,0,0),(),4,0),((1,0,0,0),(),4,0),
+                ((0xfffffff6,1,0,0),(),4,0),((0xffffffff,0xffffffff,0xffffffff,0xffffffff),(),4,0),
+                ((0,0,0,0),(0,1,2,3),4,0),((0,0,0,0),(0,),4,1),
+                ((0,0,0,0),(),0,0),((0,0,0,1),(),0,0)):
+            with self.subTest(quantities=quantities,missing=missing,count=count,alias=alias):
+                state=dict(source,records=dict(source['records']))
+                raw=bytearray.fromhex(state['records'][str(purse)])
+                struct.pack_into('<H',raw,36,count)
+                for slot,quantity in enumerate(quantities):
+                    coin=struct.unpack_from('<H',raw,43+slot*5)[0]
+                    record=bytearray.fromhex(state['records'][str(coin)])
+                    struct.pack_into('<I',record,18,quantity)
+                    state['records'][str(coin)]=record.hex()
+                    if slot in missing:struct.pack_into('<H',raw,43+slot*5,0)
+                ds=bytearray(data);struct.pack_into('<H',ds,0,0);struct.pack_into('<I',ds,18,alias)
+                state['records'][str(purse)]=raw.hex();state['data']=ds.hex()
+                native,_=self.compare(dict(operation='container-empty',state=state,input=dict(handle=purse)))
+                expected=sum((alias if i in missing else q)*10**i for i,q in enumerate(quantities))&0xffffffff
+                self.assertEqual(native['result'],int(expected==0))
+                self.assertEqual(native['randomDraws'],[])
 
     def test_currency_callers_preserve_or_refresh_native_cached_load(self):
         # Each whole native currency helper starts from the same existing native

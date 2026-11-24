@@ -32,7 +32,7 @@ internal static class TurnStepDriver
         stepPaintHost.Value = null;
         if (request.TryGetProperty("paintContext",out _) && request.TryGetProperty("operation",out var paintOperation) &&
             paintOperation.GetString() is "application-save-state" or "clean-start-state" or "win16-muldiv" or
-                "score-update" or "item-name" or "item-identify" or "currency-change" or "bank-deposit" or "random" or "score-update" or
+                "score-update" or "item-name" or "item-identify" or "container-empty" or "currency-change" or "bank-deposit" or "random" or "score-update" or
                 "creature-melee" or "creature-template-melee" or "equipment-weight-effect" or "health-effect" or "quantity-select")
             throw new ArgumentException("This component does not own a replayable window paint host.");
 
@@ -144,6 +144,15 @@ internal static class TurnStepDriver
                 byte result = MerchantIdentificationRules.Apply(records[handle], data);
                 object? caches = state.TryGetProperty("levelCaches", out var savedCaches) ? savedCaches.Clone() : null;
                 return Result(data, records, next, result, [], draws, evidenceReads, levelCaches: caches);
+            }
+            if (operation == "container-empty")
+            {
+                var salePlayer = new RecoveredStartingPlayer(data, ItemStore.Word(data, 0x4dea), records, []);
+                var saleItems = new ItemStore(new RecoveredOpeningGame(salePlayer, (short)ItemStore.Word(data, 0x482),
+                    (short)ItemStore.Word(data, 0x480), new Dictionary<byte, byte[]>()), image, next);
+                object? caches = state.TryGetProperty("levelCaches", out var savedCaches) ? savedCaches.Clone() : null;
+                return Result(data, records, next, saleItems.IsEmptyForSale(input.GetProperty("handle").GetUInt16()) ? (ushort)1 : (ushort)0,
+                    [], draws, evidenceReads, levelCaches: caches);
             }
             if (operation == "currency-change")
             {

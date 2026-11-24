@@ -2082,6 +2082,8 @@ def step(request):
         if handle not in children:raise ValueError('Quantity source does not own the selected child')
         cpu.mem_write(0xd3d66,struct.pack('<3H',handle,int(parent[:2]==bytes((16,13))),source))
         quantity_dialog.update(core=True,started=True)
+    elif operation == 'container-empty':
+        env['call'](14,0x1d74,[request['input']['handle']])
     elif operation == 'currency-change':
         inputs=request['input'];mode=inputs.get('mode')
         if mode not in ('pay','credit','collect'):raise ValueError('Unknown original currency operation')

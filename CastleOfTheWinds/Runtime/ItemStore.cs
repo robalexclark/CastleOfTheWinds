@@ -445,9 +445,15 @@ internal sealed class ItemStore
     {
         byte[] record = Record(handle);
         if (record[0] != 16 || record[1] != 13) return Contents(handle).All(child => child == 0);
-        RequirePurse(handle);
-        uint[] quantities = Contents(handle).Select(coin => Read32(Record(coin), 18)).ToArray();
-        return CurrencyRules.WalletTotal(new(quantities[0], quantities[1], quantities[2], quantities[3], 0)) == 0;
+        uint total = 0, denomination = 1;
+        for (int slot = 0; slot < 4; slot++, denomination *= 10)
+        {
+            ushort coin = Word(record, 43 + slot * 5);
+            // Native1700 dereferences DS:0 for a null denomination handle.
+            uint quantity = coin == 0 ? Read32(data, Word(data, 0) + 18) : Read32(Record(coin), 18);
+            total = unchecked(total + quantity * denomination);
+        }
+        return total == 0;
     }
     // Native1088:035c. The caller1088:02b4 performs its final load refresh after the notice.
     public void DepositAllCurrency()
