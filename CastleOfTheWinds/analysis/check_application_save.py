@@ -1029,6 +1029,10 @@ if window_contract:
                        'survivors': survivors, 'selections': surviving_selections})
     opened = []
     for request in specification.get('doubleClickAfterLoad', []):
+        if 'retainedShopIndex' in request:
+            shop = request['retainedShopIndex']
+            assert type(shop) is int and shop in (*range(8), 65535)
+            cpu.mem_write(data + 0x5ae, struct.pack('<H', shop))
         source_index, slot = request['sourceIndex'], request.get('slot', 0)
         source_row = bytes(cpu.mem_read(data + 0x4b60 + source_index * 17, 17))
         hwnd, owner = struct.unpack_from('<H', source_row)[0], struct.unpack_from('<H', source_row, 15)[0]
@@ -1055,7 +1059,12 @@ if window_contract:
         for offset, length in ((0x3cfa, 4), (0x4eb2, 4), (0x32c, 2), (0x330, 4), (0x830, 2), (0x4eb6, 1)):
             assert before_open_data[offset:offset + length] == after_open_data[offset:offset + length], ('container open changed clock/RNG/queue/phase', hex(offset))
         expected = request['expected']
-        if expected == 'capacity-refused':
+        if expected == 'merchant-refused':
+            assert struct.unpack_from('<H', before_open_data, 0x5ae)[0] != 65535 and source_row[11] & 1
+            assert before_open_records == after_open_records
+            assert before_open_data[0x4914:0x4916] == after_open_data[0x4914:0x4916]
+            assert before_open_views == after_open_views and not notices and not stories
+        elif expected == 'capacity-refused':
             assert len(before_open_views) == 8 and after_open_views == before_open_views
             assert before_open_records == after_open_records and not stories
             assert notices == [[0, 0x157, 0x404, struct.unpack_from('<H', before_open_data, 0x4d88)[0]]]

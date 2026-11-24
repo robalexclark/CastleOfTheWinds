@@ -1950,3 +1950,10 @@ The unchanged pickup case104, purse nested in existing bag, then exposes an inac
 The corrected phase1 helper expectation retains the native quote/transfer/RNG assertions and requires inactive capability flags. Focused six registered groups now pass in1.101s; Release build has0 warnings/errors. The earlier checkpoint was committed before its managed failure was inspected; this corrective checkpoint precedes canonical validation.
 
 Clean e3956471055220c142ac82f03dfabd8ccae3ba7b canonical all passes 555.013s/1200s (596.955s total); worker seconds {"managed": 247.789, "native": 696.681}. All phases exit0, source/assemblies unchanged and tree clean at both endpoints. Public ending/save/chapter/temple and clean published build pass. No original frozen reservation replay, fixture, new masks, campaign attempt or browser completion.
+
+
+### 2026-11-24 Preserve native ground-container index restriction
+
+Inspect original1020:061c double-click before changing remaining raw05ae guards. Instructions0685/0690 explicitly reject ground rows under a retained index, even in phase1; carried rows proceed. This contradicts applying the ordinary-command phase fix globally. Preserve runtime behavior and annotate the native restriction. Extend the existing parameterised original window-message driver (no captures) with retained index input and refusal outcome. Six carried/ground/index cases prove phase1 behavior, plus existing ground-open/exit/movement neighbor pass in2.273s. Public session ground capability/refusal tests and six registered managed groups pass in1.132s; Release has0 warnings/errors.
+
+The initial new refusal assertion compared the entire aliased DS/stack and found only stack scratch differences atdefe..e00b. Use the existing window contract: full heap and views, selection, messages/story, clock/RNG/queues/phase. No new byte mask or gameplay comparison exclusion is introduced. Full canonical all is not rerun for this evidence/annotation-only packet; the previous runtime checkpoint remains green at555.013s. No reservation replay, runtime fixture, new admission, general promotion or campaign attempt.

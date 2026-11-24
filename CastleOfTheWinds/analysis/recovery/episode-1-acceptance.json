@@ -1762,6 +1762,24 @@
         "relatedLedgerIds": [
           "e1-spell-dispatch"
         ]
+      },
+      {
+        "id": "ground-container-retained-index-native-restriction",
+        "sourceAtDiscovery": "95cd132e",
+        "ledgerId": "e1-container-transfer",
+        "scope": "AccessibleContainer and OpenContainer ground-row visibility, original1020:0685/0690.",
+        "outcome": "native-restriction-preserved",
+        "findings": [
+          "Unlike Get and movement, original object-list double-click checks raw05ae and ground-row flag without phase gating.",
+          "Six whole native window-message comparisons cover carried/ground sources and retained indices0/7/ffff in phase1. Public session capability and atomic refusal regressions preserve ground restriction.",
+          "Window contract retains complete heap, views, selection, messages, story, clock, RNG and phase assertions; incidental stack scratch is outside the existing window contract."
+        ],
+        "doesNotEstablish": [
+          "General container/quantity transfer",
+          "Complete semantic admission audit",
+          "Zero global admissions",
+          "New campaign or browser completion"
+        ]
       }
     ],
     "currentReviewNote": "Historical findings above retain their discovery source. Current scoped closures are recorded in episode-1-item-admissions.json and currentScopeReviews. Whole-production confirmedAdmissionCount remains null and zeroAdmissionsEstablished remains false."

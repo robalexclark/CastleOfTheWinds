@@ -271,7 +271,19 @@ public static class ContainerInventorySelfTest
         Require(purchased.Bag.Single(item => item.Handle == handle).CanOpen && shop.OpenContainer(handle).Container?.Handle == handle,
             "Purchasing a stock container did not enable ordinary carried-container opening.");
         shop.CloseContainer(); shop.CloseMerchant(); shop.MovePlayerInput(7);
-        Require(shop.Drop(handle).Ground.Single(item => item.Handle == handle).CanOpen && shop.OpenContainer(handle).Container?.Handle == handle,
+        shop.Drop(handle);
+        foreach (ushort retainedShop in new ushort[] { 0, 7 })
+        {
+            ItemStore.Put(shop.Data, 0x5ae, retainedShop);
+            Require(shop.Data[0x4eb6] == 1 && !shop.Snapshot().Ground.Single(item => item.Handle == handle).CanOpen,
+                "Native ground-container shop restriction was replaced with a phase-only capability.");
+            byte[] refused = shop.Data.ToArray();
+            try { shop.OpenContainer(handle); throw new InvalidDataException("Retained shop index admitted ground-container opening."); }
+            catch (ArgumentException) { }
+            Require(shop.Data.SequenceEqual(refused) && shop.Snapshot().Container is null, "Refused ground opening changed state.");
+        }
+        ItemStore.Put(shop.Data, 0x5ae, ushort.MaxValue);
+        Require(shop.Snapshot().Ground.Single(item => item.Handle == handle).CanOpen && shop.OpenContainer(handle).Container?.Handle == handle,
             "Ordinary ground-container opening was lost with the stock capability correction.");
     }
     static void Require(bool condition, string message) { if (!condition) throw new InvalidDataException(message); }

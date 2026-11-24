@@ -1242,7 +1242,7 @@ public sealed partial class OpeningGameSession
             return items.Contents(handle).Any(child => child != 0 && Search(child));
         }
         for (int slot = 0; slot < 15; slot++) if (Search(items.PlayerSlot(slot))) return true;
-        if (Word(0x5ae) != 0xffff) return false;
+        if (Word(0x5ae) != 0xffff) return false; // Native1020:0685/0690 rejects ground rows even in phase1; recovery-guard: e1-container-transfer
         byte index = Map[(Position.Y * 64 + Position.X) * 3 + 2];
         return index != 0 && Search(ItemStore.Word(world.MapObjects[index], 2));
     }

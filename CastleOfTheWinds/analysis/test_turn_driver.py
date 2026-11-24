@@ -2580,6 +2580,25 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(bytes.fromhex(native['state']['data'])[0x4eb6], 1)
         self.assertEqual(int.from_bytes(bytes.fromhex(native['state']['data'])[0x4cbc:0x4cbe], 'little'), 2)
 
+    def test_container_double_click_retains_native_ground_shop_index_guard(self):
+        for ground in (False,True):
+            for shop in (0,7,65535):
+                with self.subTest(ground=ground,shop=shop):
+                    permitted=not ground or shop==65535
+                    specification = {
+                        'dimensions':[640,480],
+                        'newContainers':[{'ground':True} if ground else {'parentPath':[13]}],
+                        'views':[{'path':[] if ground else [13],'rect':[20,30,240,160]}],
+                        'doubleClickAfterLoad':[{'sourceIndex':0,'slot':0,'markFirstOpen':True,
+                            'retainedShopIndex':shop,'expected':'created' if permitted else 'merchant-refused'}],
+                    }
+                    process=subprocess.run([sys.executable,str(ROOT/'analysis/check_application_save.py'),'--window-contract'],
+                        input=json.dumps(specification),text=True,capture_output=True,check=True)
+                    result=json.loads(process.stdout);opened=result['opened'][0]
+                    self.assertEqual(bytes.fromhex(result['data'])[0x4eb6],1)
+                    self.assertEqual(opened['countAfter']-opened['countBefore'],int(permitted))
+                    self.assertEqual(opened['flagsAfter'] & 8,0 if permitted else 8)
+
     def test_ground_container_open_normal_exit_preserves_items_and_next_move(self):
         specification = {
             'dimensions': [640, 480], 'newContainers': [{'ground': True}],

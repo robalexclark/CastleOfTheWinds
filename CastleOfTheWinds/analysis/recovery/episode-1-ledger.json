@@ -8196,7 +8196,8 @@
         "Recovery/OpeningSessionSelfTest.cs",
         "analysis/check_opening_http.py",
         "Recovery/FloorPickupSelfTest.cs",
-        "evidence/ghidra/episode-1-pickup-command/1038_0af6-FUN_1038_0af6.asm"
+        "evidence/ghidra/episode-1-pickup-command/1038_0af6-FUN_1038_0af6.asm",
+        "analysis/check_application_save.py"
       ],
       "owningTests": [
         "ContainerInventorySelfTest",
@@ -8251,7 +8252,8 @@
         "Original1020:0ed0 direct bag/freehand7/actualbelt transfers reuse1068:06d4/0162. Destination bag denotes the equipped bag ICON: hand-to-bag50, all other supported combinations100 scaled time; an opened bag LIST is a different native target and not silently given50. Fixed7 has no passive134c/1422 effects via14de. Equipment0614 eligibility now preflights before source removal/time; its twohand/shield refusal uses the existing InventorySlotRules. Whole-transfer validation is separate from legacy direct-core equipment/container composition; no complete transfer general promotion.",
         "Native1020:179f\u201318da selection is now a shared leaf operation: early no-op has no selection tail, checked-insert failure restores source then still reaches tail, icon destinations do not activate a list, main fixed destination activatesFFFF, list destination initializesFFFF to0. Source owner/count zero setsFFFF; otherwise signed selected>=count decrements exactly once. Fixed-belt count is capacity, so selection may point to an empty slot. Immutable TransferTail captures actual source owner/count after restoration but BEFORE191c scheduler; public output is compared with independently replayed managed outcome before deriving its declared UI projection. A temporal reducer test does not establish arbitrary inventory-changing callback/window cross-products.",
         "2026-11-18 scoped EpisodeI Free Hand1038:0e2e recovery: missing map/root/count reports1dc before occupiedslot7 reports2e1; selects last dynamic floor child,1068:06d4 removes,0162 inserts into player7 with load checking. Refusal calls original append restoration and returns without name/menu/redraw; success1078:0808 names item,1088:1a2a/0196 frees only empty ground root/object, then redraw and1028:04c4 menu update. No scheduler/time/RNG. Shared FloorPickupActions naming and ItemStore operations; EpisodeII constrained implementation remains unchanged. Public free-hand endpoint and click/F control, finite whole-native varied-floor/empty/occupied/capacity comparisons, managed original-item flow and prepared HTTP save/fresh-process restore are component evidence, not campaign completion or parent generality promotion.",
-        "Public phase1 Get now compares original1038:04a4 action28 ->1038:0af6 across all111 existing pickup states and retained shop indices0/7/ffff (333 comparisons). Free-hand and whole-item drop preserve their existing helper contracts; drop is not whole1020:0ed0 UI/quantity proof. Phase2 merchant refusals remain atomic. No new captures or masks."
+        "Public phase1 Get now compares original1038:04a4 action28 ->1038:0af6 across all111 existing pickup states and retained shop indices0/7/ffff (333 comparisons). Free-hand and whole-item drop preserve their existing helper contracts; drop is not whole1020:0ed0 UI/quantity proof. Phase2 merchant refusals remain atomic. No new captures or masks.",
+        "2026-11-24 native counterexample to phase-only merchant activity: original1020:0685/0690 refuses double-click on a ground row whenever05ae !=ffff, without testing4eb6. Six whole original window-procedure comparisons cover phase1 carried/ground rows and indices0/7/ffff: carried opens in all three; ground opens only atffff. Public ground capabilities/refusal preserve this native restriction. Do not replace these container predicates with HasOpenMerchant. This does not recover native drag/quantity transfer callers."
       ]
     },
     {
