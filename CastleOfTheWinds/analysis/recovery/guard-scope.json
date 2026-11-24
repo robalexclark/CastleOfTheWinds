@@ -33,7 +33,8 @@
     "Runtime/NativeApplicationSaveReader.cs": "e1-inventory-window-save",
     "Runtime/NativeApplicationSavePrefix.cs": "e1-inventory-window-save",
     "Runtime/NativeInventoryWindows.cs": "e1-inventory-window-save",
-    "Game/InventoryStorage.cs": "e1-inventory-window-save"
+    "Game/InventoryStorage.cs": "e1-inventory-window-save",
+    "Game/FixedRecordItemFactoryRules.cs": "e1-item-factory-dispatch"
   },
   "ranges": {
     "Runtime/LevelWorld.cs": [
@@ -91,6 +92,7 @@
     "Runtime/NativeApplicationSaveReader.cs",
     "Runtime/NativeApplicationSavePrefix.cs",
     "Runtime/NativeInventoryWindows.cs",
-    "Game/InventoryStorage.cs"
+    "Game/InventoryStorage.cs",
+    "Game/FixedRecordItemFactoryRules.cs"
   ]
 }

@@ -8331,7 +8331,9 @@
         "evidence/ghidra/episode-1-item-factory/1070_12d4-FUN_1070_12d4.asm",
         "evidence/ghidra/episode-1-item-factory/1070_1da2-FUN_1070_1da2.asm",
         "evidence/ghidra/episode-1-item-factory/1070_0000-FUN_1070_0000.asm",
-        "evidence/ghidra/episode-1-item-factory/1070_2a26-FUN_1070_2a26.asm"
+        "evidence/ghidra/episode-1-item-factory/1070_2a26-FUN_1070_2a26.asm",
+        "Game/FixedRecordItemFactoryRules.cs",
+        "Game/Kind20ItemFactoryRules.cs"
       ],
       "owningTests": [
         "GeneratedItemFactorySelfTest",
@@ -8342,12 +8344,11 @@
         "WeaponFactorySelfTest",
         "ContainerFactorySelfTest",
         "ContainerContentSelfTest",
-        "analysis/test_recovery_gates.py"
+        "analysis/test_recovery_gates.py",
+        "analysis/test_turn_driver.py"
       ],
       "missingOperations": [
-        "1070:0e92 kind17 and1070:12d4 kind19 native constructors are absent from the managed generated-item dispatcher.",
         "1068:07c2 mode/operand dispatch beyond the current GeneratedItemFactory and callee restrictions for kinds other than5. Kind5 successful constructor branches at1070:0000 are recovered across mode bits and depths; native host allocation failures remain unresolved.",
-        "1070:1da2 full-word subtype branching before low-byte storage for kind20; the byte-only managed helper currently refuses source operands above255.",
         "1068:0000/00a8 allocation failure and downstream record-growth/insertion failure continuations beyond the current successful logical allocation model."
       ],
       "owner": "codex",
@@ -8355,7 +8356,8 @@
       "knownDivergences": [
         "This central dispatcher was absent from the previous ledger inventory. Native jump slots0870..0897 enumerate exactly twenty kinds; kind0 performs category selection first and is not an extra jump-table slot. No general completion is inferred from the existing4105 recorded cases.",
         "2026-11-24: recovered whole1070:0000 successful kind5 constructor and1070:2a26 selection branches. Removed the mode6/subtype10/depth8-only integration predicate; fixed modebit8 forced curse. Development native comparisons cover972 mode/subtype/depth operands plus36 varied-RNG inputs, strict records/allocator/messages/draw order. Native mode1 ignores explicit high-word subtypes after any required selection draw. No independent held-out or allocation-failure proof is inferred.",
-        "Statuses describe public factory integration, not proof of all valid standalone helper inputs or all host allocation outcomes. All native jump targets/far callees are checked against the SHA-bound original executable and its relocation chain."
+        "Statuses describe public factory integration, not proof of all valid standalone helper inputs or all host allocation outcomes. All native jump targets/far callees are checked against the SHA-bound original executable and its relocation chain.",
+        "2026-11-24:1070:0e92/12d4 kind17/19 successful record constructors are connected, with low-byte subtype storage and ignored mode/depth operands.1070:1da2 now accepts the full subtype word, selects parameter2 only for word1 (not0101/8001), then stores the low byte.300 development native comparisons across modes, depths and narrowing boundaries match full DS/records/allocator/messages/RNG. No general allocation-failure or independently held-out proof is inferred."
       ],
       "dispatchCases": [
         {
@@ -8522,10 +8524,10 @@
           "kind": 17,
           "target": "09fa",
           "nativeEntry": "1070:0e92",
-          "status": "stub",
-          "implementation": "unimplemented: GeneratedItemFactory refuses",
+          "status": "captured-only",
+          "implementation": "FixedRecordItemFactoryRules.Create",
           "missingOperations": [
-            "1070:0e92 kind17 construction is not connected to GeneratedItemFactory."
+            "1070:0e92 host allocation/lock failure continuation through1068:0000, plus independent held-out valid-input validation; successful operand semantics are recovered."
           ]
         },
         {
@@ -8542,10 +8544,10 @@
           "kind": 19,
           "target": "0a26",
           "nativeEntry": "1070:12d4",
-          "status": "stub",
-          "implementation": "unimplemented: GeneratedItemFactory refuses",
+          "status": "captured-only",
+          "implementation": "FixedRecordItemFactoryRules.Create",
           "missingOperations": [
-            "1070:12d4 kind19 construction is not connected to GeneratedItemFactory."
+            "1070:12d4 host allocation/lock failure continuation through1068:0000, plus independent held-out valid-input validation; successful operand semantics are recovered."
           ]
         },
         {
@@ -8555,14 +8557,13 @@
           "status": "captured-only",
           "implementation": "Kind20ItemFactoryRules.Create",
           "missingOperations": [
-            "1068:07c2 binding of 1070:1da2 kind20 across valid mode/operand combinations outside the current request-profile restrictions, plus native allocation-failure continuation.",
-            "1070:1da2 tests the full subtype word before storing its low byte; requests above255 still refuse rather than silently choosing the wrong page."
+            "1070:1da2 host allocation/lock failure continuation through1068:0000, plus independent held-out valid-input validation; successful operand semantics are recovered."
           ]
         }
       ],
-      "reviewScope": "Factory request admissions and native dispatch structure. This is not proof of all callee modes, heap failures or the complete Episode I semantic audit.",
+      "reviewScope": "Fourteen source-bound factory/selection/content files, original20 dispatch slots and current native constructor/refusal branches. Not all callee modes, heap failures or the complete Episode I semantic audit.",
       "sourceBindings": {
-        "Runtime/GeneratedItemFactory.cs": "d490f20ff8625d07444f11bf48927b19b8e74f6bf2f6fd5809f27d8e4517c77a",
+        "Runtime/GeneratedItemFactory.cs": "bb8bf768ced2903ca564250372d22bd3c32e7718d37c4369881d256e904a47fe",
         "Game/ChargedItemFactoryRules.cs": "4fbde05497bc006942e197b6f3009c6d464d5accad6f373152c4f7cb42a8abff",
         "Game/ConsumableItemFactoryRules.cs": "60df273f94ed2bb12118df2ea9b87b7aa57c60369482bcf81c38374358de859f",
         "Game/EffectItemFactoryRules.cs": "daafc69dbd1f5bbb1fee785e4369e0b8baace47d4cd3ec7230097e8b85429ed4",
@@ -8572,9 +8573,10 @@
         "Game/ItemFactorySelectionRules.cs": "f09cd325f1126ee07b26627225ec852d5089836e29535e80dd74289635003f8d",
         "Game/LevelSelectionRules.cs": "c51bda71756fbbd06ef9db6b2e0013efc4b1fe2f716dd4367fa3e6e8a0c46072",
         "Game/ContainerContentRules.cs": "05af04e826fff1b86769fbcf03f084ed20317fea01315671f00c03360fd1f154",
-        "Game/Kind20ItemFactoryRules.cs": "1a25461eaa052148f74abc18dfd3479c89c77787849f78684813c7e164eae56a",
+        "Game/Kind20ItemFactoryRules.cs": "cff668d13b7b858a2683114db8b102f0c1ff761add0103cc0b08e9ca9fb36a41",
         "Game/CurrencyFactoryRules.cs": "92096f89481a33816da59d1cf61e372b183a47a0debd9464f854759bb5930ba6",
-        "Game/ItemEnchantmentRules.cs": "95cd59b0f3073385cb15c49d9a13372a5b743aa6fc2293a658ec1852533f4f16"
+        "Game/ItemEnchantmentRules.cs": "95cd59b0f3073385cb15c49d9a13372a5b743aa6fc2293a658ec1852533f4f16",
+        "Game/FixedRecordItemFactoryRules.cs": "682a180d0a5547d51294481671c1637b91eccdf297cf2e4855b19e6758868557"
       }
     }
   ]

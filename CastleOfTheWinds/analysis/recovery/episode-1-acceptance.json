@@ -1665,6 +1665,24 @@
           "Independent held-out proof",
           "Zero global admissions"
         ]
+      },
+      {
+        "id": "fixed-factory-constructor-closure",
+        "sourceAtDiscovery": "d7ac0695",
+        "ledgerId": "e1-item-factory-dispatch",
+        "scope": "Successful original1068:07c2 cases17/19/20, constructors1070:0e92/12d4/1da2 and effect append1068:0b7c.",
+        "outcome": "connected-two-missing-constructors-and-recovered-full-word-operand",
+        "findings": [
+          "Kinds17/19 ignore mode/depth and narrow subtype at byte storage; original record flags/value writes recovered.",
+          "Kind20 ignores mode/depth; effect parameter compares full16-bit subtype against1 before byte storage.0101 and8001 are not word1.",
+          "300 varied native inputs match complete records, logical allocator order, messages and ordered RNG. No new capture or reservation."
+        ],
+        "doesNotEstablish": [
+          "Native allocation failure continuation",
+          "Independent held-out proof",
+          "General factory dispatcher status",
+          "New campaign or browser completion"
+        ]
       }
     ],
     "currentReviewNote": "Historical findings above retain their discovery source. Current scoped closures are recorded in episode-1-item-admissions.json and currentScopeReviews. Whole-production confirmedAdmissionCount remains null and zeroAdmissionsEstablished remains false."

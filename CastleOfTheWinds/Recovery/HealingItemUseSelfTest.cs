@@ -27,7 +27,7 @@ public static class HealingItemUseSelfTest
             byte[] nativeItem = Convert.FromHexString(trace.GetProperty("itemHex").GetString()!);
             bool hrungnirAmulet = kind == 5 && subtype == 10;
             byte[] item = hrungnirAmulet ? EffectItemFactoryRules.Create(new(6, 10, 5, 8), definitions, ref random) :
-                kind == 20 ? Kind20ItemFactoryRules.Create((byte)subtype) : ConsumableItemFactoryRules.Create(new(64, subtype, kind, 0), definitions, spells, ref random);
+                kind == 20 ? Kind20ItemFactoryRules.Create(subtype) : ConsumableItemFactoryRules.Create(new(64, subtype, kind, 0), definitions, spells, ref random);
             if (trace.TryGetProperty("itemValueOverride", out JsonElement itemValueOverride) && itemValueOverride.ValueKind == JsonValueKind.Number)
                 BinaryPrimitives.WriteUInt32LittleEndian(item.AsSpan(2), itemValueOverride.GetUInt32());
             if (trace.TryGetProperty("knowledgeByte", out JsonElement knowledgeByte) && knowledgeByte.ValueKind == JsonValueKind.Number) item[9] = knowledgeByte.GetByte();

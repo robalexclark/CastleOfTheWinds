@@ -136,6 +136,27 @@ class TurnDriverTest(unittest.TestCase):
         self.assertNotIn('error', response)
         return response
 
+    def test_fixed_record_factory_kinds17_and19_match_native(self):
+        # Constructors ignore mode/depth and narrow the subtype only at storage.
+        for kind in (17,19):
+            for mode in (0,1,6,64,0xffff):
+                for depth in (0,7,0xffff):
+                    for subtype in (0,1,255,256,257,0xffff):
+                        with self.subTest(kind=kind,mode=mode,depth=depth,subtype=subtype):
+                            self.compare(dict(operation='item-factory',state=self.traces[0]['before'],
+                                              input=dict(kind=kind,subtype=subtype,mode=mode,depth=depth)))
+
+    def test_kind20_factory_preserves_word_branch_before_byte_storage(self):
+        for mode in (0,1,6,64,0xffff):
+            for depth in (0,7,0xffff):
+                for subtype in (0,1,2,255,256,257,0x8001,0xffff):
+                    with self.subTest(mode=mode,depth=depth,subtype=subtype):
+                        native,_=self.compare(dict(operation='item-factory',state=self.traces[0]['before'],
+                                                   input=dict(kind=20,subtype=subtype,mode=mode,depth=depth)))
+                        record=bytes.fromhex(native['state']['records'][str(native['result'])])
+                        self.assertEqual(record[1],subtype&255)
+                        self.assertEqual(struct.unpack_from('<H',record,16)[0],2 if subtype==1 else 5)
+
     def test_amulet_factory_mode_bits_and_depth_match_native(self):
         # Development operand matrix, not a replacement reservation or a capture.
         modes=tuple(range(16))+(0x40,0x48,0x80,0xa2,0x100,0xffff)
