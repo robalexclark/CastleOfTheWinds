@@ -353,6 +353,11 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         self.assertIs(progression('/api/games/same',state),state)
         self.assertEqual(checks,[state])
 
+    def test_resumed7_refuses_unrelated_story_before_recovery(self):
+        state={'area':7,'story':{'id':2},'deathReason':None}
+        continuation=actual('continue_public_campaign_from_floor')
+        self.assertIsNone(continuation('/api/games/same',state))
+
     def test_resumed20_never_calls_boss_flow_below_depth_target(self):
         state={'area':20,'level':2,'deathReason':None}
         calls=[]

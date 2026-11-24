@@ -2588,6 +2588,7 @@ def continue_public_campaign_from_floor(prefix,state):
         state=request(prefix+'/story/close',{})
         if state['area']!=7 or state['story'] is not None:return None
     if state['area']==7:
+        if state.get('story') is not None:return None
         state=rest_in_town(prefix,state)
         state=use_town_poison_service(prefix,state)
         state=shop_for_campaign_recovery(prefix,state)

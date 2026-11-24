@@ -7663,7 +7663,8 @@
         "SpecialRoomSelfTest",
         "SpecialRoomPlacementSelfTest",
         "SpecialRoomApplicationSelfTest",
-        "DungeonTerrainSelfTest"
+        "DungeonTerrainSelfTest",
+        "analysis/test_town_recovery_integration.py"
       ],
       "missingOperations": [
         "1050:0494 DS0486 procedural regeneration must discard memory/disk caches and construct; saved-clock stack locals are uninitialized on this branch, so caller/provenance evidence is still required before implementing its0714 continuation.",
