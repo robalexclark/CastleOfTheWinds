@@ -8333,7 +8333,8 @@
         "evidence/ghidra/episode-1-item-factory/1070_0000-FUN_1070_0000.asm",
         "evidence/ghidra/episode-1-item-factory/1070_2a26-FUN_1070_2a26.asm",
         "Game/FixedRecordItemFactoryRules.cs",
-        "Game/Kind20ItemFactoryRules.cs"
+        "Game/Kind20ItemFactoryRules.cs",
+        "evidence/ghidra/episode-1-item-factory/1070_1e1e-FUN_1070_1e1e.asm"
       ],
       "owningTests": [
         "GeneratedItemFactorySelfTest",
@@ -8345,10 +8346,11 @@
         "ContainerFactorySelfTest",
         "ContainerContentSelfTest",
         "analysis/test_recovery_gates.py",
-        "analysis/test_turn_driver.py"
+        "analysis/test_turn_driver.py",
+        "ChargedItemUseSelfTest"
       ],
       "missingOperations": [
-        "1068:07c2 mode/operand dispatch beyond the current GeneratedItemFactory and callee restrictions for kinds other than5. Kind5 successful constructor branches at1070:0000 are recovered across mode bits and depths; native host allocation failures remain unresolved.",
+        "1068:07c2 mode/operand dispatch beyond the current GeneratedItemFactory and callee restrictions for kinds other than4/5/17/19/20. Kind4 successful branches at1070:1e1e and kind5 at1070:0000 are recovered across mode bits and depths; native host allocation failures remain unresolved.",
         "1068:0000/00a8 allocation failure and downstream record-growth/insertion failure continuations beyond the current successful logical allocation model."
       ],
       "owner": "codex",
@@ -8357,7 +8359,8 @@
         "This central dispatcher was absent from the previous ledger inventory. Native jump slots0870..0897 enumerate exactly twenty kinds; kind0 performs category selection first and is not an extra jump-table slot. No general completion is inferred from the existing4105 recorded cases.",
         "2026-11-24: recovered whole1070:0000 successful kind5 constructor and1070:2a26 selection branches. Removed the mode6/subtype10/depth8-only integration predicate; fixed modebit8 forced curse. Development native comparisons cover972 mode/subtype/depth operands plus36 varied-RNG inputs, strict records/allocator/messages/draw order. Native mode1 ignores explicit high-word subtypes after any required selection draw. No independent held-out or allocation-failure proof is inferred.",
         "Statuses describe public factory integration, not proof of all valid standalone helper inputs or all host allocation outcomes. All native jump targets/far callees are checked against the SHA-bound original executable and its relocation chain.",
-        "2026-11-24:1070:0e92/12d4 kind17/19 successful record constructors are connected, with low-byte subtype storage and ignored mode/depth operands.1070:1da2 now accepts the full subtype word, selects parameter2 only for word1 (not0101/8001), then stores the low byte.300 development native comparisons across modes, depths and narrowing boundaries match full DS/records/allocator/messages/RNG. No general allocation-failure or independently held-out proof is inferred."
+        "2026-11-24:1070:0e92/12d4 kind17/19 successful record constructors are connected, with low-byte subtype storage and ignored mode/depth operands.1070:1da2 now accepts the full subtype word, selects parameter2 only for word1 (not0101/8001), then stores the low byte.300 development native comparisons across modes, depths and narrowing boundaries match full DS/records/allocator/messages/RNG. No general allocation-failure or independently held-out proof is inferred.",
+        "2026-11-24: recover whole1070:1e1e successful kind4 mode branch: initial subtype selection precedes modebit1 plain reset; otherwise bit8 forces subtype3 and overrides bits2/4; otherwise bits2/4 retry subtype3. Full-word operands overwritten by native bits1/8 are accepted before table indexing.751 mode/subtype/depth combinations cover all32 meaningful mode-bit patterns and72 varied-RNG comparisons cover selection retry and charges, with strict original state/heap/allocator/messages/draw sequence. Kind3 remains mode-limited; its distinct1070:212e rejection/liveness branches are not generalized."
       ],
       "dispatchCases": [
         {
@@ -8397,7 +8400,7 @@
           "status": "captured-only",
           "implementation": "ChargedItemFactoryRules.Create",
           "missingOperations": [
-            "1068:07c2 binding of 1070:1e1e kind4 across valid mode/operand combinations outside the current request-profile restrictions, plus native allocation-failure continuation."
+            "1070:1e1e and1068:0000/0b7c allocation or record-growth failure continuations, plus independent held-out valid-input validation. Successful selection/forced subtype/plain precedence is recovered without mode-value whitelists."
           ]
         },
         {
@@ -8563,8 +8566,8 @@
       ],
       "reviewScope": "Fourteen source-bound factory/selection/content files, original20 dispatch slots and current native constructor/refusal branches. Not all callee modes, heap failures or the complete Episode I semantic audit.",
       "sourceBindings": {
-        "Runtime/GeneratedItemFactory.cs": "bb8bf768ced2903ca564250372d22bd3c32e7718d37c4369881d256e904a47fe",
-        "Game/ChargedItemFactoryRules.cs": "4fbde05497bc006942e197b6f3009c6d464d5accad6f373152c4f7cb42a8abff",
+        "Runtime/GeneratedItemFactory.cs": "5b854cd80e17acc93c78d68bb82a5ac6a98ae710d5c21a2ec8d4ce07f05b81fd",
+        "Game/ChargedItemFactoryRules.cs": "5d30b81ea2e7c40f97a1bac1a16c8489c7b79084e1819281dad68e5861948531",
         "Game/ConsumableItemFactoryRules.cs": "60df273f94ed2bb12118df2ea9b87b7aa57c60369482bcf81c38374358de859f",
         "Game/EffectItemFactoryRules.cs": "daafc69dbd1f5bbb1fee785e4369e0b8baace47d4cd3ec7230097e8b85429ed4",
         "Game/ContainerFactoryRules.cs": "f69cc4430aa869199ceb731ff47f1a2a0237929d0ab7eabbd09dc04589fbf5b5",

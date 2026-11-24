@@ -136,6 +136,29 @@ class TurnDriverTest(unittest.TestCase):
         self.assertNotIn('error', response)
         return response
 
+    def test_staff_factory_mode_precedence_matches_native(self):
+        for mode in tuple(range(16))+tuple(range(0x40,0x50))+(0xa2,0x100,0xffff):
+            for depth in (0,8,0xffff):
+                for subtype in range(7):
+                    with self.subTest(mode=mode,depth=depth,subtype=subtype):
+                        self.compare(dict(operation='item-factory',state=self.traces[0]['before'],
+                                          input=dict(kind=4,subtype=subtype,mode=mode,depth=depth)))
+        for mode in (1,8,9,0xffff):
+            for subtype in (7,255,256,0xffff):
+                with self.subTest(mode=mode,ignoredSubtype=subtype):
+                    self.compare(dict(operation='item-factory',state=self.traces[0]['before'],
+                                      input=dict(kind=4,subtype=subtype,mode=mode,depth=8)))
+
+    def test_staff_factory_selection_and_charges_match_varied_rng(self):
+        for seed in (0,1,2,3,7,31,255,256,65535,0x12345678,0x7fffffff,0xffffffff):
+            for mode in (0,4,8):
+                for subtype in (0,3):
+                    with self.subTest(seed=seed,mode=mode,subtype=subtype):
+                        state=json.loads(json.dumps(self.traces[0]['before']));data=bytearray.fromhex(state['data'])
+                        struct.pack_into('<I',data,0x4eb2,seed);state['data']=data.hex()
+                        self.compare(dict(operation='item-factory',state=state,
+                                          input=dict(kind=4,subtype=subtype,mode=mode,depth=16)))
+
     def test_fixed_record_factory_kinds17_and19_match_native(self):
         # Constructors ignore mode/depth and narrow the subtype only at storage.
         for kind in (17,19):

@@ -1683,6 +1683,24 @@
           "General factory dispatcher status",
           "New campaign or browser completion"
         ]
+      },
+      {
+        "id": "staff-factory-mode-admission-closure",
+        "sourceAtDiscovery": "920a90e1",
+        "ledgerId": "e1-item-factory-dispatch",
+        "scope": "Successful original1070:1e1e constructor,1070:2a26 selection and1068:0b7c appends, bound through1068:07c2 to production factory.",
+        "outcome": "recovered-semantic-mode-branches-instead-of-mode-value-admission",
+        "findings": [
+          "Initial random selection remains before plain/forced-subtype normalization. Bit1 wins; otherwise bit8 forces3 and wins over bits2/4; otherwise2/4 retry3.",
+          "751 mode/subtype/depth comparisons cover all32 meaningful mode-bit patterns and ignored high-word subtype inputs;72 additional varied-RNG inputs compare retry and charge generation.",
+          "Kind3 keeps its separate owned restriction; contradictory/nonterminating rejection-loop combinations there are not admitted."
+        ],
+        "doesNotEstablish": [
+          "General factory dispatcher status",
+          "Native allocation failure continuation",
+          "Independent held-out proof",
+          "New campaign or browser completion"
+        ]
       }
     ],
     "currentReviewNote": "Historical findings above retain their discovery source. Current scoped closures are recorded in episode-1-item-admissions.json and currentScopeReviews. Whole-production confirmedAdmissionCount remains null and zeroAdmissionsEstablished remains false."
