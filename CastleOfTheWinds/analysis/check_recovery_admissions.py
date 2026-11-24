@@ -14,6 +14,7 @@ PATTERN = re.compile(r'[a-fA-F0-9]{64}|SHA256|[Ff]ingerprint|[Cc]aptured|[Ff]ixt
                      r'GetManifestResourceStream|RecoveryEvidenceAccess\s*\.\s*Open\s*\(|evidence[/\\]|'
                      r'\b(?:seed|randomState|moveCount|moveNumber)\s*(?:==|!=|<=|>=|<|>)')
 GUARD = re.compile(r'\bthrow\s+new\s+NotSupportedException\b')
+FORMAT_GUARD = re.compile(r'\bthrow\s+new\s+\w+Exception\b|\bArgumentNullException\s*\.\s*ThrowIfNull\b')
 NEAR_WRAP_GUARD = re.compile(r'throw\s+new\s+ArgumentOutOfRangeException\(nameof\(elapsed\),\s*"Unsupported native near-wrap stepping state\."\)')
 
 
@@ -46,14 +47,16 @@ def check_admissions(actual, allowed):
         require(not extra, f'New production admission/evidence candidates in {path}: {list(extra)}')
 
 
-def guards(text):
+def guards(text, pattern=GUARD):
     # A newline between C# tokens must not hide a new refusal from the ratchet.
-    for match in GUARD.finditer(text):
+    for match in pattern.finditer(text):
         start = text.rfind('\n', 0, match.start()) + 1
         end = text.find('\n', match.end())
         line = text[start:end if end != -1 else len(text)].strip()
         if not line.startswith('//'):
-            yield GUARD.sub('throw new NotSupportedException', line)
+            yield re.sub(r'\bthrow\s+new\s+(\w+)\b', lambda match: 'throw new ' + match[1], line)
+    if pattern is not GUARD:
+        return
     for match in NEAR_WRAP_GUARD.finditer(text):
         start = text.rfind('\n', 0, match.start()) + 1
         end = text.find('\n', match.end())
@@ -62,8 +65,8 @@ def guards(text):
             yield line
 
 
-def check_guards(text, entries):
-    for line in guards(text):
+def check_guards(text, entries, pattern=GUARD):
+    for line in guards(text, pattern):
         match = re.search(r'// recovery-guard: (e[12]-[a-z0-9-]+(?:, e[12]-[a-z0-9-]+)*)\s*$', line)
         referenced = match[1].split(', ') if match else []
         error = 'Guard needs an owned missing operation or exact native restriction: ' + line.strip()
@@ -190,6 +193,9 @@ def main():
     for path, entry in scope['files'].items():
         require(entry in ids, f'Unknown scope entry: {entry}')
         check_guards((ROOT / path).read_text(), entries)
+    for path in scope.get('formatValidationFiles', []):
+        require(path in scope['files'], f'Format guard file is outside owned scope: {path}')
+        check_guards((ROOT / path).read_text(), entries, FORMAT_GUARD)
     for path, ranges in scope.get('ranges', {}).items():
         check_scoped_ranges((ROOT / path).read_text(), ranges, entries)
     print('PASS admission ratchet, new refusal guards and scoped references (full audit pending)')

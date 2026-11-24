@@ -29,7 +29,11 @@
     "Game/EffectItemFactoryRules.cs": "e1-item-factory-dispatch",
     "Game/ContainerFactoryRules.cs": "e1-item-factory-dispatch",
     "Game/PlainItemFactoryRules.cs": "e1-item-factory-dispatch",
-    "Game/WeaponFactoryRules.cs": "e1-item-factory-dispatch"
+    "Game/WeaponFactoryRules.cs": "e1-item-factory-dispatch",
+    "Runtime/NativeApplicationSaveReader.cs": "e1-inventory-window-save",
+    "Runtime/NativeApplicationSavePrefix.cs": "e1-inventory-window-save",
+    "Runtime/NativeInventoryWindows.cs": "e1-inventory-window-save",
+    "Game/InventoryStorage.cs": "e1-inventory-window-save"
   },
   "ranges": {
     "Runtime/LevelWorld.cs": [
@@ -82,5 +86,11 @@
         "end": "    internal bool CanEnterPlayerRoute("
       }
     ]
-  }
+  },
+  "formatValidationFiles": [
+    "Runtime/NativeApplicationSaveReader.cs",
+    "Runtime/NativeApplicationSavePrefix.cs",
+    "Runtime/NativeInventoryWindows.cs",
+    "Game/InventoryStorage.cs"
+  ]
 }

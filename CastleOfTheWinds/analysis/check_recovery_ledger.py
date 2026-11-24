@@ -16,16 +16,21 @@ def require(condition, message):
         raise ValueError(message)
 
 
-def validate_factory_dispatch(entry, native_cases):
-    bindings = entry.get('sourceBindings', {})
-    require(isinstance(bindings, dict) and 'Runtime/GeneratedItemFactory.cs' in bindings,
-            'Factory audit needs a source-bound production scope')
+def validate_source_bindings(bindings):
+    require(isinstance(bindings, dict) and bindings, 'Review needs a nonempty source binding')
     for name, expected in bindings.items():
         path = (ROOT / name).resolve()
         require(name.startswith(('Game/', 'Runtime/')) and
                 any(path.is_relative_to(ROOT / folder) for folder in ('Game', 'Runtime')) and path.suffix == '.cs' and
                 path.is_file() and hashlib.sha256(path.read_bytes()).hexdigest() == expected,
-                'Stale item factory source review: ' + name)
+                'Stale production source review: ' + name)
+
+
+def validate_factory_dispatch(entry, native_cases):
+    bindings = entry.get('sourceBindings', {})
+    require(isinstance(bindings, dict) and 'Runtime/GeneratedItemFactory.cs' in bindings,
+            'Factory audit needs a source-bound production scope')
+    validate_source_bindings(bindings)
     cases = entry.get('dispatchCases', [])
     require(len(native_cases) == 20 and len(cases) == 20 and
             [case.get('kind') for case in cases] == list(range(1, 21)) and
@@ -866,6 +871,12 @@ def validate(document):
         if entry['id'] == 'e1-item-factory-dispatch':
             from audit_effect_dispatch import SOURCE, factory_inventory
             validate_factory_dispatch(entry, factory_inventory(SOURCE.read_bytes()))
+        elif entry['id'] == 'e1-inventory-window-save':
+            bindings = entry.get('sourceBindings', {})
+            require(set(bindings) == {'Runtime/NativeApplicationSaveReader.cs', 'Runtime/NativeApplicationSavePrefix.cs',
+                                      'Runtime/NativeInventoryWindows.cs', 'Game/InventoryStorage.cs'},
+                    'Save format review requires all four codec files')
+            validate_source_bindings(bindings)
     if document['episode'] == 1 and any(entry['id'].startswith('e1-effect-') for entry in document['entries']):
         dispatch = json.loads((ROOT / 'analysis/recovery/episode-1-effect-dispatch.json').read_text())
         cases = dispatch['cases']

@@ -11,17 +11,17 @@ internal static class NativeApplicationSavePrefix
     internal static byte[] Encode(ReadOnlySpan<byte> data, Func<ushort, byte[]> record, IReadOnlyDictionary<byte, byte[]> cachePayloads,
         NativeInventoryWindows? windows = null)
     {
-        if (data.Length != 65536) throw new ArgumentException("Expected original data segment.", nameof(data));
-        ArgumentNullException.ThrowIfNull(record);
-        ArgumentNullException.ThrowIfNull(cachePayloads);
+        if (data.Length != 65536) throw new ArgumentException("Expected original data segment.", nameof(data)); // recovery-guard: e1-inventory-window-save
+        ArgumentNullException.ThrowIfNull(record); // recovery-guard: e1-inventory-window-save
+        ArgumentNullException.ThrowIfNull(cachePayloads); // recovery-guard: e1-inventory-window-save
         for (int level = 0; level < 22; level++)
         {
             bool cached = Word(data, 0x3d8c + level * 36) != 0 || Word(data, 0x3d8e + level * 36) != 0;
             if (cached != cachePayloads.ContainsKey((byte)level))
-                throw new NotSupportedException("Application-save level-cache descriptors and payloads do not match.");
+                throw new NotSupportedException("Application-save level-cache descriptors and payloads do not match."); // recovery-guard: e1-inventory-window-save
         }
         if (cachePayloads.Keys.Any(level => level >= 22))
-            throw new NotSupportedException("Application-save cache slots beyond level21 are not supported.");
+            throw new NotSupportedException("Application-save cache slots beyond level21 are not supported."); // recovery-guard: e1-inventory-window-save
         using var output = new MemoryStream();
         output.Write(new byte[128]);
         output.Write(data.Slice(0x4ce8, 128)); output.Write(data.Slice(0x40ae, 80));
@@ -29,7 +29,7 @@ internal static class NativeApplicationSavePrefix
         output.Write(data.Slice(0x4d70, 24)); output.Write(data.Slice(0x063a, 480));
         output.Write(data.Slice(0x081c, 20)); output.Write(data.Slice(0x418e, 80));
         ushort inventory = Word(data, 0x4dea);
-        if (inventory == 0) throw new InvalidDataException("Application save has no player inventory.");
+        if (inventory == 0) throw new InvalidDataException("Application save has no player inventory."); // recovery-guard: e1-inventory-window-save
         output.Write(InventoryStorage.Encode(inventory, record));
         output.Write(data.Slice(0x4100, 3)); output.Write(data.Slice(0x3d7c, 5));
         output.Write(data.Slice(0x3d81, 1)); output.Write(data.Slice(0x3d6c, 6));
@@ -50,10 +50,10 @@ internal static class NativeApplicationSavePrefix
         if (expiryHandle != 0)
         {
             byte[] expiry = record(expiryHandle);
-            if (expiry.Length < 4) throw new InvalidDataException("Application-save player expiry-list header is truncated.");
+            if (expiry.Length < 4) throw new InvalidDataException("Application-save player expiry-list header is truncated."); // recovery-guard: e1-inventory-window-save
             int count = Word(expiry, 0), capacity = Word(expiry, 2);
             if (count > capacity || expiry.Length != Math.Max(14, 4 + capacity * 10))
-                throw new InvalidDataException("Application-save player expiry-list count or capacity is invalid.");
+                throw new InvalidDataException("Application-save player expiry-list count or capacity is invalid."); // recovery-guard: e1-inventory-window-save
             int length = checked(Math.Max(1, count) * 10 + 4);
             output.Write(expiry.AsSpan(0, length));
         }
@@ -74,8 +74,8 @@ internal static class NativeApplicationSavePrefix
             {
                 byte[] raw = record(name);
                 int length = Array.IndexOf(raw, (byte)0);
-                if (length < 0) throw new InvalidDataException("Application-save merchant name is not null-terminated.");
-                if (length > byte.MaxValue) throw new NotSupportedException("Application-save merchant name exceeds the native one-byte length.");
+                if (length < 0) throw new InvalidDataException("Application-save merchant name is not null-terminated."); // recovery-guard: e1-inventory-window-save
+                if (length > byte.MaxValue) throw new NotSupportedException("Application-save merchant name exceeds the native one-byte length."); // recovery-guard: e1-inventory-window-save
                 output.WriteByte((byte)length);
                 output.Write(raw.AsSpan(0, length));
             }
@@ -84,7 +84,7 @@ internal static class NativeApplicationSavePrefix
         }
         ushort shopsEnd = checked((ushort)output.Position);
         if (windows is null && Word(data, 0x4cbc) != 0)
-            throw new InvalidDataException("Application-save window lists require their logical owner and geometry bindings.");
+            throw new InvalidDataException("Application-save window lists require their logical owner and geometry bindings."); // recovery-guard: e1-inventory-window-save
         windows ??= new(Word(data, 0x4128), Word(data, 0x412a), []);
         output.Write(NativeInventoryWindowStorage.Encode(windows, inventory, record));
         ushort cacheTableOffset = checked((ushort)output.Position);
@@ -98,12 +98,12 @@ internal static class NativeApplicationSavePrefix
             ushort handle = Word(data, pointerOffset);
             if (handle == 0) continue;
             byte[] effects = record(handle);
-            ArgumentNullException.ThrowIfNull(effects);
-            if (effects.Length < 4) throw new InvalidDataException("Application-save timed effect-list header is truncated.");
+            ArgumentNullException.ThrowIfNull(effects); // recovery-guard: e1-inventory-window-save
+            if (effects.Length < 4) throw new InvalidDataException("Application-save timed effect-list header is truncated."); // recovery-guard: e1-inventory-window-save
             int count = Word(effects, 0);
-            if (count > Word(effects, 2)) throw new InvalidDataException("Application-save timed effect count exceeds its capacity.");
+            if (count > Word(effects, 2)) throw new InvalidDataException("Application-save timed effect count exceeds its capacity."); // recovery-guard: e1-inventory-window-save
             int length = checked(Math.Max(1, count) * 10 + 4);
-            if (effects.Length < length) throw new InvalidDataException("Application-save timed effect-list entries are truncated.");
+            if (effects.Length < length) throw new InvalidDataException("Application-save timed effect-list entries are truncated."); // recovery-guard: e1-inventory-window-save
             effectBlock.Write(effects.AsSpan(0, length));
         }
         byte[] serializedEffects = effectBlock.ToArray();
@@ -118,7 +118,7 @@ internal static class NativeApplicationSavePrefix
         for (byte level = 0; level < 22; level++)
         {
             if (!cachePayloads.TryGetValue(level, out byte[]? payload)) continue;
-            ArgumentNullException.ThrowIfNull(payload);
+            ArgumentNullException.ThrowIfNull(payload); // recovery-guard: e1-inventory-window-save
             cacheOffsets[level] = checked((uint)output.Position);
             output.Write(payload);
         }

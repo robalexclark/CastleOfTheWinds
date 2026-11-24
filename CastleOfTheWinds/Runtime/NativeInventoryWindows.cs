@@ -15,9 +15,9 @@ internal static class NativeInventoryWindowStorage
     // ancestor slots at most, followed by FFFF. Unused native stack bytes are not state.
     internal static byte[] Encode(NativeInventoryWindows windows, ushort player, Func<ushort, byte[]> record)
     {
-        ArgumentNullException.ThrowIfNull(windows);
-        ArgumentNullException.ThrowIfNull(record);
-        if (windows.Views.Count > 8) throw new InvalidDataException("Native inventory window count exceeds eight.");
+        ArgumentNullException.ThrowIfNull(windows); // recovery-guard: e1-inventory-window-save
+        ArgumentNullException.ThrowIfNull(record); // recovery-guard: e1-inventory-window-save
+        if (windows.Views.Count > 8) throw new InvalidDataException("Native inventory window count exceeds eight."); // recovery-guard: e1-inventory-window-save
         var bytes = new byte[ByteLength];
         Put(bytes, 0, checked((ushort)windows.Views.Count)); Put(bytes, 2, windows.Width); Put(bytes, 4, windows.Height);
         for (int index = 0; index < windows.Views.Count; index++)
@@ -41,9 +41,9 @@ internal static class NativeInventoryWindowStorage
     internal static NativeInventoryWindows Decode(ReadOnlySpan<byte> bytes, ushort player, Func<ushort, byte[]> record,
         ushort? hostWidth = null, ushort? hostHeight = null)
     {
-        if (bytes.Length != ByteLength) throw new InvalidDataException("Native inventory window block must contain 198 bytes.");
+        if (bytes.Length != ByteLength) throw new InvalidDataException("Native inventory window block must contain 198 bytes."); // recovery-guard: e1-inventory-window-save
         int count = Word(bytes, 0);
-        if (count > 8) throw new InvalidDataException("Native inventory window count exceeds eight.");
+        if (count > 8) throw new InvalidDataException("Native inventory window count exceeds eight."); // recovery-guard: e1-inventory-window-save
         ushort width = hostWidth ?? Word(bytes, 2), height = hostHeight ?? Word(bytes, 4);
         var views = new List<NativeInventoryWindow>();
         if (width != Word(bytes, 2) || height != Word(bytes, 4))
@@ -58,13 +58,13 @@ internal static class NativeInventoryWindowStorage
         {
             int row = 6 + index * 24, length = 0;
             while (length < 8 && Word(bytes, row + 8 + length * 2) != ushort.MaxValue) length++;
-            if (length == 8) throw new InvalidDataException("Native inventory window path has no terminator.");
+            if (length == 8) throw new InvalidDataException("Native inventory window path has no terminator."); // recovery-guard: e1-inventory-window-save
             ushort owner = player;
             for (int component = 0; component < length; component++)
             {
                 byte[] parent = Container(owner, record);
                 ushort slot = Word(bytes, row + 8 + component * 2);
-                if (slot >= Word(parent, 36)) throw new InvalidDataException("Native inventory window path exceeds its container slots.");
+                if (slot >= Word(parent, 36)) throw new InvalidDataException("Native inventory window path exceeds its container slots."); // recovery-guard: e1-inventory-window-save
                 owner = Word(parent, 43 + slot * 5);
                 _ = Container(owner, record);
             }
@@ -80,14 +80,14 @@ internal static class NativeInventoryWindowStorage
         var path = new List<ushort>(); var visited = new HashSet<ushort>();
         while (owner != player)
         {
-            if (path.Count == 7 || !visited.Add(owner)) throw new InvalidDataException("Native inventory window ancestry is cyclic or exceeds seven slots.");
+            if (path.Count == 7 || !visited.Add(owner)) throw new InvalidDataException("Native inventory window ancestry is cyclic or exceeds seven slots."); // recovery-guard: e1-inventory-window-save
             byte[] child = Container(owner, record);
             ushort parentHandle = Word(child, 10);
             byte[] parent = Container(parentHandle, record);
             int count = Word(parent, 36), found = -1;
             for (int slot = 0; slot < count; slot++)
                 if (Word(parent, 43 + slot * 5) == owner) { found = slot; break; }
-            if (found < 0) throw new InvalidDataException("Native inventory window owner is absent from its parent.");
+            if (found < 0) throw new InvalidDataException("Native inventory window owner is absent from its parent."); // recovery-guard: e1-inventory-window-save
             path.Add(checked((ushort)found)); owner = parentHandle;
         }
         path.Reverse(); return path.ToArray();
@@ -95,15 +95,15 @@ internal static class NativeInventoryWindowStorage
 
     static byte[] Container(ushort handle, Func<ushort, byte[]> record)
     {
-        if (handle == 0) throw new InvalidDataException("Native inventory window has a null container owner.");
+        if (handle == 0) throw new InvalidDataException("Native inventory window has a null container owner."); // recovery-guard: e1-inventory-window-save
         byte[] raw = record(handle);
         if (raw.Length < 40 || (raw[9] & 128) == 0 || raw.Length < 40 + Word(raw, 36) * 5)
-            throw new InvalidDataException("Native inventory window owner is not a complete container.");
+            throw new InvalidDataException("Native inventory window owner is not a complete container."); // recovery-guard: e1-inventory-window-save
         return raw;
     }
     static ushort Word(ReadOnlySpan<byte> data, int offset)
     {
-        if (offset < 0 || data.Length - offset < 2) throw new InvalidDataException("Truncated native inventory window field.");
+        if (offset < 0 || data.Length - offset < 2) throw new InvalidDataException("Truncated native inventory window field."); // recovery-guard: e1-inventory-window-save
         return BinaryPrimitives.ReadUInt16LittleEndian(data[offset..]);
     }
     static void Put(Span<byte> data, int offset, ushort value) => BinaryPrimitives.WriteUInt16LittleEndian(data[offset..], value);

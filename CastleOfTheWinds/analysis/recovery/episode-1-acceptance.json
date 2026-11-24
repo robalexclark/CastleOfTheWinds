@@ -1626,6 +1626,27 @@
           "General factory behavior",
           "New campaign or browser completion"
         ]
+      },
+      {
+        "id": "native-application-save-format-review",
+        "sourceAtDiscovery": "586d2ef6f468b967243040f4ea4e6d2cbf5254e6",
+        "ledgerId": "e1-inventory-window-save",
+        "sourceBinding": "episode-1-ledger.json e1-inventory-window-save.sourceBindings",
+        "scope": "Four codec files: NativeApplicationSaveReader, NativeApplicationSavePrefix, NativeInventoryWindows, InventoryStorage. Explicit format guards and native layout/ownership operations only.",
+        "outcome": "partial-implementation-with-owned-format-restrictions",
+        "findings": [
+          "Phase1-only restoration is a port continuation limit, not a native file-format rule.",
+          "Dual memory/disk descriptors, logical handle exhaustion, depth255/node32767 inventory bounds lack general native behavior proof; refusals retained.",
+          "Native window layout limits and byte-length names are distinct from port safety/continuation bounds.",
+          "COTWCS01 is a managed continuation format marker in the native-skipped block, not a fixture/world admission."
+        ],
+        "enforcement": "All explicit codec exception/null-callback guards cite the partial save operation. Current source hashes invalidate stale reviews. Default whole-production NotSupported guard ratchet remains unchanged.",
+        "doesNotEstablish": [
+          "Whole Episode I semantic audit",
+          "Zero global admissions",
+          "General native save/load",
+          "New campaign or browser completion"
+        ]
       }
     ],
     "currentReviewNote": "Historical findings above retain their discovery source. Current scoped closures are recorded in episode-1-item-admissions.json and currentScopeReviews. Whole-production confirmedAdmissionCount remains null and zeroAdmissionsEstablished remains false."

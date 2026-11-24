@@ -7988,7 +7988,7 @@
       "id": "e1-inventory-window-save",
       "nativeSegment": "10b0",
       "nativeAddress": "01fe",
-      "routine": "Fixed inventory-window save descriptors and logical restoration",
+      "routine": "Application save format, inventory trees and logical window restoration",
       "entryPoints": [
         "10b0:01fe",
         "10b0:06dd",
@@ -7999,7 +7999,10 @@
         "1028:0298",
         "1020:0df0",
         "1020:0956",
-        "1028:0856"
+        "1028:0856",
+        "10b0:2190",
+        "10b0:2286",
+        "10b0:22e6"
       ],
       "callers": [
         "NativeApplicationSavePrefix.Encode",
@@ -8021,7 +8024,13 @@
         "Runtime/NativeInventoryWindows.cs",
         "Runtime/OpeningGameSession.cs",
         "Runtime/LevelWorld.cs",
-        "Game/InventoryTransferSelectionRules.cs"
+        "Game/InventoryTransferSelectionRules.cs",
+        "Runtime/NativeApplicationSaveReader.cs",
+        "Runtime/NativeApplicationSavePrefix.cs",
+        "Game/InventoryStorage.cs",
+        "evidence/ghidra/episode-1-inventory-storage/10b0_2190-FUN_10b0_2190.asm",
+        "evidence/ghidra/episode-1-inventory-storage/10b0_2286-FUN_10b0_2286.asm",
+        "evidence/ghidra/episode-1-inventory-storage/10b0_22e6-FUN_10b0_22e6.asm"
       ],
       "owningTests": [
         "ApplicationSaveSelfTest",
@@ -8031,7 +8040,10 @@
       ],
       "missingOperations": [
         "Independently reserved valid-state validation of the complete1018:007a restore and10b0:06dd writer across nested inventory capacities and nonempty ground owners is not established by the development matrix.",
-        "Independent valid-state validation and arbitrary Win16 window/presenter/message lifecycles remain outside this development proof; native save ancestry for non-player-root ordinary windows is not a valid player-slot path."
+        "Independent valid-state validation and arbitrary Win16 window/presenter/message lifecycles remain outside this development proof; native save ancestry for non-player-root ordinary windows is not a valid player-slot path.",
+        "10b0:0ba6 saved-phase continuation other than phase1 remains unrecovered; the current refusal is a port limitation, not proof that native saves forbid those phases.",
+        "10b0:0ba6 and1050:0494 dual memory/disk cache-source restoration and allocator exhaustion beyond managed logical handle range remain unrecovered.",
+        "10b0:2190/2286/22e6 inventory ownership/stack/allocation failure behavior beyond managed depth255 and node32767 safety bounds is not recovered; these bounds are not established native-validity rules."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "working-tree",
@@ -8054,8 +8066,17 @@
         "Save host cleanup and encoding share existing world and presentation checkpoints; every failure, including InvalidDataException for an unresolved cache, restores rows/private views/IDs/active ancestry, original item array identity, cache contents/cursors, story and RNG. Prefix encoding still completes before current-cache publication. The same input is retried after restoring the missing original cache payload; no seed or record was changed.",
         "Timed transfer selection uses the pre-time count before191c/0bb0; normal host exit follows actual scheduler return. A concrete session host callback runs before LevelTransition FreeWorld so no old-floor row owner is dereferenced after release. Target producer01e0 invokes the same exit at its native1e96(1) point before publishing032a; even with no Advance and elapsed deferred in032e, floor-root views close while pending target/time/items remain intact. Detached native component callers have no private view bindings and retain their named oracle scope.",
         "New durable original-native ground33\u2192double-click\u219234 proof preserves all heap records, first-open history, clock/RNG/queue, removes only the floor-root child and retains ground/owned siblings. A subsequent ordinary move compares allDS/heap/cache/allocator/messages/RNG without masks. Fresh-process HTTP regression covers ground Open\u2192Save without Pickup, one page6, reload/Take, Pickup retaining the now-carried child, movement and re-save. Managed regression additionally covers unresolved-cache atomic rollback/retry, pre-FreeWorld cleanup and ground-view\u2192ordered target item init with clock deferred and032e100. No campaign, fixture, reservation or general-status claim follows.",
-        "2026-11-24 format correction:10b0:01fe writes14 bytes for a non-null count0 player expiry list;10b0:0ba6 restores count0/capacity0 in14 bytes. PlayerExpiryQueue and repeated save now accept that native storage shape for Episode I. Three development native queue comparisons and a composed HTTP disk-save/fresh-process reload preserve all14 bytes, including unused tail. This is not independent held-out or campaign proof; Episode II allocated-empty behavior is unchanged."
-      ]
+        "2026-11-24 format correction:10b0:01fe writes14 bytes for a non-null count0 player expiry list;10b0:0ba6 restores count0/capacity0 in14 bytes. PlayerExpiryQueue and repeated save now accept that native storage shape for Episode I. Three development native queue comparisons and a composed HTTP disk-save/fresh-process reload preserve all14 bytes, including unused tail. This is not independent held-out or campaign proof; Episode II allocated-empty behavior is unchanged.",
+        "2026-11-24 source-bound format review: native22-cache table,198-byte window block/eight rows/seven-slot sentinel paths and one-byte names are format constraints. Missing phase continuation, dual-source cache and logical allocator bounds remain implementation restrictions. Null callbacks, truncated buffers and ownership integrity checks protect the codec boundary; they do not establish general native failure equivalence. All explicit throws/null-callback guards in the four reviewed files now have a checked owner. Implicit BCL exceptions and the rest of the production graph remain outside this scope.",
+        "COTWCS01 is a continuation-format marker in the native-skipped256-byte block, not a fixture or world admission. Zero-slot kind15 write padding remains the existing bounded recovered case; no new byte mask, padding rule or admission is introduced."
+      ],
+      "sourceBindings": {
+        "Runtime/NativeApplicationSaveReader.cs": "658b5fa3928625bfbb9a7f6335d435fb3bfa8598fbcc02da7fd1793d6452d124",
+        "Runtime/NativeApplicationSavePrefix.cs": "67c7daf3873f42e1e1906a2f13e3e934809d8c48a807c6126edb1bc0b7ff71ce",
+        "Runtime/NativeInventoryWindows.cs": "7f10810634659a9f6865714a78b35385e15d7159f55222b44e05abdd1b837585",
+        "Game/InventoryStorage.cs": "0687779398b8467c11c36b01f0ad4d45c626f2da4a5288bdb25bc60bf2d9d551"
+      },
+      "reviewScope": "Explicit save-format validations/refusals in four bound files; native fixed blocks, inventory ownership and window paths. Does not establish arbitrary saved-phase/cache-source restoration or the full public continuation call graph."
     },
     {
       "id": "e1-disarm-trap",

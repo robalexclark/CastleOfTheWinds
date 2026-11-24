@@ -2088,6 +2088,38 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
         self.assertEqual(list(guards(near_wrap)), [near_wrap])
         check_new_guards({'New.cs': [near_wrap]}, old, self.entries)
 
+    def test_save_format_review_is_bound_to_current_source(self):
+        entry=next(row for row in self.ledger['entries'] if row['id']=='e1-inventory-window-save')
+        check_recovery_ledger.validate_source_bindings(entry['sourceBindings'])
+        for bindings in ({}, {'Runtime/NativeApplicationSaveReader.cs':'0'*64},
+                         {'../outside.cs':'0'*64}, {'analysis/check_recovery_ledger.py':'0'*64}):
+            with self.subTest(bindings=bindings), self.assertRaises(ValueError):
+                check_recovery_ledger.validate_source_bindings(bindings)
+
+    def test_save_format_review_cannot_drop_a_reviewed_file(self):
+        for name in ('Runtime/NativeApplicationSaveReader.cs','Runtime/NativeApplicationSavePrefix.cs',
+                     'Runtime/NativeInventoryWindows.cs','Game/InventoryStorage.cs'):
+            changed=copy.deepcopy(self.ledger)
+            entry=next(row for row in changed['entries'] if row['id']=='e1-inventory-window-save')
+            del entry['sourceBindings'][name]
+            with self.subTest(name=name), self.assertRaises(ValueError):validate(changed)
+
+    def test_save_format_guards_cannot_hide_behind_exception_type(self):
+        from check_recovery_admissions import FORMAT_GUARD
+        for statement in ('throw new InvalidDataException("Bad queue");',
+                          'throw new InvalidOperationException("New refusal");',
+                          'throw new ArgumentException("Bad data");',
+                          'ArgumentNullException.ThrowIfNull(record);',
+                          'throw\n new\n InvalidDataException("Bad queue");'):
+            with self.subTest(statement=statement):
+                with self.assertRaises(ValueError):
+                    check_guards(statement, self.entries, FORMAT_GUARD)
+                annotated=statement+' // recovery-guard: e1-calendar'
+                check_guards(annotated,self.entries,FORMAT_GUARD)
+                with self.assertRaises(ValueError):
+                    check_guards(annotated.replace('e1-calendar','e1-absent'),self.entries,FORMAT_GUARD)
+        self.assertEqual(list(guards('// throw new InvalidDataException();',FORMAT_GUARD)),[])
+
     def test_guard_must_reference_existing_entry(self):
         line = 'throw new NotSupportedException("Missing callback");'
         for suffix in ('', ' // recovery-guard: e1-absent'):
