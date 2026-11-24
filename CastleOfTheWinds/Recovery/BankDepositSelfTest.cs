@@ -34,7 +34,28 @@ public static class BankDepositSelfTest
             ItemStore.Read32(items.Record(items.PlayerHandle), 12), ItemStore.Read32(items.Record(items.PlayerHandle), 20), true, 321).Value,
             "Native02b4 final load refresh is unavailable to the dialog caller.");
         CheckAliasPaymentRefusal(games[0]);
+        CheckAliasDepositRefusal(games[0]);
         Console.WriteLine("PASS bank deposit: persistent purse records, deferred load refresh and existing bank payment integration.");
+    }
+    static void CheckAliasDepositRefusal(NeImage image)
+    {
+        var world = OpeningGameRecovery.Create(image, [45, 45, 45, 45]);
+        var items = new ItemStore(world, image);
+        ushort bag = items.PlayerSlot(13), purse = items.PlayerSlot(14);
+        ushort loose = items.Allocate(QuantityItemRules.Create(1, 7));
+        Require(items.Append(bag, loose, false), "Cannot prepare earlier loose-coin deposit.");
+        ItemStore.Put(items.Record(purse), 43, 0);
+        ItemStore.Put(world.Player.Data, 0, 0xffed);
+        byte[] data = world.Player.Data.ToArray();
+        var records = items.Records.ToDictionary(pair => pair.Key, pair => (Original: pair.Value, Bytes: pair.Value.ToArray()));
+        List<ushort> freed = []; Action<ushort> observer = freed.Add; items.FreeObserver = observer;
+        ushort next = items.NextHandle; bool refused = false;
+        try { items.DepositAllCurrency(); }
+        catch (NotSupportedException error) { refused = error.Message.Contains("adjacent-segment", StringComparison.Ordinal); }
+        Require(refused && data.SequenceEqual(world.Player.Data) && items.NextHandle == next &&
+            ReferenceEquals(items.FreeObserver, observer) && freed.Count == 0 && records.Count == items.Records.Count &&
+            records.All(pair => ReferenceEquals(pair.Value.Original, items.Record(pair.Key)) && pair.Value.Bytes.SequenceEqual(items.Record(pair.Key))),
+            "Unrecovered deposit alias must restore earlier coin removal, bank credit, records, handles and pending free notices.");
     }
     static void CheckAliasPaymentRefusal(NeImage image)
     {

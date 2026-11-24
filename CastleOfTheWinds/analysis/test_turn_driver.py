@@ -6049,7 +6049,7 @@ class TurnDriverTest(unittest.TestCase):
             native,_=self.compare(dict(operation='currency-change',state=state,input=dict(mode='collect',handle=handle)))
             self.assertEqual(native['result'],1);self.assertEqual(native['randomDraws'],[])
 
-    def test_bank_null_denomination_alias_remains_named_unrecovered_operation(self):
+    def test_bank_null_denomination_alias_uses_live_ordered_clears(self):
         state=self.bank_state('ordinary');data=bytearray.fromhex(state['data'])
         player=struct.unpack_from('<H',data,0x4dea)[0];inventory=bytes.fromhex(state['records'][str(player)])
         purse=struct.unpack_from('<H',inventory,113)[0];raw=bytearray.fromhex(state['records'][str(purse)])
@@ -6063,10 +6063,33 @@ class TurnDriverTest(unittest.TestCase):
         baseline_bank=struct.unpack_from('<I',bytes.fromhex(baseline['state']['data']),0x4c62)[0]
         self.assertEqual(struct.unpack_from('<I',after,0x4c62)[0],(baseline_bank+7777)&0xffffffff)
         self.assertEqual(struct.unpack_from('<I',after,18)[0],0)
-        self.managed.stdin.write(json.dumps(request)+'\n');self.managed.stdin.flush()
-        refused=json.loads(self.managed.stdout.readline())
-        self.assertEqual(refused['errorType'],'NotSupportedException')
-        self.assertIn('1088:0534',refused['error'])
+        self.compare(request)
+
+    def test_bank_purse_alias_masks_live_clear_order_and_dword_wrap(self):
+        for shared in (False,True):
+            for mask in range(16):
+                for pointer in (0,0x500,0xfff0,0xffec,0x4c50):
+                    aliases=(0xffec0001,0xffecffff) if pointer==0xffec else (0,1,65535,0xffffffff)
+                    for alias in aliases:
+                        with self.subTest(shared=shared,mask=mask,pointer=pointer,alias=alias):
+                            state=self.bank_state('ordinary');data=bytearray.fromhex(state['data'])
+                            player=struct.unpack_from('<H',data,0x4dea)[0];inventory=bytes.fromhex(state['records'][str(player)])
+                            purse=struct.unpack_from('<H',inventory,113)[0];raw=bytearray.fromhex(state['records'][str(purse)])
+                            first=struct.unpack_from('<H',raw,43)[0]
+                            for slot in range(4):
+                                if mask&(1<<slot):struct.pack_into('<H',raw,43+slot*5,0)
+                                elif shared:struct.pack_into('<H',raw,43+slot*5,first)
+                            struct.pack_into('<H',data,0,pointer)
+                            struct.pack_into('<H',data,(pointer+18)&65535,alias&65535)
+                            struct.pack_into('<H',data,(pointer+20)&65535,alias>>16)
+                            state['data']=data.hex();state['records'][str(purse)]=raw.hex()
+                            native,managed=self.compare(dict(operation='bank-deposit',state=state,input={}))
+                            # These alias words carry gameplay even when the inherited comparison excludes stack storage.
+                            nd=bytes.fromhex(native['state']['data']);md=bytes.fromhex(managed['state']['data'])
+                            for delta in (18,20):
+                                offset=(pointer+delta)&65535
+                                self.assertEqual(nd[offset:offset+2],md[offset:offset+2])
+                            self.assertEqual(native['randomDraws'],[])
 
     def test_inventory_merge_stacks_currency_into_partial_purse(self):
         for subtype in range(5):

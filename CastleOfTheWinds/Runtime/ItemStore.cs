@@ -387,7 +387,7 @@ internal sealed class ItemStore
         if (slots.Length != 4) throw new InvalidDataException("The native subtype13 purse must have four denomination slots.");
         for (int i = 0; i < slots.Length; i++)
         {
-            if (slots[i] == 0) throw new NotSupportedException("Native1068:1834 full-purse transfer and1088:0534 deposit require ordered null-denomination alias traversal and mutation."); // recovery-guard: e1-container-transfer
+            if (slots[i] == 0) throw new NotSupportedException("Native1068:1834 full-purse transfer requires ordered null-denomination alias traversal and mutation."); // recovery-guard: e1-container-transfer
             byte[] coin = Record(slots[i]);
             if (coin.Length < 22 || coin[0] != 18 || coin[1] != i + 1)
                 throw new InvalidDataException("The native subtype13 purse has a non-native denomination slot.");
@@ -436,6 +436,8 @@ internal sealed class ItemStore
         if (handle != 0) return Read32(Record(handle), 18);
         // Native1700 dereferences DS:0 and wraps each effective word address independently.
         ushort pointer = Word(data, 0);
+        if (unchecked((ushort)(pointer + 18)) == ushort.MaxValue || unchecked((ushort)(pointer + 20)) == ushort.MaxValue)
+            throw new NotSupportedException("Native1058:1700 currency alias word crossing the retained DS arena requires adjacent-segment storage recovery."); // recovery-guard: e1-container-transfer
         return Word(data, unchecked((ushort)(pointer + 18))) | (uint)Word(data, unchecked((ushort)(pointer + 20))) << 16;
     }
     // Native1068:1d74 considers a purse empty by currency value, not by its persistent slots.
@@ -455,19 +457,30 @@ internal sealed class ItemStore
     // Native1088:035c. The caller1088:02b4 performs its final load refresh after the notice.
     public void DepositAllCurrency()
     {
+        var checkpoint = Checkpoint(); byte[] savedData = data.ToArray();
+        var observer = FreeObserver; List<ushort> freed = [];
+        if (observer is not null) FreeObserver = freed.Add;
         void Credit(uint value) => Put32(data, 0x4c62, unchecked(Read32(data, 0x4c62) + value));
         void DepositPurse(ushort purse)
         {
-            // Native1088:0534 retains all four denomination records, including empty ones.
-            RequirePurse(purse);
+            ValidateContainer(Record(purse));
             ushort[] coins = Contents(purse);
-            uint[] quantities = coins.Select(coin => Read32(Record(coin), 18)).ToArray();
-            Credit(CurrencyRules.WalletTotal(new(quantities[0], quantities[1], quantities[2], quantities[3], 0)));
+            if (coins.Length != 4) throw new InvalidDataException("The native subtype13 purse must have four denomination slots.");
+            Credit(CurrencyRules.WalletTotal(new(CurrencyQuantity(coins[0]), CurrencyQuantity(coins[1]),
+                CurrencyQuantity(coins[2]), CurrencyQuantity(coins[3]), 0)));
             for (int index = 0; index < 4; index++)
             {
-                Put32(Record(coins[index]), 18, 0);
-                // Native0534 ignores044a's player-refresh result;02b4 calls1ce4 later.
-                ChangeTotals(purse, false, quantities[index], quantities[index], recalculatePlayerLoad: false);
+                ushort coin = Word(Record(purse), 43 + index * 5);
+                uint quantity = CurrencyQuantity(coin);
+                if (coin != 0) Put32(Record(coin), 18, 0);
+                else
+                {
+                    // Native0534 clears high then low through the pointer captured for this slot.
+                    ushort pointer = Word(data, 0);
+                    Put(data, unchecked((ushort)(pointer + 20)), 0);
+                    Put(data, unchecked((ushort)(pointer + 18)), 0);
+                }
+                ChangeTotals(purse, false, quantity, quantity, recalculatePlayerLoad: false);
             }
         }
         void Visit(ushort source, ushort handle)
@@ -491,12 +504,21 @@ internal sealed class ItemStore
                     if (children[index] != 0) Visit(handle, children[index]);
             }
         }
-        // Native035c visits the player's fifteen fixed slots in ascending order.
-        for (int slot = 0; slot < 15; slot++)
+        try
         {
-            ushort handle = PlayerSlot(slot);
-            if (handle != 0) Visit(player, handle);
+            // Native035c visits the player's fifteen fixed slots in ascending order.
+            for (int slot = 0; slot < 15; slot++)
+            {
+                ushort handle = PlayerSlot(slot);
+                if (handle != 0) Visit(player, handle);
+            }
         }
+        catch
+        {
+            Restore(checkpoint); savedData.CopyTo(data, 0); throw;
+        }
+        finally { FreeObserver = observer; }
+        foreach (ushort handle in freed) observer!(handle);
     }
     public bool Pay(uint amount)
     {

@@ -64,7 +64,7 @@
       "ledgerId": "e1-container-transfer",
       "nativeEntry": "1068:179a/1834",
       "status": "selected-stack-recovered-full-purse-transfer-unresolved",
-      "finding": "1068:179a selected-slot/subtype0 behavior is recovered in shared StackCurrency (C2 equivalent1050:17b0). Merge no longer preflights unrelated slots for coin children. RequirePurse remains for1068:1834 full-purse transfer and1088:0534 deposit alias traversal; preflight can refuse before earlier native partial progress.",
+      "finding": "1068:179a selected-slot/subtype0 behavior is recovered in shared StackCurrency (C2 equivalent1050:17b0). Merge no longer preflights unrelated slots for coin children. RequirePurse remains for1068:1834 full-purse transfer;1088:0534 deposit now uses live alias-aware clear order; preflight can refuse before earlier native partial progress.",
       "selectedWritesVerifiedCommit": "dcfe76d6aa5172d121f19aedf67193bf5eecd5c9"
     },
     {
@@ -73,7 +73,7 @@
       "ledgerId": "e1-container-transfer",
       "nativeEntry": "1058:16b6 ->1058:1700",
       "status": "read-and-selected-add-recovered-payment-unresolved",
-      "finding": "Wallet/IsEmptyForSale read aliases with independently wrapped word offsets.179a selected additions now capture the pointer before low/high alias writes and always refresh player load;18f6 only writes its selected nonnull denomination and does not refresh load.176a/1822 payment alias borrowing remains guarded. Full-purse transfer/deposit, heap aliases and a word beginning at0xffff remain unresolved.",
+      "finding": "Wallet/IsEmptyForSale read aliases with independently wrapped word offsets.179a selected additions now capture the pointer before low/high alias writes and always refresh player load;18f6 only writes its selected nonnull denomination and does not refresh load.176a/1822 payment alias borrowing remains guarded. Full-purse transfer, heap aliases and a word beginning at0xffff remain unresolved.",
       "owningTests": [
         "analysis/test_turn_driver.py:test_wallet_value_null_slots_follow_native_ds_alias_and_dword_wrap",
         "BankDepositSelfTest"
