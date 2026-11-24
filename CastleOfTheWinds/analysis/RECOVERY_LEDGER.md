@@ -4,7 +4,7 @@ Generated from analysis/recovery/episode-*-ledger.json. Do not edit counts by ha
 
 ## Episode 1
 
-general: 162, captured-only: 29, stub: 13, not-started: 0
+general: 162, captured-only: 30, stub: 13, not-started: 0
 
 | ID | Native entry | Routine | Status | Missing operations |
 | --- | --- | --- | --- | --- |
@@ -212,6 +212,34 @@ general: 162, captured-only: 29, stub: 13, not-started: 0
 | e1-run-scroll-paint | 10a0:03aa | Synchronous window painting and terminal score/window continuation | stub | 1000:0d30 phase2 default-window and phase7 painter; failed/uninitialized native1058:1e92 compatible-DC acquisition remain unrecovered contexts.; 1018:0000/1020:0000 terminal parent/child WM_DESTROY dispatch for unbound/imported inventory hosts without declared owned callbacks; known software/public host callbacks are connected.; 1008:260c/26ec physical score-file partial-transfer and publication-failure continuation; the staged store explicitly refuses post-open I/O failure. |
 | e1-sort-pack | 1068:1b7c | Sort Pack menu command and stable inventory insertion sort | stub | 1038:04a4 remaining queued1040:0eb2 commands13/14/1b, current-pointer ownership for1a outside typed public Examine, and nonmovement1058:0ff6 repeat continuation remain missing. Queued19 opens Examine; typed1a uses shared projection;15 performs native target-state cancellation and clears the owned nonblocking target view, not a blocking dialog. Other operations retain atomic refusal. |
 | e1-examine | 1048:062a | Examine target lifecycle and ordered map descriptions | stub | 1038:04a4 queued1a outside the typed public Examine response requires a current host pointer provider. Missing pointer refuses the entire command atomically; no captured/player-position fallback.; 1038:04a4 nonmovement repeat producer and owning stop/input continuation remain guarded; movement item tails reuse1058:0ff6 Run ownership. Stacked XP/blocking-selector input ownership remains separate. |
+| e1-item-factory-dispatch | 1068:07c2 | Episode I item creation dispatcher and complete native kind inventory | captured-only | 1070:0e92 kind17 and1070:12d4 kind19 native constructors are absent from the managed generated-item dispatcher.; 1068:07c2 mode/operand dispatch beyond the current GeneratedItemFactory and callee mode restrictions. The original dispatcher forwards mode to each kind handler; the mode6/kind5/subtype10/depth8-only predicate is a contextual admission, not a native rule. Recover each callee mode branch before removing its restriction.; 1070:1da2 full-word subtype branching before low-byte storage for kind20; the byte-only managed helper currently refuses source operands above255.; 1068:0000/00a8 allocation failure and downstream record-growth/insertion failure continuations beyond the current successful logical allocation model. |
+
+### Item factory dispatch cases
+
+general: 0, captured-only: 18, stub: 2, not-started: 0
+
+| Kind | Native jump target | Native callee | Status | Implementation |
+| --- | --- | --- | --- | --- |
+| 1 | 1068:0898 | 1070:131e | captured-only | ConsumableItemFactoryRules.Create |
+| 2 | 1068:08ae | 1070:193e | captured-only | ConsumableItemFactoryRules.Create |
+| 3 | 1068:08c4 | 1070:212e | captured-only | ChargedItemFactoryRules.Create |
+| 4 | 1068:08da | 1070:1e1e | captured-only | ChargedItemFactoryRules.Create |
+| 5 | 1068:08f0 | 1070:0000 | captured-only | EffectItemFactoryRules.Create |
+| 6 | 1068:0906 | 1070:23ea | captured-only | WeaponFactoryRules.Create |
+| 7 | 1068:091c | 1070:02ac | captured-only | EffectItemFactoryRules.Create |
+| 8 | 1068:0932 | 1070:1c3c | captured-only | EffectItemFactoryRules.Create |
+| 9 | 1068:0948 | 1070:10e4 | captured-only | EffectItemFactoryRules.Create |
+| 10 | 1068:095e | 1070:07ea | captured-only | EffectItemFactoryRules.Create |
+| 11 | 1068:0974 | 1070:0eda | captured-only | EffectItemFactoryRules.Create |
+| 12 | 1068:098a | 1070:0900 | captured-only | EffectItemFactoryRules.Create |
+| 13 | 1068:09a0 | 1070:1804 | captured-only | EffectItemFactoryRules.Create |
+| 14 | 1068:09b6 | 1070:068a | captured-only | EffectItemFactoryRules.Create |
+| 15 | 1068:09ce | 1070:0470 | captured-only | ContainerFactoryRules.CreateEmpty / ContainerContentRules.Populate |
+| 16 | 1068:09e4 | 1070:0a58 | captured-only | ContainerFactoryRules.CreateEmpty / ContainerContentRules.Populate |
+| 17 | 1068:09fa | 1070:0e92 | stub | unimplemented: GeneratedItemFactory refuses |
+| 18 | 1068:0a10 | 1070:1fda | captured-only | CurrencyFactoryRules.Create/CreateRandom |
+| 19 | 1068:0a26 | 1070:12d4 | stub | unimplemented: GeneratedItemFactory refuses |
+| 20 | 1068:0a3c | 1070:1da2 | captured-only | Kind20ItemFactoryRules.Create |
 
 ## Episode 2
 

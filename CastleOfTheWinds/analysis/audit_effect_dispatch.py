@@ -1,6 +1,7 @@
-"""Inventory the Episode I 1080:070a jump table from the original executable.
+"""Read original Episode I effect and item-factory dispatch structure.
 
-This records source structure only. Cases are not classified or declared recovered.
+The CLI records1080:070a targets. The ledger also uses factory_inventory for
+1068:07c2. Neither decoder classifies cases or declares gameplay recovered.
 """
 import argparse
 import hashlib
@@ -17,7 +18,7 @@ SOURCE_HASH = 'e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0'
 PREFIX = bytes.fromhex('8bc1483da5007603e9b309d1e0932effa7360790')
 
 
-def inventory(source):
+def native_segment(source, index):
     if hashlib.sha256(source).hexdigest() != SOURCE_HASH:
         raise ValueError('Original Episode I executable identity changed')
     ne = struct.unpack_from('<I', source, 60)[0]
@@ -25,9 +26,19 @@ def inventory(source):
         raise ValueError('Expected a Windows NE executable')
     table = ne + struct.unpack_from('<H', source, ne + 34)[0]
     shift = struct.unpack_from('<H', source, ne + 50)[0]
-    sector, size = struct.unpack_from('<HH', source, table + 16 * 8)
+    sector, size, flags = struct.unpack_from('<HHH', source, table + index * 8)
     offset = sector << shift
     segment = source[offset:offset + (size or 65536)]
+    relocations = []
+    if flags & 0x100:
+        cursor = offset + (size or 65536)
+        count = struct.unpack_from('<H', source, cursor)[0]
+        relocations = [struct.unpack_from('<BBHHH', source, cursor + 2 + i * 8) for i in range(count)]
+    return segment, relocations
+
+
+def inventory(source):
+    segment, _ = native_segment(source, 16)
     if segment[0x722:0x736] != PREFIX:
         raise ValueError('Native effect dispatcher instructions changed')
     table_bytes = segment[0x736:0x736 + 166 * 2]
@@ -39,6 +50,31 @@ def inventory(source):
                 slotCount=166, outOfRangeTarget='10e0',
                 note='Raw native targets only; cases are not accounted for until linked to a reviewed ledger status.',
                 cases=[dict(effect=index + 1, target=f'{target:04x}') for index, target in enumerate(targets)])
+
+
+def factory_inventory(source):
+    """Read1068:07c2's twenty original jump slots and their actual far callees."""
+    segment, relocations = native_segment(source, 13)
+    prefix = bytes.fromhex('8bd68bc6483d13007603e9e801d1e0932effa7700890')
+    if segment[0x85a:0x870] != prefix:
+        raise ValueError('Native item factory dispatch instructions changed')
+    selectors = set()
+    for source_type, flags, address, target_segment, target_offset in relocations:
+        if (source_type, flags, target_segment, target_offset) != (2, 0, 15, 0):
+            continue
+        while address != 0xffff:
+            if address in selectors or address + 2 > len(segment):
+                raise ValueError('Invalid item factory relocation chain')
+            selectors.add(address)
+            address = struct.unpack_from('<H', segment, address)[0]
+    arm_prefix = bytes.fromhex('8b760c8b7e08ff76fc5756ff76069a')
+    result = []
+    for kind, target in enumerate(struct.unpack_from('<20H', segment, 0x870), 1):
+        if segment[target:target + len(arm_prefix)] != arm_prefix or target + 17 not in selectors:
+            raise ValueError('Item factory slot has an unknown callee envelope')
+        callee = struct.unpack_from('<H', segment, target + 15)[0]
+        result.append(dict(kind=kind, target=f'{target:04x}', nativeEntry=f'1070:{callee:04x}'))
+    return result
 
 
 def main():

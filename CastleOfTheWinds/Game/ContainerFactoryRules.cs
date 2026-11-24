@@ -10,7 +10,7 @@ public static class ContainerFactoryRules
         bool thiefPurse = request.Mode == 2 && request.Kind == 16 && request.Subtype == 13;
         bool shopSevenStock = request.Mode == 2 && request.Kind is 15 or 16;
         if (request.Kind is not (15 or 16) || (request.Mode is not (0 or 32 or 64 or 1 or 65 or 96 or 160 or 162) && !thiefPurse && !shopSevenStock))
-            throw new NotSupportedException("Only the recovered container header modes are supported.");
+            throw new NotSupportedException("Only the recovered container header modes are supported."); // recovery-guard: e1-item-factory-dispatch
         int count = request.Kind == 15 ? 6 : 14;
         if (request.Subtype >= count || definitions.Length < 0xe92) throw new ArgumentException("Invalid subtype or incomplete original definitions.");
         uint state = random; ushort subtype = request.Subtype;

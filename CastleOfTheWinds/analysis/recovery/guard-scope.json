@@ -22,7 +22,14 @@
     "Runtime/EntityEffectCleanup.cs": "e1-entity-cleanup",
     "Game/EntityHandlerRules.cs": "e1-creatures",
     "Game/SchedulerTurnRules.cs": "e1-calendar",
-    "Game/ExperienceRules.cs": "e1-effect-103"
+    "Game/ExperienceRules.cs": "e1-effect-103",
+    "Runtime/GeneratedItemFactory.cs": "e1-item-factory-dispatch",
+    "Game/ChargedItemFactoryRules.cs": "e1-item-factory-dispatch",
+    "Game/ConsumableItemFactoryRules.cs": "e1-item-factory-dispatch",
+    "Game/EffectItemFactoryRules.cs": "e1-item-factory-dispatch",
+    "Game/ContainerFactoryRules.cs": "e1-item-factory-dispatch",
+    "Game/PlainItemFactoryRules.cs": "e1-item-factory-dispatch",
+    "Game/WeaponFactoryRules.cs": "e1-item-factory-dispatch"
   },
   "ranges": {
     "Runtime/LevelWorld.cs": [

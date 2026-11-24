@@ -4,7 +4,7 @@ The faithful browser port remains incomplete. Episode I is first; Episode II
 implementation follows its completion. Ledger counts describe operations, not
 percentage completion of the game.
 
-Episode I: **162/204 general**, 29 captured-only, 13 stub; effect dispatch is
+Episode I: **162/205 general**, 30 captured-only, 13 stub; effect dispatch is
 **150/166 general**. Episode II has six initial entries, none general; this is
 not a complete inventory. The generated ledger summary is authoritative for counts.
 
@@ -36,7 +36,7 @@ budgets and the November23 cutoff have not been reset or extended.
 
 Owned terminal phase4/5/6 painting, functional high-score flow, Sort Pack and
 Examine target descriptions are integrated for their documented scopes. The last
-clean canonical source isb5cc8ac2:565.377s/1200s, with managed281.383/native679.253
+clean canonical source is7624e841:547.461s/1200s, with managed262.008/native672.996
 worker-seconds. Source/assemblies were unchanged and the tree clean at both
 endpoints. Typed Examine host/cancel passes its scoped comparisons; broader
 input ownership remains partial. No new campaign or browser-visual evidence is claimed. Exact source
@@ -52,8 +52,10 @@ The approved readiness continuation has closed the paused typed-input packet and
 verified a continuous public fixed-area0→1→2→1→0 shop/disk-save/server-shutdown/
 fresh-process-load flow. This is separate from the expired campaign protocol.
 Semantic review found a kind20 item-use record-profile restriction missed by the
-syntactic ratchet; its shared-descriptor replacement passes focused native and
-managed checks but awaits clean canonical validation. The full admission audit
+syntactic ratchet; its shared-descriptor replacement passed clean canonical
+validation at7624e841. Factory review added the previously untracked1068:07c2
+operation:20native kinds,18captured-only and2stub (17/19), with contextual mode
+admissions and full-word kind20 subtype handling still unresolved. The full admission audit
 remains incomplete; there is no global zero-admission claim.
 
 The current acceptance board is analysis/recovery/episode-1-acceptance-v2-harness-repair.json;

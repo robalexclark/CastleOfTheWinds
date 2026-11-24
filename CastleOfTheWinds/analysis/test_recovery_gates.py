@@ -25,6 +25,49 @@ from check_recovery_admissions import candidates, guards, check_admissions, chec
 
 
 class RecoveryGatesTest(unittest.TestCase):
+    def test_native_item_factory_inventory_requires_every_owned_case(self):
+        from audit_effect_dispatch import SOURCE, factory_inventory
+        entry=next(row for row in json.loads((ROOT/'analysis/recovery/episode-1-ledger.json').read_text())['entries']
+                   if row['id']=='e1-item-factory-dispatch')
+        native=factory_inventory(SOURCE.read_bytes())
+        self.assertEqual([row['kind'] for row in native],list(range(1,21)))
+        self.assertEqual(native[16]['nativeEntry'],'1070:0e92')
+        self.assertEqual(native[18]['nativeEntry'],'1070:12d4')
+        check_recovery_ledger.validate_factory_dispatch(entry,native)
+        mutations=[]
+        for mutation in ('missing','duplicate','wrong-target','wrong-callee','missing-operation','bad-status','empty-implementation','bad-implementation','bool-kind','unnamed-operation','unproved-general','unproved-parent'):
+            changed=copy.deepcopy(entry)
+            if mutation=='missing':changed['dispatchCases'].pop()
+            elif mutation=='duplicate':changed['dispatchCases'][1]=copy.deepcopy(changed['dispatchCases'][0])
+            elif mutation=='wrong-target':changed['dispatchCases'][0]['target']='0000'
+            elif mutation=='wrong-callee':changed['dispatchCases'][0]['nativeEntry']='1070:ffff'
+            elif mutation=='missing-operation':changed['dispatchCases'][16]['missingOperations']=[]
+            elif mutation=='bad-status':changed['dispatchCases'][16]['status']='verified'
+            elif mutation=='empty-implementation':changed['dispatchCases'][16]['implementation']=''
+            elif mutation=='bad-implementation':changed['dispatchCases'][16]['implementation']=42
+            elif mutation=='bool-kind':changed['dispatchCases'][0]['kind']=True
+            elif mutation=='unnamed-operation':changed['dispatchCases'][16]['missingOperations']=['Another shape is needed']
+            elif mutation=='unproved-parent':changed.update(status='general',missingOperations=[])
+            else:changed['dispatchCases'][16].update(status='general',missingOperations=[])
+            mutations.append((mutation,changed))
+        for label,changed in mutations:
+            with self.subTest(mutation=label),self.assertRaises(ValueError):
+                check_recovery_ledger.validate_factory_dispatch(changed,native)
+        with self.assertRaises(ValueError):check_recovery_ledger.validate_factory_dispatch(entry,[])
+        changed=copy.deepcopy(entry);changed['sourceBindings']['Runtime/GeneratedItemFactory.cs']='0'*64
+        with self.assertRaises(ValueError):check_recovery_ledger.validate_factory_dispatch(changed,native)
+        changed=copy.deepcopy(entry);changed['sourceBindings']={}
+        with self.assertRaises(ValueError):check_recovery_ledger.validate_factory_dispatch(changed,native)
+
+    def test_item_factory_callees_require_original_segment_relocations(self):
+        import audit_effect_dispatch as audit
+        segment,relocations=audit.native_segment(audit.SOURCE.read_bytes(),13)
+        with patch.object(audit,'native_segment',return_value=(segment,[])),self.assertRaises(ValueError):
+            audit.factory_inventory(b'')
+        damaged=bytearray(segment);damaged[0x898+14]=0x90
+        with patch.object(audit,'native_segment',return_value=(damaged,relocations)),self.assertRaises(ValueError):
+            audit.factory_inventory(b'')
+
     def test_movement_trap_transition_compares_logical_allocations_without_hiding_changes(self):
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
         function=next(node for node in ast.parse(source).body if isinstance(node,ast.FunctionDef)

@@ -41,6 +41,11 @@ covers the files in `guard-scope.json`. Player and world expiry are distinct
 Episode I ledger dependencies based on the scheduler's two `1080:02e4` calls.
 The shared player-expiry queue's guards cite Episode I and Episode II entries
 as appropriate; its shared preflight cites both.
+The generated-item dispatcher and six factory helpers are also whole-file guard
+scopes. Their entry e1-item-factory-dispatch enumerates all twenty native kind
+slots and callees, verified from original1068:07c2 bytes and relocation chains.
+Its source hashes reject stale scoped review metadata. This does not declare
+any factory case general or complete the whole Episode I semantic audit.
 Creature dispatch and death-effect cleanup are also scoped. For the large
 `LevelWorld` class, the guard checker covers the named queued-action, Hrungnir,
 thief, creature-movement, Rune-destination, player-expiry and timed-damage

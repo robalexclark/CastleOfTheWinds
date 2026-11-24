@@ -46,13 +46,13 @@ public static class GeneratedItemFactorySelfTest
             if (mode == 6)
             {
                 uint refusedRandom = 0x12345678;
-                try { factory.Create(new(6, 10, 5, 7), ref refusedRandom); throw new InvalidDataException("Unrecovered mode6 item request was accepted."); }
+                try { factory.Create(new(6, 10, 5, 7), ref refusedRandom); throw new InvalidDataException("The current captured-only mode6 request restriction changed without its operation recovery."); }
                 catch (NotSupportedException) { if (refusedRandom != 0x12345678) throw new InvalidDataException("Unrecovered mode6 item request mutated RNG before refusing."); }
             }
             records += expectedRecords; cases++;
         }
         if (cases != 4105 || records != 6264 || mode162Cases != 4 || mode6Cases != 1)
             throw new InvalidDataException("Complete generated-item fixture cases missing.");
-        Console.WriteLine("PASS complete recursive dungeon item factory: 4,096 native random/recursive calls, four fixed-room parchment calls, two level17 mode162 container calls, two charged-item subtype retries and one level20 Hrungnir mode6 item, with exact live records, nested contents, insertion/disposal, totals, parent links and final RNG.");
+        Console.WriteLine("PASS bounded recorded recursive dungeon item factory: 4,096 native random/recursive calls, four fixed-room parchment calls, two level17 mode162 container calls, two charged-item subtype retries and one level20 Hrungnir mode6 item, with exact live records, nested contents, insertion/disposal, totals, parent links and final RNG.");
     }
 }

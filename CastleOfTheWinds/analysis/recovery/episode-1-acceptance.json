@@ -1597,7 +1597,38 @@
         "Whether phase1-only restore excludes any valid native save.",
         "Full guard-to-ledger coverage."
       ]
-    }
+    },
+    "currentScopeReviews": [
+      {
+        "id": "item-factory-request-and-case-review",
+        "sourceAtDiscovery": "7624e841d358a9b57f06c59c29e64ad1ef544b44",
+        "ledgerId": "e1-item-factory-dispatch",
+        "sourceBinding": "episode-1-ledger.json e1-item-factory-dispatch.sourceBindings",
+        "scope": "GeneratedItemFactory and thirteen source-bound factory/selection/content rules; actual1068:07c2 native slots and relocation-bound far callees. Not the entire Episode I call graph.",
+        "outcome": "partial-implementation-with-enumerated-native-cases",
+        "nativeKinds": 20,
+        "generalKinds": 0,
+        "capturedOnlyKinds": 18,
+        "stubKinds": [
+          17,
+          19
+        ],
+        "findings": [
+          "Nativekind17\u21921070:0e92 andkind19\u21921070:12d4 are absent from the managed dispatcher.",
+          "Runtime mode6/kind5/subtype10/depth8-only acceptance is a captured request restriction. Native depth7 and8 yield identical records with zero RNG; the current managed refusal remains explicit until mode-family recovery.",
+          "Kind20 subtype is a full native word before its low-byte record write. The managed byte helper plus wrapper limit does not cover operands above255.",
+          "Record/layout bounds and known original table reads are distinct from contextual request-profile admissions. Pure Matches/TryRead component recognizers remain outside E1 runtime Use; their retained E2 consumers are deferred."
+        ],
+        "enforcement": "Every twenty-kind slot/callee/status, missing operation and reviewed-source hash is checked; nine factory refusals across seven files now cite the owned factory operation.",
+        "doesNotEstablish": [
+          "Full Episode I semantic review",
+          "Zero global admissions",
+          "General factory behavior",
+          "New campaign or browser completion"
+        ]
+      }
+    ],
+    "currentReviewNote": "Historical findings above retain their discovery source. Current scoped closures are recorded in episode-1-item-admissions.json and currentScopeReviews. Whole-production confirmedAdmissionCount remains null and zeroAdmissionsEstablished remains false."
   },
   "episodeTwoPreparation": {
     "status": "bounded-read-only-preparation-only",

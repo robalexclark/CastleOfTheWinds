@@ -8,7 +8,7 @@ public static class ConsumableItemFactoryRules
     public static byte[] Create(ShopItemRequest request, ReadOnlySpan<byte> definitions, ReadOnlySpan<byte> spells, ref uint random)
     {
         if (request.Kind is not (1 or 2) || request.Mode is not (0 or 2 or 32 or 64 or 1 or 65 or 162))
-            throw new NotSupportedException("Only the recovered consumable-item factory modes are supported.");
+            throw new NotSupportedException("Only the recovered consumable-item factory modes are supported."); // recovery-guard: e1-item-factory-dispatch
         int count = request.Kind == 1 ? 43 : 39;
         if (request.Subtype >= count || definitions.Length < 0x1c3c || spells.Length < 32 * 12)
             throw new ArgumentException("Invalid subtype or incomplete original item/spell definitions.");

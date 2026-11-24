@@ -13,7 +13,7 @@ public static class EffectItemFactoryRules
         bool shopSevenAccessories = request.Mode == 2 && request.Kind is 12 or 14;
         if ((request.Kind != 5 && request.Kind is < 7 or > 14) ||
             (request.Mode is not (0 or 32 or 64 or 1 or 3 or 65 or 67 or 162) && !level20HrungnirItem && !shopFourEquipment && !shopSixEquipment && !shopSevenAccessories))
-            throw new NotSupportedException("Only the recovered effect-item factory modes are supported.");
+            throw new NotSupportedException("Only the recovered effect-item factory modes are supported."); // recovery-guard: e1-item-factory-dispatch
         int count = request.Kind switch { 5 or 7 => 11, 8 => 14, 9 => 9, 10 => 3, 12 => 8, 14 => 10, _ => 7 };
         int selection = request.Kind switch { 5 => 0x201, 7 => 0x29a, 8 => 0x215, 9 => 0x20c, 10 => 0x19a, 11 => 0x223, 12 => 0x171, 14 => 0x290, _ => 0x179 };
         if (request.Subtype >= count || definitions.Length < 0x1da2)

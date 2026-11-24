@@ -16,6 +16,44 @@ def require(condition, message):
         raise ValueError(message)
 
 
+def validate_factory_dispatch(entry, native_cases):
+    bindings = entry.get('sourceBindings', {})
+    require(isinstance(bindings, dict) and 'Runtime/GeneratedItemFactory.cs' in bindings,
+            'Factory audit needs a source-bound production scope')
+    for name, expected in bindings.items():
+        path = (ROOT / name).resolve()
+        require(name.startswith(('Game/', 'Runtime/')) and
+                any(path.is_relative_to(ROOT / folder) for folder in ('Game', 'Runtime')) and path.suffix == '.cs' and
+                path.is_file() and hashlib.sha256(path.read_bytes()).hexdigest() == expected,
+                'Stale item factory source review: ' + name)
+    cases = entry.get('dispatchCases', [])
+    require(len(native_cases) == 20 and len(cases) == 20 and
+            [case.get('kind') for case in cases] == list(range(1, 21)) and
+            all(type(case['kind']) is int for case in cases),
+            'Item factory needs every native kind1..20 exactly once')
+    for case, native in zip(cases, native_cases):
+        require(all(case.get(key) == value for key, value in native.items()),
+                'Item factory native target/callee changed')
+        require(case.get('status') in STATUSES and isinstance(case.get('implementation'), str) and
+                case['implementation'].strip() and isinstance(case.get('missingOperations'), list),
+                'Invalid item factory case status')
+        if case['status'] == 'general':
+            require(not case['missingOperations'] and case.get('lastVerifiedCommit') == entry.get('lastVerifiedCommit') and
+                    case.get('lastVerifiedCommit') and isinstance(case.get('owningTests'), list) and
+                    case['owningTests'] and all(test in entry['owningTests'] for test in case['owningTests']),
+                    'General factory case needs committed owning evidence')
+        else:
+            require(case['missingOperations'] and all(isinstance(op, str) and op.strip() and
+                    'needs more captures' not in op.lower() and 'different fingerprint' not in op.lower()
+                    for op in case['missingOperations']),
+                    'Partial factory case needs a named native operation')
+            require(any(case['nativeEntry'] in op or '1068:07c2' in op for op in case['missingOperations']),
+                    'Partial factory case must name its native routine or dispatcher')
+    if entry['status'] == 'general':
+        require(all(case['status'] == 'general' for case in cases),
+                'General factory dispatcher cannot contain partial native cases')
+
+
 def validate_reservation(reservation):
     require(reservation.get('schemaVersion') == 1 and reservation.get('episode') == 1 and
             reservation.get('status') in ('reserved-not-generated', 'validated-prepared-start'),
@@ -825,6 +863,9 @@ def validate(document):
             require((ROOT / reference).is_file(), f'Missing evidence: {reference}')
     for entry in document['entries']:
         require(all(dep in ids for dep in entry['dependencies']), 'Unresolved ledger dependency')
+        if entry['id'] == 'e1-item-factory-dispatch':
+            from audit_effect_dispatch import SOURCE, factory_inventory
+            validate_factory_dispatch(entry, factory_inventory(SOURCE.read_bytes()))
     if document['episode'] == 1 and any(entry['id'].startswith('e1-effect-') for entry in document['entries']):
         dispatch = json.loads((ROOT / 'analysis/recovery/episode-1-effect-dispatch.json').read_text())
         cases = dispatch['cases']
@@ -855,6 +896,14 @@ def summary(documents):
                   '| --- | --- | --- | --- | --- |']
         for e in document['entries']:
             lines.append(f"| {e['id']} | {e['nativeSegment']}:{e['nativeAddress']} | {e['routine']} | {e['status']} | {'; '.join(e['missingOperations'])} |")
+        factory = next((entry for entry in document['entries'] if entry['id'] == 'e1-item-factory-dispatch'), None)
+        if factory is not None:
+            cases = factory['dispatchCases']
+            lines += ['', '### Item factory dispatch cases', '',
+                      ', '.join(f"{status}: {sum(case['status'] == status for case in cases)}" for status in STATUSES), '',
+                      '| Kind | Native jump target | Native callee | Status | Implementation |',
+                      '| --- | --- | --- | --- | --- |']
+            lines += [f"| {case['kind']} | 1068:{case['target']} | {case['nativeEntry']} | {case['status']} | {case['implementation']} |" for case in cases]
         lines += ['']
     return '\n'.join(lines)
 

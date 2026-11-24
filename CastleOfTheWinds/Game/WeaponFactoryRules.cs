@@ -7,7 +7,7 @@ public static class WeaponFactoryRules
     // Episode I 1070:23ea and 2686, with successful logical effect storage growth.
     public static byte[] Create(ShopItemRequest request, ReadOnlySpan<byte> definitions, ref uint random)
     {
-        if (request.Kind != 6) throw new NotSupportedException("Expected the weapon item kind.");
+        if (request.Kind != 6) throw new NotSupportedException("Expected the weapon item kind."); // recovery-guard: e1-item-factory-dispatch
         if (request.Subtype >= 18 || definitions.Length < 0x29b5) throw new ArgumentException("Invalid weapon subtype or incomplete original definitions.");
         ushort subtype = request.Subtype;
         if (subtype == 0 && (request.Mode & 64) == 0)

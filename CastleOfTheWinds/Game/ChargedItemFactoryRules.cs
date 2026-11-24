@@ -9,7 +9,7 @@ public static class ChargedItemFactoryRules
         int kindThreeTableOffset = 0x22d1, RandomStepProvider? randomStep = null)
     {
         if (request.Kind is not (3 or 4) || request.Mode is not (0 or 2 or 32 or 64 or 1 or 65 or 162))
-            throw new NotSupportedException("Only the recovered charged-item factory modes are supported.");
+            throw new NotSupportedException("Only the recovered charged-item factory modes are supported."); // recovery-guard: e1-item-factory-dispatch
         int count = request.Kind == 3 ? 20 : 7;
         if (request.Subtype >= count || definitions.Length < 0x23e9) throw new ArgumentException("Invalid subtype or incomplete original definitions.");
         uint state = random;

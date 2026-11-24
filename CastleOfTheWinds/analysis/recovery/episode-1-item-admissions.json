@@ -42,8 +42,19 @@
         "test_kind20_use_follows_native_properties_not_parchment_profile",
         "test_kind20_late_unknown_callback_refuses_whole_command_atomically"
       ],
-      "status": "recovered-focused-validation",
-      "limitation": "This closes one semantic finding, not the complete Episode I admission audit. Existing operation-specific callback/stacked-window refusals remain."
+      "status": "verified-on-clean-candidate",
+      "limitation": "This closes one semantic finding, not the complete Episode I admission audit. Existing operation-specific callback/stacked-window refusals remain.",
+      "canonicalVerification": {
+        "sourceCommit": "7624e841d358a9b57f06c59c29e64ad1ef544b44",
+        "exitCode": 0,
+        "aggregateSeconds": 547.461,
+        "budgetSeconds": 1200,
+        "managedWorkerSeconds": 262.008,
+        "nativeWorkerSeconds": 672.996,
+        "sourceUnchanged": true,
+        "assembliesUnchanged": true,
+        "cleanAtBothEndpoints": true
+      }
     }
   ]
 }

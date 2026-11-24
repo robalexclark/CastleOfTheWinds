@@ -255,7 +255,8 @@
       "dependencies": [
         "e1-melee",
         "e1-thief",
-        "e1-hrungnir"
+        "e1-hrungnir",
+        "e1-item-factory-dispatch"
       ],
       "evidenceReferences": [
         "analysis/RECOVERY_LEDGER_ARCHIVE.md",
@@ -828,7 +829,7 @@
         "Native10a8:0000 explicit spell indices outside the shipped36-record table (other than FFFF automatic selection) require original DS alias storage; shared immediate104 rejects that unresolved operation atomically."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "0736e7a187595982cd0a9b03837561d31a4468c1",
+      "lastVerifiedCommit": "7624e841d358a9b57f06c59c29e64ad1ef544b44",
       "knownDivergences": [
         "This audit entry records stage C debt and does not promote any item-use branch to general.",
         "The native step driver maps a bag handle to the 1068:1522 list selection and supplies the temporary player+0x3f active-container pointer; the item-use differential regression confirms the Water path. This reconstructs harness selection context and does not change production item-use coverage.",
@@ -7570,7 +7571,8 @@
         "e1-world-expiry",
         "e1-dungeon-generation-clock",
         "e1-creatures",
-        "e1-dungeon-spawn"
+        "e1-dungeon-spawn",
+        "e1-item-factory-dispatch"
       ],
       "evidenceReferences": [
         "evidence/ghidra/episode-1-opening-transitions/1050_0494-FUN_1050_0494.asm",
@@ -7814,7 +7816,8 @@
       "dependencies": [
         "e1-calendar",
         "e1-item-record-admission",
-        "e1-bank-deposit"
+        "e1-bank-deposit",
+        "e1-item-factory-dispatch"
       ],
       "evidenceReferences": [
         "Runtime/OpeningGameSession.cs",
@@ -8279,6 +8282,274 @@
         "Public new/load publishes logical client dimensions read by0066. Actual1000:1ab8 Windows parent/toolbar layout is presentation-excluded;1058:0066 signed bounds/projection are retained. Twelve reserved caller stages match unchanged, but broader command status stays stub pending named shared dispatcher operations."
       ],
       "notes": "Shared candidate compares136 terrain codes, hidden/revealed traps, story and floor items,51 original species, health descriptors, exclusive target bounds and queued39 durations0/1/50. Eight pre-reserved unchanged native states pass24 resolutions and8 cancellations with no core rule changes after the reserved run. Public session connection is in progress; no generality or campaign promotion. Native callees: 10a0:14ce line of sight; 10a0:2210/21a8/21ce terrain description tables; 1058:1628 creature visibility; 1090:30a4 mode1 species text; 1060:5150/4d72 health formatting; 1078:0808 shared mode0 item names; 1038:04a4 queued command dispatcher. Public session, HTTP, keyboard/mouse DOM selection, atomic input/save guards and fresh-process save loading now compare. Sort Pack queued19 also matches native and public state. Actual browser pixels and the canonical candidate run remain unverified. Clean214c74c5 canonical all exits0 in517.223s/1100s (558.856s wall), managed262.932/native654.775 worker-seconds, all phases/workers0, source/assemblies unchanged and tree clean. Prepared HTTP ending/save stream is unchanged. No campaign or visual-browser completion claim.\n2026-11-23 candidate: item-command queued movement uses the same RunCursor retained-action loop as public Run, including one extra dispatch after stop-scan clears0330 and XP choice pause. Scheduler-triggered XP before the queued tail now retains the whole-command checkpoint/RNG buffer until choice/resumption; kind1/2 notices survive that pause. Nonmovement repeats retain an operation-named refusal; queued1a/15 ownership remains unresolved. No full command dispatcher or calendar generality claim. Reserved inputs are in the adjacent protocol and not replaced.\nEight reserved original item-command caller vectors now match native (32 ordered RNG draws total), after a phase1/stale-shop-index false refusal was fixed without changing any input. Both attempts are retained. Normal/repeat movement aliases, XP pending/completed, unknown-host atomic rollback and explicit native paint-host comparisons pass in development. Public HTTP queued item/XP and fresh-process persistence pass; repeat flags are not serialized by native saves, so that HTTP gate is not a persisted-repeat claim. Current phases, not stale shop indices, drive movement/merchant view; other old index-as-active assumptions outside movement remain for semantic audit. Dispatcher status unchanged.\nClean d469164a canonical all exits0 in919.735s/1100s (970.227s wall), managed387.351/native1012.919 worker-seconds. Source/assemblies unchanged; native failures/errors/unexpected skips empty. Prepared HTTP queued-item XP pause/resume/native comparison, pending command atomicity and fresh-process persistence pass, along with prepared ending/public chapters/temple/clean distribution. This verifies the stated partial caller integration, not full dispatcher or campaign completion. Native saves omit0330/0332; repaired eight-vector results are regression evidence after the documented phase correction, not untouched held-out generality. Status unchanged.\nOriginal1058:0066 now has a shared signed-bounds/wrapped viewport projection rule and an actual original-instruction oracle with declared GetCursorPos17/ScreenToClient29 host inputs.280 development geometry cases and eight reserved vectors match with unchanged gameplay/heap/RNG. Old map-coordinate0066 shims remain component regressions and are explicitly labeled, not whole host input. Runtime client dimensions/bootstrap and queued1a/15 ownership are still pending; entry remains stub. Four caller states/three stages are reserved before runtime integration."
+    },
+    {
+      "id": "e1-item-factory-dispatch",
+      "nativeSegment": "1068",
+      "nativeAddress": "07c2",
+      "routine": "Episode I item creation dispatcher and complete native kind inventory",
+      "entryPoints": [
+        "1068:07c2"
+      ],
+      "callers": [
+        "Runtime.GeneratedItemFactory.Create",
+        "1050:1b90/224c dungeon population",
+        "1098:0e20 creature inventory",
+        "10d8:0000 and10f0:0000 fixed-area construction",
+        "OpeningGameSession merchant stock initialization"
+      ],
+      "status": "captured-only",
+      "dependencies": [],
+      "evidenceReferences": [
+        "analysis/audit_effect_dispatch.py",
+        "evidence/ghidra/episode-1-item-factory/1068_07c2-FUN_1068_07c2.asm",
+        "evidence/ghidra/episode-1-item-factory/1070_0e92-FUN_1070_0e92.asm",
+        "evidence/ghidra/episode-1-item-factory/1070_12d4-FUN_1070_12d4.asm",
+        "evidence/ghidra/episode-1-item-factory/1070_1da2-FUN_1070_1da2.asm"
+      ],
+      "owningTests": [
+        "GeneratedItemFactorySelfTest",
+        "PlainItemFactorySelfTest",
+        "ConsumableItemFactorySelfTest",
+        "ChargedItemFactorySelfTest",
+        "EffectItemFactorySelfTest",
+        "WeaponFactorySelfTest",
+        "ContainerFactorySelfTest",
+        "ContainerContentSelfTest",
+        "analysis/test_recovery_gates.py"
+      ],
+      "missingOperations": [
+        "1070:0e92 kind17 and1070:12d4 kind19 native constructors are absent from the managed generated-item dispatcher.",
+        "1068:07c2 mode/operand dispatch beyond the current GeneratedItemFactory and callee mode restrictions. The original dispatcher forwards mode to each kind handler; the mode6/kind5/subtype10/depth8-only predicate is a contextual admission, not a native rule. Recover each callee mode branch before removing its restriction.",
+        "1070:1da2 full-word subtype branching before low-byte storage for kind20; the byte-only managed helper currently refuses source operands above255.",
+        "1068:0000/00a8 allocation failure and downstream record-growth/insertion failure continuations beyond the current successful logical allocation model."
+      ],
+      "owner": "codex",
+      "lastVerifiedCommit": "7624e841d358a9b57f06c59c29e64ad1ef544b44",
+      "knownDivergences": [
+        "This central dispatcher was absent from the previous ledger inventory. Native jump slots0870..0897 enumerate exactly twenty kinds; kind0 performs category selection first and is not an extra jump-table slot. No general completion is inferred from the existing4105 recorded cases.",
+        "Native mode6/kind5/subtype10 at depth7 produces the same record as depth8 with zero RNG draws, while the existing managed regression requires a depth7 refusal. Retain the refusal as an operation-limited debt until the admitted mode family is recovered; it is not proof that depth7 is invalid.",
+        "Statuses describe public factory integration, not proof of all valid standalone helper inputs or all host allocation outcomes. All native jump targets/far callees are checked against the SHA-bound original executable and its relocation chain."
+      ],
+      "dispatchCases": [
+        {
+          "kind": 1,
+          "target": "0898",
+          "nativeEntry": "1070:131e",
+          "status": "captured-only",
+          "implementation": "ConsumableItemFactoryRules.Create",
+          "missingOperations": [
+            "1068:07c2 binding of 1070:131e kind1 across valid mode/operand combinations outside the current request-profile restrictions, plus native allocation-failure continuation."
+          ]
+        },
+        {
+          "kind": 2,
+          "target": "08ae",
+          "nativeEntry": "1070:193e",
+          "status": "captured-only",
+          "implementation": "ConsumableItemFactoryRules.Create",
+          "missingOperations": [
+            "1068:07c2 binding of 1070:193e kind2 across valid mode/operand combinations outside the current request-profile restrictions, plus native allocation-failure continuation."
+          ]
+        },
+        {
+          "kind": 3,
+          "target": "08c4",
+          "nativeEntry": "1070:212e",
+          "status": "captured-only",
+          "implementation": "ChargedItemFactoryRules.Create",
+          "missingOperations": [
+            "1068:07c2 binding of 1070:212e kind3 across valid mode/operand combinations outside the current request-profile restrictions, plus native allocation-failure continuation."
+          ]
+        },
+        {
+          "kind": 4,
+          "target": "08da",
+          "nativeEntry": "1070:1e1e",
+          "status": "captured-only",
+          "implementation": "ChargedItemFactoryRules.Create",
+          "missingOperations": [
+            "1068:07c2 binding of 1070:1e1e kind4 across valid mode/operand combinations outside the current request-profile restrictions, plus native allocation-failure continuation."
+          ]
+        },
+        {
+          "kind": 5,
+          "target": "08f0",
+          "nativeEntry": "1070:0000",
+          "status": "captured-only",
+          "implementation": "EffectItemFactoryRules.Create",
+          "missingOperations": [
+            "1068:07c2 binding of 1070:0000 kind5 across valid mode/operand combinations outside the current request-profile restrictions, plus native allocation-failure continuation."
+          ]
+        },
+        {
+          "kind": 6,
+          "target": "0906",
+          "nativeEntry": "1070:23ea",
+          "status": "captured-only",
+          "implementation": "WeaponFactoryRules.Create",
+          "missingOperations": [
+            "1068:07c2 binding of 1070:23ea kind6 across valid mode/operand combinations outside the current request-profile restrictions, plus native allocation-failure continuation."
+          ]
+        },
+        {
+          "kind": 7,
+          "target": "091c",
+          "nativeEntry": "1070:02ac",
+          "status": "captured-only",
+          "implementation": "EffectItemFactoryRules.Create",
+          "missingOperations": [
+            "1068:07c2 binding of 1070:02ac kind7 across valid mode/operand combinations outside the current request-profile restrictions, plus native allocation-failure continuation."
+          ]
+        },
+        {
+          "kind": 8,
+          "target": "0932",
+          "nativeEntry": "1070:1c3c",
+          "status": "captured-only",
+          "implementation": "EffectItemFactoryRules.Create",
+          "missingOperations": [
+            "1068:07c2 binding of 1070:1c3c kind8 across valid mode/operand combinations outside the current request-profile restrictions, plus native allocation-failure continuation."
+          ]
+        },
+        {
+          "kind": 9,
+          "target": "0948",
+          "nativeEntry": "1070:10e4",
+          "status": "captured-only",
+          "implementation": "EffectItemFactoryRules.Create",
+          "missingOperations": [
+            "1068:07c2 binding of 1070:10e4 kind9 across valid mode/operand combinations outside the current request-profile restrictions, plus native allocation-failure continuation."
+          ]
+        },
+        {
+          "kind": 10,
+          "target": "095e",
+          "nativeEntry": "1070:07ea",
+          "status": "captured-only",
+          "implementation": "EffectItemFactoryRules.Create",
+          "missingOperations": [
+            "1068:07c2 binding of 1070:07ea kind10 across valid mode/operand combinations outside the current request-profile restrictions, plus native allocation-failure continuation."
+          ]
+        },
+        {
+          "kind": 11,
+          "target": "0974",
+          "nativeEntry": "1070:0eda",
+          "status": "captured-only",
+          "implementation": "EffectItemFactoryRules.Create",
+          "missingOperations": [
+            "1068:07c2 binding of 1070:0eda kind11 across valid mode/operand combinations outside the current request-profile restrictions, plus native allocation-failure continuation."
+          ]
+        },
+        {
+          "kind": 12,
+          "target": "098a",
+          "nativeEntry": "1070:0900",
+          "status": "captured-only",
+          "implementation": "EffectItemFactoryRules.Create",
+          "missingOperations": [
+            "1068:07c2 binding of 1070:0900 kind12 across valid mode/operand combinations outside the current request-profile restrictions, plus native allocation-failure continuation."
+          ]
+        },
+        {
+          "kind": 13,
+          "target": "09a0",
+          "nativeEntry": "1070:1804",
+          "status": "captured-only",
+          "implementation": "EffectItemFactoryRules.Create",
+          "missingOperations": [
+            "1068:07c2 binding of 1070:1804 kind13 across valid mode/operand combinations outside the current request-profile restrictions, plus native allocation-failure continuation."
+          ]
+        },
+        {
+          "kind": 14,
+          "target": "09b6",
+          "nativeEntry": "1070:068a",
+          "status": "captured-only",
+          "implementation": "EffectItemFactoryRules.Create",
+          "missingOperations": [
+            "1068:07c2 binding of 1070:068a kind14 across valid mode/operand combinations outside the current request-profile restrictions, plus native allocation-failure continuation."
+          ]
+        },
+        {
+          "kind": 15,
+          "target": "09ce",
+          "nativeEntry": "1070:0470",
+          "status": "captured-only",
+          "implementation": "ContainerFactoryRules.CreateEmpty / ContainerContentRules.Populate",
+          "missingOperations": [
+            "1068:07c2 binding of 1070:0470 kind15 across valid mode/operand combinations outside the current request-profile restrictions, plus native allocation-failure continuation."
+          ]
+        },
+        {
+          "kind": 16,
+          "target": "09e4",
+          "nativeEntry": "1070:0a58",
+          "status": "captured-only",
+          "implementation": "ContainerFactoryRules.CreateEmpty / ContainerContentRules.Populate",
+          "missingOperations": [
+            "1068:07c2 binding of 1070:0a58 kind16 across valid mode/operand combinations outside the current request-profile restrictions, plus native allocation-failure continuation."
+          ]
+        },
+        {
+          "kind": 17,
+          "target": "09fa",
+          "nativeEntry": "1070:0e92",
+          "status": "stub",
+          "implementation": "unimplemented: GeneratedItemFactory refuses",
+          "missingOperations": [
+            "1070:0e92 kind17 construction is not connected to GeneratedItemFactory."
+          ]
+        },
+        {
+          "kind": 18,
+          "target": "0a10",
+          "nativeEntry": "1070:1fda",
+          "status": "captured-only",
+          "implementation": "CurrencyFactoryRules.Create/CreateRandom",
+          "missingOperations": [
+            "1068:07c2 binding of 1070:1fda kind18 across valid mode/operand combinations outside the current request-profile restrictions, plus native allocation-failure continuation."
+          ]
+        },
+        {
+          "kind": 19,
+          "target": "0a26",
+          "nativeEntry": "1070:12d4",
+          "status": "stub",
+          "implementation": "unimplemented: GeneratedItemFactory refuses",
+          "missingOperations": [
+            "1070:12d4 kind19 construction is not connected to GeneratedItemFactory."
+          ]
+        },
+        {
+          "kind": 20,
+          "target": "0a3c",
+          "nativeEntry": "1070:1da2",
+          "status": "captured-only",
+          "implementation": "Kind20ItemFactoryRules.Create",
+          "missingOperations": [
+            "1068:07c2 binding of 1070:1da2 kind20 across valid mode/operand combinations outside the current request-profile restrictions, plus native allocation-failure continuation.",
+            "1070:1da2 tests the full subtype word before storing its low byte; requests above255 still refuse rather than silently choosing the wrong page."
+          ]
+        }
+      ],
+      "reviewScope": "Factory request admissions and native dispatch structure. This is not proof of all callee modes, heap failures or the complete Episode I semantic audit.",
+      "sourceBindings": {
+        "Runtime/GeneratedItemFactory.cs": "01a4ede2d616ec724ed6606ac5e6b957bd04cb3c5954ca31d659531f36d8a52e",
+        "Game/ChargedItemFactoryRules.cs": "4fbde05497bc006942e197b6f3009c6d464d5accad6f373152c4f7cb42a8abff",
+        "Game/ConsumableItemFactoryRules.cs": "60df273f94ed2bb12118df2ea9b87b7aa57c60369482bcf81c38374358de859f",
+        "Game/EffectItemFactoryRules.cs": "8b582924682f14005ed3d14e2695c39abd2dc31b291d38ad69b5e98c03ecc75c",
+        "Game/ContainerFactoryRules.cs": "f69cc4430aa869199ceb731ff47f1a2a0237929d0ab7eabbd09dc04589fbf5b5",
+        "Game/PlainItemFactoryRules.cs": "25fa1a368c64777fd7df52b3038ee00ae501a840e13457888a719f4701b1727d",
+        "Game/WeaponFactoryRules.cs": "6c79680654b0be3b86d0a1d15655fa93f2e00e6944328983d2c40bd1ebbde827",
+        "Game/ItemFactorySelectionRules.cs": "f09cd325f1126ee07b26627225ec852d5089836e29535e80dd74289635003f8d",
+        "Game/LevelSelectionRules.cs": "c51bda71756fbbd06ef9db6b2e0013efc4b1fe2f716dd4367fa3e6e8a0c46072",
+        "Game/ContainerContentRules.cs": "05af04e826fff1b86769fbcf03f084ed20317fea01315671f00c03360fd1f154",
+        "Game/Kind20ItemFactoryRules.cs": "1a25461eaa052148f74abc18dfd3479c89c77787849f78684813c7e164eae56a",
+        "Game/CurrencyFactoryRules.cs": "92096f89481a33816da59d1cf61e372b183a47a0debd9464f854759bb5930ba6",
+        "Game/ItemEnchantmentRules.cs": "95cd59b0f3073385cb15c49d9a13372a5b743aa6fc2293a658ec1852533f4f16"
+      }
     }
   ]
 }
