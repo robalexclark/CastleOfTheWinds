@@ -472,16 +472,24 @@ public static class ChargedItemUseSelfTest
         var teleported=teleport.UseBagComposition(teleportHandle);
         if(teleported.Casting is not null||ItemStore.Word(teleport.ItemRecords[teleportHandle],14)!=teleportCharge-4)
             throw new InvalidDataException("Former charged Teleport refusal did not complete with one charge debit.");
-        var guarded = new OpeningGameSession(image, [45, 45, 45, 45]); byte[] unsupported = supported.ToArray(); ItemStore.Put(unsupported,22,0x108f); ItemStore.Put(unsupported,26,0);
+        var guarded = new OpeningGameSession(image, [45, 45, 45, 45], timeProvider: new OpeningCastingSelfTest.CastingClock()); byte[] unsupported = supported.ToArray(); ItemStore.Put(unsupported,22,0x108f); ItemStore.Put(unsupported,26,0);
         ItemStore.Put(guarded.Data, 0xb6, 0);
         ushort unsupportedHandle = AttachItem(guarded, image, unsupported);
         if (!guarded.SnapshotBagComposition().Bag.Single(entry => entry.Handle == unsupportedHandle).CanUse)
             throw new InvalidDataException("Charged use availability reverted to factory-profile recognition.");
+        ushort sleepCharge = ItemStore.Word(guarded.ItemRecords[unsupportedHandle], 14);
+        uint sleepClock = ItemStore.Read32(guarded.Data, 0x3cfa);
+        if (guarded.UseBagComposition(unsupportedHandle).Casting is not null ||
+            ItemStore.Word(guarded.ItemRecords[unsupportedHandle], 14) != sleepCharge - 4 ||
+            ItemStore.Read32(guarded.Data, 0x3cfa) != sleepClock + 100)
+            throw new InvalidDataException("Former charged sleep refusal did not complete with one charge debit and ordinary time.");
+        ItemStore.Put(guarded.ItemRecords[unsupportedHandle], 22, 0x9069);
+        ItemStore.Put(guarded.ItemRecords[unsupportedHandle], 24, 120);
         byte[] guardedData = guarded.Data.ToArray();
         var guardedRecords = guarded.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
         bool refusedUnsupported = false;
         try { guarded.UseBagComposition(unsupportedHandle); }
-        catch (NotSupportedException error) when (error.Message.Contains("effect8f", StringComparison.Ordinal)) { refusedUnsupported = true; }
+        catch (NotSupportedException error) when (error.Message.Contains("1080:0332", StringComparison.Ordinal)) { refusedUnsupported = true; }
         if (!refusedUnsupported || !guarded.Data.SequenceEqual(guardedData) || guarded.ItemRecords.Count != guardedRecords.Count ||
             guardedRecords.Any(pair => !guarded.ItemRecords.TryGetValue(pair.Key, out var raw) || !raw.SequenceEqual(pair.Value)))
             throw new InvalidDataException("Unrecovered charged descriptor composition did not refuse before mutation.");

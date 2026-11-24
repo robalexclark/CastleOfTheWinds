@@ -5716,7 +5716,8 @@
         "analysis/test_turn_driver.py",
         "OriginalItemFlowSelfTest",
         "HealingItemUseSelfTest",
-        "analysis/check_public_chapters.py"
+        "analysis/check_public_chapters.py",
+        "ChargedItemUseSelfTest"
       ],
       "missingOperations": [
         "1038:04a4 queued0039 with nonzero0330 ->1058:0ff6 nonmovement repeat/stop input ownership remains unrecovered. Existing shared guard refuses and rolls back the whole item command; no repeat/seed/position admission was added.",
