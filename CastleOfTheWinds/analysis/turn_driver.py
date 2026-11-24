@@ -2086,6 +2086,8 @@ def step(request):
         env['call'](14,0x0572,[request['input']['destination'],request['input']['source']])
     elif operation == 'container-empty':
         env['call'](14,0x1d74,[request['input']['handle']])
+    elif operation == 'currency-wallet':
+        env['call'](12,0x16b6,[])
     elif operation == 'currency-change':
         inputs=request['input'];mode=inputs.get('mode')
         if mode not in ('pay','credit','collect'):raise ValueError('Unknown original currency operation')
@@ -2641,6 +2643,7 @@ def step(request):
     if operation in ('container-open', 'container-take', 'item-drop', 'free-hand'): result = 0
     if operation in ('merchant-close', 'bank-deposit', 'bank-visit', 'church-visit', 'merchant-sale', 'merchant-buy', 'inventory-transfer'): result = 0
     if operation=='currency-change' and request['input']['mode']!='collect':result=0
+    if operation=='currency-wallet':result=cpu.reg_read(UC_X86_REG_AX)|(cpu.reg_read(UC_X86_REG_DX)<<16)
     if operation=='quantity-select':result=quantity_dialog.get('restoreResult',quantity_dialog['result'] or 0)
     result_data = dict(state=output, result=result, messages=messages, randomDraws=draws,
                 nativeCacheFileOperations=cache_file_operations,

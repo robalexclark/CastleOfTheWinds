@@ -71,8 +71,12 @@
       "path": "Runtime/ItemStore.cs",
       "ledgerId": "e1-container-transfer",
       "nativeEntry": "1058:16b6 ->1058:1700",
-      "status": "confirmed-unresolved",
-      "finding": "Wallet treats null denomination handles as quantity0; native dereferences DS:0 and reads quantity at the aliased pointer+18. IsEmptyForSale already models that alias. Native comparison and downstream payment mutation recovery remain required."
+      "status": "read-recovered-mutation-unresolved",
+      "finding": "Read-only Wallet and IsEmptyForSale share1058:1700 DS:0 alias quantities with independently wrapped16-bit word offsets;337 strict native comparisons cover all slot masks, five pointers including the split segment-end dword, and unsigned wrap. Native176a/1822 payment and18f6 credit alias-write order remains unrecovered. ApplyPayment refuses before writes. A word starting at0xffff crosses the retained DS arena; that case and heap alias mutation remain unverified.",
+      "owningTests": [
+        "analysis/test_turn_driver.py:test_wallet_value_null_slots_follow_native_ds_alias_and_dword_wrap",
+        "BankDepositSelfTest"
+      ]
     }
   ]
 }

@@ -32,7 +32,7 @@ internal static class TurnStepDriver
         stepPaintHost.Value = null;
         if (request.TryGetProperty("paintContext",out _) && request.TryGetProperty("operation",out var paintOperation) &&
             paintOperation.GetString() is "application-save-state" or "clean-start-state" or "win16-muldiv" or
-                "score-update" or "item-name" or "item-identify" or "container-empty" or "currency-change" or "bank-deposit" or "random" or "score-update" or
+                "score-update" or "item-name" or "item-identify" or "container-empty" or "currency-wallet" or "currency-change" or "bank-deposit" or "random" or "score-update" or
                 "creature-melee" or "creature-template-melee" or "equipment-weight-effect" or "health-effect" or "quantity-select")
             throw new ArgumentException("This component does not own a replayable window paint host.");
 
@@ -166,6 +166,14 @@ internal static class TurnStepDriver
                 object? caches = state.TryGetProperty("levelCaches", out var savedCaches) ? savedCaches.Clone() : null;
                 return Result(data, records, next, saleItems.IsEmptyForSale(input.GetProperty("handle").GetUInt16()) ? (ushort)1 : (ushort)0,
                     [], draws, evidenceReads, levelCaches: caches);
+            }
+            if (operation == "currency-wallet")
+            {
+                var walletPlayer = new RecoveredStartingPlayer(data, ItemStore.Word(data, 0x4dea), records, []);
+                var walletItems = new ItemStore(new RecoveredOpeningGame(walletPlayer, (short)ItemStore.Word(data, 0x482),
+                    (short)ItemStore.Word(data, 0x480), new Dictionary<byte, byte[]>()), image, next);
+                object? caches = state.TryGetProperty("levelCaches", out var savedCaches) ? savedCaches.Clone() : null;
+                return Result(data, records, next, CurrencyRules.WalletTotal(walletItems.Wallet()), [], draws, evidenceReads, levelCaches: caches);
             }
             if (operation == "currency-change")
             {
@@ -1458,7 +1466,7 @@ internal static class TurnStepDriver
     };
 
     static object Result(byte[] data, IReadOnlyDictionary<ushort, byte[]> records, ushort next,
-        ushort result, IReadOnlyList<string> messages, List<object> draws, List<string> evidenceReads,
+        uint result, IReadOnlyList<string> messages, List<object> draws, List<string> evidenceReads,
         string? unsupported = null, ushort? storyPage = null, object? levelCaches = null,
         IReadOnlyList<string>? targetPrompts = null, IReadOnlyList<UseMenuView>? beforeUseMenu = null, object? inventoryTransferTail = null, IReadOnlyList<ItemView>? churchRemoveCurseTargets = null, object? quantityDialog = null, object? pendingSpellChoice = null, object? identifyDialog = null, object? removeCurseDialog = null, object? purchaseDialog = null, IReadOnlyList<object>? selectorQuestions = null, object? selectionConfirmation = null, object? oracleContract = null, object? disarmTarget = null, string? itemName = null, object? nativePaintEvents = null, object? nativePaintPendingRegions = null, object? scoreUpdate = null, object? terminalCleanup = null, object? terminalPhase = null, object? scoreWindow = null, object? scoreWindowPaints = null, object? terminalWindowPaints = null, object? logicalTerminalFormatters = null, object? mainPaintHost = null, object? sortInvalidatedWindows = null)
     {

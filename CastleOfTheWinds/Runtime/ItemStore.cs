@@ -430,8 +430,14 @@ internal sealed class ItemStore
         if (purse == 0) return new(0, 0, 0, 0, Read32(data, 0x4c62));
         var coins = Contents(purse);
         if (coins.Length != 4) throw new InvalidDataException("Expected the four original denomination slots.");
-        uint Quantity(ushort handle) => handle == 0 ? 0 : Read32(Record(handle), 18);
-        return new(Quantity(coins[0]), Quantity(coins[1]), Quantity(coins[2]), Quantity(coins[3]), Read32(data, 0x4c62));
+        return new(CurrencyQuantity(coins[0]), CurrencyQuantity(coins[1]), CurrencyQuantity(coins[2]), CurrencyQuantity(coins[3]), Read32(data, 0x4c62));
+    }
+    uint CurrencyQuantity(ushort handle)
+    {
+        if (handle != 0) return Read32(Record(handle), 18);
+        // Native1700 dereferences DS:0 and wraps each effective word address independently.
+        ushort pointer = Word(data, 0);
+        return Word(data, unchecked((ushort)(pointer + 18))) | (uint)Word(data, unchecked((ushort)(pointer + 20))) << 16;
     }
     // Native1068:1d74 considers a purse empty by currency value, not by its persistent slots.
     internal bool IsEmptyForSale(ushort handle)
@@ -442,8 +448,7 @@ internal sealed class ItemStore
         for (int slot = 0; slot < 4; slot++, denomination *= 10)
         {
             ushort coin = Word(record, 43 + slot * 5);
-            // Native1700 dereferences DS:0 for a null denomination handle.
-            uint quantity = coin == 0 ? Read32(data, Word(data, 0) + 18) : Read32(Record(coin), 18);
+            uint quantity = CurrencyQuantity(coin);
             total = unchecked(total + quantity * denomination);
         }
         return total == 0;
@@ -502,6 +507,8 @@ internal sealed class ItemStore
     void ApplyPayment(CurrencyPayment payment, bool refreshPlayerLoad)
     {
         ushort wallet = PlayerSlot(14); var coins = Contents(wallet);
+        if (coins.Any(handle => handle == 0))
+            throw new NotSupportedException("Native1058:176a/1822 payment and1058:18f6 credit through DS:0 denomination aliases require ordered alias-write recovery."); // recovery-guard: e1-container-transfer
         uint[] values = [payment.Wallet.Ones, payment.Wallet.Tens, payment.Wallet.Hundreds, payment.Wallet.Thousands];
         for (int i = 0; i < 4; i++) Put32(Record(coins[i]), 18, values[i]);
         Put32(data, 0x4c62, payment.Wallet.Bank);

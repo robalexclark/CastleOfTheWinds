@@ -33,7 +33,28 @@ public static class BankDepositSelfTest
         Require(ItemStore.Word(data, 0x4d18) == InventoryCapacityRules.RecalculateLoad(
             ItemStore.Read32(items.Record(items.PlayerHandle), 12), ItemStore.Read32(items.Record(items.PlayerHandle), 20), true, 321).Value,
             "Native02b4 final load refresh is unavailable to the dialog caller.");
+        CheckAliasPaymentRefusal(games[0]);
         Console.WriteLine("PASS bank deposit: persistent purse records, deferred load refresh and existing bank payment integration.");
+    }
+    static void CheckAliasPaymentRefusal(NeImage image)
+    {
+        var world = OpeningGameRecovery.Create(image, [45, 45, 45, 45]);
+        var items = new ItemStore(world, image);
+        byte[] purse = items.Record(items.PlayerSlot(14));
+        ItemStore.Put(purse, 43 + 3 * 5, 0);
+        ItemStore.Put(world.Player.Data, 0, 0);
+        ItemStore.Put32(world.Player.Data, 18, 9);
+        byte[] data = world.Player.Data.ToArray();
+        var records = items.Records.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
+        foreach (Action action in new Action[] { () => items.Pay(1), () => items.CreditAdmittedQuantity(0, 1) })
+        {
+            bool refused = false;
+            try { action(); }
+            catch (NotSupportedException error) { refused = error.Message.Contains("alias-write", StringComparison.Ordinal); }
+            Require(refused && data.SequenceEqual(world.Player.Data) &&
+                records.All(pair => pair.Value.SequenceEqual(items.Record(pair.Key))),
+                "Unrecovered denomination alias mutation must refuse before writing any record or DS data.");
+        }
     }
     static void Require(bool condition, string message) { if (!condition) throw new InvalidDataException(message); }
 }
