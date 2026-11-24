@@ -8807,7 +8807,9 @@
         "evidence/ghidra/episode-1-item-factory/1070_02ac-FUN_1070_02ac.asm",
         "evidence/ghidra/episode-1-item-factory/1070_1c3c-FUN_1070_1c3c.asm",
         "evidence/ghidra/episode-1-item-factory/1070_10e4-FUN_1070_10e4.asm",
-        "evidence/ghidra/episode-1-item-factory/1070_258e-FUN_1070_258e.asm"
+        "evidence/ghidra/episode-1-item-factory/1070_258e-FUN_1070_258e.asm",
+        "evidence/ghidra/episode-1-item-factory/1070_07ea-FUN_1070_07ea.asm",
+        "evidence/ghidra/episode-1-item-factory/1070_0eda-FUN_1070_0eda.asm"
       ],
       "owningTests": [
         "GeneratedItemFactorySelfTest",
@@ -8827,7 +8829,7 @@
         "1068:0000/00a8 allocation failure and downstream record-growth/insertion failure continuations beyond the current successful logical allocation model."
       ],
       "owner": "codex",
-      "lastVerifiedCommit": "2fd2a4ff1065a2a696b713f7a1a9db878dd0fc1b",
+      "lastVerifiedCommit": "fdd7e1522f97f7d2743987a43adff495be09265e",
       "knownDivergences": [
         "This central dispatcher was absent from the previous ledger inventory. Native jump slots0870..0897 enumerate exactly twenty kinds; kind0 performs category selection first and is not an extra jump-table slot. No general completion is inferred from the existing4105 recorded cases.",
         "2026-11-24: recovered whole1070:0000 successful kind5 constructor and1070:2a26 selection branches. Removed the mode6/subtype10/depth8-only integration predicate; fixed modebit8 forced curse. Development native comparisons cover972 mode/subtype/depth operands plus36 varied-RNG inputs, strict records/allocator/messages/draw order. Native mode1 ignores explicit high-word subtypes after any required selection draw. No independent held-out or allocation-failure proof is inferred.",
@@ -8840,7 +8842,9 @@
         "Clean isolated2fd2a4ff canonical all passes577.894s/1800s (619.925s total); managed262.289/native769.180 worker-seconds. All phases exit0, including native weapon/consumable matrices, public ending/save/chapter/temple and clean distribution. Source/assemblies unchanged, isolated tree clean at both endpoints. No generality or campaign promotion.",
         "Read-only independent next-operation review:1070:212e kind3 initial selection precedes plain reset; mask6 rejects{0,6,7,12,15}, mask8 rejects the complement. Contradictory masks and depth0/mask4 without2 with a rejected starting subtype force loops; explicit nonrejected depth0 inputs return. Native mask8 also permits high subtype words by reselection before indexing. Existing admitted modes appear consistent; this is static evidence only, not new runtime parity, an implemented branch or a general-status claim.",
         "2026-11-24:1070:212e initial selection precedes plain reset on every retry; native2176 jump-table group{0,6,7,12,15} retries under mask6, its complement under8. High subtype words are accepted only when native plain reset or mask8 retry overwrites them before table access. Original contradictory modes and depth0/mask4 without2 with a rejected starting subtype cannot return; explicit nonrejected depth0 inputs remain supported. Named atomic refusals preserve RNG. Charge/divisor/price and subtype7 argument arithmetic remain shared; native allocation failures and independent held-out evidence are unresolved. No general-status promotion.",
-        "2026-11-24: original02ac/1c3c/10e4 mode0c bypasses initial chance100; kind7 mode10 bypasses special chance100 only with nonzero bonus. Shared rule preserves subtype0/plain/fixed-extra precedence,258e sequential sign overrides, wrapped word thresholds, descriptor order and positive-only special price increment. 3604 whole07c2 development comparisons pass46.764s, including every original subtype/mode bit pattern, probability arithmetic boundaries and exact skipped-draw contracts. Native subtype bounds remain; redundant Level10-only construction exception is removed by recovered kind semantics, not a new admission. Eight registered groups0.878s; Release0 warnings/errors. Status remains partial for native host failures and independent held-out validation."
+        "2026-11-24: original02ac/1c3c/10e4 mode0c bypasses initial chance100; kind7 mode10 bypasses special chance100 only with nonzero bonus. Shared rule preserves subtype0/plain/fixed-extra precedence,258e sequential sign overrides, wrapped word thresholds, descriptor order and positive-only special price increment. 3604 whole07c2 development comparisons pass46.764s, including every original subtype/mode bit pattern, probability arithmetic boundaries and exact skipped-draw contracts. Native subtype bounds remain; redundant Level10-only construction exception is removed by recovered kind semantics, not a new admission. Eight registered groups0.878s; Release0 warnings/errors. Status remains partial for native host failures and independent held-out validation.",
+        "Clean isolatedfdd7e152 canonical all passes983.968s/1800s (1032.280s total), managed374.966/native1175.237 worker-seconds. Every phase exits0, including charged/armor whole-constructor matrices, existing EpisodeII helper regressions, public ending/save/chapter/temple and clean distribution. Source/assemblies unchanged; isolated tree clean at both endpoints. Original frozen12 remains consumed and unreplayed. No new fixture, mask, campaign attempt or general-status promotion.",
+        "Read-only next-operation review:1070:07ea kind10 plain1 forces subtype1 before selection; otherwise mask0c forces2 before selection. Kind11 at1070:0eda selects first then plain1 forces1. Safe high-word overwrite requires kind10 mask0d or kind11 mask1. Other high-word native default records differ from current managed fallbacks, so bounds must stay until those defaults are recovered. No currently admitted mismatch or forced loop found for valid subtypes; these findings are static only, not expanded-input parity."
       ],
       "dispatchCases": [
         {
@@ -8940,7 +8944,7 @@
           "status": "captured-only",
           "implementation": "EffectItemFactoryRules.Create",
           "missingOperations": [
-            "1068:07c2 binding of 1070:07ea kind10 across valid mode/operand combinations outside the current request-profile restrictions, plus native allocation-failure continuation."
+            "1070:07ea before-selection plain1/force0c subtype override and overwritten-word validation beyond current mode profiles; native default record0865..08b0 and allocation/lock/growth failures remain unrecovered."
           ]
         },
         {
@@ -8950,7 +8954,7 @@
           "status": "captured-only",
           "implementation": "EffectItemFactoryRules.Create",
           "missingOperations": [
-            "1068:07c2 binding of 1070:0eda kind11 across valid mode/operand combinations outside the current request-profile restrictions, plus native allocation-failure continuation."
+            "1070:0eda post-selection plain1 high-word override and mode integration beyond current profiles; native default record0f4d..108b and allocation/lock/growth failures remain unrecovered."
           ]
         },
         {
