@@ -839,7 +839,7 @@
         "Native10a8:0000 explicit spell indices outside the shipped36-record table (other than FFFF automatic selection) require original DS alias storage; shared immediate104 rejects that unresolved operation atomically."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "9ccb1fef625d4da34f526c65aa3bd1d43e3a1f72",
+      "lastVerifiedCommit": "66518611e5a74ff29bfc63d8bc3192283b5718bb",
       "knownDivergences": [
         "This audit entry records stage C debt and does not promote any item-use branch to general.",
         "The native step driver maps a bag handle to the 1068:1522 list selection and supplies the temporary player+0x3f active-container pointer; the item-use differential regression confirms the Water path. This reconstructs harness selection context and does not change production item-use coverage.",
@@ -5724,7 +5724,7 @@
         "1080:0332 ->1080:02e4 scheduled player-item producer143 and its nested0039 caller continuation remain unintegrated; ordinary immediate Use and world expiry are recovered. See e1-player-expiry/e1-calendar for outer callback ownership."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "22afefa",
+      "lastVerifiedCommit": "66518611e5a74ff29bfc63d8bc3192283b5718bb",
       "knownDivergences": [
         "Native1080:1010 is mode-independent: emit033c, set032c=0039 and032e=parameter. World expiry, sleep trap and ordered immediate item Use now share QueueSleep. The descriptor loop continues, identifies/consumes the item and advances ordinary cost before the queued action; target-mode032e overwrite follows the existing original item tail. Public factory subtype24 and arbitrary descriptor/property cases compare without record-byte recognition.",
         "Development comparisons cover factory/hand/whole Use, kinds1/2/3/4/5/20, durations0/1/600/20000, mixed/repeated/target/Identify descriptors, four merchant phases, poison death and survival, and active-creature RNG order. Existing native instruction-budget limits for long active-world32767/65535 delays remain validation limitations, not new runtime guards or proven word-limit coverage. No new held-out/general promotion or supplied loot/shop reachability claim.",
@@ -5756,7 +5756,7 @@
       ],
       "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "20e79ad",
+      "lastVerifiedCommit": "66518611e5a74ff29bfc63d8bc3192283b5718bb",
       "knownDivergences": [
         "The type0x90 expiry callback is a native no-op; differential coverage matches current and queued entries across varied parameters. The producers and other world-effect dispatch cases remain under e1-world-expiry.",
         "Native1088:24f8 is an unconditional empty body (RETF6). Shared Episode I no-op classification now includes144 instead of treating it only in world expiry, so immediate item use and generic scheduled item expiry reuse the same no-op. Property inputs include65535 ignored parameter and arbitrary unused arguments; former attempted refusal controls are retained as native positives. No status promotion."
