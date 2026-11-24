@@ -1890,13 +1890,17 @@ public sealed partial class OpeningGameSession
                     ItemStore.Put(Data, 0x4c28, 0);
                     continue;
                 }
-                else if (effect == 105 && callback.Parameter == 4)
+                else if (effect == 105 && callback.Parameter is 4 or 25)
                 {
                     immediateExecuted = true;
                     ItemStore.Put(Data, 0x4c28, handle);
-                    string? Apply() { levels.ApplyPhaseDoorItem(); return null; }
+                    string? Apply()
+                    {
+                        if (callback.Parameter == 4) levels.ApplyPhaseDoorItem(); else levels.ApplyTeleportItem();
+                        return null;
+                    }
                     if (Word(0xb6) != 0 && Data[0x4eb6] == 1)
-                        return AnimateItemCallback(index + 1, Apply, 4);
+                        return AnimateItemCallback(index + 1, Apply, callback.Parameter);
                     _ = Apply();
                     ItemStore.Put(Data, 0x4c28, 0);
                     continue;
@@ -2139,14 +2143,14 @@ public sealed partial class OpeningGameSession
                 itemAnimationResult = UseOrderedImmediateItem(parent, handle, items.Record(handle), wholeCommand,
                     resume with { Messages = string.IsNullOrEmpty(notice) ? resume.Messages : [.. resume.Messages, notice] });
             }
-            if (spellIndex == 4)
+            if (spellIndex is 4 or 25)
             {
                 Guid phase = Guid.NewGuid();
-                BeginPhaseAnimation(phase, 4, false, () =>
+                BeginPhaseAnimation(phase, spellIndex, false, () =>
                 {
-                    // Native11bc chooses/commits the destination BETWEEN its two3854 calls.
+                    // Native11bc/1f96 commit the destination BETWEEN their two3854 calls.
                     string? notice = apply();
-                    BeginPhaseAnimation(phase, 4, true, () => Finish(notice));
+                    BeginPhaseAnimation(phase, spellIndex, true, () => Finish(notice));
                 });
             }
             else
@@ -2194,7 +2198,7 @@ public sealed partial class OpeningGameSession
                 if (PlayerExpiryQueue.SupportsItemProducer(new TimedEffect(0,(ushort)(word&0x3ff),0,0,0))) recovered = true;
                 continue;
             }
-            if ((word & 0x3ff) == 105 && (WorldEffectQueue.IsTargetSpell(ItemStore.Word(item, offset+4)) || ItemStore.Word(item, offset+4) is 1 or 4 or 5 or 8 or 9 or 10 or 11 or 17 or 26 or 32 or >= 18 and <= 22 ||
+            if ((word & 0x3ff) == 105 && (WorldEffectQueue.IsTargetSpell(ItemStore.Word(item, offset+4)) || ItemStore.Word(item, offset+4) is 1 or 4 or 5 or 8 or 9 or 10 or 11 or 17 or 25 or 26 or 32 or >= 18 and <= 22 ||
                 WorldEffectQueue.TryMapRecoveryProducer(new TimedEffect(0,105,ItemStore.Word(item,offset+4),0,0), out _)) || PlayerExpiryQueue.SupportsScalar((ushort)(word & 0x3ff)) || PlayerExpiryQueue.SupportsContextualItem((ushort)(word & 0x3ff)) || WorldEffectQueue.IsEpisodeOneNoOp((ushort)(word & 0x3ff)) || (word & 0x3ff) is 100 or 103 or 104 or 124 or 125 or 126 or 114 or 120 or 101 or 115 or >= 35 and <= 45 or 60 or 61 or 62 or 63 or 70 or 71 or 72 or 73) recovered = true;
         }
         return recovered || !active;

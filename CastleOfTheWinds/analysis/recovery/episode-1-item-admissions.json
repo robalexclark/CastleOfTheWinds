@@ -55,6 +55,16 @@
         "assembliesUnchanged": true,
         "cleanAtBothEndpoints": true
       }
+    },
+    {
+      "id": "ordered-item-teleport-105-25",
+      "discoveredAtCommit": "c0fa59b0",
+      "path": "Runtime/OpeningGameSession.cs",
+      "ledgerId": "e1-item-record-admission",
+      "nativeEntry": "1080:070a ->10a8:01e0/1f96",
+      "classification": "missing-public-item-operation",
+      "status": "focused-native-verified",
+      "finding": "Original scroll factory2/17 produces105/25, but CanUse/ordered dispatch refused it. Shared Teleport inner rule and two-phase continuation now accept properties without a record profile; source item survives until completion. Final whole-command state compares, not intermediate painter equality."
     }
   ],
   "openSemanticFindings": [
@@ -80,6 +90,14 @@
       ],
       "readVerifiedCommit": "ee5ec192a5a78dcf29d0488eddb979f62e2f4794",
       "selectedWritesVerifiedCommit": "dcfe76d6aa5172d121f19aedf67193bf5eecd5c9"
+    },
+    {
+      "id": "event19-highway-text-source-profile",
+      "path": "Runtime/OpeningGameSession.cs",
+      "ledgerId": "e1-level-cache-transition",
+      "nativeEntry": "1088:0b70 case19 ->1050:097a/0494",
+      "status": "confirmed-unresolved",
+      "finding": "Supports requires text0x36b; MoveCore also source area1. Native special text handling joins the generic message/connection/transition path. Current supplied-campaign reachability for another text/source has not been established."
     }
   ]
 }

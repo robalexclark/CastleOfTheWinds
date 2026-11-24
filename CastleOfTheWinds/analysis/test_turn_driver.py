@@ -1999,6 +1999,44 @@ class TurnDriverTest(unittest.TestCase):
                         self.assertEqual(str(handle) in native['state']['records'],not consume)
                         if not consume:self.assertEqual(native['state']['records'][str(handle)],raw.hex())
 
+    def test_original_factory_teleport_scroll_reaches_whole_use_command(self):
+        for seed in (0,1,7,0x12345678,0xffffffff):
+            with self.subTest(seed=seed):
+                state,_=self.inventory_transfer_state(1,2);data=bytearray.fromhex(state['data'])
+                struct.pack_into('<I',data,0x4eb2,seed);struct.pack_into('<H',data,0xb6,0)
+                state['data']=data.hex();inputs=dict(kind=2,subtype=17,mode=64,depth=25)
+                native,_=self.compare(dict(operation='item-factory',state=state,input=inputs))
+                raw=bytes.fromhex(native['state']['records'][str(native['result'])])
+                self.assertEqual(struct.unpack_from('<H',raw,12)[0]&0x3ff,105)
+                self.assertEqual(struct.unpack_from('<H',raw,16)[0],25)
+                # Original setup attaches the freshly constructed item, retaining real totals and ownership.
+                made=step(dict(operation='item-factory',state=state,input=dict(inputs,attachToBag=True)))
+                held,_=self.compare(dict(operation='inventory-transfer',state=made['state'],input=dict(handle=made['result'],destination='hand')))
+                used,_=self.compare(dict(operation='item-use-command',state=held['state'],input=dict(selectionIndex=7)))
+                self.assertNotIn(str(made['result']),used['state']['records'])
+
+    def test_ordered_teleport_producer_varied_properties_animation_and_retention(self):
+        for kind,subtype in ((1,2),(2,1),(4,3),(5,10)):
+            source,handle=self.inventory_transfer_state(kind,subtype)
+            source=step(dict(operation='inventory-transfer',state=source,input=dict(handle=handle,destination='hand')))['state']
+            for animation in (0,1):
+                for consume in (False,True):
+                    with self.subTest(kind=kind,animation=animation,consume=consume):
+                        state=dict(source,records=dict(source['records']));data=bytearray.fromhex(state['data'])
+                        struct.pack_into('<H',data,0xb6,animation);struct.pack_into('<H',data,0x4d00,0)
+                        raw=bytearray.fromhex(state['records'][str(handle)])[:12]+bytearray([0x5a]*140)
+                        raw[10]=0xe1;raw[8]=(0x44 if kind in (1,2) else 4)|(16 if consume else 0)
+                        struct.pack_into('<I',raw,2,0xabcdef01)
+                        struct.pack_into('<5H',raw,12,0x1069,65535,25,0xffff,0x9876)
+                        state['data']=data.hex();state['records'][str(handle)]=raw.hex()
+                        native,_=self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
+                        self.assertEqual(native['nativeEffectDispatches'],[105])
+                        self.assertEqual(native['nativeDrawingCalls'],2)
+                        self.assertGreater(len(native['randomDraws']),0)
+                        self.assertEqual(bytes.fromhex(native['state']['data'])[0x4d00:0x4d02],bytes(2))
+                        self.assertEqual(str(handle) in native['state']['records'],not consume)
+                        if not consume:self.assertEqual(native['state']['records'][str(handle)],raw.hex())
+
     def test_ordered_phase_door_mixtures_cooldown_and_real_merchant(self):
         cases=[('scalar-before',[(3,1),(105,4)]),('scalar-after',[(105,4),(3,1)]),('twice',[(105,4),(105,4)]),
                ('heal-before',[(100,20),(105,4)]),('heal-after',[(105,4),(100,20)]),
@@ -2023,6 +2061,36 @@ class TurnDriverTest(unittest.TestCase):
                     self.assertEqual(bytes.fromhex(native['state']['data'])[0x3cfa:0x3cfe],data[0x3cfa:0x3cfe])
                     self.assertFalse(native['oracleContract']['wholeTargetLifecycle'])
         shop,handle=self.junk_sale_state(kind=2,subtype=6,shop=0)
+        shop=step(dict(operation='inventory-transfer',state=shop,input=dict(handle=handle,destination='hand')))['state']
+        shop=dict(shop,records=dict(shop['records']));raw=bytearray.fromhex(shop['records'][str(handle)]);struct.pack_into('<HH',raw,18,0xffff,0xabcd)
+        shop['records'][str(handle)]=raw.hex();native,_=self.compare(dict(operation='item-use-command',state=shop,input=dict(selectionIndex=7)))
+        self.assertEqual(bytes.fromhex(native['state']['data'])[0x4eb6],2)
+        self.assertEqual(bytes.fromhex(native['state']['data'])[0x5ae:0x5b0],bytes.fromhex(shop['data'])[0x5ae:0x5b0])
+
+    def test_ordered_teleport_mixtures_cooldown_and_real_merchant(self):
+        cases=[('scalar-before',[(3,1),(105,25)]),('scalar-after',[(105,25),(3,1)]),('twice',[(105,25),(105,25)]),
+               ('heal-before',[(100,20),(105,25)]),('heal-after',[(105,25),(100,20)]),
+               ('target-before',[(105,3),(105,25)]),('target-after',[(105,25),(105,3)]),
+               ('scheduled-before',[(0x8023,65535),(105,25)]),('scheduled-after',[(105,25),(0x8023,65535)]),
+               ('cooldown-equal',[(0x4069,25),(3,1)]),('cooldown-expired',[(0x4069,25),(3,1)])]
+        source,handle=self.inventory_transfer_state(1,2)
+        source=step(dict(operation='inventory-transfer',state=source,input=dict(handle=handle,destination='hand')))['state']
+        for label,effects in cases:
+            with self.subTest(case=label):
+                state=dict(source,records=dict(source['records']));data=bytearray.fromhex(state['data']);struct.pack_into('<H',data,0xb6,1)
+                raw=bytearray.fromhex(state['records'][str(handle)])[:12]+bytearray(10*len(effects));raw[10]=(len(effects)<<4)|len(effects)
+                for i,(effect,param) in enumerate(effects):
+                    struct.pack_into('<5H',raw,12+i*10,0x1000|effect,40 if effect&0x8000 else 4,param,8 if effect==100 else 0xffff,0)
+                    if effect&0x4000:struct.pack_into('<I',raw,18+i*10,struct.unpack_from('<I',data,0x3cfa)[0]-(label=='cooldown-expired'))
+                state['data']=data.hex();state['records'][str(handle)]=raw.hex();inputs=dict(selectionIndex=7)
+                if 'heal' in label:inputs['animationClockCentiseconds']=[0,100]
+                native,_=self.compare(dict(operation='item-use-command',state=state,input=inputs))
+                self.assertEqual(native['nativeAnimationClockCalls'],2 if 'heal' in label else 0)
+                if label=='cooldown-equal':self.assertEqual(native['randomDraws'],[])
+                if label.startswith('target'):
+                    self.assertEqual(bytes.fromhex(native['state']['data'])[0x3cfa:0x3cfe],data[0x3cfa:0x3cfe])
+                    self.assertFalse(native['oracleContract']['wholeTargetLifecycle'])
+        shop,handle=self.junk_sale_state(kind=2,subtype=17,shop=0)
         shop=step(dict(operation='inventory-transfer',state=shop,input=dict(handle=handle,destination='hand')))['state']
         shop=dict(shop,records=dict(shop['records']));raw=bytearray.fromhex(shop['records'][str(handle)]);struct.pack_into('<HH',raw,18,0xffff,0xabcd)
         shop['records'][str(handle)]=raw.hex();native,_=self.compare(dict(operation='item-use-command',state=shop,input=dict(selectionIndex=7)))

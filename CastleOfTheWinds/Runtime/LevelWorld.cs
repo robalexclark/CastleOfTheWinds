@@ -1312,10 +1312,7 @@ internal sealed partial class LevelWorld
                 if (index == 4) ApplyPhaseDoorPlan(phasePlan!.Value);
                 else
                 {
-                    uint teleportRandom = ItemStore.Read32(Data, 0x4eb2);
-                    var target = ChooseTeleportDestination(ref teleportRandom);
-                    ItemStore.Put32(Data, 0x4eb2, teleportRandom);
-                    CommitTrapTeleport(new(Data[0x4d1d], Data[0x4d1c]), target);
+                    ApplyTeleportEffect();
                 }
                 void Done() => AdvanceTurns(ActionCostRules.ScaleRatio(50, Word(0x4d16), Word(0x4d14)));
                 if (Word(0xb6) != 0 && Data[0x4eb6] == 1) appear!(Done); else Done();
@@ -1484,6 +1481,19 @@ internal sealed partial class LevelWorld
     {
         WorldScheduler.RequireSupported(this, items);
         ApplyPhaseDoorEffect();
+    }
+
+    internal void ApplyTeleportItem()
+    {
+        WorldScheduler.RequireSupported(this, items);
+        ApplyTeleportEffect();
+    }
+    void ApplyTeleportEffect()
+    {
+        uint random = ItemStore.Read32(Data, 0x4eb2);
+        var target = ChooseTeleportDestination(ref random);
+        ItemStore.Put32(Data, 0x4eb2, random);
+        CommitTrapTeleport(new(Data[0x4d1d], Data[0x4d1c]), target);
     }
 
     void ApplyPhaseDoorEffect() => ApplyPhaseDoorPlan(PlanPhaseDoor(ItemStore.Read32(Data, 0x4eb2)));
