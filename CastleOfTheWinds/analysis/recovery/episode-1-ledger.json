@@ -9103,7 +9103,7 @@
         "1088:2134 ->1088:2184 LocalLock failure continuation and1080:0000 reverse-effect queue allocation-error continuations under native memory exhaustion remain unmodeled."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "2cb3cfa51843104de315707468dea5e4a6b13614",
+      "lastVerifiedCommit": "6bf38a7703006a8b0be472fbc65d8994ab482159",
       "knownDivergences": [
         "All50 shipped table slots have connected successful gameplay paths. Native Win16 memory-exhaustion/lock-failure behavior and independently held-out whole-command validation are not established; no general claim.",
         "Native command-body comparison includes actual resource133 blocking spell choice and completed scripted choices; outer Windows menu dispatch and pixel presentation remain outside this contract."
