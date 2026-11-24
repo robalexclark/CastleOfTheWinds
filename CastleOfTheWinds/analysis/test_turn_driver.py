@@ -2565,7 +2565,7 @@ class TurnDriverTest(unittest.TestCase):
         struct.pack_into('<HH',unknown_raw,22,0x9069,120)
         unknown=dict(candidate,records=dict(candidate['records'],**{str(handle):unknown_raw.hex()}))
         refused=self.managed_step(dict(operation='item-use-selection',state=unknown,input=dict(selectionIndex=7)))
-        self.assertIn('1080:070a',refused['unsupported'])
+        self.assertIn('1080:0332',refused['unsupported'])
         for field in ('data','records','nextHandle','levelCaches'):self.assertEqual(refused['state'].get(field),unknown.get(field))
         self.assertEqual(refused['randomDraws'],[]);self.assertEqual(refused['messages'],[])
 
