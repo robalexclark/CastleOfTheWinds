@@ -2382,8 +2382,11 @@ class TurnDriverTest(unittest.TestCase):
         struct.pack_into('<H',unknown_raw,26,4)
         phase=dict(candidate,records=dict(candidate['records'],**{str(handle):unknown_raw.hex()}))
         self.compare(dict(operation='item-use-command',state=phase,input=dict(selectionIndex=7)))
-        # Separate actual105/25 Teleport remains unintegrated in the ordered caller.
+        # Preserve actual105/25 as positive; immediate143 remains a named unrecovered operation.
         struct.pack_into('<H',unknown_raw,26,25)
+        teleport=dict(candidate,records=dict(candidate['records'],**{str(handle):unknown_raw.hex()}))
+        self.compare(dict(operation='item-use-command',state=teleport,input=dict(selectionIndex=7)))
+        struct.pack_into('<HH',unknown_raw,22,0x108f,0);struct.pack_into('<H',unknown_raw,26,0)
         unknown=dict(candidate,records=dict(candidate['records'],**{str(handle):unknown_raw.hex()}))
         refused=self.managed_step(dict(operation='item-use-selection',state=unknown,input=dict(selectionIndex=7)))
         self.assertIn('1080:070a',refused['unsupported'])
@@ -2839,8 +2842,11 @@ class TurnDriverTest(unittest.TestCase):
             raw=bytearray.fromhex(state['records'][str(handle)])[:12]+bytearray(30);raw[8]=0x64;raw[10]=0x33
             struct.pack_into('<5H',raw,12,0,8,0,0,0);struct.pack_into('<5H',raw,22,earlier,0,20,8,0);struct.pack_into('<5H',raw,32,0x1069,0,25,0,0)
             state=dict(state,data=data.hex(),records=dict(state['records'],**{str(handle):raw.hex()}))
+            self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
+            struct.pack_into('<5H',raw,32,0x108f,0,0,0,0)
+            state=dict(state,records=dict(state['records'],**{str(handle):raw.hex()}))
             refused=self.managed_step(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
-            self.assertIn('producer25',refused['unsupported'])
+            self.assertIn('effect8f',refused['unsupported'])
             for field in ('data','records','nextHandle'):self.assertEqual(refused['state'][field],state[field],field)
             # Absent versus explicitly empty cache arenas encode the same driver state.
             empty=dict(memory={},disk={})
@@ -3455,8 +3461,11 @@ class TurnDriverTest(unittest.TestCase):
         state=step(dict(operation='inventory-transfer',state=state,input=dict(handle=handle,destination='hand')))['state']
         state=dict(state,records=dict(state['records']));raw=bytearray.fromhex(state['records'][str(handle)])
         raw.extend(struct.pack('<5H',0x1069,0,25,0,0));raw[10]=0x22;state['records'][str(handle)]=raw.hex()
+        self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
+        struct.pack_into('<5H',raw,22,0x108f,0,0,0,0)
+        state=dict(state,records=dict(state['records'],**{str(handle):raw.hex()}))
         result=self.managed_step(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
-        self.assertIn('non-target producer25',result['unsupported'])
+        self.assertIn('effect8f',result['unsupported'])
         for field in ('data','records','nextHandle'):self.assertEqual(result['state'][field],state[field],field)
         self.assertEqual(result['randomDraws'],[]);self.assertEqual(result['messages'],[])
         self.assertEqual(result['evidenceReads'],[]);self.assertIsNone(result['storyPage'])
