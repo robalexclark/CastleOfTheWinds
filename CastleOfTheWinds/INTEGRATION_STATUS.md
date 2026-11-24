@@ -36,8 +36,8 @@ budgets and the November23 cutoff have not been reset or extended.
 
 Owned terminal phase4/5/6 painting, functional high-score flow, Sort Pack and
 Examine target descriptions are integrated for their documented scopes. The latest
-clean isolated canonical source is `66518611`:695.584s/1800s, with
-managed252.619/native989.958 worker-seconds. Source/assemblies were unchanged
+clean isolated canonical source is `61ce0045`:747.301s/1800s, with
+managed248.344/native998.597 worker-seconds. Source/assemblies were unchanged
 and the isolated tree clean at both endpoints. The primary tree retains an
 unrelated untracked Ghidra exporter, left untouched. Typed Examine host/cancel passes its scoped comparisons; broader
 input ownership remains partial. No new campaign or browser-visual evidence is claimed. Exact source
@@ -57,7 +57,8 @@ works through public Use and native144 is consistently a no-op across callers.
 Supplied passive equipment and factory active healing/mana weapons now use the
 shared descriptor path, including native kind costs and cooldown/save behavior.
 This is bounded native/managed/public component evidence, not earned campaign items.
-Nonmovement repeat039/1058:0ff6 and scheduled143 remain missing. Scheduled104,
+Nonmovement repeat039 at1038:04a4/07e1 and scheduled143 remain missing;
+the1058:0ff6 nearby-object predicate is already implemented. Scheduled104,
 remaining105 producers, compound charged records and nested transition/window
 continuations remain separate missing operations.
 
