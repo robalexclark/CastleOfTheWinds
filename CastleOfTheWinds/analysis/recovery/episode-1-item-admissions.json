@@ -98,11 +98,12 @@
       "ledgerId": "e1-level-cache-transition",
       "nativeEntry": "1088:0b70 case19 ->1050:097a/0494",
       "status": "dispatch-recovered-content-reachability-unverified",
-      "finding": "Recovered native1820..18cb event19 split: only36b performs24-hour recovery and special story; other valid original text IDs display the message, then both resolve097a/0494. Supports/public preflight/MoveCore no longer bind to text36b or sourcearea1. Nine whole comparisons over three opening areas plus public-input/atomic destination tests; existing transition projections only. Supplied-campaign reachability of other-ID event19 remains unverified; loader limitations remain separate.",
+      "finding": "Recovered native1820..18cb event19 split: only36b performs24-hour recovery and special story; other valid original text IDs display the message, then both resolve097a/0494. Supports/public preflight/MoveCore no longer bind to text36b or sourcearea1. Nine whole comparisons over three opening areas plus public-input/atomic destination tests; existing transition projections only. Supplied-campaign reachability of other-ID event19 remains unverified; loader limitations remain separate. Special36b pre-entry modal acknowledgement/loader continuation remains open in e1-level-cache-transition; final-action parity does not establish that dialog lifecycle.",
       "owningTests": [
         "analysis/test_turn_driver.py:test_event19_message_and_highway_share_native_connection_dispatch",
         "BurnedTownEntryStorySelfTest"
-      ]
+      ],
+      "dispatchVerifiedCommit": "8d4e6f877f81e531bb6e9450f4316dd2c337c9de"
     },
     {
       "id": "merchant-close-relocated-zero-object-owner",
