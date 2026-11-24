@@ -7,27 +7,46 @@ public static class EffectItemFactoryRules
     // Episode I builders for kinds 5 and 7..14, with successful logical heap imports.
     public static byte[] Create(ShopItemRequest request, ReadOnlySpan<byte> definitions, ref uint random)
     {
-        bool shopFourEquipment = request.Mode == 2 && request.Kind is 10 or 11;
-        bool shopSixEquipment = request.Mode == 2 && request.Kind == 13;
-        bool shopSevenAccessories = request.Mode == 2 && request.Kind is 12 or 14;
-        if ((request.Kind != 5 && request.Kind is < 7 or > 14) ||
-            (request.Kind is >= 10 and <= 14 && request.Mode is not (0 or 32 or 64 or 1 or 3 or 65 or 67 or 162) && !shopFourEquipment && !shopSixEquipment && !shopSevenAccessories))
-            throw new NotSupportedException("Only the recovered effect-item factory modes are supported."); // recovery-guard: e1-item-factory-dispatch
+        if (request.Kind != 5 && request.Kind is < 7 or > 14)
+            throw new NotSupportedException("Expected the original effect-item kind."); // recovery-guard: e1-item-factory-dispatch
         int count = request.Kind switch { 5 or 7 => 11, 8 => 14, 9 => 9, 10 => 3, 12 => 8, 14 => 10, _ => 7 };
         int selection = request.Kind switch { 5 => 0x201, 7 => 0x29a, 8 => 0x215, 9 => 0x20c, 10 => 0x19a, 11 => 0x223, 12 => 0x171, 14 => 0x290, _ => 0x179 };
-        if (request.Subtype >= count && !(request.Kind == 5 && (request.Mode & 1) != 0) || definitions.Length < 0x1da2)
+        bool acceptsFullSubtype = request.Kind is 10 or 11 ||
+            (request.Kind is 5 or 13 && (request.Mode & 1) != 0) ||
+            (request.Kind is 12 or 14 && (request.Mode & 9) != 0);
+        if (request.Subtype >= count && !acceptsFullSubtype || definitions.Length < 0x1da2)
             throw new ArgumentException("Invalid subtype or incomplete original item definitions.");
+        if (request.Kind == 13 && (request.Mode & 1) != 0 && (request.Mode & 12) != 0)
+            throw new NotSupportedException("Native1070:1804 cannot terminate when plain reset is combined with subtype0 rejection."); // recovery-guard: e1-item-factory-dispatch
+        if (request.Kind == 13 && request.Level == 0 && (request.Mode & 12) != 0 && (request.Mode & 2) == 0 && request.Subtype == 0)
+            throw new NotSupportedException("Native1070:184d cannot select a nonzero subtype at depth0 without modebit2."); // recovery-guard: e1-item-factory-dispatch
         ushort subtype = request.Subtype;
         if (request.Kind is 10 or 12 or 14 && (request.Mode & 1) != 0) subtype = 1;
+        else if (request.Kind == 10 && (request.Mode & 12) != 0 || request.Kind == 12 && (request.Mode & 8) != 0) subtype = 2;
+        else if (request.Kind == 14 && (request.Mode & 8) != 0) subtype = 5;
+        // The0900 overrides occur once; its depth0 selector cannot reach subtype2.
+        if (request.Kind == 12 && request.Level == 0 && (request.Mode & 4) != 0 && subtype < 2)
+            throw new NotSupportedException("Native1070:094f cannot select subtype2 at depth0 for the requested post-override subtype."); // recovery-guard: e1-item-factory-dispatch
         if (subtype == 0 && (request.Mode & 64) == 0)
             subtype = LevelSelectionRules.Select(request.Mode, request.Kind == 5 && (request.Mode & 2) != 0 ? (ushort)Math.Max((int)request.Level, 4) : request.Level, definitions.Slice(selection, count), ref random);
         if (request.Kind == 5 && (request.Mode & 1) != 0) subtype = 0;
         while (request.Kind == 5 && (request.Mode & 1) == 0 && (request.Mode & 2) != 0 && subtype <= 1)
             subtype = LevelSelectionRules.Select(request.Mode, (ushort)Math.Max((int)request.Level, 4), definitions.Slice(selection, count), ref random);
-        if ((request.Mode & 1) != 0 && request.Kind is 11 or 13) subtype = request.Kind == 13 ? (ushort)0 : (ushort)1;
+        if (request.Kind == 11 && (request.Mode & 1) != 0) subtype = 1;
+        while (request.Kind == 12 && subtype < 2 && (request.Mode & 4) != 0)
+            subtype = LevelSelectionRules.Select(request.Mode, request.Level, definitions.Slice(selection, count), ref random);
+        if (request.Kind == 13)
+        {
+            while (true)
+            {
+                if ((request.Mode & 1) != 0) subtype = 0;
+                if (subtype != 0 || (request.Mode & 12) == 0) break;
+                subtype = LevelSelectionRules.Select(request.Mode, request.Level, definitions.Slice(selection, count), ref random);
+            }
+        }
         while (request.Kind == 14 && subtype == 5 && (request.Mode & 2) != 0)
             subtype = LevelSelectionRules.Select(request.Mode, request.Level, definitions.Slice(selection, count), ref random);
-        var item = new byte[22]; item[0] = (byte)request.Kind; item[1] = (byte)subtype; item[8] = 0x80; item[10] = 0x10;
+        var item = new byte[22]; item[0] = (byte)request.Kind; item[1] = unchecked((byte)subtype); item[8] = 0x80; item[10] = 0x10;
         if (request.Kind == 5)
         {
             int offset = 0x238 + subtype * 8;
@@ -96,19 +115,19 @@ public static class EffectItemFactoryRules
             if (subtype == 0) { item[9] |= 1; return item; }
             if (request.Kind == 10)
             {
-                BinaryPrimitives.WriteUInt32LittleEndian(item.AsSpan(2), subtype == 1 ? 100u : 200u);
+                BinaryPrimitives.WriteUInt32LittleEndian(item.AsSpan(2), subtype switch { 1 => 100u, 2 => 200u, _ => 0u });
                 short bonus = subtype == 2 ? (short)(ItemEnchantmentRules.Apply(request.Mode, 15, request.Level, item, ref random) * 5) : (short)0;
                 ItemEffectRecordRules.Append(ref item, 0, 0, 0, 3, 56, 3);
                 if (bonus != 0) ItemEffectRecordRules.Append(ref item, 0, 0, 0, unchecked((ushort)bonus), 3, 3);
             }
             else
             {
-                uint value = subtype switch { 1 => 100u, 2 => 1000u, 3 or 4 => 1500u, 5 => 2000u, _ => 15000u };
+                uint value = subtype switch { 1 => 100u, 2 => 1000u, 3 or 4 => 1500u, 5 => 2000u, 6 => 15000u, _ => 0u };
                 BinaryPrimitives.WriteUInt32LittleEndian(item.AsSpan(2), value);
                 short bonus = subtype is >= 2 and <= 5
                     ? ItemEnchantmentRules.Apply(request.Mode, subtype switch { 2 => (ushort)12, 3 => (ushort)14, 4 => (ushort)13, _ => (ushort)15 }, request.Level, item, ref random) : (short)0;
-                ushort firstKind = subtype switch { 5 => 1, 6 => 4, _ => 56 };
-                short firstParameter = subtype switch { 5 => (short)(bonus * 5), 6 => 20, _ => 5 };
+                ushort firstKind = subtype switch { >= 1 and <= 4 => 56, 5 => 1, 6 => 4, _ => 0 };
+                short firstParameter = subtype switch { >= 1 and <= 4 => 5, 5 => (short)(bonus * 5), 6 => 20, _ => 0 };
                 ItemEffectRecordRules.Append(ref item, 0, 0, 0, unchecked((ushort)firstParameter), firstKind, 3);
                 ushort secondKind = subtype switch { 2 => 3, 3 => 7, 4 => 4, 5 => 2, _ => 0 };
                 if (secondKind != 0) ItemEffectRecordRules.Append(ref item, 0, subtype is 3 or 4 ? (ushort)8 : (ushort)0, 0,

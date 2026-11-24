@@ -416,6 +416,128 @@ class TurnDriverTest(unittest.TestCase):
         self.assertGreaterEqual(max(counts),5,'Cover combined distributed and special enchantments')
         self.assertGreater(len(special),8,'Cover varied enchantment callbacks, not just final RNG')
 
+    def test_currency_factory_native_mode_aliases_and_depth_cap(self):
+        for mode in tuple(range(16))+(32,64,128,162,256,32768,65535):
+            for subtype in range(5):
+                for depth in (0,1,4,5,6,7,65535):
+                    with self.subTest(mode=mode,subtype=subtype,depth=depth):
+                        native,_=self.compare(dict(operation='item-factory',state=self.traces[0]['before'],
+                                                  input=dict(kind=18,subtype=subtype,mode=mode,depth=depth)))
+                        item=bytes.fromhex(native['state']['records'][str(native['result'])])
+                        self.assertEqual(item[0],18);self.assertEqual(item[9],9)
+                        self.assertGreaterEqual(struct.unpack_from('<I',item,18)[0],1)
+                        if subtype==0:
+                            self.assertIn(item[1],(1,2))
+                            self.assertEqual(native['randomDraws'][0]['bound'],10)
+                        elif depth==6:
+                            self.assertEqual([draw['bound'] for draw in native['randomDraws']],
+                                             {1:[200]*6,2:[75]*2,3:[12],4:[3]}[subtype])
+
+    def test_currency_factory_factor_wrap_and_minimum_quantity(self):
+        for seed in (0,1,7,65535,0x12345678,0xffffffff):
+            for price_level,discount in ((0,0),(1,0),(1,99),(1,100),(1,101),(65535,1),(1,65535),(65535,65535)):
+                for subtype in range(5):
+                    for depth in (0,6,65535):
+                        with self.subTest(seed=seed,priceLevel=price_level,discount=discount,subtype=subtype,depth=depth):
+                            state=dict(self.traces[0]['before']);data=bytearray.fromhex(state['data'])
+                            struct.pack_into('<I',data,0x4eb2,seed)
+                            struct.pack_into('<H',data,0x4c60,price_level);struct.pack_into('<H',data,0xa8,discount)
+                            state['data']=data.hex()
+                            native,_=self.compare(dict(operation='item-factory',state=state,
+                                                      input=dict(kind=18,subtype=subtype,mode=64,depth=depth)))
+                            item=bytes.fromhex(native['state']['records'][str(native['result'])])
+                            if (price_level,discount)==(1,100):self.assertEqual(struct.unpack_from('<I',item,18)[0],1)
+
+    def test_accessory_factory_native_override_and_retry_modes(self):
+        modes=tuple(range(16))+tuple(range(0x40,0x50))+(0x10,0x20,0x80,0xa2,0x100,0x8000,0xffff)
+        for kind,count in ((12,8),(13,7),(14,10)):
+            for mode in modes:
+                if kind==13 and mode&1 and mode&12:continue
+                for subtype in range(count):
+                    for depth in (0,1,8,65535):
+                        prepared=1 if kind==12 and mode&1 else 2 if kind==12 and mode&8 else subtype
+                        if kind==12 and depth==0 and mode&4 and prepared<2:continue
+                        if kind==13 and depth==0 and mode&12 and not mode&2 and subtype==0:continue
+                        with self.subTest(kind=kind,mode=mode,subtype=subtype,depth=depth):
+                            self.compare(dict(operation='item-factory',state=self.traces[0]['before'],
+                                              input=dict(kind=kind,subtype=subtype,mode=mode,depth=depth)))
+            overrides=(1,3,65,67,129) if kind==13 else (1,5,8,9,12,13,65,0xffff)
+            for mode in overrides:
+                for subtype in (count,255,256,257,65535):
+                    with self.subTest(kind=kind,overrideMode=mode,ignoredSubtype=subtype):
+                        self.compare(dict(operation='item-factory',state=self.traces[0]['before'],
+                                          input=dict(kind=kind,subtype=subtype,mode=mode,depth=8)))
+
+    def test_accessory_factory_retries_and_enchantment_limits_varied_rng(self):
+        for seed in (0,1,7,65535,0x12345678,0xffffffff):
+            for kind,modes,words in ((12,(0,4,5,8,12),(0,1,2,7)),(13,(0,4,6,8),(0,1,5,6)),(14,(0,2,8,10,11),(0,1,5,9))):
+                for mode in modes:
+                    for subtype in words:
+                        for depth in (0,1,5,6,7,8,15,16,65535):
+                            prepared=1 if kind==12 and mode&1 else 2 if kind==12 and mode&8 else subtype
+                            if kind==12 and depth==0 and mode&4 and prepared<2:continue
+                            if kind==13 and depth==0 and mode&12 and not mode&2 and subtype==0:continue
+                            with self.subTest(seed=seed,kind=kind,mode=mode,subtype=subtype,depth=depth):
+                                state=dict(self.traces[0]['before']);data=bytearray.fromhex(state['data'])
+                                struct.pack_into('<I',data,0x4eb2,seed);state['data']=data.hex()
+                                self.compare(dict(operation='item-factory',state=state,
+                                                  input=dict(kind=kind,subtype=subtype,mode=mode,depth=depth)))
+        for kind,mode,subtype,depth,expected in ((12,5,7,1,2),(12,12,0,0,2),(13,6,0,0,1),(14,8,0,0,5),(14,10,0,0,1),(14,9,65535,0,1)):
+            native,_=self.compare(dict(operation='item-factory',state=self.traces[0]['before'],
+                                      input=dict(kind=kind,subtype=subtype,mode=mode,depth=depth)))
+            self.assertEqual(bytes.fromhex(native['state']['records'][str(native['result'])])[1],expected)
+            if (kind,mode)==(14,8):self.assertEqual(native['randomDraws'],[])
+
+    def test_equipment_switch_defaults_preserve_full_subtype_word(self):
+        for kind,words in ((10,(3,256,257,65535)),(11,(7,256,257,65535))):
+            for subtype in words:
+                with self.subTest(kind=kind,subtype=subtype):
+                    native,_=self.compare(dict(operation='item-factory',state=self.traces[0]['before'],
+                                              input=dict(kind=kind,subtype=subtype,mode=0,depth=8)))
+                    item=bytes.fromhex(native['state']['records'][str(native['result'])])
+                    self.assertEqual(item[1],subtype&255)
+                    self.assertEqual(struct.unpack_from('<I',item,2)[0],0)
+                    self.assertEqual(item[9]&1,0)
+                    self.assertEqual(item[10]&15,1)
+                    self.assertEqual(struct.unpack_from('<H',item,12)[0]&0x3ff,56 if kind==10 else 0)
+                    self.assertEqual(struct.unpack_from('<H',item,16)[0],3 if kind==10 else 0)
+                    self.assertEqual(native['randomDraws'],[])
+
+    def test_equipment_switch_factory_modes_and_overwritten_words(self):
+        modes=tuple(range(16))+tuple(range(0x40,0x50))+(0x10,0x20,0x80,0xa2,0x100,0xffff)
+        for kind,words in ((10,tuple(range(4))+(7,255,256,257,65535)),(11,tuple(range(8))+(255,256,257,65535))):
+            for mode in modes:
+                for subtype in words:
+                    for depth in (0,8,65535):
+                        with self.subTest(kind=kind,mode=mode,subtype=subtype,depth=depth):
+                            self.compare(dict(operation='item-factory',state=self.traces[0]['before'],
+                                              input=dict(kind=kind,subtype=subtype,mode=mode,depth=depth)))
+
+    def test_equipment_switch_enchantment_limits_and_override_order(self):
+        for seed in (0,1,7,65535,0x12345678,0xffffffff):
+            for kind,subtype in ((10,2),(11,2),(11,3),(11,4),(11,5)):
+                for mode in (0,6,8,12):
+                    for depth in (0,5,6,7,11,12,13,14,15,16,65535):
+                        with self.subTest(seed=seed,kind=kind,subtype=subtype,mode=mode,depth=depth):
+                            state=dict(self.traces[0]['before']);data=bytearray.fromhex(state['data'])
+                            struct.pack_into('<I',data,0x4eb2,seed);state['data']=data.hex()
+                            self.compare(dict(operation='item-factory',state=state,
+                                              input=dict(kind=kind,subtype=subtype,mode=mode,depth=depth)))
+            for kind in (10,11):
+                for mode in (0,1,2,64):
+                    for depth in (0,8,65535):
+                        with self.subTest(selectionKind=kind,seed=seed,mode=mode,depth=depth):
+                            state=dict(self.traces[0]['before']);data=bytearray.fromhex(state['data'])
+                            struct.pack_into('<I',data,0x4eb2,seed);state['data']=data.hex()
+                            self.compare(dict(operation='item-factory',state=state,
+                                              input=dict(kind=kind,subtype=0,mode=mode,depth=depth)))
+        for kind,mode,subtype,bounds in ((10,1,0,[]),(10,4,0,[5]),(10,8,65535,[5]),(10,12,0,[5]),(11,1,0,None),(11,1,65535,[])):
+            native,_=self.compare(dict(operation='item-factory',state=self.traces[0]['before'],
+                                      input=dict(kind=kind,subtype=subtype,mode=mode,depth=8)))
+            observed=[draw['bound'] for draw in native['randomDraws']]
+            if bounds is None:self.assertTrue(observed,'Kind11 selects before plain reset')
+            else:self.assertEqual(observed,bounds)
+
     def test_armor_factory_all_mode_bits_and_original_subtypes(self):
         modes=tuple(range(32))+tuple(range(0x40,0x60))+(0x20,0x80,0xa2,0x100,0xffff)
         for kind,count in ((7,11),(8,14),(9,9)):

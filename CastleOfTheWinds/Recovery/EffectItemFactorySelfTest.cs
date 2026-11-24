@@ -73,5 +73,26 @@ public static class EffectItemFactorySelfTest
         if (Convert.ToHexStringLower(hash.GetHashAndReset()) != "3390b2ed88586eea44a523bd43c0a6ed13dfa5e4f11b47df0f9a8a3a1c82b6ef")
             throw new InvalidDataException("Kind-5 item records/RNG differ from original factory execution.");
         Console.WriteLine("PASS episode-one kind-5 factory: 8,192 native complete records, curses, price, additional effects and RNG cases.");
+        foreach (var request in new ShopItemRequest[]
+        {
+            new(4, 0, 12, 0), new(6, 1, 12, 0), new(5, 7, 12, 0), new(13, 65535, 12, 0),
+            new(5, 1, 13, 8), new(9, 6, 13, 8), new(4, 0, 13, 0), new(8, 0, 13, 0), new(68, 0, 13, 0)
+        })
+        {
+            uint random = 0x12345678; bool refused = false;
+            try { EffectItemFactoryRules.Create(request, definitions, ref random); }
+            catch (NotSupportedException error) when (error.Message.StartsWith("Native1070:", StringComparison.Ordinal)) { refused = true; }
+            if (!refused || random != 0x12345678)
+                throw new InvalidDataException("A structurally nonterminating native accessory loop must refuse atomically.");
+        }
+        foreach (var request in new ShopItemRequest[] { new(0, 8, 12, 8), new(0, 7, 13, 8), new(4, 10, 14, 8) })
+        {
+            uint random = 0x12345678; bool refused = false;
+            try { EffectItemFactoryRules.Create(request, definitions, ref random); }
+            catch (ArgumentException) { refused = true; }
+            if (!refused || random != 0x12345678)
+                throw new InvalidDataException("Unmodified out-of-table accessory subtypes must retain validation.");
+        }
+
     }
 }

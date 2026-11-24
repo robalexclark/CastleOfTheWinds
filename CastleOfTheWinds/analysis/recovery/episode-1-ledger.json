@@ -8809,7 +8809,12 @@
         "evidence/ghidra/episode-1-item-factory/1070_10e4-FUN_1070_10e4.asm",
         "evidence/ghidra/episode-1-item-factory/1070_258e-FUN_1070_258e.asm",
         "evidence/ghidra/episode-1-item-factory/1070_07ea-FUN_1070_07ea.asm",
-        "evidence/ghidra/episode-1-item-factory/1070_0eda-FUN_1070_0eda.asm"
+        "evidence/ghidra/episode-1-item-factory/1070_0eda-FUN_1070_0eda.asm",
+        "evidence/ghidra/episode-1-item-factory/1070_0900-FUN_1070_0900.asm",
+        "evidence/ghidra/episode-1-item-factory/1070_1804-FUN_1070_1804.asm",
+        "evidence/ghidra/episode-1-item-factory/1070_068a-FUN_1070_068a.asm",
+        "evidence/ghidra/episode-1-item-factory/1070_1fda-FUN_1070_1fda.asm",
+        "evidence/ghidra/episode-1-item-factory/1070_20d8-FUN_1070_20d8.asm"
       ],
       "owningTests": [
         "GeneratedItemFactorySelfTest",
@@ -8825,7 +8830,7 @@
         "ChargedItemUseSelfTest"
       ],
       "missingOperations": [
-        "1068:07c2 mode/operand dispatch beyond current callee restrictions for kinds other than1..9/17/19/20; successful operand semantics for those twelve kinds are recovered, with native allocation/lock/growth failures and independent held-out validation still unresolved.",
+        "1068:07c2 mode/operand dispatch outside successful non-container constructors1..14/17..20, including kind0 caller-mode binding and remaining15/16 restrictions; native allocation/lock/growth failures and independent held-out validation remain unresolved.",
         "1068:0000/00a8 allocation failure and downstream record-growth/insertion failure continuations beyond the current successful logical allocation model."
       ],
       "owner": "codex",
@@ -8844,7 +8849,9 @@
         "2026-11-24:1070:212e initial selection precedes plain reset on every retry; native2176 jump-table group{0,6,7,12,15} retries under mask6, its complement under8. High subtype words are accepted only when native plain reset or mask8 retry overwrites them before table access. Original contradictory modes and depth0/mask4 without2 with a rejected starting subtype cannot return; explicit nonrejected depth0 inputs remain supported. Named atomic refusals preserve RNG. Charge/divisor/price and subtype7 argument arithmetic remain shared; native allocation failures and independent held-out evidence are unresolved. No general-status promotion.",
         "2026-11-24: original02ac/1c3c/10e4 mode0c bypasses initial chance100; kind7 mode10 bypasses special chance100 only with nonzero bonus. Shared rule preserves subtype0/plain/fixed-extra precedence,258e sequential sign overrides, wrapped word thresholds, descriptor order and positive-only special price increment. 3604 whole07c2 development comparisons pass46.764s, including every original subtype/mode bit pattern, probability arithmetic boundaries and exact skipped-draw contracts. Native subtype bounds remain; redundant Level10-only construction exception is removed by recovered kind semantics, not a new admission. Eight registered groups0.878s; Release0 warnings/errors. Status remains partial for native host failures and independent held-out validation.",
         "Clean isolatedfdd7e152 canonical all passes983.968s/1800s (1032.280s total), managed374.966/native1175.237 worker-seconds. Every phase exits0, including charged/armor whole-constructor matrices, existing EpisodeII helper regressions, public ending/save/chapter/temple and clean distribution. Source/assemblies unchanged; isolated tree clean at both endpoints. Original frozen12 remains consumed and unreplayed. No new fixture, mask, campaign attempt or general-status promotion.",
-        "Read-only next-operation review:1070:07ea kind10 plain1 forces subtype1 before selection; otherwise mask0c forces2 before selection. Kind11 at1070:0eda selects first then plain1 forces1. Safe high-word overwrite requires kind10 mask0d or kind11 mask1. Other high-word native default records differ from current managed fallbacks, so bounds must stay until those defaults are recovered. No currently admitted mismatch or forced loop found for valid subtypes; these findings are static only, not expanded-input parity."
+        "Read-only next-operation review:1070:07ea kind10 plain1 forces subtype1 before selection; otherwise mask0c forces2 before selection. Kind11 at1070:0eda selects first then plain1 forces1. Safe high-word overwrite requires kind10 mask0d or kind11 mask1. Other high-word native default records differ from current managed fallbacks, so bounds must stay until those defaults are recovered. No currently admitted mismatch or forced loop found for valid subtypes; these findings are static only, not expanded-input parity.",
+        "2026-11-24: recover07ea/0eda full-word switch defaults, safe narrowing and plain/forced subtype timing;0900 once-only overrides plus low-subtype retry;1804 repeated plain reset plus0c zero rejection;068a once-only force5/plain1 precedence then bit2 retry5. Explicit original forced loops refuse atomically, not by a retry/seed cap.10409 whole07c2 development vectors pass176.051s; nine atomic-loop and three retained-boundary checks pass. Bounds stay outside safely overwritten table domains;10/11 now recover defined defaults instead of refusing them. No independent held-out, host-failure or generality claim.",
+        "2026-11-24: whole1fda/20d8 mode integration matches1525 native development vectors in21.186s, including mode40 random selection, ten-slot selector, depth cap6, fixed denominations3/4, wrapped ushort scale and minimum quantity1. Signed division is equivalent to current unsigned arithmetic for original1..4 bounds because product<=78,642,000. Only parent kind18 gate changes; no new wallet/deposit/transfer support. Eleven registered groups1.158s; Release0 warnings/errors. Containers15/16, kind0 mode binding, native host failures and independent held-out validation remain partial."
       ],
       "dispatchCases": [
         {
@@ -8944,7 +8951,7 @@
           "status": "captured-only",
           "implementation": "EffectItemFactoryRules.Create",
           "missingOperations": [
-            "1070:07ea before-selection plain1/force0c subtype override and overwritten-word validation beyond current mode profiles; native default record0865..08b0 and allocation/lock/growth failures remain unrecovered."
+            "1070:07ea native allocation/lock and1068:0b7c growth-failure continuations, plus independent held-out validation; successful override/retry/default semantics are recovered with explicit original forced-loop refusal."
           ]
         },
         {
@@ -8954,7 +8961,7 @@
           "status": "captured-only",
           "implementation": "EffectItemFactoryRules.Create",
           "missingOperations": [
-            "1070:0eda post-selection plain1 high-word override and mode integration beyond current profiles; native default record0f4d..108b and allocation/lock/growth failures remain unrecovered."
+            "1070:0eda native allocation/lock and1068:0b7c growth-failure continuations, plus independent held-out validation; successful override/retry/default semantics are recovered with explicit original forced-loop refusal."
           ]
         },
         {
@@ -8964,7 +8971,7 @@
           "status": "captured-only",
           "implementation": "EffectItemFactoryRules.Create",
           "missingOperations": [
-            "1068:07c2 binding of 1070:0900 kind12 across valid mode/operand combinations outside the current request-profile restrictions, plus native allocation-failure continuation."
+            "1070:0900 native allocation/lock and1068:0b7c growth-failure continuations, plus independent held-out validation; successful override/retry/default semantics are recovered with explicit original forced-loop refusal."
           ]
         },
         {
@@ -8974,7 +8981,7 @@
           "status": "captured-only",
           "implementation": "EffectItemFactoryRules.Create",
           "missingOperations": [
-            "1068:07c2 binding of 1070:1804 kind13 across valid mode/operand combinations outside the current request-profile restrictions, plus native allocation-failure continuation."
+            "1070:1804 native allocation/lock and1068:0b7c growth-failure continuations, plus independent held-out validation; successful override/retry/default semantics are recovered with explicit original forced-loop refusal."
           ]
         },
         {
@@ -8984,7 +8991,7 @@
           "status": "captured-only",
           "implementation": "EffectItemFactoryRules.Create",
           "missingOperations": [
-            "1068:07c2 binding of 1070:068a kind14 across valid mode/operand combinations outside the current request-profile restrictions, plus native allocation-failure continuation."
+            "1070:068a native allocation/lock and1068:0b7c growth-failure continuations, plus independent held-out validation; successful override/retry/default semantics are recovered with explicit original forced-loop refusal."
           ]
         },
         {
@@ -9024,7 +9031,7 @@
           "status": "captured-only",
           "implementation": "CurrencyFactoryRules.Create/CreateRandom",
           "missingOperations": [
-            "1068:07c2 binding of 1070:1fda kind18 across valid mode/operand combinations outside the current request-profile restrictions, plus native allocation-failure continuation."
+            "1070:1fda ->1068:0000(1) allocation and1070:20d8 host lock/unlock failure continuations, plus independent held-out validation; successful original denomination1..4 fixed/random generation and mode semantics are recovered."
           ]
         },
         {
@@ -9050,10 +9057,10 @@
       ],
       "reviewScope": "Fourteen source-bound factory/selection/content files, original20 dispatch slots and current native constructor/refusal branches. Not all callee modes, heap failures or the complete Episode I semantic audit.",
       "sourceBindings": {
-        "Runtime/GeneratedItemFactory.cs": "ef25d5efceefebf6322be80c487b58d420822f95849658d3550f52911c62bf6a",
+        "Runtime/GeneratedItemFactory.cs": "19af9a942cb30228d4b83ab5361215246fa568227a24eef15f1f6a3e8d93c377",
         "Game/ChargedItemFactoryRules.cs": "59e4b3378a460093cd5d9058c2737aca03190a21ea6161c6984a8305d52aaa69",
         "Game/ConsumableItemFactoryRules.cs": "83333578cd1e2ad78b871fb6c97a6e99394957e0fdc5d21493d99fd50e72a2c3",
-        "Game/EffectItemFactoryRules.cs": "520353973847c9d412c81805720de2a5c2f15a6a34515e2f4cde20ff47b6af0c",
+        "Game/EffectItemFactoryRules.cs": "923170ebd02412e541630d70904460415c1a2ce11c06b01e845072d2fa599d15",
         "Game/ContainerFactoryRules.cs": "f69cc4430aa869199ceb731ff47f1a2a0237929d0ab7eabbd09dc04589fbf5b5",
         "Game/PlainItemFactoryRules.cs": "25fa1a368c64777fd7df52b3038ee00ae501a840e13457888a719f4701b1727d",
         "Game/WeaponFactoryRules.cs": "6c79680654b0be3b86d0a1d15655fa93f2e00e6944328983d2c40bd1ebbde827",
