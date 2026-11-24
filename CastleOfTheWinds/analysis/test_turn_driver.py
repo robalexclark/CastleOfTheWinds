@@ -1236,6 +1236,11 @@ class TurnDriverTest(unittest.TestCase):
             with self.subTest(effects=effects,choices=choices):
                 state,handle=self.ordered_gain_level_state(1,42,effects)
                 request=dict(operation='item-use-command',state=state,input=dict(selectionIndex=7,spellChoices=choices))
+                if effects[-1]==(105,25,0,0):
+                    self.compare(request) # Preserve the former Teleport input as a whole native positive.
+                    missing=[*effects[:-1],(143,0,0,0)]
+                    state,handle=self.ordered_gain_level_state(1,42,missing)
+                    request=dict(operation='item-use-command',state=state,input=dict(selectionIndex=7,spellChoices=choices))
                 refused=self.managed_step(request)
                 self.assertIsNotNone(refused['unsupported'])
                 for key in ('data','records','nextHandle'):
