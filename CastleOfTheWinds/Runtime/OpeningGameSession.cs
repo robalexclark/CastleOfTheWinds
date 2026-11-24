@@ -200,7 +200,7 @@ public sealed partial class OpeningGameSession
         levels = new(initial, items, image, objectHandles, readLocalClock: () => this.timeProvider.GetLocalNow().DateTime,
             presentStory: PresentStoryWindow, startupTimeZone: startupTimeZone ?? StartupClockRules.CompiledDefault,
             presentMessageBox: PresentMessageBox, beginTargetSpell: BeginWorldEffectTarget, dispatchQueuedMovement: DispatchQueuedMovement,
-            readAnimationClock: EffectAnimationClock, finishInventoryHost: FinishInventoryHost, invalidateTile:InvalidatePaintTile, invalidateMap:()=>InvalidatePaint(null), beforeRangedAnimation:PaintBeforeRangedAnimation, destroyInventoryHost:DestroyTerminalInventoryHost, finishQueuedInput:ContinueQueuedInput);
+            readAnimationClock: EffectAnimationClock, finishInventoryHost: FinishInventoryHost, invalidateTile:InvalidatePaintTile, invalidateMap:()=>InvalidatePaint(null), beforeRangedAnimation:PaintBeforeRangedAnimation, destroyInventoryHost:DestroyTerminalInventoryHost, finishQueuedInput:ContinueQueuedInput, clearTargetView:ClearCanceledTargetView);
         _ = levels.PaintHost;
         liveGraphics = new(image);
         itemDefinitions = ItemDataRecovery.ReadBuilderSegment(image); spellDefinitions = StartingSpellRecovery.ReadTable(image); titleIds = ShopDataRecovery.ReadTitleIds(image);
@@ -437,10 +437,8 @@ public sealed partial class OpeningGameSession
                 RequireInput();
                 if (direction is < 1 or > 8) throw new ArgumentOutOfRangeException(nameof(direction));
                 PaintHost.ClearEvents();
-                running = new((ushort)(direction + 42), false, []);
                 ItemStore.Put(Data, 0x330, 1); ItemStore.Put(Data, 0x332, 1);
-                levels.BeginRunningInput();
-                return ContinueRunning();
+                return StartInputAction((ushort)(direction + 42));
             }, itemCommand: true);
         }
     }
@@ -448,12 +446,16 @@ public sealed partial class OpeningGameSession
     {
         ushort action = Word(0x32c);
         if (action == 0) return;
+        ItemStore.Put(Data, 0x32c, 0);
+        _ = StartInputAction(action);
+    }
+    OpeningSnapshot StartInputAction(ushort action)
+    {
         if (Word(0x330) != 0 && action is not (>= 1 and <= 10 or >= 43 and <= 50))
             throw new NotSupportedException($"Native1038:04a4 nonmovement repeat command {action:#06x} has no recovered owning input/stop continuation beyond1058:0ff6."); // recovery-guard: e1-calendar
-        ItemStore.Put(Data, 0x32c, 0);
         running = new(action, false, []);
         levels.BeginRunningInput();
-        _ = ContinueRunning();
+        return ContinueRunning();
     }
     OpeningSnapshot ContinueRunning()
     {

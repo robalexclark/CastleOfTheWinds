@@ -32,7 +32,7 @@ ITEM_USE_ORACLE_CONTRACT = dict(
 # queue producer itself has no UI and carries an existing host through unchanged.
 # Existing partial command oracle contracts below remain partial.
 PAINT_CONTEXT_OPERATIONS = frozenset({
-    'sort-pack-command','normal-paint','scene','terminal-cleanup','terminal-phase','terminal-complete','terminal-window','turn','player-run','queued-movement','player-door','queued-door','player-disarm','player-examine',
+    'sort-pack-command','normal-paint','scene','terminal-cleanup','terminal-phase','terminal-complete','terminal-window','turn','player-run','queued-movement','player-door','queued-door','player-disarm','player-examine','player-examine-host',
     'player-search','player-wait','health-rest','mana-rest','free-hand','item-drop','container-open',
     'container-take','inventory-transfer','merchant-sale','merchant-buy','merchant-close','bank-visit','church-visit',
     'item-use','item-use-selection','item-use-command','spell-phase-door','spell-immediate',
@@ -1303,7 +1303,7 @@ def step(request):
             cpu.mem_write(0xd0000 + 0x4d2e + page, b'\x01')
             ret(6)
             return
-        if request.get('operation') == 'cursor-to-map' and address == segments[11]['address'] + 0x66:
+        if request.get('operation') in ('cursor-to-map','player-examine-host') and address == segments[11]['address'] + 0x66:
             cursor_projection_entries += 1
         if request.get('operation') in ('player-disarm','player-examine') and address == segments[11]['address'] + 0x66:
             sp = cpu.reg_read(UC_X86_REG_SP)
@@ -1653,7 +1653,7 @@ def step(request):
             if module == 3 and ordinal == 17:  # GETCURSORPOS: provide the requested map tile's center.
                 sp = cpu.reg_read(UC_X86_REG_SP)
                 point, selector = struct.unpack('<2H', cpu.mem_read(0xd0000 + sp + 4, 4))
-                if request.get('operation') == 'cursor-to-map':
+                if request.get('operation') in ('cursor-to-map','player-examine-host'):
                     screen = request['input']['screenPoint']
                     cursor_host_calls.append(dict(api='GetCursorPos',point=list(screen)))
                 else:
@@ -1664,7 +1664,7 @@ def step(request):
                 ret(4, 1)
                 return
             if module == 3 and ordinal in (28, 29):  # Explicit host translation; legacy component hosts retain origin zero.
-                if request.get('operation') == 'cursor-to-map':
+                if request.get('operation') in ('cursor-to-map','player-examine-host'):
                     sp=cpu.reg_read(UC_X86_REG_SP)
                     point,selector,window=struct.unpack('<3H',cpu.mem_read(0xd0000+sp+4,6))
                     if ordinal!=29 or window!=0x1234:raise ValueError('Undeclared cursor host conversion')
@@ -1683,7 +1683,7 @@ def step(request):
             if module == 3 and ordinal == 107:  # DEFWINDOWPROC: window-chain fallback has no gameplay result here.
                 ret(10, 0)
                 return
-            if module == 3 and ordinal == 104 and request.get('operation') == 'player-examine':
+            if module == 3 and ordinal == 104 and request.get('operation') in ('player-examine','player-examine-host'):
                 examine_beeps.append(word(cpu.reg_read(UC_X86_REG_SP)+4))
                 ret(2,1)
                 return
@@ -2352,6 +2352,17 @@ def step(request):
                 env['call'](8, 0x04a4, [21])
             else:
                 env['call'](22, 0x0332, [], instruction_budget=100_000_000)
+    elif operation=='player-examine-host':
+        inputs=request['input'];stage=inputs.get('stage','resolve')
+        if set(inputs)-{'stage','screenPoint','clientOrigin'} or stage not in ('begin','resolve','cancel'):
+            raise ValueError('Invalid original-host Examine stage')
+        for name in ('screenPoint','clientOrigin'):
+            point=inputs.get(name)
+            if not isinstance(point,list) or len(point)!=2 or any(type(v)is not int or not -32768<=v<=32767 for v in point):
+                raise ValueError('Examine host points must be signed16 pairs')
+        if word(0x4eae)!=0x1234:raise ValueError('Examine requires declared HWND1234')
+        env['call'](8,0x04a4,[0x19])
+        if stage!='begin':env['call'](8,0x04a4,[0x15 if stage=='cancel' else 0x1a])
     elif operation in ('player-disarm','player-examine'):
         inputs = request['input']
         stage = inputs.get('stage', 'resolve')
@@ -2609,7 +2620,7 @@ def step(request):
     output = dict(data=output_data.hex(),
                   records={str(h): bytes(cpu.mem_read(0xd0000+p, n)).hex() for h, (p, n) in sorted(heap.items())},
                   nextHandle=machine['next_handle'], levelCaches=cache_output)
-    result = 0 if operation in ('player-run', 'player-disarm', 'player-examine', 'player-door', 'queued-door', 'queued-movement', 'player-wait', 'health-rest', 'mana-rest', 'spell-phase-door', 'spell-immediate', 'spell-magic-arrow', 'spell-sleep-monster', 'spell-slow-monster', 'spell-haste-monster', 'spell-fireball', 'spell-ball-lightning', 'spell-cold-ball', 'spell-teleport-away', 'spell-clone-monster', 'spell-transmogrify', 'item-use', 'item-use-selection', 'player-expiry', 'creature-effect-cleanup', 'equipment-weight-effect', 'health-effect', 'creature-melee', 'creature-template-melee') else turn_result if operation == 'turn' else cpu.reg_read(UC_X86_REG_AX)
+    result = 0 if operation in ('player-run', 'player-disarm', 'player-examine', 'player-examine-host', 'player-door', 'queued-door', 'queued-movement', 'player-wait', 'health-rest', 'mana-rest', 'spell-phase-door', 'spell-immediate', 'spell-magic-arrow', 'spell-sleep-monster', 'spell-slow-monster', 'spell-haste-monster', 'spell-fireball', 'spell-ball-lightning', 'spell-cold-ball', 'spell-teleport-away', 'spell-clone-monster', 'spell-transmogrify', 'item-use', 'item-use-selection', 'player-expiry', 'creature-effect-cleanup', 'equipment-weight-effect', 'health-effect', 'creature-melee', 'creature-template-melee') else turn_result if operation == 'turn' else cpu.reg_read(UC_X86_REG_AX)
     if operation in ('level-enter','construct-fixed-state','rune-begin','normal-paint','scene','terminal-cleanup','terminal-phase','terminal-complete','terminal-window'): result = 0  # Void routines; final presentation return is incidental.
     if operation == 'item-use-command':result=whole_initial_result
     if operation in ('equipment-transfer', 'item-name', 'sort-pack', 'sort-pack-command'): result = 0
@@ -2652,6 +2663,8 @@ def step(request):
         result_data['oracleContract']=dict(name='original-direct-rune-producer',nativeEntry='1080:070a type126',
             arguments=[0,0,0,0,0,126],wholeNativeCommand=False,
             scope='actual shared direct126 producer, not an item-use caller or substituted expiry queue; no turn/time advance')
+    if operation=='player-examine-host':
+        result_data.update(examineTarget=None,examineBeeps=examine_beeps,cursorHostCalls=cursor_host_calls,nativeProjectionEntries=cursor_projection_entries,oracleContract='original-1038:04a4-examine-with-0066-Win16-host',cursorContract=dict(boundary='original0066-declared-Win16-host',wholeHostInput=True,windowMessageLoop=False,original0066Executed=cursor_projection_entries>0))
     if operation=='cursor-to-map':
         result_data.update(cursorProjection=cursor_projection,cursorHostCalls=cursor_host_calls,nativeProjectionEntries=cursor_projection_entries,oracleContract='original-1058:0066-with-declared-Win16-host')
     if operation in ('player-disarm','player-examine'):

@@ -113,7 +113,8 @@
         "evidence/ghidra/episode-1-dungeon/1038_0000-FUN_1038_0000.asm",
         "evidence/ghidra/episode-1-position-time/1058_0ff6-FUN_1058_0ff6.asm",
         "evidence/ghidra/episode-1-rest-trace/1008_2242-FUN_1008_2242.asm",
-        "analysis/recovery/episode-1-item-repeat-protocol.json"
+        "analysis/recovery/episode-1-item-repeat-protocol.json",
+        "analysis/recovery/episode-1-cursor-projection-protocol.json"
       ],
       "owningTests": [
         "SchedulerCompleteSelfTest",
@@ -224,7 +225,8 @@
         "Resolved 2026-11-12 public stair comparison harness defect: local payload allocation began at nextHandle+2, so later DS:handle table writes overlapped payload bytes and corrupted the player inventory. Payloads now start at least 0x1000 above nextHandle, and a guard refuses before overlap. The same saved public pre-stair state now matches native, managed and HTTP state with507 ordered RNG draws. This was a harness bug, separate from the genuine 1058:0bb0 mixed scheduler callback-ordering limitation recorded in missingOperations.",
         "2026-11-17: native-only construct-fixed-state now executes fresh1008:3194..32f7,1050:0000 and0494 with explicit attributes/difficulty/RNG/offset clock. Direct126 is compared through the actual070a tuple. Virtual native temporary-file create/write/close/delete executes real cache serialization; FILE close now releases its mode byte. The reserved24 input specifications remain unchanged:14 independent validations,3 regression confirmations after exposed Search return failures,7 named setup limitations. Native0bb0 snapshots0508 before player/world expiry then compares its live value; WorldScheduler now refreshes QueueRevision after callbacks, restoring the existing Search interruption path without caller text injection. Existing bitmap0/1234 normalization is symmetric within the same bounded handle array, other values remain strict. No general promotion, new production admission or runtime fixture lookup.",
         "Run scrolling-painter integration remains unverified: native1040:0000 calls USER.UpdateWindow after viewport3d84/4be8 changes and no destination event. Native whole-step harness currently shims UpdateWindow without dispatching WM_PAINT; managed movement updates viewport but final browserScene paints only after the complete Run. Native10a0:0000/03aa ->1106/0868/08c4 may set or clear actor+0b bit1 during synchronous paint, which can affect later AI and is NOT incidental/TierC. Current Run actor comparisons use unchanged full viewport and do not prove scrolling/seen interleavings. Recover this exact painter gameplay boundary separately; no guard or mask was added to conceal it.",
-        "Terminal integration regression atd09485c5: broad session exception handling incorrectly restored the Run command-start checkpoint for invalid modal input. Existing RunningSelfTest reproduces it. Corrected session rollback now aborts the whole suspended command only for NotSupportedException; other exceptions restore the current world frame and presentation, retaining the valid pending command. No guard or input was removed."
+        "Terminal integration regression atd09485c5: broad session exception handling incorrectly restored the Run command-start checkpoint for invalid modal input. Existing RunningSelfTest reproduces it. Corrected session rollback now aborts the whole suspended command only for NotSupportedException; other exceptions restore the current world frame and presentation, retaining the valid pending command. No guard or input was removed.",
+        "2026-11-24 candidate: direct session actions preserve an already queued032c rather than overwrite it; typed Examine19/1a/15 shares RunCursor and actual0066 projection. Arbitrary queued1a still needs current pointer provenance, nonmovement repeat remains refused, and no general main-window/calendar claim is made."
       ],
       "notes": [
         "2026-11-10 harness gate checkpoint at 430965a4: Release build, managed all suite, native turn driver, validator all, fresh-process public save restart, and clean published distribution passed. The clean-start reservation remains validated once at 12/12 prepared states and 96/96 actions; this checkpoint did not rerun it. The unresolved native scheduler operation and combinations listed above remain open.",
@@ -6914,7 +6916,8 @@
         "The sharedGame.ShopEntryRules boundary now recovers the known1018:0f06 flags1 mutation (row+15=0) rather than refusing it. Preflight allrows/parent chains first, thenapply exactreverse-order ownerclears afterphase1 before0ab6. Carried-root/owner0 rows remainno-op; ONLYunresolvedancestry or nonplayer-root DestroyWindow lifecycle refuses atomically. Used byactualkind5close,publicCloseMerchant andLevelWorld.BeginWorldEffectTarget phase2 close, leavingpure0ab6 ShopEntryRules.Close unchanged. The same previouslynegativeflags1 nativeinput is now a matchedpositive; separate actualDestroyWindow contexts retainnegative coverage.",
         "Finaltest_nonclosing_kind5_shop_use_preserves_live_inventory_windows has10nonclosingpositives plusflags1owner-clear parity throughbothwholekind5command andoriginalmerchant-close caller; actualnonplayer-root context reachesunshimmednativeUSER_DESTROYWINDOW andbothmanagedcallers refuseatomically, preservingDS/heap/cache/allocator/messages/story/RNG. ExistingwholeUse/player-ownedrow positives remainunchanged. The thirdLevelWorld target caller iswired tothesame stagedrule andsource-reviewed; a newnonempty-target crossproduct wasnot executed. No wholeDestroyWindow or completewindow-lifecycle claim ismade.",
         "The original A6->Identify negative input remains atomic after Identify recovery: it now names the separate modeless/story-to-modal window continuation rather than treating Identify itself as unknown. No general stacked-window lifecycle is claimed.",
-        "A6/91 before103 is the same unresolved stacked-window ownership boundary as story-before-Identify; it now refuses atomically, including after an earlier103 choice, without pretending buffered modeless pages equal native intermediate window order."
+        "A6/91 before103 is the same unresolved stacked-window ownership boundary as story-before-Identify; it now refuses atomically, including after an earlier103 choice, without pretending buffered modeless pages equal native intermediate window order.",
+        "2026-11-24 candidate: native04a4 action15 clears target globals and owned nonblocking spell/disarm UI after item dispatch. It does not close blocking selectors. Missing-pointer queued1a and nonmovement repeat retain whole-command atomic refusal."
       ],
       "notes": [
         "Recognizes the factory kind5/subtype10 amulet from kind/subtype, use flags, active effect entries and valid effect count/capacity; ignores only the unrelated stored 32-bit value and unused effect capacity slots. The held-out native case at value0x12345678 matches page12 activation, transformed item, clock and RNG.",
@@ -8209,14 +8212,15 @@
         "Runtime/OpeningGameSession.cs",
         "analysis/recovery/episode-1-sort-pack.md",
         "analysis/check_public_chapters.py",
-        "analysis/check_play_controls.cjs"
+        "analysis/check_play_controls.cjs",
+        "analysis/recovery/episode-1-cursor-projection-protocol.json"
       ],
       "owningTests": [
         "analysis/test_turn_driver.py",
         "analysis/check_public_chapters.py"
       ],
       "missingOperations": [
-        "1038:04a4 queued continuations beyond movement/door/19/39 remain missing, including1040:0eb2 commands13/14/1b, queued1a target-input ownership, generic15 modal cancellation, and1058:0ff6 repeat control. Queued19 now opens the recovered Examine candidate. Remaining operations refuse atomically; no input replacement or guard deletion admits them."
+        "1038:04a4 remaining queued1040:0eb2 commands13/14/1b, current-pointer ownership for1a outside typed public Examine, and nonmovement1058:0ff6 repeat continuation remain missing. Queued19 opens Examine; typed1a uses shared projection;15 performs native target-state cancellation and clears the owned nonblocking target view, not a blocking dialog. Other operations retain atomic refusal."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "214c74c59181fbf6c8e367d03f12fdb0c05e05af",
@@ -8253,20 +8257,23 @@
         "evidence/ghidra/episode-1-dungeon/1038_04a4-FUN_1038_04a4.c",
         "analysis/recovery/episode-1-item-repeat-protocol.json",
         "Game/CursorProjectionRules.cs",
-        "analysis/recovery/episode-1-cursor-projection-protocol.json"
+        "analysis/recovery/episode-1-cursor-projection-protocol.json",
+        "evidence/ghidra/episode-1-application-window-init/1000_1ab8-FUN_1000_1ab8.asm"
       ],
       "owningTests": [
-        "analysis/test_turn_driver.py"
+        "analysis/test_turn_driver.py",
+        "analysis/check_public_chapters.py"
       ],
       "missingOperations": [
-        "1038:04a4 queued1a ->1058:0066 needs its current host cursor input and queued15 must cancel the owning modal continuation through the shared dispatcher. Direct public Examine begin/target/cancel is connected; generic queued modal ownership is not recovered.",
-        "1038:04a4 nonmovement repeat producer and owning stop/input continuation remain guarded; movement item tails reuse the recovered1058:0ff6 Run continuation."
+        "1038:04a4 queued1a outside the typed public Examine response requires a current host pointer provider. Missing pointer refuses the entire command atomically; no captured/player-position fallback.",
+        "1038:04a4 nonmovement repeat producer and owning stop/input continuation remain guarded; movement item tails reuse1058:0ff6 Run ownership. Stacked XP/blocking-selector input ownership remains separate."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "d469164acee29624db6db7e51e453be44f152bbb",
       "knownDivergences": [
-        "Native target input1058:0066 is supplied as explicit logical coordinates;1058:0252 cursor pixels remain an existing presentation boundary. Browser visuals are unverified.",
-        "2026-11-23 visual check: IAB discovery finds no backend and the separate Playwright browser_tabs connection returns Transport closed; native/HTTP/DOM evidence does not establish rendered-browser correctness."
+        "Legacy player-examine/disarm regressions still shim0066 with map coordinates, explicitly labelled wholeHostInput=false. New player-examine-host executes original0066 with declared GetCursorPos/ScreenToClient and compares queued19/1a/15. Public semantic tile input maps to its logical tile-center client position, not an observed OS mouse event.",
+        "2026-11-23 visual check: IAB discovery finds no backend and the separate Playwright browser_tabs connection returns Transport closed; native/HTTP/DOM evidence does not establish rendered-browser correctness.",
+        "Public new/load publishes logical client dimensions read by0066. Actual1000:1ab8 Windows parent/toolbar layout is presentation-excluded;1058:0066 signed bounds/projection are retained. Twelve reserved caller stages match unchanged, but broader command status stays stub pending named shared dispatcher operations."
       ],
       "notes": "Shared candidate compares136 terrain codes, hidden/revealed traps, story and floor items,51 original species, health descriptors, exclusive target bounds and queued39 durations0/1/50. Eight pre-reserved unchanged native states pass24 resolutions and8 cancellations with no core rule changes after the reserved run. Public session connection is in progress; no generality or campaign promotion. Native callees: 10a0:14ce line of sight; 10a0:2210/21a8/21ce terrain description tables; 1058:1628 creature visibility; 1090:30a4 mode1 species text; 1060:5150/4d72 health formatting; 1078:0808 shared mode0 item names; 1038:04a4 queued command dispatcher. Public session, HTTP, keyboard/mouse DOM selection, atomic input/save guards and fresh-process save loading now compare. Sort Pack queued19 also matches native and public state. Actual browser pixels and the canonical candidate run remain unverified. Clean214c74c5 canonical all exits0 in517.223s/1100s (558.856s wall), managed262.932/native654.775 worker-seconds, all phases/workers0, source/assemblies unchanged and tree clean. Prepared HTTP ending/save stream is unchanged. No campaign or visual-browser completion claim.\n2026-11-23 candidate: item-command queued movement uses the same RunCursor retained-action loop as public Run, including one extra dispatch after stop-scan clears0330 and XP choice pause. Scheduler-triggered XP before the queued tail now retains the whole-command checkpoint/RNG buffer until choice/resumption; kind1/2 notices survive that pause. Nonmovement repeats retain an operation-named refusal; queued1a/15 ownership remains unresolved. No full command dispatcher or calendar generality claim. Reserved inputs are in the adjacent protocol and not replaced.\nEight reserved original item-command caller vectors now match native (32 ordered RNG draws total), after a phase1/stale-shop-index false refusal was fixed without changing any input. Both attempts are retained. Normal/repeat movement aliases, XP pending/completed, unknown-host atomic rollback and explicit native paint-host comparisons pass in development. Public HTTP queued item/XP and fresh-process persistence pass; repeat flags are not serialized by native saves, so that HTTP gate is not a persisted-repeat claim. Current phases, not stale shop indices, drive movement/merchant view; other old index-as-active assumptions outside movement remain for semantic audit. Dispatcher status unchanged.\nClean d469164a canonical all exits0 in919.735s/1100s (970.227s wall), managed387.351/native1012.919 worker-seconds. Source/assemblies unchanged; native failures/errors/unexpected skips empty. Prepared HTTP queued-item XP pause/resume/native comparison, pending command atomicity and fresh-process persistence pass, along with prepared ending/public chapters/temple/clean distribution. This verifies the stated partial caller integration, not full dispatcher or campaign completion. Native saves omit0330/0332; repaired eight-vector results are regression evidence after the documented phase correction, not untouched held-out generality. Status unchanged.\nOriginal1058:0066 now has a shared signed-bounds/wrapped viewport projection rule and an actual original-instruction oracle with declared GetCursorPos17/ScreenToClient29 host inputs.280 development geometry cases and eight reserved vectors match with unchanged gameplay/heap/RNG. Old map-coordinate0066 shims remain component regressions and are explicitly labeled, not whole host input. Runtime client dimensions/bootstrap and queued1a/15 ownership are still pending; entry remains stub. Four caller states/three stages are reserved before runtime integration."
     }

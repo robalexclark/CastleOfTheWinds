@@ -1145,13 +1145,20 @@ def disarm_trap(base, prepared_save):
 
 
 def examine(base, prepared_save):
-    """Prepared public component, not a campaign or visual browser check."""
-    from check_public_save_restart import ROOT, DLL
+    """Prepared public flow with actual native0066 and a declared logical host; no browser/campaign claim."""
+    import campaign_route_rules as rules
+    compare=public_step_comparator()['_compare_public_step']
     for stage in ('cancel','resolve'):
         loaded=request(base,'/api/games/load',prepared_save,'application/octet-stream')
         prefix='/api/games/'+loaded['id'];initial=loaded['state']
-        def raw():return request(base,'/__dev/games/'+loaded['id']+'/step-state')['state']
-        before=raw();pending=request(base,prefix+'/examine',{})
+        def raw():
+            exported=request(base,'/__dev/games/'+loaded['id']+'/step-state')
+            return rules.AnimationClockState(exported['state'],exported['animationClockTrace'],loaded['id'],exported['paintHost'])
+        before=raw();data=bytes.fromhex(before['data'])
+        assert list(struct.unpack_from('<2H',data,0x412c))==before.paint_host['clientRect'][2:]
+        client=[(initial['x']-struct.unpack_from('<H',data,0x3d84)[0])*32+16,
+                (initial['y']-struct.unpack_from('<H',data,0x4be8)[0])*32+16]
+        pending=request(base,prefix+'/examine',{})
         assert pending['examine']=={'x':initial['x'],'y':initial['y']}
         pending_raw=raw()
         for route,body,status in (('/move',{'action':1},409),('/save',None,409),('/inventory/sort',{},409),('/examine/target',{'x':-1,'y':0},400)):
@@ -1163,25 +1170,21 @@ def examine(base, prepared_save):
         else:completed=request(base,prefix+'/examine/target',{'x':initial['x'],'y':initial['y']})
         assert completed['examine'] is None
         for field in ('clock','health','mana','level','wallet','bank','x','y'):assert completed[field]==initial[field],field
-        inputs=dict(stage=stage,target=[initial['x'],initial['y']])
-        line=json.dumps(dict(operation='player-examine',state=before,input=inputs))+'\n'
-        native=json.loads(subprocess.run([str(ROOT/'analysis/venv/bin/python'),str(ROOT/'analysis/turn_driver.py')],input=line,text=True,capture_output=True,check=True).stdout)
-        managed=json.loads(subprocess.run(['dotnet',str(DLL),'--turn-driver'],input=line,text=True,capture_output=True,check=True).stdout)
-        assert 'error' not in native and 'error' not in managed and managed['unsupported'] is None
-        assert not managed['evidenceReads'] and native['randomDraws']==managed['randomDraws']==[]
-        assert native['messages']==managed['messages']==pending['message'].splitlines()+completed['message'].splitlines()
         after=raw()
-        assert bytes.fromhex(native['state']['data'])[:0x6000]==bytes.fromhex(managed['state']['data'])[:0x6000]==bytes.fromhex(after['data'])[:0x6000]
-        for field in ('records','nextHandle'):assert native['state'][field]==managed['state'][field]==after[field],field
+        compare('player-examine-host',dict(stage=stage,screenPoint=client,clientOrigin=[0,0]),before,expected_state=after,
+                expected_messages=pending['message'].splitlines()+completed['message'].splitlines())
         saved=request(base,prefix+'/save',binary_response=True)
         process,fresh_base=start_server()
         try:
-            restored=request(fresh_base,'/api/games/load',saved,'application/octet-stream')['state']
-            assert restored['examine'] is None
-            for field in ('area','clock','health','mana','level','x','y'):assert restored[field]==completed[field],field
-            assert restored['bag']==completed['bag']
+            restored=request(fresh_base,'/api/games/load',saved,'application/octet-stream')
+            state=restored['state'];assert state['examine'] is None
+            for field in ('area','clock','health','mana','level','x','y'):assert state[field]==completed[field],field
+            assert state['bag']==completed['bag']
+            fresh=request(fresh_base,'/__dev/games/'+restored['id']+'/step-state')
+            assert list(struct.unpack_from('<2H',bytes.fromhex(fresh['state']['data']),0x412c))==fresh['paintHost']['clientRect'][2:]
         finally:stop_server(process)
-    return dict(preparedComponent=True,nativeManagedPublicMatched=True,zeroTimeAndRng=True,pendingCommandsAtomic=True,freshProcessLoad=True)
+    return dict(preparedComponent=True,nativeManagedPublicMatched=True,original0066HostProjection=True,
+                zeroTimeAndRng=True,pendingCommandsAtomic=True,freshProcessLoad=True)
 
 
 def main():

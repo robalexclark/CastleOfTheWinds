@@ -136,6 +136,11 @@ class TurnDriverTest(unittest.TestCase):
         self.assertNotIn('error', response)
         return response
 
+    def test_omitted_operation_keeps_default_turn_protocol(self):
+        request=dict(state=self.traces[0]['before'],input=dict(elapsed=1,stop=False))
+        explicit=self.managed_step(dict(request,operation='turn'))
+        self.assertEqual(self.managed_step(request),explicit)
+
     def compare_cursor_projection(self, request):
         global DENY_EVIDENCE_WRITES
         DENY_EVIDENCE_WRITES=True
@@ -178,6 +183,58 @@ class TurnDriverTest(unittest.TestCase):
                                 struct.pack_into('<H',data,offset,value)
                             state['data']=data.hex();screen=[wrap(point[i]+origin[i]) for i in range(2)]
                             self.compare_cursor_projection(dict(operation='cursor-to-map',state=state,input=dict(screenPoint=screen,clientOrigin=origin)))
+
+    def test_reserved_examine_actual_host_caller_states_match_native(self):
+        reservation=json.loads((ROOT/'analysis/recovery/episode-1-cursor-projection-protocol.json').read_text())['integrationReservation']
+        for case in reservation['cases']:
+            for stage in reservation['stages']:
+                with self.subTest(case=case['id'],stage=stage):
+                    state=json.loads(json.dumps(self.traces[case['traceIndex']]['before']));data=bytearray.fromhex(state['data'])
+                    for offset,value in ((0x412c,case['clientSize'][0]),(0x412e,case['clientSize'][1]),(0x4eae,0x1234),(0x32c,case['queuedAction']),(0x32e,case['queuedTime'])):
+                        struct.pack_into('<H',data,offset,value)
+                    if case['point']=='player-center':
+                        client=[(data[0x4d1d]-struct.unpack_from('<H',data,0x3d84)[0])*32+16,(data[0x4d1c]-struct.unpack_from('<H',data,0x4be8)[0])*32+16]
+                    else:client=[-1,0]
+                    origin=case['clientOrigin'];screen=[client[i]+origin[i] for i in range(2)];state['data']=data.hex()
+                    native,_=self.compare(dict(operation='player-examine-host',state=state,input=dict(stage=stage,screenPoint=screen,clientOrigin=origin)))
+                    self.assertEqual(native['nativeProjectionEntries'],int(stage=='resolve'))
+                    print('EXAMINE_HOST_RESERVED_RESULT '+json.dumps(dict(id=case['id'],stage=stage,outcome='matched',rngDraws=len(native['randomDraws']))))
+
+    def test_examine_actual_host_dispatch_preserves_queued_tail_and_capture(self):
+        for queued in (False,True):
+            for capture in (0,7):
+                for stage in ('begin','cancel','resolve'):
+                    points=([[-1,0],[0,0],[1535,1279],[1536,0],[0,1280],[25*32+16,19*32+16]] if stage=='resolve' else [[16,16]])
+                    for point in points:
+                        with self.subTest(queued=queued,capture=capture,stage=stage,client=point):
+                            state=json.loads(json.dumps(self.traces[5]['before']));data=bytearray.fromhex(state['data'])
+                            for offset,value in ((0x412c,1536),(0x412e,1280),(0x4eae,0x1234),(0x98,capture),(0x32c,0x39 if queued else 0),(0x32e,9 if queued else 0)):
+                                struct.pack_into('<H',data,offset,value)
+                            state['data']=data.hex();origin=[-240,140];screen=[point[i]+origin[i] for i in range(2)]
+                            native,_=self.compare(dict(operation='player-examine-host',state=state,input=dict(stage=stage,screenPoint=screen,clientOrigin=origin)))
+                            self.assertEqual(native['nativeProjectionEntries'],int(stage=='resolve'))
+                            self.assertTrue(native['cursorContract']['wholeHostInput']);self.assertFalse(native['cursorContract']['windowMessageLoop'])
+                            self.assertEqual([call['api'] for call in native['cursorHostCalls']],['GetCursorPos','ScreenToClient'] if stage=='resolve' else [])
+
+    def test_queued_item_cancel_clears_owned_spell_target_without_pointer(self):
+        for subtype in (1,2):
+            with self.subTest(subtype=subtype):
+                state,handle=self.inventory_transfer_state(3,subtype)
+                state=step(dict(operation='inventory-transfer',state=state,input=dict(handle=handle,destination='hand')))['state']
+                data=bytearray.fromhex(state['data']);struct.pack_into('<H',data,0x32c,0x15);state['data']=data.hex()
+                native,_=self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
+                after=bytes.fromhex(native['state']['data'])
+                self.assertEqual(struct.unpack_from('<H',after,0x32a)[0],0);self.assertEqual(struct.unpack_from('<H',after,0x830)[0],65535)
+                self.assertIn('Command Aborted.',native['messages'])
+
+    def test_queued_examine_without_host_pointer_refuses_whole_item_atomically(self):
+        state,handle=self.inventory_transfer_state(1,0)
+        state=step(dict(operation='inventory-transfer',state=state,input=dict(handle=handle,destination='hand')))['state']
+        data=bytearray.fromhex(state['data']);struct.pack_into('<H',data,0x32c,0x1a);state['data']=data.hex()
+        refused=self.managed_step(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
+        self.assertIn('current host client pointer',refused['unsupported'])
+        for field in ('data','records','nextHandle'):self.assertEqual(refused['state'][field],state[field],field)
+        self.assertEqual(refused['randomDraws'],[]);self.assertEqual(refused['messages'],[]);self.assertEqual(refused['evidenceReads'],[])
 
     def test_examine_native_target_lifecycle_characterization(self):
         source=json.loads(json.dumps(self.traces[5]['before']))

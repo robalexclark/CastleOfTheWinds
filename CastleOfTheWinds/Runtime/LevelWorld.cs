@@ -38,6 +38,7 @@ internal sealed partial class LevelWorld
     bool resumeWorldEffectAfterCallback;
     bool? resumedSchedulerResult;
     MapPosition? queuedDoorTarget;
+    MapPosition? queuedExamineClient;
     int atomicDepth;
     int deferredQueuedInputDepth;
     bool runningInput;
@@ -52,7 +53,7 @@ internal sealed partial class LevelWorld
     }
     internal void DispatchRunningAction(ushort action)
     {
-        ItemStore.Put(Data, 0x32c, action); DispatchQueuedTimeCore(singleAction: true);
+        DispatchQueuedTimeCore(singleAction: true, initialAction: action);
     }
     internal bool IsItemCommandInput => deferredQueuedInputDepth != 0;
     List<string> combatMessages = new();
@@ -206,6 +207,7 @@ internal sealed partial class LevelWorld
     readonly Action<ushort>? beginTargetSpell;
     readonly Action<ushort>? dispatchQueuedMovement;
     readonly Action? finishQueuedInput;
+    readonly Action? clearTargetView;
     readonly Action? finishInventoryHost;
     readonly Action? destroyInventoryHost;
     readonly StartupTimeZone startupTimeZone;
@@ -218,11 +220,11 @@ internal sealed partial class LevelWorld
     public LevelWorld(RecoveredOpeningGame world, ItemStore items, NeImage image, IReadOnlyDictionary<byte, ushort>? objectHandles = null,
         Func<DateTime>? readLocalClock = null, Action<ushort, ushort>? presentStory = null, StartupTimeZone? startupTimeZone = null,
         Action<ushort, ushort>? presentMessageBox = null, Action<ushort>? beginTargetSpell = null,
-        Action<ushort>? dispatchQueuedMovement = null, Func<int>? readAnimationClock = null, Action? finishInventoryHost = null, Action<MapPosition>? invalidateTile = null, Action? invalidateMap = null, Action? beforeRangedAnimation = null, Action? destroyInventoryHost = null, Action? finishQueuedInput = null)
+        Action<ushort>? dispatchQueuedMovement = null, Func<int>? readAnimationClock = null, Action? finishInventoryHost = null, Action<MapPosition>? invalidateTile = null, Action? invalidateMap = null, Action? beforeRangedAnimation = null, Action? destroyInventoryHost = null, Action? finishQueuedInput = null, Action? clearTargetView = null)
     {
         World = world; this.items = items; this.image = image; this.readLocalClock = readLocalClock ?? (() => DateTime.Now); this.presentStory = presentStory;
         this.startupTimeZone = startupTimeZone ?? StartupClockRules.CompiledDefault; this.presentMessageBox = presentMessageBox; this.beginTargetSpell = beginTargetSpell;
-        this.dispatchQueuedMovement = dispatchQueuedMovement; this.finishQueuedInput = finishQueuedInput;
+        this.dispatchQueuedMovement = dispatchQueuedMovement; this.finishQueuedInput = finishQueuedInput; this.clearTargetView = clearTargetView;
         this.readAnimationClock = readAnimationClock; this.finishInventoryHost = finishInventoryHost;
         this.destroyInventoryHost = destroyInventoryHost;
         this.invalidateTile=invalidateTile; this.invalidateMap=invalidateMap; this.beforeRangedAnimation=beforeRangedAnimation;
@@ -1729,9 +1731,7 @@ internal sealed partial class LevelWorld
     {
         RequireNoSpellChoice();
         if (!HasTarget(index)) throw new ArgumentException("No matching spell target is pending.");
-        combatMessages = [OriginalTextRecovery.Read(image, 0x207)];
-        ItemStore.Put(Data, 0x4eac, Word(0x3d72)); ItemStore.Put(Data, 0x32a, 0);
-        ItemStore.Put(Data, 0x830, 0xffff); ItemStore.Put(Data, 0x98, 0);
+        combatMessages = []; CancelTargetInput();
     }
 
     internal void AwardExperienceToNextLevel(Action continuation) => AwardExperience(
@@ -1932,7 +1932,7 @@ internal sealed partial class LevelWorld
         bool savedWorldEffectSuspended = worldEffectSuspended;
         bool savedResumeWorldEffectAfterCallback = resumeWorldEffectAfterCallback;
         bool? savedResumedSchedulerResult = resumedSchedulerResult;
-        MapPosition? savedQueuedDoorTarget = queuedDoorTarget;
+        MapPosition? savedQueuedDoorTarget = queuedDoorTarget, savedQueuedExamineClient = queuedExamineClient;
         var savedExperienceState = experience?.Checkpoint();
         var previousMessages = combatMessages; string[] savedMessages = combatMessages.ToArray();
         var savedStoryPages = pendingStoryPages.ToArray();
@@ -1956,7 +1956,7 @@ internal sealed partial class LevelWorld
             worldEffectSuspended = savedWorldEffectSuspended;
             resumeWorldEffectAfterCallback = savedResumeWorldEffectAfterCallback;
             resumedSchedulerResult = savedResumedSchedulerResult;
-            queuedDoorTarget = savedQueuedDoorTarget;
+            queuedDoorTarget = savedQueuedDoorTarget; queuedExamineClient = savedQueuedExamineClient;
             if (savedExperienceState is { } state) savedExperience!.Restore(state);
             previousMessages.Clear(); previousMessages.AddRange(savedMessages); combatMessages = previousMessages;
             pendingStoryPages.Clear(); pendingStoryPages.AddRange(savedStoryPages);
@@ -2132,48 +2132,53 @@ internal sealed partial class LevelWorld
         if (deferredQueuedInputDepth != 0 || runningInput) return;
         DispatchQueuedTimeCore();
     }
-    void DispatchQueuedTimeCore(bool honorRepeatControl = false, bool singleAction = false)
+    internal void SetExamineClientInput(MapPosition client) => queuedExamineClient = client;
+
+    void DispatchQueuedTimeCore(bool honorRepeatControl = false, bool singleAction = false, ushort? initialAction = null)
     {
         void RequireRepeatControl()
         {
             if (honorRepeatControl && Word(0x330) != 0)
                 throw new NotSupportedException("Native1038:04a4 item-command repeat continuation requires1058:0ff6."); // recovery-guard: e1-hrungnir-amulet-use
         }
-        while (Word(0x32c) != 0 && !HasSpellChoice)
+        while ((initialAction ?? Word(0x32c)) != 0 && !HasSpellChoice)
         {
-            if (Word(0x32c) == 0x19)
+            ushort action = initialAction ?? Word(0x32c);
+            if (initialAction is null) ItemStore.Put(Data, 0x32c, 0);
+            initialAction = null;
+            if (action == 0x19) BeginExamine();
+            else if (action == 0x1a)
             {
-                ItemStore.Put(Data, 0x32c, 0); BeginExamine(); RequireRepeatControl();
-                if (singleAction) return;
-                continue;
+                MapPosition client = queuedExamineClient ?? throw new NotSupportedException("Native1058:0066 queued Examine requires the current host client pointer."); // recovery-guard: e1-examine
+                queuedExamineClient = null;
+                var target = CursorProjectionRules.FromClient(client.X,client.Y,Word(0x412c),Word(0x412e),Word(0x3d84),Word(0x4be8));
+                if (target is { } point) _ = Examine(point);
             }
-            if (Word(0x32c) is 11 or 22)
+            else if (action == 0x15)
             {
-                ushort action = Word(0x32c);
+                CancelTargetInput(); clearTargetView?.Invoke();
+            }
+            else if (action is 11 or 22)
+            {
                 MapPosition target = queuedDoorTarget ?? throw new NotSupportedException("Queued door action requires its native cursor tile."); // recovery-guard: e1-calendar
-                ItemStore.Put(Data, 0x32c, 0); queuedDoorTarget = null;
+                queuedDoorTarget = null;
                 ApplyDoorAction(action, target);
-                RequireRepeatControl();
-                if (singleAction) return;
-                continue;
             }
-            if (Word(0x32c) is >= 1 and <= 10 or >= 43 and <= 50)
+            else if (action is >= 1 and <= 10 or >= 43 and <= 50)
             {
-                ushort action = Word(0x32c);
                 if (dispatchQueuedMovement is null) throw new NotSupportedException($"Merchant-return movement {action} requires an active opening session."); // recovery-guard: e1-calendar
-                ItemStore.Put(Data, 0x32c, 0);
                 dispatchQueuedMovement(action);
-                RequireRepeatControl();
-                if (singleAction) return;
-                continue;
             }
-            if (Word(0x32c) != 0x39) throw new NotSupportedException($"Queued action {Word(0x32c):#06x} continuation is still being recovered."); // recovery-guard: e1-calendar
-            ushort elapsed = Word(0x32e);
-            if (HasSpellChoice) throw new NotSupportedException("Choose a spell before advancing time."); // recovery-guard: e1-calendar
-            if (elapsed != 0) WorldScheduler.RequireSupported(this, items);
-            ItemStore.Put(Data, 0x32c, 0); ItemStore.Put(Data, 0x32e, 0); ItemStore.Put(Data, 0x4944, 1);
-            try { WorldScheduler.Advance(this, items, elapsed, false, DispatchQueuedTime); }
-            finally { ItemStore.Put(Data, 0x4944, 0); }
+            else if (action == 0x39)
+            {
+                ushort elapsed = Word(0x32e);
+                if (HasSpellChoice) throw new NotSupportedException("Choose a spell before advancing time."); // recovery-guard: e1-calendar
+                if (elapsed != 0) WorldScheduler.RequireSupported(this, items);
+                ItemStore.Put(Data, 0x32e, 0); ItemStore.Put(Data, 0x4944, 1);
+                try { WorldScheduler.Advance(this, items, elapsed, false, DispatchQueuedTime); }
+                finally { ItemStore.Put(Data, 0x4944, 0); }
+            }
+            else throw new NotSupportedException($"Queued action {action:#06x} continuation is still being recovered."); // recovery-guard: e1-calendar
             RequireRepeatControl();
             if (singleAction) return;
         }

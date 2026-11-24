@@ -13,7 +13,7 @@ internal sealed partial class LevelWorld
         ItemStore.Put(Data, 0x32a, 0x1a);
     }
 
-    internal void CancelExamine()
+    internal void CancelTargetInput()
     {
         AppendMessage(0x207);
         ItemStore.Put(Data, 0x4eac, Word(0x3d72));

@@ -43,7 +43,10 @@ internal sealed class SemanticPaintHost(Func<RecoveredOpeningGame> world, ItemSt
     {
         // Native new-game/load ends with full invalidation; the port owns a logical
         // client matching its declared viewport and two successful software DCs.
-        Configure([0,0,Word(0x495e)*32,Word(0x4d68)*32],[],virtualResources:true);
+        int width=Word(0x495e)*32,height=Word(0x4d68)*32;
+        // Publish the logical game client read by native1058:0066, independently of browser CSS size.
+        ItemStore.Put(Data,0x412c,unchecked((ushort)width)); ItemStore.Put(Data,0x412e,unchecked((ushort)height));
+        Configure([0,0,width,height],[],virtualResources:true);
         Invalidate(null);
     }
     static int[]? ClipPaint(int[] rectangle, int[] client)

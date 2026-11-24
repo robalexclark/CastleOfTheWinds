@@ -171,7 +171,8 @@
   "limitations": [
     "This proves a cursor routine with declared host inputs, not full WM_SIZE/bootstrap or queued target/modal ownership.",
     "Existing map-coordinate player-examine/disarm regressions remain component oracles and must be labeled explicitly.",
-    "No frozen12 replay, new capture, seed rotation or runtime evidence lookup."
+    "No frozen12 replay, new capture, seed rotation or runtime evidence lookup.",
+    "Runtime typed Examine now publishes logical client dimensions and uses original0066 projection; full main-window layout, arbitrary queued pointer providers and nonmovement repeat ownership remain incomplete."
   ],
   "policy": "Run reserved inputs only after development branches are implemented and green. Keep all failures. No generality promotion until production host dimensions and target ownership are integrated and compared.",
   "validationAttempts": [
@@ -287,10 +288,11 @@
       "resolve",
       "cancel"
     ],
-    "preparation": "Clone each fixed original before-state. Bind logical HWND1234 and client dimensions exactly as declared; keep the source viewport origin. For player-center, use the source player tile center relative to source view plus declared clientOrigin, with signed16 wrap. Outside-left supplies client(-1,16). Set032c/032e as declared; no seed/actor/source replacement. Execute original1038 beginning19 then requested1a/15. Use actual0066 for host resolution. Compare same staged managed caller and all state/RNG/messages."
+    "preparation": "Clone each fixed original before-state. Bind logical HWND1234 and client dimensions exactly as declared; keep the source viewport origin. For player-center, use the source player tile center relative to source view plus declared clientOrigin, with signed16 wrap. Outside-left supplies client(-1,16). Set032c/032e as declared; no seed/actor/source replacement. Execute original1038 beginning19 then requested1a/15. Use actual0066 for host resolution. Compare same staged managed caller and all state/RNG/messages.",
+    "note": "Distinct unused preregistration retained verbatim. The executed test reads integrationReservation, not this matrix. Its differing origins/queue values are not substituted or credited as validated."
   },
   "integrationReservation": {
-    "status": "reserved-not-run",
+    "status": "validated",
     "reservedBeforeRuntimeIntegration": "39cecc24",
     "cases": [
       {
@@ -359,6 +361,91 @@
       "resolve",
       "cancel"
     ],
-    "preparation": "Clone each original before state; declare HWND1234 and client dimensions. Preserve source view origin. Set032c/032e exactly from row. Use player tile center relative to source viewport plus the declared client origin as screenPoint, or client[-1,0] for the outside case. Run original04a4 begin19 then resolve1a/cancel15 as staged. Keep every result; no replacements."
+    "preparation": "Clone each original before state; declare HWND1234 and client dimensions. Preserve source view origin. Set032c/032e exactly from row. Use player tile center relative to source viewport plus the declared client origin as screenPoint, or client[-1,0] for the outside case. Run original04a4 begin19 then resolve1a/cancel15 as staged. Keep every result; no replacements.",
+    "validation": {
+      "candidateBase": "83179deb",
+      "outcome": "all-12-stages-match",
+      "firstRunLog": "/tmp/cotw-examine-host-reserved.log",
+      "firstRunSeconds": 0.573,
+      "ruleChangedAfterFirstComparison": false,
+      "results": [
+        {
+          "id": "examine-host-1",
+          "stage": "begin",
+          "outcome": "matched",
+          "orderedRngDraws": 0
+        },
+        {
+          "id": "examine-host-1",
+          "stage": "resolve",
+          "outcome": "matched",
+          "orderedRngDraws": 0
+        },
+        {
+          "id": "examine-host-1",
+          "stage": "cancel",
+          "outcome": "matched",
+          "orderedRngDraws": 0
+        },
+        {
+          "id": "examine-host-2",
+          "stage": "begin",
+          "outcome": "matched",
+          "orderedRngDraws": 0
+        },
+        {
+          "id": "examine-host-2",
+          "stage": "resolve",
+          "outcome": "matched",
+          "orderedRngDraws": 0
+        },
+        {
+          "id": "examine-host-2",
+          "stage": "cancel",
+          "outcome": "matched",
+          "orderedRngDraws": 0
+        },
+        {
+          "id": "examine-host-3",
+          "stage": "begin",
+          "outcome": "matched",
+          "orderedRngDraws": 0
+        },
+        {
+          "id": "examine-host-3",
+          "stage": "resolve",
+          "outcome": "matched",
+          "orderedRngDraws": 0
+        },
+        {
+          "id": "examine-host-3",
+          "stage": "cancel",
+          "outcome": "matched",
+          "orderedRngDraws": 0
+        },
+        {
+          "id": "examine-host-4",
+          "stage": "begin",
+          "outcome": "matched",
+          "orderedRngDraws": 0
+        },
+        {
+          "id": "examine-host-4",
+          "stage": "resolve",
+          "outcome": "matched",
+          "orderedRngDraws": 0
+        },
+        {
+          "id": "examine-host-4",
+          "stage": "cancel",
+          "outcome": "matched",
+          "orderedRngDraws": 0
+        }
+      ],
+      "limitations": [
+        "Declared Win16 child client, not the Windows message loop or physical browser pointer.",
+        "Original frozen clean-start12 was not replayed."
+      ]
+    }
   }
 }
