@@ -33,14 +33,45 @@ public static class BurnedTownEntryStorySelfTest
                 records.All(pair => session.ItemRecords.TryGetValue(pair.Key, out var current) && current.SequenceEqual(pair.Value)),
                 "Unrecovered event19 destination did not refuse before changing state.");
             session.Data[connection + 2] = destination;
-            byte day = session.Data[0x4c52];
+            if (text == 0x36b && Environment.GetEnvironmentVariable("COTW_PREPARED_ENDING_SAVE_PATH") is { Length: > 0 } output)
+            {
+                string directory = Path.GetDirectoryName(Path.GetFullPath(output))!;
+                Directory.CreateDirectory(directory);
+                File.WriteAllBytes(Path.Combine(directory, "highway-modal.sav"), session.EncodeApplicationSave());
+            }
+            byte day = session.Data[0x4c52]; uint clock = ItemStore.Read32(session.Data, 0x3cfa);
             var entered = session.MovePlayerInput(action);
-            Require(entered.Area == 1 && session.Data[0x4c52] == unchecked((byte)(day + (text == 0x36b ? 1 : 0))),
-                "Public event19 did not resolve its connection or selected the wrong recovery branch.");
+            Require(session.Data[0x4c52] == unchecked((byte)(day + (text == 0x36b ? 1 : 0))),
+                "Public event19 selected the wrong recovery branch.");
             if (text == 0x36b)
-                Require(entered.Story is { Id: 0x36b }, "Special event19 did not preserve its story modal.");
-            else Require(entered.Story is null && entered.Message == OriginalTextRecovery.Read(image, text),
-                "Generic event19 did not preserve its original message.");
+            {
+                Require(entered.Area == 0 && entered.Story is { Id: 0x36b } &&
+                    ItemStore.Read32(session.Data, 0x3cfa) == unchecked(clock + 0xd2f00),
+                    "Highway modal must retain the source area and defer ordinary movement time.");
+                foreach (Action blocked in new Action[] { () => session.MovePlayerInput(40), () => session.Run(3), () => session.EncodeApplicationSave() })
+                {
+                    byte[] pending = session.Data.ToArray(); bool rejected = false;
+                    try { blocked(); } catch (NotSupportedException) { rejected = true; }
+                    Require(rejected && session.Data.SequenceEqual(pending) && session.Snapshot().Story == entered.Story,
+                        "Highway modal admitted another command or lost its continuation.");
+                }
+                session.Data[connection + 2] = 22;
+                byte[] failedClose = session.Data.ToArray();
+                var failedRecords = session.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
+                bool closeRefused = false;
+                try { session.CloseStory(); } catch (NotSupportedException) { closeRefused = true; }
+                Require(closeRefused && session.Data.SequenceEqual(failedClose) && session.Snapshot().Story == entered.Story &&
+                    failedRecords.Count == session.ItemRecords.Count && failedRecords.All(pair => session.ItemRecords.TryGetValue(pair.Key, out var current) && current.SequenceEqual(pair.Value)),
+                    "Failed highway continuation did not preserve its modal and exact gameplay state.");
+                session.Data[connection + 2] = destination;
+                entered = session.CloseStory();
+                Require(entered.Area == 1 && entered.Story is null, "Highway acknowledgement did not resume entry once.");
+                byte[] completed = session.Data.ToArray(); bool duplicateRefused = false;
+                try { session.CloseStory(); } catch (ArgumentException) { duplicateRefused = true; }
+                Require(duplicateRefused && session.Data.SequenceEqual(completed), "Duplicate highway acknowledgement repeated entry.");
+            }
+            else Require(entered.Area == 1 && entered.Story is null && entered.Message == OriginalTextRecovery.Read(image, text),
+                "Generic event19 did not preserve its original message and immediate transition.");
         }
     }
     static OpeningSnapshot UseOriginalItem(OpeningGameSession session, ushort handle)
@@ -187,12 +218,12 @@ public static class BurnedTownEntryStorySelfTest
         ushort highwayAction = MoveIntoEvent(session, new(0, 22));
         Require(session.Supports(highwayAction), "Recovered Bjarnarhaven highway event is not admitted.");
         var reachedSeven = session.MovePlayerInput(highwayAction);
-        Require(reachedSeven.Area == 7 && reachedSeven.Story is { Id: 0x36b } highwayStory &&
+        Require(reachedSeven.Area == 1 && reachedSeven.Story is { Id: 0x36b } highwayStory &&
             highwayStory.Text == OriginalTextRecovery.Read(games[0], 0x36b) && highwayStory.Title == OriginalTextRecovery.Read(games[0], 0x157) &&
-            ItemStore.Read32(session.Data, 0x3cfa) - highwayClockBefore >= highway.GetProperty("clockDelta").GetUInt32() &&
+            ItemStore.Read32(session.Data, 0x3cfa) - highwayClockBefore == highway.GetProperty("clockDelta").GetUInt32() &&
             session.Data[0x4c52] == 2 && ItemStore.Word(session.Data, 0x4cfc) == 33 && ItemStore.Word(session.Data, 0x4d00) == 22,
-            "Highway event did not apply the native recovery, message and level7 transition.");
-        session.CloseStory();
+            "Highway event did not apply native recovery before its source-area modal.");
+        Require(session.CloseStory().Area == 7, "Highway modal acknowledgement did not enter level7.");
         Require(levels.CanEnter(8, 0) && !levels.CanEnter(9, 0), "Level9 must remain inaccessible until its native level8 link is reached.");
         ushort northExit = MoveIntoEvent(session, new(11, 0));
         var reachedEight = session.MovePlayerInput(northExit);

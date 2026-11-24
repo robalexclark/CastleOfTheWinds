@@ -578,6 +578,10 @@ def step(request):
         if raw:
             cpu.mem_write(0xd0000 + pointer, raw)
     draws, messages, story_pages = [], [], []
+    special_modals = []
+    observe_special_modal = request.get('observeSpecialModal', False)
+    if type(observe_special_modal) is not bool or observe_special_modal and request.get('operation','turn') != 'queued-movement':
+        raise ValueError('Special modal observation requires queued-movement and a boolean flag')
     posted_messages = []
     # Virtual object-list window words used only by original1020:0ed0 hit testing
     # and scroll/caption presentation. Gameplay container handles remain in DS.
@@ -808,6 +812,23 @@ def step(request):
             draw['site'] = (f'{segment:02x}:{address - segments[segment]["address"]:04x}'
                             if segment is not None else f'linear:{address:05x}')
         draws.append(draw)
+
+    def snapshot_state():
+        output_data = bytes(cpu.mem_read(0xd0000, 65536))
+        cache_output = {'memory': {}, 'disk': {}}
+        for index in range(22):
+            memory_handle, disk_token = struct.unpack_from('<2H', output_data, 0x3d8c + index * 36)
+            if memory_handle in global_blocks:
+                segment, pointer, size, _locks = global_blocks[memory_handle]
+                cache_output['memory'][str(index)] = bytes(cpu.mem_read((segment << 4) + pointer, size)).hex()
+            path = f'CW{disk_token:04X}.TMP'
+            if disk_token and path in disk_files:
+                cache_output['disk'][str(disk_token)] = disk_files[path].hex()
+        if cache_output['memory'] or cache_output['disk'] or global_handle_next != 0x4000 or next_disk_cache != 1:
+            cache_output.update(nextCacheHandle=global_handle_next, nextDiskCacheToken=next_disk_cache)
+        return dict(data=output_data.hex(),
+                      records={str(h): bytes(cpu.mem_read(0xd0000+p, n)).hex() for h, (p, n) in sorted(heap.items())},
+                      nextHandle=machine['next_handle'], levelCaches=cache_output)
 
     def hook(cpu, address, size, user):
         if purchase_dialog is not None:
@@ -1604,6 +1625,13 @@ def step(request):
                 pointer = text_selector * 16 + text_offset
                 messages.append(bytes(cpu.mem_read(pointer, min(4096, 0x100000 - pointer))).split(b'\0')[0].decode('latin1'))
                 style = struct.unpack('<H', cpu.mem_read(0xd0000 + sp + 4, 2))[0] & 0xf
+                if observe_special_modal and struct.unpack('<2H',cpu.mem_read(0xd0000+sp,4)) == (0x1daf,segments[11]['address']>>4):
+                    bp=cpu.reg_read(UC_X86_REG_BP)
+                    parent=struct.unpack('<2H',cpu.mem_read(0xd0000+bp+2,4))
+                    arguments=struct.unpack('<3H',cpu.mem_read(0xd0000+bp+6,6))
+                    if parent==(0x1870,segments[17]['address']>>4) and arguments==(0,0x157,0x36b):
+                        if special_modals or pending_random:raise RuntimeError('Expected one completed-RNG highway modal boundary')
+                        special_modals.append(dict(state=snapshot_state(),messages=list(messages),randomDraws=list(draws)))
                 if selector_dialog is not None and selector_dialog.get('callback') and style==4:
                     caller=struct.unpack('<2H',cpu.mem_read(0xd0000+sp,4))
                     if caller!=(0x29a,segments[6]['address']>>4):raise NotImplementedError('Selector question outside1030:0295')
@@ -2624,21 +2652,8 @@ def step(request):
                 raise AssertionError(('Original1020:0bb4 semantic selection mismatch',inventory_selection_checks[-1],check))
     if fail_initial_cache_allocation:
         raise ValueError('Initial cache allocation failure was not reached')
-    output_data = bytes(cpu.mem_read(0xd0000, 65536))
-    cache_output = {'memory': {}, 'disk': {}}
-    for index in range(22):
-        memory_handle, disk_token = struct.unpack_from('<2H', output_data, 0x3d8c + index * 36)
-        if memory_handle in global_blocks:
-            segment, pointer, size, _locks = global_blocks[memory_handle]
-            cache_output['memory'][str(index)] = bytes(cpu.mem_read((segment << 4) + pointer, size)).hex()
-        path = f'CW{disk_token:04X}.TMP'
-        if disk_token and path in disk_files:
-            cache_output['disk'][str(disk_token)] = disk_files[path].hex()
-    if cache_output['memory'] or cache_output['disk'] or global_handle_next != 0x4000 or next_disk_cache != 1:
-        cache_output.update(nextCacheHandle=global_handle_next, nextDiskCacheToken=next_disk_cache)
-    output = dict(data=output_data.hex(),
-                  records={str(h): bytes(cpu.mem_read(0xd0000+p, n)).hex() for h, (p, n) in sorted(heap.items())},
-                  nextHandle=machine['next_handle'], levelCaches=cache_output)
+    output = snapshot_state()
+    output_data = bytes.fromhex(output['data'])
     result = 0 if operation in ('player-run', 'player-disarm', 'player-examine', 'player-examine-host', 'player-door', 'queued-door', 'queued-movement', 'player-wait', 'player-rest', 'fountain-drink', 'floor-pickup', 'health-rest', 'mana-rest', 'spell-phase-door', 'spell-immediate', 'spell-magic-arrow', 'spell-sleep-monster', 'spell-slow-monster', 'spell-haste-monster', 'spell-fireball', 'spell-ball-lightning', 'spell-cold-ball', 'spell-teleport-away', 'spell-clone-monster', 'spell-transmogrify', 'item-use', 'item-use-selection', 'player-expiry', 'creature-effect-cleanup', 'equipment-weight-effect', 'health-effect', 'creature-melee', 'creature-template-melee') else turn_result if operation == 'turn' else cpu.reg_read(UC_X86_REG_AX)
     if operation in ('level-enter','construct-fixed-state','rune-begin','merchant-close-core','normal-paint','scene','terminal-cleanup','terminal-phase','terminal-complete','terminal-window'): result = 0  # Void routines; final presentation return is incidental.
     if operation == 'item-use-command':result=whole_initial_result
@@ -2648,7 +2663,9 @@ def step(request):
     if operation=='currency-change' and request['input']['mode']!='collect':result=0
     if operation=='currency-wallet':result=cpu.reg_read(UC_X86_REG_AX)|(cpu.reg_read(UC_X86_REG_DX)<<16)
     if operation=='quantity-select':result=quantity_dialog.get('restoreResult',quantity_dialog['result'] or 0)
+    if observe_special_modal and len(special_modals)!=1:raise ValueError('Requested highway modal boundary was not reached')
     result_data = dict(state=output, result=result, messages=messages, randomDraws=draws,
+                specialModal=special_modals[0] if special_modals else None,
                 nativeCacheFileOperations=cache_file_operations,
                 nativeUpdateWindowCalls=update_window_calls,
                 nativePaintEvents=paint.events if paint is not None else [],

@@ -48,6 +48,7 @@ public sealed partial class OpeningGameSession
     OpeningSnapshot? queuedMovementSnapshot;
     // shortcut: browser shows one story view; show modeless native pages in callback order until stacked windows are represented.
     StoryView? story;
+    Action? finishStory;
     readonly Queue<StoryView> pendingStories = new();
     readonly TimeProvider timeProvider;
     readonly TimeProvider animationTimeProvider;
@@ -312,6 +313,7 @@ public sealed partial class OpeningGameSession
         var previousScoreWindow=scoreWindow; var restoreScoreWindow=scoreWindow?.CaptureRollback();
         var previousScores=pendingScores; var previousScoreLines=scoreLines; var previousTerminal=terminalView;
         StoryView? previousStory = story;
+        Action? previousFinishStory = finishStory;
         StoryView[] previousPending = pendingStories.ToArray();
         var previousDisarming = disarming;
         var previousRunning = running;
@@ -346,7 +348,7 @@ public sealed partial class OpeningGameSession
         return () =>
         {
             scoreWindow=previousScoreWindow; restoreScoreWindow?.Invoke(); pendingScores=previousScores; scoreLines=previousScoreLines; terminalView=previousTerminal;
-            story = previousStory;
+            story = previousStory; finishStory = previousFinishStory;
             pendingStories.Clear();
             foreach (var pending in previousPending) pendingStories.Enqueue(pending);
             disarming = previousDisarming;
@@ -462,13 +464,13 @@ public sealed partial class OpeningGameSession
     {
         while (running is { } cursor)
         {
-            if (levels.HasSpellChoice) return SnapshotCore("");
+            if (levels.HasSpellChoice || finishStory is not null) return SnapshotCore("");
             if (!cursor.AfterDispatch)
             {
                 running = cursor with { AfterDispatch = true };
                 if (cursor.Action is >= 1 and <= 10 or >= 43 and <= 50) _ = MoveCore(cursor.Action, false);
                 else { levels.ClearMessages(); levels.DispatchRunningAction(cursor.Action); }
-                if (levels.HasSpellChoice) return SnapshotCore("");
+                if (levels.HasSpellChoice || finishStory is not null) return SnapshotCore("");
             }
             cursor = running!;
             string[] messages = [.. cursor.Messages, .. levels.Messages];
@@ -738,11 +740,19 @@ public sealed partial class OpeningGameSession
                                         ItemStore.Put(Data, 0x4d00, unchecked((ushort)(Word(0x4d00) + 1)));
                                 }
                                 ItemStore.Put(Data, 0x4cfc, Word(0x4cfe));
+                                story = new(text, OriginalTextRecovery.Read(image, text), OriginalTextRecovery.Read(image, 0x157));
+                                finishStory = () =>
+                                {
+                                    if (!TryConnection(Position, out ushort nextLevel, out ushort nextEntry)) throw new InvalidDataException("Unresolved event19 connection.");
+                                    levels.RequireCanEnter(nextLevel, nextEntry);
+                                    levels.Enter(nextLevel, nextEntry);
+                                    if (Word(0x32c) == 0x39) levels.AdvanceTurns(0);
+                                    levels.AfterEntry(() => levels.AdvanceTurns(movement.Elapsed));
+                                };
+                                return SnapshotCore("");
                             }
-                            else message = OriginalTextRecovery.Read(image, text);
+                            message = OriginalTextRecovery.Read(image, text);
                             levels.Enter(destination, entry); enteredLevel = true;
-                            if (text == 0x36b)
-                                levels.AfterEntry(() => story = new(text, OriginalTextRecovery.Read(image, text), OriginalTextRecovery.Read(image, 0x157)));
                         }
                         else if (obj[5] >> 2 == 9)
                         {
@@ -2438,37 +2448,23 @@ public sealed partial class OpeningGameSession
     }
     public OpeningSnapshot CloseStory()
     {
-        lock (gate)
+        lock (gate) return AtomicCommand(() =>
         {
             StoryView previousStory = story ?? throw new ArgumentException("No story window is open.");
             bool startEnding = previousStory.Id == 15 && (Data[0x4eb7] & 1) == 0;
             if (startEnding && pendingStories.Count != 0)
                 throw new NotSupportedException("Part One completion with another story page queued is not recovered.");
-            StoryView? next = pendingStories.TryPeek(out StoryView? queued) ? queued : null;
-            byte previousFlags = Data[0x4eb7], previousEndFlags = Data[0x4d1a];
-            string? previousEndingPhase = partOneEndingPhase;
-            story = next;
+            story = pendingStories.TryDequeue(out StoryView? queued) ? queued : null;
+            Action? complete = finishStory; finishStory = null;
             if (startEnding)
             {
                 Data[0x4eb7] |= 1;
                 Data[0x4d1a] |= 2;
                 partOneEndingPhase = "save";
             }
-            try
-            {
-                OpeningSnapshot snapshot = SnapshotCore("");
-                if (next is not null) pendingStories.Dequeue();
-                return snapshot;
-            }
-            catch
-            {
-                story = previousStory;
-                Data[0x4eb7] = previousFlags;
-                Data[0x4d1a] = previousEndFlags;
-                partOneEndingPhase = previousEndingPhase;
-                throw;
-            }
-        }
+            complete?.Invoke();
+            return complete is not null && running is not null ? ContinueRunning() : SnapshotCore("");
+        }, itemContinuation: true);
     }
     public OpeningSnapshot ResolvePartOneEnding(int result)
     {

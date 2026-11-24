@@ -12875,12 +12875,32 @@ class TurnDriverTest(unittest.TestCase):
                     action=3 if x>0 else 7;previous_x=x-1 if x>0 else x+1
                     data[0x4d1c:0x4d20]=bytes((y,previous_x,y,previous_x))
                     data[0x4eb6]=1;struct.pack_into('<H',data,0x332,0)
+                    if text==0x36b:
+                        struct.pack_into('<H',data,0x4cfc,1);struct.pack_into('<H',data,0x4d00,0)
+                        data[0x4cf4]=(-7)&255
+                        if area==2:struct.pack_into('<I',data,0x3cfa,0xfffffff0);data[0x4c52]=255
                     state['data']=data.hex()
-                    native,_=self.compare(dict(operation='queued-movement',state=state,input=dict(action=action)),logical_heap_handles=True,normalize_bitmap_handles=True)
+                    request=dict(operation='queued-movement',state=state,input=dict(action=action))
+                    if text==0x36b:request['observeSpecialModal']=True
+                    native,managed=self.compare(request,logical_heap_handles=True,normalize_bitmap_handles=True)
+                    if text==0x36b:
+                        original=native['specialModal'];actual=managed.get('specialModal')
+                        self.assertIsNotNone(actual,'Managed command did not expose the pre-entry modal')
+                        self.assertEqual(bytes.fromhex(original['state']['data'])[:0x6000],bytes.fromhex(actual['state']['data'])[:0x6000])
+                        for key in ('records','nextHandle','levelCaches'):self.assertEqual(original['state'][key],actual['state'][key])
+                        for key in ('messages','randomDraws'):self.assertEqual(original[key],actual[key])
+                        at_modal=bytes.fromhex(original['state']['data'])
+                        self.assertEqual(struct.unpack_from('<H',at_modal,0x96)[0],area)
+                        self.assertEqual(struct.unpack_from('<I',at_modal,0x3cfa)[0],(struct.unpack_from('<I',data,0x3cfa)[0]+0xd2f00)&0xffffffff)
+                        self.assertEqual(struct.unpack_from('<H',at_modal,0x4cfc)[0],struct.unpack_from('<H',data,0x4cfe)[0])
+                        self.assertEqual(struct.unpack_from('<H',at_modal,0x4d00)[0],min(24,struct.unpack_from('<H',data,0x4d02)[0]))
+                        self.assertEqual(at_modal[0x4cf4],0)
+                        self.assertEqual(native['messages'][:len(original['messages'])],original['messages'])
+                        self.compare(dict(operation='player-run',state=state,input=dict(action=action)),logical_heap_handles=True,normalize_bitmap_handles=True)
                     after=bytes.fromhex(native['state']['data'])
                     self.assertEqual(struct.unpack_from('<H',after,0x96)[0],destination)
                     self.assertEqual(after[0x4c52],(data[0x4c52]+(text==0x36b))&255)
-                    self.assertEqual(len(native['messages']),1)
+                    if text!=0x36b:self.assertEqual(len(native['messages']),1)
 
     def test_rune_no_cache_opening_areas_expire_without_reloading_world(self):
         with gzip.open(ROOT/'analysis/recovery/episode-1-global-cache-arena-regression.json.gz','rt') as stream:

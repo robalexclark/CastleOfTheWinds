@@ -930,6 +930,16 @@ internal static class TurnStepDriver
                 string? queueUnsupported = null;
                 OpeningSnapshot? queueSnapshot = null;
                 List<string> modalMessages = [];
+                object? specialModal = null;
+                (int Index, string Text)? highwayNotice = null;
+                Dictionary<ushort, byte[]> ExportQueueRecords()
+                {
+                    var exported = session.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value);
+                    foreach (var pair in session.ObjectHandles) exported.Add(pair.Value, session.MapObject(pair.Key).ToArray());
+                    ushort free = ItemStore.Word(session.Data, 0x4960);
+                    if (free != 0) exported.Add(free, session.FreeObjectRecord);
+                    return exported;
+                }
                 ItemView[]? churchRemoveCurseTargets = null;
                 try
                 {
@@ -939,6 +949,14 @@ internal static class TurnStepDriver
                     else queueSnapshot = queueOperation.GetString() == "player-run" ? session.Run(action) : closeMerchant ? session.CloseMerchant() : queueOperation.GetString() is "player-search" or "player-wait"
                         ? session.MovePlayerInput(action)
                         : session.RunQueuedMovement(action);
+                    if (queueSnapshot.Story is { Id: 0x36b } highway)
+                    {
+                        highwayNotice = (session.Messages.Count, highway.Text);
+                        if (request.TryGetProperty("observeSpecialModal", out var observeModal) && observeModal.GetBoolean())
+                            specialModal = Result(session.Data.ToArray(), ExportQueueRecords(), session.NextHandle, 0,
+                                [.. session.Messages, highway.Text], draws.ToList(), evidenceReads, levelCaches: session.StepCachePayloads);
+                        queueSnapshot = session.CloseStory();
+                    }
                     if (queueOperation.GetString() == "bank-visit" && queueSnapshot.BankDeposit is { } bankPrompt)
                     {
                         modalMessages.Add(bankPrompt.Text);
@@ -1027,15 +1045,14 @@ internal static class TurnStepDriver
                 }
                 if (queueSnapshot.Story is { Id: > 15 } messageBox) queueMessages.Insert(0, messageBox.Text);
                 queueMessages.InsertRange(0, modalMessages);
-                var queueRecords = session.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value);
-                foreach (var pair in session.ObjectHandles) queueRecords.Add(pair.Value, session.MapObject(pair.Key).ToArray());
-                ushort freeObjectHandle = ItemStore.Word(session.Data, 0x4960);
-                if (freeObjectHandle != 0) queueRecords.Add(freeObjectHandle, session.FreeObjectRecord);
+                if (highwayNotice is { } notice) queueMessages.Insert(notice.Index, notice.Text);
+                var queueRecords = ExportQueueRecords();
                 var observedQueueDraws = draws.Concat(session.PendingCommandDraws.Select(draw => (object)new
                 { before=draw.Before, bound=draw.Bound, after=draw.Result.State, value=draw.Result.Value })).ToList();
                 return Result(session.Data.ToArray(), queueRecords, session.NextHandle, 0, queueMessages, observedQueueDraws,
                     evidenceReads, queueUnsupported, queueSnapshot.Story?.Id, session.StepCachePayloads, nativePaintEvents:session.PaintEvents,nativePaintPendingRegions:session.PaintPendingRegions, pendingSpellChoice: queueSnapshot.SpellChoice is { } runChoice ? new { level=runChoice.Level, choices=runChoice.Choices.Select(choice=>choice.Index).ToArray() } : null, churchRemoveCurseTargets: churchRemoveCurseTargets, selectorQuestions: selectorQuestions,
                     oracleContract: sceneCommand ? new { name="public-scene-semantic-paint",wholeNativeCommand=false,nativeEntry="1000:0d30 ->10a0:03aa(mode0)",scope="full invalidation and normal semantic paint; readonly pixel projection excluded" } : null,
+                    specialModal: specialModal,
                     selectionConfirmation: queueSnapshot.SelectionConfirmation is { } selectorQuestion
                         ? new { title = selectorQuestion.Title, text = selectorQuestion.Text } : null);
             }
@@ -1473,7 +1490,7 @@ internal static class TurnStepDriver
     static object Result(byte[] data, IReadOnlyDictionary<ushort, byte[]> records, ushort next,
         uint result, IReadOnlyList<string> messages, List<object> draws, List<string> evidenceReads,
         string? unsupported = null, ushort? storyPage = null, object? levelCaches = null,
-        IReadOnlyList<string>? targetPrompts = null, IReadOnlyList<UseMenuView>? beforeUseMenu = null, object? inventoryTransferTail = null, IReadOnlyList<ItemView>? churchRemoveCurseTargets = null, object? quantityDialog = null, object? pendingSpellChoice = null, object? identifyDialog = null, object? removeCurseDialog = null, object? purchaseDialog = null, IReadOnlyList<object>? selectorQuestions = null, object? selectionConfirmation = null, object? oracleContract = null, object? disarmTarget = null, string? itemName = null, object? nativePaintEvents = null, object? nativePaintPendingRegions = null, object? scoreUpdate = null, object? terminalCleanup = null, object? terminalPhase = null, object? scoreWindow = null, object? scoreWindowPaints = null, object? terminalWindowPaints = null, object? logicalTerminalFormatters = null, object? mainPaintHost = null, object? sortInvalidatedWindows = null)
+        IReadOnlyList<string>? targetPrompts = null, IReadOnlyList<UseMenuView>? beforeUseMenu = null, object? inventoryTransferTail = null, IReadOnlyList<ItemView>? churchRemoveCurseTargets = null, object? quantityDialog = null, object? pendingSpellChoice = null, object? identifyDialog = null, object? removeCurseDialog = null, object? purchaseDialog = null, IReadOnlyList<object>? selectorQuestions = null, object? selectionConfirmation = null, object? oracleContract = null, object? disarmTarget = null, string? itemName = null, object? nativePaintEvents = null, object? nativePaintPendingRegions = null, object? scoreUpdate = null, object? terminalCleanup = null, object? terminalPhase = null, object? scoreWindow = null, object? scoreWindowPaints = null, object? terminalWindowPaints = null, object? logicalTerminalFormatters = null, object? mainPaintHost = null, object? sortInvalidatedWindows = null, object? specialModal = null)
     {
         var state = new Dictionary<string, object?>
         {
@@ -1485,7 +1502,7 @@ internal static class TurnStepDriver
         nativePaintEvents ??= stepPaintHost.Value?.Events;
         nativePaintPendingRegions ??= stepPaintHost.Value?.PendingRegions;
         object? paintHost=stepPaintHost.Value?.ExportContext;
-        return new { state, result, messages, paintHost, randomDraws = draws, evidenceReads, unsupported, storyPage, targetPrompts, beforeUseMenu, inventoryTransferTail, churchRemoveCurseTargets, quantityDialog, pendingSpellChoice, identifyDialog, removeCurseDialog, purchaseDialog, selectorQuestions, selectionConfirmation, oracleContract, disarmTarget, itemName, nativePaintEvents, nativePaintPendingRegions, scoreUpdate, terminalCleanup, terminalPhase, scoreWindow, scoreWindowPaints, terminalWindowPaints, logicalTerminalFormatters, mainPaintHost, sortInvalidatedWindows,
+        return new { state, result, messages, paintHost, randomDraws = draws, evidenceReads, unsupported, storyPage, targetPrompts, beforeUseMenu, inventoryTransferTail, churchRemoveCurseTargets, quantityDialog, pendingSpellChoice, identifyDialog, removeCurseDialog, purchaseDialog, selectorQuestions, selectionConfirmation, oracleContract, disarmTarget, itemName, nativePaintEvents, nativePaintPendingRegions, scoreUpdate, terminalCleanup, terminalPhase, scoreWindow, scoreWindowPaints, terminalWindowPaints, logicalTerminalFormatters, mainPaintHost, sortInvalidatedWindows, specialModal,
             animationClockReads = animationClockReads.Value };
     }
 }

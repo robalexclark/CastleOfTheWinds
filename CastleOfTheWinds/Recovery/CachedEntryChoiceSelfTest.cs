@@ -84,6 +84,7 @@ public static class CachedEntryChoiceSelfTest
         Require(session.Data[exit + 2] == 8 && session.Data[exit + 3] == 0 && session.Data[exit] == 0,
             "Fixed-cache preparation lost the native north connection to area8.");
         session.Data[0x4d1c] = 1; session.Data[0x4d1d] = session.Data[exit + 1];
+        CheckHighwayCachedChoice(games[0], session.EncodeApplicationSave());
         memory = (Dictionary<ushort, byte[]>)typeof(LevelWorld).GetField("cache", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(levels)!;
         byte[] fixedCache = memory[8].ToArray(); ItemStore.Put32(fixedCache, 0, 0); memory[8] = fixedCache;
         ushort validationHandle = 0x8000;
@@ -139,6 +140,34 @@ public static class CachedEntryChoiceSelfTest
             encounterMap.AsSpan().SequenceEqual(encounterLoaded.Data.Slice(0xce2, 0x3000)) && encounterLoadedLevels.World.MapObjects.Count == activeObjects,
             "Opening fixed zero-clock reconstruction lost its map, object ownership or clock across save/reload.");
         Console.WriteLine("PASS prepared cached-entry stair: pending expiry ownership, spell selection, one caller time charge, zero-clock reconstruction and save/reload.");
+    }
+    static void CheckHighwayCachedChoice(NeImage image, byte[] save)
+    {
+        var session = OpeningGameSession.RestoreApplicationSave(image, save, timeProvider: new Clock());
+        var levels = (LevelWorld)typeof(OpeningGameSession).GetField("levels", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(session)!;
+        var memory = (Dictionary<ushort, byte[]>)typeof(LevelWorld).GetField("cache", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(levels)!;
+        byte[] old = memory[8]; Require(ItemStore.Word(old, 14) == 0, "Highway choice setup expected an empty pending queue.");
+        byte[] cached = new byte[old.Length + 14]; old.AsSpan(0, 16).CopyTo(cached); old.AsSpan(16).CopyTo(cached.AsSpan(30));
+        uint now = ItemStore.Read32(session.Data, 0x3cfa); ItemStore.Put32(cached, 0, now - 6000);
+        ItemStore.Put(cached, 4, 1); ItemStore.Put(cached, 6, 0x67);
+        for (int offset = 8; offset <= 12; offset += 2) ItemStore.Put(cached, offset, 0);
+        ItemStore.Put(cached, 14, 1); ItemStore.Put(cached, 16, 1); ItemStore.Put(cached, 18, 1); memory[8] = cached;
+        int exit = 0x3d92 + 7 * 36 + 2 * 4;
+        int cell = 0xce2 + (session.Data[exit] * 64 + session.Data[exit + 1]) * 3;
+        byte[] record = levels.World.MapObjects[session.Data[cell + 2]];
+        record[5] = (byte)((19 << 2) | (record[5] & 3)); ItemStore.Put(record, 6, 0x36b);
+        ushort elapsed = ActionCostRules.ScaleRatio(ActionCostRules.ScalePercent(50, ItemStore.Word(session.Data, 0x4d18)),
+            ItemStore.Word(session.Data, 0x4d16), ItemStore.Word(session.Data, 0x4d14));
+        var modal = session.MovePlayerInput(1);
+        uint recovered = unchecked(now + 0xd2f00);
+        Require(modal.Area == 7 && modal.Story is { Id: 0x36b } && modal.Clock == recovered && modal.SpellChoice is null,
+            "Highway acknowledgement must precede cached-floor expiry and spell choice.");
+        var pending = session.CloseStory();
+        Require(pending.Area == 8 && pending.Story is null && pending.SpellChoice is not null && pending.Clock == recovered,
+            "Highway close did not suspend at the destination's spell choice before movement time.");
+        var completed = session.ChooseSpell(pending.SpellChoice!.Choices[0].Index);
+        Require(completed.Area == 8 && completed.Story is null && completed.SpellChoice is null && completed.Clock == recovered + elapsed,
+            "Highway cached entry lost or duplicated its post-choice movement charge.");
     }
     sealed class Clock : TimeProvider
     {

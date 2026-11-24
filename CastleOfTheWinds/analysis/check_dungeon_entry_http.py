@@ -2488,10 +2488,10 @@ def continue_public_campaign_after_parchment(prefix,state):
     state=rest_in_town(prefix,state)
     if state['deathReason']:return blocked('death during the public town rest after burnt-town return')
     state=walk_to_public_event(prefix,(0,22))
-    if state is None or state['area']!=7 or state['story'] is None or state['story']['id']!=0x36b:
-        return blocked('highway recovery did not reach level7 page0x36b')
+    if state is None or state['area']!=1 or state['story'] is None or state['story']['id']!=0x36b:
+        return blocked('highway recovery did not present its source-area modal')
     state=request(prefix+'/story/close',{})
-    if state['story'] is not None:return blocked('level7 page0x36b did not close')
+    if state['area']!=7 or state['story'] is not None:return blocked('highway acknowledgement did not enter level7')
     state=rest_in_town(prefix,state)
     state=use_town_poison_service(prefix,state)
     state=shop_for_campaign_recovery(prefix,state)
@@ -2584,10 +2584,10 @@ def progress_before_final_floor(prefix,state):
 
 
 def continue_public_campaign_from_floor(prefix,state):
+    if state.get('story') is not None and state['story']['id']==0x36b:
+        state=request(prefix+'/story/close',{})
+        if state['area']!=7 or state['story'] is not None:return None
     if state['area']==7:
-        if state['story'] is not None:
-            if state['story']['id']!=0x36b:return None
-            state=request(prefix+'/story/close',{})
         state=rest_in_town(prefix,state)
         state=use_town_poison_service(prefix,state)
         state=shop_for_campaign_recovery(prefix,state)

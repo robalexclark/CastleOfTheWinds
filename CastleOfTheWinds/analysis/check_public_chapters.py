@@ -446,6 +446,35 @@ def quantity_selection(base, prepared_save):
     return {'preparedComponent':True,'cancelRetainsSource':True,'partialTransfer':True,'freshProcessOwnershipPreserved':True}
 
 
+def highway_modal(base, prepared_save):
+    """Prepared event19 operation, not a shipped opening object or campaign run."""
+    loaded=request(base,'/api/games/load',prepared_save,'application/octet-stream')
+    prefix='/api/games/'+loaded['id'];before=loaded['state']
+    assert before['area']==0 and before['story'] is None
+    scene=request(base,prefix+'/scene')['scene']
+    target=next(obj['position'] for obj in scene['objects'] if obj['state'][5]>>2==19)
+    directions=((0,-1),(1,-1),(1,0),(1,1),(0,1),(-1,1),(-1,0),(-1,-1))
+    action=directions.index((target['x']-before['x'],target['y']-before['y']))+1
+    pending=request(base,prefix+'/move',{'action':action})
+    assert pending['area']==0 and pending['story']['id']==0x36b
+    assert pending['clock']==(before['clock']+0xd2f00)&0xffffffff
+    for path,body in (('/save',None),('/move',{'action':40}),('/run',{'action':3})):
+        try:request(base,prefix+path,body)
+        except RuntimeError as error:assert isinstance(error.__cause__,urllib.error.HTTPError) and error.__cause__.code==409
+        else:raise AssertionError('Highway modal admitted '+path)
+        assert request(base,prefix)['state']==pending
+    completed=request(base,prefix+'/story/close',{})
+    assert completed['area']==1 and completed['story'] is None and completed['clock']>pending['clock']
+    try:request(base,prefix+'/story/close',{})
+    except RuntimeError as error:assert isinstance(error.__cause__,urllib.error.HTTPError) and error.__cause__.code==400
+    else:raise AssertionError('Highway acknowledgement ran twice')
+    assert request(base,prefix)['state']==completed
+    stream=request(base,prefix+'/save',binary_response=True)
+    restored=request(base,'/api/games/load',stream,'application/octet-stream')['state']
+    for field in ('area','x','y','clock','health','mana','story'):assert restored[field]==completed[field],field
+    return dict(sourceAreaAtModal=0,areaAfterAcknowledgement=1,blockedInputAndSave=True,exactlyOnce=True,saveReload=True,campaign=False)
+
+
 def cached_entry_choice(base, prepared_save):
     # Load in an independent process before taking the ordinary public down stair.
     process,fresh_base=start_server()
@@ -1381,6 +1410,7 @@ def main():
 
     process, base = start_server()
     try:
+        highway = highway_modal(base,args.prepared_save.with_name('highway-modal.sav').read_bytes())
         opening = opening_to_town(base)
         fixed_roundtrip = fixed_area_round_trip()
         empty_expiry = empty_player_expiry_restart(args.prepared_save.with_name('empty-player-expiry.sav').read_bytes())
@@ -1421,6 +1451,7 @@ def main():
         print(json.dumps({
             'result': 'bounded-public-chapters-pass',
             'opening': opening,
+            'highwayModal': highway,
             'fixedAreaRoundTrip': fixed_roundtrip,
             'emptyPlayerExpiryRestart': empty_expiry,
             'examine':examined,
