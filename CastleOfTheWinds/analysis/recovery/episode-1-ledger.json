@@ -518,7 +518,7 @@
         "10b0:1efc dangling nonzero memory handle has no recovered safe null-GLOBALLOCK fallback. Present malformed disk payload/read-failure cleanup at10b0:2b25..2b3f remains separate from the recovered OPENFILE=-1 constructor fallback; invalid storage still refuses atomically."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "working-tree",
+      "lastVerifiedCommit": "df1e5099a3f605af6b8326ed4fa1f5f5f836c471",
       "knownDivergences": [
         "DS:4ce6 pending list and DS:4e1e current entry; native type0x38 now applies its parameter to DS:4d0e across 16-bit wrap boundaries, but remaining callbacks and held-out producer coverage are unresolved.",
         "Shared C# class also contains Episode II checks; those checks are not covered by this Episode I entry.",
@@ -5207,7 +5207,7 @@
         "1080:070a/type126 -> type127 -> 1050:0494 complete producer/expiry validation across independently reserved native fixed-state constructors and actual native memory-to-disk cache spill remains unavailable through the shared harness; the24 fixed reservation inputs remain unexecuted, not replaced by composition proxies."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "working-tree",
+      "lastVerifiedCommit": "df1e5099a3f605af6b8326ed4fa1f5f5f836c471",
       "knownDivergences": [
         "Held-out native expiry comparisons cover six cases across shallow, fixed-area and deep-dungeon selectors, including the Helm blocker; message, pending flag, effect clearing, destination, transition arguments, RNG and clock match.",
         "Managed live cache transitions restore generated floor3/6/10/20 and fixed floor9 payloads. The earlier Rune oracle intercepts 1050:0494. Direct native 1080:02e4 comparisons now cover area16 to floor9 via memory cache (two viewport states), disk cache and fixed-floor construction on a cache miss. Gameplay, messages, ordered RNG, logical heap and cache payload match. Excluded ranges are documented GDI latches DS:4140-4143, temporary native cache-writer scratch DS:0cc6-0ccb in one memory state, and CRT stream bookkeeping DS:08fe and DS:0a4e-0a4f in the disk state. A chained native area16-to9-to16 expiry also matches the fixed-to-deep memory-cache selector with zero RNG draws; shallow selectors and full command producers remain unverified.",
@@ -7704,7 +7704,7 @@
         "10b0:2776 successful-open read/truncation failure cleanup at2b25..2b3f and partially allocated restoration remain unrecovered. Present malformed payloads and dangling memory handles refuse before publication; missing-file OPENFILE=-1 is the recovered constructor path, not this branch."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "16ba8564f9e3f8f94720ab2b1bfd405060ec29f6",
+      "lastVerifiedCommit": "df1e5099a3f605af6b8326ed4fa1f5f5f836c471",
       "knownDivergences": [
         "Normal explicit0494 loader comparisons cover cached and constructed6/10/14/20 under two clocks and difficulty0/3, disk14, and every entry0..5 in retained and constructed14, including unused metadata0,0 behavior. Full map, logical heap/cache payload, messages and ordered RNG match without new exclusions, captures or reservation replay. Regeneration, unresolved descriptors and orphan memory payloads refuse with unchanged complete state/RNG; DungeonEntrySelfTest verifies unsupported global callbacks leave source data/queue/allocator/cache untouched. Described procedural cache timestamp0 is now rejected by pure capability/preflight before source release; direct LevelWorld.Enter tests cover memory/disk zero-clock payloads and invalid entry6 without relying on a step-driver rollback. The defensive post-load zero-clock guard remains for other transition classes. Companion placement is unchanged and not newly parameterized by this packet.",
         "Native0494 entryFFFF dispatches1058:04f4(mode1). Cached procedural random arrivals now use metadata, resolved cache payload, regeneration state and supported callback conditions rather than the old floor-origin route restrictions. Native/managed comparisons cover memory cached6/10/14, disk cached14 and19\u2192construct20\u219219\u2192cached random20, including full gameplay, logical heap/cache payloads and ordered RNG. The level-enter driver pins its constructor clock to the existing fixed native instant; no admission depends on that clock.",
@@ -8547,7 +8547,9 @@
         "Game/InventoryStorage.cs",
         "evidence/ghidra/episode-1-inventory-storage/10b0_2190-FUN_10b0_2190.asm",
         "evidence/ghidra/episode-1-inventory-storage/10b0_2286-FUN_10b0_2286.asm",
-        "evidence/ghidra/episode-1-inventory-storage/10b0_22e6-FUN_10b0_22e6.asm"
+        "evidence/ghidra/episode-1-inventory-storage/10b0_22e6-FUN_10b0_22e6.asm",
+        "evidence/ghidra/episode-1-opening-transitions/1088_1aee-FUN_1088_1aee.asm",
+        "evidence/ghidra/episode-1-story-text/1088_1c4a-TEXTFILEWNDPROC.asm"
       ],
       "owningTests": [
         "ApplicationSaveSelfTest",
@@ -8566,7 +8568,7 @@
         "10b0:0ba6/1329 forced-disk host mode4c6e!=0 temporary-file reconstruction and memory-allocation failure for dual-descriptor cache streams remain unrecovered; normal successful memory reconstruction has native loader comparisons."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "working-tree",
+      "lastVerifiedCommit": "df1e5099a3f605af6b8326ed4fa1f5f5f836c471",
       "knownDivergences": [
         "10b0:06dd writes a fixed198-byte block: count, host width/height, eight24-byte rows. Each active row has four signed rectangle words and a path of at most seven inventory slot indices followed byFFFF. The writer first right-aligns the path then memmoves it left; initialized duplicate suffix words are retained and compared. COTWCS01 remains in the separate256-byte skipped block.",
         "Nine development-native cases execute original1008:0d4c,1018:0000 and1020:0000 WM_CREATE/WM_SIZE, then whole10b0:01fe/0ba6. Zero/ground/empty bag, siblings, duplicate owner, native-factory nested containers, eight views, size mismatch and unseen page6 all match the codec on every initialized descriptor byte, count and owner/path. These inputs were developed with the rule, not independently reserved held-out evidence.",
@@ -8590,7 +8592,8 @@
         "2026-11-24 source-bound format review: native22-cache table,198-byte window block/eight rows/seven-slot sentinel paths and one-byte names are format constraints. Missing phase continuation, dual-source cache and logical allocator bounds remain implementation restrictions. Null callbacks, truncated buffers and ownership integrity checks protect the codec boundary; they do not establish general native failure equivalence. All explicit throws/null-callback guards in the four reviewed files now have a checked owner. Implicit BCL exceptions and the rest of the production graph remain outside this scope.",
         "COTWCS01 is a continuation-format marker in the native-skipped256-byte block, not a fixture or world admission. Zero-slot kind15 write padding remains the existing bounded recovered case; no new byte mask, padding rule or admission is introduced.",
         "Native01fe statically writes both descriptor words but one payload, preferring memory, and0ba6:1329 reconstructs one memory cache while clearing the alternate disk descriptor. Parameterized stdout-only native window/save harness sets an absent CURRENT disk token BEFORE the original writer. Native01fe creates the memory cache, emits both words with one payload, clears both live descriptors, and0ba6 loads that stream for tokens1/FFFF; no post-write stream patch or fixture. C# Rune missing-file fallback -> save emits that format and round-trips; active-cache restoration now consumes its memory/disk descriptor and payload as native1efc/2776 does. Native forced-disk host/allocation failures remain named gaps, and existing single-descriptor imports retain their logical storage representation rather than a complete Win16 allocator reconstruction.",
-        "Native successful01fe save frees both CURRENT live descriptors after writing; C# now removes only those detached current cache payloads and clears both words after encoding succeeds. Native and managed comparisons retain inactive caches and live gameplay ownership; whole arbitrary file/path/allocator failures remain separate limitations."
+        "Native successful01fe save frees both CURRENT live descriptors after writing; C# now removes only those detached current cache payloads and clears both words after encoding succeeds. Native and managed comparisons retain inactive caches and live gameplay ownership; whole arbitrary file/path/allocator failures remain separate limitations.",
+        "Bounded E1 admission audit finds no live fingerprint/seed/move/position or runtime evidence lookup in its reviewed paths, not a whole-production proof. EncodeApplicationSave story-open refusal still has fixture-based wording and no inline recovery-guard tag, outside the three scoped OpeningGameSession review ranges. Native1088:1aee at1c32..1c39 disables main4cc0; TEXTFILEWNDPROC1c4a at1f32..1f3a re-enables on final close. Thus ordinary page7/10/12 Save refusal reflects native host-input blocking, not a missing gameplay operation. Page15 WM_DESTROY has its separate Save exception. Forced commands to a disabled host are unverified; annotation/wording and complete source coverage remain audit debt, so reviewComplete stays false."
       ],
       "sourceBindings": {
         "Runtime/NativeApplicationSaveReader.cs": "855e2364d45d4e110fe87ce47eac4a0823aa164dfed719ee35d74e8917fc3dcd",
