@@ -2923,7 +2923,15 @@ internal sealed partial class LevelWorld
                     ushort entryTicks = request.Value == 0 ? (ushort)0 : unchecked((ushort)((entryNow - Math.Min(request.Value, entryNow)) / 600));
                     // Validate restored callbacks before publishing their modal continuation.
                     if (entryTicks != 0 && (!IsProcedural(level) || Word(0x4de0) != 0))
-                        WorldEffectQueue.RequireSupported(Data, items, image, canPauseExperience: canPauseEntry);
+                    {
+                        try { WorldEffectQueue.RequireSupported(Data, items, image, canPauseExperience: canPauseEntry); }
+                        catch (NotSupportedException error)
+                        {
+                            string operation = canPauseEntry ? "Native1050:0714 cached effect continuation: " :
+                                "Native1050:0714 cached effect entry requires its outer callback continuation: ";
+                            throw new NotSupportedException(operation + error.Message, error); // recovery-guard: e1-level-cache-transition
+                        }
+                    }
                     ItemStore.Put(Data, 0x484, 1); Data[0x4eb7] |= 128;
                     if (Word(0x3d86 + level * 36) is 0 or 4)
                         ShopStockOwnershipRules.Transfer(Data, World.MapObjects, false);

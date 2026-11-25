@@ -9300,7 +9300,7 @@
       ],
       "sourceBindings": {
         "Game/FountainDrinkRules.cs": "4d6ec8cc3eab61c72862796f51e9ca92fc1e548560d024e18e40db576d573ce9",
-        "Runtime/LevelWorld.cs": "a730ed36f3c41f7ee7824150e0aef77473c90b71e927dd5db9838a755a5f3eb7",
+        "Runtime/LevelWorld.cs": "36aec431b739c43c69fe2b48c3494e63f5190aab29a24a502e3335d011a89e70",
         "Runtime/OpeningGameSession.cs": "d27aedcd95c1aaa62023bd9a86b848c8eff8f83ec16f82e2466811c5fce72a44"
       },
       "tableCases": [
