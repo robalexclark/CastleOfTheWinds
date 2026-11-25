@@ -98,7 +98,33 @@ public static class EquipmentSelfTest
             Require(BinaryPrimitives.ReadUInt32LittleEndian(inventory.AsSpan(12)) == weight, "Native weight effect unequip delta differs.");
         }
         CheckPublicRingAndBootChoices(games[0]);
+        CheckFixedEquipmentToHand(games[0]);
         Console.WriteLine("PASS episode-one equipment: native dispatch/identification, immediate weapon/defense and conditional weapon rows, plus original-factory rings/boots through explicit public slots, native removal timing and save/load.");
+    }
+    static void CheckFixedEquipmentToHand(NeImage image)
+    {
+        for (int difficulty = 0; difficulty < 4; difficulty++)
+        {
+            var session = new OpeningGameSession(image, [45,45,45,45], timeProvider: new EquipmentClock());
+            ItemStore.Put(session.Data, 0x4c60, (ushort)difficulty);
+            var items = (ItemStore)typeof(OpeningGameSession).GetField("items", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(session)!;
+            uint random = ItemStore.Read32(session.Data, 0x4eb2);
+            ushort ring = new GeneratedItemFactory(items, image, session.Data.ToArray()).Create(new(2,1,13,8), ref random);
+            Require(items.Append(items.PlayerSlot(13), ring), "Transfer ring setup failed.");
+            ItemStore.Put32(session.Data, 0x4eb2, random);
+            ushort defense = ItemStore.Word(session.Data, 0x4d0e);
+            var equipped = session.Equip(ring, 8);
+            ushort[] bag = items.Contents(items.PlayerSlot(13));
+            var held = session.TransferItem(ring, "hand");
+            Require(held.Clock == equipped.Clock + 50 && items.PlayerSlot(8) == 0 && items.PlayerSlot(7) == ring &&
+                ItemStore.Word(session.Data, 0x4d0e) == defense && items.Contents(items.PlayerSlot(13)).SequenceEqual(bag),
+                "Fixed equipment transfer used a temporary bag, retained its bonus or charged extra time.");
+            var restored = OpeningGameSession.RestoreApplicationSave(image, session.EncodeApplicationSave(), timeProvider: new EquipmentClock());
+            Require(restored.Snapshot().Equipment.Single(slot => slot.Slot == 7).Name == held.Equipment.Single(slot => slot.Slot == 7).Name &&
+                restored.Snapshot().Equipment.Single(slot => slot.Slot == 8).Handle == 0 &&
+                ItemStore.Word(restored.Data, 0x4d0e) == defense && restored.Snapshot().Clock == held.Clock,
+                "Save/load lost the directly held equipment or restored its removed bonus.");
+        }
     }
     static void CheckPublicRingAndBootChoices(NeImage image)
     {

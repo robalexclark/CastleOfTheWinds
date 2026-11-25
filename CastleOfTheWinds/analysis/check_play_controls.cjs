@@ -28,6 +28,17 @@ const base={x:11,y:18,health:20,maximumHealth:20,mana:10,maximumMana:10,level:1,
 const entered={...base,x:10,merchant:{name:'Merchant',stock:[{handle:1,name:'Normal Armor',price:1000},{handle:2,name:'Normal Sword',price:2000}]}};
 (async()=>{
  vm.runInContext(`id='test';state=${JSON.stringify(base)};background={};backgroundArea=0;avatar={};game.hidden=false;form.hidden=true;draw();`,context);
+ const worn={...base,equipment:[{slot:8,label:'Ring',handle:501,name:'Ring of Protection',canRemove:true}]};
+ vm.runInContext(`state=${JSON.stringify(worn)};draw();`,context);
+ const holdWorn=elements.get('equipment-list').children[0].children.find(child=>child.textContent==='Hold');
+ assert(holdWorn&&!holdWorn.disabled);assert.equal(holdWorn['aria-label'],'Hold Ring of Protection in your free hand');
+ responses.push({...base,equipment:[{slot:7,label:'Free hand',handle:501,name:'Ring of Protection',canRemove:true}]});
+ await holdWorn.listeners.click();assert.equal(lastAction().url,'/api/games/test/items/transfer');
+ assert.deepEqual(JSON.parse(lastAction().options.body),{handle:501,destination:'hand'});
+ assert(!elements.get('equipment-list').children[0].children.some(child=>child.textContent==='Hold'));
+ vm.runInContext(`state=${JSON.stringify({...worn,door:{action:11,x:11,y:18}})};draw();`,context);
+ assert(elements.get('equipment-list').children[0].children.find(child=>child.textContent==='Hold').disabled);
+ vm.runInContext(`state=${JSON.stringify(base)};draw();`,context);
  const dungeonState={...base,area:3};
  vm.runInContext(`state=${JSON.stringify(dungeonState)};background={};backgroundArea=3;`,context);
  responses.push({...dungeonState,clock:50,x:12},{scene:{width:48,height:40},assets:[],brushes:[],operations:[]});

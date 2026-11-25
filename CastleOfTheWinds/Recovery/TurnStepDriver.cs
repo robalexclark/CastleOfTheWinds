@@ -779,8 +779,8 @@ internal static class TurnStepDriver
                 bool hand = ItemStore.Word(inventory,78)==handle;
                 int[] fixedSlots = Enumerable.Range(0,13).Where(slot => slot != 7 && ItemStore.Word(inventory,43+slot*5)==handle).ToArray();
                 if (fixedSlots.Length > 1) throw new ArgumentException("Fixed equipment source requires unique ownership.");
-                if (fixedSlots.Length == 1 && destination != "bag")
-                    throw new NotSupportedException("Original1020:0ed0 fixed-equipment source transfer to a destination other than the bag is not integrated."); // recovery-guard: e1-container-transfer
+                if (fixedSlots.Length == 1 && destination == "equipment")
+                    throw new NotSupportedException("Original1020:0ed0 fixed-equipment source transfer to another equipped slot is not integrated."); // recovery-guard: e1-container-transfer
                 bool fixedSource = hand || fixedSlots.Length == 1;
                 int selected = hand ? 7 : fixedSlots.Length == 1 ? fixedSlots[0] : Array.IndexOf(Children(bag),handle);
                 bool fromBelt = !fixedSource && selected < 0;

@@ -1640,7 +1640,7 @@ public sealed partial class OpeningGameSession
         }
         TransferTailObserver?.Invoke(tail);
     }
-    // Original1020:0ed0 ordinary direct bag / free-hand / actual-belt transfer.
+    // Original1020:0ed0 direct bag / fixed inventory / actual-belt transfer.
     public OpeningSnapshot TransferItem(ushort handle, string destination, ushort? slot = null)
     {
         lock (gate) return AtomicCommand(() =>
@@ -1651,11 +1651,13 @@ public sealed partial class OpeningGameSession
             // native0ed0 gives source inventory/freehand50 here; list targets always100.
             ushort bag = items.PlayerSlot(13), belt = items.PlayerSlot(4), source;
             int sourceSlot;
-            bool fromHand = items.PlayerSlot(7) == handle && handle != 0;
-            if (fromHand) { source = items.PlayerHandle; sourceSlot = 7; }
+            int fixedSlot = Array.FindIndex(GearSlots, entry => items.PlayerSlot(entry.Slot) == handle);
+            bool fromHand = fixedSlot >= 0;
+            if (fromHand) { source = items.PlayerHandle; sourceSlot = GearSlots[fixedSlot].Slot; }
             else if (bag != 0 && Array.IndexOf(items.Contents(bag), handle) is int bagIndex && bagIndex >= 0) { source = bag; sourceSlot = bagIndex; }
             else if (belt != 0 && items.Record(belt)[0] == 15 && Array.IndexOf(items.Contents(belt), handle) is int beltIndex && beltIndex >= 0) { source = belt; sourceSlot = beltIndex; }
-            else throw new ArgumentException("Select an item in your bag, free hand or actual belt.", nameof(handle));
+            else throw new ArgumentException("Select an item in your bag, fixed inventory or actual belt.", nameof(handle));
+            if (fromHand && sourceSlot != 7 && destination == "bag") return Unequip((ushort)sourceSlot);
             OpeningSnapshot Early(string message)
             {
                 PublishTransferTail(new(handle, destination, false, source, ItemStore.Word(items.Record(source), 36), fromHand, false));
@@ -1667,12 +1669,13 @@ public sealed partial class OpeningGameSession
             {
                 if (slot is not null && slot != 7) throw new ArgumentException("The free hand is fixed slot7.", nameof(slot));
                 target = items.PlayerHandle; targetSlot = 7;
-                if (fromHand) return Early("");
+                if (fromHand && sourceSlot == 7) return Early("");
                 ushort held = items.PlayerSlot(7);
                 if (held != 0)
                 {
                     byte[] heldItem = items.Record(held);
-                    if ((heldItem[9] & 128) == 0 || heldItem[0] == 15) return Early("");
+                    if ((heldItem[9] & 128) == 0 || heldItem[0] == 15 ||
+                        heldItem[0] == 16 && heldItem[1] == 13 && item[0] != 18 && !(item[0] == 16 && item[1] == 13)) return Early("");
                     target = held; targetSlot = -1;
                 }
                 else
@@ -1694,6 +1697,12 @@ public sealed partial class OpeningGameSession
             }
             else throw new ArgumentException("Select hand, bag or belt.", nameof(destination));
             if (source == target && (targetSlot < 0 || targetSlot == sourceSlot)) return Early("");
+            bool removeEquipment = fromHand && sourceSlot != 7;
+            if (removeEquipment && EquipmentRules.CannotRemove((ushort)sourceSlot, item))
+                return Early(OriginalTextRecovery.Read(image, 0x28d));
+            if (removeEquipment && !EquipmentRules.SupportsPlain((ushort)sourceSlot, item, false,
+                    PlayerExpiryQueue.SupportsEquipmentEffect, PlayerExpiryQueue.SupportsEquipmentImmediate))
+                throw new NotSupportedException("Native1068:1422 transfer removal requires its recovered equipment effects."); // recovery-guard: e1-equipment
             if ((item[9] & 128) != 0)
                 for (ushort ancestor = target; ancestor != 0; ancestor = ItemStore.Word(items.Record(ancestor), 10))
                     if (ancestor == handle) return Early(OriginalTextRecovery.Read(image, 0x2e4));
@@ -1712,10 +1721,20 @@ public sealed partial class OpeningGameSession
                     // Original16a4 reports but ignores failed restoration of a detached split into its occupied fixed slot.
                     if (!restored && removeOriginal) throw new InvalidDataException("Original transfer restoration failed.");
                 }
+                if (moved && removeEquipment)
+                {
+                    ushort[] effects = EquipmentRules.ApplyPlain((ushort)sourceSlot, items.Record(selected), world.Player.Data,
+                        items.Record(items.PlayerHandle), false, PlayerExpiryQueue.SupportsEquipmentEffect,
+                        effect => PlayerExpiryQueue.InsertEquipmentEffect(world.Player.Data, items, effect),
+                        notice => notices.Add(PlayerExpiryQueue.FormatNotice(image, notice)), CombatDataRecovery.ReadResistanceMessages(image),
+                        PlayerExpiryQueue.SupportsEquipmentImmediate,
+                        effect => PlayerExpiryQueue.ApplyEquipmentImmediate(world.Player.Data, image, items, effect, notices.Add));
+                    notices.AddRange(effects.Select(id => OriginalTextRecovery.Read(image, id)));
+                }
                 // Original18ba reads this count before191c can run inventory-changing callbacks.
                 PublishTransferTail(new(selected, destination, true, source, ItemStore.Word(items.Record(source), 36), fromHand,
                     destination == "bag" || destination == "hand" && target != items.PlayerHandle));
-                Advance(ActionCostRules.ScaleRatio(fromHand && destination == "bag" ? 50u : 100u, Word(0x4d16), Word(0x4d14)));
+                Advance(ActionCostRules.ScaleRatio(fromHand && destination is "bag" or "hand" ? 50u : 100u, Word(0x4d16), Word(0x4d14)));
                 if (levels.HasNearbyInterruptEntity()) levels.AppendMessage(0x3f8);
                 return SnapshotCore(string.Join("\r\n", notices));
             });

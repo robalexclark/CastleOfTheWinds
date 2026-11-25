@@ -6851,16 +6851,85 @@ class TurnDriverTest(unittest.TestCase):
                             self.assertTrue(removed_tail['targetIsIcon'])
                         if cursed:self.assertTrue(removed['messages'])
 
-    def test_fixed_equipment_nonbag_transfer_refuses_before_mutation(self):
+    def test_fixed_equipment_to_hand_retains_previously_refused_input(self):
         state,handle=self.inventory_transfer_state(14,1)
         state=step(dict(operation='inventory-transfer',state=state,input=dict(handle=handle,destination='equipment',slot=9)))['state']
         request=dict(operation='inventory-transfer',state=state,input=dict(handle=handle,destination='hand'))
+        native,_=self.compare(request,split_multiline_messages=True)
+        self.assertEqual(native['oracleContract'],'whole-native-1020:0ed0')
+
+    def equipped_inventory_transfer_state(self,kind,subtype,slot,with_belt=False):
+        state,handle=self.inventory_transfer_state(kind,subtype,with_belt=with_belt)
+        if slot==2:
+            # Keep the predefined weapon vectors: a larger original pack admits
+            # the old weapon during setup instead of selecting another seed.
+            player=struct.unpack_from('<H',bytes.fromhex(state['data']),0x4dea)[0]
+            old_bag=struct.unpack_from('<H',bytes.fromhex(state['records'][str(player)]),108)[0]
+            made=step(dict(operation='item-factory',state=state,input=dict(kind=16,subtype=3,mode=64,depth=3,replacePack=True)))
+            state=step(dict(operation='inventory-merge',state=made['state'],input=dict(destination=made['result'],source=old_bag)))['state']
+        data=bytes.fromhex(state['data']);player=struct.unpack_from('<H',data,0x4dea)[0]
+        inventory=bytes.fromhex(state['records'][str(player)])
+        if struct.unpack_from('<H',inventory,43+slot*5)[0]:
+            state=step(dict(operation='equipment-transfer',state=state,input=dict(activate=False,slot=slot)))['state']
+        # Explicit valid uncursed preparation keeps all generated effect arms removable;
+        # cursed refusals are varied independently below, not selected away by seed.
+        raw=bytearray.fromhex(state['records'][str(handle)]);raw[9]&=~6;state['records'][str(handle)]=raw.hex()
+        equipped=step(dict(operation='inventory-transfer',state=state,input=dict(handle=handle,destination='equipment',slot=slot)))['state']
+        self.assertEqual(struct.unpack_from('<H',bytes.fromhex(equipped['records'][str(player)]),43+slot*5)[0],handle)
+        return equipped,handle,player
+
+    def test_fixed_equipment_to_hand_matches_native_factory_effects_and_scaling(self):
+        for kind,subtype,slot in ([(13,index,3 if index%2==0 else 8) for index in range(7)]+
+                                  [(14,index,9) for index in range(10)]+[(6,1,2),(6,17,2)]):
+            original,handle,player=self.equipped_inventory_transfer_state(kind,subtype,slot)
+            for difficulty,factor,divisor in ((0,100,100),(1,125,80),(2,80,125),(3,1,600)):
+                with self.subTest(kind=kind,subtype=subtype,slot=slot,difficulty=difficulty,factor=factor,divisor=divisor):
+                    state=json.loads(json.dumps(original));data=bytearray.fromhex(state['data'])
+                    for offset,value in ((0x4c60,difficulty),(0x4d16,factor),(0x4d14,divisor)):
+                        struct.pack_into('<H',data,offset,value)
+                    state['data']=data.hex()
+                    native,managed=self.compare(dict(operation='inventory-transfer',state=state,input=dict(handle=handle,destination='hand')),split_multiline_messages=True)
+                    after=bytes.fromhex(native['state']['records'][str(player)])
+                    self.assertEqual(struct.unpack_from('<H',after,43+slot*5)[0],0)
+                    self.assertEqual(struct.unpack_from('<H',after,78)[0],handle)
+                    tail={key[0].lower()+key[1:]:value for key,value in managed['inventoryTransferTail'].items()}
+                    self.assertTrue(tail['fromHand']);self.assertTrue(tail['reachedUiTail']);self.assertFalse(tail['targetIsIcon'])
+
+    def test_fixed_equipment_nonbag_target_refusal_and_restoration_order(self):
+        for branch in ('occupied-hand','held-container','held-container-full','held-purse','cursed-hand','cursed-occupied-hand','belt-empty','belt-occupied'):
+            with self.subTest(branch=branch):
+                state,handle,player=self.equipped_inventory_transfer_state(14,1,9,with_belt=branch.startswith('belt'))
+                held=0
+                if branch in ('occupied-hand','cursed-occupied-hand','held-container','held-container-full','held-purse','belt-occupied'):
+                    container=branch.startswith('held-')
+                    made=step(dict(operation='item-factory',state=state,input=dict(kind=16 if container else 1,subtype=13 if branch=='held-purse' else 1 if container else 3,mode=64,depth=3,attachToBag=True)))
+                    state=made['state'];held=made['result']
+                    destination='belt' if branch=='belt-occupied' else 'hand'
+                    state=step(dict(operation='inventory-transfer',state=state,input=dict(handle=held,destination=destination,**({'slot':1} if destination=='belt' else {}))))['state']
+                    if branch=='held-container-full':
+                        raw=bytearray.fromhex(state['records'][str(held)]);raw[20:28]=raw[12:20];state['records'][str(held)]=raw.hex()
+                if branch.startswith('cursed'):
+                    raw=bytearray.fromhex(state['records'][str(handle)]);raw[9]=(raw[9]&~6)|4;state['records'][str(handle)]=raw.hex()
+                before=json.loads(json.dumps(state));inputs=dict(handle=handle,destination='belt' if branch.startswith('belt') else 'hand')
+                if inputs['destination']=='belt':inputs['slot']=1
+                native,_=self.compare(dict(operation='inventory-transfer',state=state,input=inputs),split_multiline_messages=True)
+                root=bytes.fromhex(native['state']['records'][str(player)]);source=struct.unpack_from('<H',root,88)[0]
+                if branch in ('occupied-hand','cursed-occupied-hand','held-container-full','held-purse','cursed-hand','belt-occupied'):
+                    self.assertEqual(source,handle)
+                    self.assertEqual(native['state']['records'][str(handle)],before['records'][str(handle)])
+                if branch in ('occupied-hand','cursed-occupied-hand','held-purse','cursed-hand'):
+                    self.assertEqual(bytes.fromhex(native['state']['data'])[0x3cfa:0x3cfe],bytes.fromhex(before['data'])[0x3cfa:0x3cfe])
+                if branch=='held-container':
+                    self.assertEqual(source,0)
+                    contents=bytes.fromhex(native['state']['records'][str(held)])
+                    self.assertIn(handle,[struct.unpack_from('<H',contents,43+index*5)[0] for index in range(struct.unpack_from('<H',contents,36)[0])])
+
+    def test_fixed_equipment_to_other_equipment_retains_named_refusal(self):
+        state,handle,_=self.equipped_inventory_transfer_state(13,0,3)
+        request=dict(operation='inventory-transfer',state=state,input=dict(handle=handle,destination='equipment',slot=8))
         before=json.dumps(state,sort_keys=True)
         with self.assertRaisesRegex(NotImplementedError,'Original1020:0ed0 fixed-equipment source'):
             step(request)
-        self.assertEqual(json.dumps(state,sort_keys=True),before)
-        # This operation envelope refuses before constructing a managed session,
-        # so its protocol is a named input error, not a simulated gameplay result.
         self.managed.stdin.write(json.dumps(request,separators=(',',':'))+'\n')
         self.managed.stdin.flush()
         managed=json.loads(self.managed.stdout.readline())
