@@ -2692,7 +2692,7 @@ internal sealed partial class LevelWorld
             if (!HasDescribedLevelCache(destination) && !(current is >= 10 and <= 20 && destination == 9 && IsFixedCampaignDungeon(9) &&
                 Word(0x3d8c + 9 * 36) == 0 && Word(0x3d8e + 9 * 36) == 0))
                 throw new NotSupportedException("Rune of Return selected a floor without a resolved cache payload."); // recovery-guard: e1-player-expiry
-            if (!CanEnter(destination, 0, runeReturn: true))
+            if (!CanEnter(destination, 0))
                 throw new NotSupportedException("Rune of Return cached-floor transition requires additional world-state integration."); // recovery-guard: e1-player-expiry
         }
         else RequireCanEnter(destination, 0);
@@ -2712,7 +2712,10 @@ internal sealed partial class LevelWorld
     }
     bool IsNormalProceduralEntry(ushort level, ushort entry)
     {
-        if (entry > 5 && entry != ushort.MaxValue || !IsProcedural(level) || Word(0x486) != 0) return false; // recovery-guard: e1-level-cache-transition
+        return (entry <= 5 || entry == ushort.MaxValue) && IsProcedural(level) && Word(0x486) == 0 && HasSupportedLevelCache(level);
+    }
+    bool HasSupportedLevelCache(ushort level)
+    {
         ushort memory = Word(0x3d8c + level * 36), disk = Word(0x3d8e + level * 36);
         byte[]? described = DescribedLevelCache(level);
         if (described is not null && described.Length < 4) return false; // recovery-guard: e1-level-cache-transition
@@ -2763,37 +2766,20 @@ internal sealed partial class LevelWorld
         }
         catch (Exception error) when (error is InvalidDataException or NotSupportedException or ArgumentException or KeyNotFoundException) { return false; } // recovery-guard: e1-level-cache-transition
     }
-    public bool CanEnter(ushort level, ushort entry) => CanEnter(level, entry, runeReturn: false);
-    bool CanEnter(ushort level, ushort entry, bool runeReturn)
+    bool HasRecoveredLevelConstructor(ushort level) => IsProcedural(level) || IsFixedCampaignDungeon(level) || IsBurnedTown(level) ||
+        level <= 1 && Word(0x3d86 + level * 36) == level || level == 2 && Word(0x3d86 + level * 36) == 3;
+    public bool CanEnter(ushort level, ushort entry)
     {
-        ushort currentLevel = Word(0x96); bool fromDungeon = IsSupportedDungeon(currentLevel);
-        bool dungeonRoute = currentLevel is >= 3 and <= 6 && fromDungeon && level <= 2;
-        bool runeReturnRoute = runeReturn && entry == 0 &&
-            (HasDescribedLevelCache(level) || currentLevel is >= 10 and <= 20 && level == 9 && IsFixedCampaignDungeon(9) &&
-                Word(0x3d8c + 9 * 36) == 0 && Word(0x3d8e + 9 * 36) == 0) &&
-            (currentLevel <= 2 && level is >= 3 and <= 6 || currentLevel is >= 7 and <= 9 && level is >= 10 and <= 20 ||
-             currentLevel is >= 10 and <= 20 && level == 9);
-        bool proceduralRandomEntry = IsProceduralRandomEntry(level, entry);
-        bool normalProceduralEntry = IsNormalProceduralEntry(level, entry);
-        if (IsProcedural(level) && !normalProceduralEntry) return false; // recovery-guard: e1-level-cache-transition
-        bool randomEntry = proceduralRandomEntry;
+        if (level > 21 || entry > 5 && entry != ushort.MaxValue) return false;
+        if (entry == ushort.MaxValue && !IsProcedural(level)) return false; // recovery-guard: e1-level-cache-transition
+        if (!HasRecoveredLevelConstructor(level) || !HasSupportedLevelCache(level)) return false; // recovery-guard: e1-level-cache-transition
+        if (IsProcedural(level) && !IsNormalProceduralEntry(level, entry)) return false; // recovery-guard: e1-level-cache-transition
         byte storyFlags = Data[0x4eb7];
-        bool burnedTownEntry = currentLevel == 1 && level == 21 && entry == 2 && (storyFlags & 8) != 0 && Data[0x3d94 + 36] == 21;
-        bool burnedTownReturn = IsBurnedTown(currentLevel) && level is 0 or 1 && entry == 0 && (storyFlags & 24) == 24 && HasDescribedLevelCache(level);
-        bool fixedCampaignRoute = currentLevel == 1 && level == 7 && entry is 0 or 1 && (storyFlags & 16) != 0 ||
-            currentLevel == 7 && level == 8 && entry == 0 ||
-            currentLevel == 8 && level == 7 && entry == 2 && HasDescribedLevelCache(7) ||
-            currentLevel == 8 && level == 9 && entry == 0 ||
-            currentLevel == 9 && level == 8 && entry == 2 && HasDescribedLevelCache(8);
-        bool fixedLevel9Return = currentLevel == 10 && level == 9 && entry == 2 && HasDescribedLevelCache(9);
         bool parchmentPromptUnavailable = level == 1 && Word(0x3d86 + 36) == 1 && (storyFlags & 8) == 0 &&
             PlayerCarries(20, 1) && (presentAcknowledgement is null || presentStory is null);
-        bool storyUnavailable = burnedTownEntry && (storyFlags & 16) == 0 && presentStory is null;
-        bool supported = !HasSpellChoice && !parchmentPromptUnavailable && !storyUnavailable &&
-        (level <= 2 || level is >= 3 and <= 6 && IsSupportedDungeon(level) || (level is >= 10 and <= 20) && IsSupportedDungeon(level) || level is >= 7 and <= 9 && IsFixedCampaignDungeon(level) || burnedTownEntry) &&
-        (dungeonRoute || normalProceduralEntry || currentLevel <= 2 && level <= 2 || runeReturnRoute || burnedTownEntry || burnedTownReturn || fixedCampaignRoute || fixedLevel9Return) && (entry <= 5 || randomEntry) && CanReleaseSourceWorld();
-        if (!supported) return false;
-        // Native transitions leave the global timed-damage lists in DS; the scheduler owns their supported callbacks.
+        bool storyUnavailable = IsBurnedTown(level) && (storyFlags & 16) == 0 && presentStory is null;
+        if (HasSpellChoice || parchmentPromptUnavailable || storyUnavailable || !CanReleaseSourceWorld()) return false;
+        // Native0494 destination/cache operations do not depend on an approved source-floor pair.
         try { WorldEffectQueue.RequireSupported(Data, items, image, canPauseExperience: true); PlayerExpiryQueue.RequireSupported(Data, items); TimedDamageQueue.RequireSupported(Data, items); return true; }
         catch (Exception error) when (error is NotSupportedException or InvalidDataException) { return false; }
     }
@@ -2809,12 +2795,14 @@ internal sealed partial class LevelWorld
             return;
         }
         if (level > 21) throw new NotSupportedException("Other campaign areas remain outside the connected route.");
-        if (Word(0x96) == 7 && level == 1 && entry is 2 or 3)
-            throw new NotSupportedException("Level7's native town-return activation operation is unrecovered."); // recovery-guard: e1-level7-town-return
+        if (entry == ushort.MaxValue && !IsProcedural(level))
+            throw new NotSupportedException("Native1058:04f4 fixed-map arrival failure requires1050:0494 output-local stack provenance."); // recovery-guard: e1-level-cache-transition
+        if (!HasRecoveredLevelConstructor(level)) throw new NotSupportedException("Native1050:0694 destination constructor for this metadata layout is not recovered."); // recovery-guard: e1-level-cache-transition
+        if (!HasSupportedLevelCache(level)) throw new NotSupportedException("Native1050:0494 destination cache requires its represented memory/disk payload operation."); // recovery-guard: e1-level-cache-transition
         if (level == 1 && Word(0x3d86 + 36) == 1 && (Data[0x4eb7] & 8) == 0 && PlayerCarries(20, 1) &&
             (presentAcknowledgement is null || presentStory is null))
             throw new NotSupportedException("Town entry with the kind20/subtype1 parchment requires its native prompt and page2 presentation.");
-        if (level == 21 && Word(0x96) == 1 && (Data[0x4eb7] & 16) == 0 && presentStory is null)
+        if (IsBurnedTown(level) && (Data[0x4eb7] & 16) == 0 && presentStory is null)
             throw new NotSupportedException("Burned-town story page3 presentation is not connected here.");
         if (!CanEnter(level, entry)) throw new NotSupportedException("This transition requires additional story, entity or effect state.");
     }
@@ -2826,7 +2814,7 @@ internal sealed partial class LevelWorld
     {
         if (runeReturn)
         {
-            if (!CanEnter(level, entry, runeReturn: true)) throw new NotSupportedException("Rune of Return cached-floor transition requires additional world-state integration."); // recovery-guard: e1-player-expiry
+            if (!CanEnter(level, entry)) throw new NotSupportedException("Rune of Return cached-floor transition requires additional world-state integration."); // recovery-guard: e1-player-expiry
         }
         else RequireCanEnter(level, entry);
         Action? completeTransition = LevelTransitionRules.Enter(Data, level, entry, request =>

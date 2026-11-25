@@ -1592,6 +1592,184 @@ class TurnDriverTest(unittest.TestCase):
                     self.assertEqual(native['randomDraws'],[])
                     self.assertEqual(bytes.fromhex(native['state']['data'])[0x4c5c:0x4c60],bytes.fromhex('00e000f0'))
 
+    def fixed_entry_development_state(self, area=8, disk=False):
+        constructed = step(dict(operation='construct-fixed-state', input=dict(attributes=[45] * 4,
+            difficulty=0, seed=0x12345678, area=area, entry=0,
+            localDateTime='1993-08-07T14:22:09+00:00')))
+        self.assertNotIn('error', constructed)
+        state = constructed['state']; data = bytearray.fromhex(state['data'])
+        data[0x4eb6] = 1; data[0x4eb7] |= 24
+        struct.pack_into('<H', data, 0x5ae, 65535)
+        struct.pack_into('<H', data, 0x4c6e, int(disk))
+        struct.pack_into('<I', data, 0x3cfa, 36000)
+        # A native-produced fixed world with explicit input-phase/cache mode.
+        # No campaign route or content activation is asserted by this setup.
+        return dict(state, data=data.hex(), records=dict(state['records']))
+
+    def assert_fixed_random_arrival_failure_refuses_atomically(self, source, destination):
+        # Passive sidecar observes actual0494 caller locals around04f4. It never
+        # initializes stack bytes, changes a return or substitutes a native call.
+        from unicorn import UC_HOOK_CODE
+        from unicorn.x86_const import UC_X86_REG_AX, UC_X86_REG_BP
+        observed = []; original_run_path = turn_driver.runpy.run_path
+        def observe_machine(path, *args, **kwargs):
+            env = original_run_path(path, *args, **kwargs)
+            if Path(path).name == 'native_episode_one.py':
+                def observe(cpu, address, size, user):
+                    if address not in (env['segments'][10]['address'] + 0x05ea,
+                                       env['segments'][10]['address'] + 0x05ef):return
+                    bp = cpu.reg_read(UC_X86_REG_BP)
+                    local_values = struct.unpack('<HH', cpu.mem_read(0xd0000 + bp - 10, 4))
+                    if address == env['segments'][10]['address'] + 0x05ea:
+                        observed.append(dict(before=local_values))
+                    else:
+                        self.assertTrue(observed, '0494 returned from04f4 without its observed caller')
+                        observed[-1].update(result=cpu.reg_read(UC_X86_REG_AX), after=local_values)
+                env['cpu'].hook_add(UC_HOOK_CODE, observe)
+            return env
+        request = dict(operation='level-enter', state=source, input=dict(level=destination, entry=65535))
+        with patch.object(turn_driver.runpy, 'run_path', observe_machine):native = step(request)
+        self.assertNotIn('error', native)
+        self.assertEqual(len(observed), 1)
+        self.assertEqual(observed[0]['result'], 0)
+        self.assertEqual(observed[0]['after'], observed[0]['before'])
+        native_data = bytes.fromhex(native['state']['data'])
+        height, width = struct.unpack_from('<HH', native_data, 0x480)
+        self.assertFalse(any(native_data[0xce2 + (y * 64 + x) * 3] in (1, 2)
+                             for y in range(height) for x in range(width)))
+        self.assertEqual(struct.unpack_from('<H', native_data, 0x96)[0], destination)
+        managed = self.managed_step(request)
+        self.assertIsNotNone(managed['unsupported'])
+        self.assertIn('1058:04f4', managed['unsupported'])
+        self.assertIn('1050:0494', managed['unsupported'])
+        original_data = bytes.fromhex(source['data']); refused_data = bytes.fromhex(managed['state']['data'])
+        differences = [hex(i) for i, (left, right) in enumerate(zip(original_data, refused_data)) if left != right]
+        self.assertEqual(differences[:16], [], 'Named failure refusal changed input DS')
+        self.assertEqual(len(refused_data), len(original_data))
+        record_differences = [handle for handle in set(source['records']) | set(managed['state']['records'])
+                              if source['records'].get(handle) != managed['state']['records'].get(handle)]
+        self.assertEqual(record_differences[:16], [], 'Named failure refusal changed input records')
+        self.assertEqual(managed['state']['nextHandle'], source['nextHandle'])
+        self.assertTrue((managed['state'].get('levelCaches') or dict(memory={}, disk={})) ==
+                        (source.get('levelCaches') or dict(memory={}, disk={})),
+                        'Named failure refusal changed cache payloads or descriptors')
+        self.assertEqual(managed['randomDraws'], [])
+        self.assertEqual(managed['messages'], [])
+        self.assertEqual(managed['evidenceReads'], [])
+
+    def test_fixed_level_loader_follows_destination_metadata_without_source_pair_profile(self):
+        source = self.fixed_entry_development_state()
+        for destination in (0, 1, 7, 9, 21):
+            for entry in (0, 2, 65535):
+                with self.subTest(source=8, destination=destination, entry=entry):
+                    if entry == 65535:
+                        # Retain the exact five new no-arrival inputs as named
+                        # operation limitations, not selected passing seeds/maps.
+                        # Native ignores04f4 failure and consumes unwritten locals;
+                        # managed refusal is atomic, not claimed native parity.
+                        self.assert_fixed_random_arrival_failure_refuses_atomically(source, destination)
+                        continue
+                    native, _ = self.compare(dict(operation='level-enter', state=source,
+                        input=dict(level=destination, entry=entry)), logical_heap_handles=True, normalize_bitmap_handles=True)
+                    after = bytes.fromhex(native['state']['data'])
+                    self.assertEqual(struct.unpack_from('<H', after, 0x96)[0], destination)
+                    if entry != 65535:
+                        record = 0x3d92 + destination * 36 + entry * 4
+                        self.assertEqual((after[0x4d1d], after[0x4d1c]), (after[record + 1], after[record]))
+                    self.assertNotEqual(struct.unpack_from('<H', after, 0x3d8c + 8 * 36)[0], 0)
+                    self.assertEqual(struct.unpack_from('<H', after, 0x484)[0], 0)
+
+    def test_fixed_level_loader_roundtrip_uses_live_memory_or_disk_cache(self):
+        for disk in (False, True):
+            for intermediate in (0, 7):
+                with self.subTest(disk=disk, intermediate=intermediate):
+                    # Existing1010:042e disk CRT comparison policy used by
+                    # test_rune_expiry_restores_disk_cached_floor_from_native_state;
+                    # retain all other bytes and all gameplay/heap/RNG checks.
+                    disk_crt = (0x08fe, 0x0a4f) if disk else ()
+                    source = self.fixed_entry_development_state(disk=disk)
+                    left, _ = self.compare(dict(operation='level-enter', state=source,
+                        input=dict(level=intermediate, entry=0)), logical_heap_handles=True, normalize_bitmap_handles=True, allowed_data_differences=disk_crt)
+                    cache_state = left['state']; data = bytes.fromhex(cache_state['data'])
+                    pointer = 0x3d8e if disk else 0x3d8c
+                    self.assertNotEqual(struct.unpack_from('<H', data, pointer + 8 * 36)[0], 0)
+                    native, _ = self.compare(dict(operation='level-enter', state=cache_state,
+                        input=dict(level=8, entry=0)), logical_heap_handles=True, normalize_bitmap_handles=True, allowed_data_differences=disk_crt)
+                    after = bytes.fromhex(native['state']['data'])
+                    self.assertEqual(struct.unpack_from('<H', after, 0x96)[0], 8)
+                    self.assertEqual(struct.unpack_from('<HH', after, 0x3d8c + 8 * 36), (0, 0))
+                    self.assertEqual(struct.unpack_from('<I', after, 0x3cfa)[0], 36000)
+                    if disk:
+                        token = struct.unpack_from('<H', data, 0x3d8e + 8 * 36)[0]
+                        self.assertNotIn(str(token), native['state']['levelCaches']['disk'])
+                    # Full ordered RNG and restored records are compared above.
+
+    def test_fixed_level_seven_direct_cached_town_entries_do_not_require_activation(self):
+        source = self.fixed_entry_development_state(area=7)
+        town = step(dict(operation='level-enter', state=source, input=dict(level=1, entry=0)))
+        self.assertNotIn('error', town)
+        returned = step(dict(operation='level-enter', state=town['state'], input=dict(level=7, entry=0)))
+        self.assertNotIn('error', returned)
+        data = bytes.fromhex(returned['state']['data'])
+        self.assertEqual(struct.unpack_from('<H', data, 0x96)[0], 7)
+        self.assertNotEqual(struct.unpack_from('<H', data, 0x3d8c + 36)[0], 0)
+        # Exact direct0494 destination/entries formerly refused. No Level7
+        # terrain activation, ordinary input route or campaign reach is claimed.
+        for entry in (2, 3):
+            with self.subTest(source=7, destination=1, entry=entry):
+                native, _ = self.compare(dict(operation='level-enter', state=returned['state'],
+                    input=dict(level=1, entry=entry)), logical_heap_handles=True, normalize_bitmap_handles=True)
+                after = bytes.fromhex(native['state']['data'])
+                self.assertEqual(struct.unpack_from('<H', after, 0x96)[0], 1)
+                record = 0x3d92 + 36 + entry * 4
+                self.assertEqual((after[0x4d1d], after[0x4d1c]), (after[record + 1], after[record]))
+
+    def test_fixed_level_public_event_caller_uses_prepared_live_connection(self):
+        state = self.fixed_entry_development_state()
+        data = bytearray.fromhex(state['data'])
+        connection = 0x3d92 + 8 * 36
+        y, x = data[connection:connection + 2]
+        cell = 0xce2 + (y * 64 + x) * 3
+        index = data[cell + 2]
+        handle = struct.unpack_from('<H', data, 0x4960 + index * 2)[0]
+        self.assertEqual(bytes.fromhex(state['records'][str(handle)])[5] >> 2, 7)
+        self.assertEqual(data[0xce2 + ((y - 1) * 64 + x) * 3], 3)
+        original_tile = bytes(data[cell:cell + 3])
+        # Prepared connection metadata, not supplied-content reachability or
+        # activation of the unrelated Level7 message-only home terrain.
+        data[connection + 2:connection + 4] = bytes((0, 0))
+        data[0x4d1d], data[0x4d1c] = x, y - 1
+        state['data'] = data.hex()
+        self.assertEqual(bytes.fromhex(state['data'])[cell:cell + 3], original_tile)
+        native, _ = self.compare(dict(operation='queued-movement', state=state,
+            input=dict(action=5)), logical_heap_handles=True, normalize_bitmap_handles=True, split_multiline_messages=True)
+        after = bytes.fromhex(native['state']['data'])
+        self.assertEqual(struct.unpack_from('<H', after, 0x96)[0], 0)
+        self.assertGreater(struct.unpack_from('<I', after, 0x3cfa)[0], 36000)
+
+    def test_fixed_level_loader_zero_clock_cache_constructs_same_destination(self):
+        for disk in (False, True):
+            with self.subTest(disk=disk):
+                # Same existing disk CRT policy as the roundtrip test above.
+                disk_crt = (0x08fe, 0x0a4f) if disk else ()
+                source = self.fixed_entry_development_state(disk=disk)
+                left = step(dict(operation='level-enter', state=source, input=dict(level=0, entry=0)))
+                self.assertNotIn('error', left)
+                state = dict(left['state']); data = bytes.fromhex(state['data'])
+                caches = dict(state['levelCaches'])
+                key = str(struct.unpack_from('<H', data, 0x3d8e + 8 * 36)[0]) if disk else '8'
+                kind = 'disk' if disk else 'memory'
+                payloads = dict(caches[kind]); payload = bytearray.fromhex(payloads[key])
+                payload[:4] = bytes(4); payloads[key] = payload.hex(); caches[kind] = payloads
+                state['levelCaches'] = caches
+                native, _ = self.compare(dict(operation='level-enter', state=state,
+                    input=dict(level=8, entry=0)), logical_heap_handles=True, normalize_bitmap_handles=True, allowed_data_differences=disk_crt)
+                after = bytes.fromhex(native['state']['data'])
+                self.assertEqual(struct.unpack_from('<H', after, 0x96)[0], 8)
+                self.assertEqual(struct.unpack_from('<HH', after, 0x3d8c + 8 * 36), (0, 0))
+                # Zero saved clock takes the original constructor fallback;
+                # full map/records and ordered RNG remain strict above.
+
     def test_town_parchment_entry_suspends_at_original_36a_acknowledgement(self):
         source=step(dict(operation='construct-fixed-state',input=dict(attributes=[45]*4,difficulty=0,
             seed=0x12345678,area=0,entry=0,localDateTime='1993-08-07T14:22:09+00:00')))['state']

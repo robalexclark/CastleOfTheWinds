@@ -531,8 +531,11 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
         self.assertIn('if reachable_target:',training)
         self.assertIn('PUBLIC_TRAINING_ROUTE_PHASE_DOOR',source)
         self.assertIn('PUBLIC_TRAINING_TARGET_UNREACHABLE',source)
-        self.assertIn('Level7\'s native town-return activation operation is unrecovered.',
-                      (ROOT/'Runtime/LevelWorld.cs').read_text())
+        loader=(ROOT/'Runtime/LevelWorld.cs').read_text()
+        self.assertNotIn("Level7's native town-return activation operation is unrecovered.",loader)
+        self.assertIn('HasPlayerConnection(level, entry)',loader)
+        native_tests=(ROOT/'analysis/test_turn_driver.py').read_text()
+        self.assertIn('def test_fixed_level_seven_direct_cached_town_entries_do_not_require_activation',native_tests)
 
     def test_secret_search_can_continue_when_a_creature_is_near_but_not_adjacent(self):
         player={'x':59,'y':19}
@@ -1484,9 +1487,9 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
 
     def test_level_entry_preflights_source_records_without_actor_species_admissions(self):
         source=(ROOT/'Runtime/LevelWorld.cs').read_text()
-        can_enter=source.split('bool CanEnter(ushort level, ushort entry, bool runeReturn)',1)[1].split('\n    internal void RequireCanEnter',1)[0]
+        can_enter=source.split('public bool CanEnter(ushort level, ushort entry)',1)[1].split('\n    internal void RequireCanEnter',1)[0]
         cleanup=source.split('bool CanReleaseSourceWorld()',1)[1].split('\n    public bool CanEnter',1)[0]
-        self.assertIn('&& CanReleaseSourceWorld()',can_enter)
+        self.assertIn('!CanReleaseSourceWorld()',can_enter)
         self.assertIn('LevelStorage.Encode(Data, World.MapObjects, index => handles[index], items.Record)',cleanup)
         self.assertIn('items.Record(registry)',cleanup)
         self.assertIn('ItemStore.Word(list, 0) > ItemStore.Word(list, 2)',cleanup)

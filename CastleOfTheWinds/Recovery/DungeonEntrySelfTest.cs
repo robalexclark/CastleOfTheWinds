@@ -5,7 +5,7 @@ using CastleOfTheWinds.Runtime;
 
 namespace CastleOfTheWinds.Recovery;
 
-// Level6 constructor/cache behavior is internal; player routes stop at level5.
+// Constructor capability is separate from the current metadata connection.
 public static class DungeonEntrySelfTest
 {
     public static void Run(NeImage[] games)
@@ -31,12 +31,12 @@ public static class DungeonEntrySelfTest
             throw new InvalidDataException("Level6 random construction or the separate level5 stair route differs.");
         foreach (ushort guarded in Enumerable.Range(7, 13).Select(level => (ushort)level))
         {
-            if (levels.CanEnter(guarded, 0) != levels.IsProcedural(guarded) || levels.CanEnterPlayerRoute(guarded, 0) ||
+            if (!levels.CanEnter(guarded, 0) || levels.CanEnterPlayerRoute(guarded, 0) ||
                 levels.CanEnter(guarded, ushort.MaxValue) != levels.IsProcedural(guarded))
                 throw new InvalidDataException($"Level {guarded} random-entry metadata or explicit route differs.");
         }
         if (levels.CanEnter(21, 0) || levels.CanEnter(21, ushort.MaxValue))
-            throw new InvalidDataException("Burned town21 was admitted without its flag8 quest state.");
+            throw new InvalidDataException("Burned town21 was admitted without its required story presenter.");
         levels.Enter(3, 0);
 
         if (ItemStore.Word(data, 0x96) != 3) throw new InvalidDataException("Area3 transition did not select the generated level.");
@@ -188,7 +188,7 @@ public static class DungeonEntrySelfTest
         CheckExplicitEntryFailureRollback(levels, store, data);
         WorldScheduler.RequireSupported(levels, store);
         foreach (ushort guarded in Enumerable.Range(7, 14).Select(level => (ushort)level))
-            if (levels.CanEnter(guarded, 0) != levels.IsProcedural(guarded) || levels.CanEnterPlayerRoute(guarded, 0) ||
+            if (!levels.CanEnter(guarded, 0) || levels.CanEnterPlayerRoute(guarded, 0) ||
                 levels.CanEnter(guarded, ushort.MaxValue) != levels.IsProcedural(guarded))
                 throw new InvalidDataException($"Level6 random-entry metadata or explicit connection to {guarded} differs.");
         if (levels.CanEnterPlayerRoute(20, 0))
