@@ -4,6 +4,8 @@ The faithful browser port remains incomplete. Episode I is first; Episode II
 implementation follows its completion. Ledger counts describe operations, not
 percentage completion of the game.
 
+Native trap dispatch no longer uses the recovered kinds' floor profiles. Signed levitation, kind14 fastness, live post-event movement cost and native paint ordering now pass scoped native/managed/public comparisons, including fresh-process effect persistence. Canonical all passes on `899900ff` in869.383/1800s; managed257.166 and native1158.842 worker-seconds. Calendar generality, the semantic admission audit and campaign completion remain open; no general-entry or campaign-count promotion follows this packet.
+
 Episode I: **161/211 general**, 38 captured-only, 12 stub; effect dispatch is
 **150/166 general**. Episode II has six initial entries, none general; this is
 not a complete inventory. The generated ledger summary is authoritative for counts.

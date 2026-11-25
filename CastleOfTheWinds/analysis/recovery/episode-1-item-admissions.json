@@ -1,5 +1,5 @@
 {
-  "scope": "Reviewed syntactic record-comparison candidates in OpeningGameSession, InvisibilityPotionRules and CurePoisonItemRules. Includes direct/slice SequenceEqual, MatchesExceptKnowledgeBit delegation and variable-index byte loops. Price/property checks, other files, aliases and alternative forms still require semantic review; these existing debts do not authorize new admissions. Remaining CurePoison comparisons are E1 component recognizers after shared property dispatch; other runtime price/shape/modal admissions still require semantic audit. Bounded review at51e76aaf records three remaining duration/trap-floor/story-page profiles and corrects stale currency wording. Whole Episode I semantic review remains incomplete.",
+  "scope": "Reviewed syntactic record-comparison candidates in OpeningGameSession, InvisibilityPotionRules and CurePoisonItemRules. Includes direct/slice SequenceEqual, MatchesExceptKnowledgeBit delegation and variable-index byte loops. Price/property checks, other files, aliases and alternative forms still require semantic review; these existing debts do not authorize new admissions. Remaining CurePoison comparisons are E1 component recognizers after shared property dispatch; other runtime price/shape/modal admissions still require semantic audit. The duration and trap-floor findings below are closed by scoped native/managed/public comparisons; the ordinary story-event9 area/page profile remains open. The audit still distinguishes bounded rule recovery from whole-command lifetime, storage and combination coverage. Whole Episode I semantic review remains incomplete.",
   "rows": [
     {
       "path": "Game/CurePoisonItemRules.cs",
@@ -97,6 +97,35 @@
         "assembliesUnchanged": true,
         "cleanAtBothEndpoints": true
       }
+    },
+    {
+      "id": "trap-kind-floor-profile",
+      "path": "Runtime/LevelWorld.cs",
+      "ledgerId": "e1-calendar",
+      "nativeEntry": "1088:1072/121c",
+      "finding": "Removed exact kind13/area20, kind18/area17, fixedarea8 kind1/5 and procedural-floor admissions after native1088:0b70 instruction review. Signed levitation now precedes effect/destination preflight; kind14 shares recovered fastness effects without destructive cleanup. Direct and actual1038:04a4 movement comparisons pass, including all4 difficulties and live1040:0397 post-event scaling; town-disarm development counterexample now matches native instead of refusing. No new fixtures/masks. Prepared HTTP movement and fresh-process save/load for13/14/18 now pass under the existing declared paint-host comparison contract; missing native synchronous paint and destructive tile invalidation were recovered without new masks. Broader semantic audit and independent held-out combinations remain unverified; this is not whole-trap or calendar generality.",
+      "status": "verified-on-clean-candidate",
+      "reviewedAtCommit": "51e76aaf",
+      "followupReviewedAtCommit": "da8ed0ff6dba5e987c53f9bfcda443ddeb72aa84",
+      "owningTests": [
+        "analysis/test_turn_driver.py:test_trap_trigger_poison_duration_uses_live_floor_metadata",
+        "analysis/test_turn_driver.py:test_trap_trigger_fastness_shared_dispatch_preserves_kind14",
+        "analysis/test_turn_driver.py:test_trap_trigger_levitation_uses_signed_word",
+        "analysis/test_turn_driver.py:test_queued_trap_shared_effects_cross_fixed_and_procedural_floors",
+        "analysis/test_turn_driver.py:test_disarm_town_trap_dependency_matches_native"
+      ],
+      "baseCommit": "201a0a6b",
+      "canonicalVerification": {
+        "sourceCommit": "899900ff6ecb2063920781b737b906e183147491",
+        "exitCode": 0,
+        "aggregateSeconds": 869.383,
+        "budgetSeconds": 1800,
+        "managedWorkerSeconds": 257.166,
+        "nativeWorkerSeconds": 1158.842,
+        "sourceUnchanged": true,
+        "assembliesUnchanged": true,
+        "cleanAtBothEndpoints": true
+      }
     }
   ],
   "openSemanticFindings": [
@@ -153,23 +182,6 @@
         "MerchantSessionSelfTest"
       ],
       "representedStorageVerifiedCommit": "cccf0cb9"
-    },
-    {
-      "id": "trap-kind-floor-profile",
-      "path": "Runtime/LevelWorld.cs",
-      "ledgerId": "e1-calendar",
-      "nativeEntry": "1088:1072/121c",
-      "finding": "Removed exact kind13/area20, kind18/area17, fixedarea8 kind1/5 and procedural-floor admissions after native1088:0b70 instruction review. Signed levitation now precedes effect/destination preflight; kind14 shares recovered fastness effects without destructive cleanup. Direct and actual1038:04a4 movement comparisons pass, including all4 difficulties and live1040:0397 post-event scaling; town-disarm development counterexample now matches native instead of refusing. No new fixtures/masks. Prepared HTTP movement and fresh-process save/load for13/14/18 now pass under the existing declared paint-host comparison contract; missing native synchronous paint and destructive tile invalidation were recovered without new masks. Broader semantic audit and independent held-out combinations remain unverified; this is not whole-trap or calendar generality.",
-      "status": "implemented-scoped-native-comparisons-passing-canonical-pending",
-      "reviewedAtCommit": "51e76aaf",
-      "followupReviewedAtCommit": "da8ed0ff6dba5e987c53f9bfcda443ddeb72aa84",
-      "owningTests": [
-        "analysis/test_turn_driver.py:test_trap_trigger_poison_duration_uses_live_floor_metadata",
-        "analysis/test_turn_driver.py:test_trap_trigger_fastness_shared_dispatch_preserves_kind14",
-        "analysis/test_turn_driver.py:test_trap_trigger_levitation_uses_signed_word",
-        "analysis/test_turn_driver.py:test_queued_trap_shared_effects_cross_fixed_and_procedural_floors",
-        "analysis/test_turn_driver.py:test_disarm_town_trap_dependency_matches_native"
-      ]
     },
     {
       "id": "story-event9-area-page-profile",
