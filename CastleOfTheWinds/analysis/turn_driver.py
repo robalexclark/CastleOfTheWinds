@@ -476,6 +476,22 @@ def step(request):
     env = runpy.run_path(str(Path(__file__).with_name('native_episode_one.py')))
     cpu, segments = env['cpu'], env['segments']
     machine = env['hook'].__globals__
+    review_resources={}
+    if request.get('operation')=='review-story-command':
+        binary=env['source'];ne=struct.unpack_from('<I',binary,60)[0]
+        table=ne+struct.unpack_from('<H',binary,ne+36)[0]
+        stop=ne+struct.unpack_from('<H',binary,ne+38)[0]
+        shift=struct.unpack_from('<H',binary,table)[0];cursor=table+2
+        while cursor<stop:
+            kind,count=struct.unpack_from('<2H',binary,cursor)
+            if kind==0:break
+            cursor+=8
+            for _ in range(count):
+                sector,blocks,flags,name,handle,usage=struct.unpack_from('<6H',binary,cursor);cursor+=12
+                if kind==0x8104 and 0x8001<=name<=0x800f:
+                    review_resources[name-0x8000]=binary[sector<<shift:(sector+blocks)<<shift]
+        if set(review_resources)!=set(range(1,16)):
+            raise RuntimeError('Original Episode I story resource table lacks a page')
     constructing_fixed=request.get('operation')=='construct-fixed-state'
     if constructing_fixed:
         inputs=request['input'];required={'attributes','difficulty','seed','area','entry','localDateTime'}
@@ -626,6 +642,8 @@ def step(request):
     quantity_dialog=dict(context=None,core=False,started=False,ended=False,result=None,removeOriginal=False,text='',defaultText=None,callback=False) if request.get('operation') in ('inventory-transfer','merchant-sale','merchant-buy','quantity-select') else None
     name_dialog=dict(context=None,started=False,ended=False,result=None,text='',defaultText=None,selectedHandle=0,callback=False) if request.get('operation')=='item-name-command' else None
     options_dialog=dict(controls={},initial={},ended=False,showCalls=[],activeCallback=False) if request.get('operation')=='gameplay-options-command' else None
+    review_dialog=dict(entries=[],selection=-1,open=True,activeCallback=False,textWindows=[],mainEnabled=True,
+                       resourceLoads=[],posted=[],actions=[],windowWords={},buttons={},pendingSaveAs=False) if request.get('operation')=='review-story-command' else None
     main_paint_context=None;main_region=None;main_painting=False;main_paints=[];main_formatters=[];formatter_return=None
     if request.get('operation')=='terminal-window':
         main_paint_context=request.get('mainPaintContext')
@@ -1168,6 +1186,133 @@ def step(request):
                 result,window=option_args(2)
                 if (result,window)!=(0,0x7005):raise ValueError('Undeclared Options EndDialog')
                 options_dialog['ended']=True;ret(4,1);return
+        if review_dialog is not None and imported is not None:
+            sp=cpu.reg_read(UC_X86_REG_SP);args=0xd0000+sp+4
+            def review_args(count):return struct.unpack('<'+'H'*count,cpu.mem_read(args,count*2))
+            caller=struct.unpack('<2H',cpu.mem_read(0xd0000+sp,4))
+            if imported==(1,60):  # FINDRESOURCE for an original type260 story page.
+                resource_type,high,name,zero,module=review_args(5)
+                if (resource_type,high,zero,module)!=(0x104,0,0,word(0x3d28)) or name not in review_resources:
+                    raise ValueError('Undeclared Review Story resource lookup')
+                ret(10,0x5100+name);return
+            if imported==(1,61):
+                info,module=review_args(2);page=info-0x5100
+                if module!=word(0x3d28) or page not in review_resources:raise ValueError('Undeclared Review Story resource load')
+                handle=0x5200+page
+                if handle not in global_blocks:
+                    raw=review_resources[page];segment,pointer=reserve_global(len(raw))
+                    global_blocks[handle]=[segment,pointer,len(raw),0]
+                    cpu.mem_write((segment<<4)+pointer,raw)
+                review_dialog['resourceLoads'].append(page)
+                ret(4,handle);return
+            if imported==(1,62):
+                handle,=review_args(1)
+                if handle not in global_blocks or not 0x5201<=handle<=0x520f:raise ValueError('Undeclared Review Story resource lock')
+                segment,pointer,size,locks=global_blocks[handle];global_blocks[handle][3]+=1
+                cpu.reg_write(UC_X86_REG_DX,segment);ret(2,pointer);return
+            if imported==(1,88):  # LSTRCPY in original1088:203c page-text normalization.
+                source_offset,source_segment,dest_offset,dest_segment=review_args(4)
+                raw=bytes(cpu.mem_read((source_segment<<4)+source_offset,2048)).split(b'\0',1)[0]
+                cpu.mem_write((dest_segment<<4)+dest_offset,raw+b'\0')
+                cpu.reg_write(UC_X86_REG_DX,dest_segment);ret(8,dest_offset);return
+            if imported==(3,66) and caller==(0x1b69,segments[17]['address']>>4):
+                if review_args(1)!=(0,):raise ValueError('Unexpected Review Story screen DC')
+                ret(2,0);return  # Explicit original GETDC failure uses its own font-height fallback.
+            if imported==(3,41):
+                values=review_args(17)
+                if caller==(0x1c2e,segments[17]['address']>>4):
+                    page,count=values[:2]
+                    if page not in review_resources or count>65535:raise ValueError('Undeclared story CreateWindow parameters')
+                    hwnd=0x7300+len(review_dialog['textWindows'])
+                    review_dialog['textWindows'].append(dict(handle=hwnd,alive=True,owner=0x7006,button=0))
+                    review_dialog['windowWords'][hwnd]={}
+                    struct_address=0xa0000+len(review_dialog['textWindows'])*0x100
+                    cpu.mem_write(struct_address,struct.pack('<2H',page,count))
+                    start_window_callbacks(dict(purge=34,result=hwnd,callbacks=[(hwnd,1)],
+                        procedureTargets={hwnd:(0x1c4a,17)},
+                        messageArgs={hwnd:(struct_address-0xa0000,0xa000,0)}))
+                    return
+                if caller==(0x1d14,segments[17]['address']>>4):
+                    hwnd=0x7400+len(review_dialog['buttons']);owner=next((value for value in reversed(review_dialog['textWindows']) if value['alive']),None)
+                    if owner is None:raise ValueError('Story button lacks owned text window')
+                    owner['button']=hwnd;review_dialog['buttons'][hwnd]=owner['handle'];ret(34,hwnd);return
+                raise NotImplementedError('Review Story CreateWindow caller not recovered')
+            if imported==(3,34):
+                enabled,window=review_args(2)
+                if window!=word(0x4cc0):raise ValueError('Review Story EnableWindow target is not main owner')
+                review_dialog['mainEnabled']=bool(enabled);ret(4,1);return
+            if imported==(3,134):
+                value,index,window=review_args(3)
+                if window not in review_dialog['windowWords'] or index not in (0,2):raise ValueError('Undeclared story window word')
+                previous=review_dialog['windowWords'][window].get(index,0);review_dialog['windowWords'][window][index]=value
+                ret(6,previous);return
+            if imported==(3,133):
+                index,window=review_args(2)
+                if window in review_dialog['buttons'] and index in (0xfff8,0xfff4):
+                    ret(4,review_dialog['buttons'][window] if index==0xfff8 else 1);return
+                if window not in review_dialog['windowWords'] or index not in (0,2):raise ValueError('Undeclared story window word read')
+                ret(4,review_dialog['windowWords'][window].get(index,0));return
+            if imported==(1,51) and caller==(0x1cd7,segments[17]['address']>>4):
+                instance,offset,selector=review_args(3)
+                if (instance,offset,selector)!=(word(0x3d28),0x1faa,segments[17]['address']>>4):raise ValueError('Unexpected story button instance')
+                cpu.reg_write(UC_X86_REG_DX,selector);ret(6,offset);return
+            if imported==(3,135):
+                index,window=review_args(2)
+                if index!=0xfffc or window not in review_dialog['buttons']:raise ValueError('Undeclared story button proc read')
+                cpu.reg_write(UC_X86_REG_DX,0xf000);ret(4,0xe000);return
+            if imported==(3,136):
+                selector,offset,index,window=review_args(4)
+                if index!=0xfffc or window not in review_dialog['buttons']:raise ValueError('Undeclared story button proc replacement')
+                cpu.reg_write(UC_X86_REG_DX,0xf000);ret(8,0xe000);return
+            if imported==(3,91):
+                control,window=review_args(2)
+                owner=next((value for value in review_dialog['textWindows'] if value['handle']==window and value['alive']),None)
+                if control!=1 or owner is None:raise ValueError('Undeclared story button lookup')
+                ret(4,owner['button']);return
+            if imported==(1,52) and caller[1]==segments[17]['address']>>4:
+                ret(4,1);return
+            if imported==(3,110):
+                high,low,param,message,window=review_args(5)
+                if window not in review_dialog['windowWords'] or message not in (0x10,0x111):
+                    raise ValueError(f'Undeclared story posted message {(high,low,param,message,window)}')
+                review_dialog['posted'].append((window,message,param,low,high));ret(10,1);return
+            if imported==(3,107):
+                high,low,param,message,window=review_args(5)
+                if window not in review_dialog['windowWords']:raise ValueError('Undeclared story default window')
+                if message==0x10:review_dialog['posted'].append((window,2,0,0,0))
+                ret(10,0);return
+            if imported==(3,37):
+                offset,selector,window=review_args(3)
+                if window not in review_dialog['buttons']:raise ValueError('Undeclared story button text')
+                review_dialog['buttonText']=bytes(cpu.mem_read((selector<<4)+offset,32)).split(b'\0',1)[0].decode('latin1')
+                ret(6,1);return
+            if imported==(3,125):
+                high,low,erase,window=review_args(4)
+                if window not in review_dialog['windowWords']:raise ValueError('Undeclared story invalidation')
+                ret(8,1);return
+            if imported==(3,122):
+                high,low,param,message,window,offset,selector=review_args(7)
+                if window not in review_dialog['buttons'] or (offset,selector)!=(0xe000,0xf000):
+                    raise ValueError('Undeclared original button proc forwarding')
+                ret(14,0);return
+            if review_dialog['activeCallback'] and imported==(3,101):
+                low,high,param,message,control,window=review_args(6)
+                if window!=0x7006:raise ValueError('Undeclared Review Story dialog HWND')
+                if (control,message)==(0x64,0x401):
+                    label=bytes(cpu.mem_read((high<<4)+low,256)).split(b'\0',1)[0].decode('latin1')
+                    review_dialog['entries'].append(label)
+                    cpu.reg_write(UC_X86_REG_DX,0);ret(12,len(review_dialog['entries'])-1);return
+                if (control,message)==(0x439,0x407):
+                    # Original INIT targets an absent control, leaving selection -1.
+                    if (low,high,param)!=(0,0,0):raise ValueError('Unexpected Review Story initial selection')
+                    ret(12,0);return
+                if (control,message)==(0x64,0x409):
+                    cpu.reg_write(UC_X86_REG_DX,0);ret(12,review_dialog['selection']&65535);return
+                raise ValueError('Undeclared Review Story list message')
+            if review_dialog['activeCallback'] and imported==(3,88):
+                result,window=review_args(2)
+                if (result,window)!=(0,0x7006):raise ValueError('Undeclared Review Story EndDialog')
+                review_dialog['open']=False;ret(4,1);return
         if quantity_dialog is not None and imported is not None:
             sp=cpu.reg_read(UC_X86_REG_SP);args=0xd0000+sp+4
             def quantity_args(count):return struct.unpack('<'+'H'*count,cpu.mem_read(args,count*2))
@@ -1391,18 +1536,25 @@ def step(request):
                 del disk_files[path]
                 ret(0, 0)
                 return
+        if review_dialog is not None and address == segments[22]['address']:
+            # 1088:1c4a WM_DESTROY has reached the original Save As entry.
+            # Retain the call boundary; save-loop/file-host work has its own oracle.
+            review_dialog['pendingSaveAs']=True
+            cpu.emu_stop()
+            return
         if address == segments[17]['address'] + 0x1aee:
             sp = cpu.reg_read(UC_X86_REG_SP)
             mode, page, parent = struct.unpack('<3H', cpu.mem_read(0xd0000 + sp + 4, 6))
             # 1088:1aee receives a page COUNT, not a two-value presentation mode.
             # 1080:070a effect a6 requests three pages starting at 12. Preserve
             # the original entry's single first-page history write below.
-            if mode < 1 or page < 1 or page + mode > 16:
+            if page < 1 or page + mode > 16:
                 raise ValueError(f'Invalid native story presentation count/page: {mode}/{page}')
             story_pages.append(dict(mode=mode, page=page, parent=parent))
-            cpu.mem_write(0xd0000 + 0x4d2e + page, b'\x01')
-            ret(6)
-            return
+            if review_dialog is None:
+                cpu.mem_write(0xd0000 + 0x4d2e + page, b'\x01')
+                ret(6)
+                return
         if request.get('operation') in ('cursor-to-map','player-examine-host') and address == segments[11]['address'] + 0x66:
             cursor_projection_entries += 1
         if request.get('operation') in ('player-disarm','player-examine') and address == segments[11]['address'] + 0x66:
@@ -2213,6 +2365,10 @@ def step(request):
         checks=inputs['checks']
         if checks is not None and (not isinstance(checks,list) or len(checks)!=7 or any(type(check) is not bool for check in checks)):
             raise ValueError('Gameplay Options requires seven checkbox booleans')
+    elif operation == 'review-story-command':
+        inputs=request['input']
+        if set(inputs)!={'actions'} or not isinstance(inputs['actions'],list):
+            raise ValueError('Review Story requires a parameterized actions array')
     elif operation=='quantity-select':
         handle=request['input']['handle'];source=request['input']['sourceContainer']
         if 'restoreToSource' in request['input'] and type(request['input']['restoreToSource']) is not bool:raise ValueError('Quantity restoreToSource must be boolean')
@@ -2685,6 +2841,90 @@ def step(request):
             options_dialog['controls'].update({0x3e9+i:int(check) for i,check in enumerate(checks)})
             options_callback(0x111,1)
             if not options_dialog['ended']:raise RuntimeError('Gameplay Options OK did not end original dialog')
+    if review_dialog is not None:
+        def review_state():
+            return dict(entries=review_dialog['entries'].copy(),selectedIndex=review_dialog['selection'],
+                open=review_dialog['open'],mainEnabled=review_dialog['mainEnabled'],
+                texts=[dict(index=index,page=review_dialog['windowWords'][window['handle']].get(0,0),
+                            remaining=review_dialog['windowWords'][window['handle']].get(2,0),alive=window['alive'])
+                       for index,window in enumerate(review_dialog['textWindows'])])
+        def review_callback(message,command=0,notification=0):
+            cpu.mem_write(0xdf800,struct.pack('<7H',0xf000,segments[1]['address']>>4,0,notification,command,message,0x7006))
+            cpu.reg_write(UC_X86_REG_SP,0xf800);cpu.reg_write(UC_X86_REG_BP,0xfc00)
+            cpu.reg_write(UC_X86_REG_CS,segments[6]['address']>>4);cpu.reg_write(UC_X86_REG_IP,0x2930)
+            review_dialog['activeCallback']=True
+            try:cpu.emu_start(segments[6]['address']+0x2930,segments[1]['address']+0xf000,count=10_000_000)
+            finally:review_dialog['activeCallback']=False
+            if cpu.reg_read(UC_X86_REG_IP)!=0xf000:raise RuntimeError('Original Review Story callback did not return')
+        def review_text_callback(window,message,command=0):
+            cpu.mem_write(0xdf800,struct.pack('<7H',0xf000,segments[1]['address']>>4,0,0,command,message,window))
+            cpu.reg_write(UC_X86_REG_SP,0xf800);cpu.reg_write(UC_X86_REG_BP,0xfc00)
+            cpu.reg_write(UC_X86_REG_CS,segments[17]['address']>>4);cpu.reg_write(UC_X86_REG_IP,0x1c4a)
+            review_dialog['activeCallback']=True
+            try:cpu.emu_start(segments[17]['address']+0x1c4a,segments[1]['address']+0xf000,count=10_000_000)
+            finally:review_dialog['activeCallback']=False
+            if not review_dialog['pendingSaveAs'] and cpu.reg_read(UC_X86_REG_IP)!=0xf000:
+                raise RuntimeError('Original story text callback did not return')
+        def review_button_callback(window,key):
+            button=next(entry['button'] for entry in review_dialog['textWindows'] if entry['handle']==window)
+            cpu.mem_write(0xdf800,struct.pack('<7H',0xf000,segments[1]['address']>>4,0,0,key,0x100,button))
+            cpu.reg_write(UC_X86_REG_SP,0xf800);cpu.reg_write(UC_X86_REG_BP,0xfc00)
+            cpu.reg_write(UC_X86_REG_CS,segments[17]['address']>>4);cpu.reg_write(UC_X86_REG_IP,0x1faa)
+            review_dialog['activeCallback']=True
+            try:cpu.emu_start(segments[17]['address']+0x1faa,segments[1]['address']+0xf000,count=10_000_000)
+            finally:review_dialog['activeCallback']=False
+            if cpu.reg_read(UC_X86_REG_IP)!=0xf000:raise RuntimeError('Original story button callback did not return')
+        def review_window(action):
+            index=action.get('window')
+            if index is None:
+                live=[entry for entry in review_dialog['textWindows'] if entry['alive']]
+                if not live:raise ValueError('Review action requires a live text window')
+                return live[-1]
+            if type(index)is not int or not 0<=index<len(review_dialog['textWindows']):raise ValueError('Invalid Review text creation index')
+            entry=review_dialog['textWindows'][index]
+            if not entry['alive']:raise ValueError('Review text window already closed')
+            return entry
+        def drain_review_posts():
+            while review_dialog['posted'] and not review_dialog['pendingSaveAs']:
+                window,message,param,low,high=review_dialog['posted'].pop(0)
+                if message==0x111:review_text_callback(window,0x111,param)
+                elif message==0x10:review_text_callback(window,0x10)
+                elif message==2:
+                    review_text_callback(window,2)
+                    # WM_DESTROY has entered; the owned window is logically gone
+                    # even when the gameplay Save As call pauses that callback.
+                    next(entry for entry in review_dialog['textWindows'] if entry['handle']==window)['alive']=False
+                else:raise ValueError('Undeclared Review posted message')
+        review_callback(0x110)
+        review_dialog['actions'].append(dict(action='init',state=review_state()))
+        for action in inputs['actions']:
+            if set(action)=={'command','index'} and action['command']=='select':
+                index=action['index']
+                if type(index)is not int or not 0<=index<len(review_dialog['entries']):raise ValueError('Review selection index out of range')
+                review_dialog['selection']=index
+            elif action=={'command':'view'}:review_callback(0x111,0xff)
+            elif action=={'command':'double-click'}:review_callback(0x111,0x64,2)
+            elif action.get('command') in ('next','done','escape','close-text') and set(action) in ({'command'},{'command','window'}):
+                window=review_window(action);remaining=review_dialog['windowWords'][window['handle']].get(2,0)
+                if action['command']=='next' and remaining==1 or action['command']=='done' and remaining!=1:
+                    raise ValueError('Review text action disagrees with current Next/Done label')
+                if action['command'] in ('next','done'):review_text_callback(window['handle'],0x111,1)
+                elif action['command']=='escape':review_button_callback(window['handle'],27)
+                else:review_text_callback(window['handle'],0x10)
+                drain_review_posts()
+            elif action=={'command':'close-review'}:
+                review_callback(0x111,2)
+                for window in reversed(review_dialog['textWindows']):
+                    if window['alive']:
+                        review_text_callback(window['handle'],2)
+                        window['alive']=False
+                review_dialog['mainEnabled']=True  # Declared Win16 modal-owner return, not original callback code.
+            else:raise ValueError('Unsupported Review Story action')
+            review_dialog['actions'].append(dict(action=action['command'],state=review_state()))
+            if review_dialog['pendingSaveAs']:
+                if action is not inputs['actions'][-1]:
+                    raise ValueError('Review Story actions cannot continue beyond pending original Save As')
+                break
     if quantity_dialog is not None and not quantity_dialog['started'] and 'quantityText' in request['input']:
         raise ValueError('Unused quantity decision: original operation did not open resource137')
     if quantity_dialog is not None and quantity_dialog['started']:
@@ -2810,7 +3050,7 @@ def step(request):
     if operation == 'item-use-command':result=whole_initial_result
     if operation in ('equipment-transfer', 'item-name', 'sort-pack', 'sort-pack-command'): result = 0
     if operation in ('container-open', 'container-take', 'item-drop', 'free-hand'): result = 0
-    if operation in ('merchant-close', 'bank-deposit', 'bank-visit', 'church-visit', 'merchant-sale', 'merchant-buy', 'inventory-transfer', 'item-name-command', 'gameplay-options-command'): result = 0
+    if operation in ('merchant-close', 'bank-deposit', 'bank-visit', 'church-visit', 'merchant-sale', 'merchant-buy', 'inventory-transfer', 'item-name-command', 'gameplay-options-command', 'review-story-command'): result = 0
     if operation=='currency-change' and request['input']['mode'] not in ('collect','transfer'):result=0
     if operation=='currency-wallet':result=cpu.reg_read(UC_X86_REG_AX)|(cpu.reg_read(UC_X86_REG_DX)<<16)
     if operation=='quantity-select':result=quantity_dialog.get('restoreResult',quantity_dialog['result'] or 0)
@@ -2964,6 +3204,12 @@ def step(request):
         result_data['optionsWindowCalls']=options_dialog['showCalls']
         result_data['oracleContract']=dict(name='original-options-dialog-callback',nativeEntry='1030:2a40',
             wholeNativeCommand=False,scope='actual resource13e INIT/OK and original1000:1ab8 plus1000:0b72/0fd0 WM_SIZE DS writes under declared software-host client dimensions; commandD3 caller, Win16 outer-to-client metrics, repaint and description HWND callback excluded')
+    if operation == 'review-story-command':
+        result_data['reviewStoryDialog']=review_dialog['actions']
+        result_data['reviewStoryResourceLoads']=review_dialog['resourceLoads']
+        result_data['reviewStoryPendingSaveAs']=review_dialog['pendingSaveAs']
+        result_data['oracleContract']=dict(name='original-review-story-dialog-callback',nativeEntry='1030:2930',wholeNativeCommand=False,
+            scope='actual resource13d INIT/WM_COMMAND callback and original story presenter/text-window callbacks through pending10b0:0000 Save As entry; Win16 dialog owner setup, window geometry, USER-owned sibling destruction order and Save As continuation excluded')
     if operation == 'item-use':
         result_data['oracleContract'] = dict(ITEM_USE_ORACLE_CONTRACT)
     if operation == 'item-use-selection':

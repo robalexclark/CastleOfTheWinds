@@ -1,0 +1,233 @@
+{
+  "source": "castwind/castle1/CASTLE1.EXE",
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "sourceCommit": "01bfe87e",
+  "method": "Static raw NE bytes and relocation chains, decoded with Capstone 5.0.7; no target execution, captured state or fixture generation.",
+  "routines": [
+    {
+      "name": "REVIEWHISTORYDLGPROC",
+      "segment": 7,
+      "logicalSegment": "1030",
+      "offset": "0x2930",
+      "length": 272,
+      "fileOffset": "0x17fb0",
+      "bytesSha256": "6057a3a2e7107abfdb7edc6bb047378e8be53f7a810afba76c2e8c837ad82dcb",
+      "export": "1030_2930-REVIEWHISTORYDLGPROC.asm"
+    },
+    {
+      "name": "TEXTBUTTONSUBCLASS",
+      "segment": 18,
+      "logicalSegment": "1088",
+      "offset": "0x1faa",
+      "length": 146,
+      "fileOffset": "0x2f5fa",
+      "bytesSha256": "a33f9fab5339f0cf04875142cca28a9c9094d199f98552bfa16d08b73e1ee36b",
+      "export": "1088_1faa-TEXTBUTTONSUBCLASS.asm"
+    }
+  ],
+  "table": {
+    "segment": 7,
+    "logicalAddress": "1030:0082",
+    "fileOffset": "0x15702",
+    "length": 32,
+    "hex": "0000e443ea43e68300000a440b440c8400000e440d840000e7c300000000e843",
+    "sha256": "471f7e7f1206e6bc72aa9d6e00a6080ad68baf1457ca20c02e76cdcf431c5f1a",
+    "entries": [
+      {
+        "page": 0,
+        "word": "0x0000",
+        "labelId": "0x0000",
+        "label": "%s",
+        "pageCount": 0
+      },
+      {
+        "page": 1,
+        "word": "0x43e4",
+        "labelId": "0x03e4",
+        "label": "Burned Farm Message",
+        "pageCount": 1
+      },
+      {
+        "page": 2,
+        "word": "0x43ea",
+        "labelId": "0x03ea",
+        "label": "Parchment Message",
+        "pageCount": 1
+      },
+      {
+        "page": 3,
+        "word": "0x83e6",
+        "labelId": "0x03e6",
+        "label": "Burned Hamlet Message",
+        "pageCount": 2
+      },
+      {
+        "page": 4,
+        "word": "0x0000",
+        "labelId": "0x0000",
+        "label": "%s",
+        "pageCount": 0
+      },
+      {
+        "page": 5,
+        "word": "0x440a",
+        "labelId": "0x040a",
+        "label": "The patrol's orders",
+        "pageCount": 1
+      },
+      {
+        "page": 6,
+        "word": "0x440b",
+        "labelId": "0x040b",
+        "label": "Chest in the bandit lair",
+        "pageCount": 1
+      },
+      {
+        "page": 7,
+        "word": "0x840c",
+        "labelId": "0x040c",
+        "label": "Hrungnir's first speech",
+        "pageCount": 2
+      },
+      {
+        "page": 8,
+        "word": "0x0000",
+        "labelId": "0x0000",
+        "label": "%s",
+        "pageCount": 0
+      },
+      {
+        "page": 9,
+        "word": "0x440e",
+        "labelId": "0x040e",
+        "label": "Hrungnir's spell speech",
+        "pageCount": 1
+      },
+      {
+        "page": 10,
+        "word": "0x840d",
+        "labelId": "0x040d",
+        "label": "Hrungnir's final speech",
+        "pageCount": 2
+      },
+      {
+        "page": 11,
+        "word": "0x0000",
+        "labelId": "0x0000",
+        "label": "%s",
+        "pageCount": 0
+      },
+      {
+        "page": 12,
+        "word": "0xc3e7",
+        "labelId": "0x03e7",
+        "label": "Your Father's speech",
+        "pageCount": 3
+      },
+      {
+        "page": 13,
+        "word": "0x0000",
+        "labelId": "0x0000",
+        "label": "%s",
+        "pageCount": 0
+      },
+      {
+        "page": 14,
+        "word": "0x0000",
+        "labelId": "0x0000",
+        "label": "%s",
+        "pageCount": 0
+      },
+      {
+        "page": 15,
+        "word": "0x43e8",
+        "labelId": "0x03e8",
+        "label": "End game Message",
+        "pageCount": 1
+      }
+    ]
+  },
+  "dialog": {
+    "fileOffset": "0x884d0",
+    "length": 176,
+    "flags": 7216,
+    "sha256": "9f4f3e5958dadadfe806b6d0cbe3f28f1b6fe8a31c0d08c4baf2326f71e0c5a1",
+    "title": "Review Story",
+    "style": "0x90c800c0",
+    "pointSize": 8,
+    "font": "Helv",
+    "controls": [
+      {
+        "id": "0x0064",
+        "classOrdinal": 131,
+        "style": "0x50a10001",
+        "rectangle": [
+          4,
+          16,
+          111,
+          67
+        ],
+        "text": "",
+        "extraHex": ""
+      },
+      {
+        "id": "0x0016",
+        "classOrdinal": 130,
+        "style": "0x50020000",
+        "rectangle": [
+          4,
+          4,
+          119,
+          8
+        ],
+        "text": "Descriptions You've Read:",
+        "extraHex": ""
+      },
+      {
+        "id": "0x00ff",
+        "classOrdinal": 128,
+        "style": "0x50010000",
+        "rectangle": [
+          120,
+          14,
+          52,
+          14
+        ],
+        "text": "&View",
+        "extraHex": ""
+      },
+      {
+        "id": "0x0411",
+        "classOrdinal": 128,
+        "style": "0x50010000",
+        "rectangle": [
+          120,
+          36,
+          52,
+          14
+        ],
+        "text": "&Background",
+        "extraHex": ""
+      },
+      {
+        "id": "0x0002",
+        "classOrdinal": 128,
+        "style": "0x50010000",
+        "rectangle": [
+          120,
+          58,
+          52,
+          14
+        ],
+        "text": "Close",
+        "extraHex": ""
+      }
+    ],
+    "trailingPaddingLength": 10
+  },
+  "existingEvidence": [
+    "evidence/ghidra/episode-1-application-window-init/1000_019c-WNDPROC.asm",
+    "evidence/ghidra/episode-1-opening-transitions/1088_1aee-FUN_1088_1aee.asm",
+    "evidence/ghidra/episode-1-story-text/1088_1c4a-TEXTFILEWNDPROC.asm"
+  ]
+}

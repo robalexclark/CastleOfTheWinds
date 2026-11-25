@@ -740,6 +740,49 @@ app.MapPost("/api/games/{id:guid}/spells/frame", async (Guid id, GameCastFrame r
     catch (ArgumentException ex) { return Results.BadRequest(new { Message = ex.Message }); }
     catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
 });
+app.MapPost("/api/games/{id:guid}/story/review", (Guid id) =>
+{
+    if (!sessions.TryGetValue(id, out var session)) return Results.NotFound();
+    try { return Results.Ok(session.OpenStoryReview()); }
+    catch (ArgumentException ex) { return Results.BadRequest(new { Message = ex.Message }); }
+    catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
+});
+app.MapPost("/api/games/{id:guid}/story/review/select", (Guid id, GameReviewSelection request) =>
+{
+    if (!sessions.TryGetValue(id, out var session)) return Results.NotFound();
+    try { return Results.Ok(session.SelectReviewStory(request.Index)); }
+    catch (ArgumentException ex) { return Results.BadRequest(new { Message = ex.Message }); }
+    catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
+});
+app.MapPost("/api/games/{id:guid}/story/review/view", (Guid id) =>
+{
+    if (!sessions.TryGetValue(id, out var session)) return Results.NotFound();
+    try { return Results.Ok(session.ViewReviewStory()); }
+    catch (ArgumentException ex) { return Results.BadRequest(new { Message = ex.Message }); }
+    catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
+});
+app.MapPost("/api/games/{id:guid}/story/review/text/next", (Guid id, GameReviewWindow request) =>
+{
+    if (!sessions.TryGetValue(id, out var session)) return Results.NotFound();
+    try { return Results.Ok(session.NextReviewText(request.WindowId)); }
+    catch (ArgumentException ex) { return Results.BadRequest(new { Message = ex.Message }); }
+    catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
+});
+app.MapPost("/api/games/{id:guid}/story/review/text/close", (Guid id, GameReviewClose request) =>
+{
+    if (!sessions.TryGetValue(id, out var session)) return Results.NotFound();
+    if (request.Done is null) return Results.BadRequest(new { Message = "Provide the text window close response." });
+    try { return Results.Ok(session.CloseReviewText(request.WindowId, request.Done.Value)); }
+    catch (ArgumentException ex) { return Results.BadRequest(new { Message = ex.Message }); }
+    catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
+});
+app.MapPost("/api/games/{id:guid}/story/review/close", (Guid id) =>
+{
+    if (!sessions.TryGetValue(id, out var session)) return Results.NotFound();
+    try { return Results.Ok(session.CloseStoryReview()); }
+    catch (ArgumentException ex) { return Results.BadRequest(new { Message = ex.Message }); }
+    catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
+});
 app.MapPost("/api/games/{id:guid}/story/close", (Guid id) =>
 {
     if (!sessions.TryGetValue(id, out var session)) return Results.NotFound();
@@ -823,6 +866,9 @@ public sealed record GameCastFrame(Guid? CastId, int? Sequence);
 public sealed record GameSpellTarget(Guid? CastId, int? X, int? Y);
 public sealed record GameCastIdentity(Guid? CastId);
 public sealed record GameEndingResult(int? Result);
+public sealed record GameReviewSelection(int? Index);
+public sealed record GameReviewWindow(Guid WindowId);
+public sealed record GameReviewClose(Guid WindowId, bool? Done);
 
 #if !GAME_DISTRIBUTION
 sealed class FixedTimeProvider(DateTimeOffset now) : TimeProvider

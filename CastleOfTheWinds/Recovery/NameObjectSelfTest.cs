@@ -21,6 +21,7 @@ public static class NameObjectSelfTest
         var before = session.Snapshot();
         ushort selected = before.Equipment.First(item => item.CanName).Handle;
         session.BeginNameObject(selected);
+        Require(!session.Supports(1) && !session.Supports(9), "Naming dialog advertised movement or stairs.");
         byte[] pending = session.Data.ToArray();
         foreach (Action action in new Action[] { () => session.Move(1), () => session.EncodeApplicationSave(), () => session.ResolveNameObject("\u0100") })
         {

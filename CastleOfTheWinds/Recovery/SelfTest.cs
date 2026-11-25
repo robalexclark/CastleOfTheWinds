@@ -174,6 +174,7 @@ public static class SelfTest
         Run("regression", nameof(EpisodeTwoImportCoreBlocksSelfTest), () => EpisodeTwoImportCoreBlocksSelfTest.Run(games));
         Run("regression", nameof(EpisodeTwoStartAreaSelfTest), () => EpisodeTwoStartAreaSelfTest.Run(games));
         Run("regression", nameof(OpeningSessionSelfTest), () => OpeningSessionSelfTest.Run(games));
+        Run("regression", nameof(ReviewStorySelfTest), () => ReviewStorySelfTest.Run(games));
         Run("regression", nameof(GameplayOptionsSelfTest), () => GameplayOptionsSelfTest.Run(games));
         Run("regression", nameof(NameObjectSelfTest), () => NameObjectSelfTest.Run(games));
         Run("regression", nameof(BankDepositSelfTest), () => BankDepositSelfTest.Run(games));

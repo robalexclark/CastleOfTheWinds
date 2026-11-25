@@ -4,7 +4,7 @@ Generated from analysis/recovery/episode-*-ledger.json. Do not edit counts by ha
 
 ## Episode 1
 
-general: 161, captured-only: 35, stub: 12, not-started: 0
+general: 161, captured-only: 36, stub: 12, not-started: 0
 
 | ID | Native entry | Routine | Status | Missing operations |
 | --- | --- | --- | --- | --- |
@@ -216,6 +216,7 @@ general: 161, captured-only: 35, stub: 12, not-started: 0
 | e1-fountain-command | 1088:2134 | Drink command terrain-category effect dispatch and depletion | captured-only | 1088:2134 ->1088:2184 LocalLock failure continuation and1080:0000 reverse-effect queue allocation-error continuations under native memory exhaustion remain unmodeled. |
 | e1-name-object | 1030:1236 | Name Object caller and naming dialog | captured-only | 1060:51d4 ->1058:1f58 allocation-pressure/retry and zero-result continuation, unresolved/shared custom-name heap lifetime across clones, and independent held-out whole-window validation remain missing. |
 | e1-gameplay-options | 1030:2a40 | Options dialog13E checkbox initialization and commit | captured-only | 1048:020a successful description-window GetDC/DrawText0450 measurement during1000:1ab8 MoveWindow; changing009e with an open native description host refuses atomically. Native child-host repaint, application INI preference persistence and independent held-out whole-window validation remain partial. |
+| e1-story-review | 1030:2930 | Review Story13D and owned text-window lifecycle | captured-only | 1088:1c4a failed-resource repaint continuation after a count0 sequence reaches absent pages;1000:0ab7 queued-action continuation after a review-owned ending save loop;1000:1dbe WinHelp context10D; original Win16 sibling destruction order and resource/window failure-host outcomes remain unverified. Native/public composition is under implementation.; Independent held-out whole-window validation and common campaign/review modeless ownership generalization remain incomplete; the campaign story queue is not claimed equivalent by these Review-only checks. |
 
 ### Item factory dispatch cases
 

@@ -21,6 +21,43 @@ from pathlib import Path
 from check_public_save_restart import open_ending_flow, request, start_server, stop_server
 
 
+def review_story(base, save):
+    loaded = request(base, '/api/games/load', save, 'application/octet-stream')
+    prefix = '/api/games/' + loaded['id']
+    state = request(base, prefix + '/story/review', {})
+    assert state['storyReview']['selectedIndex'] is None
+    assert [entry['page'] for entry in state['storyReview']['entries']] == [3, 4, 15]
+    assert not request(base, prefix + '/story/review/view', {})['storyReview']['texts']
+    for path, body in (('/move', {'action': 40}), ('/save', None)):
+        try:
+            request(base, prefix + path, body)
+        except RuntimeError as error:
+            assert 'HTTP 409:' in str(error)
+        else:
+            raise AssertionError('Review admitted ' + path)
+    request(base, prefix + '/story/review/select', {'index': 0})
+    first = request(base, prefix + '/story/review/view', {})['storyReview']['texts'][0]
+    state = request(base, prefix + '/story/review/view', {})
+    assert len(state['storyReview']['texts']) == 2
+    state = request(base, prefix + '/story/review/text/next', {'windowId': first['id']})
+    assert [(text['page'], text['remaining']) for text in state['storyReview']['texts']] == [(4, 1), (3, 2)]
+    request(base, prefix + '/story/review/text/close', {'windowId': first['id'], 'done': True})
+    request(base, prefix + '/story/review/select', {'index': 1})
+    zero = request(base, prefix + '/story/review/view', {})['storyReview']['texts'][-1]
+    state = request(base, prefix + '/story/review/text/next', {'windowId': zero['id']})
+    assert state['storyReview']['texts'][-1]['remaining'] == 65535
+    request(base, prefix + '/story/review/select', {'index': 2})
+    request(base, prefix + '/story/review/view', {})
+    state = request(base, prefix + '/story/review/close', {})
+    assert state['storyReview'] is None and state['ending']['phase'] == 'save'
+    stream = request(base, prefix + '/save', binary_response=True)
+    state = request(base, prefix + '/story/ending', {'result': 1})
+    assert state['deathReason'] == 'A Total Winner'
+    return {'independentWindows': True, 'zeroCountWrap': True, 'ownerCloseEnding': True,
+            'saveBytes': len(stream), 'saveSha256': hashlib.sha256(stream).hexdigest(),
+            'campaignComplete': False}
+
+
 def gameplay_options(base):
     created = request(base, '/api/games', {
         'attributes': [45, 45, 45, 45], 'female': False,
@@ -1562,6 +1599,7 @@ def main():
         weapons = [active_weapon(base,args.prepared_save.with_name(f'active-weapon-{seed:x}.sav').read_bytes()) for seed in (0x9e3779b9,0x3c6ef372)]
         cache_fallback = missing_cache_fallback(args.prepared_save.with_name('missing-cache-fallback.sav').read_bytes())
         highway = highway_modal(base,args.prepared_save.with_name('highway-modal.sav').read_bytes())
+        review = review_story(base, args.prepared_save.with_name("review-story.sav").read_bytes())
         options = gameplay_options(base)
         naming = name_object_restart()
         opening = opening_to_town(base)
@@ -1606,6 +1644,7 @@ def main():
             'opening': opening,
             'nameObjectRestart': naming,
             'gameplayOptions': options,
+            'reviewStory': review,
             'nameObjectRestart': name_object_restart(),
             'highwayModal': highway,
             'sleepScroll': sleep,

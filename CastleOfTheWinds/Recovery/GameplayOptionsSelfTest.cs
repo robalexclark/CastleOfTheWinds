@@ -10,6 +10,7 @@ public static class GameplayOptionsSelfTest
         var session = new OpeningGameSession(games[0], [45, 45, 45, 45], timeProvider: new OpeningCastingSelfTest.CastingClock());
         byte[] before = session.Data.ToArray();
         var opened = session.OpenGameplayOptions();
+        Require(!session.Supports(1) && !session.Supports(9), "Options dialog advertised movement or stairs.");
         Require(session.Data.SequenceEqual(before) && opened.GameplayOptions!.Checks.SequenceEqual(offsets.Select(offset => ItemStore.Word(before, offset) != 0)),
             "Opening options changed gameplay or lost native checkbox defaults.");
         foreach (Action action in new Action[] { () => session.Move(1), () => session.EncodeApplicationSave(), () => session.ResolveGameplayOptions([]) })

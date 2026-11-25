@@ -1272,6 +1272,82 @@ class TurnDriverTest(unittest.TestCase):
                 self.assertEqual([call['window'] for call in native['optionsWindowCalls']],
                                  [struct.unpack_from('<H',data,0x4ea8)[0],struct.unpack_from('<H',data,0x4eae)[0],0x7100])
 
+    def test_original_review_story_callback_and_owned_text_lifecycle(self):
+        base=self.traces[5]['before']
+        variants=(([],[]),([1],[]),([1,12],[]),([1,12,15],[]),
+                  (list(range(1,16)),[]))
+        for pages,_ in variants:
+            data=bytearray.fromhex(base['data']);data[0x4d2f:0x4d3e]=bytes(15)
+            for page in pages:data[0x4d2e+page]=1
+            state=dict(base,data=data.hex())
+            sequences=[[],[dict(command='view')]]
+            if pages:
+                sequences.extend([
+                    [dict(command='select',index=0),dict(command='view')],
+                    [dict(command='select',index=0),dict(command='double-click'),dict(command='escape')],
+                    [dict(command='select',index=0),dict(command='view'),dict(command='close-text')],
+                    [dict(command='select',index=0),dict(command='view'),dict(command='close-review')],
+                ])
+            for actions in sequences:
+                with self.subTest(pages=pages,actions=actions):
+                    native,managed=self.compare(dict(operation='review-story-command',state=state,input=dict(actions=actions)),
+                        allowed_data_differences=range(0x4c5c,0x4c60))
+                    if native['reviewStoryResourceLoads']:
+                        # Original1088:1c4a stores the process-local BUTTON WNDPROC
+                        # pointer returned by our declared Win16 host at DS4c5c/e.
+                        self.assertEqual(bytes.fromhex(native['state']['data'])[0x4c5c:0x4c60],bytes.fromhex('00e000f0'))
+                    self.assertEqual(native['reviewStoryDialog'],managed['reviewStoryDialog'])
+                    self.assertEqual(native['reviewStoryPendingSaveAs'],managed['reviewStoryPendingSaveAs'])
+                    self.assertEqual(native['oracleContract'],managed['oracleContract'])
+                    self.assertEqual(native['randomDraws'],[])
+
+    def test_original_review_story_next_multiple_windows_and_ending_boundary(self):
+        base=self.traces[5]['before']
+        for winner in (False,True):
+            data=bytearray.fromhex(base['data']);data[0x4d2f:0x4d3e]=bytes(15)
+            for page in (1,4,12,15):data[0x4d2e+page]=1
+            data[0x4eb7]=(data[0x4eb7]&~1)|int(winner)
+            state=dict(base,data=data.hex())
+            cases=[
+                [dict(command='select',index=2),dict(command='view'),dict(command='next'),dict(command='next'),dict(command='done')],
+                [dict(command='select',index=0),dict(command='view'),dict(command='select',index=2),dict(command='view'),dict(command='next'),dict(command='done',window=0),dict(command='escape')],
+                [dict(command='select',index=0),dict(command='view'),dict(command='view'),dict(command='done',window=0),dict(command='done',window=1)],
+                [dict(command='select',index=1),dict(command='view'),dict(command='next'),dict(command='close-text')],
+                [dict(command='select',index=3),dict(command='view'),dict(command='done')],
+                [dict(command='select',index=3),dict(command='view'),dict(command='close-review')],
+            ]
+            for actions in cases:
+                with self.subTest(winner=winner,actions=actions):
+                    native,managed=self.compare(dict(operation='review-story-command',state=state,input=dict(actions=actions)),
+                        allowed_data_differences=range(0x4c5c,0x4c60))
+                    self.assertEqual(native['reviewStoryDialog'],managed['reviewStoryDialog'])
+                    self.assertEqual(native['reviewStoryPendingSaveAs'],managed['reviewStoryPendingSaveAs'])
+                    self.assertEqual(native['reviewStoryPendingSaveAs'],not winner and actions[1]['command']=='view' and actions[0].get('index')==3)
+                    self.assertEqual(native['randomDraws'],[])
+
+    def test_original_review_story_all_history_pages_and_next_counts(self):
+        base=self.traces[5]['before']
+        count_by_page=(0,1,1,2,0,1,1,2,0,1,2,0,3,0,0,1)
+        for page in range(1,16):
+            data=bytearray.fromhex(base['data']);data[0x4d2f:0x4d3e]=bytes(15)
+            data[0x4d2e+page]=1;data[0x4eb7]|=1  # Winner already set: no Save As host needed.
+            state=dict(base,data=data.hex())
+            actions=[dict(command='select',index=0),dict(command='view')]
+            count=count_by_page[page]
+            if count == 0 and page < 15:
+                actions.append(dict(command='next'))
+            elif count > 1:
+                actions.extend(dict(command='next') for _ in range(count-1))
+                actions.append(dict(command='done'))
+            else:actions.append(dict(command='done'))
+            with self.subTest(page=page,count=count):
+                native,managed=self.compare(dict(operation='review-story-command',state=state,input=dict(actions=actions)),
+                    allowed_data_differences=range(0x4c5c,0x4c60))
+                self.assertEqual(native['reviewStoryDialog'],managed['reviewStoryDialog'])
+                self.assertEqual(native['reviewStoryResourceLoads'],[page])
+                self.assertFalse(native['reviewStoryPendingSaveAs'])
+                self.assertEqual(native['randomDraws'],[])
+
     def test_gameplay_options_description_window_measurement_refuses_atomically(self):
         # Original DESCRIPTIONWNDPROC1000:1788 WM_SIZE reaches1048:020a,
         # whose GetDC/DrawText height observations are not in this oracle host.
