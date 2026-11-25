@@ -158,7 +158,7 @@
         "1088:0b70 category11 dispatch: recover native kind16 at1134, kind17 at11a8, kind19 at128e, kind20 at12d6, kind21 at1338, kind22 at13c6, kind23 at13f0 and default18d5 description/cleanup; unknown map-index/LocalLock aliases also remain explicit. Kind11 destination/cache transitions retain their own preflight. Do not replace these operations with floor admissions."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "579101ed68386e4cb9f27a05a95c965e929673bb",
+      "lastVerifiedCommit": "351869f32f245ff07180570305bce1140e452d2d",
       "knownDivergences": [
         "Browser integration branch browser-e1-floor6-occupied-upstair-2026-11-09: a public UI session reached area6 with a Kobold on the player's arrival stair. Three action9 inputs followed native 1040:125a encounter handling through 1058:10b8 and 1058:0bb0; the managed character died before transition. This is not classified as valid native death or a gameplay mismatch because no same-state native comparison was made. No fixture or reservation was added. Recover and compare the occupied-arrival stair combat branch before treating it as a campaign result.",
         "Full native branch and held-out validation pending.",
