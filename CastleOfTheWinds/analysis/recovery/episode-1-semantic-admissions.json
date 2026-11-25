@@ -1776,7 +1776,16 @@
         "sourcePath": "Game/LevelStorage.cs",
         "sourceSha256": "3d0038a96ea3a12b920bd983f8f0b05faf62964b834a1772d27edcffeb01da39",
         "scope": "Unused memory-cache suffix; structured/truncated-body validation retained",
-        "verification": "Six native/managed memory-loader comparisons, plus managed truncated-body refusal; no disk-loader equivalence claim"
+        "verification": "Six native/managed memory-loader comparisons, plus managed truncated-body refusal; no disk-loader equivalence claim",
+        "verifiedSourceCommit": "b0a4c804d25f24a6bdd131952fd3d8f554c27c5b",
+        "canonicalVerification": {
+          "exitCode": 0,
+          "aggregateSeconds": 1233.169,
+          "budgetSeconds": 1800,
+          "sourceUnchanged": true,
+          "assembliesUnchanged": true,
+          "cleanAtBothEndpoints": true
+        }
       }
     },
     {
@@ -1886,7 +1895,16 @@
         "sourcePath": "Game/LevelStorage.cs",
         "sourceSha256": "3d0038a96ea3a12b920bd983f8f0b05faf62964b834a1772d27edcffeb01da39",
         "scope": "Unused memory-cache suffix; structured/truncated-body validation retained",
-        "verification": "Six native/managed memory-loader comparisons, plus managed truncated-body refusal; no disk-loader equivalence claim"
+        "verification": "Six native/managed memory-loader comparisons, plus managed truncated-body refusal; no disk-loader equivalence claim",
+        "verifiedSourceCommit": "b0a4c804d25f24a6bdd131952fd3d8f554c27c5b",
+        "canonicalVerification": {
+          "exitCode": 0,
+          "aggregateSeconds": 1233.169,
+          "budgetSeconds": 1800,
+          "sourceUnchanged": true,
+          "assembliesUnchanged": true,
+          "cleanAtBothEndpoints": true
+        }
       }
     },
     {

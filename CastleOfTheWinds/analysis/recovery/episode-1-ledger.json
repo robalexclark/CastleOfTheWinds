@@ -7769,7 +7769,7 @@
         "1050:0494 ignores1058:04f4 failed random-arrival return on fixed maps without terrain1/2 and forwards output locals. Recover their native caller-stack provenance before connecting this failure continuation; fixed-map random entry refuses atomically, while explicit entries are recovered."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "030b2569e973c127a85b6eb47c250417466fc9bb",
+      "lastVerifiedCommit": "b0a4c804d25f24a6bdd131952fd3d8f554c27c5b",
       "knownDivergences": [
         "Normal explicit0494 loader comparisons cover cached and constructed6/10/14/20 under two clocks and difficulty0/3, disk14, and every entry0..5 in retained and constructed14, including unused metadata0,0 behavior. Full map, logical heap/cache payload, messages and ordered RNG match without new exclusions, captures or reservation replay. Regeneration, unresolved descriptors and orphan memory payloads refuse with unchanged complete state/RNG; DungeonEntrySelfTest verifies unsupported global callbacks leave source data/queue/allocator/cache untouched. Described procedural cache timestamp0 is now rejected by pure capability/preflight before source release; direct LevelWorld.Enter tests cover memory/disk zero-clock payloads and invalid entry6 without relying on a step-driver rollback. The defensive post-load zero-clock guard remains for other transition classes. Companion placement is unchanged and not newly parameterized by this packet.",
         "Native0494 entryFFFF dispatches1058:04f4(mode1). Cached procedural random arrivals now use metadata, resolved cache payload, regeneration state and supported callback conditions rather than the old floor-origin route restrictions. Native/managed comparisons cover memory cached6/10/14, disk cached14 and19\u2192construct20\u219219\u2192cached random20, including full gameplay, logical heap/cache payloads and ordered RNG. The level-enter driver pins its constructor clock to the existing fixed native instant; no admission depends on that clock.",
@@ -8677,7 +8677,7 @@
         "1000:019c ->1038:04a4 File Save/Save As3d/3e with pending target/cast/selector or1058:1398 spell-choice ownership remains unverified. Native01fe/0ba6 serializes032a/0830/queued actions, but the public pending-interaction Save guard is a port limitation until the complete input/continuation is compared, not an established native prohibition."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "0b9be58ddde23a075763e9e1c0bee0cf15e6e724",
+      "lastVerifiedCommit": "b0a4c804d25f24a6bdd131952fd3d8f554c27c5b",
       "knownDivergences": [
         "10b0:06dd writes a fixed198-byte block: count, host width/height, eight24-byte rows. Each active row has four signed rectangle words and a path of at most seven inventory slot indices followed byFFFF. The writer first right-aligns the path then memmoves it left; initialized duplicate suffix words are retained and compared. COTWCS01 remains in the separate256-byte skipped block.",
         "Nine development-native cases execute original1008:0d4c,1018:0000 and1020:0000 WM_CREATE/WM_SIZE, then whole10b0:01fe/0ba6. Zero/ground/empty bag, siblings, duplicate owner, native-factory nested containers, eight views, size mismatch and unseen page6 all match the codec on every initialized descriptor byte, count and owner/path. These inputs were developed with the rule, not independently reserved held-out evidence.",
