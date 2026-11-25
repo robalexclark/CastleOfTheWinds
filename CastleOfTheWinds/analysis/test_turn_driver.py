@@ -7312,6 +7312,60 @@ class TurnDriverTest(unittest.TestCase):
                 expected=65535 if aftercount==0 else count-2 if count-1>=aftercount else count-1
                 self.assertEqual(struct.unpack_from('<H',after,0x4b6d)[0],expected)
 
+    def test_retail_buy_quantity_original_callback_and_whole_caller(self):
+        # Stored price600 is a typed operand, not a claim that a shipped stock
+        # producer supplies this currency. Retain the earlier stale-total input
+        # separately as a mutation regression, never as valid-state coverage.
+        for case in ('pending-quantity','cancel','zero','too-large','all','partial','no','pending-price','insufficient','full-bag','pending-price-stale-totals'):
+            branch='pending-price' if case=='pending-price-stale-totals' else case
+            with self.subTest(branch=case):
+                state,_,stock=self.retail_buy_state(1)
+                made=step(dict(operation='item-factory',state=state,input=dict(kind=18,subtype=3,mode=64,depth=4,attachToContainer=stock)))
+                state=made['state'];handle=made['result']
+                raw=bytearray.fromhex(state['records'][str(handle)])
+                old_quantity=struct.unpack_from('<I',raw,18)[0]
+                struct.pack_into('<I',raw,18,6);struct.pack_into('<I',raw,2,600);raw[9]|=8
+                state['records'][str(handle)]=raw.hex()
+                stock_raw=bytearray.fromhex(state['records'][str(stock)])
+                self.assertEqual(struct.unpack_from('<H',stock_raw,10)[0],0)
+                if case!='pending-price-stale-totals':
+                    for offset in (12,16):
+                        struct.pack_into('<I',stock_raw,offset,(struct.unpack_from('<I',stock_raw,offset)[0]+6-old_quantity)&0xffffffff)
+                    state['records'][str(stock)]=stock_raw.hex()
+                data=bytearray.fromhex(state['data']);struct.pack_into('<I',data,0x4c62,0 if branch=='insufficient' else 100000)
+                state=dict(state,data=data.hex())
+                player=struct.unpack_from('<H',data,0x4dea)[0]
+                inventory=bytes.fromhex(state['records'][str(player)])
+                if branch=='insufficient':
+                    purse=struct.unpack_from('<H',inventory,113)[0];purse_raw=bytes.fromhex(state['records'][str(purse)])
+                    wallet=sum(struct.unpack_from('<I',bytes.fromhex(state['records'][str(struct.unpack_from('<H',purse_raw,43+i*5)[0])]),18)[0]*10**i for i in range(4))
+                    state=step(dict(operation='currency-change',state=state,input=dict(mode='pay',amount=wallet)))['state']
+                if branch=='full-bag':
+                    bag=struct.unpack_from('<H',inventory,108)[0];bag_raw=bytearray.fromhex(state['records'][str(bag)])
+                    bag_raw[20:28]=bag_raw[12:20];state['records'][str(bag)]=bag_raw.hex()
+                inputs=dict(handle=handle,proceed=branch!='no')
+                if branch!='pending-quantity':inputs['quantityText']={'cancel':None,'zero':'0','too-large':'7','all':'6'}.get(branch,'2')
+                if branch=='pending-price':inputs.pop('proceed')
+                native,managed=self.compare(dict(operation='merchant-buy',state=state,input=inputs),logical_heap_handles=True,split_multiline_messages=True,normalize_actor_refresh=True,normalize_bitmap_handles=True)
+                for field in ('sourceHandle','sourceContainer','purseSource','defaultText','pending','selectedHandle','removeOriginal'):
+                    self.assertEqual(native['quantityDialog'][field],managed['quantityDialog'][field],field)
+                self.assertEqual(native['purchaseDialog'],managed['purchaseDialog'])
+                self.assertEqual(native['quantityDialog']['pending'],branch=='pending-quantity')
+                self.assertEqual(native['purchaseDialog']['pending'],branch=='pending-price')
+                if branch in ('cancel','zero','too-large','pending-quantity'):
+                    self.assertEqual(native['state']['records'],state['records'])
+                    self.assertFalse(native['purchaseDialog']['answered'])
+                else:
+                    selected=native['quantityDialog']['selectedHandle']
+                    self.assertEqual(selected==handle,branch=='all')
+                    self.assertEqual(native['quantityDialog']['removeOriginal'],branch=='all')
+                    if branch in ('no','pending-price','insufficient'):
+                        self.assertEqual(struct.unpack_from('<I',bytes.fromhex(native['state']['records'][str(handle)]),18)[0],4)
+                        self.assertIn(str(selected),native['state']['records'])
+                        before_stock=bytes.fromhex(state['records'][str(stock)])
+                        after_stock=bytes.fromhex(native['state']['records'][str(stock)])
+                        self.assertEqual(after_stock[36:],before_stock[36:])
+
     def test_retail_buy_native_wallet_bank_insufficient_and_failed_capacity(self):
         for mode in ('wallet','bank','insufficient','full-bag'):
             with self.subTest(mode=mode):

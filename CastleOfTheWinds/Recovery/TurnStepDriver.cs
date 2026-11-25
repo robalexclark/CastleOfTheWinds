@@ -742,7 +742,7 @@ internal static class TurnStepDriver
             }
             if (operation == "merchant-buy")
             {
-                if (input.EnumerateObject().Any(property => property.Name is not ("handle" or "proceed" or "localDateTime")) ||
+                if (input.EnumerateObject().Any(property => property.Name is not ("handle" or "proceed" or "localDateTime" or "quantityText")) ||
                     input.TryGetProperty("proceed", out var decision) && decision.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
                     throw new ArgumentException("Buy requires an item handle and optional explicit yes/no decision.");
                 ushort shop = ItemStore.Word(data, 0x5ae);
@@ -839,8 +839,10 @@ internal static class TurnStepDriver
                             sourceCount = tail.SourceCount;
                             InventoryTransferSelectionRules.Apply(data, tail.ReachedUiTail, false, false, true, tail.SourceCount);
                         };
-                        snapshot = session.Buy(input.GetProperty("handle").GetUInt16());
+                        snapshot = ResolveQuantity(session.Buy(input.GetProperty("handle").GetUInt16()));
                         var prompt = snapshot.Purchase;
+                        // Original0ed0 retains the selected handle in this supplied drag context until the price answer.
+                        if (prompt is not null) ItemStore.Put(data, 0x4d8c, prompt.Handle);
                         bool answered = false;
                         if (prompt is not null)
                         {
@@ -853,8 +855,8 @@ internal static class TurnStepDriver
                         }
                         purchaseDialog = new { pending = snapshot.Purchase is not null, answered, text = prompt?.Text,
                             price = prompt?.Price, reachedUiTail = session.LastTransferTail?.ReachedUiTail == true,
-                            sourceCount, nativeEntry = "1020:13bf", wholeCallerCompleted = snapshot.Purchase is null };
-                        if (snapshot.Purchase is null)
+                            sourceCount, nativeEntry = "1020:13bf", wholeCallerCompleted = snapshot.Purchase is null && snapshot.QuantitySelection is null };
+                        if (snapshot.Purchase is null && snapshot.QuantitySelection is null)
                         {
                             ItemStore.Put(data, 0x98, 0); ItemStore.Put(data, 0x1c6, ushort.MaxValue); ItemStore.Put(data, 0x1c8, ushort.MaxValue);
                             ItemStore.Put(data, 0x4d8c, 0); ItemStore.Put(data, 0x4ebc, 0);

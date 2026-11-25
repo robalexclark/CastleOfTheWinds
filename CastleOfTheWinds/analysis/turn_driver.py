@@ -2553,8 +2553,9 @@ def step(request):
         env['call'](5,0x0ed0,[x,y,source_window])
     elif operation=='merchant-buy':
         inputs=request['input'];handle=inputs.get('handle');shop=word(0x5ae)
-        if (set(inputs)-{'handle','proceed','localDateTime'} or
+        if (set(inputs)-{'handle','proceed','localDateTime','quantityText'} or
                 type(handle)is not int or ('proceed'in inputs and type(inputs['proceed'])is not bool) or
+                ('quantityText' in inputs and inputs['quantityText'] is not None and type(inputs['quantityText']) is not str) or
                 shop not in (0,1,4,5,6,7) or data[0x4eb6]!=2):
             raise ValueError('Buy requires actual retail stock and optional explicit yes/no decision')
         stock=word(0x52e+shop*14);player=word(0x4dea)
@@ -3329,7 +3330,10 @@ def step(request):
             if not quantity_dialog['core']:
                 cpu.context_restore(quantity_dialog['context']);ret(12,quantity_dialog['result'])
                 cpu.emu_start((cpu.reg_read(UC_X86_REG_CS)<<4)+cpu.reg_read(UC_X86_REG_IP),segments[1]['address']+0xf000,count=100_000_000)
-                if cpu.reg_read(UC_X86_REG_IP)!=0xf000:raise RuntimeError('Original quantity transfer continuation did not return')
+                if cpu.reg_read(UC_X86_REG_IP)!=0xf000:
+                    if not (purchase_dialog is not None and purchase_dialog['pending'] and
+                            ((cpu.reg_read(UC_X86_REG_CS)<<4)+cpu.reg_read(UC_X86_REG_IP))==purchase_dialog['address']):
+                        raise RuntimeError('Original quantity transfer continuation did not return')
     if church_dialog is not None and church_dialog['context'] is not None:
         def church_callback(message,command=0):
             # Separate callback stack preserves the suspended original DialogBox caller.
@@ -3695,7 +3699,7 @@ def step(request):
     if operation=='merchant-buy':
         result_data['purchaseDialog']=dict(pending=purchase_dialog['pending'],answered=purchase_dialog['answered'],
             text=purchase_dialog['text'],price=purchase_dialog['price'],reachedUiTail=purchase_dialog['reachedUiTail'],
-            sourceCount=purchase_dialog['sourceCount'],nativeEntry='1020:13bf',wholeCallerCompleted=not purchase_dialog['pending'])
+            sourceCount=purchase_dialog['sourceCount'],nativeEntry='1020:13bf',wholeCallerCompleted=not purchase_dialog['pending'] and not (quantity_dialog['started'] and not quantity_dialog['ended']))
     if operation=='merchant-sale':
         result_data['comparisonAdapterLimitations']=[MERCHANT_SALE_ADAPTER_LIMITATION]
     if magic_arrow_target is not None and operation!='spell-immediate' or request.get('operation') in ('item-use', 'item-use-selection', 'item-use-command') and request['input'].get('cancel'):
