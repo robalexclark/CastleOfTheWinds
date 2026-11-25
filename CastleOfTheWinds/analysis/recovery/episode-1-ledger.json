@@ -525,7 +525,7 @@
         "10b0:1efc dangling nonzero memory handle has no recovered safe null-GLOBALLOCK fallback. Present malformed disk payload/read-failure cleanup at10b0:2b25..2b3f remains separate from the recovered OPENFILE=-1 constructor fallback; invalid storage still refuses atomically."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "df1e5099a3f605af6b8326ed4fa1f5f5f836c471",
+      "lastVerifiedCommit": "aad3d70bc6eea556c62e45e128af535365eda6d0",
       "knownDivergences": [
         "DS:4ce6 pending list and DS:4e1e current entry; native type0x38 now applies its parameter to DS:4d0e across 16-bit wrap boundaries, but remaining callbacks and held-out producer coverage are unresolved.",
         "Shared C# class also contains Episode II checks; those checks are not covered by this Episode I entry.",
@@ -851,7 +851,7 @@
         "Native10a8:0000 explicit spell indices outside the shipped36-record table (other than FFFF automatic selection) require original DS alias storage; shared immediate104 rejects that unresolved operation atomically."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "2e7cc77678d90c9b1cee544157685d3913fcf270",
+      "lastVerifiedCommit": "aad3d70bc6eea556c62e45e128af535365eda6d0",
       "knownDivergences": [
         "This audit entry records stage C debt and does not promote any item-use branch to general.",
         "The native step driver maps a bag handle to the 1068:1522 list selection and supplies the temporary player+0x3f active-container pointer; the item-use differential regression confirms the Water path. This reconstructs harness selection context and does not change production item-use coverage.",
@@ -4342,7 +4342,7 @@
       ],
       "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "4f9e6f6",
+      "lastVerifiedCommit": "aad3d70bc6eea556c62e45e128af535365eda6d0",
       "knownDivergences": [
         "All Episode I consumable, effect, charged and weapon factory subtypes were scanned for type0x68 producers; the only producer is Scroll of Spell Learning, kind2/subtype1. Its spell index is selected from the live available spell table. Native direct dispatch is compared for every index0..35, auto-select0xffff, known/non-learnable spells, empty/full shortcut slots, and the held-out scheduled callback. Public item use compares learning, shortcut insertion, message, knowledge, consumption, action time and RNG. Native dialog drawing and menu refresh remain presentation shims; gameplay shortcut state is compared."
       ],
