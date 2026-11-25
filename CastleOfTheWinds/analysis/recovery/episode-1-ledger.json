@@ -7710,7 +7710,8 @@
         "1050:0494 fixed-area/story transition classes still have source/destination restrictions. Normal explicit procedural entries0..5 and random entryFFFF share recovered loader capabilities; remaining fixed story/input conditions require separate operation recovery.",
         "1050:1f42/206c/224c general fixed-definition/descriptor execution outside the supplied caller contexts, plus temporary-copy/shape allocation failure and1088:0000 event-slot exhaustion continuations. Existing guards are port coverage limits, not native callee level-validity rules.",
         "10b0:2776 successful-open truncated/read-failure cleanup2b25..2b3f and partial allocation ownership remain unrecovered. Present malformed storage refuses before loading; this is separate from recovered OPENFILE=-1 absent-file fallback.",
-        "10b0:2776 successful-open read/truncation failure cleanup at2b25..2b3f and partially allocated restoration remain unrecovered. Present malformed payloads and dangling memory handles refuse before publication; missing-file OPENFILE=-1 is the recovered constructor path, not this branch."
+        "10b0:2776 successful-open read/truncation failure cleanup at2b25..2b3f and partially allocated restoration remain unrecovered. Present malformed payloads and dangling memory handles refuse before publication; missing-file OPENFILE=-1 is the recovered constructor path, not this branch.",
+        "1050:0714 town return MessageBox36A at0784 must suspend before flag/page2 writes0789..079a. Current LevelWorld.ApplyCampaignEntryStory void presenter continues immediately behind the campaign FIFO; recover its acknowledgement/outer entry continuation before separating campaign text windows."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "df1e5099a3f605af6b8326ed4fa1f5f5f836c471",
@@ -10121,7 +10122,7 @@
         "Independent held-out whole-window validation and common campaign/review modeless ownership generalization remain incomplete; the campaign story queue is not claimed equivalent by these Review-only checks."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "01bfe87e",
+      "lastVerifiedCommit": "6b23682e9a0fe29f22303bbf9e4056b1857dcce0",
       "knownDivergences": [
         "Native table at NE7:0082 supplies labelId=word&3fff,count=word>>14. All nonzero history1..15 rows remain, including zero-table continuation pages. No initial selection: native INIT targets absent439. Review-owned text windows remain separate from campaign story/finishStory.",
         "Current-page15 destruction shares once-only winner/save flow. Count0 Next uses word wrapping. Done/Escape explicitly enable main; raw close/owner destruction do not substitute Done. Windows pixel layout and exact sibling teardown order are not claimed.",

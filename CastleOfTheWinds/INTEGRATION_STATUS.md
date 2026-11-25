@@ -67,9 +67,11 @@ budgets and the November23 cutoff have not been reset or extended.
 Owned terminal phase4/5/6 painting, functional high-score flow, Sort Pack and
 Examine target descriptions and Options13E are integrated for their documented scopes.
 Options includes gameplay-visible dungeon/status sizing; native Description1048:020a
-text measurement and application preference persistence remain partial. The latest
-clean isolated canonical source is `59d6ea62`:813.719s/1800s, with
-managed248.699/native1066.741 worker-seconds. Source/assemblies were unchanged
+text measurement and application preference persistence remain partial. Review Story
+now preserves independent owned text windows and its page15 save request; campaign
+text still uses a FIFO and is not made general by Review-only checks. The latest
+clean isolated canonical source is `6b23682e`:756.520s/1800s, with
+managed246.351/native1081.178 worker-seconds. Source/assemblies were unchanged
 and the isolated tree clean at both endpoints. The primary tree retains an
 unrelated untracked Ghidra exporter, left untouched. Typed Examine host/cancel passes its scoped comparisons; broader
 input ownership remains partial. No new campaign or browser-visual evidence is claimed. Exact source
