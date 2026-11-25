@@ -182,6 +182,7 @@ public static class SelfTest
         Run("regression", nameof(BankDepositSelfTest), () => BankDepositSelfTest.Run(games));
         Run("regression", nameof(JunkStoreSelfTest), () => JunkStoreSelfTest.Run(games));
         Run("regression", nameof(RetailSaleSelfTest), () => RetailSaleSelfTest.Run(games));
+        Run("regression", nameof(CharacterDetailsSelfTest), () => CharacterDetailsSelfTest.Run(games));
         Run("regression", nameof(OriginalItemFlowSelfTest), () => OriginalItemFlowSelfTest.Run(games));
         Run("regression", nameof(OpeningManaRestSelfTest), () => OpeningManaRestSelfTest.Run(games));
         Run("regression", nameof(OpeningHealthRestSelfTest), () => OpeningHealthRestSelfTest.Run(games));

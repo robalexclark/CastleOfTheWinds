@@ -646,6 +646,7 @@ def step(request):
     quantity_dialog=dict(context=None,core=False,started=False,ended=False,result=None,removeOriginal=False,text='',defaultText=None,callback=False) if request.get('operation') in ('inventory-transfer','merchant-sale','merchant-buy','quantity-select') else None
     name_dialog=dict(context=None,started=False,ended=False,result=None,text='',defaultText=None,selectedHandle=0,callback=False) if request.get('operation')=='item-name-command' else None
     options_dialog=dict(controls={},initial={},ended=False,showCalls=[],activeCallback=False) if request.get('operation')=='gameplay-options-command' else None
+    character_dialog=dict(context=None,started=False,callback=False,ended=False,result=None,texts={},bars={},ranges={},checks={0xe0:0},icons=[],iconRequests=[],attributesContext=None,attributes=None,attributesEnded=False) if request.get('operation')=='character-details-command' else None
     review_dialog=dict(entries=[],selection=-1,open=True,activeCallback=False,textWindows=[],mainEnabled=True,
                        resourceLoads=[],posted=[],actions=[],windowWords={},buttons={},pendingSaveAs=False,modalOwners=[]) if request.get('operation') in ('review-story-command','story-text-command') or item_story_host else None
     def item_story_owner():
@@ -1119,6 +1120,82 @@ def step(request):
                     ordinal = imported[1]
                     ret(gdi_purge[ordinal], 0x7777 if ordinal==52 else 0x7778 if ordinal==51 else 0x8000 if ordinal==87 else 1)
                     return
+        if character_dialog is not None and address==segments[6]['address']+0xe16:
+            raise NotImplementedError('Character details changed custom icon path requires original1030:0e16 file/icon lifecycle')
+        if character_dialog is not None and imported is not None:
+            sp=cpu.reg_read(UC_X86_REG_SP);args=0xd0000+sp+4
+            caller=struct.unpack('<2H',cpu.mem_read(0xd0000+sp,4))
+            def character_args(count):return struct.unpack('<'+'H'*count,cpu.mem_read(args,count*2))
+            def character_text(offset,selector):return bytes(cpu.mem_read((selector<<4)+offset,1024)).split(b'\0',1)[0].decode('latin1')
+            if imported==(1,51) and caller in ((0x1bb0,segments[6]['address']>>4),(0x22af,segments[6]['address']>>4)):
+                callback=0x1be6 if caller[0]==0x1bb0 else 0x2bf0
+                if character_args(3)!=(word(0x3d28),callback,segments[6]['address']>>4):raise ValueError('Unexpected Character details procedure instance')
+                cpu.reg_write(UC_X86_REG_DX,segments[6]['address']>>4);ret(6,callback);return
+            if imported==(1,52) and caller in ((0x1bdc,segments[6]['address']>>4),(0x22d8,segments[6]['address']>>4)):
+                callback=0x1be6 if caller[0]==0x1bdc else 0x2bf0
+                if character_args(2)!=(callback,segments[6]['address']>>4):raise ValueError('Unexpected Character details procedure release')
+                ret(4,1);return
+            if imported==(3,87) and caller==(0x1bd5,segments[6]['address']>>4):
+                if character_args(6)!=(0x1be6,segments[6]['address']>>4,1,0x135,0,word(0x3d28)):raise ValueError('Unexpected original Character details resource135 caller')
+                character_dialog.update(context=cpu.context_save(),started=True)
+                cpu.reg_write(UC_X86_REG_CS,segments[1]['address']>>4);cpu.reg_write(UC_X86_REG_IP,0xf000);return
+            if imported==(3,87) and caller==(0x22d1,segments[6]['address']>>4):
+                if character_args(6)!=(0x2bf0,segments[6]['address']>>4,0x7007,0x140,0,word(0x3d28)):raise ValueError('Unexpected original Attributes resource140 caller')
+                character_dialog.update(attributesContext=cpu.context_save(),attributes=[])
+                cpu.reg_write(UC_X86_REG_CS,segments[1]['address']>>4);cpu.reg_write(UC_X86_REG_IP,0xf000);return
+            if character_dialog['callback'] and imported[0]==3:
+                ordinal=imported[1]
+                if ordinal==91:
+                    control,window=character_args(2)
+                    if window!=0x7007 or control not in (0x97,0xdd,0xe1,0x404):raise ValueError('Undeclared Character details child')
+                    ret(4,0x8000+control);return
+                if ordinal==37:
+                    offset,selector,window=character_args(3);control=window-0x8000
+                    if control not in (0x97,0xe1,0x404):raise ValueError('Undeclared Character details child text')
+                    character_dialog['texts'][control]=character_text(offset,selector);ret(6,1);return
+                if ordinal==36:
+                    count,offset,selector,window=character_args(4);control=window-0x8000
+                    if count!=80 or control not in (0x97,0xe1):raise ValueError('Undeclared Character details edit read')
+                    raw=character_dialog['texts'].get(control,'').encode('latin1')[:count-1]
+                    cpu.mem_write((selector<<4)+offset,raw+b'\0');ret(8,len(raw));return
+                if ordinal==92:
+                    offset,selector,control,window=character_args(4)
+                    if window!=0x7007:raise ValueError('Undeclared Character details text owner')
+                    if selector==0 and control==0xdd:character_dialog['icons'].append(dict(control=control,handle=offset))
+                    else:character_dialog['texts'][control]=character_text(offset,selector)
+                    ret(8,1);return
+                if ordinal==97:
+                    checked,control,window=character_args(3)
+                    if (control,window)!=(0xe0,0x7007):raise ValueError('Undeclared Character details checkbox')
+                    character_dialog['checks'][control]=checked;ret(6,1);return
+                if ordinal==101:
+                    low,high,param,message,control,window=character_args(6)
+                    if window==0x7008 and (control,message,param)==(0x439,0x401,0):
+                        character_dialog['attributes'].append(character_text(low,high))
+                        cpu.reg_write(UC_X86_REG_DX,0);ret(12,len(character_dialog['attributes'])-1);return
+                    if window!=0x7007:raise ValueError('Undeclared Character details message owner')
+                    if control in (*range(0x9e,0xa2),*range(0x65,0x69)):
+                        if message==0x400 and (low,high)==(0,0):character_dialog['bars'][control]=param
+                        elif message==0x401 and (low,high)==(100,0):character_dialog['ranges'][control]=param
+                        else:raise ValueError('Undeclared Character details statbar message')
+                        ret(12,0);return
+                    if (control,message,low,high,param)==(0xe0,0x400,0,0,0):ret(12,character_dialog['checks'][control]);return
+                    if control in (0xdd,0x475) and message==0x400 and (low,high)==(0,0):
+                        character_dialog['icons'].append(dict(control=control,handle=param));ret(12,0);return
+                    raise ValueError('Undeclared Character details control message')
+                if ordinal==174:
+                    resource,selector,instance=character_args(3)
+                    expected=0x143 if cpu.mem_read(0xd4d22,1)[0]<1 else 0x144
+                    if selector!=0 or instance!=word(0x3d28) or resource not in (expected,*range(253,257)):
+                        raise ValueError('Undeclared Character details original icon resource')
+                    character_dialog['iconRequests'].append(resource)
+                    ret(6,0x4000+resource);return  # Declared resource-HICON identity, never a gameplay substitute.
+                if ordinal==88:
+                    result,window=character_args(2)
+                    if (result,window)==(0,0x7008):
+                        character_dialog['attributesEnded']=True;ret(4,1);return
+                    if (result,window)!=(0,0x7007):raise ValueError('Undeclared Character details completion')
+                    character_dialog.update(ended=True,result=result);ret(4,1);return
         if name_dialog is not None and imported is not None:
             sp=cpu.reg_read(UC_X86_REG_SP);args=0xd0000+sp+4
             caller=struct.unpack('<2H',cpu.mem_read(0xd0000+sp,4))
@@ -2380,6 +2457,15 @@ def step(request):
             if type(row) is not int or not 0<=row<word(0x4cbc):raise ValueError('Name Object activeRow must exist in retained window list')
             cpu.mem_write(0xd4914,struct.pack('<H',row))
         env['call'](6,0x143a,[],instruction_budget=100_000_000)
+    elif operation == 'character-details-command':
+        inputs=request['input'];text=inputs.get('text')
+        if not {'text'}<=set(inputs) or set(inputs)-{'text','attributes'} or type(inputs.get('attributes',False))is not bool or text is not None and type(text)is not str:
+            raise ValueError('Character details requires explicit name text or null Cancel')
+        if text is not None:
+            text=text.split('\0',1)[0]
+            try:text.encode('latin1')
+            except UnicodeEncodeError as error:raise ValueError('Character name must be Latin1') from error
+        env['call'](1,0x019c,[0,0,0xbc,0x111,word(0x4cc0)],instruction_budget=100_000_000)
     elif operation == 'gameplay-options-command':
         inputs=request['input']
         if set(inputs)!={'checks'}:raise ValueError('Gameplay Options requires checks (seven booleans or null INIT-only)')
@@ -2848,6 +2934,36 @@ def step(request):
         cpu.context_restore(name_dialog['context']);ret(12,name_dialog['result'])
         cpu.emu_start((cpu.reg_read(UC_X86_REG_CS)<<4)+cpu.reg_read(UC_X86_REG_IP),segments[1]['address']+0xf000,count=100_000_000)
         if cpu.reg_read(UC_X86_REG_IP)!=0xf000:raise RuntimeError('Original Name Object caller continuation did not return')
+    if character_dialog is not None:
+        def character_callback(message,command=0,attributes=False):
+            # Nested140 must not overwrite the suspended135 callback's locals.
+            stack=0xf000 if attributes else 0xf800
+            cpu.mem_write(0xd0000+stack,struct.pack('<7H',0xf000,segments[1]['address']>>4,0,0,command,message,0x7008 if attributes else 0x7007))
+            cpu.reg_write(UC_X86_REG_SP,stack);cpu.reg_write(UC_X86_REG_BP,stack+0x400)
+            entry=0x2bf0 if attributes else 0x1be6
+            cpu.reg_write(UC_X86_REG_CS,segments[6]['address']>>4);cpu.reg_write(UC_X86_REG_IP,entry)
+            character_dialog['callback']=True
+            try:cpu.emu_start(segments[6]['address']+entry,segments[1]['address']+0xf000,count=10_000_000)
+            finally:character_dialog['callback']=False
+            if cpu.reg_read(UC_X86_REG_IP)!=0xf000:raise RuntimeError('Original Character details callback did not return')
+        character_callback(0x110)
+        character_dialog['initialTexts']=character_dialog['texts'].copy()
+        if request['input'].get('attributes',False):
+            if any(word(0x4918+index*2)!=0 for index in range(23,32)):
+                raise NotImplementedError('Attributes1030:2c35 table entry outside original CS allocation requires its storage semantics')
+            character_callback(0x111,0x411)
+            if character_dialog['attributesContext'] is None:raise RuntimeError('Attributes did not open original resource140')
+            character_callback(0x110,attributes=True);character_callback(0x111,1,attributes=True)
+            if not character_dialog['attributesEnded']:raise RuntimeError('Attributes did not end original dialog')
+            cpu.context_restore(character_dialog['attributesContext']);ret(12,0)
+            cpu.emu_start((cpu.reg_read(UC_X86_REG_CS)<<4)+cpu.reg_read(UC_X86_REG_IP),segments[1]['address']+0xf000,count=10_000_000)
+            if cpu.reg_read(UC_X86_REG_IP)!=0xf000:raise RuntimeError('Original Attributes parent callback did not return')
+        if text is not None:character_dialog['texts'][0x97]=text
+        character_callback(0x111,2 if text is None else 1)
+        if not character_dialog['ended']:raise RuntimeError('Character details decision did not end original dialog')
+        cpu.context_restore(character_dialog['context']);ret(12,character_dialog['result'])
+        cpu.emu_start((cpu.reg_read(UC_X86_REG_CS)<<4)+cpu.reg_read(UC_X86_REG_IP),segments[1]['address']+0xf000,count=100_000_000)
+        if cpu.reg_read(UC_X86_REG_IP)!=0xf000:raise RuntimeError('Original Character details caller continuation did not return')
     if options_dialog is not None:
         def options_callback(message,command=0):
             cpu.mem_write(0xdf800,struct.pack('<7H',0xf000,segments[1]['address']>>4,0,0,command,message,0x7005))
@@ -3082,7 +3198,7 @@ def step(request):
     if operation == 'item-use-command':result=whole_initial_result
     if operation in ('equipment-transfer', 'item-name', 'sort-pack', 'sort-pack-command'): result = 0
     if operation in ('container-open', 'container-take', 'item-drop', 'free-hand'): result = 0
-    if operation in ('merchant-close', 'bank-deposit', 'bank-visit', 'church-visit', 'merchant-sale', 'merchant-buy', 'inventory-transfer', 'item-name-command', 'gameplay-options-command', 'review-story-command', 'story-text-command'): result = 0
+    if operation in ('merchant-close', 'bank-deposit', 'bank-visit', 'church-visit', 'merchant-sale', 'merchant-buy', 'inventory-transfer', 'item-name-command', 'gameplay-options-command', 'character-details-command', 'review-story-command', 'story-text-command'): result = 0
     if operation=='currency-change' and request['input']['mode'] not in ('collect','transfer'):result=0
     if operation=='currency-wallet':result=cpu.reg_read(UC_X86_REG_AX)|(cpu.reg_read(UC_X86_REG_DX)<<16)
     if operation=='quantity-select':result=quantity_dialog.get('restoreResult',quantity_dialog['result'] or 0)
@@ -3232,6 +3348,16 @@ def step(request):
             nativeEntry='1028:143a',callback='1030:1236',resource=0x132,wholeCallerCompleted=True)
         result_data['oracleContract']=dict(name='original-name-object-command',nativeEntry='1028:143a ->1030:1236',
             wholeNativeCommand=True,scope='original selected-item gating, resource132 INIT/OK/Cancel, name lifetime and caller refresh; declared modal Win16 edit host')
+    if operation == 'character-details-command':
+        result_data['characterDetailsDialog']=dict(texts=character_dialog['initialTexts'],bars=character_dialog['bars'],
+            ranges=character_dialog['ranges'],defaultText=character_dialog['initialTexts'][0x97],accepted=text is not None,
+            customIcon=output_data[0x4d23],nameBuffer=output_data[0x40ae:0x40fe].hex(),attributes=character_dialog['attributes'])
+        result_data['characterDetailsIconRequests']=character_dialog['iconRequests']
+        result_data['characterDetailsIconControls']=character_dialog['icons']
+        result_data['oracleContract']=dict(name='original-character-details-dialog-caller',nativeEntry='1000:019c menuBC ->1030:1b90 ->1030:1be6',
+            wholeNativeCommand=True,wholeDialogCaller=True,
+            scope='original resource135 INIT/name-only OK/Cancel, optional original nested140 Attributes callbacks, caller cleanup and queued0ab7 tail; existing custom icon/path preserved; original0e16 changed-path file/icon loader, Help and USER activation/lifetime excluded',
+            iconIdentity='declared host LoadIcon resource identity0x4000+resource; DS4d24 is a two-byte process-local HICON, not gameplay')
     if operation == 'gameplay-options-command':
         result_data['gameplayOptionsDialog']=dict(initialRaw=[options_dialog['initial'][0x3e9+i] for i in range(7)],
             checks=[bool(options_dialog['initial'][0x3e9+i]) for i in range(7)],

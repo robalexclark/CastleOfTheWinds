@@ -165,6 +165,60 @@ def gameplay_options(base):
     return {'runOptionSaveReloaded': True, 'dialogSpendsTime': False}
 
 
+def character_details_restart():
+    from turn_driver import step
+    outcomes=[]
+    for difficulty,text in enumerate(('Traveller','Frédéric','', 'N'*100)):
+        process,base=start_server()
+        try:
+            created=request(base,'/api/games',{'attributes':[45,45,45,45],'female':bool(difficulty&1),'difficulty':difficulty,'startingSpell':0})
+            prefix='/api/games/'+created['id']
+            initial=request(base,'/__dev/games/'+created['id']+'/step-state')['state']
+            opened=request(base,prefix+'/character',{})
+            view=opened['characterDetails'];assert view and len(view['fields'])==11 and len(view['attributes'])==4
+            for image in (view['avatarResourceIndex'],view['difficultyResourceIndex']):
+                assert request(base,'/api/1/resource/'+str(image),binary_response=True).startswith(bytes((0,0,1,0)))
+            frozen=request(base,prefix)['state']
+            for endpoint,body,status in (('/move',{'action':40},409),('/save',None,409),('/options',{},409),
+                    ('/character/resolve',{},400),('/character/resolve',{'text':12},400),('/character/resolve',{'text':'\u20ac'},400)):
+                try:request(base,prefix+endpoint,body)
+                except RuntimeError as error:assert 'HTTP '+str(status)+':' in str(error),(endpoint,str(error))
+                else:raise AssertionError('Character dialog admitted invalid/pending '+endpoint)
+                assert request(base,prefix)['state']==frozen
+                assert request(base,'/__dev/games/'+created['id']+'/step-state')['state']==initial
+            nested=request(base,prefix+'/character/attributes',{})
+            assert nested['characterDetails']['descriptions'] is not None
+            try:request(base,prefix+'/character/resolve',{'text':'Premature'})
+            except RuntimeError as error:assert 'HTTP 409:' in str(error)
+            else:raise AssertionError('Parent character dialog bypassed Attributes')
+            request(base,prefix+'/character/attributes/close',{})
+            cancelled=request(base,prefix+'/character/resolve',{'text':None})
+            assert cancelled['characterDetails'] is None and cancelled['clock']==opened['clock']
+            assert request(base,'/__dev/games/'+created['id']+'/step-state')['state']==initial
+            request(base,prefix+'/character',{})
+            completed=request(base,prefix+'/character/resolve',{'text':text})
+            after=request(base,'/__dev/games/'+created['id']+'/step-state')['state']
+            native=step(dict(operation='character-details-command',state=initial,input=dict(text=text,attributes=True)))
+            assert native['oracleContract']['wholeNativeCommand']
+            # Existing differential boundary: handle table/heap/SS scratch are represented by logical records, not raw backing bytes.
+            left=bytes.fromhex(native['state']['data'])[:0x6000];right=bytes.fromhex(after['data'])[:0x6000]
+            differences={index for index,(a,b) in enumerate(zip(left,right)) if a!=b}
+            assert differences<=set(range(0x4d24,0x4d26)),differences
+            assert native['state']['records']==after['records'] and native['state']['nextHandle']==after['nextHandle']
+            assert native['randomDraws']==[] and completed['clock']==opened['clock']
+            stream=request(base,prefix+'/save',binary_response=True)
+            with tempfile.TemporaryDirectory(prefix='cotw-character-restart-') as directory:
+                path=Path(directory)/'character.sav';path.write_bytes(stream)
+                stop_server(process);process,base=start_server()
+                loaded=request(base,'/api/games/load',path.read_bytes(),'application/octet-stream')
+                restored=request(base,'/api/games/'+loaded['id']+'/character',{})['characterDetails']
+                assert restored['name']==text[:79] and restored['fields']==view['fields']
+            outcomes.append({'difficulty':difficulty,'nativeStateMatched':True,'modalInputAtomic':True,'nestedAttributes':True,
+                'freshProcessNamePreserved':True,'saveBytes':len(stream),'campaignComplete':False})
+        finally:stop_server(process)
+    return outcomes
+
+
 def name_object_restart():
     process, base = start_server()
     try:
@@ -1684,6 +1738,7 @@ def main():
         campaign_windows = campaign_story_windows(base, args.prepared_save.with_name("campaign-story-windows.sav").read_bytes())
         review = review_story(base, args.prepared_save.with_name("review-story.sav").read_bytes())
         options = gameplay_options(base)
+        character = character_details_restart()
         naming = name_object_restart()
         opening = opening_to_town(base)
         fixed_roundtrip = fixed_area_round_trip()
@@ -1726,6 +1781,7 @@ def main():
             'result': 'bounded-public-chapters-pass',
             'opening': opening,
             'nameObjectRestart': naming,
+            'characterDetailsRestart': character,
             'gameplayOptions': options,
             'reviewStory': review,
             'campaignStoryWindows': campaign_windows,

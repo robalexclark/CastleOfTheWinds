@@ -1107,6 +1107,86 @@ class TurnDriverTest(unittest.TestCase):
                 self.assertEqual(native['sortInvalidatedWindows'],managed['sortInvalidatedWindows'])
                 self.assertEqual(native['randomDraws'],[])
 
+    def test_character_details_name_stats_attributes_and_whole_menu_tail(self):
+        base=self.traces[0]['before']
+        executable=(ROOT.parent/'castwind/castle1/CASTLE1.EXE').read_bytes()
+        ne=struct.unpack_from('<I',executable,60)[0]
+        cursor=ne+struct.unpack_from('<H',executable,ne+36)[0]
+        shift=struct.unpack_from('<H',executable,cursor)[0];cursor+=2;icons={}
+        while True:
+            kind,count=struct.unpack_from('<HH',executable,cursor)
+            if not kind:break
+            cursor+=8
+            for _ in range(count):
+                sector,blocks,flags,name,handle,usage=struct.unpack_from('<6H',executable,cursor);cursor+=12
+                if kind!=0x800e or name&0x7fff not in (253,254,255,256,323,324):continue
+                directory=executable[sector<<shift:(sector+blocks)<<shift]
+                ids=[struct.unpack_from('<H',directory,6+entry*14+12)[0] for entry in range(struct.unpack_from('<H',directory,4)[0])
+                    if directory[6+entry*14:8+entry*14]==bytes((32,32)) and struct.unpack_from('<H',directory,6+entry*14+6)[0]==4]
+                self.assertEqual(len(ids),1);icons[name&0x7fff]=str(ids[0])
+        def source(difficulty=0,female=0,custom=0,queued=0):
+            state=dict(base,records=dict(base['records']));data=bytearray.fromhex(state['data'])
+            struct.pack_into('<H',data,0x4c60,difficulty);data[0x4d22]=female;data[0x4d23]=custom
+            struct.pack_into('<H',data,0x4d24,0x2468);struct.pack_into('<H',data,0x32c,queued)
+            data[0x40ae:0x40fe]=b'Old name\0'+b'Q'*71
+            data[0x418e:0x41de]=b'OLD.ICO\0'+b'R'*72
+            state['data']=data.hex();return state
+        def compare_dialog(state,text,attributes=False):
+            native,managed=self.compare(dict(operation='character-details-command',state=state,input=dict(text=text,attributes=attributes)),
+                allowed_data_differences=range(0x4d24,0x4d26) if text is not None and (bytes.fromhex(state['data'])[0x4d23]==0 or bytes.fromhex(state['data'])[0x418e]==0) else ())
+            before=bytes.fromhex(state['data']);after=bytes.fromhex(native['state']['data'])
+            dialog=native['characterDetailsDialog'];view=managed['characterDetailsDialog']['view']
+            self.assertEqual(dialog['defaultText'],view['Name'])
+            self.assertEqual(dialog['nameBuffer'],managed['characterDetailsDialog']['nameBuffer'])
+            self.assertEqual(dialog['customIcon'],managed['characterDetailsDialog']['customIcon'])
+            for field,control in zip(view['Fields'],(107,109,111,168,112,1022,113,114,115,116,1028)):
+                self.assertEqual(field['Value'],dialog['texts'][control],field['Label'])
+            for index,field in enumerate(view['Attributes']):
+                self.assertEqual(field['Current']&65535,dialog['bars'][0x9e+index])
+                self.assertEqual(field['Base']&65535,dialog['bars'][0x65+index])
+            self.assertEqual(dialog['attributes'],managed['characterDetailsDialog']['attributes'])
+            default=bytes.fromhex(state['data'])[0x4d23]==0
+            avatar=0x143 if before[0x4d22]<1 else 0x144
+            expected_icons=([avatar] if default else [])+[253+struct.unpack_from('<H',before,0x4c60)[0]]+([avatar] if (default or before[0x418e]==0) and text is not None else [])
+            self.assertEqual(native['characterDetailsIconRequests'],expected_icons)
+            self.assertEqual(view['AvatarResourceIndex'] is not None,default)
+            self.assertIsInstance(view['DifficultyResourceIndex'],int)
+            self.assertEqual(managed['characterDetailsDialog']['difficultyResource'],icons[253+struct.unpack_from('<H',before,0x4c60)[0]])
+            self.assertEqual(managed['characterDetailsDialog']['avatarResource'],icons[avatar] if default else None)
+            if text is not None and (before[0x4d23]==0 or before[0x418e]==0):
+                self.assertEqual(struct.unpack_from('<H',after,0x4d24)[0],0x4000+(0x143 if before[0x4d22]<1 else 0x144))
+            self.assertEqual(managed['evidenceReads'],[])
+            return native,managed
+        for difficulty in range(4):
+            for female in (0,1):
+                for text in (None,'New name','','Café','X'*100,'A\0B'):
+                    with self.subTest(difficulty=difficulty,female=female,text=text):compare_dialog(source(difficulty,female),text)
+        for custom in (0,1,2):
+            for text in (None,'Retained'):
+                for queued in (0,40):
+                    with self.subTest(custom=custom,text=text,queued=queued):compare_dialog(source(custom=custom,queued=queued),text)
+        for custom in (1,2):
+            for text in (None,'Default icon'):
+                empty_path=source(custom=custom);data=bytearray.fromhex(empty_path['data']);data[0x418e]=0;empty_path['data']=data.hex()
+                compare_dialog(empty_path,text)
+        extreme=source();data=bytearray.fromhex(extreme['data'])
+        data[0x4cec:0x4cf0]=bytes((0,127,128,255));data[0x4ce8:0x4cec]=bytes((255,128,127,0))
+        struct.pack_into('<HH',data,0x4cfc,65535,32768);struct.pack_into('<HH',data,0x4d00,65535,32768);struct.pack_into('<H',data,0x4d0e,65535)
+        struct.pack_into('<I',data,0x4d06,0x80000000);struct.pack_into('<HHH',data,0x4d14,65535,100,3)
+        extreme['data']=data.hex();compare_dialog(extreme,None)
+        # Original table rows and all qualifier/sign boundaries; no generated capture.
+        for value in (1,2,3,65535,65534,65533,32768):
+            for index in range(23):
+                state=source();data=bytearray.fromhex(state['data']);data[0x4918:0x4958]=bytes(64)
+                struct.pack_into('<H',data,0x4918+index*2,value);state['data']=data.hex()
+                with self.subTest(attribute=index,value=value):compare_dialog(state,None,True)
+        for index in range(23,32):
+            state=source();data=bytearray.fromhex(state['data']);data[0x4918:0x4958]=bytes(64)
+            struct.pack_into('<H',data,0x4918+index*2,1);state['data']=data.hex()
+            refused=self.managed_step(dict(operation='character-details-command',state=state,input=dict(text=None,attributes=True)))
+            self.assertIn('1030:2bf0',refused['unsupported']);self.assertEqual(refused['state']['data'],state['data'])
+            self.assertEqual(refused['state']['records'],state['records']);self.assertEqual(refused['randomDraws'],[])
+
     def test_original_name_object_dialog_selection_and_lifetime(self):
         # The actual 1028:143a command opens resource132 and calls 1030:1236.
         # These inputs vary retained state in memory; no output becomes a fixture.

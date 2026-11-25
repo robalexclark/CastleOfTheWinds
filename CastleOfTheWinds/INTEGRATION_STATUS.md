@@ -4,11 +4,13 @@ The faithful browser port remains incomplete. Episode I is first; Episode II
 implementation follows its completion. Ledger counts describe operations, not
 percentage completion of the game.
 
-Episode I: **161/209 general**, 36 captured-only, 12 stub; effect dispatch is
+Episode I: **161/210 general**, 37 captured-only, 12 stub; effect dispatch is
 **150/166 general**. Episode II has six initial entries, none general; this is
 not a complete inventory. The generated ledger summary is authoritative for counts.
 
 ## Product evidence and limits
+
+Character Details/name editing and nested Attributes now have scoped native/managed/public comparisons, including the original menu's queued Wait tail and fresh-process name persistence on all four difficulties. Original default/difficulty icons are delivered from the supplied files. Changed custom-icon file import/preview and unrepresented Attributes CS storage remain missing; live browser rendering is unverified. This is functional command coverage, not another campaign completion or a general-entry promotion. Canonical validation of this candidate is pending.
 
 One historical difficulty-0 original-character campaign reached the ending
 through public HTTP. The earned pre-ending save also completed the browser

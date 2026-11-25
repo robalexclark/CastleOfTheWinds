@@ -388,6 +388,35 @@ app.MapPost("/api/games/{id:guid}/items/get", (Guid id) =>
     try { return Results.Ok(session.Pickup()); }
     catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
 });
+app.MapPost("/api/games/{id:guid}/character", (Guid id) =>
+{
+    if (!sessions.TryGetValue(id, out var session)) return Results.NotFound();
+    try { return Results.Ok(session.OpenCharacterDetails()); }
+    catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
+});
+app.MapPost("/api/games/{id:guid}/character/attributes", (Guid id) =>
+{
+    if (!sessions.TryGetValue(id, out var session)) return Results.NotFound();
+    try { return Results.Ok(session.OpenCharacterAttributes()); }
+    catch (ArgumentException ex) { return Results.BadRequest(new { Message = ex.Message }); }
+    catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
+});
+app.MapPost("/api/games/{id:guid}/character/attributes/close", (Guid id) =>
+{
+    if (!sessions.TryGetValue(id, out var session)) return Results.NotFound();
+    try { return Results.Ok(session.CloseCharacterAttributes()); }
+    catch (ArgumentException ex) { return Results.BadRequest(new { Message = ex.Message }); }
+});
+app.MapPost("/api/games/{id:guid}/character/resolve", (Guid id, JsonElement request) =>
+{
+    if (!sessions.TryGetValue(id, out var session)) return Results.NotFound();
+    if (request.ValueKind != JsonValueKind.Object || !request.TryGetProperty("text", out var text) ||
+        text.ValueKind is not (JsonValueKind.String or JsonValueKind.Null))
+        return Results.BadRequest(new { Message = "Supply a character name or null to cancel." });
+    try { return Results.Ok(session.ResolveCharacterDetails(text.ValueKind == JsonValueKind.Null ? null : text.GetString())); }
+    catch (ArgumentException ex) { return Results.BadRequest(new { Message = ex.Message }); }
+    catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
+});
 app.MapPost("/api/games/{id:guid}/options", (Guid id) =>
 {
     if (!sessions.TryGetValue(id, out var session)) return Results.NotFound();

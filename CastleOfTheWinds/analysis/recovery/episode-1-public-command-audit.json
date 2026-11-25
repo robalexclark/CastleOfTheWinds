@@ -328,5 +328,16 @@
     ],
     "browser": "2026-11-24 playwright/browser_tabs Transport closed; not verified",
     "semanticAdmissionAudit": "incomplete; no exact global count or zero claim"
+  },
+  "characterDetailsUpdate": {
+    "candidateParent": "80f997fe",
+    "native": "1000:019c MENUbc ->1030:1b90/1be6, nested1030:2bf0",
+    "scope": "Stats/name/default-icon selection, original labels, nested known Attributes table, OK/Cancel/queuedWait caller; HTTP original-format save and fresh-process name persistence across all4difficulties. Not complete custom-icon file handling or whole-campaign evidence.",
+    "remaining": [
+      "1030:0e16 changed custom icon file import/preview and picker",
+      "1030:2bf0 nonzero rows outside shipped CS table allocation",
+      "arbitrary USER activation/lifetime and current input/stop continuations"
+    ],
+    "browser": "IAB has no backend; standalone Playwright transport closed and no automation driver is installed. DOM control tests only; live appearance not claimed."
   }
 }

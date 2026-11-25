@@ -2248,6 +2248,8 @@ internal sealed partial class LevelWorld
         while ((initialAction ?? Word(0x32c)) != 0 && !HasSpellChoice)
         {
             ushort action = initialAction ?? Word(0x32c);
+            if (action == 0x28 && Word(0x330) != 0)
+                throw new NotSupportedException("Native1038:04a4 nonmovement Wait repeat requires its owning1058:0ff6 stop continuation."); // recovery-guard: e1-calendar
             if (initialAction is null) ItemStore.Put(Data, 0x32c, 0);
             initialAction = null;
             if (action == 0x19) BeginExamine();
@@ -2272,6 +2274,10 @@ internal sealed partial class LevelWorld
             {
                 if (dispatchQueuedMovement is null) throw new NotSupportedException($"Merchant-return movement {action} requires an active opening session."); // recovery-guard: e1-calendar
                 dispatchQueuedMovement(action);
+            }
+            else if (action == 0x28)
+            {
+                WorldScheduler.Advance(this, items, 50, true, DispatchQueuedTime);
             }
             else if (action == 0x39)
             {

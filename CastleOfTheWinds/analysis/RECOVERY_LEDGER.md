@@ -4,7 +4,7 @@ Generated from analysis/recovery/episode-*-ledger.json. Do not edit counts by ha
 
 ## Episode 1
 
-general: 161, captured-only: 36, stub: 12, not-started: 0
+general: 161, captured-only: 37, stub: 12, not-started: 0
 
 | ID | Native entry | Routine | Status | Missing operations |
 | --- | --- | --- | --- | --- |
@@ -217,6 +217,7 @@ general: 161, captured-only: 36, stub: 12, not-started: 0
 | e1-name-object | 1030:1236 | Name Object caller and naming dialog | captured-only | 1060:51d4 ->1058:1f58 allocation-pressure/retry and zero-result continuation, unresolved/shared custom-name heap lifetime across clones, and independent held-out whole-window validation remain missing. |
 | e1-gameplay-options | 1030:2a40 | Options dialog13E checkbox initialization and commit | captured-only | 1048:020a successful description-window GetDC/DrawText0450 measurement during1000:1ab8 MoveWindow; changing009e with an open native description host refuses atomically. Native child-host repaint, application INI preference persistence and independent held-out whole-window validation remain partial. |
 | e1-story-review | 1030:2930 | Review Story13D and owned text-window lifecycle | captured-only | 1088:1c4a failed-resource repaint continuation after a count0 sequence reaches absent pages;1000:0ab7 queued-action continuation after a review-owned ending save loop;1000:1dbe WinHelp context10D; original Win16 sibling destruction order and resource/window failure-host outcomes remain unverified. Native/public composition is under implementation.; Independent held-out whole-window validation remains incomplete. Shared successful campaign/review modeless text transitions now preserve separate owner collections; Win16 sibling destruction ordering and failure-host paths remain separate. |
+| e1-character-details | 1030:1b90 | Character Details resource135 and name edit | captured-only | 1030:0e16 custom icon BMP/DIB file loading and changed-path dialog135 preview/chooser continuation are not integrated. Name-only editing preserves an existing custom flag/path/handle, or clears the default-icon path first byte and uses the existing sex-specific logical scene asset. Existing custom-icon bitmap content is not rendered in this dialog from a raw imported HICON; no default preview substitutes for it.; 1030:2bf0 nonzero attribute indices23..31 read beyond the shipped CS table allocation. Known shipped table rows and the nested Attributes modal are recovered; unrepresented CS storage refuses atomically.; 1038:04a4 nonmovement repeats and queued host-pointer commands13/14/1b remain guarded by their owning continuations. MENUbc OK/Cancel plus ordinary queuedWait40 are composed and native-compared; this is not all possible outer command/modal histories.; Actual USER allocation/activation and custom-icon preview/file picker/help lifecycle are outside the successful software dialog host; Help is excluded by the adopted public-command scope. Shared queued-input repeat/host limitations retain their existing operation guards.; 1030:1b90 modal owner message routing with existing modeless story windows remains outside the declared native host. The browser/server currently refuse story navigation until Character Details returns; this is not a claim about every Win16 sibling enablement history. |
 
 ### Item factory dispatch cases
 

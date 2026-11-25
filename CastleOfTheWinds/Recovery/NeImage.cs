@@ -10,6 +10,8 @@ public sealed record Export(string Name, int Ordinal);
 public sealed record Entry(int Ordinal, int Segment, int Offset, byte Flags);
 public sealed record MenuItem(ushort Flags, ushort? Command, string Text, List<MenuItem> Children);
 public sealed record Literal(int Offset, string Text);
+public sealed record DialogControl(ushort Id, string Text);
+public sealed record DialogTemplate(string Title, List<DialogControl> Controls);
 
 public sealed class NeImage
 {
@@ -218,6 +220,39 @@ public sealed class NeImage
             start = i + 1;
         }
         return result;
+    }
+
+    public DialogTemplate Dialog(Resource resource)
+    {
+        if (resource.Type != "dialog") throw new InvalidDataException("Not a dialog.");
+        byte[] data = Data(resource); int p = 0;
+        ReadOnlySpan<byte> Take(int count)
+        {
+            if (count < 0 || p > data.Length - count) throw new InvalidDataException("Truncated Win16 dialog.");
+            var value = data.AsSpan(p,count); p += count; return value;
+        }
+        string Text(bool controlClass = false)
+        {
+            byte first = Take(1)[0];
+            if (first == 0xff) return "#" + BinaryPrimitives.ReadUInt16LittleEndian(Take(2)).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            if (controlClass && first is >= 0x80 and <= 0x85) return "";
+            int start = p - 1;
+            while (first != 0) first = Take(1)[0];
+            return Encoding.Latin1.GetString(data,start,p-start-1);
+        }
+        uint style = BinaryPrimitives.ReadUInt32LittleEndian(Take(4));
+        byte count = Take(1)[0]; Take(8);
+        _ = Text(); _ = Text(); string title = Text();
+        if ((style & 0x40) != 0) { Take(2); _ = Text(); }
+        List<DialogControl> controls = [];
+        for (int index = 0; index < count; index++)
+        {
+            Take(8); ushort id = BinaryPrimitives.ReadUInt16LittleEndian(Take(2)); Take(4);
+            _ = Text(controlClass:true); string text = Text();
+            Take(Take(1)[0]);
+            controls.Add(new(id,text));
+        }
+        return new(title,controls);
     }
 
     public List<MenuItem> Menu(Resource resource)

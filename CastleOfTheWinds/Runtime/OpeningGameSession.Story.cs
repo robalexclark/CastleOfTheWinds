@@ -32,6 +32,8 @@ public sealed partial class OpeningGameSession
     }
     void RequireStoryTextInput()
     {
+        if (characterDetailsOpen)
+            throw new NotSupportedException("Native1030:1b90 active character-dialog message routing must finish before story-window input."); // recovery-guard: e1-character-details
         if (modalStory is not null || partOneEndingPhase is not null || levels.HasSpellChoice || casting is { Phase: "item-selection" })
             throw new NotSupportedException("Resolve the modal prompt before using a story text window."); // recovery-guard: e1-hrungnir-amulet-use
     }

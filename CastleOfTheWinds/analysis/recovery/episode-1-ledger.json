@@ -9269,8 +9269,8 @@
       ],
       "sourceBindings": {
         "Game/FountainDrinkRules.cs": "4d6ec8cc3eab61c72862796f51e9ca92fc1e548560d024e18e40db576d573ce9",
-        "Runtime/LevelWorld.cs": "22580ca63c95a7a072d9db0e3334da279eb42d22fa5800f8343fc6acbfd5f9b2",
-        "Runtime/OpeningGameSession.cs": "63760b55e41239e970ebb7eb7b41cc4e08e2ebe7baa692c276b03a0e8fb07ef7"
+        "Runtime/LevelWorld.cs": "e517b03a51bf50dc11f78d71f1aeb9afed0297bde376992acb7a0de2620d8e96",
+        "Runtime/OpeningGameSession.cs": "5a7cb0f1f9fd480361d1062f6b871f2bc104a10ff500ba8fdaaeda31a4d715f8"
       },
       "tableCases": [
         {
@@ -10168,6 +10168,61 @@
       ],
       "notes": [
         "2026-11-25 successful native presenter host ABI correction: original1088:1c29/1d0f CreateWindow takes30 argument bytes, not34. Wrong host cleanup corrupted savedSI/DI and suppressed caller page2/page15 writes; the same actual-window inputs now compare without expanding exclusions. Existing Review lifecycle comparisons remain green under the corrected host. Actual USER activation/lifetime remains outside the declared host."
+      ]
+    },
+    {
+      "id": "e1-character-details",
+      "nativeSegment": "1030",
+      "nativeAddress": "1b90",
+      "routine": "Character Details resource135 and name edit",
+      "entryPoints": [
+        "1030:1b90 ->1030:1be6 resource135"
+      ],
+      "callers": [
+        "1000:019c MENUbc",
+        "OpeningGameSession.OpenCharacterDetails"
+      ],
+      "status": "captured-only",
+      "dependencies": [
+        "e1-effect-103",
+        "e1-bank-deposit",
+        "e1-calendar"
+      ],
+      "evidenceReferences": [
+        "evidence/ghidra/episode-1-application-window-init/1030_1b90-FUN_1030_1b90.asm",
+        "analysis/turn_driver.py",
+        "analysis/recovery/episode-1-character-details-tier-c.md",
+        "Recovery/NeImage.cs",
+        "Runtime/OpeningGameSession.Character.cs",
+        "analysis/check_public_chapters.py",
+        "analysis/check_play_controls.cjs"
+      ],
+      "owningTests": [
+        "CharacterDetailsSelfTest",
+        "analysis/check_public_chapters.py"
+      ],
+      "missingOperations": [
+        "1030:0e16 custom icon BMP/DIB file loading and changed-path dialog135 preview/chooser continuation are not integrated. Name-only editing preserves an existing custom flag/path/handle, or clears the default-icon path first byte and uses the existing sex-specific logical scene asset. Existing custom-icon bitmap content is not rendered in this dialog from a raw imported HICON; no default preview substitutes for it.",
+        "1030:2bf0 nonzero attribute indices23..31 read beyond the shipped CS table allocation. Known shipped table rows and the nested Attributes modal are recovered; unrepresented CS storage refuses atomically.",
+        "1038:04a4 nonmovement repeats and queued host-pointer commands13/14/1b remain guarded by their owning continuations. MENUbc OK/Cancel plus ordinary queuedWait40 are composed and native-compared; this is not all possible outer command/modal histories.",
+        "Actual USER allocation/activation and custom-icon preview/file picker/help lifecycle are outside the successful software dialog host; Help is excluded by the adopted public-command scope. Shared queued-input repeat/host limitations retain their existing operation guards.",
+        "1030:1b90 modal owner message routing with existing modeless story windows remains outside the declared native host. The browser/server currently refuse story navigation until Character Details returns; this is not a claim about every Win16 sibling enablement history."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": "80f997fe",
+      "knownDivergences": [
+        "Default native HICON4d24..4d25 is a process-local identity: exact range-specific justification is in episode-1-character-details-tier-c.md. Logical original asset selection is checked independently; custom unchanged handles, both name/path buffers and all gameplay fields remain strict."
+      ],
+      "routineDependencies": [
+        "1058:12a4 experience threshold",
+        "1058:16b6/16e4 inventory and bank totals",
+        "Original dialog135/140 labels",
+        "1030:2cfd attribute description table"
+      ],
+      "notes": [
+        "Original135 INIT stat formatting uses signed mana/armor/level/XP, unsigned health/weight/bulk/wealth and truncated16-bit speed multiplication. Both OK and Cancel run the original menu caller queued0ab7 tail. Native development matrix covers declared fields and known Attributes rows; no whole-dialog generality or campaign promotion.",
+        "The default icon path first byte is cleared on OK; a custom flag with an empty filename is also cleared before selecting the default asset. Name writes at most79 Latin1 bytes plus NUL and retains the unused tail. Unchanged nonempty custom path/flag/handle remain unchanged.",
+        "Queued Wait40 now shares the native raw50 stop-on-activity scheduler call. The known nonmovement repeat/stop continuation remains guarded by e1-calendar, including callers outside the Character dialog; normal queued40 is native-compared after both OK and Cancel."
       ]
     }
   ]
