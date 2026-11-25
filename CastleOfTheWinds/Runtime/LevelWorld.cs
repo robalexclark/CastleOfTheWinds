@@ -2271,13 +2271,13 @@ internal sealed partial class LevelWorld
         void RequireRepeatControl()
         {
             if (honorRepeatControl && Word(0x330) != 0)
-                throw new NotSupportedException("Native1038:04a4 item-command repeat continuation requires1058:0ff6."); // recovery-guard: e1-hrungnir-amulet-use
+                throw new NotSupportedException("Native1038:04a4 inherited repeat requires its caller-loop continuation around1058:0ff6."); // recovery-guard: e1-hrungnir-amulet-use
         }
         while ((initialAction ?? Word(0x32c)) != 0 && !HasSpellChoice)
         {
             ushort action = initialAction ?? Word(0x32c);
             if (action == 0x28 && Word(0x330) != 0)
-                throw new NotSupportedException("Native1038:04a4 nonmovement Wait repeat requires its owning1058:0ff6 stop continuation."); // recovery-guard: e1-calendar
+                throw new NotSupportedException("Native1038:04a4 nonmovement Wait repeat requires its potentially unbounded caller continuation around1058:0ff6."); // recovery-guard: e1-calendar
             if (initialAction is null) ItemStore.Put(Data, 0x32c, 0);
             initialAction = null;
             if (action == 0x19) BeginExamine();
@@ -2285,6 +2285,15 @@ internal sealed partial class LevelWorld
             {
                 if (ReadCursorTile() is { } point) _ = Examine(point);
                 else CursorBeeps++;
+            }
+            else if (action is 0x0c or 0x17)
+            {
+                AppendMessage(action == 0x0c ? (ushort)0x136 : (ushort)0x137);
+                SetExamineClientInput(CursorProjectionRules.ToClient(new(Data[0x4d1d], Data[0x4d1c]),
+                    Word(0x3d84), Word(0x4be8), Word(0x495e), Word(0x4d68)));
+                ItemStore.Put(Data, 0x4eac, Word(0x3d74));
+                ItemStore.Put(Data, 0x32a, action == 0x0c ? (ushort)11 : (ushort)22);
+                ItemStore.Put(Data, 0x98, 6);
             }
             else if (action is >= 0x0d and <= 0x14 or 0x1b)
             {
@@ -2336,16 +2345,24 @@ internal sealed partial class LevelWorld
     void ApplyDoorAction(ushort action, MapPosition target)
     {
         var origin = new MapPosition(Data[0x4d1d], Data[0x4d1c]);
-        int cell = 0xce2 + (target.Y * 64 + target.X) * 3;
-        byte objectIndex = Data[cell + 2];
-        byte[]? mapObject = objectIndex == 0 ? null : World.MapObjects.TryGetValue(objectIndex, out var found)
-            ? found : throw new InvalidDataException("Door target has an unresolved map object.");
-        var change = PlayerDoorRules.Apply(action, origin, target, Data[cell], categoriesForDoor(Data[cell]),
-            mapObject is null ? (ushort)0 : ItemStore.Word(mapObject, 0),
-            mapObject is null ? (ushort)0 : ItemStore.Word(mapObject, 2));
-        Data[cell] = change.Terrain;
+        ItemStore.Put(Data, 0x98, 0);
+        PlayerDoorResult change;
+        if (action == 22 && target == origin) change = new(0, 0x1d3, 0);
+        else if (MovementRules.GetDistance(origin, target) >= 2) change = new(0, 0x1d1, 0);
+        else
+        {
+            int cell = 0xce2 + (target.Y * 64 + target.X) * 3;
+            byte objectIndex = Data[cell + 2];
+            byte[]? mapObject = objectIndex == 0 ? null : World.MapObjects.TryGetValue(objectIndex, out var found)
+                ? found : throw new InvalidDataException("Door target has an unresolved map object.");
+            change = PlayerDoorRules.Apply(action, origin, target, Data[cell], categoriesForDoor(Data[cell]),
+                mapObject is null ? (ushort)0 : ItemStore.Word(mapObject, 0),
+                mapObject is null ? (ushort)0 : ItemStore.Word(mapObject, 2));
+            if (Data[cell] != change.Terrain) { Data[cell] = change.Terrain; invalidateTile?.Invoke(target); }
+        }
         if (change.Message is ushort message) combatMessages.Add(OriginalTextRecovery.Read(image, message));
         combatMessages.Add(OriginalTextRecovery.Read(image, 0x154));
+        ItemStore.Put(Data, 0x4eac, Word(0x3d72));
         ItemStore.Put(Data, 0x32a, 0);
         if (change.Elapsed == 0) return;
         ushort doorElapsed = ActionCostRules.ScaleRatio(change.Elapsed, Word(0x4d16), Word(0x4d14));

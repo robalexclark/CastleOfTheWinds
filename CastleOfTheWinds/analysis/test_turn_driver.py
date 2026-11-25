@@ -912,6 +912,90 @@ class TurnDriverTest(unittest.TestCase):
                         self.assertEqual(result['state']['records'],source['records']);self.assertEqual(result['state']['nextHandle'],source['nextHandle'])
                         self.assertEqual(result['randomDraws'],[]);self.assertEqual(result['messages'],[])
 
+    def test_door_target_begin_warps_without_reading_invalid_pointer(self):
+        source=self.troll_traces[0]['before'];origin=[-240,140]
+        for action,mode,prompt in ((12,11,'Command Pending: Open...'),(23,22,'Command Pending: Close...')):
+            for capture in (0,6):
+                for shown in (0,1):
+                    for point in ([-1,16],[-32768,32767]):
+                        for queued in (0,40):
+                            with self.subTest(action=action,capture=capture,shown=shown,point=point,queued=queued):
+                                state=json.loads(json.dumps(source));data=bytearray.fromhex(state['data'])
+                                for offset,value in ((0x4eae,0x1234),(0x32a,0),(0x32c,queued),(0x330,0),(0x412c,2048),(0x412e,2048),(0x3d84,0),(0x4be8,0),(0x495e,63),(0x4d68,63),(0x98,capture),(0x4136,shown),(0x3d72,0x1111),(0x3d74,0x2222),(0x4eac,0x3333)):
+                                    struct.pack_into('<H',data,offset,value)
+                                screen=[(point[index]+origin[index]+32768)%65536-32768 for index in range(2)];state['data']=data.hex()
+                                native,managed=self.compare(dict(operation='cursor-command',state=state,input=dict(action=action,screenPoint=screen,clientOrigin=origin)))
+                                expected=[data[0x4d1d]*32+16+origin[0],data[0x4d1c]*32+16+origin[1]]
+                                self.assertEqual(native['nativeProjectionEntries'],0);self.assertEqual(native['nativeCursorPlacementEntries'],1)
+                                self.assertEqual(native['cursorHostCalls'],[dict(api='ClientToScreen',window=0x1234,point=expected),dict(api='SetCursorPos',point=expected)])
+                                lifecycle=([dict(api='ShowCursor',value=1)] if shown==0 else [])+[dict(api='SetCursor',value=0x2222),dict(api='SetCapture',value=0x1234)]
+                                self.assertEqual(native['cursorLifecycleCalls'],lifecycle)
+                                for result in (native,managed):
+                                    after=bytes.fromhex(result['state']['data'])
+                                    self.assertEqual(result['cursorScreenPoint'],expected);self.assertEqual(result['cursorBeeps'],[])
+                                    self.assertEqual(struct.unpack_from('<H',after,0x32a)[0],mode)
+                                    self.assertEqual(struct.unpack_from('<H',after,0x98)[0],6)
+                                    self.assertEqual(struct.unpack_from('<H',after,0x4eac)[0],0x2222)
+                                    self.assertEqual(result['messages'][0],prompt)
+                                    delta=(struct.unpack_from('<I',after,0x3cfa)[0]-struct.unpack_from('<I',data,0x3cfa)[0])&0xffffffff
+                                    self.assertEqual(delta,50 if queued else 0)
+
+    def test_door_target_confirm_restores_cursor_before_time_and_refuses_far_without_map_read(self):
+        source=self.troll_traces[0]['before'];original=bytes.fromhex(source['data']);origin=[-240,140]
+        x,y=original[0x4d1d]+1,original[0x4d1c];cell=0xce2+(y*64+x)*3
+        for action,terrain,expected in ((11,16,17),(22,17,16)):
+            for capture in (0,6):
+                for shown in (0,1):
+                    for target in ('near','self','far','wrapped-far','invalid-client'):
+                        with self.subTest(action=action,capture=capture,shown=shown,target=target):
+                            state=json.loads(json.dumps(source));data=bytearray(original);data[cell],data[cell+2]=terrain,0
+                            left=65530 if target=='wrapped-far' else 0
+                            for offset,value in ((0x4eae,0x1234),(0x32a,action),(0x32c,0),(0x330,0),(0x412c,2048),(0x412e,2048),(0x3d84,left),(0x4be8,0),(0x495e,63),(0x4d68,63),(0x98,capture),(0x4136,shown),(0x3d72,0x1111),(0x3d74,0x2222),(0x4eac,0x3333)):
+                                struct.pack_into('<H',data,offset,value)
+                            point=([x*32+16,y*32+16] if target=='near' else [data[0x4d1d]*32+16,y*32+16] if target=='self' else
+                                [(x+2)*32+16,y*32+16] if target=='far' else [16,y*32+16] if target=='wrapped-far' else [-1,16])
+                            screen=[point[index]+origin[index] for index in range(2)];state['data']=data.hex()
+                            native,managed=self.compare(dict(operation='cursor-command',state=state,input=dict(action=action,screenPoint=screen,clientOrigin=origin)))
+                            lifecycle=[] if target=='invalid-client' else [dict(api='ReleaseCapture'),dict(api='SetCursor',value=0x1111)]+([dict(api='ShowCursor',value=0)] if shown==0 else [])
+                            self.assertEqual(native['cursorLifecycleCalls'],lifecycle)
+                            self.assertEqual(native['nativeProjectionEntries'],1);self.assertEqual(native['nativeCursorPlacementEntries'],0)
+                            for result in (native,managed):
+                                after=bytes.fromhex(result['state']['data'])
+                                self.assertEqual(result['cursorScreenPoint'],screen);self.assertEqual(result['cursorBeeps'],[0] if target=='invalid-client' else [])
+                                self.assertEqual(struct.unpack_from('<H',after,0x98)[0],capture if target=='invalid-client' else 0)
+                                self.assertEqual(struct.unpack_from('<H',after,0x32a)[0],action if target=='invalid-client' else 0)
+                                self.assertEqual(struct.unpack_from('<H',after,0x4eac)[0],0x3333 if target=='invalid-client' else 0x1111)
+                                self.assertEqual(after[cell],expected if target=='near' else terrain)
+                                if target!='near':
+                                    self.assertEqual(struct.unpack_from('<I',after,0x3cfa)[0],struct.unpack_from('<I',data,0x3cfa)[0])
+                                    self.assertEqual(result['randomDraws'],[])
+
+    def test_door_target_cancel_preserves_pointer_and_drains_queued_tail(self):
+        source=self.troll_traces[0]['before'];origin=[-240,140];screen=[-241,156]
+        for mode in (11,22):
+            for capture in (0,6):
+                for shown in (0,1):
+                    for queued in (0,40):
+                        with self.subTest(mode=mode,capture=capture,shown=shown,queued=queued):
+                            state=json.loads(json.dumps(source));data=bytearray.fromhex(state['data'])
+                            for offset,value in ((0x4eae,0x1234),(0x32a,mode),(0x32c,queued),(0x330,0),(0x98,capture),(0x4136,shown),(0x3d72,0x1111),(0x3d74,0x2222),(0x4eac,0x3333),(0x830,7)):
+                                struct.pack_into('<H',data,offset,value)
+                            state['data']=data.hex()
+                            native,managed=self.compare(dict(operation='cursor-command',state=state,input=dict(action=21,screenPoint=screen,clientOrigin=origin)))
+                            self.assertEqual(native['cursorHostCalls'],[])
+                            self.assertEqual(native['cursorLifecycleCalls'],[dict(api='SetCursor',value=0x1111)]+([dict(api='ReleaseCapture')] if capture else []))
+                            self.assertEqual(native['nativeProjectionEntries'],0);self.assertEqual(native['nativeCursorPlacementEntries'],0)
+                            for result in (native,managed):
+                                after=bytes.fromhex(result['state']['data'])
+                                self.assertEqual(result['cursorScreenPoint'],screen);self.assertEqual(result['cursorBeeps'],[])
+                                self.assertEqual(struct.unpack_from('<H',after,0x98)[0],0)
+                                self.assertEqual(struct.unpack_from('<H',after,0x32a)[0],0)
+                                self.assertEqual(struct.unpack_from('<H',after,0x830)[0],65535)
+                                self.assertEqual(struct.unpack_from('<H',after,0x4eac)[0],0x1111)
+                                self.assertEqual(result['messages'][0],'Command Aborted.')
+                                delta=(struct.unpack_from('<I',after,0x3cfa)[0]-struct.unpack_from('<I',data,0x3cfa)[0])&0xffffffff
+                                self.assertEqual(delta,50 if queued else 0)
+
     def test_reserved_examine_actual_host_caller_states_match_native(self):
         reservation=json.loads((ROOT/'analysis/recovery/episode-1-cursor-projection-protocol.json').read_text())['integrationReservation']
         for case in reservation['cases']:

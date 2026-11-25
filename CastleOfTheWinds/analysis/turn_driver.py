@@ -457,6 +457,7 @@ def step(request):
     disarm_default = None if disarm_cursor is None else list(disarm_cursor)
     examine_beeps = []
     cursor_host_calls = []
+    cursor_lifecycle_calls = []
     cursor_projection_entries = 0
     cursor_placement_entries = 0
     cursor_screen_point = list(request['input']['screenPoint']) if request.get('operation')=='cursor-command' else None
@@ -935,6 +936,12 @@ def step(request):
                 y,x=struct.unpack('<2h',cpu.mem_read(args,4));cursor_screen_point[:]=[x,y]
                 cursor_host_calls.append(dict(api='SetCursorPos',point=cursor_screen_point.copy()))
                 ret(4,1);return
+            if ordinal in (18,69,71):
+                value=struct.unpack('<H',cpu.mem_read(args,2))[0]
+                cursor_lifecycle_calls.append(dict(api={18:'SetCapture',69:'SetCursor',71:'ShowCursor'}[ordinal],value=value))
+                ret(2,0 if ordinal in (18,69) else 1);return  # Callers ignore successful host return identities/counts.
+            if ordinal==19:
+                cursor_lifecycle_calls.append(dict(api='ReleaseCapture'));ret(0,1);return
             if ordinal==104:
                 examine_beeps.append(struct.unpack('<H',cpu.mem_read(args,2))[0]);ret(2,1);return
         if main_paint_context is not None:
@@ -2406,14 +2413,14 @@ def step(request):
     whole_initial_result = None
     if operation=='cursor-command':
         inputs=request['input']
-        if set(inputs)!={'action','screenPoint','clientOrigin'} or type(inputs['action'])is not int or inputs['action'] not in (*range(0x0d,0x15),0x1b):
-            raise ValueError('Cursor command requires action0d..14/1b, screenPoint and clientOrigin')
+        if set(inputs)!={'action','screenPoint','clientOrigin'} or type(inputs['action'])is not int or inputs['action'] not in (*range(0x0b,0x18),0x1b):
+            raise ValueError('Cursor command requires action0b..17/1b, screenPoint and clientOrigin')
         for name in ('screenPoint','clientOrigin'):
             point=inputs[name]
             if not isinstance(point,list) or len(point)!=2 or any(type(value)is not int or not -32768<=value<=32767 for value in point):
                 raise ValueError('Cursor command host points must be signed16 pairs')
         if word(0x4eae)!=0x1234:raise ValueError('Cursor command requires declared main HWND1234')
-        if word(0x330)!=0:raise NotImplementedError('Native1038:04a4 cursor repeat requires its owning1058:0ff6 input/stop continuation')
+        if word(0x330)!=0:raise NotImplementedError('Native1038:04a4 inherited repeat requires its potentially unbounded caller continuation;1058:0ff6 is the nearby-object scan')
         env['call'](8,0x04a4,[inputs['action']],instruction_budget=100_000_000)
     elif operation=='cursor-to-map':
         inputs=request['input']
@@ -3466,10 +3473,10 @@ def step(request):
     if operation=='player-examine-host':
         result_data.update(examineTarget=None,examineBeeps=examine_beeps,cursorHostCalls=cursor_host_calls,nativeProjectionEntries=cursor_projection_entries,oracleContract='original-1038:04a4-examine-with-0066-Win16-host',cursorContract=dict(boundary='original0066-declared-Win16-host',wholeHostInput=True,windowMessageLoop=False,original0066Executed=cursor_projection_entries>0))
     if operation=='cursor-command':
-        result_data.update(cursorHostCalls=cursor_host_calls,cursorScreenPoint=cursor_screen_point,cursorBeeps=examine_beeps,
+        result_data.update(cursorHostCalls=cursor_host_calls,cursorLifecycleCalls=cursor_lifecycle_calls,cursorScreenPoint=cursor_screen_point,cursorBeeps=examine_beeps,
             nativeProjectionEntries=cursor_projection_entries,nativeCursorPlacementEntries=cursor_placement_entries,
-            oracleContract=dict(nativeEntry='1038:04a4 ->1040:0eb2 ->1058:0066/01c2',wholeNativeCommand=True,
-                scope='original queued caller, mutable declared successful USER pointer and translations; natural door autoqueue; no OS message-loop, desktop clipping, host failure or nonzero0330 repeat claim'))
+            oracleContract=dict(nativeEntry='1038:04a4 ->1040:082c/0972/0eb2/088e/09d4 ->1058:0066/01c2',wholeNativeCommand=True,
+                scope='original queued caller, door begin/confirm/cancel and mutable declared successful USER pointer/translations/cursor/capture; natural door autoqueue; no OS message-loop, desktop clipping, host failure or nonzero0330 repeat claim'))
     if operation=='cursor-to-map':
         result_data.update(cursorProjection=cursor_projection,cursorHostCalls=cursor_host_calls,nativeProjectionEntries=cursor_projection_entries,oracleContract='original-1058:0066-with-declared-Win16-host')
     if operation in ('player-disarm','player-examine'):

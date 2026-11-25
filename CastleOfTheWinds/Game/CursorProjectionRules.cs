@@ -23,9 +23,15 @@ public static class CursorProjectionRules
             0x13 => (point.X - 1, point.Y), 0x14 => (point.X - 1, point.Y - 1),
             _ => (player.X, player.Y)
         };
-        ushort tileX = Math.Min(Math.Max(unchecked((ushort)x), left), unchecked((ushort)(left + columns)));
-        ushort tileY = Math.Min(Math.Max(unchecked((ushort)y), top), unchecked((ushort)(top + rows)));
-        return new(unchecked((short)((tileX - left) * 32 + 16)), unchecked((short)((tileY - top) * 32 + 16)));
+        return ToClient(new(unchecked((short)x), unchecked((short)y)), left, top, columns, rows);
+    }
+
+    // Native1058:01c2 places the pointer independently of its current position.
+    public static MapPosition ToClient(MapPosition target, ushort left, ushort top, ushort columns, ushort rows)
+    {
+        ushort x = Math.Min(Math.Max(unchecked((ushort)target.X), left), unchecked((ushort)(left + columns)));
+        ushort y = Math.Min(Math.Max(unchecked((ushort)target.Y), top), unchecked((ushort)(top + rows)));
+        return new(unchecked((short)((x - left) * 32 + 16)), unchecked((short)((y - top) * 32 + 16)));
     }
 
 }

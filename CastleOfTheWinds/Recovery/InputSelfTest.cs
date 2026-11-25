@@ -97,6 +97,23 @@ public static class InputSelfTest
         Require(session.Snapshot().Examine is null, "Explicit queued confirmation did not finish Examine.");
         Require(session.BeginExamine().Cursor is { ClientX: null, ClientY: null }, "New target host reused an earlier pointer sample.");
         _ = session.CancelExamine();
+        uint clock = session.Snapshot().Clock;
+        var door = session.MovePlayerInput(12);
+        Require(door.Door?.Action == 11 && door.Spells.All(spell => !spell.CanCast) && door.Cursor?.ClientX == x && door.Cursor?.ClientY == y &&
+            ItemStore.Word(session.Data, 0x98) == 6 && ItemStore.Word(session.Data, 0x4eac) == ItemStore.Word(session.Data, 0x3d74),
+            "Open Door did not create its native capture and centered pointer.");
+        byte[] pendingDoor = session.Data.ToArray(); bool movementRefused = false, saveRefused = false;
+        try { session.MovePlayerInput(1); } catch (NotSupportedException) { movementRefused = true; }
+        try { session.EncodeApplicationSave(); } catch (NotSupportedException) { saveRefused = true; }
+        Require(movementRefused && saveRefused && pendingDoor.AsSpan().SequenceEqual(session.Data), "Door target ownership leaked another command/save.");
+        var cancelled = session.MoveTargetCursor(21, -1, -1);
+        Require(cancelled.Door is null && cancelled.Clock == clock && ItemStore.Word(session.Data, 0x98) == 0 &&
+            ItemStore.Word(session.Data, 0x4eac) == ItemStore.Word(session.Data, 0x3d72), "Door cancellation did not restore its native cursor/capture.");
+        _ = session.MovePlayerInput(23);
+        var closedSelf = session.MoveTargetCursor(22, x, y);
+        Require(closedSelf.Door is null && closedSelf.Clock == clock && ItemStore.Word(session.Data, 0x98) == 0 &&
+            ItemStore.Word(session.Data, 0x4eac) == ItemStore.Word(session.Data, 0x3d72) &&
+            closedSelf.Message.Contains(OriginalTextRecovery.Read(image, 0x1d3), StringComparison.Ordinal), "Close-self refusal did not complete the door command.");
     }
     sealed class CursorClock : TimeProvider
     {

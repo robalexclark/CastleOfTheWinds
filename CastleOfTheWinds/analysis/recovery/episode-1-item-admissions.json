@@ -252,6 +252,21 @@
         "assembliesUnchanged": true,
         "cleanAtBothEndpoints": true
       }
+    },
+    {
+      "id": "door-target-browser-startup",
+      "path": "wwwroot/play.js",
+      "ledgerId": "e1-sort-pack",
+      "nativeEntry": "1038:04a4 ->1040:082c/0972 ->1040:088e/09d4",
+      "finding": "Open/Close browser selection formerly bypassed native target mode, capture, pointer placement and direction autoqueue. It now starts through existing /move commands12/23 and uses the recovered pointer,confirmation andcancel path. Completion releases capture, restores normal cursor before time and refuses far/self without reading target map storage. Native88 development vectors and previous131 cursor vectors match strict state/heap/messages/orderedRNG; controls and legacyToggle handoff are covered separately by DOM tests. No new masks,fixtures or runtime evidence lookup.",
+      "status": "focused-native-comparison-passed-canonical-pending",
+      "reviewedAtCommit": "756362c2",
+      "regressionMethods": [
+        "test_door_target_begin_warps_without_reading_invalid_pointer",
+        "test_door_target_confirm_restores_cursor_before_time_and_refuses_far_without_map_read",
+        "test_door_target_cancel_preserves_pointer_and_drains_queued_tail"
+      ],
+      "limitations": "Declared successful virtual USER services, not OS failure/clipping/reentrancy. Pending-capture application-save command ownership is unestablished and refuses atomically. Toggle24 remains its older separate adapter; semantic review remains incomplete."
     }
   ],
   "openSemanticFindings": [
