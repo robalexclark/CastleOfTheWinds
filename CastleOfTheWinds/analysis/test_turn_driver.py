@@ -11415,12 +11415,26 @@ class TurnDriverTest(unittest.TestCase):
 
         data=bytearray.fromhex(guard_state['data'])
         missing=next(index for index in range(1,256) if struct.unpack_from('<H',data,0x4960+index*2)[0]==0)
-        data[0xce4+(-64+20)*3]=missing;guard_state['data']=data.hex()
-        refused=self.managed_step(dict(operation='spell-cold-ball',state=guard_state,input=dict(target=[20,0])))
-        self.assertIn('Native10a8:0808 splash DS:4960',refused['unsupported'])
-        # Driver asserts exact state/RNG equality at TargetSpell; CastSpell entry is a prior committed input.
-        for field in ('records','nextHandle'):self.assertEqual(refused['state'][field],guard_state[field])
-        self.assertEqual(refused['randomDraws'],[])
+        for spell,operation in ((13,'spell-cold-ball'),(28,'spell-fireball'),(29,'spell-ball-lightning')):
+            for pointer in (0,0x500,0xfffe):
+                with self.subTest(spell=spell,emptyAliasPointer=pointer):
+                    state=json.loads(json.dumps(guard_state));data=bytearray.fromhex(state['data'])
+                    data[0xce4+(-64+20)*3]=missing;data[0x63e+spell*12]=3
+                    struct.pack_into('<H',data,0,pointer);struct.pack_into('<H',data,pointer,0)
+                    state['data']=data.hex()
+                    native,_=self.compare(dict(operation=operation,state=state,input=dict(target=[20,0])))
+                    self.assertEqual(bytes.fromhex(native['state']['data'])[0xce4+(-64+20)*3],missing)
+                    self.assertEqual(native['randomDraws'],[])
+        for pointer,actor in ((0x500,trace['actor']),(0xffff,None)):
+            state=json.loads(json.dumps(guard_state));data=bytearray.fromhex(state['data'])
+            data[0xce4+(-64+20)*3]=missing;struct.pack_into('<H',data,0,pointer)
+            if actor is not None:struct.pack_into('<H',data,pointer,actor)
+            state['data']=data.hex()
+            refused=self.managed_step(dict(operation='spell-cold-ball',state=state,input=dict(target=[20,0])))
+            self.assertIn('Native10a8:0808 splash DS:4960',refused['unsupported'])
+            # Driver asserts exact state/RNG equality at TargetSpell; CastSpell entry is a prior committed input.
+            for field in ('records','nextHandle'):self.assertEqual(refused['state'][field],state[field])
+            self.assertEqual(refused['randomDraws'],[])
 
     def test_distant_area_ball_primary_miss_and_unconditional_neighbor_splash(self):
         import itertools

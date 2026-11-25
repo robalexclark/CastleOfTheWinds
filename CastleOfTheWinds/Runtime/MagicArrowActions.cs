@@ -40,7 +40,7 @@ internal static class MagicArrowActions
         {
             int cell = unchecked((ushort)(0xce2 + ((point.Y + dy) * 64 + point.X + dx) * 3));
             byte index = data[cell + 2];
-            if (index != 0) _ = SplashObject(index);
+            if (index != 0) _ = SplashActor(index);
         }
         var primary = Prepare(world, items, image, target, removeKilled, awardExperience, messages, kind, descriptor.Attack, descriptor.Strength, descriptor.Name,
             descriptor.Animation, afterApply: () => ApplyNeighbor(0), firstHostility: firstHostility, missStrength: descriptor.Splash);
@@ -51,18 +51,23 @@ internal static class MagicArrowActions
             if (ordinal == offsets.Length) { ApplyPlayerSplash(point); return; }
             var (dx, dy) = offsets[ordinal]; var neighbor = new MapPosition((short)(point.X + dx), (short)(point.Y + dy));
             int cell = unchecked((ushort)(0xce2 + (neighbor.Y * 64 + neighbor.X) * 3)); byte index = data[cell + 2];
-            if (index == 0 || ItemStore.Word(SplashObject(index), 0) == 0) { ApplyNeighbor(ordinal + 1); return; }
+            if (index == 0 || SplashActor(index) == 0) { ApplyNeighbor(ordinal + 1); return; }
             void RemoveKilled(byte objectIndex) { if (removeAreaKilled(objectIndex)) data[cell + 2] = 0; }
             var plan = Prepare(world, items, image, neighbor, RemoveKilled, awardExperience, messages, kind, descriptor.Attack, descriptor.Splash, descriptor.Name,
                 descriptor.Animation, primary: false, afterApply: () => ApplyNeighbor(ordinal + 1), firstHostility: firstHostility);
             plan.Apply();
         }
 
-        byte[] SplashObject(byte index)
+        ushort SplashActor(byte index)
         {
-            if (!world.MapObjects.TryGetValue(index, out var record))
-                throw new NotSupportedException("Native10a8:0808 splash DS:4960 object-table alias requires unrepresented record storage recovery."); // recovery-guard: e1-spell-dispatch
-            return record;
+            if (ItemStore.Word(data, 0x4960 + index * 2) != 0 && world.MapObjects.TryGetValue(index, out var record))
+                return ItemStore.Word(record, 0);
+            if (ItemStore.Word(data, 0x4960 + index * 2) == 0)
+            {
+                ushort pointer = ItemStore.Word(data, 0);
+                if (pointer != ushort.MaxValue && ItemStore.Word(data, pointer) == 0) return 0;
+            }
+            throw new NotSupportedException("Native10a8:0808 splash DS:4960 object-table alias requires unrepresented record storage recovery."); // recovery-guard: e1-spell-dispatch
         }
 
         void ApplyPlayerSplash(MapPosition center)
