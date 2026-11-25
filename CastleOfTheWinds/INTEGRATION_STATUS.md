@@ -4,6 +4,10 @@ The faithful browser port remains incomplete. Episode I is first; Episode II
 implementation follows its completion. Ledger counts describe operations, not
 percentage completion of the game.
 
+Queued target-pointer commands0d..14/1b now follow original1040:0eb2/1058:0066/01c2, including16-bit wrap, unsigned inclusive viewport bounds, invalid-pointer rejection and real door autoqueue rereads. Examine, Disarm and spell target keyboard paths use the shared C# rule through existing HTTP input; restored pending targets retain pointer position and cast identity. Native131 development vectors, DOM control-flow, four-difficulty HTTP and fresh-process save checks pass. Live browser access is unavailable for this packet; desktop clipping/API failures, door-selection startup host and nonmovement repeat ownership remain unclaimed.
+
+Latest canonical all is green on `ee63f973` in940.632/1800s (managed251.006/native1191.281 worker-seconds). Every phase passes; source/assemblies unchanged and isolated tree clean at both endpoints. Only the consumed12-case reservation skip occurred. General-entry and campaign counts are unchanged; semantic admission review remains incomplete.
+
 Fixed-area entry now follows recovered1050:0494 destination/cache capability rather than source-pair approvals. Explicit fixed entries, memory/disk round trips, zero-clock reconstruction and an actual queued event caller match native on prepared inputs. Public callers still require live metadata and real terrain/events; no Level7 activation or new campaign is claimed. Fixed-map random-search failure remains an explicit1058:04f4/0494 stack-provenance limitation. Unsupported restored callbacks now refuse atomically before parchment modal publication, preserving zero-elapsed entry.
 
 Canonical all is green on `030b2569` in954.715/1800s (managed295.520/native1307.830 worker-seconds). All phases pass, source/assemblies are unchanged, and the isolated tree is clean at both endpoints. Only the expected consumed12-case reservation skip occurred. General counts and campaigns are unchanged. Earlier missing-resource state recovery remains validated; USER/provider/history-alias operations and the full semantic admission audit remain open.
@@ -85,8 +89,8 @@ text measurement and application preference persistence remain partial. Review S
 now preserves independent owned text windows and its page15 save request; campaign
 text now shares independent window transitions with Review. Town36A acknowledgement
 precedes page2/flags and cached entry tails. Successful item text publication now precedes later XP/item selectors; failed-resource and actual Win16 activation/lifetime paths remain partial; this is not whole-window generality. The latest
-clean isolated canonical source is `030b2569`:954.715s/1800s, with
-managed295.520/native1307.830 worker-seconds. Source/assemblies were unchanged
+clean isolated canonical source is `ee63f973`:940.632s/1800s, with
+managed251.006/native1191.281 worker-seconds. Source/assemblies were unchanged
 and the isolated tree clean at both endpoints. The primary tree retains an
 unrelated untracked Ghidra exporter, left untouched. Typed Examine host/cancel passes its scoped comparisons; broader
 input ownership remains partial. Independent campaign text windows, true town acknowledgement and owned XP choice now pass bounded native/managed/public checks. Same-item descriptor/modal publication now has pending/resumed native comparisons under a declared active-text host; complete USER ownership remains partial. No new campaign or browser-visual evidence is claimed. Exact source

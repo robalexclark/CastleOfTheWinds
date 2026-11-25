@@ -233,14 +233,25 @@
       "ledgerId": "e1-sort-pack",
       "nativeEntry": "1038:04a4 ->1040:0eb2 ->1058:0066/01c2",
       "finding": "Examine, Disarm and spell target keyboard paths used browser world-bound Math clamps and direct player centering instead of native pointer read,word wrapping,unsigned inclusive viewport clamp and invalid-pointer rejection. They now use shared C# rules through the existing /move endpoint with explicit signed16 host input. Pointer movement does not confirm a target or advance time; snapshot attachment preserves current pointer and cast identity. Door selection startup remains the older adapter, not newly proven whole USER integration.",
-      "status": "focused-native-comparison-passed-canonical-pending",
-      "reviewedAtCommit": "e2ea8aba",
+      "status": "verified-on-clean-candidate",
+      "reviewedAtCommit": "ee63f9735663638c1c46b218cdf052cca06929b7",
       "regressionMethods": [
         "test_cursor_command_original_pointer_wrap_clamp_and_invalid_host",
         "test_cursor_command_native_door_autoqueue_reads_updated_pointer",
         "test_cursor_command_door_autoqueue_rechecks_inclusive_viewport_edge"
       ],
-      "limitations": "Declared successful virtual Get/Set pointer and translation services, not desktop clipping/API failure/history or full nonmovement repeat. No fixture/mask or captured-position runtime lookup. Overall semantic admission review remains incomplete."
+      "limitations": "Declared successful virtual Get/Set pointer and translation services, not desktop clipping/API failure/history or full nonmovement repeat. No fixture/mask or captured-position runtime lookup. Overall semantic admission review remains incomplete.",
+      "canonicalVerification": {
+        "sourceCommit": "ee63f9735663638c1c46b218cdf052cca06929b7",
+        "exitCode": 0,
+        "aggregateSeconds": 940.632,
+        "budgetSeconds": 1800,
+        "managedWorkerSeconds": 251.006,
+        "nativeWorkerSeconds": 1191.281,
+        "sourceUnchanged": true,
+        "assembliesUnchanged": true,
+        "cleanAtBothEndpoints": true
+      }
     }
   ],
   "openSemanticFindings": [
