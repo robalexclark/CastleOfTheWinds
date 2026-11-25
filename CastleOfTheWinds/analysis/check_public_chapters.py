@@ -939,9 +939,22 @@ def pending_point_target_save(base):
             assert canceled[key] is None and canceled['mana']==pending['mana'] and canceled['clock']==pending['clock']
             again=request(fresh,'/api/games/load',request(fresh,target+'/save',binary_response=True),'application/octet-stream')['state']
             assert again[key] is None and again['clock']==canceled['clock']
+            resumed=request(fresh,'/api/games/load',stream,'application/octet-stream')
+            state=resumed['state'];target='/api/games/'+resumed['id']
+            if name in ('open','close'):
+                body={'action':action,'clientX':(state['x']-state['cursor']['left'])*32+16,
+                      'clientY':(state['y']-state['cursor']['top'])*32+16}
+                completed=request(fresh,target+'/move',body)
+            else:
+                completed=request(fresh,target+('/examine/target' if name=='examine' else '/traps/disarm/target'),
+                                  {'x':state['x'],'y':state['y']})
+            assert completed[key] is None and completed['mana']==pending['mana'] and completed['clock']==pending['clock']
+            completed_stream=request(fresh,target+'/save',binary_response=True)
+            again=request(fresh,'/api/games/load',completed_stream,'application/octet-stream')['state']
+            assert again[key] is None and again['clock']==completed['clock']
         finally:stop_server(process)
         outcomes.append(name)
-    return dict(ordinaryPublicInputs=True,freshProcessCanceled=outcomes,campaignComplete=False)
+    return dict(ordinaryPublicInputs=True,freshProcessCanceled=outcomes,freshProcessSelfTargetCompleted=outcomes,campaignComplete=False)
 
 
 def carried_merchant_identification(base):
@@ -2268,7 +2281,7 @@ def disarm_trap(base, prepared_save):
     pending=request(base,prefix+'/traps/disarm',{'x':target[0],'y':target[1]})
     assert pending['disarm']=={'x':target[0],'y':target[1]} and pending['clock']==initial['clock']
     pending_raw=raw()
-    for route,body,status in (('/move',{'action':1},409),('/save',None,409),('/traps/disarm/target',{'x':-1,'y':0},400)):
+    for route,body,status in (('/move',{'action':1},409),('/traps/disarm/target',{'x':-1,'y':0},400)):
         try:request(base,prefix+route,body)
         except RuntimeError as error:assert isinstance(error.__cause__,urllib.error.HTTPError) and error.__cause__.code==status
         else:raise AssertionError('Pending Disarm accepted '+route)
@@ -2315,7 +2328,7 @@ def examine(base, prepared_save):
         pending=request(base,prefix+'/examine',{})
         assert pending['examine']=={'x':initial['x'],'y':initial['y']}
         pending_raw=raw()
-        for route,body,status in (('/move',{'action':1},409),('/save',None,409),('/inventory/sort',{},409),('/examine/target',{'x':-1,'y':0},400)):
+        for route,body,status in (('/move',{'action':1},409),('/inventory/sort',{},409),('/examine/target',{'x':-1,'y':0},400)):
             try:request(base,prefix+route,body)
             except RuntimeError as error:assert isinstance(error.__cause__,urllib.error.HTTPError) and error.__cause__.code==status
             else:raise AssertionError('Pending Examine accepted '+route)

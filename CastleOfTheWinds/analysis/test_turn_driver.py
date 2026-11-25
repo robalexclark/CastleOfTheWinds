@@ -4725,6 +4725,62 @@ class TurnDriverTest(unittest.TestCase):
                 self.assertEqual(native['loadAfterQueuedTail']['inventory'], native['afterLoadInput']['inventory'])
                 self.assertEqual(native['loadAfterQueuedTail']['rngDrawCount'], native['afterLoadInput']['rngDrawCount'])
 
+                # A second run retains the same producer/profile and save path.
+                # Only its explicit post-load USER gesture differs. Derive the
+                # player's screen point from the first loaded native viewport.
+                origin_x = struct.unpack_from('<H', loaded, 0x3d84)[0]
+                origin_y = struct.unpack_from('<H', loaded, 0x4be8)[0]
+                player_point = [(loaded[0x4d1d] - origin_x) * 32 + 16,
+                                (loaded[0x4d1c] - origin_y) * 32 + 16]
+                specification['afterLoadInput'] = {'character': 13, 'screenPoint': player_point}
+                entered_process = subprocess.run([sys.executable, str(ROOT / 'analysis/check_application_save.py'), '--window-contract'],
+                    input=json.dumps(specification), text=True, capture_output=True, check=True)
+                entered_native = json.loads(entered_process.stdout)
+                enter_loaded = bytes.fromhex(entered_native['loadAfterQueuedTail']['data'])
+                entered = bytes.fromhex(entered_native['afterLoadInput']['data'])
+                # Host gesture happens after loading; it cannot select a new
+                # startup state or rewrite the produced save to make it pass.
+                self.assertEqual(entered_native['save'], native['save'])
+                self.assertEqual(enter_loaded, loaded)
+                # This retained-host profile leaves the player's cell below
+                # the640x480client(y560). Original0066rejectsEnter; don't change
+                # the gesture or viewport to manufacture successful completion.
+                client_width, client_height = struct.unpack_from('<2H', enter_loaded, 0x412c)
+                self.assertTrue(player_point[0] < 0 or player_point[0] >= client_width or
+                                player_point[1] < 0 or player_point[1] >= client_height)
+                self.assertEqual(struct.unpack_from('<H', entered, 0x32a)[0], action)
+                self.assertEqual(entered[:0xd000], enter_loaded[:0xd000])
+                self.assertEqual(entered_native['loadBeeps'], [0])
+                self.assertEqual(entered_native['loadCursorCalls'][-2:], [
+                    {'api': 'GETCURSORPOS', 'point': player_point},
+                    {'api': 'SCREENTOCLIENT', 'point': player_point}])
+                for offset, length in ((0x3cfa, 4), (0x4cfc, 8), (0x4eb2, 5), (0xce2, 0x3000)):
+                    self.assertEqual(entered[offset:offset + length], enter_loaded[offset:offset + length], hex(offset))
+                self.assertEqual(entered_native['loadAfterQueuedTail']['inventory'], entered_native['afterLoadInput']['inventory'])
+                self.assertEqual(entered_native['rngDraws'], [])
+
+                # Separate declared inside-client gesture: same original
+                # producer/profile/save. It confirms the existing handler at a
+                # distant tile, not successful opening or trap disarming.
+                specification['afterLoadInput'] = {'character': 13, 'screenPoint': [16, 16]}
+                inside_process = subprocess.run([sys.executable, str(ROOT / 'analysis/check_application_save.py'), '--window-contract'],
+                    input=json.dumps(specification), text=True, capture_output=True, check=True)
+                inside_native = json.loads(inside_process.stdout)
+                inside_loaded = bytes.fromhex(inside_native['loadAfterQueuedTail']['data'])
+                inside = bytes.fromhex(inside_native['afterLoadInput']['data'])
+                self.assertEqual(inside_native['save'], native['save'])
+                self.assertEqual(inside_loaded, loaded)
+                self.assertEqual(struct.unpack_from('<H', inside, 0x32a)[0], 0)
+                self.assertEqual(struct.unpack_from('<H', inside, 0x98)[0], 0)
+                self.assertEqual(inside_native['loadBeeps'], [])
+                expected_changes = [0x32a] if character == 'x' else [0x98, 0x32a]
+                self.assertEqual([offset for offset in range(0xd000) if inside[offset] != inside_loaded[offset]], expected_changes)
+                suffix = {'o': ["You can't reach it!", 'Done'], 'c': ["You can't reach it!", 'Done'],
+                          'x': ['You see:', 'farmland'], 'd': ["You can't reach it!"]}[character]
+                self.assertEqual([message['text'] for message in inside_native['loadMessages']][1:], suffix)
+                self.assertEqual(inside_native['rngDraws'], [])
+                self.assertEqual(inside_native['loadAfterQueuedTail']['records'], inside_native['afterLoadInput']['records'])
+
     def test_application_save_live_windows_refresh_exit_and_ordinary_movement(self):
         # Original WM_CREATE/writer/loader, then actual33 refresh +34 exit. This
         # is a development comparison, not a captured application-save fixture.

@@ -8,7 +8,9 @@ Ordinary fixed-slot inventory transfers now share original1020:0ed0 across bag, 
 
 Actual Firefox160 headless pointer/keyboard/file controls verify new-character Begin→Hold→Equip, prepared ring3→8 with both native protection notices, Open-door/Escape ownership, and file load after a server restart. The exact failed message case was replayed with identical pre-action gameplay bytes, records and nextHandle, then matched native/managed/public. These are bounded component checks; a full new-character browser campaign is still unverified. Arbitrary window/storage, bag/purse icon and remaining compound/scheduled continuations remain partial.
 
-Latest canonical all is green on `0afe72f0` in935.727/1800s (managed256.473/native1237.359 worker-seconds; total wall977.958s). Restored queues now dispatch during load, pending targets are not recast, and target ownership follows032a/0830 independently of capture mode. Every phase passes, source/assemblies unchanged and isolated tree clean at both endpoints; only expected consumed12-case skip occurred. Campaign/general counts remain unchanged and semantic review is incomplete. Active-target Save As now follows the recovered original menu/writer path; ordinary HTTP cast/save/fresh-process reload and actual Firefox download/restart/file-load/target continuation pass. Full canonical validation of this separate packet is pending.
+Latest completed canonical all is green on `e4922d70` in976.169/1800s (managed249.615/native1240.944 worker-seconds; total wall1021.176s). Every phase passes with unchanged source/assemblies and clean isolated endpoints; only the expected consumed12-case skip occurred. Ordinary spell-target Save As and fresh-process public resume are included. Actual Firefox verifies its download/restart/file-load/target continuation.
+
+Pending Open, Close, Examine and Disarm Save As now follows the original WM_CHAR/MENU65/MENU74/Escape path on `663b7b29`. Fresh-process HTTP and managed/DOM checks preserve ownership through cancellation; canonical verification reached a stale public Examine/Disarm Save-refusal assertion after managed/native passed; those expectations are now repaired, with full retry pending. Additional native checks cover outside-client Enter rejection and inside-client handler completion; HTTP self-target completion also passes. Actual door-opening/trap-clearing after load and rendered-browser coverage remain unverified. No campaign/general-count change; semantic admission review remains incomplete.
 
 Earlier quantity-Buy canonical all is green on `6a1b2ea5` in840.773/1800s (managed247.957/native1186.223 worker-seconds; total wall882.883s). Quantity Buy now has whole-native prepared-state coverage through quantity and price callbacks, including pending/Cancel/No/insufficient/capacity paths. No production rule changed; natural quantity-stock/public-route proof remains open. All phases pass, source/assemblies unchanged, isolated tree clean at both endpoints; only the expected consumed12-case skip occurred. Counts and campaigns are unchanged; semantic admission review remains incomplete.
 
@@ -16,7 +18,7 @@ Earlier fixed-slot canonical all is green on `09cb3188` in923.766/1800s (managed
 
 Earlier direct-hand canonical proof remains `49ec193a`:908.621/1800s, managed256.043/native1185.758 worker-seconds. Its remaining fixed-target caller gap is addressed by the shared rule above; its arbitrary window/storage/effect limits remain.
 
-Open/Close now enter native target modes through ordinary HTTP input, with recovered pointer centering, capture, direction autoqueue, confirmation and cancellation. Native comparisons cover88 new door vectors plus131 cursor vectors with strict state, heap, messages and ordered RNG. DOM controls, four-difficulty HTTP and fresh-process persistence pass. The legacy Toggle adapter, USER failures/clipping/reentrancy and pending-capture save ownership remain explicit limits. Later Firefox verification covers Open/Escape ownership only, alongside the native/DOM/HTTP evidence.
+Open/Close now enter native target modes through ordinary HTTP input, with recovered pointer centering, capture, direction autoqueue, confirmation and cancellation. Native comparisons cover88 new door vectors plus131 cursor vectors with strict state, heap, messages and ordered RNG. DOM controls, four-difficulty HTTP and fresh-process persistence pass. The legacy Toggle adapter and USER failures/clipping/reentrancy remain explicit limits. Pending-capture Save As now has the bounded ownership proof above. Later Firefox verification covers Open/Escape ownership only, alongside the native/DOM/HTTP evidence.
 
 Door integration canonical all is green on `10e55847` in848.714/1800s (managed274.816/native1205.780 worker-seconds; total wall894.663s). Every phase passes, source/assemblies are unchanged and the isolated tree is clean at both endpoints. Only the expected consumed12-case reservation skip occurred. General-entry and campaign counts are unchanged; semantic admission review remains incomplete.
 
@@ -86,7 +88,7 @@ map-edge lookup now follows native linear DS storage. Empty zero-table aliases n
 
 Public Save now has complete method-level CI guard ownership. Ordinary story-page
 blocking follows native main-window disablement; page15 retains its separate ending
-Save flow. Pending spell/save ownership and the wider semantic audit remain open.
+Save flow. Pending non-target cast/modal Save ownership and the wider semantic audit remain open.
 
 ## Current readiness phase
 
