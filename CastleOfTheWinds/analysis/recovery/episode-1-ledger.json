@@ -7487,7 +7487,7 @@
         "10a8:34fa/1058:062a may select a wrapped out-of-map actor coordinate; recover1090:18fe continuation for that invalid-coordinate branch before admission."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "0266103281d81c614d1d1511cb829d8fc506f117",
+      "lastVerifiedCommit": "00b35a9df7b18db6cd7b8a19f0aa46a6a2f1817b",
       "knownDivergences": [
         "Index0x1b now uses shared healing, mana, action-time and gated animation rules; Episode I native full-state casts cover health, mana/overdraw, RNG, scheduler and animation strata.",
         "Index0x17 now routes through Episode I ray clipping, species immunity, actor sleep mutation, visibility-gated narration and type0x8c local effect;96 native entry/overdraw/target/cancel/scheduler traces compare full gameplay data and heap. Overlapping local effects and the immune species-J story callback are covered by the subsequent comparisons. The native oracle seeds the closed-merchant UI sentinel at0x5ae to0xffff so the same calls traverse OpeningGameSession.CastSpell; this does not alter map, actor, gameplay or RNG input.",
