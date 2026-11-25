@@ -6671,7 +6671,7 @@
         "1068:134c/1422 compound and scheduled property records, broader enchantment/stat arithmetic combinations and occupied-slot caller choices remain unverified beyond the original17 ring/boot subtype families and separately covered cloak/helper paths; native-generated subtype/slot activation/removal itself now has whole1020:0ed0 comparisons."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "49ec193afc8f28063531074311302cb8948d5b84",
+      "lastVerifiedCommit": "09cb3188b478fe86f7e3485d3b1d72e3c60093ed",
       "knownDivergences": [
         "Immediate callback families 1-7,13-14,19-1a,35-45,61,63,70-73 and93 and scheduled expiry callbacks are connected where recovered. Public session checks ring slots3/8, boots9, belt4, and factory-produced kind13 ring and kind14 boot records. Native producer equivalence across all subtypes, enchantments, curse states, occupied-slot choices and remaining callbacks is still open.",
         "Kind12 cloaks use original slot11 through public Equip/Unequip and the shared property-based equipment dispatcher. All8 shipped cloak subtypes now compare whole native1020:0ed0 inventory-transfer calls, including the native nearby-monster epilogue; BAG ICON removal pays50 after deactivation. Original negative-protection cursed inputs compare exact resource28d refusal without time or mutation. No messages are normalized or new byte exclusions added. Subtype6 effect80 is native no-op and explicitly bypasses the armor fallback. The native-only equipment-transfer helper remains preparation with an explicit composition contract; its unused managed public-command proxy was removed because it was not a whole-caller oracle.",
@@ -8357,7 +8357,7 @@
         "1058:176a/1822 adjacent-segment denomination/container storage and borrowing past four purse slots;1068:1834 adjacent-segment source/target storage and179a denomination indices beyond the four represented slots. Layout validation can still refuse malformed/unrepresented containers before mutation; native valid capacity failure preserves earlier successful transfers. Selected179a/18f6 credits/stacks and1088:0534 live deposit clears are recovered for the compared logical/DS arena ranges. Native heap aliases and word operands beginning at0xffff remain separate unresolved storage semantics."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "49ec193afc8f28063531074311302cb8948d5b84",
+      "lastVerifiedCommit": "09cb3188b478fe86f7e3485d3b1d72e3c60093ed",
       "knownDivergences": [
         "Browser stock-container Open advertised a command that the existing AccessibleContainer ownership boundary correctly rejected. Ground CanOpen now uses that same boundary; no stock-transfer or merchant guard is relaxed. The regression enters the ordinary shop, proves unpurchased stock refuses atomically without advertising Open, then buys a container and proves carried opening remains available while shopping. Quantity selection remains unrecovered; this is capability-view consistency, not promotion of container gameplay coverage.",
         "Harness-only item-drop operation now invokes public OpeningGameSession.Drop and the existing observed native ordinary inventory-window transaction core:1028:07d0 resolves/creates the floor list before1068:06d4 source removal, checked1068:0162 insertion, then100 units through1058:10b8/0bb0. Native1040:17f8 is intentionally not reused because forced-drop placement failure destroys the item;1068:1d74 is only a container-emptiness predicate. Existing empty/occupied floor states, low-health due-actor deaths and native-factory container items compare full data/heap/messages/ordered RNG without new captures or production changes. Quantity and placement-failure limitations above are development-harness boundaries, not new production guards; this does not establish general quantity Drop fidelity.",
@@ -9315,7 +9315,7 @@
         "1088:2134 ->1088:2184 LocalLock failure continuation and1080:0000 reverse-effect queue allocation-error continuations under native memory exhaustion remain unmodeled."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "49ec193afc8f28063531074311302cb8948d5b84",
+      "lastVerifiedCommit": "09cb3188b478fe86f7e3485d3b1d72e3c60093ed",
       "knownDivergences": [
         "All50 shipped table slots have connected successful gameplay paths. Native Win16 memory-exhaustion/lock-failure behavior and independently held-out whole-command validation are not established; no general claim.",
         "Native command-body comparison includes actual resource133 blocking spell choice and completed scripted choices; outer Windows menu dispatch and pixel presentation remain outside this contract."

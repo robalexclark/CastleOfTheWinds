@@ -4,11 +4,15 @@ The faithful browser port remains incomplete. Episode I is first; Episode II
 implementation follows its completion. Ledger counts describe operations, not
 percentage completion of the game.
 
-Equipped items now transfer directly to the free hand or an eligible held container through the existing HTTP endpoint. The shared caller checks target eligibility before curses, removes effects only after successful insertion, restores failed transfers without removing effects, and charges the native single scaled action. Browser Hold uses that endpoint. Whole native comparisons and actual public transfers cover all four difficulties; fresh-process saves preserve the held item. Other equipped-slot targets and arbitrary window/storage/effect continuations remain partial; no general-entry promotion follows this packet.
+Ordinary fixed-slot inventory transfers now share original1020:0ed0 across bag, fixed-inventory and actual-belt sources. Target eligibility precedes curses; successful insertion precedes removal/activation effects; same-owner capacity and post-effect50/100 timing follow native. Original wildcard slots2/4 accept ordinary objects without equipment-effect parsing. UI target choices use live slot metadata. Scene refresh retains explicit command-local notices alongside current scheduler/painter messages, without discarding the latest gameplay state or deduplicating text.
 
-Latest canonical all is green on `49ec193a` in908.621/1800s (managed256.043/native1185.758 worker-seconds; total wall951.598s). Every phase passes, including prepared ending/save-restart and clean distribution. Source/assemblies unchanged; isolated tree clean at both endpoints. Only the expected consumed12-case reservation skip occurred. Campaign counts are unchanged, semantic admission review remains incomplete, and live rendered-browser verification is outstanding.
+Actual Firefox160 headless pointer/keyboard/file controls verify new-character Begin→Hold→Equip, prepared ring3→8 with both native protection notices, Open-door/Escape ownership, and file load after a server restart. The exact failed message case was replayed with identical pre-action gameplay bytes, records and nextHandle, then matched native/managed/public. These are bounded component checks; a full new-character browser campaign is still unverified. Arbitrary window/storage, bag/purse icon and remaining compound/scheduled continuations remain partial.
 
-Open/Close now enter native target modes through ordinary HTTP input, with recovered pointer centering, capture, direction autoqueue, confirmation and cancellation. Native comparisons cover88 new door vectors plus131 cursor vectors with strict state, heap, messages and ordered RNG. DOM controls, four-difficulty HTTP and fresh-process persistence pass. The legacy Toggle adapter, USER failures/clipping/reentrancy and pending-capture save ownership remain explicit limits; live rendered-browser verification is outstanding.
+Latest canonical all is green on `09cb3188` in923.766/1800s (managed288.559/native1289.993 worker-seconds; total wall972.933s). Every phase passes, including corrected public equipment checks, prepared ending/save-restart and clean distribution. Source/assemblies unchanged; isolated tree clean at both endpoints. Only the expected consumed12-case reservation skip occurred. General and campaign counts are unchanged; semantic admission review remains incomplete. The prior red71bd0daa report exposed stale helper capability/status expectations, not a new gameplay mismatch; its failure and correction remain documented.
+
+Earlier direct-hand canonical proof remains `49ec193a`:908.621/1800s, managed256.043/native1185.758 worker-seconds. Its remaining fixed-target caller gap is addressed by the shared rule above; its arbitrary window/storage/effect limits remain.
+
+Open/Close now enter native target modes through ordinary HTTP input, with recovered pointer centering, capture, direction autoqueue, confirmation and cancellation. Native comparisons cover88 new door vectors plus131 cursor vectors with strict state, heap, messages and ordered RNG. DOM controls, four-difficulty HTTP and fresh-process persistence pass. The legacy Toggle adapter, USER failures/clipping/reentrancy and pending-capture save ownership remain explicit limits. Later Firefox verification covers Open/Escape ownership only, alongside the native/DOM/HTTP evidence.
 
 Door integration canonical all is green on `10e55847` in848.714/1800s (managed274.816/native1205.780 worker-seconds; total wall894.663s). Every phase passes, source/assemblies are unchanged and the isolated tree is clean at both endpoints. Only the expected consumed12-case reservation skip occurred. General-entry and campaign counts are unchanged; semantic admission review remains incomplete.
 
@@ -97,11 +101,11 @@ text measurement and application preference persistence remain partial. Review S
 now preserves independent owned text windows and its page15 save request; campaign
 text now shares independent window transitions with Review. Town36A acknowledgement
 precedes page2/flags and cached entry tails. Successful item text publication now precedes later XP/item selectors; failed-resource and actual Win16 activation/lifetime paths remain partial; this is not whole-window generality. The latest
-clean isolated canonical source is `49ec193a`:908.621s/1800s, with
-managed256.043/native1185.758 worker-seconds. Source/assemblies were unchanged
+clean isolated canonical source is `09cb3188`:923.766s/1800s, with
+managed288.559/native1289.993 worker-seconds. Source/assemblies were unchanged
 and the isolated tree clean at both endpoints. The primary tree retains an
 unrelated untracked Ghidra exporter, left untouched. Typed Examine host/cancel passes its scoped comparisons; broader
-input ownership remains partial. Independent campaign text windows, true town acknowledgement and owned XP choice now pass bounded native/managed/public checks. Same-item descriptor/modal publication now has pending/resumed native comparisons under a declared active-text host; complete USER ownership remains partial. No new campaign or browser-visual evidence is claimed. Exact source
+input ownership remains partial. Independent campaign text windows, true town acknowledgement and owned XP choice now pass bounded native/managed/public checks. Same-item descriptor/modal publication now has pending/resumed native comparisons under a declared active-text host; complete USER ownership remains partial. No new campaign is claimed. Scoped actual Firefox evidence is described above. Exact source
 and results belong in the validation report.
 
 The native highway MessageBox now retains its source floor until acknowledgement,
