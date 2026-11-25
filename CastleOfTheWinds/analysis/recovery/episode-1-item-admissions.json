@@ -286,15 +286,26 @@
       "ledgerId": "e1-container-transfer",
       "nativeEntry": "1020:0ed0 ->1068:0614/14de/06d4/0162/1422",
       "finding": "Direct equipped-source transfers to hand, held container and actual-belt list previously lacked the original caller; the harness refused them. Shared TransferItem now preserves target-before-curse precedence, insertion-before-removal-effects, failed-insertion restoration and live scaled50/100 time. Hold uses the existing HTTP transfer endpoint. Held-purse noncurrency gear rejection is also recovered before mutation/time. No temporary bag transfer or state-profile admission.",
-      "status": "focused-native-comparison-passed-canonical-pending",
-      "reviewedAtCommit": "042a30e2",
+      "status": "verified-on-clean-candidate",
+      "reviewedAtCommit": "49ec193afc8f28063531074311302cb8948d5b84",
       "regressionMethods": [
         "test_fixed_equipment_to_hand_retains_previously_refused_input",
         "test_fixed_equipment_to_hand_matches_native_factory_effects_and_scaling",
         "test_fixed_equipment_nonbag_target_refusal_and_restoration_order",
         "test_fixed_equipment_to_other_equipment_retains_named_refusal"
       ],
-      "limitations": "86 development vectors, not held-out evidence or whole arbitrary Win16 windows. Other equipped destinations retain their named missing-operation refusal. Existing allocator/storage/scheduled-effect limitations remain. Live browser backends are unavailable; DOM control flow and HTTP are separate evidence."
+      "limitations": "86 development vectors, not held-out evidence or whole arbitrary Win16 windows. Other equipped destinations retain their named missing-operation refusal. Existing allocator/storage/scheduled-effect limitations remain. Live browser backends are unavailable; DOM control flow and HTTP are separate evidence.",
+      "canonicalVerification": {
+        "sourceCommit": "49ec193afc8f28063531074311302cb8948d5b84",
+        "exitCode": 0,
+        "aggregateSeconds": 908.621,
+        "budgetSeconds": 1800,
+        "managedWorkerSeconds": 256.043,
+        "nativeWorkerSeconds": 1185.758,
+        "sourceUnchanged": true,
+        "assembliesUnchanged": true,
+        "cleanAtBothEndpoints": true
+      }
     }
   ],
   "openSemanticFindings": [
