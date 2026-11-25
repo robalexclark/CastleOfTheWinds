@@ -159,10 +159,17 @@
       "path": "Runtime/LevelWorld.cs",
       "ledgerId": "e1-calendar",
       "nativeEntry": "1088:1072/121c",
-      "finding": "SupportsTrap admits kind18 onlyarea17 and kind13 onlyarea20, fixedarea8 onlykinds1/5. Native poison/speed arms use live metadata/effects, without those exact floor admissions. Recover whole movement/trap/scheduler comparisons on varied procedural/fixed floors before removing restrictions. Follow-up static review also identifies unsigned levitation admission at492e: native1088:0bc4/0bc9 uses signed>0. Include0/1/7fff/8000/ffff in the same whole-trap recovery matrix; runtime cross-floor parity is not yet verified.",
-      "status": "confirmed-profile-operation-recovery-required",
+      "finding": "Removed exact kind13/area20, kind18/area17, fixedarea8 kind1/5 and procedural-floor admissions after native1088:0b70 instruction review. Signed levitation now precedes effect/destination preflight; kind14 shares recovered fastness effects without destructive cleanup. Direct and actual1038:04a4 movement comparisons pass, including all4 difficulties and live1040:0397 post-event scaling; town-disarm development counterexample now matches native instead of refusing. No new fixtures/masks. Prepared HTTP movement and fresh-process save/load for13/14/18 now pass under the existing declared paint-host comparison contract; missing native synchronous paint and destructive tile invalidation were recovered without new masks. Broader semantic audit and independent held-out combinations remain unverified; this is not whole-trap or calendar generality.",
+      "status": "implemented-scoped-native-comparisons-passing-canonical-pending",
       "reviewedAtCommit": "51e76aaf",
-      "followupReviewedAtCommit": "da8ed0ff6dba5e987c53f9bfcda443ddeb72aa84"
+      "followupReviewedAtCommit": "da8ed0ff6dba5e987c53f9bfcda443ddeb72aa84",
+      "owningTests": [
+        "analysis/test_turn_driver.py:test_trap_trigger_poison_duration_uses_live_floor_metadata",
+        "analysis/test_turn_driver.py:test_trap_trigger_fastness_shared_dispatch_preserves_kind14",
+        "analysis/test_turn_driver.py:test_trap_trigger_levitation_uses_signed_word",
+        "analysis/test_turn_driver.py:test_queued_trap_shared_effects_cross_fixed_and_procedural_floors",
+        "analysis/test_turn_driver.py:test_disarm_town_trap_dependency_matches_native"
+      ]
     },
     {
       "id": "story-event9-area-page-profile",

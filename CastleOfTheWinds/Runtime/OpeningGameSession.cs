@@ -631,7 +631,7 @@ public sealed partial class OpeningGameSession
                 int failedOffset = (failedTarget.Y * 64 + failedTarget.X) * 3;
                 byte failedIndex = Map[failedOffset + 2];
                 if (categories[Map[failedOffset]] == 11)
-                    throw new NotSupportedException("This trap or its destination is outside the recovered dungeon route.");
+                    throw new NotSupportedException("Trap dispatch 1088:0b70 needs its effect, storage or destination operation recovered."); // recovery-guard: e1-calendar
                 if (failedIndex != 0 && world.MapObjects[failedIndex][5] >> 2 == 7 && TryConnection(failedTarget, out ushort destination, out ushort entry))
                     levels.RequireCanEnter(destination, entry);
                 if (failedIndex != 0 && world.MapObjects[failedIndex][5] >> 2 == 19 &&
@@ -657,6 +657,7 @@ public sealed partial class OpeningGameSession
                 if (floor != 0) foreach (ushort handle in items.Contents(floor)) _ = ItemName(handle);
             }
             var movement = PlayerMovementRules.Complete(plan, origin, action, Word(0x4d18), Word(0x4d16), Word(0x4d14));
+            ushort MovementElapsed() => ActionCostRules.ScaleRatio(ActionCostRules.ScalePercent((uint)(50 + plan.DoorCost), Word(0x4d18)), Word(0x4d16), Word(0x4d14));
             Map[offset] = plan.Terrain;
             if (movement.Previous is MapPosition previous)
             {
@@ -763,7 +764,7 @@ public sealed partial class OpeningGameSession
                                     levels.RequireCanEnter(nextLevel, nextEntry);
                                     levels.Enter(nextLevel, nextEntry);
                                     if (Word(0x32c) == 0x39) levels.AdvanceTurns(0);
-                                    levels.AfterEntry(() => levels.AdvanceTurns(movement.Elapsed));
+                                    levels.AfterEntry(() => levels.AdvanceTurns(MovementElapsed()));
                                 };
                                 return SnapshotCore("");
                             }
@@ -796,6 +797,8 @@ public sealed partial class OpeningGameSession
             {
                 levels.AfterEntry(() =>
                 {
+                    // Native1040:0397 scales after the tile event, using its live speed/load.
+                    elapsed = MovementElapsed();
                     if (entryQueuesReturn) { levels.ClearMessages(); levels.AdvanceBeforeQueuedMovement(elapsed); }
                     else if (enteredLevel) levels.AdvanceTurns(elapsed);
                     else Advance(elapsed);

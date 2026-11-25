@@ -7816,6 +7816,108 @@ class TurnDriverTest(unittest.TestCase):
         state=dict(data=active.hex(),records={})
         self.assertEqual(bytes.fromhex(prepare('merchant-close',{},state)['data'])[0x4d88:0x4d8a],b'\x01\0')
 
+    def trap_trigger_state(self, kind, area=11, levitation=0):
+        # Reuse an existing regression, never a held-out reservation. Place the
+        # player on its existing category11 record; no native transition implied.
+        source = json.loads((ROOT / 'analysis/recovery/episode-1-level11-type12-gas-trap-regression.json').read_text())['state']
+        state = dict(source, records=dict(source['records']))
+        data = bytearray.fromhex(state['data'])
+        data[0x4d1d], data[0x4d1c] = 11, 11
+        struct.pack_into('<H', data, 0x96, area)
+        struct.pack_into('<H', data, 0x492e, levitation)
+        cell = 0xce2 + (11 * 64 + 11) * 3
+        index = data[cell + 2]
+        handle = struct.unpack_from('<H', data, 0x4960 + index * 2)[0]
+        trap = bytearray.fromhex(state['records'][str(handle)])
+        trap[4] = kind
+        state['records'][str(handle)] = trap.hex()
+        data[cell + 1] |= 0x10
+        state['data'] = data.hex()
+        return state, cell, handle
+
+    def test_trap_trigger_poison_duration_uses_live_floor_metadata(self):
+        for area, depth in ((1, 0), (8, 1), (16, 21845), (20, 21846), (11, 65535)):
+            for existing in (False, True):
+                with self.subTest(area=area, metadata=depth, existing=existing):
+                    state, _, _ = self.trap_trigger_state(13, area)
+                    data = bytearray.fromhex(state['data'])
+                    struct.pack_into('<H', data, 0x3d88 + area * 36, depth)
+                    if existing:
+                        queue = state['nextHandle']; state['nextHandle'] += 2
+                        struct.pack_into('<H', data, 0x504, queue)
+                        state['records'][str(queue)] = struct.pack('<HH5H', 1, 1, 7, 32, 2, 0, 0).hex()
+                    state['data'] = data.hex()
+                    native, _ = self.compare(dict(operation='trap-trigger', state=state, input={}))
+                    after = bytes.fromhex(native['state']['data'])
+                    queue = struct.unpack_from('<H', after, 0x504)[0]
+                    raw = bytes.fromhex(native['state']['records'][str(queue)])
+                    entries = [struct.unpack_from('<5H', raw, 4 + i * 10)
+                               for i in range(struct.unpack_from('<H', raw)[0])]
+                    self.assertIn(((depth * 3) & 65535, 32, 1, 0, 0), entries)
+                    if existing:self.assertIn((7, 32, 2, 0, 0), entries)
+                    self.assertEqual(native['randomDraws'], [])
+
+    def test_trap_trigger_fastness_shared_dispatch_preserves_kind14(self):
+        for kind in (14, 18):
+            for area in (1, 8, 16, 20):
+                for existing in (False, True):
+                    with self.subTest(kind=kind, area=area, existing=existing):
+                        state, cell, handle = self.trap_trigger_state(kind, area)
+                        data = bytearray.fromhex(state['data'])
+                        before_speed = struct.unpack_from('<H', data, 0x4d16)[0]
+                        if existing:
+                            struct.pack_into('<5H', data, 0x4e1e, 7, 64, 0xffce, 0, 0)
+                            queue = state['nextHandle']; state['nextHandle'] += 2
+                            struct.pack_into('<H', data, 0x4ce6, queue)
+                            state['records'][str(queue)] = struct.pack('<HH5H', 1, 1, 5, 64, 0xffce, 0, 0).hex()
+                        state['data'] = data.hex()
+                        native, _ = self.compare(dict(operation='trap-trigger', state=state, input={}))
+                        after = bytes.fromhex(native['state']['data'])
+                        self.assertEqual(struct.unpack_from('<H', after, 0x4d16)[0], (before_speed + 50) & 65535)
+                        if kind == 14:
+                            self.assertEqual(after[cell], data[cell])
+                            self.assertEqual(after[cell + 2], data[cell + 2])
+                            self.assertEqual(bytes.fromhex(native['state']['records'][str(handle)])[4], 142)
+                        else:
+                            self.assertEqual(after[cell], 37)
+                            self.assertEqual(after[cell + 2], 0)
+                            self.assertEqual(bytes.fromhex(native['state']['records'][str(handle)]), bytes(8))
+                        self.assertEqual(native['randomDraws'], [])
+
+    def test_queued_trap_shared_effects_cross_fixed_and_procedural_floors(self):
+        for difficulty in range(4):
+            for kind in (13, 14, 18):
+                for area in (8, 16, 20):
+                    with self.subTest(kind=kind, area=area, difficulty=difficulty):
+                        state, cell, _ = self.trap_trigger_state(kind, area)
+                        data = bytearray.fromhex(state['data'])
+                        struct.pack_into('<H', data, 0x4c60, difficulty)
+                        data[0x4d1d], data[0x4d1c] = 12, 10
+                        self.assertEqual(struct.unpack_from('<H', data, 0x3d86 + area * 36)[0], 5 if area == 8 else 2)
+                        state['data'] = data.hex()
+                        native, _ = self.compare(dict(operation='queued-movement', state=state, input={'action': 6}),
+                                                 logical_heap_handles=True, split_multiline_messages=True)
+                        after = bytes.fromhex(native['state']['data'])
+                        self.assertEqual((after[0x4d1d], after[0x4d1c]), (11, 11))
+                        self.assertEqual(after[cell + 1] & 0x10, 0)
+
+    def test_trap_trigger_levitation_uses_signed_word(self):
+        for kind in (1, 13, 14, 18):
+            outcomes = {}
+            for levitation in (0, 1, 0x7fff, 0x8000, 0xffff):
+                with self.subTest(kind=kind, levitation=levitation):
+                    state, cell, _ = self.trap_trigger_state(kind, 16, levitation)
+                    native, _ = self.compare(dict(operation='trap-trigger', state=state, input={}))
+                    after = bytes.fromhex(native['state']['data'])
+                    # Observe actual dispatch outputs, retaining492e verbatim in
+                    # the differential comparison; no comparison mask is added.
+                    outcomes[levitation] = (after[cell:cell + 3], after[0x504:0x506],
+                                             after[0x4d16:0x4d18], native['messages'], native['randomDraws'])
+            self.assertEqual(outcomes[0], outcomes[0x8000])
+            self.assertEqual(outcomes[0], outcomes[0xffff])
+            self.assertEqual(outcomes[1], outcomes[0x7fff])
+            if kind == 1:self.assertNotEqual(outcomes[0], outcomes[1])
+
     def test_category_eleven_type_twelve_dispatch_is_level_independent(self):
         case = json.loads((ROOT / 'analysis/recovery/episode-1-level11-type12-gas-trap-regression.json').read_text())
         state = case['state']
@@ -8680,24 +8782,14 @@ class TurnDriverTest(unittest.TestCase):
             self.assertEqual(bytes.fromhex(native['state']['data'])[cell],0x22)
             self.assertIn('interrupt',native['messages'][-1].lower())
 
-    def test_disarm_town_trap_dependency_refuses_atomically(self):
-        # Retain the development counterexample:1088:0b70 is not admitted on town floors.
-        # Disarm itself is recovered, but this existing trap dependency is not general.
+    def test_disarm_town_trap_dependency_matches_native(self):
+        # Preserve the old refusal input as a positive native regression.
         seed=next(seed for seed in range(65536) if ((((seed*69069+1)&0xffffffff)>>16)*100)>>16==95)
         state,target,cell,index=self.disarm_state(dexterity=0,seed=seed)
-        request=dict(operation='player-disarm',state=state,input=dict(target=target))
-        native=step(request);managed=self.managed_step(request)
-        self.assertIn('trap or its destination',managed['unsupported'])
+        native,_=self.compare(dict(operation='player-disarm',state=state,input=dict(target=target)),
+                              logical_heap_handles=True,split_multiline_messages=True)
         self.assertIn('set off',native['messages'][1].lower())
-        before=bytes.fromhex(state['data']);after=bytes.fromhex(managed['state']['data'])
-        self.assertEqual(before[0xce2:0x3ce2],after[0xce2:0x3ce2])
-        self.assertEqual(before[0x3cfa:0x3cfe],after[0x3cfa:0x3cfe])
-        self.assertEqual(before[0x4cfc:0x4d04],after[0x4cfc:0x4d04])
-        self.assertEqual(before[0x4eb2:0x4eb6],after[0x4eb2:0x4eb6])
-        self.assertEqual(managed['randomDraws'],[])
-        self.assertEqual(struct.unpack_from('<H',after,0x32a)[0],0x35)
-        pending=self.managed_step(dict(operation='player-disarm',state=state,input=dict(stage='begin')))
-        self.assertEqual(managed['state'],pending['state'])
+        self.assertTrue(native['randomDraws'])
 
     def test_disarm_initial_target_priority_visibility_and_cursor(self):
         for scenario in ('priority','cursor','hidden-cursor','hidden-first','all-hidden','none','self'):

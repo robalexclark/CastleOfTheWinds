@@ -57,6 +57,14 @@ public static class DisarmSelfTest
             string directory = Path.GetDirectoryName(Path.GetFullPath(path))!;
             Directory.CreateDirectory(directory);
             File.WriteAllBytes(Path.Combine(directory, "disarm-trap.sav"), session.EncodeApplicationSave());
+            Span<byte> trap = session.MapObject(session.Data[cell + 2]);
+            byte originalKind = trap[4], originalFlags = session.Data[cell + 1];
+            foreach (byte effectKind in new byte[] { 13, 14, 18 })
+            {
+                trap[4] = effectKind; session.Data[cell + 1] |= 0x11;
+                File.WriteAllBytes(Path.Combine(directory, $"trap-effect-{effectKind}.sav"), session.EncodeApplicationSave());
+            }
+            trap[4] = originalKind; session.Data[cell + 1] = originalFlags;
         }
         var pending = session.BeginDisarm(target.X, target.Y);
         Require(pending.Disarm == new DisarmTargetView(target.X,target.Y) && pending.Clock == clock, "Disarm did not retain its native target without spending time.");

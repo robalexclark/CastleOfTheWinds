@@ -573,16 +573,17 @@ internal sealed partial class LevelWorld
         ushort cell = unchecked((ushort)(point.Y * 64 + point.X));
         return unchecked((ushort)(0xce2 + cell * 3));
     }
+    bool LevitationAvoidsTrap(byte kind) => unchecked((short)Word(0x492e)) > 0 && image.Data(image.Segments[17])[0x18f8 + kind] == 0;
     internal bool SupportsTrap(byte index, MapPosition destination)
     {
-        ushort level = Word(0x96); bool fixedLevel8 = level == 8 && IsFixedCampaignDungeon(level);
         int cell = TrapCell(destination);
-        if ((!IsSupportedDungeon(level) && !fixedLevel8) || index == 0 || !World.MapObjects.TryGetValue(index, out var trap) || Data[cell + 2] != index) return false;
+        if (index == 0 || !World.MapObjects.TryGetValue(index, out var trap) || Data[cell + 2] != index) return false;
         byte kind = (byte)(trap[4] & 0x7f);
         // Native1088:0b70 dispatches category11 events; the committed tile byte can differ from34 by this recheck.
-        if (image.Data(image.Segments[20])[0x10f + Data[cell] * 4] != 11 || fixedLevel8 && kind is not (1 or 5)) return false;
-        if ((kind is < 1 or > 12) && kind != 15 && !(level == 17 && kind == 18) && !(level == 20 && kind == 13)) return false;
-        if (kind == 18)
+        if (image.Data(image.Segments[20])[0x10f + Data[cell] * 4] != 11) return false;
+        if (LevitationAvoidsTrap(kind)) return true;
+        if ((kind is < 1 or > 15) && kind != 18) return false;
+        if (kind is 14 or 18)
         {
             try { PlayerExpiryQueue.RequireSupported(Data, items); }
             catch (Exception error) when (error is NotSupportedException or InvalidDataException) { return false; }
@@ -598,7 +599,7 @@ internal sealed partial class LevelWorld
             return TryTrapdoorDestination(Word(0x96), ref trapdoorRandom, out ushort destinationLevel, OriginalRandomRules.Preview) && CanEnterPlayerRoute(destinationLevel, ushort.MaxValue);
         }
         if (kind == 4 && ItemStore.Read32(items.Record(World.Player.InventoryHandle), 0x14) == 0) return false;
-        if (kind != 3 || Word(0x492e) != 0 && image.Data(image.Segments[17])[0x18f8 + kind] == 0) return true;
+        if (kind != 3) return true;
         for (int offset = 0; offset < World.Height * 192; offset += 3)
             if (Data[0xce2 + offset] is 1 or 2) return true;
         return false;
@@ -606,19 +607,22 @@ internal sealed partial class LevelWorld
     internal void RequirePlayerTrapDestination(byte index, MapPosition destination)
     {
         if (index == 0 || !World.MapObjects.TryGetValue(index, out var trap) || (trap[4] & 0x7f) != 11) return;
+        if (LevitationAvoidsTrap(11)) return;
         uint random = ItemStore.Read32(Data, 0x4eb2);
         if (TryTrapdoorDestination(Word(0x96), ref random, out ushort level, OriginalRandomRules.Preview)) RequirePlayerRoute(level, ushort.MaxValue);
     }
     internal string[] TriggerTrap(byte index)
     {
         var origin = new MapPosition(Data[0x4d1d], Data[0x4d1c]);
-        if (!SupportsTrap(index, origin)) throw new NotSupportedException("This trap type or its destination is outside the recovered dungeon route.");
+        if (!SupportsTrap(index, origin)) throw new NotSupportedException("Trap dispatch 1088:0b70 needs its effect, storage or destination operation recovered."); // recovery-guard: e1-calendar
         byte[] trap = World.MapObjects[index]; byte kind = (byte)(trap[4] & 0x7f); int cell = TrapCell(origin);
+        // Native1088:0bc4 uses signed levitation and returns before mutation.
+        if (LevitationAvoidsTrap(kind)) return [];
         byte[] code = image.Data(image.Segments[17]);
-        // Native1088:0b70's optional area gate returns before resetting either field.
-        if (Word(0x492e) > 0 && code[0x18f8 + kind] == 0) return [];
         uint random = ItemStore.Read32(Data, 0x4eb2); bool hidden = (Data[cell + 1] & 0x10) != 0;
-        ItemStore.Put(Data, 0x330, 0); Data[cell + 1] &= 0xef;
+        ItemStore.Put(Data, 0x330, 0);
+        if (paintHost?.IsConfigured == true) paintHost.Paint();
+        Data[cell + 1] &= 0xef;
         int damage = 0; ushort messageId = 0, extraId = 0, directMessageId = 0, followupMessageId = 0; bool resistanceWarning = false, removeTrap = false, transitioned = false;
         switch (kind)
         {
@@ -728,10 +732,13 @@ internal sealed partial class LevelWorld
                 Data[cell + 1] &= 0xfe;
                 removeTrap = true;
                 break;
+            case 14:
             case 18:
-                trap[4] |= 0x80; messageId = 0x230; followupMessageId = 0x2b9; removeTrap = true;
+                trap[4] |= 0x80; messageId = kind == 14 ? (ushort)0x22d : (ushort)0x230; followupMessageId = 0x2b9;
                 ItemStore.Put(Data, 0x4d16, unchecked((ushort)(Word(0x4d16) + 50)));
                 PlayerExpiryQueue.InsertFastness(Data, items);
+                if (kind == 14) break;
+                removeTrap = true;
                 trap[4] &= 0x80;
                 Data[cell] = Data[cell] == 0x22 ? (byte)0x25 : (byte)0x40;
                 Data[cell + 1] &= 0xfe;
@@ -754,7 +761,11 @@ internal sealed partial class LevelWorld
             }
         }
         if (!transitioned) ItemStore.Put32(Data, 0x4eb2, random);
-        if (!transitioned && (kind == 5 || removeTrap) && RemoveIfEmpty(index)) Data[cell + 2] = 0;
+        if (!transitioned && (kind == 5 || removeTrap))
+        {
+            if (RemoveIfEmpty(index)) Data[cell + 2] = 0;
+            paintHost?.InvalidateTile(origin);
+        }
         return messages.ToArray();
 
         int Roll(ushort bound)

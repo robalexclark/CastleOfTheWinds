@@ -1707,6 +1707,81 @@ def inventory_window_save(base, prepared_save, prepared_transfers=None):
     return {'preparedSiblingWindows':4,'populatedGroundRebound':True,'freshProcessSaveLoad':True,'closePreservesSiblingIdentity':True,'subsequentPublicOpenSave':True,'newCharacterParentLifecycle':True}
 
 
+def trap_effects(base, prepared_saves):
+    """Prepared fixed-floor components through HTTP; no campaign claim."""
+    import campaign_route_rules as rules
+    compare = public_step_comparator()['_compare_public_step']
+    outcomes = []
+
+    def effect_entries(state, pointer):
+        data = bytes.fromhex(state['data'])
+        handle = struct.unpack_from('<H', data, pointer)[0]
+        if not handle:return []
+        record = bytes.fromhex(state['records'][str(handle)])
+        return [struct.unpack_from('<5H', record, 4 + index * 10)
+                for index in range(struct.unpack_from('<H', record)[0])]
+
+    def persistent_effects(state):
+        data = bytes.fromhex(state['data'])
+        # Save/load rebuilds handles and spare capacity. Compare every active
+        # effect entry and the inline expiry, preserving order and parameters.
+        return (data[0x4d16:0x4d18], data[0x4e1e:0x4e28],
+                effect_entries(state, 0x4ce6), effect_entries(state, 0x504), effect_entries(state, 0x506))
+
+    for kind in (13, 14, 18):
+        loaded = request(base, '/api/games/load', prepared_saves[kind], 'application/octet-stream')
+        game = loaded['id']; prefix = '/api/games/' + game
+        initial = loaded['state']; target = (initial['x'] + 1, initial['y'])
+
+        def probe():
+            exported = request(base, '/__dev/games/' + game + '/step-state')
+            return rules.AnimationClockState(exported['state'], exported['animationClockTrace'], game, exported['paintHost'])
+
+        before = probe(); data = bytes.fromhex(before['data'])
+        cell = 0xce2 + (target[1] * 64 + target[0]) * 3
+        index = data[cell + 2]
+        handle = struct.unpack_from('<H', data, 0x4960 + index * 2)[0]
+        assert initial['area'] == 8 and index and data[cell] in (0x22, 0x3d, 0xa1)
+        assert bytes.fromhex(before['records'][str(handle)])[4] & 0x7f == kind
+        completed = request(base, prefix + '/move', {'action': 3})
+        after = probe()
+        comparison = compare('queued-movement', {'action': 3}, before,
+                             expected_state=after, expected_messages=completed['message'].splitlines())
+        result = bytes.fromhex(after['data'])
+        assert (completed['x'], completed['y']) == target
+        assert result[cell + 1] & 0x10 == 0
+        if kind in (13, 14):
+            assert result[cell] == data[cell] and result[cell + 2] == index
+            assert bytes.fromhex(after['records'][str(handle)])[4] & 0x7f == kind
+        else:
+            assert result[cell] == (0x25 if data[cell] == 0x22 else 0x40)
+            assert result[cell + 2] == 0
+        if kind == 13:
+            assert any(entry[1:] == (32, 1, 0, 0) for entry in effect_entries(after, 0x504))
+        else:
+            assert struct.unpack_from('<H', result, 0x4d16)[0] == (struct.unpack_from('<H', data, 0x4d16)[0] + 50) & 65535
+            assert struct.unpack_from('<4H', result, 0x4e20) == (64, 0xffce, 0, 0)
+        saved = request(base, prefix + '/save', binary_response=True)
+        process, fresh_base = start_server()
+        try:
+            restored = request(fresh_base, '/api/games/load', saved, 'application/octet-stream')
+            fresh = request(fresh_base, '/__dev/games/' + restored['id'] + '/step-state')['state']
+            fresh_data = bytes.fromhex(fresh['data'])
+            assert fresh_data[cell:cell + 2] == result[cell:cell + 2]
+            assert bool(fresh_data[cell + 2]) == bool(result[cell + 2])
+            if fresh_data[cell + 2]:
+                fresh_handle = struct.unpack_from('<H', fresh_data, 0x4960 + fresh_data[cell + 2] * 2)[0]
+                assert bytes.fromhex(fresh['records'][str(fresh_handle)]) == bytes.fromhex(after['records'][str(handle)])
+            assert persistent_effects(fresh) == persistent_effects(after)
+            for field in ('area', 'clock', 'health', 'mana', 'level', 'x', 'y'):
+                assert restored['state'][field] == completed[field], field
+        finally:stop_server(process)
+        outcomes.append(dict(kind=kind, nativeManagedPublicMatched=True, orderedRngMatched=True,
+                             orderedRngDraws=comparison['randomDraws'], freshProcessPersistence=True,
+                             saveBytes=len(saved), saveSha256=hashlib.sha256(saved).hexdigest()))
+    return dict(preparedComponent=True, campaignComplete=False, outcomes=outcomes)
+
+
 def disarm_trap(base, prepared_save):
     """Original fixed-floor8 trap component; no campaign or held-out claim."""
     import subprocess
@@ -1840,6 +1915,7 @@ def main():
         bank = bank_deposit(base, args.prepared_save.with_name('bank-deposit.sav').read_bytes())
         free_hand_result = free_hand(base, args.prepared_save.with_name('equipment-ring-boots.sav').read_bytes())
         disarm = disarm_trap(base, args.prepared_save.with_name('disarm-trap.sav').read_bytes())
+        trap_effect_result = trap_effects(base, {kind: args.prepared_save.with_name(f'trap-effect-{kind}.sav').read_bytes() for kind in (13, 14, 18)})
         running_result = running_command(base,args.prepared_save.with_name('running-corridor.sav').read_bytes(),args.prepared_save.with_name('running-experience.sav').read_bytes())
         paint_transport = public_paint_transport(base,args.prepared_save)
         equipment = equipment_ring_boots(base, args.prepared_save.with_name('equipment-ring-boots.sav').read_bytes())
@@ -1915,6 +1991,7 @@ def main():
             'paintHostReplay': paint_transport,
             'equipmentRingBoots': equipment,
             'disarmTrap': disarm,
+            'trapEffects': trap_effect_result,
             'preparedEnding': {
                 'page': ending['page']['id'], 'phase': ending['phase'],
                 'winnerText': ending['completed']['deathReason'],
