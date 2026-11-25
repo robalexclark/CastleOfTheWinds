@@ -252,6 +252,25 @@ public static class OriginalItemFlowSelfTest
         try { WorldEffectQueue.LearnSpell(directData, image, 36, _=>directMessages++);throw new InvalidDataException("Unrecovered spell-table alias was admitted."); }
         catch (NotSupportedException error) { Require(error.Message.Contains("10a8:0000"),"Alias refusal lost its native operation."); }
         Require(directData.SequenceEqual(directBefore)&&directMessages==0,"Direct learning alias refusal mutated state/messages.");
+        var delayed = new OpeningGameSession(image, [45,45,45,45], timeProvider: new Clock());
+        var delayedItems = (ItemStore)typeof(OpeningGameSession).GetField("items", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(delayed)!;
+        uint factoryRandom = 0;
+        byte[] delayedItem = ConsumableItemFactoryRules.Create(new(64,1,1,0), ItemDataRecovery.ReadBuilderSegment(image), delayed.Data.Slice(0x63a,432), ref factoryRandom);
+        Array.Resize(ref delayedItem,32); delayedItem[10] = 0x21;
+        ItemStore.Put(delayedItem,12,0x9068); ItemStore.Put(delayedItem,14,8); ItemStore.Put(delayedItem,16,17);
+        ushort delayedHandle = delayedItems.Allocate(delayedItem);
+        Require(delayedItems.InsertPlayer(7,delayedHandle), "Delayed learning source setup failed.");
+        delayed.Data[0x63a+17*12+4] = 255;
+        if (Environment.GetEnvironmentVariable("COTW_PREPARED_ENDING_SAVE_PATH") is { Length: > 0 } delayedOutput)
+            File.WriteAllBytes(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(delayedOutput))!, "delayed-learning.sav"), delayed.EncodeApplicationSave());
+        delayed.UseSelection(7);
+        Require(!delayed.ItemRecords.ContainsKey(delayedHandle) && delayed.Data[0x63a+17*12+4] == 255 &&
+            ItemStore.Word(delayed.Data,0x4e20) == 104 && ItemStore.Word(delayed.Data,0x4e1e) > 0,
+            "Scheduled learning must consume its source while retaining an unexpired callback.");
+        var delayedReload = OpeningGameSession.RestoreApplicationSave(image, delayed.EncodeApplicationSave(), timeProvider: new Clock());
+        for (int waits=0; waits<30 && ItemStore.Word(delayedReload.Data,0x4e1e)!=0; waits++) delayedReload.MovePlayerInput(40);
+        Require(ItemStore.Word(delayedReload.Data,0x4e1e)==0 && delayedReload.Data[0x63a+17*12+4]!=255,
+            "Saved scheduled learning did not execute through ordinary Wait after reload.");
         foreach (ushort callback in new ushort[] { 104, 126 })
         foreach (byte kind in new byte[] { 1, 2 })
         foreach (ushort followingProducer in new ushort[] { 0, 1, 5, 4, 25, 143, 144, 0x8069 })

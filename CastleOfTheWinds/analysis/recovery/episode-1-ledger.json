@@ -557,7 +557,8 @@
         "Shared E1 scalar070a\u2192118e callback now serves ordered item immediate/scheduled and expiry paths for1..7/10/12/13/14/25/26/56/64 plus110..113 dual-modifier restoration (live class4 then class2). Existing arithmetic/combat-table helpers are reused; caller owns4c28 set/clear. Whole native item-command and subsequent expiry comparisons cover arbitrary tuples, signed wraps, fastness, capacity-changing attributes and an actual scheduled attribute death; custom names/noncanonical price/capacity14 nonzero spare storage remain admitted by properties. Native070a0724\u2013072a default jump10e0 makes type0 and>166 no-ops;166 remainsA6. Former executed3fe negatives are retained as positive compositions and real unintegrated105 replaces atomic controls; skipped/no-use originals remain unchanged. Dead timed POTION matcher/fallback families and single-attribute restore price/header matcher removed only where generic operation dominates; scroll105 and contextual/interactive producers remain partial. No EpisodeII/default equivalence or general1522 status promotion.",
         "Canonical40c26573 stopped82.444s at an obsolete scheduler-test expectation: Remaining1/type0 is native070a default no-op, newly accepted correctly. The exact duration1/type0 scheduler input is retained as positive; its negative control now sets actual unintegrated105 at4e20, keeping all other rejection/data/ownership checks. Native whole turn25 then original player-expiry1 compare strict state/heap/messages/RNG for zero-type. Targeted audit found no additional E1 expiry unsupported sentinels using MaxValue/ffff/3fe; existing3fe positive conversions and skipped cases remain. No runtime behavior change/status promotion.",
         "Contextual ordered-item070a callbacks58/92/93/95 now share existing map/object/trap/resistance operations with player expiry.58 parameter1 maps quadrant, all other values map level;92/95 ignore effect arguments, retaining original object-presence flags and distance-dependent trap RNG;93 applies arbitrary signed counter21 delta with no timer insertion (descriptor loop alone schedules). Original2096 ring is synchronous presentation-only and remains the existing native presentation boundary; tests assert its invocation for92/95 and93 parameter1, no new gameplay mask. Runtime92 uses actual LevelWorld.MapObjects provider, not ItemStore aliases; raw-heap fallback remains only for existing component calls. Direct factory/map/detection property matchers removed where dominated;105 scroll bridges retain legacy frame lifecycle until descriptor-cursor recovery. Two retired detector comparison audit rows removed; remaining two CurePoison helper rows are E1 component recognizers, not proof of zero semantic producer admissions. No status promotion.",
-        "Native player-expiry development adapter02e4 now receives POINTER4ce6, notWord(4ce6):030d..0312 forwards pointer to0332,0366..036d dereferencespointer\u2192handle\u2192queue. Same three-equal-deadline58/95/92 input exposed invalid native compaction under former ABI; corrected comparison retains full state/heap/messages/RNG. Historical Rune producer script corrected to the same pointer, NOT executed and fixtures NOT regenerated; earlier captured Rune empty-pending cases do not establish nonempty/livequeue transition generality. Existing scheduler-owned pending callback tests use original caller and remain distinct from the formerly bad direct adapter."
+        "Native player-expiry development adapter02e4 now receives POINTER4ce6, notWord(4ce6):030d..0312 forwards pointer to0332,0366..036d dereferencespointer\u2192handle\u2192queue. Same three-equal-deadline58/95/92 input exposed invalid native compaction under former ABI; corrected comparison retains full state/heap/messages/RNG. Historical Rune producer script corrected to the same pointer, NOT executed and fixtures NOT regenerated; earlier captured Rune empty-pending cases do not establish nonempty/livequeue transition generality. Existing scheduler-owned pending callback tests use original caller and remain distinct from the formerly bad direct adapter.",
+        "Scheduled104 is now integrated through the shared spell-learning callback, including pending application-save restoration and ordinary public Wait. Prepared development inputs establish the caller composition, not a shipped scheduled104 producer; other contextual/interactive producers remain unresolved."
       ]
     },
     {
@@ -839,7 +840,7 @@
         "FixedItemNameSelfTest"
       ],
       "missingOperations": [
-        "1068:1522 property dispatch beyond recovered synchronous kind1/2 immediate100/103/114/120/101/115/1..7/10/12..14/25/26/35..45/56/60..64/70..73/110..113 and nonmodal105 target producers plus recovered01e0 recovery indices0/12/14/27/30 and detection1/8/9 and levitation11 and Shield5/resistance18..22 and Phase Door4/Teleport25 plus immediate104 learning/126 Rune/143 queued-time and144 native no-op producers and kind5 A5/A6/91; other operation integrations remain partial, including105 queued callback contexts,106 progression and scheduled103 integration and remaining timed callback families. CurePoison/Water/healing/mana/fear synchronous production admissions are replaced by descriptor-driven dispatch, not general entry completion.",
+        "1068:1522 property dispatch beyond recovered synchronous kind1/2 immediate100/103/114/120/101/115/1..7/10/12..14/25/26/35..45/56/60..64/70..73/110..113 and nonmodal105 target producers plus recovered01e0 recovery indices0/12/14/27/30 and detection1/8/9 and levitation11 and Shield5/resistance18..22 and Phase Door4/Teleport25 plus shared immediate/player-queued104 learning and immediate126 Rune/143 queued-time and144 native no-op producers and kind5 A5/A6/91; other operation integrations remain partial, including105 queued callback contexts,106 progression and scheduled103 integration and remaining timed callback families. CurePoison/Water/healing/mana/fear synchronous production admissions are replaced by descriptor-driven dispatch, not general entry completion.",
         "Native1028:073e scans(item10 low nibble)*10 bytes from12 without a container special case; when that exceeds a logical item allocation, original DS-heap alias semantics remain unrecovered and refuse explicitly before use. No general original Use-menu lifecycle is claimed for that range.",
         "1068:163a\u201316ab cooldown order is recovered for the shared ordered descriptor interpreter, including supplied equipment producers100/114; still-unintegrated active operations retain their shared callback guard: deadline>=clock branches164a/1651 to169e message0323 and then continues16d5 (not necessarily whole-command refusal); an expired deadline refreshes at1653\u2013166a before dispatch. This differs intentionally from1028:073e menu disabling only when deadline>clock. No general arbitrary timed-record Use claim is made.",
         "1068:1692 scheduled item producer callbacks outside shared scalar1..7/10/12..14/25/26/56/64/110..113, resistance35..39/60..63/70..73, contextual58/92/93/95 and proven E1 native no-ops and interactive/queue-mutating expiry composition; allocation warning USERMESSAGEBOX4b6/titleb8/style10 blocking continuation remains partial despite tested post-OK retry/history/queue/tail semantics.",
@@ -4310,7 +4311,8 @@
         "1080:070a",
         "1068:1522 item-use dispatcher",
         "WorldEffectQueue.Advance",
-        "OpeningGameSession.Use"
+        "OpeningGameSession.Use",
+        "PlayerExpiryQueue.Advance"
       ],
       "status": "general",
       "dependencies": [
@@ -4328,13 +4330,15 @@
         "Runtime/OpeningGameSession.cs",
         "Recovery/ConsumableItemFactorySelfTest.cs",
         "Recovery/HealingItemUseSelfTest.cs",
-        "analysis/test_turn_driver.py"
+        "analysis/test_turn_driver.py",
+        "Runtime/PlayerExpiryQueue.cs"
       ],
       "owningTests": [
         "analysis/test_turn_driver.py",
         "SpellLearningSelfTest",
         "ConsumableItemFactorySelfTest",
-        "HealingItemUseSelfTest"
+        "HealingItemUseSelfTest",
+        "OriginalItemFlowSelfTest"
       ],
       "missingOperations": [],
       "owner": "recovery-maintainer",
@@ -4343,7 +4347,8 @@
         "All Episode I consumable, effect, charged and weapon factory subtypes were scanned for type0x68 producers; the only producer is Scroll of Spell Learning, kind2/subtype1. Its spell index is selected from the live available spell table. Native direct dispatch is compared for every index0..35, auto-select0xffff, known/non-learnable spells, empty/full shortcut slots, and the held-out scheduled callback. Public item use compares learning, shortcut insertion, message, knowledge, consumption, action time and RNG. Native dialog drawing and menu refresh remain presentation shims; gameplay shortcut state is compared."
       ],
       "notes": [
-        "Shared operation scope is the shipped36-record spell table (indices0..35) and FFFF automatic scan of first32. Native explicit indices outside that table would address aliasedDS storage; item-record integration owns the named unresolved alias operation, not a factory/profile restriction. Existing callback status is not promoted by new whole-item comparisons."
+        "Shared operation scope is the shipped36-record spell table (indices0..35) and FFFF automatic scan of first32. Native explicit indices outside that table would address aliasedDS storage; item-record integration owns the named unresolved alias operation, not a factory/profile restriction. Existing callback status is not promoted by new whole-item comparisons.",
+        "Player expiry0332\u2192070a case68 now shares LearnSpell with immediate/world callers. Native modifier is descriptor+4; Arg0/Arg1 are preserved but ignored. Scheduled item descriptor9068 uses packed duration>>2 in calendar-minute expiry units. Development comparisons cover every explicit0..35 index new/known and FFFF first32 search boundaries (75 vectors), plus five whole1522\u2192queue\u2192expiry pairs; zero learning RNG. Prepared public Use consumes the source before learning, saves the pending callback, then fresh-process ordinary Wait matches native through learning. This does not claim an original factory emits scheduled104: the scanned shipped Scroll of Spell Learning remains immediate. Out-of-table DS aliases remain owned by e1-item-record-admission; no status promotion."
       ]
     },
     {
@@ -9340,7 +9345,7 @@
       "sourceBindings": {
         "Game/FountainDrinkRules.cs": "4d6ec8cc3eab61c72862796f51e9ca92fc1e548560d024e18e40db576d573ce9",
         "Runtime/LevelWorld.cs": "75515e732cde2c40a1280926d4b5e2f932997dd605be63477b89286a2e276f74",
-        "Runtime/OpeningGameSession.cs": "4a71abcbfd09736eefcb7b191783e13279b2b23994bc76cb20f7f673cbcc7dd1"
+        "Runtime/OpeningGameSession.cs": "ca02cdbd58fd7b7b5601cc499845d75ebef1a921d09fa5e7fbfaa95c9de18950"
       },
       "tableCases": [
         {

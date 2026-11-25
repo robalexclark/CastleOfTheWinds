@@ -3576,6 +3576,52 @@ class TurnDriverTest(unittest.TestCase):
                 expired,_=self.compare(dict(operation='player-expiry',state=native['state'],input=dict(elapsed=10)))
                 if effect==4 and param==65436:self.assertEqual(bytes.fromhex(expired['state']['data'])[0x4eb6],4)
 
+    def test_player_expiry_learn_spell104_all_indices_and_first32_search(self):
+        base,_=self.inventory_transfer_state(1,2)
+        for index in range(36):
+            for known in (False,True):
+                with self.subTest(index=index,known=known):
+                    state=dict(base,records=dict(base['records']));data=bytearray.fromhex(state['data'])
+                    self.assertEqual(struct.unpack_from('<H',data,0x4ce6)[0],0)
+                    data[0x63e+index*12]=1 if known else 255
+                    data[0x81c:0x830]=b'\xff'*20
+                    struct.pack_into('<5H',data,0x4e1e,1,104,index,0x1234,0x5678);state['data']=data.hex()
+                    native,_=self.compare(dict(operation='player-expiry',state=state,input=dict(elapsed=1)))
+                    after=bytes.fromhex(native['state']['data'])
+                    self.assertNotEqual(after[0x63e+index*12],255)
+                    self.assertEqual(native['randomDraws'],[])
+                    self.assertEqual(len(native['messages']),1)
+        for first_unknown in (0,31,32):
+            with self.subTest(firstUnknown=first_unknown):
+                state=dict(base,records=dict(base['records']));data=bytearray.fromhex(state['data'])
+                for index in range(36):data[0x63e+index*12]=255 if index>=first_unknown else 1
+                data[0x81c:0x830]=b'\xff'*20
+                struct.pack_into('<5H',data,0x4e1e,1,104,65535,0xabcd,0xffff);state['data']=data.hex()
+                native,_=self.compare(dict(operation='player-expiry',state=state,input=dict(elapsed=1)))
+                after=bytes.fromhex(native['state']['data'])
+                self.assertEqual(len(native['messages']),0 if first_unknown==32 else 1)
+                self.assertEqual(native['randomDraws'],[])
+                if first_unknown==32:self.assertEqual(after[0x63e+32*12],255)
+                else:self.assertNotEqual(after[0x63e+first_unknown*12],255)
+
+    def test_scheduled_item_learn_spell104_modifier_and_expiry_order(self):
+        for index,known in ((0,False),(17,False),(35,False),(17,True),(65535,False)):
+            with self.subTest(index=index,known=known):
+                state,handle=self.inventory_transfer_state(1,2)
+                state=step(dict(operation='inventory-transfer',state=state,input=dict(handle=handle,destination='hand')))['state']
+                data=bytearray.fromhex(state['data']);target=0 if index==65535 else index
+                data[0x63e+target*12]=1 if known else 255
+                data[0x81c:0x830]=b'\xff'*20
+                raw=bytearray.fromhex(state['records'][str(handle)])[:22];raw[10]=0x11
+                struct.pack_into('<5H',raw,12,0x9068,40,index,0x1234,0x5678)
+                state=dict(state,data=data.hex(),records=dict(state['records'],**{str(handle):raw.hex()}))
+                produced,_=self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
+                before=bytes.fromhex(produced['state']['data'])
+                self.assertEqual(before[0x63e+target*12],1 if known else 255)
+                expired,_=self.compare(dict(operation='player-expiry',state=produced['state'],input=dict(elapsed=10)))
+                self.assertEqual(expired['randomDraws'],[])
+                self.assertNotEqual(bytes.fromhex(expired['state']['data'])[0x63e+target*12],255)
+
     def test_scheduled_item_producer_success_uses_native_delta_queue(self):
         for current_duration in (0,10,30,40):
             with self.subTest(current_duration=current_duration):

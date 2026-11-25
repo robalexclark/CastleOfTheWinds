@@ -216,7 +216,7 @@ internal static class PlayerExpiryQueue
         else foreach (string text in PlayerAttributeEffects.Apply(data, image, effect.Kind - 4, delta, effect.Arg0, items)) message(text);
     }
     // Native070a→118e scalar arms. No queue publication or interactive producer.
-    internal static bool SupportsScalar(ushort type) => type is >= 1 and <= 7 or 10 or 12 or 13 or 14 or 25 or 26 or 56 or 64 or >= 110 and <= 113;
+    internal static bool SupportsScalar(ushort type) => type is >= 1 and <= 7 or 10 or 12 or 13 or 14 or 25 or 26 or 56 or 64 or 104 or >= 110 and <= 113;
     internal static void ApplyScalar(byte[] data, NeImage image, ItemStore items, TimedEffect effect, Action<string> message)
     {
         ushort type = effect.Type;
@@ -227,6 +227,7 @@ internal static class PlayerExpiryQueue
         else if (type == 14) CombatBonusRules.ApplyCustom(data, effect.Parameter, effect.Arg0, effect.Arg1);
         else if (type is 25 or 26) CombatBonusRules.Apply(data, type, remove: false);
         else if (type == 56) ItemStore.Put(data, 0x4d0e, unchecked((ushort)(ItemStore.Word(data, 0x4d0e) + effect.Parameter)));
+        else if (type == 104) WorldEffectQueue.LearnSpell(data, image, effect.Parameter, message);
         else if (type is >= 110 and <= 113)
         {
             int attribute = type - 110;

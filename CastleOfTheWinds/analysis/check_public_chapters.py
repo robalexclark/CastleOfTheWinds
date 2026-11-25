@@ -798,6 +798,36 @@ def quantity_selection(base, prepared_save):
             'dropGroundOwnerBeforeQuantity':True,'dropCancelRetainsOwner':True,'dropFreshProcessOwnershipPreserved':True}
 
 
+def delayed_learning(base, prepared_save):
+    """Prepared descriptor, not a claim about a shipped scheduled-item producer."""
+    import campaign_route_rules as rules
+    compare=public_step_comparator()['_compare_public_step']
+    loaded=request(base,'/api/games/load',prepared_save,'application/octet-stream')
+    game=loaded['id'];prefix='/api/games/'+game
+    def probe(address,identifier):
+        exported=request(address,'/__dev/games/'+identifier+'/step-state')
+        return rules.AnimationClockState(exported['state'],exported['animationClockTrace'],identifier,exported['paintHost'])
+    before=probe(base,game)
+    consumed=request(base,prefix+'/items/use',{'selectionIndex':7})
+    compare('item-use-command',dict(selectionIndex=7),before,expected_state=probe(base,game),expected_messages=consumed['message'].splitlines())
+    assert all(spell['index']!=17 for spell in consumed['spells'])
+    saved=request(base,prefix+'/save',binary_response=True)
+    process,fresh_base=start_server()
+    try:
+        restored=request(fresh_base,'/api/games/load',saved,'application/octet-stream')
+        game=restored['id'];prefix='/api/games/'+game;state=restored['state']
+        assert all(spell['index']!=17 for spell in state['spells'])
+        for _ in range(30):
+            before=probe(fresh_base,game)
+            state=request(fresh_base,prefix+'/move',{'action':40})
+            compare('player-wait',dict(action=40),before,expected_state=probe(fresh_base,game),expected_messages=state['message'].splitlines())
+            if any(spell['index']==17 for spell in state['spells']):break
+        else:raise AssertionError('Scheduled learning did not expire after fresh-process load')
+        assert 'learn' in state['message'].lower()
+    finally:stop_server(process)
+    return dict(preparedComponent=True,sourceConsumedBeforeLearning=True,freshProcessExpiryMatchedNative=True)
+
+
 def sleep_scroll(base, prepared_save):
     """Original factory descriptor through public Use; not an earned campaign item."""
     loaded=request(base,'/api/games/load',prepared_save,'application/octet-stream')
@@ -2101,6 +2131,7 @@ def main():
         charged = compound_charged(base, args.prepared_save.with_name('compound-charged.sav').read_bytes())
         gain_level = ordered_gain_level(base, args.prepared_save.with_name('ordered-gain-level.sav').read_bytes())
         quantities = quantity_selection(base, args.prepared_save.with_name('quantity-selection.sav').read_bytes())
+        delayed_spell = delayed_learning(base, args.prepared_save.with_name('delayed-learning.sav').read_bytes())
         item_requests = original_item_requests(base, args.prepared_save.read_bytes())
         ending = open_ending_flow(base, args.prepared_save.read_bytes())
         if ending['phase'] != 'save' or ending['page']['id'] != 15:
@@ -2131,6 +2162,7 @@ def main():
             'inventoryWindows': inventory_windows,
             'groundInventoryWindows': ground_windows,
             'quantitySelection': quantities,
+            'delayedLearning': delayed_spell,
             'orderedIdentify': identify,
             'orderedGainLevel': gain_level,
             'compoundCharged': charged,

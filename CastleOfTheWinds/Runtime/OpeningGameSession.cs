@@ -1875,14 +1875,6 @@ public sealed partial class OpeningGameSession
                     }
                     return SnapshotCore(string.Join("\r\n", messages));
                 }
-                else if (effect == 104)
-                {
-                    immediateExecuted = true;
-                    ItemStore.Put(Data, 0x4c28, handle);
-                    WorldEffectQueue.LearnSpell(world.Player.Data, image, callback.Parameter, messages.Add);
-                    ItemStore.Put(Data, 0x4c28, 0);
-                    continue;
-                }
                 else if (effect == 126)
                 {
                     immediateExecuted = true;
