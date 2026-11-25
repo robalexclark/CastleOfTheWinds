@@ -1474,6 +1474,93 @@ class TurnDriverTest(unittest.TestCase):
                 self.assertFalse(native['reviewStoryPendingSaveAs'])
                 self.assertEqual(native['randomDraws'],[])
 
+    def story_resource_host_state(self):
+        state = dict(self.traces[5]['before'], records=dict(self.traces[5]['before']['records']))
+        data = bytearray.fromhex(state['data'])
+        struct.pack_into('<I', data, 0x4c5c, 0xf000e000)
+        # Declared standard BUTTON host identity is an input binding, not a
+        # pointer-lifetime claim or an excluded AFTER range.
+        data[0x4d2e:0x4d3e] = bytes(16); data[0x4eb7] &= 0xfe
+        state['data'] = data.hex()
+        return state
+
+    def assert_story_resource_gameplay(self, operation, state, actions):
+        native, managed = self.compare(dict(operation=operation, state=state, input=dict(actions=actions)))
+        windows = 'reviewStoryDialog' if operation == 'review-story-command' else 'storyTextWindows'
+        self.assertEqual(native[windows], managed[windows])
+        if operation == 'story-text-command':
+            self.assertEqual(native['storyTextResourceLoads'], managed['storyTextResourceLoads'])
+        # Review exposes native resource observations only; its managed interface
+        # compares gameplay/window state, not a fabricated Win16 API trace.
+        pending = 'reviewStoryPendingSaveAs' if operation == 'review-story-command' else 'storyTextPendingSaveAs'
+        self.assertEqual(native[pending], managed[pending])
+        return native, managed
+
+    def test_story_presenter_initial_missing_page_zero_preserves_live_sibling(self):
+        for sibling in (False, True):
+            with self.subTest(liveSibling=sibling):
+                state = self.story_resource_host_state()
+                actions = ([dict(command='create', count=1, page=7)] if sibling else [])
+                actions += [dict(command='create', count=1, page=0)]
+                native, _ = self.assert_story_resource_gameplay('story-text-command', state, actions)
+                observations = native['storyWindowPaintState']
+                self.assertEqual(len(observations['texts']), int(sibling))
+                self.assertEqual(observations['mainEnabled'], not sibling)
+                self.assertEqual(bytes.fromhex(observations['history'])[0], 1)
+                self.assertEqual(native['storyResourceOutcomes'][-1], dict(operation='find', page=0, success=False))
+                self.assertEqual(observations['paintCalls'], [])
+                self.assertFalse(native['storyTextPendingSaveAs'])
+
+    def test_story_count_zero_missing_repaint_retains_dirty_without_ending(self):
+        state = self.story_resource_host_state()
+        actions = [dict(command='create', count=0, page=15), dict(command='paint'),
+                   dict(command='next'), dict(command='paint'), dict(command='paint'), dict(command='escape')]
+        native, _ = self.assert_story_resource_gameplay('story-text-command', state, actions)
+        observations = native['storyWindowPaintState']; window = observations['texts'][0]
+        self.assertEqual((window['page'], window['remaining'], window['alive'], window['dirty']), (16, 65535, False, True))
+        calls = observations['paintCalls']
+        self.assertEqual([call['operation'] for call in calls], ['begin', 'draw', 'end', 'invalidate'])
+        self.assertTrue(window['lastPaintText'])
+        self.assertEqual(window['lastPaintText'], calls[1]['text'])
+        self.assertEqual(native['storyResourceOutcomes'][-2:], [dict(operation='find', page=16, success=False)] * 2)
+        after = bytes.fromhex(native['state']['data'])
+        self.assertEqual(after[0x4d2e:0x4d3e], bytes(15) + bytes((1,)))
+        self.assertEqual(after[0x4eb7] & 1, 0)
+        self.assertFalse(native['storyTextPendingSaveAs'])
+
+    def test_story_finite_counts_cross_absent_pages_and_done_without_ending(self):
+        for count in (2, 3):
+            with self.subTest(count=count):
+                state = self.story_resource_host_state()
+                actions = [dict(command='create', count=count, page=15), dict(command='paint')]
+                for _ in range(count - 1):actions += [dict(command='next'), dict(command='paint')]
+                actions += [dict(command='done')]
+                native, _ = self.assert_story_resource_gameplay('story-text-command', state, actions)
+                observations = native['storyWindowPaintState']; window = observations['texts'][0]
+                self.assertEqual((window['page'], window['remaining'], window['alive']), (14 + count, 1, False))
+                self.assertTrue(window['dirty'])
+                self.assertEqual([call['operation'] for call in observations['paintCalls']].count('begin'), 1)
+                self.assertEqual([call['operation'] for call in observations['paintCalls']].count('draw'), 1)
+                self.assertEqual([call['operation'] for call in observations['paintCalls']].count('end'), 1)
+                self.assertEqual([event['page'] for event in native['storyResourceOutcomes'] if event['operation']=='find' and not event['success']], list(range(16, 15 + count)))
+                self.assertEqual(bytes.fromhex(observations['history']), bytes(15) + bytes((1,)))
+                self.assertFalse(native['storyTextPendingSaveAs'])
+                self.assertEqual(bytes.fromhex(native['state']['data'])[0x4eb7] & 1, 0)
+
+    def test_review_zero_count_row_reaches_missing_page_without_repaint_validation(self):
+        state = self.story_resource_host_state(); data = bytearray.fromhex(state['data'])
+        data[0x4d2e + 14] = 1; state['data'] = data.hex()
+        actions = [dict(command='select', index=0), dict(command='view'), dict(command='paint'),
+                   dict(command='next'), dict(command='next'), dict(command='paint'), dict(command='paint'), dict(command='escape')]
+        native, _ = self.assert_story_resource_gameplay('review-story-command', state, actions)
+        window = native['storyWindowPaintState']['texts'][0]
+        self.assertEqual((window['page'], window['remaining'], window['alive'], window['dirty']), (16, 65534, False, True))
+        self.assertEqual(native['storyResourceOutcomes'][-2:], [dict(operation='find', page=16, success=False)] * 2)
+        self.assertEqual([call['operation'] for call in native['storyWindowPaintState']['paintCalls']],
+                         ['begin', 'draw', 'end', 'invalidate', 'invalidate'])
+        self.assertEqual(bytes.fromhex(native['state']['data'])[0x4d2e:0x4d3e], bytes(14) + bytes((1, 0)))
+        self.assertFalse(native['reviewStoryPendingSaveAs'])
+
     def test_original_campaign_text_window_navigation_and_ending_boundary(self):
         base=self.traces[5]['before']
         cases=[
@@ -4288,8 +4375,7 @@ class TurnDriverTest(unittest.TestCase):
         # forced direct1522 invocation with such a selection as public-use parity.
         # Executed unsupported descriptors afterA6 must refuse before any mutation.
         for label,descriptors in (
-                ('late-timed',[a6,struct.pack('<5H',0x90a6,0,0,1,0)]),
-                ('page-zero',[a6,struct.pack('<5H',0x1091,0,0,1,0)])):
+                ('late-timed',[a6,struct.pack('<5H',0x90a6,0,0,1,0)]),):
             with self.subTest(refusal=label):
                 record=bytearray(template);record[12:32]=b''.join(descriptors)
                 candidate=dict(original,records=dict(original['records'],**{str(handle):record.hex()}))
@@ -4304,6 +4390,24 @@ class TurnDriverTest(unittest.TestCase):
                 self.assertIsNone(result['storyPage'])
                 self.assertEqual(result['randomDraws'],[])
                 self.assertEqual(result['evidenceReads'],[])
+
+        # Same former page0 refusal input: initial resource absence completes
+        # after marking history, preserving the earlier A6 window and effects.
+        record=bytearray(template);record[12:32]=a6+struct.pack('<5H',0x1091,0,0,1,0)
+        candidate=dict(original,records=dict(original['records'],**{str(handle):record.hex()}))
+        result=self.managed_step(dict(operation='item-use-selection',state=candidate,input=dict(selectionIndex=7)))
+        self.assertIsNone(result['unsupported'])
+        self.assertEqual(bytes.fromhex(result['state']['data'])[0x4d2e],1)
+        self.assertEqual(result['storyPage'],12)
+        self.assertEqual(result['evidenceReads'],[])
+        bound_data=bytearray.fromhex(candidate['data']);struct.pack_into('<I',bound_data,0x4c5c,0xf000e000)
+        bound=dict(candidate,data=bound_data.hex())
+        native,managed=self.compare(dict(operation='item-use-command',state=bound,
+            input=dict(selectionIndex=7,storyWindowHost=True)))
+        self.assertEqual(native['storyResourceOutcomes'][-1],dict(operation='find',page=0,success=False))
+        self.assertEqual(native['itemStoryWindowHost']['mainEnabled'],False)
+        self.assertEqual([(text['page'],text['remaining']) for text in native['itemStoryWindowHost']['texts']],[(12,3)])
+        self.assertEqual(managed['storyTextWindows']['texts'],[dict(index=0,page=12,remaining=3)])
 
     def test_story_descriptors_publish_before_item_modal_and_resume_once(self):
         source=dict(self.traces[0]['before'],records=dict(self.traces[0]['before']['records']))
@@ -7978,6 +8082,28 @@ class TurnDriverTest(unittest.TestCase):
             self.assertEqual(obj[6:8], bytes(2))
             self.assertNotEqual(obj[2:4], bytes(2))
         self.assertEqual(native['randomDraws'], [])
+
+    def test_queued_story_event_missing_page_zero_consumes_event_across_areas(self):
+        for area in (1, 8, 16, 20):
+            for retain_loot in (False, True):
+                with self.subTest(area=area, retainLoot=retain_loot):
+                    state, cell, handle = self.ordinary_story_event_state(0, area, retain_loot=retain_loot)
+                    native, managed = self.compare(dict(operation='queued-movement', state=state,
+                        input=dict(action=6, storyWindowHost=True)))
+                    expected = dict(mainEnabled=True, texts=[])
+                    self.assertEqual(native['storyTextWindows'], expected)
+                    self.assertEqual(managed['storyTextWindows'], expected)
+                    after = bytes.fromhex(native['state']['data'])
+                    self.assertEqual(after[0x4d2e], 1)
+                    self.assertEqual(after[cell + 1] & 1, 0)
+                    self.assertEqual(bool(after[cell + 2]), retain_loot)
+                    if retain_loot:
+                        obj = bytes.fromhex(native['state']['records'][str(handle)])
+                        self.assertEqual(obj[5] >> 2, 0); self.assertEqual(obj[6:8], bytes(2))
+                        self.assertNotEqual(obj[2:4], bytes(2))
+                    self.assertEqual(native['storyResourceOutcomes'], [dict(operation='find', page=0, success=False)])
+                    self.assertEqual(native['storyWindowPaintState']['paintCalls'], [])
+                    self.assertFalse(native['storyTextPendingSaveAs'])
 
     def test_queued_story_event_all_pages_use_actual_presenter_across_areas(self):
         for page in range(1, 16):

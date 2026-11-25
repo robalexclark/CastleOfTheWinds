@@ -1707,6 +1707,70 @@ def inventory_window_save(base, prepared_save, prepared_transfers=None):
     return {'preparedSiblingWindows':4,'populatedGroundRebound':True,'freshProcessSaveLoad':True,'closePreservesSiblingIdentity':True,'subsequentPublicOpenSave':True,'newCharacterParentLifecycle':True}
 
 
+def missing_story_resources(base, absent_event_save, review_save):
+    """Prepared HTTP state/persistence; native resource callbacks checked separately."""
+    import campaign_route_rules as rules
+    compare = public_step_comparator()['_compare_public_step']
+    loaded = request(base, '/api/games/load', absent_event_save, 'application/octet-stream')
+    game = loaded['id']; prefix = '/api/games/' + game
+    def probe():
+        exported = request(base, '/__dev/games/' + game + '/step-state')
+        return rules.AnimationClockState(exported['state'], exported['animationClockTrace'], game, exported['paintHost'])
+    before = probe()
+    entered = request(base, prefix + '/move', {'action': 3})
+    after = probe()
+    compare('queued-movement', {'action': 3, 'storyWindowHost': True}, before,
+            expected_state=after, expected_messages=entered['message'].splitlines())
+    data = bytes.fromhex(after['data'])
+    cell = 0xce2 + (entered['y'] * 64 + entered['x']) * 3
+    assert not entered['storyWindows'] and entered['storyMainEnabled']
+    assert data[0x4d2e] == 1 and data[cell + 1] & 1 == 0 and data[cell + 2] == 0
+    absent_saved = request(base, prefix + '/save', binary_response=True)
+    snapshots = [('initial-missing-resource', absent_saved, entered, data[0x4d2e:0x4d3e], (cell, data[cell:cell + 3]))]
+
+    loaded = request(base, '/api/games/load', review_save, 'application/octet-stream')
+    game = loaded['id']; prefix = '/api/games/' + game
+    initial = loaded['state']; initial_data = bytes.fromhex(probe()['data'])
+    review = request(base, prefix + '/story/review', {})['storyReview']
+    assert len(review['entries']) == 1
+    request(base, prefix + '/story/review/select', {'index': 0})
+    state = request(base, prefix + '/story/review/view', {})
+    window = state['storyReview']['texts'][0]
+    start_page = window['page']; assert window['remaining'] == 0
+    last_text = window['text']
+    for page in range(start_page + 1, 17):
+        state = request(base, prefix + '/story/review/text/next', {'windowId': window['id']})
+        window = state['storyReview']['texts'][0]
+        assert window['page'] == page and window['remaining'] == (start_page - page) & 65535
+        if page < 16:last_text = window['text']
+    assert window['text'] == last_text and not state['storyReview']['mainEnabled']
+    assert state['clock'] == initial['clock'] and state['ending'] is None
+    assert bytes.fromhex(probe()['data'])[0x4d2e:0x4d3e] == initial_data[0x4d2e:0x4d3e]
+    # done=true is the existing EnableWindow close path, also used for Escape.
+    state = request(base, prefix + '/story/review/text/close', {'windowId': window['id'], 'done': True})
+    assert state['ending'] is None and state['storyReview']['mainEnabled']
+    state = request(base, prefix + '/story/review/close', {})
+    assert state['ending'] is None
+    reviewed_saved = request(base, prefix + '/save', binary_response=True)
+    snapshots.append(('missing-repaint-page16', reviewed_saved, state, initial_data[0x4d2e:0x4d3e], None))
+    results = []
+    for label, stream, expected, history, saved_cell in snapshots:
+        process, fresh_base = start_server()
+        try:
+            restored = request(fresh_base, '/api/games/load', stream, 'application/octet-stream')
+            fresh = request(fresh_base, '/__dev/games/' + restored['id'] + '/step-state')['state']
+            fresh_data = bytes.fromhex(fresh['data'])
+            assert fresh_data[0x4d2e:0x4d3e] == history and fresh_data[0x4eb7] & 1 == 0
+            if saved_cell is not None:assert fresh_data[saved_cell[0]:saved_cell[0] + 3] == saved_cell[1]
+            for field in ('area', 'clock', 'health', 'mana', 'level', 'x', 'y'):
+                assert restored['state'][field] == expected[field], field
+        finally:stop_server(process)
+        results.append(dict(branch=label, freshProcessHistory=True, noFalseEnding=True,
+                            saveBytes=len(stream), saveSha256=hashlib.sha256(stream).hexdigest()))
+    return dict(preparedComponent=True, campaignComplete=False, nativeResourceCallbacksComparedSeparately=True,
+                consumedAbsentEventWithoutWindow=True, retainedAdvancedPageAndWrappedCount=True, outcomes=results)
+
+
 def ordinary_story_events(base, prepared_saves):
     """Prepared HTTP lifecycle; actual native windows are compared separately.
 
@@ -1984,6 +2048,7 @@ def main():
         bank = bank_deposit(base, args.prepared_save.with_name('bank-deposit.sav').read_bytes())
         free_hand_result = free_hand(base, args.prepared_save.with_name('equipment-ring-boots.sav').read_bytes())
         disarm = disarm_trap(base, args.prepared_save.with_name('disarm-trap.sav').read_bytes())
+        missing_resources = missing_story_resources(base, args.prepared_save.with_name('ordinary-story-event-0.sav').read_bytes(), args.prepared_save.with_name('story-missing-page-review.sav').read_bytes())
         ordinary_events = ordinary_story_events(base, {page: args.prepared_save.with_name(f'ordinary-story-event-{page}.sav').read_bytes() for page in (5, 15)})
         trap_effect_result = trap_effects(base, {kind: args.prepared_save.with_name(f'trap-effect-{kind}.sav').read_bytes() for kind in (13, 14, 18)})
         running_result = running_command(base,args.prepared_save.with_name('running-corridor.sav').read_bytes(),args.prepared_save.with_name('running-experience.sav').read_bytes())
@@ -2061,6 +2126,7 @@ def main():
             'paintHostReplay': paint_transport,
             'equipmentRingBoots': equipment,
             'disarmTrap': disarm,
+            'missingStoryResources': missing_resources,
             'ordinaryStoryEvents': ordinary_events,
             'trapEffects': trap_effect_result,
             'preparedEnding': {

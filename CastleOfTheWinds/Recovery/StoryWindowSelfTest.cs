@@ -41,7 +41,7 @@ public static class StoryWindowSelfTest
             Require(items.InsertPlayer(7,items.Allocate(item)),"Cannot prepare the original Use-menu free-hand item.");
             File.WriteAllBytes(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(output))!,"campaign-story-windows.sav"),prepared.EncodeApplicationSave());
         }
-        foreach (ushort page in new ushort[] { 0, 5, 15 })
+        foreach (ushort page in new ushort[] { 0, 5, 15, 16 })
         {
             var prepared = new OpeningGameSession(games[0], [45,45,45,45], timeProvider:new OpeningCastingSelfTest.CastingClock());
             var levels = (LevelWorld)typeof(OpeningGameSession).GetField("levels",BindingFlags.Instance|BindingFlags.NonPublic)!.GetValue(prepared)!;
@@ -56,19 +56,26 @@ public static class StoryWindowSelfTest
             prepared.Data[cell - 3] = 1; prepared.Data[cell - 2] &= 0xfe;
             int position = (cell - 0xce2) / 3;
             prepared.Data[0x4d1d] = (byte)(position % 64 - 1); prepared.Data[0x4d1c] = (byte)(position / 64);
-            if (page == 0)
+            if (page == 16)
             {
                 string before = JsonSerializer.Serialize(TurnStepDriver.ExportState(prepared));
                 string? refusal = null;
                 try { prepared.MovePlayerInput(3); } catch (NotSupportedException error) { refusal = error.Message; }
-                Require(refusal?.Contains("Native1088:1aee/1c4a missing-resource", StringComparison.Ordinal) == true &&
+                Require(refusal?.Contains("Native1088:1aee history writes outside", StringComparison.Ordinal) == true &&
                     JsonSerializer.Serialize(TurnStepDriver.ExportState(prepared)) == before,
-                    "Unrecovered missing-resource story creation did not refuse atomically.");
+                    "Unrepresented history-address alias did not refuse atomically.");
                 continue;
             }
             if (!string.IsNullOrWhiteSpace(output))
                 File.WriteAllBytes(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(output))!, $"ordinary-story-event-{page}.sav"), prepared.EncodeApplicationSave());
             var entered = prepared.MovePlayerInput(3);
+            if (page == 0)
+            {
+                Require(entered.StoryWindows is [] && entered.StoryMainEnabled && prepared.Data[0x4d2e] == 1 &&
+                    (prepared.Data[cell + 1] & 1) == 0 && prepared.Data[cell + 2] == 0,
+                    "Native missing-resource event did not mark history and consume the event without a window.");
+                continue;
+            }
             Require(entered.StoryWindows is [{Remaining:1}] && entered.StoryWindows[0].Page == page && !entered.StoryMainEnabled,
                 "Ordinary event9 did not present its live page through player input.");
             Require(prepared.Data[0x4d2e + page] == 1 && (prepared.Data[cell + 1] & 1) == 0 && prepared.Data[cell + 2] == 0,
@@ -85,6 +92,28 @@ public static class StoryWindowSelfTest
                 Require(prepared.MovePlayerInput(3).StoryWindows is [], "Cleared ordinary event9 reopened on revisit.");
             }
         }
+        var missingPage = new OpeningGameSession(games[0], [45,45,45,45], timeProvider:new OpeningCastingSelfTest.CastingClock());
+        byte[] reviewTable = games[0].Data(games[0].Segments[6]);
+        ushort zeroCountPage = (ushort)Enumerable.Range(1,15).Last(page => ItemStore.Word(reviewTable,0x82 + page * 2) >> 14 == 0);
+        missingPage.Data.Slice(0x4d2e,16).Clear(); missingPage.Data[0x4d2e + zeroCountPage] = 1;
+        if (!string.IsNullOrWhiteSpace(output))
+            File.WriteAllBytes(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(output))!, "story-missing-page-review.sav"), missingPage.EncodeApplicationSave());
+        missingPage.OpenStoryReview(); missingPage.SelectReviewStory(0);
+        var viewed = missingPage.ViewReviewStory(); var missingWindow = viewed.StoryReview!.Texts.Single();
+        Require(missingWindow.Remaining == 0, "Native zero-count history row was not preserved.");
+        string lastAvailableText = missingWindow.Text;
+        for (int page = zeroCountPage; page < 16; page++)
+        {
+            viewed = missingPage.NextReviewText(missingWindow.Id);
+            if (page < 15) lastAvailableText = viewed.StoryReview!.Texts.Single().Text;
+        }
+        var absent = viewed.StoryReview!.Texts.Single();
+        Require(absent.Page == 16 && absent.Remaining == unchecked((ushort)(zeroCountPage - 16)) &&
+            absent.Text == lastAvailableText && !viewed.StoryReview.MainEnabled,
+            "Missing-page navigation rolled back or discarded the native live window/count.");
+        Require(missingPage.CloseReviewText(absent.Id,true).Ending is null,
+            "Closing current page16 incorrectly triggered the page15 ending.");
+        missingPage.CloseStoryReview();
         Console.WriteLine("PASS story text windows and ordinary event9: ownership, close/revisit, history, save and page15 ending.");
     }
     static void Require(bool condition,string message){if(!condition)throw new InvalidOperationException(message);}

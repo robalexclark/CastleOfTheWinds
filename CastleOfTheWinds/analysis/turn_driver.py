@@ -668,7 +668,7 @@ def step(request):
             use_menus.menus[root][4]=dict(id=popup,popup=True,flags=0,text='')
         spell_menu_dialog['popup']=popup
     review_dialog=dict(entries=[],selection=-1,open=True,activeCallback=False,textWindows=[],mainEnabled=True,
-                       resourceLoads=[],posted=[],actions=[],windowWords={},buttons={},pendingSaveAs=False,modalOwners=[]) if request.get('operation') in ('review-story-command','story-text-command') or caller_story_host else None
+                       resourceLoads=[],resourceOutcomes=[],paintCalls=[],posted=[],actions=[],windowWords={},buttons={},pendingSaveAs=False,modalOwners=[]) if request.get('operation') in ('review-story-command','story-text-command') or caller_story_host else None
     def item_story_owner():
         return next((window['handle'] for window in reversed(review_dialog['textWindows']) if window['alive']),1) if caller_story_host else 1
 
@@ -1342,9 +1342,11 @@ def step(request):
             caller=struct.unpack('<2H',cpu.mem_read(0xd0000+sp,4))
             if imported==(1,60):  # FINDRESOURCE for an original type260 story page.
                 resource_type,high,name,zero,module=review_args(5)
-                if (resource_type,high,zero,module)!=(0x104,0,0,word(0x3d28)) or name not in review_resources:
+                if (resource_type,high,zero,module)!=(0x104,0,0,word(0x3d28)):
                     raise ValueError('Undeclared Review Story resource lookup')
-                ret(10,0x5100+name);return
+                found=name in review_resources
+                review_dialog['resourceOutcomes'].append(dict(operation='find',page=name,success=found))
+                ret(10,0x5100+name if found else 0);return
             if imported==(1,61):
                 info,module=review_args(2);page=info-0x5100
                 if module!=word(0x3d28) or page not in review_resources:raise ValueError('Undeclared Review Story resource load')
@@ -1354,12 +1356,22 @@ def step(request):
                     global_blocks[handle]=[segment,pointer,len(raw),0]
                     cpu.mem_write((segment<<4)+pointer,raw)
                 review_dialog['resourceLoads'].append(page)
+                review_dialog['resourceOutcomes'].append(dict(operation='load',page=page,success=True))
                 ret(4,handle);return
             if imported==(1,62):
                 handle,=review_args(1)
                 if handle not in global_blocks or not 0x5201<=handle<=0x520f:raise ValueError('Undeclared Review Story resource lock')
                 segment,pointer,size,locks=global_blocks[handle];global_blocks[handle][3]+=1
+                review_dialog['resourceOutcomes'].append(dict(operation='lock',page=handle-0x5200,success=True))
                 cpu.reg_write(UC_X86_REG_DX,segment);ret(2,pointer);return
+            if imported in ((1,19),(1,63)):
+                handle,=review_args(1)
+                if handle not in global_blocks or not 0x5201<=handle<=0x520f:
+                    raise ValueError('Undeclared story resource unlock/free')
+                review_dialog['resourceOutcomes'].append(dict(operation='unlock' if imported==(1,19) else 'free',page=handle-0x5200,success=True))
+                if imported==(1,19):global_blocks[handle][3]=max(0,global_blocks[handle][3]-1)
+                else:del global_blocks[handle]
+                ret(2,0);return
             if imported==(1,88):  # LSTRCPY in original1088:203c page-text normalization.
                 source_offset,source_segment,dest_offset,dest_segment=review_args(4)
                 raw=bytes(cpu.mem_read((source_segment<<4)+source_offset,2048)).split(b'\0',1)[0]
@@ -1374,7 +1386,8 @@ def step(request):
                     page,count=values[:2]
                     if page not in review_resources or count>65535:raise ValueError('Undeclared story CreateWindow parameters')
                     hwnd=0x7300+len(review_dialog['textWindows'])
-                    review_dialog['textWindows'].append(dict(handle=hwnd,alive=True,owner=story_pages[-1]['parent'],button=0))
+                    review_dialog['textWindows'].append(dict(handle=hwnd,alive=True,owner=story_pages[-1]['parent'],button=0,
+                        dirty=True,lastPaintText=None,clientRect=[0,0,values[6],values[5]]))
                     review_dialog['windowWords'][hwnd]={}
                     struct_address=0xa0000+len(review_dialog['textWindows'])*0x100
                     cpu.mem_write(struct_address,struct.pack('<2H',page,count))
@@ -1437,9 +1450,39 @@ def step(request):
                 review_dialog['buttonText']=bytes(cpu.mem_read((selector<<4)+offset,32)).split(b'\0',1)[0].decode('latin1')
                 ret(6,1);return
             if imported==(3,125):
-                high,low,erase,window=review_args(4)
+                erase,low,high,window=review_args(4)
                 if window not in review_dialog['windowWords']:raise ValueError('Undeclared story invalidation')
+                if (high,low)!=(0,0):raise ValueError('Story host declares only full text invalidation')
+                index=next(i for i,entry in enumerate(review_dialog['textWindows']) if entry['handle']==window)
+                review_dialog['textWindows'][index]['dirty']=True
+                review_dialog['paintCalls'].append(dict(operation='invalidate',index=index,
+                    page=review_dialog['windowWords'][window].get(0,0),erase=bool(erase)))
                 ret(8,1);return
+            if imported in ((3,33),(3,39),(3,40)):
+                offset,selector,window=review_args(3)
+                index=next((i for i,entry in enumerate(review_dialog['textWindows']) if entry['handle']==window),None)
+                if index is None:raise ValueError('Undeclared story paint window')
+                entry=review_dialog['textWindows'][index];page=review_dialog['windowWords'][window].get(0,0)
+                if imported==(3,33):
+                    cpu.mem_write((selector<<4)+offset,struct.pack('<4h',*entry['clientRect']))
+                    ret(6,1);return
+                if imported==(3,39):
+                    review_dialog['paintCalls'].append(dict(operation='begin',index=index,page=page,dirtyBefore=entry['dirty']))
+                    cpu.mem_write((selector<<4)+offset,struct.pack('<HH4h',1,0,*entry['clientRect'])+bytes(20))
+                    entry['dirty']=False
+                else:review_dialog['paintCalls'].append(dict(operation='end',index=index,page=page))
+                ret(6,1);return
+            if imported==(3,85):
+                flags,offset,selector,count,text_offset,text_selector,dc=review_args(7)
+                if caller!=(0x1ef0,segments[17]['address']>>4) or flags!=0x810 or dc!=1:
+                    raise ValueError('Undeclared story text DrawText caller')
+                raw=bytes(cpu.mem_read((text_selector<<4)+text_offset,65535 if count==65535 else count))
+                text=(raw.split(b'\0',1)[0] if count==65535 else raw).decode('latin1')
+                window=struct.unpack('<H',cpu.mem_read(0xd0000+cpu.reg_read(UC_X86_REG_BP)+14,2))[0]
+                index=next(i for i,entry in enumerate(review_dialog['textWindows']) if entry['handle']==window)
+                review_dialog['textWindows'][index]['lastPaintText']=text
+                review_dialog['paintCalls'].append(dict(operation='draw',index=index,page=review_dialog['windowWords'][window].get(0,0),text=text))
+                ret(14,1);return
             if imported==(3,122):
                 high,low,param,message,window,offset,selector=review_args(7)
                 if window not in review_dialog['buttons'] or (offset,selector)!=(0xe000,0xf000):
@@ -1707,7 +1750,8 @@ def step(request):
             # 1088:1aee receives a page COUNT, not a two-value presentation mode.
             # 1080:070a effect a6 requests three pages starting at 12. Preserve
             # the original entry's single first-page history write below.
-            if page < 1 or page + mode > 16:
+            if (review_dialog is not None and not (0<=page<=15 and 0<=mode<=3) or
+                    review_dialog is None and (page<1 or page+mode>16)):
                 raise ValueError(f'Invalid native story presentation count/page: {mode}/{page}')
             story_pages.append(dict(mode=mode, page=page, parent=parent))
             if review_dialog is None:
@@ -3176,7 +3220,7 @@ def step(request):
                 env['call'](8,0x04a4,[movement_action],instruction_budget=100_000_000)
             elif story_text_operation and not movement_story_host and set(action)=={'command','count','page'} and action['command']=='create':
                 count,page=action['count'],action['page']
-                if type(count)is not int or type(page)is not int or not 0<=count<=3 or not 1<=page<=15 or page+count>16:
+                if type(count)is not int or type(page)is not int or not 0<=count<=3 or not 0<=page<=15:
                     raise ValueError('Story text Create requires a valid original count/page')
                 env['call'](18,0x1aee,[count,page,word(0x4eae)],instruction_budget=1_000_000)
             elif not story_text_operation and set(action)=={'command','index'} and action['command']=='select':
@@ -3185,6 +3229,9 @@ def step(request):
                 review_dialog['selection']=index
             elif not story_text_operation and action=={'command':'view'}:review_callback(0x111,0xff)
             elif not story_text_operation and action=={'command':'double-click'}:review_callback(0x111,0x64,2)
+            elif action.get('command')=='paint' and set(action) in ({'command'},{'command','window'}):
+                window=review_window(action)
+                review_text_callback(window['handle'],15)
             elif action.get('command') in ('next','done','escape','close-text') and set(action) in ({'command'},{'command','window'}):
                 window=review_window(action);remaining=review_dialog['windowWords'][window['handle']].get(2,0)
                 if action['command']=='next' and remaining==1 or action['command']=='done' and remaining!=1:
@@ -3514,6 +3561,16 @@ def step(request):
         result_data['optionsWindowCalls']=options_dialog['showCalls']
         result_data['oracleContract']=dict(name='original-options-dialog-callback',nativeEntry='1030:2a40',
             wholeNativeCommand=False,scope='actual resource13e INIT/OK and original1000:1ab8 plus1000:0b72/0fd0 WM_SIZE DS writes under declared software-host client dimensions; commandD3 caller, Win16 outer-to-client metrics, repaint and description HWND callback excluded')
+    if review_dialog is not None:
+        result_data['storyResourceOutcomes']=review_dialog['resourceOutcomes']
+        result_data['storyWindowPaintState']=dict(mainEnabled=review_dialog['mainEnabled'],
+            history=output_data[0x4d2e:0x4d3e].hex(),
+            texts=[dict(index=index,page=review_dialog['windowWords'][window['handle']].get(0,0),
+                remaining=review_dialog['windowWords'][window['handle']].get(2,0),alive=window['alive'],
+                dirty=window['dirty'],lastPaintText=window['lastPaintText'])
+                for index,window in enumerate(review_dialog['textWindows'])],
+            paintCalls=review_dialog['paintCalls'],
+            scope='initial dirty state and outer-sized client rectangle are declared CreateWindow host inputs; explicit INVALIDATERECT and single requested WM_PAINT run original code; no automatic repaint, nonclient metrics, pixel output or USER retry/lifetime proof')
     if operation == 'review-story-command':
         result_data['reviewStoryDialog']=review_dialog['actions']
         result_data['reviewStoryResourceLoads']=review_dialog['resourceLoads']
@@ -3542,7 +3599,7 @@ def step(request):
         result_data['oracleContract']=dict(nativeEntry='1038:04a4 ->1040:0392 ->1088:0b70/177c ->1088:1aee/1c4a',
             wholeNativeCommand=False,wholeQueuedCaller=True,
             storyWindowHost=dict(nativePresenter=True,
-                scope='original queued movement/event caller, actual presenter/text WM_CREATE and explicit storyActions callbacks through pending10b0:0000 Save As entry; optional move resumes direct1038:04a4 after main enable without draining posted merchant/modal continuations; declared Win16 resource/child host, not outer USER routing, text repaint or Save As completion'))
+                scope='original queued movement/event caller, actual presenter/text WM_CREATE and explicit storyActions callbacks through pending10b0:0000 Save As entry; optional move resumes direct1038:04a4 after main enable without draining posted merchant/modal continuations; declared Win16 resource/child host, not outer USER routing, pixel output, automatic repaint or Save As completion'))
     if operation == 'item-use':
         result_data['oracleContract'] = dict(ITEM_USE_ORACLE_CONTRACT)
     if operation == 'item-use-selection':

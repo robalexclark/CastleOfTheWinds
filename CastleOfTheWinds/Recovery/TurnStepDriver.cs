@@ -481,15 +481,18 @@ internal static class TurnStepDriver
                     if (command == "create" && action.EnumerateObject().Count() == 3)
                     {
                         ushort count = action.GetProperty("count").GetUInt16(), page = action.GetProperty("page").GetUInt16();
-                        if (count > 3 || page < 1 || page > 15 || page + count > 16)
+                        if (count > 3 || page > 15)
                             throw new ArgumentException("Story text Create requires a valid original count/page.");
                         session.PresentStoryWindow(count, page);
                         current = session.Snapshot();
-                        if (current.StoryWindows?.Length != before.Length + 1)
-                            throw new InvalidOperationException("Story presenter did not create one text window.");
-                        windows.Add(current.StoryWindows![^1].Id);
                         requests.Add(new { mode = count, page, parent = ItemStore.Word(data, 0x4eae) });
-                        loads.Add(page);
+                        if (current.StoryWindows!.Length == before.Length + 1)
+                        {
+                            windows.Add(current.StoryWindows[^1].Id);
+                            loads.Add(page);
+                        }
+                        else if (current.StoryWindows.Length != before.Length)
+                            throw new InvalidOperationException("Story presenter changed unrelated text windows.");
                     }
                     else if (command is ("next" or "done" or "escape" or "close-text") &&
                         (action.EnumerateObject().Count() == 1 || action.EnumerateObject().Count() == 2 && action.TryGetProperty("window", out _)))
@@ -510,6 +513,15 @@ internal static class TurnStepDriver
                             "escape" => session.CloseStoryText(id, true),
                             _ => session.CloseStoryText(id, false)
                         };
+                    }
+                    else if (command == "paint" && action.EnumerateObject().All(property => property.Name is "command" or "window"))
+                    {
+                        int index = action.TryGetProperty("window", out var selected) ? selected.GetInt32()
+                            : windows.FindLastIndex(id => before.Any(window => window.Id == id));
+                        if (index < 0 || index >= windows.Count || !before.Any(window => window.Id == windows[index]))
+                            throw new ArgumentException("Story paint requires a live text window.");
+                        ushort page = before.Single(window => window.Id == windows[index]).Page;
+                        if (image.Resources.Any(resource => resource.Type == "custom-260" && resource.Name == page.ToString(System.Globalization.CultureInfo.InvariantCulture))) loads.Add(page);
                     }
                     else throw new ArgumentException("Unsupported Story text action.");
                     trace.Add(new { action = command, state = State(current) });
@@ -578,7 +590,7 @@ internal static class TurnStepDriver
                         if (current.StoryReview?.Texts.Length > before?.Texts.Length)
                             windows.Add(current.StoryReview.Texts[^1].Id);
                     }
-                    else if (command is ("next" or "done" or "escape" or "close-text") &&
+                    else if (command is ("paint" or "next" or "done" or "escape" or "close-text") &&
                         (action.EnumerateObject().Count() == 1 || action.EnumerateObject().Count() == 2 && action.TryGetProperty("window", out _)))
                     {
                         int index;
@@ -592,6 +604,7 @@ internal static class TurnStepDriver
                             throw new ArgumentException("Review text action disagrees with current Next/Done label.");
                         current = command switch
                         {
+                            "paint" => current,
                             "next" => session.NextReviewText(id),
                             "done" => session.CloseReviewText(id, true),
                             "escape" => session.CloseReviewText(id, true),
@@ -1449,6 +1462,7 @@ internal static class TurnStepDriver
                                 throw new ArgumentException("Queued story action disagrees with the native Next/Done label.");
                             queueSnapshot = command switch
                             {
+                                "paint" => queueSnapshot,
                                 "next" => session.NextStoryText(id),
                                 "done" or "escape" => session.CloseStoryText(id, true),
                                 "close-text" => session.CloseStoryText(id, false),

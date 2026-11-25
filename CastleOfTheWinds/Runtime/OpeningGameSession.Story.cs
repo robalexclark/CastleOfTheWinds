@@ -12,23 +12,22 @@ public sealed partial class OpeningGameSession
     StoryView? story => modalStory ?? (storyWindows.Length == 0 ? null : new(storyWindows[0].Page, storyWindows[0].Text));
     bool HasBlockingStory => modalStory is not null || !storyMainEnabled;
 
-    string ReadStoryText(ushort page)
+    string? ReadAvailableStoryText(ushort page) =>
+        image.Resources.Any(resource => resource.Type == "custom-260" && resource.Name == page.ToString(System.Globalization.CultureInfo.InvariantCulture))
+            ? StoryTextRecovery.Read(image, page, female) : null;
+    StoryTextWindow? CreateStoryText(ushort count, ushort page)
     {
-        if (!image.Resources.Any(resource => resource.Type == "custom-260" && resource.Name == page.ToString(System.Globalization.CultureInfo.InvariantCulture)))
-            throw new NotSupportedException("Native1088:1aee/1c4a missing-resource story creation or repaint requires its original failure continuation."); // recovery-guard: e1-story-review
-        return StoryTextRecovery.Read(image, page, female);
-    }
-    StoryTextWindow CreateStoryText(ushort count, ushort page)
-    {
-        string text = ReadStoryText(page);
+        if (page >= 16)
+            throw new NotSupportedException("Native1088:1aee history writes outside its mapped16-slot history require the DS-address alias operation."); // recovery-guard: e1-story-review
         Data[0x4d2e + page] = 1;
-        return new(Guid.NewGuid(), page, count, text);
+        string? text = ReadAvailableStoryText(page);
+        return text is null ? null : new(Guid.NewGuid(), page, count, text);
     }
     StoryTextWindow AdvanceStoryText(StoryTextWindow window)
     {
         if (window.Remaining == 1) throw new ArgumentException("This text window has reached Done.");
         ushort page = unchecked((ushort)(window.Page + 1));
-        return window with { Page = page, Remaining = unchecked((ushort)(window.Remaining - 1)), Text = ReadStoryText(page) };
+        return window with { Page = page, Remaining = unchecked((ushort)(window.Remaining - 1)), Text = ReadAvailableStoryText(page) ?? window.Text };
     }
     void RequireStoryTextInput()
     {
@@ -69,7 +68,8 @@ public sealed partial class OpeningGameSession
     internal void PresentStoryPage(ushort page) => PresentStoryWindow(1, page);
     internal void PresentStoryWindow(ushort pageCount, ushort firstPage)
     {
-        storyWindows = [.. storyWindows, CreateStoryText(pageCount, firstPage)];
+        if (CreateStoryText(pageCount, firstPage) is not { } window) return;
+        storyWindows = [.. storyWindows, window];
         storyMainEnabled = false;
     }
     void PresentMessageBox(ushort titleId, ushort textId) => PresentAcknowledgement(titleId, textId, () => { });

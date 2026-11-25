@@ -155,7 +155,8 @@
         "sourceUnchanged": true,
         "assembliesUnchanged": true,
         "cleanAtBothEndpoints": true
-      }
+      },
+      "resourceFailureFollowup": "Natural absent-resource initial0 and count0 navigation through absentpage16 are now recovered using actual native callbacks. Earlier missing-resource atomic-refusal wording is superseded for these branches; history-address aliases outside mapped0..15, provider failures and USER lifetime remain explicit. Full canonical follow-up pending."
     }
   ],
   "openSemanticFindings": [

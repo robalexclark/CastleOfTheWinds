@@ -9,7 +9,7 @@ public static class StoryEventRules
     {
         if (obj.Length != 8 || cell.Length != 3 || cell[2] == 0 || obj[5] >> 2 != 9) throw new ArgumentException("Expected a resolved ordinary story event.");
         ushort id = BinaryPrimitives.ReadUInt16LittleEndian(obj[6..]);
-        if (id is < 1 or > 15 || history.Length < 16) throw new ArgumentException("Unsupported original history page.");
+        if (id > 15 || history.Length < 16) throw new ArgumentException("Unsupported original history page.");
         history[id] = 1; obj[5] &= 3; BinaryPrimitives.WriteUInt16LittleEndian(obj[6..], 0); cell[1] &= 0xfe;
         return id;
     }

@@ -54,7 +54,8 @@ public sealed partial class OpeningGameSession
             if (page == 0) return SnapshotCore("");
             byte[] table = image.Data(image.Segments[6]);
             ushort count = (ushort)(ItemStore.Word(table, 0x82 + page * 2) >> 14);
-            storyReview = review with { Texts = [.. review.Texts, CreateStoryText(count, (ushort)page)], MainEnabled = false };
+            if (CreateStoryText(count, (ushort)page) is { } window)
+                storyReview = review with { Texts = [.. review.Texts, window], MainEnabled = false };
             return SnapshotCore("");
         });
     }
