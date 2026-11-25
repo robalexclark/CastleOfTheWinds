@@ -2355,7 +2355,11 @@
       ],
       "why": "Original1000:1e96 phase2 menu routing,1000:1b7c and WNDPROC95..9e establish public reachability. Actual MENU95 comparisons cover immediate handlers and targeted Light/Magic Arrow; explicit USER cursor cases execute1058:0252/01c2, while legacy undeclared cursor hosts remain qualified.",
       "open": false,
-      "isAdmission": false
+      "isAdmission": false,
+      "resolution": {
+        "verifiedCommit": "e6b78fbde825bb8528f1172946711a0525969a25",
+        "canonicalVerification": "Every phase green862.327/1800s; managed249.986/native1243.589 worker-seconds; source/assemblies unchanged and isolated tree clean at both endpoints. Pending saved-command/cursor ownership remains separate."
+      }
     },
     {
       "id": "OPENING-005",
