@@ -154,7 +154,7 @@
         "A reserved wounded Gruesome Troll near-wrap state matches native timer arming, periodic healing at clocks52 and102, due attack, full gameplay state and three ordered RNG draws. A scheduler self-check covers exact +50 low-word orbit deadlines and parity-unreachable timers; native differential coverage of those timer-edge states and broader Troll states remains open.",
         "A reserved sleeping default actor wakes on the first wrapped tick and continues through its due action with native/managed state and five ordered RNG draws matching. A second reserved case verifies the0x0200 wake-suppression flag, final next-action synchronization and roster ordering before a due Goblin attack at clock102; managed self-check verifies synchronization at the distant target. Native no-activity full-loop validation exceeds the harness instruction budget; wake-roll branches and custom sleeping handlers remain guarded.",
         "10a8:01e0 case5 -> 10a8:0e90 native Heal Minor Wounds animation interleaved with due 1058:0bb0 creature callbacks; the step driver cannot yet compare the composite cast-frame scheduler order and RNG.",
-        "1000:0ab7 ->1038:04a4 queued continuations beyond shared movement/door/19/39, including1040:0eb2 commands13/14/1b, queued1a target-input ownership and generic15 modal-owner cancellation, and nonmovement repeat producer/stop ownership at1038:04a4 (1058:0ff6 is recovered for movement). The recovered19 branch now opens Examine; remaining operations refuse atomically.",
+        "1038:04a4 nonmovement repeat at07e1 still requires its potentially unbounded caller continuation around1058:0ff6. Successful declared-host queued0d..14/1b pointer movement,1a examination and15 cancellation are integrated; failed1058:0066 residual-pointer provenance,1058:01c2 clipping and reentrant USER/modal ownership remain separate missing operations.",
         "1088:0b70 category11 dispatch: recover native kind16 at1134, kind17 at11a8, kind19 at128e, kind20 at12d6, kind21 at1338, kind22 at13c6, kind23 at13f0 and default18d5 description/cleanup; unknown map-index/LocalLock aliases also remain explicit. Kind11 destination/cache transitions retain their own preflight. Do not replace these operations with floor admissions."
       ],
       "owner": "recovery-maintainer",
@@ -528,7 +528,8 @@
       ],
       "missingOperations": [
         "Producers for remaining player-effect records and level-transition expiry cases.",
-        "10b0:1efc dangling nonzero memory handle has no recovered safe null-GLOBALLOCK fallback. Present malformed disk payload/read-failure cleanup at10b0:2b25..2b3f remains separate from the recovered OPENFILE=-1 constructor fallback; invalid storage still refuses atomically."
+        "10b0:1efc dangling nonzero memory handle has no recovered safe null-GLOBALLOCK fallback. Present malformed disk payload/read-failure cleanup at10b0:2b25..2b3f remains separate from the recovered OPENFILE=-1 constructor fallback; invalid storage still refuses atomically.",
+        "1080:070a case127 at0d66..0e64 ignores callback Parameter/Arg0/Arg1, but PlayerExpiryQueue.RuneOfReturn still admits only(0,0,0). Recover and compare argument-independent player-expiry integration; original126 producer emits zeros, so nonzero tuples are a valid-state/import scope qualification, not a demonstrated ordinary campaign blocker."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "aad3d70bc6eea556c62e45e128af535365eda6d0",
@@ -5224,7 +5225,8 @@
       ],
       "missingOperations": [
         "1080:070a case 0x7f -> 1050:0494: compare cache loading and construction for remaining selector ranges (areas0-2 to floors3-6 and areas7-9 to floors10-20) and their command producers.",
-        "1080:070a/type126 -> type127 -> 1050:0494 complete producer/expiry validation across independently reserved native fixed-state constructors and actual native memory-to-disk cache spill remains unavailable through the shared harness; the24 fixed reservation inputs remain unexecuted, not replaced by composition proxies."
+        "1080:070a/type126 -> type127 -> 1050:0494 complete producer/expiry validation across independently reserved native fixed-state constructors and actual native memory-to-disk cache spill remains unavailable through the shared harness; the24 fixed reservation inputs remain unexecuted, not replaced by composition proxies.",
+        "1080:070a case127 at0d66..0e64 ignores callback Parameter/Arg0/Arg1, but PlayerExpiryQueue.RuneOfReturn still admits only(0,0,0). Recover and compare argument-independent player-expiry integration; original126 producer emits zeros, so nonzero tuples are a valid-state/import scope qualification, not a demonstrated ordinary campaign blocker."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "df1e5099a3f605af6b8326ed4fa1f5f5f836c471",
@@ -8229,7 +8231,8 @@
       },
       "notes": [
         "2026-11-25 read-only regeneration preparation: normal WM_CHAR caller1000:0de1 ->0dcc/1038:04a4 ->1040:0000 ->1050:09c4 reaches0494. Regen0523..0587 bypasses clock-local assignments058f/0592 and059e/05a1 but0601/0604 forwards BP-4:BP-6 into0714. Preceding1058:1dba has identical argument/frame layout, so its last scanned index/nonzero object handle can supply those locals; companion1090:0000 savedDI can replace the low word. Empty-neighbor older residue and full native caller execution remain unresolved.0714 uses this for population, expiry and healing; it cannot be incidental or replaced with zero/current. Static evidence only; no regen guard removed, native run/campaign retry/seed reset or implementation.",
-        "Native probe independently repeated by primary agent at the actual keyboard caller with stack patterns0/1/a55a. The companion scan and loader have equal BPdf70; eight lowword writes and no highword write establish historical stack dependence before source-world changes. Prototype assertion /tmp/cotw-regeneration-stack-probe.py SHA2561de9241a41c093df3407d0e7e7b89f325baef1490666def278b9ff8e64e155a9 is temporary, not a retained test/fixture. Source instructions plus the bounded ledger observations are evidence; future whole regeneration must supply a new proper host contract, not read this metadata."
+        "Native probe independently repeated by primary agent at the actual keyboard caller with stack patterns0/1/a55a. The companion scan and loader have equal BPdf70; eight lowword writes and no highword write establish historical stack dependence before source-world changes. Prototype assertion /tmp/cotw-regeneration-stack-probe.py SHA2561de9241a41c093df3407d0e7e7b89f325baef1490666def278b9ff8e64e155a9 is temporary, not a retained test/fixture. Source instructions plus the bounded ledger observations are evidence; future whole regeneration must supply a new proper host contract, not read this metadata.",
+        "Semantic audit found captured-only cache suffix validation (<=four zero bytes). Original10b0:1efc parses structured memory records and frees the global buffer without checking its unused suffix. LevelStorage now validates consumed-body bounds without inspecting unused bytes; six native/managed memory-cache loads with empty/zero/nonzero/31/256-byte suffixes match, while a truncated body still refuses. Original UI save re-encoding with257-byte cache suffixes is covered by ApplicationSaveSelfTest. Disk2776 is not separately claimed."
       ],
       "regenerationStackProvenance": {
         "sourceCommit": "c44415f0",
@@ -8505,7 +8508,8 @@
         "1030:23b0 allocation-pressure and wider transfer caller continuations remain partial; see e1-container-transfer. Native1058:1700 null-slot sale valuation is now compared directly and through whole1020:0ed0. Active-wallet deposit/transfer purse invariants remain separate.",
         "1018:0f06 unresolved container ancestry/window-table storage; broader oldphase2\u2192phase4 caller composition remains unintegrated (known logical destruction is recovered).",
         "Development sale-view adapter: native1020:1890\u201318d4 source selection precedes191c\u21921058:0bb0. General inventory-changing due-callback contexts need a pre-time selection seam; current post-response-count adapter is not proof for those contexts. Active phase2 is a caller-envelope qualification, not a scheduler-pause guarantee; all DS remains strict, with no selection/load mask.",
-        "1088:0ab6 merchant contents alias requires adjacent-segment storage for a word beginning at DS:ffff, or unresolved logical handle storage. These cases refuse atomically; no native adjacent-segment heap model is claimed."
+        "1088:0ab6 merchant contents alias requires adjacent-segment storage for a word beginning at DS:ffff, or unresolved logical handle storage. These cases refuse atomically; no native adjacent-segment heap model is claimed.",
+        "1058:176a/1822 wallet arithmetic at unwrapped totals above uint.MaxValue-9: CurrencyRules.TryPay imposes an unverified headroom domain before ItemStore.Pay/ResolvePurchase. Establish native wrapped affordability/payment behavior for that domain; this is an arithmetic integration restriction, not a captured-world admission or demonstrated normal-campaign blocker."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "6a1b2ea59b0296c38c79a08efea74be2d1001283",
@@ -8707,7 +8711,10 @@
         "Runtime/NativeInventoryWindows.cs": "7f10810634659a9f6865714a78b35385e15d7159f55222b44e05abdd1b837585",
         "Game/InventoryStorage.cs": "0687779398b8467c11c36b01f0ad4d45c626f2da4a5288bdb25bc60bf2d9d551"
       },
-      "reviewScope": "Explicit save-format validations/refusals in four bound files; native fixed blocks, inventory ownership and window paths. Does not establish arbitrary saved-phase/cache-source restoration or the full public continuation call graph."
+      "reviewScope": "Explicit save-format validations/refusals in four bound files; native fixed blocks, inventory ownership and window paths. Does not establish arbitrary saved-phase/cache-source restoration or the full public continuation call graph.",
+      "notes": [
+        "Semantic audit found captured-only cache suffix validation (<=four zero bytes). Original10b0:1efc parses structured memory records and frees the global buffer without checking its unused suffix. LevelStorage now validates consumed-body bounds without inspecting unused bytes; six native/managed memory-cache loads with empty/zero/nonzero/31/256-byte suffixes match, while a truncated body still refuses. Original UI save re-encoding with257-byte cache suffixes is covered by ApplicationSaveSelfTest. Disk2776 is not separately claimed."
+      ]
     },
     {
       "id": "e1-disarm-trap",

@@ -1,0 +1,2276 @@
+{
+  "schemaVersion": 1,
+  "episode": 1,
+  "baselineCommit": "dc3f04e50f0e731f7fd5d7d01d7333d4065d97cb",
+  "reviewComplete": false,
+  "scope": "Source-bound Episode I admission review, including shared rules and four web entry files. Coverage completion does not establish native equivalence, campaign completion or absence of missing-operation guards. Episode II-only source and the development driver are explicitly excluded, hashed and inventoried.",
+  "partitions": [
+    {
+      "name": "game",
+      "sourceCommit": "dc3f04e50f0e731f7fd5d7d01d7333d4065d97cb"
+    },
+    {
+      "name": "runtime",
+      "sourceCommit": "dc3f04e50f0e731f7fd5d7d01d7333d4065d97cb"
+    },
+    {
+      "name": "recovery",
+      "sourceCommit": "dc3f04e50f0e731f7fd5d7d01d7333d4065d97cb"
+    },
+    {
+      "name": "opening",
+      "sourceCommit": "dc3f04e50f0e731f7fd5d7d01d7333d4065d97cb"
+    }
+  ],
+  "files": [
+    {
+      "path": "CastleOfTheWinds.csproj",
+      "sha256": "e32a066267e7d2468878eb0e00dce7d7c6aeed2c547a59ced9e6d9e12cea44df",
+      "review": "reviewed",
+      "notes": "Supplied EXEs copied to publish; E2 oracle embedded resources exist only for non-distribution builds, and self-tests/TurnStepDriver removed from distribution compile."
+    },
+    {
+      "path": "Game/ActionCostRules.cs",
+      "sha256": "188607ed09e534d0d4f4ea7770e1bedbcda37dd7b5e7d6da6f6ae2df770b187a",
+      "review": "reviewed",
+      "notes": "Full file read. Episode I 1058:1140 discards the product's high word before division. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/AttackClassificationRules.cs",
+      "sha256": "773f1583c6dd10e6d733822c4ac6a4cc73465512ae0034ac91c209f17e7d3bad",
+      "review": "reviewed",
+      "notes": "Full file read. Episode I 1090:2764. Values outside the native switch use its default branch. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/AttributeEffectRules.cs",
+      "sha256": "6835e6a83de18c7015c05b7c1f916ea04cb9111690a005d943035d4c4fc75767",
+      "review": "reviewed",
+      "notes": "Full file read. Episode I 1080:118e/15a0. shortcut: inventory capacity and display text are omitted; add them when integrating inventory/UI. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/CharacterCreationRules.cs",
+      "sha256": "0ff84421401575ec75b1afdf42dc4e8fa16289b48d6c2f08f22330cdf3158a99",
+      "review": "reviewed",
+      "notes": "evidence/ghidra path occurs only in explanatory comment; no runtime evidence access. Native UI attribute bounds20..72 and point accounting."
+    },
+    {
+      "path": "Game/ChargedItemFactoryRules.cs",
+      "sha256": "59e4b3378a460093cd5d9058c2737aca03190a21ea6161c6984a8305d52aaa69",
+      "review": "reviewed",
+      "notes": "Full file read. Episode I 1070:212e/1e1e; successful storage and original mode/subtype dispatch. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/ChargedItemUseRules.cs",
+      "sha256": "9befd121aec06fdc5bb77f8c61932a37c31c12543712c88778030adc25dd9698",
+      "review": "reviewed",
+      "notes": "Factory-layout TryRead/IsSupported are Recovery-only. E1 OpeningGameSession uses DebitValue only; live descriptors select actual effects."
+    },
+    {
+      "path": "Game/CombatBonusRules.cs",
+      "sha256": "d9d0c1a3a743c469e5f8ab919808d7fc718ba6f5ab939922734fcbba82af3fd3",
+      "review": "reviewed",
+      "notes": "Full file read. Native logical record or caller callback abstraction. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/CombatRules.cs",
+      "sha256": "e7be139355521c8bdf2c60c4ad03f67001e3dfc7bb5bb9fc004b56f58c0f8c2b",
+      "review": "reviewed",
+      "notes": "Full file read. Native1040:1372, with source species defense and trait words resolved by the caller. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/ConsumableItemFactoryRules.cs",
+      "sha256": "83333578cd1e2ad78b871fb6c97a6e99394957e0fdc5d21493d99fd50e72a2c3",
+      "review": "reviewed",
+      "notes": "Full file read. Episode I 1070:131e/193e; successful storage and original selection/rejection order. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/ConsumedTargetScrollRules.cs",
+      "sha256": "138412f27415f560f277869ee822da21b6858dab330fc9bd0ace948efbb3d203",
+      "review": "reviewed",
+      "notes": "TryRead semantic operation subset has no callers anywhere in C#; not a reachable E1 admission."
+    },
+    {
+      "path": "Game/ContainerContentRules.cs",
+      "sha256": "05af04e826fff1b86769fbcf03f084ed20317fea01315671f00c03360fd1f154",
+      "review": "reviewed",
+      "notes": "Full file read. Episode I 1070:058f/0bf2; creation/insertion callbacks retain the original shared RNG and ownership. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/ContainerFactoryRules.cs",
+      "sha256": "96c3e0a85497ffab91f68bcc8cf03aa7c848ae8be8528101c66bff1022504e5d",
+      "review": "reviewed",
+      "notes": "Full file read. Episode I 1070:0470/0a58 through the contents branch; recursive creation belongs to the caller. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/CreatureDamageRules.cs",
+      "sha256": "879ecd84ba9067134770b96c20d0e0b2874fce1a9451f960ddfac62c0d1a578b",
+      "review": "reviewed",
+      "notes": "Full file read. Native1090:1c7a and2c0c; source species words are CS:00c7 and00c9 +species*18. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/CurePoisonItemRules.cs",
+      "sha256": "1a3770d7e9adf3580cba20e6563f70297f10459ec29d5840019c5ea98eaeade4",
+      "review": "reviewed",
+      "notes": "Exact hex records are retained Recovery and EpisodeTwoItemUseRules recognizers. No E1 production caller; item-admissions.json already labels them component/evidence recognizers."
+    },
+    {
+      "path": "Game/CurrencyFactoryRules.cs",
+      "sha256": "92096f89481a33816da59d1cf61e372b183a47a0debd9464f854759bb5930ba6",
+      "review": "reviewed",
+      "notes": "Full file read. Episode I 1070:1fda fixed currency subtype path, after successful1068:0000(1) allocation. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/CurrencyRules.cs",
+      "sha256": "d093e3f98717f3e8ced1424ac036c7d08eec7d06fd594447bd1f9973ee208e95",
+      "review": "reviewed",
+      "notes": "Unsigned wallet-headroom restriction at line20 is reachable payment arithmetic qualification GAME-002, not capture/hash/seed gating. Native overflow-domain generality not established by this audit."
+    },
+    {
+      "path": "Game/CursorProjectionRules.cs",
+      "sha256": "e9c5dfd17eeb6e6f294427f0ab5b99255b43267e13e1d2f93385aee71e80ef3a",
+      "review": "reviewed",
+      "notes": "Full file read. Native1058:0066 uses signed client bounds, then wraps the viewport addition to16 bits. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/DisarmTrapRules.cs",
+      "sha256": "30ababdc6e6c8da07d12a39e2e33f718669fee01cf71537761f9e5a162e64626",
+      "review": "reviewed",
+      "notes": "Full file read. Original1040:0bf2/1058:0874 searches terrain families, then directions1..8. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/DungeonCorridorRules.cs",
+      "sha256": "a7493bcd74945f094b4099ee664a5711ba079fde99525210f156cea5ece6fca6",
+      "review": "reviewed",
+      "notes": "Full file read. Native1050:0f16; direction4 first selects an axis and the side with more free map space. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/DungeonCreaturePopulationRules.cs",
+      "sha256": "e9dc4c39649790f36f093d05047760190a11dcb024131760af536262fc48cdc0",
+      "review": "reviewed",
+      "notes": "Full file read. Episode I 1050:1dbc counts down to zero, including wrapped unsigned counts. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/DungeonItemPopulationRules.cs",
+      "sha256": "d0e6ff916406de6537d95b120fea2d6a814d943b0b0273e30e34a49d38a7209f",
+      "review": "reviewed",
+      "notes": "Full file read. Native1050:1b90 uses unsigned16-bit clamps, then signed loop-count tests. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/DungeonRoomRules.cs",
+      "sha256": "ed827405082a650a0406bae06250d6e5ff6fa1cde7fd8b63df46684e0e51fab2",
+      "review": "reviewed",
+      "notes": "Full file read. Native1050:0e30 preserves object indices and existing flags while carving room floor. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/DungeonWindowSizeRules.cs",
+      "sha256": "18d75308671b4f42e97310ce2ac37cf9b1d18c71cc54203cd5e3bf2cfb343ba7",
+      "review": "reviewed",
+      "notes": "Full file read. Episode I DungeonWndProc1000:0c08..0d2c, followed by its0fa1 common tail. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/EffectItemFactoryRules.cs",
+      "sha256": "923170ebd02412e541630d70904460415c1a2ce11c06b01e845072d2fa599d15",
+      "review": "reviewed",
+      "notes": "Full file read. Episode I builders for kinds 5 and 7..14, with successful logical heap imports. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/EntityActivationRules.cs",
+      "sha256": "4432159faac21fb902a06c15d11ddc9282acb59e1024710f70ba35d7df595392",
+      "review": "reviewed",
+      "notes": "Full file read. Native1090:0874 mode1 prefix, before the action loop. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/EntityCreationRules.cs",
+      "sha256": "ecfc4af98731c483c09d21b485c53c43d8db3100517f5e103a20d78caca4c2fe",
+      "review": "reviewed",
+      "notes": "Species/group/loot checks are native dispatch/callback qualifications. genericSpeciesZeroLoot named callers are EpisodeTwo only; E1 allowUnmappedSummonGroup true is summon argument ownership, not seed gating."
+    },
+    {
+      "path": "Game/EntityDecisionRules.cs",
+      "sha256": "bd7bd938da09c3e0de8c078a91f0005732d586f9988e8ccf1e8b96eb82c0699f",
+      "review": "reviewed",
+      "notes": "Full file read. Episode I 1090:1fd8. Read current entity bytes again before each action. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/EntityGraphicsRules.cs",
+      "sha256": "fe7335941fcd0709808674f6ae2949e2140d7ffab5f7fe3c2aa08f49d74cce9d",
+      "review": "reviewed",
+      "notes": "Full file read. Native1058:1628. Display range includes equality, unlike the creature activation test. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/EntityHandlerRules.cs",
+      "sha256": "b564ecdd02a437fa547c6a33db9e69f6e0e27f30e971750518ba068c95864bcc",
+      "review": "reviewed",
+      "notes": "Full file read. Native1090:07a4 dispatch. Species0 runs the recovered1090:1140 Thief wrapper; species17 (Gruesome Troll) runs the Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/EntityMovementRules.cs",
+      "sha256": "85d99efe7f134e2a74298e1406ff3af7820fab3a58ff34a7dfdc53d1ed7a4521",
+      "review": "reviewed",
+      "notes": "Full file read. Native1090:17c6 tries straight, alternating sides, then the opposite direction; no RNG is consumed. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/EntityPeriodicRules.cs",
+      "sha256": "df31d942463ef5e9bb04a8be0796254243cf33d3083881b3b28b7c6662e644d7",
+      "review": "reviewed",
+      "notes": "Full file read. Episode I 1058:0ff6: a clipped square scan, including the player's cell. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/EntityRelocationRules.cs",
+      "sha256": "72574ceab42914ddaf2515f7b32b7b4bb72fe466ea0a206be043fb423b5e556e",
+      "review": "reviewed",
+      "notes": "Full file read. Original failure returns after clearing the origin header; no rollback is performed. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/EntitySpeciesSelectionRules.cs",
+      "sha256": "64643b7b15ed350abfa64956a5917d2d184d221a9dbb892e10417b27b46a45a7",
+      "review": "reviewed",
+      "notes": "Full file read. Episode I 1098:0dee/1390 and the random-selection branch of 0e20, before allocation. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/EntityTurnRules.cs",
+      "sha256": "54464ec280c7d7907f74c24627716ac83e40723201f9218e0ade1662566b378c",
+      "review": "reviewed",
+      "notes": "Full file read. Native1090:0874 mode1. Actions own movement/combat; perception is fixed for this call, distance is refreshed per action. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/EpisodeTwoClairvoyanceRules.cs",
+      "sha256": "a060a6fe8763dbf6bf980ab454c85ac400fefa7f13bec75621efe342e81759e9",
+      "review": "reviewed",
+      "notes": "Supplemental alias reachability review beyond the original120-file manifest. Runtime/LevelWorld.cs:1825 calls Reveal for Episode I clairvoyance. Entire33-line helper read; native10a8:0e20 rectangular reveal uses table offsets10d/10f matching E1 source. Checks only map/target/table bounds; no hash, seed, position admission or evidence lookup. Filename does not establish Episode II exclusion."
+    },
+    {
+      "path": "Game/EpisodeTwoCreateTrapsRules.cs",
+      "sha256": "e4b8691b0b0de3030ebaf4c459a79f32883218b0fe0b8e0d83ed57d70b70d6c4",
+      "review": "excluded",
+      "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
+    },
+    {
+      "path": "Game/EpisodeTwoCreatureMovementRules.cs",
+      "sha256": "4074a6660629ed25d0d12bdbd1dd8b80604202782a167ba7ee083d947663e080",
+      "review": "excluded",
+      "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
+    },
+    {
+      "path": "Game/EpisodeTwoCurrencyFactoryRules.cs",
+      "sha256": "97f0fe89ef48ade37422ea70c9ad207a5a07d8bae8aec7086e4d26f422e9eef3",
+      "review": "excluded",
+      "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
+    },
+    {
+      "path": "Game/EpisodeTwoDungeonConnectionRules.cs",
+      "sha256": "baf704c9b348389a0d5f8c27e727361581176695b546ec368f60472dab555166",
+      "review": "excluded",
+      "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
+    },
+    {
+      "path": "Game/EpisodeTwoDungeonCorridorRules.cs",
+      "sha256": "61a8565605fa57dc0d7669b5b3bcd9758153746de25ad752cd58642fecbe2049",
+      "review": "excluded",
+      "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
+    },
+    {
+      "path": "Game/EpisodeTwoDungeonFloorPlacementRules.cs",
+      "sha256": "309762aa22fcb26e61cdda420485e2c00acca6b370e80c126919ec1d2df30d39",
+      "review": "excluded",
+      "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
+    },
+    {
+      "path": "Game/EpisodeTwoDungeonPassageRules.cs",
+      "sha256": "0b51f4a4ad96d4a372d815f57bbdafd2e51d44e72ce3c4731847fca1e94c5059",
+      "review": "excluded",
+      "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
+    },
+    {
+      "path": "Game/EpisodeTwoDungeonRoomRules.cs",
+      "sha256": "86e7319dc7d2b7edf31b5c5e5691223b1cf87159c06320dadeb2d9eac9838634",
+      "review": "excluded",
+      "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
+    },
+    {
+      "path": "Game/EpisodeTwoEntityGraphicsRules.cs",
+      "sha256": "3b8de637e2bbed4708bd70cbdc4f6b4361ea24fce8e4124012040e8442ff39d1",
+      "review": "excluded",
+      "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
+    },
+    {
+      "path": "Game/EpisodeTwoEquipmentEffectRules.cs",
+      "sha256": "66a89189b9af32bd93b87ec21eaad2e2bb54c13027353d32dd9a127535b0ea25",
+      "review": "excluded",
+      "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
+    },
+    {
+      "path": "Game/EpisodeTwoExperienceProgress.cs",
+      "sha256": "4fdb554b2fbb3628fdcbf3589120bd8d355cea6765496a9773f5fa5d90cf4ae9",
+      "review": "excluded",
+      "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
+    },
+    {
+      "path": "Game/EpisodeTwoGeneratedItemFactoryRules.cs",
+      "sha256": "1ea524e34476ad94c2e773015eb3729463f12219dc73b510368d7e141003b30c",
+      "review": "excluded",
+      "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
+    },
+    {
+      "path": "Game/EpisodeTwoGeneratedItemSelectionRules.cs",
+      "sha256": "0b08c0177f2ca78982564912bd33dbf8b840a45db09b730e63b76046e613d841",
+      "review": "excluded",
+      "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
+    },
+    {
+      "path": "Game/EpisodeTwoGeneratedStairRules.cs",
+      "sha256": "d383a2b6bdcc2bb5125d9be804eb8f9f1d239169c743eb11970bd3268870edee",
+      "review": "excluded",
+      "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
+    },
+    {
+      "path": "Game/EpisodeTwoImportRules.cs",
+      "sha256": "e696dc471440fa6da9a6bda5e97743b80094d08fba99889701b8d374e67c7373",
+      "review": "excluded",
+      "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
+    },
+    {
+      "path": "Game/EpisodeTwoItemKnowledgeRules.cs",
+      "sha256": "921bbcd86e2d235d98fbc1e3962126d316cdeaca8d9135db8de2911abb24c9a9",
+      "review": "excluded",
+      "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
+    },
+    {
+      "path": "Game/EpisodeTwoItemPropertyRules.cs",
+      "sha256": "b54fe85b1caaa903b3c8fcc9c04653384cb962f2d25e49efa62acee098a8190d",
+      "review": "excluded",
+      "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
+    },
+    {
+      "path": "Game/EpisodeTwoItemUseRules.cs",
+      "sha256": "83bd1726f0fad99e071f5ad0b6156017791a875f2b2cd7f3070f0d2af0dce41c",
+      "review": "excluded",
+      "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
+    },
+    {
+      "path": "Game/EpisodeTwoLevelSelectionRules.cs",
+      "sha256": "1e9c469ef40f14ebbfc9c705fb0db2f4d53925fc6a0550857f58fa8c9a84a0e1",
+      "review": "excluded",
+      "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
+    },
+    {
+      "path": "Game/EpisodeTwoPhaseDoorRules.cs",
+      "sha256": "7de41a309716018318b3f7811a5d303adebe6a857cc91570bc3c33b9ad4109a8",
+      "review": "excluded",
+      "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
+    },
+    {
+      "path": "Game/EpisodeTwoPlayerMovementRules.cs",
+      "sha256": "cdb1fe4e5593aaff414a079935d6952e46c130dc2af003d860d541222ce08c94",
+      "review": "excluded",
+      "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
+    },
+    {
+      "path": "Game/EpisodeTwoRandomItemFactoryRules.cs",
+      "sha256": "ec0767deb940eed6723a071fa7f5ac0de1606df574bfa7794d2cc6078cb473f3",
+      "review": "excluded",
+      "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
+    },
+    {
+      "path": "Game/EpisodeTwoRandomItemKindRules.cs",
+      "sha256": "40aca316cd4b12ea6845ea7f2f494fe974138c0b0b281756488ba286f826d077",
+      "review": "excluded",
+      "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
+    },
+    {
+      "path": "Game/EpisodeTwoRoomSpawnRules.cs",
+      "sha256": "ec92f41836a52bb281b82778cdc237c0b0c59140a46e65610c4b4849be39844c",
+      "review": "excluded",
+      "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
+    },
+    {
+      "path": "Game/EpisodeTwoSpecialRoomCatalogRules.cs",
+      "sha256": "93022200e5d5f9408792a5a0659ed63b05890d4ff87283900c23160d70fa1df9",
+      "review": "excluded",
+      "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
+    },
+    {
+      "path": "Game/EpisodeTwoTeleportRules.cs",
+      "sha256": "bfa0c84ffba386fed935ebc8b5743803a6bee3a54735371cd3d574a23a9634c2",
+      "review": "excluded",
+      "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
+    },
+    {
+      "path": "Game/EpisodeTwoTransmogrifyRules.cs",
+      "sha256": "f816d5a1ca507ba4b73198356b6556164d30e46cfbafd3187326d048adf68ae7",
+      "review": "excluded",
+      "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
+    },
+    {
+      "path": "Game/EpisodeTwoTrapDetectionRules.cs",
+      "sha256": "a59d424e88b9a4bb84d1ee485298f24f475cadf8b0fc9491adaba2ebacdf1b6a",
+      "review": "excluded",
+      "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
+    },
+    {
+      "path": "Game/EquipmentRules.cs",
+      "sha256": "255a5816eb8678482612dfb68639bcdbb7eab4c9be1761a602118b048c631278",
+      "review": "reviewed",
+      "notes": "Full file read. Episode I 1068:14de is slot applicability, not the cursed-item test in its caller. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/ExperienceProgress.cs",
+      "sha256": "8bda8419601e059ae6b41f67cd54d978c6363f429d9cab67c82214c787043efe",
+      "review": "reviewed",
+      "notes": "Full file read. Native logical record or caller callback abstraction. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/ExperienceRules.cs",
+      "sha256": "49406d82afed9a1cf6c6cae5d85f172b445f11bf98ed00480122231cc0f3fde5",
+      "review": "reviewed",
+      "notes": "AwardWithoutLevelUp compatibility helper is Recovery-only. AwardToNextLevelWithoutSpellChoice is a named fallback from WorldEffectQueue when awardNextLevel callback absent; native operation continuation qualification, not capture admission."
+    },
+    {
+      "path": "Game/ExpiringEffectRules.cs",
+      "sha256": "9a003b627400648110fbf8bcd0e8806cc4f0708d8bd2410d8b07b28a775d7d7a",
+      "review": "reviewed",
+      "notes": "Full file read. Episode I 1080:0000: current holds the first delay; pending delays are relative. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/FixedRecordItemFactoryRules.cs",
+      "sha256": "682a180d0a5547d51294481671c1637b91eccdf297cf2e4855b19e6758868557",
+      "review": "reviewed",
+      "notes": "Full file read. Episode I1070:0e92/12d4 ignore mode/depth and store the low subtype byte. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/FloorPlacementRules.cs",
+      "sha256": "84e3f4f267eee9ca3b39d14befef55faece303c684c18cd559f66e38d2c16c67",
+      "review": "reviewed",
+      "notes": "Full file read. Native1058:04f4 samples Y then X and scans once cyclically for terrain1/2. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/FountainDrinkRules.cs",
+      "sha256": "4d6ec8cc3eab61c72862796f51e9ca92fc1e548560d024e18e40db576d573ce9",
+      "review": "reviewed",
+      "notes": "Exact effects describe immutable original fountain table operations; reachable LevelWorld forwards original table data. Remaining unsupported-effect refusal names e1-fountain-command; no data-hash/seed/captured-position selection found. Does not prove arbitrary replaced-table equivalence."
+    },
+    {
+      "path": "Game/HealingItemAnimationRules.cs",
+      "sha256": "d9d5cbb212caf70c0d768149ecf4dcb8b98bedce57f72c6dfcf71a3eddadc215",
+      "review": "reviewed",
+      "notes": "Full file read. Native 10a8:2470 draws each 100-particle batch before checking the DOS clock. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/HealingItemRules.cs",
+      "sha256": "fc5b65f2b11b9af8c3820c9307c78a89723807ca8c2890a2671c48960cee4b94",
+      "review": "reviewed",
+      "notes": "Record-based TryRead/Heal confined to Recovery or EpisodeTwoStartSession. E1 live descriptor dispatch uses scalar Heal(health,maximum,percentage,minimum)."
+    },
+    {
+      "path": "Game/HighScoreRules.cs",
+      "sha256": "8a843b00e07711193e79555d6f4ae1ec2b472c1e08f515570ba13970d96c0989",
+      "review": "reviewed",
+      "notes": "Full file read. Episode I1008:260c/26ec/27ba. The writer deliberately leaves the live table encoded. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/InputRules.cs",
+      "sha256": "942a77e48b775f5b91c268cc9bee3f57b3f8dbbb5d1a5f04b71283982335c64a",
+      "review": "reviewed",
+      "notes": "Full file read. Original character decoder: episode I segment 8:0, episode II segment 5:0. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/InventoryAppendRules.cs",
+      "sha256": "35a80b709798a36058d1a9dc221ec36b3052f3002cb3856e5939092db18648b5",
+      "review": "reviewed",
+      "notes": "Full file read. Episode I 1068:0162, ordinary append with capacity-check mode zero; stacking/container-item paths are excluded. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/InventoryCapacityRules.cs",
+      "sha256": "6ee0218826c81ef0e0a08f0599018ffac8499232e030250d92778601231b80fc",
+      "review": "reviewed",
+      "notes": "Full file read. Episode I 1068:1ce4; DS:4d18 retains a raw name until its consumers are recovered. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/InventoryEntryRules.cs",
+      "sha256": "bc50106bcd42d2c19b335ea091359665a8aec601c15feb8df6c1b88fbeae27ed",
+      "review": "reviewed",
+      "notes": "Full file read. Episode I 1068:0326; callers resolve the acyclic inner-to-outer container chain. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/InventoryInsertionRules.cs",
+      "sha256": "3664bbac2174bf089321b9fe35d153897391e147f104390c79e1f3ba82a2c582",
+      "review": "reviewed",
+      "notes": "Full file read. Episode I 1068:0162 explicit-slot path; currency-purse destinations use their separate stacking path. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/InventoryNestingRules.cs",
+      "sha256": "4508de77e22b52f346efd1b2b91a6f9897e44e6441d1a310e600a39f3c32d886",
+      "review": "reviewed",
+      "notes": "Full file read. Episode I 1068:04d4. shortcut: callers supply resolved acyclic trees; validate native handles when transfers are integrated. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/InventoryRemovalRules.cs",
+      "sha256": "0c56df6515f37db1a2267889e5b6a49e6c97310d7107a1508d38188d9c7d1efc",
+      "review": "reviewed",
+      "notes": "Full file read. Episode I 1068:06d4. Slots retain their raw five-byte layout, including unused tail storage after compaction. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/InventorySlotRules.cs",
+      "sha256": "040f150124a49296d761648a9a7ad4cb78d246d61b30bf7c44cbd2e3f352c0cb",
+      "review": "reviewed",
+      "notes": "Full file read. Episode I 1068:0614. Raw slot/type IDs retain their original meaning without guessed item names. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/InventoryStackRules.cs",
+      "sha256": "04fd42b7f4ae74a07d0e05319016dceeed6480f050b92c51392a34cf7c57c81d",
+      "review": "reviewed",
+      "notes": "Full file read. Episode I 1068:1834: committed earlier slots stay transferred if a later slot fails admission. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/InventoryStorage.cs",
+      "sha256": "0687779398b8467c11c36b01f0ad4d45c626f2da4a5288bdb25bc60bf2d9d551",
+      "review": "reviewed",
+      "notes": "Full file read. Episode I 10b0:2190/2286: depth-first container/item records and byte-length custom names. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/InventoryTotalRules.cs",
+      "sha256": "462dc21ffde4e2d0bf7accc229fb947d13fe27d835e27cb264e74bed58c2ac66",
+      "review": "reviewed",
+      "notes": "Full file read. Episode I 1068:044a. The caller resolves a nonempty acyclic chain from inner to outer container. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/InventoryTransferSelectionRules.cs",
+      "sha256": "c9464486cad5912d439678b9c2e5d11c67a20f13c3b0fd7843f25da5556244db",
+      "review": "reviewed",
+      "notes": "Apply has declared two-row adapter bound and Recovery/TurnStepDriver/OriginalItemFlowSelfTest callers only; E1 production uses general ApplyPhysicalRows. No production two-row restriction found."
+    },
+    {
+      "path": "Game/InvisibilityPotionRules.cs",
+      "sha256": "9af5028e4d93a7d72151769a278c0b0141d1ea2006686f76020c649267ed3465",
+      "review": "reviewed",
+      "notes": "Exact descriptor Matches is called by Recovery or EpisodeTwoItemUseRules; no E1 production caller found."
+    },
+    {
+      "path": "Game/ItemContributionRules.cs",
+      "sha256": "48f972d5baa039e86ae7645317d0cb4ec386e65090428622d0d79907e0aab282",
+      "review": "reviewed",
+      "notes": "Full file read. Episode I 1078:0000; table bytes come from the original segment, not invented item constants. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/ItemEffectRecordRules.cs",
+      "sha256": "548fa3138f9b57aaf644e69c24c2f066dd38c2f3b7bebdd63410e3a486e580d4",
+      "review": "reviewed",
+      "notes": "Full file read. Native allocation header;10b0:22e6 compacts saved records to populated count, Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/ItemEnchantmentRules.cs",
+      "sha256": "95cd59b0f3073385cb15c49d9a13372a5b743aa6fc2293a658ec1852533f4f16",
+      "review": "reviewed",
+      "notes": "Full file read. Episode I 1070:258e; this sets strength/value/identification flags, not stored effects. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/ItemFactorySelectionRules.cs",
+      "sha256": "f09cd325f1126ee07b26627225ec852d5089836e29535e80dd74289635003f8d",
+      "review": "reviewed",
+      "notes": "Full file read. Native1068:07c2 random-category branch; explicit kinds retain subtype and consume no selection RNG. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/ItemGraphicsRules.cs",
+      "sha256": "afdfc53d398511019d5a7992e507955bc8df61e105c8a89017390eef7cd5c7b4",
+      "review": "reviewed",
+      "notes": "Full file read. Native logical record or caller callback abstraction. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/ItemSelectionRules.cs",
+      "sha256": "054e8fb74bde67f45bc46ae249e6201bdda1873a1cd00046c14c6276c586211a",
+      "review": "reviewed",
+      "notes": "Full file read. Episode I 1030:02c8/0708, selector mode25: individually known and still bound by a curse. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/Kind20ItemFactoryRules.cs",
+      "sha256": "cff668d13b7b858a2683114db8b102f0c1ff761add0103cc0b08e9ca9fb36a41",
+      "review": "reviewed",
+      "notes": "Full file read. Episode I 1070:1da2; fixed-room parchment record and effect145. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/LevelMapStorage.cs",
+      "sha256": "939788ba1996a64fe6be1ca52157447f2bf1e64ed5616494b154094774c7485f",
+      "review": "reviewed",
+      "notes": "Full file read. Episode I 10b0:1d8c and1fc0: three separate 4096-cell planes, (count,value) runs limited to255. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/LevelResumeRules.cs",
+      "sha256": "a7b8e9f28c388a5071f5b6768e1da08daf7bcaad141a6c2516a2b604936cf3dd",
+      "review": "reviewed",
+      "notes": "Full file read. Native1050:0714 fixed-area creature branch; effect expiry and generated-area replenishment belong to the caller. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/LevelSelectionRules.cs",
+      "sha256": "c51bda71756fbbd06ef9db6b2e0013efc4b1fe2f716dd4367fa3e6e8a0c46072",
+      "review": "reviewed",
+      "notes": "Full file read. Native1070:2a26; reroll zero thresholds, narrowing the random bound until the level admits a choice. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/LevelStorage.cs",
+      "sha256": "3d0038a96ea3a12b920bd983f8f0b05faf62964b834a1772d27edcffeb01da39",
+      "review": "reviewed",
+      "notes": "Reachable padding<=4/allzero admission is captured-format debt GAME-001. Other serialization sizes/counts/ownership checks are format/trust bounds; unoccupied wrappers are not the E1 full decoder. Post-review change: native10b0:1efc ignores the unused cache suffix; consumed-body bounds remain. Independently reviewed diff plus six native memory-loader comparisons and truncated-body refusal.",
+      "previousSha256": "3c7e0b1eb692f62634b3a6598760b1fffff77298c2b0bfc47c86b4a9b59d35e6"
+    },
+    {
+      "path": "Game/LevelTransitionRules.cs",
+      "sha256": "4a5361493bc9e4a18ebd92e7fde2f3892dcd99bf3762a8e1937293a946c5762d",
+      "review": "reviewed",
+      "notes": "Regeneration refusal is named missing operation1050:0494 under e1-level-cache-transition, not recorded-floor/hash matching. Connection/level bounds map to episode layout."
+    },
+    {
+      "path": "Game/LightSpellRules.cs",
+      "sha256": "02e0956c658bea100731db6b9de1c09f67e755c727e4c86998eafa1d365c2be7",
+      "review": "reviewed",
+      "notes": "Full file read. Native10a8:0caa; commit only after all bounded room/reveal preconditions have passed. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/MagicArrowRules.cs",
+      "sha256": "cf8311df6bb5ae042dd32911888a7cbddd089ce346c18698c436a0f579669140",
+      "review": "reviewed",
+      "notes": "Full file read. Native10a8:094a..096c; five-tile shots use no RNG, with signed16-bit comparisons/wrapping. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/ManaRestorationItemRules.cs",
+      "sha256": "a445afcb577b86a8150efc09e76afe166d3d9afd6f6f2c1cbc8539d001ee9ca4",
+      "review": "reviewed",
+      "notes": "Record-based TryRead/Restore confined to Recovery or EpisodeTwoStartSession. E1 OpeningGameSession calls scalar Restore(mana,maximum,percentage,minimum), independently of record whitelist."
+    },
+    {
+      "path": "Game/MapMappingRules.cs",
+      "sha256": "7cdcf4af91ec4cc934e8f6cdf9ba7f352300535d3dc830485d49851df866367a",
+      "review": "reviewed",
+      "notes": "Full file read. Native 10a8:2e56/2f12 and C2 1050:1538 reveal the full map or the player's half on each axis. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/MapMessageRules.cs",
+      "sha256": "5bbe959dc880ba926de0341377f20a062b1ce0d400b9f31f1b04fb43ad842c87",
+      "review": "reviewed",
+      "notes": "Full file read. Episode I 1088:0b70 message projection; native18d5 default cases preserve the event and text. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/MapObjectAllocation.cs",
+      "sha256": "f6b5393a8a9a11ac4d8f48e4a48d06bd199c625179648aa8b91b811cf815bfdd",
+      "review": "reviewed",
+      "notes": "Full file read. Native logical record or caller callback abstraction. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/MerchantIdentificationRules.cs",
+      "sha256": "5ec6ab565f5d4705a741f351b9a3f62f3f4809aedd579ecb00589bcc8156dedf",
+      "review": "reviewed",
+      "notes": "Full file read. Native1068:1956: bit0 identifies this record; bit1 learns its shared subtype. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/MerchantPricingRules.cs",
+      "sha256": "60839bb61d5de27ad9c58bdc2012e2074cc5e946507f0ebb9e3df2dc3a2a62b2",
+      "review": "reviewed",
+      "notes": "Full file read. Episode I 1088:1a74. Each product/addition wraps before its unsigned division. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/MerchantReconditioningRules.cs",
+      "sha256": "512002b032c46f63bbd131632287191a42fa48d9d8cef3cd4c28ef6faeade644",
+      "review": "reviewed",
+      "notes": "Full file read. Episode I 1070:2c6a. The caller supplies the added charge count after its first RNG draw. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/MovementEntryRules.cs",
+      "sha256": "35ac0d984b96eeb28bb24d3a6b5b0090ee4a54c96c3a069a2d6495e872fb1280",
+      "review": "reviewed",
+      "notes": "Full file read. Episode I 1040:0000 stair gates, before encounter or connection lookup. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/MovementRules.cs",
+      "sha256": "7ecb1021c70a026f9542e28424ed84b793806edf40e4c3e44d81b3edd6325f86",
+      "review": "reviewed",
+      "notes": "Full file read. Episode I 1058:1178: wrapped 16-bit absolute differences, signed maximum. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/ObjectDetectionRules.cs",
+      "sha256": "80b4512431761dc75c47c5f8df43a1c4d710c2ad50cf40a72aad0a8cd83a3dae",
+      "review": "reviewed",
+      "notes": "Full file read. Episode I10a8:0f68, map cells at stride64; occupants without floor contents are not detected. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/OriginalRandomRules.cs",
+      "sha256": "f1397e08ab9f6f85bc398665917cb3d8597e0ac78836daf5d191d32302d9b79e",
+      "review": "reviewed",
+      "notes": "State is the LCG input/output, never a gameplay admission. EpisodeTwoRandomRules references are episode-specific; no E1 hash/seed allowlist."
+    },
+    {
+      "path": "Game/PhaseDoorAnimationRules.cs",
+      "sha256": "1459531720abc774cd98f63e2210c9abeef5beb6b627387c88578d9ae96142fa",
+      "review": "reviewed",
+      "notes": "Full file read. Native10a8:37cc copies64 pixels, then waits1cs;16 batches visit every pixel once without RNG. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/PhaseDoorRules.cs",
+      "sha256": "0ee666be007e3f88616783271bfae456c7a032b350594fc20f6990e3653b96e2",
+      "review": "reviewed",
+      "notes": "Full file read. Native10a8:122c with1058:0a4a/0724; predicates resolve the current terrain and object records. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/PlainItemFactoryRules.cs",
+      "sha256": "25fa1a368c64777fd7df52b3038ee00ae501a840e13457888a719f4701b1727d",
+      "review": "reviewed",
+      "notes": "Mode1/3/65/67 restriction is a specialized plain-equipment API; current E1 callers SecondAreaBuilder fixed entries and OpeningGameSession shop0 plain mode3. Broader generation uses GeneratedItemFactory and EffectItemFactoryRules."
+    },
+    {
+      "path": "Game/PlayerAttackNarrativeRules.cs",
+      "sha256": "f16ac6050551734b48b0d757bf2dad04e45df949eb4727ecdbafb61d70d791cf",
+      "review": "reviewed",
+      "notes": "Full file read. Native1090:340a/3148. Text selection consumes the same RNG as combat. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/PlayerDoorRules.cs",
+      "sha256": "7c171444e09d044693350a95146ba0dbc9363c1bcaa40f431214d497c133c251",
+      "review": "reviewed",
+      "notes": "Full file read. Native logical record or caller callback abstraction. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/PlayerInitializationRules.cs",
+      "sha256": "7d88bebf0386332c2e84a77eb781273898981d25fcdc7b40c57b9c606ff9512e",
+      "review": "reviewed",
+      "notes": "Full file read. Episode I 1008:3194..324a, before inventory creation. Unnamed globals retain their original offsets. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/PlayerInventoryRules.cs",
+      "sha256": "5e0061309907aaf2651f7c37c412c78688387881c97744c569552a0e07473edf",
+      "review": "reviewed",
+      "notes": "Full file read. Episode I 1068:1a62, successful zero-initialized allocation; items are created afterward. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/PlayerMovementRules.cs",
+      "sha256": "4c1bc34ce320494909a07f6a65859c37db05ab8c1c0279b8a182261876ed3b12",
+      "review": "reviewed",
+      "notes": "Full file read. Episode I ordinary unoccupied movement, full-map view. Requests preserve order; callers execute reveal/visibility/tile-event/UI bodies. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/PlayerStepRules.cs",
+      "sha256": "e1568d1f2f87064c79f1343f6cf8f60280ea80e4d5d800f39eadb63c1125ff31",
+      "review": "reviewed",
+      "notes": "Full file read. Episode I 1040:0000 ordinary direction path, through entry/running gates; commit/combat follow separately. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/PositionRules.cs",
+      "sha256": "1250649c7ffae64d4a0d4b287e824dd1977461c0d733f0cae9d47f73c71aaa5e",
+      "review": "reviewed",
+      "notes": "Full file read. Episode I 1040:0444 and 056c. Flags use the original 64-cell row stride. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/ProjectileAnimationRules.cs",
+      "sha256": "dff1832b0825664c1eef2d2d4a9e08c795c24e86fd8e7cfac4e2f58ecaeba3b1",
+      "review": "reviewed",
+      "notes": "Full file read. Native1602(kind0)/1e02: dominant-axis tile steps, signed pixel interpolation, no endpoint frames/RNG. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/QuantityItemRules.cs",
+      "sha256": "a046e907e4da77b03dfe7f470bbe69a0b8085517ed3ed52e4c240a7eeed8b2e7",
+      "review": "reviewed",
+      "notes": "Full file read. Episode I 1070:20d8, applied to a newly allocated zeroed record. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/QuantitySelectionRules.cs",
+      "sha256": "89f23a026ef12265767ccf68cf0ec14dc25f2364c33c86a75d1999147164b6d9",
+      "review": "reviewed",
+      "notes": "Full file read. Native1010:03fa parses a decimal prefix with unsigned32 wrap after the edit's255-byte text limit. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/ResistanceEffectRules.cs",
+      "sha256": "70d3bbec8b70fd9cea3956d111b498003b8cd9a61f8d12e5c5f0a68125cd2033",
+      "review": "reviewed",
+      "notes": "Full file read. Episode I 1080:146c. Notice fields are original IDs, not formatted display text. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/ResistancePotionRules.cs",
+      "sha256": "dc5b9bdd5e69f5a4d7c43cca41e9f502d0db20d84358fea47f0f379f1e49daa2",
+      "review": "reviewed",
+      "notes": "Exact record/value/property recognizers have Recovery/HealingItemUseSelfTest callers only; no E1 production reference found in full C# caller search."
+    },
+    {
+      "path": "Game/RoomLightingRules.cs",
+      "sha256": "a54665298a86de8af0cf9236c437ed691697b92b010f0d713496994e55dba282",
+      "review": "reviewed",
+      "notes": "Closed-border/map-range validation; managed stack avoids native20-entry overflow. No captured-room coordinates."
+    },
+    {
+      "path": "Game/RoomRevealRules.cs",
+      "sha256": "44e1d190bbd74ed8a634a7cfdeace59eeb35440c17ad6fe7bc74424e5521a674",
+      "review": "reviewed",
+      "notes": "Closed-border/map-range validation; explicitly notes native20-span stack overflow divergence. Managed stack is unbounded; no captured-region whitelist."
+    },
+    {
+      "path": "Game/RunningRules.cs",
+      "sha256": "059c5203e52535f6e8c33d02cc70f03e703f368196990f405fed86aad4a3dbfc",
+      "review": "reviewed",
+      "notes": "Full file read. Episode I 1040:027f..02e2; only after terrain entry succeeds. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/SchedulerRules.cs",
+      "sha256": "9299981e1f40d6c8f706983e06786c5a44e72573c9d0a38558e04b857f701e56",
+      "review": "reviewed",
+      "notes": "Full file read. Original 4c52..4c58, slowest to fastest. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/SchedulerTurnRules.cs",
+      "sha256": "c801aeac59d6d12e6b311c9ed8530040396fa9ca0223df0781393be2a446e0c7",
+      "review": "reviewed",
+      "notes": "Near-wrap refusals describe callback/continuation recovery limits under e1-calendar. Algebraic clock/deadline logic is not a seed/move admission."
+    },
+    {
+      "path": "Game/ShopEntryRules.cs",
+      "sha256": "0035a7e78ac53ef803978e56ed5a3663ac0bc35fd1b755b88d7f44b2488c37a7",
+      "review": "reviewed",
+      "notes": "Full file read. Native1028:03f0, shared by ordinary child close and parent destruction. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/ShopStockOwnershipRules.cs",
+      "sha256": "1f9082312ae4709ccf5528bc0101d4504c6051bf00dcdd863d764f7635b31e34",
+      "review": "reviewed",
+      "notes": "Full file read. Episode I 1088:1910/1998: descriptors own stock in town; map objects own it in cached town state. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/ShopStockRules.cs",
+      "sha256": "189c1911b73b1365ab6725446c25a1a9ba4ef7805bc7367be7cc440e0f8a268c",
+      "review": "reviewed",
+      "notes": "Full file read. Episode I 1088:07ee. Earlier successful appends remain committed if allocation or insertion fails. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/SpecialRoomRules.cs",
+      "sha256": "a281426530a77ccb911a2420f94d76a95e5174c3f47f77694cbff852c9606a4e",
+      "review": "reviewed",
+      "notes": "Full file read. Native1050:206c; shape byte0 is height, byte1 width, followed by a12-byte header and row-major tiles. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/SpellAnimationRules.cs",
+      "sha256": "b98de6c5851d9064ff3e3f0ca176541916f827aff76153d31c44409a0c9c1809",
+      "review": "reviewed",
+      "notes": "Full file read. Native10a8:2470 color effects draw RNG(32), RNG(32), RNG(8); Shield228a draws only the first two. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/SpellCastingRules.cs",
+      "sha256": "a24e80e96f2de4b53ad1ecb268295c54f28b8b5aa9c765bb5e7269b584c3ba20",
+      "review": "reviewed",
+      "notes": "Full file read. Native00e4/0332 sign-extend the captured word before unsigned1058:10b8 arithmetic. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/SpellLearningRules.cs",
+      "sha256": "b8daa7fa80e4ef052f91566d29975145c2487bfe627c36a19172da0811735ef3",
+      "review": "reviewed",
+      "notes": "Full file read. Native10a8:066c dialog population; tier0 is promoted to1 here, unlike the level-up offer gate. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/SpellTargetRules.cs",
+      "sha256": "7a4c7605dfd71afd841b1473ceb46572a555e4148b753ff58758a1984642fd8d",
+      "review": "reviewed",
+      "notes": "Full file read. Native10a8:13fe preserves cast direction and excludes endpoints; the predicate includes actors for projectile mode. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/StartingSpellRules.cs",
+      "sha256": "96f7f61a35f9467550cbdc08e4b23c92d90b1aa2f8913dd2aadaf160d51b3bcb",
+      "review": "reviewed",
+      "notes": "Learn guards enforce new-character level1/empty shortcuts/six initial choices; E1 general learning uses SpellLearningRules.Learn. Refresh/choice scalar methods also read fully."
+    },
+    {
+      "path": "Game/StartupClockRules.cs",
+      "sha256": "2857d3ec2d910313693e7538de4b4cd6744d917563325cfe085e529c1c9647dc",
+      "review": "reviewed",
+      "notes": "Full file read. Episode I 1010:27b6 parses only the numeric offset and whether a suffix exists; 28ba keeps its US DST calendar. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/StoryEventRules.cs",
+      "sha256": "cf9ad96b488f194411a8e47043a8e50f5879daf20aa3a92f568c11c64749bcf5",
+      "review": "reviewed",
+      "notes": "Full file read. Episode I 1088:177c..17a9 and1aee: history mark, ordinary story event clear and tile event disable. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/TerrainRules.cs",
+      "sha256": "fb3b8ba9caa9924b468ef77a1a9b4f6aad89cb55c13f6b4358ba4daf59fcaf5a",
+      "review": "reviewed",
+      "notes": "Full file read. Native logical record or caller callback abstraction. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/ThiefTurnActions.cs",
+      "sha256": "ce6c5d5376e6c47e5b80006480e1535807fb01c67bce273fe7ed14c78c6d726e",
+      "review": "reviewed",
+      "notes": "Full file read. Native logical record or caller callback abstraction. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/ThiefTurnRules.cs",
+      "sha256": "c88b170ebbdc5cc449b36ef8d6a125064f74ab1bb6fb2d93b791a5d2e13b0d4f",
+      "review": "reviewed",
+      "notes": "Full file read. Native1090:1140 mode1; item and relocation ownership stays with LevelWorld. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/TimedEffectRules.cs",
+      "sha256": "99b4142dbfda2f082c0f111f9ef3d2250a44f7d940b2d706d3d0ddbb5a217d70",
+      "review": "reviewed",
+      "notes": "Full file read. Episode I 1080:03e0 record bytes: a count and capacity word followed by five-word entries. The tests compare Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/VisibilityRules.cs",
+      "sha256": "0283ebb3ad70a8c1a5cd57845d42554f8b985ae678ea76efc0559590f1e6d83d",
+      "review": "reviewed",
+      "notes": "Full file read. Episode I 1040:11ae. This marks a clipped square; it is not a line-of-sight algorithm. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/WeaponFactoryRules.cs",
+      "sha256": "6c79680654b0be3b86d0a1d15655fa93f2e00e6944328983d2c40bd1ebbde827",
+      "review": "reviewed",
+      "notes": "Full file read. Episode I 1070:23ea and 2686, with successful logical effect storage growth. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Game/Win16MulDivRules.cs",
+      "sha256": "144f36dbe61e0559bb8b26b56c32b58e11afa63762abcf35a2d7eedb813f19c7",
+      "review": "reviewed",
+      "notes": "Full file read. Native logical record or caller callback abstraction. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+    },
+    {
+      "path": "Program.cs",
+      "sha256": "723eae6393f8b1ccadd5c765a24587424f45d5a4b102c10835bb826eb46997a9",
+      "review": "reviewed",
+      "notes": "E1 HTTP endpoints dispatch session commands; new/load RNG seed samples configured clock, no seed equality admission. Development step/export routes are preprocessor excluded from distribution."
+    },
+    {
+      "path": "Recovery/CombatDataRecovery.cs",
+      "sha256": "f380211bdb8c5b3c25f7c9bd4eda138f6fb2e199484bd7624d39d88db1ca87da",
+      "review": "reviewed",
+      "notes": "CASTLE1 binary SHA selects original combat data tables."
+    },
+    {
+      "path": "Recovery/DeathTextRecovery.cs",
+      "sha256": "9e53f8dc056498165f8bc2ff654517f3a78fb34c46987a4c2b759f0563020972",
+      "review": "reviewed",
+      "notes": "Native creature and reason text formatting, with source table ids rather than world fingerprint."
+    },
+    {
+      "path": "Recovery/EntityAttackTextRecovery.cs",
+      "sha256": "cc066e4a59b7d5bfb8b3f2edbef1267bb35e6bb4c324f4a85ef0602819275bf0",
+      "review": "reviewed",
+      "notes": "Static native attack-message dispatch; unsupported format/index is operation gap, not fixture admission."
+    },
+    {
+      "path": "Recovery/EntityDataRecovery.cs",
+      "sha256": "fbb0b061e5fc6be7929430461c124cdc3ed3903f8a2b86b5d382dc8164f65874",
+      "review": "reviewed",
+      "notes": "CASTLE1 binary SHA and native entity template table; handler species list corresponds native dispatch, not seed/world profile."
+    },
+    {
+      "path": "Recovery/EpisodeTwoApplicationSaveRecovery.cs",
+      "sha256": "a621667a3ebf7bda09160908cf640bdc31529dc3c269b0a75913f3a6ca9c788d",
+      "review": "excluded",
+      "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
+    },
+    {
+      "path": "Recovery/EpisodeTwoCreatureAttackTextRecovery.cs",
+      "sha256": "ba670e03d29192ea35294b0a0e766aa18698461ee373b90030731fa09685181d",
+      "review": "excluded",
+      "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
+    },
+    {
+      "path": "Recovery/EpisodeTwoItemGraphicsRules.cs",
+      "sha256": "9d4d94f2507d7d57684566f3f4c94612ecda0149d60171c23c3384d59b23b216",
+      "review": "excluded",
+      "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
+    },
+    {
+      "path": "Recovery/EpisodeTwoLevelCacheRecovery.cs",
+      "sha256": "9b49ddc8f462d085ee40606cdfa462aaa30d289c83950cf9b83a28a5705db526",
+      "review": "excluded",
+      "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
+    },
+    {
+      "path": "Recovery/EpisodeTwoLevelTransitionRecovery.cs",
+      "sha256": "133dfa8ee1051f73f5d6b13a1f9807a3f7c28ae9390bcabbbe4dbb97dcdceafb",
+      "review": "excluded",
+      "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
+    },
+    {
+      "path": "Recovery/EpisodeTwoLevelTwoRecovery.cs",
+      "sha256": "bca3fba47864c27813e797b1b9cb73daecd87e6105727f0c9c0db114a63fd03e",
+      "review": "excluded",
+      "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
+    },
+    {
+      "path": "Recovery/EpisodeTwoNewPlayerRecovery.cs",
+      "sha256": "4968a94a9a51c441a97d09692c896ffb9a5f0fb7641fb033d00fb08b895e4d16",
+      "review": "excluded",
+      "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
+    },
+    {
+      "path": "Recovery/EpisodeTwoPartOneImportRecovery.cs",
+      "sha256": "b1065160ef9f88de511e1ebed0d977ab55041b3b873d79487f94bc80419cf841",
+      "review": "excluded",
+      "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
+    },
+    {
+      "path": "Recovery/EpisodeTwoPlayerAttackTextRecovery.cs",
+      "sha256": "010744ed1f12e1b5c39dce8c018030c9e23ea3aaee62c6d00b1d6d0bb27acae9",
+      "review": "excluded",
+      "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
+    },
+    {
+      "path": "Recovery/EpisodeTwoQuantityNameRecovery.cs",
+      "sha256": "416d67a720df585a44f2ef5f4061478891cb696f4cd91c24227eddcfef44144c",
+      "review": "excluded",
+      "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
+    },
+    {
+      "path": "Recovery/EpisodeTwoSceneGraphicsRecovery.cs",
+      "sha256": "ece3be231c3c81423444918e1f0a6e5d2c7d06b8778f5818dac77572930d48c6",
+      "review": "excluded",
+      "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
+    },
+    {
+      "path": "Recovery/EpisodeTwoStartAreaRecovery.cs",
+      "sha256": "25a2055eee4f523e02fb89f176c4608c66a778792598b82788715847d20692b4",
+      "review": "excluded",
+      "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
+    },
+    {
+      "path": "Recovery/EpisodeTwoStartWorldRecovery.cs",
+      "sha256": "40092a3054bf8af38709e294238834fa16f40aa03a80898495687b1257f6c503",
+      "review": "excluded",
+      "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
+    },
+    {
+      "path": "Recovery/EpisodeTwoTableItemNameRecovery.cs",
+      "sha256": "3a76d91f2e943df199f02305565d75eb4c89f597d659112f588026eabfaae1c1",
+      "review": "excluded",
+      "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
+    },
+    {
+      "path": "Recovery/EquipmentNameRecovery.cs",
+      "sha256": "40de0f3374d44cd7c158a94cc413b39fe1cb6558e65faf5d5e8ebb6a21157a11",
+      "review": "reviewed",
+      "notes": "CASTLE1/CASTLE2 binary SHA selects source definition segment; supported kinds/subtypes and templates are table domain, not fixture match."
+    },
+    {
+      "path": "Recovery/FirstAreaRecovery.cs",
+      "sha256": "344d74a80c476cece207688312abecedbfcadfbda3c66dbf369bbdb805685f2a",
+      "review": "reviewed",
+      "notes": "CASTLE1 binary SHA pins original static first-area layout."
+    },
+    {
+      "path": "Recovery/FixedCampaignDungeonRecovery.cs",
+      "sha256": "22f0ed34b3c6cea1d975b1e06741483aaf084e26c35c4d0572ab4726c6a7e53e",
+      "review": "reviewed",
+      "notes": "CASTLE1 binary SHA; accepts only recovered fixed level constructors and checks original metadata type, naming 1050:0694 for others; no state hash/seed/position admission."
+    },
+    {
+      "path": "Recovery/FixedItemNameRecovery.cs",
+      "sha256": "17356343d13db5df8b605cace05b486c5acb363785ad1718d357547de070725d",
+      "review": "reviewed",
+      "notes": "CASTLE1 binary SHA and item kind/flags select original naming text; no captured item bytes."
+    },
+    {
+      "path": "Recovery/Images.cs",
+      "sha256": "0d8212224e1243fb602132872f90e2af0ae200825e31d58a3e06bd0b1d7e0e71",
+      "review": "reviewed",
+      "notes": "Original DIB/icon resource parser and format validation only."
+    },
+    {
+      "path": "Recovery/ItemDataRecovery.cs",
+      "sha256": "31ac61c78793319e4da67c9315e9917eea7e6fe3725644c6a0c5dc5e138713a1",
+      "review": "reviewed",
+      "notes": "CASTLE1 binary SHA selects original builder/contribution/slot tables."
+    },
+    {
+      "path": "Recovery/ItemNameRecovery.cs",
+      "sha256": "4ce35414153b8e06e5f42486212519e287a0eb11a9707a186a7def6f43cf9c56",
+      "review": "reviewed",
+      "notes": "Original item record property dispatch; custom-name logical heap aliases and unsupported kinds refuse by missing operation, not captured bytes."
+    },
+    {
+      "path": "Recovery/NeImage.cs",
+      "sha256": "c57e3898b541277ec7110e62243602adb8bda74a07a9b002d06cd017b5f40011",
+      "review": "reviewed",
+      "notes": "Executable/resource parser computes diagnostic SHA and validates MZ/NE ranges; no gameplay-state lookup."
+    },
+    {
+      "path": "Recovery/OpeningGameRecovery.cs",
+      "sha256": "b60d174c892bf51a847e147c1ef174782ea758e18ffb1a449795a376055360fe",
+      "review": "reviewed",
+      "notes": "Composes native opening level from original source tables and input attributes; fixed coordinates derive from original scene."
+    },
+    {
+      "path": "Recovery/OpeningMapRecovery.cs",
+      "sha256": "0d3d755a702276efeff6b14c83ec2ab10e61047729aef2164b6308944046909c",
+      "review": "reviewed",
+      "notes": "CASTLE1 binary SHA pins static original opening map offsets; SourceSha256 is returned as provenance."
+    },
+    {
+      "path": "Recovery/OpeningMessageRecovery.cs",
+      "sha256": "7050ea6ee1f843a80924a0f5fbb5e9306fe6da9eadc699f4e8592a7aa8e8e0bd",
+      "review": "reviewed",
+      "notes": "Original opening objects select message ids; no world-state hash."
+    },
+    {
+      "path": "Recovery/OpeningSceneRecovery.cs",
+      "sha256": "d3371e473a993acb7712dafcad926ee2f936eb1ad33b6562da69af1cea2c9c97",
+      "review": "reviewed",
+      "notes": "Original fixed object allocation and static scene assembly; no captured position admission."
+    },
+    {
+      "path": "Recovery/OriginalTextRecovery.cs",
+      "sha256": "53e7f6122064531bfb7a2f24d3ab69fc0ed0f4706bff743b961cd85bab8e4017",
+      "review": "reviewed",
+      "notes": "CASTLE1/CASTLE2 binary SHA selects their distinct original text pointer tables; no runtime-state fingerprint."
+    },
+    {
+      "path": "Recovery/PlayerAttackTextRecovery.cs",
+      "sha256": "090877c1788c3d82205ae0828d8281e5de61794191d19a25e3afdb607cacd97e",
+      "review": "reviewed",
+      "notes": "Native entity/text table formatting; species existence and unrecovered format token checks only."
+    },
+    {
+      "path": "Recovery/ProgressionTextRecovery.cs",
+      "sha256": "ad9b44c19abff16913d21ead7a9d21eb773e3a7e9953a91f85d6d531425ae980",
+      "review": "reviewed",
+      "notes": "Original text template integrity checks and formatting."
+    },
+    {
+      "path": "Recovery/QuantityNameRecovery.cs",
+      "sha256": "5d011dcceb292203f311d0a6ca729ee31e047c7d368263e3a871857f5c0181da",
+      "review": "reviewed",
+      "notes": "CASTLE1 binary SHA selects native quantity table; record shape and template checks concern source format, not world admission."
+    },
+    {
+      "path": "Recovery/RecoveryEvidenceAccess.cs",
+      "sha256": "c715d0f08401c84d5cc8e4f53f8d594da3983e933c8ab93f791d0dc13c9cd28c",
+      "review": "reviewed",
+      "notes": "Development-only embedded-resource accessor; GAME_DISTRIBUTION returns null. No E1 production caller found in this partition/caller search."
+    },
+    {
+      "path": "Recovery/SceneGraphicsRecovery.cs",
+      "sha256": "782c995687adce0b522dcd9baf3e42147dae4b4d5c570515b79ab6c70e817393",
+      "review": "reviewed",
+      "notes": "Reads original terrain/graphics tables; tile-only building-anchor refusal is a presentation composition boundary, not a fixture lookup."
+    },
+    {
+      "path": "Recovery/SecondAreaRecovery.cs",
+      "sha256": "118e283b06f30e13dfd3ce721c94215caefaab37b6b397c5122e1c1c821cb513",
+      "review": "reviewed",
+      "notes": "CASTLE1 binary SHA and original area2 static item/creature rows."
+    },
+    {
+      "path": "Recovery/ShopDataRecovery.cs",
+      "sha256": "1a0047ae8f85d0ca21d891fc8def35493660fd467f58c0a3bb3ca90aa7e5e208",
+      "review": "reviewed",
+      "notes": "CASTLE1 binary SHA and original shop index/table validation."
+    },
+    {
+      "path": "Recovery/SpecialRoomRecovery.cs",
+      "sha256": "f5cee2ed90afb72d74bd6fce93ee721af797654a84c2753263ee5b3eb32a1124",
+      "review": "reviewed",
+      "notes": "CASTLE1 binary SHA, native room/table bounds and structural validation; operation guards name e1-level-cache-transition."
+    },
+    {
+      "path": "Recovery/StartingItemDataRecovery.cs",
+      "sha256": "0ec07802f5ebaac7c0d4f12c738922ef3bc83f91c9e3a99bec837cdd3fa47ec6",
+      "review": "reviewed",
+      "notes": "CASTLE1 binary SHA and original starting item records."
+    },
+    {
+      "path": "Recovery/StartingPlayerRecovery.cs",
+      "sha256": "257968403c0de5b226a56d6416073d0f3e32756d15958f213ff1845433a5e4e6",
+      "review": "reviewed",
+      "notes": "Legal character attributes and supplied starting records; fixed logical allocator IDs are not seed or world admissions."
+    },
+    {
+      "path": "Recovery/StartingSpellRecovery.cs",
+      "sha256": "09b71144e3e3afd2e7ec60054e5b54c50a3eb6556216eea2b43fb9881c8ce356",
+      "review": "reviewed",
+      "notes": "CASTLE1 binary SHA selects initial spell tables; no gameplay-state fingerprint."
+    },
+    {
+      "path": "Recovery/StoryTextRecovery.cs",
+      "sha256": "a8a9564415e8d4448f1e96e58a88295e5b8f921c65c80811469fb623a06b38c8",
+      "review": "reviewed",
+      "notes": "CASTLE1 binary SHA and native custom-260 page resource lookup; resource id is gameplay content, not fixture path."
+    },
+    {
+      "path": "Recovery/TableItemNameRecovery.cs",
+      "sha256": "c07c537dfbb530f4a58749fa5dae469c6b79768890fe21a97293ceada055d165",
+      "review": "reviewed",
+      "notes": "CASTLE1 binary SHA and original kind/subtype name tables; unknown templates and logical record bounds are format/operation limits."
+    },
+    {
+      "path": "Recovery/TurnStepDriver.cs",
+      "sha256": "43802bd1356403fd5045637cffdd76aaca78a70636e3d02bdf8d268b205bf3a3",
+      "review": "excluded",
+      "notes": "Development step driver; GAME_DISTRIBUTION removes this file and its command entry."
+    },
+    {
+      "path": "Runtime/DungeonCreaturePopulationBuilder.cs",
+      "sha256": "41e1c25f88d15a5fdd449839f67cc2e097b6f3772106ba3580844021e31456bd",
+      "review": "reviewed",
+      "notes": [
+        "Full source read for admission/evidence semantics and current Episode I callers. Runtime guards select native data/dispatch, live ownership or named missing operations; no captured world identity or runtime evidence lookup found in this file.",
+        "This source review does not substitute for native differential validation."
+      ]
+    },
+    {
+      "path": "Runtime/DungeonItemPopulationBuilder.cs",
+      "sha256": "1e32e980f8326481a33aa4de305b943a88359526abbb0e3b39bebab81e0ce3c5",
+      "review": "reviewed",
+      "notes": [
+        "Full source read for admission/evidence semantics and current Episode I callers. Runtime guards select native data/dispatch, live ownership or named missing operations; no captured world identity or runtime evidence lookup found in this file.",
+        "This source review does not substitute for native differential validation."
+      ]
+    },
+    {
+      "path": "Runtime/DungeonLevelBuilder.cs",
+      "sha256": "ff36de65a49d6d6dcc7e6c287a0b90069526366d229e17293ab1c881069748fc",
+      "review": "reviewed",
+      "notes": [
+        "Full source read for admission/evidence semantics and current Episode I callers. Runtime guards select native data/dispatch, live ownership or named missing operations; no captured world identity or runtime evidence lookup found in this file.",
+        "This source review does not substitute for native differential validation."
+      ]
+    },
+    {
+      "path": "Runtime/DungeonLevelResumeBuilder.cs",
+      "sha256": "11fcc69620f97b7fdd5adaef01959a6eed622d27aaad7122b75f659ee31ed203",
+      "review": "reviewed",
+      "notes": [
+        "Full source read for admission/evidence semantics and current Episode I callers. Runtime guards select native data/dispatch, live ownership or named missing operations; no captured world identity or runtime evidence lookup found in this file.",
+        "This source review does not substitute for native differential validation."
+      ]
+    },
+    {
+      "path": "Runtime/DungeonTerrainBuilder.cs",
+      "sha256": "ed0b4303981e1432930abdad13be35cc2c83f0b6237268719b11c9b9937e3930",
+      "review": "reviewed",
+      "notes": [
+        "Read end-to-end: supplied executable identity, original metadata/fixed-room pointers, RNG/clock sample generation and original floor placement. Original image SHA is data identity, not gameplay state admission. Six-level fixed-room guard is named coverage debt."
+      ]
+    },
+    {
+      "path": "Runtime/DungeonTrapPopulationBuilder.cs",
+      "sha256": "b3de3a9ad69a16df62a0dcd28e836344d5075e52736906722508d154d1b78cf1",
+      "review": "reviewed",
+      "notes": [
+        "Full source read for admission/evidence semantics and current Episode I callers. Runtime guards select native data/dispatch, live ownership or named missing operations; no captured world identity or runtime evidence lookup found in this file.",
+        "This source review does not substitute for native differential validation."
+      ]
+    },
+    {
+      "path": "Runtime/EntityEffectCleanup.cs",
+      "sha256": "5acfdbc0ba3802374bbbf121ae70259c1d783d399f5530fbe4caaff869a57573",
+      "review": "reviewed",
+      "notes": [
+        "Read end-to-end: actor ownership in effect records and native type0x90 stall guard. Queue structure/native stalled branch restriction is not a snapshot admission."
+      ]
+    },
+    {
+      "path": "Runtime/EntityHostilityActions.cs",
+      "sha256": "0b5ad5e478c079a46b3add21d8ef9b95898adb405641467fd2dcf44cacef1bfa",
+      "review": "reviewed",
+      "notes": [
+        "Read end-to-end: live species/group/flags/line-of-sight alert propagation. No captured admission or evidence lookup."
+      ]
+    },
+    {
+      "path": "Runtime/EntityMeleeActions.cs",
+      "sha256": "e2291a2532051122bff3b32cfe4e60ccc2a30d7b40e38abb6b89f44ee2247d01",
+      "review": "reviewed",
+      "notes": [
+        "Read end-to-end: original attack descriptor dispatch, RNG order, resistance, timed effects, damage, death and narration. Dispatch index guards represent missing operations/table limits; no world-state admission."
+      ]
+    },
+    {
+      "path": "Runtime/EntityPlacementBuilder.cs",
+      "sha256": "e60b5e9369ff518aae88979b1e75aecd2e43d325b827d51996638bb55be880ff",
+      "review": "reviewed",
+      "notes": [
+        "Full source read for admission/evidence semantics and current Episode I callers. Runtime guards select native data/dispatch, live ownership or named missing operations; no captured world identity or runtime evidence lookup found in this file.",
+        "This source review does not substitute for native differential validation."
+      ]
+    },
+    {
+      "path": "Runtime/EpisodeTwoApplicationSavePrefix.cs",
+      "sha256": "66373cb8aa0671cb46ad3e873378d02bc65bb4d98266bfc48007f805531d486f",
+      "review": "excluded",
+      "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
+    },
+    {
+      "path": "Runtime/EpisodeTwoCreatureAttackActions.cs",
+      "sha256": "91e7995377c6eb7509b0c431d4b15db006f5b05741bf658fa185d0bca34d4ced",
+      "review": "excluded",
+      "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
+    },
+    {
+      "path": "Runtime/EpisodeTwoDungeonContainerPopulationBuilder.cs",
+      "sha256": "f157c33a6a9c67d84905e4dcfa40277423e5460c8d81ca23d73f7be4e724239c",
+      "review": "excluded",
+      "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
+    },
+    {
+      "path": "Runtime/EpisodeTwoDungeonItemPopulationBuilder.cs",
+      "sha256": "9275bbdb8e52e60c9b034ecf26a389fee6f12b433f6ba4cef5f01c0afdd13661",
+      "review": "excluded",
+      "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
+    },
+    {
+      "path": "Runtime/EpisodeTwoDungeonTrapActions.cs",
+      "sha256": "fd49b1c8413d17f76b97bc7bb3cc3bb8db5d72ee8c68f217e167e63c713743cf",
+      "review": "excluded",
+      "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
+    },
+    {
+      "path": "Runtime/EpisodeTwoDungeonTrapPopulationBuilder.cs",
+      "sha256": "e0bf3bd2532eaa38e6cdea50099663ba1c2f966e8f7108ea2bcb86d0ee0fa3e6",
+      "review": "excluded",
+      "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
+    },
+    {
+      "path": "Runtime/EpisodeTwoFloorPickupActions.cs",
+      "sha256": "d35295d7743cbe8054d2079f5909270616984e35e0375b6befc27bd9f22aa929",
+      "review": "excluded",
+      "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
+    },
+    {
+      "path": "Runtime/EpisodeTwoGeneratedLevelBuilder.cs",
+      "sha256": "749bd01cd9115cd284162718c4322d8ecd9dc9cd88b7250263aacde14338d0f2",
+      "review": "excluded",
+      "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
+    },
+    {
+      "path": "Runtime/EpisodeTwoGeneratedPlayerMeleeActions.cs",
+      "sha256": "bc4ced21ebfe2745487967a345e5c48a904635c016323143966f13734e92867c",
+      "review": "excluded",
+      "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
+    },
+    {
+      "path": "Runtime/EpisodeTwoLevelNineteenDownStairInputs.cs",
+      "sha256": "e110fd7d09df80abd8c228422348c0ec2c261659fc3186ef2214f7599c3383ad",
+      "review": "excluded",
+      "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
+    },
+    {
+      "path": "Runtime/EpisodeTwoLevelNineteenEighthInputs.cs",
+      "sha256": "d6967624aa65f77c43caf83d665c3c621f8d363afa61fd9d3b1fd2146175999f",
+      "review": "excluded",
+      "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
+    },
+    {
+      "path": "Runtime/EpisodeTwoLevelNineteenNinthInputs.cs",
+      "sha256": "bf25f3d3554afcdd7cb6bd760805b2a79064eba54086c1008d21471a4bba2caa",
+      "review": "excluded",
+      "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
+    },
+    {
+      "path": "Runtime/EpisodeTwoManticoreAttacks.cs",
+      "sha256": "43b6d09d7ee51d2659ce70e96b96ecdabbe78e0b15cda9dcc3c51e3f678bda5b",
+      "review": "excluded",
+      "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
+    },
+    {
+      "path": "Runtime/EpisodeTwoSpecialRoomBuilder.cs",
+      "sha256": "540af2cf627400b7dfdc2f19fba2263cce33132fe415c5202679861612df7394",
+      "review": "excluded",
+      "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
+    },
+    {
+      "path": "Runtime/EpisodeTwoStartSession.cs",
+      "sha256": "dffe5430380a4fa2eca2732e623ab135407ed1a4ce4121c80790b17226ef8719",
+      "review": "excluded",
+      "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
+    },
+    {
+      "path": "Runtime/FixedCampaignDungeonBuilder.cs",
+      "sha256": "3552e445c4d85b6766033487f7f1b640e3285e9e2f9d37755a72f39d8e4cbc58",
+      "review": "reviewed",
+      "notes": [
+        "Full source read for admission/evidence semantics and current Episode I callers. Runtime guards select native data/dispatch, live ownership or named missing operations; no captured world identity or runtime evidence lookup found in this file.",
+        "This source review does not substitute for native differential validation."
+      ]
+    },
+    {
+      "path": "Runtime/FixedDungeonRoomBuilder.cs",
+      "sha256": "3c56c96e84d9f53d541668be42f490b3b61270be37e18b3ba29def023d19a840",
+      "review": "reviewed",
+      "notes": [
+        "Read end-to-end: fixed room descriptors, original content levels and geometry/item construction. Six-level scope is a named implementation coverage restriction; no seed, world hash or captured coordinate match."
+      ]
+    },
+    {
+      "path": "Runtime/FloorPickupActions.cs",
+      "sha256": "2fd145cfd4defd44d9d258f8025cca6e1d6cbfc6c046f6de16e32555a4028b0e",
+      "review": "reviewed",
+      "notes": [
+        "Read end-to-end: item-kind/layout guards, current floor ownership, purse/bag capacity and free-hand transfer. Checks inspect properties/current ownership rather than captured bytes."
+      ]
+    },
+    {
+      "path": "Runtime/GeneratedItemFactory.cs",
+      "sha256": "ca9b8eb6a5f8ecaaf97997ba2fcd3b680c66d94c976ff9ef47a1180aecd0e95d",
+      "review": "reviewed",
+      "notes": [
+        "Full source read for admission/evidence semantics and current Episode I callers. Runtime guards select native data/dispatch, live ownership or named missing operations; no captured world identity or runtime evidence lookup found in this file.",
+        "This source review does not substitute for native differential validation."
+      ]
+    },
+    {
+      "path": "Runtime/HighScoreStore.cs",
+      "sha256": "14e33abd4999732d830304c928a59797b941cd53efe1570f2deeb078adb1c847",
+      "review": "reviewed",
+      "notes": [
+        "Full source read for admission/evidence semantics and current Episode I callers. Runtime guards select native data/dispatch, live ownership or named missing operations; no captured world identity or runtime evidence lookup found in this file.",
+        "This source review does not substitute for native differential validation."
+      ]
+    },
+    {
+      "path": "Runtime/HighScoreWindow.cs",
+      "sha256": "fb06f9915fd4baa8ecc73fd7703f39285168eb32b75ad89db6e349433689a874",
+      "review": "reviewed",
+      "notes": [
+        "Full source read for admission/evidence semantics and current Episode I callers. Runtime guards select native data/dispatch, live ownership or named missing operations; no captured world identity or runtime evidence lookup found in this file.",
+        "This source review does not substitute for native differential validation."
+      ]
+    },
+    {
+      "path": "Runtime/ItemStore.cs",
+      "sha256": "ebf4d6e859c5514f4d0805e2ddc5f7fae374a6fd915c55e97f7b10fa5f10371e",
+      "review": "reviewed",
+      "notes": [
+        "Read end-to-end: logical allocation/checkpoint, recursive ownership, fixed/list inventory movement, currency aliases/payment/deposit, quantity splitting, naming and load refresh.",
+        "StateSha256 is called only by recovery tests; production LogicalStateSha256 callers are EpisodeTwo builders/pickup rooted in EpisodeTwoStartSession. No E1 runtime caller found.",
+        "Executable SHA256 in the typed Episode Two constructor identifies original source data, not a world. Container counts, slot structure and cyclic-owner checks are structural; named DS alias/allocation limitations remain."
+      ]
+    },
+    {
+      "path": "Runtime/LevelWorld.Disarm.cs",
+      "sha256": "2743035dde6b6a6a308441cc027046e47cce78bffdf672d3744e44c38a6afcb9",
+      "review": "reviewed",
+      "notes": [
+        "Read end-to-end: live target/trap ownership, native range/refusal, time advance, RNG, XP continuation. No captured-position admission."
+      ]
+    },
+    {
+      "path": "Runtime/LevelWorld.Examine.cs",
+      "sha256": "35900dfd1ce8807abdc6ff3bbb6418250e5bacd497a267e1d44b830825ce115c",
+      "review": "reviewed",
+      "notes": [
+        "Read end-to-end: live viewport/LOS/terrain/item/actor descriptions and original message/resource tables. Viewport and species/message cases are native data/control flow, not captured positions."
+      ]
+    },
+    {
+      "path": "Runtime/LevelWorld.Terminal.cs",
+      "sha256": "3abd2950d824e7a838427952dbb0983899ba74f95ed7adbbd1bb5242d4d2bf16",
+      "review": "reviewed",
+      "notes": [
+        "Full source read for admission/evidence semantics and current Episode I callers. Runtime guards select native data/dispatch, live ownership or named missing operations; no captured world identity or runtime evidence lookup found in this file.",
+        "This source review does not substitute for native differential validation."
+      ]
+    },
+    {
+      "path": "Runtime/LevelWorld.cs",
+      "sha256": "75515e732cde2c40a1280926d4b5e2f932997dd605be63477b89286a2e276f74",
+      "review": "reviewed",
+      "notes": [
+        "Read end-to-end (1-3092): constructors, map/object allocation, fountains/traps, melee/loot, spell dispatch, scheduler/XP continuations, cursor/door queue, Thief/custom AI, cache save/load and campaign story transitions.",
+        "HasPlayerConnection reads the current six connection records; target coordinates and source/destination metadata are native content checks, not captured-position/source-floor whitelists. Rune selector ranges follow native1080:070a.",
+        "Live restrictions remain operation-specific: regeneration; alias/adjacent-segment storage; missing interactive outer callbacks; initial full object-table stack provenance; unsupported category11 traps and queued actions. Static review does not prove native equivalence of those operations.",
+        "Calls Game/EpisodeTwoClairvoyanceRules.Reveal from the Episode I Clairvoyance target path despite its name.",
+        "Cross-partition captured cache-suffix restriction is recorded at the immutable source commit; current root work changes the Game helper only."
+      ]
+    },
+    {
+      "path": "Runtime/LiveSceneGraphics.cs",
+      "sha256": "3beb6b9998ca2bf86d33eaf294800a1f6dbe8440d80376679e0258a9d990ef6e",
+      "review": "reviewed",
+      "notes": [
+        "Read end-to-end: current-state tile/entity/object scene construction from supplied assets. Supported area metadata/dimensions and graphics handles are content/structural or named host-resource scope, not captured frame comparisons."
+      ]
+    },
+    {
+      "path": "Runtime/LiveTileGraphics.cs",
+      "sha256": "a0c401ea5e3940ea129d7d2457ff4a5b5a405c2d4e47f3e5ecc7494b3d988789",
+      "review": "reviewed",
+      "notes": [
+        "Read end-to-end: tile bitmap cache keyed by terrain/flags/level/trap properties and original resource IDs. Memoization is general rendering, not fixture lookup."
+      ]
+    },
+    {
+      "path": "Runtime/MagicArrowActions.cs",
+      "sha256": "4a01000ad7b80f159d77ee39650b3f9f3c2a554cb0997bd61c4e1e73c8162203",
+      "review": "reviewed",
+      "notes": [
+        "Read end-to-end: shared projectile/ball damage, resistance, neighbors, death/loot preflight and XP continuation. Explicit DS object-table alias and missing-template guards name operations; no recorded target coordinate/profile match."
+      ]
+    },
+    {
+      "path": "Runtime/NativeApplicationSavePrefix.cs",
+      "sha256": "67c7daf3873f42e1e1906a2f13e3e934809d8c48a807c6126edb1bc0b7ff71ce",
+      "review": "reviewed",
+      "notes": [
+        "Read end-to-end: native save header, skipped256-byte continuation block, queues, inventory windows and22 cache slots. Required layouts/ownership are structural; saved-phase, forced disk host/allocation restrictions are named missing operations. No runtime evidence lookup."
+      ]
+    },
+    {
+      "path": "Runtime/NativeApplicationSaveReader.cs",
+      "sha256": "855e2364d45d4e110fe87ce47eac4a0823aa164dfed719ee35d74e8917fc3dcd",
+      "review": "reviewed",
+      "notes": [
+        "Read end-to-end: original header/block/record validation, logical allocation, original save restoration and optional COTWCS01 continuation extension. The marker is format identity, not a required fixture match.",
+        "Original load reaches the captured cache-suffix helper at line171; tracked separately as an open finding at sourceCommit."
+      ]
+    },
+    {
+      "path": "Runtime/NativeInventoryWindows.cs",
+      "sha256": "7f10810634659a9f6865714a78b35385e15d7159f55222b44e05abdd1b837585",
+      "review": "reviewed",
+      "notes": [
+        "Read end-to-end: original198-byte/eight-window/seven-slot path representation and live owner/path restoration. Sentinel/path/rectangle checks are save format, not captured window layouts."
+      ]
+    },
+    {
+      "path": "Runtime/OpeningGameSession.Character.cs",
+      "sha256": "f47da9a03612832b074cca7063bcf8aee6e91800ee45422b2f68fd010995a8c9",
+      "review": "reviewed",
+      "notes": [
+        "Full source read for admission/evidence semantics and current Episode I callers. Runtime guards select native data/dispatch, live ownership or named missing operations; no captured world identity or runtime evidence lookup found in this file.",
+        "This source review does not substitute for native differential validation."
+      ]
+    },
+    {
+      "path": "Runtime/OpeningGameSession.Disarm.cs",
+      "sha256": "01647fdef0fb904c762271552818125896d52251916f8996e80daeee2c3b1fb3",
+      "review": "reviewed",
+      "notes": [
+        "Full source read for admission/evidence semantics and current Episode I callers. Runtime guards select native data/dispatch, live ownership or named missing operations; no captured world identity or runtime evidence lookup found in this file.",
+        "This source review does not substitute for native differential validation."
+      ]
+    },
+    {
+      "path": "Runtime/OpeningGameSession.Examine.cs",
+      "sha256": "5a123be355d76dada6862523ac569c02e8d017c377f5274795c191e74d0e49bd",
+      "review": "reviewed",
+      "notes": [
+        "Full source read for admission/evidence semantics and current Episode I callers. Runtime guards select native data/dispatch, live ownership or named missing operations; no captured world identity or runtime evidence lookup found in this file.",
+        "This source review does not substitute for native differential validation."
+      ]
+    },
+    {
+      "path": "Runtime/OpeningGameSession.Naming.cs",
+      "sha256": "1ba985a18d36e83d0c513d6a767a40d91ee444899c946dd885830e0d1f335f28",
+      "review": "reviewed",
+      "notes": [
+        "Full source read for admission/evidence semantics and current Episode I callers. Runtime guards select native data/dispatch, live ownership or named missing operations; no captured world identity or runtime evidence lookup found in this file.",
+        "This source review does not substitute for native differential validation."
+      ]
+    },
+    {
+      "path": "Runtime/OpeningGameSession.Options.cs",
+      "sha256": "bf9f40b76174cc7ff7eca1aafa47d4744d21ebf85a0fe1ecaeae4d5dffacec1c",
+      "review": "reviewed",
+      "notes": [
+        "Full source read for admission/evidence semantics and current Episode I callers. Runtime guards select native data/dispatch, live ownership or named missing operations; no captured world identity or runtime evidence lookup found in this file.",
+        "This source review does not substitute for native differential validation."
+      ]
+    },
+    {
+      "path": "Runtime/OpeningGameSession.ReviewStory.cs",
+      "sha256": "eaaaa65a4c4527f4800cb6b3f41a327b5dd562202170b375872b70a3930d61b2",
+      "review": "reviewed",
+      "notes": [
+        "Full source read for admission/evidence semantics and current Episode I callers. Runtime guards select native data/dispatch, live ownership or named missing operations; no captured world identity or runtime evidence lookup found in this file.",
+        "This source review does not substitute for native differential validation."
+      ]
+    },
+    {
+      "path": "Runtime/OpeningGameSession.SpellMenu.cs",
+      "sha256": "17aef669546d81ccf69f8c73eb6520d7221135ba2d40572250856bceaca82ca2",
+      "review": "reviewed",
+      "notes": [
+        "Full source read for admission/evidence semantics and current Episode I callers. Runtime guards select native data/dispatch, live ownership or named missing operations; no captured world identity or runtime evidence lookup found in this file.",
+        "This source review does not substitute for native differential validation."
+      ]
+    },
+    {
+      "path": "Runtime/OpeningGameSession.Story.cs",
+      "sha256": "ff65de129e9c52e48b4eb73474adf30348db52c9f9499a0fbf12d6a9f09641b3",
+      "review": "reviewed",
+      "notes": [
+        "Full source read for admission/evidence semantics and current Episode I callers. Runtime guards select native data/dispatch, live ownership or named missing operations; no captured world identity or runtime evidence lookup found in this file.",
+        "This source review does not substitute for native differential validation."
+      ]
+    },
+    {
+      "path": "Runtime/OpeningGameSession.Terminal.cs",
+      "sha256": "2e195a4e8c4f8793a3996a008e0add56011227a759d1401060c91be28c7bb28f",
+      "review": "reviewed",
+      "notes": [
+        "Full source read for admission/evidence semantics and current Episode I callers. Runtime guards select native data/dispatch, live ownership or named missing operations; no captured world identity or runtime evidence lookup found in this file.",
+        "This source review does not substitute for native differential validation."
+      ]
+    },
+    {
+      "path": "Runtime/OpeningGameSession.cs",
+      "sha256": "ad5aa3fb7c65f439b0330f72caeac4cd3e3dac74a159a113fc8168c4f753ce55",
+      "review": "reviewed",
+      "notes": "All2966lines read. Constructor seed/clock assignments generate state and never select admitted seed profiles. Position predicates resolve current stairs/connections, adjacency, map bounds and native slot/container ownership. Native content constants cover effect IDs, text IDs, shop service costs, table sizes and learned spell availability. Fixed You-feel template equality checks original supplied resource content, not captured gameplay bytes. No world fingerprint/hash/seed/move-count/captured-coordinate/fixture/evidence-path admission found in this file. Named operation gaps remain recorded in findings; no claim of complete behavior."
+    },
+    {
+      "path": "Runtime/PlayerAttributeEffects.cs",
+      "sha256": "5bce859769691b8d0a3d0e5e7a995433b7eba8362523815b5ab39d7fad7b3d29",
+      "review": "reviewed",
+      "notes": [
+        "Read end-to-end: scalar changes and original text-template formatting. Exact template text is supplied-resource validation, not world identity."
+      ]
+    },
+    {
+      "path": "Runtime/PlayerExpiryQueue.cs",
+      "sha256": "bd572b8fb39e6aade9d8810ae1de42da3291194b8b231c1c885fc7623f84419d",
+      "review": "reviewed",
+      "notes": [
+        "Read end-to-end including shared Episode Two branches. E1 entry methods pass episodeTwo=false; explicit E2 wrappers and AdvanceEpisodeTwo are called by EpisodeTwoStartSession/equipment/trap paths, not OpeningGameSession/LevelWorld.",
+        "E1 scalar, resistance, speed and no-op checks generally dispatch by type; strict RuneOfReturn zero-argument tuple remains an open semantic admission documented in findings.",
+        "Native allocated-empty14-byte queue exception and ordinary count/capacity storage checks are format handling; no world hash/seed/move/position or evidence lookup."
+      ]
+    },
+    {
+      "path": "Runtime/PlayerMeleeActions.cs",
+      "sha256": "439d4cba0fb9c58a5e452b254656ea457a67c443357a8c6fdef6e280a925fcd9",
+      "review": "reviewed",
+      "notes": [
+        "Read end-to-end: shared hit/damage/narration/loot/XP rules and native species74 story special case. Species dispatch is original gameplay content, not a captured actor whitelist."
+      ]
+    },
+    {
+      "path": "Runtime/SecondAreaBuilder.cs",
+      "sha256": "a61b63faaf1ad20874d596bf0e12ac19050bdccfa387d0027ff269c0e9122a50",
+      "review": "reviewed",
+      "notes": [
+        "Full source read for admission/evidence semantics and current Episode I callers. Runtime guards select native data/dispatch, live ownership or named missing operations; no captured world identity or runtime evidence lookup found in this file.",
+        "This source review does not substitute for native differential validation."
+      ]
+    },
+    {
+      "path": "Runtime/SemanticPaintHost.cs",
+      "sha256": "abb9487129ef72e85afcc15bdd96451efc30d071f9b2067d8acc3d7669e0566c",
+      "review": "reviewed",
+      "notes": [
+        "Read end-to-end: declared virtual graphics host, dirty rectangles and native painter-dependent state updates. Host geometry/resource checks are explicit boundary assumptions; no evidence path or captured frame admission."
+      ]
+    },
+    {
+      "path": "Runtime/SpecialRoomBuilder.cs",
+      "sha256": "e334673c39a7fafa7f4a8b536c7f09be3dd2f5ea2eed4392acffba4acb7281b5",
+      "review": "reviewed",
+      "notes": [
+        "Read end-to-end: original room definition/shape data and random definition selection. Explicit definitions18+ retain level/definition context limits owned by e1-level-cache-transition; these are port coverage limits, not native callee level-validity rules."
+      ]
+    },
+    {
+      "path": "Runtime/TerminalWindowPaint.cs",
+      "sha256": "7e2207051060ef71c46b33b78b4d142260a9df4d7161c377efd7b6575b79dbaa",
+      "review": "reviewed",
+      "notes": [
+        "Full source read for admission/evidence semantics and current Episode I callers. Runtime guards select native data/dispatch, live ownership or named missing operations; no captured world identity or runtime evidence lookup found in this file.",
+        "This source review does not substitute for native differential validation."
+      ]
+    },
+    {
+      "path": "Runtime/ThiefInventoryFactory.cs",
+      "sha256": "c75b7d8b9a12b16f4ca3b257db07a7b28eb46b68fb71a35cd410cf149bb49a52",
+      "review": "reviewed",
+      "notes": [
+        "Full source read for admission/evidence semantics and current Episode I callers. Runtime guards select native data/dispatch, live ownership or named missing operations; no captured world identity or runtime evidence lookup found in this file.",
+        "This source review does not substitute for native differential validation."
+      ]
+    },
+    {
+      "path": "Runtime/TimedDamageQueue.cs",
+      "sha256": "e8ed84b0f440476383204fe2792f449bd3d04b2b55161ab258abcdcc1ae9eac0",
+      "review": "reviewed",
+      "notes": [
+        "Read end-to-end, including explicit E2 wrappers. Type32/0x90 queue dispatch and count/capacity validation; no hash/seed/position admission or fixture lookup."
+      ]
+    },
+    {
+      "path": "Runtime/TimedPoisonDamage.cs",
+      "sha256": "222683d7a3a84c300f9c96818c4524b450d513ac775cd2b8032a2f3005462df2",
+      "review": "reviewed",
+      "notes": [
+        "Read end-to-end: native resistance, health and death-text updates, with original buffer bounds. No captured admission or evidence lookup."
+      ]
+    },
+    {
+      "path": "Runtime/WorldEffectQueue.cs",
+      "sha256": "cc68d06c03fc528b484722695a96b296146ebec21482a98c860fdbc83838bd91",
+      "review": "reviewed",
+      "notes": [
+        "Read end-to-end: queue layout, per-effect/producer dispatch, host callback requirements, XP pause, RNG-consuming animation, and entity effect expiry.",
+        "Effect and species index allowlists describe missing operations/table bounds, not captured world identities. Animation-clock sampling affects RNG by native design; this is not a clock/seed admission."
+      ]
+    },
+    {
+      "path": "Runtime/WorldScheduler.cs",
+      "sha256": "60b7c5121a8a258fdce2dbc1775769c4861ec3eaa9c006ef2134af2177bf9f68",
+      "review": "reviewed",
+      "notes": [
+        "Read end-to-end: clock advancement, due/wake gating and callback ordering. Stable-sleeper acceleration checks live handler/species/flags/range/visibility and falls back to per-tick execution; no captured-state admission."
+      ]
+    },
+    {
+      "path": "wwwroot/episode-two.html",
+      "sha256": "2a17f2040003b22e5548f047a72be3a6218bf5ccb4d256d8a81c7b54e83b1d22",
+      "review": "excluded",
+      "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
+    },
+    {
+      "path": "wwwroot/episode-two.js",
+      "sha256": "f063a76cad167372a021c372692b3a26691cfb1f337647197af4b515d11379e1",
+      "review": "excluded",
+      "notes": "Episode II-only entry/caller path, outside Episode I semantic scope."
+    },
+    {
+      "path": "wwwroot/index.html",
+      "sha256": "3d2b29084cef338ad76a14a1a54883fff27dbce1c5b3f3bc8a389ff0a9d3f5aa",
+      "review": "reviewed",
+      "notes": "Reviewed full 28-line resource workbench. Episode select and resource ids address original API resources; links to Episode II are navigation only, not Episode I gameplay admission."
+    },
+    {
+      "path": "wwwroot/opening-scene.html",
+      "sha256": "7c19d74c237be235ecbb5aeaf73ad214a3ec2c4b4547efb6d019c143d8bde07e",
+      "review": "reviewed",
+      "notes": "Reviewed full 44-line static opening-scene preview; requests original scene/resource endpoints and renders source positions, without gameplay admission."
+    },
+    {
+      "path": "wwwroot/play.html",
+      "sha256": "30695099ae337f50f73d5d68a10c2a85474e76aa97a03f6baefc9a94ae89cd1b",
+      "review": "reviewed",
+      "notes": "Reviewed all 95 lines. Static controls, original command ids and creation attribute/difficulty domains; no captured route, fixture or oracle call."
+    },
+    {
+      "path": "wwwroot/play.js",
+      "sha256": "a1a5145377fafb0da77beea72482297084b8b5f82e5081a85f4facfeac35545a",
+      "review": "reviewed",
+      "notes": "Reviewed all 347 dense lines. Browser sends public HTTP commands based on current snapshot/modal ownership and native command ids; area is a display-cache key, spell indices are command routing, and sessionStorage stores session id only. No state hash, seed, move-count, captured coordinate or oracle lookup."
+    }
+  ],
+  "findings": [
+    {
+      "id": "GAME-001",
+      "path": "Game/LevelStorage.cs",
+      "line": 13,
+      "classification": "confirmed-production-captured-format-restriction",
+      "statement": "HasValidNativePadding accepts only<=4 trailing zero bytes, explicitly justified by one observed native UI cache.",
+      "nativeEntry": "10b0:1efc",
+      "ledgerId": "e1-level-cache-transition",
+      "callers": [
+        "Runtime/LevelWorld.cs:150 RestoreFloor",
+        "Runtime/NativeApplicationSaveReader.cs:171 original application save cache parsing"
+      ],
+      "evidence": [
+        "Game/LevelStorage.cs:12-17",
+        "analysis/recovery/admission-baseline.json:5603 lists only unoccupied checks and misses this boolean restriction",
+        "Parent independently inspected original10b0:1efc parser and reports no trailing end/zero/length validation; not independently re-disassembled in this partition"
+      ],
+      "why": "A production format refusal derives from one capture rather than a recovered native format rule. It is not a world fingerprint but still captured admission debt.",
+      "open": false,
+      "isAdmission": true,
+      "resolution": {
+        "nativeEntry": "10b0:1efc",
+        "sourcePath": "Game/LevelStorage.cs",
+        "sourceSha256": "3d0038a96ea3a12b920bd983f8f0b05faf62964b834a1772d27edcffeb01da39",
+        "scope": "Unused memory-cache suffix; structured/truncated-body validation retained",
+        "verification": "Six native/managed memory-loader comparisons, plus managed truncated-body refusal; no disk-loader equivalence claim"
+      }
+    },
+    {
+      "id": "GAME-002",
+      "path": "Game/CurrencyRules.cs",
+      "line": 20,
+      "classification": "reachable-native-arithmetic-domain-qualification-not-captured-admission",
+      "statement": "TryPay rejects unwrapped wallet total>uint.MaxValue-9; WalletTotal itself wraps DWORD arithmetic.",
+      "nativeEntry": "1058:176a/1822",
+      "ledgerId": "e1-town-merchant-dispatch",
+      "callers": [
+        "Runtime/ItemStore.cs:573 Pay",
+        "Runtime/OpeningGameSession.cs:975 ResolvePurchase affordability preflight"
+      ],
+      "evidence": [
+        "Game/CurrencyRules.cs:12-21",
+        "Recovery/CurrencySelfTest.cs:85 explicitly expects rejection of uint.MaxValue ones"
+      ],
+      "why": "This is an explicit arithmetic safety restriction, not a fingerprint or captured-route restriction. The wording native payment domain is stronger than source-only evidence; native behavior on overflowing denomination sums requires focused recovery before claiming full DWORD-domain payment equivalence.",
+      "open": true,
+      "isAdmission": false
+    },
+    {
+      "id": "GAME-003",
+      "path": "Game/CurePoisonItemRules.cs",
+      "line": 5,
+      "classification": "legacy-recognizer-excluded-from-episode-one-production",
+      "statement": "CurePoison exact byte templates and related resistance/healing/mana/invisibility/charged readers do not select E1 runtime gameplay.",
+      "nativeEntry": "1068:1522/1080:070a",
+      "ledgerId": "e1-item-record-admission",
+      "callers": [
+        "Recovery/*SelfTest.cs",
+        "Game/EpisodeTwoItemUseRules.cs -> Runtime/EpisodeTwoStartSession.cs"
+      ],
+      "evidence": [
+        "Full C# caller search of recognizer symbols",
+        "Runtime/OpeningGameSession.cs:1818 DebitValue and2033/2039 scalar healing/mana dispatch",
+        "analysis/recovery/episode-1-item-admissions.json rows already record this distinction"
+      ],
+      "why": "Do not count dead E1 record recognizers as unresolved production admissions. E2 remains excluded only where named EpisodeTwo caller ownership establishes it.",
+      "open": false,
+      "isAdmission": false
+    },
+    {
+      "id": "GAME-004",
+      "path": "Game/PlainItemFactoryRules.cs",
+      "line": 10,
+      "classification": "specialized-native-operation-contract-not-captured-admission",
+      "statement": "Four plain factory modes are restricted, but current E1 callers use the fixed-start/plain-shop branch; broad generated item modes route to separate factories.",
+      "nativeEntry": "1070:23ea and equipment factory callees",
+      "ledgerId": "e1-item-factory-dispatch",
+      "callers": [
+        "Runtime/SecondAreaBuilder.cs:39",
+        "Runtime/OpeningGameSession.cs:898 EnterMerchant"
+      ],
+      "evidence": [
+        "Game/PlainItemFactoryRules.cs full body",
+        "Runtime/OpeningGameSession.cs:890-899 distinguishes GeneratedItemFactory for shops1/5/6/7, EffectItemFactory for mode2, PlainItemFactory otherwise"
+      ],
+      "why": "A narrow helper input type does not itself prove captured production admission. Native allocation/error continuations remain explicitly captured-only in the ledger.",
+      "open": false,
+      "isAdmission": false
+    },
+    {
+      "id": "GAME-005",
+      "path": "Game/EpisodeTwoClairvoyanceRules.cs",
+      "line": 3,
+      "classification": "episode-two-named-helper-reachable-in-episode-one-reviewed",
+      "statement": "Episode I LevelWorld.CompleteClairvoyanceTarget calls EpisodeTwoClairvoyanceRules.Reveal; filename-based manifest exclusion was insufficient.",
+      "nativeEntry": "10a8:0e20",
+      "ledgerId": "e1-effect-105",
+      "callers": [
+        "Runtime/LevelWorld.cs:1825 CompleteClairvoyanceTarget",
+        "OpeningGameSession targeted clairvoyance completion ->LevelWorld.CompleteClairvoyanceTarget"
+      ],
+      "evidence": [
+        "Entire Game/EpisodeTwoClairvoyanceRules.cs",
+        "Full EpisodeTwo symbol search of non-EpisodeTwo Game/Runtime/Recovery production filenames"
+      ],
+      "why": "Scope expanded and full helper reviewed. It is general clipped rectangular map revelation; other non-E2 Runtime EpisodeTwo references are named E2 queue entry points or the statically typed E2 ItemStore constructor, not this E1 reachable alias.",
+      "open": false,
+      "isAdmission": false
+    },
+    {
+      "id": "runtime-cache-suffix-admission",
+      "path": "Runtime/NativeApplicationSaveReader.cs",
+      "line": 171,
+      "classification": "captured-format-admission",
+      "statement": "Both original-save and cached-floor restoration reject a valid structured payload when its unused suffix is longer than four bytes or contains a nonzero byte.",
+      "nativeEntry": "10b0:1efc",
+      "ledgerId": "e1-level-cache-transition / e1-inventory-window-save",
+      "callers": [
+        "NativeApplicationSaveReader.Read -> LevelStorage.HasValidNativePadding",
+        "LevelWorld.RestoreCachedLevel:150 -> LevelStorage.HasValidNativePadding",
+        "OpeningGameSession.RestoreApplicationSave / LevelWorld.EnterCore"
+      ],
+      "evidence": [
+        "Game/LevelStorage.cs:12-17 at dc3f04e5 explicitly says four zero padding bytes were seen in one native UI cache.",
+        "Parent Game audit confirmed original10b0:1efc consumes records then calls2e8c/free without validating the unused suffix.",
+        "All49 runtime hashes remain identical to dc3f04e5. Parent current Game helper correction is outside this immutable finding."
+      ],
+      "why": "This is format admission by one recorded suffix, not a native format constraint. Structured truncation checks must remain.",
+      "open": false,
+      "isAdmission": true,
+      "resolution": {
+        "nativeEntry": "10b0:1efc",
+        "sourcePath": "Game/LevelStorage.cs",
+        "sourceSha256": "3d0038a96ea3a12b920bd983f8f0b05faf62964b834a1772d27edcffeb01da39",
+        "scope": "Unused memory-cache suffix; structured/truncated-body validation retained",
+        "verification": "Six native/managed memory-loader comparisons, plus managed truncated-body refusal; no disk-loader equivalence claim"
+      }
+    },
+    {
+      "id": "runtime-rune-expiry-tuple-admission",
+      "path": "Runtime/PlayerExpiryQueue.cs",
+      "line": 44,
+      "classification": "producer-tuple-admission",
+      "statement": "Episode I type127 expiry accepts only Parameter=Arg0=Arg1=0, although native case127 does not read those callback words.",
+      "nativeEntry": "1080:070a case0x7f (0d66..0e64)",
+      "ledgerId": "e1-effect-127 / e1-player-expiry",
+      "callers": [
+        "PlayerExpiryQueue.Read -> Supported -> RuneOfReturn",
+        "PlayerExpiryQueue.Advance -> LevelWorld.AdvancePlayerExpiry -> EnterRuneReturn",
+        "WorldScheduler.RequireSupported/Advance and original-save restored expiry records"
+      ],
+      "evidence": [
+        "Runtime/PlayerExpiryQueue.cs:44-45,328-331",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm:0d66..0e64",
+        "Native branch checks carried Helm and current area/cache globals; no descriptor argument access. The type126 producer at0d3f supplies three zero words."
+      ],
+      "why": "A native callback parameter tuple is restricted to its usual producer shape. Imported/prepared nonzero unused words refuse before the operation. Ordinary native type126 production emits zeros, so ordinary campaign reachability of the nonzero tuple is not claimed. Existing ledger destination/held-out debt does not name this restriction.",
+      "open": true,
+      "isAdmission": true
+    },
+    {
+      "id": "runtime-fixed-room-context-coverage",
+      "path": "Runtime/SpecialRoomBuilder.cs",
+      "line": 16,
+      "classification": "named-missing-operation-guard",
+      "statement": "Fixed definition contexts retain explicit port coverage limits; do not classify them as native callee validity or as a world-hash admission.",
+      "nativeEntry": "1050:1f42 / 1050:206c / 1050:224c",
+      "ledgerId": "e1-level-cache-transition",
+      "callers": [
+        "DungeonTerrainBuilder fixedRoomPointer path",
+        "FixedDungeonRoomBuilder.Create",
+        "SpecialRoomBuilder.TryPlace"
+      ],
+      "evidence": [
+        "Runtime/SpecialRoomBuilder.cs:16-17",
+        "Runtime/FixedDungeonRoomBuilder.cs:14",
+        "Runtime/DungeonTerrainBuilder.cs:28-29",
+        "Ledger missingOperations explicitly identifies general execution outside supplied caller contexts and allocation/exhaustion continuations."
+      ],
+      "why": "These guards name a missing native operation family. Normal supplied metadata uses the listed fixed-content contexts; no additional public failing route was established by this static review. They remain operation coverage debt, not evidence lookups.",
+      "open": true,
+      "isAdmission": false
+    },
+    {
+      "id": "runtime-current-connections-are-content",
+      "path": "Runtime/LevelWorld.cs",
+      "line": 2777,
+      "classification": "native-content-check",
+      "statement": "Current connection destination/entry checks are live native table lookups; the former approved source-floor/captured-position whitelist is absent.",
+      "nativeEntry": "1050:097a / 1050:0494",
+      "ledgerId": "e1-public-stair-transition / e1-level-cache-transition",
+      "callers": [
+        "OpeningGameSession.Supports / TryConnection / movement",
+        "LevelWorld.CanEnterPlayerRoute / RequirePlayerRoute"
+      ],
+      "evidence": [
+        "HasPlayerConnection reads six current DS metadata rows at3d92+currentArea*36.",
+        "CanEnter checks constructor/metadata/cache/continuation validity; EnterCore calls shared native transition rules and original constructors.",
+        "Rune ranges at2710 onward match original1080:070a selector branches."
+      ],
+      "why": "Native content coordinates and current-cache validity are distinct from admitting recorded positions. Does not establish all transition continuations general.",
+      "open": false,
+      "isAdmission": false
+    },
+    {
+      "id": "runtime-hash-helper-e2-boundary",
+      "path": "Runtime/ItemStore.cs",
+      "line": 58,
+      "classification": "episode-two-only-admission-caller",
+      "statement": "Shared state-hash helpers have no Episode I production caller; LogicalStateSha256 does feed Episode II captured admissions.",
+      "nativeEntry": null,
+      "ledgerId": null,
+      "callers": [
+        "StateSha256 -> Recovery self-tests only",
+        "LogicalStateSha256 -> EpisodeTwoGeneratedLevelBuilder / DungeonItemPopulationBuilder / DungeonTrapPopulationBuilder / DungeonContainerPopulationBuilder / SpecialRoomBuilder / FloorPickupActions",
+        "EpisodeTwoStartSession -> those E2 paths; no OpeningGameSession or LevelWorld reference"
+      ],
+      "evidence": [
+        "Repository-wide C# call search for StateSha256 and LogicalStateSha256.",
+        "Runtime/ItemStore.cs typed RecoveredEpisodeTwoStartWorld constructor independently sets E2 entityListOffset.",
+        "Runtime/EpisodeTwoStartSession.cs:4796,5950,6863,6884 root the builder/pickup paths."
+      ],
+      "why": "Do not silently count E2 admissions as removed, or count the shared helper itself as an E1 runtime world admission. Original image SHA checks identify supplied binaries, not game states.",
+      "open": false,
+      "isAdmission": false
+    },
+    {
+      "id": "runtime-save-magic-is-format",
+      "path": "Runtime/NativeApplicationSaveReader.cs",
+      "line": 70,
+      "classification": "native-format-extension",
+      "statement": "COTWCS01 SequenceEqual detects an optional port continuation block; it is not a required fixture/world hash.",
+      "nativeEntry": "10b0:0ba6 / 10b0:01fe",
+      "ledgerId": "e1-inventory-window-save",
+      "callers": [
+        "NativeApplicationSaveReader",
+        "NativeApplicationSavePrefix"
+      ],
+      "evidence": [
+        "Native reader accepts ordinary original header and absent extension; writer places extension in native-skipped256-byte block."
+      ],
+      "why": "Format magic and original executable identity must not be confused with gameplay admission hashes.",
+      "open": false,
+      "isAdmission": false
+    },
+    {
+      "id": "runtime-calendar-stale-cursor-debt",
+      "path": "analysis/recovery/episode-1-ledger.json",
+      "line": 157,
+      "classification": "stale-ledger-description",
+      "statement": "e1-calendar still lists cursor13/14/1b, queued1a and15 among remaining unrecovered continuations even though live LevelWorld now implements their current-host-pointer dispatch.",
+      "nativeEntry": "1040:0eb2 / 1058:0066 / 1038:04a4",
+      "ledgerId": "e1-calendar",
+      "callers": [
+        "LevelWorld.DispatchQueuedTimeCore"
+      ],
+      "evidence": [
+        "Runtime/LevelWorld.cs:2290-2324 dispatches19,1a,0d..14/1b,15.",
+        "Pointer absence still names e1-examine/e1-sort-pack; nonmovement-repeat and remaining queued operations still refuse."
+      ],
+      "why": "Separate recovered code from remaining validation/composition debt; correcting this prose does not justify marking calendar general.",
+      "open": false,
+      "isAdmission": false,
+      "resolution": {
+        "scope": "Ledger wording corrected to current declared-pointer/cancel integration; repeat and failed-host operations remain open"
+      }
+    },
+    {
+      "id": "runtime-stale-summary-comments",
+      "path": "Runtime/LevelWorld.cs",
+      "line": 891,
+      "classification": "stale-comment",
+      "statement": "The fixed-species-melee and limited-six-spell shortcut summaries no longer describe the live shared dispatch below them.",
+      "nativeEntry": "1090 creature handlers / 10a8:01e0",
+      "ledgerId": "e1-creatures / e1-spell-dispatch",
+      "callers": [
+        "BumpEntity -> PlayerMeleeActions",
+        "BeginImmediateSpell and CompleteMonsterStatusTarget/CompleteProjectileTarget"
+      ],
+      "evidence": [
+        "Runtime/LevelWorld.cs:891,1073 comments",
+        "Current live implementations dispatch original templates and broad per-index spell families; actual operation restrictions remain explicit."
+      ],
+      "why": "Do not infer current captured-only behavior from old comments, and do not infer general status merely because more branches exist.",
+      "open": true,
+      "isAdmission": false
+    },
+    {
+      "id": "recovery-binary-identity",
+      "path": "Recovery/OriginalTextRecovery.cs",
+      "line": 11,
+      "classification": "supplied-binary-identity",
+      "statement": "Executable SHA selects Episode I or II original text pointer tables; similar checks throughout this Recovery partition pin source offsets.",
+      "nativeEntry": "1060:0000",
+      "ledgerId": null,
+      "callers": [
+        "OpeningGameSession via original text reads",
+        "Program HTTP source and manifest routes"
+      ],
+      "evidence": [
+        "Recovery/OriginalTextRecovery.cs:10-18",
+        "Recovery/NeImage.cs:44"
+      ],
+      "why": "SHA is computed from the supplied EXE bytes, never from a saved or live world; it does not admit a captured gameplay state.",
+      "open": false,
+      "isAdmission": false
+    },
+    {
+      "id": "recovery-development-evidence-access",
+      "path": "Recovery/RecoveryEvidenceAccess.cs",
+      "line": 8,
+      "classification": "development-only-evidence-access",
+      "statement": "Open reads an embedded resource only outside GAME_DISTRIBUTION.",
+      "nativeEntry": null,
+      "ledgerId": null,
+      "callers": [
+        "EpisodeTwoSceneGraphicsRecovery.Read",
+        "RecoveryEvidenceSelfTest"
+      ],
+      "evidence": [
+        "Recovery/RecoveryEvidenceAccess.cs:8-18",
+        "CastleOfTheWinds.csproj:20-35"
+      ],
+      "why": "No Episode I runtime caller was found; E2 legacy oracle resources remain a separate incomplete migration and are omitted from this E1 finding.",
+      "open": false,
+      "isAdmission": false
+    },
+    {
+      "id": "recovery-fixed-constructor-boundary",
+      "path": "Recovery/FixedCampaignDungeonRecovery.cs",
+      "line": 22,
+      "classification": "named-operation-refusal",
+      "statement": "Read refuses a fixed-area metadata/type combination outside its recovered opening/fixed/burned-town constructors.",
+      "nativeEntry": "1050:0694",
+      "ledgerId": "e1-level-cache-transition",
+      "callers": [
+        "Runtime/FixedCampaignDungeonBuilder.cs:12"
+      ],
+      "evidence": [
+        "Recovery/FixedCampaignDungeonRecovery.cs:16-24"
+      ],
+      "why": "The refusal is tied to missing constructor behavior and original level metadata, not a world hash, seed, move or captured position; caller reachability outside this partition is not established here.",
+      "open": true,
+      "isAdmission": false
+    },
+    {
+      "id": "program-clock-seed",
+      "path": "Program.cs",
+      "line": 146,
+      "classification": "native-startup-clock-input",
+      "statement": "New game and load sample the configured clock to seed runtime state.",
+      "nativeEntry": null,
+      "ledgerId": null,
+      "callers": [
+        "POST /api/games",
+        "POST /api/games/load"
+      ],
+      "evidence": [
+        "Program.cs:97-102",
+        "Program.cs:146-149",
+        "Program.cs:344-346"
+      ],
+      "why": "No seed is compared with an allowlist. Determinism and native parity of StartupClockRules belong to the Game/Runtime partitions.",
+      "open": false,
+      "isAdmission": false
+    },
+    {
+      "id": "browser-state-display-cache",
+      "path": "wwwroot/play.js",
+      "line": 38,
+      "classification": "presentation-cache-key",
+      "statement": "loadScene stores current area as backgroundArea and reloads scene when area changes.",
+      "nativeEntry": null,
+      "ledgerId": null,
+      "callers": [
+        "browser draw",
+        "browser command render"
+      ],
+      "evidence": [
+        "wwwroot/play.js:38-55",
+        "wwwroot/play.js:176-181"
+      ],
+      "why": "Area equality selects whether a cached canvas can be displayed; commands still call public HTTP session APIs and no gameplay state is admitted by an area whitelist.",
+      "open": false,
+      "isAdmission": false
+    },
+    {
+      "id": "OPENING-001",
+      "path": "Runtime/OpeningGameSession.cs",
+      "line": 2836,
+      "classification": "known-operation-continuation-guard-not-captured-admission",
+      "statement": "Application Save As rejects phases other than1 and several pending modal/target/running interactions. The phrase available only during game phase1 is a port restriction, not established native prohibition.",
+      "nativeEntry": "1000:019c ->10b0:01fe/0ba6; target/selector/spell-choice continuations",
+      "ledgerId": "e1-inventory-window-save",
+      "callers": [
+        "Program.cs:334 Episode I /save endpoint",
+        "OpeningGameSession.EncodeApplicationSave"
+      ],
+      "evidence": [
+        "Full OpeningGameSession.cs:2828-2880 read",
+        "episode-1-ledger.json e1-inventory-window-save explicitly describes non-phase1/pending target save restrictions as port limitations",
+        "Runtime/OpeningGameSession.cs:251-256 restores queuedcast29 after native save load"
+      ],
+      "why": "Guard names unresolved native serialization/continuation ownership. It is not a world hash, seed, move-number or captured-state admission. Keep limitation explicit until complete native phase/menu/save ownership is compared.",
+      "open": true,
+      "isAdmission": false
+    },
+    {
+      "id": "OPENING-002",
+      "path": "Runtime/OpeningGameSession.cs",
+      "line": 473,
+      "classification": "named-native-dispatch-continuation-guard-not-captured-admission",
+      "statement": "StartInputAction refuses nonmovement commands while0330repeat!=0 because their potentially unbounded native caller loop is unrecovered.",
+      "nativeEntry": "1038:04a4 around1058:0ff6",
+      "ledgerId": "e1-calendar",
+      "callers": [
+        "Program.cs:554 /run ->Run ->StartInputAction",
+        "OpeningGameSession.ContinueQueuedInput ->StartInputAction",
+        "OpeningGameSession.MovePlayerInput door begin ->StartInputAction"
+      ],
+      "evidence": [
+        "Full OpeningGameSession.cs:451-509",
+        "Explicit guard statement includes native routine/address and continuation",
+        "Movement aliases1..10/43..50 run shared state-driven loop without a move cap"
+      ],
+      "why": "0330 is live native repeat state, not fixture move-number gating. The refusal identifies a missing operation and remains an operation-completeness limitation.",
+      "open": true,
+      "isAdmission": false
+    },
+    {
+      "id": "OPENING-003",
+      "path": "Runtime/OpeningGameSession.cs",
+      "line": 1034,
+      "classification": "unverified-native-ui-selection-envelope-not-captured-admission",
+      "statement": "Public Identify endpoint selects only direct-bag items at merchant2. Full native equivalence of other fixed inventory/belt source selections has not been established in this review.",
+      "nativeEntry": "1020:0ed0 merchant2 identification-fee branch and source ownership",
+      "ledgerId": "e1-town-merchant-dispatch",
+      "callers": [
+        "Program.cs merchant Identify endpoint ->OpeningGameSession.Identify",
+        "OpeningGameSession.SnapshotCore ->CanIdentify"
+      ],
+      "evidence": [
+        "OpeningGameSession.cs:1033-1050 bag ownership guard",
+        "Existing evidence/ghidra/episode-1-item-transfer/1020_0ed0-FUN_1020_0ed0.c sourcefixed/local1a and merchant2 fee branch"
+      ],
+      "why": "This is API/operation scope; it contains no captured item bytes or profile admission. Native caller/menu reachability for nonbag identification needs focused proof before treating it as either a bug or native rule.",
+      "open": true,
+      "isAdmission": false
+    },
+    {
+      "id": "OPENING-004",
+      "path": "Runtime/OpeningGameSession.cs",
+      "line": 2532,
+      "classification": "unverified-native-phase-envelope-operation-guard-not-captured-admission",
+      "statement": "CastSpell requires leaving an open merchant. Native10a8:00e4 performs mana/dispatch but does not itself close the merchant; caller phase/menu reachability remains a separate question.",
+      "nativeEntry": "1000 WNDPROC ->10a8:00e4;1000:1e96 phase transition",
+      "ledgerId": "e1-spell-dispatch",
+      "callers": [
+        "Program.cs:748 Episode I cast endpoint",
+        "OpeningGameSession.CastSpell"
+      ],
+      "evidence": [
+        "OpeningGameSession.cs:2518-2532",
+        "evidence/ghidra/episode-1-application-window-init/10a8_00e4-FUN_10a8_00e4.c full body",
+        "evidence/ghidra/episode-1-dungeon/1000_1e96-FUN_1000_1e96.c phase2->1 cleanup"
+      ],
+      "why": "Named unrecovered phase integration is different from captured-route admission. This review does not establish whether the native menu exposes ordinary learned casting while the inventory/merchant host owns phase2.",
+      "open": true,
+      "isAdmission": false
+    },
+    {
+      "id": "OPENING-005",
+      "path": "Runtime/OpeningGameSession.cs",
+      "line": 2183,
+      "classification": "general-property-dispatch-confirmed-no-captured-record-admission",
+      "statement": "HasRecoveredItemUse/UseOrderedImmediateItem select operations from live descriptor flags/type/modifier; price/name/subtype do not determine effect admission. Later unknown executed descriptors refuse atomically.",
+      "nativeEntry": "1068:1522 ->1080:070a",
+      "ledgerId": "e1-item-record-admission",
+      "callers": [
+        "UseSelection/UseSelectedItem",
+        "UseBagComposition component driver",
+        "CanUseItem diagnostic view"
+      ],
+      "evidence": [
+        "Full OpeningGameSession.cs:1756-2203",
+        "Live descriptor count captured once; subsequent descriptors read from current planned/live source; property-based scalar/contextual/scheduled dispatch",
+        "Native operation guards identify unknown effect or producer instead of admitting additional snapshots"
+      ],
+      "why": "Literal effect/spell dispatch cases are operation IDs, not captured record whitelists. Custom-name/storage/layout checks identify trust/DS-alias boundaries; new character initial-state checks are constructor contracts.",
+      "open": false,
+      "isAdmission": false
+    }
+  ],
+  "limitations": [
+    "One confirmed producer-tuple admission remains: type127 player expiry requires zero arguments although native ignores them. Global admission-baseline reviewComplete remains false.",
+    "No native behavior is inferred solely from a zero result in source review. Native content, record validity and operation coverage qualifications remain governed by the ledger.",
+    "The audit covers the current explicit source inventory; source changes/additions require a renewed review and matching hashes.",
+    "This is a semantic source admission review, not a proof of instruction equivalence for every numerical bound or every valid native state.",
+    "Only the manifest Game files are exhaustively read in this partition; runtime/resource reader coverage belongs to other audit partitions. Focused callers were read to establish reachability.",
+    "No fresh binary execution, tests, captures, reservation replay, or campaign run performed.",
+    "Named operation/callback/allocation failures and arithmetic safety bounds are distinguished from capture admissions; remaining operation completeness is still governed by the ledger.",
+    "EpisodeTwo members in shared files were read; only specifically traced EpisodeTwo-only call paths are excluded from E1 production conclusions.",
+    "Initial filename-derived GAME manifest omitted E1-reachable EpisodeTwoClairvoyanceRules; supplemental full-file review closes that identified omission. A symbol cross-reference search found no other unreviewed E1-reachable EpisodeTwo helper in non-EpisodeTwo production source; this is a focused alias check, not a compiler-generated whole-program call graph proof.",
+    "Read-only static semantic audit; no build, tests, native execution, fixture generation, reservation replay or campaign.",
+    "48/49 files (8901/11867 lines) read end-to-end by this agent. OpeningGameSession.cs remains partial in this artifact; parent must merge the separate full-file review.",
+    "No reviewComplete field is set. Source reading does not prove universal native equivalence, allocator/host failure continuations, or campaign completion.",
+    "Game and Recovery dependencies are cross-partition. EpisodeTwoClairvoyanceRules is explicitly E1 reachable and must not be excluded by its name.",
+    "Open findings are bound to dc3f04e5. Parent is independently correcting the Game cache-suffix helper; that uncommitted change has not been credited here.",
+    "Ordinary public reachability of nonzero unused type127 callback words was not established; normal native type126 produces zeros. The finding concerns general callback/save-state acceptance.",
+    "No runtime evidence-path read or E1 world fingerprint/seed/move-count/captured-position admission was found in these48 fully read files; the save-suffix and Rune tuple restrictions are separate semantic admissions. This is not a whole-production zero-admission claim.",
+    "This review covers the 30 files in /tmp/cotw-semantic-recovery-files.json, Program.cs, CastleOfTheWinds.csproj, and four Episode I/root web files (wwwroot/play.js, play.html, index.html, opening-scene.html) only; it does not semantically review Game/*.cs, Runtime/*.cs, other Recovery/*.cs including EpisodeTwo*, other browser JavaScript such as Episode II, or analysis scripts.",
+    "production_paths() includes Program.cs, the project file and all Game/Runtime/Recovery C# files except Recovery *SelfTest.cs. It includes Recovery/TurnStepDriver.cs syntactically, though Program exposes --turn-driver only outside GAME_DISTRIBUTION and the distribution project removes that file. Excluding its development behavior requires preprocessor/caller review, not a whole-tree clean claim.",
+    "The non-distribution assembly embeds Episode Two scene oracle resources and EpisodeTwoSceneGraphicsRecovery calls RecoveryEvidenceAccess.Open; this is not Episode I runtime lookup proof, but the entire E2 production boundary is outside this partition.",
+    "Review was static and read-only: no build, tests, native execution, campaign attempt, resource fixture generation or frozen reservation replay.",
+    "A zero finding in this partition does not set admission-baseline.json reviewComplete=true or prove the full E1 source has no semantic admissions.",
+    "analysis/check_recovery_admissions.py production_paths() scans C# only; its syntactic ratchet does not cover wwwroot. These four E1/root web files were added by direct static review, but future web files and generated frontend bundles need separate inventory.",
+    "This one-file review does not replace review of partial class files or LevelWorld; those have separate audit owners.",
+    "No compiler-generated whole-program alias/call-graph proof; public entry points and relevant direct callees were traced.",
+    "Native UI phase/menu selection reachability for Identify nonbag sources and merchant-time learned casting remains open; these are explicitly not classified as captured admissions.",
+    "No tests, builds, native execution, fixture generation, reservations or campaign work performed.",
+    "No additional confirmed captured admission in this file does not imply Episode I operation completeness; existing named guards still refuse missing continuations."
+  ]
+}

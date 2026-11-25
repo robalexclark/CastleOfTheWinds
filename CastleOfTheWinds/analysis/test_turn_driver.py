@@ -6500,6 +6500,41 @@ class TurnDriverTest(unittest.TestCase):
                     self.assertEqual(result['randomDraws'], [])
                 state = native['state']
 
+    def test_memory_cache_loader_ignores_unused_suffix_after_complete_body(self):
+        with gzip.open(ROOT/'analysis/recovery/episode-1-global-cache-arena-regression.json.gz','rt') as stream:
+            original=json.load(stream)['state']
+        suffixes=(b'',bytes(4),bytes(5),b'\xa5',bytes(range(31)),bytes(range(256)))
+        for suffix in suffixes:
+            with self.subTest(suffixBytes=len(suffix),nonzero=any(suffix)):
+                data=bytearray.fromhex(original['data'])
+                self.assertEqual(struct.unpack_from('<H',data,0x96)[0],16)
+                struct.pack_into('<5H',data,0x4e1e,1,127,0,0,0);data[0x508]=1
+                caches=dict(original['levelCaches'],memory=dict(original['levelCaches']['memory']))
+                caches['memory']['9']=(bytes.fromhex(caches['memory']['9'])+suffix).hex()
+                state=dict(original,data=data.hex(),levelCaches=caches)
+                # Whole Rune expiry reaches original memory loader10b0:1efc.
+                # Reuse ONLY the existing GDI occupancy-latch adapter; this
+                # proves neither disk-loader nor arbitrary malformed-body safety.
+                native,_=self.compare(dict(operation='player-expiry',state=state,input=dict(elapsed=10)),logical_heap_handles=True,allowed_data_differences=range(0x4140,0x4144))
+                self.assertEqual(struct.unpack_from('<H',bytes.fromhex(native['state']['data']),0x96)[0],9)
+                self.assertEqual(native['randomDraws'],[])
+
+    def test_memory_cache_truncated_body_remains_managed_format_refusal(self):
+        with gzip.open(ROOT/'analysis/recovery/episode-1-global-cache-arena-regression.json.gz','rt') as stream:
+            original=json.load(stream)['state']
+        data=bytearray.fromhex(original['data']);struct.pack_into('<5H',data,0x4e1e,1,127,0,0,0);data[0x508]=1
+        caches=dict(original['levelCaches'],memory=dict(original['levelCaches']['memory']))
+        body=bytes.fromhex(caches['memory']['9']);caches['memory']['9']=body[:len(body)//2].hex()
+        state=dict(original,data=data.hex(),levelCaches=caches)
+        # Deliberately malformed input is tested at the managed trust boundary;
+        # do not execute unsafe native pointer reads on a truncated allocation.
+        request=dict(operation='player-expiry',state=state,input=dict(elapsed=10))
+        self.managed.stdin.write(json.dumps(request,separators=(',',':'))+'\n');self.managed.stdin.flush()
+        response=json.loads(self.managed.stdout.readline())
+        refusal=response.get('error') or response.get('unsupported')
+        self.assertIsNotNone(refusal)
+        self.assertIn('Truncated',refusal)
+
     def test_rune_expiry_restores_disk_cached_floor_from_native_state(self):
         with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
             state = json.load(stream)['state']

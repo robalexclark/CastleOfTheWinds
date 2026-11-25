@@ -4,6 +4,7 @@ This syntactic ratchet supplements native differential tests and source review;
 it is not a proof that arbitrary code contains no captured-state admission.
 """
 import collections
+import hashlib
 import json
 import re
 from pathlib import Path
@@ -167,6 +168,33 @@ def check_episode_one_item_admissions(rows, entries, sources):
         recorded[row['path']][row['statement']] += 1
     require(recorded == actual, 'Episode I item comparison audit is stale or incomplete')
 
+def semantic_source_inventory():
+    paths = [ROOT / 'CastleOfTheWinds.csproj']
+    paths.extend(path for path in ROOT.rglob('*.cs')
+                 if not {'bin','obj','.git'} & set(path.relative_to(ROOT).parts)
+                 and not (path.parent == ROOT / 'Recovery' and 'SelfTest' in path.name))
+    paths.extend(path for path in (ROOT / 'wwwroot').rglob('*') if path.suffix in ('.html','.js','.css'))
+    return {path.relative_to(ROOT).as_posix():path.read_bytes() for path in paths}
+
+
+def check_semantic_review(review, sources):
+    require(review.get('schemaVersion') == 1 and review.get('episode') == 1 and
+            type(review.get('reviewComplete')) is bool, 'Invalid semantic review header')
+    rows = review.get('files', [])
+    paths = [row.get('path') for row in rows]
+    require(len(paths) == len(set(paths)) and set(paths) == set(sources),
+            'Semantic review source inventory changed or contains duplicates')
+    for row in rows:
+        require(row.get('review') in ('reviewed','partial','excluded') and row.get('notes'),
+                'Semantic review needs explicit scope and reason: ' + row['path'])
+        require(hashlib.sha256(sources[row['path']]).hexdigest() == row.get('sha256'),
+                'Stale semantic source review: ' + row['path'])
+    if review['reviewComplete']:
+        require(not any(row['review'] == 'partial' for row in rows) and
+                not any(finding.get('open') and finding.get('isAdmission') for finding in review.get('findings', [])),
+                'Semantic review still has partial coverage or unresolved admissions')
+
+
 def main():
     folder = ROOT / 'analysis/recovery'
     baseline = json.loads((folder / 'admission-baseline.json').read_text())
@@ -183,6 +211,8 @@ def main():
     item_paths = ('Game/InvisibilityPotionRules.cs', 'Game/CurePoisonItemRules.cs', 'Runtime/OpeningGameSession.cs')
     check_episode_one_item_admissions(item_audit['rows'], entries,
                                       {path: (ROOT / path).read_text() for path in item_paths})
+    semantic_review = json.loads((folder / 'episode-1-semantic-admissions.json').read_text())
+    check_semantic_review(semantic_review, semantic_source_inventory())
     ids = set(entries)
     check_new_guards(guard_inventory(), baseline['guards'], entries)
     scope = json.loads((folder / 'guard-scope.json').read_text())

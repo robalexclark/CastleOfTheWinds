@@ -259,10 +259,11 @@ public static class ApplicationSaveSelfTest
         _ = nativeRestored.Snapshot();
 
         byte[] nativeUiSave = File.ReadAllBytes(Path.Combine(evidenceRoot, "..", "runtime", "wine-11", "episode-1-ui-save-codexprobe.cwg"));
-        if (!LevelStorage.HasValidNativePadding(new byte[4], 0) ||
-            LevelStorage.HasValidNativePadding(new byte[5], 0) ||
-            LevelStorage.HasValidNativePadding([0, 1], 0))
-            throw new InvalidDataException("Native level-cache padding acceptance exceeded the observed four zero bytes.");
+        if (!LevelStorage.HasValidNativePadding(new byte[5], 0) ||
+            !LevelStorage.HasValidNativePadding([0, 1, 255], 0) ||
+            !LevelStorage.HasValidNativePadding([0, 1, 255], 3) ||
+            LevelStorage.HasValidNativePadding([0, 1], -1) || LevelStorage.HasValidNativePadding([0, 1], 3))
+            throw new InvalidDataException("Native cache parsing must ignore unused suffix bytes while retaining consumed-body bounds.");
         var uiRestored = OpeningGameSession.RestoreApplicationSave(image, nativeUiSave, 0x12345678);
         OpeningSnapshot uiState = uiRestored.Snapshot();
         var uiScene = uiRestored.Scene().Scene;
@@ -272,6 +273,16 @@ public static class ApplicationSaveSelfTest
         if (uiState.Area != 0 || uiScene.Width != 27 || uiScene.Height != 28 ||
             uiRoundTripState.Area != uiState.Area || uiRoundTripState.Clock != uiState.Clock || uiMapDifference >= 0)
             throw new InvalidDataException($"Managed application-save load/round trip changed the original UI save: area {uiState.Area}/{uiRoundTripState.Area}, clock {uiState.Clock}/{uiRoundTripState.Clock}, scene {uiScene.Width}x{uiScene.Height}, map difference {uiMapDifference}.");
+
+        var suffixSource = NativeApplicationSaveReader.Decode(nativeUiSave, uiRestored.Data);
+        var suffixedCaches = suffixSource.CachePayloads.ToDictionary(pair => pair.Key,
+            pair => pair.Value.Concat(Enumerable.Range(0,257).Select(index => (byte)index)).ToArray());
+        byte[] suffixedSave = NativeApplicationSavePrefix.Encode(suffixSource.Data, handle => suffixSource.Items[handle], suffixedCaches, suffixSource.Windows);
+        var suffixRestored = OpeningGameSession.RestoreApplicationSave(image, suffixedSave, 0x12345678);
+        var suffixState = suffixRestored.Snapshot();
+        if (suffixState.Area != uiState.Area || suffixState.Clock != uiState.Clock || suffixState.Health != uiState.Health ||
+            !suffixRestored.Data.Slice(0xce2,0x3000).SequenceEqual(uiRestored.Data.Slice(0xce2,0x3000)))
+            throw new InvalidDataException("Unused nonzero native-cache suffix changed original-save restoration.");
 
         byte[] nativeDungeon = File.ReadAllBytes(Path.Combine(evidenceRoot, "application-save-generated-level-episode-1.bin"));
         var dungeonRestored = OpeningGameSession.RestoreApplicationSave(image, nativeDungeon, 0x12345678);

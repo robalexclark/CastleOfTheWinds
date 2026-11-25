@@ -25,6 +25,22 @@ from check_recovery_admissions import candidates, guards, check_admissions, chec
 
 
 class RecoveryGatesTest(unittest.TestCase):
+    def test_semantic_review_rejects_stale_omitted_duplicate_and_unresolved_sources(self):
+        import hashlib
+        sources={'Runtime/Game.cs':b'original'}
+        review=dict(schemaVersion=1,episode=1,reviewComplete=False,files=[dict(path='Runtime/Game.cs',
+            sha256=hashlib.sha256(b'original').hexdigest(),review='reviewed',notes='Full source review')],findings=[])
+        check_recovery_admissions.check_semantic_review(review,sources)
+        for changed in ({'Runtime/Game.cs':b'changed'},dict(sources,New=b'new'),{}):
+            with self.assertRaises(ValueError):check_recovery_admissions.check_semantic_review(review,changed)
+        duplicate=copy.deepcopy(review);duplicate['files']*=2
+        with self.assertRaises(ValueError):check_recovery_admissions.check_semantic_review(duplicate,sources)
+        for partial in (True,False):
+            incomplete=copy.deepcopy(review);incomplete['reviewComplete']=True
+            if partial:incomplete['files'][0]['review']='partial'
+            else:incomplete['findings']=[dict(open=True,isAdmission=True)]
+            with self.assertRaises(ValueError):check_recovery_admissions.check_semantic_review(incomplete,sources)
+
     def test_missing_resource_manifests_use_reader_without_replacing_existing_cache(self):
         with tempfile.TemporaryDirectory() as directory,patch.object(validate_recovery,'ROOT',Path(directory)):
             root=Path(directory);existing=root/'recovered/episode-1/manifest.json'
