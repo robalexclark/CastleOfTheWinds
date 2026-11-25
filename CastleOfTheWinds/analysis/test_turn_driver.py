@@ -1524,6 +1524,20 @@ class TurnDriverTest(unittest.TestCase):
                     missing=[*effects[:-1],(0x8069,0,0,0)]
                     state,handle=self.ordered_gain_level_state(1,42,missing)
                     request=dict(operation='item-use-command',state=state,input=dict(selectionIndex=7,spellChoices=choices))
+                else:
+                    # Preserve both former story->XP refusals as actual pending
+                    # and completed native window/caller comparisons.
+                    request['input']['storyWindowHost']=True
+                    for answers in (choices,[0,1] if len(effects)==3 else [0]):
+                        native,managed=self.compare(dict(request,input=dict(request['input'],spellChoices=answers)),
+                            allowed_data_differences=range(0x4c5c,0x4c60))
+                        self.assertEqual(native['pendingSpellChoice'],managed['pendingSpellChoice'])
+                        self.assertEqual([(text['page'],text['remaining']) for text in native['itemStoryWindowHost']['texts']],[(12,1)])
+                        self.assertEqual(managed['storyPage'],12)
+                    # A genuinely unrecovered scheduled105 still restores the
+                    # SAME whole-command boundary after every modal has returned.
+                    state,handle=self.ordered_gain_level_state(1,42,[*effects,(0x8069,0,0,0)])
+                    request=dict(operation='item-use-command',state=state,input=dict(selectionIndex=7,spellChoices=[0,1] if len(effects)==3 else [0]))
                 refused=self.managed_step(request)
                 self.assertIsNotNone(refused['unsupported'])
                 for key in ('data','records','nextHandle'):
