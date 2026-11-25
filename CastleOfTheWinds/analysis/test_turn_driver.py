@@ -1107,6 +1107,52 @@ class TurnDriverTest(unittest.TestCase):
                 self.assertEqual(native['sortInvalidatedWindows'],managed['sortInvalidatedWindows'])
                 self.assertEqual(native['randomDraws'],[])
 
+    def test_spell_menu_original_assignments_order_and_whole_menu_tail(self):
+        base=self.traces[0]['before']
+        for difficulty in range(4):
+            for phase in (1,2):
+                for oldcount in (0,5,10):
+                    for close in (False,True):
+                        data=bytearray.fromhex(base['data']);struct.pack_into('<H',data,0x4c60,difficulty)
+                        data[0x4eb6]=phase;struct.pack_into('<H',data,0x81a,oldcount)
+                        for index in range(36):data[0x63e+index*12]=(0,1,253,254,255)[index%5]
+                        for slot in range(10):struct.pack_into('<h',data,0x81c+2*slot,-1 if slot%3 else 35-slot)
+                        choices=[index for index in range(32) if data[0x63e+index*12] not in (254,255)]
+                        assignments=[dict(slot=slot,choice=1+slot%len(choices)) for slot in range(10)]
+                        assignments += [dict(slot=4,choice=1),dict(slot=5,choice=1),dict(slot=9,choice=0),dict(slot=7,choice=0),dict(slot=-1,choice=0),dict(slot=0,choice=-1)]
+                        state=dict(base,data=data.hex())
+                        with self.subTest(difficulty=difficulty,phase=phase,oldcount=oldcount,close=close):
+                            native,managed=self.compare(dict(operation='spell-menu-command',state=state,input=dict(assignments=assignments,close=close)))
+                            self.assertEqual(native['spellMenuDialog'],managed['spellMenuDialog'])
+                            view=native['spellMenuDialog'];self.assertEqual(view['count'],9 if close else oldcount)
+                            self.assertEqual(view['slots'][4:6],[choices[0]]*2)
+                            self.assertEqual(native['randomDraws'],[])
+                            self.assertEqual(len(view['choices']),1+len(choices));self.assertEqual(view['choices'][0],'(none)')
+                            self.assertEqual(native['oracleContract']['wholeNativeCommand'],close)
+        for root in (0x2001,0x2002):
+            data=bytearray.fromhex(base['data'])
+            struct.pack_into('<H',data,0x3d26,root);struct.pack_into('<H',data,0x4eb0,root)
+            struct.pack_into('<10h',data,0x81c,*([-1]*10));struct.pack_into('<H',data,0x81a,0)
+            for index in range(36):data[0x63e+index*12]=255 if index<32 else 1
+            native,managed=self.compare(dict(operation='spell-menu-command',state=dict(base,data=data.hex()),input=dict(assignments=[dict(slot=0,choice=0)],close=True)))
+            self.assertEqual(native['spellMenuDialog'],managed['spellMenuDialog'])
+            self.assertEqual(native['spellMenuDialog']['choices'],['(none)'])
+            self.assertEqual(native['spellMenuDialog']['count'],0)
+        # Exact table endpoints, trailing/all-empty trimming and queued native Wait.
+        for queued in (0,40):
+            for clear in (False,True):
+                data=bytearray.fromhex(base['data']);struct.pack_into('<10h',data,0x81c,*([-1]*10))
+                struct.pack_into('<HH',data,0x81a,0,65535);struct.pack_into('<H',data,0x32c,queued)
+                for index in range(36):data[0x63e+index*12]=1
+                assignments=[dict(slot=9,choice=32),dict(slot=0,choice=1)]
+                if clear:assignments.extend([dict(slot=9,choice=0),dict(slot=0,choice=0)])
+                state=dict(base,data=data.hex())
+                native,managed=self.compare(dict(operation='spell-menu-command',state=state,input=dict(assignments=assignments,close=True)))
+                self.assertEqual(native['spellMenuDialog'],managed['spellMenuDialog'])
+                self.assertEqual(native['spellMenuDialog']['count'],0 if clear else 10)
+                self.assertEqual(struct.unpack_from('<I',bytes.fromhex(native['state']['data']),0x3cfa)[0]-struct.unpack_from('<I',data,0x3cfa)[0],50 if queued else 0)
+                self.assertEqual(bool(native['randomDraws']),bool(queued))
+
     def test_character_details_name_stats_attributes_and_whole_menu_tail(self):
         base=self.traces[0]['before']
         executable=(ROOT.parent/'castwind/castle1/CASTLE1.EXE').read_bytes()

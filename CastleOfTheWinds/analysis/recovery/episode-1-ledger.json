@@ -9265,12 +9265,13 @@
         "2026-11-24: connect all remaining27 table slots through shared native rules: type32 table-supplied damage, type105 healing indices27/30, type4..7 attribute changes, type104 first-unlearned spell, type106 experience drain and type103 next-level award. Award continuation defers depletion until the original spell-choice boundary resolves, including pending command/save and invalid-choice atomicity. Public messages retain native ordered notices. All50 slots connected but captured-only; no independent held-out promotion or memory-exhaustion claim.",
         "The retained unknown-descriptor refusal protects nonshipped/corrupt table inputs, not an unresolved valid shipped case. Its atomic negative regression now supplies explicit invalid typeffff rather than relabeling a recovered subtype unsupported. Native successful cases remain unchanged in the differential matrices.",
         "2026-11-24: public HTTP fountain-next-level component compares original2134, managed driver and public state at resource133 pause and after choice. Move/save/invalid-choice refusals are atomic. A4217-byte own save SHA256500d05d3155afdf4f6a59667fa73669fe728dc1864ee9274624e17a361a76c8d survives disk write, origin termination and a fresh server, preserving active floor, learned spells, player and inventory semantics. Temporary prepared save comes from a fixed-clock clean-start cache model with one explicitly composed original water-fountain descriptor, not a native fixture or campaign route. Historical isolated fountain captures lack inactive cache payloads and are not full-session save inputs; their native regressions remain unchanged.",
-        "Fresh-process HTTP /scene produces operations and matches native/managed/public paint-host and gameplay state through the existing scene-body contract. Readonly pixel projection and browser visuals are not compared."
+        "Fresh-process HTTP /scene produces operations and matches native/managed/public paint-host and gameplay state through the existing scene-body contract. Readonly pixel projection and browser visuals are not compared.",
+        "Spell-menu packet changes session modal/snapshot fields only; fountain drink implementation reviewed unchanged. Binding renewed without broadening the native operation claim."
       ],
       "sourceBindings": {
         "Game/FountainDrinkRules.cs": "4d6ec8cc3eab61c72862796f51e9ca92fc1e548560d024e18e40db576d573ce9",
         "Runtime/LevelWorld.cs": "e517b03a51bf50dc11f78d71f1aeb9afed0297bde376992acb7a0de2620d8e96",
-        "Runtime/OpeningGameSession.cs": "5a7cb0f1f9fd480361d1062f6b871f2bc104a10ff500ba8fdaaeda31a4d715f8"
+        "Runtime/OpeningGameSession.cs": "b94bac5d1f7fa0e208c338f0e3fd35759380216cc645783a950fc86895a9c8c7"
       },
       "tableCases": [
         {
@@ -10224,6 +10225,76 @@
         "The default icon path first byte is cleared on OK; a custom flag with an empty filename is also cleared before selecting the default asset. Name writes at most79 Latin1 bytes plus NUL and retains the unused tail. Unchanged nonempty custom path/flag/handle remain unchanged.",
         "Queued Wait40 now shares the native raw50 stop-on-activity scheduler call. The known nonmovement repeat/stop continuation remains guarded by e1-calendar, including callers outside the Character dialog; normal queued40 is native-compared after both OK and Cancel.",
         "Clean isolated canonical all on5e06582d passes: aggregate786.799/1800s; managed240.280/native1111.233 worker-seconds. Source and assemblies unchanged. Public four-difficulty Character Details/name/Attributes/fresh-process save checks pass; no campaign or live-rendered browser claim."
+      ]
+    },
+    {
+      "id": "e1-spell-menu",
+      "nativeSegment": "1030",
+      "nativeAddress": "27ca",
+      "routine": "Customize Spell Menu resource13b",
+      "entryPoints": [
+        "1000:019c MENUd1",
+        "1030:27ca"
+      ],
+      "callers": [
+        "OpeningGameSession.OpenSpellMenu",
+        "OpeningGameSession.AssignSpellShortcut",
+        "OpeningGameSession.CloseSpellMenu"
+      ],
+      "status": "captured-only",
+      "dependencies": [
+        "e1-calendar"
+      ],
+      "evidenceReferences": [
+        "evidence/ghidra/episode-1-application-window-init/1000_019c-WNDPROC.c",
+        "Runtime/OpeningGameSession.SpellMenu.cs",
+        "analysis/turn_driver.py",
+        "analysis/test_turn_driver.py"
+      ],
+      "owningTests": [
+        "SpellMenuSelfTest",
+        "analysis/test_turn_driver.py",
+        "analysis/check_public_chapters.py",
+        "analysis/check_play_controls.cjs"
+      ],
+      "missingOperations": [
+        "1038:04a4 nonmovement repeat and unresolved queued host-pointer continuations retain their owning operation guards. Dialog Done executes the connected shared queued dispatcher, not every native command history.",
+        "1030:27ca actual USER dialog allocation failure, listbox allocation failure and sibling-window activation/lifetime remain outside the declared successful host. Help is excluded by the adopted public-command scope.",
+        "10a8:0580 existing shortcut values outside -1/0..35 require original DS alias storage beyond the shipped table and refuse explicitly."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": "f124faa8",
+      "knownDivergences": [
+        "Browser uses accessible selects and buttons instead of Win16 pixels. Native allocation/error and USER ownership are not inferred from successful callbacks."
+      ],
+      "nativeInstructionSlices": [
+        {
+          "segmentIndex": 6,
+          "start": "0x27ca",
+          "end": "0x2930",
+          "sha256": "26dd6ebca3ec4bcb1c2887c91e289f1f2ea9418d660319d560f64b11e97bd19c"
+        },
+        {
+          "segmentIndex": 21,
+          "start": "0x580",
+          "end": "0x66c",
+          "sha256": "270a5624e6da5a6c73002a5b167289d851b3dfb661046add9d352176dc494d17"
+        },
+        {
+          "segmentIndex": 21,
+          "start": "0x724",
+          "end": "0x75c",
+          "sha256": "4f2485c5eee3157a54661fdbf67d3277c96a67a59246230cfaa29a6e38a76606"
+        },
+        {
+          "segmentIndex": 21,
+          "start": "0x1e5c",
+          "end": "0x1f96",
+          "sha256": "d3b0209ef0d48378c36c0a9c21dd069443ba441826e92bab083b885dc7f42864"
+        }
+      ],
+      "notes": [
+        "Original0580 scans32 spell records excluding costfe/ff. Assign writes one slot immediately; Done1e5c trims trailing -1 entries only, preserving holes/duplicates. Slot labels are original Alt0..9. No blanket generality promotion or campaign attempt."
       ]
     }
   ]

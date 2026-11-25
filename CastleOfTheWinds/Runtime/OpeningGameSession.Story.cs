@@ -32,6 +32,8 @@ public sealed partial class OpeningGameSession
     }
     void RequireStoryTextInput()
     {
+        if (spellMenuOpen)
+            throw new NotSupportedException("Native1030:27ca modal story-window routing requires the spell menu dialog to return."); // recovery-guard: e1-spell-menu
         if (characterDetailsOpen)
             throw new NotSupportedException("Native1030:1b90 active character-dialog message routing must finish before story-window input."); // recovery-guard: e1-character-details
         if (modalStory is not null || partOneEndingPhase is not null || levels.HasSpellChoice || casting is { Phase: "item-selection" })

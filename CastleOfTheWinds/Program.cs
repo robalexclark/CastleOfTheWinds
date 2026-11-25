@@ -417,6 +417,29 @@ app.MapPost("/api/games/{id:guid}/character/resolve", (Guid id, JsonElement requ
     catch (ArgumentException ex) { return Results.BadRequest(new { Message = ex.Message }); }
     catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
 });
+app.MapPost("/api/games/{id:guid}/spells/menu", (Guid id) =>
+{
+    if (!sessions.TryGetValue(id, out var session)) return Results.NotFound();
+    try { return Results.Ok(session.OpenSpellMenu()); }
+    catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
+});
+app.MapPost("/api/games/{id:guid}/spells/menu/assign", (Guid id, JsonElement request) =>
+{
+    if (!sessions.TryGetValue(id, out var session)) return Results.NotFound();
+    if (request.ValueKind != JsonValueKind.Object || !request.TryGetProperty("slot", out var slot) || slot.ValueKind != JsonValueKind.Number || !slot.TryGetInt32(out int key) ||
+        !request.TryGetProperty("spellIndex", out var spell) || spell.ValueKind != JsonValueKind.Null && (spell.ValueKind != JsonValueKind.Number || !spell.TryGetInt32(out _)))
+        return Results.BadRequest(new { Message = "Choose a shortcut slot and a learned spell, or null for none." });
+    try { return Results.Ok(session.AssignSpellShortcut(key,spell.ValueKind == JsonValueKind.Null ? null : spell.GetInt32())); }
+    catch (ArgumentException ex) { return Results.BadRequest(new { Message = ex.Message }); }
+    catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
+});
+app.MapPost("/api/games/{id:guid}/spells/menu/close", (Guid id) =>
+{
+    if (!sessions.TryGetValue(id, out var session)) return Results.NotFound();
+    try { return Results.Ok(session.CloseSpellMenu()); }
+    catch (ArgumentException ex) { return Results.BadRequest(new { Message = ex.Message }); }
+    catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
+});
 app.MapPost("/api/games/{id:guid}/options", (Guid id) =>
 {
     if (!sessions.TryGetValue(id, out var session)) return Results.NotFound();

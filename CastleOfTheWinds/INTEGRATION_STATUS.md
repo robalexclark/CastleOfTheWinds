@@ -4,11 +4,13 @@ The faithful browser port remains incomplete. Episode I is first; Episode II
 implementation follows its completion. Ledger counts describe operations, not
 percentage completion of the game.
 
-Episode I: **161/210 general**, 37 captured-only, 12 stub; effect dispatch is
+Episode I: **161/211 general**, 38 captured-only, 12 stub; effect dispatch is
 **150/166 general**. Episode II has six initial entries, none general; this is
 not a complete inventory. The generated ledger summary is authoritative for counts.
 
 ## Product evidence and limits
+
+Customize Spell Menu now follows original first32 learned choices, immediate slot writes, duplicate/hole preservation and Done-time menu trimming, with public Alt-digit casting through the existing spell command. Bounded native/managed/HTTP and fresh-process persistence checks pass; canonical verification of this packet is pending. USER allocation/failure/lifetime and unrepresented DS aliases remain explicit limitations.
 
 Character Details/name editing and nested Attributes now have scoped native/managed/public comparisons, including the original menu's queued Wait tail and fresh-process name persistence on all four difficulties. Original default/difficulty icons are delivered from the supplied files. Changed custom-icon file import/preview and unrepresented Attributes CS storage remain missing; live browser rendering is unverified. This is functional command coverage, not another campaign completion or a general-entry promotion. Canonical validation passes on `5e06582d`; this does not resolve the listed partial operations.
 
@@ -116,10 +118,7 @@ is established by1050:17b0. Ordered176a/1822 payment borrowing and1834 full-purs
 Bank0534 now follows live alias-aware credit/read/clear order, with atomic deposit
 refusal and staged free notifications. It remains partial for adjacent-segment/native
 heap alias storage; its former general classification has not been restored. Original scroll2/17 now executes Teleport through ordered Use, including charged,
-level-up, selector and mixed-descriptor continuations. The confirmed next public
-flow defect is merchant close after relocation to a map-index0 tile: native0ab6
-closes through its zero-handle alias; managed lookup throws. Generic event19
-text/source restrictions are separately recorded. The full admission audit
+level-up, selector and mixed-descriptor continuations. Merchant close after relocation now follows native0ab6 zero-handle DS alias writes within represented storage; unresolved adjacent-segment aliases retain explicit guards. Generic event19 text/source restrictions remain separately recorded. The full admission audit
 remains incomplete; there is no global zero-admission claim.
 
 The current acceptance board is analysis/recovery/episode-1-acceptance-v2-harness-repair.json;

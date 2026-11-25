@@ -339,5 +339,15 @@
       "arbitrary USER activation/lifetime and current input/stop continuations"
     ],
     "browser": "IAB has no backend; standalone Playwright transport closed and no automation driver is installed. DOM control tests only; live appearance not claimed."
+  },
+  "spellMenuUpdate": {
+    "sourceCommit": "f124faa8",
+    "native": "1030:27ca ->10a8:0580/0724/1e5c",
+    "scope": "Original first32 learned choices; ten live-written slots, None, duplicate/hole order, Done-time trim and shared queued tail; HTTP save/restart on four difficulties and browser Alt0..9 shared casting. Successful native listbox/menu host, not full USER allocation/lifetime or campaign evidence.",
+    "missing": [
+      "10a8:0580 shortcut DS aliases outside the shipped36-record table",
+      "1038:04a4 remaining queued/repeat operations",
+      "USER dialog/listbox allocation failure and ownership histories"
+    ]
   }
 }

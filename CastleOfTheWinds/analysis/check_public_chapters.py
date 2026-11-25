@@ -165,6 +165,59 @@ def gameplay_options(base):
     return {'runOptionSaveReloaded': True, 'dialogSpendsTime': False}
 
 
+def spell_menu_restart():
+    from turn_driver import step
+    outcomes=[]
+    for difficulty in range(4):
+        process,base=start_server()
+        try:
+            created=request(base,'/api/games',{'attributes':[45]*4,'female':False,'difficulty':difficulty,'startingSpell':0})
+            prefix='/api/games/'+created['id']
+            initial=request(base,'/__dev/games/'+created['id']+'/step-state')['state']
+            opened=request(base,prefix+'/spells/menu',{})
+            view=opened['spellMenu'];assert len(view['slots'])==10 and view['choices']
+            spell=view['choices'][0]['index']
+            for endpoint,body,status in (('/move',{'action':40},409),('/save',None,409),('/character',{},409),
+                    ('/spells/menu/assign',{'slot':'bad','spellIndex':None},400),
+                    ('/spells/menu/assign',{'slot':10,'spellIndex':None},400),
+                    ('/spells/menu/assign',{'slot':0,'spellIndex':32},400)):
+                try:request(base,prefix+endpoint,body)
+                except RuntimeError as error:assert 'HTTP '+str(status)+':' in str(error),(endpoint,str(error))
+                else:raise AssertionError('Spell menu admitted invalid/pending '+endpoint)
+                assert request(base,'/__dev/games/'+created['id']+'/step-state')['state']==initial
+            for slot,value in ((9,spell),(0,None),(4,spell),(5,spell)):
+                request(base,prefix+'/spells/menu/assign',{'slot':slot,'spellIndex':value})
+            final=request(base,prefix+'/spells/menu/close',{})
+            assert final['spellMenu'] is None and final['spellShortcuts'][9]==spell and final['spellShortcuts'][0]==-1
+            assert final['spellShortcuts'][4:6]==[spell,spell] and final['clock']==opened['clock']
+            choice=1+[row['index'] for row in view['choices']].index(spell)
+            native=step({'operation':'spell-menu-command','state':initial,'input':{'assignments':[{'slot':9,'choice':choice},{'slot':0,'choice':0},{'slot':4,'choice':choice},{'slot':5,'choice':choice}],'close':True}})
+            actual=request(base,'/__dev/games/'+created['id']+'/step-state')['state']
+            assert bytes.fromhex(actual['data'])[:0x6000]==bytes.fromhex(native['state']['data'])[:0x6000]
+            assert actual['records']==native['state']['records'] and actual['nextHandle']==native['state']['nextHandle']
+            assert native['randomDraws']==[]
+            saved=request(base,prefix+'/save',binary_response=True)
+            with tempfile.TemporaryDirectory(prefix='cotw-spell-menu-restart-') as directory:
+                path=Path(directory)/'character.sav';path.write_bytes(saved)
+                stop_server(process);process=None
+                process,base=start_server()
+                restored=request(base,'/api/games/load',path.read_bytes(),content_type='application/octet-stream')
+                assert restored['state']['spellShortcuts']==final['spellShortcuts']
+                reopened=request(base,'/api/games/'+restored['id']+'/spells/menu',{})
+                assert reopened['spellMenu']['slotTexts']==request_spell_slot_texts(view,spell)
+            outcomes.append({'difficulty':difficulty,'saveBytes':len(saved),'shortcutsPreserved':True})
+        finally:
+            if process is not None:stop_server(process)
+    return {'profiles':outcomes,'campaignComplete':False}
+
+
+def request_spell_slot_texts(view,spell):
+    texts=list(view['slotTexts']);name=next(row['name'] for row in view['choices'] if row['index']==spell)
+    for slot in (4,5,9):texts[slot]='Alt '+str(slot)+': '+name
+    texts[0]='Alt 0: '+view['noneText']
+    return texts
+
+
 def character_details_restart():
     from turn_driver import step
     outcomes=[]
@@ -1738,6 +1791,7 @@ def main():
         campaign_windows = campaign_story_windows(base, args.prepared_save.with_name("campaign-story-windows.sav").read_bytes())
         review = review_story(base, args.prepared_save.with_name("review-story.sav").read_bytes())
         options = gameplay_options(base)
+        spell_menu = spell_menu_restart()
         character = character_details_restart()
         naming = name_object_restart()
         opening = opening_to_town(base)
@@ -1781,6 +1835,7 @@ def main():
             'result': 'bounded-public-chapters-pass',
             'opening': opening,
             'nameObjectRestart': naming,
+            'spellMenuRestart': spell_menu,
             'characterDetailsRestart': character,
             'gameplayOptions': options,
             'reviewStory': review,

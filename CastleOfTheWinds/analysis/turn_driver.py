@@ -155,10 +155,10 @@ class Win16MenuRegistry:
             flags,key,menu=read(3);found=self.locate(menu,key,bool(flags&0x400))
             if found:self.remove(found,name=='DELETEMENU')
             return 6,int(found is not None)
-        if name in ('CHANGEMENU','INSERTMENU','APPENDMENU'):
+        if name in ('CHANGEMENU','INSERTMENU','APPENDMENU','MODIFYMENU'):
             if name=='APPENDMENU':
                 offset,selector,new_id,flags,menu=read(5);key=0;flags|=0x100;purge=10
-            elif name=='INSERTMENU':
+            elif name in ('INSERTMENU','MODIFYMENU'):
                 offset,selector,new_id,flags,key,menu=read(6);purge=12
             else:
                 flags,new_id,offset,selector,key,menu=read(6);purge=12
@@ -169,7 +169,7 @@ class Win16MenuRegistry:
                 return purge,int(found is not None)
             entry=dict(id=new_id,popup=bool(flags&0x10),flags=flags&~0x400,text=text(selector,offset))
             if flags&0x100:entries.append(entry)
-            elif flags&0x80:
+            elif name=='MODIFYMENU' or flags&0x80:
                 if not found:return purge,0
                 self.menus[found[0]][found[1]]=entry
             else:
@@ -637,7 +637,7 @@ def step(request):
     clock_index = 0
     original_hook = env['hook']
     ret = env['ret']
-    use_menus = Win16MenuRegistry() if request.get('operation') in ('item-use-command', 'free-hand') else None
+    use_menus = Win16MenuRegistry() if request.get('operation') in ('item-use-command', 'free-hand', 'spell-menu-command') else None
     inventory_windows = (Win16InventoryWindows(data,request['inventoryWindowContext'])
         if 'inventoryWindowContext' in request else None)
     church_dialog = {'context':None,'enabled':{},'ended':False,'confirmationPending':False,
@@ -647,6 +647,17 @@ def step(request):
     name_dialog=dict(context=None,started=False,ended=False,result=None,text='',defaultText=None,selectedHandle=0,callback=False) if request.get('operation')=='item-name-command' else None
     options_dialog=dict(controls={},initial={},ended=False,showCalls=[],activeCallback=False) if request.get('operation')=='gameplay-options-command' else None
     character_dialog=dict(context=None,started=False,callback=False,ended=False,result=None,texts={},bars={},ranges={},checks={0xe0:0},icons=[],iconRequests=[],attributesContext=None,attributes=None,attributesEnded=False) if request.get('operation')=='character-details-command' else None
+    spell_menu_dialog=dict(context=None,callback=False,ended=False,lists={0x439:[],0x43a:[]},selection={0x439:-1,0x43a:-1}) if request.get('operation')=='spell-menu-command' else None
+    if spell_menu_dialog is not None:
+        # Declared before USER menus: original1e5c owns every replacement/insert/delete.
+        roots={struct.unpack_from('<H',data,0x3d26)[0],struct.unpack_from('<H',data,0x4eb0)[0]}
+        popup=use_menus.create()
+        while popup in roots:popup=use_menus.create()
+        use_menus.menus[popup]=[dict(id=0x95+i,popup=False,flags=0,text='') for i in range(struct.unpack_from('<H',data,0x81a)[0])]+[dict(id=0x6a,popup=False,flags=0,text='')]
+        for root in roots:
+            use_menus.menus[root]=[dict(id=0x71+i,popup=False,flags=0,text='') for i in range(6)]
+            use_menus.menus[root][4]=dict(id=popup,popup=True,flags=0,text='')
+        spell_menu_dialog['popup']=popup
     review_dialog=dict(entries=[],selection=-1,open=True,activeCallback=False,textWindows=[],mainEnabled=True,
                        resourceLoads=[],posted=[],actions=[],windowWords={},buttons={},pendingSaveAs=False,modalOwners=[]) if request.get('operation') in ('review-story-command','story-text-command') or item_story_host else None
     def item_story_owner():
@@ -1120,6 +1131,51 @@ def step(request):
                     ordinal = imported[1]
                     ret(gdi_purge[ordinal], 0x7777 if ordinal==52 else 0x7778 if ordinal==51 else 0x8000 if ordinal==87 else 1)
                     return
+        if spell_menu_dialog is not None and imported is not None:
+            sp=cpu.reg_read(UC_X86_REG_SP);args=0xd0000+sp+4
+            caller=struct.unpack('<2H',cpu.mem_read(0xd0000+sp,4))
+            def spell_menu_args(count):return struct.unpack('<'+'H'*count,cpu.mem_read(args,count*2))
+            def spell_menu_text(offset,selector):return bytes(cpu.mem_read((selector<<4)+offset,1024)).split(b'\0',1)[0].decode('latin1')
+            if imported==(1,51) and caller==(0xa6d,segments[0]['address']>>4):
+                if spell_menu_args(3)!=(word(0x3d28),0x27ca,segments[6]['address']>>4):raise ValueError('Undeclared Spell Menu procedure instance')
+                cpu.reg_write(UC_X86_REG_DX,segments[6]['address']>>4);ret(6,0x27ca);return
+            if imported==(1,52) and caller==(0x767,segments[0]['address']>>4):
+                if spell_menu_args(2)!=(0x27ca,segments[6]['address']>>4):raise ValueError('Undeclared Spell Menu procedure release')
+                ret(4,1);return
+            if imported==(3,87) and caller==(0x760,segments[0]['address']>>4):
+                if spell_menu_args(6)!=(0x27ca,segments[6]['address']>>4,word(0x4eae),0x13b,0,word(0x3d28)):
+                    raise ValueError('Undeclared original Spell Menu resource13b caller')
+                spell_menu_dialog['context']=cpu.context_save()
+                cpu.reg_write(UC_X86_REG_CS,segments[1]['address']>>4);cpu.reg_write(UC_X86_REG_IP,0xf000);return
+            if spell_menu_dialog['callback'] and imported==(3,101):
+                low,high,param,message,control,window=spell_menu_args(6)
+                if window!=0x7009 or control not in (0x439,0x43a):raise ValueError('Undeclared Spell Menu listbox owner')
+                rows=spell_menu_dialog['lists'][control]
+                if message in (0x401,0x402):
+                    text=spell_menu_text(low,high)
+                    index=len(rows) if message==0x401 else min(param,len(rows))
+                    rows.insert(index,text);result=index
+                    if spell_menu_dialog['selection'][control]>=index:spell_menu_dialog['selection'][control]+=1
+                elif message==0x403 and (low,high)==(0,0):
+                    result=-1
+                    if param<len(rows):
+                        rows.pop(param);result=len(rows)
+                        selected=spell_menu_dialog['selection'][control]
+                        if selected==param:spell_menu_dialog['selection'][control]=-1
+                        elif selected>param:spell_menu_dialog['selection'][control]-=1
+                elif message==0x407 and (low,high)==(0,0):
+                    selection=param if param<len(rows) else -1
+                    spell_menu_dialog['selection'][control]=selection;result=selection
+                elif message==0x409 and (low,high,param)==(0,0,0):result=spell_menu_dialog['selection'][control]
+                else:raise ValueError('Undeclared Spell Menu listbox message')
+                cpu.reg_write(UC_X86_REG_DX,0);ret(12,result&65535);return
+            if spell_menu_dialog['callback'] and imported==(3,88):
+                if spell_menu_args(2)!=(0,0x7009):raise ValueError('Undeclared Spell Menu completion')
+                spell_menu_dialog['ended']=True;ret(4,1);return
+            if spell_menu_dialog['callback'] and imported==(3,91):
+                control,window=spell_menu_args(2)
+                if window!=word(0x4ea8) or control not in range(6,16):raise ValueError('Undeclared Spell Menu toolbar child')
+                ret(4,0);return  # Declared toolbar has no child HWNDs; original lookup still executes.
         if character_dialog is not None and address==segments[6]['address']+0xe16:
             raise NotImplementedError('Character details changed custom icon path requires original1030:0e16 file/icon lifecycle')
         if character_dialog is not None and imported is not None:
@@ -1732,7 +1788,7 @@ def step(request):
                 # Observe original prompt producer before its formatter00ca; queued
                 # return combat can append messages AFTER it within the whole caller.
                 whole_use_prompt_indices.append(len(messages))
-        if address == segments[21]['address'] + 0x1e5c:
+        if address == segments[21]['address'] + 0x1e5c and spell_menu_dialog is None:
             slots = struct.unpack('<10h', cpu.mem_read(0xd081c, 20))
             cpu.mem_write(0xd081a, struct.pack('<H', max((index + 1 for index, slot in enumerate(slots) if slot >= 0), default=0)))
             # Original1f94 RETF: callers include FAR1008:336c, not only
@@ -2457,6 +2513,15 @@ def step(request):
             if type(row) is not int or not 0<=row<word(0x4cbc):raise ValueError('Name Object activeRow must exist in retained window list')
             cpu.mem_write(0xd4914,struct.pack('<H',row))
         env['call'](6,0x143a,[],instruction_budget=100_000_000)
+    elif operation == 'spell-menu-command':
+        inputs=request['input']
+        if set(inputs)!={'assignments','close'} or type(inputs['close'])is not bool or not isinstance(inputs['assignments'],list):
+            raise ValueError('Spell Menu requires assignments and boolean close')
+        learned=sum(cpu.mem_read(0xd063e+index*12,1)[0] not in (254,255) for index in range(32))
+        for assignment in inputs['assignments']:
+            if not isinstance(assignment,dict) or set(assignment)!={'slot','choice'} or type(assignment['slot'])is not int or not -1<=assignment['slot']<10 or type(assignment['choice'])is not int or not -1<=assignment['choice']<=learned:
+                raise ValueError('Spell Menu assignment requires slot-1..9 and right-list choice-1..learned32count')
+        env['call'](1,0x019c,[0,0,0xd1,0x111,word(0x4cc0)],instruction_budget=100_000_000)
     elif operation == 'character-details-command':
         inputs=request['input'];text=inputs.get('text')
         if not {'text'}<=set(inputs) or set(inputs)-{'text','attributes'} or type(inputs.get('attributes',False))is not bool or text is not None and type(text)is not str:
@@ -2934,6 +2999,30 @@ def step(request):
         cpu.context_restore(name_dialog['context']);ret(12,name_dialog['result'])
         cpu.emu_start((cpu.reg_read(UC_X86_REG_CS)<<4)+cpu.reg_read(UC_X86_REG_IP),segments[1]['address']+0xf000,count=100_000_000)
         if cpu.reg_read(UC_X86_REG_IP)!=0xf000:raise RuntimeError('Original Name Object caller continuation did not return')
+    if spell_menu_dialog is not None:
+        if spell_menu_dialog['context'] is None:raise RuntimeError('Spell Menu command did not open original resource13b')
+        def spell_menu_callback(message,command=0):
+            cpu.mem_write(0xdf800,struct.pack('<7H',0xf000,segments[1]['address']>>4,0,0,command,message,0x7009))
+            cpu.reg_write(UC_X86_REG_SP,0xf800);cpu.reg_write(UC_X86_REG_BP,0xfc00)
+            cpu.reg_write(UC_X86_REG_CS,segments[6]['address']>>4);cpu.reg_write(UC_X86_REG_IP,0x27ca)
+            spell_menu_dialog['callback']=True
+            try:cpu.emu_start(segments[6]['address']+0x27ca,segments[1]['address']+0xf000,count=10_000_000)
+            finally:spell_menu_dialog['callback']=False
+            if cpu.reg_read(UC_X86_REG_IP)!=0xf000:raise RuntimeError('Original Spell Menu callback did not return')
+        spell_menu_dialog['initialSlots']=list(struct.unpack('<10h',cpu.mem_read(0xd081c,20)))
+        spell_menu_callback(0x110)
+        if len(spell_menu_dialog['lists'][0x439])!=10 or len(spell_menu_dialog['lists'][0x43a])!=learned+1:
+            raise RuntimeError('Original Spell Menu INIT list lengths differ from supplied state')
+        spell_menu_dialog['initialSlotTexts']=spell_menu_dialog['lists'][0x439].copy()
+        for assignment in inputs['assignments']:
+            spell_menu_dialog['selection'].update({0x439:assignment['slot'],0x43a:assignment['choice']})
+            spell_menu_callback(0x111,0x411)
+        if inputs['close']:
+            spell_menu_callback(0x111,1)
+            if not spell_menu_dialog['ended']:raise RuntimeError('Original Spell Menu Done did not end dialog')
+            cpu.context_restore(spell_menu_dialog['context']);ret(12,0)
+            cpu.emu_start((cpu.reg_read(UC_X86_REG_CS)<<4)+cpu.reg_read(UC_X86_REG_IP),segments[1]['address']+0xf000,count=100_000_000)
+            if cpu.reg_read(UC_X86_REG_IP)!=0xf000:raise RuntimeError('Original Spell Menu caller queued tail did not return')
     if character_dialog is not None:
         def character_callback(message,command=0,attributes=False):
             # Nested140 must not overwrite the suspended135 callback's locals.
@@ -3198,7 +3287,7 @@ def step(request):
     if operation == 'item-use-command':result=whole_initial_result
     if operation in ('equipment-transfer', 'item-name', 'sort-pack', 'sort-pack-command'): result = 0
     if operation in ('container-open', 'container-take', 'item-drop', 'free-hand'): result = 0
-    if operation in ('merchant-close', 'bank-deposit', 'bank-visit', 'church-visit', 'merchant-sale', 'merchant-buy', 'inventory-transfer', 'item-name-command', 'gameplay-options-command', 'character-details-command', 'review-story-command', 'story-text-command'): result = 0
+    if operation in ('merchant-close', 'bank-deposit', 'bank-visit', 'church-visit', 'merchant-sale', 'merchant-buy', 'inventory-transfer', 'item-name-command', 'gameplay-options-command', 'character-details-command', 'spell-menu-command', 'review-story-command', 'story-text-command'): result = 0
     if operation=='currency-change' and request['input']['mode'] not in ('collect','transfer'):result=0
     if operation=='currency-wallet':result=cpu.reg_read(UC_X86_REG_AX)|(cpu.reg_read(UC_X86_REG_DX)<<16)
     if operation=='quantity-select':result=quantity_dialog.get('restoreResult',quantity_dialog['result'] or 0)
@@ -3348,6 +3437,15 @@ def step(request):
             nativeEntry='1028:143a',callback='1030:1236',resource=0x132,wholeCallerCompleted=True)
         result_data['oracleContract']=dict(name='original-name-object-command',nativeEntry='1028:143a ->1030:1236',
             wholeNativeCommand=True,scope='original selected-item gating, resource132 INIT/OK/Cancel, name lifetime and caller refresh; declared modal Win16 edit host')
+    if operation == 'spell-menu-command':
+        result_data['spellMenuDialog']=dict(initialSlots=spell_menu_dialog['initialSlots'],initialSlotTexts=spell_menu_dialog['initialSlotTexts'],
+            choices=spell_menu_dialog['lists'][0x43a],slots=list(struct.unpack_from('<10h',output_data,0x81c)),
+            slotTexts=spell_menu_dialog['lists'][0x439],count=struct.unpack_from('<H',output_data,0x81a)[0],pending=not spell_menu_dialog['ended'],
+            selectedSlot=spell_menu_dialog['selection'][0x439],selectedChoice=spell_menu_dialog['selection'][0x43a])
+        result_data['spellMenuEntries']=use_menus.menus[spell_menu_dialog['popup']]
+        result_data['oracleContract']=dict(name='original-spell-menu-dialog-caller',nativeEntry='1000:019c menuD1 ->1030:27ca',
+            wholeNativeCommand=spell_menu_dialog['ended'],wholeDialogCaller=spell_menu_dialog['ended'],
+            scope='original resource13b INIT/Assign/Done, native0580/0724/1e5c and formatter, caller procedure cleanup and queued0ab7 tail; declared Win16 listboxes/menu objects, successful procedure/dialog allocation and absent toolbar children; Help and USER activation/lifetime excluded')
     if operation == 'character-details-command':
         result_data['characterDetailsDialog']=dict(texts=character_dialog['initialTexts'],bars=character_dialog['bars'],
             ranges=character_dialog['ranges'],defaultText=character_dialog['initialTexts'][0x97],accepted=text is not None,
