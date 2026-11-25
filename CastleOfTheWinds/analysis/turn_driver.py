@@ -34,7 +34,7 @@ ITEM_USE_ORACLE_CONTRACT = dict(
 PAINT_CONTEXT_OPERATIONS = frozenset({
     'sort-pack-command','normal-paint','scene','terminal-cleanup','terminal-phase','terminal-complete','terminal-window','turn','player-run','queued-movement','player-door','queued-door','player-disarm','player-examine','player-examine-host','cursor-command',
     'player-search','player-wait','player-rest','fountain-drink','floor-pickup','health-rest','mana-rest','free-hand','item-drop','container-open',
-    'container-take','inventory-transfer','merchant-sale','merchant-buy','merchant-close','bank-visit','church-visit',
+    'container-take','inventory-transfer','merchant-sale','merchant-buy','merchant-identify','merchant-close','bank-visit','church-visit',
     'item-use','item-use-selection','item-use-command','spell-phase-door','spell-immediate',
     'spell-magic-arrow','spell-sleep-monster','spell-slow-monster','spell-haste-monster','spell-fireball',
     'spell-ball-lightning','spell-cold-ball','spell-teleport-away','spell-clone-monster','spell-transmogrify',
@@ -441,11 +441,36 @@ def construct_development_dungeon(request):
                                   'downStairs': down_stairs, 'anyReachable': any(stair['walkReachable'] for stair in down_stairs)}}
 
 
+def merchant_identification_context(state, inputs):
+    """Original mouse-release envelope; fixed/bag/belt ownership stays unchanged."""
+    if (set(inputs)-{'handle','proceed','quantityText','localDateTime'} or
+            ('proceed' in inputs and type(inputs['proceed']) is not bool)):
+        raise ValueError('Identification accepts an item handle and optional yes/no decision')
+    data=bytes.fromhex(state['data'])
+    if struct.unpack_from('<H',data,0x5ae)[0]!=2 or data[0x4eb6]!=2:
+        raise ValueError('Identification requires the active identification merchant')
+    context=inventory_transfer_context(state,dict(handle=inputs.get('handle'),destination='hand'))
+    source_rows=2 if context['sourceKind']=='belt' else 1
+    rows=bytearray(context['before'][0x4b60][:source_rows*17])+bytearray(17)
+    target_window=source_rows+2;start=source_rows*17
+    struct.pack_into('<H',rows,start,target_window);rows[start+10]=2;rows[start+11]=1
+    struct.pack_into('<HH',rows,start+13,0xffff,struct.unpack_from('<H',data,0x54a)[0])
+    before=dict(context['before']);before.update({0x4b60:bytes(rows),0x4cbc:struct.pack('<H',source_rows+1),0x98:struct.pack('<H',4)})
+    after={offset:value for offset,value in before.items() if offset not in (0x1c6,0x1c8,0x4d8c,0x4ebc,0x98)}
+    after.update({0x1c6:struct.pack('<H',0xffff),0x1c8:struct.pack('<H',0xffff),0x4d8c:bytes(2),0x4ebc:bytes(2),0x98:bytes(2)})
+    return dict(context,before=before,after=after,targetWindow=target_window,targetRow=source_rows,
+                sourceWindow=1 if context['sourceKind'] in ('hand','equipment') else 2 if context['sourceKind']=='bag' else 3)
+
+
 def step(request):
     if 'paintContext' in request and request.get('operation','turn') not in PAINT_CONTEXT_OPERATIONS:
         raise ValueError('paintContext is supported only by declared Session/LevelWorld command operations')
     if request.get('operation') == 'construct-dungeon':
         return construct_development_dungeon(request)
+    identification_context = None
+    if request.get('operation')=='merchant-identify':
+        identification_context=merchant_identification_context(request['state'],request['input'])
+        request=dict(request,state=apply_inventory_transfer_context(request['state'],identification_context['before']))
     transfer_context = None
     if request.get('operation') == 'inventory-transfer':
         # Resolve native window context ONCE from original ownership. This same
@@ -658,7 +683,8 @@ def step(request):
     church_dialog = {'context':None,'enabled':{},'ended':False,'confirmationPending':False,
                      'confirmationIndex':0,'selector':None,'selectionIndex':0,'selectors':[]} if request.get('operation') in ('queued-movement','church-visit') else None
     purchase_dialog=dict(pending=False,answered=False,text=None,price=None,reachedUiTail=False,sourceCount=None) if request.get('operation')=='merchant-buy' else None
-    quantity_dialog=dict(context=None,core=False,started=False,ended=False,result=None,removeOriginal=False,text='',defaultText=None,callback=False) if request.get('operation') in ('inventory-transfer','merchant-sale','merchant-buy','item-drop','quantity-select') else None
+    identification_dialog=dict(pending=False,answered=False,text=None,fee=None) if request.get('operation')=='merchant-identify' else None
+    quantity_dialog=dict(context=None,core=False,started=False,ended=False,result=None,removeOriginal=False,text='',defaultText=None,callback=False) if request.get('operation') in ('inventory-transfer','merchant-sale','merchant-buy','merchant-identify','item-drop','quantity-select') else None
     name_dialog=dict(context=None,started=False,ended=False,result=None,text='',defaultText=None,selectedHandle=0,callback=False) if request.get('operation')=='item-name-command' else None
     options_dialog=dict(controls={},initial={},ended=False,showCalls=[],activeCallback=False) if request.get('operation')=='gameplay-options-command' else None
     character_dialog=dict(context=None,started=False,callback=False,ended=False,result=None,texts={},bars={},ranges={},checks={0xe0:0},icons=[],iconRequests=[],attributesContext=None,attributes=None,attributesEnded=False) if request.get('operation')=='character-details-command' else None
@@ -1621,7 +1647,7 @@ def step(request):
                 if handled is not None:
                     if name=='DEFWINDOWPROC':cpu.reg_write(UC_X86_REG_DX,0)
                     ret(*handled);return
-        if request.get('operation') in ('merchant-sale', 'merchant-buy', 'inventory-transfer', 'item-drop'):
+        if request.get('operation') in ('merchant-sale', 'merchant-buy', 'merchant-identify', 'inventory-transfer', 'item-drop'):
             imported = env['stubs'].get(address)
             if imported is not None and imported[0] == 3:
                 ordinal = imported[1]
@@ -2115,6 +2141,18 @@ def step(request):
                     selector_questions.append(dict(title=title,text=text))
                     selector_dialog['confirmation']=dict(title=title,text=text,context=cpu.context_save(),address=address)
                     cpu.emu_stop();return
+                if identification_dialog is not None and style==4:
+                    caller=struct.unpack('<2H',cpu.mem_read(0xd0000+sp,4))
+                    if caller!=(0x12ce,segments[4]['address']>>4):
+                        raise NotImplementedError('Identification question outside original1020:12c9')
+                    identification_dialog['text']=messages[-1]
+                    identification_dialog['fee']=struct.unpack('<I',cpu.mem_read(0xd0000+cpu.reg_read(UC_X86_REG_BP)-6,4))[0]
+                    if 'proceed' not in request['input']:
+                        identification_dialog['pending']=True
+                        identification_dialog['address']=address
+                        cpu.emu_stop();return
+                    identification_dialog['answered']=True
+                    ret(12,6 if request['input']['proceed'] else 7);return
                 if purchase_dialog is not None and style==4:
                     caller=struct.unpack('<2H',cpu.mem_read(0xd0000+sp,4))
                     if caller!=(0x13c4,segments[4]['address']>>4):
@@ -2527,6 +2565,14 @@ def step(request):
         x,y=(inputs['slot']%2*80+40,inputs['slot']//2*80+40) if destination=='belt' else (0,0)
         source_window=1 if origin in ('hand','equipment') else 2 if origin=='bag' else 3
         env['call'](5,0x0ed0,[x,y,source_window])
+    elif operation=='merchant-identify':
+        context=identification_context
+        object_list_target_window=context['targetWindow']
+        sale_window_words[(context['targetWindow'],0)]=context['targetRow']
+        try:env['call'](5,0x0ed0,[0,0,context['sourceWindow']])
+        except RuntimeError:
+            if not identification_dialog['pending'] or ((cpu.reg_read(UC_X86_REG_CS)<<4)+cpu.reg_read(UC_X86_REG_IP))!=identification_dialog['address']:
+                raise
     elif operation=='merchant-buy':
         inputs=request['input'];handle=inputs.get('handle');shop=word(0x5ae)
         if (set(inputs)-{'handle','proceed','localDateTime','quantityText'} or
@@ -3307,8 +3353,9 @@ def step(request):
                 cpu.context_restore(quantity_dialog['context']);ret(12,quantity_dialog['result'])
                 cpu.emu_start((cpu.reg_read(UC_X86_REG_CS)<<4)+cpu.reg_read(UC_X86_REG_IP),segments[1]['address']+0xf000,count=100_000_000)
                 if cpu.reg_read(UC_X86_REG_IP)!=0xf000:
-                    if not (purchase_dialog is not None and purchase_dialog['pending'] and
-                            ((cpu.reg_read(UC_X86_REG_CS)<<4)+cpu.reg_read(UC_X86_REG_IP))==purchase_dialog['address']):
+                    if not any(dialog is not None and dialog['pending'] and
+                            ((cpu.reg_read(UC_X86_REG_CS)<<4)+cpu.reg_read(UC_X86_REG_IP))==dialog['address']
+                            for dialog in (purchase_dialog,identification_dialog)):
                         raise RuntimeError('Original quantity transfer continuation did not return')
     if church_dialog is not None and church_dialog['context'] is not None:
         def church_callback(message,command=0):
@@ -3402,7 +3449,7 @@ def step(request):
     if operation == 'item-use-command':result=whole_initial_result
     if operation in ('equipment-transfer', 'item-name', 'sort-pack', 'sort-pack-command'): result = 0
     if operation in ('container-open', 'container-take', 'item-drop', 'free-hand'): result = 0
-    if operation in ('merchant-close', 'bank-deposit', 'bank-visit', 'church-visit', 'merchant-sale', 'merchant-buy', 'inventory-transfer', 'item-name-command', 'gameplay-options-command', 'character-details-command', 'spell-menu-command', 'review-story-command', 'story-text-command'): result = 0
+    if operation in ('merchant-close', 'bank-deposit', 'bank-visit', 'church-visit', 'merchant-sale', 'merchant-buy', 'merchant-identify', 'inventory-transfer', 'item-name-command', 'gameplay-options-command', 'character-details-command', 'spell-menu-command', 'review-story-command', 'story-text-command'): result = 0
     if operation=='currency-change' and request['input']['mode'] not in ('collect','transfer'):result=0
     if operation=='currency-wallet':result=cpu.reg_read(UC_X86_REG_AX)|(cpu.reg_read(UC_X86_REG_DX)<<16)
     if operation=='quantity-select':result=quantity_dialog.get('restoreResult',quantity_dialog['result'] or 0)
@@ -3670,8 +3717,12 @@ def step(request):
             wholeNativeCommand=False,
             scope='Original first-open page6/flag tail only; native entry is patched to skip window creation.' if operation == 'container-open' else 'Already-open ordinary source; original remove/append/restore/scaled100/scheduler helpers only.',
             excluded='Native window creation, logical rows/selection, layout and whole1020:0ed0 caller; public window save/load has separate whole-window tests.')
-    if operation in ('merchant-sale', 'merchant-buy', 'inventory-transfer', 'item-drop'):
+    if operation in ('merchant-sale', 'merchant-buy', 'merchant-identify', 'inventory-transfer', 'item-drop'):
         result_data['oracleContract'] = 'whole-native-1020:0ed0'
+    if operation=='merchant-identify':
+        result_data['identificationDialog']=dict(pending=identification_dialog['pending'],answered=identification_dialog['answered'],
+            text=identification_dialog['text'],fee=identification_dialog['fee'],nativeEntry='1020:12c9',
+            wholeCallerCompleted=not identification_dialog['pending'] and not (quantity_dialog['started'] and not quantity_dialog['ended']))
     if operation=='merchant-buy':
         result_data['purchaseDialog']=dict(pending=purchase_dialog['pending'],answered=purchase_dialog['answered'],
             text=purchase_dialog['text'],price=purchase_dialog['price'],reachedUiTail=purchase_dialog['reachedUiTail'],

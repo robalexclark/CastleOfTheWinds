@@ -2013,6 +2013,25 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(managed['randomDraws'],[])
         self.assertEqual(managed['messages'],[])
 
+    def test_currency_name_known_bit_and_container_flag_do_not_gate_quantity_branch(self):
+        cases=[(subtype,known,quality,quantity,False) for subtype in (1,2,3,4)
+               for known in (False,True) for quality in (0,2,4,6) for quantity in (1,2,0x80000000)]
+        cases.extend((2,known,4,2,True) for known in (False,True))
+        sources={subtype:self.inventory_transfer_state(18,subtype) for subtype in (1,2,3,4)}
+        for subtype,known,quality,quantity,container in cases:
+            with self.subTest(subtype=subtype,known=known,quality=quality,quantity=quantity,container=container):
+                original,handle=sources[subtype]
+                state=dict(original,records=dict(original['records']))
+                item=bytearray.fromhex(state['records'][str(handle)])
+                item[9]=(item[9]&120)|int(known)|quality|(128 if container else 0)
+                struct.pack_into('<I',item,18,quantity);state['records'][str(handle)]=item.hex()
+                native,managed=self.compare(dict(operation='item-name',state=state,input=dict(handle=handle)))
+                self.assertEqual(native['itemName'],managed['itemName'])
+                self.assertIn(str(quantity if quantity<0x80000000 else quantity-0x100000000),native['itemName'].split())
+                self.assertEqual(native['randomDraws'],[])
+                self.assertEqual(native['messages'],[])
+                self.assertEqual(native['state']['records'],state['records'])
+
     def test_mode_zero_all_charged_tables_obey_global_knowledge(self):
         for kind, count, table in ((3, 20, 0x4100), (4, 17, 0x3d81)):
             for subtype in range(count):
@@ -5001,7 +5020,7 @@ class TurnDriverTest(unittest.TestCase):
         if request.get('operation') == 'item-use':
             self.assertEqual(native['oracleContract'], turn_driver.ITEM_USE_ORACLE_CONTRACT)
             self.assertFalse(native['oracleContract']['wholeNativeCommand'])
-        if request.get('operation') in ('merchant-sale','merchant-buy','inventory-transfer'):
+        if request.get('operation') in ('merchant-sale','merchant-buy','merchant-identify','inventory-transfer'):
             self.assertEqual(native.get('oracleContract'),'whole-native-1020:0ed0',
                              'A composed helper oracle cannot validate the whole transfer caller')
         managed = self.managed_step(managed_request or request)
@@ -7415,6 +7434,167 @@ class TurnDriverTest(unittest.TestCase):
         offered=[struct.unpack_from('<H',raw,43+i*5)[0] for i in range(struct.unpack_from('<H',raw,36)[0])]
         handle=next(h for h in offered if not bytes.fromhex(state['records'][str(h)])[9]&8)
         return state,handle,stock
+
+    def merchant_identification_state(self,source,known=False,funded=True,cursed=False):
+        state,handle=self.inventory_transfer_state(5 if source=='belt' else 13,10 if source=='belt' else 0,with_belt=source=='belt')
+        if source!='bag':
+            destination='equipment' if source=='equipment' else source
+            inputs=dict(handle=handle,destination=destination)
+            if source=='equipment':inputs['slot']=3
+            if source=='belt':inputs['slot']=0
+            state=step(dict(operation='inventory-transfer',state=state,input=inputs))['state']
+        state=dict(state,records=dict(state['records']))
+        item=bytearray.fromhex(state['records'][str(handle)])
+        self.assertFalse(item[9]&8,'This component scope must not bypass a native quantity dialog')
+        item[9]=(item[9]|1) if known else item[9]&254
+        if cursed:item[9]=(item[9]&249)|4
+        state['records'][str(handle)]=item.hex()
+        data=bytearray.fromhex(state['data']);struct.pack_into('<H',data,0x5ae,2);data[0x4eb6]=2
+        struct.pack_into('<I',data,0x4c62,100000 if funded else 0)
+        if not funded:
+            player=bytes.fromhex(state['records'][str(struct.unpack_from('<H',data,0x4dea)[0])])
+            purse=bytes.fromhex(state['records'][str(struct.unpack_from('<H',player,113)[0])])
+            for index in range(4):
+                coin=struct.unpack_from('<H',purse,43+index*5)[0]
+                raw=bytearray.fromhex(state['records'][str(coin)]);struct.pack_into('<I',raw,18,0)
+                state['records'][str(coin)]=raw.hex()
+        state['data']=data.hex()
+        context=turn_driver.merchant_identification_context(state,dict(handle=handle))
+        self.assertEqual(context['sourceKind'],source)
+        return state,handle
+
+    def test_merchant_identification_whole_native_sources_known_unknown_pending_no_yes(self):
+        def wealth(snapshot):
+            data=bytes.fromhex(snapshot['data']);records=snapshot['records']
+            player=bytes.fromhex(records[str(struct.unpack_from('<H',data,0x4dea)[0])])
+            purse=bytes.fromhex(records[str(struct.unpack_from('<H',player,113)[0])])
+            return (struct.unpack_from('<I',data,0x4c62)[0]+sum(struct.unpack_from('<I',bytes.fromhex(records[str(struct.unpack_from('<H',purse,43+i*5)[0])]),18)[0]*10**i for i in range(4)))&0xffffffff
+        for source in ('bag','hand','equipment','belt'):
+            for known in (False,True):
+                state,handle=self.merchant_identification_state(source,known)
+                before=bytes.fromhex(state['data'])
+                for proceed in (None,False,True):
+                    with self.subTest(source=source,known=known,proceed=proceed):
+                        inputs=dict(handle=handle)
+                        if proceed is not None:inputs['proceed']=proceed
+                        native,managed=self.compare(dict(operation='merchant-identify',state=state,input=inputs),split_multiline_messages=True)
+                        self.assertEqual(managed['identificationDialog'],native['identificationDialog'])
+                        dialog=native['identificationDialog'];after=bytes.fromhex(native['state']['data'])
+                        self.assertEqual(dialog['pending'],proceed is None)
+                        self.assertEqual(dialog['answered'],proceed is not None)
+                        self.assertEqual(dialog['wholeCallerCompleted'],proceed is not None)
+                        self.assertEqual(dialog['fee'],500)
+                        self.assertEqual(wealth(native['state']),wealth(state)-(500 if proceed is True else 0))
+                        self.assertEqual(len(native['messages']),1)
+                        self.assertEqual(native['messages'][0],dialog['text'])
+                        self.assertEqual(bool(bytes.fromhex(native['state']['records'][str(handle)])[9]&1),known or proceed is True)
+                        self.assertEqual(after[0x3cfa:0x3cfe],before[0x3cfa:0x3cfe])
+                        self.assertEqual(native['randomDraws'],[])
+                        player=struct.unpack_from('<H',before,0x4dea)[0]
+                        owner=player if source in ('hand','equipment') else turn_driver.merchant_identification_context(state,inputs)['bagHandle' if source=='bag' else 'beltHandle']
+                        owner_before=bytes.fromhex(state['records'][str(owner)]);owner_after=bytes.fromhex(native['state']['records'][str(owner)])
+                        count=15 if owner==player else struct.unpack_from('<H',owner_before,36)[0]
+                        self.assertEqual([struct.unpack_from('<H',owner_before,43+i*5)[0] for i in range(count)],
+                                         [struct.unpack_from('<H',owner_after,43+i*5)[0] for i in range(count)])
+
+    def test_merchant_identification_whole_native_insufficient_and_cursed_source(self):
+        for source,funded,cursed in (('bag',False,False),('equipment',True,True),('hand',True,True)):
+            with self.subTest(source=source,funded=funded,cursed=cursed):
+                state,handle=self.merchant_identification_state(source,funded=funded,cursed=cursed)
+                native,managed=self.compare(dict(operation='merchant-identify',state=state,input=dict(handle=handle,proceed=True)),split_multiline_messages=True)
+                self.assertEqual(managed['identificationDialog'],native['identificationDialog'])
+                refused=not funded or source=='equipment'
+                self.assertEqual(bool(bytes.fromhex(native['state']['records'][str(handle)])[9]&1),not refused)
+                self.assertEqual(native['identificationDialog']['text'] is None,source=='equipment')
+                self.assertEqual(len(native['messages']),2 if not funded else 1)
+                self.assertEqual(native['randomDraws'],[])
+
+    def test_merchant_identification_whole_native_default_fee_factory_kinds19_20(self):
+        for kind,subtype in ((19,0),(20,1)):
+            with self.subTest(kind=kind):
+                state,handle=self.inventory_transfer_state(kind,subtype)
+                state=dict(state,records=dict(state['records']))
+                item=bytearray.fromhex(state['records'][str(handle)]);item[9]&=254
+                self.assertFalse(item[9]&8)
+                state['records'][str(handle)]=item.hex()
+                data=bytearray.fromhex(state['data']);struct.pack_into('<H',data,0x5ae,2);data[0x4eb6]=2
+                struct.pack_into('<I',data,0x4c62,100000);state['data']=data.hex()
+                native,managed=self.compare(dict(operation='merchant-identify',state=state,input=dict(handle=handle,proceed=True)),split_multiline_messages=True)
+                self.assertEqual(native['identificationDialog'],managed['identificationDialog'])
+                # Default0250 preserves DX; this ordinary wholecaller hit-test supplies DX0.
+                self.assertEqual(native['identificationDialog']['fee'],kind-1)
+                self.assertTrue(bytes.fromhex(native['state']['records'][str(handle)])[9]&1)
+                self.assertEqual(native['randomDraws'],[])
+                after=bytes.fromhex(native['state']['data']);self.assertEqual(after[0x3cfa:0x3cfe],data[0x3cfa:0x3cfe])
+
+    def test_merchant_identification_default_fee_restored_stock_remains_named_limitation(self):
+        state,handle=self.inventory_transfer_state(19,0)
+        state=dict(state,records=dict(state['records']))
+        data=bytearray.fromhex(state['data']);player=struct.unpack_from('<H',data,0x4dea)[0]
+        bag=struct.unpack_from('<H',bytes.fromhex(state['records'][str(player)]),108)[0]
+        struct.pack_into('<H',data,0x5ae,2);data[0x4eb6]=2
+        struct.pack_into('<H',data,0x54a,bag);struct.pack_into('<I',data,0x4c62,100000)
+        state['data']=data.hex();request=dict(operation='merchant-identify',state=state,input=dict(handle=handle,proceed=True))
+        # Diagnostic native observation, not an equivalence claim for all restored scroll/drop contexts.
+        native=step(request)
+        self.assertEqual(native['identificationDialog']['fee'],18)
+        self.assertTrue(native['identificationDialog']['wholeCallerCompleted'])
+        self.assertEqual(native['randomDraws'],[])
+        managed=self.managed_step(request)
+        self.assertIn('Native1088:0250',managed['unsupported'])
+        self.assertIn('caller DX',managed['unsupported'])
+        self.assertEqual(managed['randomDraws'],[])
+        self.assertEqual(managed['state']['records'],state['records'])
+        self.assertEqual(managed['state']['nextHandle'],state['nextHandle'])
+
+    def test_merchant_identification_whole_native_quantity_split_retains_unlisted_clone(self):
+        for branch in ('pending','cancel','zero','excess','full-yes','partial-no','partial-yes'):
+            with self.subTest(branch=branch):
+                state,source,handle=self.quantity_selection_state(whole=True)
+                state=dict(state,records=dict(state['records']))
+                original=bytearray.fromhex(state['records'][str(handle)]);original[9]&=254
+                self.assertTrue(original[9]&8)
+                available=struct.unpack_from('<I',original,18)[0];self.assertGreater(available,1)
+                state['records'][str(handle)]=original.hex()
+                data=bytearray.fromhex(state['data']);struct.pack_into('<H',data,0x5ae,2);data[0x4eb6]=2
+                struct.pack_into('<I',data,0x4c62,100000);state['data']=data.hex()
+                partial=available//2
+                inputs=dict(handle=handle,proceed=branch!='partial-no')
+                if branch!='pending':inputs['quantityText']={'cancel':None,'zero':'0','excess':str(available+1),'full-yes':str(available)}.get(branch,str(partial))
+                native,managed=self.compare(dict(operation='merchant-identify',state=state,input=inputs),logical_heap_handles=True,split_multiline_messages=True)
+                for field in ('sourceHandle','sourceContainer','purseSource','defaultText','pending','selectedHandle','removeOriginal'):
+                    self.assertEqual(native['quantityDialog'][field],managed['quantityDialog'][field],field)
+                self.assertEqual(native['identificationDialog'],managed['identificationDialog'])
+                self.assertEqual(native['quantityDialog']['pending'],branch=='pending')
+                self.assertEqual(native['identificationDialog']['wholeCallerCompleted'],branch!='pending')
+                self.assertEqual(native['randomDraws'],[])
+                after=bytes.fromhex(native['state']['data']);self.assertEqual(after[0x3cfa:0x3cfe],data[0x3cfa:0x3cfe])
+                selected=native['quantityDialog']['selectedHandle']
+                if branch in ('pending','cancel','zero','excess'):
+                    self.assertEqual(selected,0)
+                    self.assertEqual(native['state']['records'],state['records'])
+                    self.assertEqual(native['messages'],[])
+                else:
+                    self.assertEqual(native['identificationDialog']['fee'],100)
+                    self.assertEqual(len(native['messages']),1)
+                    selected_record=bytes.fromhex(native['state']['records'][str(selected)])
+                    self.assertEqual(bool(selected_record[9]&1),branch!='partial-no')
+                    if branch=='full-yes':
+                        self.assertEqual(selected,handle)
+                        self.assertTrue(native['quantityDialog']['removeOriginal'])
+                    else:
+                        self.assertNotEqual(selected,handle)
+                        self.assertFalse(native['quantityDialog']['removeOriginal'])
+                        self.assertEqual(struct.unpack_from('<I',selected_record,18)[0],partial)
+                        remaining=bytes.fromhex(native['state']['records'][str(handle)])
+                        self.assertEqual(struct.unpack_from('<I',remaining,18)[0],available-partial)
+                        self.assertFalse(remaining[9]&1)
+                        self.assertEqual(selected_record[10:12],original[10:12])
+                        # Original fee exits at1077, never inserting/restoring/freeing its split allocation.
+                        for raw in native['state']['records'].values():
+                            container=bytes.fromhex(raw)
+                            if is_container_record(container):
+                                self.assertNotIn(selected,[struct.unpack_from('<H',container,43+i*5)[0] for i in range(struct.unpack_from('<H',container,36)[0])])
 
     def test_retail_buy_whole_native_question_yes_no_pending_six_merchants(self):
         for shop in (0,1,4,5,6,7):

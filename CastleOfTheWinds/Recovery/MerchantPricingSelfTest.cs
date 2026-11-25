@@ -34,9 +34,10 @@ public static class MerchantPricingSelfTest
             for (byte kind = 0; kind < 22; kind++) { output[0] = MerchantPricingRules.AcceptanceWeight(merchant, kind, shopDefinitions); hash.AppendData(output.AsSpan(0, 1)); }
         string actual = Convert.ToHexStringLower(hash.GetHashAndReset());
         Require(actual == "75d57ae2f47afcce3faf0c535e830ceadd29ce3d3ff35345d778177327dec582", $"Merchant pricing differs from native execution: {actual}.");
-        bool rejected = false;
-        try { MerchantPricingRules.IdentificationFee(0); } catch (ArgumentOutOfRangeException) { rejected = true; }
-        Require(rejected, "Undefined native fee was exposed.");
+        Require(MerchantPricingRules.IdentificationFee(0) == 65535 &&
+            MerchantPricingRules.IdentificationFee(19) == 18 && MerchantPricingRules.IdentificationFee(20) == 19 &&
+            MerchantPricingRules.IdentificationFee(19, 0xabcd) == 0xabcd0012 && MerchantPricingRules.IdentificationFee(6, 0xabcd) == 500,
+            "Native default fee must retain caller DX while table cases clear it.");
         CheckIdentificationFixture(games[0]);
         Console.WriteLine("PASS episode-one merchant pricing and identification: 8,192 buy/sale/knowledge/fee cases, all 176 merchant-kind acceptance weights and 18 native identification mutations.");
     }

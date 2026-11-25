@@ -663,9 +663,10 @@
     },
     {
       "path": "Game/MerchantPricingRules.cs",
-      "sha256": "60839bb61d5de27ad9c58bdc2012e2074cc5e946507f0ebb9e3df2dc3a2a62b2",
+      "sha256": "927db115bf2e847b15b87d9cc96c973719af323dcf1fe44c2a59fdd0ef72e7cd",
       "review": "reviewed",
-      "notes": "Full file read. Episode I 1088:1a74. Each product/addition wraps before its unsigned division. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+      "notes": "Full file read. Episode I 1088:1a74. Each product/addition wraps before its unsigned division. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file. Native0250 default preserves implicit caller DX; now represented explicitly. Normal empty merchant2 public target supplies zero; nonempty target provenance guarded. Focused native/public validation passed; canonical pending.",
+      "previousSha256": "60839bb61d5de27ad9c58bdc2012e2074cc5e946507f0ebb9e3df2dc3a2a62b2"
     },
     {
       "path": "Game/MerchantReconditioningRules.cs",
@@ -1077,9 +1078,10 @@
     },
     {
       "path": "Recovery/ItemNameRecovery.cs",
-      "sha256": "4ce35414153b8e06e5f42486212519e287a0eb11a9707a186a7def6f43cf9c56",
+      "sha256": "eccc192e125f27f6fd930d0374b09aa69f3891fec4de67e4c5f575f1792ac298",
       "review": "reviewed",
-      "notes": "Original item record property dispatch; custom-name logical heap aliases and unsupported kinds refuse by missing operation, not captured bytes."
+      "notes": "Original item record property dispatch; custom-name logical heap aliases and unsupported kinds refuse by missing operation, not captured bytes.",
+      "previousSha256": "4ce35414153b8e06e5f42486212519e287a0eb11a9707a186a7def6f43cf9c56"
     },
     {
       "path": "Recovery/NeImage.cs",
@@ -1131,9 +1133,10 @@
     },
     {
       "path": "Recovery/QuantityNameRecovery.cs",
-      "sha256": "5d011dcceb292203f311d0a6ca729ee31e047c7d368263e3a871857f5c0181da",
+      "sha256": "8bf489a7139b7b0a8fe70cb4e0be4bc92fafc8789fd880dcf51248bad116a9cc",
       "review": "reviewed",
-      "notes": "CASTLE1 binary SHA selects native quantity table; record shape and template checks concern source format, not world admission."
+      "notes": "Native1078:0808 kind18 ignores known/container bits in quantity body; known/custom-mode gate shared status prefix. Those distinctions recovered; 98 native name comparisons passed. Subtypes1..4 retain original table bounds.",
+      "previousSha256": "5d011dcceb292203f311d0a6ca729ee31e047c7d368263e3a871857f5c0181da"
     },
     {
       "path": "Recovery/RecoveryEvidenceAccess.cs",
@@ -1197,9 +1200,10 @@
     },
     {
       "path": "Recovery/TurnStepDriver.cs",
-      "sha256": "43802bd1356403fd5045637cffdd76aaca78a70636e3d02bdf8d268b205bf3a3",
+      "sha256": "9dfcf1d175fa7473449ab6e14fad43b1750281626eaecba68bf110199efdbcab",
       "review": "excluded",
-      "notes": "Development step driver; GAME_DISTRIBUTION removes this file and its command entry."
+      "notes": "Development step driver; GAME_DISTRIBUTION removes this file and its command entry. Merchant identification source/known-item recovery in progress; focused validation passed; canonical pending.",
+      "previousSha256": "43802bd1356403fd5045637cffdd76aaca78a70636e3d02bdf8d268b205bf3a3"
     },
     {
       "path": "Runtime/DungeonCreaturePopulationBuilder.cs",
@@ -1609,9 +1613,10 @@
     },
     {
       "path": "Runtime/OpeningGameSession.cs",
-      "sha256": "ad5aa3fb7c65f439b0330f72caeac4cd3e3dac74a159a113fc8168c4f753ce55",
+      "sha256": "7e43782630cac8a6e57de96311f2a1895968dc097509ba7d70e8427197149843",
       "review": "reviewed",
-      "notes": "All2966lines read. Constructor seed/clock assignments generate state and never select admitted seed profiles. Position predicates resolve current stairs/connections, adjacency, map bounds and native slot/container ownership. Native content constants cover effect IDs, text IDs, shop service costs, table sizes and learned spell availability. Fixed You-feel template equality checks original supplied resource content, not captured gameplay bytes. No world fingerprint/hash/seed/move-count/captured-coordinate/fixture/evidence-path admission found in this file. Named operation gaps remain recorded in findings; no claim of complete behavior."
+      "notes": "All2966lines read. Constructor seed/clock assignments generate state and never select admitted seed profiles. Position predicates resolve current stairs/connections, adjacency, map bounds and native slot/container ownership. Native content constants cover effect IDs, text IDs, shop service costs, table sizes and learned spell availability. Fixed You-feel template equality checks original supplied resource content, not captured gameplay bytes. No world fingerprint/hash/seed/move-count/captured-coordinate/fixture/evidence-path admission found in this file. Named operation gaps remain recorded in findings; no claim of complete behavior. Merchant identification source/known-item recovery in progress; focused validation passed; canonical pending.",
+      "previousSha256": "ad5aa3fb7c65f439b0330f72caeac4cd3e3dac74a159a113fc8168c4f753ce55"
     },
     {
       "path": "Runtime/PlayerAttributeEffects.cs",
@@ -1749,9 +1754,10 @@
     },
     {
       "path": "wwwroot/play.js",
-      "sha256": "a1a5145377fafb0da77beea72482297084b8b5f82e5081a85f4facfeac35545a",
+      "sha256": "d01e3ce43cd6a8a914460aa69ab99e5d0f2019b3e091828145551df46bf34a5b",
       "review": "reviewed",
-      "notes": "Reviewed all 347 dense lines. Browser sends public HTTP commands based on current snapshot/modal ownership and native command ids; area is a display-cache key, spell indices are command routing, and sessionStorage stores session id only. No state hash, seed, move-count, captured coordinate or oracle lookup."
+      "notes": "Reviewed all 347 dense lines. Browser sends public HTTP commands based on current snapshot/modal ownership and native command ids; area is a display-cache key, spell indices are command routing, and sessionStorage stores session id only. No state hash, seed, move-count, captured coordinate or oracle lookup. Merchant identification source/known-item recovery in progress; focused validation passed; canonical pending.",
+      "previousSha256": "a1a5145377fafb0da77beea72482297084b8b5f82e5081a85f4facfeac35545a"
     }
   ],
   "findings": [
@@ -1818,7 +1824,9 @@
           "evidence/ghidra/episode-1-currency/1058_1822-FUN_1058_1822.asm",
           "evidence/ghidra/episode-1-currency/1010_0a70-FUN_1010_0a70.asm"
         ],
-        "verification": "Seven strict native/managed boundary vectors plus existing alias/cached-load regressions (three methods2.519s); one original vector retained as explicit adjacent-slot limitation. CurrencySelfTest0.024s; Release0warnings0errors."
+        "verification": "Seven strict native/managed boundary vectors plus existing alias/cached-load regressions (three methods2.519s); one original vector retained as explicit adjacent-slot limitation. CurrencySelfTest0.024s; Release0warnings0errors.",
+        "verifiedSourceCommit": "f8cdbcd93265983863e6703375b6316920032e22",
+        "canonicalVerification": "All green870.753/1800s; managed250.468/native1243.102 worker-seconds; isolated source/assemblies unchanged, clean at both endpoints."
       }
     },
     {
@@ -2237,8 +2245,20 @@
         "Existing evidence/ghidra/episode-1-item-transfer/1020_0ed0-FUN_1020_0ed0.c sourcefixed/local1a and merchant2 fee branch"
       ],
       "why": "This is API/operation scope; it contains no captured item bytes or profile admission. Native caller/menu reachability for nonbag identification needs focused proof before treating it as either a bug or native rule.",
-      "open": true,
-      "isAdmission": false
+      "open": false,
+      "isAdmission": false,
+      "resolution": {
+        "scope": "Whole1020:0ed0 ordinary fixed/bag/belt source identification, known items, quantity callback splits; opened other list sources supported from same native owner path but not included in differential source matrix. Default fee only admitted with empty merchant2 target; nonempty restored target DX provenance remains explicitly guarded.",
+        "nativeEvidence": [
+          "1018:003e..0067/0c1c..0cbb ->1020:0ed0 fixed pointer selection",
+          "1020:006a..0075/0506..0616 ->0ed0 object list selection",
+          "1020:114d..1188 cursed fixed source",
+          "1020:1246..1346 identification decision/payment;1077 cleanup",
+          "1030:23b0 quantity full/split/Cancel; no clone restore/free in fee exits",
+          "1088:0250 default bypasses DX clear;1020:0bb4 empty target supplies zero"
+        ],
+        "verification": "36 strict whole-native merchant cases, 98 currency-name cases, all 3 existing managed merchant/pricing/quantity groups, HTTP equipment/hand/bag No/Yes/save/restart, Firefox160 new-character pointer/keyboard sage fee No/Yes with ownership/time unchanged."
+      }
     },
     {
       "id": "OPENING-004",
@@ -2282,6 +2302,20 @@
       "why": "Literal effect/spell dispatch cases are operation IDs, not captured record whitelists. Custom-name/storage/layout checks identify trust/DS-alias boundaries; new character initial-state checks are constructor contracts.",
       "open": false,
       "isAdmission": false
+    },
+    {
+      "id": "recovery-currency-name-qualification",
+      "path": "Recovery/QuantityNameRecovery.cs",
+      "classification": "recovered-name-domain-restriction",
+      "nativeEntry": "1078:0808 currency0dec..0e0e and shared082a..08ad prefix",
+      "statement": "Prior known/container-bit admission was not native currency body validation. Native body ignores those flags; known/custom-mode gates quality prefix only.",
+      "ledgerId": "e1-item-record-admission",
+      "open": false,
+      "isAdmission": true,
+      "resolution": {
+        "scope": "Original currency subtypes1..4, modes0/1 prefix handling, signedDWORD quantity; table-alias subtypes outside1..4 remain unsupported.",
+        "verification": "98 strict native item-name comparisons over original-factory subtypes, known/unknown, quality states, quantities and container-bit variants; all seven newly failing identification quantity inputs retained and now match."
+      }
     }
   ],
   "limitations": [

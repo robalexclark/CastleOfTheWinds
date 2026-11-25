@@ -31,7 +31,7 @@ public static class ItemNameRecovery
             >= 6 and <= 11 => EquipmentNameRecovery.ReadBaseName(image, item),
             1 or 2 or 3 or 4 or 5 or >= 12 and <= 16 => TableItemNameRecovery.ReadBaseName(image, item, data),
             17 or 19 or 20 => FixedItemNameRecovery.ReadBaseName(image, item),
-            18 => QuantityNameRecovery.ReadBaseName(image, item),
+            18 => QuantityNameRecovery.ReadBaseName(image, item, 0),
             _ => throw new NotSupportedException($"Item naming is not recovered for kind {item[0]}.") // recovery-guard: e1-item-record-admission
         };
     }

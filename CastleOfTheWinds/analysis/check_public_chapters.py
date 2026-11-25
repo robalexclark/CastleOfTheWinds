@@ -798,6 +798,41 @@ def quantity_selection(base, prepared_save):
             'dropGroundOwnerBeforeQuantity':True,'dropCancelRetainsOwner':True,'dropFreshProcessOwnershipPreserved':True}
 
 
+def carried_merchant_identification(base):
+    """Bounded new-character town service checks; not campaign acceptance."""
+    sources=[]
+    for source in ('equipment','hand','bag'):
+        created=request(base,'/api/games',{'attributes':[45]*4,'female':False,'difficulty':0,'startingSpell':0})
+        prefix='/api/games/'+created['id'];state=created['state']
+        weapon=next(item for item in state['equipment'] if item['slot']==2 and item['handle'])
+        handle=weapon['handle']
+        if source!='equipment':
+            state=request(base,prefix+'/items/transfer',dict(handle=handle,destination=source))
+        for action in (1,1,1,1,7,7,7):state=request(base,prefix+'/move',dict(action=action))
+        assert state['merchant']['type']==2
+        target=next(item for item in (state['bag'] if source=='bag' else state['equipment']) if item['handle']==handle)
+        assert target['canIdentify'] and target['identificationFee']==500
+        clock=state['clock'];wallet=state['wallet']
+        for proceed in (False,True):
+            state=request(base,prefix+'/merchant/identify',dict(handle=handle))
+            assert state['identification']['handle']==handle and state['identification']['fee']==500
+            assert state['clock']==clock and state['wallet']==wallet
+            state=request(base,prefix+'/merchant/identify/resolve',dict(proceed=proceed))
+            assert state['identification'] is None and state['clock']==clock
+            assert state['wallet']==wallet-(500 if proceed else 0)
+            assert any(item['handle']==handle for item in (state['bag'] if source=='bag' else state['equipment']))
+        sources.append(source)
+        state=request(base,prefix+'/merchant/close',{})
+        stream=request(base,prefix+'/save',binary_response=True)
+        process,fresh=start_server()
+        try:
+            restored=request(fresh,'/api/games/load',stream,'application/octet-stream')['state']
+            assert restored['wallet']==state['wallet'] and restored['clock']==state['clock']
+            assert [(item['name'],item.get('slot')) for item in (restored['bag'] if source=='bag' else restored['equipment'])] == [(item['name'],item.get('slot')) for item in (state['bag'] if source=='bag' else state['equipment'])]
+        finally:stop_server(process)
+    return dict(sources=sources,knownItemCharged=True,noOwnershipOrClockChange=True,freshProcessPreserved=True,campaignComplete=False)
+
+
 def rune_ignored_arguments(base, prepared_save):
     import campaign_route_rules as rules
     compare=public_step_comparator()['_compare_public_step']
@@ -2215,6 +2250,7 @@ def main():
         gain_level = ordered_gain_level(base, args.prepared_save.with_name('ordered-gain-level.sav').read_bytes())
         quantities = quantity_selection(base, args.prepared_save.with_name('quantity-selection.sav').read_bytes())
         rune_arguments = rune_ignored_arguments(base, args.prepared_save.with_name('rune-expiry-ignored-args.sav').read_bytes())
+        merchant_identification = carried_merchant_identification(base)
         delayed_spell = delayed_learning(base, args.prepared_save.with_name('delayed-learning.sav').read_bytes())
         item_requests = original_item_requests(base, args.prepared_save.read_bytes())
         ending = open_ending_flow(base, args.prepared_save.read_bytes())
@@ -2248,6 +2284,7 @@ def main():
             'quantitySelection': quantities,
             'delayedLearning': delayed_spell,
             'runeIgnoredArguments': rune_arguments,
+            'carriedMerchantIdentification': merchant_identification,
             'orderedIdentify': identify,
             'orderedGainLevel': gain_level,
             'compoundCharged': charged,

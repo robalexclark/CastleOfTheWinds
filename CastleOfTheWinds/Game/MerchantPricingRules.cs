@@ -48,13 +48,14 @@ public static class MerchantPricingRules
         return merchant == 3 ? kind == 18 ? (byte)0 : (byte)1 : shopDefinitions[0xa2 + merchant * 22 + kind];
     }
 
-    // Episode I 1088:0250. Other kinds leave an undefined high return word and are deliberately outside this API.
-    public static uint IdentificationFee(byte kind) => kind switch
+    // Episode I 1088:0250. Default kinds retain the caller high return word.
+    // 1088:0250 leaves caller DX intact only on its default branch.
+    public static uint IdentificationFee(byte kind, ushort callerHighWord = 0) => kind switch
     {
         1 or 2 or 15 or 17 or 18 => 100,
         3 or 5 or 6 or 7 or 8 or 13 => 500,
         4 => 1000,
         9 or 10 or 11 or 12 or 14 or 16 => 200,
-        _ => throw new ArgumentOutOfRangeException(nameof(kind))
+        _ => (uint)callerHighWord << 16 | unchecked((ushort)(kind - 1))
     };
 }
