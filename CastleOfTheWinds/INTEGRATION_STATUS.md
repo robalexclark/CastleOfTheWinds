@@ -66,8 +66,8 @@ budgets and the November23 cutoff have not been reset or extended.
 
 Owned terminal phase4/5/6 painting, functional high-score flow, Sort Pack and
 Examine target descriptions are integrated for their documented scopes. The latest
-clean isolated canonical source is `00b35a9d`:723.286s/1800s, with
-managed243.751/native1057.87 worker-seconds. Source/assemblies were unchanged
+clean isolated canonical source is `e84fff4c`:770.041s/1800s, with
+managed247.264/native1065.413 worker-seconds. Source/assemblies were unchanged
 and the isolated tree clean at both endpoints. The primary tree retains an
 unrelated untracked Ghidra exporter, left untouched. Typed Examine host/cancel passes its scoped comparisons; broader
 input ownership remains partial. No new campaign or browser-visual evidence is claimed. Exact source

@@ -10028,7 +10028,7 @@
         "1060:51d4 ->1058:1f58 allocation-pressure/retry and zero-result continuation, unresolved/shared custom-name heap lifetime across clones, and independent held-out whole-window validation remain missing."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "427cf8f7",
+      "lastVerifiedCommit": "e84fff4c6228392e328b04ff35048a8135538845",
       "knownDivergences": [
         "Native1030:1236 initializes from1078:0808 mode0; OK reads at most255bytes plus NUL, frees prior name before1060:51d4 duplication even when unchanged; Cancel does not mutate. Native1028:143a errors30e/30f/310; no callback clock/RNG. Browser presentation differs; original byte-oriented text and source ownership remain required.",
         "Focused original caller/dialog comparisons cover9 text/cancel outcomes,2 selection errors and3 row-stock contexts with strict gameplay/records/messages/ordered RNG. Public HTTP rename preserves spaces and survives disk save plus fresh-process load; browser controls tested without live rendering. This bounded evidence does not establish a general whole-window implementation."
