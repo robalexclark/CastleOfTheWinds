@@ -1200,7 +1200,7 @@
     },
     {
       "path": "Recovery/TurnStepDriver.cs",
-      "sha256": "0ef8bb48537411e833d77e7beb29a2453a3707a9af4e0a269437ee853b8ff7a8",
+      "sha256": "e551f7a881f8244c0deff1c5104fdb82eebdd724e446961e1756b616cca5fd1c",
       "review": "excluded",
       "notes": "Development step driver; GAME_DISTRIBUTION removes this file and its command entry. Merchant identification source/known-item recovery in progress; focused validation passed; canonical pending. Learned Identify optional pending state and real-controller metadata aligned with native resource131; pending validation.",
       "previousSha256": "43802bd1356403fd5045637cffdd76aaca78a70636e3d02bdf8d268b205bf3a3"
@@ -1471,7 +1471,7 @@
     },
     {
       "path": "Runtime/LevelWorld.cs",
-      "sha256": "3ecb32fcc49038d07cf0606106a2e8b52046f16a3817336b1553f9651bd76b87",
+      "sha256": "5bb4d6f3ce872cbfd6738ab3f62c282b8008e84bf9c4d8a53e35ee88284a38c9",
       "review": "reviewed",
       "notes": [
         "Read end-to-end (1-3092): constructors, map/object allocation, fountains/traps, melee/loot, spell dispatch, scheduler/XP continuations, cursor/door queue, Thief/custom AI, cache save/load and campaign story transitions.",
@@ -1682,7 +1682,7 @@
     },
     {
       "path": "Runtime/OpeningGameSession.cs",
-      "sha256": "fd724843876f314ff743065e61f8fd93835d1fbc838695becefa554e65f36f6f",
+      "sha256": "b48cdefae76b89cd8dfb9933fd557cc044c9b6ed9a9549928587abcd5e9c8d8c",
       "review": "reviewed",
       "notes": "All2966lines read. Constructor seed/clock assignments generate state and never select admitted seed profiles. Position predicates resolve current stairs/connections, adjacency, map bounds and native slot/container ownership. Native content constants cover effect IDs, text IDs, shop service costs, table sizes and learned spell availability. Fixed You-feel template equality checks original supplied resource content, not captured gameplay bytes. No world fingerprint/hash/seed/move-count/captured-coordinate/fixture/evidence-path admission found in this file. Named operation gaps remain recorded in findings; no claim of complete behavior. Merchant identification source/known-item recovery in progress; focused validation passed; canonical pending. Shop casting caller/phase recovery in progress; validation pending.",
       "previousSha256": "7e43782630cac8a6e57de96311f2a1895968dc097509ba7d70e8427197149843"
@@ -2271,9 +2271,11 @@
         "evidence/ghidra/episode-1-application-window-init/1000_019c-WNDPROC.asm:MENU65/CD and WM_CLOSE/QUERYENDSESSION",
         "evidence/ghidra/episode-1-dungeon/1038_04a4-FUN_1038_04a4.asm:actions3d/3e",
         "Runtime/OpeningGameSession.cs:EncodeApplicationSave",
-        "Recovery/ApplicationSaveSelfTest.cs:existing phase4 atomic refusal and blocking-story checks"
+        "Recovery/ApplicationSaveSelfTest.cs:existing phase4 atomic refusal and blocking-story checks",
+        "Native1038:04a4 case29 ->10a8:0332, not00e4; originalMENU74 before/after queued-tail regressions",
+        "analysis/check_public_chapters.py: loaded_target_command, corrected item_queued_experience and sort_pack pending inputs"
       ],
-      "why": "Corrected the earlier blanket claim that the phase1 refusal was an invented port limitation. MENU65/CD route through1038:04a4 actions3e/3d without phase normalization; exit/new-game save prompts explicitly normalize through1000:1e96(1). Native writer refusal is established; remaining interaction ownership still needs branch-specific evidence.",
+      "why": "Corrected the earlier blanket claim that the phase1 refusal was an invented port limitation. MENU65/CD route through1038:04a4 actions3e/3d without phase normalization; exit/new-game save prompts explicitly normalize through1000:1e96(1). Native writer refusal is established; remaining interaction ownership still needs branch-specific evidence. Restored queue handling is now corrected for the declared outside file-chooser host; mode6 is not a native pending-target ownership prerequisite. This does not resolve all pending-input Save admissions or arbitrary load host/allocator behavior.",
       "open": true,
       "isAdmission": false
     },

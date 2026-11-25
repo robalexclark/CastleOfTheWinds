@@ -4512,6 +4512,137 @@ class TurnDriverTest(unittest.TestCase):
                 for offset,length in ((0x96,2),(0x4cfc,8),(0x4d1c,2),(0xce2,0x3000),(0x3d8c,4)):
                     self.assertEqual(actual[offset:offset+length],expected[offset:offset+length],hex(offset))
 
+    def test_application_load_prepared_queue_executes_original_menu_tail(self):
+        # Prepared command words are written by the native writer, not claimed as
+        # ordinary gameplay-produced saves. Loader parity remains range-scoped;
+        # the original WNDPROC tail and target cursor translation execute intact.
+        cases = [(action, [-1, -1]) for action in (*range(1, 9), 45, 0x19, 0x39, 0x29)]
+        cases.append((0x29, [16, 16]))
+        for action, point in cases:
+            with self.subTest(action=hex(action), loadCursor=point):
+                specification = {
+                    'dimensions': [640, 480],
+                    'views': [{'path': [13], 'rect': [20, 30, 240, 160]}],
+                    'initialCommandState': {'queuedAction': action,
+                        'currentAction': 0x29 if action == 0x29 else 0,
+                        'spellIndex': 2 if action == 0x29 else 0xffff},
+                    'loadThroughMenu': True,
+                    'loadCursor': {'screenPoint': point, 'clientOrigin': [0, 0]},
+                    'loadHostContext': {'viewportSize': [20, 15], 'clientSize': [640, 480]},
+                }
+                process = subprocess.run([sys.executable, str(ROOT / 'analysis/check_application_save.py'), '--window-contract'],
+                    input=json.dumps(specification), text=True, capture_output=True, check=True)
+                native = json.loads(process.stdout)
+                self.assertEqual(native['saveProvenance'], 'prepared-state-native-writer')
+                before = native['loadBeforeQueuedTail']
+                after = native['loadAfterQueuedTail']
+                self.assertEqual(before['loaderResult'], 1)
+                self.assertEqual(native['queuedTailEntries'][0]['queuedAction'], action)
+                initial = bytes.fromhex(before['data'])
+                final = bytes.fromhex(after['data'])
+                self.assertEqual(struct.unpack_from('<H', final, 0x32c)[0], 0)
+                self.assertEqual(native['rngDraws'], [])
+                if action == 0x29:
+                    # Inside is a native-only resolver qualifier: managed file
+                    # chooser ownership deliberately supplies an outside gesture.
+                    expected = (0x29, 2) if point[0] < 0 else (0, 0xffff)
+                    self.assertEqual((struct.unpack_from('<H', final, 0x32a)[0],
+                                      struct.unpack_from('<H', final, 0x830)[0]), expected)
+                    self.assertTrue(any(call['api'] == 'GETCURSORPOS' for call in native['loadCursorCalls']))
+                    if point[0] < 0:
+                        self.assertEqual(native['loadBeeps'], [0])
+                        self.assertEqual(initial[:0x32c], final[:0x32c])
+                        self.assertEqual(initial[0x32e:0xd000], final[0x32e:0xd000])
+                    else:
+                        continue
+                managed = self.managed_step({'operation': 'application-save-state',
+                    'input': {'save': base64.b64encode(bytes.fromhex(native['save'])).decode('ascii')}})
+                actual = bytes.fromhex(managed['state']['data'])
+                self.assertEqual(managed['randomDraws'], native['rngDraws'])
+                self.assertEqual(managed['messages'], [message['text'] for message in native['loadMessages']])
+                # Existing loader contract covers player/map/persistence ranges;
+                # add command ownership, spell index, clock, phase and RNG here.
+                # Existing application-save Tier C word4d24..4d26 is the LOADICON return at0eab/0eb0.
+                for offset, length in ((0x96, 4), (0x32a, 6), (0x830, 2), (0x3cfa, 4),
+                                       (0x4ce8, 0x4d24-0x4ce8), (0x4d26, 0x4d68-0x4d26), (0xce2, 0x3000),
+                                       (0x4eb2, 6), (0x4d2e, 16)):
+                    self.assertEqual(actual[offset:offset + length], final[offset:offset + length], hex(offset))
+                # Tier B: phase0 fixture host leaves pre-load allocations
+                # unreachable; managed restoration starts a fresh heap. This is
+                # not a claim of allocator record-count/order equivalence. Compare the
+                # owned item tree using the existing window-contract serializer,
+                # while requiring the queued tail itself to preserve all records.
+                self.assertEqual(before['records'], after['records'])
+                records = {int(handle): bytes.fromhex(raw) for handle, raw in managed['state']['records'].items()}
+                visited = set()
+                def logical_item(handle):
+                    self.assertNotIn(handle, visited)
+                    visited.add(handle)
+                    raw = records[handle]
+                    normalized = bytearray(raw)
+                    container = bool(raw[9] & 0x80)
+                    name_handle = struct.unpack_from('<H', raw, 6)[0]
+                    name = None if not name_handle else records[name_handle].split(b'\0', 1)[0].hex()
+                    normalized[6:8] = b'\0\0'
+                    slots = []
+                    if container:
+                        normalized[10:12] = b'\0\0'
+                        count = struct.unpack_from('<H', raw, 36)[0]
+                        normalized[38:40] = struct.pack('<H', count)
+                        for slot in range(count):
+                            offset = 43 + slot * 5
+                            child = struct.unpack_from('<H', raw, offset)[0]
+                            normalized[offset:offset + 2] = b'\0\0'
+                            if child:
+                                slots.append([slot, logical_item(child)])
+                        size = (count + 8) * 5 if count > 1 else 45
+                        if len(raw) == 40 and count == 0 and struct.unpack_from('<H', raw, 38)[0] == 0 and raw[:2] == b'\x0f\x00':
+                            normalized.extend(bytes(5))
+                        else:
+                            self.assertGreaterEqual(len(normalized), size)
+                            del normalized[size:]
+                    else:
+                        count = raw[10] & 0x0f
+                        normalized[10] = count * 0x11
+                        size = count * 10 + 12 if count > 1 else 22
+                        self.assertGreaterEqual(len(normalized), size)
+                        del normalized[size:]
+                    return {'container': container, 'record': normalized.hex(), 'name': name, 'contents': slots}
+                self.assertEqual(logical_item(struct.unpack_from('<H', actual, 0x4dea)[0]), after['inventory'])
+
+    def test_native_application_load_pending_target_accepts_escape_and_enter_with_mode_zero(self):
+        # Original load leaves0098 zero. Original DUNGEONWNDPROC routes target
+        # ownership through032a/0830; it does not require input mode6 here.
+        for character in (27, 13):
+            with self.subTest(character=character):
+                specification = {
+                    'dimensions': [640, 480],
+                    'views': [{'path': [13], 'rect': [20, 30, 240, 160]}],
+                    'initialCommandState': {'queuedAction': 0x29, 'currentAction': 0x29, 'spellIndex': 2},
+                    'loadThroughMenu': True,
+                    'loadCursor': {'screenPoint': [-1, -1], 'clientOrigin': [0, 0]},
+                    'loadHostContext': {'viewportSize': [20, 15], 'clientSize': [640, 480]},
+                    'afterLoadInput': {'character': character, 'screenPoint': [16, 16]},
+                }
+                process = subprocess.run([sys.executable, str(ROOT / 'analysis/check_application_save.py'), '--window-contract'],
+                    input=json.dumps(specification), text=True, capture_output=True, check=True)
+                native = json.loads(process.stdout)
+                before = bytes.fromhex(native['loadAfterQueuedTail']['data'])
+                after = bytes.fromhex(native['afterLoadInput']['data'])
+                self.assertEqual(struct.unpack_from('<H', before, 0x98)[0], 0)
+                self.assertEqual(struct.unpack_from('<H', before, 0x32a)[0], 0x29)
+                self.assertEqual(struct.unpack_from('<H', before, 0x830)[0], 2)
+                self.assertEqual(struct.unpack_from('<H', after, 0x98)[0], 0)
+                self.assertEqual(struct.unpack_from('<H', after, 0x32a)[0], 0)
+                self.assertEqual(struct.unpack_from('<H', after, 0x830)[0], 0xffff)
+                self.assertEqual(native['rngDraws'], [])
+                self.assertEqual(native['loadBeeps'], [0])
+                self.assertEqual(native['loadAfterQueuedTail']['inventory'], native['afterLoadInput']['inventory'])
+                if character == 13:
+                    self.assertEqual(native['loadCursorCalls'][-2:], [
+                        {'api': 'GETCURSORPOS', 'point': [16, 16]},
+                        {'api': 'SCREENTOCLIENT', 'point': [16, 16]}])
+
     def test_application_save_live_windows_refresh_exit_and_ordinary_movement(self):
         # Original WM_CREATE/writer/loader, then actual33 refresh +34 exit. This
         # is a development comparison, not a captured application-save fixture.

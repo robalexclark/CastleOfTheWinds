@@ -385,20 +385,17 @@ public static class ApplicationSaveSelfTest
         for (int spell = 0; spell < 6; spell++)
         {
             byte[] spellSave = new OpeningGameSession(image, [45, 45, 45, 45], startingSpell: spell).EncodeApplicationSave();
-            byte[] explicitSpellSave = spellSave.ToArray();
+            var ordinary = OpeningGameSession.RestoreApplicationSave(image, spellSave, 0x12345678);
             int savedState = Word(spellSave, 12);
             BinaryPrimitives.WriteUInt16LittleEndian(spellSave.AsSpan(savedState + 17), 0x29);
             BinaryPrimitives.WriteUInt16LittleEndian(spellSave.AsSpan(savedState + 21), (ushort)spell);
-            var resumedSpell = OpeningGameSession.RestoreApplicationSave(image, spellSave, 0x12345678);
-            var explicitSpell = OpeningGameSession.RestoreApplicationSave(image, explicitSpellSave, 0x12345678);
-            OpeningSnapshot explicitCast = explicitSpell.CastSpell(spell), resumedCast = resumedSpell.Snapshot();
-            int difference = Enumerable.Range(0, resumedSpell.Data.Length).FirstOrDefault(i => resumedSpell.Data[i] != explicitSpell.Data[i], -1);
-            if (difference >= 0 || resumedCast.Casting?.Phase != explicitCast.Casting?.Phase ||
-                resumedCast.Casting?.SpellIndex != explicitCast.Casting?.SpellIndex ||
-                resumedCast.Mana != explicitCast.Mana || resumedCast.Clock != explicitCast.Clock)
-                throw new InvalidDataException($"Queued spell resume mismatch for spell{spell}: difference=0x{difference:x}, resumed={resumedCast.Casting?.Phase}/{resumedCast.Casting?.SpellIndex}, explicit={explicitCast.Casting?.Phase}/{explicitCast.Casting?.SpellIndex}, mana={resumedCast.Mana}/{explicitCast.Mana}, clock={resumedCast.Clock}/{explicitCast.Clock}.");
+            var loaded = OpeningGameSession.RestoreApplicationSave(image, spellSave, 0x12345678);
+            byte[] expectedTargetData = ordinary.Data.ToArray();
+            ItemStore.Put(expectedTargetData, 0x830, (ushort)spell);
+            if (!loaded.Data.SequenceEqual(expectedTargetData) || loaded.Snapshot().Casting is not null)
+                throw new InvalidDataException($"Outside-pointer queued target command recast spell{spell} or changed gameplay.");
         }
-        Console.WriteLine("PASS Episode I application-save pending spell action: queued action0x29 resumes all six starting spell slots through shared casting.");
+        Console.WriteLine("PASS prepared Episode I application-save command0x29: outside file-load pointer drains the queue without recasting or spending mana/time; current action and spell operand are preserved.");
     }
 
     static void VerifyEpisodeTwoSaveRefusal(NeImage episodeOne, NeImage episodeTwo, string evidenceRoot)

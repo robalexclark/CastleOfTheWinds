@@ -39,8 +39,18 @@ internal static class TurnStepDriver
         if (request.TryGetProperty("operation", out var saveOperation) && saveOperation.GetString() == "application-save-state")
         {
             byte[] save = Convert.FromBase64String(request.GetProperty("input").GetProperty("save").GetString()!);
-            var session = OpeningGameSession.RestoreApplicationSave(image, save, timeProvider: new DriverClock());
-            return ExportState(session);
+            List<object> loadDraws = [];
+            var previousLoadTrace = OriginalRandomRules.Trace;
+            OriginalRandomRules.Trace = (before, bound, result) => loadDraws.Add(new { before, bound, after = result.State, value = result.Value });
+            try
+            {
+                var session = OpeningGameSession.RestoreApplicationSave(image, save, timeProvider: new DriverClock());
+                var result = (Dictionary<string, object?>)ExportState(session);
+                result["randomDraws"] = loadDraws;
+                result["messages"] = session.Snapshot().Message.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries);
+                return result;
+            }
+            finally { OriginalRandomRules.Trace = previousLoadTrace; }
         }
         if (request.TryGetProperty("operation", out var operationName) && operationName.GetString() == "clean-start-state")
         {

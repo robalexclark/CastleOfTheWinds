@@ -89,6 +89,14 @@ window_callback_return = 0xfff00
 window_load_host_observing = False
 window_load_viewport_return = None
 window_load_viewport_calls = []
+window_load_before_tail = None
+window_queued_tail_entries = []
+window_random_draws = []
+window_pending_random = []
+window_cursor_calls = []
+window_load_messages = []
+window_load_beeps = []
+window_cursor_screen_point = None
 
 def window_host_snapshot():
     def words(*offsets):
@@ -441,7 +449,40 @@ def global_memory_summary():
 def native_hook(cpu, address, size, user):
     global position, stream, stop_reason, load_stop_reason, resave_stop_reason, phase, writer_pass, next_generated_cache_token
     global page15_save_boundary, page15_writer_return
-    global window_load_viewport_return
+    global window_load_viewport_return, window_load_before_tail, window_cursor_screen_point
+    if window_contract and window_load_host_observing:
+        if specification.get('loadThroughMenu', False) and address == segments[9]['address'] + 0x00ca:
+            sp = cpu.reg_read(UC_X86_REG_SP)
+            mode, pointer = struct.unpack('<2H', cpu.mem_read(data + sp + 4, 4))
+            window_load_messages.append({'mode': mode, 'text': cstring(pointer)})
+            # Existing turn_driver message presentation boundary; command logic executes unchanged.
+            ret(4)
+            return
+        if window_pending_random and address == window_pending_random[-1][0]:
+            _return, before_rng, bound = window_pending_random.pop()
+            window_random_draws.append({'before': before_rng, 'bound': bound,
+                'after': struct.unpack('<I', cpu.mem_read(data + 0x4eb2, 4))[0],
+                'value': cpu.reg_read(UC_X86_REG_AX)})
+        if address == segments[11]['address'] + 0x0314:
+            sp = cpu.reg_read(UC_X86_REG_SP)
+            ip, cs, bound = struct.unpack('<3H', cpu.mem_read(data + sp, 6))
+            window_pending_random.append(((cs << 4) + ip,
+                struct.unpack('<I', cpu.mem_read(data + 0x4eb2, 4))[0], bound))
+        if specification.get('loadThroughMenu', False):
+            if address == segments[0]['address'] + 0x07d3:
+                window_load_before_tail = {
+                    'loaderResult': cpu.reg_read(UC_X86_REG_AX),
+                    'data': bytes(cpu.mem_read(data, 65536)).hex(),
+                    'records': {str(handle): heap_record(handle).hex() for handle in native['heap']},
+                    'inventory': inventory_snapshot(), 'windows': window_snapshot(),
+                    'host': window_host_snapshot(), 'storyRequests': window_story_requests[:],
+                    'rngDrawCount': len(window_random_draws)}
+            if address == segments[0]['address'] + 0x0ab7:
+                window_queued_tail_entries.append({
+                    'queuedAction': struct.unpack('<H', cpu.mem_read(data + 0x32c, 2))[0],
+                    'currentAction': struct.unpack('<H', cpu.mem_read(data + 0x32a, 2))[0],
+                    'phase': cpu.mem_read(data + 0x4eb6, 1)[0],
+                    'rngDrawCount': len(window_random_draws)})
     if window_contract and window_load_host_observing:
         if address == segments[8]['address'] + 0x0444:
             sp = cpu.reg_read(UC_X86_REG_SP)
@@ -639,6 +680,30 @@ def native_hook(cpu, address, size, user):
     entry = next((item for item in exports[library] if int(item.attrib['ORDINAL']) == ordinal), None)
     assert entry is not None, ('unknown import', library, ordinal)
     name = entry.attrib['NAME']
+    if window_contract and window_load_host_observing and library == 'user' and name == 'MESSAGEBEEP':
+        sp = cpu.reg_read(UC_X86_REG_SP)
+        window_load_beeps.append(struct.unpack('<H', cpu.mem_read(data + sp + 4, 2))[0])
+    if window_contract and window_load_host_observing and specification.get('loadCursor') is not None and library == 'user' and name in ('GETCURSORPOS', 'SCREENTOCLIENT', 'CLIENTTOSCREEN', 'SETCURSORPOS'):
+        cursor = specification['loadCursor']
+        sp = cpu.reg_read(UC_X86_REG_SP)
+        if name == 'SETCURSORPOS':
+            y, x = struct.unpack('<2h', cpu.mem_read(data + sp + 4, 4))
+            window_cursor_screen_point = [x, y]
+            window_cursor_calls.append({'api': name, 'screenPoint': [x, y]})
+        else:
+            count = 2 if name == 'GETCURSORPOS' else 3
+            args = struct.unpack('<' + 'H' * count, cpu.mem_read(data + sp + 4, count * 2))
+            pointer = (args[1] << 4) + args[0]
+            if name == 'GETCURSORPOS':
+                point = window_cursor_screen_point[:]
+            else:
+                point = list(struct.unpack('<2h', cpu.mem_read(pointer, 4)))
+                sign = -1 if name == 'SCREENTOCLIENT' else 1
+                point = [value + sign * origin for value, origin in zip(point, cursor['clientOrigin'])]
+            cpu.mem_write(pointer, struct.pack('<2H', *(value & 65535 for value in point)))
+            window_cursor_calls.append({'api': name, 'point': point})
+        ret(int(entry.attrib['PURGE']), 1)
+        return
     if window_contract and window_import(library, name, int(entry.attrib['PURGE'])):
         return
     if page15_winner_probe and library == 'user' and name == 'GETWINDOWWORD':
@@ -802,6 +867,9 @@ def window_import(library, name, purge):
         return True
     if name in ('GETCLIENTRECT', 'GETWINDOWRECT'):
         offset, selector, hwnd = args
+        if hwnd not in logical_windows:
+            sp = cpu.reg_read(UC_X86_REG_SP)
+            raise ValueError(('Unbound USER window rectangle', name, hwnd, bytes(cpu.mem_read(data + sp, 10)).hex()))
         x, y, width, height = logical_windows[hwnd]['rect']
         if name == 'GETCLIENTRECT':
             x = y = 0
@@ -928,6 +996,17 @@ if window_contract:
         assert f'CW{token:04X}.TMP' not in virtual_files
         current = struct.unpack('<H', cpu.mem_read(data + 0x96, 2))[0]
         cpu.mem_write(data + 0x3d8e + current * 36, struct.pack('<H', token))
+    prepared_command = specification.get('initialCommandState', {})
+    if not isinstance(prepared_command, dict) or set(prepared_command) - {'queuedAction', 'currentAction', 'spellIndex'}:
+        raise ValueError('Invalid prepared initialCommandState')
+    for name, offset in (('queuedAction', 0x32c), ('currentAction', 0x32a), ('spellIndex', 0x830)):
+        if name in prepared_command:
+            value = prepared_command[name]
+            if type(value) is not int or not 0 <= value <= 65535:
+                raise ValueError('Invalid prepared command word ' + name)
+            cpu.mem_write(data + offset, struct.pack('<H', value))
+    if type(specification.get('loadThroughMenu', False)) is not bool:
+        raise ValueError('loadThroughMenu must be boolean')
     call(23, 0x01fe, [0x48c2])
     assert cpu.reg_read(UC_X86_REG_AX) == 1 and stop_reason is None
     assert written and all(written), 'native writer left unwritten application-save bytes'
@@ -983,14 +1062,65 @@ if window_contract:
                 raise ValueError('Pre-load host viewport extends beyond64 logical cells')
             for offset, value in zip((0x4dde, 0x3cf6), ends):
                 cpu.mem_write(data + offset, struct.pack('<H', value))
+    if specification.get('loadThroughMenu', False):
+        main_hwnd = struct.unpack('<H', cpu.mem_read(data + 0x4eae, 2))[0] or 0x1234
+        cpu.mem_write(data + 0x4eae, struct.pack('<H', main_hwnd))
+        logical_windows[main_hwnd] = {'segment': segments[0]['address'] >> 4, 'parent': 0,
+            'rect': [0, 0, *load_dimensions], 'words': {}, 'alive': True}
+    if specification.get('loadCursor') is not None:
+        cursor = specification['loadCursor']
+        if not isinstance(cursor, dict) or set(cursor) != {'screenPoint', 'clientOrigin'}:
+            raise ValueError('loadCursor requires screenPoint and clientOrigin')
+        for values in cursor.values():
+            if not isinstance(values, list) or len(values) != 2 or any(type(value) is not int or not -32768 <= value <= 32767 for value in values):
+                raise ValueError('Invalid loadCursor signed coordinate pair')
+    if specification.get('loadCursor') is not None:
+        window_cursor_screen_point = specification['loadCursor']['screenPoint'][:]
     load_host_before = window_host_snapshot()
     cpu.mem_write(data + 0x4eb6, b'\0')
     window_load_host_observing = True
     try:
-        call(23, 0x0ba6, [])
+        if specification.get('loadThroughMenu', False):
+            call(1, 0x019c, [0, 0, 0x74, 0x111, struct.unpack('<H', cpu.mem_read(data + 0x4eae, 2))[0]])
+        else:
+            call(23, 0x0ba6, [])
     finally:
         window_load_host_observing = False
-    assert cpu.reg_read(UC_X86_REG_AX) == 1 and load_stop_reason is None
+    assert not window_pending_random, 'native load returned during an RNG call'
+    if specification.get('loadThroughMenu', False):
+        assert window_load_before_tail is not None, 'native load never returned to WNDPROC07d3'
+        assert window_load_before_tail['loaderResult'] == 1 and load_stop_reason is None
+        assert window_queued_tail_entries, 'native load did not reach WNDPROC queued tail'
+    else:
+        assert cpu.reg_read(UC_X86_REG_AX) == 1 and load_stop_reason is None
+    load_after_queued_tail = None
+    if specification.get('loadThroughMenu', False):
+        load_after_queued_tail = {'data': bytes(cpu.mem_read(data, 65536)).hex(),
+            'records': {str(handle): heap_record(handle).hex() for handle in native['heap']},
+            'inventory': inventory_snapshot(), 'windows': window_snapshot(),
+            'host': window_host_snapshot(), 'rngDrawCount': len(window_random_draws)}
+    after_load_input = None
+    if specification.get('afterLoadInput') is not None:
+        followup = specification['afterLoadInput']
+        if not isinstance(followup, dict) or set(followup) != {'character', 'screenPoint'} or followup['character'] not in (13, 27):
+            raise ValueError('afterLoadInput requires Enter/Escape character and screenPoint')
+        point = followup['screenPoint']
+        if not isinstance(point, list) or len(point) != 2 or any(type(value) is not int or not -32768 <= value <= 32767 for value in point):
+            raise ValueError('Invalid afterLoadInput signed screenPoint')
+        if not specification.get('loadThroughMenu', False) or specification.get('loadCursor') is None:
+            raise ValueError('afterLoadInput requires declared menu-load cursor host')
+        window_cursor_screen_point = point[:]
+        window_load_host_observing = True
+        try:
+            call(1, 0x0b72, [0, 0, followup['character'], 0x102,
+                struct.unpack('<H', cpu.mem_read(data + 0x4eae, 2))[0]])
+        finally:
+            window_load_host_observing = False
+        assert not window_pending_random
+        after_load_input = {'data': bytes(cpu.mem_read(data, 65536)).hex(),
+            'records': {str(handle): heap_record(handle).hex() for handle in native['heap']},
+            'inventory': inventory_snapshot(), 'windows': window_snapshot(),
+            'host': window_host_snapshot(), 'rngDrawCount': len(window_random_draws)}
     load_host_after = window_host_snapshot()
     after_load_before_inventory = window_snapshot()
     if specification.get('openInventoryAfterLoad', False):
@@ -1005,15 +1135,19 @@ if window_contract:
     if specification.get('requireGroundBinding', False):
         assert loaded_ground_views and all(view['owner'] == ground_owner for view in loaded_ground_views), (loaded_ground_views, ground_owner)
     after_inventory = inventory_snapshot()
-    assert before_inventory == after_inventory, 'native window restoration changed inventory ownership or item properties'
-    assert bytes(cpu.mem_read(data + 0x4eb2, 4)) == before_random, 'native inventory-window save/load consumed randomness'
-    assert [(request['mode'], request['page']) for request in window_story_requests] == [
-        (1, 6) for _ in specification.get('firstOpenPaths', [])], window_story_requests
+    loader_inventory = window_load_before_tail['inventory'] if window_load_before_tail else after_inventory
+    loader_data = bytes.fromhex(window_load_before_tail['data']) if window_load_before_tail else bytes(cpu.mem_read(data, 65536))
+    assert before_inventory == loader_inventory, 'native window restoration changed inventory ownership or item properties'
+    assert loader_data[0x4eb2:0x4eb6] == before_random, 'native inventory-window save/load consumed randomness'
+    loader_stories = window_load_before_tail['storyRequests'] if window_load_before_tail else window_story_requests
+    assert [(request['mode'], request['page']) for request in loader_stories] == [
+        (1, 6) for _ in specification.get('firstOpenPaths', [])], loader_stories
     expected_paths = [view['path'] for view in views] if load_dimensions == dimensions else [[], [13]]
-    assert [view['path'] for view in after] == expected_paths, (after, expected_paths)
+    restored_views = window_load_before_tail['windows'] if window_load_before_tail else after
+    assert [view['path'] for view in restored_views] == expected_paths, (restored_views, expected_paths)
     if load_dimensions == dimensions:
         assert [(view['ground'], view['selected'], view['rect']) for view in before] == [
-            (view['ground'], view['selected'], view['rect']) for view in after], (before, after)
+            (view['ground'], view['selected'], view['rect']) for view in restored_views], (before, restored_views)
     selections = []
     for index in specification.get('selectAfterLoad', []):
         hwnd = struct.unpack('<H', cpu.mem_read(data + 0x4b60 + index * 17, 2))[0]
@@ -1149,6 +1283,11 @@ if window_contract:
     print(json.dumps({'specification': specification, 'windowBlock': native_block.hex(), 'before': before,
                       'loadHostBefore': load_host_before, 'loadHostAfter': load_host_after,
                       'loadViewportCalls': window_load_viewport_calls,
+                      'loadBeforeQueuedTail': window_load_before_tail, 'loadAfterQueuedTail': load_after_queued_tail,
+                      'afterLoadInput': after_load_input,
+                      'queuedTailEntries': window_queued_tail_entries, 'rngDraws': window_random_draws,
+                      'loadCursorCalls': window_cursor_calls, 'loadMessages': window_load_messages, 'loadBeeps': window_load_beeps,
+                      'saveProvenance': 'prepared-state-native-writer' if prepared_command else 'native-window-contract-setup',
                       'after': after, 'inventoryBefore': before_inventory, 'inventoryAfter': after_inventory,
                       'afterLoadBeforeInventory': after_load_before_inventory,
                       'groundOwnerAfterLoad': ground_owner, 'groundViewsAfterLoad': loaded_ground_views, 'selections': selections,

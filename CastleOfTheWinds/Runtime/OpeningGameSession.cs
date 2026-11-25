@@ -247,13 +247,13 @@ public sealed partial class OpeningGameSession
         session.levels.RestoreApplicationSave((byte)level, restored.CachePayloads[(byte)level], restored.MemoryCaches, restored.DiskCaches);
         session.InitializePaintHost();
         session.RestoreInventoryWindows(restored.Windows);
-        if (Word(session.Data, 0x32c) == 0x29)
-        {
-            ushort spell = Word(session.Data, 0x830);
-            ItemStore.Put(session.Data, 0x32c, 0);
-            ItemStore.Put(session.Data, 0x830, 0xffff);
-            _ = session.CastSpell(spell);
-        }
+        // Browser file selection leaves the host pointer outside the map; native0066 rejects it without recasting.
+        session.levels.SetExamineClientInput(new(-1, -1));
+        ushort targetSpell = Word(session.Data, 0x830);
+        if (Word(session.Data, 0x32a) == 0x29 && WorldEffectQueue.IsTargetSpell(targetSpell))
+            session.casting = new(Guid.NewGuid(), "target", 0, session.Position.X, session.Position.Y, [],
+                Text: OriginalTextRecovery.Read(image, 0x206), SpellIndex: targetSpell);
+        session.ContinueQueuedInput(); // Native1000:0ab7 consumes the restored command before publishing the loaded game.
         _ = session.Snapshot();
         _ = session.Scene();
         return session;

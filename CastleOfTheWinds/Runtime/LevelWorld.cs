@@ -1576,7 +1576,8 @@ internal sealed partial class LevelWorld
         if (Word(0xb6) != 0) Data[0x4d1a] &= 254;
     }
 
-    bool HasTarget(int index) => Word(0x830) == index && Word(0x98) == 6 && Word(0x32a) == 0x29;
+    // Native1038:0000/081e dispatch pending032a independently of the host capture mode.
+    bool HasTarget(int index) => Word(0x830) == index && Word(0x32a) == 0x29;
     internal bool HasLightTarget => HasTarget(2);
     internal bool HasMagicArrowTarget => HasTarget(3);
     internal bool HasColdBoltTarget => HasTarget(7);
@@ -2339,6 +2340,11 @@ internal sealed partial class LevelWorld
             else if (action == 0x28)
             {
                 WorldScheduler.Advance(this, items, 50, true, DispatchQueuedTime);
+            }
+            else if (action == 0x29)
+            {
+                if (ReadCursorTile() is null) CursorBeeps++;
+                else throw new NotSupportedException("Native10a8:0332 queued target resolution requires its owning cast continuation for a valid client pointer."); // recovery-guard: e1-spell-dispatch
             }
             else if (action == 0x39)
             {

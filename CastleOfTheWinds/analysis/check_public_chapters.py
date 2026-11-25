@@ -849,6 +849,35 @@ def merchant_learned_casting(base):
     return dict(outcomes=outcomes,campaignComplete=False)
 
 
+def loaded_target_command(base):
+    """Prepared saved target words; the chooser supplies an outside pointer, not a new cast."""
+    created=request(base,'/api/games',{'attributes':[45]*4,'female':False,'difficulty':0,'startingSpell':2})
+    original=created['state']
+    save=bytearray(request(base,'/api/games/'+created['id']+'/save',binary_response=True))
+    offset=struct.unpack_from('<H',save,12)[0]
+    struct.pack_into('<HHH',save,offset+17,0x29,0x29,2)
+    outcomes=[]
+    for action in ('cancel','target'):
+        process,fresh=start_server()
+        try:
+            loaded=request(fresh,'/api/games/load',bytes(save),'application/octet-stream')
+            state=loaded['state'];prefix='/api/games/'+loaded['id']
+            assert state['casting']['phase']=='target' and state['casting']['spellIndex']==2
+            assert state['mana']==original['mana'] and state['clock']==original['clock']
+            raw=request(fresh,'/__dev/games/'+loaded['id']+'/step-state')['state']
+            assert struct.unpack_from('<H',bytes.fromhex(raw['data']),0x32c)[0]==0
+            body={'castId':state['casting']['id']}
+            if action=='target':body.update(x=state['x'],y=state['y'])
+            completed=request(fresh,prefix+'/spells/'+action,body)
+            assert completed['casting'] is None and completed['mana']==original['mana'] and completed['clock']==original['clock']
+            stream=request(fresh,prefix+'/save',binary_response=True)
+            restored=request(fresh,'/api/games/load',stream,'application/octet-stream')['state']
+            assert restored['casting'] is None and restored['mana']==completed['mana'] and restored['clock']==completed['clock']
+            outcomes.append(action)
+        finally:stop_server(process)
+    return dict(preparedComponent=True,queuedTargetNotRecast=True,freshProcessActions=outcomes,campaignComplete=False)
+
+
 def carried_merchant_identification(base):
     """Bounded new-character town service checks; not campaign acceptance."""
     sources=[]
@@ -1505,27 +1534,32 @@ def fountain_level_choice(prepared_save):
 def item_queued_experience(base, prepared_save):
     import campaign_route_rules as rules
     compare=public_step_comparator()['_compare_public_step']
+    state_offset=struct.unpack_from('<H',prepared_save,12)[0]
+    assert struct.unpack_from('<H',prepared_save,state_offset+17)[0]==45  # Prepared queued run-east input, not an ordinary campaign save.
+    saved_x,saved_y=prepared_save[128+0x35],prepared_save[128+0x34]
     loaded=request(base,'/api/games/load',prepared_save,'application/octet-stream')
-    prefix='/api/games/'+loaded['id'];initial=loaded['state']
+    prefix='/api/games/'+loaded['id'];pending=loaded['state']
     def probe():
         exported=request(base,'/__dev/games/'+loaded['id']+'/step-state')
         return rules.AnimationClockState(exported['state'],exported['animationClockTrace'],loaded['id'],exported['paintHost'])
-    before=probe()
-    # Native saves retain032c but not0330/0332: this HTTP check covers the queued choice owner, not a saved repeat flag.
-    assert struct.unpack_from('<H',bytes.fromhex(before['data']),0x330)[0]==0
-    pending=request(base,prefix+'/items/use',{'selectionIndex':7});paused=probe()
-    assert pending['spellChoice'] is not None and pending['x']==initial['x']
-    compare('item-use-command',dict(selectionIndex=7,spellChoices=[]),before,expected_state=paused,
-            expected_messages=pending['message'].splitlines())
-    for path,body,status in (('/move',{'action':1},409),('/save',None,409),('/spells/learn',{'index':999},400)):
+    paused=probe()
+    # Native WNDPROC drains032c after loading; the movement scheduler now owns this choice before Use.
+    assert pending['spellChoice'] is not None and (pending['x'],pending['y'])==(saved_x+1,saved_y)
+    assert next(slot for slot in pending['equipment'] if slot['slot']==7)['handle']!=0
+    assert struct.unpack_from('<H',bytes.fromhex(paused['data']),0x32c)[0]==0
+    assert struct.unpack_from('<H',bytes.fromhex(paused['data']),0x330)[0]==0
+    for path,body,status in (('/move',{'action':1},409),('/items/use',{'selectionIndex':7},409),('/save',None,409),('/spells/learn',{'index':999},400)):
         try:request(base,prefix+path,body,binary_response=path=='/save')
         except RuntimeError as error:assert isinstance(error.__cause__,urllib.error.HTTPError) and error.__cause__.code==status,(path,str(error))
-        else:raise AssertionError('Pending item scheduler admitted '+path)
+        else:raise AssertionError('Pending loaded movement scheduler admitted '+path)
         assert probe()==paused
     choice=pending['spellChoice']['choices'][0]['index']
-    completed=request(base,prefix+'/spells/learn',{'index':choice});after=probe()
-    assert completed['spellChoice'] is None and completed['x']==initial['x']+1
-    compare('item-use-command',dict(selectionIndex=7,spellChoices=[choice]),before,expected_state=after,
+    completed=request(base,prefix+'/spells/learn',{'index':choice})
+    assert completed['spellChoice'] is None and (completed['x'],completed['y'])==(pending['x'],pending['y'])
+    before_use=probe()
+    completed=request(base,prefix+'/items/use',{'selectionIndex':7});after_use=probe()
+    assert completed['spellChoice'] is None and (completed['x'],completed['y'])==(pending['x'],pending['y'])
+    compare('item-use-command',dict(selectionIndex=7),before_use,expected_state=after_use,
             expected_messages=completed['message'].splitlines())
     saved=request(base,prefix+'/save',binary_response=True)
     process,fresh_base=start_server()
@@ -1535,8 +1569,9 @@ def item_queued_experience(base, prepared_save):
             assert restored[field]==completed[field],field
         assert restored['spellChoice'] is None and next(slot for slot in restored['equipment'] if slot['slot']==7)['handle']==0
     finally:stop_server(process)
-    return dict(preparedComponent=True,nativeManagedPublicMatched=True,queuedMovementAfterChoice=True,
-                pendingCommandsAtomic=True,freshProcessSaveLoad=True,repeatFlagPersisted=False,campaignComplete=False)
+    return dict(preparedComponent=True,preparedLoadChoiceOwnershipChecked=True,itemUseNativeManagedPublicMatched=True,
+                queuedMovementDispatchedAtLoad=True,pendingCommandsAtomic=True,freshProcessSaveLoad=True,
+                repeatFlagPersisted=False,campaignComplete=False)
 
 
 def compound_charged(base, prepared_save):
@@ -1646,7 +1681,12 @@ def sort_pack(base, save, pending_action=0):
         save=bytearray(save);state_offset=struct.unpack_from('<H',save,12)[0]
         struct.pack_into('<H',save,state_offset+17,pending_action);save=bytes(save)
     loaded=request(base,'/api/games/load',save,'application/octet-stream');game=loaded['id'];prefix='/api/games/'+game
+    if pending_action==0x19:
+        assert loaded['state'].get('examine') is not None, 'Load did not dispatch its saved Examine command'
+        request(base,prefix+'/examine/cancel',{})
     before=request(base,'/__dev/games/'+game+'/step-state')['state']
+    if pending_action:
+        assert struct.unpack_from('<H',bytes.fromhex(before['data']),0x32c)[0]==0, 'Load deferred its saved command'
     native=json.loads(subprocess.run([str(Path(__file__).parent/'venv/bin/python'),str(Path(__file__).parent/'turn_driver.py')],
         input=json.dumps(dict(operation='sort-pack-command',state=before,input={})),text=True,capture_output=True,check=True).stdout)
     if not native['oracleContract']['wholeNativeCommand']:raise AssertionError('Sort Pack oracle omitted its caller')
@@ -1658,9 +1698,6 @@ def sort_pack(base, save, pending_action=0):
     if struct.unpack_from('<H',bytes.fromhex(after['data']),0x32c)[0] != 0:raise AssertionError('Sort Pack left its queued caller action pending')
     for field in ('clock','health','mana','wallet','bank','level'):
         if sorted_state[field] != loaded['state'][field]:raise AssertionError('Sort Pack changed '+field)
-    if pending_action==0x19:
-        if sorted_state.get('examine') is None:raise AssertionError('Queued Examine did not enter its public target state')
-        request(base,prefix+'/examine/cancel',{})
     stream=request(base,prefix+'/save',binary_response=True)
     process,restored_base=start_server()
     try:
@@ -2303,6 +2340,7 @@ def main():
         rune_arguments = rune_ignored_arguments(base, args.prepared_save.with_name('rune-expiry-ignored-args.sav').read_bytes())
         merchant_identification = carried_merchant_identification(base)
         merchant_casting = merchant_learned_casting(base)
+        loaded_target = loaded_target_command(base)
         delayed_spell = delayed_learning(base, args.prepared_save.with_name('delayed-learning.sav').read_bytes())
         item_requests = original_item_requests(base, args.prepared_save.read_bytes())
         ending = open_ending_flow(base, args.prepared_save.read_bytes())
@@ -2338,6 +2376,7 @@ def main():
             'runeIgnoredArguments': rune_arguments,
             'carriedMerchantIdentification': merchant_identification,
             'merchantLearnedCasting': merchant_casting,
+            'loadedTargetCommand': loaded_target,
             'orderedIdentify': identify,
             'orderedGainLevel': gain_level,
             'compoundCharged': charged,
