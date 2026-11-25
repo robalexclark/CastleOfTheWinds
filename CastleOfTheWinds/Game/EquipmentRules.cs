@@ -30,6 +30,8 @@ public static class EquipmentRules
         }
         if (activate && (item[8] & 1) == 0) return;
         int count = item[10] & 15;
+        if (item.Length < 12 + count * 10)
+            throw new ArgumentException("Expected complete native item effect records.", nameof(item));
         for (int index = 0; index < count; index++)
         {
             var record = item.Slice(12 + index * 10, 10);
@@ -153,7 +155,7 @@ public static class EquipmentRules
 
     static void Validate(ReadOnlySpan<byte> item)
     {
-        if (item.Length < 12 || item[0] is < 5 or > 12 and not (13 or 14 or 15) || item.Length < 12 + (item[10] & 15) * 10)
-            throw new ArgumentException("Expected an ordinary equipment item with complete effect records.", nameof(item));
+        if (item.Length < 12)
+            throw new ArgumentException("Expected a native item header.", nameof(item));
     }
 }

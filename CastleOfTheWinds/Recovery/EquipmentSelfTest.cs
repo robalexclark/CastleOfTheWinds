@@ -124,6 +124,19 @@ public static class EquipmentSelfTest
                 restored.Snapshot().Equipment.Single(slot => slot.Slot == 8).Handle == 0 &&
                 ItemStore.Word(restored.Data, 0x4d0e) == defense && restored.Snapshot().Clock == held.Clock,
                 "Save/load lost the directly held equipment or restored its removed bonus.");
+            Require(held.Equipment.Single(slot => slot.Slot == 7).EquipmentSlots!.Contains((ushort)3) && held.Equipment.Single(slot => slot.Slot == 7).EquipmentSlots!.Contains((ushort)8),
+                "Held ring did not expose its native empty equipment positions.");
+            var worn = session.TransferItem(ring, "equipment", 3);
+            ushort bonus = ItemStore.Word(items.Record(ring), 16);
+            Require(worn.Clock == held.Clock + 50 && items.PlayerSlot(7) == 0 && items.PlayerSlot(3) == ring &&
+                ItemStore.Word(session.Data, 0x4d0e) == defense + bonus,
+                "Hand-to-equipment did not activate once after insertion at native fixed-source cost.");
+            var moved = session.TransferItem(ring, "equipment", 8);
+            Require(moved.Clock == worn.Clock + 50 && items.PlayerSlot(3) == 0 && items.PlayerSlot(8) == ring &&
+                ItemStore.Word(session.Data, 0x4d0e) == defense + bonus && items.Contents(items.PlayerSlot(13)).SequenceEqual(bag),
+                "Ring-position transfer used the bag, duplicated its effect or charged two actions.");
+            Require(session.TransferItem(ring, "equipment", 8).Clock == moved.Clock,
+                "Same-slot transfer charged time.");
         }
     }
     static void CheckPublicRingAndBootChoices(NeImage image)

@@ -6924,18 +6924,157 @@ class TurnDriverTest(unittest.TestCase):
                     contents=bytes.fromhex(native['state']['records'][str(held)])
                     self.assertIn(handle,[struct.unpack_from('<H',contents,43+index*5)[0] for index in range(struct.unpack_from('<H',contents,36)[0])])
 
-    def test_fixed_equipment_to_other_equipment_retains_named_refusal(self):
+    def test_fixed_equipment_to_other_equipment_retains_previously_refused_input(self):
         state,handle,_=self.equipped_inventory_transfer_state(13,0,3)
         request=dict(operation='inventory-transfer',state=state,input=dict(handle=handle,destination='equipment',slot=8))
-        before=json.dumps(state,sort_keys=True)
-        with self.assertRaisesRegex(NotImplementedError,'Original1020:0ed0 fixed-equipment source'):
-            step(request)
-        self.managed.stdin.write(json.dumps(request,separators=(',',':'))+'\n')
-        self.managed.stdin.flush()
-        managed=json.loads(self.managed.stdout.readline())
-        self.assertEqual(managed['errorType'],'NotSupportedException')
-        self.assertIn('Original1020:0ed0 fixed-equipment source',managed['error'])
-        self.assertEqual(json.dumps(state,sort_keys=True),before)
+        native,_=self.compare(request,split_multiline_messages=True)
+        self.assertEqual(native['oracleContract'],'whole-native-1020:0ed0')
+
+    def test_fixed_ring_slot_transfers_preserve_original_effect_order_and_time(self):
+        for subtype in range(7):
+            for source_slot,target_slot in ((3,8),(8,3)):
+                original,handle,player=self.equipped_inventory_transfer_state(13,subtype,source_slot)
+                for difficulty,factor,divisor in ((0,100,100),(1,125,80),(2,80,125),(3,75,50)):
+                    with self.subTest(subtype=subtype,source=source_slot,target=target_slot,difficulty=difficulty):
+                        state=json.loads(json.dumps(original));data=bytearray.fromhex(state['data'])
+                        for offset,value in ((0x4c60,difficulty),(0x4d16,factor),(0x4d14,divisor)):
+                            struct.pack_into('<H',data,offset,value)
+                        state['data']=data.hex()
+                        native,managed=self.compare(dict(operation='inventory-transfer',state=state,input=dict(handle=handle,destination='equipment',slot=target_slot)),split_multiline_messages=True)
+                        root=bytes.fromhex(native['state']['records'][str(player)])
+                        self.assertEqual(struct.unpack_from('<H',root,43+source_slot*5)[0],0)
+                        self.assertEqual(struct.unpack_from('<H',root,43+target_slot*5)[0],handle)
+                        before=bytes.fromhex(state['data']);after=bytes.fromhex(native['state']['data'])
+                        self.assertEqual((struct.unpack_from('<I',after,0x3cfa)[0]-struct.unpack_from('<I',before,0x3cfa)[0])&0xffffffff,
+                            max(1,50*struct.unpack_from('<H',after,0x4d16)[0]//struct.unpack_from('<H',after,0x4d14)[0])&65535)
+                        tail={key[0].lower()+key[1:]:value for key,value in managed['inventoryTransferTail'].items()}
+                        self.assertTrue(tail['fromHand']);self.assertTrue(tail['reachedUiTail']);self.assertFalse(tail['targetIsIcon'])
+
+    def test_hand_and_actual_belt_to_equipment_follow_whole_native_caller(self):
+        for kind,subtype,slot in ((13,0,3),(13,5,8),(14,1,9),(6,1,2),(6,17,2)):
+            for source_kind in ('hand','belt'):
+                for cursed_hand in ((False,True) if source_kind=='hand' else (False,)):
+                    with self.subTest(kind=kind,subtype=subtype,slot=slot,source=source_kind,cursed_hand=cursed_hand):
+                        state,handle,player=self.equipped_inventory_transfer_state(kind,subtype,slot,with_belt=source_kind=='belt')
+                        prepared,_=self.compare(dict(operation='inventory-transfer',state=state,input=dict(handle=handle,destination=source_kind,**({'slot':1} if source_kind=='belt' else {}))),split_multiline_messages=True)
+                        moved=prepared['state']
+                        root=bytes.fromhex(moved['records'][str(player)])
+                        if source_kind=='belt' and (kind,subtype) in ((14,1),(6,17)):
+                            # Keep both original failed preparations: native belt3 cannot
+                            # hold these bulky items, so no belt-source state is claimed.
+                            self.assertEqual(struct.unpack_from('<H',root,43+slot*5)[0],handle)
+                            self.assertEqual(moved['records'][str(handle)],state['records'][str(handle)])
+                            self.assertTrue(prepared['messages'])
+                            continue
+                        self.assertEqual(struct.unpack_from('<H',root,43+slot*5)[0],0)
+                        if source_kind=='hand':self.assertEqual(struct.unpack_from('<H',root,78)[0],handle)
+                        else:
+                            belt=struct.unpack_from('<H',root,63)[0]
+                            self.assertEqual(struct.unpack_from('<H',bytes.fromhex(moved['records'][str(belt)]),48)[0],handle)
+                        if cursed_hand:
+                            item=bytearray.fromhex(moved['records'][str(handle)]);item[9]=(item[9]&~6)|4;moved['records'][str(handle)]=item.hex()
+                        native,_=self.compare(dict(operation='inventory-transfer',state=moved,input=dict(handle=handle,destination='equipment',slot=slot)),split_multiline_messages=True)
+                        root=bytes.fromhex(native['state']['records'][str(player)])
+                        self.assertEqual(struct.unpack_from('<H',root,43+slot*5)[0],handle)
+                        before=bytes.fromhex(moved['data']);after=bytes.fromhex(native['state']['data'])
+                        self.assertEqual((struct.unpack_from('<I',after,0x3cfa)[0]-struct.unpack_from('<I',before,0x3cfa)[0])&0xffffffff,
+                            max(1,(50 if source_kind=='hand' else 100)*struct.unpack_from('<H',after,0x4d16)[0]//struct.unpack_from('<H',after,0x4d14)[0])&65535)
+
+    def test_equipment_target_eligibility_precedes_curse_and_no_swap_or_time(self):
+        for occupied in ('same-slot','other-ring','empty-target'):
+            for cursed in (False,True):
+                with self.subTest(target=occupied,cursed=cursed):
+                    state,handle,player=self.equipped_inventory_transfer_state(13,0,3)
+                    if occupied=='other-ring':
+                        other=step(dict(operation='item-factory',state=state,input=dict(kind=13,subtype=1,mode=64,depth=3,attachToBag=True)))
+                        state=step(dict(operation='inventory-transfer',state=other['state'],input=dict(handle=other['result'],destination='equipment',slot=8)))['state']
+                    if cursed:
+                        item=bytearray.fromhex(state['records'][str(handle)]);item[9]=(item[9]&~6)|4;state['records'][str(handle)]=item.hex()
+                    target_slot=3 if occupied=='same-slot' else 8
+                    native,_=self.compare(dict(operation='inventory-transfer',state=state,input=dict(handle=handle,destination='equipment',slot=target_slot)),split_multiline_messages=True)
+                    if occupied!='empty-target' or cursed:
+                        self.assertEqual(native['state']['records'],state['records'])
+                        self.assertEqual(bytes.fromhex(native['state']['data'])[0x3cfa:0x3cfe],bytes.fromhex(state['data'])[0x3cfa:0x3cfe])
+                        self.assertEqual(native['randomDraws'],[])
+                        self.assertEqual(bool(native['messages']),occupied=='empty-target' and cursed)
+
+    def test_fixed_ring_slot_transfer_retains_native_same_owner_capacity_bypass(self):
+        state,handle,player=self.equipped_inventory_transfer_state(13,0,3)
+        inventory=bytearray.fromhex(state['records'][str(player)])
+        weight,bulk=struct.unpack_from('<II',inventory,12)
+        self.assertGreater(weight,1);self.assertGreater(bulk,1)
+        struct.pack_into('<II',inventory,20,weight-1,bulk-1)
+        state['records'][str(player)]=inventory.hex()
+        native,_=self.compare(dict(operation='inventory-transfer',state=state,input=dict(handle=handle,destination='equipment',slot=8)),split_multiline_messages=True)
+        after=bytes.fromhex(native['state']['records'][str(player)])
+        self.assertEqual(struct.unpack_from('<H',after,58)[0],0)
+        self.assertEqual(struct.unpack_from('<H',after,83)[0],handle)
+
+    def test_original_wildcard_slots_accept_and_remove_non_equipment_before_effect_parsing(self):
+        for kind,subtype in ((1,3),(3,2),(16,1)):
+            for slot in (2,4):
+                for cursed in (False,True):
+                    with self.subTest(kind=kind,subtype=subtype,slot=slot,cursed=cursed):
+                        state,handle=self.inventory_transfer_state(kind,subtype)
+                        player=struct.unpack_from('<H',bytes.fromhex(state['data']),0x4dea)[0]
+                        inventory=bytes.fromhex(state['records'][str(player)])
+                        self.assertEqual(inventory[40+slot*5]&127,0)
+                        self.assertEqual(inventory[42+slot*5],0)
+                        if slot==2:
+                            old_bag=struct.unpack_from('<H',inventory,108)[0]
+                            made=step(dict(operation='item-factory',state=state,input=dict(kind=16,subtype=3,mode=64,depth=3,replacePack=True)))
+                            state=step(dict(operation='inventory-merge',state=made['state'],input=dict(destination=made['result'],source=old_bag)))['state']
+                        inventory=bytes.fromhex(state['records'][str(player)])
+                        previous=struct.unpack_from('<H',inventory,43+slot*5)[0]
+                        if previous:
+                            state=step(dict(operation='inventory-transfer',state=state,input=dict(handle=previous,destination='bag')))['state']
+                        raw=bytearray.fromhex(state['records'][str(handle)])
+                        raw[9]=(raw[9]&~6)|(4 if cursed else 0);state['records'][str(handle)]=raw.hex()
+                        native,_=self.compare(dict(operation='inventory-transfer',state=state,input=dict(handle=handle,destination='equipment',slot=slot)),split_multiline_messages=True)
+                        equipped=native['state'];inventory=bytes.fromhex(equipped['records'][str(player)])
+                        self.assertEqual(struct.unpack_from('<H',inventory,43+slot*5)[0],handle)
+                        self.assertEqual(native['nativeEffectDispatches'],[])
+                        for destination in ('bag','hand'):
+                            with self.subTest(destination=destination):
+                                removed,_=self.compare(dict(operation='inventory-transfer',state=equipped,input=dict(handle=handle,destination=destination)),split_multiline_messages=True)
+                                root=bytes.fromhex(removed['state']['records'][str(player)])
+                                self.assertEqual(struct.unpack_from('<H',root,43+slot*5)[0],0)
+                                if destination=='hand':self.assertEqual(struct.unpack_from('<H',root,78)[0],handle)
+                                self.assertEqual(removed['nativeEffectDispatches'],[])
+
+    def test_original_wildcard_slot4_accepts_shield_with_two_hand_weapon(self):
+        state,weapon,player=self.equipped_inventory_transfer_state(6,17,2)
+        shield=step(dict(operation='item-factory',state=state,input=dict(kind=8,subtype=1,mode=64,depth=3,attachToBag=True)))
+        state=shield['state'];handle=shield['result']
+        inventory=bytes.fromhex(state['records'][str(player)])
+        self.assertEqual(inventory[60]&127,0)
+        self.assertEqual(inventory[62],0)
+        self.assertEqual(struct.unpack_from('<H',inventory,63)[0],0)
+        equipped,_=self.compare(dict(operation='inventory-transfer',state=state,input=dict(handle=handle,destination='equipment',slot=4)),split_multiline_messages=True)
+        inventory=bytes.fromhex(equipped['state']['records'][str(player)])
+        self.assertEqual(struct.unpack_from('<H',inventory,53)[0],weapon)
+        self.assertEqual(struct.unpack_from('<H',inventory,63)[0],handle)
+        self.assertEqual(equipped['nativeEffectDispatches'],[])
+        removed,_=self.compare(dict(operation='inventory-transfer',state=equipped['state'],input=dict(handle=handle,destination='hand')),split_multiline_messages=True)
+        inventory=bytes.fromhex(removed['state']['records'][str(player)])
+        self.assertEqual(struct.unpack_from('<H',inventory,53)[0],weapon)
+        self.assertEqual(struct.unpack_from('<H',inventory,63)[0],0)
+        self.assertEqual(struct.unpack_from('<H',inventory,78)[0],handle)
+        self.assertEqual(removed['nativeEffectDispatches'],[])
+
+    def test_hand_equipment_two_hand_conflicts_remain_original_early_refusals(self):
+        for incoming_kind,target_slot in ((6,2),(8,5)):
+            with self.subTest(kind=incoming_kind,target=target_slot):
+                state,weapon,player=self.equipped_inventory_transfer_state(6,17,2)
+                if incoming_kind==6:
+                    state=step(dict(operation='inventory-transfer',state=state,input=dict(handle=weapon,destination='hand')))['state']
+                shield=step(dict(operation='item-factory',state=state,input=dict(kind=8,subtype=1,mode=64,depth=3,attachToBag=True)))
+                state=step(dict(operation='inventory-transfer',state=shield['state'],input=dict(handle=shield['result'],destination='equipment' if incoming_kind==6 else 'hand',**({'slot':5} if incoming_kind==6 else {}))))['state']
+                incoming=weapon if incoming_kind==6 else shield['result']
+                native,_=self.compare(dict(operation='inventory-transfer',state=state,input=dict(handle=incoming,destination='equipment',slot=target_slot)),split_multiline_messages=True)
+                self.assertEqual(native['state']['records'],state['records'])
+                self.assertEqual(bytes.fromhex(native['state']['data'])[0x3cfa:0x3cfe],bytes.fromhex(state['data'])[0x3cfa:0x3cfe])
+                self.assertEqual(native['randomDraws'],[]);self.assertTrue(native['messages'])
 
     def test_inventory_transfer_whole_native_hand_and_actual_belt_roundtrip_costs(self):
         for destination in ('hand','belt'):
@@ -7520,6 +7659,33 @@ class TurnDriverTest(unittest.TestCase):
             logical_heap_handles=True,split_multiline_messages=True,normalize_actor_refresh=True,normalize_bitmap_handles=True)
         bag=bytes.fromhex(native['state']['records'][str(source)]);count=struct.unpack_from('<H',bag,36)[0]
         self.assertEqual(struct.unpack_from('<H',bag,43+(count-1)*5)[0],native['quantityDialog']['selectedHandle'])
+
+    def test_quantity_loose_currency_original_wildcard4_and_back_bag(self):
+        for selected_quantity in (6,2):
+            with self.subTest(quantity=selected_quantity):
+                state,handle=self.inventory_transfer_state(18,3)
+                raw=bytearray.fromhex(state['records'][str(handle)])
+                struct.pack_into('<I',raw,18,6);state['records'][str(handle)]=raw.hex()
+                player=struct.unpack_from('<H',bytes.fromhex(state['data']),0x4dea)[0]
+                inventory=bytes.fromhex(state['records'][str(player)])
+                self.assertEqual(inventory[60]&127,0)
+                self.assertEqual(inventory[62],0)
+                self.assertEqual(struct.unpack_from('<H',inventory,63)[0],0)
+                native,managed=self.compare(dict(operation='inventory-transfer',state=state,input=dict(handle=handle,destination='equipment',slot=4,quantityText=str(selected_quantity))),logical_heap_handles=True,split_multiline_messages=True,normalize_actor_refresh=True,normalize_bitmap_handles=True)
+                selected=native['quantityDialog']['selectedHandle']
+                self.assertTrue(selected)
+                self.assertEqual(native['quantityDialog']['pending'],False)
+                self.assertEqual(native['quantityDialog']['removeOriginal'],selected_quantity==6)
+                self.assertEqual(native['quantityDialog']['selectedHandle'],managed['quantityDialog']['selectedHandle'])
+                inventory=bytes.fromhex(native['state']['records'][str(player)])
+                self.assertEqual(struct.unpack_from('<H',inventory,63)[0],selected)
+                self.assertEqual(struct.unpack_from('<I',bytes.fromhex(native['state']['records'][str(selected)]),18)[0],selected_quantity)
+                self.assertEqual(native['nativeEffectDispatches'],[])
+                removed,_=self.compare(dict(operation='inventory-transfer',state=native['state'],input=dict(handle=selected,destination='bag',quantityText=str(selected_quantity))),logical_heap_handles=True,split_multiline_messages=True,normalize_actor_refresh=True,normalize_bitmap_handles=True)
+                inventory=bytes.fromhex(removed['state']['records'][str(player)])
+                self.assertEqual(struct.unpack_from('<H',inventory,63)[0],0)
+                self.assertEqual(removed['quantityDialog']['removeOriginal'],True)
+                self.assertEqual(removed['nativeEffectDispatches'],[])
 
     def test_quantity_fixed_source_failed_insert_retains_detached_split_and_cost(self):
         for source_kind in ('hand','belt'):

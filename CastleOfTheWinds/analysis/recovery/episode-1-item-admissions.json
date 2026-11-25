@@ -292,7 +292,7 @@
         "test_fixed_equipment_to_hand_retains_previously_refused_input",
         "test_fixed_equipment_to_hand_matches_native_factory_effects_and_scaling",
         "test_fixed_equipment_nonbag_target_refusal_and_restoration_order",
-        "test_fixed_equipment_to_other_equipment_retains_named_refusal"
+        "test_fixed_equipment_to_other_equipment_retains_previously_refused_input"
       ],
       "limitations": "86 development vectors, not held-out evidence or whole arbitrary Win16 windows. Other equipped destinations retain their named missing-operation refusal. Existing allocator/storage/scheduled-effect limitations remain. Live browser backends are unavailable; DOM control flow and HTTP are separate evidence.",
       "canonicalVerification": {
@@ -305,7 +305,43 @@
         "sourceUnchanged": true,
         "assembliesUnchanged": true,
         "cleanAtBothEndpoints": true
-      }
+      },
+      "followUp": "The same former other-equipment refusal input is retained as a positive comparison in the new fixed-slot-equipment-targets packet. Historical49ec193a proof remains scoped to its original caller recovery; later Firefox verification is separate."
+    },
+    {
+      "id": "fixed-slot-equipment-targets",
+      "path": "Runtime/OpeningGameSession.cs",
+      "ledgerId": "e1-container-transfer",
+      "nativeEntry": "1020:0ed0 ->1068:0614/14de/06d4/0162/1422/134c",
+      "finding": "Fixed equipment destinations no longer depend on bag-only Equip routing or an unrecovered caller refusal. Shared TransferItem accepts ordinary fixed targets using live kind/subtype/occupancy metadata, enforces target-before-curse order, same-owner unchecked capacity, insertion-before-removal/activation and post-effect scaled time. Native wildcard2/4 applicability is respected before property parsing. Public target controls derive from the same slot rules.",
+      "status": "focused-native-comparison-passed-canonical-pending",
+      "reviewedAtCommit": "d7472b99",
+      "regressionMethods": [
+        "test_fixed_equipment_to_other_equipment_retains_previously_refused_input",
+        "test_fixed_ring_slot_transfers_preserve_original_effect_order_and_time",
+        "test_hand_and_actual_belt_to_equipment_follow_whole_native_caller",
+        "test_equipment_target_eligibility_precedes_curse_and_no_swap_or_time",
+        "test_fixed_ring_slot_transfer_retains_native_same_owner_capacity_bypass",
+        "test_original_wildcard_slots_accept_and_remove_non_equipment_before_effect_parsing",
+        "test_hand_equipment_two_hand_conflicts_remain_original_early_refusals",
+        "test_quantity_loose_currency_original_wildcard4_and_back_bag"
+      ],
+      "limitations": "Development whole-caller comparisons, not held-out or arbitrary Win16/window/storage equivalence. Bag13/purse14 icon and remaining quantity/currency compositions stay explicit. No fixtures, masks, frozen inputs or campaign attempts changed."
+    },
+    {
+      "id": "scene-refresh-command-message-loss",
+      "path": "wwwroot/play.js",
+      "ledgerId": "e1-equipment",
+      "nativeEntry": "1020:0ed0 ->1068:1422/134c ->1080:070a",
+      "finding": "Actual Firefox ring3->8 showed that a scene projection erased native command-local protection notices. OpeningSnapshot now exposes the existing uncombined command text separately; loadScene preserves that prefix while accepting the latest scene gameplay and scheduler/painter messages. No text matching, deduplication or gameplay mutation is used. DOM tests cover command A followed by empty scene and command A+B followed by scene B with changed health. The exact failed browser gameplay state/records/nextHandle was reproduced and now matches native/managed/public including visible ordered notices.",
+      "status": "focused-native-comparison-passed-canonical-pending",
+      "reviewedAtCommit": "d7472b99",
+      "regressionMethods": [
+        "EquipmentSelfTest",
+        "analysis/check_play_controls.cjs",
+        "test_fixed_ring_slot_transfers_preserve_original_effect_order_and_time"
+      ],
+      "limitations": "Scoped actual Firefox160 headless pointer/keyboard/file-load verification and native/public comparisons, not a full browser campaign or pixel-equivalence claim. Broader admission audit remains incomplete."
     }
   ],
   "openSemanticFindings": [

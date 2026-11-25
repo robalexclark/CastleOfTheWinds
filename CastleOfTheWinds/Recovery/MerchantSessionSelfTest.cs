@@ -110,7 +110,7 @@ public static class MerchantSessionSelfTest
         ItemStore.Put32(walletRecord, 20, ItemStore.Read32(walletRecord, 12));
         var loose = CompleteSale(overflow, overflow.Snapshot().Bag[0].Handle);
         if (loose.Wallet != 240 || loose.Bag.Length != 3 || loose.Clock != 476 || loose.Bag[^1].Name != "6 pieces of Gold" ||
-            loose.Bag[^1].CanEquip || loose.Bag[^1].CanSell || !loose.Message.Contains("It's too heavy for your Purse", StringComparison.Ordinal))
+            !loose.Bag[^1].EquipmentSlots!.Contains((ushort)4) || loose.Bag[^1].CanSell || !loose.Message.Contains("It's too heavy for your Purse", StringComparison.Ordinal))
             throw new InvalidOperationException("Sale credit did not expose the native loose-coin fallback/name/warning without increasing wallet funds.");
         var gear = new OpeningGameSession(games[0], [45, 45, 45, 45]);
         foreach (ushort action in new ushort[] { 6, 7, 7 }) gear.Move(action);

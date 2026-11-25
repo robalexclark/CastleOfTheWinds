@@ -6624,7 +6624,8 @@
       ],
       "callers": [
         "OpeningGameSession.Equip",
-        "OpeningGameSession.Unequip"
+        "OpeningGameSession.Unequip",
+        "OpeningGameSession.TransferItem"
       ],
       "status": "captured-only",
       "dependencies": [
@@ -6677,7 +6678,8 @@
         "2026-11-17: original1070:1804 ring table1914 (7subtypes) and068a boot table079a (10subtypes) produce immediate activation/removal flags3. Whole1020:0ed0\u2192134c/1422 comparisons cover all17 original-factory records, both ring destinations3/8 and fixed boot slot9, then exact removal/cursed refusal:24pairs/48actions. Equip pays100 scaled after activation (cursed slowing boot5 pays150); removal to BAG ICON pays50 after deactivation; cursed removal reports resource28d without time/effect/tail. Synthetic Equipped/Moved messages are removed. API forwards optional original slot, browser exposes only eligible ring choices, and immutable transfer outcome publishes before time with actual target/source slot. Shared logical selection reducer no longer hardcodes destination7; fixed-source context uses BEFORE ownership and original slot rather than assuming hand7. This is a whole0ed0 caller envelope, not whole WNDPROC/menu equality or arbitrary compound/scheduled equipment generality."
       ],
       "notes": [
-        "2026-11-25: shared1422 removal effects are also connected to direct fixed-equipment source hand/held-container/belt transfers, after successful insertion only. Original-factory ring/boot/weapon whole0ed0 comparisons and public transfer/save checks cover this caller without promoting compound/scheduled/general equipment scope."
+        "2026-11-25: shared1422 removal effects are also connected to direct fixed-equipment source hand/held-container/belt transfers, after successful insertion only. Original-factory ring/boot/weapon whole0ed0 comparisons and public transfer/save checks cover this caller without promoting compound/scheduled/general equipment scope.",
+        "2026-11-25: whole0ed0 fixed-slot destinations now activate only after successful insertion and after original-source1422 removal. EquipmentRules validates a native header before14de applicability and validates property bytes only when the native loop reads them; wildcard2/4 non-equipment records are not misparsed as equipment. Original ring3/8 moves, hand/belt sources, curses, two-hand conflicts and same-owner over-capacity have native comparisons. Browser/API target choices now derive from the original live slot metadata; the legacy no-slot Equip convenience retains intended-kind defaults, while ordinary-object targets are explicit. General compound/scheduled/storage scope remains unpromoted."
       ]
     },
     {
@@ -8341,7 +8343,8 @@
         "OpeningSessionSelfTest",
         "analysis/check_play_controls.cjs",
         "BankDepositSelfTest",
-        "InventoryMergeBoundarySelfTest"
+        "InventoryMergeBoundarySelfTest",
+        "EquipmentSelfTest"
       ],
       "missingOperations": [
         "1030:23b0 ->1058:1f58 allocation-pressure/history-cleanup retry and null-allocation aliasing; shallow custom-name-handle lifetime across split disposal remains unverified. Successful allocation, explicit text/Cancel and caller source-removal distinction now have original callback/whole-transfer comparisons. Whole quantity Buy1020:0ed0 and ground Drop1028:07d0/0ed0 public composition still needs original whole-caller differential coverage; container-take currently combines the independently compared quantity core with the existing transfer composition.",
@@ -8350,7 +8353,7 @@
         "Native1020:0ed0 post-action1038:1000/1058:1d72 warning is recovered for shared junk and ordinary retail sale completion; non-sale caller-tail integration beyond ordinary stock\u2192bag Buy and the separately validated direct bag/freehand7/actual-belt transfer remains unestablished by older direct-core harnesses.",
         "Native1020:0ed0 non-sale transfer branches beyond bounded direct bag/freehand7/actual-belt transfer and equipment-conflict preflight remain partial; successful general equipment134c/1422 effects and full caller composition are not established by the recovered sale caller. Ordinary retail sale confirmation,1068:1956 knowledge,052a descriptor-counter and1070:2c6a reconditioning/discard are separately integrated and validated. Historical shop7 unidentified traces remain helper-composition coverage only and do not establish those remaining callers.",
         "Remaining whole1020:0ed0 arbitrary object-window/fixed-slot contexts, opened-bag LIST target and callback-driven window lifecycle/selection changes are not established by the bounded direct bag/freehand7/actual-belt adapter. Native179f menu04c4 is not a whole-menu proof: the existing native drag envelope uses unsuccessful USER CreateMenu unless its separate menu envelope is enabled. Existing container-take direct compositions remain partial.",
-        "Native1020:0ed0 transfers from an equipped fixed slot to another equipment target still require that caller continuation; the driver refuses it explicitly. Equipped sources to hand, eligible held containers and actual-belt destinations now follow the shared transfer rule with scoped whole-caller comparisons.",
+        "Native1020:0ed0 bag13/purse14 icon currency/quantity compositions and arbitrary object-window targets remain partial. Ordinary fixed-slot0..12 destinations and ordered removal/activation now have shared whole-caller comparisons; this does not establish the icon/currency and arbitrary-window compositions.",
         "1058:176a/1822 adjacent-segment denomination/container storage and borrowing past four purse slots;1068:1834 adjacent-segment source/target storage and179a denomination indices beyond the four represented slots. Layout validation can still refuse malformed/unrepresented containers before mutation; native valid capacity failure preserves earlier successful transfers. Selected179a/18f6 credits/stacks and1088:0534 live deposit clears are recovered for the compared logical/DS arena ranges. Native heap aliases and word operands beginning at0xffff remain separate unresolved storage semantics."
       ],
       "owner": "recovery-maintainer",
@@ -8391,7 +8394,8 @@
         "Public phase1 Get now compares original1038:04a4 action28 ->1038:0af6 across all111 existing pickup states and retained shop indices0/7/ffff (333 comparisons). Free-hand and whole-item drop preserve their existing helper contracts; drop is not whole1020:0ed0 UI/quantity proof. Phase2 merchant refusals remain atomic. No new captures or masks.",
         "2026-11-24 native counterexample to phase-only merchant activity: original1020:0685/0690 refuses double-click on a ground row whenever05ae !=ffff, without testing4eb6. Six whole original window-procedure comparisons cover phase1 carried/ground rows and indices0/7/ffff: carried opens in all three; ground opens only atffff. Public ground capabilities/refusal preserve this native restriction. Do not replace these container predicates with HasOpenMerchant. This does not recover native drag/quantity transfer callers.",
         "2026-11-24: recovered original1058:1700 fixed four slot DWORD valuation and1068:1d74 sale predicate, including null-slot DS:0 indirection, zero and wrapping totals independent of the logical slot count. Eight strict development predicate comparisons and four whole1020:0ed0 sale comparisons cover null-slot empty sale, No, and nonzero-alias refusal. IsEmptyForSale no longer imposes active-wallet denomination invariants; RequirePurse remains for deposit/transfer callers. Complete DS, heap, messages and RNG compare without new masks. No fixture, held-out replay or general-status promotion.",
-        "2026-11-25: original1020:0ed0 fixed-equipment sources now transfer directly to freehand7, an eligible held container or an actual-belt list slot. Native target eligibility precedes the source curse test; successful insertion precedes1068:1422 removal effects, while failed insertion restores the original fixed slot without removing effects. Fixed-source hand/ICON targets cost50, belt LIST100, scaled from live post-effect speed. Held purse rejects noncurrency gear before time or source mutation. Whole-native development comparisons cover86 new inputs, retaining the former rejected Boot14/1 input,17 original ring/boot subtypes plus two weapons across four difficulty/scaling strata and target/cursed/failure branches. These are not held-out validation; other equipped targets and arbitrary window/callback/storage compositions remain missing. Four-difficulty new-character HTTP transfers also match native/managed/public state, logical selections, messages and ordered RNG; no actual painter runs in those town cases."
+        "2026-11-25: original1020:0ed0 fixed-equipment sources now transfer directly to freehand7, an eligible held container or an actual-belt list slot. Native target eligibility precedes the source curse test; successful insertion precedes1068:1422 removal effects, while failed insertion restores the original fixed slot without removing effects. Fixed-source hand/ICON targets cost50, belt LIST100, scaled from live post-effect speed. Held purse rejects noncurrency gear before time or source mutation. Whole-native development comparisons cover86 new inputs, retaining the former rejected Boot14/1 input,17 original ring/boot subtypes plus two weapons across four difficulty/scaling strata and target/cursed/failure branches. These are not held-out validation; other equipped targets and arbitrary window/callback/storage compositions remain missing. Four-difficulty new-character HTTP transfers also match native/managed/public state, logical selections, messages and ordered RNG; no actual painter runs in those town cases.",
+        "2026-11-25: ordinary0ed0 fixed targets0..12 now share TransferItem with Equip/Unequip rather than bag-only wrappers. Original0614 metadata permits wildcard slots2/4: non-equipment objects can enter and leave them, and14de skips their equipment effects. Same-owner0162 uses unchecked capacity as native; target kind/subtype/occupancy and two-hand constraints still preflight before curses. Successful insertion runs1422 source removal then134c destination activation; fixed-source50/list-source100 time uses resulting speed. Original failed ring3->8 refusal input is now a positive comparison with no input replacement. Other bag/purse icon and arbitrary window/storage/quantity compositions remain partial."
       ]
     },
     {
@@ -9330,7 +9334,7 @@
       "sourceBindings": {
         "Game/FountainDrinkRules.cs": "4d6ec8cc3eab61c72862796f51e9ca92fc1e548560d024e18e40db576d573ce9",
         "Runtime/LevelWorld.cs": "9cd0e1bda7c19a2a53dbfa33ca2d2f0ab5fe0393ffddf633f7ca26aa45c1ee57",
-        "Runtime/OpeningGameSession.cs": "308e8627ef8e4d9b321a75beda4c89a7fa57909c69538ace856556e66b6cc629"
+        "Runtime/OpeningGameSession.cs": "43ebc96bb65dd66a70b770c8dae2d7224ef46b35f7e8d55b811fa9cebc2d8d16"
       },
       "tableCases": [
         {

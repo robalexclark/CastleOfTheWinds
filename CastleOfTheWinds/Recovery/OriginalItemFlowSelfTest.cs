@@ -144,8 +144,9 @@ public static class OriginalItemFlowSelfTest
         before=session.Data.ToArray();ushort[] order=items.Contents(items.PlayerSlot(13));
         var rejected=session.Equip(shieldHandle);
         Require(rejected.Message==OriginalTextRecovery.Read(games[0],0x2dc) && session.Data.SequenceEqual(before) &&
-            items.Contents(items.PlayerSlot(13)).SequenceEqual(order) && !rejected.Bag.Single(item=>item.Handle==shieldHandle).CanEquip,
-            "Two-handed/shield preflight changed state/order/time or advertised an illegal equip.");
+            items.Contents(items.PlayerSlot(13)).SequenceEqual(order) &&
+            !rejected.Bag.Single(item=>item.Handle==shieldHandle).EquipmentSlots!.Contains((ushort)5),
+            "Two-handed/shield preflight changed state/order/time or advertised the illegal shield slot.");
         CheckTransferSelection();
         CheckCooldownAlias(games[0]);
         CheckKindFiveDefaultNoop(games[0]);

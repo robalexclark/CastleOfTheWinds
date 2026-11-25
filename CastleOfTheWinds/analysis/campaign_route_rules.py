@@ -174,7 +174,6 @@ def inventory_transfer_context(state, inputs):
     if len(owners)!=1:raise ValueError('Transfer context requires unique direct bag, fixed inventory or actual belt ownership')
     source,index=owners[0];destination=inputs['destination']
     if destination not in ('hand','bag','belt','equipment'):raise ValueError('Unknown transfer destination')
-    if source=='equipment' and destination=='equipment':raise NotImplementedError('Original1020:0ed0 fixed-equipment source transfer to another equipment slot is not integrated')
     # The API chooses a real fixed slot; the native caller still enforces applicability.
     if destination=='equipment' and (type(inputs.get('slot')) is not int or not 0<=inputs['slot']<15):
         raise ValueError('Equipment driver context requires an original fixed slot')
