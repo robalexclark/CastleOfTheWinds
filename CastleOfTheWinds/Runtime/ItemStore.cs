@@ -332,7 +332,7 @@ internal sealed class ItemStore
         byte[] target = Record(destination);
         if (target[0] == 16 && target[1] == 13)
         {
-            // Ordinary0162 moves purses intact;1834 transfer still needs resolved denomination records.
+            // Ordinary0162 moves purses intact;1834 validates its two purse layouts separately.
             if (Contents(destination).Length != 4) throw new InvalidDataException("The native subtype13 purse must have four denomination slots.");
             foreach (ushort child in Contents(source))
             {
@@ -364,34 +364,44 @@ internal sealed class ItemStore
             return true;
         }
         if (incoming[0] != 16 || incoming[1] != 13) return false;
-        RequirePurse(purseHandle); RequirePurse(item);
-        foreach (ushort coinHandle in Contents(item))
+        TransferPurse(purseHandle, item, (id, _) => message?.Invoke(id));
+        return false; // Native1068:0162 ignores1834 success and returns zero on this arm.
+    }
+    internal bool TransferPurse(ushort destination, ushort source, Action<ushort, ushort>? warning = null)
+    {
+        RequirePurse(destination); RequirePurse(source);
+        var checkpoint = Checkpoint(); byte[] savedData = data.ToArray();
+        try
         {
-            byte[] coin = Record(coinHandle);
-            var contribution = ItemContributionRules.Read(coin, tables);
-            ChangeTotals(item, false, contribution.Weight, contribution.Word10);
-            if (!StackThiefCoin(purseHandle, coinHandle, message))
+            for (int index = 0; index < 4; index++)
             {
-                ChangeTotals(item, true, contribution.Weight, contribution.Word10);
-                return false;
+                ushort coin = Word(Record(source), 43 + index * 5);
+                uint quantity = CurrencyQuantity(coin);
+                ChangeTotals(source, false, quantity, quantity, recalculatePlayerLoad: false);
+                if (!StackCurrency(destination, coin, (id, container) => warning?.Invoke(id, container)))
+                {
+                    ChangeTotals(source, true, quantity, quantity, recalculatePlayerLoad: false);
+                    return false;
+                }
+                // Native1834 captures the current pointer, then clears high BEFORE low.
+                if (coin != 0) { Put(Record(coin), 20, 0); Put(Record(coin), 18, 0); }
+                else
+                {
+                    ushort pointer = Word(data, 0);
+                    _ = CurrencyQuantity(0); // Reject unrepresented word crossings before either write.
+                    Put(data, unchecked((ushort)(pointer + 20)), 0);
+                    Put(data, unchecked((ushort)(pointer + 18)), 0);
+                }
             }
-            Put32(coin, 18, 0);
+            return true;
         }
-        return false; // Native1068:0162 returns zero after its 1068:1834 purse-transfer arm.
+        catch { Restore(checkpoint); savedData.CopyTo(data, 0); throw; }
     }
     void RequirePurse(ushort handle)
     {
         byte[] purse = Record(handle);
         if (purse[0] != 16 || purse[1] != 13) throw new InvalidDataException("Expected a native subtype13 purse.");
-        ushort[] slots = Contents(handle);
-        if (slots.Length != 4) throw new InvalidDataException("The native subtype13 purse must have four denomination slots.");
-        for (int i = 0; i < slots.Length; i++)
-        {
-            if (slots[i] == 0) throw new NotSupportedException("Native1068:1834 full-purse transfer requires ordered null-denomination alias traversal and mutation."); // recovery-guard: e1-container-transfer
-            byte[] coin = Record(slots[i]);
-            if (coin.Length < 22 || coin[0] != 18 || coin[1] != i + 1)
-                throw new InvalidDataException("The native subtype13 purse has a non-native denomination slot.");
-        }
+        if (Contents(handle).Length != 4) throw new InvalidDataException("The native subtype13 purse must have four denomination slots.");
     }
     public ushort PlayerHandle => player;
     public bool InsertPlayer(int slot, ushort item, bool recalculatePlayerLoad = true) => Insert(player, slot, item, recalculatePlayerLoad: recalculatePlayerLoad);
@@ -687,21 +697,37 @@ internal sealed class ItemStore
         => StackCurrency(purseHandle, coinHandle, (id, _) => message?.Invoke(id));
     bool StackCurrency(ushort purseHandle, ushort coinHandle, Action<ushort, ushort> warning)
     {
-        byte[] purse = Record(purseHandle), coin = Record(coinHandle);
-        if (purse[0] != 16 || purse[1] != 13 || coin.Length < 22 || coin[0] != 18 || coin[1] > 4)
+        byte[] purse = Record(purseHandle), coin;
+        if (coinHandle != 0) coin = Record(coinHandle);
+        else
+        {
+            ushort pointer = Word(data, 0);
+            coin = new byte[36];
+            for (int index = 0; index < coin.Length; index++) coin[index] = data[unchecked((ushort)(pointer + index))];
+        }
+        if (purse[0] != 16 || purse[1] != 13 || coin[1] > 4)
             throw new NotSupportedException("Native1068:179a currency stacking requires a subtype13 purse and denomination0 through4."); // recovery-guard: e1-container-transfer
         if (coin[1] == 0) return true;
+        uint incomingQuantity = CurrencyQuantity(coinHandle);
+        if (coinHandle == 0 && (coin[9] & 128) != 0)
+        {
+            ushort pointer = Word(data, 0);
+            foreach (int field in new[] { (coin[9] & 16) != 0 ? 28 : 12, (coin[9] & 32) != 0 ? 32 : 16 })
+                if (unchecked((ushort)(pointer + field)) == ushort.MaxValue || unchecked((ushort)(pointer + field + 2)) == ushort.MaxValue)
+                    throw new NotSupportedException("Native1078:0000 currency contribution alias crossing DS requires adjacent-segment storage recovery."); // recovery-guard: e1-container-transfer
+        }
+        var contribution = ItemContributionRules.Read(coin, tables);
         ushort[] slots = Contents(purseHandle);
         if (slots.Length != 4) throw new InvalidDataException("The native subtype13 purse must have four denomination slots.");
-        var admission = Admission(purseHandle, coinHandle);
-        if (!admission.Result.Allowed)
+        var handles = Chain(purseHandle);
+        var result = InventoryEntryRules.Check(Capacities(handles), contribution, Array.IndexOf(handles, player), (data[0x4eb7] & 128) != 0, out int failed);
+        if (!result.Allowed)
         {
-            if (admission.Result.Message != 0) warning(admission.Result.Message, admission.FailedContainer);
+            if (result.Message != 0) warning(result.Message, failed < 0 ? (ushort)0 : handles[failed]);
             return false;
         }
         ushort target = slots[coin[1] - 1];
-        var contribution = ItemContributionRules.Read(coin, tables);
-        uint quantity = unchecked(CurrencyQuantity(target) + Read32(coin, 18));
+        uint quantity = unchecked(CurrencyQuantity(target) + incomingQuantity);
         if (target != 0) Put32(Record(target), 18, quantity);
         else
         {

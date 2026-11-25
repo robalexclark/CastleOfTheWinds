@@ -2120,8 +2120,13 @@ def step(request):
         env['call'](12,0x16b6,[])
     elif operation == 'currency-change':
         inputs=request['input'];mode=inputs.get('mode')
-        if mode not in ('pay','credit','collect'):raise ValueError('Unknown original currency operation')
-        if mode=='collect':
+        if mode not in ('pay','credit','collect','transfer'):raise ValueError('Unknown original currency operation')
+        if mode=='transfer':
+            source=inputs.get('handle');player_pointer=heap[word(0x4dea)][0]
+            purse=struct.unpack('<H',cpu.mem_read(0xd0000+player_pointer+113,2))[0]
+            if source not in heap or not purse:raise ValueError('Purse transfer requires retained source and destination purses')
+            env['call'](14,0x1834,[purse,source])
+        elif mode=='collect':
             handle=inputs.get('handle');player_pointer=heap[word(0x4dea)][0]
             purse=struct.unpack('<H',cpu.mem_read(0xd0000+player_pointer+113,2))[0]
             if type(handle) is not int or handle not in heap or not purse:
@@ -2662,7 +2667,7 @@ def step(request):
     if operation in ('equipment-transfer', 'item-name', 'sort-pack', 'sort-pack-command'): result = 0
     if operation in ('container-open', 'container-take', 'item-drop', 'free-hand'): result = 0
     if operation in ('merchant-close', 'bank-deposit', 'bank-visit', 'church-visit', 'merchant-sale', 'merchant-buy', 'inventory-transfer'): result = 0
-    if operation=='currency-change' and request['input']['mode']!='collect':result=0
+    if operation=='currency-change' and request['input']['mode'] not in ('collect','transfer'):result=0
     if operation=='currency-wallet':result=cpu.reg_read(UC_X86_REG_AX)|(cpu.reg_read(UC_X86_REG_DX)<<16)
     if operation=='quantity-select':result=quantity_dialog.get('restoreResult',quantity_dialog['result'] or 0)
     if observe_special_modal and len(special_modals)!=1:raise ValueError('Requested highway modal boundary was not reached')
@@ -2766,7 +2771,7 @@ def step(request):
             scope='caller globals explicitly bound to actual quantity child/source; original callback and optional explicit0162 restoration composition only, not subsequent0ed0 transfer')
     if operation=='currency-change':
         result_data['oracleContract']=dict(name='original-currency-helper',
-            nativeEntry={'pay':'1058:176a','credit':'1058:18f6','collect':'1068:179a'}[request['input']['mode']],
+            nativeEntry={'pay':'1058:176a','credit':'1058:18f6','collect':'1068:179a','transfer':'1068:1834'}[request['input']['mode']],
             wholeNativeCommand=False,scope='complete original currency helper; caller admission and UI/scheduler envelope are separate')
     if operation in ('terminal-cleanup','terminal-phase','terminal-complete','terminal-window'):
         result_data['terminalCleanup']=dict(freeOrder=[event['handle'] for event in allocation_trace if event['operation']=='free'],retainedHandles=sorted(heap),destroyedWindows=inventory_windows.destroyed if inventory_windows is not None else [],destroyedIcons=destroyed_icons)

@@ -153,7 +153,13 @@ internal static class TurnStepDriver
                     (short)ItemStore.Word(data, 0x480), new Dictionary<byte, byte[]>()), image, next);
                 List<string> mergeMessages = [];
                 bool merged = mergeItems.MergeOrdinaryInventories(input.GetProperty("destination").GetUInt16(), input.GetProperty("source").GetUInt16(),
-                    id => mergeMessages.Add(OriginalTextRecovery.Read(image, id)));
+                    id =>
+                    {
+                        string text = OriginalTextRecovery.Read(image, id);
+                        if (id is 0x2bd or 0x2be) text += TableItemNameRecovery.ReadBaseName(image,
+                            mergeItems.Record(input.GetProperty("destination").GetUInt16()), data);
+                        mergeMessages.Add(text);
+                    });
                 object? caches = state.TryGetProperty("levelCaches", out var savedCaches) ? savedCaches.Clone() : null;
                 return Result(data, mergeItems.Records.ToDictionary(pair => pair.Key, pair => pair.Value), mergeItems.NextHandle, merged ? (ushort)1 : (ushort)0,
                     mergeMessages, draws, evidenceReads, levelCaches: caches);
@@ -187,6 +193,15 @@ internal static class TurnStepDriver
                 {
                     case "pay":
                         if (!currencyItems.Pay(input.GetProperty("amount").GetUInt32())) throw new ArgumentException("Native176a requires affordable payment.");
+                        break;
+                    case "transfer":
+                        result = currencyItems.TransferPurse(currencyItems.PlayerSlot(14), input.GetProperty("handle").GetUInt16(),
+                            (id, container) =>
+                            {
+                                string text = OriginalTextRecovery.Read(image, id);
+                                if (id is 0x2bd or 0x2be) text += TableItemNameRecovery.ReadBaseName(image, currencyItems.Record(container), data);
+                                messages.Add(text);
+                            }) ? (ushort)1 : (ushort)0;
                         break;
                     case "credit":
                         ushort[] ids = currencyItems.CreditQuantity(input.GetProperty("index").GetInt32(), input.GetProperty("amount").GetUInt32());

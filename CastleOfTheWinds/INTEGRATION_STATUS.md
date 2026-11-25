@@ -35,6 +35,11 @@ including null denomination and repeated-handle aliases within represented stora
 Focused native comparisons cover those writes, bank debit and cached-load behavior;
 adjacent storage remains an explicit limitation. Canonical all passes on this packet.
 
+Full-purse1834 now preserves raw-quantity subtraction, shared179a contribution,
+source high-before-low clears and native partial success. Direct and ordinary-merge
+comparisons cover null slots, subtype0 and wrapped DS aliases. Arbitrary window
+transfer callers and adjacent heap/segment storage remain partial.
+
 Public Save now has complete method-level CI guard ownership. Ordinary story-page
 blocking follows native main-window disablement; page15 retains its separate ending
 Save flow. Pending spell/save ownership and the wider semantic audit remain open.
@@ -90,7 +95,7 @@ binding, kind0 category selection and atomic state/RNG rollback are connected.
 Their parent remains partial for allocator failure behavior and independent held-out validation. Ordinary inventory merges now preserve direct/nested empty purses without applying
 currency-operation preflight. Selected179a/18f6 stacking and credits now write only their native denomination,
 including subtype0 no-op and wrapped DS:0 alias adds. Shared C2 stacking reuse
-is established by1050:17b0. Ordered176a/1822 payment borrowing and1834 full-purse transfer remain missing.
+is established by1050:17b0. Ordered176a/1822 payment borrowing and1834 full-purse transfer now follow live aliases within represented logical/DS storage; adjacent storage remains missing.
 Bank0534 now follows live alias-aware credit/read/clear order, with atomic deposit
 refusal and staged free notifications. It remains partial for adjacent-segment/native
 heap alias storage; its former general classification has not been restored. Original scroll2/17 now executes Teleport through ordered Use, including charged,

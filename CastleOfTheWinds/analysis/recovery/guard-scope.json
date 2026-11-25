@@ -115,6 +115,14 @@
       {
         "start": "    public bool Pay(uint amount)",
         "end": "    // Episode I 1058:18f6:"
+      },
+      {
+        "start": "    bool AppendPurse(ushort purseHandle, ushort item, Action<ushort>? message)",
+        "end": "    public ushort PlayerHandle =>"
+      },
+      {
+        "start": "    bool StackCurrency(ushort purseHandle, ushort coinHandle, Action<ushort, ushort> warning)",
+        "end": "    ushort[] Chain(ushort handle)"
       }
     ]
   },

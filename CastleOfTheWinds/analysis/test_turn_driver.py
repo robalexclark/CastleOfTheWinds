@@ -6487,6 +6487,62 @@ class TurnDriverTest(unittest.TestCase):
                                 self.assertEqual(nd[offset:offset+2],md[offset:offset+2])
                             self.assertEqual(native['randomDraws'],[])
 
+    def test_full_purse_transfer_live_aliases_and_partial_failure(self):
+        for source_mask in range(16):
+            for target_mask in (0,1,15):
+                for subtype in range(5):
+                    for headroom in (0,5,1000):
+                        with self.subTest(source=source_mask,target=target_mask,subtype=subtype,headroom=headroom):
+                            state=self.bank_state('original');data=bytearray.fromhex(state['data'])
+                            player=bytes.fromhex(state['records'][str(struct.unpack_from('<H',data,0x4dea)[0])])
+                            target=struct.unpack_from('<H',player,113)[0]
+                            purse=bytearray.fromhex(state['records'][str(target)])
+                            source=state['nextHandle'];state['nextHandle']+=2
+                            incoming=bytearray(purse);struct.pack_into('<H',incoming,10,0)
+                            for index in range(4):
+                                handle=state['nextHandle'];state['nextHandle']+=2
+                                coin=bytearray(22);coin[0]=18;coin[1]=(subtype+index)%5;coin[9]=9;coin[10]=16
+                                struct.pack_into('<I',coin,18,index+3)
+                                state['records'][str(handle)]=coin.hex()
+                                struct.pack_into('<H',incoming,43+index*5,0 if source_mask&(1<<index) else handle)
+                                if target_mask&(1<<index):struct.pack_into('<H',purse,43+index*5,0)
+                            struct.pack_into('<II',purse,20,struct.unpack_from('<I',purse,12)[0]+headroom,struct.unpack_from('<I',purse,16)[0]+headroom)
+                            alias=bytearray(36);alias[0]=18;alias[1]=subtype;alias[9]=9;alias[10]=16
+                            struct.pack_into('<I',alias,18,7);data[0x500:0x524]=alias;struct.pack_into('<H',data,0,0x500)
+                            state['data']=data.hex();state['records'][str(target)]=purse.hex();state['records'][str(source)]=incoming.hex()
+                            native,_=self.compare(dict(operation='currency-change',state=state,input=dict(mode='transfer',handle=source)))
+                            self.assertEqual(native['randomDraws'],[])
+                            if source_mask==target_mask==0 and subtype==1 and headroom==5:
+                                self.assertEqual(native['result'],0)
+                                first,second=(struct.unpack_from('<H',incoming,43+index*5)[0] for index in (0,1))
+                                self.assertEqual(struct.unpack_from('<I',bytes.fromhex(native['state']['records'][str(first)]),18)[0],0)
+                                self.assertEqual(struct.unpack_from('<I',bytes.fromhex(native['state']['records'][str(second)]),18)[0],4)
+
+    def test_full_purse_transfer_raw_quantity_wrapped_alias_and_merge_caller(self):
+        for pointer in (0x500,0xfff0,0xffec,0xffee):
+            for kind,subtype in ((18,0),(18,1),(13,1)):
+                for merged in (False,True):
+                    with self.subTest(pointer=pointer,kind=kind,subtype=subtype,merged=merged):
+                        state=self.bank_state('original');data=bytearray.fromhex(state['data'])
+                        player=bytes.fromhex(state['records'][str(struct.unpack_from('<H',data,0x4dea)[0])])
+                        purse=struct.unpack_from('<H',player,113)[0]
+                        source=state['nextHandle'];outer=source+2;state['nextHandle']+=4
+                        incoming=bytearray.fromhex(state['records'][str(purse)])
+                        struct.pack_into('<H',incoming,10,0)
+                        for index in range(4):struct.pack_into('<H',incoming,43+index*5,0)
+                        alias=bytearray(36);alias[0]=kind;alias[1]=subtype;alias[9]=9;alias[10]=16
+                        struct.pack_into('<I',alias,18,7)
+                        for index,value in enumerate(alias):data[(pointer+index)&0xffff]=value
+                        struct.pack_into('<H',data,0,pointer)
+                        state['data']=data.hex();state['records'][str(source)]=incoming.hex()
+                        if merged:
+                            bag=struct.unpack_from('<H',player,108)[0];raw=bytearray.fromhex(state['records'][str(bag)])
+                            struct.pack_into('<HH',raw,36,1,1);struct.pack_into('<H',raw,43,source)
+                            state['records'][str(outer)]=raw.hex()
+                            request=dict(operation='inventory-merge',state=state,input=dict(destination=purse,source=outer))
+                        else:request=dict(operation='currency-change',state=state,input=dict(mode='transfer',handle=source))
+                        self.compare(request)
+
     def test_inventory_merge_stacks_currency_into_partial_purse(self):
         for subtype in range(5):
             with self.subTest(subtype=subtype):
