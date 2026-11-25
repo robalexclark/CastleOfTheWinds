@@ -1,5 +1,5 @@
 {
-  "scope": "Reviewed syntactic record-comparison candidates in OpeningGameSession, InvisibilityPotionRules and CurePoisonItemRules. Includes direct/slice SequenceEqual, MatchesExceptKnowledgeBit delegation and variable-index byte loops. Price/property checks, other files, aliases and alternative forms still require semantic review; these existing debts do not authorize new admissions. Remaining CurePoison comparisons are E1 component recognizers after shared property dispatch; other runtime price/shape/modal admissions still require semantic audit. The duration and trap-floor findings below are closed by scoped native/managed/public comparisons; the ordinary story-event9 area/page profile remains open. The audit still distinguishes bounded rule recovery from whole-command lifetime, storage and combination coverage. Whole Episode I semantic review remains incomplete.",
+  "scope": "Reviewed syntactic record-comparison candidates in OpeningGameSession, InvisibilityPotionRules and CurePoisonItemRules. Includes direct/slice SequenceEqual, MatchesExceptKnowledgeBit delegation and variable-index byte loops. Price/property checks, other files, aliases and alternative forms still require semantic review; these existing debts do not authorize new admissions. Remaining CurePoison comparisons are E1 component recognizers after shared property dispatch; other runtime price/shape/modal admissions still require semantic audit. The duration, trap-floor and ordinary story-event9 area/page findings below are closed by scoped native/managed/public comparisons. This closes those profile restrictions, not the broader semantic admission audit or the named remaining window/storage operations. The audit still distinguishes bounded rule recovery from whole-command lifetime, storage and combination coverage. Whole Episode I semantic review remains incomplete.",
   "rows": [
     {
       "path": "Game/CurePoisonItemRules.cs",
@@ -126,6 +126,36 @@
         "assembliesUnchanged": true,
         "cleanAtBothEndpoints": true
       }
+    },
+    {
+      "id": "story-event9-area-page-profile",
+      "path": "Runtime/OpeningGameSession.cs",
+      "ledgerId": "e1-level-cache-transition",
+      "nativeEntry": "1088:177c",
+      "finding": "Removed ordinary event9 area1/page1 admission after inspecting1088:177c/1aee and comparing actual queued presenter/WM_CREATE/destruction/caller state for supplied pages1..15. The caller now presents before clearing the event and reproduces native synchronous paint and mode1 capture release. No new masks/fixtures. Direct comparisons declare the existing process-local BUTTON callback identity in BEFORE input, not copied AFTER output. Prepared HTTP5/15 proves functional movement/window/save/winner/restart; its gameplay replay retains the history-only presenter boundary, so actual native window parity is established separately. Missing-resource/history-alias/USER lifetime operations remain explicit; no campaign or held-out proof.",
+      "status": "verified-on-clean-candidate",
+      "reviewedAtCommit": "51e76aaf",
+      "regressionMethods": [
+        "test_queued_story_event_all_pages_use_actual_presenter_across_areas",
+        "test_queued_story_event_cleanup_preserves_low_bits_and_owned_loot",
+        "test_queued_story_event_without_tile_flag_does_not_present",
+        "test_queued_story_event_closes_through_native_callbacks_and_ending_boundary",
+        "test_queued_story_event_revisit_after_done_does_not_present_again",
+        "test_tile_event_cursor_release_matches_native_before_story_and_traps",
+        "test_queued_story_event_following_move_preserves_native_message_emissions"
+      ],
+      "baseCommit": "e97c116b",
+      "canonicalVerification": {
+        "sourceCommit": "6d3f6783b3af599af38e0726d483c864df9d60bf",
+        "exitCode": 0,
+        "aggregateSeconds": 862.108,
+        "budgetSeconds": 1800,
+        "managedWorkerSeconds": 248.365,
+        "nativeWorkerSeconds": 1156.532,
+        "sourceUnchanged": true,
+        "assembliesUnchanged": true,
+        "cleanAtBothEndpoints": true
+      }
     }
   ],
   "openSemanticFindings": [
@@ -182,24 +212,6 @@
         "MerchantSessionSelfTest"
       ],
       "representedStorageVerifiedCommit": "cccf0cb9"
-    },
-    {
-      "id": "story-event9-area-page-profile",
-      "path": "Runtime/OpeningGameSession.cs",
-      "ledgerId": "e1-level-cache-transition",
-      "nativeEntry": "1088:177c",
-      "finding": "Removed ordinary event9 area1/page1 admission after inspecting1088:177c/1aee and comparing actual queued presenter/WM_CREATE/destruction/caller state for supplied pages1..15. The caller now presents before clearing the event and reproduces native synchronous paint and mode1 capture release. No new masks/fixtures. Direct comparisons declare the existing process-local BUTTON callback identity in BEFORE input, not copied AFTER output. Prepared HTTP5/15 proves functional movement/window/save/winner/restart; its gameplay replay retains the history-only presenter boundary, so actual native window parity is established separately. Missing-resource/history-alias/USER lifetime operations remain explicit; no campaign or held-out proof.",
-      "status": "implemented-scoped-native-comparisons-passing-canonical-pending",
-      "reviewedAtCommit": "51e76aaf",
-      "regressionMethods": [
-        "test_queued_story_event_all_pages_use_actual_presenter_across_areas",
-        "test_queued_story_event_cleanup_preserves_low_bits_and_owned_loot",
-        "test_queued_story_event_without_tile_flag_does_not_present",
-        "test_queued_story_event_closes_through_native_callbacks_and_ending_boundary",
-        "test_queued_story_event_revisit_after_done_does_not_present_again",
-        "test_tile_event_cursor_release_matches_native_before_story_and_traps",
-        "test_queued_story_event_following_move_preserves_native_message_emissions"
-      ]
     }
   ]
 }

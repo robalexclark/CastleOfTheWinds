@@ -4,6 +4,8 @@ The faithful browser port remains incomplete. Episode I is first; Episode II
 implementation follows its completion. Ledger counts describe operations, not
 percentage completion of the game.
 
+Ordinary event9 now presents its live supplied story page on any supported floor, before native event cleanup. Actual queued native window/callback comparisons cover pages1–15 and page15 destruction to Save As entry; prepared HTTP checks separately verify close/revisit, winner and fresh-process persistence. Canonical all passes on `6d3f6783` in862.108/1800s (managed248.365/native1156.532 worker-seconds). Missing-resource and USER-lifetime operations remain explicit; no new campaign or general-entry promotion is claimed.
+
 Native trap dispatch no longer uses the recovered kinds' floor profiles. Signed levitation, kind14 fastness, live post-event movement cost and native paint ordering now pass scoped native/managed/public comparisons, including fresh-process effect persistence. Canonical all passes on `899900ff` in869.383/1800s; managed257.166 and native1158.842 worker-seconds. Calendar generality, the semantic admission audit and campaign completion remain open; no general-entry or campaign-count promotion follows this packet.
 
 Episode I: **161/211 general**, 38 captured-only, 12 stub; effect dispatch is
