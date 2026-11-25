@@ -1573,10 +1573,11 @@ def equipment_ring_boots(base, prepared_save):
     for slot in (3,8):
         loaded=request(base,'/api/games/load',prepared_save,'application/octet-stream')
         prefix='/api/games/'+loaded['id']; initial=loaded['state']
-        ring=next(item for item in initial['bag'] if item.get('equipmentSlots')==[3,8])
-        try:request(base,prefix+'/equipment/equip',{'handle':ring['handle'],'slot':0})
-        except RuntimeError as error:assert isinstance(error.__cause__,urllib.error.HTTPError) and error.__cause__.code==400
-        else:raise AssertionError('Ring was equipped outside its native slots')
+        raw_items=request(base,'/__dev/games/'+loaded['id']+'/step-state')['state']['records']
+        ring=next(item for item in initial['bag'] if bytes.fromhex(raw_items[str(item['handle'])])[:2]==bytes((13,1)))
+        assert {3,8}.issubset(ring['equipmentSlots'])
+        rejected=request(base,prefix+'/equipment/equip',{'handle':ring['handle'],'slot':0})
+        assert rejected==initial, 'Native wrong-kind target changed state or emitted a message'
         assert request(base,prefix)['state']==initial
         equipped=request(base,prefix+'/equipment/equip',{'handle':ring['handle'],'slot':slot})
         assert next(item for item in equipped['equipment'] if item['slot']==slot)['handle']==ring['handle']
@@ -1595,7 +1596,8 @@ def equipment_ring_boots(base, prepared_save):
     loaded=request(base,'/api/games/load',prepared_save,'application/octet-stream')
     prefix='/api/games/'+loaded['id']; initial=loaded['state']
     raw_items=request(base,'/__dev/games/'+loaded['id']+'/step-state')['state']['records']
-    boots=next(item for item in initial['bag'] if item.get('equipmentSlots')==[9] and bytes.fromhex(raw_items[str(item['handle'])])[:2]==bytes((14,5)))
+    boots=next(item for item in initial['bag'] if bytes.fromhex(raw_items[str(item['handle'])])[:2]==bytes((14,5)))
+    assert 9 in boots['equipmentSlots']
     equipped=request(base,prefix+'/equipment/equip',{'handle':boots['handle'],'slot':9})
     assert not next(item for item in equipped['equipment'] if item['slot']==9)['canRemove']
     refused=request(base,prefix+'/equipment/unequip',{'slot':9})

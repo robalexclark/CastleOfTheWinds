@@ -324,7 +324,8 @@
         "test_fixed_ring_slot_transfer_retains_native_same_owner_capacity_bypass",
         "test_original_wildcard_slots_accept_and_remove_non_equipment_before_effect_parsing",
         "test_hand_equipment_two_hand_conflicts_remain_original_early_refusals",
-        "test_quantity_loose_currency_original_wildcard4_and_back_bag"
+        "test_quantity_loose_currency_original_wildcard4_and_back_bag",
+        "test_wrong_kind_armor_target_precedes_fixed_ring_curse"
       ],
       "limitations": "Development whole-caller comparisons, not held-out or arbitrary Win16/window/storage equivalence. Bag13/purse14 icon and remaining quantity/currency compositions stay explicit. No fixtures, masks, frozen inputs or campaign attempts changed."
     },

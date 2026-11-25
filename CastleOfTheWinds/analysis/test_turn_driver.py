@@ -6998,6 +6998,26 @@ class TurnDriverTest(unittest.TestCase):
                         self.assertEqual(native['randomDraws'],[])
                         self.assertEqual(bool(native['messages']),occupied=='empty-target' and cursed)
 
+    def test_wrong_kind_armor_target_precedes_fixed_ring_curse(self):
+        for source in ('bag','fixed-ring'):
+            for cursed in (False,True):
+                with self.subTest(source=source,cursed=cursed):
+                    if source=='bag':
+                        state,handle=self.inventory_transfer_state(13,1)
+                    else:
+                        state,handle,_=self.equipped_inventory_transfer_state(13,1,3)
+                    raw=bytearray.fromhex(state['records'][str(handle)])
+                    raw[9]=(raw[9]&~6)|(4 if cursed else 0);state['records'][str(handle)]=raw.hex()
+                    player=struct.unpack_from('<H',bytes.fromhex(state['data']),0x4dea)[0]
+                    inventory=bytes.fromhex(state['records'][str(player)])
+                    self.assertNotEqual(inventory[40]&127,13)
+                    native,_=self.compare(dict(operation='inventory-transfer',state=state,input=dict(handle=handle,destination='equipment',slot=0)),split_multiline_messages=True)
+                    self.assertEqual(native['state']['records'],state['records'])
+                    self.assertEqual(bytes.fromhex(native['state']['data'])[0x3cfa:0x3cfe],bytes.fromhex(state['data'])[0x3cfa:0x3cfe])
+                    self.assertEqual(native['messages'],[])
+                    self.assertEqual(native['randomDraws'],[])
+                    self.assertEqual(native['nativeEffectDispatches'],[])
+
     def test_fixed_ring_slot_transfer_retains_native_same_owner_capacity_bypass(self):
         state,handle,player=self.equipped_inventory_transfer_state(13,0,3)
         inventory=bytearray.fromhex(state['records'][str(player)])
