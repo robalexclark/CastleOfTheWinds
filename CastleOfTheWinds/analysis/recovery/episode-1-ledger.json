@@ -8376,7 +8376,7 @@
         "1088:0ab6\u21921018/1020:0ed0 inventory caller ownership when phase1 retains05ae0/7: native Drop interprets merchant index directly; no resetting caller has been established. Whole-Drop native comparisons require05aeffff. Managed phase-invariance alone does not prove faithful equivalence for the retained-index envelope."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "c4f25587271a8286deab94df584c8e7de67ee104",
+      "lastVerifiedCommit": "f8cdbcd93265983863e6703375b6316920032e22",
       "knownDivergences": [
         "Browser stock-container Open advertised a command that the existing AccessibleContainer ownership boundary correctly rejected. Ground CanOpen now uses that same boundary; no stock-transfer or merchant guard is relaxed. The regression enters the ordinary shop, proves unpurchased stock refuses atomically without advertising Open, then buys a container and proves carried opening remains available while shopping. Quantity selection remains unrecovered; this is capability-view consistency, not promotion of container gameplay coverage.",
         "Harness-only item-drop operation now invokes public OpeningGameSession.Drop and the existing observed native ordinary inventory-window transaction core:1028:07d0 resolves/creates the floor list before1068:06d4 source removal, checked1068:0162 insertion, then100 units through1058:10b8/0bb0. Native1040:17f8 is intentionally not reused because forced-drop placement failure destroys the item;1068:1d74 is only a container-emptiness predicate. Existing empty/occupied floor states, low-health due-actor deaths and native-factory container items compare full data/heap/messages/ordered RNG without new captures or production changes. Quantity and placement-failure limitations above are development-harness boundaries, not new production guards; this does not establish general quantity Drop fidelity.",
@@ -8516,7 +8516,7 @@
         "1088:0ab6 merchant contents alias requires adjacent-segment storage for a word beginning at DS:ffff, or unresolved logical handle storage. These cases refuse atomically; no native adjacent-segment heap model is claimed."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "6a1b2ea59b0296c38c79a08efea74be2d1001283",
+      "lastVerifiedCommit": "f8cdbcd93265983863e6703375b6316920032e22",
       "knownDivergences": [
         "Retail and event6 junk-store entry/close are implemented through0704/0ab6. Junk sales preserve quote, identification notice, credit-before-free and post-action warning. This entry remains partial for unresolved inventory-transfer dependencies.",
         "Public retail comparison setup is derived only from the pre-command position. Recomputing the same move against the after-position incorrectly supplied HWND4d88 for a hypothetical next tile; the actual-function regression preserves ordinary moves and retains the exact process-local setup only when the real command enters retail.",
