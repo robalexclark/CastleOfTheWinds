@@ -2258,8 +2258,8 @@
       "id": "OPENING-001",
       "path": "Runtime/OpeningGameSession.cs",
       "line": 2836,
-      "classification": "known-operation-continuation-guard-not-captured-admission",
-      "statement": "Application Save As rejects phases other than1 and several pending modal/target/running interactions. The phrase available only during game phase1 is a port restriction, not established native prohibition.",
+      "classification": "native-phase-one-save-precondition-with-unresolved-pending-input-ownership",
+      "statement": "Native10b0:01fe itself requires phase1 at0217..021e and returnsAX0 at0b98 otherwise. The public phase check matches that precondition; separate pending target/modal/running save refusals remain only partially established.",
       "nativeEntry": "1000:019c ->10b0:01fe/0ba6; target/selector/spell-choice continuations",
       "ledgerId": "e1-inventory-window-save",
       "callers": [
@@ -2267,11 +2267,13 @@
         "OpeningGameSession.EncodeApplicationSave"
       ],
       "evidence": [
-        "Full OpeningGameSession.cs:2828-2880 read",
-        "episode-1-ledger.json e1-inventory-window-save explicitly describes non-phase1/pending target save restrictions as port limitations",
-        "Runtime/OpeningGameSession.cs:251-256 restores queuedcast29 after native save load"
+        "evidence/ghidra/episode-1-application-save/10b0_01fe-FUN_10b0_01fe.asm:0217..0221 and0b98..0ba3",
+        "evidence/ghidra/episode-1-application-window-init/1000_019c-WNDPROC.asm:MENU65/CD and WM_CLOSE/QUERYENDSESSION",
+        "evidence/ghidra/episode-1-dungeon/1038_04a4-FUN_1038_04a4.asm:actions3d/3e",
+        "Runtime/OpeningGameSession.cs:EncodeApplicationSave",
+        "Recovery/ApplicationSaveSelfTest.cs:existing phase4 atomic refusal and blocking-story checks"
       ],
-      "why": "Guard names unresolved native serialization/continuation ownership. It is not a world hash, seed, move-number or captured-state admission. Keep limitation explicit until complete native phase/menu/save ownership is compared.",
+      "why": "Corrected the earlier blanket claim that the phase1 refusal was an invented port limitation. MENU65/CD route through1038:04a4 actions3e/3d without phase normalization; exit/new-game save prompts explicitly normalize through1000:1e96(1). Native writer refusal is established; remaining interaction ownership still needs branch-specific evidence.",
       "open": true,
       "isAdmission": false
     },

@@ -8683,7 +8683,7 @@
       "missingOperations": [
         "Independently reserved valid-state validation of the complete1018:007a restore and10b0:06dd writer across nested inventory capacities and nonempty ground owners is not established by the development matrix.",
         "Independent valid-state validation and arbitrary Win16 window/presenter/message lifecycles remain outside this development proof; native save ancestry for non-player-root ordinary windows is not a valid player-slot path.",
-        "10b0:0ba6 saved-phase continuation other than phase1 remains unrecovered; the current refusal is a port limitation, not proof that native saves forbid those phases.",
+        "10b0:0ba6 handling of externally supplied non-phase1 streams remains unmodeled. Native writer01fe:0217..021e rejects non-phase1 before any file access, so such streams are not established original-game save outputs; pending phase1 target/modal/running save ownership remains separate.",
         "10b0:0ba6 complete host-dependent cache reconstruction, original GLOBALALLOC failure/disk fallback, and allocator exhaustion beyond the managed logical handle range remain unrecovered; successful memory-mode dual-descriptor streams are recovered.",
         "10b0:2190/2286/22e6 inventory ownership/stack/allocation failure behavior beyond managed depth255 and node32767 safety bounds is not recovered; these bounds are not established native-validity rules.",
         "10b0:0ba6/1329 forced-disk host mode4c6e!=0 temporary-file reconstruction and memory-allocation failure for dual-descriptor cache streams remain unrecovered; normal successful memory reconstruction has native loader comparisons.",
@@ -8726,7 +8726,8 @@
       },
       "reviewScope": "Explicit save-format validations/refusals in four bound files; native fixed blocks, inventory ownership and window paths. Does not establish arbitrary saved-phase/cache-source restoration or the full public continuation call graph.",
       "notes": [
-        "Semantic audit found captured-only cache suffix validation (<=four zero bytes). Original10b0:1efc parses structured memory records and frees the global buffer without checking its unused suffix. LevelStorage now validates consumed-body bounds without inspecting unused bytes; six native/managed memory-cache loads with empty/zero/nonzero/31/256-byte suffixes match, while a truncated body still refuses. Original UI save re-encoding with257-byte cache suffixes is covered by ApplicationSaveSelfTest. Disk2776 is not separately claimed."
+        "Semantic audit found captured-only cache suffix validation (<=four zero bytes). Original10b0:1efc parses structured memory records and frees the global buffer without checking its unused suffix. LevelStorage now validates consumed-body bounds without inspecting unused bytes; six native/managed memory-cache loads with empty/zero/nonzero/31/256-byte suffixes match, while a truncated body still refuses. Original UI save re-encoding with257-byte cache suffixes is covered by ApplicationSaveSelfTest. Disk2776 is not separately claimed.",
+        "2026-11-25 audit correction: native01fe checks4eb6==1 at0217..021e, otherwise returnsAX0 at0b98. The previous semantic audit wrongly described the public phase1 precondition as unestablished. MENU65/CD ->1038:04a4 actions3e/3d do not normalize phase; WM_CLOSE/QUERYENDSESSION save branches explicitly do. No production guard or accepted input changed; phase1 pending-interaction ownership and externally supplied non-phase1 stream continuation remain unclaimed."
       ]
     },
     {
