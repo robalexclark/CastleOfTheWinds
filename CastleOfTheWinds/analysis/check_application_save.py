@@ -97,6 +97,7 @@ window_cursor_calls = []
 window_load_messages = []
 window_load_beeps = []
 window_cursor_screen_point = None
+window_save_menu_result = None
 
 def window_host_snapshot():
     def words(*offsets):
@@ -449,9 +450,11 @@ def global_memory_summary():
 def native_hook(cpu, address, size, user):
     global position, stream, stop_reason, load_stop_reason, resave_stop_reason, phase, writer_pass, next_generated_cache_token
     global page15_save_boundary, page15_writer_return
-    global window_load_viewport_return, window_load_before_tail, window_cursor_screen_point
+    global window_load_viewport_return, window_load_before_tail, window_cursor_screen_point, window_save_menu_result
     if window_contract and window_load_host_observing:
-        if specification.get('loadThroughMenu', False) and address == segments[9]['address'] + 0x00ca:
+        if phase == 'save' and address == page15_writer_return_site:
+            window_save_menu_result = cpu.reg_read(UC_X86_REG_AX)
+        if (specification.get('loadThroughMenu', False) or specification.get('saveThroughMenu', False) or specification.get('preSaveLearnedTarget') is not None) and address == segments[9]['address'] + 0x00ca:
             sp = cpu.reg_read(UC_X86_REG_SP)
             mode, pointer = struct.unpack('<2H', cpu.mem_read(data + sp + 4, 4))
             window_load_messages.append({'mode': mode, 'text': cstring(pointer)})
@@ -683,8 +686,8 @@ def native_hook(cpu, address, size, user):
     if window_contract and window_load_host_observing and library == 'user' and name == 'MESSAGEBEEP':
         sp = cpu.reg_read(UC_X86_REG_SP)
         window_load_beeps.append(struct.unpack('<H', cpu.mem_read(data + sp + 4, 2))[0])
-    if window_contract and window_load_host_observing and specification.get('loadCursor') is not None and library == 'user' and name in ('GETCURSORPOS', 'SCREENTOCLIENT', 'CLIENTTOSCREEN', 'SETCURSORPOS'):
-        cursor = specification['loadCursor']
+    if window_contract and window_load_host_observing and (specification.get('loadCursor') is not None or phase == 'save' and specification.get('preSaveLearnedTarget') is not None) and library == 'user' and name in ('GETCURSORPOS', 'SCREENTOCLIENT', 'CLIENTTOSCREEN', 'SETCURSORPOS'):
+        cursor = specification['preSaveLearnedTarget']['menuCursor'] if phase == 'save' and specification.get('preSaveLearnedTarget') is not None else specification['loadCursor']
         sp = cpu.reg_read(UC_X86_REG_SP)
         if name == 'SETCURSORPOS':
             y, x = struct.unpack('<2h', cpu.mem_read(data + sp + 4, 4))
@@ -746,6 +749,14 @@ def native_hook(cpu, address, size, user):
         if style & 0x1000:
             virtual_files[path] = bytearray()
         ret(int(entry.attrib['PURGE']), fd)
+        return
+    if window_contract and library == 'commdlg' and name == 'GETSAVEFILENAME' and phase == 'save':
+        sp = cpu.reg_read(UC_X86_REG_SP)
+        offset, selector = struct.unpack('<2H', cpu.mem_read(data + sp + 4, 4))
+        filename, filename_selector = struct.unpack('<2H', cpu.mem_read((selector << 4) + offset + 24, 4))
+        cpu.mem_write((filename_selector << 4) + filename, b'COW.SAV\0')
+        file_calls.append(('save-dialog-select', 'COW.SAV'))
+        ret(int(entry.attrib['PURGE']), 1)
         return
     if library == 'commdlg' and name == 'GETOPENFILENAME' and phase == 'load':
         bp = cpu.reg_read(UC_X86_REG_BP)
@@ -1007,8 +1018,57 @@ if window_contract:
             cpu.mem_write(data + offset, struct.pack('<H', value))
     if type(specification.get('loadThroughMenu', False)) is not bool:
         raise ValueError('loadThroughMenu must be boolean')
-    call(23, 0x01fe, [0x48c2])
-    assert cpu.reg_read(UC_X86_REG_AX) == 1 and stop_reason is None
+    pre_save_target = None
+    after_save_menu = None
+    if specification.get('preSaveLearnedTarget') is not None:
+        target = specification['preSaveLearnedTarget']
+        if not isinstance(target, dict) or not {'index', 'menuCursor'} <= set(target) or set(target) - {'index', 'mana', 'menuCursor'} or target['index'] != 2:
+            raise ValueError('preSaveLearnedTarget requires original Light index2 and menuCursor; mana is optional')
+        cursor = target['menuCursor']
+        if not isinstance(cursor, dict) or set(cursor) != {'screenPoint', 'clientOrigin'} or any(not isinstance(pair, list) or len(pair) != 2 or any(type(value) is not int or not -32768 <= value <= 32767 for value in pair) for pair in cursor.values()):
+            raise ValueError('Invalid pre-save menu cursor declaration')
+        # USER window handles are process-local host declarations. Dimensions
+        # are the same declared client extent used by this window contract.
+        for offset, fallback in ((0x4cc0, 0x1230), (0x4eae, 0x1234)):
+            hwnd = struct.unpack('<H', cpu.mem_read(data + offset, 2))[0] or fallback
+            cpu.mem_write(data + offset, struct.pack('<H', hwnd))
+            logical_windows[hwnd] = {'segment': segments[0]['address'] >> 4, 'parent': 0,
+                'rect': [0, 0, *dimensions], 'words': {}, 'alive': True}
+        cpu.mem_write(data + 0x412c, struct.pack('<2H', *dimensions))
+        # Prepared mana funding is explicit. Original Learn owns shortcut insertion.
+        if 'mana' in target and target['mana'] is not None:
+            mana = target['mana']
+            maximum = struct.unpack('<h', cpu.mem_read(data + 0x4d02, 2))[0]
+            if type(mana) is not int or not 0 <= mana <= maximum:
+                raise ValueError('Declared pre-save mana exceeds the existing native maximum')
+            cpu.mem_write(data + 0x4d00, struct.pack('<H', mana))
+        window_cursor_screen_point = cursor['screenPoint'][:]
+        window_load_host_observing = True
+        try:
+            call(22, 0x0000, [target['index']])
+            cost = struct.unpack('<b', cpu.mem_read(data + 0x63e + target['index'] * 12, 1))[0]
+            if struct.unpack('<h', cpu.mem_read(data + 0x4d00, 2))[0] < cost:
+                raise ValueError('Existing native mana cannot fund learned target without overdraw')
+            shortcut = list(struct.unpack('<10H', cpu.mem_read(data + 0x81c, 20))).index(target['index'])
+            call(1, 0x019c, [0, 0, 0x95 + shortcut, 0x111, struct.unpack('<H', cpu.mem_read(data + 0x4cc0, 2))[0]])
+        finally:
+            window_load_host_observing = False
+        pre_save_target = {'data': bytes(cpu.mem_read(data, 65536)).hex(), 'windows': window_snapshot(),
+                           'shortcut': shortcut, 'rngDrawCount': len(window_random_draws)}
+    if type(specification.get('saveThroughMenu', False)) is not bool:
+        raise ValueError('saveThroughMenu must be boolean')
+    if specification.get('saveThroughMenu', False):
+        window_load_host_observing = True
+        try:
+            call(1, 0x019c, [0, 0, 0x65, 0x111, struct.unpack('<H', cpu.mem_read(data + 0x4cc0, 2))[0]])
+        finally:
+            window_load_host_observing = False
+        assert window_save_menu_result == 1 and stop_reason is None
+        after_save_menu = {'data': bytes(cpu.mem_read(data, 65536)).hex(), 'windows': window_snapshot(),
+                           'writerResult': window_save_menu_result, 'rngDrawCount': len(window_random_draws)}
+    else:
+        call(23, 0x01fe, [0x48c2])
+        assert cpu.reg_read(UC_X86_REG_AX) == 1 and stop_reason is None
     assert written and all(written), 'native writer left unwritten application-save bytes'
     saved = bytes(payload)
     current = struct.unpack('<H', cpu.mem_read(data + 0x96, 2))[0]
@@ -1287,7 +1347,8 @@ if window_contract:
                       'afterLoadInput': after_load_input,
                       'queuedTailEntries': window_queued_tail_entries, 'rngDraws': window_random_draws,
                       'loadCursorCalls': window_cursor_calls, 'loadMessages': window_load_messages, 'loadBeeps': window_load_beeps,
-                      'saveProvenance': 'prepared-state-native-writer' if prepared_command else 'native-window-contract-setup',
+                      'saveProvenance': 'native-learned-target-menu-save' if pre_save_target and after_save_menu else 'prepared-state-native-writer' if prepared_command else 'native-window-contract-setup',
+                      'preSaveTarget': pre_save_target, 'afterSaveMenu': after_save_menu,
                       'after': after, 'inventoryBefore': before_inventory, 'inventoryAfter': after_inventory,
                       'afterLoadBeforeInventory': after_load_before_inventory,
                       'groundOwnerAfterLoad': ground_owner, 'groundViewsAfterLoad': loaded_ground_views, 'selections': selections,

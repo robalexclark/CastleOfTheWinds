@@ -2894,7 +2894,8 @@ public sealed partial class OpeningGameSession
             if (disarming is not null) throw new NotSupportedException("Finish native1040:0bf2 Disarm target selection before saving."); // recovery-guard: e1-disarm-trap
             if (HasDoorTarget) throw new NotSupportedException("Native door target capture must complete before application-save ownership can transfer."); // recovery-guard: e1-sort-pack
             if (HasExamineTarget) throw new NotSupportedException("Finish native1048:062a Examine target selection before saving."); // recovery-guard: e1-examine
-            if (casting is not null || levels.HasSpellChoice)
+            // NativeMENU65/01fe preserves a phase1 target; modal/animation continuations remain separate.
+            if ((casting is not null && casting.Phase != "target") || levels.HasSpellChoice)
                 throw new NotSupportedException("Finish the spell interaction before saving."); // recovery-guard: e1-inventory-window-save
             Action rollbackWorld = levels.CaptureRollback(), rollbackPresentation = CapturePresentationRollback();
             try

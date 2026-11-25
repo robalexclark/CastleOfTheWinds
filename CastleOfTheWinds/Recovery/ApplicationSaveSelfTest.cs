@@ -396,6 +396,28 @@ public static class ApplicationSaveSelfTest
                 throw new InvalidDataException($"Outside-pointer queued target command recast spell{spell} or changed gameplay.");
         }
         Console.WriteLine("PASS prepared Episode I application-save command0x29: outside file-load pointer drains the queue without recasting or spending mana/time; current action and spell operand are preserved.");
+        foreach (int spell in new[] {2, 3})
+        {
+            var targetSession = new OpeningGameSession(image, [45,45,45,45], startingSpell: spell, timeProvider: new OpeningCastingSelfTest.CastingClock());
+            var pending = targetSession.CastSpell(spell);
+            Guid targetId = pending.Casting!.Id;
+            ushort deferred = Word(targetSession.Data, 0x32e);
+            byte[] targetSave = targetSession.EncodeApplicationSave();
+            var saved = targetSession.Snapshot();
+            int savedState = Word(targetSave, 12);
+            if (saved.Casting?.Id != targetId || saved.Mana != pending.Mana || saved.Clock != pending.Clock ||
+                Word(targetSession.Data, 0x32e) != deferred || Word(targetSave, savedState + 19) != 0x29 || Word(targetSave, savedState + 21) != spell)
+                throw new InvalidDataException("Save As changed its active target or omitted native target words.");
+            var restoredTarget = OpeningGameSession.RestoreApplicationSave(image, targetSave, timeProvider: new OpeningCastingSelfTest.CastingClock());
+            var resumed = restoredTarget.Snapshot();
+            if (resumed.Casting is not { Phase: "target" } target || target.SpellIndex != spell ||
+                resumed.Mana != pending.Mana || resumed.Clock != pending.Clock || Word(restoredTarget.Data, 0x32e) != 0)
+                throw new InvalidDataException("Fresh target load recast or invented serialization of native032e.");
+            var canceled = restoredTarget.CancelTarget(resumed.Casting.Id);
+            if (canceled.Casting is not null || canceled.Mana != resumed.Mana || canceled.Clock != resumed.Clock)
+                throw new InvalidDataException("Saved target cancellation changed mana or time.");
+        }
+        Console.WriteLine("PASS public-session target Save As preserves ownership and native header words; fresh-session load retains the paid target without serializing unsaved032e or casting again.");
     }
 
     static void VerifyEpisodeTwoSaveRefusal(NeImage episodeOne, NeImage episodeTwo, string evidenceRoot)

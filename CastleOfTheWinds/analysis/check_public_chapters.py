@@ -878,6 +878,44 @@ def loaded_target_command(base):
     return dict(preparedComponent=True,queuedTargetNotRecast=True,freshProcessActions=outcomes,campaignComplete=False)
 
 
+def pending_target_save(base):
+    """Ordinary new-character cast -> save -> fresh-process load, without preparing save fields."""
+    outcomes=[]
+    for spell,action in ((2,'target'),(3,'cancel')):
+        created=request(base,'/api/games',{'attributes':[45]*4,'female':False,'difficulty':0,'startingSpell':spell})
+        prefix='/api/games/'+created['id']
+        pending=request(base,prefix+'/spells/cast',{'index':spell})
+        assert pending['casting']['phase']=='target'
+        before=request(base,'/__dev/games/'+created['id']+'/step-state')['state']
+        deferred=struct.unpack_from('<H',bytes.fromhex(before['data']),0x32e)[0]
+        stream=request(base,prefix+'/save',binary_response=True)
+        after=request(base,prefix)['state']
+        assert after['casting']['id']==pending['casting']['id']
+        assert after['mana']==pending['mana'] and after['clock']==pending['clock']
+        state_offset=struct.unpack_from('<H',stream,12)[0]
+        assert struct.unpack_from('<HH',stream,state_offset+19)==(0x29,spell)
+        live=request(base,'/__dev/games/'+created['id']+'/step-state')['state']
+        assert struct.unpack_from('<H',bytes.fromhex(live['data']),0x32e)[0]==deferred
+        process,fresh=start_server()
+        try:
+            loaded=request(fresh,'/api/games/load',stream,'application/octet-stream')
+            state=loaded['state'];restored_prefix='/api/games/'+loaded['id']
+            assert state['casting']['phase']=='target' and state['casting']['spellIndex']==spell
+            assert state['mana']==pending['mana'] and state['clock']==pending['clock']
+            raw=request(fresh,'/__dev/games/'+loaded['id']+'/step-state')['state']
+            assert struct.unpack_from('<H',bytes.fromhex(raw['data']),0x32e)[0]==0
+            body={'castId':state['casting']['id']}
+            if action=='target':body.update(x=state['x'],y=state['y'])
+            completed=request(fresh,restored_prefix+'/spells/'+action,body)
+            assert completed['casting'] is None and completed['mana']==pending['mana'] and completed['clock']==pending['clock']
+            finished=request(fresh,restored_prefix+'/save',binary_response=True)
+            again=request(fresh,'/api/games/load',finished,'application/octet-stream')['state']
+            assert again['casting'] is None and again['mana']==completed['mana'] and again['clock']==completed['clock']
+        finally:stop_server(process)
+        outcomes.append(dict(spell=spell,completedWith=action,freshProcessPreserved=True))
+    return dict(ordinaryPublicInputs=True,outcomes=outcomes,nativeDeferredTimeNotSerialized=True,campaignComplete=False)
+
+
 def carried_merchant_identification(base):
     """Bounded new-character town service checks; not campaign acceptance."""
     sources=[]
@@ -2341,6 +2379,7 @@ def main():
         merchant_identification = carried_merchant_identification(base)
         merchant_casting = merchant_learned_casting(base)
         loaded_target = loaded_target_command(base)
+        saved_target = pending_target_save(base)
         delayed_spell = delayed_learning(base, args.prepared_save.with_name('delayed-learning.sav').read_bytes())
         item_requests = original_item_requests(base, args.prepared_save.read_bytes())
         ending = open_ending_flow(base, args.prepared_save.read_bytes())
@@ -2377,6 +2416,7 @@ def main():
             'carriedMerchantIdentification': merchant_identification,
             'merchantLearnedCasting': merchant_casting,
             'loadedTargetCommand': loaded_target,
+            'pendingTargetSave': saved_target,
             'orderedIdentify': identify,
             'orderedGainLevel': gain_level,
             'compoundCharged': charged,

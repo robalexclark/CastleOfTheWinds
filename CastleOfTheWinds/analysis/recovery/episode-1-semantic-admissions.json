@@ -1682,7 +1682,7 @@
     },
     {
       "path": "Runtime/OpeningGameSession.cs",
-      "sha256": "b48cdefae76b89cd8dfb9933fd557cc044c9b6ed9a9549928587abcd5e9c8d8c",
+      "sha256": "65d36038b427fef006538e1d3913d9aecc64da40a2dfd05c3f7bd34bffd2b9ff",
       "review": "reviewed",
       "notes": "All2966lines read. Constructor seed/clock assignments generate state and never select admitted seed profiles. Position predicates resolve current stairs/connections, adjacency, map bounds and native slot/container ownership. Native content constants cover effect IDs, text IDs, shop service costs, table sizes and learned spell availability. Fixed You-feel template equality checks original supplied resource content, not captured gameplay bytes. No world fingerprint/hash/seed/move-count/captured-coordinate/fixture/evidence-path admission found in this file. Named operation gaps remain recorded in findings; no claim of complete behavior. Merchant identification source/known-item recovery in progress; focused validation passed; canonical pending. Shop casting caller/phase recovery in progress; validation pending.",
       "previousSha256": "7e43782630cac8a6e57de96311f2a1895968dc097509ba7d70e8427197149843"
@@ -1823,7 +1823,7 @@
     },
     {
       "path": "wwwroot/play.js",
-      "sha256": "5ad3e10f5fffe9a933ea5893133fbb8234ca4e9c2d7f63c8c654d0962c2ec580",
+      "sha256": "12b50f345f7a613560a83d15c6887e8de1379462b5dd15d378ce409efa129d02",
       "review": "reviewed",
       "notes": "Reviewed all 347 dense lines. Browser sends public HTTP commands based on current snapshot/modal ownership and native command ids; area is a display-cache key, spell indices are command routing, and sessionStorage stores session id only. No state hash, seed, move-count, captured coordinate or oracle lookup. Merchant identification source/known-item recovery in progress; focused validation passed; canonical pending. Shop casting caller/phase recovery in progress; validation pending.",
       "previousSha256": "d01e3ce43cd6a8a914460aa69ab99e5d0f2019b3e091828145551df46bf34a5b"
@@ -2259,7 +2259,7 @@
       "path": "Runtime/OpeningGameSession.cs",
       "line": 2836,
       "classification": "native-phase-one-save-precondition-with-unresolved-pending-input-ownership",
-      "statement": "Native10b0:01fe itself requires phase1 at0217..021e and returnsAX0 at0b98 otherwise. The public phase check matches that precondition; separate pending target/modal/running save refusals remain only partially established.",
+      "statement": "Native10b0:01fe itself requires phase1 at0217..021e. Active spell-target Save is now supported: actual Learn/MENU95/MENU65 preserves032a/0830/0098/032e and writes pending target words. Other pending door/examine/modal/animation/running Save refusals remain only partially established.",
       "nativeEntry": "1000:019c ->10b0:01fe/0ba6; target/selector/spell-choice continuations",
       "ledgerId": "e1-inventory-window-save",
       "callers": [
@@ -2273,7 +2273,8 @@
         "Runtime/OpeningGameSession.cs:EncodeApplicationSave",
         "Recovery/ApplicationSaveSelfTest.cs:existing phase4 atomic refusal and blocking-story checks",
         "Native1038:04a4 case29 ->10a8:0332, not00e4; originalMENU74 before/after queued-tail regressions",
-        "analysis/check_public_chapters.py: loaded_target_command, corrected item_queued_experience and sort_pack pending inputs"
+        "analysis/check_public_chapters.py: loaded_target_command, corrected item_queued_experience and sort_pack pending inputs",
+        "analysis/test_turn_driver.py: test_native_save_as_preserves_original_learned_spell_target_ownership; original controller and writer success with unchanged target state"
       ],
       "why": "Corrected the earlier blanket claim that the phase1 refusal was an invented port limitation. MENU65/CD route through1038:04a4 actions3e/3d without phase normalization; exit/new-game save prompts explicitly normalize through1000:1e96(1). Native writer refusal is established; remaining interaction ownership still needs branch-specific evidence. Restored queue handling is now corrected for the declared outside file-chooser host; mode6 is not a native pending-target ownership prerequisite. This does not resolve all pending-input Save admissions or arbitrary load host/allocator behavior.",
       "open": true,

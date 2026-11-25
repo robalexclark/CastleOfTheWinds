@@ -4643,6 +4643,40 @@ class TurnDriverTest(unittest.TestCase):
                         {'api': 'GETCURSORPOS', 'point': [16, 16]},
                         {'api': 'SCREENTOCLIENT', 'point': [16, 16]}])
 
+    def test_native_save_as_preserves_original_learned_spell_target_ownership(self):
+        # Original constructor funding stays unchanged: native Learn inserts the
+        # shortcut, MENU95 begins Light, MENU65 owns Save As and its full return.
+        # This proves in-process ownership, not fresh-process pending-time parity.
+        specification = {
+            'dimensions': [640, 480],
+            'views': [{'path': [13], 'rect': [20, 30, 240, 160]}],
+            'preSaveLearnedTarget': {'index': 2,
+                'menuCursor': {'screenPoint': [-1, -1], 'clientOrigin': [0, 0]}},
+            'saveThroughMenu': True,
+        }
+        process = subprocess.run([sys.executable, str(ROOT / 'analysis/check_application_save.py'), '--window-contract'],
+            input=json.dumps(specification), text=True, capture_output=True, check=True)
+        native = json.loads(process.stdout)
+        self.assertEqual(native['saveProvenance'], 'native-learned-target-menu-save')
+        before = bytes.fromhex(native['preSaveTarget']['data'])
+        after = bytes.fromhex(native['afterSaveMenu']['data'])
+        self.assertEqual(native['afterSaveMenu']['writerResult'], 1)
+        self.assertEqual(native['preSaveTarget']['shortcut'], 0)
+        self.assertEqual(struct.unpack_from('<h', before, 0x4d02)[0], 5)
+        self.assertEqual(struct.unpack_from('<h', before, 0x4d00)[0], 4)
+        for offset, expected in ((0x98, 6), (0x32a, 0x29), (0x32c, 0), (0x32e, 50), (0x830, 2)):
+            self.assertEqual(struct.unpack_from('<H', before, offset)[0], expected, hex(offset))
+            self.assertEqual(after[offset:offset + 2], before[offset:offset + 2], hex(offset))
+        for offset, length in ((0x3cfa, 4), (0x4cfc, 8), (0x4eb2, 5), (0xce2, 0x3000)):
+            self.assertEqual(after[offset:offset + length], before[offset:offset + length], hex(offset))
+        self.assertEqual(native['preSaveTarget']['windows'], native['afterSaveMenu']['windows'])
+        self.assertEqual(native['preSaveTarget']['rngDrawCount'], native['afterSaveMenu']['rngDrawCount'])
+        self.assertEqual(native['rngDraws'], [])
+        saved = bytes.fromhex(native['save'])
+        state_offset = struct.unpack_from('<H', saved, 12)[0]
+        for relative, expected in ((0, 1), (11, 1), (17, 0), (19, 0x29), (21, 2)):
+            self.assertEqual(struct.unpack_from('<H', saved, state_offset + relative)[0], expected)
+
     def test_application_save_live_windows_refresh_exit_and_ordinary_movement(self):
         # Original WM_CREATE/writer/loader, then actual33 refresh +34 exit. This
         # is a development comparison, not a captured application-save fixture.

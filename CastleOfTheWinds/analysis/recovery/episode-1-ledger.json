@@ -8644,7 +8644,10 @@
         "1028:0856",
         "10b0:2190",
         "10b0:2286",
-        "10b0:22e6"
+        "10b0:22e6",
+        "10b0:0000",
+        "1000:019c MENU65",
+        "1038:04a4 action3e"
       ],
       "callers": [
         "NativeApplicationSavePrefix.Encode",
@@ -8682,12 +8685,13 @@
         "analysis/check_public_chapters.py",
         "analysis/test_turn_driver.py",
         "RuneOfReturnSelfTest",
-        "OriginalItemFlowSelfTest"
+        "OriginalItemFlowSelfTest",
+        "analysis/check_play_controls.cjs"
       ],
       "missingOperations": [
         "Independently reserved valid-state validation of the complete1018:007a restore and10b0:06dd writer across nested inventory capacities and nonempty ground owners is not established by the development matrix.",
         "Independent valid-state validation and arbitrary Win16 window/presenter/message lifecycles remain outside this development proof; native save ancestry for non-player-root ordinary windows is not a valid player-slot path.",
-        "10b0:0ba6 handling of externally supplied non-phase1 streams remains unmodeled. Native writer01fe:0217..021e rejects non-phase1 before any file access, so such streams are not established original-game save outputs; pending phase1 target/modal/running save ownership remains separate.",
+        "10b0:0ba6 handling of externally supplied non-phase1 streams remains unmodeled. Native writer01fe:0217..021e rejects non-phase1 before any file access, so such streams are not established original-game save outputs; pending phase1 door/examine/modal/animation/running Save ownership remains separate; active spell-target Save is recovered in its declared successful file host.",
         "10b0:0ba6 complete host-dependent cache reconstruction, original GLOBALALLOC failure/disk fallback, and allocator exhaustion beyond the managed logical handle range remain unrecovered; successful memory-mode dual-descriptor streams are recovered.",
         "10b0:2190/2286/22e6 inventory ownership/stack/allocation failure behavior beyond managed depth255 and node32767 safety bounds is not recovered; these bounds are not established native-validity rules.",
         "10b0:0ba6/1329 forced-disk host mode4c6e!=0 temporary-file reconstruction and memory-allocation failure for dual-descriptor cache streams remain unrecovered; normal successful memory reconstruction has native loader comparisons.",
@@ -8734,7 +8738,8 @@
         "2026-11-25 audit correction: native01fe checks4eb6==1 at0217..021e, otherwise returnsAX0 at0b98. The previous semantic audit wrongly described the public phase1 precondition as unestablished. MENU65/CD ->1038:04a4 actions3e/3d do not normalize phase; WM_CLOSE/QUERYENDSESSION save branches explicitly do. No production guard or accepted input changed; phase1 pending-interaction ownership and externally supplied non-phase1 stream continuation remain unclaimed.",
         "2026-11-25: nativeMENU74 returns to1000:07d3/0ab7 and dispatches saved032c immediately. Public loader now uses the shared command tail. Saved29 is target resolution0332, not a new00e4 cast: explicitly outside file-chooser pointer takes0066 rejection, drains032c and preserves032a/0830 without mana/time debit. Rebind the pending target view without mutating native capture mode. Native1038:0000/081e dispatch pending032a even when0098=0, so target ownership is now032a/0830 rather than a mode6 admission. Prepared original-writer/MENU74 tests compare native caller effects, gameplay ranges/messages/orderedRNG and logical inventory; postloadEnter/Escape are separately native-proven. Parent loader/allocator/window scope remains partial. The old six-starter recast assertion and public deferred-load assumptions are corrected on retained inputs; no campaign or held-out promotion. Canonical pending.",
         "Loader comparison tiers: gameplay checks cover area/input/current queue/spell, clock, player health/mana/position, map, RNG and story fields. Quiet native queue cases preserve every native before-tail record byte. Reachable inventory comparison reuses the existing native serializer including name/child ownership. TierB fixture-host qualification: phase0 save/load host retains unreachable pre-load allocations and remaps name handles, unlike a clean managed host; raw allocator count/order equality is not claimed. No new byte masks or fixture matching. Original window/CRT/GDI host qualifications remain, and informational1048:00ca text is observed in order while its painter uses the existing shared presentation seam. Expanded player-prefix comparison excludes only the pre-existing TierC4d24..4d26 LOADICON handle (native0e99..0eb0); all other player128-byte prefix bytes remain strict. All12 retained inputs differ only at that process-local word before this existing exclusion is applied.",
-        "Clean isolated canonical all on0afe72f0 passes: aggregate935.727/1800s,total wall977.958s; managed256.473/native1237.359 worker-seconds. All phases exit0; source/assemblies unchanged and tree clean at both endpoints. Expected consumed12-case skip only. Restored queue/target ownership correction verified in its documented host/loader scope; active-target Save remains separate. No general/campaign promotion."
+        "Clean isolated canonical all on0afe72f0 passes: aggregate935.727/1800s,total wall977.958s; managed256.473/native1237.359 worker-seconds. All phases exit0; source/assemblies unchanged and tree clean at both endpoints. Expected consumed12-case skip only. Restored queue/target ownership correction verified in its documented host/loader scope; active-target Save remains separate. No general/campaign promotion.",
+        "2026-11-25: originalLearn ->MENU95 ->MENU65/0000/01fe succeeds while032a29/0830spell2/0098mode6, preserving deferred032e50, mana4/5, clock1, windows and RNG. Original funding is unchanged; no max-mana override. Public/API Save and browser controls now accept this phase1 target and retain other modal/animation/door/examine guards. Native format omits032e/0098; same-emulator load retention is not fresh-process evidence. Ordinary HTTP Light/MagicArrow casts save and reload in fresh processes without recasting or extra mana/time; target resolution/cancel and subsequent saves pass. Firefox160 actual new-character Light, Save/download, app restart, file upload, recovered prompt, Escape and pointer target resolution pass; download remains an uncommitted runtime artifact. Canonical pending."
       ]
     },
     {
@@ -9380,7 +9385,7 @@
       "sourceBindings": {
         "Game/FountainDrinkRules.cs": "4d6ec8cc3eab61c72862796f51e9ca92fc1e548560d024e18e40db576d573ce9",
         "Runtime/LevelWorld.cs": "5bb4d6f3ce872cbfd6738ab3f62c282b8008e84bf9c4d8a53e35ee88284a38c9",
-        "Runtime/OpeningGameSession.cs": "b48cdefae76b89cd8dfb9933fd557cc044c9b6ed9a9549928587abcd5e9c8d8c"
+        "Runtime/OpeningGameSession.cs": "65d36038b427fef006538e1d3913d9aecc64da40a2dfd05c3f7bd34bffd2b9ff"
       },
       "tableCases": [
         {
