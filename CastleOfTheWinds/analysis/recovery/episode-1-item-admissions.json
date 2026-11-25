@@ -175,8 +175,8 @@
       "ledgerId": "e1-level-cache-transition",
       "nativeEntry": "1050:0494/0694",
       "finding": "CanEnter fixedCampaignRoute/fixedLevel9Return and source/destination route approvals restrict fixed-area entry beyond the generic native0494 destination/cache dispatch. This is a confirmed coded profile, not proof that every omitted pair is reachable content. Recover0494 source release/cache load/fixed-entry/0714 story continuation over already-valid live connections, preserving real cache/parser/effect guards. Native0694 selects construction from live metadata; do not replace this with another floor admission.",
-      "status": "focused-native-comparison-passed-canonical-pending",
-      "reviewedAtCommit": "a92478a61212ff9bbbf6ff6c83bbc3f5c77819be",
+      "status": "verified-on-clean-candidate",
+      "reviewedAtCommit": "030b2569e973c127a85b6eb47c250417466fc9bb",
       "resolution": "Recovered generic0494 destination/cache capability instead of source-pair approvals; existing cache/parser/effect/constructor guards remain. Direct7->1 entry2/3 matches native. No supplied-content activation or campaign reachability claim.",
       "regressionMethods": [
         "test_fixed_level_loader_follows_destination_metadata_without_source_pair_profile",
@@ -184,7 +184,19 @@
         "test_fixed_level_seven_direct_cached_town_entries_do_not_require_activation",
         "test_fixed_level_public_event_caller_uses_prepared_live_connection",
         "test_fixed_level_loader_zero_clock_cache_constructs_same_destination"
-      ]
+      ],
+      "canonicalVerification": {
+        "sourceCommit": "030b2569e973c127a85b6eb47c250417466fc9bb",
+        "exitCode": 0,
+        "aggregateSeconds": 954.715,
+        "budgetSeconds": 1800,
+        "managedWorkerSeconds": 295.52,
+        "nativeWorkerSeconds": 1307.83,
+        "sourceUnchanged": true,
+        "assembliesUnchanged": true,
+        "cleanAtBothEndpoints": true
+      },
+      "preflightFollowup": "Restored cached callbacks validate before modal publication when catch-up executes. Memory/disk refusal atomicity and zero-elapsed positive regressions pass; no callback whitelist expansion. Native failed random-arrival stack outputs remain explicitly unrecovered."
     },
     {
       "id": "level7-town-return-hypothesis-guard",
@@ -192,8 +204,8 @@
       "ledgerId": "e1-level7-town-return",
       "nativeEntry": "1050:0494 and1088:0b70",
       "finding": "RequireCanEnter still refuses current7->1 entry2/3 by naming an unobserved activation operation. Five bounded scans and terrain03 flag tests establish no activator; adjacent objects18/19 are message-only. Generic0494 has no corresponding source-pair branch. Public connection reachability remains unverified. Compare the real loader/cache operation for already-valid metadata separately from terrain refusal, then replace stale guard wording/classification with observed operations. Never fabricate activation.",
-      "status": "focused-native-comparison-passed-canonical-pending",
-      "reviewedAtCommit": "a92478a61212ff9bbbf6ff6c83bbc3f5c77819be",
+      "status": "verified-on-clean-candidate",
+      "reviewedAtCommit": "030b2569e973c127a85b6eb47c250417466fc9bb",
       "resolution": "Recovered generic0494 destination/cache capability instead of source-pair approvals; existing cache/parser/effect/constructor guards remain. Direct7->1 entry2/3 matches native. No supplied-content activation or campaign reachability claim.",
       "regressionMethods": [
         "test_fixed_level_loader_follows_destination_metadata_without_source_pair_profile",
@@ -201,7 +213,19 @@
         "test_fixed_level_seven_direct_cached_town_entries_do_not_require_activation",
         "test_fixed_level_public_event_caller_uses_prepared_live_connection",
         "test_fixed_level_loader_zero_clock_cache_constructs_same_destination"
-      ]
+      ],
+      "canonicalVerification": {
+        "sourceCommit": "030b2569e973c127a85b6eb47c250417466fc9bb",
+        "exitCode": 0,
+        "aggregateSeconds": 954.715,
+        "budgetSeconds": 1800,
+        "managedWorkerSeconds": 295.52,
+        "nativeWorkerSeconds": 1307.83,
+        "sourceUnchanged": true,
+        "assembliesUnchanged": true,
+        "cleanAtBothEndpoints": true
+      },
+      "preflightFollowup": "Restored cached callbacks validate before modal publication when catch-up executes. Memory/disk refusal atomicity and zero-elapsed positive regressions pass; no callback whitelist expansion. Native failed random-arrival stack outputs remain explicitly unrecovered."
     }
   ],
   "openSemanticFindings": [

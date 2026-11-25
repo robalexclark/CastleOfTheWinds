@@ -6714,7 +6714,7 @@
         "Supplied-content command/event reachability of the two town metadata connections is not established. No native activator was observed; do not invent one. Generic1050:0494 cached town entries2/3 are now separately compared and do not require activation. Native terrain03 stair refusal and adjacent1088:0b70 message-only behavior remain unchanged."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "b30d99d7",
+      "lastVerifiedCommit": "030b2569e973c127a85b6eb47c250417466fc9bb",
       "knownDivergences": [
         "Native fixed-level constructor fixture records both cells as 03 06 00 (terrain3, flags06, object index0). Native 1040:0000 action9/10 requires terrain0x12/0x13 before connection lookup. The available direct-call listings for 1050:097a name only 1040:0000 and 1088:0b70; the latter dispatches event7. The native town activation and cache transition remain unverified. Checked 1050:0714 as well: its type-7 branch calls 1088:1aee(2,3) and sets story flag0x10, with no cell or connection-table write in the routine.",
         "Native Rune callback 1080:070a calls the floor loader 1050:0494 with the selected same/deep return level; for levels7\u20139 its selector targets level9, not town. It does not look up Level7 entries2/3.",
@@ -7749,7 +7749,7 @@
         "1050:0494 ignores1058:04f4 failed random-arrival return on fixed maps without terrain1/2 and forwards output locals. Recover their native caller-stack provenance before connecting this failure continuation; fixed-map random entry refuses atomically, while explicit entries are recovered."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "a92478a61212ff9bbbf6ff6c83bbc3f5c77819be",
+      "lastVerifiedCommit": "030b2569e973c127a85b6eb47c250417466fc9bb",
       "knownDivergences": [
         "Normal explicit0494 loader comparisons cover cached and constructed6/10/14/20 under two clocks and difficulty0/3, disk14, and every entry0..5 in retained and constructed14, including unused metadata0,0 behavior. Full map, logical heap/cache payload, messages and ordered RNG match without new exclusions, captures or reservation replay. Regeneration, unresolved descriptors and orphan memory payloads refuse with unchanged complete state/RNG; DungeonEntrySelfTest verifies unsupported global callbacks leave source data/queue/allocator/cache untouched. Described procedural cache timestamp0 is now rejected by pure capability/preflight before source release; direct LevelWorld.Enter tests cover memory/disk zero-clock payloads and invalid entry6 without relying on a step-driver rollback. The defensive post-load zero-clock guard remains for other transition classes. Companion placement is unchanged and not newly parameterized by this packet.",
         "Native0494 entryFFFF dispatches1058:04f4(mode1). Cached procedural random arrivals now use metadata, resolved cache payload, regeneration state and supported callback conditions rather than the old floor-origin route restrictions. Native/managed comparisons cover memory cached6/10/14, disk cached14 and19\u2192construct20\u219219\u2192cached random20, including full gameplay, logical heap/cache payloads and ordered RNG. The level-enter driver pins its constructor clock to the existing fixed native instant; no admission depends on that clock.",
@@ -9281,7 +9281,7 @@
         "1088:2134 ->1088:2184 LocalLock failure continuation and1080:0000 reverse-effect queue allocation-error continuations under native memory exhaustion remain unmodeled."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "440b5efa1ac3dfd97166e08162fc12b3cd49b49e",
+      "lastVerifiedCommit": "030b2569e973c127a85b6eb47c250417466fc9bb",
       "knownDivergences": [
         "All50 shipped table slots have connected successful gameplay paths. Native Win16 memory-exhaustion/lock-failure behavior and independently held-out whole-command validation are not established; no general claim.",
         "Native command-body comparison includes actual resource133 blocking spell choice and completed scripted choices; outer Windows menu dispatch and pixel presentation remain outside this contract."

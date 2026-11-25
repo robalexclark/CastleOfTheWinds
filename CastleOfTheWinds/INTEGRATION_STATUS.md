@@ -4,9 +4,11 @@ The faithful browser port remains incomplete. Episode I is first; Episode II
 implementation follows its completion. Ledger counts describe operations, not
 percentage completion of the game.
 
-Absent story resources now follow the recovered state rules: initial0 marks history and consumes event9 without a window; count0 navigation advances through missingpage16 without rollback or a false ending. Native explicit paint callbacks and prepared HTTP/fresh-process checks pass. Canonical all is green on `a92478a6` in1251.994/1800s (managed357.687/native1640.160 worker-seconds). Exact USER pixels/retry, provider failures and history aliases remain unclaimed. Next recovery target is1050:0494 fixed-entry/cache transition behavior; no activation hypothesis is being implemented.
+Fixed-area entry now follows recovered1050:0494 destination/cache capability rather than source-pair approvals. Explicit fixed entries, memory/disk round trips, zero-clock reconstruction and an actual queued event caller match native on prepared inputs. Public callers still require live metadata and real terrain/events; no Level7 activation or new campaign is claimed. Fixed-map random-search failure remains an explicit1058:04f4/0494 stack-provenance limitation. Unsupported restored callbacks now refuse atomically before parchment modal publication, preserving zero-elapsed entry.
 
-Ordinary event9 now presents its live supplied story page on any supported floor, before native event cleanup. Actual queued native window/callback comparisons cover pages1–15 and page15 destruction to Save As entry; prepared HTTP checks separately verify close/revisit, winner and fresh-process persistence. Canonical all passes on `6d3f6783` in862.108/1800s (managed248.365/native1156.532 worker-seconds). Missing-resource and USER-lifetime operations remain explicit; no new campaign or general-entry promotion is claimed.
+Canonical all is green on `030b2569` in954.715/1800s (managed295.520/native1307.830 worker-seconds). All phases pass, source/assemblies are unchanged, and the isolated tree is clean at both endpoints. Only the expected consumed12-case reservation skip occurred. General counts and campaigns are unchanged. Earlier missing-resource state recovery remains validated; USER/provider/history-alias operations and the full semantic admission audit remain open.
+
+Ordinary event9 now presents its live supplied story page on any supported floor, before native event cleanup. Actual queued native window/callback comparisons cover pages1–15 and page15 destruction to Save As entry; prepared HTTP checks separately verify close/revisit, winner and fresh-process persistence. Canonical all passes on `6d3f6783` in862.108/1800s (managed248.365/native1156.532 worker-seconds). Provider failures, history aliases and USER-lifetime operations remain explicit; no new campaign or general-entry promotion is claimed.
 
 Native trap dispatch no longer uses the recovered kinds' floor profiles. Signed levitation, kind14 fastness, live post-event movement cost and native paint ordering now pass scoped native/managed/public comparisons, including fresh-process effect persistence. Canonical all passes on `899900ff` in869.383/1800s; managed257.166 and native1158.842 worker-seconds. Calendar generality, the semantic admission audit and campaign completion remain open; no general-entry or campaign-count promotion follows this packet.
 
@@ -83,8 +85,8 @@ text measurement and application preference persistence remain partial. Review S
 now preserves independent owned text windows and its page15 save request; campaign
 text now shares independent window transitions with Review. Town36A acknowledgement
 precedes page2/flags and cached entry tails. Successful item text publication now precedes later XP/item selectors; failed-resource and actual Win16 activation/lifetime paths remain partial; this is not whole-window generality. The latest
-clean isolated canonical source is `da8ed0ff`:909.618s/1800s, with
-managed255.518/native1162.455 worker-seconds. Source/assemblies were unchanged
+clean isolated canonical source is `030b2569`:954.715s/1800s, with
+managed295.520/native1307.830 worker-seconds. Source/assemblies were unchanged
 and the isolated tree clean at both endpoints. The primary tree retains an
 unrelated untracked Ghidra exporter, left untouched. Typed Examine host/cancel passes its scoped comparisons; broader
 input ownership remains partial. Independent campaign text windows, true town acknowledgement and owned XP choice now pass bounded native/managed/public checks. Same-item descriptor/modal publication now has pending/resumed native comparisons under a declared active-text host; complete USER ownership remains partial. No new campaign or browser-visual evidence is claimed. Exact source
