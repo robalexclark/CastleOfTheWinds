@@ -10209,7 +10209,7 @@
         "1030:1b90 modal owner message routing with existing modeless story windows remains outside the declared native host. The browser/server currently refuse story navigation until Character Details returns; this is not a claim about every Win16 sibling enablement history."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "80f997fe",
+      "lastVerifiedCommit": "5e06582d8e7ff5dd2ccff390647a006761910603",
       "knownDivergences": [
         "Default native HICON4d24..4d25 is a process-local identity: exact range-specific justification is in episode-1-character-details-tier-c.md. Logical original asset selection is checked independently; custom unchanged handles, both name/path buffers and all gameplay fields remain strict."
       ],
@@ -10222,7 +10222,8 @@
       "notes": [
         "Original135 INIT stat formatting uses signed mana/armor/level/XP, unsigned health/weight/bulk/wealth and truncated16-bit speed multiplication. Both OK and Cancel run the original menu caller queued0ab7 tail. Native development matrix covers declared fields and known Attributes rows; no whole-dialog generality or campaign promotion.",
         "The default icon path first byte is cleared on OK; a custom flag with an empty filename is also cleared before selecting the default asset. Name writes at most79 Latin1 bytes plus NUL and retains the unused tail. Unchanged nonempty custom path/flag/handle remain unchanged.",
-        "Queued Wait40 now shares the native raw50 stop-on-activity scheduler call. The known nonmovement repeat/stop continuation remains guarded by e1-calendar, including callers outside the Character dialog; normal queued40 is native-compared after both OK and Cancel."
+        "Queued Wait40 now shares the native raw50 stop-on-activity scheduler call. The known nonmovement repeat/stop continuation remains guarded by e1-calendar, including callers outside the Character dialog; normal queued40 is native-compared after both OK and Cancel.",
+        "Clean isolated canonical all on5e06582d passes: aggregate786.799/1800s; managed240.280/native1111.233 worker-seconds. Source and assemblies unchanged. Public four-difficulty Character Details/name/Attributes/fresh-process save checks pass; no campaign or live-rendered browser claim."
       ]
     }
   ]
