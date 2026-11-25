@@ -1180,10 +1180,11 @@ class TurnDriverTest(unittest.TestCase):
                 self.assertTrue(native['oracleContract']['wholeNativeCommand'])
                 self.assertEqual(struct.unpack_from('<H',bytes.fromhex(native['state']['data']),0x32c)[0],0)
 
-    def test_sort_pack_unknown_queued_command_refuses_and_restores_sort(self):
+    def test_sort_pack_queued_pointer_without_host_refuses_and_restores_sort(self):
         state,bag=self.sort_pack_source();data=bytearray.fromhex(state['data']);struct.pack_into('<H',data,0x32c,0x1b);state['data']=data.hex()
         managed=self.managed_step(dict(operation='sort-pack-command',state=state,input={}))
-        self.assertIsNotNone(managed['unsupported']);self.assertIn('Queued action',managed['unsupported'])
+        self.assertIsNotNone(managed['unsupported']);self.assertIn('Native1040:0eb2',managed['unsupported'])
+        self.assertIn('current host client pointer',managed['unsupported'])
         self.assertEqual(bytes.fromhex(managed['state']['data'])[:0x6000],data[:0x6000])
         self.assertEqual(managed['state']['records'],state['records']);self.assertEqual(managed['state']['nextHandle'],state['nextHandle'])
         self.assertEqual(managed['randomDraws'],[])
