@@ -41,7 +41,8 @@
     "Game/SpecialRoomRules.cs": "e1-level-cache-transition",
     "Recovery/SpecialRoomRecovery.cs": "e1-level-cache-transition",
     "Game/FountainDrinkRules.cs": "e1-fountain-command",
-    "Runtime/OpeningGameSession.Naming.cs": "e1-name-object"
+    "Runtime/OpeningGameSession.Naming.cs": "e1-name-object",
+    "Runtime/OpeningGameSession.Options.cs": "e1-gameplay-options"
   },
   "ranges": {
     "Runtime/LevelWorld.cs": [

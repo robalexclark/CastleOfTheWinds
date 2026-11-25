@@ -4,7 +4,7 @@ Generated from analysis/recovery/episode-*-ledger.json. Do not edit counts by ha
 
 ## Episode 1
 
-general: 161, captured-only: 34, stub: 12, not-started: 0
+general: 161, captured-only: 35, stub: 12, not-started: 0
 
 | ID | Native entry | Routine | Status | Missing operations |
 | --- | --- | --- | --- | --- |
@@ -215,6 +215,7 @@ general: 161, captured-only: 34, stub: 12, not-started: 0
 | e1-item-factory-dispatch | 1068:07c2 | Episode I item creation dispatcher and complete native kind inventory | captured-only | 1068:07c2 native allocation/lock/growth failure continuations and independent held-out validation remain unresolved; successful original20-kind dispatch, recursive mode/content and category staging semantics are recovered.; 1068:0000/00a8 allocation failure and downstream record-growth/insertion failure continuations beyond the current successful logical allocation model. |
 | e1-fountain-command | 1088:2134 | Drink command terrain-category effect dispatch and depletion | captured-only | 1088:2134 ->1088:2184 LocalLock failure continuation and1080:0000 reverse-effect queue allocation-error continuations under native memory exhaustion remain unmodeled. |
 | e1-name-object | 1030:1236 | Name Object caller and naming dialog | captured-only | 1060:51d4 ->1058:1f58 allocation-pressure/retry and zero-result continuation, unresolved/shared custom-name heap lifetime across clones, and independent held-out whole-window validation remain missing. |
+| e1-gameplay-options | 1030:2a40 | Options dialog13E checkbox initialization and commit | captured-only | 1048:020a successful description-window GetDC/DrawText0450 measurement during1000:1ab8 MoveWindow; changing009e with an open native description host refuses atomically. Native child-host repaint, application INI preference persistence and independent held-out whole-window validation remain partial. |
 
 ### Item factory dispatch cases
 

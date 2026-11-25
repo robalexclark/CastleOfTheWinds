@@ -21,6 +21,33 @@ from pathlib import Path
 from check_public_save_restart import open_ending_flow, request, start_server, stop_server
 
 
+def gameplay_options(base):
+    created = request(base, '/api/games', {
+        'attributes': [45, 45, 45, 45], 'female': False,
+        'difficulty': 0, 'startingSpell': 0,
+    })
+    prefix = '/api/games/' + created['id']
+    opened = request(base, prefix + '/options', {})
+    checks = opened['gameplayOptions']['checks']
+    assert len(checks) == 7
+    try:
+        request(base, prefix + '/move', {'action': 40})
+    except RuntimeError as error:
+        assert 'HTTP 409:' in str(error)
+    else:
+        raise AssertionError('Options dialog admitted movement')
+    checks[1] = not checks[1]
+    checks[6] = not checks[6]
+    finished = request(base, prefix + '/options/resolve', {'checks': checks})
+    assert finished['gameplayOptions'] is None and finished['clock'] == opened['clock']
+    stream = request(base, prefix + '/save', binary_response=True)
+    loaded = request(base, '/api/games/load', stream, 'application/octet-stream')
+    restored = request(base, '/api/games/' + loaded['id'] + '/options', {})
+    assert restored['gameplayOptions']['checks'][1] == checks[1]
+    request(base, '/api/games/' + loaded['id'] + '/options/resolve', {'checks': restored['gameplayOptions']['checks']})
+    return {'runOptionSaveReloaded': True, 'dialogSpendsTime': False}
+
+
 def name_object_restart():
     process, base = start_server()
     try:
@@ -1535,6 +1562,7 @@ def main():
         weapons = [active_weapon(base,args.prepared_save.with_name(f'active-weapon-{seed:x}.sav').read_bytes()) for seed in (0x9e3779b9,0x3c6ef372)]
         cache_fallback = missing_cache_fallback(args.prepared_save.with_name('missing-cache-fallback.sav').read_bytes())
         highway = highway_modal(base,args.prepared_save.with_name('highway-modal.sav').read_bytes())
+        options = gameplay_options(base)
         naming = name_object_restart()
         opening = opening_to_town(base)
         fixed_roundtrip = fixed_area_round_trip()
@@ -1577,6 +1605,7 @@ def main():
             'result': 'bounded-public-chapters-pass',
             'opening': opening,
             'nameObjectRestart': naming,
+            'gameplayOptions': options,
             'nameObjectRestart': name_object_restart(),
             'highwayModal': highway,
             'sleepScroll': sleep,

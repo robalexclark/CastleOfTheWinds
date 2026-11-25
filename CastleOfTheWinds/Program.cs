@@ -388,6 +388,23 @@ app.MapPost("/api/games/{id:guid}/items/get", (Guid id) =>
     try { return Results.Ok(session.Pickup()); }
     catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
 });
+app.MapPost("/api/games/{id:guid}/options", (Guid id) =>
+{
+    if (!sessions.TryGetValue(id, out var session)) return Results.NotFound();
+    try { return Results.Ok(session.OpenGameplayOptions()); }
+    catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
+});
+app.MapPost("/api/games/{id:guid}/options/resolve", (Guid id, JsonElement request) =>
+{
+    if (!sessions.TryGetValue(id, out var session)) return Results.NotFound();
+    if (request.ValueKind != JsonValueKind.Object || !request.TryGetProperty("checks", out var checks) ||
+        checks.ValueKind != JsonValueKind.Array || checks.GetArrayLength() != 7 ||
+        checks.EnumerateArray().Any(value => value.ValueKind is not (JsonValueKind.True or JsonValueKind.False)))
+        return Results.BadRequest(new { Message = "Supply all seven original options as booleans." });
+    try { return Results.Ok(session.ResolveGameplayOptions(checks.EnumerateArray().Select(value => value.GetBoolean()).ToArray())); }
+    catch (ArgumentException ex) { return Results.BadRequest(new { Message = ex.Message }); }
+    catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
+});
 app.MapPost("/api/games/{id:guid}/items/name", (Guid id, GamePurchase request) =>
 {
     if (!sessions.TryGetValue(id, out var session)) return Results.NotFound();

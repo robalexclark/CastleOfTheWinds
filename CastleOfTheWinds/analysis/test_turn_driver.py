@@ -1217,6 +1217,75 @@ class TurnDriverTest(unittest.TestCase):
                             cases += 1
         self.assertEqual(cases, 410)
 
+    def test_original_gameplay_options_dialog_callback_and_viewport(self):
+        # Original resource13e owns seven checkboxes. IDs461..465 occur in the
+        # callback, but are absent from this resource and are not UI inputs here.
+        base=self.traces[5]['before']
+        offsets=(0x4c6e,0xb2,0x5b2,0xb4,0xb6,0x4c5a,0x9e)
+        initial=bytearray.fromhex(base['data'])
+        for offset,value in ((0x4138,640),(0x413a,480),(0x4128,640),(0x4134,32)):
+            struct.pack_into('<H',initial,offset,value)
+        source=dict(base,data=initial.hex())
+        for mask in range(128):
+            checks=[bool(mask&(1<<index)) for index in range(7)]
+            with self.subTest(mask=mask):
+                native,managed=self.compare(dict(operation='gameplay-options-command',state=source,input=dict(checks=checks)))
+                self.assertEqual(native['gameplayOptionsDialog'],managed['gameplayOptionsDialog'])
+                self.assertEqual(native['oracleContract'],managed['oracleContract'])
+                self.assertEqual(native['randomDraws'],[])
+                self.assertEqual(native['messages'],[])
+                if checks[6] == bool(struct.unpack_from('<H',initial,0x9e)[0]):
+                    self.assertEqual(native['optionsWindowCalls'],[])
+                else:
+                    self.assertEqual([call['window'] for call in native['optionsWindowCalls']],
+                                     [struct.unpack_from('<H',initial,0x4ea8)[0],struct.unpack_from('<H',initial,0x4eae)[0]])
+        for initial_word in (0,1,2,65535):
+            for index in range(7):
+                with self.subTest(initialWord=initial_word,index=index):
+                    data=bytearray(initial);struct.pack_into('<H',data,offsets[index],initial_word)
+                    state=dict(base,data=data.hex())
+                    native,managed=self.compare(dict(operation='gameplay-options-command',state=state,input=dict(checks=None)))
+                    self.assertEqual(native['gameplayOptionsDialog'],managed['gameplayOptionsDialog'])
+                    self.assertEqual(native['gameplayOptionsDialog']['initialRaw'][index],initial_word)
+                    self.assertFalse(native['gameplayOptionsDialog']['committed'])
+        for phase,font_height in ((1,8),(1,32),(3,16),(3,32)):
+            with self.subTest(toggle='show-bar',phase=phase,font=font_height):
+                data=bytearray(initial);data[0x4eb6]=phase
+                struct.pack_into('<H',data,0x9e,0)
+                struct.pack_into('<H',data,0x4134,font_height)
+                state=dict(base,data=data.hex())
+                checks=[bool(struct.unpack_from('<H',data,offset)[0]) for offset in offsets]
+                checks[-1]=True
+                native,managed=self.compare(dict(operation='gameplay-options-command',state=state,input=dict(checks=checks)))
+                self.assertEqual(native['gameplayOptionsDialog'],managed['gameplayOptionsDialog'])
+                self.assertEqual([call['window'] for call in native['optionsWindowCalls']],
+                                 [struct.unpack_from('<H',data,0x4ea8)[0],struct.unpack_from('<H',data,0x4eae)[0]])
+        for font_height,old_position in ((8,0),(8,17),(16,3),(16,65535),(32,0),(32,31)):
+            with self.subTest(statusFont=font_height,oldPosition=old_position):
+                data=bytearray(initial)
+                for offset,value in ((0x412a,512),(0x4134,font_height),(0x4bea,0x7100),(0x4152,old_position)):
+                    struct.pack_into('<H',data,offset,value)
+                state=dict(base,data=data.hex())
+                native,managed=self.compare(dict(operation='gameplay-options-command',state=state,
+                    input=dict(checks=[False]*7)))
+                self.assertEqual(native['gameplayOptionsDialog'],managed['gameplayOptionsDialog'])
+                self.assertEqual([call['window'] for call in native['optionsWindowCalls']],
+                                 [struct.unpack_from('<H',data,0x4ea8)[0],struct.unpack_from('<H',data,0x4eae)[0],0x7100])
+
+    def test_gameplay_options_description_window_measurement_refuses_atomically(self):
+        # Original DESCRIPTIONWNDPROC1000:1788 WM_SIZE reaches1048:020a,
+        # whose GetDC/DrawText height observations are not in this oracle host.
+        base=self.traces[5]['before'];data=bytearray.fromhex(base['data'])
+        struct.pack_into('<H',data,0x4958,0x7200)
+        state=dict(base,data=data.hex());checks=[False]*7
+        managed=self.managed_step(dict(operation='gameplay-options-command',state=state,input=dict(checks=checks)))
+        self.assertIn('1048:020a',managed['unsupported'])
+        self.assertEqual(managed['state']['data'],state['data'])
+        self.assertEqual(managed['state']['records'],state['records'])
+        self.assertEqual(managed['state']['nextHandle'],state['nextHandle'])
+        self.assertEqual(managed['randomDraws'],[])
+        self.assertEqual(managed['messages'],[])
+
     def test_mode_zero_all_charged_tables_obey_global_knowledge(self):
         for kind, count, table in ((3, 20, 0x4100), (4, 17, 0x3d81)):
             for subtype in range(count):

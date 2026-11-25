@@ -44,9 +44,19 @@ internal sealed class SemanticPaintHost(Func<RecoveredOpeningGame> world, ItemSt
         // Native new-game/load ends with full invalidation; the port owns a logical
         // client matching its declared viewport and two successful software DCs.
         int width=Word(0x495e)*32,height=Word(0x4d68)*32;
+        // Keep the owned parent layout consistent with1000:1ab8 before Options can resize its child.
+        int bar = Word(0x9e) == 0 ? 0 : Math.Max(26, unchecked((ushort)(Word(0x4134) * 3)) >> 1) + 5;
+        ItemStore.Put(Data,0x4128,unchecked((ushort)width)); ItemStore.Put(Data,0x412a,unchecked((ushort)(height+bar)));
+        ItemStore.Put(Data,0x4138,unchecked((ushort)width)); ItemStore.Put(Data,0x413a,unchecked((ushort)(height+bar)));
         // Publish the logical game client read by native1058:0066, independently of browser CSS size.
         ItemStore.Put(Data,0x412c,unchecked((ushort)width)); ItemStore.Put(Data,0x412e,unchecked((ushort)height));
         Configure([0,0,width,height],[],virtualResources:true);
+        Invalidate(null);
+    }
+    internal void ResizeClient(ushort width, ushort height)
+    {
+        if (paintHost is not { } host) return;
+        Configure([0,0,width,height],[],host.VirtualResources);
         Invalidate(null);
     }
     static int[]? ClipPaint(int[] rectangle, int[] client)

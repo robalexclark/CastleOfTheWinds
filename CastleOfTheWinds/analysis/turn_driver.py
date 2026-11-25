@@ -625,6 +625,7 @@ def step(request):
     purchase_dialog=dict(pending=False,answered=False,text=None,price=None,reachedUiTail=False,sourceCount=None) if request.get('operation')=='merchant-buy' else None
     quantity_dialog=dict(context=None,core=False,started=False,ended=False,result=None,removeOriginal=False,text='',defaultText=None,callback=False) if request.get('operation') in ('inventory-transfer','merchant-sale','merchant-buy','quantity-select') else None
     name_dialog=dict(context=None,started=False,ended=False,result=None,text='',defaultText=None,selectedHandle=0,callback=False) if request.get('operation')=='item-name-command' else None
+    options_dialog=dict(controls={},initial={},ended=False,showCalls=[],activeCallback=False) if request.get('operation')=='gameplay-options-command' else None
     main_paint_context=None;main_region=None;main_painting=False;main_paints=[];main_formatters=[];formatter_return=None
     if request.get('operation')=='terminal-window':
         main_paint_context=request.get('mainPaintContext')
@@ -730,6 +731,9 @@ def step(request):
         code=bytearray(b'\x55\x8b\xec\x53\x51\x52\x56\x57\x1e\x06')
         for handle,message in action['callbacks']:
             code += b'\x68'+struct.pack('<H',handle)+b'\x68'+struct.pack('<H',message)+b'\x6a\x00'*3
+            if handle in action.get('messageArgs',{}):
+                low,high,param=action['messageArgs'][handle]
+                code[-6:]=b''.join(b'\x68'+struct.pack('<H',value) for value in (param,high,low))
             target=action.get('procedureTargets',{}).get(handle)
             entry,segment=(target if target is not None else (0,3 if handle==inventory_windows.parent else 4))
             code += b'\x9a'+struct.pack('<HH',entry,segments[segment]['address']>>4)
@@ -1123,6 +1127,47 @@ def step(request):
                     result,window=name_args(2)
                     if window!=0x7004:raise ValueError('Unexpected Name Object dialog completion')
                     name_dialog.update(ended=True,result=result);ret(4,1);return
+        if options_dialog is not None and options_dialog['activeCallback'] and imported is not None:
+            sp=cpu.reg_read(UC_X86_REG_SP);args=0xd0000+sp+4
+            def option_args(count):return struct.unpack('<'+'H'*count,cpu.mem_read(args,count*2))
+            if imported==(3,97):  # CHECKDLGBUTTON, including raw noncanonical initial words.
+                checked,control,window=option_args(3)
+                if window!=0x7005 or control not in range(0x3e9,0x3f0):raise ValueError('Undeclared Options checkbox')
+                options_dialog['controls'][control]=checked;options_dialog['initial'][control]=checked
+                ret(6,1);return
+            if imported==(3,96):  # Five radio IDs are absent from resource13e.
+                selected,last,first,window=option_args(4)
+                if (window,first,last)!=(0x7005,0x461,0x465):raise ValueError('Undeclared Options radio range')
+                options_dialog['radioSelection']=selected
+                ret(8,1);return
+            if imported==(3,101):
+                low,high,param,message,control,window=option_args(6)
+                if (low,high,param,message,window)!=(0,0,0,0x400,0x7005) or control not in range(0x3e9,0x3f0):
+                    raise ValueError('Undeclared Options BM_GETCHECK')
+                cpu.reg_write(UC_X86_REG_DX,0);ret(12,options_dialog['controls'][control]);return
+            if imported==(3,42):  # Show Button Bar is a presentation window effect.
+                command,window=option_args(2)
+                if window!=word(0x4ea8) or command not in (0,5):raise ValueError('Undeclared Options ShowWindow target')
+                options_dialog['showCalls'].append(dict(window=window,command=command))
+                ret(4,1);return
+            if imported==(3,56):  # Original1000:1ab8 still performs its DS viewport writes.
+                repaint,height,width,y,x,window=option_args(6)
+                if repaint!=1 or window not in (word(0x4eae),word(0x4bea),word(0x4958)):
+                    raise ValueError('Undeclared Options MoveWindow target')
+                options_dialog['showCalls'].append(dict(window=window,move=[x,y,width,height]))
+                if window==word(0x4eae):
+                    start_window_callbacks(dict(purge=12,result=1,callbacks=[(window,5)],
+                        procedureTargets={window:(0xb72,0)},messageArgs={window:(width,height,0)}))
+                    return
+                if window!=0 and window==word(0x4bea):
+                    start_window_callbacks(dict(purge=12,result=1,callbacks=[(window,5)],
+                        procedureTargets={window:(0xfd0,0)},messageArgs={window:(width,height,0)}))
+                    return
+                ret(12,1);return
+            if imported==(3,88):
+                result,window=option_args(2)
+                if (result,window)!=(0,0x7005):raise ValueError('Undeclared Options EndDialog')
+                options_dialog['ended']=True;ret(4,1);return
         if quantity_dialog is not None and imported is not None:
             sp=cpu.reg_read(UC_X86_REG_SP);args=0xd0000+sp+4
             def quantity_args(count):return struct.unpack('<'+'H'*count,cpu.mem_read(args,count*2))
@@ -2162,6 +2207,12 @@ def step(request):
             if type(row) is not int or not 0<=row<word(0x4cbc):raise ValueError('Name Object activeRow must exist in retained window list')
             cpu.mem_write(0xd4914,struct.pack('<H',row))
         env['call'](6,0x143a,[],instruction_budget=100_000_000)
+    elif operation == 'gameplay-options-command':
+        inputs=request['input']
+        if set(inputs)!={'checks'}:raise ValueError('Gameplay Options requires checks (seven booleans or null INIT-only)')
+        checks=inputs['checks']
+        if checks is not None and (not isinstance(checks,list) or len(checks)!=7 or any(type(check) is not bool for check in checks)):
+            raise ValueError('Gameplay Options requires seven checkbox booleans')
     elif operation=='quantity-select':
         handle=request['input']['handle'];source=request['input']['sourceContainer']
         if 'restoreToSource' in request['input'] and type(request['input']['restoreToSource']) is not bool:raise ValueError('Quantity restoreToSource must be boolean')
@@ -2618,6 +2669,22 @@ def step(request):
         cpu.context_restore(name_dialog['context']);ret(12,name_dialog['result'])
         cpu.emu_start((cpu.reg_read(UC_X86_REG_CS)<<4)+cpu.reg_read(UC_X86_REG_IP),segments[1]['address']+0xf000,count=100_000_000)
         if cpu.reg_read(UC_X86_REG_IP)!=0xf000:raise RuntimeError('Original Name Object caller continuation did not return')
+    if options_dialog is not None:
+        def options_callback(message,command=0):
+            cpu.mem_write(0xdf800,struct.pack('<7H',0xf000,segments[1]['address']>>4,0,0,command,message,0x7005))
+            cpu.reg_write(UC_X86_REG_SP,0xf800);cpu.reg_write(UC_X86_REG_BP,0xfc00)
+            cpu.reg_write(UC_X86_REG_CS,segments[6]['address']>>4);cpu.reg_write(UC_X86_REG_IP,0x2a40)
+            options_dialog['activeCallback']=True
+            try:cpu.emu_start(segments[6]['address']+0x2a40,segments[1]['address']+0xf000,count=10_000_000)
+            finally:options_dialog['activeCallback']=False
+            if cpu.reg_read(UC_X86_REG_IP)!=0xf000:raise RuntimeError('Original Gameplay Options callback did not return')
+        options_callback(0x110)
+        if set(options_dialog['initial'])!=set(range(0x3e9,0x3f0)):
+            raise RuntimeError('Gameplay Options INIT did not set all seven controls')
+        if checks is not None:
+            options_dialog['controls'].update({0x3e9+i:int(check) for i,check in enumerate(checks)})
+            options_callback(0x111,1)
+            if not options_dialog['ended']:raise RuntimeError('Gameplay Options OK did not end original dialog')
     if quantity_dialog is not None and not quantity_dialog['started'] and 'quantityText' in request['input']:
         raise ValueError('Unused quantity decision: original operation did not open resource137')
     if quantity_dialog is not None and quantity_dialog['started']:
@@ -2743,7 +2810,7 @@ def step(request):
     if operation == 'item-use-command':result=whole_initial_result
     if operation in ('equipment-transfer', 'item-name', 'sort-pack', 'sort-pack-command'): result = 0
     if operation in ('container-open', 'container-take', 'item-drop', 'free-hand'): result = 0
-    if operation in ('merchant-close', 'bank-deposit', 'bank-visit', 'church-visit', 'merchant-sale', 'merchant-buy', 'inventory-transfer', 'item-name-command'): result = 0
+    if operation in ('merchant-close', 'bank-deposit', 'bank-visit', 'church-visit', 'merchant-sale', 'merchant-buy', 'inventory-transfer', 'item-name-command', 'gameplay-options-command'): result = 0
     if operation=='currency-change' and request['input']['mode'] not in ('collect','transfer'):result=0
     if operation=='currency-wallet':result=cpu.reg_read(UC_X86_REG_AX)|(cpu.reg_read(UC_X86_REG_DX)<<16)
     if operation=='quantity-select':result=quantity_dialog.get('restoreResult',quantity_dialog['result'] or 0)
@@ -2890,6 +2957,13 @@ def step(request):
             nativeEntry='1028:143a',callback='1030:1236',resource=0x132,wholeCallerCompleted=True)
         result_data['oracleContract']=dict(name='original-name-object-command',nativeEntry='1028:143a ->1030:1236',
             wholeNativeCommand=True,scope='original selected-item gating, resource132 INIT/OK/Cancel, name lifetime and caller refresh; declared modal Win16 edit host')
+    if operation == 'gameplay-options-command':
+        result_data['gameplayOptionsDialog']=dict(initialRaw=[options_dialog['initial'][0x3e9+i] for i in range(7)],
+            checks=[bool(options_dialog['initial'][0x3e9+i]) for i in range(7)],
+            committed=options_dialog['ended'])
+        result_data['optionsWindowCalls']=options_dialog['showCalls']
+        result_data['oracleContract']=dict(name='original-options-dialog-callback',nativeEntry='1030:2a40',
+            wholeNativeCommand=False,scope='actual resource13e INIT/OK and original1000:1ab8 plus1000:0b72/0fd0 WM_SIZE DS writes under declared software-host client dimensions; commandD3 caller, Win16 outer-to-client metrics, repaint and description HWND callback excluded')
     if operation == 'item-use':
         result_data['oracleContract'] = dict(ITEM_USE_ORACLE_CONTRACT)
     if operation == 'item-use-selection':

@@ -1,0 +1,49 @@
+using CastleOfTheWinds.Game;
+
+namespace CastleOfTheWinds.Runtime;
+
+public sealed partial class OpeningGameSession
+{
+    static ReadOnlySpan<int> OptionOffsets => [0x4c6e, 0xb2, 0x5b2, 0xb4, 0xb6, 0x4c5a, 0x9e];
+    bool optionsOpen;
+
+    public OpeningSnapshot OpenGameplayOptions()
+    {
+        lock (gate) return AtomicCommand(() =>
+        {
+            RequireInput();
+            optionsOpen = true;
+            return SnapshotCore("");
+        });
+    }
+
+    public OpeningSnapshot ResolveGameplayOptions(bool[] checks)
+    {
+        lock (gate) return AtomicCommand(() =>
+        {
+            if (!optionsOpen) throw new ArgumentException("No options dialog is pending.");
+            if (checks is not { Length: 7 }) throw new ArgumentException("Supply all seven original options.", nameof(checks));
+            bool barChanged = Word(0x9e) != (checks[6] ? 1 : 0);
+            if (barChanged && Word(0x4958) != 0)
+                throw new NotSupportedException("Native1048:020a description-window text measurement during1000:1ab8 layout requires its owned host."); // recovery-guard: e1-gameplay-options
+            for (int index = 0; index < checks.Length; index++)
+                ItemStore.Put(Data, OptionOffsets[index], checks[index] ? (ushort)1 : (ushort)0);
+            if (barChanged)
+            {
+                // Original1000:1ab8 retains word-width arithmetic before moving child windows.
+                ItemStore.Put(Data, 0x412c, Word(0x4128));
+                ushort bar = checks[6] ? unchecked((ushort)(Math.Max(26, unchecked((ushort)(Word(0x4134) * 3)) >> 1) + 5)) : (ushort)0;
+                ItemStore.Put(Data, 0x412e, unchecked((ushort)(Word(0x413a) - bar)));
+                if (Word(0x4eae) != 0 || PaintHost.IsConfigured)
+                {
+                    DungeonWindowSizeRules.Apply(Data, Word(0x412c), Word(0x412e));
+                    PaintHost.ResizeClient(Word(0x412c), Word(0x412e));
+                }
+                if (Word(0x4bea) != 0)
+                    DungeonWindowSizeRules.ApplyStatus(Data, unchecked((ushort)(Word(0x412a) - Word(0x413a))));
+            }
+            optionsOpen = false;
+            return SnapshotCore("");
+        });
+    }
+}

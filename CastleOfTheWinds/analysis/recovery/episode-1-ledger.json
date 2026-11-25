@@ -9233,7 +9233,7 @@
       "sourceBindings": {
         "Game/FountainDrinkRules.cs": "4d6ec8cc3eab61c72862796f51e9ca92fc1e548560d024e18e40db576d573ce9",
         "Runtime/LevelWorld.cs": "30c724dfa5f2f55da4d1141b1cef5eb0a77c81b8be4304439e6fc9173b74db64",
-        "Runtime/OpeningGameSession.cs": "d8080ac4e77318221d384d832964758d628ba8a7fa67b69a772cc50a501c69fb"
+        "Runtime/OpeningGameSession.cs": "3d0ce4a09de2e2ae062cd31cfb54dd25d8fd639055128ab641d435415cae351c"
       },
       "tableCases": [
         {
@@ -10032,6 +10032,50 @@
       "knownDivergences": [
         "Native1030:1236 initializes from1078:0808 mode0; OK reads at most255bytes plus NUL, frees prior name before1060:51d4 duplication even when unchanged; Cancel does not mutate. Native1028:143a errors30e/30f/310; no callback clock/RNG. Browser presentation differs; original byte-oriented text and source ownership remain required.",
         "Focused original caller/dialog comparisons cover9 text/cancel outcomes,2 selection errors and3 row-stock contexts with strict gameplay/records/messages/ordered RNG. Public HTTP rename preserves spaces and survives disk save plus fresh-process load; browser controls tested without live rendering. This bounded evidence does not establish a general whole-window implementation."
+      ]
+    },
+    {
+      "id": "e1-gameplay-options",
+      "nativeSegment": "1030",
+      "nativeAddress": "2a40",
+      "routine": "Options dialog13E checkbox initialization and commit",
+      "entryPoints": [
+        "1000:019c menuD3",
+        "1030:2a40"
+      ],
+      "callers": [
+        "OpeningGameSession.OpenGameplayOptions",
+        "OpeningGameSession.ResolveGameplayOptions"
+      ],
+      "status": "captured-only",
+      "dependencies": [
+        "e1-calendar",
+        "e1-inventory-window-save"
+      ],
+      "evidenceReferences": [
+        "evidence/ghidra/episode-1-gameplay-options/1030_2a40-OPTIONSDLGPROC.asm",
+        "evidence/ghidra/episode-1-gameplay-options/source.json",
+        "Runtime/OpeningGameSession.Options.cs",
+        "Game/DungeonWindowSizeRules.cs",
+        "evidence/ghidra/episode-1-application-window-init/1000_1ab8-FUN_1000_1ab8.asm",
+        "evidence/ghidra/episode-1-dungeon/1000_0b72-DUNGEONWNDPROC.asm",
+        "evidence/ghidra/episode-1-gameplay-options/dialog-013e.bin"
+      ],
+      "owningTests": [
+        "analysis/test_turn_driver.py",
+        "analysis/check_play_controls.cjs",
+        "GameplayOptionsSelfTest",
+        "analysis/check_public_chapters.py"
+      ],
+      "missingOperations": [
+        "1048:020a successful description-window GetDC/DrawText0450 measurement during1000:1ab8 MoveWindow; changing009e with an open native description host refuses atomically. Native child-host repaint, application INI preference persistence and independent held-out whole-window validation remain partial."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": "07a1c14c",
+      "knownDivergences": [
+        "Resource13E exposes seven checkboxes and OK only. Callback radio handlers461..465 exist but resource has no radio controls; they are not exposed by the browser or used to expand difficulty coverage. No Cancel operation is inferred.",
+        "Recovered all seven checkbox word writes,1000:1ab8 retained layout, DungeonWndProc1000:0b72 WM_SIZE gameplay origins/margins and StatusWndProc WM_SIZE. Browser owns a logical parent layout derived from declared dungeon client plus native button-bar height; no Windows pixel/layout equality is claimed. Native scroll/window calls remain a separate host sidecar, not RNG/gameplay masks.",
+        "Oracle is the original resource13e INIT/OK plus1000:1ab8 and1000:0b72/0fd0 WM_SIZE data writes under declared software-host client dimensions. Native outer-to-client Win16 metrics, repaint and Description host are not established by echoing MoveWindow arguments; no whole-native-command equivalence is claimed."
       ]
     }
   ]

@@ -1,0 +1,62 @@
+{
+  "source": "castwind/castle1/CASTLE1.EXE",
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "mapping": "Ghidra 1030=NE7; offsets are NE segment offsets",
+  "routine": {
+    "name": "OPTIONSDLGPROC",
+    "segment": 7,
+    "offset": "0x2a40",
+    "length": 431,
+    "fileOffset": "0x180c0",
+    "bytesSha256": "e122cd667904b7f68c299763b048ad6fe132a585f3ab744a73bdac432dca8527"
+  },
+  "caller": "1000:019c WM_COMMAND case 0xd3 opens dialog resource 0x13e; callback pointer 1030:2a40",
+  "dialog": {
+    "fileOffset": 558464,
+    "length": 352,
+    "flags": 7216,
+    "sha256": "dab4bd62b8f18a756077edbfb45a6c73971bf2061b119b8d24a4f9627e79b7b0",
+    "title": "Castle Options",
+    "controls": [
+      {
+        "id": 1001,
+        "label": "Save &Levels To Disk",
+        "stateWord": "4c6e"
+      },
+      {
+        "id": 1002,
+        "label": "Stop &Running on Special Sites",
+        "stateWord": "00b2"
+      },
+      {
+        "id": 1003,
+        "label": "Use &Fast Mapping",
+        "stateWord": "05b2"
+      },
+      {
+        "id": 1004,
+        "label": "&Scroll Rooms On Screen On Entry",
+        "stateWord": "00b4"
+      },
+      {
+        "id": 1005,
+        "label": "Use &Visual Effects",
+        "stateWord": "00b6"
+      },
+      {
+        "id": 1006,
+        "label": "&Keep Backup Save File",
+        "stateWord": "4c5a"
+      },
+      {
+        "id": 1007,
+        "label": "Show &Button Bar",
+        "stateWord": "009e"
+      },
+      {
+        "id": 1,
+        "label": "OK"
+      }
+    ]
+  }
+}

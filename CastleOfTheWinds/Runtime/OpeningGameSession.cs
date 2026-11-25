@@ -25,13 +25,14 @@ public sealed record ChurchView(string Name, ChurchServiceView[] Services, bool 
 public sealed record BankDepositView(string Title, string Text, bool Deposited);
 public sealed record UseMenuView(ushort SelectionIndex, ushort Handle, string Name, bool Enabled);
 public sealed record QuantitySelectionView(ushort Handle, string Name, uint Maximum, string DefaultText);
+public sealed record GameplayOptionsView(bool[] Checks);
 public sealed record NameObjectView(ushort Handle, string Title, string DefaultText);
 public sealed record JunkSaleView(ushort Handle, uint Price, string Title, string Text, bool IdentificationNotice);
 public sealed record MerchantPurchaseView(ushort Handle, uint Price, string Title, string Text);
 public sealed record ItemSelectionConfirmationView(string Title, string Text);
 
 public sealed record OpeningSnapshot(short X, short Y, short Health, short MaximumHealth, short Mana, short MaximumMana,
-    ushort Level, uint Clock, int[] Calendar, int[] Attributes, bool Female, string Message, uint Wallet, uint Bank, MerchantView? Merchant, ItemView[] Bag, SpellView[] Spells, GearView[] Equipment, ushort Area, StoryView? Story, SpellChoiceView? SpellChoice, string? DeathReason, ItemView[] Ground, CastingView? Casting = null, PartOneEndingView? Ending = null, MerchantIdentificationView? Identification = null, ItemView[]? IdentifyTargets = null, ItemView[]? RemoveCurseTargets = null, ChurchView? Church = null, ContainerInventoryView? Container = null, BankDepositView? BankDeposit = null, JunkSaleView? JunkSale = null, UseMenuView[]? UseMenu = null, QuantitySelectionView? QuantitySelection = null, MerchantPurchaseView? Purchase = null, ItemSelectionConfirmationView? SelectionConfirmation = null, DisarmTargetView? Disarm = null, TerminalView? Terminal = null, HighScoreView? HighScores = null, ExamineTargetView? Examine = null, NameObjectView? NameObject = null);
+    ushort Level, uint Clock, int[] Calendar, int[] Attributes, bool Female, string Message, uint Wallet, uint Bank, MerchantView? Merchant, ItemView[] Bag, SpellView[] Spells, GearView[] Equipment, ushort Area, StoryView? Story, SpellChoiceView? SpellChoice, string? DeathReason, ItemView[] Ground, CastingView? Casting = null, PartOneEndingView? Ending = null, MerchantIdentificationView? Identification = null, ItemView[]? IdentifyTargets = null, ItemView[]? RemoveCurseTargets = null, ChurchView? Church = null, ContainerInventoryView? Container = null, BankDepositView? BankDeposit = null, JunkSaleView? JunkSale = null, UseMenuView[]? UseMenu = null, QuantitySelectionView? QuantitySelection = null, MerchantPurchaseView? Purchase = null, ItemSelectionConfirmationView? SelectionConfirmation = null, DisarmTargetView? Disarm = null, TerminalView? Terminal = null, HighScoreView? HighScores = null, ExamineTargetView? Examine = null, NameObjectView? NameObject = null, GameplayOptionsView? GameplayOptions = null);
 
 public sealed partial class OpeningGameSession
 {
@@ -155,6 +156,7 @@ public sealed partial class OpeningGameSession
         if (merchantIdentification is not null) throw new NotSupportedException("Resolve the merchant identification prompt before continuing.");
         if (churchOpen) throw new NotSupportedException("Close the temple before continuing."); // recovery-guard: e1-church-modal-flow
         if (bankDeposit is not null) throw new NotSupportedException("Resolve the bank dialog before continuing."); // recovery-guard: e1-bank-deposit
+        if (optionsOpen) throw new NotSupportedException("Close the options dialog before continuing."); // recovery-guard: e1-gameplay-options
         if (nameObject is not null) throw new NotSupportedException("Resolve the object naming dialog before continuing."); // recovery-guard: e1-name-object
         if (quantitySelection is not null) throw new NotSupportedException("Resolve the quantity selection before continuing."); // recovery-guard: e1-container-transfer
         if (junkSale is not null) throw new NotSupportedException("Resolve the pending sale before continuing."); // recovery-guard: e1-town-merchant-dispatch
@@ -336,6 +338,7 @@ public sealed partial class OpeningGameSession
         var previousChurchConfirmation = churchConfirmation;
         var previousJunkSale = junkSale;
         var previousPurchase = purchase;
+        bool previousOptionsOpen = optionsOpen;
         var previousNameObject = nameObject;
         var previousQuantitySelection = quantitySelection;
         var previousQuantityResult = LastQuantitySelection;
@@ -375,6 +378,7 @@ public sealed partial class OpeningGameSession
             junkSale = previousJunkSale;
             purchase = previousPurchase;
             nameObject = previousNameObject;
+            optionsOpen = previousOptionsOpen;
             quantitySelection = previousQuantitySelection;
             LastQuantitySelection = previousQuantityResult;
             LastTransferTail = previousTransferTail;
@@ -2867,6 +2871,8 @@ public sealed partial class OpeningGameSession
                 throw new NotSupportedException("Close the temple before saving."); // recovery-guard: e1-church-modal-flow
             if (bankDeposit is not null)
                 throw new NotSupportedException("Resolve the bank dialog before saving."); // recovery-guard: e1-bank-deposit
+            if (optionsOpen)
+                throw new NotSupportedException("Close the options dialog before saving."); // recovery-guard: e1-gameplay-options
             if (nameObject is not null)
                 throw new NotSupportedException("Resolve the object naming dialog before saving."); // recovery-guard: e1-name-object
             if (quantitySelection is not null)
@@ -2978,6 +2984,6 @@ public sealed partial class OpeningGameSession
                 pendingSale.IdentificationNotice) : null, ReadUseMenu(), quantitySelection?.View,
             purchase is { } pendingPurchase ? new(pendingPurchase.Handle, pendingPurchase.Price, OriginalTextRecovery.Read(image, 0x26f),
                 string.Concat(OriginalTextRecovery.Read(image, 0x26d), " ", pendingPurchase.Price, " ", OriginalTextRecovery.Read(image, 0x272))) : null,
-            selectorExitConfirmation ? new(System.Text.Encoding.Latin1.GetString(Data.Slice(0xb8, Data[0xb8..].IndexOf((byte)0))), OriginalTextRecovery.Read(image, 0x37b)) : null, disarming, Examine: HasExamineTarget ? new(Data[0x4d1d], Data[0x4d1c]) : null, NameObject: nameObject);
+            selectorExitConfirmation ? new(System.Text.Encoding.Latin1.GetString(Data.Slice(0xb8, Data[0xb8..].IndexOf((byte)0))), OriginalTextRecovery.Read(image, 0x37b)) : null, disarming, Examine: HasExamineTarget ? new(Data[0x4d1d], Data[0x4d1c]) : null, NameObject: nameObject, GameplayOptions: optionsOpen ? new(OptionOffsets.ToArray().Select(offset => Word(offset) != 0).ToArray()) : null);
     }
 }
