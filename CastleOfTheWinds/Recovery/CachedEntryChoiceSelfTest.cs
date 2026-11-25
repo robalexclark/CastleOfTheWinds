@@ -139,8 +139,94 @@ public static class CachedEntryChoiceSelfTest
         Require(encounterLoaded.Snapshot().Area == 2 && encounterLoaded.Snapshot().Clock == encounterEntry.Clock &&
             encounterMap.AsSpan().SequenceEqual(encounterLoaded.Data.Slice(0xce2, 0x3000)) && encounterLoadedLevels.World.MapObjects.Count == activeObjects,
             "Opening fixed zero-clock reconstruction lost its map, object ownership or clock across save/reload.");
+        foreach (bool disk in new[] { false, true })
+        {
+            CheckTownCachedCallbackBeforePublication(games[0], disk, elapsed: true);
+            CheckTownCachedCallbackBeforePublication(games[0], disk, elapsed: false);
+        }
         Console.WriteLine("PASS prepared cached-entry stair: pending expiry ownership, spell selection, one caller time charge, zero-clock reconstruction and save/reload.");
     }
+    static void CheckTownCachedCallbackBeforePublication(NeImage image, bool disk, bool elapsed)
+    {
+        var session = new OpeningGameSession(image, [45,45,45,45], timeProvider: new Clock());
+        var levels = (LevelWorld)typeof(OpeningGameSession).GetField("levels", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(session)!;
+        var items = (ItemStore)typeof(OpeningGameSession).GetField("items", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(session)!;
+        ItemStore.Put32(session.Data, 0x3cfa, 36000); session.Data[0x4eb7] |= 8;
+        levels.Enter(1, 0); levels.Enter(8, 0);
+        ushort parchment = items.Allocate(Kind20ItemFactoryRules.Create(1));
+        Require(items.Append(items.PlayerSlot(13), parchment), "Cached town refusal setup could not append original parchment.");
+        session.Data[0x4eb7] &= 0xf7;
+        var memory = (Dictionary<ushort, byte[]>)typeof(LevelWorld).GetField("cache", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(levels)!;
+        var disks = (Dictionary<ushort, byte[]>)typeof(LevelWorld).GetField("diskCache", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(levels)!;
+        byte[] cached = memory[1].ToArray();
+        Require(ItemStore.Word(cached, 14) == 0, "Cached town refusal setup expected no pending queue.");
+        ItemStore.Put32(cached, 0, ItemStore.Read32(session.Data, 0x3cfa) - (elapsed ? 600u : 0u));
+        ItemStore.Put(cached, 4, 1); ItemStore.Put(cached, 6, 105); ItemStore.Put(cached, 8, 10);
+        ItemStore.Put(cached, 10, 0); ItemStore.Put(cached, 12, 0);
+        // Native10b0:2e8c clears the low parameter bit for every restored
+        // non144 effect. Spell10 is a real01e0->1308 callback and remains10;
+        // the first attempted17 case correctly restored as supported16.
+        ushort validationHandle = 0x8000;
+        var decoded = LevelStorage.Decode(cached, _ => validationHandle += 2, _ => { }, out _);
+        Require(ItemStore.Word(decoded.LocalState, 0) == 1 && ItemStore.Word(decoded.LocalState, 2) == 105 &&
+            ItemStore.Word(decoded.LocalState, 4) == 10 && decoded.SavedClock == ItemStore.Read32(cached, 0),
+            "Cached town refusal setup did not preserve its actual restored callback and saved clock.");
+        if (disk)
+        {
+            ushort token = 1; while (disks.ContainsKey(token)) token++;
+            memory.Remove(1); disks.Add(token, cached);
+            ItemStore.Put(session.Data, 0x3d8c + 36, 0); ItemStore.Put(session.Data, 0x3d8e + 36, token);
+        }
+        else memory[1] = cached;
+        int connection = 0x3d92 + 8 * 36;
+        session.Data[connection + 2] = 1; session.Data[connection + 3] = 0;
+        session.Data[0x4d1d] = session.Data[connection + 1]; session.Data[0x4d1c] = (byte)(session.Data[connection] - 1);
+        var before = session.Snapshot();
+        Require(before.Story is null && before.StoryWindows is [], "Cached town refusal setup already published story UI.");
+        byte[] beforeData = session.Data.ToArray(); ushort beforeNext = session.NextHandle;
+        var beforeItems = session.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
+        var beforeObjects = levels.World.MapObjects.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
+        var beforeMemory = memory.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
+        var beforeDisk = disks.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
+        var nextMemory = typeof(LevelWorld).GetField("nextCacheHandle", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        var nextDisk = typeof(LevelWorld).GetField("nextDiskCacheToken", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        object beforeNextMemory = nextMemory.GetValue(levels)!, beforeNextDisk = nextDisk.GetValue(levels)!;
+        int drawCount = 0; var previousTrace = OriginalRandomRules.Trace;
+        OriginalRandomRules.Trace = (_, _, _) => drawCount++;
+        try
+        {
+            if (!elapsed)
+            {
+                levels.Enter(1, 0);
+                Require(session.Snapshot().Story is { Id: 0x36a }, "Zero elapsed cached callback incorrectly refused the original parchment prompt.");
+                var completed = session.CloseStory();
+                Require(completed.Area == 1 && completed.StoryWindows is [{ Page: 2 }] &&
+                    ItemStore.Word(session.Data, 0x4de2) == 105 && ItemStore.Word(session.Data, 0x4de4) == 10 &&
+                    ItemStore.Read32(session.Data, 0x3cfa) == before.Clock,
+                    "Unexecuted cached callback was rejected, consumed or advanced time.");
+                return;
+            }
+            bool refused = false;
+            try { session.MovePlayerInput(5); }
+            catch (NotSupportedException error)
+            {
+                refused = error.Message.Contains("World-effect callback 0x69", StringComparison.Ordinal);
+            }
+            var after = session.Snapshot();
+            Require(refused && after.Story is null && after.StoryWindows is [] && after.Area == before.Area,
+                $"Cached town callback105/spell10 must refuse before acknowledgement/story publication (disk={disk}); story={after.Story?.Id}, area={after.Area}.");
+            Require(beforeData.AsSpan().SequenceEqual(session.Data) && beforeNext == session.NextHandle && drawCount == 0,
+                "Cached town callback refusal changed DS, allocation or ordered RNG.");
+            Require(SameRecords(beforeItems, session.ItemRecords) && SameRecords(beforeObjects, levels.World.MapObjects) &&
+                SameRecords(beforeMemory, memory) && SameRecords(beforeDisk, disks) &&
+                Equals(beforeNextMemory, nextMemory.GetValue(levels)) && Equals(beforeNextDisk, nextDisk.GetValue(levels)),
+                "Cached town callback refusal changed item/object ownership, cache payloads or cache allocation.");
+        }
+        finally { OriginalRandomRules.Trace = previousTrace; }
+    }
+    static bool SameRecords<TKey>(IReadOnlyDictionary<TKey, byte[]> expected, IReadOnlyDictionary<TKey, byte[]> actual) where TKey : notnull
+        => expected.Count == actual.Count && expected.All(pair => actual.TryGetValue(pair.Key, out var bytes) && pair.Value.AsSpan().SequenceEqual(bytes));
+
     static void CheckHighwayCachedChoice(NeImage image, byte[] save)
     {
         var session = OpeningGameSession.RestoreApplicationSave(image, save, timeProvider: new Clock());

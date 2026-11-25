@@ -2918,10 +2918,15 @@ internal sealed partial class LevelWorld
                     invalidateMap?.Invoke();
                     break;
                 case LevelTransitionCall.EnterStory:
+                    bool canPauseEntry = allowInteractiveEntry && !runeReturn && schedulerContinuation is null;
+                    uint entryNow = ItemStore.Read32(Data, 0x3cfa);
+                    ushort entryTicks = request.Value == 0 ? (ushort)0 : unchecked((ushort)((entryNow - Math.Min(request.Value, entryNow)) / 600));
+                    // Validate restored callbacks before publishing their modal continuation.
+                    if (entryTicks != 0 && (!IsProcedural(level) || Word(0x4de0) != 0))
+                        WorldEffectQueue.RequireSupported(Data, items, image, canPauseExperience: canPauseEntry);
                     ItemStore.Put(Data, 0x484, 1); Data[0x4eb7] |= 128;
                     if (Word(0x3d86 + level * 36) is 0 or 4)
                         ShopStockOwnershipRules.Transfer(Data, World.MapObjects, false);
-                    bool canPauseEntry = allowInteractiveEntry && !runeReturn && schedulerContinuation is null;
                     ApplyCampaignEntryStory(level, () => CompleteCampaignEntry(level, request.Value, canPauseEntry));
                     break;
                 case LevelTransitionCall.PlaceCompanion:
