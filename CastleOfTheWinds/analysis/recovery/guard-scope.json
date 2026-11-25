@@ -110,6 +110,12 @@
         "start": "    internal byte[] EncodeApplicationSave()",
         "end": "    string ItemName(ushort handle)"
       }
+    ],
+    "Runtime/ItemStore.cs": [
+      {
+        "start": "    public bool Pay(uint amount)",
+        "end": "    // Episode I 1058:18f6:"
+      }
     ]
   },
   "formatValidationFiles": [

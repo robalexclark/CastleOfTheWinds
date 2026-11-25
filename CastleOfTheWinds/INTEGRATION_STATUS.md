@@ -30,6 +30,11 @@ consumed, with successful Save releasing its detached current cache too. Prepare
 native/managed/public checks cover this closure; forced-disk loader allocation
 remains a separate limitation.
 
+Currency payment now follows native1058:176a/1822 live recursive borrowing,
+including null denomination and repeated-handle aliases within represented storage.
+Focused native comparisons cover those writes, bank debit and cached-load behavior;
+adjacent storage remains an explicit limitation. Full validation follows this packet.
+
 Public Save now has complete method-level CI guard ownership. Ordinary story-page
 blocking follows native main-window disablement; page15 retains its separate ending
 Save flow. Pending spell/save ownership and the wider semantic audit remain open.

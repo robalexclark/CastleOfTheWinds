@@ -6600,6 +6600,59 @@ class TurnDriverTest(unittest.TestCase):
                 self.assertEqual(native['result'],int(expected==0))
                 self.assertEqual(native['randomDraws'],[])
 
+    def test_currency_payment_uses_live_denomination_aliases(self):
+        for mask in range(16):
+            for pointer in (0,0x500,0xfff0):
+                for amount in (0,1,37,127,5000):
+                    with self.subTest(mask=mask,pointer=pointer,amount=amount):
+                        state=self.bank_state('original')
+                        data=bytearray.fromhex(state['data']);struct.pack_into('<H',data,0,pointer)
+                        struct.pack_into('<I',data,0x4c62,8000)
+                        for offset in (18,20):struct.pack_into('<H',data,(pointer+offset)&0xffff,3 if offset==18 else 0)
+                        player=bytes.fromhex(state['records'][str(struct.unpack_from('<H',data,0x4dea)[0])])
+                        purse=struct.unpack_from('<H',player,113)[0]
+                        raw=bytearray.fromhex(state['records'][str(purse)])
+                        for index,quantity in enumerate((7,3,2,1)):
+                            coin=struct.unpack_from('<H',raw,43+index*5)[0]
+                            record=bytearray.fromhex(state['records'][str(coin)])
+                            struct.pack_into('<I',record,18,quantity);state['records'][str(coin)]=record.hex()
+                            if mask&(1<<index):struct.pack_into('<H',raw,43+index*5,0)
+                        state['records'][str(purse)]=raw.hex();state['data']=data.hex()
+                        self.compare(dict(operation='currency-change',state=state,input=dict(mode='pay',amount=amount)))
+        for amount in (1,37,127):
+            state=self.bank_state('original');data=bytes.fromhex(state['data'])
+            player=bytes.fromhex(state['records'][str(struct.unpack_from('<H',data,0x4dea)[0])])
+            purse=struct.unpack_from('<H',player,113)[0];raw=bytearray.fromhex(state['records'][str(purse)])
+            shared=struct.unpack_from('<H',raw,43)[0]
+            for index in range(4):struct.pack_into('<H',raw,43+index*5,shared)
+            record=bytearray.fromhex(state['records'][str(shared)]);struct.pack_into('<I',record,18,3)
+            state['records'][str(shared)]=record.hex();state['records'][str(purse)]=raw.hex()
+            self.compare(dict(operation='currency-change',state=state,input=dict(mode='pay',amount=amount)))
+
+        # Retain the former managed refusal input as a native-matched borrowing regression.
+        state=self.bank_state('original');data=bytearray.fromhex(state['data'])
+        struct.pack_into('<H',data,0,0);struct.pack_into('<I',data,18,9);struct.pack_into('<I',data,0x4c62,0)
+        player=bytes.fromhex(state['records'][str(struct.unpack_from('<H',data,0x4dea)[0])])
+        purse=struct.unpack_from('<H',player,113)[0];raw=bytearray.fromhex(state['records'][str(purse)])
+        for index in range(4):
+            coin=struct.unpack_from('<H',raw,43+index*5)[0]
+            record=bytearray.fromhex(state['records'][str(coin)]);struct.pack_into('<I',record,18,0)
+            state['records'][str(coin)]=record.hex()
+        struct.pack_into('<H',raw,58,0);state['records'][str(purse)]=raw.hex();state['data']=data.hex()
+        self.compare(dict(operation='currency-change',state=state,input=dict(mode='pay',amount=1)))
+
+        # Retain the former BankDepositSelfTest negative as native-compared positive input.
+        state=self.bank_state('original');data=bytearray.fromhex(state['data'])
+        struct.pack_into('<H',data,0,0);struct.pack_into('<I',data,18,9)
+        player=bytes.fromhex(state['records'][str(struct.unpack_from('<H',data,0x4dea)[0])])
+        purse=struct.unpack_from('<H',player,113)[0];raw=bytearray.fromhex(state['records'][str(purse)])
+        for index in range(4):
+            coin=struct.unpack_from('<H',raw,43+index*5)[0]
+            record=bytearray.fromhex(state['records'][str(coin)]);struct.pack_into('<I',record,18,0)
+            state['records'][str(coin)]=record.hex()
+        struct.pack_into('<H',raw,58,0);state['records'][str(purse)]=raw.hex();state['data']=data.hex()
+        self.compare(dict(operation='currency-change',state=state,input=dict(mode='pay',amount=1)))
+
     def test_currency_callers_preserve_or_refresh_native_cached_load(self):
         # Each whole native currency helper starts from the same existing native
         # record shape. A deliberately stale cached factor distinguishes callers

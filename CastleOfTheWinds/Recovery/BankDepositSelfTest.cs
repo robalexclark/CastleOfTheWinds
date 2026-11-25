@@ -33,7 +33,7 @@ public static class BankDepositSelfTest
         Require(ItemStore.Word(data, 0x4d18) == InventoryCapacityRules.RecalculateLoad(
             ItemStore.Read32(items.Record(items.PlayerHandle), 12), ItemStore.Read32(items.Record(items.PlayerHandle), 20), true, 321).Value,
             "Native02b4 final load refresh is unavailable to the dialog caller.");
-        CheckAliasPaymentRefusal(games[0]);
+        CheckAliasPayment(games[0]);
         CheckAliasDepositRefusal(games[0]);
         Console.WriteLine("PASS bank deposit: persistent purse records, deferred load refresh and existing bank payment integration.");
     }
@@ -57,7 +57,7 @@ public static class BankDepositSelfTest
             records.All(pair => ReferenceEquals(pair.Value.Original, items.Record(pair.Key)) && pair.Value.Bytes.SequenceEqual(items.Record(pair.Key))),
             "Unrecovered deposit alias must restore earlier coin removal, bank credit, records, handles and pending free notices.");
     }
-    static void CheckAliasPaymentRefusal(NeImage image)
+    static void CheckAliasPayment(NeImage image)
     {
         var world = OpeningGameRecovery.Create(image, [45, 45, 45, 45]);
         var items = new ItemStore(world, image);
@@ -65,14 +65,19 @@ public static class BankDepositSelfTest
         ItemStore.Put(purse, 43 + 3 * 5, 0);
         ItemStore.Put(world.Player.Data, 0, 0);
         ItemStore.Put32(world.Player.Data, 18, 9);
+        ushort load = ItemStore.Word(world.Player.Data, 0x4d18);
+        Require(items.Pay(1) && items.Wallet() == new CurrencyWallet(9, 9, 9, 8, 0) &&
+            ItemStore.Read32(world.Player.Data, 18) == 8 && ItemStore.Word(world.Player.Data, 0x4d18) == load,
+            "Payment must borrow through the live null-slot alias without refreshing player load.");
+        ItemStore.Put(world.Player.Data, 0, 0xffed);
         byte[] data = world.Player.Data.ToArray();
         var records = items.Records.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
         bool refused = false;
         try { items.Pay(1); }
-        catch (NotSupportedException error) { refused = error.Message.Contains("alias-write", StringComparison.Ordinal); }
+        catch (NotSupportedException error) { refused = error.Message.Contains("adjacent-segment", StringComparison.Ordinal); }
         Require(refused && data.SequenceEqual(world.Player.Data) &&
             records.All(pair => pair.Value.SequenceEqual(items.Record(pair.Key))),
-            "Unrecovered denomination alias payment must refuse before writing any record or DS data.");
+            "An alias word crossing DS must still refuse without changing records or data.");
         uint before = ItemStore.Read32(items.Record(items.Contents(items.PlayerSlot(14))[0]), 18);
         items.CreditAdmittedQuantity(0, 1);
         Require(ItemStore.Read32(items.Record(items.Contents(items.PlayerSlot(14))[0]), 18) == unchecked(before + 1) &&

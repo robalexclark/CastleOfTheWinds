@@ -522,21 +522,59 @@ internal sealed class ItemStore
     }
     public bool Pay(uint amount)
     {
-        if (!CurrencyRules.TryPay(Wallet(), amount, out var payment)) return false;
-        ApplyPayment(payment, refreshPlayerLoad: false); return true;
-    }
-    void ApplyPayment(CurrencyPayment payment, bool refreshPlayerLoad)
-    {
-        ushort wallet = PlayerSlot(14); var coins = Contents(wallet);
-        if (coins.Any(handle => handle == 0))
-            throw new NotSupportedException("Native1058:176a/1822 payment through DS:0 denomination aliases requires ordered alias-write recovery."); // recovery-guard: e1-container-transfer
-        uint[] values = [payment.Wallet.Ones, payment.Wallet.Tens, payment.Wallet.Hundreds, payment.Wallet.Thousands];
-        for (int i = 0; i < 4; i++) Put32(Record(coins[i]), 18, values[i]);
-        Put32(data, 0x4c62, payment.Wallet.Bank);
-        // Native044a reports reaching the player, but its caller decides whether1ce4 runs.
-        foreach (var adjustment in payment.Adjustments)
-            ChangeTotals(wallet, adjustment.Add, adjustment.Amount, adjustment.Amount, recalculatePlayerLoad: false);
-        if (refreshPlayerLoad) RefreshPlayerLoad();
+        CurrencyWallet wallet = Wallet();
+        if (!CurrencyRules.TryPay(wallet, amount, out var payment)) return false;
+        var checkpoint = Checkpoint(); byte[] savedData = data.ToArray();
+        try
+        {
+            uint required = Math.Min(CurrencyRules.WalletTotal(wallet), amount);
+            Put32(data, 0x4c62, payment.Wallet.Bank);
+            if (required == 0 && amount != 0) return true;
+            ushort purse = PlayerSlot(14);
+            if (purse == 0)
+                throw new NotSupportedException("Native1058:176a zero payment without a purse requires its DS:0 container alias recovery."); // recovery-guard: e1-container-transfer
+            ushort Coin(int index)
+            {
+                if ((uint)index >= 4)
+                    throw new NotSupportedException("Native1058:1822 borrowing beyond four denomination slots requires adjacent purse storage recovery."); // recovery-guard: e1-container-transfer
+                return Word(Record(purse), 43 + index * 5);
+            }
+            (byte[] Bytes, int Low, int High) QuantityLocation(ushort handle)
+            {
+                if (handle != 0) return (Record(handle), 18, 20);
+                ushort pointer = Word(data, 0);
+                int low = unchecked((ushort)(pointer + 18)), high = unchecked((ushort)(pointer + 20));
+                if (low == ushort.MaxValue || high == ushort.MaxValue)
+                    throw new NotSupportedException("Native1058:176a/1822 currency alias word crossing DS requires adjacent-segment storage recovery."); // recovery-guard: e1-container-transfer
+                return (data, low, high);
+            }
+            void Change(ushort handle, uint quantity, bool add)
+            {
+                // Each native add/sub captures its pointer afresh, then writes low before high.
+                var location = QuantityLocation(handle);
+                uint old = Word(location.Bytes, location.Low) | (uint)Word(location.Bytes, location.High) << 16;
+                uint value = add ? unchecked(old + quantity) : unchecked(old - quantity);
+                Put(location.Bytes, location.Low, (ushort)value);
+                Put(location.Bytes, location.High, (ushort)(value >> 16));
+            }
+            uint Borrow(int index, uint available, uint needed)
+            {
+                ushort coin = Coin(index);
+                uint changed = unchecked(needed - available + 9) / 10;
+                uint current = CurrencyQuantity(coin);
+                if (current < changed) Change(coin, Borrow(index + 1, current, changed), true);
+                Change(coin, changed, false);
+                uint extra = unchecked(changed * 9);
+                ChangeTotals(purse, true, extra, extra, recalculatePlayerLoad: false);
+                return unchecked(changed * 10);
+            }
+            ushort ones = Coin(0); uint available = CurrencyQuantity(ones);
+            if (available < required) Change(ones, Borrow(1, available, required), true);
+            Change(ones, required, false);
+            ChangeTotals(purse, false, required, required, recalculatePlayerLoad: false);
+            return true;
+        }
+        catch { Restore(checkpoint); savedData.CopyTo(data, 0); throw; }
     }
     // Episode I 1058:18f6: a rejected wallet credit becomes a loose item, then is freed if the bag rejects it.
     public ushort[] CreditQuantity(int index, uint quantity)
