@@ -48,7 +48,7 @@ other item values and whole campaigns require separate evidence.
 Distant area spells now use native splash damage on a primary miss, and occupied
 neighbors receive splash without additional accuracy rolls. Native comparisons
 cover all three ball spells, hit/miss, hostility and lethal boundaries; the separate
-map-storage-edge refusal remains.
+map-edge lookup now follows native linear DS storage. Unknown object-table record storage still refuses atomically.
 
 Public Save now has complete method-level CI guard ownership. Ordinary story-page
 blocking follows native main-window disablement; page15 retains its separate ending

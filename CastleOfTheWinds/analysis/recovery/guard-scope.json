@@ -124,6 +124,12 @@
         "start": "    bool StackCurrency(ushort purseHandle, ushort coinHandle, Action<ushort, ushort> warning)",
         "end": "    ushort[] Chain(ushort handle)"
       }
+    ],
+    "Runtime/MagicArrowActions.cs": [
+      {
+        "start": "    public static (ProjectileAnimation Animation, Action Apply) PrepareAreaBall(",
+        "end": "    public static (ProjectileAnimation Animation, Action Apply) PrepareFireBolt("
+      }
     ]
   },
   "formatValidationFiles": [

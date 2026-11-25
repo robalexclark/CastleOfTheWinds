@@ -11366,6 +11366,62 @@ class TurnDriverTest(unittest.TestCase):
                 native, managed = self.compare(dict(operation='spell-immediate', state=state, input=dict(index=32, proceed=proceed)),
                     logical_heap_handles=True, allowed_data_differences=range(0x4140, 0x4144))
 
+    def test_area_ball_storage_edges_follow_native_linear_ds_neighbors(self):
+        import itertools
+        guard_state=None
+        with gzip.open(ROOT/'evidence/ghidra/cold-ball-effect-episode-1.json.gz','rt') as stream:
+            trace=next(t for t in json.load(stream)['traces'] if t['kind']=='neighbor' and t['neighbor']==1)
+        edges=((0,20,-1,0),(63,20,1,0),(20,0,0,-1),(20,63,0,1),
+               (0,0,-1,-1),(63,0,1,-1),(63,63,1,1),(0,63,-1,1))
+        offsets=((0,-1),(1,-1),(1,0),(1,1),(0,1),(-1,1),(-1,0),(-1,-1))
+        for spell,operation in ((13,'spell-cold-ball'),(28,'spell-fireball'),(29,'spell-ball-lightning')):
+            for x,y,dx,dy in edges:
+                for health,animation in itertools.product((None,1000,1),(False,True)):
+                    with self.subTest(spell=spell,center=(x,y),health=health,animation=animation):
+                        state=json.loads(json.dumps(trace['before']));data=bytearray.fromhex(state['data'])
+                        struct.pack_into('<HH',data,0x480,64,64);struct.pack_into('<HH',data,0x412c,2048,2048)
+                        struct.pack_into('<H',data,0x3d84,0);struct.pack_into('<H',data,0x4be8,0)
+                        px,py=max(2,min(61,x)),max(2,min(61,y))
+                        data[0x4d1d]=px;data[0x4d1c]=py;data[0x63e+spell*12]=3
+                        struct.pack_into('<4H',data,0x4cfc,1000,1000,100,100)
+                        struct.pack_into('<H',data,0xb6,int(animation));struct.pack_into('<H',data,0x5ae,0xffff)
+                        for nx in range(min(x,px),max(x,px)+1):
+                            for ny in range(min(y,py),max(y,py)+1):
+                                data[0xce2+(ny*64+nx)*3]=1;data[0xce4+(ny*64+nx)*3]=0
+                        for ox,oy in offsets:data[(0xce4+((y+oy)*64+x+ox)*3)&65535]=0
+                        actor=trace['actor'];entity=bytearray.fromhex(state['records'][str(actor)])
+                        old=0xce2+(entity[22]*64+entity[23])*3;index=data[old+2]
+                        cell=(0xce2+((y+dy)*64+x+dx)*3)&65535
+                        if health is not None:
+                            linear=(y+dy)*64+x+dx
+                            if 0<=linear<4096:
+                                data[old+2]=0;entity[22],entity[23]=divmod(linear,64)
+                            data[cell+2]=index;struct.pack_into('<H',entity,2,health)
+                        state['records'][str(actor)]=entity.hex()
+                        registry=bytes.fromhex(state['records'][str(struct.unpack_from('<H',data,0x4eba)[0])])
+                        for ordinal in range(struct.unpack_from('<H',registry)[0]):
+                            handle=struct.unpack_from('<H',registry,4+ordinal*2)[0]
+                            raw=bytearray.fromhex(state['records'][str(handle)])
+                            struct.pack_into('<I',raw,14,(struct.unpack_from('<I',data,0x3cfa)[0]+100000)&0xffffffff)
+                            state['records'][str(handle)]=raw.hex()
+                        state.update(data=data.hex(),nextHandle=max(map(int,state['records']))+2)
+                        inputs=dict(target=[x,y],realTimeAnimation=animation)
+                        if animation:inputs['animationClockCentiseconds']=list(range(0,102400,100))
+                        # Existing projectile Tier C contract: stock-GDI selection identities only.
+                        self.compare(dict(operation=operation,state=state,input=inputs),
+                            allowed_data_differences=range(0x4140,0x4144) if animation else ())
+                        if spell==13 and (x,y)==(20,0) and health is None and not animation:
+                            guard_state=json.loads(json.dumps(state))
+
+        data=bytearray.fromhex(guard_state['data'])
+        missing=next(index for index in range(1,256) if struct.unpack_from('<H',data,0x4960+index*2)[0]==0)
+        data[0xce4+(-64+20)*3]=missing;guard_state['data']=data.hex()
+        refused=self.managed_step(dict(operation='spell-cold-ball',state=guard_state,input=dict(target=[20,0])))
+        self.assertIn('Native10a8:0808 splash DS:4960',refused['unsupported'])
+        # Driver asserts exact state/RNG equality at TargetSpell; CastSpell entry is a prior committed input.
+        for field in ('records','nextHandle'):self.assertEqual(refused['state'][field],guard_state[field])
+        self.assertEqual(refused['randomDraws'],[])
+
     def test_distant_area_ball_primary_miss_and_unconditional_neighbor_splash(self):
         import itertools
         with gzip.open(ROOT/'evidence/ghidra/cold-ball-effect-episode-1.json.gz','rt') as stream:

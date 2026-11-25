@@ -35,9 +35,13 @@ internal static class MagicArrowActions
             int cell = 0xce2 + (p.Y * 64 + p.X) * 3; byte index = data[cell + 2];
             return (image.Data(image.Segments[20])[0x10e + data[cell] * 4] & 64) != 0 || index != 0 && ItemStore.Word(world.MapObjects[index], 0) != 0;
         });
-        if (point.X == 0 || point.Y == 0 || point.X == 63 || point.Y == 63)
-            throw new NotSupportedException("Area spell splash at the map storage edge is not recovered."); // recovery-guard: e1-spell-dispatch
         var offsets = new (int X, int Y)[] { (0,-1), (1,-1), (1,0), (1,1), (0,1), (-1,1), (-1,0), (-1,-1) };
+        foreach (var (dx, dy) in offsets)
+        {
+            int cell = unchecked((ushort)(0xce2 + ((point.Y + dy) * 64 + point.X + dx) * 3));
+            byte index = data[cell + 2];
+            if (index != 0) _ = SplashObject(index);
+        }
         var primary = Prepare(world, items, image, target, removeKilled, awardExperience, messages, kind, descriptor.Attack, descriptor.Strength, descriptor.Name,
             descriptor.Animation, afterApply: () => ApplyNeighbor(0), firstHostility: firstHostility, missStrength: descriptor.Splash);
         return primary;
@@ -46,12 +50,19 @@ internal static class MagicArrowActions
         {
             if (ordinal == offsets.Length) { ApplyPlayerSplash(point); return; }
             var (dx, dy) = offsets[ordinal]; var neighbor = new MapPosition((short)(point.X + dx), (short)(point.Y + dy));
-            int cell = 0xce2 + (neighbor.Y * 64 + neighbor.X) * 3; byte index = data[cell + 2];
-            if (index == 0 || ItemStore.Word(world.MapObjects[index], 0) == 0) { ApplyNeighbor(ordinal + 1); return; }
+            int cell = unchecked((ushort)(0xce2 + (neighbor.Y * 64 + neighbor.X) * 3)); byte index = data[cell + 2];
+            if (index == 0 || ItemStore.Word(SplashObject(index), 0) == 0) { ApplyNeighbor(ordinal + 1); return; }
             void RemoveKilled(byte objectIndex) { if (removeAreaKilled(objectIndex)) data[cell + 2] = 0; }
             var plan = Prepare(world, items, image, neighbor, RemoveKilled, awardExperience, messages, kind, descriptor.Attack, descriptor.Splash, descriptor.Name,
-                descriptor.Animation, clip: false, afterApply: () => ApplyNeighbor(ordinal + 1), firstHostility: firstHostility);
+                descriptor.Animation, primary: false, afterApply: () => ApplyNeighbor(ordinal + 1), firstHostility: firstHostility);
             plan.Apply();
+        }
+
+        byte[] SplashObject(byte index)
+        {
+            if (!world.MapObjects.TryGetValue(index, out var record))
+                throw new NotSupportedException("Native10a8:0808 splash DS:4960 object-table alias requires unrepresented record storage recovery."); // recovery-guard: e1-spell-dispatch
+            return record;
         }
 
         void ApplyPlayerSplash(MapPosition center)
@@ -85,21 +96,21 @@ internal static class MagicArrowActions
 
     static (ProjectileAnimation Animation, Action Apply) Prepare(RecoveredOpeningGame world, ItemStore items, NeImage image, MapPosition target,
         Action<byte> removeKilled, Action<ushort, Action> awardExperience, List<string> messages, byte projectileKind, ushort attack, ushort strength, ushort spellName,
-        Func<MapPosition, MapPosition, MapPosition, ProjectileAnimation> projectile, bool clip = true, Action? afterApply = null, Action<ushort>? firstHostility = null, ushort missStrength = 0)
+        Func<MapPosition, MapPosition, MapPosition, ProjectileAnimation> projectile, bool primary = true, Action? afterApply = null, Action<ushort>? firstHostility = null, ushort missStrength = 0)
     {
-        if (clip ? (uint)target.X >= world.Width || (uint)target.Y >= world.Height : (uint)target.X >= 64 || (uint)target.Y >= 64)
+        if (primary && ((uint)target.X >= world.Width || (uint)target.Y >= world.Height))
             throw new ArgumentOutOfRangeException(nameof(target));
         byte[] data = world.Player.Data, graphics = image.Data(image.Segments[20]), species = image.Data(image.Segments[18]);
         var origin = new MapPosition(data[0x4d1d], data[0x4d1c]);
-        var point = !clip ? target : SpellTargetRules.Clip(origin, target, p =>
+        var point = !primary ? target : SpellTargetRules.Clip(origin, target, p =>
         {
             int cell = 0xce2 + (p.Y * 64 + p.X) * 3; byte index = data[cell + 2];
             return (graphics[0x10e + data[cell] * 4] & 64) != 0 || index != 0 && ItemStore.Word(world.MapObjects[index], 0) != 0;
         });
-        int offset = 0xce2 + (point.Y * 64 + point.X) * 3; byte objectIndex = data[offset + 2];
+        int offset = unchecked((ushort)(0xce2 + (point.Y * 64 + point.X) * 3)); byte objectIndex = data[offset + 2];
         ushort actor = objectIndex == 0 ? (ushort)0 : ItemStore.Word(world.MapObjects[objectIndex], 0);
         string spell = OriginalTextRecovery.Read(image, spellName);
-        var animation = projectile(origin, point, new((short)ItemStore.Word(data, 0x3d84), (short)ItemStore.Word(data, 0x4be8)));
+        var animation = primary ? projectile(origin, point, new((short)ItemStore.Word(data, 0x3d84), (short)ItemStore.Word(data, 0x4be8))) : new ProjectileAnimation(0, []);
         if (actor == 0)
         {
             bool opensDoor = data[offset] == 16 && projectileKind != 0;
@@ -118,7 +129,7 @@ internal static class MagicArrowActions
         bool alreadyAngry = (entity[10] & 128) != 0;
         uint random = ItemStore.Read32(data, 0x4eb2);
         // Native0808 rolls only for the primary shot; occupied splash neighbors always hit.
-        bool hit = !clip || MagicArrowRules.Hits((ushort)MovementRules.GetDistance(point, origin), ref random);
+        bool hit = !primary || MagicArrowRules.Hits((ushort)MovementRules.GetDistance(point, origin), ref random);
         bool appliesDamage = hit || missStrength != 0;
         ushort SpeciesWord(int field) => ItemStore.Word(species, field + entity[1] * 18);
         bool immune = CreatureDamageRules.IsImmune(attack, SpeciesWord(0xc7), SpeciesWord(0xc9));
