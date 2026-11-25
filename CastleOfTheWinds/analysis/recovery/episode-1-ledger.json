@@ -7716,7 +7716,7 @@
         "TownEntryAcknowledgementSelfTest"
       ],
       "missingOperations": [
-        "1050:0494 DS0486 procedural regeneration must discard memory/disk caches and construct; saved-clock stack locals are uninitialized on this branch, so caller/provenance evidence is still required before implementing its0714 continuation.",
+        "1050:0494 DS0486 regeneration must discard caches and reconstruct. The normal WM_CHAR stair caller demonstrably leaves saved-clock highword BP-4 from historical USER stack, which0714 uses for gameplay catch-up. Recover or explicitly model that native host input and full construction/catch-up before connecting regeneration; zero/current-time substitution is not established.",
         "1050:0714 ->1080:02e4/0332 interactive entry nested inside a Rune/PlayerExpiry callback, trapdoor1088:0b70 case11 or an already suspended scheduler still requires the owning outer native callback continuation; these compositions retain the existing experience-pause refusal before publication.",
         "Fixed descriptor1088:0000 exhaustion returns0x1000 without a defined output pointer; recover caller stack provenance before admitting fewer free slots than constructor descriptors/items. Original heap/OS allocation failure return0 in10d8:010e/0131 and underlying factories is not modelled by the successful managed allocator; DS0486 regeneration remains separate.",
         "1050:0494 fixed-area/story transition classes still have source/destination restrictions. Normal explicit procedural entries0..5 and random entryFFFF share recovered loader capabilities; remaining fixed story/input conditions require separate operation recovery.",
@@ -8182,8 +8182,29 @@
         ]
       },
       "notes": [
-        "2026-11-25 read-only regeneration preparation: normal WM_CHAR caller1000:0de1 ->0dcc/1038:04a4 ->1040:0000 ->1050:09c4 reaches0494. Regen0523..0587 bypasses clock-local assignments058f/0592 and059e/05a1 but0601/0604 forwards BP-4:BP-6 into0714. Preceding1058:1dba has identical argument/frame layout, so its last scanned index/nonzero object handle can supply those locals; companion1090:0000 savedDI can replace the low word. Empty-neighbor older residue and full native caller execution remain unresolved.0714 uses this for population, expiry and healing; it cannot be incidental or replaced with zero/current. Static evidence only; no regen guard removed, native run/campaign retry/seed reset or implementation."
-      ]
+        "2026-11-25 read-only regeneration preparation: normal WM_CHAR caller1000:0de1 ->0dcc/1038:04a4 ->1040:0000 ->1050:09c4 reaches0494. Regen0523..0587 bypasses clock-local assignments058f/0592 and059e/05a1 but0601/0604 forwards BP-4:BP-6 into0714. Preceding1058:1dba has identical argument/frame layout, so its last scanned index/nonzero object handle can supply those locals; companion1090:0000 savedDI can replace the low word. Empty-neighbor older residue and full native caller execution remain unresolved.0714 uses this for population, expiry and healing; it cannot be incidental or replaced with zero/current. Static evidence only; no regen guard removed, native run/campaign retry/seed reset or implementation.",
+        "Native probe independently repeated by primary agent at the actual keyboard caller with stack patterns0/1/a55a. The companion scan and loader have equal BPdf70; eight lowword writes and no highword write establish historical stack dependence before source-world changes. Prototype assertion /tmp/cotw-regeneration-stack-probe.py SHA2561de9241a41c093df3407d0e7e7b89f325baef1490666def278b9ff8e64e155a9 is temporary, not a retained test/fixture. Source instructions plus the bounded ledger observations are evidence; future whole regeneration must supply a new proper host contract, not read this metadata."
+      ],
+      "regenerationStackProvenance": {
+        "sourceCommit": "c44415f0",
+        "nativeSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+        "nativeEntry": "1000:0b72 WM_CHAR ) ->1038:0000 ->1038:04a4 ->1040:0000 ->1050:09c4 ->1058:1dba ->1050:0494",
+        "stop": "1050:04a3 before source save/free and destination construction",
+        "declaredStackPatterns": [
+          0,
+          1,
+          42330
+        ],
+        "observedProspectiveSavedClocks": [
+          0,
+          65536,
+          2774138880
+        ],
+        "frameBP": 57200,
+        "lowWordZeroWritesPerInput": 8,
+        "highWordWritesPerInput": 0,
+        "scope": "Prepared existing area2 down-stair input, eight neighbor object indices zero; actual keyboard caller, not full regeneration or Windows USER history. No runtime fixture/admission/general promotion."
+      }
     },
     {
       "id": "e1-container-transfer",
