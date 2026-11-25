@@ -79,6 +79,28 @@ public static class QuantitySelectionSelfTest
             restoreSession.ItemRecords.Count == restoreCount && ItemStore.Read32(restoreStore.Record(restoreCoin), 18) == restoreAmount &&
             !restoreSession.ItemRecords.ContainsKey(restoreSession.LastQuantitySelection!.Value.Handle),
             "Failed purse extraction did not restore through denomination stacking and free its detached split.");
+        var (dropSession, dropStore, dropHandle) = Prepare();
+        int dropCell = 0xce4 + (dropSession.Data[0x4d1c] * 64 + dropSession.Data[0x4d1d]) * 3;
+        Require(dropSession.Data[dropCell] == 0, "Quantity Drop preparation must start without a ground owner.");
+        uint dropClock = dropSession.Snapshot().Clock, dropRandom = ItemStore.Read32(dropSession.Data, 0x4eb2);
+        int dropRecords = dropSession.ItemRecords.Count;
+        var dropPending = dropSession.Drop(dropHandle);
+        byte groundIndex = dropSession.Data[dropCell];
+        ushort groundOwner = ItemStore.Word(dropSession.MapObject(groundIndex), 2);
+        Require(dropPending.QuantitySelection is not null && groundOwner != 0 && dropStore.Contents(groundOwner).Length == 0 &&
+            dropSession.ItemRecords.Count == dropRecords + 1 && dropPending.Clock == dropClock,
+            "Drop must allocate its empty ground owner before displaying quantity selection.");
+        ushort afterGround = dropStore.NextHandle;
+        var dropCancel = dropSession.ResolveQuantitySelection(null);
+        Require(dropSession.Data[dropCell] == groundIndex && ItemStore.Word(dropSession.MapObject(groundIndex), 2) == groundOwner &&
+            dropStore.NextHandle == afterGround && dropStore.Contents(groundOwner).Length == 0 &&
+            dropCancel.Clock == dropClock && ItemStore.Read32(dropSession.Data, 0x4eb2) == dropRandom,
+            "Canceled Drop must retain the native empty ground owner without time or RNG.");
+        dropSession.Drop(dropHandle); dropSession.ResolveQuantitySelection("3");
+        ushort droppedSplit = dropSession.LastQuantitySelection!.Value.Handle;
+        Require(droppedSplit == afterGround && dropStore.Contents(groundOwner).SequenceEqual(new[] { droppedSplit }) &&
+            ItemStore.Read32(dropStore.Record(dropHandle), 18) == 7 && ItemStore.Read32(dropStore.Record(droppedSplit), 18) == 3,
+            "Quantity Drop must reuse its prepared ground owner and allocate the split afterward.");
         Console.WriteLine("PASS quantity selection: native-prefix arithmetic, cancel/invalid atomicity, pending guards, partial/all ownership, price and ordered time.");
     }
     sealed class Clock : TimeProvider

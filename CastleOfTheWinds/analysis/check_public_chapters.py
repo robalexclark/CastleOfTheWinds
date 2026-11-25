@@ -768,7 +768,34 @@ def quantity_selection(base, prepared_save):
         assert next(slot for slot in restored['equipment'] if slot['slot']==7)['name']==hand['name']
         assert [item['name'] for item in restored['bag']]==[item['name'] for item in partial['bag']]
     finally:stop_server(process)
-    return {'preparedComponent':True,'cancelRetainsSource':True,'partialTransfer':True,'freshProcessOwnershipPreserved':True}
+    loaded=request(base,'/api/games/load',prepared_save,'application/octet-stream')
+    prefix='/api/games/'+loaded['id'];initial=loaded['state']
+    source=next(item for item in initial['bag'] if item['name'].startswith('10 pieces of '))
+    pending=request(base,prefix+'/items/drop',{'handle':source['handle']})
+    assert pending['quantitySelection']['maximum']==10 and pending['clock']==initial['clock']
+    exported=request(base,'/__dev/games/'+loaded['id']+'/step-state')['state']
+    data=bytes.fromhex(exported['data']);index=data[0xce4+(data[0x4d1c]*64+data[0x4d1d])*3]
+    obj=bytes.fromhex(exported['records'][str(struct.unpack_from('<H',data,0x4960+index*2)[0])])
+    floor=struct.unpack_from('<H',obj,2)[0]
+    assert floor and struct.unpack_from('<H',bytes.fromhex(exported['records'][str(floor)]),36)[0]==0
+    for row in range(struct.unpack_from('<H',data,0x4cbc)[0]):
+        offset=0x4b60+row*17
+        if data[offset+11]&1:assert struct.unpack_from('<H',data,offset+15)[0]==floor
+    cancelled=request(base,prefix+'/items/quantity/resolve',{'text':None})
+    assert cancelled['clock']==initial['clock'] and cancelled['bag']==initial['bag']
+    request(base,prefix+'/items/drop',{'handle':source['handle']})
+    dropped=request(base,prefix+'/items/quantity/resolve',{'text':'3'})
+    assert dropped['clock']==initial['clock']+100 and dropped['quantitySelection'] is None
+    assert any(item['name']==source['name'].replace('10 pieces','3 pieces',1) for item in dropped['ground'])
+    assert any(item['name']==source['name'].replace('10 pieces','7 pieces',1) for item in dropped['bag'])
+    saved=request(base,prefix+'/save',binary_response=True)
+    process,fresh_base=start_server()
+    try:
+        restored=request(fresh_base,'/api/games/load',saved,'application/octet-stream')['state']
+        assert restored['clock']==dropped['clock'] and restored['ground']==dropped['ground'] and restored['bag']==dropped['bag']
+    finally:stop_server(process)
+    return {'preparedComponent':True,'cancelRetainsSource':True,'partialTransfer':True,'freshProcessOwnershipPreserved':True,
+            'dropGroundOwnerBeforeQuantity':True,'dropCancelRetainsOwner':True,'dropFreshProcessOwnershipPreserved':True}
 
 
 def sleep_scroll(base, prepared_save):

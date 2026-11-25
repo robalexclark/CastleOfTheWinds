@@ -1289,7 +1289,8 @@ public sealed partial class OpeningGameSession
         ushort owner = view.Ground ? CurrentGroundContainer() : view.Owner;
         // Browser reconstruction includes native inventory refresh followed by normal exit.
         // 1018:0f06 clears only the ground owner on phase1 exit, not its selection.
-        ItemStore.Put(Data, row + 15, view.Ground && Data[0x4eb6] == 1 ? (ushort)0 : owner);
+        // A suspended quantity callback still owns the ground row created by1020:10dc.
+            ItemStore.Put(Data, row + 15, view.Ground && Data[0x4eb6] == 1 && quantitySelection is null ? (ushort)0 : owner);
         ItemStore.Put(Data, row + 13, owner == 0 || ItemStore.Word(items.Record(owner), 36) == 0 ? ushort.MaxValue : (ushort)0);
         inventoryWindows.Add(view.Ground ? view with { Owner = owner } : view);
         ItemStore.Put(Data, 0x4cbc, checked((ushort)inventoryWindows.Count));
@@ -1343,7 +1344,8 @@ public sealed partial class OpeningGameSession
                 inventoryWindows[index] = view with { Owner = owner };
                 ItemStore.Put(Data, row + 13, owner == 0 || ItemStore.Word(items.Record(owner), 36) == 0 ? ushort.MaxValue : (ushort)0);
             }
-            ItemStore.Put(Data, row + 15, view.Ground && Data[0x4eb6] == 1 ? (ushort)0 : owner);
+            // A suspended quantity callback still owns the ground row created by1020:10dc.
+            ItemStore.Put(Data, row + 15, view.Ground && Data[0x4eb6] == 1 && quantitySelection is null ? (ushort)0 : owner);
         }
         if (openContainers.Count != 0)
         {
@@ -1540,6 +1542,10 @@ public sealed partial class OpeningGameSession
             WorldScheduler.RequireSupported(levels, items);
             if (!levels.CanDropInventoryItemAtPlayer())
                 throw new NotSupportedException("The current floor tile cannot accept a dropped item.");
+            ushort floor = levels.PrepareInventoryDropAtPlayer();
+            int groundWindow = InventoryWindowFor(floor, true);
+            if (inventoryWindowsBound && groundWindow >= 0) ItemStore.Put(Data, 0x4b60 + groundWindow * 17 + 15, floor);
+            LastTransferTail = null;
             return BeginQuantitySelection(bag, handle, (selected, removeOriginal) =>
             {
                 if (removeOriginal) items.Remove(bag, selected);
@@ -1548,9 +1554,9 @@ public sealed partial class OpeningGameSession
                     if (!items.Append(bag, selected, false)) throw new InvalidDataException("Dropped item could not be restored to the bag.");
                     throw new NotSupportedException("The current floor tile cannot accept a dropped item.");
                 }
-                ApplyInventoryTransferTail(bag, ItemStore.Word(items.Record(bag), 36), false, false,
-                    CurrentGroundContainer(), 0, groundTarget: true);
+                PublishTransferTail(new(selected, "ground", true, bag, ItemStore.Word(items.Record(bag), 36), false, false), fixedSlot: 0);
                 Advance(ActionCostRules.ScaleRatio(100, Word(0x4d16), Word(0x4d14)));
+                if (levels.HasNearbyInterruptEntity()) levels.AppendMessage(0x3f8);
                 return SnapshotCore("");
             });
             });
@@ -1588,9 +1594,9 @@ public sealed partial class OpeningGameSession
         LastTransferTail = tail;
         if (tail.ReachedUiTail)
         {
-            ushort target = tail.Destination switch { "bag" => items.PlayerSlot(13), "belt" => items.PlayerSlot(4), _ => (ushort)0 };
+            ushort target = tail.Destination switch { "bag" => items.PlayerSlot(13), "belt" => items.PlayerSlot(4), "ground" => CurrentGroundContainer(), _ => (ushort)0 };
             ApplyInventoryTransferTail(tail.SourceOwner, tail.SourceCount, tail.FromHand, tail.TargetIsIcon, target,
-                tail.Destination == "belt" ? (ushort)4 : tail.Destination == "bag" ? (ushort)13 : fixedSlot);
+                tail.Destination == "belt" ? (ushort)4 : tail.Destination == "bag" ? (ushort)13 : fixedSlot, groundTarget: tail.Destination == "ground");
         }
         TransferTailObserver?.Invoke(tail);
     }

@@ -768,6 +768,26 @@ internal static class TurnStepDriver
                 ItemStore.Put(data, 0x1c6, (ushort)selected); ItemStore.Put(data, 0x1c8, (ushort)selected);
                 ItemStore.Put(data, 0x4d8c, handle); ItemStore.Put(data, 0x4ebc, 1);
             }
+            if (operation == "item-drop")
+            {
+                ushort incoming = input.GetProperty("handle").GetUInt16();
+                byte[] inventory = records[ItemStore.Word(data, 0x4dea)];
+                ushort bag = ItemStore.Word(inventory, 108);
+                byte[] contents = records[bag];
+                int selected = Enumerable.Range(0, ItemStore.Word(contents, 36)).Single(index => ItemStore.Word(contents, 43 + index * 5) == incoming);
+                byte mapIndex = data[0xce4 + (data[0x4d1c] * 64 + data[0x4d1d]) * 3];
+                ushort floor = mapIndex == 0 ? (ushort)0 : ItemStore.Word(objects[mapIndex], 2);
+                for (int index = 0; index < 2; index++)
+                {
+                    int row = 0x4b60 + index * 17; data.AsSpan(row, 17).Clear();
+                    ItemStore.Put(data, row, (ushort)(index + 2)); data[row + 10] = 2; data[row + 11] = (byte)index;
+                    ItemStore.Put(data, row + 13, index == 0 ? (ushort)selected : ushort.MaxValue);
+                    ItemStore.Put(data, row + 15, index == 0 ? bag : floor);
+                }
+                ItemStore.Put(data, 0x4cbc, 2); ItemStore.Put(data, 0x4d88, 1); ItemStore.Put(data, 0x4914, 0);
+                ItemStore.Put(data, 0x1c6, (ushort)selected); ItemStore.Put(data, 0x1c8, (ushort)selected);
+                ItemStore.Put(data, 0x4d8c, incoming); ItemStore.Put(data, 0x4ebc, 1);
+            }
             if (operation == "inventory-transfer")
             {
                 ushort handle = input.GetProperty("handle").GetUInt16();
@@ -924,7 +944,26 @@ internal static class TurnStepDriver
                         snapshot = session.Pickup();
                     }
                     else if (operation == "free-hand") snapshot = session.TakeFloorItemToFreeHand();
-                    else if (operation == "item-drop") snapshot = ResolveQuantity(session.Drop(input.GetProperty("handle").GetUInt16()));
+                    else if (operation == "item-drop")
+                    {
+                        void GroundOwner()
+                        {
+                            byte index = data[0xce4 + (data[0x4d1c] * 64 + data[0x4d1d]) * 3];
+                            ItemStore.Put(data, 0x4b60 + 17 + 15, index == 0 ? (ushort)0 : ItemStore.Word(session.MapObject(index), 2));
+                        }
+                        session.TransferTailObserver = tail =>
+                        {
+                            GroundOwner();
+                            InventoryTransferSelectionRules.Apply(data, tail.ReachedUiTail, false, false, true, tail.SourceCount);
+                        };
+                        snapshot = ResolveQuantity(session.Drop(input.GetProperty("handle").GetUInt16()));
+                        GroundOwner();
+                        if (snapshot.QuantitySelection is null)
+                        {
+                            ItemStore.Put(data, 0x98, 0); ItemStore.Put(data, 0x1c6, ushort.MaxValue); ItemStore.Put(data, 0x1c8, ushort.MaxValue);
+                            ItemStore.Put(data, 0x4d8c, 0); ItemStore.Put(data, 0x4ebc, 0);
+                        }
+                    }
                     else
                     {
                         snapshot = session.BindContainerComponent(input.GetProperty("container").GetUInt16(), firstOpenTail: operation == "container-open");

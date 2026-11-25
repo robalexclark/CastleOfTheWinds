@@ -16,7 +16,7 @@ import runpy
 import struct
 import sys
 from pathlib import Path
-from campaign_route_rules import MERCHANT_SALE_ADAPTER_LIMITATION, merchant_sale_context, inventory_transfer_context, apply_inventory_transfer_context
+from campaign_route_rules import MERCHANT_SALE_ADAPTER_LIMITATION, merchant_sale_context, item_drop_context, inventory_transfer_context, apply_inventory_transfer_context
 from unicorn import UC_HOOK_CODE, UC_HOOK_INTR
 from unicorn.x86_const import UC_X86_REG_AX, UC_X86_REG_BP, UC_X86_REG_BX, UC_X86_REG_CS, UC_X86_REG_DS, UC_X86_REG_CX, UC_X86_REG_DX, UC_X86_REG_EFLAGS, UC_X86_REG_IP, UC_X86_REG_SP, UC_X86_REG_SS
 
@@ -452,6 +452,9 @@ def step(request):
         # stdlib-only boundary is used by the public comparison projection.
         transfer_context = inventory_transfer_context(request['state'], request['input'])
         request = dict(request, state=apply_inventory_transfer_context(request['state'], transfer_context['before']))
+    if request.get('operation')=='item-drop':
+        drop_context=item_drop_context(request['state'],request['input'])
+        request=dict(request,state=apply_inventory_transfer_context(request['state'],drop_context['before']))
     disarm_cursor = request.get("input", {}).get("cursor") if request.get("operation") in ("player-disarm","player-examine") else None
     # Native0bf2 leaves a valid current cursor in place without SETCURSORPOS.
     disarm_default = None if disarm_cursor is None else list(disarm_cursor)
@@ -655,7 +658,7 @@ def step(request):
     church_dialog = {'context':None,'enabled':{},'ended':False,'confirmationPending':False,
                      'confirmationIndex':0,'selector':None,'selectionIndex':0,'selectors':[]} if request.get('operation') in ('queued-movement','church-visit') else None
     purchase_dialog=dict(pending=False,answered=False,text=None,price=None,reachedUiTail=False,sourceCount=None) if request.get('operation')=='merchant-buy' else None
-    quantity_dialog=dict(context=None,core=False,started=False,ended=False,result=None,removeOriginal=False,text='',defaultText=None,callback=False) if request.get('operation') in ('inventory-transfer','merchant-sale','merchant-buy','quantity-select') else None
+    quantity_dialog=dict(context=None,core=False,started=False,ended=False,result=None,removeOriginal=False,text='',defaultText=None,callback=False) if request.get('operation') in ('inventory-transfer','merchant-sale','merchant-buy','item-drop','quantity-select') else None
     name_dialog=dict(context=None,started=False,ended=False,result=None,text='',defaultText=None,selectedHandle=0,callback=False) if request.get('operation')=='item-name-command' else None
     options_dialog=dict(controls={},initial={},ended=False,showCalls=[],activeCallback=False) if request.get('operation')=='gameplay-options-command' else None
     character_dialog=dict(context=None,started=False,callback=False,ended=False,result=None,texts={},bars={},ranges={},checks={0xe0:0},icons=[],iconRequests=[],attributesContext=None,attributes=None,attributesEnded=False) if request.get('operation')=='character-details-command' else None
@@ -1618,7 +1621,7 @@ def step(request):
                 if handled is not None:
                     if name=='DEFWINDOWPROC':cpu.reg_write(UC_X86_REG_DX,0)
                     ret(*handled);return
-        if request.get('operation') in ('merchant-sale', 'merchant-buy', 'inventory-transfer'):
+        if request.get('operation') in ('merchant-sale', 'merchant-buy', 'inventory-transfer', 'item-drop'):
             imported = env['stubs'].get(address)
             if imported is not None and imported[0] == 3:
                 ordinal = imported[1]
@@ -2510,37 +2513,10 @@ def step(request):
     elif operation == 'free-hand':
         env['call'](8, 0x0e2e, [])
     elif operation == 'item-drop':
-        handle = request['input'].get('handle')
-        player = word(0x4dea)
-        bag = struct.unpack('<H', cpu.mem_read(0xd0000 + heap[player][0] + 108, 2))[0]
-        if type(handle) is not int or handle not in heap or bag not in heap:
-            raise ValueError('Drop requires a retained whole bag item')
-        bag_raw = bytes(cpu.mem_read(0xd0000 + heap[bag][0], heap[bag][1]))
-        if handle not in [struct.unpack_from('<H', bag_raw, 43 + index * 5)[0]
-                          for index in range(struct.unpack_from('<H', bag_raw, 36)[0])]:
-            raise ValueError('Drop item is not in the player bag')
-        incoming = bytes(cpu.mem_read(0xd0000 + heap[handle][0], heap[handle][1]))
-        if incoming[9] & 8:
-            raise NotImplementedError('1030:23b0 quantity selection during drop is not recovered')
-        x, y = data[0x4d1d], data[0x4d1c]
-        index = cpu.mem_read(0xd0000 + 0xce4 + (y * 64 + x) * 3, 1)[0]
-        floor = 0
-        if index:
-            obj = bytes(cpu.mem_read(0xd0000 + heap[word(0x4960 + index * 2)][0], 8))
-            if struct.unpack_from('<H', obj)[0]:
-                raise NotImplementedError('1020:0ed0 drop onto an occupied actor cell is not recovered')
-            floor = struct.unpack_from('<H', obj, 2)[0]
-        if not floor:
-            env['call'](6, 0x07d0, [x, y])
-            floor = cpu.reg_read(UC_X86_REG_AX)
-        if not floor:
-            raise NotImplementedError('1028:07d0 floor-list allocation failure during drop is not recovered')
-        env['call'](14, 0x06d4, [65535, bag, handle])
-        env['call'](14, 0x0162, [1, 65535, floor, handle])
-        if cpu.reg_read(UC_X86_REG_AX) != 1:
-            raise NotImplementedError('1020:0ed0 rejected floor insertion/drop rollback is not recovered')
-        env['call'](12, 0x10b8, [100, 0])
-        env['call'](12, 0x0bb0, [0, cpu.reg_read(UC_X86_REG_AX)])
+        if set(request['input'])-{'handle','quantityText','localDateTime'}:
+            raise ValueError('Drop accepts an actual bag handle and optional quantity text/null Cancel')
+        object_list_target_window=3
+        env['call'](5,0x0ed0,[0,0,2])
     elif operation == 'inventory-transfer':
         inputs = request['input'];handle = inputs.get('handle');destination = inputs.get('destination')
         origin=transfer_context['sourceKind']
@@ -3694,7 +3670,7 @@ def step(request):
             wholeNativeCommand=False,
             scope='Original first-open page6/flag tail only; native entry is patched to skip window creation.' if operation == 'container-open' else 'Already-open ordinary source; original remove/append/restore/scaled100/scheduler helpers only.',
             excluded='Native window creation, logical rows/selection, layout and whole1020:0ed0 caller; public window save/load has separate whole-window tests.')
-    if operation in ('merchant-sale', 'merchant-buy', 'inventory-transfer'):
+    if operation in ('merchant-sale', 'merchant-buy', 'inventory-transfer', 'item-drop'):
         result_data['oracleContract'] = 'whole-native-1020:0ed0'
     if operation=='merchant-buy':
         result_data['purchaseDialog']=dict(pending=purchase_dialog['pending'],answered=purchase_dialog['answered'],

@@ -938,39 +938,50 @@ internal sealed partial class LevelWorld
 
     internal bool DropInventoryItemAtPlayer(ushort item) => PlaceItemAtPlayer(item, false);
 
-    bool PlaceItemAtPlayer(ushort item, bool discardOnFailure)
+    // Original1020:10dc creates the ground owner before quantity selection118c.
+    internal ushort PrepareInventoryDropAtPlayer() => PrepareFloorAtPlayer(out _, out _, out _);
+
+    ushort PrepareFloorAtPlayer(out byte index, out bool createdObject, out bool createdFloor)
     {
         int cell = 0xce2 + (Data[0x4d1c] * 64 + Data[0x4d1d]) * 3;
-        byte index = Data[cell + 2]; var objects = World.MapObjects.ToDictionary(pair => pair.Key, pair => pair.Value);
-        bool createdObject = false, createdFloor = false;
+        index = Data[cell + 2];
+        createdObject = createdFloor = false;
         if (index == 0)
         {
+            var objects = World.MapObjects.ToDictionary(pair => pair.Key, pair => pair.Value);
             var occupied = new bool[256]; foreach (byte existing in objects.Keys) occupied[existing] = true;
             index = MapObjectAllocation.FindFreeSlot(occupied);
-            if (index == 0) { if (discardOnFailure) items.FreeInventory(item); return false; }
+            if (index == 0) return 0;
             byte[] record = TakeFreeObject(out ushort handle);
             objects.Add(index, record); handles.Add(index, handle);
             ItemStore.Put(Data, 0x4960 + index * 2, handle); Data[cell + 2] = index;
+            World = World with { MapObjects = objects };
             createdObject = true;
         }
-        if (!objects.TryGetValue(index, out byte[]? mapObject)) throw new InvalidDataException("Player floor-object index is unresolved.");
+        if (!World.MapObjects.TryGetValue(index, out byte[]? mapObject)) throw new InvalidDataException("Player floor-object index is unresolved.");
         ushort floor = ItemStore.Word(mapObject, 2);
         if (floor == 0) { floor = items.CreateContainer(); ItemStore.Put(mapObject, 2, floor); createdFloor = true; }
+        return floor;
+    }
+
+    bool PlaceItemAtPlayer(ushort item, bool discardOnFailure)
+    {
+        ushort floor = PrepareFloorAtPlayer(out byte index, out bool createdObject, out bool createdFloor);
+        if (floor == 0) { if (discardOnFailure) items.FreeInventory(item); return false; }
         if (!items.Append(floor, item, !discardOnFailure))
         {
             if (discardOnFailure) items.FreeInventory(item);
             else
             {
-                if (createdFloor) { items.Free(floor); ItemStore.Put(mapObject, 2, 0); }
+                if (createdFloor) { items.Free(floor); ItemStore.Put(World.MapObjects[index], 2, 0); }
                 if (createdObject)
                 {
-                    World = World with { MapObjects = objects };
-                    _ = RemoveIfEmpty(index); Data[cell + 2] = 0;
+                    _ = RemoveIfEmpty(index);
+                    Data[0xce4 + (Data[0x4d1c] * 64 + Data[0x4d1d]) * 3] = 0;
                 }
             }
             return false;
         }
-        World = World with { MapObjects = objects };
         return true;
     }
 

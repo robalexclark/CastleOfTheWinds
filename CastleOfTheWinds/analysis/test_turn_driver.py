@@ -296,20 +296,40 @@ class TurnDriverTest(unittest.TestCase):
                     native,_=self.compare(dict(operation='floor-pickup',state=state,input={}))
                     self.assertEqual(native['oracleContract'],'original-1038:04a4-pickup-28')
 
-    def test_floor_free_hand_and_drop_use_phase_not_retained_shop_index(self):
+    def test_floor_free_hand_phase_and_drop_retained_shop_caller_envelope(self):
         with gzip.open(ROOT/'evidence/ghidra/floor-pickup-episode-1.json.gz','rt') as stream:
             pickup=json.load(stream)['traces'][:12]
         with gzip.open(ROOT/'evidence/ghidra/player-two-handed-sword-episode-1.json.gz','rt') as stream:
             drops=json.load(stream)['itemDrops']
         cases=[('free-hand',trace,{}) for trace in pickup]+[('item-drop',trace,dict(handle=trace['item'])) for trace in drops]
         for operation,trace,inputs in cases:
+            baseline=None
             for shop in (0,7,65535):
                 with self.subTest(operation=operation,name=trace.get('name'),shop=shop):
                     state=json.loads(json.dumps(trace['before']))
                     state['nextHandle']=state.get('nextHandle',max(map(int,state['records']))+2)
                     data=bytearray.fromhex(state['data']);self.assertEqual(data[0x4eb6],1)
                     struct.pack_into('<H',data,0x5ae,shop);state['data']=data.hex()
-                    self.compare(dict(operation=operation,state=state,input=inputs),logical_heap_handles=True)
+                    request=dict(operation=operation,state=state,input=inputs)
+                    if operation=='item-drop' and shop!=65535:
+                        # The older helper-composition oracle skipped0ed0's
+                        # merchant dispatch and did not establish native parity
+                        # for this deliberately mixed public-session state.
+                        with self.assertRaisesRegex(NotImplementedError,'1088:0ab6 ->1020:0ed0 ground Drop caller envelope'):
+                            step(request)
+                        if baseline is None:
+                            canonical=json.loads(json.dumps(state));canonical_data=bytearray.fromhex(canonical['data'])
+                            struct.pack_into('<H',canonical_data,0x5ae,65535);canonical['data']=canonical_data.hex()
+                            baseline=self.managed_step(dict(operation=operation,state=canonical,input=inputs))
+                        actual=self.managed_step(request)
+                        # This is ONLY managed public phase invariance, not a
+                        # masked native comparison. Preserve the input word.
+                        actual_data=bytearray.fromhex(actual['state']['data'])
+                        self.assertEqual(struct.unpack_from('<H',actual_data,0x5ae)[0],shop)
+                        struct.pack_into('<H',actual_data,0x5ae,65535)
+                        actual['state']['data']=actual_data.hex()
+                        self.assertEqual(actual,baseline)
+                    else:self.compare(request,logical_heap_handles=True)
 
     def test_door_session_uses_phase_not_retained_shop_index(self):
         source=self.troll_traces[0]['before'];original=bytes.fromhex(source['data'])
@@ -5961,6 +5981,37 @@ class TurnDriverTest(unittest.TestCase):
             self.compare(dict(operation='item-drop',state=created['state'],input=dict(handle=created['result'])),
                 logical_heap_handles=True)
         self.assertGreater(deaths,0,'Due-actor low-health branch must exercise a matched death')
+
+    def test_drop_whole_caller_allocates_ground_before_quantity_choice(self):
+        from campaign_route_rules import item_drop_context
+        for existing in (False,True):
+            for branch in ('pending','cancel','zero','too-large','all','partial'):
+                with self.subTest(existingGround=existing,branch=branch):
+                    state,handle=self.inventory_transfer_state(18,3)
+                    data=bytes.fromhex(state['data']);player=struct.unpack_from('<H',data,0x4dea)[0]
+                    inventory=bytes.fromhex(state['records'][str(player)]);bag=struct.unpack_from('<H',inventory,108)[0]
+                    raw=bytearray.fromhex(state['records'][str(handle)]);old_quantity=struct.unpack_from('<I',raw,18)[0]
+                    struct.pack_into('<I',raw,18,6);state['records'][str(handle)]=raw.hex()
+                    for owner in (bag,player):
+                        raw=bytearray.fromhex(state['records'][str(owner)])
+                        for offset in (12,16):struct.pack_into('<I',raw,offset,(struct.unpack_from('<I',raw,offset)[0]+6-old_quantity)&0xffffffff)
+                        state['records'][str(owner)]=raw.hex()
+                    self.assertEqual(item_drop_context(state,dict(handle=handle))['floorHandle'],0)
+                    if existing:
+                        made=step(dict(operation='item-factory',state=state,input=dict(kind=1,subtype=3,mode=64,depth=3,attachToBag=True)))
+                        state=step(dict(operation='item-drop',state=made['state'],input=dict(handle=made['result'])))['state']
+                        self.assertNotEqual(item_drop_context(state,dict(handle=handle))['floorHandle'],0)
+                    inputs=dict(handle=handle)
+                    if branch!='pending':inputs['quantityText']={'cancel':None,'zero':'0','too-large':'7','all':'6','partial':'2'}[branch]
+                    native,managed=self.compare(dict(operation='item-drop',state=state,input=inputs),logical_heap_handles=True,split_multiline_messages=True,normalize_actor_refresh=True,normalize_bitmap_handles=True)
+                    self.assertEqual(native['oracleContract'],'whole-native-1020:0ed0')
+                    for field in ('sourceHandle','sourceContainer','purseSource','defaultText','pending','selectedHandle','removeOriginal'):
+                        self.assertEqual(native['quantityDialog'][field],managed['quantityDialog'][field],field)
+                    after=bytes.fromhex(native['state']['data']);index=after[0xce4+(after[0x4d1c]*64+after[0x4d1d])*3]
+                    self.assertNotEqual(index,0)
+                    obj=bytes.fromhex(native['state']['records'][str(struct.unpack_from('<H',after,0x4960+index*2)[0])])
+                    self.assertNotEqual(struct.unpack_from('<H',obj,2)[0],0)
+                    self.assertEqual(native['quantityDialog']['pending'],branch=='pending')
 
     def test_projectiles_dispatch_unique_hrungnir_story_before_damage_and_death(self):
         with gzip.open(ROOT / 'evidence/ghidra/cold-ball-effect-episode-1.json.gz', 'rt') as stream:

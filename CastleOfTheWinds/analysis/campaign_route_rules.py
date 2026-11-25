@@ -139,6 +139,34 @@ def merchant_sale_after_context(context, state, entered_yes_tail):
     return after
 
 
+def item_drop_context(state, inputs):
+    """Declare actual bag and ground HWND rows for whole original1020:0ed0."""
+    data=bytes.fromhex(state['data']);records=state['records']
+    def word(raw,offset):return struct.unpack_from('<H',raw,offset)[0]
+    if word(data,0x5ae)!=0xffff:
+        raise NotImplementedError('Original1088:0ab6 ->1020:0ed0 ground Drop caller envelope requires cleared05ae; retained merchant index with public dungeon phase is not a native whole-caller comparison')
+    handle=inputs.get('handle');player=word(data,0x4dea)
+    if type(handle) is not int or not 0<handle<=65535:raise ValueError('Drop requires an actual item handle')
+    inventory=bytes.fromhex(records[str(player)]);bag=word(inventory,108)
+    raw=bytes.fromhex(records[str(bag)])
+    children=[word(raw,43+i*5) for i in range(word(raw,36))]
+    if children.count(handle)!=1:raise ValueError('Drop requires unique direct bag ownership')
+    selected=children.index(handle);floor=0
+    index=data[0xce4+(data[0x4d1c]*64+data[0x4d1d])*3]
+    if index:
+        obj=bytes.fromhex(records[str(word(data,0x4960+index*2))])
+        if word(obj,0):raise NotImplementedError('1020:0ed0 drop onto an occupied actor cell is not recovered')
+        floor=word(obj,2)
+    rows=bytearray(34)
+    for i,owner in enumerate((bag,floor)):
+        row=i*17;struct.pack_into('<H',rows,row,i+2);rows[row+10]=2;rows[row+11]=i
+        struct.pack_into('<HH',rows,row+13,selected if i==0 else 65535,owner)
+    before={0x4b60:bytes(rows),0x4cbc:struct.pack('<H',2),0x4d88:struct.pack('<H',1),
+            0x4914:bytes(2),0x1c6:struct.pack('<H',selected),0x1c8:struct.pack('<H',selected),
+            0x4d8c:struct.pack('<H',handle),0x4ebc:struct.pack('<H',1)}
+    return dict(before=before,sourceIndex=selected,bagHandle=bag,floorHandle=floor,playerHandle=player,handle=handle)
+
+
 def inventory_transfer_context(state, inputs):
     """Map semantic transfer input to original1020:0ed0 Win16 selection context.
 
