@@ -531,7 +531,7 @@
         "10b0:1efc dangling nonzero memory handle has no recovered safe null-GLOBALLOCK fallback. Present malformed disk payload/read-failure cleanup at10b0:2b25..2b3f remains separate from the recovered OPENFILE=-1 constructor fallback; invalid storage still refuses atomically."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "aad3d70bc6eea556c62e45e128af535365eda6d0",
+      "lastVerifiedCommit": "25d42e4346deb3b7dddb3e2edc721fc06118614b",
       "knownDivergences": [
         "DS:4ce6 pending list and DS:4e1e current entry; native type0x38 now applies its parameter to DS:4d0e across 16-bit wrap boundaries, but remaining callbacks and held-out producer coverage are unresolved.",
         "Shared C# class also contains Episode II checks; those checks are not covered by this Episode I entry.",
@@ -5228,7 +5228,7 @@
         "1080:070a/type126 -> type127 -> 1050:0494 complete producer/expiry validation across independently reserved native fixed-state constructors and actual native memory-to-disk cache spill remains unavailable through the shared harness; the24 fixed reservation inputs remain unexecuted, not replaced by composition proxies."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "df1e5099a3f605af6b8326ed4fa1f5f5f836c471",
+      "lastVerifiedCommit": "25d42e4346deb3b7dddb3e2edc721fc06118614b",
       "knownDivergences": [
         "Held-out native expiry comparisons cover six cases across shallow, fixed-area and deep-dungeon selectors, including the Helm blocker; message, pending flag, effect clearing, destination, transition arguments, RNG and clock match.",
         "Managed live cache transitions restore generated floor3/6/10/20 and fixed floor9 payloads. The earlier Rune oracle intercepts 1050:0494. Direct native 1080:02e4 comparisons now cover area16 to floor9 via memory cache (two viewport states), disk cache and fixed-floor construction on a cache miss. Gameplay, messages, ordered RNG, logical heap and cache payload match. Excluded ranges are documented GDI latches DS:4140-4143, temporary native cache-writer scratch DS:0cc6-0ccb in one memory state, and CRT stream bookkeeping DS:08fe and DS:0a4e-0a4f in the disk state. A chained native area16-to9-to16 expiry also matches the fixed-to-deep memory-cache selector with zero RNG draws; shallow selectors and full command producers remain unverified.",

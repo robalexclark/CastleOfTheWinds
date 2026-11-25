@@ -1935,7 +1935,9 @@
         "sourcePath": "Runtime/PlayerExpiryQueue.cs",
         "sourceSha256": "a25948f93eb82dbd5633ccfa9205cbeb73c88c446b7ab2474c090aa1d96fed00",
         "scope": "Ignored arguments in Episode I player expiry; Episode II retains its old tuple contract",
-        "verification": "21 native/managed vectors, existing cached-return regression, and HTTP pending-save/fresh-process Helm-blocked expiry"
+        "verification": "21 native/managed vectors, existing cached-return regression, and HTTP pending-save/fresh-process Helm-blocked expiry",
+        "verifiedSourceCommit": "25d42e4346deb3b7dddb3e2edc721fc06118614b",
+        "canonicalVerification": "All green: 910.126/1800s, managed 288.151 and native 1256.134 worker-seconds; public chapters includes fresh-process pending Rune expiry; clean isolated source and assemblies unchanged."
       }
     },
     {
