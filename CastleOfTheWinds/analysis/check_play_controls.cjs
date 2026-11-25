@@ -94,8 +94,8 @@ const entered={...base,x:10,merchant:{name:'Merchant',stock:[{handle:1,name:'Nor
  const examinePending={...base,cursor:{left:0,top:0,clientX:null,clientY:null},examine:{x:12,y:18},message:'Command Pending: Look...'};
  responses.push(examinePending);await elements.get('examine').listeners.click();
  assert.equal(lastAction().url,'/api/games/test/examine');assert.equal(elements.get('scene').style.cursor,'crosshair');
- assert(elements.get('examine').disabled&&elements.get('save-game').disabled&&elements.get('load-save').disabled&&directions.every(button=>button.disabled));
- const examineBlocked=calls.length;await vm.runInContext("move(40);takeFreeHand();getItems();trade('sort',undefined,'inventory');disarmCommand();saveGame();loadSave({files:[{}]})",context);assert.equal(calls.length,examineBlocked);
+ assert(elements.get('examine').disabled&&!elements.get('save-game').disabled&&elements.get('load-save').disabled&&directions.every(button=>button.disabled));
+ const examineBlocked=calls.length;await vm.runInContext("move(40);takeFreeHand();getItems();trade('sort',undefined,'inventory');disarmCommand();loadSave({files:[{}]})",context);assert.equal(calls.length,examineBlocked);
  responses.push({...examinePending,cursor:{left:0,top:0,clientX:13*32+16,clientY:18*32+16}});await elements.get('scene').listeners.keydown({key:'ArrowRight',preventDefault(){}});assert.equal(vm.runInContext('mapTargetCell.x',context),13);assert.deepEqual(JSON.parse(lastAction().options.body),{action:15,clientX:12*32+16,clientY:18*32+16});
  responses.push(new Error('Examine temporarily unavailable'));await elements.get('scene').listeners.keydown({key:'Enter',preventDefault(){}});
  assert.equal(lastAction().url,'/api/games/test/move');assert.equal(JSON.parse(lastAction().options.body).action,26);assert(vm.runInContext('!!state.examine',context));
@@ -123,8 +123,8 @@ const entered={...base,x:10,merchant:{name:'Merchant',stock:[{handle:1,name:'Nor
  await vm.runInContext('chooseDoor(24)',context);assert.equal(vm.runInContext('doorAction',context),24);
  responses.push(openPending);await elements.get('open-door').listeners.click();
  assert.equal(lastAction().url,'/api/games/test/move');assert.deepEqual(JSON.parse(lastAction().options.body),{action:12});
- assert.equal(vm.runInContext('mapTargetCell.x',context),12);assert(directions.every(button=>button.disabled)&&elements.get('save-game').disabled&&elements.get('load-save').disabled&&elements.get('sort-pack').disabled);
- const doorBlocked=calls.length;await vm.runInContext("move(1);saveGame();trade('sort',undefined,'inventory');mapTargetCommand('examine')",context);assert.equal(calls.length,doorBlocked);
+ assert.equal(vm.runInContext('mapTargetCell.x',context),12);assert(directions.every(button=>button.disabled)&&!elements.get('save-game').disabled&&elements.get('load-save').disabled&&elements.get('sort-pack').disabled);
+ const doorBlocked=calls.length;await vm.runInContext("move(1);trade('sort',undefined,'inventory');mapTargetCommand('examine')",context);assert.equal(calls.length,doorBlocked);
  responses.push({...base,clock:51,message:'Command completed.'});
  await elements.get('scene').listeners.keydown({key:'ArrowRight',preventDefault(){}});
  assert.equal(lastAction().url,'/api/games/test/move');assert.deepEqual(JSON.parse(lastAction().options.body),{action:15,clientX:12*32+16,clientY:18*32+16});
@@ -149,7 +149,7 @@ const entered={...base,x:10,merchant:{name:'Merchant',stock:[{handle:1,name:'Nor
  assert(directions.every(button=>button.disabled)&&elements.get('free-hand').disabled);
  assert.equal(elements.get('scene').style.cursor,'crosshair');
  const pendingCalls=calls.length;
- await vm.runInContext("move(40);takeFreeHand();getItems();trade('get',undefined,'items');saveGame()",context);
+ await vm.runInContext("move(40);takeFreeHand();getItems();trade('get',undefined,'items')",context);
  assert.equal(calls.length,pendingCalls,'Pending Disarm allowed an unrelated command');
  responses.push({...disarmPending,cursor:{left:0,top:0,clientX:13*32+16,clientY:18*32+16}});await elements.get('scene').listeners.keydown({key:'ArrowRight',preventDefault(){}});
  assert.equal(lastAction().url,'/api/games/test/move');assert.equal(vm.runInContext('mapTargetCell.x',context),13);
@@ -316,6 +316,14 @@ const entered={...base,x:10,merchant:{name:'Merchant',stock:[{handle:1,name:'Nor
  assert.equal(elements.get('message').textContent,'Save unavailable');
  assert.equal(vm.runInContext('JSON.stringify(state.casting)',context),targetBeforeSave);
  assert(!elements.get('save-game').disabled&&!elements.get('cancel-target').disabled);
+ for(const pending of [openPending,closePending,examinePending,disarmPending]){
+  vm.runInContext(`state=${JSON.stringify(pending)};draw();`,context);
+  assert(!elements.get('save-game').disabled&&directions.every(button=>button.disabled));
+  const before=vm.runInContext('JSON.stringify(state)',context);
+  responses.push(saveFile);await vm.runInContext('saveGame()',context);
+  assert.equal(lastAction().url,'/api/games/test/save');assert.equal(downloads.at(-1),'castle1.sav');
+  assert.equal(vm.runInContext('JSON.stringify(state)',context),before);
+ }
  await vm.runInContext(`attach(${JSON.stringify({id:'test',state:lightPending,avatarResourceIndex:1})})`,context);
  assert.equal(elements.get('message').textContent,lightPending.casting.text);
 

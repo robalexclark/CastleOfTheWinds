@@ -4677,6 +4677,54 @@ class TurnDriverTest(unittest.TestCase):
         for relative, expected in ((0, 1), (11, 1), (17, 0), (19, 0x29), (21, 2)):
             self.assertEqual(struct.unpack_from('<H', saved, state_offset + relative)[0], expected)
 
+    def test_native_save_as_preserves_ordinary_pending_door_examine_disarm_ownership(self):
+        # Original WM_CHAR producers followed by MENU65; constructor profile is
+        # unchanged. Capture mode is process-local and absent from the save.
+        for character, action, mode in (('o', 0x0b, 6), ('c', 0x16, 6), ('x', 0x1a, 0), ('d', 0x35, 6)):
+            with self.subTest(character=character):
+                specification = {
+                    'dimensions': [640, 480],
+                    'views': [{'path': [13], 'rect': [20, 30, 240, 160]}],
+                    'preSaveInput': {'character': ord(character),
+                        'menuCursor': {'screenPoint': [-1, -1], 'clientOrigin': [0, 0]}},
+                    'saveThroughMenu': True,
+                    'loadThroughMenu': True,
+                    'loadCursor': {'screenPoint': [-1, -1], 'clientOrigin': [0, 0]},
+                    'afterLoadInput': {'character': 27, 'screenPoint': [-1, -1]},
+                }
+                process = subprocess.run([sys.executable, str(ROOT / 'analysis/check_application_save.py'), '--window-contract'],
+                    input=json.dumps(specification), text=True, capture_output=True, check=True)
+                native = json.loads(process.stdout)
+                self.assertEqual(native['saveProvenance'], 'native-character-input-menu-save')
+                before = bytes.fromhex(native['preSaveInput']['data'])
+                after = bytes.fromhex(native['afterSaveMenu']['data'])
+                self.assertEqual(native['afterSaveMenu']['writerResult'], 1)
+                self.assertEqual(struct.unpack_from('<H', before, 0x32a)[0], action)
+                self.assertEqual(struct.unpack_from('<H', before, 0x98)[0], mode)
+                for offset, length in ((0x98, 2), (0x32a, 6), (0x830, 2), (0x3cfa, 4),
+                                       (0x4cfc, 8), (0x4eb2, 5), (0xce2, 0x3000)):
+                    self.assertEqual(after[offset:offset + length], before[offset:offset + length], hex(offset))
+                self.assertEqual(native['preSaveInput']['windows'], native['afterSaveMenu']['windows'])
+                self.assertEqual(native['preSaveInput']['rngDrawCount'], native['afterSaveMenu']['rngDrawCount'])
+                self.assertEqual(native['rngDraws'], [])
+                saved = bytes.fromhex(native['save'])
+                state_offset = struct.unpack_from('<H', saved, 12)[0]
+                for relative, offset in ((0, 0x4eb6), (11, 0x3cfa), (17, 0x32c), (19, 0x32a), (21, 0x830)):
+                    self.assertEqual(saved[state_offset + relative:state_offset + relative + 2], before[offset:offset + 2])
+
+                loaded = bytes.fromhex(native['loadAfterQueuedTail']['data'])
+                cancelled = bytes.fromhex(native['afterLoadInput']['data'])
+                self.assertEqual(struct.unpack_from('<H', loaded, 0x32a)[0], action)
+                self.assertEqual(struct.unpack_from('<H', cancelled, 0x32a)[0], 0)
+                self.assertEqual(struct.unpack_from('<H', cancelled, 0x830)[0], 0xffff)
+                self.assertEqual(struct.unpack_from('<H', cancelled, 0x98)[0], 0)
+                # No assertion equates loaded capture mode to the old process:
+                #0098 is absent from the stream. Cancellation must be time-free.
+                for offset, length in ((0x3cfa, 4), (0x4cfc, 8), (0x4eb2, 5), (0xce2, 0x3000)):
+                    self.assertEqual(cancelled[offset:offset + length], loaded[offset:offset + length], hex(offset))
+                self.assertEqual(native['loadAfterQueuedTail']['inventory'], native['afterLoadInput']['inventory'])
+                self.assertEqual(native['loadAfterQueuedTail']['rngDrawCount'], native['afterLoadInput']['rngDrawCount'])
+
     def test_application_save_live_windows_refresh_exit_and_ordinary_movement(self):
         # Original WM_CREATE/writer/loader, then actual33 refresh +34 exit. This
         # is a development comparison, not a captured application-save fixture.

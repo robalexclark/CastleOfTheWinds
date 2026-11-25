@@ -253,6 +253,8 @@ public sealed partial class OpeningGameSession
         if (Word(session.Data, 0x32a) == 0x29 && WorldEffectQueue.IsTargetSpell(targetSpell))
             session.casting = new(Guid.NewGuid(), "target", 0, session.Position.X, session.Position.Y, [],
                 Text: OriginalTextRecovery.Read(image, 0x206), SpellIndex: targetSpell);
+        if (Word(session.Data, 0x32a) == 0x35)
+            session.disarming = new(session.Position.X, session.Position.Y);
         session.ContinueQueuedInput(); // Native1000:0ab7 consumes the restored command before publishing the loaded game.
         _ = session.Snapshot();
         _ = session.Scene();
@@ -2891,9 +2893,6 @@ public sealed partial class OpeningGameSession
                 throw new NotSupportedException("Resolve the native1020:13bf purchase decision before saving."); // recovery-guard: e1-town-merchant-dispatch
             if (HasBlockingStory && partOneEndingPhase != "save")
                 throw new NotSupportedException("Close the story page before saving."); // recovery-guard: e1-inventory-window-save
-            if (disarming is not null) throw new NotSupportedException("Finish native1040:0bf2 Disarm target selection before saving."); // recovery-guard: e1-disarm-trap
-            if (HasDoorTarget) throw new NotSupportedException("Native door target capture must complete before application-save ownership can transfer."); // recovery-guard: e1-sort-pack
-            if (HasExamineTarget) throw new NotSupportedException("Finish native1048:062a Examine target selection before saving."); // recovery-guard: e1-examine
             // NativeMENU65/01fe preserves a phase1 target; modal/animation continuations remain separate.
             if ((casting is not null && casting.Phase != "target") || levels.HasSpellChoice)
                 throw new NotSupportedException("Finish the spell interaction before saving."); // recovery-guard: e1-inventory-window-save

@@ -69,11 +69,9 @@ public static class DisarmSelfTest
         var pending = session.BeginDisarm(target.X, target.Y);
         Require(pending.Disarm == new DisarmTargetView(target.X,target.Y) && pending.Clock == clock, "Disarm did not retain its native target without spending time.");
         byte[] before = session.Data.ToArray();
-        foreach (Action refused in new Action[] { () => session.MovePlayerInput(1), () => session.EncodeApplicationSave() })
-        {
-            bool rejected = false; try { refused(); } catch (NotSupportedException) { rejected = true; }
-            Require(rejected && before.AsSpan().SequenceEqual(session.Data), "Pending Disarm allowed a mutating unrelated command.");
-        }
+        bool rejected = false;
+        try { session.MovePlayerInput(1); } catch (NotSupportedException) { rejected = true; }
+        Require(rejected && before.AsSpan().SequenceEqual(session.Data), "Pending Disarm allowed a mutating unrelated command.");
         var cancelled = session.CancelDisarm();
         Require(cancelled.Disarm is null && cancelled.Clock == clock && ItemStore.Word(session.Data,0x830)==ushort.MaxValue,
             "Cancel did not preserve time and clear the native target state.");

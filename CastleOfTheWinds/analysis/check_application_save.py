@@ -454,7 +454,7 @@ def native_hook(cpu, address, size, user):
     if window_contract and window_load_host_observing:
         if phase == 'save' and address == page15_writer_return_site:
             window_save_menu_result = cpu.reg_read(UC_X86_REG_AX)
-        if (specification.get('loadThroughMenu', False) or specification.get('saveThroughMenu', False) or specification.get('preSaveLearnedTarget') is not None) and address == segments[9]['address'] + 0x00ca:
+        if (specification.get('loadThroughMenu', False) or specification.get('saveThroughMenu', False) or specification.get('preSaveLearnedTarget') is not None or specification.get('preSaveInput') is not None) and address == segments[9]['address'] + 0x00ca:
             sp = cpu.reg_read(UC_X86_REG_SP)
             mode, pointer = struct.unpack('<2H', cpu.mem_read(data + sp + 4, 4))
             window_load_messages.append({'mode': mode, 'text': cstring(pointer)})
@@ -686,8 +686,8 @@ def native_hook(cpu, address, size, user):
     if window_contract and window_load_host_observing and library == 'user' and name == 'MESSAGEBEEP':
         sp = cpu.reg_read(UC_X86_REG_SP)
         window_load_beeps.append(struct.unpack('<H', cpu.mem_read(data + sp + 4, 2))[0])
-    if window_contract and window_load_host_observing and (specification.get('loadCursor') is not None or phase == 'save' and specification.get('preSaveLearnedTarget') is not None) and library == 'user' and name in ('GETCURSORPOS', 'SCREENTOCLIENT', 'CLIENTTOSCREEN', 'SETCURSORPOS'):
-        cursor = specification['preSaveLearnedTarget']['menuCursor'] if phase == 'save' and specification.get('preSaveLearnedTarget') is not None else specification['loadCursor']
+    if window_contract and window_load_host_observing and (specification.get('loadCursor') is not None or phase == 'save' and (specification.get('preSaveLearnedTarget') is not None or specification.get('preSaveInput') is not None)) and library == 'user' and name in ('GETCURSORPOS', 'SCREENTOCLIENT', 'CLIENTTOSCREEN', 'SETCURSORPOS'):
+        cursor = (specification.get('preSaveLearnedTarget') or specification.get('preSaveInput'))['menuCursor'] if phase == 'save' and (specification.get('preSaveLearnedTarget') is not None or specification.get('preSaveInput') is not None) else specification['loadCursor']
         sp = cpu.reg_read(UC_X86_REG_SP)
         if name == 'SETCURSORPOS':
             y, x = struct.unpack('<2h', cpu.mem_read(data + sp + 4, 4))
@@ -1020,9 +1020,16 @@ if window_contract:
         raise ValueError('loadThroughMenu must be boolean')
     pre_save_target = None
     after_save_menu = None
-    if specification.get('preSaveLearnedTarget') is not None:
-        target = specification['preSaveLearnedTarget']
-        if not isinstance(target, dict) or not {'index', 'menuCursor'} <= set(target) or set(target) - {'index', 'mana', 'menuCursor'} or target['index'] != 2:
+    pre_save_input = None
+    if specification.get('preSaveLearnedTarget') is not None and specification.get('preSaveInput') is not None:
+        raise ValueError('preSaveInput and preSaveLearnedTarget are mutually exclusive')
+    if specification.get('preSaveLearnedTarget') is not None or specification.get('preSaveInput') is not None:
+        target = specification.get('preSaveLearnedTarget') or specification['preSaveInput']
+        ordinary_input = specification.get('preSaveInput') is not None
+        if ordinary_input:
+            if not isinstance(target, dict) or set(target) != {'character', 'menuCursor'} or type(target['character']) is not int or not 0 <= target['character'] <= 65535:
+                raise ValueError('preSaveInput requires uint16 character and menuCursor')
+        if not ordinary_input and (not isinstance(target, dict) or not {'index', 'menuCursor'} <= set(target) or set(target) - {'index', 'mana', 'menuCursor'} or target['index'] != 2):
             raise ValueError('preSaveLearnedTarget requires original Light index2 and menuCursor; mana is optional')
         cursor = target['menuCursor']
         if not isinstance(cursor, dict) or set(cursor) != {'screenPoint', 'clientOrigin'} or any(not isinstance(pair, list) or len(pair) != 2 or any(type(value) is not int or not -32768 <= value <= 32767 for value in pair) for pair in cursor.values()):
@@ -1045,16 +1052,24 @@ if window_contract:
         window_cursor_screen_point = cursor['screenPoint'][:]
         window_load_host_observing = True
         try:
-            call(22, 0x0000, [target['index']])
-            cost = struct.unpack('<b', cpu.mem_read(data + 0x63e + target['index'] * 12, 1))[0]
-            if struct.unpack('<h', cpu.mem_read(data + 0x4d00, 2))[0] < cost:
-                raise ValueError('Existing native mana cannot fund learned target without overdraw')
-            shortcut = list(struct.unpack('<10H', cpu.mem_read(data + 0x81c, 20))).index(target['index'])
-            call(1, 0x019c, [0, 0, 0x95 + shortcut, 0x111, struct.unpack('<H', cpu.mem_read(data + 0x4cc0, 2))[0]])
+            if ordinary_input:
+                call(1, 0x0b72, [0, 0, target['character'], 0x102, struct.unpack('<H', cpu.mem_read(data + 0x4eae, 2))[0]])
+            else:
+                call(22, 0x0000, [target['index']])
+                cost = struct.unpack('<b', cpu.mem_read(data + 0x63e + target['index'] * 12, 1))[0]
+                if struct.unpack('<h', cpu.mem_read(data + 0x4d00, 2))[0] < cost:
+                    raise ValueError('Existing native mana cannot fund learned target without overdraw')
+                shortcut = list(struct.unpack('<10H', cpu.mem_read(data + 0x81c, 20))).index(target['index'])
+                call(1, 0x019c, [0, 0, 0x95 + shortcut, 0x111, struct.unpack('<H', cpu.mem_read(data + 0x4cc0, 2))[0]])
         finally:
             window_load_host_observing = False
-        pre_save_target = {'data': bytes(cpu.mem_read(data, 65536)).hex(), 'windows': window_snapshot(),
-                           'shortcut': shortcut, 'rngDrawCount': len(window_random_draws)}
+        snapshot = {'data': bytes(cpu.mem_read(data, 65536)).hex(), 'windows': window_snapshot(),
+                    'rngDrawCount': len(window_random_draws)}
+        if ordinary_input:
+            pre_save_input = snapshot
+        else:
+            snapshot['shortcut'] = shortcut
+            pre_save_target = snapshot
     if type(specification.get('saveThroughMenu', False)) is not bool:
         raise ValueError('saveThroughMenu must be boolean')
     if specification.get('saveThroughMenu', False):
@@ -1347,8 +1362,8 @@ if window_contract:
                       'afterLoadInput': after_load_input,
                       'queuedTailEntries': window_queued_tail_entries, 'rngDraws': window_random_draws,
                       'loadCursorCalls': window_cursor_calls, 'loadMessages': window_load_messages, 'loadBeeps': window_load_beeps,
-                      'saveProvenance': 'native-learned-target-menu-save' if pre_save_target and after_save_menu else 'prepared-state-native-writer' if prepared_command else 'native-window-contract-setup',
-                      'preSaveTarget': pre_save_target, 'afterSaveMenu': after_save_menu,
+                      'saveProvenance': 'native-character-input-menu-save' if pre_save_input and after_save_menu else 'native-learned-target-menu-save' if pre_save_target and after_save_menu else 'prepared-state-native-writer' if prepared_command else 'native-window-contract-setup',
+                      'preSaveTarget': pre_save_target, 'preSaveInput': pre_save_input, 'afterSaveMenu': after_save_menu,
                       'after': after, 'inventoryBefore': before_inventory, 'inventoryAfter': after_inventory,
                       'afterLoadBeforeInventory': after_load_before_inventory,
                       'groundOwnerAfterLoad': ground_owner, 'groundViewsAfterLoad': loaded_ground_views, 'selections': selections,

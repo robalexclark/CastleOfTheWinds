@@ -1682,7 +1682,7 @@
     },
     {
       "path": "Runtime/OpeningGameSession.cs",
-      "sha256": "65d36038b427fef006538e1d3913d9aecc64da40a2dfd05c3f7bd34bffd2b9ff",
+      "sha256": "d42722efb07fa51691601fc4799d95ef0d57a30d45ef185812a7a7b34c0d3fd2",
       "review": "reviewed",
       "notes": "All2966lines read. Constructor seed/clock assignments generate state and never select admitted seed profiles. Position predicates resolve current stairs/connections, adjacency, map bounds and native slot/container ownership. Native content constants cover effect IDs, text IDs, shop service costs, table sizes and learned spell availability. Fixed You-feel template equality checks original supplied resource content, not captured gameplay bytes. No world fingerprint/hash/seed/move-count/captured-coordinate/fixture/evidence-path admission found in this file. Named operation gaps remain recorded in findings; no claim of complete behavior. Merchant identification source/known-item recovery in progress; focused validation passed; canonical pending. Shop casting caller/phase recovery in progress; validation pending.",
       "previousSha256": "7e43782630cac8a6e57de96311f2a1895968dc097509ba7d70e8427197149843"
@@ -1823,7 +1823,7 @@
     },
     {
       "path": "wwwroot/play.js",
-      "sha256": "12b50f345f7a613560a83d15c6887e8de1379462b5dd15d378ce409efa129d02",
+      "sha256": "23ed899ac1b2c3f29c81ad1dccecb0c6c2ea47054a18e89bb67d9b5cf060caa8",
       "review": "reviewed",
       "notes": "Reviewed all 347 dense lines. Browser sends public HTTP commands based on current snapshot/modal ownership and native command ids; area is a display-cache key, spell indices are command routing, and sessionStorage stores session id only. No state hash, seed, move-count, captured coordinate or oracle lookup. Merchant identification source/known-item recovery in progress; focused validation passed; canonical pending. Shop casting caller/phase recovery in progress; validation pending.",
       "previousSha256": "d01e3ce43cd6a8a914460aa69ab99e5d0f2019b3e091828145551df46bf34a5b"

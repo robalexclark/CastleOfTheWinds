@@ -64,6 +64,7 @@ public static class ApplicationSaveSelfTest
         foreach (int level in Enumerable.Range(15, 6))
             VerifyEpisodeTwoActiveGeneratedLevelSaveLoad(games[1], root, level);
         VerifyLiveSession(games[0]);
+        VerifyPendingPointTargets(games[0]);
         VerifyInventoryWindows(games[0]);
         VerifyOutOfRangeLevelSave(games[0], Path.Combine(root, "application-save-generated-level-episode-1.bin"));
         VerifyManagedLoad(games[0], root);
@@ -93,6 +94,40 @@ public static class ApplicationSaveSelfTest
         try { PlayerExpiryQueue.RequireSupportedEpisodeTwoEffect(new(1,127,1,2,3)); }
         catch (NotSupportedException) { unchangedEpisodeTwo = true; }
         if (!unchangedEpisodeTwo) throw new InvalidDataException("Episode I Rune recovery broadened the unverified Episode II contract.");
+    }
+
+    static void VerifyPendingPointTargets(NeImage image)
+    {
+        foreach (ushort action in new ushort[] { 0x0b, 0x16, 0x1a, 0x35 })
+        {
+            var clock = new OpeningCastingSelfTest.CastingClock();
+            var session = new OpeningGameSession(image, [45,45,45,45], timeProvider: clock);
+            var pending = action switch
+            {
+                0x0b => session.MovePlayerInput(12),
+                0x16 => session.MovePlayerInput(23),
+                0x1a => session.BeginExamine(),
+                _ => session.BeginDisarm()
+            };
+            byte[] save = session.EncodeApplicationSave();
+            int state = Word(save, 12);
+            if (Word(save, state + 19) != action || Word(session.Data, 0x32a) != action)
+                throw new InvalidDataException("Point-target Save As lost its native command.");
+            var restored = OpeningGameSession.RestoreApplicationSave(image, save, timeProvider: clock);
+            var loaded = restored.Snapshot();
+            if (Word(restored.Data, 0x32a) != action || loaded.Clock != pending.Clock || loaded.Mana != pending.Mana ||
+                (action == 0x35 ? loaded.Disarm is null : action == 0x1a ? loaded.Examine is null : loaded.Door?.Action != action))
+                throw new InvalidDataException("Fresh point-target load lost ownership or changed mana/time.");
+            var canceled = action switch
+            {
+                0x35 => restored.CancelDisarm(),
+                0x1a => restored.CancelExamine(),
+                _ => restored.MoveTargetCursor(21, -1, -1)
+            };
+            if (canceled.Disarm is not null || canceled.Examine is not null || canceled.Door is not null ||
+                Word(restored.Data, 0x32a) != 0 || canceled.Clock != pending.Clock || canceled.Mana != pending.Mana)
+                throw new InvalidDataException("Saved point-target cancellation changed gameplay ownership/time.");
+        }
     }
 
     static void VerifyLiveSession(NeImage image)

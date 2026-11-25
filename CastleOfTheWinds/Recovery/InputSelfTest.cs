@@ -102,10 +102,9 @@ public static class InputSelfTest
         Require(door.Door?.Action == 11 && door.Spells.All(spell => !spell.CanCast) && door.Cursor?.ClientX == x && door.Cursor?.ClientY == y &&
             ItemStore.Word(session.Data, 0x98) == 6 && ItemStore.Word(session.Data, 0x4eac) == ItemStore.Word(session.Data, 0x3d74),
             "Open Door did not create its native capture and centered pointer.");
-        byte[] pendingDoor = session.Data.ToArray(); bool movementRefused = false, saveRefused = false;
+        byte[] pendingDoor = session.Data.ToArray(); bool movementRefused = false;
         try { session.MovePlayerInput(1); } catch (NotSupportedException) { movementRefused = true; }
-        try { session.EncodeApplicationSave(); } catch (NotSupportedException) { saveRefused = true; }
-        Require(movementRefused && saveRefused && pendingDoor.AsSpan().SequenceEqual(session.Data), "Door target ownership leaked another command/save.");
+        Require(movementRefused && pendingDoor.AsSpan().SequenceEqual(session.Data), "Door target ownership leaked another command.");
         var cancelled = session.MoveTargetCursor(21, -1, -1);
         Require(cancelled.Door is null && cancelled.Clock == clock && ItemStore.Word(session.Data, 0x98) == 0 &&
             ItemStore.Word(session.Data, 0x4eac) == ItemStore.Word(session.Data, 0x3d72), "Door cancellation did not restore its native cursor/capture.");

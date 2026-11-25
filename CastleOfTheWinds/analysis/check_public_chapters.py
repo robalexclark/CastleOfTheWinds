@@ -916,6 +916,34 @@ def pending_target_save(base):
     return dict(ordinaryPublicInputs=True,outcomes=outcomes,nativeDeferredTimeNotSerialized=True,campaignComplete=False)
 
 
+def pending_point_target_save(base):
+    """Ordinary pending commands survive disk bytes and a fresh HTTP server; no prepared fields."""
+    outcomes=[]
+    for name,action in (('open',0x0b),('close',0x16),('examine',0x1a),('disarm',0x35)):
+        created=request(base,'/api/games',{'attributes':[45]*4,'female':False,'difficulty':0,'startingSpell':0})
+        prefix='/api/games/'+created['id']
+        pending=request(base,prefix+('/examine' if name=='examine' else '/traps/disarm' if name=='disarm' else '/move'),
+                        {} if name in ('examine','disarm') else {'action':12 if name=='open' else 23})
+        key='door' if name in ('open','close') else name
+        assert pending[key] is not None
+        stream=request(base,prefix+'/save',binary_response=True)
+        offset=struct.unpack_from('<H',stream,12)[0]
+        assert struct.unpack_from('<H',stream,offset+19)[0]==action
+        process,fresh=start_server()
+        try:
+            loaded=request(fresh,'/api/games/load',stream,'application/octet-stream')
+            state=loaded['state'];target='/api/games/'+loaded['id']
+            assert state[key] is not None and state['mana']==pending['mana'] and state['clock']==pending['clock']
+            canceled=request(fresh,target+('/examine/cancel' if name=='examine' else '/traps/disarm/cancel' if name=='disarm' else '/move'),
+                             {} if name in ('examine','disarm') else {'action':21,'clientX':-1,'clientY':-1})
+            assert canceled[key] is None and canceled['mana']==pending['mana'] and canceled['clock']==pending['clock']
+            again=request(fresh,'/api/games/load',request(fresh,target+'/save',binary_response=True),'application/octet-stream')['state']
+            assert again[key] is None and again['clock']==canceled['clock']
+        finally:stop_server(process)
+        outcomes.append(name)
+    return dict(ordinaryPublicInputs=True,freshProcessCanceled=outcomes,campaignComplete=False)
+
+
 def carried_merchant_identification(base):
     """Bounded new-character town service checks; not campaign acceptance."""
     sources=[]
@@ -2380,6 +2408,7 @@ def main():
         merchant_casting = merchant_learned_casting(base)
         loaded_target = loaded_target_command(base)
         saved_target = pending_target_save(base)
+        saved_point_target = pending_point_target_save(base)
         delayed_spell = delayed_learning(base, args.prepared_save.with_name('delayed-learning.sav').read_bytes())
         item_requests = original_item_requests(base, args.prepared_save.read_bytes())
         ending = open_ending_flow(base, args.prepared_save.read_bytes())
@@ -2417,6 +2446,7 @@ def main():
             'merchantLearnedCasting': merchant_casting,
             'loadedTargetCommand': loaded_target,
             'pendingTargetSave': saved_target,
+            'pendingPointTargetSave': saved_point_target,
             'orderedIdentify': identify,
             'orderedGainLevel': gain_level,
             'compoundCharged': charged,
