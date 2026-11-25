@@ -1348,6 +1348,67 @@ class TurnDriverTest(unittest.TestCase):
                 self.assertFalse(native['reviewStoryPendingSaveAs'])
                 self.assertEqual(native['randomDraws'],[])
 
+    def test_original_campaign_text_window_navigation_and_ending_boundary(self):
+        base=self.traces[5]['before']
+        cases=[
+            ([dict(command='create',count=1,page=7),dict(command='done')],False),
+            ([dict(command='create',count=1,page=10),dict(command='escape')],False),
+            ([dict(command='create',count=3,page=12),dict(command='escape')],False),
+            ([dict(command='create',count=3,page=12),dict(command='next'),dict(command='next'),dict(command='done')],False),
+            ([dict(command='create',count=3,page=12),dict(command='create',count=3,page=12),
+              dict(command='next',window=0),dict(command='escape',window=1),
+              dict(command='next',window=0),dict(command='done',window=0)],False),
+            ([dict(command='create',count=0,page=4),dict(command='next'),dict(command='close-text')],False),
+            ([dict(command='create',count=1,page=15),dict(command='create',count=1,page=7),dict(command='done',window=0)],True),
+            ([dict(command='create',count=1,page=15),dict(command='close-text')],True),
+        ]
+        for actions,ending in cases:
+            for winner in ((False,True) if ending else (False,)):
+                data=bytearray.fromhex(base['data']);data[0x4d2f:0x4d3e]=bytes(15)
+                data[0x4eb7]=(data[0x4eb7]&~1)|int(winner)
+                state=dict(base,data=data.hex())
+                with self.subTest(actions=actions,winner=winner):
+                    native,managed=self.compare(dict(operation='story-text-command',state=state,input=dict(actions=actions)),
+                        allowed_data_differences=range(0x4c5c,0x4c60))
+                    self.assertEqual(native['storyTextWindows'],managed['storyTextWindows'])
+                    self.assertEqual(native['storyTextPresenterRequests'],managed['storyTextPresenterRequests'])
+                    self.assertEqual(native['storyTextResourceLoads'],managed['storyTextResourceLoads'])
+                    self.assertEqual(native['storyTextPendingSaveAs'],managed['storyTextPendingSaveAs'])
+                    self.assertEqual(native['storyTextPendingSaveAs'],ending and not winner)
+                    self.assertEqual(native['oracleContract'],managed['oracleContract'])
+                    self.assertEqual(native['randomDraws'],[])
+                    self.assertEqual(bytes.fromhex(native['state']['data'])[0x4c5c:0x4c60],bytes.fromhex('00e000f0'))
+
+    def test_town_parchment_entry_suspends_at_original_36a_acknowledgement(self):
+        source=step(dict(operation='construct-fixed-state',input=dict(attributes=[45]*4,difficulty=0,
+            seed=0x12345678,area=0,entry=0,localDateTime='1993-08-07T14:22:09+00:00')))['state']
+        data=bytearray.fromhex(source['data']);data[0x4eb6]=1
+        struct.pack_into('<I',data,0x3cfa,36000)
+        source=dict(source,data=data.hex())
+        for prior_flag in (False,True):
+            made=step(dict(operation='item-factory',state=source,
+                input=dict(kind=20,subtype=1,mode=0,depth=1,attachToBag=True)))
+            prepared=dict(made['state']);data=bytearray.fromhex(prepared['data'])
+            data[0x4eb7]=(data[0x4eb7]&~8)|(8 if prior_flag else 0)
+            prepared['data']=data.hex();parchment=made['result']
+            for acknowledge in (False,True):
+                with self.subTest(priorFlag=prior_flag,acknowledge=acknowledge):
+                    native,managed=self.compare(dict(operation='level-enter',state=prepared,
+                        input=dict(level=1,entry=0,acknowledge=acknowledge)),
+                        logical_heap_handles=True,allowed_data_differences=range(0x4140,0x4144),normalize_bitmap_handles=True)
+                    expected_pending=not prior_flag and not acknowledge
+                    self.assertEqual(native['nativeEntrySuspended'],expected_pending)
+                    self.assertEqual(native['pendingEntryAcknowledgement'],managed['pendingEntryAcknowledgement'])
+                    self.assertEqual(native['entryStoryPages'],managed['entryStoryPages'])
+                    self.assertEqual(native['entryStoryPages'],[] if expected_pending or prior_flag else
+                                     [dict(mode=1,page=2,parent=struct.unpack_from('<H',data,0x4eae)[0])])
+                    after=bytes.fromhex(native['state']['data'])
+                    self.assertNotIn(str(parchment),native['state']['records'])
+                    self.assertEqual(bool(after[0x4eb7]&8),prior_flag or acknowledge)
+                    self.assertEqual(after[0x4d30],int(not prior_flag and acknowledge))
+                    self.assertEqual(struct.unpack_from('<H',after,0x484)[0],1 if expected_pending else 0)
+                    self.assertEqual(native['randomDraws'],managed['randomDraws'])
+
     def test_gameplay_options_description_window_measurement_refuses_atomically(self):
         # Original DESCRIPTIONWNDPROC1000:1788 WM_SIZE reaches1048:020a,
         # whose GetDC/DrawText height observations are not in this oracle host.

@@ -69,7 +69,9 @@ Examine target descriptions and Options13E are integrated for their documented s
 Options includes gameplay-visible dungeon/status sizing; native Description1048:020a
 text measurement and application preference persistence remain partial. Review Story
 now preserves independent owned text windows and its page15 save request; campaign
-text still uses a FIFO and is not made general by Review-only checks. The latest
+text now shares independent window transitions with Review. Town36A acknowledgement
+precedes page2/flags and cached entry tails. Failed-resource and stacked item-modal
+publication/host paths remain partial; this is not whole-window generality. The latest
 clean isolated canonical source is `6b23682e`:756.520s/1800s, with
 managed246.351/native1081.178 worker-seconds. Source/assemblies were unchanged
 and the isolated tree clean at both endpoints. The primary tree retains an

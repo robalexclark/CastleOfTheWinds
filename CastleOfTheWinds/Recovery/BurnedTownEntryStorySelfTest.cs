@@ -1462,15 +1462,17 @@ public static class BurnedTownEntryStorySelfTest
             parchmentPrompt.GetProperty("loadBeforePrompt").GetUInt16()));
         Require(prompt is { Id: 0x36a } && prompt.Title == OriginalTextRecovery.Read(games[0], 0x157) &&
             prompt.Text == OriginalTextRecovery.Read(games[0], 0x36a) && parchmentSession.Data[0x96] == 1 &&
-            (parchmentSession.Data[0x4eb7] & 8) != 0 && parchmentSession.Data[0x4d30] == 1 &&
-            parchmentSession.Data[0x3d94 + 36] == 21 && !parchmentItems.Records.ContainsKey(parchment) &&
+            (parchmentSession.Data[0x4eb7] & 0x88) == 0x80 && parchmentSession.Data[0x4d30] == 0 &&
+            parchmentSession.Data[0x3d94 + 36] != 21 && !parchmentItems.Records.ContainsKey(parchment) &&
             unchecked((short)(ItemStore.Word(parchmentSession.Data, 0x4d18) - loadBeforePrompt)) == nativeLoadChange &&
             parchmentItems.Records.TryGetValue(otherParchment, out var otherRecord) && otherRecord.AsSpan().SequenceEqual(Kind20ItemFactoryRules.Create(2)) &&
             parchmentLevels.PlayerCarries(20, 2) && !parchmentLevels.PlayerCarries(20, 1),
-            "Town entry did not show the native message, consume only subtype1 and set its page/redirect flags.");
+            "Town entry did not suspend at native36A after consumption and before page/redirect flags.");
         var pageTwo = parchmentSession.CloseStory().Story;
-        Require(pageTwo is { Id: 2 } && pageTwo.Text == StoryTextRecovery.Read(games[0], 2, false),
-            "Town parchment story page2 did not queue behind its native message box.");
+        Require(pageTwo is { Id: 2 } && pageTwo.Text == StoryTextRecovery.Read(games[0], 2, false) &&
+            (parchmentSession.Data[0x4eb7] & 0x88) == 8 && parchmentSession.Data[0x4d30] == 1 &&
+            parchmentSession.Data[0x3d94 + 36] == 21,
+            "Town acknowledgement did not commit native flags/redirect and open page2 afterward.");
 
         var guardedWorld = OpeningGameRecovery.Create(games[0], [45, 45, 45, 45]);
         var guardedItems = new ItemStore(guardedWorld, games[0]); var guardedLevels = new LevelWorld(guardedWorld, guardedItems, games[0]);

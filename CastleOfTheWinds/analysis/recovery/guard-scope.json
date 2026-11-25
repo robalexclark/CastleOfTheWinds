@@ -43,7 +43,8 @@
     "Game/FountainDrinkRules.cs": "e1-fountain-command",
     "Runtime/OpeningGameSession.Naming.cs": "e1-name-object",
     "Runtime/OpeningGameSession.Options.cs": "e1-gameplay-options",
-    "Runtime/OpeningGameSession.ReviewStory.cs": "e1-story-review"
+    "Runtime/OpeningGameSession.ReviewStory.cs": "e1-story-review",
+    "Runtime/OpeningGameSession.Story.cs": "e1-hrungnir-amulet-use"
   },
   "ranges": {
     "Runtime/LevelWorld.cs": [

@@ -331,7 +331,7 @@ internal static class TurnStepDriver
                     quantityDialog: new { sourceHandle = handle, sourceContainer = source, purseSource = purse, defaultText,
                         selectedHandle = selected.Handle, removeOriginal = selected.RemoveOriginal, pending });
             }
-            if (operation is not ("player-examine-host" or "player-examine" or "sort-pack-command" or "sort-pack" or "terminal-cleanup" or "terminal-phase" or "terminal-complete" or "terminal-window" or "scene" or "normal-paint" or "player-run" or "player-disarm" or "free-hand" or "fountain-drink" or "floor-pickup" or "turn" or "player-door" or "queued-door" or "queued-movement" or "merchant-close" or "merchant-close-core" or "merchant-sale" or "merchant-buy" or "bank-visit" or "church-visit" or "player-search" or "player-wait" or "player-rest" or "health-rest" or "mana-rest" or "spell-phase-door" or "spell-immediate" or "spell-magic-arrow" or "spell-sleep-monster" or "spell-slow-monster" or "spell-haste-monster" or "spell-fireball" or "spell-ball-lightning" or "spell-cold-ball" or "spell-teleport-away" or "spell-clone-monster" or "spell-transmogrify" or "item-use" or "item-use-selection" or "item-use-command" or "item-name-command" or "gameplay-options-command" or "review-story-command" or "item-drop" or "player-expiry" or "rune-begin" or "creature-melee" or "creature-effect-cleanup" or "queue-effect-insert" or "level-enter" or "container-open" or "container-take" or "inventory-transfer")) throw new ArgumentException("Unknown step operation.");
+            if (operation is not ("player-examine-host" or "player-examine" or "sort-pack-command" or "sort-pack" or "terminal-cleanup" or "terminal-phase" or "terminal-complete" or "terminal-window" or "scene" or "normal-paint" or "player-run" or "player-disarm" or "free-hand" or "fountain-drink" or "floor-pickup" or "turn" or "player-door" or "queued-door" or "queued-movement" or "merchant-close" or "merchant-close-core" or "merchant-sale" or "merchant-buy" or "bank-visit" or "church-visit" or "player-search" or "player-wait" or "player-rest" or "health-rest" or "mana-rest" or "spell-phase-door" or "spell-immediate" or "spell-magic-arrow" or "spell-sleep-monster" or "spell-slow-monster" or "spell-haste-monster" or "spell-fireball" or "spell-ball-lightning" or "spell-cold-ball" or "spell-teleport-away" or "spell-clone-monster" or "spell-transmogrify" or "item-use" or "item-use-selection" or "item-use-command" or "item-name-command" or "gameplay-options-command" or "review-story-command" or "story-text-command" or "item-drop" or "player-expiry" or "rune-begin" or "creature-melee" or "creature-effect-cleanup" or "queue-effect-insert" or "level-enter" or "container-open" or "container-take" or "inventory-transfer")) throw new ArgumentException("Unknown step operation.");
             var objects = new Dictionary<byte, byte[]>();
             var handles = new Dictionary<byte, ushort>();
             for (int index = 1; index < 256; index++)
@@ -377,6 +377,92 @@ internal static class TurnStepDriver
                         committed = decision is not null && optionsUnsupported is null },
                     oracleContract: new { name = "original-options-dialog-callback", nativeEntry = "1030:2a40",
                         wholeNativeCommand = false, scope = "actual resource13e INIT/OK and original1000:1ab8 plus1000:0b72/0fd0 WM_SIZE DS writes under declared software-host client dimensions; commandD3 caller, Win16 outer-to-client metrics, repaint and description HWND callback excluded" });
+            }
+            if (operation == "story-text-command")
+            {
+                if (input.EnumerateObject().Any(property => property.Name != "actions"))
+                    throw new ArgumentException("Story text accepts a parameterized actions array.");
+                var actions = input.GetProperty("actions");
+                if (actions.ValueKind != JsonValueKind.Array) throw new ArgumentException("Story text actions must be an array.");
+                var session = new OpeningGameSession(image, world, data[0x4d22] != 0, new DriverClock(), null, handles, next);
+                session.RestoreStepCachePayloads(memoryCaches, diskCaches, nextCacheHandle, nextDiskCacheToken);
+                session.RestoreFreeObjectRecord(freeRecord!);
+                var windows = new List<Guid>();
+                var windowWords = new Dictionary<Guid, (ushort Page, ushort Remaining)>();
+                var trace = new List<object>();
+                var requests = new List<object>();
+                var loads = new List<ushort>();
+                OpeningSnapshot current = session.Snapshot();
+                object State(OpeningSnapshot snapshot)
+                {
+                    foreach (var text in snapshot.StoryWindows ?? []) windowWords[text.Id] = (text.Page, text.Remaining);
+                    return new
+                    {
+                        mainEnabled = snapshot.StoryMainEnabled,
+                        texts = windows.Select((id, index) =>
+                        {
+                            var text = snapshot.StoryWindows?.FirstOrDefault(text => text.Id == id);
+                            var words = windowWords[id];
+                            return new { index, page = words.Page, remaining = words.Remaining, alive = text is not null };
+                        }).ToArray()
+                    };
+                }
+                trace.Add(new { action = "init", state = State(current) });
+                int actionIndex = 0;
+                foreach (var action in actions.EnumerateArray())
+                {
+                    string command = action.GetProperty("command").GetString()!;
+                    var before = current.StoryWindows ?? [];
+                    if (command == "create" && action.EnumerateObject().Count() == 3)
+                    {
+                        ushort count = action.GetProperty("count").GetUInt16(), page = action.GetProperty("page").GetUInt16();
+                        if (count > 3 || page < 1 || page > 15 || page + count > 16)
+                            throw new ArgumentException("Story text Create requires a valid original count/page.");
+                        session.PresentStoryWindow(count, page);
+                        current = session.Snapshot();
+                        if (current.StoryWindows?.Length != before.Length + 1)
+                            throw new InvalidOperationException("Story presenter did not create one text window.");
+                        windows.Add(current.StoryWindows![^1].Id);
+                        requests.Add(new { mode = count, page, parent = ItemStore.Word(data, 0x4eae) });
+                        loads.Add(page);
+                    }
+                    else if (command is ("next" or "done" or "escape" or "close-text") &&
+                        (action.EnumerateObject().Count() == 1 || action.EnumerateObject().Count() == 2 && action.TryGetProperty("window", out _)))
+                    {
+                        int index;
+                        if (action.TryGetProperty("window", out var selected)) index = selected.GetInt32();
+                        else index = windows.FindLastIndex(id => before.Any(text => text.Id == id));
+                        if (index < 0 || index >= windows.Count || !before.Any(text => text.Id == windows[index]))
+                            throw new ArgumentException("Story text action requires a live text window.");
+                        var id = windows[index];
+                        ushort remaining = before.Single(text => text.Id == id).Remaining;
+                        if (command == "next" && remaining == 1 || command == "done" && remaining != 1)
+                            throw new ArgumentException("Story text action disagrees with current Next/Done label.");
+                        current = command switch
+                        {
+                            "next" => session.NextStoryText(id),
+                            "done" => session.CloseStoryText(id, true),
+                            "escape" => session.CloseStoryText(id, true),
+                            _ => session.CloseStoryText(id, false)
+                        };
+                    }
+                    else throw new ArgumentException("Unsupported Story text action.");
+                    trace.Add(new { action = command, state = State(current) });
+                    if (current.Ending?.Phase == "save" && actionIndex != actions.GetArrayLength() - 1)
+                        throw new ArgumentException("Story text actions cannot continue beyond pending original Save As.");
+                    actionIndex++;
+                }
+                var exported = session.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value);
+                foreach (var pair in session.ObjectHandles) exported.Add(pair.Value, session.MapObject(pair.Key).ToArray());
+                ushort free = ItemStore.Word(session.Data, 0x4960);
+                if (free != 0) exported.Add(free, session.FreeObjectRecord);
+                return Result(session.Data.ToArray(), exported, session.NextHandle, 0,
+                    current.Message.Split("\r\n", StringSplitOptions.RemoveEmptyEntries), draws, evidenceReads,
+                    levelCaches: session.StepCachePayloads, storyTextWindows: trace,
+                    storyTextPresenterRequests: requests, storyTextResourceLoads: loads,
+                    storyTextPendingSaveAs: current.Ending?.Phase == "save",
+                    oracleContract: new { name = "original-campaign-story-text-windows", nativeEntry = "1088:1aee ->1088:1c4a/1faa", wholeNativeCommand = false,
+                        scope = "original story presenter/text-window callbacks through pending10b0:0000 Save As entry under declared owner HWND; Win16 geometry, USER lifetime and Save As continuation excluded" });
             }
             if (operation == "review-story-command")
             {
@@ -1311,6 +1397,10 @@ internal static class TurnStepDriver
             List<object>? terminalScorePaints = null;
             List<ushort> destroyedWindows = [];
             Action? destroyInventoryHost = null;
+            Action? entryAcknowledge = null;
+            object? pendingEntryAcknowledgement = null;
+            List<object> entryStoryPages = [];
+            List<string> entryAcknowledgementMessages = [];
             if (operation is ("terminal-cleanup" or "terminal-phase" or "terminal-complete" or "terminal-window") && request.TryGetProperty("inventoryWindowContext",out var inventoryHost))
             {
                 ushort parent = inventoryHost.GetProperty("parent").GetProperty("handle").GetUInt16();
@@ -1335,7 +1425,15 @@ internal static class TurnStepDriver
                 if (index is not (2 or 3 or 6 or 7 or 13 or 15 or 16 or 23 or 24 or 28 or 29 or 31 or 33 or 34 or 35)) throw new NotSupportedException($"World-effect target spell {index} is not recovered."); // recovery-guard: e1-effect-105
 
             }, invalidateTile:point=>directPaintHost?.InvalidateTile(point),
-                invalidateMap:()=>directPaintHost?.Invalidate(null),beforeRangedAnimation:()=>directPaintHost?.BeforeRangedAnimation(),destroyInventoryHost:destroyInventoryHost);
+                invalidateMap:()=>directPaintHost?.Invalidate(null),beforeRangedAnimation:()=>directPaintHost?.BeforeRangedAnimation(),destroyInventoryHost:destroyInventoryHost,
+                presentStory: operation == "level-enter" && input.TryGetProperty("acknowledge", out _) ?
+                    (count,page) => entryStoryPages.Add(new { mode = count, page, parent = ItemStore.Word(data,0x4eae) }) : null,
+                presentAcknowledgement: operation == "level-enter" && input.TryGetProperty("acknowledge", out _) ?
+                    (title,text,acknowledge) =>
+                    {
+                        pendingEntryAcknowledgement = new { titleId = title, textId = text, owner = ItemStore.Word(data,0x4eae), nativeEntry = "1058:1d72" };
+                        entryAcknowledge = acknowledge;
+                    } : null);
             if (request.TryGetProperty("paintContext",out var directContext))
             {
                 directPaintHost=levels.PaintHost;
@@ -1470,7 +1568,16 @@ internal static class TurnStepDriver
                 else if (operation == "level-enter")
                 {
                     ushort destination = input.GetProperty("level").GetUInt16(), entry = input.GetProperty("entry").GetUInt16();
+                    if (input.TryGetProperty("acknowledge", out var acknowledgementDecision) &&
+                        acknowledgementDecision.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
+                        throw new ArgumentException("Level-entry acknowledgement decision must be boolean.");
                     levels.RunAtomically(() => { levels.RequireCanEnter(destination, entry); levels.Enter(destination, entry); return 0; });
+                    if (input.TryGetProperty("acknowledge", out acknowledgementDecision) && acknowledgementDecision.GetBoolean() && entryAcknowledge is not null)
+                    {
+                        entryAcknowledgementMessages.Add(OriginalTextRecovery.Read(image, 0x36a));
+                        levels.RunAtomically(() => { entryAcknowledge(); return 0; });
+                        pendingEntryAcknowledgement = null;
+                    }
                     if (input.TryGetProperty("spellChoices", out var entryChoices))
                         foreach (int choice in entryChoices.EnumerateArray().Select(value => value.GetInt32()))
                         {
@@ -1550,9 +1657,12 @@ internal static class TurnStepDriver
             var outputRecords = items.Records.ToDictionary(pair => pair.Key, pair => pair.Value);
             foreach (var pair in levels.ObjectHandles) outputRecords.Add(pair.Value, levels.World.MapObjects[pair.Key]);
             if (levels.FreeObjectHandle != 0) outputRecords.Add(levels.FreeObjectHandle, levels.FreeObjectRecord);
-            return Result(data, outputRecords, items.NextHandle, nativeResult, levels.Messages.ToArray(), draws, evidenceReads, unsupported,
+            return Result(data, outputRecords, items.NextHandle, nativeResult,
+                entryAcknowledgementMessages.Concat(levels.Messages).ToArray(), draws, evidenceReads, unsupported,
                 levelCaches: levels.StepCachePayloads, pendingSpellChoice: levels.HasSpellChoice
                     ? new { level = levels.PendingSpellLevel, choices = levels.PendingSpellChoices } : null,
+                pendingEntryAcknowledgement: pendingEntryAcknowledgement,
+                entryStoryPages: operation == "level-enter" && input.TryGetProperty("acknowledge", out _) ? entryStoryPages : null,
                 terminalCleanup: terminalFrees is null ? null : new { freeOrder=terminalFrees, retainedHandles=outputRecords.Keys.Order().ToArray(),destroyedWindows },
                 terminalPhase: terminalHostCalls is null ? null : new { hostCalls=terminalHostCalls },
                 scoreUpdate: terminalScore is null ? null : new { file=terminalScore.Value.File is null ? null : Convert.ToHexStringLower(terminalScore.Value.File),
@@ -1686,7 +1796,7 @@ internal static class TurnStepDriver
     static object Result(byte[] data, IReadOnlyDictionary<ushort, byte[]> records, ushort next,
         uint result, IReadOnlyList<string> messages, List<object> draws, List<string> evidenceReads,
         string? unsupported = null, ushort? storyPage = null, object? levelCaches = null,
-        IReadOnlyList<string>? targetPrompts = null, IReadOnlyList<UseMenuView>? beforeUseMenu = null, object? inventoryTransferTail = null, IReadOnlyList<ItemView>? churchRemoveCurseTargets = null, object? quantityDialog = null, object? nameObjectDialog = null, object? gameplayOptionsDialog = null, object? reviewStoryDialog = null, bool? reviewStoryPendingSaveAs = null, object? pendingSpellChoice = null, object? identifyDialog = null, object? removeCurseDialog = null, object? purchaseDialog = null, IReadOnlyList<object>? selectorQuestions = null, object? selectionConfirmation = null, object? oracleContract = null, object? disarmTarget = null, string? itemName = null, object? nativePaintEvents = null, object? nativePaintPendingRegions = null, object? scoreUpdate = null, object? terminalCleanup = null, object? terminalPhase = null, object? scoreWindow = null, object? scoreWindowPaints = null, object? terminalWindowPaints = null, object? logicalTerminalFormatters = null, object? mainPaintHost = null, object? sortInvalidatedWindows = null, object? specialModal = null)
+        IReadOnlyList<string>? targetPrompts = null, IReadOnlyList<UseMenuView>? beforeUseMenu = null, object? inventoryTransferTail = null, IReadOnlyList<ItemView>? churchRemoveCurseTargets = null, object? quantityDialog = null, object? nameObjectDialog = null, object? gameplayOptionsDialog = null, object? reviewStoryDialog = null, bool? reviewStoryPendingSaveAs = null, object? storyTextWindows = null, object? storyTextPresenterRequests = null, object? storyTextResourceLoads = null, bool? storyTextPendingSaveAs = null, object? pendingSpellChoice = null, object? pendingEntryAcknowledgement = null, object? entryStoryPages = null, object? identifyDialog = null, object? removeCurseDialog = null, object? purchaseDialog = null, IReadOnlyList<object>? selectorQuestions = null, object? selectionConfirmation = null, object? oracleContract = null, object? disarmTarget = null, string? itemName = null, object? nativePaintEvents = null, object? nativePaintPendingRegions = null, object? scoreUpdate = null, object? terminalCleanup = null, object? terminalPhase = null, object? scoreWindow = null, object? scoreWindowPaints = null, object? terminalWindowPaints = null, object? logicalTerminalFormatters = null, object? mainPaintHost = null, object? sortInvalidatedWindows = null, object? specialModal = null)
     {
         var state = new Dictionary<string, object?>
         {
@@ -1698,7 +1808,7 @@ internal static class TurnStepDriver
         nativePaintEvents ??= stepPaintHost.Value?.Events;
         nativePaintPendingRegions ??= stepPaintHost.Value?.PendingRegions;
         object? paintHost=stepPaintHost.Value?.ExportContext;
-        return new { state, result, messages, paintHost, randomDraws = draws, evidenceReads, unsupported, storyPage, targetPrompts, beforeUseMenu, inventoryTransferTail, churchRemoveCurseTargets, quantityDialog, nameObjectDialog, gameplayOptionsDialog, reviewStoryDialog, reviewStoryPendingSaveAs, pendingSpellChoice, identifyDialog, removeCurseDialog, purchaseDialog, selectorQuestions, selectionConfirmation, oracleContract, disarmTarget, itemName, nativePaintEvents, nativePaintPendingRegions, scoreUpdate, terminalCleanup, terminalPhase, scoreWindow, scoreWindowPaints, terminalWindowPaints, logicalTerminalFormatters, mainPaintHost, sortInvalidatedWindows, specialModal,
+        return new { state, result, messages, paintHost, randomDraws = draws, evidenceReads, unsupported, storyPage, targetPrompts, beforeUseMenu, inventoryTransferTail, churchRemoveCurseTargets, quantityDialog, nameObjectDialog, gameplayOptionsDialog, reviewStoryDialog, reviewStoryPendingSaveAs, storyTextWindows, storyTextPresenterRequests, storyTextResourceLoads, storyTextPendingSaveAs, pendingSpellChoice, pendingEntryAcknowledgement, entryStoryPages, identifyDialog, removeCurseDialog, purchaseDialog, selectorQuestions, selectionConfirmation, oracleContract, disarmTarget, itemName, nativePaintEvents, nativePaintPendingRegions, scoreUpdate, terminalCleanup, terminalPhase, scoreWindow, scoreWindowPaints, terminalWindowPaints, logicalTerminalFormatters, mainPaintHost, sortInvalidatedWindows, specialModal,
             animationClockReads = animationClockReads.Value };
     }
 }

@@ -21,6 +21,33 @@ from pathlib import Path
 from check_public_save_restart import open_ending_flow, request, start_server, stop_server
 
 
+def campaign_story_windows(base, save):
+    loaded = request(base, '/api/games/load', save, 'application/octet-stream')
+    prefix = '/api/games/' + loaded['id']
+    state = request(base, prefix + '/items/use', {'selectionIndex': 7})
+    windows = state['storyWindows']
+    assert len(windows) == 2 and all(text['page'] == 12 and text['remaining'] == 3 for text in windows)
+    assert not state['storyMainEnabled']
+    state = request(base, prefix + '/story/text/close', {'windowId': windows[0]['id'], 'done': True})
+    assert state['storyMainEnabled'] and len(state['storyWindows']) == 1
+    state = request(base, prefix + '/story/text/next', {'windowId': windows[1]['id']})
+    assert state['storyWindows'][0]['page'] == 13 and state['storyWindows'][0]['remaining'] == 2
+    clock = state['clock']
+    state = request(base, prefix + '/move', {'action': 40})
+    assert state['clock'] == clock + 50 and state['storyWindows'][0]['id'] == windows[1]['id']
+    request(base, prefix + '/save', binary_response=True)
+    state = request(base, prefix + '/items/use', {'selectionIndex': 7})
+    ending = next(text for text in state['storyWindows'] if text['page'] == 15)
+    state = request(base, prefix + '/story/text/close', {'windowId': ending['id'], 'done': True})
+    assert state['ending']['phase'] == 'save' and any(text['id'] == windows[1]['id'] for text in state['storyWindows'])
+    stream = request(base, prefix + '/save', binary_response=True)
+    state = request(base, prefix + '/story/ending', {'result': 1})
+    assert state['deathReason'] == 'A Total Winner' and any(text['id'] == windows[1]['id'] for text in state['storyWindows'])
+    return {'nativeUseProducedIndependentWindows': True, 'escapeDiscardedRemainingPages': True,
+            'mainInputAndSaveWithSibling': True, 'endingWithSurvivingSibling': True,
+            'saveBytes': len(stream), 'saveSha256': hashlib.sha256(stream).hexdigest(), 'campaignComplete': False}
+
+
 def review_story(base, save):
     loaded = request(base, '/api/games/load', save, 'application/octet-stream')
     prefix = '/api/games/' + loaded['id']
@@ -1599,6 +1626,7 @@ def main():
         weapons = [active_weapon(base,args.prepared_save.with_name(f'active-weapon-{seed:x}.sav').read_bytes()) for seed in (0x9e3779b9,0x3c6ef372)]
         cache_fallback = missing_cache_fallback(args.prepared_save.with_name('missing-cache-fallback.sav').read_bytes())
         highway = highway_modal(base,args.prepared_save.with_name('highway-modal.sav').read_bytes())
+        campaign_windows = campaign_story_windows(base, args.prepared_save.with_name("campaign-story-windows.sav").read_bytes())
         review = review_story(base, args.prepared_save.with_name("review-story.sav").read_bytes())
         options = gameplay_options(base)
         naming = name_object_restart()
@@ -1645,6 +1673,7 @@ def main():
             'nameObjectRestart': naming,
             'gameplayOptions': options,
             'reviewStory': review,
+            'campaignStoryWindows': campaign_windows,
             'nameObjectRestart': name_object_restart(),
             'highwayModal': highway,
             'sleepScroll': sleep,

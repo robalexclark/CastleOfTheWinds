@@ -23,10 +23,17 @@ internal sealed partial class LevelWorld
     sealed record CachedEntry(ushort RemainingTicks, bool ResumeAfterCallback, Action CompleteActors,
         Action? CompleteTransition = null, Action? CompleteCaller = null);
     CachedEntry? cachedEntry;
-    internal bool HasCachedEntryContinuation => cachedEntry is not null;
+    sealed record EntryAcknowledgement(Guid Id, Action Resume, Action? CompleteTransition = null, Action? CompleteCaller = null);
+    EntryAcknowledgement? entryAcknowledgement;
+    internal bool HasCachedEntryContinuation => cachedEntry is not null || entryAcknowledgement is not null;
     internal void AfterEntry(Action complete)
     {
-        if (cachedEntry is null) complete();
+        if (entryAcknowledgement is { } acknowledgement)
+        {
+            Action? previous = acknowledgement.CompleteCaller;
+            entryAcknowledgement = acknowledgement with { CompleteCaller = previous is null ? complete : () => { previous(); complete(); } };
+        }
+        else if (cachedEntry is null) complete();
         else
         {
             Action? previous = cachedEntry.CompleteCaller;
@@ -216,7 +223,7 @@ internal sealed partial class LevelWorld
     readonly Action<ushort, ushort>? presentStory;
     readonly List<(ushort Count, ushort Page)> pendingStoryPages = [];
     internal IReadOnlyList<(ushort Count, ushort Page)> PendingStoryPages => pendingStoryPages;
-    readonly Action<ushort, ushort>? presentMessageBox;
+    readonly Action<ushort, ushort, Action>? presentAcknowledgement;
     readonly Action<ushort>? beginTargetSpell;
     readonly Action<ushort>? dispatchQueuedMovement;
     readonly Action? finishQueuedInput;
@@ -233,10 +240,11 @@ internal sealed partial class LevelWorld
     public LevelWorld(RecoveredOpeningGame world, ItemStore items, NeImage image, IReadOnlyDictionary<byte, ushort>? objectHandles = null,
         Func<DateTime>? readLocalClock = null, Action<ushort, ushort>? presentStory = null, StartupTimeZone? startupTimeZone = null,
         Action<ushort, ushort>? presentMessageBox = null, Action<ushort>? beginTargetSpell = null,
-        Action<ushort>? dispatchQueuedMovement = null, Func<int>? readAnimationClock = null, Action? finishInventoryHost = null, Action<MapPosition>? invalidateTile = null, Action? invalidateMap = null, Action? beforeRangedAnimation = null, Action? destroyInventoryHost = null, Action? finishQueuedInput = null, Action? clearTargetView = null)
+        Action<ushort>? dispatchQueuedMovement = null, Func<int>? readAnimationClock = null, Action? finishInventoryHost = null, Action<MapPosition>? invalidateTile = null, Action? invalidateMap = null, Action? beforeRangedAnimation = null, Action? destroyInventoryHost = null, Action? finishQueuedInput = null, Action? clearTargetView = null, Action<ushort, ushort, Action>? presentAcknowledgement = null)
     {
         World = world; this.items = items; this.image = image; this.readLocalClock = readLocalClock ?? (() => DateTime.Now); this.presentStory = presentStory;
-        this.startupTimeZone = startupTimeZone ?? StartupClockRules.CompiledDefault; this.presentMessageBox = presentMessageBox; this.beginTargetSpell = beginTargetSpell;
+        this.startupTimeZone = startupTimeZone ?? StartupClockRules.CompiledDefault; this.beginTargetSpell = beginTargetSpell;
+        this.presentAcknowledgement = presentAcknowledgement;
         this.dispatchQueuedMovement = dispatchQueuedMovement; this.finishQueuedInput = finishQueuedInput; this.clearTargetView = clearTargetView;
         this.readAnimationClock = readAnimationClock; this.finishInventoryHost = finishInventoryHost;
         this.destroyInventoryHost = destroyInventoryHost;
@@ -1957,6 +1965,24 @@ internal sealed partial class LevelWorld
         pending.CompleteTransition!();
         pending.CompleteCaller?.Invoke();
     }
+    void ResumeEntryAcknowledgement(Guid id)
+        => RunAtomically(() =>
+        {
+            var pending = entryAcknowledgement;
+            if (pending is null || pending.Id != id) throw new ArgumentException("No matching town-entry acknowledgement is pending.");
+            entryAcknowledgement = null;
+            pending.Resume();
+            // The original0714 continuation can itself pause in02e4 for a spell
+            // choice. Transfer0494 and its caller without running either twice.
+            if (cachedEntry is { } cached)
+                cachedEntry = cached with { CompleteTransition = pending.CompleteTransition, CompleteCaller = pending.CompleteCaller };
+            else
+            {
+                pending.CompleteTransition?.Invoke();
+                pending.CompleteCaller?.Invoke();
+            }
+            return 0;
+        });
     internal void SetSchedulerContinuation(Func<bool> resumeCalendar, Action publish, Action? afterResume)
     {
         resumedSchedulerResult = null;
@@ -2002,6 +2028,7 @@ internal sealed partial class LevelWorld
         var savedExperience = experience; var savedFinishExperience = finishExperience; var savedFinishEncounter = finishEncounter;
         var savedFinishSpell = finishSpellAfterScheduler;
         var savedCachedEntry = cachedEntry;
+        var savedEntryAcknowledgement = entryAcknowledgement;
         bool savedRunningInput = runningInput;
         int savedDeferredDepth = deferredQueuedInputDepth;
         var savedSchedulerContinuation = schedulerContinuation; ushort savedWorldEffectTicks = remainingWorldEffectTicks;
@@ -2027,6 +2054,7 @@ internal sealed partial class LevelWorld
             experience = savedExperience; finishExperience = savedFinishExperience; finishEncounter = savedFinishEncounter;
             finishSpellAfterScheduler = savedFinishSpell;
             cachedEntry = savedCachedEntry;
+            entryAcknowledgement = savedEntryAcknowledgement;
             runningInput = savedRunningInput; deferredQueuedInputDepth = savedDeferredDepth;
             schedulerContinuation = savedSchedulerContinuation; remainingWorldEffectTicks = savedWorldEffectTicks;
             worldEffectSuspended = savedWorldEffectSuspended;
@@ -2734,7 +2762,7 @@ internal sealed partial class LevelWorld
             currentLevel == 9 && level == 8 && entry == 2 && HasDescribedLevelCache(8);
         bool fixedLevel9Return = currentLevel == 10 && level == 9 && entry == 2 && HasDescribedLevelCache(9);
         bool parchmentPromptUnavailable = level == 1 && Word(0x3d86 + 36) == 1 && (storyFlags & 8) == 0 &&
-            PlayerCarries(20, 1) && (presentMessageBox is null || presentStory is null);
+            PlayerCarries(20, 1) && (presentAcknowledgement is null || presentStory is null);
         bool storyUnavailable = burnedTownEntry && (storyFlags & 16) == 0 && presentStory is null;
         bool supported = !HasSpellChoice && !parchmentPromptUnavailable && !storyUnavailable &&
         (level <= 2 || level is >= 3 and <= 6 && IsSupportedDungeon(level) || (level is >= 10 and <= 20) && IsSupportedDungeon(level) || level is >= 7 and <= 9 && IsFixedCampaignDungeon(level) || burnedTownEntry) &&
@@ -2759,7 +2787,7 @@ internal sealed partial class LevelWorld
         if (Word(0x96) == 7 && level == 1 && entry is 2 or 3)
             throw new NotSupportedException("Level7's native town-return activation operation is unrecovered."); // recovery-guard: e1-level7-town-return
         if (level == 1 && Word(0x3d86 + 36) == 1 && (Data[0x4eb7] & 8) == 0 && PlayerCarries(20, 1) &&
-            (presentMessageBox is null || presentStory is null))
+            (presentAcknowledgement is null || presentStory is null))
             throw new NotSupportedException("Town entry with the kind20/subtype1 parchment requires its native prompt and page2 presentation.");
         if (level == 21 && Word(0x96) == 1 && (Data[0x4eb7] & 16) == 0 && presentStory is null)
             throw new NotSupportedException("Burned-town story page3 presentation is not connected here.");
@@ -2880,32 +2908,8 @@ internal sealed partial class LevelWorld
                     ItemStore.Put(Data, 0x484, 1); Data[0x4eb7] |= 128;
                     if (Word(0x3d86 + level * 36) is 0 or 4)
                         ShopStockOwnershipRules.Transfer(Data, World.MapObjects, false);
-                    ApplyCampaignEntryStory(level);
                     bool canPauseEntry = allowInteractiveEntry && !runeReturn && schedulerContinuation is null;
-                    if (IsProcedural(level))
-                    {
-                        var resumed = World.MapObjects.ToDictionary(pair => pair.Key, pair => pair.Value);
-                        var resume = DungeonLevelResumeBuilder.Begin(image, Data, items, resumed, handles, request.Value, AppendMessage);
-                        World = World with { MapObjects = resumed };
-                        BeginCachedEntry(resume.EffectTicks, resume.Complete, canPauseEntry);
-                    }
-                    else
-                    {
-                        uint now = ItemStore.Read32(Data, 0x3cfa);
-                        ushort ticks = request.Value == 0 ? (ushort)0 : unchecked((ushort)((now - Math.Min(request.Value, now)) / 600));
-                        void CompleteActors()
-                        {
-                            ushort registry = Word(0x4eba);
-                            if (request.Value != 0 && registry != 0)
-                            {
-                                byte[] actors = items.Record(registry);
-                                for (int index = 0; index < ItemStore.Word(actors, 0); index++)
-                                    LevelResumeRules.ResumeEntity(items.Record(ItemStore.Word(actors, 4 + index * 2)), request.Value, now);
-                            }
-                            Data[0x4eb7] &= 127; ItemStore.Put(Data, 0x484, 0);
-                        }
-                        BeginCachedEntry(ticks, CompleteActors, canPauseEntry);
-                    }
+                    ApplyCampaignEntryStory(level, () => CompleteCampaignEntry(level, request.Value, canPauseEntry));
                     break;
                 case LevelTransitionCall.PlaceCompanion:
                     PlaceStairCompanion(checked((ushort)request.Value), new((short)request.A, (short)request.B)); break;
@@ -2923,38 +2927,68 @@ internal sealed partial class LevelWorld
                     return ((uint)(ushort)entry.Value.X) | ((uint)(ushort)entry.Value.Y << 16);
             }
             return 0;
-        }, companion, () => cachedEntry is not null);
+        }, companion, () => HasCachedEntryContinuation);
         if (completeTransition is not null)
-            cachedEntry = cachedEntry! with { CompleteTransition = completeTransition };
+        {
+            if (entryAcknowledgement is { } acknowledgement)
+                entryAcknowledgement = acknowledgement with { CompleteTransition = completeTransition };
+            else cachedEntry = cachedEntry! with { CompleteTransition = completeTransition };
+        }
     }
 
-    void ApplyCampaignEntryStory(ushort level)
+    void CompleteCampaignEntry(ushort level, uint savedClock, bool canPauseEntry)
+    {
+        // Original1050:082b onward runs only after its modal0714 story prefix returns.
+        if (IsProcedural(level))
+        {
+            var resumed = World.MapObjects.ToDictionary(pair => pair.Key, pair => pair.Value);
+            var resume = DungeonLevelResumeBuilder.Begin(image, Data, items, resumed, handles, savedClock, AppendMessage);
+            World = World with { MapObjects = resumed };
+            BeginCachedEntry(resume.EffectTicks, resume.Complete, canPauseEntry);
+        }
+        else
+        {
+            uint now = ItemStore.Read32(Data, 0x3cfa);
+            ushort ticks = savedClock == 0 ? (ushort)0 : unchecked((ushort)((now - Math.Min(savedClock, now)) / 600));
+            void CompleteActors()
+            {
+                ushort registry = Word(0x4eba);
+                if (savedClock != 0 && registry != 0)
+                {
+                    byte[] actors = items.Record(registry);
+                    for (int index = 0; index < ItemStore.Word(actors, 0); index++)
+                        LevelResumeRules.ResumeEntity(items.Record(ItemStore.Word(actors, 4 + index * 2)), savedClock, now);
+                }
+                Data[0x4eb7] &= 127; ItemStore.Put(Data, 0x484, 0);
+            }
+            BeginCachedEntry(ticks, CompleteActors, canPauseEntry);
+        }
+    }
+
+    void ApplyCampaignEntryStory(ushort level, Action complete)
     {
         if (level == 1 && Word(0x3d86 + 36) == 1)
         {
-            if ((Data[0x4eb7] & 8) == 0 && PlayerCarries(20, 1))
+            // Original0765 consumes the first match before076e tests the story flag.
+            bool consumed = items.ConsumeFirst(20, 1);
+            if (consumed) _ = items.UseMenuEntries(writeMapping: true); //1058:1bae ->1028:04c4, before the modal.
+            if (consumed && (Data[0x4eb7] & 8) == 0)
             {
-                if (presentMessageBox is null || presentStory is null)
-                    throw new NotSupportedException("Town entry with the kind20/subtype1 parchment requires its native prompt and page2 presentation.");
-                if (!items.ConsumeFirst(20, 1)) throw new InvalidDataException("Native kind20/subtype1 search lost its carried parchment.");
-                presentMessageBox(0x157, 0x36a);
-                Data[0x4eb7] |= 8;
-                Data[0x4d30] = 1;
-                presentStory(1, 2);
-            }
-            if ((Data[0x4eb7] & 16) != 0)
-            {
-                byte[] indices = [Data[0x1d64], Data[0x1e24]];
-                if (indices.Any(index => index == 0 || !World.MapObjects.ContainsKey(index)))
-                    throw new InvalidDataException("Native burned-town event object indices do not resolve in the first area.");
-                foreach (byte index in indices)
+                if (presentAcknowledgement is null || presentStory is null)
+                    throw new NotSupportedException("Native1050:0784 town entry requires its modal acknowledgement continuation and page2 presenter."); // recovery-guard: e1-level-cache-transition
+                Guid id = Guid.NewGuid();
+                entryAcknowledgement = new(id, () =>
                 {
-                    byte[] mapObject = World.MapObjects[index];
-                    mapObject[5] = (byte)((mapObject[5] & 3) | 0x4c);
-                    ItemStore.Put(mapObject, 6, 0x36b);
-                }
+                    Data[0x4eb7] |= 8;
+                    Data[0x4d30] = 1;
+                    presentStory(1, 2);
+                    ApplyTownStoryReturn();
+                    complete();
+                });
+                presentAcknowledgement(0x157, 0x36a, () => ResumeEntryAcknowledgement(id));
+                return;
             }
-            else if ((Data[0x4eb7] & 8) != 0) Data[0x3d94 + Word(0x96) * 36] = 21;
+            ApplyTownStoryReturn();
         }
         else if (IsBurnedTown(level) && (Data[0x4eb7] & 16) == 0)
         {
@@ -2963,5 +2997,22 @@ internal sealed partial class LevelWorld
             presentStory(2, 3);
             Data[0x4eb7] |= 16;
         }
+        complete();
+    }
+    void ApplyTownStoryReturn()
+    {
+        if ((Data[0x4eb7] & 16) != 0)
+        {
+            byte[] indices = [Data[0x1d64], Data[0x1e24]];
+            if (indices.Any(index => index == 0 || !World.MapObjects.ContainsKey(index)))
+                throw new InvalidDataException("Native burned-town event object indices do not resolve in the first area.");
+            foreach (byte index in indices)
+            {
+                byte[] mapObject = World.MapObjects[index];
+                mapObject[5] = (byte)((mapObject[5] & 3) | 0x4c);
+                ItemStore.Put(mapObject, 6, 0x36b);
+            }
+        }
+        else if ((Data[0x4eb7] & 8) != 0) Data[0x3d94 + Word(0x96) * 36] = 21;
     }
 }

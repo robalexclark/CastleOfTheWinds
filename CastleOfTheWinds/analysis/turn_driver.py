@@ -477,7 +477,7 @@ def step(request):
     cpu, segments = env['cpu'], env['segments']
     machine = env['hook'].__globals__
     review_resources={}
-    if request.get('operation')=='review-story-command':
+    if request.get('operation') in ('review-story-command','story-text-command'):
         binary=env['source'];ne=struct.unpack_from('<I',binary,60)[0]
         table=ne+struct.unpack_from('<H',binary,ne+36)[0]
         stop=ne+struct.unpack_from('<H',binary,ne+38)[0]
@@ -621,6 +621,7 @@ def step(request):
     identify_selectors = []
     remove_curse_selectors = []
     pending_spell_choice = None
+    pending_entry_ack = None
     update_window_calls = 0
     visibility_calls = refresh_calls = invalidation_calls = status_calls = sound_calls = drawing_calls = 0
     pending_random = []
@@ -643,7 +644,7 @@ def step(request):
     name_dialog=dict(context=None,started=False,ended=False,result=None,text='',defaultText=None,selectedHandle=0,callback=False) if request.get('operation')=='item-name-command' else None
     options_dialog=dict(controls={},initial={},ended=False,showCalls=[],activeCallback=False) if request.get('operation')=='gameplay-options-command' else None
     review_dialog=dict(entries=[],selection=-1,open=True,activeCallback=False,textWindows=[],mainEnabled=True,
-                       resourceLoads=[],posted=[],actions=[],windowWords={},buttons={},pendingSaveAs=False) if request.get('operation')=='review-story-command' else None
+                       resourceLoads=[],posted=[],actions=[],windowWords={},buttons={},pendingSaveAs=False) if request.get('operation') in ('review-story-command','story-text-command') else None
     main_paint_context=None;main_region=None;main_painting=False;main_paints=[];main_formatters=[];formatter_return=None
     if request.get('operation')=='terminal-window':
         main_paint_context=request.get('mainPaintContext')
@@ -861,7 +862,7 @@ def step(request):
                 pointer=struct.unpack('<H',cpu.mem_read(0xd0000+purchase_dialog['stockHandle'],2))[0]
                 purchase_dialog['sourceCount']=struct.unpack('<H',cpu.mem_read(0xd0000+pointer+36,2))[0]
         nonlocal disarm_default, update_window_calls, cursor_projection_entries
-        nonlocal pending_spell_choice, selector_dialog
+        nonlocal pending_spell_choice, pending_entry_ack, selector_dialog
         nonlocal terminal_menu_return, score_creating, main_painting, formatter_return
         nonlocal visibility_calls, refresh_calls, invalidation_calls, status_calls, sound_calls, drawing_calls, clock_index, animation_clock_calls, animation_pixel_calls, presentation_wait_skips
         nonlocal global_handle_next, queue_allocation_return, next_disk_cache, fail_initial_cache_allocation, cache_write_bytes
@@ -1224,7 +1225,7 @@ def step(request):
                     page,count=values[:2]
                     if page not in review_resources or count>65535:raise ValueError('Undeclared story CreateWindow parameters')
                     hwnd=0x7300+len(review_dialog['textWindows'])
-                    review_dialog['textWindows'].append(dict(handle=hwnd,alive=True,owner=0x7006,button=0))
+                    review_dialog['textWindows'].append(dict(handle=hwnd,alive=True,owner=story_pages[-1]['parent'],button=0))
                     review_dialog['windowWords'][hwnd]={}
                     struct_address=0xa0000+len(review_dialog['textWindows'])*0x100
                     cpu.mem_write(struct_address,struct.pack('<2H',page,count))
@@ -1536,6 +1537,15 @@ def step(request):
                 del disk_files[path]
                 ret(0, 0)
                 return
+        if (request.get('operation')=='level-enter' and request['input'].get('acknowledge') is False and
+                address==segments[11]['address']+0x1d72):
+            sp=cpu.reg_read(UC_X86_REG_SP)
+            return_ip,return_cs,*args=struct.unpack('<6H',cpu.mem_read(0xd0000+sp,12))
+            if (return_ip,return_cs)!=(0x789,segments[10]['address']>>4) or args!=[0,0x157,0x36a,word(0x4eae)]:
+                raise ValueError('Level entry reached another native acknowledgement operation')
+            pending_entry_ack=dict(titleId=0x157,textId=0x36a,owner=word(0x4eae),nativeEntry='1058:1d72')
+            cpu.emu_stop()
+            return
         if review_dialog is not None and address == segments[22]['address']:
             # 1088:1c4a WM_DESTROY has reached the original Save As entry.
             # Retain the call boundary; save-loop/file-host work has its own oracle.
@@ -2162,6 +2172,8 @@ def step(request):
     def call_observing_spell_choice(number,entry,args):
         try:env['call'](number,entry,args,instruction_budget=100_000_000)
         except RuntimeError:
+            if pending_entry_ack is not None and ((cpu.reg_read(UC_X86_REG_CS)<<4)+cpu.reg_read(UC_X86_REG_IP))==segments[11]['address']+0x1d72:
+                return
             if pending_spell_choice is None or ((cpu.reg_read(UC_X86_REG_CS)<<4)+cpu.reg_read(UC_X86_REG_IP))!=pending_spell_choice['address']:
                 raise
             # Retain CPU at the actual blocking resource133 DialogBox import;
@@ -2365,10 +2377,10 @@ def step(request):
         checks=inputs['checks']
         if checks is not None and (not isinstance(checks,list) or len(checks)!=7 or any(type(check) is not bool for check in checks)):
             raise ValueError('Gameplay Options requires seven checkbox booleans')
-    elif operation == 'review-story-command':
+    elif operation in ('review-story-command','story-text-command'):
         inputs=request['input']
         if set(inputs)!={'actions'} or not isinstance(inputs['actions'],list):
-            raise ValueError('Review Story requires a parameterized actions array')
+            raise ValueError('Story text host requires a parameterized actions array')
     elif operation=='quantity-select':
         handle=request['input']['handle'];source=request['input']['sourceContainer']
         if 'restoreToSource' in request['input'] and type(request['input']['restoreToSource']) is not bool:raise ValueError('Quantity restoreToSource must be boolean')
@@ -2448,6 +2460,8 @@ def step(request):
         level, entry = request['input'].get('level'), request['input'].get('entry')
         if type(level) is not int or not 0 <= level <= 21 or type(entry) is not int or entry not in (*range(6), 65535):
             raise ValueError('Invalid level transition input')
+        if 'acknowledge' in request['input'] and type(request['input']['acknowledge']) is not bool:
+            raise ValueError('Level-entry acknowledgement decision must be boolean')
         call_observing_spell_choice(11,0x0494,[0,entry,level])
 
     elif operation == 'sort-pack':
@@ -2895,15 +2909,24 @@ def step(request):
                     # even when the gameplay Save As call pauses that callback.
                     next(entry for entry in review_dialog['textWindows'] if entry['handle']==window)['alive']=False
                 else:raise ValueError('Undeclared Review posted message')
-        review_callback(0x110)
-        review_dialog['actions'].append(dict(action='init',state=review_state()))
+        story_text_operation=operation=='story-text-command'
+        def story_text_state():
+            return dict(mainEnabled=review_dialog['mainEnabled'],
+                texts=review_state()['texts'])
+        if not story_text_operation:review_callback(0x110)
+        review_dialog['actions'].append(dict(action='init',state=story_text_state() if story_text_operation else review_state()))
         for action in inputs['actions']:
-            if set(action)=={'command','index'} and action['command']=='select':
+            if story_text_operation and set(action)=={'command','count','page'} and action['command']=='create':
+                count,page=action['count'],action['page']
+                if type(count)is not int or type(page)is not int or not 0<=count<=3 or not 1<=page<=15 or page+count>16:
+                    raise ValueError('Story text Create requires a valid original count/page')
+                env['call'](18,0x1aee,[count,page,word(0x4eae)],instruction_budget=1_000_000)
+            elif not story_text_operation and set(action)=={'command','index'} and action['command']=='select':
                 index=action['index']
                 if type(index)is not int or not 0<=index<len(review_dialog['entries']):raise ValueError('Review selection index out of range')
                 review_dialog['selection']=index
-            elif action=={'command':'view'}:review_callback(0x111,0xff)
-            elif action=={'command':'double-click'}:review_callback(0x111,0x64,2)
+            elif not story_text_operation and action=={'command':'view'}:review_callback(0x111,0xff)
+            elif not story_text_operation and action=={'command':'double-click'}:review_callback(0x111,0x64,2)
             elif action.get('command') in ('next','done','escape','close-text') and set(action) in ({'command'},{'command','window'}):
                 window=review_window(action);remaining=review_dialog['windowWords'][window['handle']].get(2,0)
                 if action['command']=='next' and remaining==1 or action['command']=='done' and remaining!=1:
@@ -2912,7 +2935,7 @@ def step(request):
                 elif action['command']=='escape':review_button_callback(window['handle'],27)
                 else:review_text_callback(window['handle'],0x10)
                 drain_review_posts()
-            elif action=={'command':'close-review'}:
+            elif not story_text_operation and action=={'command':'close-review'}:
                 review_callback(0x111,2)
                 for window in reversed(review_dialog['textWindows']):
                     if window['alive']:
@@ -2920,7 +2943,7 @@ def step(request):
                         window['alive']=False
                 review_dialog['mainEnabled']=True  # Declared Win16 modal-owner return, not original callback code.
             else:raise ValueError('Unsupported Review Story action')
-            review_dialog['actions'].append(dict(action=action['command'],state=review_state()))
+            review_dialog['actions'].append(dict(action=action['command'],state=story_text_state() if story_text_operation else review_state()))
             if review_dialog['pendingSaveAs']:
                 if action is not inputs['actions'][-1]:
                     raise ValueError('Review Story actions cannot continue beyond pending original Save As')
@@ -3050,7 +3073,7 @@ def step(request):
     if operation == 'item-use-command':result=whole_initial_result
     if operation in ('equipment-transfer', 'item-name', 'sort-pack', 'sort-pack-command'): result = 0
     if operation in ('container-open', 'container-take', 'item-drop', 'free-hand'): result = 0
-    if operation in ('merchant-close', 'bank-deposit', 'bank-visit', 'church-visit', 'merchant-sale', 'merchant-buy', 'inventory-transfer', 'item-name-command', 'gameplay-options-command', 'review-story-command'): result = 0
+    if operation in ('merchant-close', 'bank-deposit', 'bank-visit', 'church-visit', 'merchant-sale', 'merchant-buy', 'inventory-transfer', 'item-name-command', 'gameplay-options-command', 'review-story-command', 'story-text-command'): result = 0
     if operation=='currency-change' and request['input']['mode'] not in ('collect','transfer'):result=0
     if operation=='currency-wallet':result=cpu.reg_read(UC_X86_REG_AX)|(cpu.reg_read(UC_X86_REG_DX)<<16)
     if operation=='quantity-select':result=quantity_dialog.get('restoreResult',quantity_dialog['result'] or 0)
@@ -3132,8 +3155,11 @@ def step(request):
     if observe_spell_choice:
         result_data['pendingSpellChoice']=({k:pending_spell_choice[k] for k in ('level','choices')} if pending_spell_choice else None)
     if operation=='level-enter':
-        result_data['nativeEntrySuspended']=pending_spell_choice is not None
-        result_data['entryContract']=dict(nativeEntry='1050:0494/0714',wholeCallerCompleted=pending_spell_choice is None,pendingBoundary='1058:1398 resource133 DialogBox before presentation INIT; CPU retained, no default choice')
+        result_data['nativeEntrySuspended']=pending_spell_choice is not None or pending_entry_ack is not None
+        result_data['pendingEntryAcknowledgement']=pending_entry_ack
+        if 'acknowledge' in request['input']:result_data['entryStoryPages']=story_pages
+        result_data['entryContract']=dict(nativeEntry='1050:0494/0714',wholeCallerCompleted=pending_spell_choice is None and pending_entry_ack is None,
+            pendingBoundary='1058:1d72 resource36a before MessageBox for acknowledge=false; 1058:1398 resource133 DialogBox before presentation INIT when spell choice pending; CPU retained, no default choice')
     if church_dialog is not None and church_dialog['context'] is not None:
         result_data['templeDialog']=dict(selectedService=word(0xcc2),closed=church_dialog['ended'],
             confirmationPending=church_dialog['confirmationPending'],
@@ -3210,6 +3236,13 @@ def step(request):
         result_data['reviewStoryPendingSaveAs']=review_dialog['pendingSaveAs']
         result_data['oracleContract']=dict(name='original-review-story-dialog-callback',nativeEntry='1030:2930',wholeNativeCommand=False,
             scope='actual resource13d INIT/WM_COMMAND callback and original story presenter/text-window callbacks through pending10b0:0000 Save As entry; Win16 dialog owner setup, window geometry, USER-owned sibling destruction order and Save As continuation excluded')
+    if operation == 'story-text-command':
+        result_data['storyTextWindows']=review_dialog['actions']
+        result_data['storyTextPresenterRequests']=story_pages
+        result_data['storyTextResourceLoads']=review_dialog['resourceLoads']
+        result_data['storyTextPendingSaveAs']=review_dialog['pendingSaveAs']
+        result_data['oracleContract']=dict(name='original-campaign-story-text-windows',nativeEntry='1088:1aee ->1088:1c4a/1faa',wholeNativeCommand=False,
+            scope='original story presenter/text-window callbacks through pending10b0:0000 Save As entry under declared owner HWND; Win16 geometry, USER lifetime and Save As continuation excluded')
     if operation == 'item-use':
         result_data['oracleContract'] = dict(ITEM_USE_ORACLE_CONTRACT)
     if operation == 'item-use-selection':

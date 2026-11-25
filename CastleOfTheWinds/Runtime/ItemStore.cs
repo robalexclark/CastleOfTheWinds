@@ -236,6 +236,30 @@ internal sealed class ItemStore
         Put32(record, 20, uint.MaxValue); Put32(record, 24, uint.MaxValue);
         return Allocate(record);
     }
+    // Episode I1028:04c4: fixed player slots, then belt contents, in physical menu order.
+    internal (ushort Selection, ushort Handle)[] UseMenuEntries(bool writeMapping = false)
+    {
+        var result = new List<(ushort Selection, ushort Handle)>();
+        void Add(ushort selection, ushort handle)
+        {
+            if (handle == 0) return;
+            byte[] item = Record(handle);
+            if ((item[8] & 4) != 0 || (item[9] & 1) == 0)
+            {
+                if (writeMapping) Put(data, 0x4158 + result.Count * 2, selection);
+                result.Add((selection, handle));
+            }
+        }
+        for (ushort slot = 0; slot < 15; slot++) Add(slot, PlayerSlot(slot));
+        ushort belt = PlayerSlot(4);
+        if (belt != 0 && Record(belt)[0] == 15)
+        {
+            ushort[] contents = Contents(belt);
+            for (ushort slot = 0; slot < contents.Length; slot++) Add((ushort)(15 + slot), contents[slot]);
+        }
+        return result.ToArray();
+    }
+
     public ushort PlayerSlot(int index)
     {
         if ((uint)index >= 15) throw new ArgumentOutOfRangeException(nameof(index));

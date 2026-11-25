@@ -32,7 +32,7 @@ public sealed record MerchantPurchaseView(ushort Handle, uint Price, string Titl
 public sealed record ItemSelectionConfirmationView(string Title, string Text);
 
 public sealed record OpeningSnapshot(short X, short Y, short Health, short MaximumHealth, short Mana, short MaximumMana,
-    ushort Level, uint Clock, int[] Calendar, int[] Attributes, bool Female, string Message, uint Wallet, uint Bank, MerchantView? Merchant, ItemView[] Bag, SpellView[] Spells, GearView[] Equipment, ushort Area, StoryView? Story, SpellChoiceView? SpellChoice, string? DeathReason, ItemView[] Ground, CastingView? Casting = null, PartOneEndingView? Ending = null, MerchantIdentificationView? Identification = null, ItemView[]? IdentifyTargets = null, ItemView[]? RemoveCurseTargets = null, ChurchView? Church = null, ContainerInventoryView? Container = null, BankDepositView? BankDeposit = null, JunkSaleView? JunkSale = null, UseMenuView[]? UseMenu = null, QuantitySelectionView? QuantitySelection = null, MerchantPurchaseView? Purchase = null, ItemSelectionConfirmationView? SelectionConfirmation = null, DisarmTargetView? Disarm = null, TerminalView? Terminal = null, HighScoreView? HighScores = null, ExamineTargetView? Examine = null, NameObjectView? NameObject = null, GameplayOptionsView? GameplayOptions = null, ReviewStoryView? StoryReview = null);
+    ushort Level, uint Clock, int[] Calendar, int[] Attributes, bool Female, string Message, uint Wallet, uint Bank, MerchantView? Merchant, ItemView[] Bag, SpellView[] Spells, GearView[] Equipment, ushort Area, StoryView? Story, SpellChoiceView? SpellChoice, string? DeathReason, ItemView[] Ground, CastingView? Casting = null, PartOneEndingView? Ending = null, MerchantIdentificationView? Identification = null, ItemView[]? IdentifyTargets = null, ItemView[]? RemoveCurseTargets = null, ChurchView? Church = null, ContainerInventoryView? Container = null, BankDepositView? BankDeposit = null, JunkSaleView? JunkSale = null, UseMenuView[]? UseMenu = null, QuantitySelectionView? QuantitySelection = null, MerchantPurchaseView? Purchase = null, ItemSelectionConfirmationView? SelectionConfirmation = null, DisarmTargetView? Disarm = null, TerminalView? Terminal = null, HighScoreView? HighScores = null, ExamineTargetView? Examine = null, NameObjectView? NameObject = null, GameplayOptionsView? GameplayOptions = null, ReviewStoryView? StoryReview = null, StoryTextWindow[]? StoryWindows = null, bool StoryMainEnabled = true);
 
 public sealed partial class OpeningGameSession
 {
@@ -48,10 +48,7 @@ public sealed partial class OpeningGameSession
     readonly ushort[] titleIds;
     readonly object gate = new();
     OpeningSnapshot? queuedMovementSnapshot;
-    // shortcut: browser shows one story view; show modeless native pages in callback order until stacked windows are represented.
-    StoryView? story;
     Action? finishStory;
-    readonly Queue<StoryView> pendingStories = new();
     readonly TimeProvider timeProvider;
     readonly TimeProvider animationTimeProvider;
     List<int>? animationClockSamples;
@@ -151,7 +148,7 @@ public sealed partial class OpeningGameSession
         if (HasExamineTarget) throw new NotSupportedException("Finish native1048:062a Examine target selection before continuing."); // recovery-guard: e1-examine
         if (world.Player.Data[0x4eb6] is 4 or 5 or 6) throw new NotSupportedException("This character has died."); // recovery-guard: e1-run-scroll-paint
         if (scoreWindow is { IsOpen:true }) throw new NotSupportedException("Close the high-score window before continuing."); // recovery-guard: e1-run-scroll-paint
-        if (story is not null) throw new NotSupportedException("Close the story window before continuing.");
+        if (HasBlockingStory) throw new NotSupportedException("Close the story window before continuing."); // recovery-guard: e1-hrungnir-amulet-use
         if (levels.HasSpellChoice) throw new NotSupportedException("Choose a spell before continuing.");
         if (merchantIdentification is not null) throw new NotSupportedException("Resolve the merchant identification prompt before continuing.");
         if (churchOpen) throw new NotSupportedException("Close the temple before continuing."); // recovery-guard: e1-church-modal-flow
@@ -207,7 +204,7 @@ public sealed partial class OpeningGameSession
         levels = new(initial, items, image, objectHandles, readLocalClock: () => this.timeProvider.GetLocalNow().DateTime,
             presentStory: PresentStoryWindow, startupTimeZone: startupTimeZone ?? StartupClockRules.CompiledDefault,
             presentMessageBox: PresentMessageBox, beginTargetSpell: BeginWorldEffectTarget, dispatchQueuedMovement: DispatchQueuedMovement,
-            readAnimationClock: EffectAnimationClock, finishInventoryHost: FinishInventoryHost, invalidateTile:InvalidatePaintTile, invalidateMap:()=>InvalidatePaint(null), beforeRangedAnimation:PaintBeforeRangedAnimation, destroyInventoryHost:DestroyTerminalInventoryHost, finishQueuedInput:ContinueQueuedInput, clearTargetView:ClearCanceledTargetView);
+            readAnimationClock: EffectAnimationClock, finishInventoryHost: FinishInventoryHost, invalidateTile:InvalidatePaintTile, invalidateMap:()=>InvalidatePaint(null), beforeRangedAnimation:PaintBeforeRangedAnimation, destroyInventoryHost:DestroyTerminalInventoryHost, finishQueuedInput:ContinueQueuedInput, clearTargetView:ClearCanceledTargetView, presentAcknowledgement:PresentAcknowledgement);
         _ = levels.PaintHost;
         liveGraphics = new(image);
         itemDefinitions = ItemDataRecovery.ReadBuilderSegment(image); spellDefinitions = StartingSpellRecovery.ReadTable(image); titleIds = ShopDataRecovery.ReadTitleIds(image);
@@ -285,7 +282,7 @@ public sealed partial class OpeningGameSession
         if (nameObject is not null) return false; // recovery-guard: e1-name-object
         if (storyReview is not null) return false; // recovery-guard: e1-story-review
         if (optionsOpen) return false; // recovery-guard: e1-gameplay-options
-        if (partOneEndingPhase is not null || churchOpen || bankDeposit is not null || junkSale is not null || purchase is not null || quantitySelection is not null || !queuedMovement && casting is not null || story is not null && !(queuedMovement && (levels.IsItemCommandInput || running is not null)) || merchantIdentification is not null || levels.HasSpellChoice || world.Player.Data[0x4eb6] is 4 or 5 or 6 && !(queuedMovement && running is not null) || action is not (>= 1 and <= 10 or >= 43 and <= 50)) return false;
+        if (partOneEndingPhase is not null || churchOpen || bankDeposit is not null || junkSale is not null || purchase is not null || quantitySelection is not null || !queuedMovement && casting is not null || HasBlockingStory && !(queuedMovement && (levels.IsItemCommandInput || running is not null)) || merchantIdentification is not null || levels.HasSpellChoice || world.Player.Data[0x4eb6] is 4 or 5 or 6 && !(queuedMovement && running is not null) || action is not (>= 1 and <= 10 or >= 43 and <= 50)) return false;
         if (action is 9 or 10)
         {
             var stair = EvaluateStair(action);
@@ -320,9 +317,9 @@ public sealed partial class OpeningGameSession
     {
         var previousScoreWindow=scoreWindow; var restoreScoreWindow=scoreWindow?.CaptureRollback();
         var previousScores=pendingScores; var previousScoreLines=scoreLines; var previousTerminal=terminalView;
-        StoryView? previousStory = story;
+        StoryView? previousStory = modalStory;
+        var previousStoryWindows = storyWindows; bool previousStoryMainEnabled = storyMainEnabled;
         Action? previousFinishStory = finishStory;
-        StoryView[] previousPending = pendingStories.ToArray();
         var previousDisarming = disarming;
         var previousRunning = running;
         var previousCasting = casting; var previousFinishCast = finishCast; var previousProjectile = projectile;
@@ -359,9 +356,8 @@ public sealed partial class OpeningGameSession
         return () =>
         {
             scoreWindow=previousScoreWindow; restoreScoreWindow?.Invoke(); pendingScores=previousScores; scoreLines=previousScoreLines; terminalView=previousTerminal;
-            story = previousStory; finishStory = previousFinishStory;
-            pendingStories.Clear();
-            foreach (var pending in previousPending) pendingStories.Enqueue(pending);
+            modalStory = previousStory; finishStory = previousFinishStory;
+            storyWindows = previousStoryWindows; storyMainEnabled = previousStoryMainEnabled;
             disarming = previousDisarming;
             running = previousRunning;
             casting = previousCasting; finishCast = previousFinishCast; projectile = previousProjectile;
@@ -754,7 +750,7 @@ public sealed partial class OpeningGameSession
                                         ItemStore.Put(Data, 0x4d00, unchecked((ushort)(Word(0x4d00) + 1)));
                                 }
                                 ItemStore.Put(Data, 0x4cfc, Word(0x4cfe));
-                                story = new(text, OriginalTextRecovery.Read(image, text), OriginalTextRecovery.Read(image, 0x157));
+                                modalStory = new(text, OriginalTextRecovery.Read(image, text), OriginalTextRecovery.Read(image, 0x157));
                                 finishStory = () =>
                                 {
                                     if (!TryConnection(Position, out ushort nextLevel, out ushort nextEntry)) throw new InvalidDataException("Unresolved event19 connection.");
@@ -770,14 +766,13 @@ public sealed partial class OpeningGameSession
                         }
                         else if (obj[5] >> 2 == 9)
                         {
-                            string text = StoryTextRecovery.Read(image, ItemStore.Word(obj, 6), female);
                             ushort id = StoryEventRules.Begin(obj, Map.Slice(offset, 3), world.Player.Data.AsSpan(0x4d2e, 16));
-                            story = new(id, text);
+                            PresentStoryWindow(1, id);
                             if (levels.RemoveIfEmpty(index)) Map[offset + 2] = 0;
                         }
                         else if (MapMessageRules.Visit(obj) is ushort text) message = OriginalTextRecovery.Read(image, text);
                     }
-                    if (Word(0x32c) == 0x39) levels.AdvanceTurns(0);
+                    levels.AfterEntry(() => { if (Word(0x32c) == 0x39) levels.AdvanceTurns(0); });
                 }
                 else if (request.Kind == MovementRequestKind.Schedule)
                 {
@@ -786,8 +781,11 @@ public sealed partial class OpeningGameSession
                 }
             }
             // Original1040:0392: synchronous paint precedes scheduling only after scrolling/no event.
-            if ((plan.Flags & 1) == 0 && (Word(0x3d84) != originalViewLeft || Word(0x4be8) != originalViewTop))
-                PaintWindow();
+            levels.AfterEntry(() =>
+            {
+                if ((plan.Flags & 1) == 0 && (Word(0x3d84) != originalViewLeft || Word(0x4be8) != originalViewTop))
+                    PaintWindow();
+            });
             if (bankDeposit is null && !churchOpen && scheduledElapsed is ushort elapsed)
             {
                 levels.AfterEntry(() =>
@@ -1744,28 +1742,8 @@ public sealed partial class OpeningGameSession
             if ((ItemStore.Word(item, offset) & 0x5000) == 0x5000 && ItemStore.Read32(item, offset + 6) > ItemStore.Read32(Data, 0x3cfa)) return false;
         return true;
     }
-    UseMenuView[] ReadUseMenu(bool writeMapping = false)
-    {
-        List<UseMenuView> result = [];
-        void Add(ushort selection, ushort handle)
-        {
-            if (handle == 0) return;
-            byte[] item = items.Record(handle);
-            if ((item[8] & 4) != 0 || (item[9] & 1) == 0)
-            {
-                if (writeMapping) ItemStore.Put(Data, 0x4158 + result.Count * 2, selection); // Native1028:055f physical Use-menu mapping.
-                result.Add(new(selection, handle, ItemName(handle), UseCooldownReady(item)));
-            }
-        }
-        for (ushort slot = 0; slot < 15; slot++) Add(slot, items.PlayerSlot(slot));
-        ushort belt = items.PlayerSlot(4);
-        if (belt != 0 && items.Record(belt)[0] == 15)
-        {
-            ushort[] contents = items.Contents(belt);
-            for (ushort slot = 0; slot < contents.Length; slot++) Add((ushort)(15 + slot), contents[slot]);
-        }
-        return result.ToArray();
-    }
+    UseMenuView[] ReadUseMenu(bool writeMapping = false) => items.UseMenuEntries(writeMapping)
+        .Select(entry => new UseMenuView(entry.Selection, entry.Handle, ItemName(entry.Handle), UseCooldownReady(items.Record(entry.Handle)))).ToArray();
 
     // Original1028:04c4/1068:1522 selects equipment or the actual belt, never a bag alias.
     public OpeningSnapshot UseSelection(ushort selectionIndex) => UseSelectedItem(selectionIndex, true);
@@ -2113,11 +2091,7 @@ public sealed partial class OpeningGameSession
             }
         }
         orderedItemPending = false;
-        if (pages.Any(page => page.Count == 0 || page.First == 0))
-            throw new NotSupportedException("Native1088:1aee zero-count or page0 story-window lifecycle requires its original resource/window continuation."); // recovery-guard: e1-hrungnir-amulet-use
-        var sequence = pages.SelectMany(p => Enumerable.Range(p.First, p.Count)).ToArray();
-        if (sequence.Any(page => page > 15) || sequence.Take(Math.Max(0, sequence.Length - 1)).Contains(15))
-            throw new NotSupportedException("Native story-window ending with later pages requires the multi-window page15 continuation."); // recovery-guard: e1-hrungnir-amulet-use
+        foreach (var page in pages) _ = ReadStoryText(page.First);
         bool closeShop = Data[0x4eb6] == 2 && pages.Any(page => page.First == 15);
         WindowClosePlan windowClose = closeShop ? ShopEntryRules.PreflightWindowClose(Data, items.Records, items.PlayerHandle) : default;
         (byte[] Storage, int Offset)? merchantDestination = closeShop && Word(0x5ae) != ushort.MaxValue ? levels.MerchantContentsDestination() : null;
@@ -2474,16 +2448,16 @@ public sealed partial class OpeningGameSession
     {
         lock (gate) return AtomicCommand(() =>
         {
-            StoryView previousStory = story ?? throw new ArgumentException("No story window is open.");
-            bool startEnding = previousStory.Id == 15 && (Data[0x4eb7] & 1) == 0;
-            if (startEnding && pendingStories.Count != 0)
-                throw new NotSupportedException("Part One completion with another story page queued is not recovered.");
-            story = pendingStories.TryDequeue(out StoryView? queued) ? queued : null;
-            Action? complete = finishStory; finishStory = null;
-            if (startEnding)
+            if (modalStory is null)
             {
-                BeginPartOneEnding();
+                RequireStoryTextInput();
+                var first = storyWindows.FirstOrDefault() ?? throw new ArgumentException("No story window is open.");
+                if (first.Remaining == 1) CloseStoryTextCore(first.Id, true);
+                else storyWindows = [AdvanceStoryText(first), .. storyWindows.Skip(1)];
+                return SnapshotCore("");
             }
+            modalStory = null;
+            Action? complete = finishStory; finishStory = null;
             complete?.Invoke();
             return complete is not null && running is not null ? ContinueRunning() : SnapshotCore("");
         }, itemContinuation: true);
@@ -2519,24 +2493,10 @@ public sealed partial class OpeningGameSession
         Data[0x4eb6] = 4;
         partOneEndingPhase = null;
     }
-    internal void PresentStoryPage(ushort page) => PresentStoryWindow(1, page);
-    internal void PresentStoryWindow(ushort pageCount, ushort firstPage)
-    {
-        if (pageCount == 0 || firstPage == 0 || firstPage + pageCount > 16)
-            throw new NotSupportedException("This original story page sequence is outside the recovered episode-one resources.");
-        for (ushort page = firstPage; page < firstPage + pageCount; page++)
-            QueueStory(new(page, StoryTextRecovery.Read(image, page, female)));
-    }
-    void PresentMessageBox(ushort titleId, ushort textId) =>
-        QueueStory(new(textId, OriginalTextRecovery.Read(image, textId), OriginalTextRecovery.Read(image, titleId)));
     void BeginWorldEffectTarget(ushort index)
     {
         if (!WorldEffectQueue.IsTargetSpell(index)) throw new NotSupportedException($"World-effect target spell {index} is not recovered."); // recovery-guard: e1-effect-105
         casting = new(Guid.NewGuid(), "target", 0, Position.X, Position.Y, [], Text: OriginalTextRecovery.Read(image, 0x206), SpellIndex: index);
-    }
-    void QueueStory(StoryView view)
-    {
-        if (story is null) story = view; else pendingStories.Enqueue(view);
     }
     public OpeningSnapshot ChooseSpell(int index)
     {
@@ -2544,7 +2504,7 @@ public sealed partial class OpeningGameSession
         {
             return AtomicCommand(() =>
             {
-            if (story is not null) throw new NotSupportedException("Close the story window before continuing.");
+            if (HasBlockingStory) throw new NotSupportedException("Close the story window before continuing."); // recovery-guard: e1-hrungnir-amulet-use
             if (partOneEndingPhase is not null) throw new NotSupportedException("Resolve the Part One ending before continuing.");
             if (!levels.HasSpellChoice) throw new ArgumentException("No spell choice is pending.");
             levels.ChooseLevelUpSpell(index);
@@ -2887,7 +2847,7 @@ public sealed partial class OpeningGameSession
                 throw new NotSupportedException("Resolve the junk-store sale before saving."); // recovery-guard: e1-town-merchant-dispatch
             if (purchase is not null)
                 throw new NotSupportedException("Resolve the native1020:13bf purchase decision before saving."); // recovery-guard: e1-town-merchant-dispatch
-            if (story is not null || pendingStories.Count != 0)
+            if (HasBlockingStory && partOneEndingPhase != "save")
                 throw new NotSupportedException("Close the story page before saving."); // recovery-guard: e1-inventory-window-save
             if (disarming is not null) throw new NotSupportedException("Finish native1040:0bf2 Disarm target selection before saving."); // recovery-guard: e1-disarm-trap
             if (HasExamineTarget) throw new NotSupportedException("Finish native1048:062a Examine target selection before saving."); // recovery-guard: e1-examine
@@ -2918,7 +2878,7 @@ public sealed partial class OpeningGameSession
             return new(Position.X,Position.Y,unchecked((short)Word(0x4cfc)),unchecked((short)Word(0x4cfe)),unchecked((short)Word(0x4d00)),unchecked((short)Word(0x4d02)),
                 Word(0x4d04),ItemStore.Read32(Data,0x3cfa),Data.Slice(0x4c52,7).ToArray().Select(value=>(int)value).ToArray(),
                 Data.Slice(0x4cec,4).ToArray().Select(value=>(int)value).ToArray(),female,message,unchecked(wealth-bank),bank,null,[],[],[],Word(0x96),null,null,
-                System.Text.Encoding.Latin1.GetString(Data.Slice(0x4d8e,80)).Split('\0')[0],[],Terminal:terminalView,HighScores:ReadScoreView());
+                System.Text.Encoding.Latin1.GetString(Data.Slice(0x4d8e,80)).Split('\0')[0],[],Terminal:terminalView,HighScores:ReadScoreView(),StoryReview:storyReview,StoryWindows:storyWindows.ToArray(),StoryMainEnabled:storyMainEnabled);
         }
         var wallet = items.Wallet();
         // Original fixed-slot/belt Use remains valid when the bag slot is empty.
@@ -2975,7 +2935,7 @@ public sealed partial class OpeningGameSession
                     canIdentify, canIdentify ? MerchantPricingRules.IdentificationFee(item[0]) : 0, (item[9] & 128) != 0, CanName: CanName(handle));
             }).ToArray(),
             Enumerable.Range(0, 36).Where(index => world.Player.Data[0x63a + index * 12 + 4] is not (254 or 255))
-                .Select(index => new SpellView(index, OriginalTextRecovery.Read(image, Word(0x63a + index * 12)), (sbyte)world.Player.Data[0x63a + index * 12 + 4], (index is >= 0 and <= 20 or 23 or 24 or 25 or 26 or 27 or 28 or 29 or 30 or 31 or 32 or 33 or 34 or 35) && casting is null && disarming is null && !HasExamineTarget && story is null && bankDeposit is null && partOneEndingPhase is null && !levels.HasSpellChoice && deathReason is null && merchant is null)).ToArray(),
+                .Select(index => new SpellView(index, OriginalTextRecovery.Read(image, Word(0x63a + index * 12)), (sbyte)world.Player.Data[0x63a + index * 12 + 4], (index is >= 0 and <= 20 or 23 or 24 or 25 or 26 or 27 or 28 or 29 or 30 or 31 or 32 or 33 or 34 or 35) && casting is null && disarming is null && !HasExamineTarget && !HasBlockingStory && bankDeposit is null && partOneEndingPhase is null && !levels.HasSpellChoice && deathReason is null && merchant is null)).ToArray(),
             GearSlots.Select(entry =>
             {
                 ushort handle = items.PlayerSlot(entry.Slot);
@@ -2990,6 +2950,6 @@ public sealed partial class OpeningGameSession
                 pendingSale.IdentificationNotice) : null, ReadUseMenu(), quantitySelection?.View,
             purchase is { } pendingPurchase ? new(pendingPurchase.Handle, pendingPurchase.Price, OriginalTextRecovery.Read(image, 0x26f),
                 string.Concat(OriginalTextRecovery.Read(image, 0x26d), " ", pendingPurchase.Price, " ", OriginalTextRecovery.Read(image, 0x272))) : null,
-            selectorExitConfirmation ? new(System.Text.Encoding.Latin1.GetString(Data.Slice(0xb8, Data[0xb8..].IndexOf((byte)0))), OriginalTextRecovery.Read(image, 0x37b)) : null, disarming, Examine: HasExamineTarget ? new(Data[0x4d1d], Data[0x4d1c]) : null, NameObject: nameObject, GameplayOptions: optionsOpen ? new(OptionOffsets.ToArray().Select(offset => Word(offset) != 0).ToArray()) : null, StoryReview: storyReview);
+            selectorExitConfirmation ? new(System.Text.Encoding.Latin1.GetString(Data.Slice(0xb8, Data[0xb8..].IndexOf((byte)0))), OriginalTextRecovery.Read(image, 0x37b)) : null, disarming, Examine: HasExamineTarget ? new(Data[0x4d1d], Data[0x4d1c]) : null, NameObject: nameObject, GameplayOptions: optionsOpen ? new(OptionOffsets.ToArray().Select(offset => Word(offset) != 0).ToArray()) : null, StoryReview: storyReview, StoryWindows: storyWindows.ToArray(), StoryMainEnabled: storyMainEnabled);
     }
 }

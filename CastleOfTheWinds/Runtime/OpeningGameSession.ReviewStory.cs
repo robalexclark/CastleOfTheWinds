@@ -3,8 +3,7 @@ using CastleOfTheWinds.Recovery;
 namespace CastleOfTheWinds.Runtime;
 
 public sealed record ReviewStoryEntry(ushort Page, string Title);
-public sealed record ReviewStoryText(Guid Id, ushort Page, ushort Remaining, string Text);
-public sealed record ReviewStoryView(ReviewStoryEntry[] Entries, int? SelectedIndex, ReviewStoryText[] Texts, bool MainEnabled);
+public sealed record ReviewStoryView(ReviewStoryEntry[] Entries, int? SelectedIndex, StoryTextWindow[] Texts, bool MainEnabled);
 
 public sealed partial class OpeningGameSession
 {
@@ -55,18 +54,9 @@ public sealed partial class OpeningGameSession
             if (page == 0) return SnapshotCore("");
             byte[] table = image.Data(image.Segments[6]);
             ushort count = (ushort)(ItemStore.Word(table, 0x82 + page * 2) >> 14);
-            string text = ReadReviewText((ushort)page);
-            Data[0x4d2e + page] = 1;
-            storyReview = review with { Texts = [.. review.Texts, new(Guid.NewGuid(), (ushort)page, count, text)], MainEnabled = false };
+            storyReview = review with { Texts = [.. review.Texts, CreateStoryText(count, (ushort)page)], MainEnabled = false };
             return SnapshotCore("");
         });
-    }
-
-    string ReadReviewText(ushort page)
-    {
-        if (!image.Resources.Any(resource => resource.Type == "custom-260" && resource.Name == page.ToString(System.Globalization.CultureInfo.InvariantCulture)))
-            throw new NotSupportedException("Native1088:1c4a story repaint after a missing resource requires its original failed-resource window continuation."); // recovery-guard: e1-story-review
-        return StoryTextRecovery.Read(image, page, female);
     }
 
     public OpeningSnapshot NextReviewText(Guid id)
@@ -75,9 +65,7 @@ public sealed partial class OpeningGameSession
         {
             var review = RequireStoryReview();
             var window = review.Texts.SingleOrDefault(window => window.Id == id) ?? throw new ArgumentException("Choose an open review text window.");
-            if (window.Remaining == 1) throw new ArgumentException("This review text has reached Done.");
-            ushort page = unchecked((ushort)(window.Page + 1));
-            var next = window with { Page = page, Remaining = unchecked((ushort)(window.Remaining - 1)), Text = ReadReviewText(page) };
+            var next = AdvanceStoryText(window);
             storyReview = review with { Texts = review.Texts.Select(window => window.Id == id ? next : window).ToArray() };
             return SnapshotCore("");
         });
@@ -111,11 +99,4 @@ public sealed partial class OpeningGameSession
         });
     }
 
-    void BeginPartOneEnding()
-    {
-        if ((Data[0x4eb7] & 1) != 0) return;
-        Data[0x4eb7] |= 1;
-        Data[0x4d1a] |= 2;
-        partOneEndingPhase = "save";
-    }
 }
