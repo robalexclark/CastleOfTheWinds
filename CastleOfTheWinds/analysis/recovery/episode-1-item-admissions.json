@@ -73,8 +73,7 @@
       "ledgerId": "e1-spell-dispatch",
       "nativeEntry": "10a8:00e4",
       "finding": "Replace fixed index-specific duration admission with original00e4 signed live operand, zero omission, sign-extended unsigned scaling, precharge/interruption, target/selector remaining time and deferred native window-caller input. Native/managed development matrices and4difficulty HTTP disk/fresh-process load pass; no independent held-out or whole-lifetime rollback generality claim.",
-      "status": "recovered-focused-comparisons-canonical-pending",
-      "reviewedAtCommit": "51e76aaf",
+      "status": "verified-on-clean-candidate",
       "baseCommit": "2875d575",
       "regressionMethods": [
         "test_live_casting_duration_signed_boundary_and_target_lifecycle",
@@ -85,7 +84,19 @@
         "test_live_casting_duration_target_mode_survives_posttime_choice",
         "test_live_casting_duration_whole_glob_input_preserves_interrupt_before_queued_hits",
         "test_live_casting_duration_keeps_overdraw_confirmation_and_fatal_order"
-      ]
+      ],
+      "discoveredAtCommit": "51e76aaf",
+      "canonicalVerification": {
+        "sourceCommit": "da8ed0ff6dba5e987c53f9bfcda443ddeb72aa84",
+        "exitCode": 0,
+        "aggregateSeconds": 909.618,
+        "budgetSeconds": 1800,
+        "managedWorkerSeconds": 255.518,
+        "nativeWorkerSeconds": 1162.455,
+        "sourceUnchanged": true,
+        "assembliesUnchanged": true,
+        "cleanAtBothEndpoints": true
+      }
     }
   ],
   "openSemanticFindings": [
@@ -148,9 +159,10 @@
       "path": "Runtime/LevelWorld.cs",
       "ledgerId": "e1-calendar",
       "nativeEntry": "1088:1072/121c",
-      "finding": "SupportsTrap admits kind18 onlyarea17 and kind13 onlyarea20, fixedarea8 onlykinds1/5. Native poison/speed arms use live metadata/effects, without those exact floor admissions. Recover whole movement/trap/scheduler comparisons on varied procedural/fixed floors before removing restrictions.",
+      "finding": "SupportsTrap admits kind18 onlyarea17 and kind13 onlyarea20, fixedarea8 onlykinds1/5. Native poison/speed arms use live metadata/effects, without those exact floor admissions. Recover whole movement/trap/scheduler comparisons on varied procedural/fixed floors before removing restrictions. Follow-up static review also identifies unsigned levitation admission at492e: native1088:0bc4/0bc9 uses signed>0. Include0/1/7fff/8000/ffff in the same whole-trap recovery matrix; runtime cross-floor parity is not yet verified.",
       "status": "confirmed-profile-operation-recovery-required",
-      "reviewedAtCommit": "51e76aaf"
+      "reviewedAtCommit": "51e76aaf",
+      "followupReviewedAtCommit": "da8ed0ff6dba5e987c53f9bfcda443ddeb72aa84"
     },
     {
       "id": "story-event9-area-page-profile",

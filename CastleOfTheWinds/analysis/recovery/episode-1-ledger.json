@@ -7503,7 +7503,7 @@
         "10a8:00e4/0332 arbitrary late-unknown operations across the complete multi-request animation/XP lifetime do not yet have a verified whole-precast checkpoint owner. Per-call atomic refusal is retained; this packet does not claim whole-command rollback generality. Successful USER/cursor/dialog host boundaries and other spell branches retain their existing limits."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "00b35a9df7b18db6cd7b8a19f0aa46a6a2f1817b",
+      "lastVerifiedCommit": "da8ed0ff6dba5e987c53f9bfcda443ddeb72aa84",
       "knownDivergences": [
         "Index0x1b now uses shared healing, mana, action-time and gated animation rules; Episode I native full-state casts cover health, mana/overdraw, RNG, scheduler and animation strata.",
         "Index0x17 now routes through Episode I ray clipping, species immunity, actor sleep mutation, visibility-gated narration and type0x8c local effect;96 native entry/overdraw/target/cancel/scheduler traces compare full gameplay data and heap. Overlapping local effects and the immune species-J story callback are covered by the subsequent comparisons. The native oracle seeds the closed-merchant UI sentinel at0x5ae to0xffff so the same calls traverse OpeningGameSession.CastSpell; this does not alter map, actor, gameplay or RNG input.",
@@ -7532,7 +7532,8 @@
       ],
       "notes": [
         "Live duration operand replaces exact50/300/600 profile: native signed>100 prepays before dispatch, zero omits scheduling, negative sign-extends into unsigned32 cost scaling, target/selector continuations capture remaining time. All34 supported handlers compare on a development4difficulty matrix plus active/quiet floors, cancellation, scaled-zero queues, XP pauses and overdraw. ActualMENU95/DUNGEONWM_CHAR Glob comparisons recover interruption notice BEFORE queued hits via shared deferred-input time. No new mask, fixture or generality promotion. Canonical verification follows committed source.",
-        "Canonical21e24161 managed core exposed obsolete Shield51 refusal; audit also found DetectMonsters299. Both exact inputs retained as positives. All248 managed core groups pass67.087s and native duration matrix including299 passes24.696s after correction. Native workers in the failed canonical run were explicitly canceled; full canonical retry remains required."
+        "Canonical21e24161 managed core exposed obsolete Shield51 refusal; audit also found DetectMonsters299. Both exact inputs retained as positives. All248 managed core groups pass67.087s and native duration matrix including299 passes24.696s after correction. Native workers in the failed canonical run were explicitly canceled; full canonical retry remains required.",
+        "Clean isolated canonical all on da8ed0ff passes every phase: aggregate909.618/1800s,total wall952.279s,managed255.518/native1162.455 worker-seconds. Both native shards successful without failures/errors/unexpected skips; source/assemblies unchanged and tree clean at both endpoints. Public duration/native-state/fresh-process checks on all4difficulties pass. No new campaign, frozen-consumed reservation replay, fixture or EpisodeII implementation. Entry remains partial for named operations and whole-lifetime rollback."
       ]
     },
     {

@@ -10,7 +10,7 @@ not a complete inventory. The generated ledger summary is authoritative for coun
 
 ## Product evidence and limits
 
-Learned casting now uses the original live signed duration instead of exact50/300/600 profiles. Zero/scaled-zero, prepaid/interrupted casts, deferred target/selector time, XP resumption and queued paralysis message order pass scoped native/managed/public comparisons. Canonical verification of this packet is pending; unrelated spell/USER and whole-lifetime rollback limits remain explicit.
+Learned casting now uses the original live signed duration instead of exact50/300/600 profiles. Zero/scaled-zero, prepaid/interrupted casts, deferred target/selector time, XP resumption and queued paralysis message order pass scoped native/managed/public comparisons. Canonical all passes on `da8ed0ff`; unrelated spell/USER and whole-lifetime rollback limits remain explicit.
 
 Customize Spell Menu now follows original first32 learned choices, immediate slot writes, duplicate/hole preservation and Done-time menu trimming, with public Alt-digit casting through the existing spell command. Bounded native/managed/HTTP and fresh-process persistence checks pass; canonical all passes on `51e76aaf`. USER allocation/failure/lifetime and unrepresented DS aliases remain explicit limitations.
 
@@ -77,8 +77,8 @@ text measurement and application preference persistence remain partial. Review S
 now preserves independent owned text windows and its page15 save request; campaign
 text now shares independent window transitions with Review. Town36A acknowledgement
 precedes page2/flags and cached entry tails. Successful item text publication now precedes later XP/item selectors; failed-resource and actual Win16 activation/lifetime paths remain partial; this is not whole-window generality. The latest
-clean isolated canonical source is `51e76aaf`:837.026s/1800s, with
-managed254.643/native1158.984 worker-seconds. Source/assemblies were unchanged
+clean isolated canonical source is `da8ed0ff`:909.618s/1800s, with
+managed255.518/native1162.455 worker-seconds. Source/assemblies were unchanged
 and the isolated tree clean at both endpoints. The primary tree retains an
 unrelated untracked Ghidra exporter, left untouched. Typed Examine host/cancel passes its scoped comparisons; broader
 input ownership remains partial. Independent campaign text windows, true town acknowledgement and owned XP choice now pass bounded native/managed/public checks. Same-item descriptor/modal publication now has pending/resumed native comparisons under a declared active-text host; complete USER ownership remains partial. No new campaign or browser-visual evidence is claimed. Exact source
