@@ -843,7 +843,7 @@
         "Native10a8:0000 explicit spell indices outside the shipped36-record table (other than FFFF automatic selection) require original DS alias storage; shared immediate104 rejects that unresolved operation atomically."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "56f4438de8335cbb8be7f3a08c7723800507cb55",
+      "lastVerifiedCommit": "2e7cc77678d90c9b1cee544157685d3913fcf270",
       "knownDivergences": [
         "This audit entry records stage C debt and does not promote any item-use branch to general.",
         "The native step driver maps a bag handle to the 1068:1522 list selection and supplies the temporary player+0x3f active-container pointer; the item-use differential regression confirms the Water path. This reconstructs harness selection context and does not change production item-use coverage.",
@@ -6948,7 +6948,7 @@
         "1018:0f06 unresolved container ancestry/window-table storage; broader oldphase2\u2192phase4 caller composition remains unintegrated (known logical destruction is recovered)."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "238272a9a73b6492c9974cedbf07255e140f0a8e",
+      "lastVerifiedCommit": "2e7cc77678d90c9b1cee544157685d3913fcf270",
       "knownDivergences": [
         "Semantic audit corrected an overclaimed general status. MatchesHrungnirAmuletRecord requires factory bytes6..9 (including zero custom-name handle) and capacity<=13. Native1078:0808 kind5 naming accepts custom names,10b0:2190 serializes them, and1068:1522 does not inspect that handle before dispatch. Generic1068:0b7c supports full capacity nibble, but no high-capacity amulet producer is claimed. Canonical amulet/page15 HTTP ending remains verified; no gameplay guard was removed or added.",
         "Factory-header/effect-list admissions replaced by native-format kind5 ordered immediateA6/91 descriptor execution: captured lowcount, live descriptor order, cooldown equality/future323 skip before dispatch, expired deadline refresh, whole-item firstdescriptor mutation including+20zero, actualparent consumption andone50cost. Other executing operations refuse by native address before publication; skipped/inactive effects do not refuse. Status remainscaptured-only, no general wholeUse claim.",
@@ -7725,7 +7725,7 @@
         "10b0:2776 successful-open read/truncation failure cleanup at2b25..2b3f and partially allocated restoration remain unrecovered. Present malformed payloads and dangling memory handles refuse before publication; missing-file OPENFILE=-1 is the recovered constructor path, not this branch."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "238272a9a73b6492c9974cedbf07255e140f0a8e",
+      "lastVerifiedCommit": "2e7cc77678d90c9b1cee544157685d3913fcf270",
       "knownDivergences": [
         "Normal explicit0494 loader comparisons cover cached and constructed6/10/14/20 under two clocks and difficulty0/3, disk14, and every entry0..5 in retained and constructed14, including unused metadata0,0 behavior. Full map, logical heap/cache payload, messages and ordered RNG match without new exclusions, captures or reservation replay. Regeneration, unresolved descriptors and orphan memory payloads refuse with unchanged complete state/RNG; DungeonEntrySelfTest verifies unsupported global callbacks leave source data/queue/allocator/cache untouched. Described procedural cache timestamp0 is now rejected by pure capability/preflight before source release; direct LevelWorld.Enter tests cover memory/disk zero-clock payloads and invalid entry6 without relying on a step-driver rollback. The defensive post-load zero-clock guard remains for other transition classes. Companion placement is unchanged and not newly parameterized by this packet.",
         "Native0494 entryFFFF dispatches1058:04f4(mode1). Cached procedural random arrivals now use metadata, resolved cache payload, regeneration state and supported callback conditions rather than the old floor-origin route restrictions. Native/managed comparisons cover memory cached6/10/14, disk cached14 and19\u2192construct20\u219219\u2192cached random20, including full gameplay, logical heap/cache payloads and ordered RNG. The level-enter driver pins its constructor clock to the existing fixed native instant; no admission depends on that clock.",
@@ -8180,7 +8180,10 @@
             ]
           }
         ]
-      }
+      },
+      "notes": [
+        "2026-11-25 read-only regeneration preparation: normal WM_CHAR caller1000:0de1 ->0dcc/1038:04a4 ->1040:0000 ->1050:09c4 reaches0494. Regen0523..0587 bypasses clock-local assignments058f/0592 and059e/05a1 but0601/0604 forwards BP-4:BP-6 into0714. Preceding1058:1dba has identical argument/frame layout, so its last scanned index/nonzero object handle can supply those locals; companion1090:0000 savedDI can replace the low word. Empty-neighbor older residue and full native caller execution remain unresolved.0714 uses this for population, expiry and healing; it cannot be incidental or replaced with zero/current. Static evidence only; no regen guard removed, native run/campaign retry/seed reset or implementation."
+      ]
     },
     {
       "id": "e1-container-transfer",
@@ -10135,12 +10138,15 @@
         "Independent held-out whole-window validation remains incomplete. Shared successful campaign/review modeless text transitions now preserve separate owner collections; Win16 sibling destruction ordering and failure-host paths remain separate."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "238272a9a73b6492c9974cedbf07255e140f0a8e",
+      "lastVerifiedCommit": "2e7cc77678d90c9b1cee544157685d3913fcf270",
       "knownDivergences": [
         "Native table at NE7:0082 supplies labelId=word&3fff,count=word>>14. All nonzero history1..15 rows remain, including zero-table continuation pages. No initial selection: native INIT targets absent439. Review-owned text windows remain separate from campaign story/finishStory.",
         "Current-page15 destruction shares once-only winner/save flow. Count0 Next uses word wrapping. Done/Escape explicitly enable main; raw close/owner destruction do not substitute Done. Windows pixel layout and exact sibling teardown order are not claimed.",
         "Focused native comparisons execute original2930,1aee,1c4a and1faa for all15 history pages, empty/sparse/full lists, Next/count0 wrap, repeated independent windows, close/escape/owner teardown and winner clear/set. Native page15 comparison stops at actual10b0:0000 entry; it is not a successful Save As stub or a new campaign. Only process-local BUTTON procedure DS4c5c..4c5f is excepted, with exact native assertion and range-specific TierC justification.",
         "Prepared public HTTP review independently reaches page15 owner destruction, produces4213-byte save stream d8ad362bc5b199e9fd331e90e781da994a703b853f9500043768041ba0989be9 and resolves the shared winner flow; this is prepared-state integration, not campaign completion. Live browser backend unavailable; control tests only."
+      ],
+      "notes": [
+        "2026-11-25 successful native presenter host ABI correction: original1088:1c29/1d0f CreateWindow takes30 argument bytes, not34. Wrong host cleanup corrupted savedSI/DI and suppressed caller page2/page15 writes; the same actual-window inputs now compare without expanding exclusions. Existing Review lifecycle comparisons remain green under the corrected host. Actual USER activation/lifetime remains outside the declared host."
       ]
     }
   ]
