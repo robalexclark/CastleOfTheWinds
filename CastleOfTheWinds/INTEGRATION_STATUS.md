@@ -72,11 +72,11 @@ now preserves independent owned text windows and its page15 save request; campai
 text now shares independent window transitions with Review. Town36A acknowledgement
 precedes page2/flags and cached entry tails. Failed-resource and stacked item-modal
 publication/host paths remain partial; this is not whole-window generality. The latest
-clean isolated canonical source is `6b23682e`:756.520s/1800s, with
-managed246.351/native1081.178 worker-seconds. Source/assemblies were unchanged
+clean isolated canonical source is `238272a9`:794.850s/1800s, with
+managed251.532/native1096.639 worker-seconds. Source/assemblies were unchanged
 and the isolated tree clean at both endpoints. The primary tree retains an
 unrelated untracked Ghidra exporter, left untouched. Typed Examine host/cancel passes its scoped comparisons; broader
-input ownership remains partial. No new campaign or browser-visual evidence is claimed. Exact source
+input ownership remains partial. Independent campaign text windows, true town acknowledgement and owned XP choice now pass bounded native/managed/public checks. Same-item descriptor/modal publication remains partial. No new campaign or browser-visual evidence is claimed. Exact source
 and results belong in the validation report.
 
 The native highway MessageBox now retains its source floor until acknowledgement,
