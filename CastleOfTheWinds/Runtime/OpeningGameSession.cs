@@ -32,7 +32,7 @@ public sealed record MerchantPurchaseView(ushort Handle, uint Price, string Titl
 public sealed record ItemSelectionConfirmationView(string Title, string Text);
 
 public sealed record OpeningSnapshot(short X, short Y, short Health, short MaximumHealth, short Mana, short MaximumMana,
-    ushort Level, uint Clock, int[] Calendar, int[] Attributes, bool Female, string Message, uint Wallet, uint Bank, MerchantView? Merchant, ItemView[] Bag, SpellView[] Spells, GearView[] Equipment, ushort Area, StoryView? Story, SpellChoiceView? SpellChoice, string? DeathReason, ItemView[] Ground, CastingView? Casting = null, PartOneEndingView? Ending = null, MerchantIdentificationView? Identification = null, ItemView[]? IdentifyTargets = null, ItemView[]? RemoveCurseTargets = null, ChurchView? Church = null, ContainerInventoryView? Container = null, BankDepositView? BankDeposit = null, JunkSaleView? JunkSale = null, UseMenuView[]? UseMenu = null, QuantitySelectionView? QuantitySelection = null, MerchantPurchaseView? Purchase = null, ItemSelectionConfirmationView? SelectionConfirmation = null, DisarmTargetView? Disarm = null, TerminalView? Terminal = null, HighScoreView? HighScores = null, ExamineTargetView? Examine = null, NameObjectView? NameObject = null, GameplayOptionsView? GameplayOptions = null, ReviewStoryView? StoryReview = null, StoryTextWindow[]? StoryWindows = null, bool StoryMainEnabled = true, CharacterDetailsView? CharacterDetails = null, SpellMenuView? SpellMenu = null, int[]? SpellShortcuts = null);
+    ushort Level, uint Clock, int[] Calendar, int[] Attributes, bool Female, string Message, uint Wallet, uint Bank, MerchantView? Merchant, ItemView[] Bag, SpellView[] Spells, GearView[] Equipment, ushort Area, StoryView? Story, SpellChoiceView? SpellChoice, string? DeathReason, ItemView[] Ground, CastingView? Casting = null, PartOneEndingView? Ending = null, MerchantIdentificationView? Identification = null, ItemView[]? IdentifyTargets = null, ItemView[]? RemoveCurseTargets = null, ChurchView? Church = null, ContainerInventoryView? Container = null, BankDepositView? BankDeposit = null, JunkSaleView? JunkSale = null, UseMenuView[]? UseMenu = null, QuantitySelectionView? QuantitySelection = null, MerchantPurchaseView? Purchase = null, ItemSelectionConfirmationView? SelectionConfirmation = null, DisarmTargetView? Disarm = null, TerminalView? Terminal = null, HighScoreView? HighScores = null, ExamineTargetView? Examine = null, NameObjectView? NameObject = null, GameplayOptionsView? GameplayOptions = null, ReviewStoryView? StoryReview = null, StoryTextWindow[]? StoryWindows = null, bool StoryMainEnabled = true, CharacterDetailsView? CharacterDetails = null, SpellMenuView? SpellMenu = null, int[]? SpellShortcuts = null, TargetCursorView? Cursor = null);
 
 public sealed partial class OpeningGameSession
 {
@@ -2237,7 +2237,10 @@ public sealed partial class OpeningGameSession
             });
             foreach (string message in messages.Reverse()) levels.PrependMessage(message);
             if (levels.HasClairvoyanceTarget)
+            {
+                levels.ClearCursorClientInput();
                 casting = new(Guid.NewGuid(), "target", 0, Position.X, Position.Y, [], Text: OriginalTextRecovery.Read(image, 0x206), SpellIndex: 6);
+            }
             return SnapshotCore("");
             });
         }
@@ -2501,6 +2504,7 @@ public sealed partial class OpeningGameSession
     void BeginWorldEffectTarget(ushort index)
     {
         if (!WorldEffectQueue.IsTargetSpell(index)) throw new NotSupportedException($"World-effect target spell {index} is not recovered."); // recovery-guard: e1-effect-105
+        levels.ClearCursorClientInput();
         casting = new(Guid.NewGuid(), "target", 0, Position.X, Position.Y, [], Text: OriginalTextRecovery.Read(image, 0x206), SpellIndex: index);
     }
     public OpeningSnapshot ChooseSpell(int index)
@@ -2660,7 +2664,11 @@ public sealed partial class OpeningGameSession
         if (index is 2 or 3 or 6 or 7 or 13 or 15 or 16 or 23 or 24 or 28 or 29 or 31 or 33 or 34 or 35)
         {
             if (index is 28 or 29 ? levels.BeginAreaBallSpell(index, proceed) : index == 2 ? levels.BeginLightSpell(proceed) : index == 3 ? levels.BeginMagicArrowSpell(proceed) : index == 6 ? levels.BeginClairvoyanceSpell(proceed) : index == 7 ? levels.BeginColdBoltSpell(proceed) : index == 13 ? levels.BeginColdBallSpell(proceed) : index == 15 ? levels.BeginFireBoltSpell(proceed) : index == 16 ? levels.BeginLightningBoltSpell(proceed) : index == 31 ? levels.BeginTransmogrifySpell(proceed) : index == 35 ? levels.BeginCloneMonsterSpell(proceed) : index == 34 ? levels.BeginTeleportAwaySpell(proceed) : index == 33 ? levels.BeginHasteMonsterSpell(proceed) : index == 24 ? levels.BeginSlowMonsterSpell(proceed) : levels.BeginSleepMonsterSpell(proceed))
-                if (Word(0x32a) != 0 && Word(0x830) == index) casting = new(castId, "target", 0, Position.X, Position.Y, [], Text: OriginalTextRecovery.Read(image, 0x206), SpellIndex: index);
+                if (Word(0x32a) != 0 && Word(0x830) == index)
+                {
+                    levels.ClearCursorClientInput();
+                    casting = new(castId, "target", 0, Position.X, Position.Y, [], Text: OriginalTextRecovery.Read(image, 0x206), SpellIndex: index);
+                }
         }
         else if (index is 0 or 14 or 27 or 30) levels.BeginHealingSpell(index, proceed, Animate);
         else if (index == 1) levels.BeginDetectSpell(proceed, Animate);
@@ -2959,6 +2967,7 @@ public sealed partial class OpeningGameSession
                 pendingSale.IdentificationNotice) : null, ReadUseMenu(), quantitySelection?.View,
             purchase is { } pendingPurchase ? new(pendingPurchase.Handle, pendingPurchase.Price, OriginalTextRecovery.Read(image, 0x26f),
                 string.Concat(OriginalTextRecovery.Read(image, 0x26d), " ", pendingPurchase.Price, " ", OriginalTextRecovery.Read(image, 0x272))) : null,
-            selectorExitConfirmation ? new(System.Text.Encoding.Latin1.GetString(Data.Slice(0xb8, Data[0xb8..].IndexOf((byte)0))), OriginalTextRecovery.Read(image, 0x37b)) : null, disarming, Examine: HasExamineTarget ? new(Data[0x4d1d], Data[0x4d1c]) : null, NameObject: nameObject, GameplayOptions: optionsOpen ? new(OptionOffsets.ToArray().Select(offset => Word(offset) != 0).ToArray()) : null, StoryReview: storyReview, StoryWindows: storyWindows.ToArray(), StoryMainEnabled: storyMainEnabled, CharacterDetails: characterDetailsOpen ? ReadCharacterDetails() : null, SpellMenu: spellMenuOpen ? ReadSpellMenu() : null, SpellShortcuts: SpellShortcutSlots());
+            selectorExitConfirmation ? new(System.Text.Encoding.Latin1.GetString(Data.Slice(0xb8, Data[0xb8..].IndexOf((byte)0))), OriginalTextRecovery.Read(image, 0x37b)) : null, disarming, Examine: HasExamineTarget ? new(Data[0x4d1d], Data[0x4d1c]) : null, NameObject: nameObject, GameplayOptions: optionsOpen ? new(OptionOffsets.ToArray().Select(offset => Word(offset) != 0).ToArray()) : null, StoryReview: storyReview, StoryWindows: storyWindows.ToArray(), StoryMainEnabled: storyMainEnabled, CharacterDetails: characterDetailsOpen ? ReadCharacterDetails() : null, SpellMenu: spellMenuOpen ? ReadSpellMenu() : null, SpellShortcuts: SpellShortcutSlots(), Cursor: HasExamineTarget || disarming is not null || casting is { Phase: "target" } ?
+                new(Word(0x3d84), Word(0x4be8), levels.CursorClient?.X, levels.CursorClient?.Y) : null);
     }
 }

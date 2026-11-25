@@ -8829,7 +8829,8 @@
       "routine": "Sort Pack menu command and stable inventory insertion sort",
       "entryPoints": [
         "1000:019c menu0xb6 ->1068:1b7c",
-        "1068:1bd8"
+        "1068:1bd8",
+        "1038:04a4 ->1040:0eb2 ->1058:0066/01c2"
       ],
       "callers": [
         "original WNDPROC menu0xb6"
@@ -8847,19 +8848,28 @@
         "analysis/recovery/episode-1-sort-pack.md",
         "analysis/check_public_chapters.py",
         "analysis/check_play_controls.cjs",
-        "analysis/recovery/episode-1-cursor-projection-protocol.json"
+        "analysis/recovery/episode-1-cursor-projection-protocol.json",
+        "Game/CursorProjectionRules.cs",
+        "Runtime/OpeningGameSession.Examine.cs",
+        "evidence/ghidra/episode-1-turn-pipeline/1040_0eb2-FUN_1040_0eb2.asm",
+        "evidence/ghidra/episode-1-starter-targeting/1058_0066-FUN_1058_0066.asm",
+        "evidence/ghidra/episode-1-target-state/1058_01c2-FUN_1058_01c2.asm"
       ],
       "owningTests": [
         "analysis/test_turn_driver.py",
-        "analysis/check_public_chapters.py"
+        "analysis/check_public_chapters.py",
+        "InputSelfTest",
+        "analysis/check_play_controls.cjs"
       ],
       "missingOperations": [
-        "1038:04a4 remaining queued1040:0eb2 commands13/14/1b, current-pointer ownership for1a outside typed public Examine, and nonmovement1058:0ff6 repeat continuation remain missing. Queued19 opens Examine; typed1a uses shared projection;15 performs native target-state cancellation and clears the owned nonblocking target view, not a blocking dialog. Other operations retain atomic refusal."
+        "1038:04a4 nonmovement1058:0ff6 repeat requires its owning stop/input continuation. General USER message-loop/desktop clipping and failed pointer API stack provenance remain separate from the declared successful mutable host-pointer contract. Pointer commands0d..14/1b, door autoqueue, typed Examine1a and cancellation15 are recovered within that explicit host contract; missing current host input refuses atomically."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "43af5c2bf86b6ec3ada3934342d39ff0a039a274",
       "knownDivergences": [
-        "The sort-pack driver operation covers the whole1068:1b7c routine, not the outer main-window command. sort-pack-command executes the original1000:019c menu0xb6 caller and0ab7 queued tail. The public caller now shares FinishItemCommandInput; unrecovered shared queued actions refuse atomically via e1-calendar. No full player-dispatcher generality claim."
+        "The sort-pack driver operation covers the whole1068:1b7c routine, not the outer main-window command. sort-pack-command executes the original1000:019c menu0xb6 caller and0ab7 queued tail. The public caller now shares FinishItemCommandInput; unrecovered shared queued actions refuse atomically via e1-calendar. No full player-dispatcher generality claim.",
+        "2026-11-25: recovered whole1040:0eb2 pointer commands using16-bit tile arithmetic and unsigned inclusive1058:01c2 viewport clamp. Original0066 must succeed even for1b; invalid pointer beeps without movement/door autoqueue. A mutable host pointer is reread by door11/22. Native original-caller comparisons cover125 development inputs and strict state/logical heap/messages/ordered RNG; no new masks/fixtures or held-out claim. Browser Examine/Disarm/spell target keyboard movement now uses the same C# rule through existing /move; door-selection startup/window host remains its older separate adapter, not newly proven whole-USER integration.",
+        "Six additional native door-edge inputs confirm that01c2 can position outside the client through its inclusive endpoint; the second0066 then beeps with no door/clock/RNG change. UI attachment now restores declared current cursor coordinates and cast identity; new public target hosts invalidate prior pointer samples. Browser backend/transport/access host are unavailable for this packet, so DOM control-flow plus live HTTP are recorded separately from live rendered-browser proof."
       ],
       "notes": "Clean1829aec9 canonical all exits0 in583.040s/1100s (627.797s wall), managed269.846/native643.048 worker-seconds; source/assemblies unchanged and all public/publish phases pass. Core sorting is property-driven and unchanged after held-out comparisons. Candidate command status remains stub because the shared parent queued dispatcher is incomplete, not because validation is pending. No campaign or full dispatcher completion claim. Clean214c74c5 canonical all exits0 in517.223s/1100s (558.856s wall), managed262.932/native654.775 worker-seconds, all phases/workers0, source/assemblies unchanged and tree clean. Prepared HTTP ending/save stream is unchanged. No campaign or visual-browser completion claim."
     },
@@ -8899,8 +8909,8 @@
         "analysis/check_public_chapters.py"
       ],
       "missingOperations": [
-        "1038:04a4 queued1a outside the typed public Examine response requires a current host pointer provider. Missing pointer refuses the entire command atomically; no captured/player-position fallback.",
-        "1038:04a4 nonmovement repeat producer and owning stop/input continuation remain guarded; movement item tails reuse1058:0ff6 Run ownership. Stacked XP/blocking-selector input ownership remains separate."
+        "1058:0066 failed GetCursorPos/ScreenToClient residual caller-stack provenance,1058:01c2 unsuccessful/clipped desktop pointer placement, and full USER message-loop ownership remain unestablished. The declared successful virtual host now supplies and retains a current pointer for queued1a and0eb2, with no captured/player-position fallback.",
+        "1038:04a4 nonmovement repeat producer and owning1058:0ff6 stop/input continuation remain guarded. Movement item tails reuse recovered Run ownership; stacked XP/blocking-selector ownership remains separate."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "43af5c2bf86b6ec3ada3934342d39ff0a039a274",
@@ -9300,8 +9310,8 @@
       ],
       "sourceBindings": {
         "Game/FountainDrinkRules.cs": "4d6ec8cc3eab61c72862796f51e9ca92fc1e548560d024e18e40db576d573ce9",
-        "Runtime/LevelWorld.cs": "36aec431b739c43c69fe2b48c3494e63f5190aab29a24a502e3335d011a89e70",
-        "Runtime/OpeningGameSession.cs": "d27aedcd95c1aaa62023bd9a86b848c8eff8f83ec16f82e2466811c5fce72a44"
+        "Runtime/LevelWorld.cs": "929d718cf3f613ad312e727276baf38461d80d6e038124b69dcf6cc0f846741f",
+        "Runtime/OpeningGameSession.cs": "d7544604a23ea44625fb7742809f170597da78821fdf775d9706b1bc7c9e8665"
       },
       "tableCases": [
         {

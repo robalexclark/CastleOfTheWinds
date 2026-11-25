@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using System.Security.Cryptography;
 using CastleOfTheWinds.Game;
+using CastleOfTheWinds.Runtime;
 
 namespace CastleOfTheWinds.Recovery;
 
@@ -73,6 +74,34 @@ public static class InputSelfTest
         }
         Require(Convert.ToHexStringLower(hash.GetHashAndReset()) == "15f2c4ab28e7059dcd3cb870edd3eef87c66188a29e93857ffc109dc87b3cebb", "Destination calculation differs from original x86.");
         Console.WriteLine($"PASS recovered destinations: {destinationCases:N0} cases match both episodes, including invalid actions and 16-bit wrapping.");
+        CheckTargetCursor(games[0]);
+    }
+
+    static void CheckTargetCursor(NeImage image)
+    {
+        var session = new OpeningGameSession(image, [45,45,45,45], timeProvider: new CursorClock());
+        var pending = session.BeginExamine();
+        Require(pending.Cursor is { ClientX: null, ClientY: null }, "Examine invented a current host pointer.");
+        byte[] before = session.Data.ToArray();
+        var view = pending.Cursor!;
+        short x = unchecked((short)((pending.X - view.Left) * 32 + 16));
+        short y = unchecked((short)((pending.Y - view.Top) * 32 + 16));
+        var moved = session.MoveTargetCursor(0x0f, x, y);
+        Require(moved.Examine is not null && moved.Clock == pending.Clock && before.AsSpan().SequenceEqual(session.Data) &&
+            moved.Cursor is { } cursor && cursor.ClientX == unchecked((short)(x + 32)) && cursor.ClientY == y,
+            "Pointer movement resolved Examine, changed gameplay or lost its native client position.");
+        var invalid = session.MoveTargetCursor(0x1b, -1, y);
+        Require(invalid.Examine is not null && invalid.Cursor?.ClientX == -1 && before.AsSpan().SequenceEqual(session.Data),
+            "Center command bypassed the current-pointer bounds check.");
+        _ = session.MoveTargetCursor(0x1a, x, y);
+        Require(session.Snapshot().Examine is null, "Explicit queued confirmation did not finish Examine.");
+        Require(session.BeginExamine().Cursor is { ClientX: null, ClientY: null }, "New target host reused an earlier pointer sample.");
+        _ = session.CancelExamine();
+    }
+    sealed class CursorClock : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => new(1993,8,7,14,22,9,TimeSpan.Zero);
+        public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
     }
 
     static void Encode(DecodedCommand result, Span<byte> bytes)

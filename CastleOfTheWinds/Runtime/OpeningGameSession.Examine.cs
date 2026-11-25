@@ -3,6 +3,7 @@ using CastleOfTheWinds.Game;
 namespace CastleOfTheWinds.Runtime;
 
 public sealed record ExamineTargetView(short X, short Y);
+public sealed record TargetCursorView(ushort Left, ushort Top, short? ClientX, short? ClientY);
 
 public sealed partial class OpeningGameSession
 {
@@ -12,7 +13,7 @@ public sealed partial class OpeningGameSession
     {
         lock (gate) return AtomicCommand(() =>
         {
-            RequireInput(); levels.ClearMessages();
+            RequireInput(); levels.ClearMessages(); levels.ClearCursorClientInput();
             return StartInputAction(0x19);
         }, itemCommand:true);
     }
@@ -62,6 +63,31 @@ public sealed partial class OpeningGameSession
         {
             completedTargetCast=target.Id; completedTargetPosition=null; casting=null;
         }
+    }
+
+    public OpeningSnapshot MoveTargetCursor(ushort action, short clientX, short clientY)
+    {
+        lock (gate)
+        {
+            if (Data[0x4eb6] is 4 or 5 or 6)
+                throw new NotSupportedException("Native terminal phase does not accept target-pointer commands."); // recovery-guard: e1-run-scroll-paint
+            if (!HasExamineTarget && disarming is null && casting is not { Phase: "target" })
+                throw new ArgumentException("No target selection is pending.");
+            if (action == 0x1a && !HasExamineTarget) throw new ArgumentException("Examine confirmation requires its pending target.");
+            return DispatchCursorInput(action, new(clientX, clientY));
+        }
+    }
+
+    internal OpeningSnapshot DispatchCursorInput(ushort action, MapPosition client)
+    {
+        lock (gate) return AtomicCommand(() =>
+        {
+            if (action is not (>= 0x0d and <= 0x14 or 0x1b or 0x1a)) throw new ArgumentOutOfRangeException(nameof(action));
+            if (levels.HasSpellChoice || running is not null || HasBlockingStory || partOneEndingPhase is not null)
+                throw new NotSupportedException("Finish the owning callback before changing the native1040:0eb2 target pointer."); // recovery-guard: e1-sort-pack
+            levels.SetExamineClientInput(client); levels.ClearMessages();
+            return StartInputAction(action);
+        }, itemCommand: true);
     }
 
     void RequireExamine()

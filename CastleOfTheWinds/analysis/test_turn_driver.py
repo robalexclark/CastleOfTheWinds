@@ -818,6 +818,100 @@ class TurnDriverTest(unittest.TestCase):
                             state['data']=data.hex();screen=[wrap(point[i]+origin[i]) for i in range(2)]
                             self.compare_cursor_projection(dict(operation='cursor-to-map',state=state,input=dict(screenPoint=screen,clientOrigin=origin)))
 
+    def test_cursor_command_original_pointer_wrap_clamp_and_invalid_host(self):
+        wrap=lambda value:(value+32768)%65536-32768
+        # Development vectors, separate from the consumed clean-start and cursor reservations.
+        profiles=(
+            ((864,896),(0,0),(27,28),(0,0),((0,0),(16,16),(863,895),(-1,16),(864,16),(16,896))),
+            ((128,96),(4,7),(3,2),(-30000,31000),((0,0),(31,31),(127,95))),
+            ((64,64),(65530,32760),(8,16),(32760,-32760),((0,0),(63,63))),
+            ((32768,64),(0,0),(27,28),(0,0),((0,0),)),
+            ((65535,65535),(0,0),(27,28),(0,0),((0,0),)))
+        offsets={0x0d:(0,-1),0x0e:(1,-1),0x0f:(1,0),0x10:(1,1),0x11:(0,1),0x12:(-1,1),0x13:(-1,0),0x14:(-1,-1)}
+        for size,view,extent,origin,points in profiles:
+            for point in points:
+                for action in (*range(0x0d,0x15),0x1b):
+                    with self.subTest(size=size,view=view,extent=extent,origin=origin,point=point,action=action):
+                        state=json.loads(json.dumps(self.traces[0]['before']));data=bytearray.fromhex(state['data'])
+                        for offset,value in ((0x4eae,0x1234),(0x32a,0x29),(0x32c,0),(0x330,0),(0x412c,size[0]),(0x412e,size[1]),(0x3d84,view[0]),(0x4be8,view[1]),(0x495e,extent[0]),(0x4d68,extent[1])):
+                            struct.pack_into('<H',data,offset,value)
+                        state['data']=data.hex();screen=[wrap(point[index]+origin[index]) for index in range(2)]
+                        native,managed=self.compare(dict(operation='cursor-command',state=state,input=dict(action=action,screenPoint=screen,clientOrigin=list(origin))))
+                        valid=0<=point[0]<wrap(size[0]) and 0<=point[1]<wrap(size[1])
+                        expected_screen=screen
+                        calls=[dict(api='GetCursorPos',point=screen),dict(api='ScreenToClient',window=0x1234,point=list(point))]
+                        if valid:
+                            tile=[(point[index]//32+view[index])&65535 for index in range(2)]
+                            requested=[data[0x4d1d],data[0x4d1c]] if action==0x1b else [(tile[index]+offsets[action][index])&65535 for index in range(2)]
+                            clamped=[min(max(requested[index],view[index]),(view[index]+extent[index])&65535) for index in range(2)]
+                            client=[wrap((clamped[index]-view[index])*32+16) for index in range(2)]
+                            expected_screen=[wrap(client[index]+origin[index]) for index in range(2)]
+                            calls.extend((dict(api='ClientToScreen',window=0x1234,point=expected_screen),dict(api='SetCursorPos',point=expected_screen)))
+                        self.assertEqual(native['cursorHostCalls'],calls)
+                        self.assertEqual(native['nativeProjectionEntries'],1)
+                        self.assertEqual(native['nativeCursorPlacementEntries'],int(valid))
+                        self.assertTrue(native['oracleContract']['wholeNativeCommand'])
+                        for result in (native,managed):
+                            self.assertEqual(result['cursorScreenPoint'],expected_screen)
+                            self.assertEqual(result['cursorBeeps'],[] if valid else [0])
+                            self.assertEqual(bytes.fromhex(result['state']['data'])[:0x6000],data[:0x6000])
+                            self.assertEqual(result['randomDraws'],[]);self.assertEqual(result['messages'],[])
+
+    def test_cursor_command_native_door_autoqueue_reads_updated_pointer(self):
+        source=self.troll_traces[0]['before'];original=bytes.fromhex(source['data'])
+        x,y=original[0x4d1d]+1,original[0x4d1c];cell=0xce2+(y*64+x)*3
+        for mode,terrain,expected in ((11,16,17),(22,17,16)):
+            for action,initial_x in ((0x0f,x-1),(0x13,x+1)):
+                for invalid in (False,True):
+                    with self.subTest(mode=mode,action=action,invalid=invalid):
+                        state=json.loads(json.dumps(source));data=bytearray(original)
+                        data[cell],data[cell+2]=terrain,0
+                        for offset,value in ((0x4eae,0x1234),(0x32a,mode),(0x32c,0),(0x330,0),(0x412c,2048),(0x412e,2048),(0x3d84,0),(0x4be8,0),(0x495e,63),(0x4d68,63)):
+                            struct.pack_into('<H',data,offset,value)
+                        origin=[-240,140];client=[-1,16] if invalid else [initial_x*32+16,y*32+16]
+                        screen=[client[index]+origin[index] for index in range(2)];state['data']=data.hex()
+                        native,managed=self.compare(dict(operation='cursor-command',state=state,input=dict(action=action,screenPoint=screen,clientOrigin=origin)))
+                        self.assertEqual(native['cursorScreenPoint'],managed['cursorScreenPoint'])
+                        self.assertEqual(native['cursorBeeps'],managed['cursorBeeps'])
+                        self.assertEqual(native['nativeProjectionEntries'],1 if invalid else 2)
+                        self.assertEqual(native['nativeCursorPlacementEntries'],0 if invalid else 1)
+                        after=bytes.fromhex(native['state']['data'])
+                        self.assertEqual(after[cell],terrain if invalid else expected)
+                        self.assertEqual(struct.unpack_from('<H',after,0x32c)[0],0)
+                        if invalid:
+                            self.assertEqual(native['cursorBeeps'],[0]);self.assertEqual(native['randomDraws'],[])
+                            self.assertEqual(after[:0x6000],data[:0x6000])
+                        else:
+                            self.assertEqual(native['cursorScreenPoint'],[x*32+16+origin[0],y*32+16+origin[1]])
+                            self.assertEqual([call['api'] for call in native['cursorHostCalls']],['GetCursorPos','ScreenToClient','ClientToScreen','SetCursorPos','GetCursorPos','ScreenToClient'])
+
+    def test_cursor_command_door_autoqueue_rechecks_inclusive_viewport_edge(self):
+        source=self.troll_traces[0]['before'];original=bytes.fromhex(source['data'])
+        x,y=original[0x4d1d]+1,original[0x4d1c];cell=0xce2+(y*64+x)*3
+        self.assertTrue(original[0x4d1d]>3 or original[0x4d1c]>3)
+        origin=[-240,140]
+        for mode,terrain in ((11,16),(22,17)):
+            for action,client in ((0x0f,[112,80]),(0x13,[16,80]),(0x1b,[16,16])):
+                with self.subTest(mode=mode,action=action):
+                    state=json.loads(json.dumps(source));data=bytearray(original)
+                    data[cell],data[cell+2]=terrain,0
+                    for offset,value in ((0x4eae,0x1234),(0x32a,mode),(0x32c,0),(0x330,0),(0x412c,128),(0x412e,128),(0x3d84,0),(0x4be8,0),(0x495e,4),(0x4d68,4)):
+                        struct.pack_into('<H',data,offset,value)
+                    screen=[client[index]+origin[index] for index in range(2)];state['data']=data.hex()
+                    native,managed=self.compare(dict(operation='cursor-command',state=state,input=dict(action=action,screenPoint=screen,clientOrigin=origin)))
+                    placed=[144,80] if action!=0x1b else [min(data[0x4d1d],4)*32+16,min(data[0x4d1c],4)*32+16]
+                    final=[placed[index]+origin[index] for index in range(2)]
+                    expected_calls=[dict(api='GetCursorPos',point=screen),dict(api='ScreenToClient',window=0x1234,point=client),
+                        dict(api='ClientToScreen',window=0x1234,point=final),dict(api='SetCursorPos',point=final),
+                        dict(api='GetCursorPos',point=final),dict(api='ScreenToClient',window=0x1234,point=placed)]
+                    self.assertEqual(native['nativeProjectionEntries'],2);self.assertEqual(native['nativeCursorPlacementEntries'],1)
+                    self.assertEqual(native['cursorHostCalls'],expected_calls)
+                    for result in (native,managed):
+                        self.assertEqual(result['cursorScreenPoint'],final);self.assertEqual(result['cursorBeeps'],[0])
+                        self.assertEqual(bytes.fromhex(result['state']['data'])[:0x6000],data[:0x6000])
+                        self.assertEqual(result['state']['records'],source['records']);self.assertEqual(result['state']['nextHandle'],source['nextHandle'])
+                        self.assertEqual(result['randomDraws'],[]);self.assertEqual(result['messages'],[])
+
     def test_reserved_examine_actual_host_caller_states_match_native(self):
         reservation=json.loads((ROOT/'analysis/recovery/episode-1-cursor-projection-protocol.json').read_text())['integrationReservation']
         for case in reservation['cases']:

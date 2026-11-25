@@ -32,7 +32,7 @@ ITEM_USE_ORACLE_CONTRACT = dict(
 # queue producer itself has no UI and carries an existing host through unchanged.
 # Existing partial command oracle contracts below remain partial.
 PAINT_CONTEXT_OPERATIONS = frozenset({
-    'sort-pack-command','normal-paint','scene','terminal-cleanup','terminal-phase','terminal-complete','terminal-window','turn','player-run','queued-movement','player-door','queued-door','player-disarm','player-examine','player-examine-host',
+    'sort-pack-command','normal-paint','scene','terminal-cleanup','terminal-phase','terminal-complete','terminal-window','turn','player-run','queued-movement','player-door','queued-door','player-disarm','player-examine','player-examine-host','cursor-command',
     'player-search','player-wait','player-rest','fountain-drink','floor-pickup','health-rest','mana-rest','free-hand','item-drop','container-open',
     'container-take','inventory-transfer','merchant-sale','merchant-buy','merchant-close','bank-visit','church-visit',
     'item-use','item-use-selection','item-use-command','spell-phase-door','spell-immediate',
@@ -458,6 +458,8 @@ def step(request):
     examine_beeps = []
     cursor_host_calls = []
     cursor_projection_entries = 0
+    cursor_placement_entries = 0
+    cursor_screen_point = list(request['input']['screenPoint']) if request.get('operation')=='cursor-command' else None
     cursor_projection = None
     magic_arrow_target = None
     magic_arrow_prompts = []
@@ -888,7 +890,7 @@ def step(request):
                 # Observe original source count before the scheduler can mutate it.
                 pointer=struct.unpack('<H',cpu.mem_read(0xd0000+purchase_dialog['stockHandle'],2))[0]
                 purchase_dialog['sourceCount']=struct.unpack('<H',cpu.mem_read(0xd0000+pointer+36,2))[0]
-        nonlocal disarm_default, update_window_calls, cursor_projection_entries
+        nonlocal disarm_default, update_window_calls, cursor_projection_entries, cursor_placement_entries
         nonlocal pending_spell_choice, pending_entry_ack, selector_dialog
         nonlocal terminal_menu_return, score_creating, main_painting, formatter_return
         nonlocal visibility_calls, refresh_calls, invalidation_calls, status_calls, sound_calls, drawing_calls, clock_index, animation_clock_calls, animation_pixel_calls, presentation_wait_skips
@@ -913,6 +915,28 @@ def step(request):
             window_callback_results.append(dict(callbacks=action['callbacks'],count=count,activeIndex=word(0x4914),
                 rows=bytes(cpu.mem_read(0xd4b60,(count+1)*17)).hex()))
         imported=env['stubs'].get(address)
+        if cursor_screen_point is not None and imported is not None and imported[0]==3:
+            args=0xd0000+cpu.reg_read(UC_X86_REG_SP)+4
+            ordinal=imported[1]
+            if ordinal==17:  # Declared mutable USER pointer; original0066 reads it on every call.
+                point,selector=struct.unpack('<2H',cpu.mem_read(args,4))
+                cpu.mem_write((selector<<4)+point,struct.pack('<2h',*cursor_screen_point))
+                cursor_host_calls.append(dict(api='GetCursorPos',point=cursor_screen_point.copy()))
+                ret(4,1);return
+            if ordinal in (28,29):
+                point,selector,window=struct.unpack('<3H',cpu.mem_read(args,6))
+                if window!=0x1234:raise ValueError('Cursor command conversion requires its declared main HWND')
+                before=struct.unpack('<2h',cpu.mem_read((selector<<4)+point,4));origin=request['input']['clientOrigin']
+                after=[(before[index]+(origin[index] if ordinal==28 else -origin[index])+32768)%65536-32768 for index in range(2)]
+                cpu.mem_write((selector<<4)+point,struct.pack('<2h',*after))
+                cursor_host_calls.append(dict(api='ClientToScreen' if ordinal==28 else 'ScreenToClient',window=window,point=after))
+                ret(6,1);return
+            if ordinal==70:
+                y,x=struct.unpack('<2h',cpu.mem_read(args,4));cursor_screen_point[:]=[x,y]
+                cursor_host_calls.append(dict(api='SetCursorPos',point=cursor_screen_point.copy()))
+                ret(4,1);return
+            if ordinal==104:
+                examine_beeps.append(struct.unpack('<H',cpu.mem_read(args,2))[0]);ret(2,1);return
         if main_paint_context is not None:
             if address in (segments[1]['address']+0x18b8,segments[1]['address']+0x1b94):
                 main_painting=True;main_paints.append(dict(nativeEntry='1008:'+('18b8' if address==segments[1]['address']+0x18b8 else '1b94'),beginWindow=0,beginSucceeded=False,endWindow=None,lines=[]))
@@ -1758,8 +1782,10 @@ def step(request):
                 cpu.mem_write(0xd0000 + 0x4d2e + page, b'\x01')
                 ret(6)
                 return
-        if request.get('operation') in ('cursor-to-map','player-examine-host') and address == segments[11]['address'] + 0x66:
+        if request.get('operation') in ('cursor-to-map','player-examine-host','cursor-command') and address == segments[11]['address'] + 0x66:
             cursor_projection_entries += 1
+        if cursor_screen_point is not None and address==segments[11]['address']+0x1c2:
+            cursor_placement_entries += 1
         if request.get('operation') in ('player-disarm','player-examine') and address == segments[11]['address'] + 0x66:
             sp = cpu.reg_read(UC_X86_REG_SP)
             if disarm_cursor is not None:
@@ -2378,7 +2404,18 @@ def step(request):
     turn_result = None
     use_command_menu = None
     whole_initial_result = None
-    if operation=='cursor-to-map':
+    if operation=='cursor-command':
+        inputs=request['input']
+        if set(inputs)!={'action','screenPoint','clientOrigin'} or type(inputs['action'])is not int or inputs['action'] not in (*range(0x0d,0x15),0x1b):
+            raise ValueError('Cursor command requires action0d..14/1b, screenPoint and clientOrigin')
+        for name in ('screenPoint','clientOrigin'):
+            point=inputs[name]
+            if not isinstance(point,list) or len(point)!=2 or any(type(value)is not int or not -32768<=value<=32767 for value in point):
+                raise ValueError('Cursor command host points must be signed16 pairs')
+        if word(0x4eae)!=0x1234:raise ValueError('Cursor command requires declared main HWND1234')
+        if word(0x330)!=0:raise NotImplementedError('Native1038:04a4 cursor repeat requires its owning1058:0ff6 input/stop continuation')
+        env['call'](8,0x04a4,[inputs['action']],instruction_budget=100_000_000)
+    elif operation=='cursor-to-map':
         inputs=request['input']
         if set(inputs)!={'screenPoint','clientOrigin'}:raise ValueError('Cursor projection requires only screenPoint/clientOrigin')
         for name in ('screenPoint','clientOrigin'):
@@ -3373,7 +3410,7 @@ def step(request):
         raise ValueError('Initial cache allocation failure was not reached')
     output = snapshot_state()
     output_data = bytes.fromhex(output['data'])
-    result = 0 if operation in ('player-run', 'player-disarm', 'player-examine', 'player-examine-host', 'player-door', 'queued-door', 'queued-movement', 'player-wait', 'player-rest', 'fountain-drink', 'floor-pickup', 'health-rest', 'mana-rest', 'spell-phase-door', 'spell-immediate', 'spell-magic-arrow', 'spell-sleep-monster', 'spell-slow-monster', 'spell-haste-monster', 'spell-fireball', 'spell-ball-lightning', 'spell-cold-ball', 'spell-teleport-away', 'spell-clone-monster', 'spell-transmogrify', 'item-use', 'item-use-selection', 'player-expiry', 'creature-effect-cleanup', 'equipment-weight-effect', 'health-effect', 'creature-melee', 'creature-template-melee') else turn_result if operation == 'turn' else cpu.reg_read(UC_X86_REG_AX)
+    result = 0 if operation in ('cursor-command','player-run', 'player-disarm', 'player-examine', 'player-examine-host', 'player-door', 'queued-door', 'queued-movement', 'player-wait', 'player-rest', 'fountain-drink', 'floor-pickup', 'health-rest', 'mana-rest', 'spell-phase-door', 'spell-immediate', 'spell-magic-arrow', 'spell-sleep-monster', 'spell-slow-monster', 'spell-haste-monster', 'spell-fireball', 'spell-ball-lightning', 'spell-cold-ball', 'spell-teleport-away', 'spell-clone-monster', 'spell-transmogrify', 'item-use', 'item-use-selection', 'player-expiry', 'creature-effect-cleanup', 'equipment-weight-effect', 'health-effect', 'creature-melee', 'creature-template-melee') else turn_result if operation == 'turn' else cpu.reg_read(UC_X86_REG_AX)
     if operation in ('trap-trigger','level-enter','construct-fixed-state','rune-begin','merchant-close-core','normal-paint','scene','terminal-cleanup','terminal-phase','terminal-complete','terminal-window'): result = 0  # Void routines; final presentation return is incidental.
     if operation == 'item-use-command':result=whole_initial_result
     if operation in ('equipment-transfer', 'item-name', 'sort-pack', 'sort-pack-command'): result = 0
@@ -3428,6 +3465,11 @@ def step(request):
             scope='actual shared direct126 producer, not an item-use caller or substituted expiry queue; no turn/time advance')
     if operation=='player-examine-host':
         result_data.update(examineTarget=None,examineBeeps=examine_beeps,cursorHostCalls=cursor_host_calls,nativeProjectionEntries=cursor_projection_entries,oracleContract='original-1038:04a4-examine-with-0066-Win16-host',cursorContract=dict(boundary='original0066-declared-Win16-host',wholeHostInput=True,windowMessageLoop=False,original0066Executed=cursor_projection_entries>0))
+    if operation=='cursor-command':
+        result_data.update(cursorHostCalls=cursor_host_calls,cursorScreenPoint=cursor_screen_point,cursorBeeps=examine_beeps,
+            nativeProjectionEntries=cursor_projection_entries,nativeCursorPlacementEntries=cursor_placement_entries,
+            oracleContract=dict(nativeEntry='1038:04a4 ->1040:0eb2 ->1058:0066/01c2',wholeNativeCommand=True,
+                scope='original queued caller, mutable declared successful USER pointer and translations; natural door autoqueue; no OS message-loop, desktop clipping, host failure or nonzero0330 repeat claim'))
     if operation=='cursor-to-map':
         result_data.update(cursorProjection=cursor_projection,cursorHostCalls=cursor_host_calls,nativeProjectionEntries=cursor_projection_entries,oracleContract='original-1058:0066-with-declared-Win16-host')
     if operation in ('player-disarm','player-examine'):

@@ -2055,6 +2055,7 @@ internal sealed partial class LevelWorld
         bool savedResumeWorldEffectAfterCallback = resumeWorldEffectAfterCallback;
         bool? savedResumedSchedulerResult = resumedSchedulerResult;
         MapPosition? savedQueuedDoorTarget = queuedDoorTarget, savedQueuedExamineClient = queuedExamineClient;
+        int savedCursorBeeps = CursorBeeps;
         var savedExperienceState = experience?.Checkpoint();
         var previousMessages = combatMessages; string[] savedMessages = combatMessages.ToArray();
         var savedStoryPages = pendingStoryPages.ToArray();
@@ -2079,7 +2080,7 @@ internal sealed partial class LevelWorld
             worldEffectSuspended = savedWorldEffectSuspended;
             resumeWorldEffectAfterCallback = savedResumeWorldEffectAfterCallback;
             resumedSchedulerResult = savedResumedSchedulerResult;
-            queuedDoorTarget = savedQueuedDoorTarget; queuedExamineClient = savedQueuedExamineClient;
+            queuedDoorTarget = savedQueuedDoorTarget; queuedExamineClient = savedQueuedExamineClient; CursorBeeps = savedCursorBeeps;
             if (savedExperienceState is { } state) savedExperience!.Restore(state);
             previousMessages.Clear(); previousMessages.AddRange(savedMessages); combatMessages = previousMessages;
             pendingStoryPages.Clear(); pendingStoryPages.AddRange(savedStoryPages);
@@ -2255,7 +2256,15 @@ internal sealed partial class LevelWorld
         if (deferredQueuedInputDepth != 0 || runningInput) return;
         DispatchQueuedTimeCore();
     }
-    internal void SetExamineClientInput(MapPosition client) => queuedExamineClient = client;
+    internal void ClearCursorClientInput() { queuedExamineClient = null; CursorBeeps = 0; }
+    internal MapPosition? CursorClient => queuedExamineClient;
+    internal int CursorBeeps { get; private set; }
+    internal void SetExamineClientInput(MapPosition client) { queuedExamineClient = client; CursorBeeps = 0; }
+    MapPosition? ReadCursorTile()
+    {
+        MapPosition client = queuedExamineClient ?? throw new NotSupportedException("Native1058:0066 requires the current host client pointer."); // recovery-guard: e1-examine
+        return CursorProjectionRules.FromClient(client.X, client.Y, Word(0x412c), Word(0x412e), Word(0x3d84), Word(0x4be8));
+    }
 
     void DispatchQueuedTimeCore(bool honorRepeatControl = false, bool singleAction = false, ushort? initialAction = null)
     {
@@ -2274,10 +2283,20 @@ internal sealed partial class LevelWorld
             if (action == 0x19) BeginExamine();
             else if (action == 0x1a)
             {
-                MapPosition client = queuedExamineClient ?? throw new NotSupportedException("Native1058:0066 queued Examine requires the current host client pointer."); // recovery-guard: e1-examine
-                queuedExamineClient = null;
-                var target = CursorProjectionRules.FromClient(client.X,client.Y,Word(0x412c),Word(0x412e),Word(0x3d84),Word(0x4be8));
-                if (target is { } point) _ = Examine(point);
+                if (ReadCursorTile() is { } point) _ = Examine(point);
+                else CursorBeeps++;
+            }
+            else if (action is >= 0x0d and <= 0x14 or 0x1b)
+            {
+                MapPosition client = queuedExamineClient ?? throw new NotSupportedException("Native1040:0eb2 requires the current host client pointer."); // recovery-guard: e1-sort-pack
+                var moved = CursorProjectionRules.Move(action, client, new(Data[0x4d1d], Data[0x4d1c]),
+                    Word(0x412c), Word(0x412e), Word(0x3d84), Word(0x4be8), Word(0x495e), Word(0x4d68));
+                if (moved is { } position)
+                {
+                    queuedExamineClient = position;
+                    if (Word(0x32a) is 11 or 22) ItemStore.Put(Data, 0x32c, Word(0x32a));
+                }
+                else CursorBeeps++;
             }
             else if (action == 0x15)
             {
@@ -2285,9 +2304,10 @@ internal sealed partial class LevelWorld
             }
             else if (action is 11 or 22)
             {
-                MapPosition target = queuedDoorTarget ?? throw new NotSupportedException("Queued door action requires its native cursor tile."); // recovery-guard: e1-calendar
+                MapPosition? target = queuedDoorTarget ?? ReadCursorTile();
                 queuedDoorTarget = null;
-                ApplyDoorAction(action, target);
+                if (target is { } point) ApplyDoorAction(action, point);
+                else CursorBeeps++;
             }
             else if (action is >= 1 and <= 10 or >= 43 and <= 50)
             {

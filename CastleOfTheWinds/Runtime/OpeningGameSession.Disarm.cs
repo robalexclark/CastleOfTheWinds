@@ -22,7 +22,7 @@ public sealed partial class OpeningGameSession
                 ValidateDisarmTarget(px, py);
                 cursor = new((short)px, (short)py);
             }
-            levels.ClearMessages();
+            levels.ClearMessages(); levels.ClearCursorClientInput();
             MapPosition target = levels.BeginDisarm(cursor);
             disarming = new(target.X, target.Y);
             return SnapshotCore("");
