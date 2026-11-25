@@ -251,7 +251,8 @@
         "sourceUnchanged": true,
         "assembliesUnchanged": true,
         "cleanAtBothEndpoints": true
-      }
+      },
+      "followUp": "Open/Close startup and completion ownership recovered in10e55847; see door-target-browser-startup. Toggle24 remains a separate older adapter."
     },
     {
       "id": "door-target-browser-startup",
@@ -259,14 +260,25 @@
       "ledgerId": "e1-sort-pack",
       "nativeEntry": "1038:04a4 ->1040:082c/0972 ->1040:088e/09d4",
       "finding": "Open/Close browser selection formerly bypassed native target mode, capture, pointer placement and direction autoqueue. It now starts through existing /move commands12/23 and uses the recovered pointer,confirmation andcancel path. Completion releases capture, restores normal cursor before time and refuses far/self without reading target map storage. Native88 development vectors and previous131 cursor vectors match strict state/heap/messages/orderedRNG; controls and legacyToggle handoff are covered separately by DOM tests. No new masks,fixtures or runtime evidence lookup.",
-      "status": "focused-native-comparison-passed-canonical-pending",
-      "reviewedAtCommit": "756362c2",
+      "status": "verified-on-clean-candidate",
+      "reviewedAtCommit": "10e5584746f40a770fd2b08aa172864997a0501a",
       "regressionMethods": [
         "test_door_target_begin_warps_without_reading_invalid_pointer",
         "test_door_target_confirm_restores_cursor_before_time_and_refuses_far_without_map_read",
         "test_door_target_cancel_preserves_pointer_and_drains_queued_tail"
       ],
-      "limitations": "Declared successful virtual USER services, not OS failure/clipping/reentrancy. Pending-capture application-save command ownership is unestablished and refuses atomically. Toggle24 remains its older separate adapter; semantic review remains incomplete."
+      "limitations": "Declared successful virtual USER services, not OS failure/clipping/reentrancy. Pending-capture application-save command ownership is unestablished and refuses atomically. Toggle24 remains its older separate adapter; semantic review remains incomplete.",
+      "canonicalVerification": {
+        "sourceCommit": "10e5584746f40a770fd2b08aa172864997a0501a",
+        "exitCode": 0,
+        "aggregateSeconds": 848.714,
+        "budgetSeconds": 1800,
+        "managedWorkerSeconds": 274.816,
+        "nativeWorkerSeconds": 1205.78,
+        "sourceUnchanged": true,
+        "assembliesUnchanged": true,
+        "cleanAtBothEndpoints": true
+      }
     }
   ],
   "openSemanticFindings": [

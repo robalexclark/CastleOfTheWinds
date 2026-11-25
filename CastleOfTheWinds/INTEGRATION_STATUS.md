@@ -4,6 +4,10 @@ The faithful browser port remains incomplete. Episode I is first; Episode II
 implementation follows its completion. Ledger counts describe operations, not
 percentage completion of the game.
 
+Open/Close now enter native target modes through ordinary HTTP input, with recovered pointer centering, capture, direction autoqueue, confirmation and cancellation. Native comparisons cover88 new door vectors plus131 cursor vectors with strict state, heap, messages and ordered RNG. DOM controls, four-difficulty HTTP and fresh-process persistence pass. The legacy Toggle adapter, USER failures/clipping/reentrancy and pending-capture save ownership remain explicit limits; live rendered-browser verification is outstanding.
+
+Latest canonical all is green on `10e55847` in848.714/1800s (managed274.816/native1205.780 worker-seconds; total wall894.663s). Every phase passes, source/assemblies are unchanged and the isolated tree is clean at both endpoints. Only the expected consumed12-case reservation skip occurred. General-entry and campaign counts are unchanged; semantic admission review remains incomplete.
+
 Queued target-pointer commands0d..14/1b now follow original1040:0eb2/1058:0066/01c2, including16-bit wrap, unsigned inclusive viewport bounds, invalid-pointer rejection and real door autoqueue rereads. Examine, Disarm and spell target keyboard paths use the shared C# rule through existing HTTP input; restored pending targets retain pointer position and cast identity. Native131 development vectors, DOM control-flow, four-difficulty HTTP and fresh-process save checks pass. Live browser access is unavailable for this packet; desktop clipping/API failures, door-selection startup host and nonmovement repeat ownership remain unclaimed.
 
 Latest canonical all is green on `ee63f973` in940.632/1800s (managed251.006/native1191.281 worker-seconds). Every phase passes; source/assemblies unchanged and isolated tree clean at both endpoints. Only the consumed12-case reservation skip occurred. General-entry and campaign counts are unchanged; semantic admission review remains incomplete.

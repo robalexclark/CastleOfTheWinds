@@ -8876,7 +8876,7 @@
         "Native application-save command ownership while1040:082c/0972 door capture is pending remains unestablished; the port refuses before transferring save ownership. Door begin/target/confirm/cancel uses its recovered command flow."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "ee63f9735663638c1c46b218cdf052cca06929b7",
+      "lastVerifiedCommit": "10e5584746f40a770fd2b08aa172864997a0501a",
       "knownDivergences": [
         "The sort-pack driver operation covers the whole1068:1b7c routine, not the outer main-window command. sort-pack-command executes the original1000:019c menu0xb6 caller and0ab7 queued tail. The public caller now shares FinishItemCommandInput; unrecovered shared queued actions refuse atomically via e1-calendar. No full player-dispatcher generality claim.",
         "2026-11-25: recovered whole1040:0eb2 pointer commands using16-bit tile arithmetic and unsigned inclusive1058:01c2 viewport clamp. Original0066 must succeed even for1b; invalid pointer beeps without movement/door autoqueue. A mutable host pointer is reread by door11/22. Native original-caller comparisons cover125 development inputs and strict state/logical heap/messages/ordered RNG; no new masks/fixtures or held-out claim. Browser Examine/Disarm/spell target keyboard movement now uses the same C# rule through existing /move; door-selection startup/window host remains its older separate adapter, not newly proven whole-USER integration.",
@@ -8927,7 +8927,7 @@
         "1038:04a4 inherited nonmovement repeat requires its potentially unbounded caller continuation;1058:0ff6 is an actor scan and provides no Escape/input poll. Reentrant USER/modal ownership and stacked XP/blocking-selector input remain separate. Existing ordinary movement tails retain their recovered Run ownership."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "ee63f9735663638c1c46b218cdf052cca06929b7",
+      "lastVerifiedCommit": "10e5584746f40a770fd2b08aa172864997a0501a",
       "knownDivergences": [
         "Legacy player-examine/disarm regressions still shim0066 with map coordinates, explicitly labelled wholeHostInput=false. New player-examine-host executes original0066 with declared GetCursorPos/ScreenToClient and compares queued19/1a/15. Public semantic tile input maps to its logical tile-center client position, not an observed OS mouse event.",
         "2026-11-23 visual check: IAB discovery finds no backend and the separate Playwright browser_tabs connection returns Transport closed; native/HTTP/DOM evidence does not establish rendered-browser correctness.",
@@ -9306,7 +9306,7 @@
         "1088:2134 ->1088:2184 LocalLock failure continuation and1080:0000 reverse-effect queue allocation-error continuations under native memory exhaustion remain unmodeled."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "ee63f9735663638c1c46b218cdf052cca06929b7",
+      "lastVerifiedCommit": "10e5584746f40a770fd2b08aa172864997a0501a",
       "knownDivergences": [
         "All50 shipped table slots have connected successful gameplay paths. Native Win16 memory-exhaustion/lock-failure behavior and independently held-out whole-command validation are not established; no general claim.",
         "Native command-body comparison includes actual resource133 blocking spell choice and completed scripted choices; outer Windows menu dispatch and pixel presentation remain outside this contract."
