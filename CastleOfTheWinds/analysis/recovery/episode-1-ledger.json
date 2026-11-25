@@ -10071,7 +10071,7 @@
         "1048:020a successful description-window GetDC/DrawText0450 measurement during1000:1ab8 MoveWindow; changing009e with an open native description host refuses atomically. Native child-host repaint, application INI preference persistence and independent held-out whole-window validation remain partial."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "07a1c14c",
+      "lastVerifiedCommit": "59d6ea6247c1471294b14112c00f9ff8a328ac29",
       "knownDivergences": [
         "Resource13E exposes seven checkboxes and OK only. Callback radio handlers461..465 exist but resource has no radio controls; they are not exposed by the browser or used to expand difficulty coverage. No Cancel operation is inferred.",
         "Recovered all seven checkbox word writes,1000:1ab8 retained layout, DungeonWndProc1000:0b72 WM_SIZE gameplay origins/margins and StatusWndProc WM_SIZE. Browser owns a logical parent layout derived from declared dungeon client plus native button-bar height; no Windows pixel/layout equality is claimed. Native scroll/window calls remain a separate host sidecar, not RNG/gameplay masks.",
