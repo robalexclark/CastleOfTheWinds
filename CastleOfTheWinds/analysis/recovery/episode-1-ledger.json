@@ -8357,7 +8357,7 @@
         "1058:176a/1822 adjacent-segment denomination/container storage and borrowing past four purse slots;1068:1834 adjacent-segment source/target storage and179a denomination indices beyond the four represented slots. Layout validation can still refuse malformed/unrepresented containers before mutation; native valid capacity failure preserves earlier successful transfers. Selected179a/18f6 credits/stacks and1088:0534 live deposit clears are recovered for the compared logical/DS arena ranges. Native heap aliases and word operands beginning at0xffff remain separate unresolved storage semantics."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "09cb3188b478fe86f7e3485d3b1d72e3c60093ed",
+      "lastVerifiedCommit": "6a1b2ea59b0296c38c79a08efea74be2d1001283",
       "knownDivergences": [
         "Browser stock-container Open advertised a command that the existing AccessibleContainer ownership boundary correctly rejected. Ground CanOpen now uses that same boundary; no stock-transfer or merchant guard is relaxed. The regression enters the ordinary shop, proves unpurchased stock refuses atomically without advertising Open, then buys a container and proves carried opening remains available while shopping. Quantity selection remains unrecovered; this is capability-view consistency, not promotion of container gameplay coverage.",
         "Harness-only item-drop operation now invokes public OpeningGameSession.Drop and the existing observed native ordinary inventory-window transaction core:1028:07d0 resolves/creates the floor list before1068:06d4 source removal, checked1068:0162 insertion, then100 units through1058:10b8/0bb0. Native1040:17f8 is intentionally not reused because forced-drop placement failure destroys the item;1068:1d74 is only a container-emptiness predicate. Existing empty/occupied floor states, low-health due-actor deaths and native-factory container items compare full data/heap/messages/ordered RNG without new captures or production changes. Quantity and placement-failure limitations above are development-harness boundaries, not new production guards; this does not establish general quantity Drop fidelity.",
@@ -8493,7 +8493,7 @@
         "1088:0ab6 merchant contents alias requires adjacent-segment storage for a word beginning at DS:ffff, or unresolved logical handle storage. These cases refuse atomically; no native adjacent-segment heap model is claimed."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "a997facb3683d5a1d105f5ddb2600d77ae7dd615",
+      "lastVerifiedCommit": "6a1b2ea59b0296c38c79a08efea74be2d1001283",
       "knownDivergences": [
         "Retail and event6 junk-store entry/close are implemented through0704/0ab6. Junk sales preserve quote, identification notice, credit-before-free and post-action warning. This entry remains partial for unresolved inventory-transfer dependencies.",
         "Public retail comparison setup is derived only from the pre-command position. Recomputing the same move against the after-position incorrectly supplied HWND4d88 for a hypothetical next tile; the actual-function regression preserves ordinary moves and retains the exact process-local setup only when the real command enters retail.",
