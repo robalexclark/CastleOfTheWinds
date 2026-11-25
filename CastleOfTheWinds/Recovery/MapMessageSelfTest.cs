@@ -35,6 +35,14 @@ public static class MapMessageSelfTest
             Require(obj[4]==0x80 && obj[5]==lowBits && obj[6]==0 && obj[7]==0 && cell[0]==2 && cell[1]==0xfe && cell[2]==1,
                 "One-shot cleanup lost retained object bits or changed unrelated tile fields.");
         }
+        foreach (int kind in Enumerable.Range(0,64).Where(kind => kind is 0 or 11 or 12 or 14 or >=20))
+        for (int lowBits=0;lowBits<4;lowBits++)
+        {
+            byte[] inert = [0,0,0,0,0xff,(byte)(kind*4|lowBits),0xff,0xff];
+            byte[] original = inert.ToArray();
+            Require(MapMessageRules.Visit(inert) is null && inert.SequenceEqual(original),
+                "Native default event must preserve its uninterpreted text and packed fields.");
+        }
         var unsupported = new byte[8]; unsupported[5] = 36; var before = unsupported.ToArray(); bool rejected = false;
         try { MapMessageRules.Visit(unsupported); } catch (ArgumentException) { rejected = true; }
         if (!rejected || !before.SequenceEqual(unsupported)) throw new InvalidDataException("Unsupported event changed map state.");

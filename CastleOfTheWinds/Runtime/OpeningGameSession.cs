@@ -312,10 +312,8 @@ public sealed partial class OpeningGameSession
             return TryConnection(target, out ushort destination, out ushort entry) && levels.CanEnterPlayerRoute(destination, entry);
         if (index != 0 && world.MapObjects[index][5] >> 2 == 19)
             return TryConnection(target, out ushort destination, out ushort entry) && levels.CanEnterPlayerRoute(destination, entry);
-        if (index != 0 && world.MapObjects[index][5] >> 2 == 9) return true;
-        byte eventType = index == 0 ? (byte)0 : (byte)(world.MapObjects[index][5] >> 2);
-        if (eventType == 5) return true;
-        return categories[Map[offset]] != 11 && index != 0 && (eventType is 1 or 2 or 3 or 4 or 6 or 8 or 10 or 12 or 13 or 14 or 15 or 16 or 17 or 18);
+        // All remaining six-bit cases have recovered handlers or native18d5's inert body.
+        return categories[Map[offset]] != 11 && index != 0;
     }
 
     Action CapturePresentationRollback()
@@ -703,11 +701,6 @@ public sealed partial class OpeningGameSession
                                 15 => (ushort)4, 16 => (ushort)5, 17 => (ushort)6, _ => (ushort)7 });
                             if (Word(0x508) != 0) { merchantNotice = levels.Messages[^1]; entryQueuesReturn = true; }
                             else enteredMerchant = true;
-                        }
-                        else if (eventType == 12)
-                        {
-                            // Native non-trap jump-table entry1088:1718+22 is18d5 (no event).
-                            // Trap kind12 is dispatched separately by the category-eleven arm.
                         }
                         else if (eventType == 5)
                         {

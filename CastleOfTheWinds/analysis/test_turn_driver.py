@@ -5005,6 +5005,7 @@ class TurnDriverTest(unittest.TestCase):
             self.assertEqual(native.get('oracleContract'),'whole-native-1020:0ed0',
                              'A composed helper oracle cannot validate the whole transfer caller')
         managed = self.managed_step(managed_request or request)
+        self.assertIsNone(managed['unsupported'])
         if 'paintContext' in request:
             require_same_paint_host(native['paintContract']['afterHost'],managed['paintHost'])
             self.assertFalse(managed['paintHost']['virtualResources'])
@@ -5012,7 +5013,6 @@ class TurnDriverTest(unittest.TestCase):
         if request.get('operation') in ('container-open', 'container-take'):
             self.assertEqual(native['oracleContract'], managed['oracleContract'])
             self.assertFalse(native['oracleContract']['wholeNativeCommand'])
-        self.assertIsNone(managed['unsupported'])
         if request.get("operation") == "player-disarm": self.assertEqual(native["disarmTarget"],managed["disarmTarget"])
         if request.get('operation') == 'item-use-command':
             self.assertTrue(native['oracleContract']['wholeInitialCommand'])
@@ -8907,6 +8907,46 @@ class TurnDriverTest(unittest.TestCase):
                             returned,_=self.compare(dict(operation='queued-movement',state=native['state'],input=dict(action=2)),split_multiline_messages=True)
                             revisited,_=self.compare(dict(operation='queued-movement',state=returned['state'],input=dict(action=6)),split_multiline_messages=True)
                             self.assertEqual(revisited['messages'],[])
+
+    def test_all_nontrap_inert_event_kinds_preserve_object_and_repeat_on_revisit(self):
+        kinds=(0,11,12,14,*range(20,64))
+        self.assertEqual(len(kinds),48)
+        for kind in kinds:
+            for low_bits in range(4):
+                retain_loot=bool(low_bits&1);enabled=low_bits!=1
+                with self.subTest(kind=kind,lowBits=low_bits,retainLoot=retain_loot,enabled=enabled):
+                    state,cell,handle=self.ordinary_story_event_state(0x3d8,16,low_bits,retain_loot,enabled)
+                    raw=bytearray.fromhex(state['records'][str(handle)]);raw[5]=(kind<<2)|low_bits
+                    state['records'][str(handle)]=raw.hex()
+                    original_tile=bytes.fromhex(state['data'])[cell:cell+3]
+                    current=state
+                    for action in (6,2,6):
+                        native,_=self.compare(dict(operation='queued-movement',state=current,input=dict(action=action)),split_multiline_messages=True)
+                        self.assertEqual(native['state']['records'][str(handle)],raw.hex())
+                        self.assertEqual(bytes.fromhex(native['state']['data'])[cell:cell+3],original_tile)
+                        self.assertEqual(native['messages'],[])
+                        current=native['state']
+
+    def test_nontrap_inert_event_common_capture_run_and_paint_prefix(self):
+        for kind in (0,11,12,14,20,63):
+            for mode in (0,1,6):
+                with self.subTest(kind=kind,cursorMode=mode):
+                    state,cell,handle=self.ordinary_story_event_state(0x3dd,16,3,True)
+                    raw=bytearray.fromhex(state['records'][str(handle)]);raw[5]=(kind<<2)|3
+                    state['records'][str(handle)]=raw.hex();data=bytearray.fromhex(state['data'])
+                    struct.pack_into('<H',data,0x330,3);struct.pack_into('<H',data,0x98,mode)
+                    # Explicit HWND/client/view declaration for real USER
+                    # UpdateWindow dispatch; the source has no attached window.
+                    for offset,value in ((0x4eae,0x1234),(0x413c,0x7777),(0x413e,0x7778),(0x412c,480),(0x412e,384),(0x3d84,0),(0x4be8,0),(0x495e,15),(0x4d68,12)):
+                        struct.pack_into('<H',data,offset,value)
+                    state['data']=data.hex()
+                    native,_=self.compare(dict(operation='queued-movement',state=state,input=dict(action=6),paintContext=dict(clientRect=[0,0,480,384],dirtyRects=[[0,0,96,64]])))
+                    after=bytes.fromhex(native['state']['data'])
+                    self.assertEqual(struct.unpack_from('<H',after,0x330)[0],0)
+                    self.assertEqual(struct.unpack_from('<H',after,0x98)[0],0 if mode==1 else mode)
+                    self.assertEqual(native['state']['records'][str(handle)],raw.hex())
+                    self.assertEqual(after[cell:cell+3],data[cell:cell+3])
+                    self.assertTrue(native['nativePaintEvents'])
 
     def test_queued_story_event_cleanup_preserves_low_bits_and_owned_loot(self):
         for low_bits in range(4):

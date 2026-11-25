@@ -70,6 +70,18 @@ public static class StoryWindowSelfTest
                 File.WriteAllBytes(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(output))!, $"ordinary-story-event-{page}.sav"), prepared.EncodeApplicationSave());
             if (page == 0)
             {
+                var inert = OpeningGameSession.RestoreApplicationSave(games[0], prepared.EncodeApplicationSave(), timeProvider: new OpeningCastingSelfTest.CastingClock());
+                inert.MapObject(index)[5] = 63 << 2 | 3; ItemStore.Put(inert.MapObject(index),6,0xffff);
+                byte[] inertRecord = inert.MapObject(index).ToArray(), inertHistory = inert.Data.Slice(0x4d2e,16).ToArray();
+                if (!string.IsNullOrWhiteSpace(output))
+                    File.WriteAllBytes(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(output))!, "inert-map-event.sav"), inert.EncodeApplicationSave());
+                foreach (ushort action in new ushort[] {3,7,3})
+                {
+                    var unchanged = inert.MovePlayerInput(action);
+                    Require(unchanged.Message.Length==0 && unchanged.StoryWindows is [] && inert.MapObject(index).SequenceEqual(inertRecord) &&
+                        inert.Data[cell+2]==index && (inert.Data[cell+1]&1)!=0 && inert.Data.Slice(0x4d2e,16).SequenceEqual(inertHistory),
+                        "Native default event must preserve its active record and ignore its text on repeated entry.");
+                }
                 var oneShot = OpeningGameSession.RestoreApplicationSave(games[0], prepared.EncodeApplicationSave(), timeProvider: new OpeningCastingSelfTest.CastingClock());
                 oneShot.MapObject(index)[5] = 10 << 2 | 3; ItemStore.Put(oneShot.MapObject(index),6,0x3d8);
                 if (!string.IsNullOrWhiteSpace(output))

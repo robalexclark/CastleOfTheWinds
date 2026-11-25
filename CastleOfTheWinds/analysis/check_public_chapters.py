@@ -1830,6 +1830,35 @@ def missing_story_resources(base, absent_event_save, review_save):
                 consumedAbsentEventWithoutWindow=True, retainedAdvancedPageAndWrappedCount=True, outcomes=results)
 
 
+def inert_map_event(base, prepared_save):
+    import campaign_route_rules as rules
+    compare=public_step_comparator()['_compare_public_step']
+    loaded=request(base,'/api/games/load',prepared_save,'application/octet-stream')
+    game=loaded['id'];prefix='/api/games/'+game
+    cell=0xce2+(loaded['state']['y']*64+loaded['state']['x']+1)*3
+    def probe():
+        exported=request(base,'/__dev/games/'+game+'/step-state')
+        return rules.AnimationClockState(exported['state'],exported['animationClockTrace'],game,exported['paintHost'])
+    original=probe();data=bytes.fromhex(original['data']);index=data[cell+2]
+    handle=str(struct.unpack_from('<H',data,0x4960+index*2)[0]);record=original['records'][handle]
+    history=data[0x4d2e:0x4d3e]
+    for action in (3,7,3):
+        before=probe();state=request(base,prefix+'/move',{'action':action});after=probe()
+        compare('queued-movement',dict(action=action),before,expected_state=after,expected_messages=state['message'].splitlines())
+        data=bytes.fromhex(after['data'])
+        assert not state['message'] and not state['storyWindows'] and state['storyMainEnabled']
+        assert after['records'][handle]==record and data[cell+2]==index and data[cell+1]&1 and data[0x4d2e:0x4d3e]==history
+    saved=request(base,prefix+'/save',binary_response=True)
+    process,fresh_base=start_server()
+    try:
+        restored=request(fresh_base,'/api/games/load',saved,'application/octet-stream')
+        exported=request(fresh_base,'/__dev/games/'+restored['id']+'/step-state')['state'];data=bytes.fromhex(exported['data'])
+        retained=str(struct.unpack_from('<H',data,0x4960+data[cell+2]*2)[0])
+        assert exported['records'][retained]==record and data[cell+1]&1 and data[0x4d2e:0x4d3e]==history
+    finally:stop_server(process)
+    return dict(preparedComponent=True,repeatedEntryMatchedNative=True,eventPreserved=True,freshProcessOwnershipPreserved=True)
+
+
 def one_shot_message_event(base, prepared_save):
     import campaign_route_rules as rules
     compare=public_step_comparator()['_compare_public_step']
@@ -2136,6 +2165,7 @@ def main():
         free_hand_result = free_hand(base, args.prepared_save.with_name('equipment-ring-boots.sav').read_bytes())
         disarm = disarm_trap(base, args.prepared_save.with_name('disarm-trap.sav').read_bytes())
         missing_resources = missing_story_resources(base, args.prepared_save.with_name('ordinary-story-event-0.sav').read_bytes(), args.prepared_save.with_name('story-missing-page-review.sav').read_bytes())
+        inert_event = inert_map_event(base, args.prepared_save.with_name('inert-map-event.sav').read_bytes())
         one_shot_event = one_shot_message_event(base, args.prepared_save.with_name('one-shot-message-event.sav').read_bytes())
         ordinary_events = ordinary_story_events(base, {page: args.prepared_save.with_name(f'ordinary-story-event-{page}.sav').read_bytes() for page in (5, 15)})
         trap_effect_result = trap_effects(base, {kind: args.prepared_save.with_name(f'trap-effect-{kind}.sav').read_bytes() for kind in (13, 14, 18)})
@@ -2219,6 +2249,7 @@ def main():
             'missingStoryResources': missing_resources,
             'ordinaryStoryEvents': ordinary_events,
             'oneShotMessageEvent': one_shot_event,
+            'inertMapEvent': inert_event,
             'trapEffects': trap_effect_result,
             'preparedEnding': {
                 'page': ending['page']['id'], 'phase': ending['phase'],
