@@ -12,6 +12,7 @@ public static class MerchantSessionSelfTest
     {
         CheckPurchaseConfirmation(games[0]);
         CheckMerchantAliasRefusal(games[0]);
+        CheckMerchantCasting(games[0]);
         var session = new OpeningGameSession(games[0], [45, 45, 45, 45]);
         foreach (ushort action in new ushort[] { 6, 7, 7 }) session.Move(action);
         var state = session.Snapshot();
@@ -29,7 +30,6 @@ public static class MerchantSessionSelfTest
             () => session.InteractDoor(11,state.X,state.Y),
             () => session.InteractDoor(22,state.X,state.Y),
             () => session.InteractDoor(24,state.X,state.Y),
-            () => session.CastSpell(0),
             () => session.Pickup(),
             () => session.DrinkFromFountain(),
             () => session.TakeFloorItemToFreeHand()
@@ -288,6 +288,26 @@ public static class MerchantSessionSelfTest
         string poorBefore = StateHash(insufficient); _ = insufficient.Identify(poorItem); var denied = insufficient.ResolveIdentification(true);
         if (denied.Message != OriginalTextRecovery.Read(image, 599) || StateHash(insufficient) != poorBefore)
             throw new InvalidDataException("Insufficient identification funds changed state or used the wrong native message.");
+    }
+    static void CheckMerchantCasting(NeImage image)
+    {
+        var session = new OpeningGameSession(image, [45,45,45,45], timeProvider: new OpeningCastingSelfTest.CastingClock());
+        foreach (ushort action in new ushort[] {6,7,7}) session.Move(action);
+        var before = session.Snapshot();
+        if (before.Merchant is not {Type:0} || !before.Spells.Single(spell => spell.Index == 0).CanCast)
+            throw new InvalidDataException("Native phase-two Spells menu was hidden.");
+        var after = session.CastSpell(0);
+        if (after.Merchant is not {Type:0} || after.Mana != before.Mana - 1 || after.Clock != before.Clock + 50 ||
+            after.Wallet != before.Wallet || !after.Merchant.Stock.Select(item => item.Handle).SequenceEqual(before.Merchant.Stock.Select(item => item.Handle)))
+            throw new InvalidDataException("Immediate learned casting changed merchant ownership or lost its cost.");
+        var targetSession = new OpeningGameSession(image, [45,45,45,45], startingSpell: 2, timeProvider: new OpeningCastingSelfTest.CastingClock());
+        foreach (ushort action in new ushort[] {6,7,7}) targetSession.Move(action);
+        var origin = targetSession.Snapshot();
+        var pending = targetSession.CastSpell(2);
+        if (pending.Merchant is not null || pending.Casting is not { Phase: "target", SpellIndex: 2 } target ||
+            target.X != origin.X || target.Y != origin.Y || pending.Cursor?.ClientX is null || pending.Cursor.ClientY is null ||
+            (pending.X == origin.X && pending.Y == origin.Y))
+            throw new InvalidDataException("Targeted learned casting lost native cursor preparation before shop return.");
     }
     static void EnterIdentificationService(OpeningGameSession session)
     {

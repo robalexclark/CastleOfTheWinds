@@ -798,6 +798,57 @@ def quantity_selection(base, prepared_save):
             'dropGroundOwnerBeforeQuantity':True,'dropCancelRetainsOwner':True,'dropFreshProcessOwnershipPreserved':True}
 
 
+def merchant_learned_casting(base):
+    """Normal HTTP town commands; no generated floors or campaign retries."""
+    outcomes=[]
+    for index in (0,2):
+        created=request(base,'/api/games',{'attributes':[45]*4,'female':False,'difficulty':0,'startingSpell':index})
+        prefix='/api/games/'+created['id'];state=created['state']
+        for action in (6,7,7):state=request(base,prefix+'/move',dict(action=action))
+        assert state['merchant']['type']==0
+        spell=next(spell for spell in state['spells'] if spell['index']==index)
+        assert spell['canCast']
+        before=state;raw=request(base,'/__dev/games/'+created['id']+'/step-state')['state']
+        data=bytes.fromhex(raw['data']);stock=struct.unpack_from('<H',data,0x52e)[0]
+        state=request(base,prefix+'/spells/cast',dict(index=index))
+        assert state['mana']==before['mana']-spell['manaCost'] and state['wallet']==before['wallet']
+        if index==0:
+            assert state['merchant']['type']==0 and state['casting'] is None
+            assert state['clock']==before['clock']+50
+            assert [item['handle'] for item in state['merchant']['stock']]==[item['handle'] for item in before['merchant']['stock']]
+            state=request(base,prefix+'/merchant/close',{})
+        else:
+            assert state['merchant'] is None and state['casting']['phase']=='target' and state['casting']['spellIndex']==2
+            # Native 1058:10b8/10fc scale the queued shop-return movement, not spell time.
+            move_percent=struct.unpack_from('<H',data,0x4d18)[0]
+            divisor,factor=struct.unpack_from('<HH',data,0x4d14)
+            move_cost=max(1,((50*move_percent)&0xffffffff)//100)&0xffff
+            move_cost=max(1,((move_cost*factor)&0xffffffff)//divisor)&0xffff
+            assert state['clock']==before['clock']+move_cost and (state['x'],state['y'])!=(before['x'],before['y'])
+            after=request(base,'/__dev/games/'+created['id']+'/step-state')['state']
+            data=bytes.fromhex(after['data'])
+            assert struct.unpack_from('<H',data,0x5ae)[0]==65535 and struct.unpack_from('<H',data,0x32c)[0]==0
+            assert struct.unpack_from('<I',data,0x524)[0]==before['clock']
+            assert struct.unpack_from('<H',data,0x52e)[0]==stock and after['records'][str(stock)]==raw['records'][str(stock)]
+            cursor=state['cursor']
+            expected_client=[(before[axis]-struct.unpack_from('<H',bytes.fromhex(raw['data']),offset)[0])*32+16 for axis,offset in (('x',0x3d84),('y',0x4be8))]
+            assert [cursor['clientX'],cursor['clientY']]==expected_client
+            assert (state['casting']['x'],state['casting']['y'])==(before['x'],before['y'])
+            clock=state['clock']
+            state=request(base,prefix+'/spells/cancel',dict(castId=state['casting']['id']))
+            assert state['casting'] is None and state['merchant'] is None and state['clock']==clock
+        stream=request(base,prefix+'/save',binary_response=True)
+        process,fresh=start_server()
+        try:
+            restored=request(fresh,'/api/games/load',stream,'application/octet-stream')['state']
+            for key in ('area','x','y','clock','mana','health','wallet','bank'):
+                assert restored[key]==state[key],key
+            assert restored['merchant'] is None and restored['casting'] is None
+        finally:stop_server(process)
+        outcomes.append(dict(spell=index,retainedShop=index==0,closedBeforeTarget=index==2,freshProcessPreserved=True))
+    return dict(outcomes=outcomes,campaignComplete=False)
+
+
 def carried_merchant_identification(base):
     """Bounded new-character town service checks; not campaign acceptance."""
     sources=[]
@@ -2251,6 +2302,7 @@ def main():
         quantities = quantity_selection(base, args.prepared_save.with_name('quantity-selection.sav').read_bytes())
         rune_arguments = rune_ignored_arguments(base, args.prepared_save.with_name('rune-expiry-ignored-args.sav').read_bytes())
         merchant_identification = carried_merchant_identification(base)
+        merchant_casting = merchant_learned_casting(base)
         delayed_spell = delayed_learning(base, args.prepared_save.with_name('delayed-learning.sav').read_bytes())
         item_requests = original_item_requests(base, args.prepared_save.read_bytes())
         ending = open_ending_flow(base, args.prepared_save.read_bytes())
@@ -2285,6 +2337,7 @@ def main():
             'delayedLearning': delayed_spell,
             'runeIgnoredArguments': rune_arguments,
             'carriedMerchantIdentification': merchant_identification,
+            'merchantLearnedCasting': merchant_casting,
             'orderedIdentify': identify,
             'orderedGainLevel': gain_level,
             'compoundCharged': charged,

@@ -488,7 +488,19 @@ def step(request):
     cursor_lifecycle_calls = []
     cursor_projection_entries = 0
     cursor_placement_entries = 0
-    cursor_screen_point = list(request['input']['screenPoint']) if request.get('operation')=='cursor-command' else None
+    menu_cursor=request.get('input',{}).get('menuCursor')
+    if menu_cursor is not None:
+        if (request.get('operation')!='spell-immediate' or request['input'].get('wholeInput') is not True or
+                request['input'].get('index') not in (2,3,6,7,13,15,16,23,24,28,29,31,33,34,35) or
+                not isinstance(menu_cursor,dict) or set(menu_cursor)!={'screenPoint','clientOrigin'} or
+                any(not isinstance(menu_cursor[key],list) or len(menu_cursor[key])!=2 or
+                    any(type(value)is not int or not -32768<=value<=32767 for value in menu_cursor[key])
+                    for key in ('screenPoint','clientOrigin'))):
+            raise ValueError('Menu cursor requires whole target-spell input and signed16 screenPoint/clientOrigin pairs')
+    cursor_screen_point = list(menu_cursor['screenPoint']) if menu_cursor is not None else list(request['input']['screenPoint']) if request.get('operation')=='cursor-command' else None
+    cursor_client_origin = menu_cursor['clientOrigin'] if menu_cursor is not None else request.get('input',{}).get('clientOrigin')
+    cursor_preparation_events=[]
+    cursor_input_events=[dict(kind='menu-gesture',screenPoint=cursor_screen_point.copy())] if menu_cursor is not None else []
     cursor_projection = None
     magic_arrow_target = None
     magic_arrow_prompts = []
@@ -955,8 +967,8 @@ def step(request):
                 ret(4,1);return
             if ordinal in (28,29):
                 point,selector,window=struct.unpack('<3H',cpu.mem_read(args,6))
-                if window!=0x1234:raise ValueError('Cursor command conversion requires its declared main HWND')
-                before=struct.unpack('<2h',cpu.mem_read((selector<<4)+point,4));origin=request['input']['clientOrigin']
+                if window!=word(0x4eae):raise ValueError('Cursor conversion requires its declared main HWND')
+                before=struct.unpack('<2h',cpu.mem_read((selector<<4)+point,4));origin=cursor_client_origin
                 after=[(before[index]+(origin[index] if ordinal==28 else -origin[index])+32768)%65536-32768 for index in range(2)]
                 cpu.mem_write((selector<<4)+point,struct.pack('<2h',*after))
                 cursor_host_calls.append(dict(api='ClientToScreen' if ordinal==28 else 'ScreenToClient',window=window,point=after))
@@ -1820,6 +1832,10 @@ def step(request):
                 return
         if request.get('operation') in ('cursor-to-map','player-examine-host','cursor-command') and address == segments[11]['address'] + 0x66:
             cursor_projection_entries += 1
+        if menu_cursor is not None and address in (segments[11]['address']+0x252,segments[21]['address']+0x7fd,segments[0]['address']+0xab7):
+            cursor_preparation_events.append(dict(nativeEntry='1058:0252' if address==segments[11]['address']+0x252 else '10a8:07fd' if address==segments[21]['address']+0x7fd else '1000:0ab7',
+                player=list(reversed(bytes(cpu.mem_read(0xd4d1c,2)))),queuedAction=word(0x32c),screenPoint=cursor_screen_point.copy()))
+            if address==segments[11]['address']+0x252:return  # Execute original bytes instead of the inherited presentation-only skip.
         if cursor_screen_point is not None and address==segments[11]['address']+0x1c2:
             cursor_placement_entries += 1
         if request.get('operation') in ('player-disarm','player-examine') and address == segments[11]['address'] + 0x66:
@@ -1963,8 +1979,8 @@ def step(request):
             sp=cpu.reg_read(UC_X86_REG_SP);args=0xd0000+sp+4
             return_ip,return_cs=struct.unpack('<HH',cpu.mem_read(0xd0000+sp,4))
             def selector_args(count):return struct.unpack('<'+'H'*count,cpu.mem_read(args,count*2))
-            learned_curse=request.get('operation')=='spell-immediate' and request['input'].get('index')==17
-            selector_caller_supported=learned_curse or request.get('operation','turn')=='item-use-command' or church_dialog is not None and church_dialog.get('activeCallback')
+            learned_selector=request.get('operation')=='spell-immediate' and request['input'].get('index') in (10,17)
+            selector_caller_supported=learned_selector or request.get('operation','turn')=='item-use-command' or church_dialog is not None and church_dialog.get('activeCallback')
             if selector_caller_supported and module==1 and ordinal==51 and (return_cs,return_ip)==(segments[6]['address']>>4,0x1c2):
                 instance,offset,selector=selector_args(3)
                 if (instance,offset,selector)!=(word(0x3d28),0x210,segments[6]['address']>>4):
@@ -1984,7 +2000,7 @@ def step(request):
                         raise ValueError('Unexpected resource131 dialog caller')
                     if item_story_host:review_dialog['modalOwners'].append(dict(resource=0x131,parent=parent,boundary='1030:01e6 before DialogBox INIT'))
                     mode=word(0x3d66)
-                    if mode not in (15,25) or learned_curse and mode!=25:raise NotImplementedError('Resource131 selector mode is not recovered for this caller')
+                    if mode not in (15,25) or learned_selector and mode!=(15 if request['input']['index']==10 else 25):raise NotImplementedError('Resource131 selector mode is not recovered for this caller')
                     selector_dialog=dict(context=cpu.context_save(),mode=mode,entries=[],ended=False,result=None,selected=-1,callback=False,initialized=False,confirmation=None)
                     if mode==25 and church_dialog is not None:church_dialog['selector']=selector_dialog
                     cpu.reg_write(UC_X86_REG_CS,segments[1]['address']>>4);cpu.reg_write(UC_X86_REG_IP,0xf000);return
@@ -2347,7 +2363,7 @@ def step(request):
 
     # Explicit partial component choices retain the existing headless selector
     # contract; whole item commands execute real resource131 callbacks below.
-    if request.get('operation','turn') != 'item-use-command' and not (request.get('operation')=='spell-immediate' and request['input'].get('index')==17):
+    if request.get('operation','turn') != 'item-use-command' and not (request.get('operation')=='spell-immediate' and request['input'].get('index') in (10,17)):
         identify_choice='identifyIndex' in request['input'] or request['input'].get('cancelIdentify')
         curse_choice='removeCurseIndex' in request['input'] or request['input'].get('cancelRemoveCurse')
         if identify_choice and curse_choice:
@@ -2843,7 +2859,7 @@ def step(request):
         target_stage=request['input'].get('targetStage','initial')
         whole_input=request['input'].get('wholeInput',False)
         target_fields={'targetStage','target'} if operation=='spell-immediate' and index in target_spells else set()
-        if (set(request['input']) - ({'index','animationClockCentiseconds','localDateTime','proceed','realTimeAnimation'}|modal_fields|({'spellChoices','wholeInput'} if operation=='spell-immediate' else set())|target_fields) or
+        if (set(request['input']) - ({'index','animationClockCentiseconds','localDateTime','proceed','realTimeAnimation'}|modal_fields|({'spellChoices','wholeInput','menuCursor'} if operation=='spell-immediate' else set())|target_fields) or
                 type(index) is not int or
                 type(whole_input)is not bool or
                 (operation == 'spell-phase-door' and index != 4) or
@@ -2856,9 +2872,14 @@ def step(request):
             call_observing_spell_choice(1,0x019c,[0,0,0x95,0x111,word(0x4cc0)])
         elif operation=='spell-immediate':call_observing_spell_choice(22,0x00e4,[index])
         else:env['call'](22,0x00e4,[index],instruction_budget=100_000_000)
-        if index==17:run_selector_decisions(request['input'],require_used=selector_dialog is not None)
+        if index in (10,17):run_selector_decisions(request['input'],require_used=selector_dialog is not None)
         if target_stage!='initial' and pending_spell_choice is None and word(0x32a)==0x29 and word(0x830)==index:
             if whole_input:
+                if menu_cursor is not None and target_stage=='resolve':
+                    # This external click follows completed target preparation and its queued return.
+                    origin=cursor_client_origin;target=request['input']['target']
+                    cursor_screen_point[:]=[((target[axis]-word(0x3d84 if axis==0 else 0x4be8))*32+16+origin[axis]+32768)%65536-32768 for axis in range(2)]
+                    cursor_input_events.append(dict(kind='target-click',screenPoint=cursor_screen_point.copy()))
                 # Spell mode6 belongs to the dungeon child; main019c WM_CHAR only handles scroll mode3.
                 call_observing_spell_choice(1,0x0b72,[0,0,13 if target_stage=='resolve' else 27,0x102,word(0x4eae)])
             elif target_stage=='resolve':call_observing_spell_choice(22,0x0332,[])
@@ -3474,7 +3495,7 @@ def step(request):
                     verifiedCallerReturns=['10a0:1f85','10a0:2095'],
                     scope='simple-icon pure presentation wait only; no gameplay/RNG/event pump; return AX unused',
                     excluded='other callers and direct DOS clocks, including2470/228a, execute unchanged'))
-    if operation=='item-use-command' or operation=='spell-immediate' and request['input']['index']==17:
+    if operation=='item-use-command' or operation=='spell-immediate' and request['input']['index'] in (10,17):
         for mode,name,completed in ((15,'identifyDialog',identify_selectors),(25,'removeCurseDialog',remove_curse_selectors)):
             pending=selector_dialog is not None and selector_dialog['mode']==mode
             result_data[name]=dict(pending=pending,entries=selector_dialog['entries'] if pending else [],
@@ -3533,9 +3554,14 @@ def step(request):
             if paint is not None and paint.events else [])
     if operation=='equipment-transfer':
         result_data['oracleContract']='native-only-equipment-setup-composition'
-    if operation=='spell-immediate' and request['input']['index']==17:
-        result_data['oracleContract']=dict(name='original-learned-remove-curse-controller',nativeEntry='10a8:00e4',wholeNativeCommand=False,
-            scope='original mana, scheduler and01e0/136c/resource131 callbacks; pendingSpellChoice marks resource133 before INIT; removeCurseDialog marks131 after INIT; outerWNDPROC excluded')
+    if operation=='spell-immediate' and request['input']['index'] in (10,17):
+        result_data['oracleContract']=dict(name='original-learned-identify-controller' if request['input']['index']==10 else 'original-learned-remove-curse-controller',nativeEntry='10a8:00e4',wholeNativeCommand=False,
+            scope='original mana, scheduler and01e0/1308/136c/1030:019c/resource131 callbacks; pendingSpellChoice marks resource133 before INIT; identifyDialog/removeCurseDialog mark131 after INIT; outerWNDPROC excluded')
+    if menu_cursor is not None:
+        result_data.update(cursorHostCalls=cursor_host_calls,cursorLifecycleCalls=cursor_lifecycle_calls,cursorScreenPoint=cursor_screen_point,
+            nativePlacementEntries=cursor_placement_entries,cursorPreparationEvents=cursor_preparation_events,cursorInputEvents=cursor_input_events,
+            cursorContract=dict(nativeEntry='10a8:07b4 ->1058:0252/01c2',original0252Executed=any(event['nativeEntry']=='1058:0252' for event in cursor_preparation_events),
+                scope='declared menu USER pointer/client origin, original cursor preparation before queued input; later target pair is a separate external click; no whole USER lifecycle claim'))
     if operation=='spell-immediate' and request['input'].get('wholeInput',False):
         result_data['oracleContract']=dict(name='original-learned-spell-input-callers',nativeEntry='1000:019c MENU95 ->10a8:00e4;1000:0b72 WM_CHAR ->1038:0000/04a4',
             wholeNativeCommand=pending_spell_choice is None and selector_dialog is None,

@@ -2812,6 +2812,167 @@ class TurnDriverTest(unittest.TestCase):
                 self.assertTrue(native['oracleContract']['wholeInitialCommand']);self.assertFalse(native['oracleContract']['wholeTargetLifecycle'])
                 self.assertEqual(len(native['targetPrompts']),2 if label=='last-target-wins' else 1)
 
+    def merchant_spell_state(self,index,overdraw=False,remove_curse_target=False):
+        state,handle=self.junk_sale_state(6,1,True,shop=0)
+        state=dict(state,records=dict(state['records']));data=bytearray.fromhex(state['data'])
+        if remove_curse_target:
+            item=bytearray.fromhex(state['records'][str(handle)]);item[9]=(item[9]&~7)|5
+            state['records'][str(handle)]=item.hex()
+        self.assertEqual(data[0x4eb6],2)
+        self.assertEqual(struct.unpack_from('<H',data,0x5ae)[0],0)
+        self.assertNotEqual(struct.unpack_from('<H',data,0x52e)[0],0)
+        data[0x63e+index*12]=1;struct.pack_into('<H',data,0x81c,index)
+        struct.pack_into('<HH',data,0x4d00,0 if overdraw else 4,4)
+        maximum=struct.unpack_from('<H',data,0x4cfe)[0]
+        struct.pack_into('<H',data,0x4cfc,max(1,maximum-2))
+        struct.pack_into('<H',data,0xb6,0)
+        # Existing trace entry omits1008:027a window initialization; bind the declared visible cell extent.
+        width=struct.unpack_from('<H',data,0x495e)[0]*32;height=struct.unpack_from('<H',data,0x4d68)[0]*32
+        struct.pack_into('<HH',data,0x412c,width,height)
+        self.assertGreater(width,0);self.assertGreater(height,0)
+        point=[(data[0x4d1d]-struct.unpack_from('<H',data,0x3d84)[0])*32+16,
+               (data[0x4d1c]-struct.unpack_from('<H',data,0x4be8)[0])*32+16]
+        self.assertTrue(0<=point[0]<width and 0<=point[1]<height,'Prepared target must have an actual client projection')
+        state['data']=data.hex()
+        return state
+
+    def test_learned_spell_whole_menu_immediate_casts_retain_real_merchant_phase(self):
+        cases=[(index,proceed,False,False) for index in (0,5,1,4) for proceed in (None,False,True)]
+        cases.extend((index,None,True,False) for index in (1,5))
+        cases.extend((index,None,False,False) for index in (8,9,10,11,12,14,17,18,19,20,25,26,27,30,32))
+        cases.append((17,None,False,True))
+        for index,proceed,animation,remove_curse_target in cases:
+            with self.subTest(index=index,proceed=proceed,animation=animation,remove_curse_target=remove_curse_target):
+                state=self.merchant_spell_state(index,overdraw=proceed is not None,remove_curse_target=remove_curse_target)
+                raw=bytearray.fromhex(state['data']);struct.pack_into('<H',raw,0xb6,int(animation));state['data']=raw.hex()
+                before=bytes.fromhex(state['data']);inputs=dict(index=index,wholeInput=True,localDateTime='1993-08-07T14:22:09+00:00')
+                if proceed is not None:inputs['proceed']=proceed
+                if index==10:inputs['cancelIdentify']=True
+                if index==17:inputs['cancelRemoveCurse']=True
+                native,_=self.compare(dict(operation='spell-immediate',state=state,input=inputs))
+                self.assertTrue(native['oracleContract']['wholeNativeCommand'])
+                if index in (10,17):
+                    self.assertIn('existing pointer/resource/XP hosts remain partial',native['oracleContract']['scope'])
+                if index==10:
+                    self.assertEqual(native['identifyDialog']['completedSelectors'],1)
+                    self.assertEqual(native['identifyDialog']['selectorResults'][0]['result'],0)
+                if remove_curse_target:
+                    self.assertEqual(native['removeCurseDialog']['completedSelectors'],1)
+                    self.assertEqual(native['removeCurseDialog']['selectorResults'][0]['result'],0)
+                    self.assertTrue(native['removeCurseDialog']['selectorResults'][0]['eligibleHandles'])
+                after=bytes.fromhex(native['state']['data'])
+                self.assertEqual(after[0x4eb6],2)
+                self.assertEqual(struct.unpack_from('<H',after,0x5ae)[0],0)
+                self.assertEqual(after[0x524:0x528],before[0x524:0x528],'Immediate spell must not close/stamp the merchant')
+                self.assertEqual(after[0x52e:0x530],before[0x52e:0x530])
+                if animation:self.assertEqual(native['randomDraws'],[],'Phase2 skips the native spell animation RNG')
+                if proceed is False:
+                    self.assertEqual(after[0x4d00:0x4d02],before[0x4d00:0x4d02])
+                    self.assertEqual(after[0x3cfa:0x3cfe],before[0x3cfa:0x3cfe])
+                    self.assertEqual(native['randomDraws'],[])
+                else:
+                    self.assertGreater(struct.unpack_from('<I',after,0x3cfa)[0],struct.unpack_from('<I',before,0x3cfa)[0])
+
+    def test_learned_identify_whole_merchant_menu_real_selector_pending_cancel_select(self):
+        state=self.merchant_spell_state(10)
+        data=bytes.fromhex(state['data']);player=struct.unpack_from('<H',data,0x4dea)[0]
+        bag=struct.unpack_from('<H',bytes.fromhex(state['records'][str(player)]),108)[0]
+        parent=bytes.fromhex(state['records'][str(bag)]);count=struct.unpack_from('<H',parent,36)[0]
+        handle=struct.unpack_from('<H',parent,43+(count-1)*5)[0]
+        item=bytearray.fromhex(state['records'][str(handle)]);self.assertEqual(item[0],6);item[9]&=254
+        state=dict(state,records=dict(state['records'],**{str(handle):item.hex()}))
+        for decision in ('pending','cancel','select'):
+            with self.subTest(decision=decision):
+                inputs=dict(index=10,wholeInput=True,localDateTime='1993-08-07T14:22:09+00:00')
+                if decision=='cancel':inputs['cancelIdentify']=True
+                if decision=='select':inputs['identifyIndex']=0
+                native,managed=self.compare(dict(operation='spell-immediate',state=state,input=inputs))
+                for field in ('pending','entries','eligibleHandles','mode','completedSelectors','wholeCallerCompleted'):
+                    self.assertEqual(native['identifyDialog'][field],managed['identifyDialog'][field],field)
+                dialog=native['identifyDialog']
+                self.assertEqual(dialog['pending'],decision=='pending')
+                self.assertEqual(dialog['completedSelectors'],0 if decision=='pending' else 1)
+                self.assertEqual(native['oracleContract']['wholeNativeCommand'],decision!='pending')
+                self.assertIn('existing pointer/resource/XP hosts remain partial',native['oracleContract']['scope'])
+                after=bytes.fromhex(native['state']['data'])
+                self.assertEqual(after[0x4eb6],2)
+                self.assertEqual(struct.unpack_from('<H',after,0x5ae)[0],0)
+                if decision=='pending':
+                    self.assertEqual(dialog['mode'],15)
+                    self.assertIn(handle,dialog['eligibleHandles'])
+                    self.assertTrue(dialog['entries'])
+                else:
+                    result=native['identifyDialog']['selectorResults'][0]
+                    self.assertIn(handle,result['eligibleHandles'])
+                    self.assertEqual(result['result'],0 if decision=='cancel' else result['eligibleHandles'][0])
+                    if decision=='select':self.assertTrue(bytes.fromhex(native['state']['records'][str(result['result'])])[9]&1)
+                    else:self.assertEqual(native['state']['records'][str(handle)],state['records'][str(handle)])
+
+    def test_learned_spell_whole_menu_target_closes_shop_and_drains_return_before_click(self):
+        cases=[(index,stage,None) for index in (2,3) for stage in ('initial','cancel','resolve')]
+        cases.extend((2,'initial',proceed) for proceed in (False,True))
+        for index,stage,proceed in cases:
+            with self.subTest(index=index,stage=stage,proceed=proceed):
+                state=self.merchant_spell_state(index,overdraw=proceed is not None)
+                before=bytes.fromhex(state['data']);inputs=dict(index=index,wholeInput=True,targetStage=stage,localDateTime='1993-08-07T14:22:09+00:00')
+                if proceed is not None:inputs['proceed']=proceed
+                if stage=='resolve':inputs['target']=[before[0x4d1d],before[0x4d1c]]
+                native,_=self.compare(dict(operation='spell-immediate',state=state,input=inputs))
+                self.assertTrue(native['oracleContract']['wholeNativeCommand'])
+                after=bytes.fromhex(native['state']['data'])
+                self.assertEqual(after[0x52e:0x530],before[0x52e:0x530])
+                if proceed is False:
+                    self.assertEqual(after[0x4eb6],2)
+                    self.assertEqual(struct.unpack_from('<H',after,0x5ae)[0],0)
+                    self.assertEqual(after[0x524:0x528],before[0x524:0x528])
+                    self.assertEqual(after[0x3cfa:0x3cfe],before[0x3cfa:0x3cfe])
+                    self.assertEqual(native['randomDraws'],[])
+                else:
+                    self.assertEqual(after[0x4eb6],1)
+                    self.assertEqual(struct.unpack_from('<H',after,0x5ae)[0],65535)
+                    self.assertEqual(struct.unpack_from('<H',after,0x4cbc)[0],0)
+                    self.assertEqual(struct.unpack_from('<H',after,0x32c)[0],0)
+                    self.assertEqual(after[0x4d1c:0x4d1e],before[0x4d1e:0x4d20])
+                    stamp=struct.unpack_from('<I',after,0x524)[0]
+                    self.assertGreaterEqual(stamp,struct.unpack_from('<I',before,0x3cfa)[0])
+                    self.assertLessEqual(stamp,struct.unpack_from('<I',after,0x3cfa)[0])
+                    self.assertEqual(struct.unpack_from('<H',after,0x32a)[0],0x29 if stage=='initial' else 0)
+
+    def test_learned_merchant_target_cursor_preparation_precedes_return_and_later_click(self):
+        for index in (2,3):
+            for outside in (False,True):
+                state=self.merchant_spell_state(index)
+                data=bytearray.fromhex(state['data']);struct.pack_into('<H',data,0x4eae,0x1234);state=dict(state,data=data.hex())
+                origin=[37,-29];client=[-1,16] if outside else [16,16]
+                screen=[client[axis]+origin[axis] for axis in range(2)]
+                before_player=[data[0x4d1d],data[0x4d1c]]
+                prepared_screen=[(before_player[axis]-struct.unpack_from('<H',data,0x3d84 if axis==0 else 0x4be8)[0])*32+16+origin[axis] for axis in range(2)] if outside else screen
+                for stage in ('initial','cancel','resolve'):
+                    with self.subTest(index=index,outside=outside,stage=stage):
+                        inputs=dict(index=index,wholeInput=True,targetStage=stage,localDateTime='1993-08-07T14:22:09+00:00')
+                        if stage=='resolve':inputs['target']=before_player
+                        # The native-only menu pointer is a declared USER host, not a managed cursor-output claim.
+                        managed_request=dict(operation='spell-immediate',state=state,input=dict(inputs))
+                        inputs['menuCursor']=dict(screenPoint=screen,clientOrigin=origin)
+                        native,_=self.compare(dict(operation='spell-immediate',state=state,input=inputs),managed_request=managed_request)
+                        self.assertTrue(native['cursorContract']['original0252Executed'])
+                        events=native['cursorPreparationEvents']
+                        self.assertEqual([event['nativeEntry'] for event in events],['1058:0252','10a8:07fd','1000:0ab7'])
+                        self.assertTrue(all(event['player']==before_player for event in events))
+                        self.assertTrue(all(event['queuedAction']==events[0]['queuedAction'] for event in events))
+                        self.assertIn(events[0]['queuedAction'],range(1,9))
+                        self.assertEqual(events[0]['screenPoint'],screen)
+                        self.assertEqual(events[1]['screenPoint'],prepared_screen)
+                        self.assertEqual(events[2]['screenPoint'],prepared_screen)
+                        placements=[call['point'] for call in native['cursorHostCalls'] if call['api']=='SetCursorPos']
+                        self.assertEqual(placements,[prepared_screen] if outside else [])
+                        self.assertEqual(native['nativePlacementEntries'],int(outside))
+                        self.assertEqual(native['cursorInputEvents'][0],dict(kind='menu-gesture',screenPoint=screen))
+                        self.assertEqual(len(native['cursorInputEvents']),2 if stage=='resolve' else 1)
+                        after=bytes.fromhex(native['state']['data'])
+                        self.assertEqual(after[0x4d1c:0x4d1e],data[0x4d1e:0x4d20])
+                        self.assertEqual(struct.unpack_from('<H',after,0x32a)[0],0x29 if stage=='initial' else 0)
+
     def test_ordered_target_item_phase_two_closes_real_shop_before_queued_return(self):
         for kind,subtype,mode in ((1,2,64),(5,10,6)):
             with self.subTest(kind=kind):

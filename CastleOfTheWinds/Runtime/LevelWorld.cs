@@ -1321,7 +1321,8 @@ internal sealed partial class LevelWorld
     bool BeginImmediateSpell(int index, bool continueOverdraw, Action<Action>? animate, Action<Action>? appear = null, ushort? itemTarget = null, Action<Action>? selectItem = null)
     {
         RequireNoSpellChoice();
-        if (Data[0x4eb6] != 1) throw new NotSupportedException("This character cannot cast now.");
+        if (Data[0x4eb6] is not (1 or 2))
+            throw new NotSupportedException("Native1000:019c casting caller phases outside1/2 require their menu/window continuation."); // recovery-guard: e1-spell-dispatch
         if (Data[0x63e + index * 12] >= 0xfe) throw new ArgumentException("This spell is not learned.");
         short spellTime = unchecked((short)Word(0x640 + index * 12));
         if (index == 10)
@@ -1387,7 +1388,8 @@ internal sealed partial class LevelWorld
             }
             if (index is 2 or 3 or 6 or 7 or 13 or 15 or 16 or 23 or 24 or 28 or 29 or 31 or 33 or 34 or 35)
             {
-                // Native01e0 target setup follows any successful long-cast precharge.
+                // Native01e0 exits the inventory/merchant before target setup and queued return.
+                if (Data[0x4eb6] == 2) BeginWorldEffectTarget((ushort)index);
                 Data[0x4eb6] = 1;
                 combatMessages.Add(applied);
                 ItemStore.Put(Data,0x4eac,Word(0x3d74)); ItemStore.Put(Data,0x32a,0x29);

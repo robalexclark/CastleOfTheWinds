@@ -859,7 +859,7 @@
         "Native10a8:0000 explicit spell indices outside the shipped36-record table (other than FFFF automatic selection) require original DS alias storage; shared immediate104 rejects that unresolved operation atomically."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "aad3d70bc6eea556c62e45e128af535365eda6d0",
+      "lastVerifiedCommit": "bbbfb202c50e424fb5b09d1c4c4acbade5e198b5",
       "knownDivergences": [
         "This audit entry records stage C debt and does not promote any item-use branch to general.",
         "The native step driver maps a bag handle to the 1068:1522 list selection and supplies the temporary player+0x3f active-container pointer; the item-use differential regression confirms the Water path. This reconstructs harness selection context and does not change production item-use coverage.",
@@ -7531,7 +7531,8 @@
         "10a8:0808 splash DS:4960 nonzero unrepresented table handles, zero-table aliases containing a nonzero actor, and alias word operands starting at0xffff require record/adjacent-segment storage recovery. A zero table handle whose live DS:0 pointer names an in-arena zero actor word follows the native empty-neighbor skip. Independent level-up prompt continuation combinations remain unverified.",
         "1088:0000 failure leaves CreateTraps368c output local uninitialized if the map-object table is initially full; recover caller stack provenance before admitting that eligible allocation state.",
         "10a8:34fa/1058:062a may select a wrapped out-of-map actor coordinate; recover1090:18fe continuation for that invalid-coordinate branch before admission.",
-        "10a8:00e4/0332 arbitrary late-unknown operations across the complete multi-request animation/XP lifetime do not yet have a verified whole-precast checkpoint owner. Per-call atomic refusal is retained; this packet does not claim whole-command rollback generality. Successful USER/cursor/dialog host boundaries and other spell branches retain their existing limits."
+        "10a8:00e4/0332 arbitrary late-unknown operations across the complete multi-request animation/XP lifetime do not yet have a verified whole-precast checkpoint owner. Per-call atomic refusal is retained; this packet does not claim whole-command rollback generality. Successful USER/cursor/dialog host boundaries and other spell branches retain their existing limits.",
+        "1000:019c learned casting caller phases outside1/2 require their native menu/window continuation; this is a public input/host integration boundary, not a restriction in10a8:00e4 itself. Phase2 merchant menu routing and shared target closure are recovered; other phase2 window owners remain outside this packet."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "da8ed0ff6dba5e987c53f9bfcda443ddeb72aa84",
@@ -7564,7 +7565,8 @@
       "notes": [
         "Live duration operand replaces exact50/300/600 profile: native signed>100 prepays before dispatch, zero omits scheduling, negative sign-extends into unsigned32 cost scaling, target/selector continuations capture remaining time. All34 supported handlers compare on a development4difficulty matrix plus active/quiet floors, cancellation, scaled-zero queues, XP pauses and overdraw. ActualMENU95/DUNGEONWM_CHAR Glob comparisons recover interruption notice BEFORE queued hits via shared deferred-input time. No new mask, fixture or generality promotion. Canonical verification follows committed source.",
         "Canonical21e24161 managed core exposed obsolete Shield51 refusal; audit also found DetectMonsters299. Both exact inputs retained as positives. All248 managed core groups pass67.087s and native duration matrix including299 passes24.696s after correction. Native workers in the failed canonical run were explicitly canceled; full canonical retry remains required.",
-        "Clean isolated canonical all on da8ed0ff passes every phase: aggregate909.618/1800s,total wall952.279s,managed255.518/native1162.455 worker-seconds. Both native shards successful without failures/errors/unexpected skips; source/assemblies unchanged and tree clean at both endpoints. Public duration/native-state/fresh-process checks on all4difficulties pass. No new campaign, frozen-consumed reservation replay, fixture or EpisodeII implementation. Entry remains partial for named operations and whole-lifetime rollback."
+        "Clean isolated canonical all on da8ed0ff passes every phase: aggregate909.618/1800s,total wall952.279s,managed255.518/native1162.455 worker-seconds. Both native shards successful without failures/errors/unexpected skips; source/assemblies unchanged and tree clean at both endpoints. Public duration/native-state/fresh-process checks on all4difficulties pass. No new campaign, frozen-consumed reservation replay, fixture or EpisodeII implementation. Entry remains partial for named operations and whole-lifetime rollback.",
+        "2026-11-25: recovered phase2 merchant learned casting from enabled native Spells popup and WNDPROC95..9e. Immediate callees retain merchant; target group closes it and drains queued return. Original1058:0252/01c2 under a declared outside-menu USER host prepares old-player client position before return; public callback preserves it. Inside host point is retained natively, not claimed as browser menu behavior. Real learned Identify1030:019c/resource131 replaces the old suppressed controller. Seven focused native methods8.152s and managed/public/fresh-process/browser checks pass; canonical pending. No general/campaign promotion."
       ]
     },
     {
@@ -8378,7 +8380,7 @@
         "1088:0ab6\u21921018/1020:0ed0 inventory caller ownership when phase1 retains05ae0/7: native Drop interprets merchant index directly; no resetting caller has been established. Whole-Drop native comparisons require05aeffff. Managed phase-invariance alone does not prove faithful equivalence for the retained-index envelope."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "f8cdbcd93265983863e6703375b6316920032e22",
+      "lastVerifiedCommit": "bbbfb202c50e424fb5b09d1c4c4acbade5e198b5",
       "knownDivergences": [
         "Browser stock-container Open advertised a command that the existing AccessibleContainer ownership boundary correctly rejected. Ground CanOpen now uses that same boundary; no stock-transfer or merchant guard is relaxed. The regression enters the ordinary shop, proves unpurchased stock refuses atomically without advertising Open, then buys a container and proves carried opening remains available while shopping. Quantity selection remains unrecovered; this is capability-view consistency, not promotion of container gameplay coverage.",
         "Harness-only item-drop operation now invokes public OpeningGameSession.Drop and the existing observed native ordinary inventory-window transaction core:1028:07d0 resolves/creates the floor list before1068:06d4 source removal, checked1068:0162 insertion, then100 units through1058:10b8/0bb0. Native1040:17f8 is intentionally not reused because forced-drop placement failure destroys the item;1068:1d74 is only a container-emptiness predicate. Existing empty/occupied floor states, low-health due-actor deaths and native-factory container items compare full data/heap/messages/ordered RNG without new captures or production changes. Quantity and placement-failure limitations above are development-harness boundaries, not new production guards; this does not establish general quantity Drop fidelity.",
@@ -8521,7 +8523,7 @@
         "1020:0bb4 ->1088:0250 default identification fee for kinds outside1..18 with a restored nonempty merchant2 target: recover the caller DX highword from native target columns/scroll/drop hit-testing. Normal empty merchant2 owner yields DX0 after the bounded descriptor-index IMUL; nonempty restored stock is accepted by10b0:0ba6 and remains explicitly guarded."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "f8cdbcd93265983863e6703375b6316920032e22",
+      "lastVerifiedCommit": "bbbfb202c50e424fb5b09d1c4c4acbade5e198b5",
       "knownDivergences": [
         "Retail and event6 junk-store entry/close are implemented through0704/0ab6. Junk sales preserve quote, identification notice, credit-before-free and post-action warning. This entry remains partial for unresolved inventory-transfer dependencies.",
         "Public retail comparison setup is derived only from the pre-command position. Recomputing the same move against the after-position incorrectly supplied HWND4d88 for a hypothetical next tile; the actual-function regression preserves ordinary moves and retains the exact process-local setup only when the real command enters retail.",
@@ -9369,8 +9371,8 @@
       ],
       "sourceBindings": {
         "Game/FountainDrinkRules.cs": "4d6ec8cc3eab61c72862796f51e9ca92fc1e548560d024e18e40db576d573ce9",
-        "Runtime/LevelWorld.cs": "75515e732cde2c40a1280926d4b5e2f932997dd605be63477b89286a2e276f74",
-        "Runtime/OpeningGameSession.cs": "7e43782630cac8a6e57de96311f2a1895968dc097509ba7d70e8427197149843"
+        "Runtime/LevelWorld.cs": "3ecb32fcc49038d07cf0606106a2e8b52046f16a3817336b1553f9651bd76b87",
+        "Runtime/OpeningGameSession.cs": "fd724843876f314ff743065e61f8fd93835d1fbc838695becefa554e65f36f6f"
       },
       "tableCases": [
         {

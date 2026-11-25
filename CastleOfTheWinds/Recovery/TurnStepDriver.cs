@@ -1228,12 +1228,16 @@ internal static class TurnStepDriver
                     while (snapshot.SpellChoice is not null && castChoices.TryDequeue(out int choice)) snapshot = session.ChooseSpell(choice);
                 }
                 ChoosePendingSpell();
-                int completedRemoveCurseSelectors = 0;
+                int completedIdentifySelectors = 0, completedRemoveCurseSelectors = 0;
                 if (snapshot.Casting is { Phase: "item-selection", SpellIndex: 10 } selection)
                 {
-                    ushort? selected = input.TryGetProperty("cancelIdentify", out var cancelIdentify) && cancelIdentify.GetBoolean()
-                        ? null : snapshot.IdentifyTargets![input.GetProperty("identifyIndex").GetInt32()].Handle;
-                    snapshot = session.SelectIdentifyItem(selection.Id, selected);
+                    bool cancel = input.TryGetProperty("cancelIdentify", out var cancelIdentify) && cancelIdentify.GetBoolean();
+                    if (cancel || input.TryGetProperty("identifyIndex", out _))
+                    {
+                        ushort? selected = cancel ? null : snapshot.IdentifyTargets![input.GetProperty("identifyIndex").GetInt32()].Handle;
+                        snapshot = session.SelectIdentifyItem(selection.Id, selected);
+                        if (snapshot.Casting?.Id != selection.Id) completedIdentifySelectors++;
+                    }
                 }
                 else if (spellIndex == 17)
                 {
@@ -1276,6 +1280,14 @@ internal static class TurnStepDriver
                 return Result(session.Data.ToArray(), spellRecords, session.NextHandle, 0, spellMessages, draws,
                     evidenceReads, unsupported: spellUnsupported, levelCaches: session.StepCachePayloads,
                     pendingSpellChoice: snapshot.SpellChoice is { } spellChoice ? new { level = spellChoice.Level, choices = spellChoice.Choices.Select(choice => choice.Index).ToArray() } : null,
+                    identifyDialog: spellIndex == 10 ? new
+                    {
+                        pending = snapshot.Casting is { Phase: "item-selection", SpellIndex: 10 },
+                        entries = snapshot.Casting is { Phase: "item-selection", SpellIndex: 10 } ? snapshot.IdentifyTargets!.Select(item => item.Name).ToArray() : [],
+                        eligibleHandles = snapshot.Casting is { Phase: "item-selection", SpellIndex: 10 } ? snapshot.IdentifyTargets!.Select(item => item.Handle).ToArray() : [],
+                        mode = snapshot.Casting is { Phase: "item-selection", SpellIndex: 10 } ? ItemStore.Word(session.Data, 0x3d66) : 0,
+                        completedSelectors = completedIdentifySelectors, wholeCallerCompleted = snapshot.Casting is null && snapshot.SpellChoice is null
+                    } : null,
                     removeCurseDialog: spellIndex == 17 ? new
                     {
                         pending = snapshot.Casting is { Phase: "item-selection", SpellIndex: 17 },

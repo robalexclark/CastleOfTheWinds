@@ -1200,9 +1200,9 @@
     },
     {
       "path": "Recovery/TurnStepDriver.cs",
-      "sha256": "9dfcf1d175fa7473449ab6e14fad43b1750281626eaecba68bf110199efdbcab",
+      "sha256": "0ef8bb48537411e833d77e7beb29a2453a3707a9af4e0a269437ee853b8ff7a8",
       "review": "excluded",
-      "notes": "Development step driver; GAME_DISTRIBUTION removes this file and its command entry. Merchant identification source/known-item recovery in progress; focused validation passed; canonical pending.",
+      "notes": "Development step driver; GAME_DISTRIBUTION removes this file and its command entry. Merchant identification source/known-item recovery in progress; focused validation passed; canonical pending. Learned Identify optional pending state and real-controller metadata aligned with native resource131; pending validation.",
       "previousSha256": "43802bd1356403fd5045637cffdd76aaca78a70636e3d02bdf8d268b205bf3a3"
     },
     {
@@ -1471,15 +1471,84 @@
     },
     {
       "path": "Runtime/LevelWorld.cs",
-      "sha256": "75515e732cde2c40a1280926d4b5e2f932997dd605be63477b89286a2e276f74",
+      "sha256": "3ecb32fcc49038d07cf0606106a2e8b52046f16a3817336b1553f9651bd76b87",
       "review": "reviewed",
       "notes": [
         "Read end-to-end (1-3092): constructors, map/object allocation, fountains/traps, melee/loot, spell dispatch, scheduler/XP continuations, cursor/door queue, Thief/custom AI, cache save/load and campaign story transitions.",
         "HasPlayerConnection reads the current six connection records; target coordinates and source/destination metadata are native content checks, not captured-position/source-floor whitelists. Rune selector ranges follow native1080:070a.",
         "Live restrictions remain operation-specific: regeneration; alias/adjacent-segment storage; missing interactive outer callbacks; initial full object-table stack provenance; unsupported category11 traps and queued actions. Static review does not prove native equivalence of those operations.",
         "Calls Game/EpisodeTwoClairvoyanceRules.Reveal from the Episode I Clairvoyance target path despite its name.",
-        "Cross-partition captured cache-suffix restriction is recorded at the immutable source commit; current root work changes the Game helper only."
-      ]
+        "Cross-partition captured cache-suffix restriction is recorded at the immutable source commit; current root work changes the Game helper only.",
+        " ",
+        "S",
+        "h",
+        "o",
+        "p",
+        " ",
+        "c",
+        "a",
+        "s",
+        "t",
+        "i",
+        "n",
+        "g",
+        " ",
+        "c",
+        "a",
+        "l",
+        "l",
+        "e",
+        "r",
+        "/",
+        "p",
+        "h",
+        "a",
+        "s",
+        "e",
+        " ",
+        "r",
+        "e",
+        "c",
+        "o",
+        "v",
+        "e",
+        "r",
+        "y",
+        " ",
+        "i",
+        "n",
+        " ",
+        "p",
+        "r",
+        "o",
+        "g",
+        "r",
+        "e",
+        "s",
+        "s",
+        ";",
+        " ",
+        "v",
+        "a",
+        "l",
+        "i",
+        "d",
+        "a",
+        "t",
+        "i",
+        "o",
+        "n",
+        " ",
+        "p",
+        "e",
+        "n",
+        "d",
+        "i",
+        "n",
+        "g",
+        "."
+      ],
+      "previousSha256": "75515e732cde2c40a1280926d4b5e2f932997dd605be63477b89286a2e276f74"
     },
     {
       "path": "Runtime/LiveSceneGraphics.cs",
@@ -1613,10 +1682,10 @@
     },
     {
       "path": "Runtime/OpeningGameSession.cs",
-      "sha256": "7e43782630cac8a6e57de96311f2a1895968dc097509ba7d70e8427197149843",
+      "sha256": "fd724843876f314ff743065e61f8fd93835d1fbc838695becefa554e65f36f6f",
       "review": "reviewed",
-      "notes": "All2966lines read. Constructor seed/clock assignments generate state and never select admitted seed profiles. Position predicates resolve current stairs/connections, adjacency, map bounds and native slot/container ownership. Native content constants cover effect IDs, text IDs, shop service costs, table sizes and learned spell availability. Fixed You-feel template equality checks original supplied resource content, not captured gameplay bytes. No world fingerprint/hash/seed/move-count/captured-coordinate/fixture/evidence-path admission found in this file. Named operation gaps remain recorded in findings; no claim of complete behavior. Merchant identification source/known-item recovery in progress; focused validation passed; canonical pending.",
-      "previousSha256": "ad5aa3fb7c65f439b0330f72caeac4cd3e3dac74a159a113fc8168c4f753ce55"
+      "notes": "All2966lines read. Constructor seed/clock assignments generate state and never select admitted seed profiles. Position predicates resolve current stairs/connections, adjacency, map bounds and native slot/container ownership. Native content constants cover effect IDs, text IDs, shop service costs, table sizes and learned spell availability. Fixed You-feel template equality checks original supplied resource content, not captured gameplay bytes. No world fingerprint/hash/seed/move-count/captured-coordinate/fixture/evidence-path admission found in this file. Named operation gaps remain recorded in findings; no claim of complete behavior. Merchant identification source/known-item recovery in progress; focused validation passed; canonical pending. Shop casting caller/phase recovery in progress; validation pending.",
+      "previousSha256": "7e43782630cac8a6e57de96311f2a1895968dc097509ba7d70e8427197149843"
     },
     {
       "path": "Runtime/PlayerAttributeEffects.cs",
@@ -1754,10 +1823,10 @@
     },
     {
       "path": "wwwroot/play.js",
-      "sha256": "d01e3ce43cd6a8a914460aa69ab99e5d0f2019b3e091828145551df46bf34a5b",
+      "sha256": "5ad3e10f5fffe9a933ea5893133fbb8234ca4e9c2d7f63c8c654d0962c2ec580",
       "review": "reviewed",
-      "notes": "Reviewed all 347 dense lines. Browser sends public HTTP commands based on current snapshot/modal ownership and native command ids; area is a display-cache key, spell indices are command routing, and sessionStorage stores session id only. No state hash, seed, move-count, captured coordinate or oracle lookup. Merchant identification source/known-item recovery in progress; focused validation passed; canonical pending.",
-      "previousSha256": "a1a5145377fafb0da77beea72482297084b8b5f82e5081a85f4facfeac35545a"
+      "notes": "Reviewed all 347 dense lines. Browser sends public HTTP commands based on current snapshot/modal ownership and native command ids; area is a display-cache key, spell indices are command routing, and sessionStorage stores session id only. No state hash, seed, move-count, captured coordinate or oracle lookup. Merchant identification source/known-item recovery in progress; focused validation passed; canonical pending. Shop casting caller/phase recovery in progress; validation pending.",
+      "previousSha256": "d01e3ce43cd6a8a914460aa69ab99e5d0f2019b3e091828145551df46bf34a5b"
     }
   ],
   "findings": [
@@ -2257,15 +2326,17 @@
           "1030:23b0 quantity full/split/Cancel; no clone restore/free in fee exits",
           "1088:0250 default bypasses DX clear;1020:0bb4 empty target supplies zero"
         ],
-        "verification": "36 strict whole-native merchant cases, 98 currency-name cases, all 3 existing managed merchant/pricing/quantity groups, HTTP equipment/hand/bag No/Yes/save/restart, Firefox160 new-character pointer/keyboard sage fee No/Yes with ownership/time unchanged."
+        "verification": "36 strict whole-native merchant cases, 98 currency-name cases, all 3 existing managed merchant/pricing/quantity groups, HTTP equipment/hand/bag No/Yes/save/restart, Firefox160 new-character pointer/keyboard sage fee No/Yes with ownership/time unchanged.",
+        "verifiedSourceCommit": "bbbfb202c50e424fb5b09d1c4c4acbade5e198b5",
+        "canonicalVerification": "All phases green 857.139/1800s; managed247.516/native1235.996 worker-seconds. Source/assemblies unchanged; isolated tree clean at both endpoints."
       }
     },
     {
       "id": "OPENING-004",
       "path": "Runtime/OpeningGameSession.cs",
       "line": 2532,
-      "classification": "unverified-native-phase-envelope-operation-guard-not-captured-admission",
-      "statement": "CastSpell requires leaving an open merchant. Native10a8:00e4 performs mana/dispatch but does not itself close the merchant; caller phase/menu reachability remains a separate question.",
+      "classification": "recovered-phase-two-merchant-learned-casting",
+      "statement": "Native phase2 menu retains enabled Spells; learned immediate callees retain merchant, target group closes it and drains queued return before later target input. Public/browser commands now share this flow.",
       "nativeEntry": "1000 WNDPROC ->10a8:00e4;1000:1e96 phase transition",
       "ledgerId": "e1-spell-dispatch",
       "callers": [
@@ -2273,12 +2344,15 @@
         "OpeningGameSession.CastSpell"
       ],
       "evidence": [
-        "OpeningGameSession.cs:2518-2532",
-        "evidence/ghidra/episode-1-application-window-init/10a8_00e4-FUN_10a8_00e4.c full body",
-        "evidence/ghidra/episode-1-dungeon/1000_1e96-FUN_1000_1e96.c phase2->1 cleanup"
+        "evidence/ghidra/episode-1-dungeon/1000_1e96-FUN_1000_1e96.c",
+        "evidence/ghidra/episode-1-application-window-init/1000_019c-WNDPROC.asm",
+        "evidence/ghidra/episode-1-target-state/1058_0252-FUN_1058_0252.asm",
+        "analysis/test_turn_driver.py: learned merchant immediate/target/Identify and cursor preparation methods",
+        "Recovery/MerchantSessionSelfTest.cs: CheckMerchantCasting",
+        "analysis/check_public_chapters.py: merchant_learned_casting"
       ],
-      "why": "Named unrecovered phase integration is different from captured-route admission. This review does not establish whether the native menu exposes ordinary learned casting while the inventory/merchant host owns phase2.",
-      "open": true,
+      "why": "Original1000:1e96 phase2 menu routing,1000:1b7c and WNDPROC95..9e establish public reachability. Actual MENU95 comparisons cover immediate handlers and targeted Light/Magic Arrow; explicit USER cursor cases execute1058:0252/01c2, while legacy undeclared cursor hosts remain qualified.",
+      "open": false,
       "isAdmission": false
     },
     {
@@ -2314,7 +2388,9 @@
       "isAdmission": true,
       "resolution": {
         "scope": "Original currency subtypes1..4, modes0/1 prefix handling, signedDWORD quantity; table-alias subtypes outside1..4 remain unsupported.",
-        "verification": "98 strict native item-name comparisons over original-factory subtypes, known/unknown, quality states, quantities and container-bit variants; all seven newly failing identification quantity inputs retained and now match."
+        "verification": "98 strict native item-name comparisons over original-factory subtypes, known/unknown, quality states, quantities and container-bit variants; all seven newly failing identification quantity inputs retained and now match.",
+        "verifiedSourceCommit": "bbbfb202c50e424fb5b09d1c4c4acbade5e198b5",
+        "canonicalVerification": "All phases green 857.139/1800s; managed247.516/native1235.996 worker-seconds. Source/assemblies unchanged; isolated tree clean at both endpoints."
       }
     }
   ],
@@ -2343,7 +2419,7 @@
     "analysis/check_recovery_admissions.py production_paths() scans C# only; its syntactic ratchet does not cover wwwroot. These four E1/root web files were added by direct static review, but future web files and generated frontend bundles need separate inventory.",
     "This one-file review does not replace review of partial class files or LevelWorld; those have separate audit owners.",
     "No compiler-generated whole-program alias/call-graph proof; public entry points and relevant direct callees were traced.",
-    "Native UI phase/menu selection reachability for Identify nonbag sources and merchant-time learned casting remains open; these are explicitly not classified as captured admissions.",
+    "Native nonbag identification reachability is recovered and compared in the recorded source scope. Merchant learned casting menu reachability is now established statically; phase2 command comparisons are pending. Other source/host qualifications remain explicit, not captured admissions.",
     "No tests, builds, native execution, fixture generation, reservations or campaign work performed.",
     "No additional confirmed captured admission in this file does not imply Episode I operation completeness; existing named guards still refuse missing continuations."
   ]

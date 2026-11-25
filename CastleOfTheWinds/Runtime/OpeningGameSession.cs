@@ -2524,7 +2524,8 @@ public sealed partial class OpeningGameSession
     void BeginWorldEffectTarget(ushort index)
     {
         if (!WorldEffectQueue.IsTargetSpell(index)) throw new NotSupportedException($"World-effect target spell {index} is not recovered."); // recovery-guard: e1-effect-105
-        levels.ClearCursorClientInput();
+        // The browser menu gesture is outside the map: native1058:0252 centers before queued shop return.
+        levels.SetExamineClientInput(CursorProjectionRules.ToClient(Position, Word(0x3d84), Word(0x4be8), Word(0x495e), Word(0x4d68)));
         casting = new(Guid.NewGuid(), "target", 0, Position.X, Position.Y, [], Text: OriginalTextRecovery.Read(image, 0x206), SpellIndex: index);
     }
     public OpeningSnapshot ChooseSpell(int index)
@@ -2559,7 +2560,6 @@ public sealed partial class OpeningGameSession
             if (index == 10 ? itemHandle is ushort identifyTarget && !IdentifySpellTargets().Any(item => item.Handle == identifyTarget) :
                 index == 17 ? itemHandle is ushort curseTarget && !RemoveCurseSpellTargets().Any(item => item.Handle == curseTarget) : itemHandle is not null)
                 throw new ArgumentException(index == 10 ? "Choose an eligible Identify item." : index == 17 ? "Choose an identified cursed carried item." : "This spell does not take an item target.", nameof(itemHandle));
-            if (HasOpenMerchant) throw new NotSupportedException("Leave the merchant before casting."); // recovery-guard: e1-spell-dispatch
             Guid castId = Guid.NewGuid();
             if (unchecked((short)Word(0x4d00)) < unchecked((sbyte)world.Player.Data[0x63e + index * 12]))
             {
@@ -2686,8 +2686,13 @@ public sealed partial class OpeningGameSession
             if (index is 28 or 29 ? levels.BeginAreaBallSpell(index, proceed) : index == 2 ? levels.BeginLightSpell(proceed) : index == 3 ? levels.BeginMagicArrowSpell(proceed) : index == 6 ? levels.BeginClairvoyanceSpell(proceed) : index == 7 ? levels.BeginColdBoltSpell(proceed) : index == 13 ? levels.BeginColdBallSpell(proceed) : index == 15 ? levels.BeginFireBoltSpell(proceed) : index == 16 ? levels.BeginLightningBoltSpell(proceed) : index == 31 ? levels.BeginTransmogrifySpell(proceed) : index == 35 ? levels.BeginCloneMonsterSpell(proceed) : index == 34 ? levels.BeginTeleportAwaySpell(proceed) : index == 33 ? levels.BeginHasteMonsterSpell(proceed) : index == 24 ? levels.BeginSlowMonsterSpell(proceed) : levels.BeginSleepMonsterSpell(proceed))
                 if (Word(0x32a) != 0 && Word(0x830) == index)
                 {
-                    levels.ClearCursorClientInput();
-                    casting = new(castId, "target", 0, Position.X, Position.Y, [], Text: OriginalTextRecovery.Read(image, 0x206), SpellIndex: index);
+                    if (casting is { Phase: "target" } prepared && prepared.SpellIndex == index)
+                        casting = prepared with { Id = castId };
+                    else
+                    {
+                        levels.ClearCursorClientInput();
+                        casting = new(castId, "target", 0, Position.X, Position.Y, [], Text: OriginalTextRecovery.Read(image, 0x206), SpellIndex: index);
+                    }
                 }
         }
         else if (index is 0 or 14 or 27 or 30) levels.BeginHealingSpell(index, proceed, Animate);
@@ -2974,7 +2979,7 @@ public sealed partial class OpeningGameSession
                     canIdentify, canIdentify ? MerchantPricingRules.IdentificationFee(item[0]) : 0, (item[9] & 128) != 0, CanName: CanName(handle));
             }).ToArray(),
             Enumerable.Range(0, 36).Where(index => world.Player.Data[0x63a + index * 12 + 4] is not (254 or 255))
-                .Select(index => new SpellView(index, OriginalTextRecovery.Read(image, Word(0x63a + index * 12)), (sbyte)world.Player.Data[0x63a + index * 12 + 4], (index is >= 0 and <= 20 or 23 or 24 or 25 or 26 or 27 or 28 or 29 or 30 or 31 or 32 or 33 or 34 or 35) && casting is null && disarming is null && !HasExamineTarget && !HasDoorTarget && !HasBlockingStory && bankDeposit is null && partOneEndingPhase is null && !levels.HasSpellChoice && deathReason is null && merchant is null)).ToArray(),
+                .Select(index => new SpellView(index, OriginalTextRecovery.Read(image, Word(0x63a + index * 12)), (sbyte)world.Player.Data[0x63a + index * 12 + 4], (index is >= 0 and <= 20 or 23 or 24 or 25 or 26 or 27 or 28 or 29 or 30 or 31 or 32 or 33 or 34 or 35) && casting is null && disarming is null && !HasExamineTarget && !HasDoorTarget && !HasBlockingStory && bankDeposit is null && partOneEndingPhase is null && !levels.HasSpellChoice && deathReason is null)).ToArray(),
             GearSlots.Select(entry =>
             {
                 ushort handle = items.PlayerSlot(entry.Slot);
