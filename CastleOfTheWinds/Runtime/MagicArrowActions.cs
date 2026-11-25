@@ -39,7 +39,7 @@ internal static class MagicArrowActions
             throw new NotSupportedException("Area spell splash at the map storage edge is not recovered."); // recovery-guard: e1-spell-dispatch
         var offsets = new (int X, int Y)[] { (0,-1), (1,-1), (1,0), (1,1), (0,1), (-1,1), (-1,0), (-1,-1) };
         var primary = Prepare(world, items, image, target, removeKilled, awardExperience, messages, kind, descriptor.Attack, descriptor.Strength, descriptor.Name,
-            descriptor.Animation, afterApply: () => ApplyNeighbor(0), firstHostility: firstHostility);
+            descriptor.Animation, afterApply: () => ApplyNeighbor(0), firstHostility: firstHostility, missStrength: descriptor.Splash);
         return primary;
 
         void ApplyNeighbor(int ordinal)
@@ -50,7 +50,7 @@ internal static class MagicArrowActions
             if (index == 0 || ItemStore.Word(world.MapObjects[index], 0) == 0) { ApplyNeighbor(ordinal + 1); return; }
             void RemoveKilled(byte objectIndex) { if (removeAreaKilled(objectIndex)) data[cell + 2] = 0; }
             var plan = Prepare(world, items, image, neighbor, RemoveKilled, awardExperience, messages, kind, descriptor.Attack, descriptor.Splash, descriptor.Name,
-                descriptor.Animation, clip: false, accuracyOrigin: point, afterApply: () => ApplyNeighbor(ordinal + 1), firstHostility: firstHostility);
+                descriptor.Animation, clip: false, afterApply: () => ApplyNeighbor(ordinal + 1), firstHostility: firstHostility);
             plan.Apply();
         }
 
@@ -85,7 +85,7 @@ internal static class MagicArrowActions
 
     static (ProjectileAnimation Animation, Action Apply) Prepare(RecoveredOpeningGame world, ItemStore items, NeImage image, MapPosition target,
         Action<byte> removeKilled, Action<ushort, Action> awardExperience, List<string> messages, byte projectileKind, ushort attack, ushort strength, ushort spellName,
-        Func<MapPosition, MapPosition, MapPosition, ProjectileAnimation> projectile, bool clip = true, MapPosition? accuracyOrigin = null, Action? afterApply = null, Action<ushort>? firstHostility = null)
+        Func<MapPosition, MapPosition, MapPosition, ProjectileAnimation> projectile, bool clip = true, Action? afterApply = null, Action<ushort>? firstHostility = null, ushort missStrength = 0)
     {
         if (clip ? (uint)target.X >= world.Width || (uint)target.Y >= world.Height : (uint)target.X >= 64 || (uint)target.Y >= 64)
             throw new ArgumentOutOfRangeException(nameof(target));
@@ -117,12 +117,14 @@ internal static class MagicArrowActions
             throw new NotSupportedException("This spell target has no recovered creature template.");
         bool alreadyAngry = (entity[10] & 128) != 0;
         uint random = ItemStore.Read32(data, 0x4eb2);
-        bool hit = MagicArrowRules.Hits((ushort)MovementRules.GetDistance(accuracyOrigin ?? point, origin), ref random);
+        // Native0808 rolls only for the primary shot; occupied splash neighbors always hit.
+        bool hit = !clip || MagicArrowRules.Hits((ushort)MovementRules.GetDistance(point, origin), ref random);
+        bool appliesDamage = hit || missStrength != 0;
         ushort SpeciesWord(int field) => ItemStore.Word(species, field + entity[1] * 18);
         bool immune = CreatureDamageRules.IsImmune(attack, SpeciesWord(0xc7), SpeciesWord(0xc9));
-        var damage = CreatureDamageRules.Modify(attack, strength, SpeciesWord(0xc7), SpeciesWord(0xcb));
+        var damage = CreatureDamageRules.Modify(attack, hit ? strength : missStrength, SpeciesWord(0xc7), SpeciesWord(0xcb));
         short health = unchecked((short)(ItemStore.Word(entity, 2) - damage.Amount));
-        if (hit && !immune && health <= 0)
+        if (appliesDamage && !immune && health <= 0)
         {
             EntityEffectCleanup.RequireSupported(data, items, actor);
             ushort floor = ItemStore.Word(world.MapObjects[objectIndex], 2), loot = ItemStore.Word(entity, 8);
@@ -132,11 +134,11 @@ internal static class MagicArrowActions
         void Apply()
         {
             ItemStore.Put(data, 0x4eac, ItemStore.Word(data, 0x3d72));
-            messages.Add(PlayerAttackTextRecovery.Read(image, hit ? (ushort)0x24 : (ushort)0xd7, entity[1], true).Replace("%i", spell, StringComparison.Ordinal));
+            messages.Add(PlayerAttackTextRecovery.Read(image, hit ? (ushort)0x24 : missStrength != 0 ? (ushort)0xd6 : (ushort)0xd7, entity[1], true).Replace("%i", spell, StringComparison.Ordinal));
             ItemStore.Put32(data, 0x4eb2, random);
-            if (!hit) { afterApply?.Invoke(); return; }
+            if (!appliesDamage) { afterApply?.Invoke(); return; }
             MagicArrowRules.ReactToHit(entity, origin);
-            if (!alreadyAngry)
+            if (!alreadyAngry || !hit && missStrength != 0)
             {
                 if (firstHostility is null) EntityHostilityActions.Alert(world, items, image, entity);
                 else firstHostility(actor);

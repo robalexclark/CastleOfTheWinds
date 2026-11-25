@@ -45,6 +45,11 @@ subtypes and active wand/staff/amulet subtypes across all four difficulties and
 animation on/off. It uses one prepared character; target/selector completion,
 other item values and whole campaigns require separate evidence.
 
+Distant area spells now use native splash damage on a primary miss, and occupied
+neighbors receive splash without additional accuracy rolls. Native comparisons
+cover all three ball spells, hit/miss, hostility and lethal boundaries; the separate
+map-storage-edge refusal remains.
+
 Public Save now has complete method-level CI guard ownership. Ordinary story-page
 blocking follows native main-window disablement; page15 retains its separate ending
 Save flow. Pending spell/save ownership and the wider semantic audit remain open.

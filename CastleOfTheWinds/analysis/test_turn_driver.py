@@ -11366,6 +11366,34 @@ class TurnDriverTest(unittest.TestCase):
                 native, managed = self.compare(dict(operation='spell-immediate', state=state, input=dict(index=32, proceed=proceed)),
                     logical_heap_handles=True, allowed_data_differences=range(0x4140, 0x4144))
 
+    def test_distant_area_ball_primary_miss_and_unconditional_neighbor_splash(self):
+        import itertools
+        with gzip.open(ROOT/'evidence/ghidra/cold-ball-effect-episode-1.json.gz','rt') as stream:
+            trace=next(t for t in json.load(stream)['traces'] if t['kind']=='neighbor' and t['neighbor']==1)
+        for spell,operation,splash in ((13,'spell-cold-ball',8),(28,'spell-fireball',10),(29,'spell-ball-lightning',9)):
+            for primary in (False,True):
+                for angry in (False,True):
+                    for seed,health in itertools.product((0,1,0x12345678,0xffffffff),(1000,1,splash+1)):
+                        with self.subTest(spell=spell,primary=primary,angry=angry,seed=seed,health=health):
+                            state=json.loads(json.dumps(trace['before']));data=bytearray.fromhex(state['data'])
+                            x,y=trace['target'];data[0x4d1d]=x-8;data[0x4d1c]=y
+                            data[0x63e+spell*12]=3;struct.pack_into('<HHH',data,0x4cfc,1000,1000,100)
+                            struct.pack_into('<H',data,0xb6,0);struct.pack_into('<H',data,0x5ae,0xffff)
+                            struct.pack_into('<HH',data,0x412c,struct.unpack_from('<H',data,0x482)[0]*32,struct.unpack_from('<H',data,0x480)[0]*32)
+                            struct.pack_into('<H',data,0x3d84,0);struct.pack_into('<H',data,0x4be8,0)
+                            struct.pack_into('<I',data,0x4eb2,seed)
+                            for px in range(x-8,x):data[0xce2+(y*64+px)*3]=1
+                            actor=trace['actor'];record=bytearray.fromhex(state['records'][str(actor)])
+                            struct.pack_into('<H',record,2,health)
+                            record[10]=(record[10]|128) if angry else (record[10]&127)
+                            if primary:
+                                old=0xce2+(record[22]*64+record[23])*3
+                                index=data[old+2];data[old+2]=0;data[0xce4+(y*64+x)*3]=index
+                                record[22]=y;record[23]=x
+                            state['records'][str(actor)]=record.hex();state['data']=data.hex()
+                            state['nextHandle']=max(map(int,state['records']))+2
+                            self.compare(dict(operation=operation,state=state,input=dict(target=[x,y])))
+
     def test_area_ball_due_creatures_and_overdraw_match_native(self):
         with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
             original = json.load(stream)['state']
