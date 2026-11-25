@@ -1621,13 +1621,15 @@
     },
     {
       "path": "Runtime/PlayerExpiryQueue.cs",
-      "sha256": "bd572b8fb39e6aade9d8810ae1de42da3291194b8b231c1c885fc7623f84419d",
+      "sha256": "a25948f93eb82dbd5633ccfa9205cbeb73c88c446b7ab2474c090aa1d96fed00",
       "review": "reviewed",
       "notes": [
         "Read end-to-end including shared Episode Two branches. E1 entry methods pass episodeTwo=false; explicit E2 wrappers and AdvanceEpisodeTwo are called by EpisodeTwoStartSession/equipment/trap paths, not OpeningGameSession/LevelWorld.",
         "E1 scalar, resistance, speed and no-op checks generally dispatch by type; strict RuneOfReturn zero-argument tuple remains an open semantic admission documented in findings.",
-        "Native allocated-empty14-byte queue exception and ordinary count/capacity storage checks are format handling; no world hash/seed/move/position or evidence lookup."
-      ]
+        "Native allocated-empty14-byte queue exception and ordinary count/capacity storage checks are format handling; no world hash/seed/move/position or evidence lookup.",
+        "Post-review candidate: native E1 case127 ignores callback arguments; dispatch by type. Episode II retains its prior zero-tuple contract; validated on21 native/managed argument vectors and a public fresh-process blocked expiry; other Rune contexts remain scoped."
+      ],
+      "previousSha256": "bd572b8fb39e6aade9d8810ae1de42da3291194b8b231c1c885fc7623f84419d"
     },
     {
       "path": "Runtime/PlayerMeleeActions.cs",
@@ -1926,8 +1928,15 @@
         "Native branch checks carried Helm and current area/cache globals; no descriptor argument access. The type126 producer at0d3f supplies three zero words."
       ],
       "why": "A native callback parameter tuple is restricted to its usual producer shape. Imported/prepared nonzero unused words refuse before the operation. Ordinary native type126 production emits zeros, so ordinary campaign reachability of the nonzero tuple is not claimed. Existing ledger destination/held-out debt does not name this restriction.",
-      "open": true,
-      "isAdmission": true
+      "open": false,
+      "isAdmission": true,
+      "resolution": {
+        "nativeEntry": "1080:070a case127,0d66..0e64",
+        "sourcePath": "Runtime/PlayerExpiryQueue.cs",
+        "sourceSha256": "a25948f93eb82dbd5633ccfa9205cbeb73c88c446b7ab2474c090aa1d96fed00",
+        "scope": "Ignored arguments in Episode I player expiry; Episode II retains its old tuple contract",
+        "verification": "21 native/managed vectors, existing cached-return regression, and HTTP pending-save/fresh-process Helm-blocked expiry"
+      }
     },
     {
       "id": "runtime-fixed-room-context-coverage",
@@ -2263,7 +2272,7 @@
     }
   ],
   "limitations": [
-    "One confirmed producer-tuple admission remains: type127 player expiry requires zero arguments although native ignores them. Global admission-baseline reviewComplete remains false.",
+    "The confirmed Rune tuple admission is closed in its recorded scope. Review remains incomplete for unverified arithmetic/UI caller qualifications and broader native-contract review; global admission-baseline reviewComplete remains false.",
     "No native behavior is inferred solely from a zero result in source review. Native content, record validity and operation coverage qualifications remain governed by the ledger.",
     "The audit covers the current explicit source inventory; source changes/additions require a renewed review and matching hashes.",
     "This is a semantic source admission review, not a proof of instruction equivalence for every numerical bound or every valid native state.",

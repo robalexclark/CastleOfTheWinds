@@ -67,6 +67,32 @@ public static class ApplicationSaveSelfTest
         VerifyInventoryWindows(games[0]);
         VerifyOutOfRangeLevelSave(games[0], Path.Combine(root, "application-save-generated-level-episode-1.bin"));
         VerifyManagedLoad(games[0], root);
+        VerifyIgnoredRuneArguments(games[0]);
+    }
+
+    static void VerifyIgnoredRuneArguments(NeImage image)
+    {
+        var clock = new OpeningCastingSelfTest.CastingClock();
+        var session = new OpeningGameSession(image, [45,45,45,45], timeProvider: clock);
+        var items = (ItemStore)typeof(OpeningGameSession).GetField("items", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(session)!;
+        uint random = 0;
+        byte[] helm = EffectItemFactoryRules.Create(new(64,8,9,0), ItemDataRecovery.ReadBuilderSegment(image), ref random);
+        if (!items.Append(items.PlayerSlot(13),items.Allocate(helm),false)) throw new InvalidDataException("Rune blocker preparation failed.");
+        foreach (var (offset,value) in new (int,ushort)[] { (0x4e1e,1),(0x4e20,127),(0x4e22,65535),(0x4e24,0x1234),(0x4e26,0xabcd),(0x508,1) })
+            ItemStore.Put(session.Data,offset,value);
+        byte[] save = session.EncodeApplicationSave();
+        if (Environment.GetEnvironmentVariable("COTW_PREPARED_ENDING_SAVE_PATH") is {Length:>0} output)
+            File.WriteAllBytes(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(output))!,"rune-expiry-ignored-args.sav"),save);
+        var restored = OpeningGameSession.RestoreApplicationSave(image,save,timeProvider:clock);
+        OpeningSnapshot state = restored.Snapshot();
+        for (int waits=0;waits<30 && ItemStore.Word(restored.Data,0x4e1e)!=0;waits++) state=restored.MovePlayerInput(40);
+        if (ItemStore.Word(restored.Data,0x4e1e)!=0 || ItemStore.Word(restored.Data,0x508)!=0 || state.Area!=0 ||
+            !state.Message.Contains(OriginalTextRecovery.Read(image,0x402),StringComparison.Ordinal))
+            throw new InvalidDataException("Saved Rune arguments changed the carried-Helm expiry callback.");
+        bool unchangedEpisodeTwo = false;
+        try { PlayerExpiryQueue.RequireSupportedEpisodeTwoEffect(new(1,127,1,2,3)); }
+        catch (NotSupportedException) { unchangedEpisodeTwo = true; }
+        if (!unchangedEpisodeTwo) throw new InvalidDataException("Episode I Rune recovery broadened the unverified Episode II contract.");
     }
 
     static void VerifyLiveSession(NeImage image)

@@ -41,8 +41,9 @@ internal static class PlayerExpiryQueue
     static bool Type102(TimedEffect effect) => effect.Type == 102 && effect.Parameter == 0xffff && effect.Arg0 == 0 && effect.Arg1 == 0;
     static bool Speed(TimedEffect effect, bool episodeTwo = false) => effect.Type == 60 && (!episodeTwo || effect.Parameter == 0xffce && effect.Arg0 == 0 && effect.Arg1 == 0);
     static bool Fastness(TimedEffect effect, bool episodeTwo = false) => effect.Type == 64 && (!episodeTwo || effect.Parameter == 0xffce && effect.Arg0 == 0 && effect.Arg1 == 0);
-    static bool RuneOfReturn(TimedEffect effect) => effect.Type == 127 && effect.Parameter == 0 && effect.Arg0 == 0 && effect.Arg1 == 0;
-    static bool Supported(TimedEffect effect, bool episodeTwo = false) => Shield(effect) || DetectObjects(effect) || DetectTraps(effect) || DetectMonsters(effect, episodeTwo) || Levitation(effect, episodeTwo) || Resistance(effect, episodeTwo) || Invisibility(effect, episodeTwo) || TrueSight(effect, episodeTwo) || Type102(effect) || Speed(effect, episodeTwo) || Fastness(effect, episodeTwo) || RuneOfReturn(effect) || !episodeTwo && (SupportsScalar(effect.Type) || effect.Type is 11 or 57 or 58 || WorldEffectQueue.IsEpisodeOneNoOp(effect.Type));
+    static bool RuneOfReturn(TimedEffect effect, bool episodeTwo = false) => effect.Type == 127 &&
+        (!episodeTwo || effect.Parameter == 0 && effect.Arg0 == 0 && effect.Arg1 == 0);
+    static bool Supported(TimedEffect effect, bool episodeTwo = false) => Shield(effect) || DetectObjects(effect) || DetectTraps(effect) || DetectMonsters(effect, episodeTwo) || Levitation(effect, episodeTwo) || Resistance(effect, episodeTwo) || Invisibility(effect, episodeTwo) || TrueSight(effect, episodeTwo) || Type102(effect) || Speed(effect, episodeTwo) || Fastness(effect, episodeTwo) || RuneOfReturn(effect, episodeTwo) || !episodeTwo && (SupportsScalar(effect.Type) || effect.Type is 11 or 57 or 58 || WorldEffectQueue.IsEpisodeOneNoOp(effect.Type));
     internal static void RequireSupportedEpisodeTwoEffect(TimedEffect effect)
     {
         if (!Supported(effect, episodeTwo: true)) throw new NotSupportedException($"C2 equipment expiry effect {effect.Type}/{effect.Parameter:x4}/{effect.Arg0:x4}/{effect.Arg1:x4} is not recovered."); // recovery-guard: e2-player-expiry
@@ -356,9 +357,9 @@ internal static class PlayerExpiryQueue
         static bool Recovered(TimedEffect effect) => effect.Arg0 == 0 && effect.Arg1 == 0 &&
             (effect.Type == 3 && effect.Parameter == 0xfffa ||
              effect.Type is >= 35 and <= 45 && effect.Parameter is 0xffff or 0xfffe or 1 ||
-             Levitation(effect, true) || Invisibility(effect, true) || TrueSight(effect, true) || DetectMonsters(effect, true) || Type102(effect) || Speed(effect, true) || Fastness(effect, true) || RuneOfReturn(effect));
+             Levitation(effect, true) || Invisibility(effect, true) || TrueSight(effect, true) || DetectMonsters(effect, true) || Type102(effect) || Speed(effect, true) || Fastness(effect, true) || RuneOfReturn(effect, true));
         if (ItemStore.Word(data, 0x0096) != 2 &&
-            (current.Remaining != 0 && RuneOfReturn(current) || pending.Any(RuneOfReturn)))
+            (current.Remaining != 0 && RuneOfReturn(current, true) || pending.Any(effect => RuneOfReturn(effect, true))))
             throw new NotSupportedException("C2 queued Rune of Return expiry is recovered only on level two."); // recovery-guard: e2-player-expiry
         if (current.Remaining != 0 && !Recovered(current) || pending.Any(effect => !Recovered(effect)) ||
             ItemStore.Word(data, 0x4dec) != 0 && pending.Count == 0)
@@ -390,7 +391,7 @@ internal static class PlayerExpiryQueue
                 messages.Add(EpisodeTwoItemUseRules.SlowExpiredMessage);
                 return;
             }
-            if (RuneOfReturn(effect))
+            if (RuneOfReturn(effect, true))
             {
                 ItemStore.Put(data, 0x0410, 0);
                 if (!runeBlockedByHelm) ItemStore.Put(data, 0x023E, 0);

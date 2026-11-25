@@ -6500,6 +6500,37 @@ class TurnDriverTest(unittest.TestCase):
                     self.assertEqual(result['randomDraws'], [])
                 state = native['state']
 
+    def rune_ignored_argument_contexts(self):
+        with gzip.open(ROOT/'analysis/recovery/episode-1-global-cache-arena-regression.json.gz','rt') as stream:
+            original=json.load(stream)['state']
+        data=bytearray.fromhex(original['data']);struct.pack_into('<5H',data,0x4e1e,1,127,0,0,0);data[0x508]=1
+        returned=step(dict(operation='player-expiry',state=dict(original,data=data.hex()),input=dict(elapsed=10)))['state']
+        self.assertEqual(struct.unpack_from('<H',bytes.fromhex(returned['data']),0x96)[0],9)
+        helm=step(dict(operation='item-factory',state=original,input=dict(kind=9,subtype=8,depth=10,attachToBag=True)))['state']
+        return (('cached16-to9',original,9),('cached9-to16',returned,16),('carried-helm16',helm,16))
+
+    def test_rune127_expiry_ignores_all_three_payload_words_in_represented_contexts(self):
+        tuples=((0,0,0),(1,0,0),(0,1,0),(0,0,1),(65535,65535,65535),(0x1234,0x5678,0x9abc),(0x8000,0x7fff,0xdead))
+        for label,original,destination in self.rune_ignored_argument_contexts():
+            baseline=None
+            for parameter,arg0,arg1 in tuples:
+                with self.subTest(context=label,parameter=parameter,arg0=arg0,arg1=arg1):
+                    data=bytearray.fromhex(original['data'])
+                    struct.pack_into('<5H',data,0x4e1e,1,127,parameter,arg0,arg1);data[0x508]=1
+                    state=dict(original,data=data.hex(),records=dict(original['records']))
+                    native,_=self.compare(dict(operation='player-expiry',state=state,input=dict(elapsed=10)),logical_heap_handles=True,allowed_data_differences=range(0x4140,0x4144))
+                    after=bytes.fromhex(native['state']['data'])
+                    self.assertEqual(struct.unpack_from('<H',after,0x96)[0],destination)
+                    self.assertEqual(after[0x508],0)
+                    if baseline is None:baseline=native
+                    else:
+                        # Additional native invariance assertions, not exclusions
+                        # from the strict native/managed state comparison above.
+                        self.assertEqual(native['messages'],baseline['messages'])
+                        self.assertEqual(native['randomDraws'],baseline['randomDraws'])
+                        self.assertEqual(native['state']['records'],baseline['state']['records'])
+                        self.assertEqual(after[0xce2:0x3ce2],bytes.fromhex(baseline['state']['data'])[0xce2:0x3ce2])
+
     def test_memory_cache_loader_ignores_unused_suffix_after_complete_body(self):
         with gzip.open(ROOT/'analysis/recovery/episode-1-global-cache-arena-regression.json.gz','rt') as stream:
             original=json.load(stream)['state']

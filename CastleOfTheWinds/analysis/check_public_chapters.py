@@ -798,6 +798,30 @@ def quantity_selection(base, prepared_save):
             'dropGroundOwnerBeforeQuantity':True,'dropCancelRetainsOwner':True,'dropFreshProcessOwnershipPreserved':True}
 
 
+def rune_ignored_arguments(base, prepared_save):
+    import campaign_route_rules as rules
+    compare=public_step_comparator()['_compare_public_step']
+    loaded=request(base,'/api/games/load',prepared_save,'application/octet-stream')
+    saved=request(base,'/api/games/'+loaded['id']+'/save',binary_response=True)
+    process,fresh_base=start_server()
+    try:
+        restored=request(fresh_base,'/api/games/load',saved,'application/octet-stream')
+        game=restored['id'];prefix='/api/games/'+game
+        def probe():
+            exported=request(fresh_base,'/__dev/games/'+game+'/step-state')
+            return rules.AnimationClockState(exported['state'],exported['animationClockTrace'],game,exported['paintHost'])
+        assert struct.unpack_from('<5H',bytes.fromhex(probe()['data']),0x4e1e)==(1,127,65535,0x1234,0xabcd)
+        for _ in range(30):
+            before=probe();state=request(fresh_base,prefix+'/move',{'action':40});after=probe()
+            compare('player-wait',dict(action=40),before,expected_state=after,expected_messages=state['message'].splitlines())
+            if struct.unpack_from('<H',bytes.fromhex(after['data']),0x4e1e)[0]==0:break
+        else:raise AssertionError('Saved nonzero Rune callback did not expire through ordinary Wait')
+        assert state['area']==restored['state']['area']==0 and state['message']
+        assert struct.unpack_from('<H',bytes.fromhex(after['data']),0x508)[0]==0
+    finally:stop_server(process)
+    return dict(preparedComponent=True,nonzeroArgumentsPreservedAcrossRestart=True,blockedExpiryMatchedNative=True)
+
+
 def delayed_learning(base, prepared_save):
     """Prepared descriptor, not a claim about a shipped scheduled-item producer."""
     import campaign_route_rules as rules
@@ -2190,6 +2214,7 @@ def main():
         charged = compound_charged(base, args.prepared_save.with_name('compound-charged.sav').read_bytes())
         gain_level = ordered_gain_level(base, args.prepared_save.with_name('ordered-gain-level.sav').read_bytes())
         quantities = quantity_selection(base, args.prepared_save.with_name('quantity-selection.sav').read_bytes())
+        rune_arguments = rune_ignored_arguments(base, args.prepared_save.with_name('rune-expiry-ignored-args.sav').read_bytes())
         delayed_spell = delayed_learning(base, args.prepared_save.with_name('delayed-learning.sav').read_bytes())
         item_requests = original_item_requests(base, args.prepared_save.read_bytes())
         ending = open_ending_flow(base, args.prepared_save.read_bytes())
@@ -2222,6 +2247,7 @@ def main():
             'groundInventoryWindows': ground_windows,
             'quantitySelection': quantities,
             'delayedLearning': delayed_spell,
+            'runeIgnoredArguments': rune_arguments,
             'orderedIdentify': identify,
             'orderedGainLevel': gain_level,
             'compoundCharged': charged,
