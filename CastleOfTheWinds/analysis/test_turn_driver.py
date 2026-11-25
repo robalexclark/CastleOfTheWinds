@@ -4124,14 +4124,24 @@ class TurnDriverTest(unittest.TestCase):
                 if label=='past-second-deadline-refreshes':
                     self.assertEqual(struct.unpack_from('<I',after,28)[0],(now+36000)&0xffffffff)
                 self.assertEqual(managed['evidenceReads'],[])
+        # Shared native windows now support these former refusals. Keep their exact
+        # descriptor inputs and compare the original interpreter rather than dropping them.
+        for label,descriptors,expected_windows in (
+                ('ending-before-later-pages',[page15,a6],[(1,15),(3,12)]),
+                ('zero-page-count',[a6,struct.pack('<5H',0x1091,0,12,0,0)],[(3,12),(0,12)])):
+            with self.subTest(recovered=label):
+                record=bytearray(template);record[12:32]=b''.join(descriptors)
+                candidate=dict(original,records=dict(original['records'],**{str(handle):record.hex()}))
+                native,managed=self.compare(dict(operation='item-use-selection',state=candidate,input=dict(selectionIndex=7)))
+                self.assertEqual([(page['mode'],page['page']) for page in native['storyPages']],expected_windows)
+                self.assertEqual(managed['storyPage'],expected_windows[0][1])
+                self.assertEqual(managed['evidenceReads'],[])
         # The original menu disables future deadlines before1522; do not label a
         # forced direct1522 invocation with such a selection as public-use parity.
         # Executed unsupported descriptors afterA6 must refuse before any mutation.
         for label,descriptors in (
                 ('late-unintegrated',[a6,struct.pack('<5H',0x1069,0,10,0,0)]),
                 ('late-timed',[a6,struct.pack('<5H',0x90a6,0,0,1,0)]),
-                ('ending-before-later-pages',[page15,a6]),
-                ('zero-page-count',[a6,struct.pack('<5H',0x1091,0,12,0,0)]),
                 ('page-zero',[a6,struct.pack('<5H',0x1091,0,0,1,0)])):
             with self.subTest(refusal=label):
                 record=bytearray(template);record[12:32]=b''.join(descriptors)
