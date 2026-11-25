@@ -8287,6 +8287,40 @@ class TurnDriverTest(unittest.TestCase):
         struct.pack_into('<H',raw,58,0);state['records'][str(purse)]=raw.hex();state['data']=data.hex()
         self.compare(dict(operation='currency-change',state=state,input=dict(mode='pay',amount=1)))
 
+    def test_currency_payment_dword_wrap_and_signed_borrowing(self):
+        # Original176a compares unsigned totals;1822 wraps then divides signed.
+        for quantities,bank,amount in (
+                ((0xffffffff,0,0,0),0,1),
+                ((0xffffffff,0,0,0),0,0xffffffff),
+                ((0xfffffff7,0,0,0),0,0xfffffff7),
+                ((0,0xffffffff,0,0),0,1),
+                ((0,0x19999999,0,0),0,0xfffffff9),
+                ((0,0x0ccccccd,0,0),0,0x80000000),
+                ((0,0x19999999,0,0),0,0xfffffff5),
+                ((0xfffffff0,2,0,0),100,3)):
+            with self.subTest(quantities=quantities,bank=bank,amount=amount):
+                state=self.bank_state('original');data=bytearray.fromhex(state['data'])
+                struct.pack_into('<I',data,0x4c62,bank)
+                player=bytes.fromhex(state['records'][str(struct.unpack_from('<H',data,0x4dea)[0])])
+                purse=struct.unpack_from('<H',player,113)[0]
+                raw=bytes.fromhex(state['records'][str(purse)])
+                for index,quantity in enumerate(quantities):
+                    handle=struct.unpack_from('<H',raw,43+index*5)[0]
+                    record=bytearray.fromhex(state['records'][str(handle)])
+                    struct.pack_into('<I',record,18,quantity);state['records'][str(handle)]=record.hex()
+                state['data']=data.hex()
+                request=dict(operation='currency-change',state=state,input=dict(mode='pay',amount=amount))
+                if quantities == (0,0xffffffff,0,0):
+                    # Signed comparison recurses past the represented four slots.
+                    # Retain this input as a named limitation, not a passing comparison.
+                    native=step(request);self.assertEqual(native['randomDraws'],[])
+                    self.managed.stdin.write(json.dumps(request)+'\n');self.managed.stdin.flush()
+                    refused=json.loads(self.managed.stdout.readline())
+                    self.assertIn('beyond four denomination slots',refused['error'])
+                    self.assertEqual(refused['errorType'],'NotSupportedException')
+                else:
+                    self.compare(request)
+
     def test_currency_callers_preserve_or_refresh_native_cached_load(self):
         # Each whole native currency helper starts from the same existing native
         # record shape. A deliberately stale cached factor distinguishes callers

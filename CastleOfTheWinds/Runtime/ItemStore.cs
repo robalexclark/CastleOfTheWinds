@@ -607,9 +607,9 @@ internal sealed class ItemStore
             uint Borrow(int index, uint available, uint needed)
             {
                 ushort coin = Coin(index);
-                uint changed = unchecked(needed - available + 9) / 10;
+                uint changed = CurrencyRules.BorrowQuantity(available, needed);
                 uint current = CurrencyQuantity(coin);
-                if (current < changed) Change(coin, Borrow(index + 1, current, changed), true);
+                if (unchecked((int)current) < unchecked((int)changed)) Change(coin, Borrow(index + 1, current, changed), true);
                 Change(coin, changed, false);
                 uint extra = unchecked(changed * 9);
                 ChangeTotals(purse, true, extra, extra, recalculatePlayerLoad: false);

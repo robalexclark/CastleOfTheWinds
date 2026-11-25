@@ -121,9 +121,10 @@
     },
     {
       "path": "Game/CurrencyRules.cs",
-      "sha256": "d093e3f98717f3e8ced1424ac036c7d08eec7d06fd594447bd1f9973ee208e95",
+      "sha256": "2e11e92fce90bb4941edf6bb777ca02fa3c64571305d10766eb11c2bdc74a56e",
       "review": "reviewed",
-      "notes": "Unsigned wallet-headroom restriction at line20 is reachable payment arithmetic qualification GAME-002, not capture/hash/seed gating. Native overflow-domain generality not established by this audit."
+      "notes": "Reviewed payment callers and native1058:176a/1822/1010:0a70: wrapped unsigned affordability, wrapped signed borrowing; GAME-002 resolved in represented four-slot scope. Adjacent storage remains guarded.",
+      "previousSha256": "d093e3f98717f3e8ced1424ac036c7d08eec7d06fd594447bd1f9973ee208e95"
     },
     {
       "path": "Game/CursorProjectionRules.cs",
@@ -1430,13 +1431,14 @@
     },
     {
       "path": "Runtime/ItemStore.cs",
-      "sha256": "ebf4d6e859c5514f4d0805e2ddc5f7fae374a6fd915c55e97f7b10fa5f10371e",
+      "sha256": "309cf17a2d445337608036c3771e53b55ba2e43f79d665d657c3158c7720eed6",
       "review": "reviewed",
       "notes": [
         "Read end-to-end: logical allocation/checkpoint, recursive ownership, fixed/list inventory movement, currency aliases/payment/deposit, quantity splitting, naming and load refresh.",
         "StateSha256 is called only by recovery tests; production LogicalStateSha256 callers are EpisodeTwo builders/pickup rooted in EpisodeTwoStartSession. No E1 runtime caller found.",
         "Executable SHA256 in the typed Episode Two constructor identifies original source data, not a world. Container counts, slot structure and cyclic-owner checks are structural; named DS alias/allocation limitations remain."
-      ]
+      ],
+      "previousSha256": "ebf4d6e859c5514f4d0805e2ddc5f7fae374a6fd915c55e97f7b10fa5f10371e"
     },
     {
       "path": "Runtime/LevelWorld.Disarm.cs",
@@ -1807,8 +1809,17 @@
         "Recovery/CurrencySelfTest.cs:85 explicitly expects rejection of uint.MaxValue ones"
       ],
       "why": "This is an explicit arithmetic safety restriction, not a fingerprint or captured-route restriction. The wording native payment domain is stronger than source-only evidence; native behavior on overflowing denomination sums requires focused recovery before claiming full DWORD-domain payment equivalence.",
-      "open": true,
-      "isAdmission": false
+      "open": false,
+      "isAdmission": false,
+      "resolution": {
+        "scope": "Wrapped DWORD wallet/caller affordability and signed recursive borrowing in represented four denomination storage; no adjacent-slot or alias generality claim for the pure wallet model",
+        "nativeEvidence": [
+          "evidence/ghidra/episode-1-currency/1058_176a-FUN_1058_176a.asm",
+          "evidence/ghidra/episode-1-currency/1058_1822-FUN_1058_1822.asm",
+          "evidence/ghidra/episode-1-currency/1010_0a70-FUN_1010_0a70.asm"
+        ],
+        "verification": "Seven strict native/managed boundary vectors plus existing alias/cached-load regressions (three methods2.519s); one original vector retained as explicit adjacent-slot limitation. CurrencySelfTest0.024s; Release0warnings0errors."
+      }
     },
     {
       "id": "GAME-003",

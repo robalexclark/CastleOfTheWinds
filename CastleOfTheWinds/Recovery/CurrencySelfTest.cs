@@ -81,10 +81,12 @@ public static class CurrencySelfTest
         Require(Convert.ToHexStringLower(salePlan.GetHashAndReset()) == "d1c6c2b92473dcd0a5e5718db932561624f820bf35d8adaa11cc01a2c00e838f", "Sale-credit plan differs from native execution.");
         var unchanged = new CurrencyWallet(1, 2, 3, 4, 5);
         Require(!CurrencyRules.TryPay(unchanged, 5000, out var rejected) && rejected.Wallet == unchanged && rejected.Adjustments.Length == 0 && !rejected.Refresh, "Insufficient funds changed currency.");
+        Require(CurrencyRules.TryPay(new(uint.MaxValue, 0, 0, 0, 0), 1, out var maximum) && maximum.Wallet.Ones == uint.MaxValue - 1,
+            "Native maximum ones payment rejected.");
+        Require(!CurrencyRules.TryPay(new(uint.MaxValue, 0, 0, 0, 1), 1, out _), "Caller affordability must wrap wallet plus bank.");
+        Require(CurrencyRules.BorrowQuantity(0, 0xfffffff9) == 0 && CurrencyRules.BorrowQuantity(0, 0x80000000) == 0xf3333335,
+            "Native wrapped signed borrowing changed.");
         bool invalid = false;
-        try { CurrencyRules.TryPay(new(uint.MaxValue, 0, 0, 0, 0), 1, out _); } catch (ArgumentOutOfRangeException) { invalid = true; }
-        Require(invalid, "Unsafe native payment domain accepted.");
-        invalid = false;
         try { CurrencyRules.CreditAdmitted(unchanged, 4, 1); } catch (ArgumentOutOfRangeException) { invalid = true; }
         Require(invalid, "Invalid denomination accepted.");
         Console.WriteLine("PASS episode-one currency: 8,192 totals, 8,198 payments/change cases and 4,096 admitted credits and 8,204 sale-credit plans match original instructions.");

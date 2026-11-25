@@ -12,14 +12,12 @@ public static class CurrencyRules
     public static uint WalletTotal(CurrencyWallet wallet) => unchecked(wallet.Ones + wallet.Tens * 10 + wallet.Hundreds * 100 + wallet.Thousands * 1000);
 
     // Episode I 1058:176a/1822. Original callers must check affordability first.
-    // The native ceil((required - available + 9) / 10) needs nine units of headroom.
     public static bool TryPay(CurrencyWallet wallet, uint amount, out CurrencyPayment payment)
     {
         payment = new(wallet, [], false);
-        ulong total = (ulong)wallet.Ones + (ulong)wallet.Tens * 10 + (ulong)wallet.Hundreds * 100 + (ulong)wallet.Thousands * 1000;
-        if (total > uint.MaxValue - 9) throw new ArgumentOutOfRangeException(nameof(wallet), "Wallet value exceeds the native payment domain.");
-        if (total + wallet.Bank < amount) return false;
-        uint fromWallet = (uint)Math.Min(total, amount);
+        uint total = WalletTotal(wallet);
+        if (unchecked(total + wallet.Bank) < amount) return false;
+        uint fromWallet = Math.Min(total, amount);
         wallet = wallet with { Bank = wallet.Bank - (amount - fromWallet) };
         if (fromWallet == 0 && amount != 0)
         {
@@ -30,11 +28,13 @@ public static class CurrencyRules
         var adjustments = new List<CurrencyAdjustment>(4);
         uint Borrow(int index, uint available, uint required)
         {
-            uint changed = (required - available + 9) / 10;
-            if (coins[index] < changed) coins[index] += Borrow(index + 1, coins[index], changed);
-            coins[index] -= changed;
-            adjustments.Add(new(true, changed * 9));
-            return changed * 10;
+            if ((uint)index >= 4)
+                throw new NotSupportedException("Native1058:1822 borrowing beyond four denomination slots requires adjacent purse storage recovery."); // recovery-guard: e1-container-transfer
+            uint changed = BorrowQuantity(available, required);
+            if (unchecked((int)coins[index]) < unchecked((int)changed)) coins[index] = unchecked(coins[index] + Borrow(index + 1, coins[index], changed));
+            coins[index] = unchecked(coins[index] - changed);
+            adjustments.Add(new(true, unchecked(changed * 9)));
+            return unchecked(changed * 10);
         }
         if (coins[0] < fromWallet) coins[0] += Borrow(1, coins[0], fromWallet);
         coins[0] -= fromWallet;
@@ -42,6 +42,10 @@ public static class CurrencyRules
         payment = new(new(coins[0], coins[1], coins[2], coins[3], wallet.Bank), adjustments.ToArray(), true);
         return true;
     }
+
+    // 1058:1850 wraps the numerator; 1010:0a70 divides a signed long.
+    internal static uint BorrowQuantity(uint available, uint required) =>
+        unchecked((uint)(unchecked((int)(required - available + 9)) / 10));
 
     // Episode I 1058:19e0. Sale proceeds use ones, tens, then all remaining hundreds.
     public static CurrencyCredit[] PlanSaleCredit(uint amount)
