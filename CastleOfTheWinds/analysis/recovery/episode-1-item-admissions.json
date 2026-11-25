@@ -1,5 +1,5 @@
 {
-  "scope": "Reviewed syntactic record-comparison candidates in OpeningGameSession, InvisibilityPotionRules and CurePoisonItemRules. Includes direct/slice SequenceEqual, MatchesExceptKnowledgeBit delegation and variable-index byte loops. Price/property checks, other files, aliases and alternative forms still require semantic review; these existing debts do not authorize new admissions. Remaining CurePoison comparisons are E1 component recognizers after shared property dispatch; other runtime price/shape/modal admissions still require semantic audit.",
+  "scope": "Reviewed syntactic record-comparison candidates in OpeningGameSession, InvisibilityPotionRules and CurePoisonItemRules. Includes direct/slice SequenceEqual, MatchesExceptKnowledgeBit delegation and variable-index byte loops. Price/property checks, other files, aliases and alternative forms still require semantic review; these existing debts do not authorize new admissions. Remaining CurePoison comparisons are E1 component recognizers after shared property dispatch; other runtime price/shape/modal admissions still require semantic audit. Bounded review at51e76aaf records three remaining duration/trap-floor/story-page profiles and corrects stale currency wording. Whole Episode I semantic review remains incomplete.",
   "rows": [
     {
       "path": "Game/CurePoisonItemRules.cs",
@@ -74,23 +74,25 @@
       "path": "Runtime/ItemStore.cs",
       "ledgerId": "e1-container-transfer",
       "nativeEntry": "1068:179a/1834",
-      "status": "selected-stack-recovered-full-purse-transfer-unresolved",
-      "finding": "1068:179a selected-slot/subtype0 behavior is recovered in shared StackCurrency (C2 equivalent1050:17b0). Merge no longer preflights unrelated slots for coin children. RequirePurse remains for1068:1834 full-purse transfer;1088:0534 deposit now uses live alias-aware clear order; preflight can refuse before earlier native partial progress.",
-      "selectedWritesVerifiedCommit": "dcfe76d6aa5172d121f19aedf67193bf5eecd5c9"
+      "status": "represented-selected-and-full-purse-aliases-recovered-adjacent-storage-unresolved",
+      "finding": "1068:179a/1834 selected and full-purse transfer now execute live quantity/alias writes within represented logical records/DS.1834 retains native partial success and high-before-low source clears. RequirePurse validates subtype13/four-slot structure rather than preselecting all coin kinds. Unrepresented adjacent-segment/heap aliases remain refused; broader transfer caller envelopes are not generalized.",
+      "selectedWritesVerifiedCommit": "dcfe76d6aa5172d121f19aedf67193bf5eecd5c9",
+      "reviewedAtCommit": "51e76aaf"
     },
     {
       "id": "wallet-null-denomination-alias",
       "path": "Runtime/ItemStore.cs",
       "ledgerId": "e1-container-transfer",
       "nativeEntry": "1058:16b6 ->1058:1700",
-      "status": "read-and-selected-add-recovered-payment-unresolved",
-      "finding": "Wallet/IsEmptyForSale read aliases with independently wrapped word offsets.179a selected additions now capture the pointer before low/high alias writes and always refresh player load;18f6 only writes its selected nonnull denomination and does not refresh load.176a/1822 payment alias borrowing remains guarded. Full-purse transfer, heap aliases and a word beginning at0xffff remain unresolved.",
+      "status": "represented-read-add-payment-aliases-recovered-adjacent-storage-unresolved",
+      "finding": "Wallet/IsEmptyForSale reads and179a/18f6 selected additions are alias-aware. ItemStore.Pay now executes native176a/1822 recursive live borrowing, including represented null/repeated denomination aliases;1834 full-purse transfer is connected. Adjacent purse storage, a word beginning at0xffff and unrepresented native heap aliases remain refused. This corrects stale operation-level wording, not a new generality claim.",
       "owningTests": [
         "analysis/test_turn_driver.py:test_wallet_value_null_slots_follow_native_ds_alias_and_dword_wrap",
         "BankDepositSelfTest"
       ],
       "readVerifiedCommit": "ee5ec192a5a78dcf29d0488eddb979f62e2f4794",
-      "selectedWritesVerifiedCommit": "dcfe76d6aa5172d121f19aedf67193bf5eecd5c9"
+      "selectedWritesVerifiedCommit": "dcfe76d6aa5172d121f19aedf67193bf5eecd5c9",
+      "reviewedAtCommit": "51e76aaf"
     },
     {
       "id": "event19-highway-text-source-profile",
@@ -120,6 +122,33 @@
         "MerchantSessionSelfTest"
       ],
       "representedStorageVerifiedCommit": "cccf0cb9"
+    },
+    {
+      "id": "learned-spell-duration-profile",
+      "path": "Runtime/LevelWorld.cs",
+      "ledgerId": "e1-spell-dispatch",
+      "nativeEntry": "10a8:00e4",
+      "finding": "BeginImmediateSpell requires exact50/300/600 by index. Original reads live signed duration and branches signed>100; unsigned comparison and hardcoded PhaseDoor/Teleport50 continuations also require recovery. Proposed differential:0/1/49/50/100/101/600/7fff/8000/ffff, interruption, target completion/cancel and overdraw.",
+      "status": "confirmed-profile-operation-recovery-required",
+      "reviewedAtCommit": "51e76aaf"
+    },
+    {
+      "id": "trap-kind-floor-profile",
+      "path": "Runtime/LevelWorld.cs",
+      "ledgerId": "e1-calendar",
+      "nativeEntry": "1088:1072/121c",
+      "finding": "SupportsTrap admits kind18 onlyarea17 and kind13 onlyarea20, fixedarea8 onlykinds1/5. Native poison/speed arms use live metadata/effects, without those exact floor admissions. Recover whole movement/trap/scheduler comparisons on varied procedural/fixed floors before removing restrictions.",
+      "status": "confirmed-profile-operation-recovery-required",
+      "reviewedAtCommit": "51e76aaf"
+    },
+    {
+      "id": "story-event9-area-page-profile",
+      "path": "Runtime/OpeningGameSession.cs",
+      "ledgerId": "e1-level-cache-transition",
+      "nativeEntry": "1088:177c",
+      "finding": "Supports admits ordinary event9 onlyarea1/page1, while native177c..17a9 presents the live object page and clears event generically. Shared MoveCore/StoryEventRules body is generic. Compare page/window publication, object removal and ordered movement/scheduler tail before widening admission; supplied-content reachability remains separate.",
+      "status": "confirmed-profile-operation-recovery-required",
+      "reviewedAtCommit": "51e76aaf"
     }
   ]
 }
