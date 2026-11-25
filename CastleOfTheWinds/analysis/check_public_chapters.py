@@ -21,6 +21,33 @@ from pathlib import Path
 from check_public_save_restart import open_ending_flow, request, start_server, stop_server
 
 
+def story_owned_experience(base, save):
+    import campaign_route_rules as rules
+    compare = public_step_comparator()['_compare_public_step']
+    loaded = request(base, '/api/games/load', save, 'application/octet-stream')
+    prefix = '/api/games/' + loaded['id']
+    def probe():
+        exported = request(base, '/__dev/games/' + loaded['id'] + '/step-state')
+        return rules.AnimationClockState(exported['state'], exported['animationClockTrace'], loaded['id'], exported['paintHost'])
+    before = probe()
+    pending = request(base, prefix + '/items/use', {'selectionIndex': 7})
+    assert pending['spellChoice'] is not None and pending['storyWindows'] and not pending['storyMainEnabled']
+    windows = pending['storyWindows']
+    try:
+        request(base, prefix + '/story/text/close', {'windowId': windows[0]['id'], 'done': True})
+    except RuntimeError as error:
+        assert 'HTTP 409:' in str(error)
+    else:
+        raise AssertionError('Story text bypassed its pending spell-choice modal')
+    choice = pending['spellChoice']['choices'][0]['index']
+    completed = request(base, prefix + '/spells/learn', {'index': choice})
+    assert completed['spellChoice'] is None and completed['storyWindows'] == windows and not completed['storyMainEnabled']
+    compare('item-use-command', dict(selectionIndex=7, spellChoices=[choice]), before,
+            expected_state=probe(), expected_messages=completed['message'].splitlines())
+    return {'choiceWithoutTextClosure': True, 'textOwnerPreserved': True,
+            'nativeGameplayContinuationMatched': True, 'fullWindowHostVerified': False, 'campaignComplete': False}
+
+
 def campaign_story_windows(base, save):
     loaded = request(base, '/api/games/load', save, 'application/octet-stream')
     prefix = '/api/games/' + loaded['id']
@@ -1626,6 +1653,7 @@ def main():
         weapons = [active_weapon(base,args.prepared_save.with_name(f'active-weapon-{seed:x}.sav').read_bytes()) for seed in (0x9e3779b9,0x3c6ef372)]
         cache_fallback = missing_cache_fallback(args.prepared_save.with_name('missing-cache-fallback.sav').read_bytes())
         highway = highway_modal(base,args.prepared_save.with_name('highway-modal.sav').read_bytes())
+        story_xp = story_owned_experience(base, args.prepared_save.with_name("story-owned-experience.sav").read_bytes())
         campaign_windows = campaign_story_windows(base, args.prepared_save.with_name("campaign-story-windows.sav").read_bytes())
         review = review_story(base, args.prepared_save.with_name("review-story.sav").read_bytes())
         options = gameplay_options(base)
@@ -1674,6 +1702,7 @@ def main():
             'gameplayOptions': options,
             'reviewStory': review,
             'campaignStoryWindows': campaign_windows,
+            'storyOwnedExperience': story_xp,
             'nameObjectRestart': name_object_restart(),
             'highwayModal': highway,
             'sleepScroll': sleep,

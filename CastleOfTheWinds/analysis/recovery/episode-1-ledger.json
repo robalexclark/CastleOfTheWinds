@@ -6938,7 +6938,8 @@
         "BurnedTownEntryStorySelfTest",
         "analysis/test_turn_driver.py",
         "OriginalItemFlowSelfTest",
-        "StoryWindowSelfTest"
+        "StoryWindowSelfTest",
+        "analysis/test_recovery_gates.py"
       ],
       "missingOperations": [
         "1068:1522 ordered item source phases other than1/2 require another1000:1e96 continuation.1088:1aee failed-resource/page0 or unavailable later-page repaint and Win16 resource/window allocation failure lifetimes remain missing; successful count0 word-wrap and independent text-window destruction are recovered.",
@@ -6967,7 +6968,8 @@
         "A6/91 before103 is the same unresolved stacked-window ownership boundary as story-before-Identify; it now refuses atomically, including after an earlier103 choice, without pretending buffered modeless pages equal native intermediate window order.",
         "2026-11-24 candidate: native04a4 action15 clears target globals and owned nonblocking spell/disarm UI after item dispatch. It does not close blocking selectors. Missing-pointer queued1a and nonmovement repeat retain whole-command atomic refusal.",
         "Campaign and Review now share native text-window create/Next/destruction transitions with independent owner collections; legacy Story and story/close project/advance the first window for compatibility. Main-enabled latch permits commands/save with surviving siblings after Done/Escape. Existing ordered item loop publication before later modal descriptors remains separate partial work.",
-        "Prepared HTTP original Use produces two independent page12 windows from a valid two-A6 item record (existing native descriptor branch). Escape discards one remaining sequence, Next preserves its sibling, main Wait/save work after enablement, and subsequent page15 destruction saves/wins without deleting the survivor. Stream4245bytes SHA cc8a124cc84d53be99c851165e4dacb48bbc11dc2169c4678c5183572570296e; this is prepared integration, not campaign completion."
+        "Prepared HTTP original Use produces two independent page12 windows from a valid two-A6 item record (existing native descriptor branch). Escape discards one remaining sequence, Next preserves its sibling, main Wait/save work after enablement, and subsequent page15 destruction saves/wins without deleting the survivor. Stream4245bytes SHA cc8a124cc84d53be99c851165e4dacb48bbc11dc2169c4678c5183572570296e; this is prepared integration, not campaign completion.",
+        "Native1058:1398 uses GETACTIVEWINDOW14d0 and DIALOGBOX13314dd. An already pending XP choice is actionable without closing the modeless text owner; true modal MessageBox acknowledgement still has precedence. Existing original-amulet plus explicitly prepared due103 regression now retains text IDs/page/count through choice and queued tail; no native scheduled103 campaign producer is claimed."
       ],
       "notes": [
         "Recognizes the factory kind5/subtype10 amulet from kind/subtype, use flags, active effect entries and valid effect count/capacity; ignores only the unrelated stored 32-bit value and unused effect capacity slots. The held-out native case at value0x12345678 matches page12 activation, transformed item, clock and RNG.",
@@ -9242,7 +9244,7 @@
       "sourceBindings": {
         "Game/FountainDrinkRules.cs": "4d6ec8cc3eab61c72862796f51e9ca92fc1e548560d024e18e40db576d573ce9",
         "Runtime/LevelWorld.cs": "22580ca63c95a7a072d9db0e3334da279eb42d22fa5800f8343fc6acbfd5f9b2",
-        "Runtime/OpeningGameSession.cs": "f1cae7ba4c60caaed988102d4e08e810e2e4bfe7299c3487407c9dd12fa2b2e5"
+        "Runtime/OpeningGameSession.cs": "81df25d6d6a39c0bbf223e8722e2d6c50846f8ffb61aa0671ae34fc11e43b060"
       },
       "tableCases": [
         {

@@ -2504,7 +2504,7 @@ public sealed partial class OpeningGameSession
         {
             return AtomicCommand(() =>
             {
-            if (HasBlockingStory) throw new NotSupportedException("Close the story window before continuing."); // recovery-guard: e1-hrungnir-amulet-use
+            if (modalStory is not null) throw new NotSupportedException("Close the story window before continuing."); // recovery-guard: e1-hrungnir-amulet-use
             if (partOneEndingPhase is not null) throw new NotSupportedException("Resolve the Part One ending before continuing.");
             if (!levels.HasSpellChoice) throw new ArgumentException("No spell choice is pending.");
             levels.ChooseLevelUpSpell(index);

@@ -197,7 +197,7 @@ function element(){return {children:[],style:{},dataset:{},append(x){this.childr
 const document={getElementById(id){if(!nodes.has(id))nodes.set(id,element());return nodes.get(id)},createElement:element};
 const state={wallet:0,bank:0,bag:[],equipment:[],spells:[],church:{name:'Temple',services:[{id:204,name:'Heal',price:500,enabled:true}]}};
 const context={document,state,moving:false,game:{},canvas:{style:{}},targetCell:null,controls(){},drawContainerInventory(){},drawJunkSale(){},inventoryBlocked(){return true}};
-vm.createContext(context);vm.runInContext(source.slice(source.indexOf('function renderInventory()'),source.indexOf('function drawJunkSale()')),context);
+vm.createContext(context);vm.runInContext(source.slice(source.indexOf('function modalStory()'),source.indexOf('function inventoryBlocked()')),context);vm.runInContext(source.slice(source.indexOf('function renderInventory()'),source.indexOf('function drawJunkSale()')),context);
 context.renderInventory();assert.equal(context.game.inert,true);assert.equal(nodes.get('load-save').disabled,true);assert.equal(nodes.get('close-church').disabled,false);assert.equal(nodes.get('church-services').children[0].disabled,false);
 state.casting={phase:'animation',spellIndex:0};context.renderInventory();
 assert.equal(context.game.inert,false);assert.equal(nodes.get('load-save').disabled,true);assert.equal(nodes.get('church').hidden,true);assert.equal(nodes.get('viewport').hidden,false);assert.equal(nodes.get('resume-cast').hidden,false);assert.equal(nodes.get('close-church').disabled,true);assert.equal(nodes.get('church-services').children[0].disabled,true);
@@ -215,7 +215,7 @@ const source=fs.readFileSync(process.argv[1],'utf8'),nodes=new Map(),calls=[];
 function element(){return {children:[],attributes:{},listeners:{},append(child){this.children.push(child);},replaceChildren(){this.children=[];},setAttribute(k,v){this.attributes[k]=v;},addEventListener(k,v){this.listeners[k]=v;}};}
 const document={getElementById(id){if(!nodes.has(id))nodes.set(id,element());return nodes.get(id);},createElement(){return element();}};
 const context={document,moving:false,state:{container:{name:'Chest',parentHandle:123,items:[{handle:456,name:'Bag',canOpen:true}]}},trade(...args){calls.push(args);}};
-vm.createContext(context);vm.runInContext(source.slice(source.indexOf('function inventoryBlocked()'),source.indexOf('async function saveGame()')),context);
+vm.createContext(context);vm.runInContext(source.slice(source.indexOf('function modalStory()'),source.indexOf('async function saveGame()')),context);
 context.drawContainerInventory();
 assert.equal(nodes.get('container-inventory').hidden,false);
 assert.equal(nodes.get('container-name').textContent,'Chest');

@@ -454,11 +454,18 @@ public static class OriginalItemFlowSelfTest
         var start=session.Snapshot();
         const ushort action=0x39;
         ItemStore.Put(session.Data,0x32c,action);ItemStore.Put(session.Data,0x32e,10);
+        if(Environment.GetEnvironmentVariable("COTW_PREPARED_ENDING_SAVE_PATH") is {Length:>0} storyOutput)
+            File.WriteAllBytes(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(storyOutput))!,"story-owned-experience.sav"),session.EncodeApplicationSave());
         var pending=session.UseSelection(7);
         Require(pending.SpellChoice is not null&&pending.X==start.X&&pending.Y==start.Y&&ItemStore.Word(session.Data,0x32c)==action&&!levels.IsItemCommandInput,"Level-up pause prematurely dispatched the item epilogue.");
-        while(session.Snapshot().Story is not null)session.CloseStory();
-        Require(ItemStore.Word(session.Data,0x32c)==action,"Closing the story prematurely dispatched a suspended item command.");
+        var textWindows=pending.StoryWindows!;
+        Require(textWindows.Length!=0&&!pending.StoryMainEnabled,"Pending XP lost its modeless text owner.");
+        byte[] modalData=session.Data.ToArray();
+        try {session.CloseStoryText(textWindows[0].Id,true);throw new InvalidDataException("Text input bypassed the owning spell-choice modal.");}
+        catch(NotSupportedException){}
+        Require(session.Data.SequenceEqual(modalData)&&ItemStore.Word(session.Data,0x32c)==action,"Rejected text input changed the pending choice or its queued caller.");
         var resumed=session.ChooseSpell(pending.SpellChoice!.Choices[0].Index);
+        Require(resumed.StoryWindows!.SequenceEqual(textWindows)&&!resumed.StoryMainEnabled,"Choosing a spell closed or advanced its modeless text owner.");
         Require(resumed.SpellChoice is null&&ItemStore.Word(session.Data,0x32c)==0&&resumed.Clock==start.Clock+60&&ItemStore.Word(session.Data,0x32e)==0&&!levels.IsItemCommandInput,"Level-up resume did not finish the queued item input once.");
         byte[] complete=session.Data.ToArray();
         try {session.ChooseSpell(0);throw new InvalidDataException("Finished item continuation resumed twice.");}catch(ArgumentException){}

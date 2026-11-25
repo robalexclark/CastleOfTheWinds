@@ -32,7 +32,7 @@ public sealed partial class OpeningGameSession
     }
     void RequireStoryTextInput()
     {
-        if (modalStory is not null || partOneEndingPhase is not null)
+        if (modalStory is not null || partOneEndingPhase is not null || levels.HasSpellChoice)
             throw new NotSupportedException("Resolve the modal prompt before using a story text window."); // recovery-guard: e1-hrungnir-amulet-use
     }
     public OpeningSnapshot NextStoryText(Guid id)
