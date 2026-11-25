@@ -66,6 +66,26 @@
       "status": "verified-on-clean-candidate",
       "finding": "Original scroll factory2/17 produces105/25, but CanUse/ordered dispatch refused it. Shared Teleport inner rule and two-phase continuation now accept properties without a record profile; source item survives until completion. Final whole-command state compares, not intermediate painter equality.",
       "canonicalVerifiedCommit": "9ccb1fef625d4da34f526c65aa3bd1d43e3a1f72"
+    },
+    {
+      "id": "learned-spell-duration-profile",
+      "path": "Runtime/LevelWorld.cs",
+      "ledgerId": "e1-spell-dispatch",
+      "nativeEntry": "10a8:00e4",
+      "finding": "Replace fixed index-specific duration admission with original00e4 signed live operand, zero omission, sign-extended unsigned scaling, precharge/interruption, target/selector remaining time and deferred native window-caller input. Native/managed development matrices and4difficulty HTTP disk/fresh-process load pass; no independent held-out or whole-lifetime rollback generality claim.",
+      "status": "recovered-focused-comparisons-canonical-pending",
+      "reviewedAtCommit": "51e76aaf",
+      "baseCommit": "2875d575",
+      "regressionMethods": [
+        "test_live_casting_duration_signed_boundary_and_target_lifecycle",
+        "test_live_casting_duration_successful_precharge_all_supported_spells",
+        "test_zero_duration_cast_does_not_admit_or_execute_unrelated_callback",
+        "test_live_casting_duration_scales_signed_word_through_unsigned_dword",
+        "test_live_casting_duration_resumes_target_and_relocation_after_precharge_choice",
+        "test_live_casting_duration_target_mode_survives_posttime_choice",
+        "test_live_casting_duration_whole_glob_input_preserves_interrupt_before_queued_hits",
+        "test_live_casting_duration_keeps_overdraw_confirmation_and_fatal_order"
+      ]
     }
   ],
   "openSemanticFindings": [
@@ -122,15 +142,6 @@
         "MerchantSessionSelfTest"
       ],
       "representedStorageVerifiedCommit": "cccf0cb9"
-    },
-    {
-      "id": "learned-spell-duration-profile",
-      "path": "Runtime/LevelWorld.cs",
-      "ledgerId": "e1-spell-dispatch",
-      "nativeEntry": "10a8:00e4",
-      "finding": "BeginImmediateSpell requires exact50/300/600 by index. Original reads live signed duration and branches signed>100; unsigned comparison and hardcoded PhaseDoor/Teleport50 continuations also require recovery. Proposed differential:0/1/49/50/100/101/600/7fff/8000/ffff, interruption, target completion/cancel and overdraw.",
-      "status": "confirmed-profile-operation-recovery-required",
-      "reviewedAtCommit": "51e76aaf"
     },
     {
       "id": "trap-kind-floor-profile",

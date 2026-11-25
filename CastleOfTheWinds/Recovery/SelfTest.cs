@@ -232,6 +232,7 @@ public static class SelfTest
         Run("regression", nameof(CurrencyFallbackSelfTest), () => CurrencyFallbackSelfTest.Run(games));
         Run("regression", nameof(EquipmentSelfTest), () => EquipmentSelfTest.Run(games));
         Run("regression", nameof(StartingSpellSelfTest), () => StartingSpellSelfTest.Run(games));
+        Run("regression", nameof(SpellDurationSelfTest), () => SpellDurationSelfTest.Run(games));
         Run("regression", nameof(SpellCastingSelfTest), () => SpellCastingSelfTest.Run(games));
         Run("regression", nameof(SpellAnimationSelfTest), () => SpellAnimationSelfTest.Run(games));
         Run("regression", nameof(DetectAnimationSelfTest), () => DetectAnimationSelfTest.Run());

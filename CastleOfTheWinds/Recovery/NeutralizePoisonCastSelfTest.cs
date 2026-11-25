@@ -77,7 +77,7 @@ public static class NeutralizePoisonCastSelfTest
     static void CheckRefusals(byte[] data, Dictionary<ushort, byte[]> records, LevelWorld levels)
     {
         int cost = 0x63e + 12 * 12, duration = 0x640 + 12 * 12;
-        foreach (var (offset, value) in new (int, byte)[] { (cost, 0xff), (cost, 0xfe), (0x4eb6, 4), (duration, 51) })
+        foreach (var (offset, value) in new (int, byte)[] { (cost, 0xff), (cost, 0xfe), (0x4eb6, 4) })
         {
             byte original = data[offset]; data[offset] = value; byte[] guarded = data.ToArray(); bool refused = false;
             try { levels.BeginNeutralizePoisonSpell(true, _ => throw new InvalidDataException("Refused spell animated.")); }
@@ -85,6 +85,20 @@ public static class NeutralizePoisonCastSelfTest
             if (!refused || !data.SequenceEqual(guarded)) throw new InvalidDataException("Unsupported Neutralize Poison cast mutated state.");
             data[offset] = original;
         }
+        Action restore = levels.CaptureRollback();
+        try
+        {
+            // Native00e4 uses the live operand; retain the exact former duration51 case.
+            data[duration] = 51; uint clock = ItemStore.Read32(data, 0x3cfa);
+            ushort elapsed = SpellCastingRules.ScaleDuration(ItemStore.Word(data, duration), ItemStore.Word(data, 0x4d16), ItemStore.Word(data, 0x4d14));
+            if (!levels.BeginNeutralizePoisonSpell(true, finish =>
+                {
+                    if (ItemStore.Read32(data, 0x3cfa) != clock) throw new InvalidDataException("Short poison cure charged before its effect.");
+                    finish();
+                }) || ItemStore.Word(data, duration) != 51 || ItemStore.Read32(data, 0x3cfa) != unchecked(clock + elapsed))
+                throw new InvalidDataException("Live Neutralize Poison duration51 did not charge its native post-effect time.");
+        }
+        finally { restore(); }
         const ushort unsupportedHandle = 0xb004;
         records.Add(unsupportedHandle, TimedEffectRules.Write([new(1, 31, 0, 0, 0)], 1));
         ItemStore.Put(data, TimedDamageQueue.SlowPointer, unsupportedHandle);

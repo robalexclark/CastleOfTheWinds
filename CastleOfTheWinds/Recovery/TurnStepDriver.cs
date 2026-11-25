@@ -1089,17 +1089,19 @@ internal static class TurnStepDriver
             if (operation is "spell-phase-door" or "spell-immediate")
             {
                 int spellIndex = input.GetProperty("index").GetInt32();
-                int[] immediateSpells = [0, 1, 2, 4, 5, 8, 9, 10, 11, 12, 14, 17, 18, 19, 20, 25, 26, 27, 30, 32];
+                int[] immediateSpells = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35];
                 if ((operation == "spell-phase-door" && spellIndex != 4) ||
                     (operation == "spell-immediate" && !immediateSpells.Contains(spellIndex)) ||
                     input.EnumerateObject().Any(property => property.Name switch
                     {
-                        "index" or "animationClockCentiseconds" or "localDateTime" or "proceed" or "realTimeAnimation" or "spellChoices" => false,
+                        "index" or "animationClockCentiseconds" or "localDateTime" or "proceed" or "realTimeAnimation" or "spellChoices" or "targetStage" or "target" or "wholeInput" => false,
                         "identifyIndex" or "cancelIdentify" => spellIndex == 17,
                         "removeCurseIndex" or "cancelRemoveCurse" or "removeCurseSelections" => spellIndex != 17,
                         _ => true
                     }))
                     throw new ArgumentException("Immediate spell step requires a supported spell index.");
+                if (input.TryGetProperty("wholeInput",out var wholeInput) && wholeInput.GetBoolean() && ItemStore.Word(data,0x81c)!=spellIndex)
+                    throw new ArgumentException("Whole casting input requires the declared original shortcut0 binding.");
                 ItemStore.Put(data, 0x495e, viewportWidth); ItemStore.Put(data, 0x4d68, viewportHeight);
                 DateTimeOffset? spellClock = input.TryGetProperty("localDateTime", out var spellDateTime)
                     ? DateTimeOffset.Parse(spellDateTime.GetString()!) : null;
@@ -1121,12 +1123,13 @@ internal static class TurnStepDriver
                     confirmation = pending.Text;
                     snapshot = session.ConfirmCast(pending.Id, !input.TryGetProperty("proceed", out var proceed) || proceed.GetBoolean());
                 }
-                if (input.TryGetProperty("spellChoices", out var castChoices))
-                    foreach (int choice in castChoices.EnumerateArray().Select(value => value.GetInt32()))
-                    {
-                        if (snapshot.SpellChoice is null) throw new ArgumentException("No pending casting spell choice for the scripted selection.");
-                        snapshot = session.ChooseSpell(choice);
-                    }
+                var castChoices = input.TryGetProperty("spellChoices",out var requestedChoices)
+                    ? new Queue<int>(requestedChoices.EnumerateArray().Select(value => value.GetInt32())) : new Queue<int>();
+                void ChoosePendingSpell()
+                {
+                    while (snapshot.SpellChoice is not null && castChoices.TryDequeue(out int choice)) snapshot = session.ChooseSpell(choice);
+                }
+                ChoosePendingSpell();
                 int completedRemoveCurseSelectors = 0;
                 if (snapshot.Casting is { Phase: "item-selection", SpellIndex: 10 } selection)
                 {
@@ -1149,18 +1152,29 @@ internal static class TurnStepDriver
                     }
                     if (selectorEntered && decisions.Count != 0) throw new ArgumentException("Unused selector decisions.");
                 }
-                for (int frame = 0; snapshot.Casting is { Phase: "animation" } casting && frame < 40; frame++)
+                string[] initialTargetMessages = [];
+                string stage = input.TryGetProperty("targetStage",out var requestedStage) ? requestedStage.GetString()! : "initial";
+                if (stage is not ("initial" or "resolve" or "cancel")) throw new ArgumentException("Unknown casting target stage.");
+                if (snapshot.Casting is { Phase:"target" } target && stage != "initial")
+                {
+                    initialTargetMessages = snapshot.Message.Split("\r\n",StringSplitOptions.RemoveEmptyEntries);
+                    snapshot = stage == "cancel" ? session.CancelTarget(target.Id) :
+                        session.TargetSpell(target.Id,input.GetProperty("target")[0].GetInt32(),input.GetProperty("target")[1].GetInt32());
+                }
+                for (int frame = 0; snapshot.Casting is { Phase: "animation" } casting && frame < 512; frame++)
                     snapshot = input.TryGetProperty("realTimeAnimation", out var realTime) && realTime.GetBoolean()
                         ? session.AdvanceCastAsync(casting.Id, casting.Sequence).GetAwaiter().GetResult()
                         : session.AdvanceCast(casting.Id, casting.Sequence);
-                if (snapshot.Casting is not null && snapshot.Casting.Phase != "item-selection")
+                ChoosePendingSpell();
+                if (castChoices.Count != 0) throw new ArgumentException("Unused scripted casting spell choices.");
+                if (snapshot.Casting is not null && snapshot.Casting.Phase is not ("item-selection" or "target"))
                     throw new InvalidOperationException("Immediate spell step did not complete its animation.");
                 var spellRecords = session.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value);
                 foreach (var pair in session.ObjectHandles) spellRecords.Add(pair.Value, session.MapObject(pair.Key).ToArray());
                 ushort spellFreeHandle = ItemStore.Word(session.Data, 0x4960);
                 if (spellFreeHandle != 0) spellRecords.Add(spellFreeHandle, session.FreeObjectRecord);
                 string[] spellMessages = (confirmation is null ? [] : new[] { confirmation })
-                    .Concat(snapshot.Message.Split("\r\n", StringSplitOptions.RemoveEmptyEntries)).ToArray();
+                    .Concat(initialTargetMessages).Concat(snapshot.Message.Split("\r\n", StringSplitOptions.RemoveEmptyEntries)).ToArray();
                 return Result(session.Data.ToArray(), spellRecords, session.NextHandle, 0, spellMessages, draws,
                     evidenceReads, unsupported: spellUnsupported, levelCaches: session.StepCachePayloads,
                     pendingSpellChoice: snapshot.SpellChoice is { } spellChoice ? new { level = spellChoice.Level, choices = spellChoice.Choices.Select(choice => choice.Index).ToArray() } : null,

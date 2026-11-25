@@ -35,7 +35,7 @@ public static class DetectCastSelfTest
             if (count == 0)
             {
                 int spellOffset = 0x63e + spellIndex * 12;
-                foreach (var (offset, value) in new (int, byte)[] { (spellOffset, 0xff), (spellOffset, 0xfe), (0x4eb6, 4), (0x640 + spellIndex * 12, 45), (0x504, 1) })
+                foreach (var (offset, value) in new (int, byte)[] { (spellOffset, 0xff), (spellOffset, 0xfe), (0x4eb6, 4), (0x504, 1) })
                 {
                     byte original = data[offset]; data[offset] = value; byte[] guarded = data.ToArray(); bool rejected = false;
                     try { Begin(true, _ => throw new InvalidDataException("Rejected cast animated.")); }
@@ -43,6 +43,19 @@ public static class DetectCastSelfTest
                     if (!rejected || !data.SequenceEqual(guarded)) throw new InvalidDataException($"Unsupported Detect spell{spellIndex} mutated state.");
                     data[offset] = original;
                 }
+                Action restore = levels.CaptureRollback();
+                try
+                {
+                    // Native00e4 reads a live word: this exact former low-byte45 input is duration301.
+                    int offset = 0x640 + spellIndex * 12; data[offset] = 45;
+                    uint clock = ItemStore.Read32(data, 0x3cfa);
+                    ushort elapsed = SpellCastingRules.ScaleDuration(ItemStore.Word(data, offset), ItemStore.Word(data, 0x4d16), ItemStore.Word(data, 0x4d14));
+                    bool animated = false;
+                    if (!Begin(true, finish => { animated = true; finish(); }) || ItemStore.Word(data, offset) != 301 ||
+                        (animated ? ItemStore.Read32(data, 0x3cfa) != unchecked(clock + elapsed) : !levels.Messages.Contains(OriginalTextRecovery.Read(games[0], 0x27f))))
+                        throw new InvalidDataException($"Live Detect spell{spellIndex} duration301 lost its precharge/interruption behavior.");
+                }
+                finally { restore(); }
             }
             int reads = 0; List<ushort[]> drawn = [];
             bool accepted = Begin(trace.GetProperty("proceed").GetBoolean(), finish =>

@@ -28,7 +28,7 @@ public static class LevitationSpellCastSelfTest
             var world = new RecoveredOpeningGame(player, (short)ItemStore.Word(data, 0x482), (short)ItemStore.Word(data, 0x480), objects);
             var items = new ItemStore(world, games[0], before.GetProperty("nextHandle").GetUInt16());
             var levels = new LevelWorld(world, items, games[0], handles);
-            if (count == 0) CheckRefusal(data, levels);
+            if (count == 0) CheckLiveDuration(data, levels);
 
             bool accepted = levels.BeginLevitationSpell(trace.GetProperty("proceed").GetBoolean());
             bool expectedAccepted = trace.GetProperty("prompted").GetInt32() == 0 || trace.GetProperty("proceed").GetBoolean();
@@ -51,13 +51,20 @@ public static class LevitationSpellCastSelfTest
         Console.WriteLine($"PASS Levitation spell: {count} complete native casts plus learned-spell session, status, level+15 expiry and scaled time.");
     }
 
-    static void CheckRefusal(byte[] data, LevelWorld levels)
+    static void CheckLiveDuration(byte[] data, LevelWorld levels)
     {
-        int duration = 0x640 + 11 * 12; ushort original = ItemStore.Word(data, duration);
-        ItemStore.Put(data, duration, (ushort)(original + 1)); byte[] unchanged = data.ToArray(); bool refused = false;
-        try { levels.BeginLevitationSpell(true); } catch (NotSupportedException) { refused = true; }
-        if (!refused || !data.SequenceEqual(unchanged)) throw new InvalidDataException("Modified Levitation duration mutated state before refusing.");
-        ItemStore.Put(data, duration, original);
+        Action restore = levels.CaptureRollback();
+        try
+        {
+            // Native00e4 reads the live operand, including this exact former duration+1 case.
+            int duration = 0x640 + 11 * 12;
+            ushort changed = unchecked((ushort)(ItemStore.Word(data, duration) + 1)); ItemStore.Put(data, duration, changed);
+            uint clock = ItemStore.Read32(data, 0x3cfa);
+            ushort elapsed = SpellCastingRules.ScaleDuration(changed, ItemStore.Word(data, 0x4d16), ItemStore.Word(data, 0x4d14));
+            if (!levels.BeginLevitationSpell(true) || ItemStore.Word(data, duration) != changed || ItemStore.Read32(data, 0x3cfa) != unchecked(clock + elapsed))
+                throw new InvalidDataException("Live Levitation duration+1 did not charge its native post-effect time.");
+        }
+        finally { restore(); }
     }
 
     static void SessionPath(NeImage image)

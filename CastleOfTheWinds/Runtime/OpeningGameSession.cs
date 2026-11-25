@@ -2629,10 +2629,10 @@ public sealed partial class OpeningGameSession
         {
             if (itemHandle is not ushort handle)
             {
-                levels.BeginIdentifySelection(proceed, () =>
+                levels.BeginIdentifySelection(proceed, finish =>
                 {
                     BeginItemSelection(castId, 10);
-                    finishCast = null;
+                    finishCast = finish;
                 });
                 return null;
             }
@@ -2643,10 +2643,10 @@ public sealed partial class OpeningGameSession
         if (index == 17)
         {
             if (itemHandle is ushort handle) levels.BeginRemoveCurseSpell(handle, proceed);
-            else levels.BeginRemoveCurseSelection(proceed, () =>
+            else levels.BeginRemoveCurseSelection(proceed, finish =>
             {
                 BeginItemSelection(castId, 17);
-                finishCast = null;
+                finishCast = finish;
             });
             return null;
         }
@@ -2718,7 +2718,7 @@ public sealed partial class OpeningGameSession
             if (casting is not { Phase: "target", SpellIndex: 2 or 3 or 6 or 7 or 13 or 15 or 16 or 23 or 24 or 28 or 29 or 31 or 33 or 34 or 35 } pending || pending.Id != castId)
                 throw new ArgumentException("No matching spell target is pending.");
             if (pending.SpellIndex == 2) { casting = null; levels.CompleteLightTarget(target); }
-            else if (pending.SpellIndex == 6) { levels.CompleteClairvoyanceTarget(target); casting = null; }
+            else if (pending.SpellIndex == 6) { casting = null; levels.CompleteClairvoyanceTarget(target); }
             else if (pending.SpellIndex is 23 or 24 or 31 or 33 or 34 or 35)
             {
                 casting = null;

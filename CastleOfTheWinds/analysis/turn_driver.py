@@ -473,6 +473,11 @@ def step(request):
         magic_arrow_target = target
     if request.get('operation') in ('item-use', 'item-use-selection', 'item-use-command') and 'target' in request['input']:
         magic_arrow_target = request['input']['target']
+    if request.get('operation') == 'spell-immediate' and request['input'].get('targetStage') == 'resolve':
+        target=request['input'].get('target')
+        if not isinstance(target,list) or len(target)!=2 or any(type(value)is not int or not 0<=value<64 for value in target):
+            raise ValueError('Spell target resolution requires an in-map target pair')
+        magic_arrow_target=target
     env = runpy.run_path(str(Path(__file__).with_name('native_episode_one.py')))
     cpu, segments = env['cpu'], env['segments']
     machine = env['hook'].__globals__
@@ -617,7 +622,7 @@ def step(request):
     scripted_spell_choices = request.get('input', {}).get('spellChoices', [])
     if not isinstance(scripted_spell_choices, list) or any(type(choice) is not int or not 0 <= choice < 36 for choice in scripted_spell_choices):
         raise ValueError('Scripted spell choices must be valid spell indices')
-    observe_spell_choice=request.get('operation','turn') in ('level-enter','player-disarm','player-examine','player-run','item-use-command','fountain-drink') or (request.get('operation')=='spell-immediate' and request['input'].get('index') in (10,17))
+    observe_spell_choice=request.get('operation','turn') in ('level-enter','player-disarm','player-examine','player-run','item-use-command','fountain-drink','spell-immediate')
     native_spell_choices = []
     selector_dialog = None
     selector_questions=[]
@@ -2096,8 +2101,8 @@ def step(request):
             if module == 3 and ordinal == 107:  # DEFWINDOWPROC: window-chain fallback has no gameplay result here.
                 ret(10, 0)
                 return
-            if module == 3 and ordinal == 104 and request.get('operation') in ('player-examine','player-examine-host'):
-                examine_beeps.append(word(cpu.reg_read(UC_X86_REG_SP)+4))
+            if module == 3 and ordinal == 104 and request.get('operation') in ('player-examine','player-examine-host','spell-immediate'):
+                if request.get('operation')!='spell-immediate':examine_beeps.append(word(cpu.reg_read(UC_X86_REG_SP)+4))
                 ret(2,1)
                 return
             if module == 3 and ordinal == 71:  # SHOWCURSOR is presentation-only.
@@ -2707,16 +2712,32 @@ def step(request):
             env['call'](22, 0x0332, [], instruction_budget=100_000_000)
     elif operation in ('spell-phase-door', 'spell-immediate'):
         index = request['input'].get('index')
-        immediate_spells = (0, 1, 2, 4, 5, 8, 9, 10, 11, 12, 14, 17, 18, 19, 20, 25, 26, 27, 30, 32)
+        target_spells=(2,3,6,7,13,15,16,23,24,28,29,31,33,34,35)
+        immediate_spells = (0, 1, 2, 4, 5, 8, 9, 10, 11, 12, 14, 17, 18, 19, 20, 25, 26, 27, 30, 32)+target_spells
         modal_fields={'removeCurseIndex','cancelRemoveCurse','removeCurseSelections'} if index==17 else {'identifyIndex','cancelIdentify'}
-        if (set(request['input']) - ({'index','animationClockCentiseconds','localDateTime','proceed','realTimeAnimation'}|modal_fields|({'spellChoices'} if index in (10,17) else set())) or
+        target_stage=request['input'].get('targetStage','initial')
+        whole_input=request['input'].get('wholeInput',False)
+        target_fields={'targetStage','target'} if operation=='spell-immediate' and index in target_spells else set()
+        if (set(request['input']) - ({'index','animationClockCentiseconds','localDateTime','proceed','realTimeAnimation'}|modal_fields|({'spellChoices','wholeInput'} if operation=='spell-immediate' else set())|target_fields) or
                 type(index) is not int or
+                type(whole_input)is not bool or
                 (operation == 'spell-phase-door' and index != 4) or
-                (operation == 'spell-immediate' and index not in immediate_spells)):
+                (operation == 'spell-immediate' and index not in immediate_spells) or
+                target_stage not in ('initial','resolve','cancel') or
+                ('target' in request['input']) != (target_stage=='resolve')):
             raise ValueError('Immediate spell step requires a supported spell index')
-        if index in (10,17):call_observing_spell_choice(22,0x00e4,[index])
+        if whole_input:
+            if word(0x81c)!=index:raise ValueError('Whole spell input requires its declared index in shortcut slot0')
+            call_observing_spell_choice(1,0x019c,[0,0,0x95,0x111,word(0x4cc0)])
+        elif operation=='spell-immediate':call_observing_spell_choice(22,0x00e4,[index])
         else:env['call'](22,0x00e4,[index],instruction_budget=100_000_000)
         if index==17:run_selector_decisions(request['input'],require_used=selector_dialog is not None)
+        if target_stage!='initial' and pending_spell_choice is None and word(0x32a)==0x29 and word(0x830)==index:
+            if whole_input:
+                # Spell mode6 belongs to the dungeon child; main019c WM_CHAR only handles scroll mode3.
+                call_observing_spell_choice(1,0x0b72,[0,0,13 if target_stage=='resolve' else 27,0x102,word(0x4eae)])
+            elif target_stage=='resolve':call_observing_spell_choice(22,0x0332,[])
+            else:call_observing_spell_choice(8,0x04a4,[0x15])
     elif operation == 'item-name':
         handle = request['input']['handle']
         # Caller string buffer at DS:f000..f1ff is above both the logical heap
@@ -3366,6 +3387,10 @@ def step(request):
     if operation=='spell-immediate' and request['input']['index']==17:
         result_data['oracleContract']=dict(name='original-learned-remove-curse-controller',nativeEntry='10a8:00e4',wholeNativeCommand=False,
             scope='original mana, scheduler and01e0/136c/resource131 callbacks; pendingSpellChoice marks resource133 before INIT; removeCurseDialog marks131 after INIT; outerWNDPROC excluded')
+    if operation=='spell-immediate' and request['input'].get('wholeInput',False):
+        result_data['oracleContract']=dict(name='original-learned-spell-input-callers',nativeEntry='1000:019c MENU95 ->10a8:00e4;1000:0b72 WM_CHAR ->1038:0000/04a4',
+            wholeNativeCommand=pending_spell_choice is None and selector_dialog is None,
+            scope='declared shortcut0 menu producer and optional dungeon Enter/Escape, including original queued tails; existing pointer/resource/XP hosts remain partial; no manual queue drain or whole USER lifecycle claim')
     if observe_spell_choice:
         result_data['pendingSpellChoice']=({k:pending_spell_choice[k] for k in ('level','choices')} if pending_spell_choice else None)
     if operation=='level-enter':
@@ -3525,7 +3550,7 @@ def step(request):
             sourceCount=purchase_dialog['sourceCount'],nativeEntry='1020:13bf',wholeCallerCompleted=not purchase_dialog['pending'])
     if operation=='merchant-sale':
         result_data['comparisonAdapterLimitations']=[MERCHANT_SALE_ADAPTER_LIMITATION]
-    if magic_arrow_target is not None or request.get('operation') in ('item-use', 'item-use-selection', 'item-use-command') and request['input'].get('cancel'):
+    if magic_arrow_target is not None and operation!='spell-immediate' or request.get('operation') in ('item-use', 'item-use-selection', 'item-use-command') and request['input'].get('cancel'):
         result_data['targetPrompts'] = magic_arrow_prompts
     if allocation_trace is not None:
         result_data['localAllocationTrace'] = allocation_trace

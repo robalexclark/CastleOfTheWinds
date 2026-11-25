@@ -4754,6 +4754,152 @@ class TurnDriverTest(unittest.TestCase):
                 self.assertEqual(managed['animationClockReads'],0)
                 self.assertGreater(len(native['randomDraws']),0)
 
+    def test_live_casting_duration_signed_boundary_and_target_lifecycle(self):
+        base=self.traces[0]['before']
+        for index in (0,2,4,5,6,8,10,17,25):
+            for duration in (0,1,49,50,100,101,600,0x7fff,0x8000,0xffff):
+                for stage in (('initial','resolve','cancel') if index in (2,6) else ('initial',)):
+                    with self.subTest(index=index,duration=duration,stage=stage):
+                        data=bytearray.fromhex(base['data']);data[0x63e+index*12]=1
+                        struct.pack_into('<H',data,0x640+index*12,duration)
+                        struct.pack_into('<H',data,0x5ae,0xffff);struct.pack_into('<H',data,0xb6,0)
+                        struct.pack_into('<HH',data,0x4d14,65535,1)
+                        struct.pack_into('<HH',data,0x412c,1024,1024)
+                        inputs=dict(index=index,localDateTime='1993-08-07T14:22:09+00:00')
+                        if index==10:inputs['cancelIdentify']=True
+                        if index==17:inputs['cancelRemoveCurse']=True
+                        if index in (2,6):
+                            inputs['targetStage']=stage
+                            if stage=='resolve':inputs['target']=[data[0x4d1d],data[0x4d1c]]
+                        state=dict(base,data=data.hex(),records=dict(base['records']))
+                        native,managed=self.compare(dict(operation='spell-immediate',state=state,input=inputs))
+                        after=bytes.fromhex(native['state']['data'])
+                        if index in (2,6) and stage=='initial':
+                            self.assertEqual(struct.unpack_from('<H',after,0x32e)[0],0 if 100<duration<0x8000 else duration)
+                        if duration==0:self.assertEqual(struct.unpack_from('<I',after,0x3cfa)[0],struct.unpack_from('<I',data,0x3cfa)[0])
+
+    def test_live_casting_duration_successful_precharge_all_supported_spells(self):
+        source=step(dict(operation='construct-fixed-state',input=dict(attributes=[45]*4,difficulty=0,seed=12345,area=0,entry=0,localDateTime='1993-08-07T14:22:09Z')))['state']
+        targets=(2,3,6,7,13,15,16,23,24,28,29,31,33,34,35)
+        for difficulty in range(4):
+            for index in (*range(21),23,24,25,26,27,28,29,30,31,32,33,34,35):
+                for duration in (0,1,49,51,100,101,301,600,0x7fff,0x8000,0xffff):
+                    with self.subTest(difficulty=difficulty,index=index,duration=duration):
+                        data=bytearray.fromhex(source['data']);data[0x4eb6]=1;data[0x63e+index*12]=1
+                        struct.pack_into('<H',data,0x640+index*12,duration);struct.pack_into('<H',data,0x4c60,difficulty)
+                        struct.pack_into('<H',data,0xb6,0);struct.pack_into('<HH',data,0x4d14,65535,1)
+                        struct.pack_into('<HH',data,0x412c,1024,1024)
+                        inputs=dict(index=index,localDateTime='1993-08-07T14:22:09+00:00')
+                        if index==10:inputs['cancelIdentify']=True
+                        if index==17:inputs['cancelRemoveCurse']=True
+                        if index in targets:inputs.update(targetStage='resolve',target=[data[0x4d1d],data[0x4d1c]])
+                        native,managed=self.compare(dict(operation='spell-immediate',state=dict(source,data=data.hex()),input=inputs))
+                        after=bytes.fromhex(native['state']['data'])
+                        expected=0 if duration in (0,0x8000) else 1
+                        self.assertEqual(struct.unpack_from('<I',after,0x3cfa)[0]-struct.unpack_from('<I',data,0x3cfa)[0],expected)
+                        # Self-targeted Fireball can kill both executions; parity, not survival, is the criterion.
+
+    def test_zero_duration_cast_does_not_admit_or_execute_unrelated_callback(self):
+        for index,duration in ((index,duration) for index in (0,2,6) for duration in (0,0x8000)):
+            data=bytearray.fromhex(self.traces[0]['before']['data']);data[0x63e+index*12]=1
+            struct.pack_into('<H',data,0x640+index*12,duration);struct.pack_into('<H',data,0xb6,0)
+            struct.pack_into('<H',data,0x5ae,65535);struct.pack_into('<HH',data,0x412c,1024,1024)
+            struct.pack_into('<5H',data,0x4de0,1,105,10,0,0)
+            struct.pack_into('<HH',data,0x4d14,65535,1)
+            inputs=dict(index=index)
+            if index in (2,6):inputs.update(targetStage='resolve',target=[data[0x4d1d],data[0x4d1c]])
+            native,managed=self.compare(dict(operation='spell-immediate',state=dict(self.traces[0]['before'],data=data.hex()),input=inputs))
+            after=bytes.fromhex(native['state']['data'])
+            self.assertEqual(after[0x4de0:0x4dea],data[0x4de0:0x4dea])
+            self.assertEqual(after[0x3cfa:0x3cfe],data[0x3cfa:0x3cfe])
+            self.assertEqual(native['randomDraws'],[])
+
+    def test_live_casting_duration_scales_signed_word_through_unsigned_dword(self):
+        source=step(dict(operation='construct-fixed-state',input=dict(attributes=[45]*4,difficulty=0,seed=12345,area=0,entry=0,localDateTime='1993-08-07T14:22:09Z')))['state']
+        for duration in (0,1,49,100,101,0x7fff,0x8000,0xffff):
+            for factor,divisor in ((0,1),(1,3),(100,100),(65535,65535)):
+                with self.subTest(duration=duration,factor=factor,divisor=divisor):
+                    data=bytearray.fromhex(source['data']);data[0x4eb6]=1;data[0x63e]=1
+                    struct.pack_into('<H',data,0x640,duration);struct.pack_into('<H',data,0xb6,0)
+                    struct.pack_into('<HH',data,0x4d14,divisor,factor)
+                    native,managed=self.compare(dict(operation='spell-immediate',state=dict(source,data=data.hex()),input=dict(index=0)))
+                    raw=duration if duration<32768 else duration|0xffff0000
+                    quotient=((raw*factor)&0xffffffff)//divisor
+                    expected=0 if duration==0 else (1 if quotient==0 else quotient&65535)
+                    self.assertEqual(struct.unpack_from('<I',bytes.fromhex(native['state']['data']),0x3cfa)[0]-struct.unpack_from('<I',data,0x3cfa)[0],expected)
+
+    def test_live_casting_duration_resumes_target_and_relocation_after_precharge_choice(self):
+        source=step(dict(operation='construct-fixed-state',input=dict(attributes=[45]*4,difficulty=0,seed=12345,area=0,entry=0,localDateTime='1993-08-07T14:22:09Z')))['state']
+        for index in (0,2,3,4,6,25):
+            for choose in (False,True):
+                with self.subTest(index=index,choose=choose):
+                    data=bytearray.fromhex(source['data']);data[0x4eb6]=1;data[0x63e+index*12]=1
+                    struct.pack_into('<H',data,0x640+index*12,601);struct.pack_into('<H',data,0xb6,0)
+                    struct.pack_into('<HII',data,0x4d04,1,0,0)
+                    struct.pack_into('<5H',data,0x4de0,1,103,0,0,0);data[0x508]=1
+                    inputs=dict(index=index,localDateTime='1993-08-07T14:22:09+00:00')
+                    if choose:inputs['spellChoices']=[1 if index==0 else 0]
+                    native,managed=self.compare(dict(operation='spell-immediate',state=dict(source,data=data.hex()),input=inputs))
+                    self.assertEqual(native['pendingSpellChoice'],managed['pendingSpellChoice'])
+                    self.assertEqual(native['pendingSpellChoice'] is None,choose)
+                    after=bytes.fromhex(native['state']['data'])
+                    if index in (2,3,6):
+                        self.assertEqual(struct.unpack_from('<H',after,0x32a)[0],0x29 if choose else 0)
+                        self.assertEqual(struct.unpack_from('<H',after,0x32e)[0],0)
+
+    def test_live_casting_duration_target_mode_survives_posttime_choice(self):
+        source=step(dict(operation='construct-fixed-state',input=dict(attributes=[45]*4,difficulty=0,seed=12345,area=0,entry=0,localDateTime='1993-08-07T14:22:09Z')))['state']
+        for index in (2,6,23):
+            for choose in (False,True):
+                with self.subTest(index=index,choose=choose):
+                    data=bytearray.fromhex(source['data']);data[0x4eb6]=1;data[0x63e+index*12]=1
+                    struct.pack_into('<H',data,0x640+index*12,65535);struct.pack_into('<H',data,0xb6,0)
+                    struct.pack_into('<HH',data,0x412c,1024,1024);struct.pack_into('<HII',data,0x4d04,1,0,0)
+                    struct.pack_into('<5H',data,0x4de0,1,103,0,0,0);data[0x508]=1
+                    inputs=dict(index=index,targetStage='resolve',target=[data[0x4d1d],data[0x4d1c]])
+                    if choose:inputs['spellChoices']=[0]
+                    native,managed=self.compare(dict(operation='spell-immediate',state=dict(source,data=data.hex()),input=inputs))
+                    self.assertEqual(native['pendingSpellChoice'],managed['pendingSpellChoice'])
+                    self.assertEqual(native['pendingSpellChoice'] is None,choose)
+                    self.assertEqual(struct.unpack_from('<H',bytes.fromhex(native['state']['data']),0x32a)[0],0 if choose else 0x29)
+
+    def test_live_casting_duration_whole_glob_input_preserves_interrupt_before_queued_hits(self):
+        traces=json.loads(gzip.decompress((ROOT/'evidence/ghidra/entity-glob-handler-episode-1.json.gz').read_bytes()))['traces']
+        for trace_index in (0,1,6):
+            trace=traces[trace_index]
+            for index,duration,stage in [(2,duration,stage) for duration in (0,50,101) for stage in ('initial','resolve','cancel')]+[(0,101,'initial')]:
+                with self.subTest(trace=trace_index,index=index,duration=duration,stage=stage):
+                    state=dict(trace['before'],records=dict(trace['before']['records']));data=bytearray.fromhex(state['data'])
+                    data[0x63e+index*12]=1;struct.pack_into('<H',data,0x640+index*12,duration)
+                    struct.pack_into('<H',data,0xb6,0);struct.pack_into('<H',data,0x5ae,65535)
+                    struct.pack_into('<HH',data,0x412c,1024,1024);struct.pack_into('<H',data,0x81c,index)
+                    actor=bytearray.fromhex(state['records'][str(trace['actor'])]);struct.pack_into('<I',actor,14,struct.unpack_from('<I',data,0x3cfa)[0])
+                    state['records'][str(trace['actor'])]=actor.hex();state['data']=data.hex()
+                    inputs=dict(index=index,wholeInput=True)
+                    if index==2:
+                        inputs['targetStage']=stage
+                        if stage=='resolve':inputs['target']=[data[0x4d1d],data[0x4d1c]]
+                    native,managed=self.compare(dict(operation='spell-immediate',state=state,input=inputs))
+                    self.assertTrue(native['oracleContract']['wholeNativeCommand'])
+                    if duration==101:
+                        notice=native['messages'].index('You are interrupted!')
+                        hits=[i for i,text in enumerate(native['messages']) if 'Glob hits you' in text]
+                        self.assertTrue(hits);self.assertLess(notice,hits[0])
+
+    def test_live_casting_duration_keeps_overdraw_confirmation_and_fatal_order(self):
+        source=self.phase_door_traces[3]['before']
+        for index in (0,2,4,25):
+            for duration in (0,51,101,65535):
+                for proceed in (False,True):
+                    with self.subTest(index=index,duration=duration,proceed=proceed):
+                        data=bytearray.fromhex(source['data']);data[0x63e+index*12]=1
+                        struct.pack_into('<H',data,0x640+index*12,duration);struct.pack_into('<H',data,0xb6,0)
+                        struct.pack_into('<H',data,0x5ae,65535);struct.pack_into('<HH',data,0x4d14,65535,1)
+                        state=dict(source,data=data.hex(),records=dict(source['records']));state['nextHandle']=max(map(int,state['records']))+2
+                        native,managed=self.compare(dict(operation='spell-immediate',state=state,input=dict(index=index,proceed=proceed,localDateTime='1993-08-07T14:22:09+00:00')))
+                        self.assertTrue(native['messages'][0].startswith("You don't have enough mana."))
+                        if not proceed:self.assertEqual(native['randomDraws'],[])
+
     def test_phase_door_step_matches_native_overdraw_death(self):
         trace = self.phase_door_traces[3]
         state = dict(trace['before'], records=dict(trace['before']['records']))

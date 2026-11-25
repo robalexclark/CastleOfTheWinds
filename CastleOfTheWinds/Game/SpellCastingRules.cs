@@ -4,6 +4,10 @@ public readonly record struct StarterSpellMana(bool Accepted, bool Prompted, boo
 
 public static class SpellCastingRules
 {
+    // Native00e4/0332 sign-extend the captured word before unsigned1058:10b8 arithmetic.
+    internal static ushort ScaleDuration(ushort duration, ushort factor, ushort divisor)
+        => ActionCostRules.ScaleRatio(unchecked((uint)(int)(short)duration), factor, divisor);
+
     // Episode I 10a8:00f3..0173; all six initial spells have learned mana cost one.
     public static StarterSpellMana DebitStarterMana(short mana, bool continueOverdraw, ref uint randomState)
         => DebitMana(mana, 1, continueOverdraw, ref randomState);

@@ -165,6 +165,41 @@ def gameplay_options(base):
     return {'runOptionSaveReloaded': True, 'dialogSpendsTime': False}
 
 
+def live_casting_duration_restart():
+    from turn_driver import step
+    outcomes=[]
+    for difficulty,duration in enumerate((0,100,101,65535)):
+        process,base=start_server()
+        try:
+            created=request(base,'/api/games',{'attributes':[45]*4,'female':False,'difficulty':difficulty,'startingSpell':0})
+            saved=bytearray(request(base,'/api/games/'+created['id']+'/save',binary_response=True))
+            # Native01fe writes spell table063a after128+128+80+64+6+24 bytes.
+            struct.pack_into('<H',saved,430+6,duration)
+            loaded=request(base,'/api/games/load',bytes(saved),'application/octet-stream');prefix='/api/games/'+loaded['id']
+            options=request(base,prefix+'/options',{})['gameplayOptions']['checks'];options[4]=False
+            request(base,prefix+'/options/resolve',{'checks':options})
+            initial=request(base,'/__dev/games/'+loaded['id']+'/step-state')['state']
+            cast=request(base,prefix+'/spells/cast',{'index':0})
+            assert cast['casting'] is None
+            actual=request(base,'/__dev/games/'+loaded['id']+'/step-state')['state']
+            native=step({'operation':'spell-immediate','state':initial,'input':{'index':0}})
+            assert bytes.fromhex(actual['data'])[:0x6000]==bytes.fromhex(native['state']['data'])[:0x6000]
+            assert actual['records']==native['state']['records'] and actual['nextHandle']==native['state']['nextHandle']
+            assert cast['message'].splitlines()==native['messages'] and native['randomDraws']==[]
+            stream=request(base,prefix+'/save',binary_response=True)
+            with tempfile.TemporaryDirectory(prefix='cotw-duration-restart-') as directory:
+                path=Path(directory)/'character.sav';path.write_bytes(stream)
+                stop_server(process);process=None;process,base=start_server()
+                resumed=request(base,'/api/games/load',path.read_bytes(),'application/octet-stream')
+                state=request(base,'/__dev/games/'+resumed['id']+'/step-state')['state'];data=bytes.fromhex(state['data'])
+                assert struct.unpack_from('<H',data,0x640)[0]==duration
+                assert resumed['state']['clock']==cast['clock'] and resumed['state']['health']==cast['health']
+            outcomes.append({'difficulty':difficulty,'durationWord':duration,'nativeStateMatched':True,'freshProcessPreserved':True})
+        finally:
+            if process is not None:stop_server(process)
+    return {'profiles':outcomes,'campaignComplete':False}
+
+
 def spell_menu_restart():
     from turn_driver import step
     outcomes=[]
@@ -1791,6 +1826,7 @@ def main():
         campaign_windows = campaign_story_windows(base, args.prepared_save.with_name("campaign-story-windows.sav").read_bytes())
         review = review_story(base, args.prepared_save.with_name("review-story.sav").read_bytes())
         options = gameplay_options(base)
+        durations = live_casting_duration_restart()
         spell_menu = spell_menu_restart()
         character = character_details_restart()
         naming = name_object_restart()
@@ -1835,6 +1871,7 @@ def main():
             'result': 'bounded-public-chapters-pass',
             'opening': opening,
             'nameObjectRestart': naming,
+            'liveCastingDurationRestart': durations,
             'spellMenuRestart': spell_menu,
             'characterDetailsRestart': character,
             'gameplayOptions': options,

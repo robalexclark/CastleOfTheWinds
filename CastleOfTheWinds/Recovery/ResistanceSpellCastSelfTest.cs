@@ -40,12 +40,22 @@ public static class ResistanceSpellCastSelfTest
             }
             if (count == 0)
             {
-                int offset = 0x640 + spellIndex * 12; ushort valid = ItemStore.Word(data, offset);
-                ItemStore.Put(data, offset, unchecked((ushort)(valid - 1))); byte[] guarded = data.ToArray(); bool refused = false;
-                try { levels.BeginResistanceSpell(spellIndex, true, _ => throw new InvalidDataException("Rejected resistance cast animated.")); }
-                catch (NotSupportedException) { refused = true; }
-                if (!refused || !data.SequenceEqual(guarded)) throw new InvalidDataException("Unsupported resistance spell duration mutated state.");
-                ItemStore.Put(data, offset, valid);
+                Action restore = levels.CaptureRollback();
+                try
+                {
+                    // Native00e4 uses the operand, not the shipped50 profile; retain former valid-1.
+                    int offset = 0x640 + spellIndex * 12;
+                    ushort changed = unchecked((ushort)(ItemStore.Word(data, offset) - 1)); ItemStore.Put(data, offset, changed);
+                    uint clock = ItemStore.Read32(data, 0x3cfa);
+                    ushort elapsed = SpellCastingRules.ScaleDuration(changed, ItemStore.Word(data, 0x4d16), ItemStore.Word(data, 0x4d14));
+                    if (!levels.BeginResistanceSpell(spellIndex, true, finish =>
+                        {
+                            if (ItemStore.Read32(data, 0x3cfa) != clock) throw new InvalidDataException("Short resistance cast charged before its effect.");
+                            finish();
+                        }) || ItemStore.Word(data, offset) != changed || ItemStore.Read32(data, 0x3cfa) != unchecked(clock + elapsed))
+                        throw new InvalidDataException("Live resistance duration49 did not charge its native post-effect time.");
+                }
+                finally { restore(); }
             }
             int animationReads = 0; List<SpellAnimationPoint> drawn = [];
             bool accepted = levels.BeginResistanceSpell(spellIndex, trace.GetProperty("proceed").GetBoolean(), finish =>

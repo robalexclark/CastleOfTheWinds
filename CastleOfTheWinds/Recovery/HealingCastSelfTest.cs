@@ -42,7 +42,7 @@ public static class HealingCastSelfTest
             if (count == 0)
             {
                 foreach (var (offset, value) in new (int, byte)[] { (0x63e + spellIndex * 12, 0xff), (0x63e + spellIndex * 12, 0xfe),
-                             (0x4eb6, 4), (0x640 + spellIndex * 12, 51), (0x504, 1) })
+                             (0x4eb6, 4), (0x504, 1) })
                 {
                     byte original = data[offset]; data[offset] = value; byte[] guarded = data.ToArray(); bool rejected = false;
                     try { Begin(levels, spellIndex, true, _ => throw new InvalidDataException("Rejected cast animated.")); }
@@ -50,6 +50,21 @@ public static class HealingCastSelfTest
                     if (!rejected || !data.SequenceEqual(guarded)) throw new InvalidDataException($"Unsupported spell{spellIndex} cast mutated state.");
                     data[offset] = original;
                 }
+                Action restore = levels.CaptureRollback();
+                try
+                {
+                    // Native00e4 uses the duration operand; retain this formerly rejected51 input.
+                    int offset = 0x640 + spellIndex * 12; data[offset] = 51;
+                    uint clock = ItemStore.Read32(data, 0x3cfa);
+                    ushort elapsed = SpellCastingRules.ScaleDuration(ItemStore.Word(data, offset), ItemStore.Word(data, 0x4d16), ItemStore.Word(data, 0x4d14));
+                    if (!Begin(levels, spellIndex, true, finish =>
+                        {
+                            if (ItemStore.Read32(data, 0x3cfa) != clock) throw new InvalidDataException("Short healing cast charged before its effect.");
+                            finish();
+                        }) || ItemStore.Word(data, offset) != 51 || data[0x4eb6] == 1 && ItemStore.Read32(data, 0x3cfa) != unchecked(clock + elapsed))
+                        throw new InvalidDataException($"Live healing spell{spellIndex} duration51 was not accepted with post-effect time.");
+                }
+                finally { restore(); }
             }
             int reads = 0; List<SpellAnimationPoint> drawn = [];
             bool accepted = Begin(levels, spellIndex, trace.GetProperty("proceed").GetBoolean(), finish =>

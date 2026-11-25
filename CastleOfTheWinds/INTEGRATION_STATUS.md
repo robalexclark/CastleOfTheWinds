@@ -10,6 +10,8 @@ not a complete inventory. The generated ledger summary is authoritative for coun
 
 ## Product evidence and limits
 
+Learned casting now uses the original live signed duration instead of exact50/300/600 profiles. Zero/scaled-zero, prepaid/interrupted casts, deferred target/selector time, XP resumption and queued paralysis message order pass scoped native/managed/public comparisons. Canonical verification of this packet is pending; unrelated spell/USER and whole-lifetime rollback limits remain explicit.
+
 Customize Spell Menu now follows original first32 learned choices, immediate slot writes, duplicate/hole preservation and Done-time menu trimming, with public Alt-digit casting through the existing spell command. Bounded native/managed/HTTP and fresh-process persistence checks pass; canonical all passes on `51e76aaf`. USER allocation/failure/lifetime and unrepresented DS aliases remain explicit limitations.
 
 Character Details/name editing and nested Attributes now have scoped native/managed/public comparisons, including the original menu's queued Wait tail and fresh-process name persistence on all four difficulties. Original default/difficulty icons are delivered from the supplied files. Changed custom-icon file import/preview and unrepresented Attributes CS storage remain missing; live browser rendering is unverified. This is functional command coverage, not another campaign completion or a general-entry promotion. Canonical validation passes on `5e06582d`; this does not resolve the listed partial operations.
