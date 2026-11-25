@@ -108,6 +108,7 @@ public static class OriginalItemFlowSelfTest
 
     public static void Run(NeImage[] games)
     {
+        CheckStoryDescriptorModalBoundary(games[0]);
         CheckFreeHand(games[0]);
         CheckSleepScroll(games[0]);
         CheckEquipmentUse(games[0]);
@@ -470,6 +471,66 @@ public static class OriginalItemFlowSelfTest
         byte[] complete=session.Data.ToArray();
         try {session.ChooseSpell(0);throw new InvalidDataException("Finished item continuation resumed twice.");}catch(ArgumentException){}
         Require(session.Data.SequenceEqual(complete),"Repeated spell choice changed a finished item command.");
+    }
+
+    static void CheckStoryDescriptorModalBoundary(NeImage image)
+    {
+        foreach (ushort effect in new ushort[] { 103, 105 })
+        foreach (ushort parameter in effect == 103 ? new ushort[] { 0 } : new ushort[] { 10, 17 })
+        {
+            var session = new OpeningGameSession(image, [45,45,45,45], timeProvider:new Clock());
+            var items = (ItemStore)typeof(OpeningGameSession).GetField("items", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(session)!;
+            uint random = 0;
+            byte[] template = EffectItemFactoryRules.Create(new(6,10,5,8), ItemDataRecovery.ReadBuilderSegment(image), ref random);
+            byte[] item = new byte[42]; template.AsSpan(0,12).CopyTo(item); item[10] = 0x33;
+            ItemStore.Put(item,12,0x10a6); ItemStore.Put(item,18,1);
+            ItemStore.Put(item,22,(ushort)(0x1000 | effect)); ItemStore.Put(item,26,parameter);
+            ItemStore.Put(item,32,0x10a6); ItemStore.Put(item,38,1);
+            ushort handle = items.Allocate(item); Require(items.InsertPlayer(7,handle), "Story/modal item setup failed.");
+            uint clock = session.Snapshot().Clock;
+            if (Environment.GetEnvironmentVariable("COTW_PREPARED_ENDING_SAVE_PATH") is { Length:>0 } output)
+                File.WriteAllBytes(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(output))!, $"story-descriptor-modal-{(effect == 103 ? 103 : parameter)}.sav"), session.EncodeApplicationSave());
+            var pending = session.UseSelection(7);
+            Require(pending.StoryWindows is [{ Page:12, Remaining:3 }] && !pending.StoryMainEnabled &&
+                pending.Clock == clock && ItemStore.Word(session.Data,0x4c28) == handle && ItemStore.Word(item,12) == 0x1091,
+                "Story callback was not published before the following modal, or the item tail ran early.");
+            var owner = pending.StoryWindows![0];
+            string checkpoint = System.Text.Json.JsonSerializer.Serialize(TurnStepDriver.ExportState(session));
+            try { session.CloseStoryText(owner.Id,true); throw new InvalidDataException("Story text bypassed its descriptor modal."); }
+            catch (NotSupportedException) { }
+            Require(checkpoint == System.Text.Json.JsonSerializer.Serialize(TurnStepDriver.ExportState(session)) &&
+                session.Snapshot().StoryWindows!.Single() == owner, "Rejected text input changed the suspended item.");
+            OpeningSnapshot finished;
+            if (effect == 103)
+            {
+                Require(pending.SpellChoice is not null, "Immediate XP did not suspend for the original spell choice.");
+                finished = session.ChooseSpell(pending.SpellChoice!.Choices[0].Index);
+            }
+            else
+            {
+                Require(pending.Casting is { Phase:"item-selection" }, "Following descriptor did not suspend for resource131.");
+                finished = parameter == 10 ? session.SelectIdentifyItem(pending.Casting!.Id,null) : session.SelectRemoveCurseItem(pending.Casting!.Id,null);
+            }
+            Require(finished.SpellChoice is null && finished.Casting is null && finished.Clock == clock+50 &&
+                finished.StoryWindows is [{Page:12,Remaining:3},{Page:12,Remaining:3}] && finished.StoryWindows[0] == owner &&
+                !finished.StoryMainEnabled && ItemStore.Word(session.Data,0x4c28) == 0,
+                "Modal return duplicated a story, lost its owner or failed the exactly-once item tail.");
+        }
+        var rollback = new OpeningGameSession(image, [45,45,45,45], timeProvider:new Clock());
+        var store = (ItemStore)typeof(OpeningGameSession).GetField("items", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(rollback)!;
+        uint state = 0;
+        byte[] source = new byte[42]; EffectItemFactoryRules.Create(new(6,10,5,8), ItemDataRecovery.ReadBuilderSegment(image), ref state).AsSpan(0,12).CopyTo(source);
+        source[10] = 0x33; ItemStore.Put(source,12,0x10a6); ItemStore.Put(source,18,1);
+        ItemStore.Put(source,22,0x1067); ItemStore.Put(source,32,0x90a6); ItemStore.Put(source,38,1);
+        ushort sourceHandle = store.Allocate(source); Require(store.InsertPlayer(7,sourceHandle), "Late story refusal setup failed.");
+        string before = System.Text.Json.JsonSerializer.Serialize(TurnStepDriver.ExportState(rollback));
+        var paused = rollback.UseSelection(7);
+        Require(paused.StoryWindows!.Length == 1 && paused.SpellChoice is not null, "Late refusal did not reach its real modal boundary.");
+        try { rollback.ChooseSpell(paused.SpellChoice!.Choices[0].Index); throw new InvalidDataException("Unknown descriptor after a modal was admitted."); }
+        catch (NotSupportedException error) { Require(error.Message.Contains("1080:0332",StringComparison.Ordinal), "Late refusal named another operation."); }
+        Require(System.Text.Json.JsonSerializer.Serialize(TurnStepDriver.ExportState(rollback)) == before &&
+            rollback.Snapshot().StoryWindows!.Length == 0 && rollback.Snapshot().SpellChoice is null && ReferenceEquals(source,store.Record(sourceHandle)),
+            "Late callback refusal leaked the earlier story, modal, source mutation or scheduler state.");
     }
 
     static void CheckKindFiveDefaultNoop(NeImage image)

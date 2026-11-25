@@ -94,7 +94,7 @@ public sealed partial class OpeningGameSession
     List<(uint Before, ushort Bound, RandomStep Result)>? itemCommandDraws;
     Action<uint, ushort, RandomStep>? itemCommandTrace;
     sealed record ItemUseProgress(int NextIndex, int Count, byte[] Planned,
-        (ushort Count, ushort First)[] Pages, string[] Messages, bool Parchment, bool ImmediateExecuted, bool TargetProduced,
+        string[] Messages, bool ImmediateExecuted, bool TargetProduced,
         CastingView? PendingTarget, bool KeepMessages = false);
 
     sealed record RunCursor(ushort Action, bool AfterDispatch, string[] Messages);
@@ -1775,6 +1775,8 @@ public sealed partial class OpeningGameSession
 
     OpeningSnapshot UseOrderedImmediateItem(ushort parent, ushort handle, byte[] item, bool wholeCommand, ItemUseProgress? progress = null)
     {
+        if (Data[0x4eb6] is not (1 or 2))
+            throw new NotSupportedException("Native1068:1522 ordered item phase transition requires another1000:1e96 phase continuation."); // recovery-guard: e1-hrungnir-amulet-use
         ushort customName = ItemStore.Word(item, 6);
         if (customName != 0 && !items.Records.ContainsKey(customName))
             throw new NotSupportedException("Native1078:0a94 custom-name handle outside the logical item store requires DS alias storage before item consumption."); // recovery-guard: e1-item-record-admission
@@ -1783,9 +1785,7 @@ public sealed partial class OpeningGameSession
         // Plan against a private copy: callbacks rewrite the FIRST descriptor, while
         // 1522 captures the count once and reads each following descriptor live.
         byte[] planned = progress?.Planned.ToArray() ?? item.ToArray();
-        var pages = progress?.Pages.ToList() ?? new List<(ushort Count, ushort First)>();
         var messages = progress?.Messages.ToList() ?? new List<string>();
-        bool parchment = progress?.Parchment ?? false;
         bool keepMessages = progress?.KeepMessages ?? false;
         bool immediateExecuted = progress?.ImmediateExecuted ?? false, targetProduced = progress?.TargetProduced ?? false;
         uint now = ItemStore.Read32(Data, 0x3cfa);
@@ -1843,14 +1843,12 @@ public sealed partial class OpeningGameSession
                 }
                 else if (effect == 103)
                 {
-                    if (pages.Count != 0)
-                        throw new NotSupportedException("Native1088:1aee modeless story followed by1058:1398 requires its stacked-window modal continuation."); // recovery-guard: e1-hrungnir-amulet-use
                     immediateExecuted = true;
                     keepMessages = true;
                     planned.CopyTo(items.Record(handle), 0);
                     ItemStore.Put(Data, 0x4c28, handle);
-                    var resume = new ItemUseProgress(index + 1, count, planned.ToArray(), pages.ToArray(), messages.ToArray(),
-                        parchment, immediateExecuted, targetProduced, casting is { Phase: "target" } target ? target : progress?.PendingTarget, keepMessages);
+                    var resume = new ItemUseProgress(index + 1, count, planned.ToArray(), messages.ToArray(),
+                        immediateExecuted, targetProduced, casting is { Phase: "target" } target ? target : progress?.PendingTarget, keepMessages);
                     orderedItemPending = true;
                     levels.ClearMessages();
                     levels.AwardExperienceToNextLevel(() =>
@@ -1952,13 +1950,11 @@ public sealed partial class OpeningGameSession
                 }
                 else if (effect == 105 && callback.Parameter is 10 or 17)
                 {
-                    if (pages.Count != 0)
-                        throw new NotSupportedException("Native1088:1aee modeless story followed by1030:019c requires its stacked-window modal continuation."); // recovery-guard: e1-hrungnir-amulet-use
                     immediateExecuted = true;
                     planned.CopyTo(items.Record(handle), 0);
                     ItemStore.Put(Data, 0x4c28, handle);
-                    var resume = new ItemUseProgress(index + 1, count, planned.ToArray(), pages.ToArray(), messages.ToArray(),
-                        parchment, immediateExecuted, targetProduced, casting is { Phase: "target" } target ? target : progress?.PendingTarget, keepMessages);
+                    var resume = new ItemUseProgress(index + 1, count, planned.ToArray(), messages.ToArray(),
+                        immediateExecuted, targetProduced, casting is { Phase: "target" } target ? target : progress?.PendingTarget, keepMessages);
                     orderedItemPending = true;
                     BeginItemSelection(Guid.NewGuid(), callback.Parameter, notice =>
                     {
@@ -2068,7 +2064,8 @@ public sealed partial class OpeningGameSession
                 }
                 if (effect == 0xa6)
                 {
-                    pages.Add((3, 12));
+                    ItemStore.Put(Data, 0x4c28, handle);
+                    PresentStoryWindow(3, 12);
                     ItemStore.Put(planned, 12, (ushort)((ItemStore.Word(planned, 12) & 0xfc00) | 0x91));
                     ItemStore.Put(planned, 16, 15); ItemStore.Put(planned, 18, 1); ItemStore.Put(planned, 20, 0);
                 }
@@ -2077,8 +2074,17 @@ public sealed partial class OpeningGameSession
                     ushort page = ItemStore.Word(planned, offset + 4);
                     if (page == 10) page = 15;
                     ushort pageCount = ItemStore.Word(planned, offset + 6);
-                    pages.Add((pageCount, page));
-                    if (page == 2) parchment = true;
+                    ItemStore.Put(Data, 0x4c28, handle);
+                    if (page == 15 && Data[0x4eb6] == 2)
+                    {
+                        WindowClosePlan close = ShopEntryRules.PreflightWindowClose(Data, items.Records, items.PlayerHandle);
+                        var destination = Word(0x5ae) != ushort.MaxValue ? levels.MerchantContentsDestination() : ((byte[] Storage, int Offset)?)null;
+                        Data[0x4eb6] = 1; // Native1080:1059 changes phase before1066 presents the page.
+                        ShopEntryRules.ApplyWindowClose(Data, close);
+                        if (destination is { } target) ShopEntryRules.Close(Data, target.Storage, target.Offset);
+                    }
+                    PresentStoryWindow(pageCount, page);
+                    if (page == 2) Data[0x4eb7] |= 8;
                     if (page == 15)
                     {
                         planned[8] &= 0xfb;
@@ -2087,28 +2093,14 @@ public sealed partial class OpeningGameSession
                     }
                 }
                 else throw new NotSupportedException($"Native1080:070a ordered item immediate effect{effect:x} is not integrated with1068:1522."); // recovery-guard: e1-item-record-admission
+                ItemStore.Put(Data, 0x4c28, 0);
                 immediateExecuted = true;
             }
         }
         orderedItemPending = false;
-        foreach (var page in pages) _ = ReadStoryText(page.First);
-        bool closeShop = Data[0x4eb6] == 2 && pages.Any(page => page.First == 15);
-        WindowClosePlan windowClose = closeShop ? ShopEntryRules.PreflightWindowClose(Data, items.Records, items.PlayerHandle) : default;
-        (byte[] Storage, int Offset)? merchantDestination = closeShop && Word(0x5ae) != ushort.MaxValue ? levels.MerchantContentsDestination() : null;
-        if (Data[0x4eb6] is not (1 or 2))
-            throw new NotSupportedException("Native1068:1522 ordered item phase transition requires another1000:1e96 phase continuation."); // recovery-guard: e1-hrungnir-amulet-use
         WorldScheduler.RequireSupported(levels, items);
-        if (closeShop)
-        {
-            Data[0x4eb6] = 1; // Native1e96 changes phase BEFORE0f06/0ab6.
-            ShopEntryRules.ApplyWindowClose(Data, windowClose);
-            if (merchantDestination is { } target) ShopEntryRules.Close(Data, target.Storage, target.Offset);
-        }
         planned.CopyTo(item, 0);
         if (immediateExecuted) ItemStore.Put(Data, 0x4c28, 0);
-        foreach (var (pageCount, first) in pages)
-        { Data[0x4d2e + first] = 1; PresentStoryWindow(pageCount, first); }
-        if (parchment) Data[0x4eb7] |= 8;
         // Native1956(mode2) marks shared subtype knowledge, without marking the record.
         if ((item[8] & 0xc0) == 0x40)
             _ = MerchantIdentificationRules.Apply(item, Data, 2);
@@ -2138,7 +2130,7 @@ public sealed partial class OpeningGameSession
         OpeningSnapshot AnimateItemCallback(int nextIndex, Func<string?> apply, int spellIndex)
         {
             planned.CopyTo(items.Record(handle), 0); // Charge/cooldown writes precede native2470/2096 entry.
-            var resume = new ItemUseProgress(nextIndex, count, planned.ToArray(), pages.ToArray(), messages.ToArray(), parchment, immediateExecuted, targetProduced,
+            var resume = new ItemUseProgress(nextIndex, count, planned.ToArray(), messages.ToArray(), immediateExecuted, targetProduced,
                 casting is { Phase: "target" } target ? target : progress?.PendingTarget, keepMessages);
             orderedItemPending = true;
             void Finish(string? notice)

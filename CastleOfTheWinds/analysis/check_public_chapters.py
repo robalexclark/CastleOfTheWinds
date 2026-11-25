@@ -48,6 +48,32 @@ def story_owned_experience(base, save):
             'nativeGameplayContinuationMatched': True, 'fullWindowHostVerified': False, 'campaignComplete': False}
 
 
+def story_descriptor_modal(base, save, effect):
+    loaded=request(base,'/api/games/load',save,'application/octet-stream')
+    prefix='/api/games/'+loaded['id'];clock=loaded['state']['clock']
+    pending=request(base,prefix+'/items/use',{'selectionIndex':7})
+    windows=pending['storyWindows']
+    assert len(windows)==1 and windows[0]['page']==12 and windows[0]['remaining']==3
+    assert pending['clock']==clock and not pending['storyMainEnabled']
+    frozen=request(base,prefix)['state']
+    for endpoint,body in (('/save',None),('/move',{'action':40}),
+            ('/story/text/close',{'windowId':windows[0]['id'],'done':True})):
+        try:request(base,prefix+endpoint,body)
+        except RuntimeError as error:assert 'HTTP 409:' in str(error),(endpoint,str(error))
+        else:raise AssertionError('Pending descriptor modal admitted '+endpoint)
+        assert request(base,prefix)['state']==frozen
+    if effect==103:
+        finished=request(base,prefix+'/spells/learn',{'index':pending['spellChoice']['choices'][0]['index']})
+    else:
+        route='identify' if effect==10 else 'remove-curse'
+        finished=request(base,prefix+'/spells/'+route,{'castId':pending['casting']['id'],'handle':None})
+    assert finished['spellChoice'] is None and finished['casting'] is None
+    assert finished['clock']==clock+50 and not finished['storyMainEnabled']
+    assert len(finished['storyWindows'])==2 and finished['storyWindows'][0]==windows[0]
+    assert all(text['page']==12 and text['remaining']==3 for text in finished['storyWindows'])
+    return {'effect':effect,'textBeforeModal':True,'ownerRetained':True,'laterDescriptorResumedOnce':True,'callerTime':50,'campaignComplete':False}
+
+
 def campaign_story_windows(base, save):
     loaded = request(base, '/api/games/load', save, 'application/octet-stream')
     prefix = '/api/games/' + loaded['id']
@@ -1654,6 +1680,7 @@ def main():
         cache_fallback = missing_cache_fallback(args.prepared_save.with_name('missing-cache-fallback.sav').read_bytes())
         highway = highway_modal(base,args.prepared_save.with_name('highway-modal.sav').read_bytes())
         story_xp = story_owned_experience(base, args.prepared_save.with_name("story-owned-experience.sav").read_bytes())
+        descriptor_modals = [story_descriptor_modal(base,args.prepared_save.with_name(f'story-descriptor-modal-{effect}.sav').read_bytes(),effect) for effect in (103,10,17)]
         campaign_windows = campaign_story_windows(base, args.prepared_save.with_name("campaign-story-windows.sav").read_bytes())
         review = review_story(base, args.prepared_save.with_name("review-story.sav").read_bytes())
         options = gameplay_options(base)
@@ -1703,6 +1730,7 @@ def main():
             'reviewStory': review,
             'campaignStoryWindows': campaign_windows,
             'storyOwnedExperience': story_xp,
+            'storyDescriptorModals': descriptor_modals,
             'nameObjectRestart': name_object_restart(),
             'highwayModal': highway,
             'sleepScroll': sleep,

@@ -4136,11 +4136,18 @@ class TurnDriverTest(unittest.TestCase):
                 self.assertEqual([(page['mode'],page['page']) for page in native['storyPages']],expected_windows)
                 self.assertEqual(managed['storyPage'],expected_windows[0][1])
                 self.assertEqual(managed['evidenceReads'],[])
+        # Preserve the former A6->Identify refusal as the same dispatch positive,
+        # then verify its whole caller at the actual original modal boundary.
+        record=bytearray(template);record[12:32]=a6+struct.pack('<5H',0x1069,0,10,0,0)
+        candidate=dict(original,records=dict(original['records'],**{str(handle):record.hex()}))
+        dispatched=self.managed_step(dict(operation='item-use-selection',state=candidate,input=dict(selectionIndex=7)))
+        self.assertIsNone(dispatched['unsupported']);self.assertEqual(dispatched['storyPage'],12)
+        self.compare(dict(operation='item-use-command',state=candidate,input=dict(selectionIndex=7,storyWindowHost=True)),
+            allowed_data_differences=range(0x4c5c,0x4c60))
         # The original menu disables future deadlines before1522; do not label a
         # forced direct1522 invocation with such a selection as public-use parity.
         # Executed unsupported descriptors afterA6 must refuse before any mutation.
         for label,descriptors in (
-                ('late-unintegrated',[a6,struct.pack('<5H',0x1069,0,10,0,0)]),
                 ('late-timed',[a6,struct.pack('<5H',0x90a6,0,0,1,0)]),
                 ('page-zero',[a6,struct.pack('<5H',0x1091,0,0,1,0)])):
             with self.subTest(refusal=label):
@@ -4157,6 +4164,52 @@ class TurnDriverTest(unittest.TestCase):
                 self.assertIsNone(result['storyPage'])
                 self.assertEqual(result['randomDraws'],[])
                 self.assertEqual(result['evidenceReads'],[])
+
+    def test_story_descriptors_publish_before_item_modal_and_resume_once(self):
+        source=dict(self.traces[0]['before'],records=dict(self.traces[0]['before']['records']))
+        data=bytearray.fromhex(source['data']);struct.pack_into('<H',data,0x5ae,65535)
+        struct.pack_into('<H',data,0xb6,0);source['data']=data.hex()
+        made=step(dict(operation='item-factory',state=source,
+            input=dict(kind=5,subtype=10,mode=6,depth=8,attachToBag=True)))
+        handle=made['result']
+        original=step(dict(operation='inventory-transfer',state=made['state'],input=dict(handle=handle,destination='hand')))['state']
+        header=bytes.fromhex(original['records'][str(handle)])[:12]
+        a6=struct.pack('<5H',0x10a6,0,0,1,0)
+        for label,first,page,count in (('a6',a6,12,3),
+                ('parchment',struct.pack('<5H',0x1091,0,2,1,0),2,1),
+                ('ending',struct.pack('<5H',0x1091,0,15,1,0),15,1),
+                ('zero-count',struct.pack('<5H',0x1091,0,12,0,0),12,0)):
+            for modal,effect,parameter,resource,decision in (
+                    ('xp',103,0,0x133,dict(spellChoices=[0])),
+                    ('identify',105,10,0x131,dict(identifySelections=[None])),
+                    ('curse',105,17,0x131,dict(removeCurseSelections=[None]))):
+                for complete in (False,True):
+                    with self.subTest(first=label,modal=modal,complete=complete):
+                        item=bytearray(header)+bytearray(first+struct.pack('<5H',0x1000|effect,0,parameter,0,0)+a6)
+                        item[10]=0x33
+                        state=dict(original,records=dict(original['records'],**{str(handle):item.hex()}))
+                        inputs=dict(selectionIndex=7,storyWindowHost=True,**(decision if complete else {}))
+                        native,managed=self.compare(dict(operation='item-use-command',state=state,input=inputs),
+                            allowed_data_differences=range(0x4c5c,0x4c60))
+                        # Existing Tier C BUTTON WNDPROC identity; gameplay/history
+                        # and source lifetime remain strict at this intermediate boundary.
+                        self.assertEqual(bytes.fromhex(native['state']['data'])[0x4c5c:0x4c60],bytes.fromhex('00e000f0'))
+                        host=native['itemStoryWindowHost'];texts=host['texts']
+                        logical=dict(mainEnabled=host['mainEnabled'],texts=[
+                            {key:text[key] for key in ('index','page','remaining')} for text in texts])
+                        self.assertEqual(managed['storyTextWindows'],logical)
+                        expected=[(page,count)]+([(12,3)] if complete else [])
+                        self.assertEqual([(text['page'],text['remaining']) for text in texts],expected)
+                        self.assertEqual(host['resourceLoads'],[entry[0] for entry in expected])
+                        self.assertFalse(host['mainEnabled'])
+                        self.assertTrue(all(text['alive'] for text in texts))
+                        if not complete or modal!='xp':
+                            self.assertEqual(host['modalOwners'],[dict(resource=resource,parent=texts[0]['handle'],
+                                boundary='1058:14dd before DialogBox INIT' if modal=='xp' else '1030:01e6 before DialogBox INIT')])
+                        before=bytes.fromhex(state['data']);after=bytes.fromhex(native['state']['data'])
+                        self.assertEqual(struct.unpack_from('<H',after,0x4c28)[0],0 if complete else handle)
+                        self.assertEqual(struct.unpack_from('<I',after,0x3cfa)[0],struct.unpack_from('<I',before,0x3cfa)[0]+(50 if complete else 0))
+                        self.assertEqual(managed['evidenceReads'],[])
 
     def test_charged_kind5_packed_charge_branch_matches_native(self):
         source=dict(self.traces[0]['before'],records=dict(self.traces[0]['before']['records']))

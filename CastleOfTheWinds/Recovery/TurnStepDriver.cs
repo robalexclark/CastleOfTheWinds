@@ -943,6 +943,9 @@ internal static class TurnStepDriver
                     { before = draw.Before, bound = draw.Bound, after = draw.Result.State, value = draw.Result.Value })).ToList();
                 return Result(session.Data.ToArray(), itemUseRecords, session.NextHandle, 0, itemUseMessages, observedDraws,
                     evidenceReads, itemUseUnsupported, storyPage: itemUseSnapshot?.Story?.Id, levelCaches: session.StepCachePayloads,
+                    storyTextWindows: input.TryGetProperty("storyWindowHost", out var storyHost) && storyHost.GetBoolean()
+                        ? new { mainEnabled = itemUseSnapshot!.StoryMainEnabled,
+                            texts = itemUseSnapshot.StoryWindows!.Select((window,index) => new { index, page = window.Page, remaining = window.Remaining }).ToArray() } : null,
                     targetPrompts: resolveItemTarget && itemUseSnapshot?.Casting?.Phase != "item-selection" ? itemTargetPrompts : null, beforeUseMenu: beforeUseMenu,
                     identifyDialog: operation == "item-use-command" ? SelectorDialog(10, completedIdentifySelectors) : null,
                     removeCurseDialog: operation == "item-use-command" ? SelectorDialog(17, completedRemoveCurseSelectors) : null,

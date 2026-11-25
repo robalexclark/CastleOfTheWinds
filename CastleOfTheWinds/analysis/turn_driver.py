@@ -476,8 +476,11 @@ def step(request):
     env = runpy.run_path(str(Path(__file__).with_name('native_episode_one.py')))
     cpu, segments = env['cpu'], env['segments']
     machine = env['hook'].__globals__
+    item_story_host=request.get('operation')=='item-use-command' and request['input'].get('storyWindowHost',False)
+    if 'storyWindowHost' in request['input'] and (request.get('operation')!='item-use-command' or type(request['input']['storyWindowHost'])is not bool):
+        raise ValueError('storyWindowHost is an explicit boolean for whole item-use-command only')
     review_resources={}
-    if request.get('operation') in ('review-story-command','story-text-command'):
+    if request.get('operation') in ('review-story-command','story-text-command') or item_story_host:
         binary=env['source'];ne=struct.unpack_from('<I',binary,60)[0]
         table=ne+struct.unpack_from('<H',binary,ne+36)[0]
         stop=ne+struct.unpack_from('<H',binary,ne+38)[0]
@@ -644,7 +647,10 @@ def step(request):
     name_dialog=dict(context=None,started=False,ended=False,result=None,text='',defaultText=None,selectedHandle=0,callback=False) if request.get('operation')=='item-name-command' else None
     options_dialog=dict(controls={},initial={},ended=False,showCalls=[],activeCallback=False) if request.get('operation')=='gameplay-options-command' else None
     review_dialog=dict(entries=[],selection=-1,open=True,activeCallback=False,textWindows=[],mainEnabled=True,
-                       resourceLoads=[],posted=[],actions=[],windowWords={},buttons={},pendingSaveAs=False) if request.get('operation') in ('review-story-command','story-text-command') else None
+                       resourceLoads=[],posted=[],actions=[],windowWords={},buttons={},pendingSaveAs=False,modalOwners=[]) if request.get('operation') in ('review-story-command','story-text-command') or item_story_host else None
+    def item_story_owner():
+        return next((window['handle'] for window in reversed(review_dialog['textWindows']) if window['alive']),1) if item_story_host else 1
+
     main_paint_context=None;main_region=None;main_painting=False;main_paints=[];main_formatters=[];formatter_return=None
     if request.get('operation')=='terminal-window':
         main_paint_context=request.get('mainPaintContext')
@@ -1187,7 +1193,8 @@ def step(request):
                 result,window=option_args(2)
                 if (result,window)!=(0,0x7005):raise ValueError('Undeclared Options EndDialog')
                 options_dialog['ended']=True;ret(4,1);return
-        if review_dialog is not None and imported is not None:
+        if (review_dialog is not None and imported is not None and
+                (not item_story_host or struct.unpack('<2H',cpu.mem_read(0xd0000+cpu.reg_read(UC_X86_REG_SP),4))[1]==segments[17]['address']>>4)):
             sp=cpu.reg_read(UC_X86_REG_SP);args=0xd0000+sp+4
             def review_args(count):return struct.unpack('<'+'H'*count,cpu.mem_read(args,count*2))
             caller=struct.unpack('<2H',cpu.mem_read(0xd0000+sp,4))
@@ -1220,7 +1227,7 @@ def step(request):
                 if review_args(1)!=(0,):raise ValueError('Unexpected Review Story screen DC')
                 ret(2,0);return  # Explicit original GETDC failure uses its own font-height fallback.
             if imported==(3,41):
-                values=review_args(17)
+                values=review_args(15)  # Win16 CreateWindow has30 argument bytes, including its far lpParam.
                 if caller==(0x1c2e,segments[17]['address']>>4):
                     page,count=values[:2]
                     if page not in review_resources or count>65535:raise ValueError('Undeclared story CreateWindow parameters')
@@ -1229,14 +1236,14 @@ def step(request):
                     review_dialog['windowWords'][hwnd]={}
                     struct_address=0xa0000+len(review_dialog['textWindows'])*0x100
                     cpu.mem_write(struct_address,struct.pack('<2H',page,count))
-                    start_window_callbacks(dict(purge=34,result=hwnd,callbacks=[(hwnd,1)],
+                    start_window_callbacks(dict(purge=30,result=hwnd,callbacks=[(hwnd,1)],
                         procedureTargets={hwnd:(0x1c4a,17)},
                         messageArgs={hwnd:(struct_address-0xa0000,0xa000,0)}))
                     return
                 if caller==(0x1d14,segments[17]['address']>>4):
                     hwnd=0x7400+len(review_dialog['buttons']);owner=next((value for value in reversed(review_dialog['textWindows']) if value['alive']),None)
                     if owner is None:raise ValueError('Story button lacks owned text window')
-                    owner['button']=hwnd;review_dialog['buttons'][hwnd]=owner['handle'];ret(34,hwnd);return
+                    owner['button']=hwnd;review_dialog['buttons'][hwnd]=owner['handle'];ret(30,hwnd);return
                 raise NotImplementedError('Review Story CreateWindow caller not recovered')
             if imported==(3,34):
                 enabled,window=review_args(2)
@@ -1424,7 +1431,7 @@ def step(request):
                 if ordinal == 71: ret(2, 0); return  # SHOWCURSOR.
                 if ordinal == 229: ret(2, object_list_target_window); return  # GETTOPWINDOW.
         if env['stubs'].get(address) == (3, 60):  # USER GETACTIVEWINDOW: declared active dialog/owner.
-            ret(0,0x7002 if selector_dialog and selector_dialog.get('callback') else 0x7001 if church_dialog and church_dialog.get('activeCallback') else 1)
+            ret(0,0x7002 if selector_dialog and selector_dialog.get('callback') else 0x7001 if church_dialog and church_dialog.get('activeCallback') else item_story_owner())
             return
         if env['stubs'].get(address) == (3, 110):  # USER POSTMESSAGE(HWND,UINT,WPARAM,LPARAM).
             sp = cpu.reg_read(UC_X86_REG_SP)
@@ -1696,12 +1703,13 @@ def step(request):
                         machine['user_exports']={int(e.attrib['ORDINAL']):e.attrib['NAME'] for e in ET.parse('/home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/Base/data/symbols/win16/user.exports').getroot()}
                     if machine['user_exports'][ordinal]=='DIALOGBOX':
                         args=struct.unpack('<6H',cpu.mem_read(0xd0000+sp+4,12))
-                        if args!=(0x2308,segments[6]['address']>>4,1,0x133,0,word(0x3d28)):
+                        if args!=(0x2308,segments[6]['address']>>4,item_story_owner(),0x133,0,word(0x3d28)):
                             raise ValueError('Unexpected native level-up dialog boundary')
                         table=bytes(cpu.mem_read(0xd063a,432));choices=[]
                         for index in range(32):
                             if table[index*12+2]>max(1,word(0x4d04)>>1):break
                             if table[index*12+4]==255:choices.append(index)
+                        if item_story_host:review_dialog['modalOwners'].append(dict(resource=0x133,parent=args[2],boundary='1058:14dd before DialogBox INIT'))
                         pending_spell_choice=dict(level=word(0x4d04),choices=choices,context=cpu.context_save(),address=address)
                         cpu.emu_stop();return
             sp=cpu.reg_read(UC_X86_REG_SP);args=0xd0000+sp+4
@@ -1723,9 +1731,10 @@ def step(request):
                     machine['user_exports']={int(e.attrib['ORDINAL']):e.attrib['NAME'] for e in ET.parse('/home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/Base/data/symbols/win16/user.exports').getroot()}
                 name=machine['user_exports'][ordinal]
                 if name=='DIALOGBOX' and (return_cs,return_ip)==(segments[6]['address']>>4,0x1eb):
-                    parent=0x7001 if church_dialog and church_dialog.get('activeCallback') else 1
+                    parent=0x7001 if church_dialog and church_dialog.get('activeCallback') else item_story_owner()
                     if selector_args(6)!=(0x210,segments[6]['address']>>4,parent,0x131,0,word(0x3d28)):
                         raise ValueError('Unexpected resource131 dialog caller')
+                    if item_story_host:review_dialog['modalOwners'].append(dict(resource=0x131,parent=parent,boundary='1030:01e6 before DialogBox INIT'))
                     mode=word(0x3d66)
                     if mode not in (15,25) or learned_curse and mode!=25:raise NotImplementedError('Resource131 selector mode is not recovered for this caller')
                     selector_dialog=dict(context=cpu.context_save(),mode=mode,entries=[],ended=False,result=None,selected=-1,callback=False,initialized=False,confirmation=None)
@@ -2609,7 +2618,7 @@ def step(request):
         cpu.reg_write(UC_X86_REG_AX, created)
     elif operation == 'item-use-command':
         inputs=request['input']
-        if set(inputs)-{'selectionIndex','animationClockCentiseconds','localDateTime','identifyIndex','cancelIdentify','identifySelections','removeCurseSelections','removeCurseIndex','cancelRemoveCurse','target','cancel','realTimeAnimation','spellChoices'}:
+        if set(inputs)-{'selectionIndex','animationClockCentiseconds','localDateTime','identifyIndex','cancelIdentify','identifySelections','removeCurseSelections','removeCurseIndex','cancelRemoveCurse','target','cancel','realTimeAnimation','spellChoices','storyWindowHost'}:
             raise ValueError('Whole initial1000:019c Use command takes selectionIndex, clocks and existing declared modal/target choices')
         selection=inputs.get('selectionIndex')
         original_item_selection(request['state'],selection)
@@ -2855,7 +2864,7 @@ def step(request):
             options_dialog['controls'].update({0x3e9+i:int(check) for i,check in enumerate(checks)})
             options_callback(0x111,1)
             if not options_dialog['ended']:raise RuntimeError('Gameplay Options OK did not end original dialog')
-    if review_dialog is not None:
+    if review_dialog is not None and not item_story_host:
         def review_state():
             return dict(entries=review_dialog['entries'].copy(),selectedIndex=review_dialog['selection'],
                 open=review_dialog['open'],mainEnabled=review_dialog['mainEnabled'],
@@ -3259,6 +3268,16 @@ def step(request):
             synchronousModalAdapter='wholeitemcommand uses original1030:019c/resource131/0210 callbacks and0708 index resolution; partial legacy operations retain existing headless modal adapter')
         result_data['useCommandMenu']=use_command_menu
         result_data['nativeWindowTextCalls']=whole_use_window_text
+        if item_story_host:
+            result_data['itemStoryWindowHost']=dict(mainEnabled=review_dialog['mainEnabled'],
+                texts=[dict(index=index,handle=window['handle'],owner=window['owner'],alive=window['alive'],
+                    page=review_dialog['windowWords'][window['handle']].get(0,0),
+                    remaining=review_dialog['windowWords'][window['handle']].get(2,0))
+                    for index,window in enumerate(review_dialog['textWindows'])],
+                resourceLoads=review_dialog['resourceLoads'],modalOwners=review_dialog['modalOwners'])
+            result_data['oracleContract']['storyWindowHost']=dict(nativePresenter=True,
+                scope='original1088:1aee and WM_CREATE through live descriptor/modal boundary; latest created live text is declared GetActiveWindow owner; no USER activation/lifetime or arbitrary modal input replay',
+                scriptedXpChoices='existing direct level-choice core adapter, not original DialogBox callbacks')
     if inventory_windows is not None:
         result_data['inventoryWindowState']=dict(destroyed=inventory_windows.destroyed,callbacks=window_callback_results,
             windows={str(handle):window for handle,window in inventory_windows.windows.items()},selectionChecks=inventory_selection_checks)
