@@ -27,10 +27,19 @@ public static class DetectMonstersSpellCastSelfTest
             var items = new ItemStore(world, games[0]); var levels = new LevelWorld(world, items, games[0], handles);
             if (count == 0)
             {
-                byte original = data[0x6a0]; data[0x6a0] = 43; byte[] unchanged = data.ToArray(); bool refused = false;
-                try { levels.BeginDetectMonstersSpell(true); } catch (NotSupportedException) { refused = true; }
-                if (!refused || !data.SequenceEqual(unchanged)) throw new InvalidDataException("Modified Detect Monsters spell changed state before refusing.");
-                data[0x6a0] = original;
+                Action restore = levels.CaptureRollback();
+                try
+                {
+                    // Native00e4 reads a live word: this exact former low-byte43 input is duration299.
+                    data[0x6a0] = 43; uint clock = ItemStore.Read32(data, 0x3cfa);
+                    ushort elapsed = SpellCastingRules.ScaleDuration(ItemStore.Word(data, 0x6a0), ItemStore.Word(data, 0x4d16), ItemStore.Word(data, 0x4d14));
+                    if (!levels.BeginDetectMonstersSpell(true) || ItemStore.Word(data, 0x6a0) != 299 ||
+                        (levels.Messages.Contains(OriginalTextRecovery.Read(games[0], 0x27f))
+                            ? unchecked(ItemStore.Read32(data, 0x3cfa) - clock) > elapsed
+                            : ItemStore.Read32(data, 0x3cfa) != unchecked(clock + elapsed)))
+                        throw new InvalidDataException("Live Detect Monsters duration299 lost its precharge/interruption behavior.");
+                }
+                finally { restore(); }
             }
             bool accepted = levels.BeginDetectMonstersSpell(trace.GetProperty("proceed").GetBoolean());
             bool expectedAccepted = trace.GetProperty("prompted").GetInt32() == 0 || trace.GetProperty("proceed").GetBoolean();

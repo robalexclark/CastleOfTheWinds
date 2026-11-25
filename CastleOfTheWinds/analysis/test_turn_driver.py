@@ -4783,7 +4783,7 @@ class TurnDriverTest(unittest.TestCase):
         targets=(2,3,6,7,13,15,16,23,24,28,29,31,33,34,35)
         for difficulty in range(4):
             for index in (*range(21),23,24,25,26,27,28,29,30,31,32,33,34,35):
-                for duration in (0,1,49,51,100,101,301,600,0x7fff,0x8000,0xffff):
+                for duration in (0,1,49,51,100,101,301,600,0x7fff,0x8000,0xffff)+((299,) if index==8 else ()):
                     with self.subTest(difficulty=difficulty,index=index,duration=duration):
                         data=bytearray.fromhex(source['data']);data[0x4eb6]=1;data[0x63e+index*12]=1
                         struct.pack_into('<H',data,0x640+index*12,duration);struct.pack_into('<H',data,0x4c60,difficulty)

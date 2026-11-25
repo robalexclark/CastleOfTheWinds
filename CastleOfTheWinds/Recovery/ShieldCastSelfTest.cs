@@ -26,7 +26,7 @@ public static class ShieldCastSelfTest
             var items = new ItemStore(world, games[0], before.GetProperty("nextHandle").GetUInt16()); var levels = new LevelWorld(world, items, games[0], handles);
             if (count == 0)
             {
-                foreach (var (offset, value) in new (int, byte)[] { (0x67a, 0xff), (0x67a, 0xfe), (0x4eb6, 4), (0x67c, 51), (0x504, 1) })
+                foreach (var (offset, value) in new (int, byte)[] { (0x67a, 0xff), (0x67a, 0xfe), (0x4eb6, 4), (0x504, 1) })
                 {
                     byte original = data[offset]; data[offset] = value; byte[] guarded = data.ToArray(); bool rejected = false;
                     try { levels.BeginShieldSpell(true, _ => throw new InvalidDataException("Rejected cast animated.")); }
@@ -34,6 +34,20 @@ public static class ShieldCastSelfTest
                     if (!rejected || !data.SequenceEqual(guarded)) throw new InvalidDataException("Unsupported Shield cast mutated state.");
                     data[offset] = original;
                 }
+                Action restore = levels.CaptureRollback();
+                try
+                {
+                    // Native00e4 reads the live duration operand; retain this exact former51 input.
+                    data[0x67c] = 51; uint clock = ItemStore.Read32(data, 0x3cfa);
+                    ushort elapsed = SpellCastingRules.ScaleDuration(ItemStore.Word(data, 0x67c), ItemStore.Word(data, 0x4d16), ItemStore.Word(data, 0x4d14));
+                    if (!levels.BeginShieldSpell(true, finish =>
+                        {
+                            if (ItemStore.Read32(data, 0x3cfa) != clock) throw new InvalidDataException("Short Shield cast charged before its effect.");
+                            finish();
+                        }) || ItemStore.Word(data, 0x67c) != 51 || data[0x4eb6] == 1 && ItemStore.Read32(data, 0x3cfa) != unchecked(clock + elapsed))
+                        throw new InvalidDataException("Live Shield duration51 was not accepted with post-effect time.");
+                }
+                finally { restore(); }
             }
             int reads = 0; List<SpellAnimationPoint> drawn = [];
             bool accepted = levels.BeginShieldSpell(trace.GetProperty("proceed").GetBoolean(), finish =>
