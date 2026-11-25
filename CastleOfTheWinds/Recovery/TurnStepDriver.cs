@@ -331,7 +331,7 @@ internal static class TurnStepDriver
                     quantityDialog: new { sourceHandle = handle, sourceContainer = source, purseSource = purse, defaultText,
                         selectedHandle = selected.Handle, removeOriginal = selected.RemoveOriginal, pending });
             }
-            if (operation is not ("player-examine-host" or "player-examine" or "sort-pack-command" or "sort-pack" or "terminal-cleanup" or "terminal-phase" or "terminal-complete" or "terminal-window" or "scene" or "normal-paint" or "player-run" or "player-disarm" or "free-hand" or "fountain-drink" or "floor-pickup" or "turn" or "player-door" or "queued-door" or "queued-movement" or "merchant-close" or "merchant-close-core" or "merchant-sale" or "merchant-buy" or "bank-visit" or "church-visit" or "player-search" or "player-wait" or "player-rest" or "health-rest" or "mana-rest" or "spell-phase-door" or "spell-immediate" or "spell-magic-arrow" or "spell-sleep-monster" or "spell-slow-monster" or "spell-haste-monster" or "spell-fireball" or "spell-ball-lightning" or "spell-cold-ball" or "spell-teleport-away" or "spell-clone-monster" or "spell-transmogrify" or "item-use" or "item-use-selection" or "item-use-command" or "item-drop" or "player-expiry" or "rune-begin" or "creature-melee" or "creature-effect-cleanup" or "queue-effect-insert" or "level-enter" or "container-open" or "container-take" or "inventory-transfer")) throw new ArgumentException("Unknown step operation.");
+            if (operation is not ("player-examine-host" or "player-examine" or "sort-pack-command" or "sort-pack" or "terminal-cleanup" or "terminal-phase" or "terminal-complete" or "terminal-window" or "scene" or "normal-paint" or "player-run" or "player-disarm" or "free-hand" or "fountain-drink" or "floor-pickup" or "turn" or "player-door" or "queued-door" or "queued-movement" or "merchant-close" or "merchant-close-core" or "merchant-sale" or "merchant-buy" or "bank-visit" or "church-visit" or "player-search" or "player-wait" or "player-rest" or "health-rest" or "mana-rest" or "spell-phase-door" or "spell-immediate" or "spell-magic-arrow" or "spell-sleep-monster" or "spell-slow-monster" or "spell-haste-monster" or "spell-fireball" or "spell-ball-lightning" or "spell-cold-ball" or "spell-teleport-away" or "spell-clone-monster" or "spell-transmogrify" or "item-use" or "item-use-selection" or "item-use-command" or "item-name-command" or "item-drop" or "player-expiry" or "rune-begin" or "creature-melee" or "creature-effect-cleanup" or "queue-effect-insert" or "level-enter" or "container-open" or "container-take" or "inventory-transfer")) throw new ArgumentException("Unknown step operation.");
             var objects = new Dictionary<byte, byte[]>();
             var handles = new Dictionary<byte, ushort>();
             for (int index = 1; index < 256; index++)
@@ -348,6 +348,69 @@ internal static class TurnStepDriver
                 throw new InvalidDataException("Unresolved free map-object handle.");
             var player = new RecoveredStartingPlayer(data, ItemStore.Word(data, 0x4dea), records, []);
             var world = new RecoveredOpeningGame(player, (short)ItemStore.Word(data, 0x482), (short)ItemStore.Word(data, 0x480), objects);
+            if (operation == "item-name-command")
+            {
+                if (input.EnumerateObject().Any(property => property.Name is not ("handle" or "text" or "selectionContext")))
+                    throw new ArgumentException("Name Object accepts handle, explicit text/null Cancel and optional selectionContext.");
+                ushort requestedHandle = input.GetProperty("handle").GetUInt16();
+                ushort selectedHandle;
+                bool selectedStock = false;
+                JsonElement text = input.GetProperty("text");
+                if (text.ValueKind is not (JsonValueKind.String or JsonValueKind.Null))
+                    throw new ArgumentException("Name Object text must be a string or null Cancel.");
+                if (input.TryGetProperty("selectionContext", out var context))
+                {
+                    if (context.ValueKind != JsonValueKind.Object || context.EnumerateObject().Count() != 1)
+                        throw new ArgumentException("Name Object selectionContext must name one native selection owner.");
+                    if (context.TryGetProperty("fixedSlot", out var fixedSlot))
+                    {
+                        ushort slot = fixedSlot.GetUInt16();
+                        if (slot >= 15) throw new ArgumentOutOfRangeException(nameof(fixedSlot));
+                        ItemStore.Put(data, 0x4914, ushort.MaxValue); ItemStore.Put(data, 0x4156, slot);
+                        selectedHandle = ItemStore.Word(records[ItemStore.Word(data, 0x4dea)], 43 + slot * 5);
+                    }
+                    else if (context.TryGetProperty("activeRow", out var activeRow))
+                    {
+                        ushort row = activeRow.GetUInt16();
+                        if (row >= ItemStore.Word(data, 0x4cbc)) throw new ArgumentOutOfRangeException(nameof(activeRow));
+                        ItemStore.Put(data, 0x4914, row);
+                        int entry = 0x4b60 + row * 17;
+                        ushort owner = ItemStore.Word(data, entry + 15);
+                        ushort slot = ItemStore.Word(data, entry + 13);
+                        selectedStock = (data[entry + 11] & 1) != 0;
+                        selectedHandle = slot == ushort.MaxValue ? (ushort)0 : ItemStore.Word(records[owner], 43 + slot * 5);
+                    }
+                    else throw new ArgumentException("Name Object selectionContext is fixedSlot or activeRow.");
+                }
+                else
+                {
+                    byte[] inventory = records[ItemStore.Word(data, 0x4dea)];
+                    int[] matching = Enumerable.Range(0, 15).Where(slot => ItemStore.Word(inventory, 43 + slot * 5) == requestedHandle).ToArray();
+                    if (matching.Length != 1) throw new ArgumentException("Name Object handle requires one fixed player slot or explicit selectionContext.");
+                    ItemStore.Put(data, 0x4914, ushort.MaxValue); ItemStore.Put(data, 0x4156, (ushort)matching[0]);
+                    selectedHandle = requestedHandle;
+                }
+                var session = new OpeningGameSession(image, world, data[0x4d22] != 0, new DriverClock(), null, handles, next);
+                session.RestoreStepCachePayloads(memoryCaches, diskCaches, nextCacheHandle, nextDiskCacheToken);
+                session.RestoreFreeObjectRecord(freeRecord!);
+                var opened = session.BeginNameObject(selectedHandle, selectedStock);
+                var prompt = opened.NameObject;
+                var finished = prompt is null ? opened : session.ResolveNameObject(text.GetString());
+                var exported = session.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value);
+                foreach (var pair in session.ObjectHandles) exported.Add(pair.Value, session.MapObject(pair.Key).ToArray());
+                ushort free = ItemStore.Word(session.Data, 0x4960);
+                if (free != 0) exported.Add(free, session.FreeObjectRecord);
+                object? caches = session.StepCachePayloads;
+                string[] messages = finished.Message.Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
+                return Result(session.Data.ToArray(), exported, session.NextHandle, 0, messages, draws, evidenceReads,
+                    levelCaches: caches,
+                    nameObjectDialog: new { opened = prompt is not null, defaultText = prompt?.DefaultText,
+                        selectedHandle = prompt is null ? (ushort)0 : selectedHandle,
+                        accepted = prompt is not null && text.ValueKind == JsonValueKind.String,
+                        nativeEntry = "1028:143a", callback = "1030:1236", resource = 0x132, wholeCallerCompleted = true },
+                    oracleContract: new { name = "original-name-object-command", nativeEntry = "1028:143a ->1030:1236",
+                        wholeNativeCommand = true, scope = "original selected-item gating, resource132 INIT/OK/Cancel, name lifetime and caller refresh; declared modal Win16 edit host" });
+            }
             if (operation == "merchant-sale")
             {
                 if (data[0x4eb6] != 2) throw new ArgumentException("Native1020:0ed0 sale view context requires the active merchant phase.");
@@ -1505,7 +1568,7 @@ internal static class TurnStepDriver
     static object Result(byte[] data, IReadOnlyDictionary<ushort, byte[]> records, ushort next,
         uint result, IReadOnlyList<string> messages, List<object> draws, List<string> evidenceReads,
         string? unsupported = null, ushort? storyPage = null, object? levelCaches = null,
-        IReadOnlyList<string>? targetPrompts = null, IReadOnlyList<UseMenuView>? beforeUseMenu = null, object? inventoryTransferTail = null, IReadOnlyList<ItemView>? churchRemoveCurseTargets = null, object? quantityDialog = null, object? pendingSpellChoice = null, object? identifyDialog = null, object? removeCurseDialog = null, object? purchaseDialog = null, IReadOnlyList<object>? selectorQuestions = null, object? selectionConfirmation = null, object? oracleContract = null, object? disarmTarget = null, string? itemName = null, object? nativePaintEvents = null, object? nativePaintPendingRegions = null, object? scoreUpdate = null, object? terminalCleanup = null, object? terminalPhase = null, object? scoreWindow = null, object? scoreWindowPaints = null, object? terminalWindowPaints = null, object? logicalTerminalFormatters = null, object? mainPaintHost = null, object? sortInvalidatedWindows = null, object? specialModal = null)
+        IReadOnlyList<string>? targetPrompts = null, IReadOnlyList<UseMenuView>? beforeUseMenu = null, object? inventoryTransferTail = null, IReadOnlyList<ItemView>? churchRemoveCurseTargets = null, object? quantityDialog = null, object? nameObjectDialog = null, object? pendingSpellChoice = null, object? identifyDialog = null, object? removeCurseDialog = null, object? purchaseDialog = null, IReadOnlyList<object>? selectorQuestions = null, object? selectionConfirmation = null, object? oracleContract = null, object? disarmTarget = null, string? itemName = null, object? nativePaintEvents = null, object? nativePaintPendingRegions = null, object? scoreUpdate = null, object? terminalCleanup = null, object? terminalPhase = null, object? scoreWindow = null, object? scoreWindowPaints = null, object? terminalWindowPaints = null, object? logicalTerminalFormatters = null, object? mainPaintHost = null, object? sortInvalidatedWindows = null, object? specialModal = null)
     {
         var state = new Dictionary<string, object?>
         {
@@ -1517,7 +1580,7 @@ internal static class TurnStepDriver
         nativePaintEvents ??= stepPaintHost.Value?.Events;
         nativePaintPendingRegions ??= stepPaintHost.Value?.PendingRegions;
         object? paintHost=stepPaintHost.Value?.ExportContext;
-        return new { state, result, messages, paintHost, randomDraws = draws, evidenceReads, unsupported, storyPage, targetPrompts, beforeUseMenu, inventoryTransferTail, churchRemoveCurseTargets, quantityDialog, pendingSpellChoice, identifyDialog, removeCurseDialog, purchaseDialog, selectorQuestions, selectionConfirmation, oracleContract, disarmTarget, itemName, nativePaintEvents, nativePaintPendingRegions, scoreUpdate, terminalCleanup, terminalPhase, scoreWindow, scoreWindowPaints, terminalWindowPaints, logicalTerminalFormatters, mainPaintHost, sortInvalidatedWindows, specialModal,
+        return new { state, result, messages, paintHost, randomDraws = draws, evidenceReads, unsupported, storyPage, targetPrompts, beforeUseMenu, inventoryTransferTail, churchRemoveCurseTargets, quantityDialog, nameObjectDialog, pendingSpellChoice, identifyDialog, removeCurseDialog, purchaseDialog, selectorQuestions, selectionConfirmation, oracleContract, disarmTarget, itemName, nativePaintEvents, nativePaintPendingRegions, scoreUpdate, terminalCleanup, terminalPhase, scoreWindow, scoreWindowPaints, terminalWindowPaints, logicalTerminalFormatters, mainPaintHost, sortInvalidatedWindows, specialModal,
             animationClockReads = animationClockReads.Value };
     }
 }

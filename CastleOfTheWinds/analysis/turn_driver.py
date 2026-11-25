@@ -624,6 +624,7 @@ def step(request):
                      'confirmationIndex':0,'selector':None,'selectionIndex':0,'selectors':[]} if request.get('operation') in ('queued-movement','church-visit') else None
     purchase_dialog=dict(pending=False,answered=False,text=None,price=None,reachedUiTail=False,sourceCount=None) if request.get('operation')=='merchant-buy' else None
     quantity_dialog=dict(context=None,core=False,started=False,ended=False,result=None,removeOriginal=False,text='',defaultText=None,callback=False) if request.get('operation') in ('inventory-transfer','merchant-sale','merchant-buy','quantity-select') else None
+    name_dialog=dict(context=None,started=False,ended=False,result=None,text='',defaultText=None,selectedHandle=0,callback=False) if request.get('operation')=='item-name-command' else None
     main_paint_context=None;main_region=None;main_painting=False;main_paints=[];main_formatters=[];formatter_return=None
     if request.get('operation')=='terminal-window':
         main_paint_context=request.get('mainPaintContext')
@@ -1089,6 +1090,39 @@ def step(request):
                     ordinal = imported[1]
                     ret(gdi_purge[ordinal], 0x7777 if ordinal==52 else 0x7778 if ordinal==51 else 0x8000 if ordinal==87 else 1)
                     return
+        if name_dialog is not None and imported is not None:
+            sp=cpu.reg_read(UC_X86_REG_SP);args=0xd0000+sp+4
+            caller=struct.unpack('<2H',cpu.mem_read(0xd0000+sp,4))
+            def name_args(count):return struct.unpack('<'+'H'*count,cpu.mem_read(args,count*2))
+            if imported==(1,51) and caller==(0x14db,segments[5]['address']>>4):
+                instance,offset,selector=name_args(3)
+                if (instance,offset,selector)!=(word(0x3d28),0x1236,segments[6]['address']>>4):raise ValueError('Unexpected Name Object procedure instance')
+                cpu.reg_write(UC_X86_REG_DX,selector);ret(6,offset);return
+            if imported==(1,52) and caller==(0x150d,segments[5]['address']>>4):
+                if name_args(2)!=(0x1236,segments[6]['address']>>4):raise ValueError('Unexpected Name Object procedure release')
+                ret(4,1);return
+            if imported==(3,87) and caller==(0x1502,segments[5]['address']>>4):
+                offset,selector,parent,resource,resource_selector,instance=name_args(6)
+                if (offset,selector,parent,resource,resource_selector,instance)!=(0x1236,segments[6]['address']>>4,word(0x4d88),0x132,0,word(0x3d28)):
+                    raise ValueError('Unexpected original Name Object resource132 dialog')
+                name_dialog.update(context=cpu.context_save(),started=True,selectedHandle=word(0x3d66))
+                cpu.reg_write(UC_X86_REG_CS,segments[1]['address']>>4);cpu.reg_write(UC_X86_REG_IP,0xf000);return
+            if name_dialog['callback'] and imported[0]==3:
+                if imported[1]==92:  # SETDLGITEMTEXT: original INIT supplies the edit default.
+                    offset,selector,control,window=name_args(4)
+                    if (control,window)!=(0xe2,0x7004):raise ValueError('Unexpected Name Object edit control')
+                    raw=bytes(cpu.mem_read((selector<<4)+offset,256)).split(b'\0',1)[0]
+                    name_dialog['defaultText']=raw.decode('latin1');name_dialog['text']=name_dialog['defaultText']
+                    ret(8,1);return
+                if imported[1]==93:  # GETDLGITEMTEXT: 256-byte buffer including its NUL.
+                    count,offset,selector,control,window=name_args(5)
+                    if (count,control,window)!=(256,0xe2,0x7004):raise ValueError('Unexpected Name Object edit read')
+                    raw=name_dialog['text'].encode('latin1').split(b'\0',1)[0][:count-1]
+                    cpu.mem_write((selector<<4)+offset,raw+b'\0');ret(10,len(raw));return
+                if imported[1]==88:  # ENDDIALOG
+                    result,window=name_args(2)
+                    if window!=0x7004:raise ValueError('Unexpected Name Object dialog completion')
+                    name_dialog.update(ended=True,result=result);ret(4,1);return
         if quantity_dialog is not None and imported is not None:
             sp=cpu.reg_read(UC_X86_REG_SP);args=0xd0000+sp+4
             def quantity_args(count):return struct.unpack('<'+'H'*count,cpu.mem_read(args,count*2))
@@ -2102,6 +2136,32 @@ def step(request):
         context=merchant_sale_context(request['state'],request['input'])
         for offset,value in context['before'].items():cpu.mem_write(0xd0000+offset,value)
         env['call'](5, 0x0ed0, [0, 0, 2])
+    elif operation == 'item-name-command':
+        inputs=request['input'];handle=inputs.get('handle');text=inputs.get('text')
+        if type(handle) is not int or not 0<=handle<=65535 or text is not None and type(text) is not str or set(inputs)-{'handle','text','selectionContext'}:
+            raise ValueError('Name Object requires handle, explicit text/null Cancel and optional selectionContext')
+        if text is not None:
+            try:text.encode('latin1')
+            except UnicodeEncodeError as error:raise ValueError('Name Object edit text must be Latin1') from error
+        context=inputs.get('selectionContext')
+        if context is None:
+            player=word(0x4dea)
+            if player not in heap:raise ValueError('Name Object requires retained player inventory')
+            raw=bytes(cpu.mem_read(0xd0000+heap[player][0],heap[player][1]))
+            matches=[slot for slot in range(15) if struct.unpack_from('<H',raw,43+slot*5)[0]==handle]
+            if len(matches)!=1:raise ValueError('Name Object handle requires one fixed player slot or explicit selectionContext')
+            context={'fixedSlot':matches[0]}
+        if not isinstance(context,dict) or set(context) not in ({'fixedSlot'},{'activeRow'}):
+            raise ValueError('Name Object selectionContext is fixedSlot or activeRow')
+        if 'fixedSlot' in context:
+            slot=context['fixedSlot']
+            if type(slot) is not int or not 0<=slot<15:raise ValueError('Name Object fixedSlot must be0..14')
+            cpu.mem_write(0xd4914,struct.pack('<H',0xffff));cpu.mem_write(0xd4156,struct.pack('<H',slot))
+        else:
+            row=context['activeRow']
+            if type(row) is not int or not 0<=row<word(0x4cbc):raise ValueError('Name Object activeRow must exist in retained window list')
+            cpu.mem_write(0xd4914,struct.pack('<H',row))
+        env['call'](6,0x143a,[],instruction_budget=100_000_000)
     elif operation=='quantity-select':
         handle=request['input']['handle'];source=request['input']['sourceContainer']
         if 'restoreToSource' in request['input'] and type(request['input']['restoreToSource']) is not bool:raise ValueError('Quantity restoreToSource must be boolean')
@@ -2541,6 +2601,23 @@ def step(request):
         env['call'](17, 0, [arg0, arg1, parameter, effect_type, duration, pending, current])
     else:
         raise ValueError('Unknown step operation')
+    if name_dialog is not None and name_dialog['started']:
+        def name_callback(message,command=0):
+            cpu.mem_write(0xdf800,struct.pack('<7H',0xf000,segments[1]['address']>>4,0,0,command,message,0x7004))
+            cpu.reg_write(UC_X86_REG_SP,0xf800);cpu.reg_write(UC_X86_REG_BP,0xfc00)
+            cpu.reg_write(UC_X86_REG_CS,segments[6]['address']>>4);cpu.reg_write(UC_X86_REG_IP,0x1236)
+            name_dialog['callback']=True
+            try:cpu.emu_start(segments[6]['address']+0x1236,segments[1]['address']+0xf000,count=10_000_000)
+            finally:name_dialog['callback']=False
+            if cpu.reg_read(UC_X86_REG_IP)!=0xf000:raise RuntimeError('Name Object callback did not return')
+        name_callback(0x110)
+        if name_dialog['defaultText'] is None:raise RuntimeError('Name Object INIT did not set edit text')
+        if text is not None:name_dialog['text']=text
+        name_callback(0x111,2 if text is None else 1)
+        if not name_dialog['ended']:raise RuntimeError('Name Object decision did not end original dialog')
+        cpu.context_restore(name_dialog['context']);ret(12,name_dialog['result'])
+        cpu.emu_start((cpu.reg_read(UC_X86_REG_CS)<<4)+cpu.reg_read(UC_X86_REG_IP),segments[1]['address']+0xf000,count=100_000_000)
+        if cpu.reg_read(UC_X86_REG_IP)!=0xf000:raise RuntimeError('Original Name Object caller continuation did not return')
     if quantity_dialog is not None and not quantity_dialog['started'] and 'quantityText' in request['input']:
         raise ValueError('Unused quantity decision: original operation did not open resource137')
     if quantity_dialog is not None and quantity_dialog['started']:
@@ -2666,7 +2743,7 @@ def step(request):
     if operation == 'item-use-command':result=whole_initial_result
     if operation in ('equipment-transfer', 'item-name', 'sort-pack', 'sort-pack-command'): result = 0
     if operation in ('container-open', 'container-take', 'item-drop', 'free-hand'): result = 0
-    if operation in ('merchant-close', 'bank-deposit', 'bank-visit', 'church-visit', 'merchant-sale', 'merchant-buy', 'inventory-transfer'): result = 0
+    if operation in ('merchant-close', 'bank-deposit', 'bank-visit', 'church-visit', 'merchant-sale', 'merchant-buy', 'inventory-transfer', 'item-name-command'): result = 0
     if operation=='currency-change' and request['input']['mode'] not in ('collect','transfer'):result=0
     if operation=='currency-wallet':result=cpu.reg_read(UC_X86_REG_AX)|(cpu.reg_read(UC_X86_REG_DX)<<16)
     if operation=='quantity-select':result=quantity_dialog.get('restoreResult',quantity_dialog['result'] or 0)
@@ -2806,6 +2883,13 @@ def step(request):
             scope='actual score load/rank/insert/write with declared virtual CRT streams and module filename; phase4 WM_PAINT/cleanup/HighScore child lifecycle excluded')
     if operation == 'item-name':
         result_data['itemName'] = bytes(cpu.mem_read(0xdf000, 512)).split(b'\0', 1)[0].decode('latin1')
+    if operation == 'item-name-command':
+        result_data['nameObjectDialog']=dict(opened=name_dialog['started'],defaultText=name_dialog['defaultText'],
+            selectedHandle=name_dialog['selectedHandle'],
+            accepted=name_dialog['started'] and request['input']['text'] is not None,
+            nativeEntry='1028:143a',callback='1030:1236',resource=0x132,wholeCallerCompleted=True)
+        result_data['oracleContract']=dict(name='original-name-object-command',nativeEntry='1028:143a ->1030:1236',
+            wholeNativeCommand=True,scope='original selected-item gating, resource132 INIT/OK/Cancel, name lifetime and caller refresh; declared modal Win16 edit host')
     if operation == 'item-use':
         result_data['oracleContract'] = dict(ITEM_USE_ORACLE_CONTRACT)
     if operation == 'item-use-selection':

@@ -9233,7 +9233,7 @@
       "sourceBindings": {
         "Game/FountainDrinkRules.cs": "4d6ec8cc3eab61c72862796f51e9ca92fc1e548560d024e18e40db576d573ce9",
         "Runtime/LevelWorld.cs": "30c724dfa5f2f55da4d1141b1cef5eb0a77c81b8be4304439e6fc9173b74db64",
-        "Runtime/OpeningGameSession.cs": "5bda926f7a5920b2ce6636ca54c07683b91b639f70b4ecfe8a7d05bf62e1a0cc"
+        "Runtime/OpeningGameSession.cs": "d8080ac4e77318221d384d832964758d628ba8a7fa67b69a772cc50a501c69fb"
       },
       "tableCases": [
         {
@@ -9986,6 +9986,52 @@
             "1088:2134 ->1088:2184 LocalLock failure continuation and1080:0000 native allocation-error behavior remain unmodeled under memory exhaustion."
           ]
         }
+      ]
+    },
+    {
+      "id": "e1-name-object",
+      "nativeSegment": "1030",
+      "nativeAddress": "1236",
+      "routine": "Name Object caller and naming dialog",
+      "entryPoints": [
+        "1000:09ac menuBB",
+        "1028:143a",
+        "1030:1236"
+      ],
+      "callers": [
+        "OpeningGameSession.BeginNameObject",
+        "OpeningGameSession.ResolveNameObject"
+      ],
+      "status": "captured-only",
+      "dependencies": [
+        "e1-container-transfer",
+        "e1-inventory-window-save",
+        "e1-item-record-admission"
+      ],
+      "evidenceReferences": [
+        "evidence/ghidra/episode-1-application-window-init/1028_143a-FUN_1028_143a.asm",
+        "evidence/ghidra/episode-1-application-window-init/1028_143a-FUN_1028_143a.c",
+        "Runtime/OpeningGameSession.Naming.cs",
+        "Runtime/ItemStore.cs",
+        "analysis/test_turn_driver.py",
+        "evidence/ghidra/episode-1-name-object/1030_1236-CALLOBJECTDLGPROC.asm",
+        "evidence/ghidra/episode-1-name-object/1060_51d4-FUN_1060_51d4.asm",
+        "evidence/ghidra/episode-1-name-object/source.json"
+      ],
+      "owningTests": [
+        "analysis/test_turn_driver.py",
+        "analysis/check_play_controls.cjs",
+        "NameObjectSelfTest",
+        "analysis/check_public_chapters.py"
+      ],
+      "missingOperations": [
+        "1060:51d4 ->1058:1f58 allocation-pressure/retry and zero-result continuation, unresolved/shared custom-name heap lifetime across clones, and independent held-out whole-window validation remain missing."
+      ],
+      "owner": "recovery-maintainer",
+      "lastVerifiedCommit": "427cf8f7",
+      "knownDivergences": [
+        "Native1030:1236 initializes from1078:0808 mode0; OK reads at most255bytes plus NUL, frees prior name before1060:51d4 duplication even when unchanged; Cancel does not mutate. Native1028:143a errors30e/30f/310; no callback clock/RNG. Browser presentation differs; original byte-oriented text and source ownership remain required.",
+        "Focused original caller/dialog comparisons cover9 text/cancel outcomes,2 selection errors and3 row-stock contexts with strict gameplay/records/messages/ordered RNG. Public HTTP rename preserves spaces and survives disk save plus fresh-process load; browser controls tested without live rendering. This bounded evidence does not establish a general whole-window implementation."
       ]
     }
   ]

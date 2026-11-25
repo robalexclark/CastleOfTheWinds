@@ -13,9 +13,9 @@ public sealed record SpellArcView(short X, short Y, int Radius);
 public sealed record ProjectileView(int ResourceIndex, short X, short Y);
 public sealed record CastingView(Guid Id, string Phase, int Sequence, short X, short Y, SpellPixelView[] Points, string? Title = null, string? Text = null, int SpellIndex = 0, SpellArcView[]? Arcs = null, bool Appearing = false, ProjectileView? Projectile = null, ushort? ItemHandle = null);
 public sealed record ItemView(ushort Handle, string Name, uint Price, bool CanEquip = false, bool CanSell = false,
-    bool CanUse = false, ushort[]? EquipmentSlots = null, bool CanIdentify = false, uint IdentificationFee = 0, bool CanOpen = false, ushort? InventorySlot = null);
+    bool CanUse = false, ushort[]? EquipmentSlots = null, bool CanIdentify = false, uint IdentificationFee = 0, bool CanOpen = false, ushort? InventorySlot = null, bool CanName = false);
 public sealed record ContainerInventoryView(ushort Handle, string Name, ushort? ParentHandle, ItemView[] Items, ushort SlotCount = 0, bool FixedSlots = false);
-public sealed record GearView(ushort Slot, string Label, ushort Handle, string Name, bool CanRemove, bool CanOpen = false);
+public sealed record GearView(ushort Slot, string Label, ushort Handle, string Name, bool CanRemove, bool CanOpen = false, bool CanName = false);
 public sealed record MerchantView(ushort Type, string Name, ItemView[] Stock);
 public sealed record MerchantIdentificationView(ushort Handle, string Title, string Text, uint Fee);
 public sealed record PartOneEndingView(string Phase, string Title, string Text);
@@ -25,12 +25,13 @@ public sealed record ChurchView(string Name, ChurchServiceView[] Services, bool 
 public sealed record BankDepositView(string Title, string Text, bool Deposited);
 public sealed record UseMenuView(ushort SelectionIndex, ushort Handle, string Name, bool Enabled);
 public sealed record QuantitySelectionView(ushort Handle, string Name, uint Maximum, string DefaultText);
+public sealed record NameObjectView(ushort Handle, string Title, string DefaultText);
 public sealed record JunkSaleView(ushort Handle, uint Price, string Title, string Text, bool IdentificationNotice);
 public sealed record MerchantPurchaseView(ushort Handle, uint Price, string Title, string Text);
 public sealed record ItemSelectionConfirmationView(string Title, string Text);
 
 public sealed record OpeningSnapshot(short X, short Y, short Health, short MaximumHealth, short Mana, short MaximumMana,
-    ushort Level, uint Clock, int[] Calendar, int[] Attributes, bool Female, string Message, uint Wallet, uint Bank, MerchantView? Merchant, ItemView[] Bag, SpellView[] Spells, GearView[] Equipment, ushort Area, StoryView? Story, SpellChoiceView? SpellChoice, string? DeathReason, ItemView[] Ground, CastingView? Casting = null, PartOneEndingView? Ending = null, MerchantIdentificationView? Identification = null, ItemView[]? IdentifyTargets = null, ItemView[]? RemoveCurseTargets = null, ChurchView? Church = null, ContainerInventoryView? Container = null, BankDepositView? BankDeposit = null, JunkSaleView? JunkSale = null, UseMenuView[]? UseMenu = null, QuantitySelectionView? QuantitySelection = null, MerchantPurchaseView? Purchase = null, ItemSelectionConfirmationView? SelectionConfirmation = null, DisarmTargetView? Disarm = null, TerminalView? Terminal = null, HighScoreView? HighScores = null, ExamineTargetView? Examine = null);
+    ushort Level, uint Clock, int[] Calendar, int[] Attributes, bool Female, string Message, uint Wallet, uint Bank, MerchantView? Merchant, ItemView[] Bag, SpellView[] Spells, GearView[] Equipment, ushort Area, StoryView? Story, SpellChoiceView? SpellChoice, string? DeathReason, ItemView[] Ground, CastingView? Casting = null, PartOneEndingView? Ending = null, MerchantIdentificationView? Identification = null, ItemView[]? IdentifyTargets = null, ItemView[]? RemoveCurseTargets = null, ChurchView? Church = null, ContainerInventoryView? Container = null, BankDepositView? BankDeposit = null, JunkSaleView? JunkSale = null, UseMenuView[]? UseMenu = null, QuantitySelectionView? QuantitySelection = null, MerchantPurchaseView? Purchase = null, ItemSelectionConfirmationView? SelectionConfirmation = null, DisarmTargetView? Disarm = null, TerminalView? Terminal = null, HighScoreView? HighScores = null, ExamineTargetView? Examine = null, NameObjectView? NameObject = null);
 
 public sealed partial class OpeningGameSession
 {
@@ -154,6 +155,7 @@ public sealed partial class OpeningGameSession
         if (merchantIdentification is not null) throw new NotSupportedException("Resolve the merchant identification prompt before continuing.");
         if (churchOpen) throw new NotSupportedException("Close the temple before continuing."); // recovery-guard: e1-church-modal-flow
         if (bankDeposit is not null) throw new NotSupportedException("Resolve the bank dialog before continuing."); // recovery-guard: e1-bank-deposit
+        if (nameObject is not null) throw new NotSupportedException("Resolve the object naming dialog before continuing."); // recovery-guard: e1-name-object
         if (quantitySelection is not null) throw new NotSupportedException("Resolve the quantity selection before continuing."); // recovery-guard: e1-container-transfer
         if (junkSale is not null) throw new NotSupportedException("Resolve the pending sale before continuing."); // recovery-guard: e1-town-merchant-dispatch
         if (purchase is not null) throw new NotSupportedException("Resolve the native1020:13bf purchase decision before continuing."); // recovery-guard: e1-town-merchant-dispatch
@@ -334,6 +336,7 @@ public sealed partial class OpeningGameSession
         var previousChurchConfirmation = churchConfirmation;
         var previousJunkSale = junkSale;
         var previousPurchase = purchase;
+        var previousNameObject = nameObject;
         var previousQuantitySelection = quantitySelection;
         var previousQuantityResult = LastQuantitySelection;
         var previousTransferTail = LastTransferTail;
@@ -371,6 +374,7 @@ public sealed partial class OpeningGameSession
             churchConfirmation = previousChurchConfirmation;
             junkSale = previousJunkSale;
             purchase = previousPurchase;
+            nameObject = previousNameObject;
             quantitySelection = previousQuantitySelection;
             LastQuantitySelection = previousQuantityResult;
             LastTransferTail = previousTransferTail;
@@ -2863,6 +2867,8 @@ public sealed partial class OpeningGameSession
                 throw new NotSupportedException("Close the temple before saving."); // recovery-guard: e1-church-modal-flow
             if (bankDeposit is not null)
                 throw new NotSupportedException("Resolve the bank dialog before saving."); // recovery-guard: e1-bank-deposit
+            if (nameObject is not null)
+                throw new NotSupportedException("Resolve the object naming dialog before saving."); // recovery-guard: e1-name-object
             if (quantitySelection is not null)
                 throw new NotSupportedException("Resolve the quantity selection before saving."); // recovery-guard: e1-container-transfer
             if (junkSale is not null)
@@ -2908,12 +2914,12 @@ public sealed partial class OpeningGameSession
         ushort[] bagItems = bagHandle == 0 ? [] : items.Contents(bagHandle);
         byte floorIndex = Map[(Position.Y * 64 + Position.X) * 3 + 2];
         ushort floor = floorIndex == 0 ? (ushort)0 : ItemStore.Word(world.MapObjects[floorIndex], 2);
-        var ground = floor == 0 ? Array.Empty<ItemView>() : items.Contents(floor).Where(handle => handle != 0).Select(handle => new ItemView(handle, ItemName(handle), 0, CanOpen: (items.Record(handle)[9] & 128) != 0 && AccessibleContainer(handle))).ToArray();
+        var ground = floor == 0 ? Array.Empty<ItemView>() : items.Contents(floor).Where(handle => handle != 0).Select(handle => new ItemView(handle, ItemName(handle), 0, CanOpen: (items.Record(handle)[9] & 128) != 0 && AccessibleContainer(handle), CanName: CanName(handle))).ToArray();
         ReconcileInventoryWindows();
         if (openContainers.Count != 0 && !AccessibleContainer(openContainers[^1])) openContainers.Clear();
         ContainerInventoryView? container = openContainers.Count == 0 ? null : new(openContainers[^1], ItemName(openContainers[^1]),
             openContainers.Count > 1 ? openContainers[^2] : null, items.Contents(openContainers[^1]).Select((handle, index) => (handle, index)).Where(entry => entry.handle != 0)
-                .Select(entry => new ItemView(entry.handle, ItemName(entry.handle), 0, CanOpen: (items.Record(entry.handle)[9] & 128) != 0, InventorySlot: (ushort)entry.index)).ToArray(),
+                .Select(entry => new ItemView(entry.handle, ItemName(entry.handle), 0, CanOpen: (items.Record(entry.handle)[9] & 128) != 0, InventorySlot: (ushort)entry.index, CanName: CanName(entry.handle))).ToArray(),
             (ushort)items.Contents(openContainers[^1]).Length, (items.Record(openContainers[^1])[9] & 64) != 0);
         ushort merchantType = Data[0x4eb6] == 2 ? Word(0x5ae) : ushort.MaxValue;
         ushort stockHandle = merchantType <= 7 ? Word(0x52e + merchantType * 14) : (ushort)0;
@@ -2954,7 +2960,7 @@ public sealed partial class OpeningGameSession
                 byte[] item = items.Record(handle); bool canIdentify = CanIdentify(handle);
                 ushort[] equipmentSlots = AvailableEquipmentSlots(handle);
                 return new ItemView(handle, ItemName(handle), merchant is null || !CanSell(handle) ? 0 : SellPrice(handle), equipmentSlots.Length != 0, CanSell(handle), false, equipmentSlots,
-                    canIdentify, canIdentify ? MerchantPricingRules.IdentificationFee(item[0]) : 0, (item[9] & 128) != 0);
+                    canIdentify, canIdentify ? MerchantPricingRules.IdentificationFee(item[0]) : 0, (item[9] & 128) != 0, CanName: CanName(handle));
             }).ToArray(),
             Enumerable.Range(0, 36).Where(index => world.Player.Data[0x63a + index * 12 + 4] is not (254 or 255))
                 .Select(index => new SpellView(index, OriginalTextRecovery.Read(image, Word(0x63a + index * 12)), (sbyte)world.Player.Data[0x63a + index * 12 + 4], (index is >= 0 and <= 20 or 23 or 24 or 25 or 26 or 27 or 28 or 29 or 30 or 31 or 32 or 33 or 34 or 35) && casting is null && disarming is null && !HasExamineTarget && story is null && bankDeposit is null && partOneEndingPhase is null && !levels.HasSpellChoice && deathReason is null && merchant is null)).ToArray(),
@@ -2962,7 +2968,7 @@ public sealed partial class OpeningGameSession
             {
                 ushort handle = items.PlayerSlot(entry.Slot);
                 return new GearView(entry.Slot, entry.Label, handle, handle == 0 ? "Empty" : ItemName(handle),
-                    handle != 0 && (entry.Slot == 7 || !EquipmentRules.CannotRemove(entry.Slot, items.Record(handle)) && EquipmentRules.SupportsPlain(entry.Slot, items.Record(handle), false, PlayerExpiryQueue.SupportsEquipmentEffect, PlayerExpiryQueue.SupportsEquipmentImmediate)), handle != 0 && (items.Record(handle)[9] & 128) != 0);
+                    handle != 0 && (entry.Slot == 7 || !EquipmentRules.CannotRemove(entry.Slot, items.Record(handle)) && EquipmentRules.SupportsPlain(entry.Slot, items.Record(handle), false, PlayerExpiryQueue.SupportsEquipmentEffect, PlayerExpiryQueue.SupportsEquipmentImmediate)), handle != 0 && (items.Record(handle)[9] & 128) != 0, CanName(handle));
             }).ToArray(), Word(0x96), story, levels.HasSpellChoice ? new(levels.PendingSpellLevel,
                 levels.PendingSpellChoices.Select(index => new SpellOptionView(index, OriginalTextRecovery.Read(image, Word(0x63a + index * 12)))).ToArray()) : null, deathReason, ground, casting,
             partOneEndingPhase is null ? null : new(partOneEndingPhase, OriginalTextRecovery.Read(image, 0x157), OriginalTextRecovery.Read(image, 0x34a)), identification, identifyTargets, removeCurseTargets, church, container,
@@ -2972,6 +2978,6 @@ public sealed partial class OpeningGameSession
                 pendingSale.IdentificationNotice) : null, ReadUseMenu(), quantitySelection?.View,
             purchase is { } pendingPurchase ? new(pendingPurchase.Handle, pendingPurchase.Price, OriginalTextRecovery.Read(image, 0x26f),
                 string.Concat(OriginalTextRecovery.Read(image, 0x26d), " ", pendingPurchase.Price, " ", OriginalTextRecovery.Read(image, 0x272))) : null,
-            selectorExitConfirmation ? new(System.Text.Encoding.Latin1.GetString(Data.Slice(0xb8, Data[0xb8..].IndexOf((byte)0))), OriginalTextRecovery.Read(image, 0x37b)) : null, disarming, Examine: HasExamineTarget ? new(Data[0x4d1d], Data[0x4d1c]) : null);
+            selectorExitConfirmation ? new(System.Text.Encoding.Latin1.GetString(Data.Slice(0xb8, Data[0xb8..].IndexOf((byte)0))), OriginalTextRecovery.Read(image, 0x37b)) : null, disarming, Examine: HasExamineTarget ? new(Data[0x4d1d], Data[0x4d1c]) : null, NameObject: nameObject);
     }
 }

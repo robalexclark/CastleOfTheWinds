@@ -40,7 +40,8 @@
     "Runtime/FixedDungeonRoomBuilder.cs": "e1-level-cache-transition",
     "Game/SpecialRoomRules.cs": "e1-level-cache-transition",
     "Recovery/SpecialRoomRecovery.cs": "e1-level-cache-transition",
-    "Game/FountainDrinkRules.cs": "e1-fountain-command"
+    "Game/FountainDrinkRules.cs": "e1-fountain-command",
+    "Runtime/OpeningGameSession.Naming.cs": "e1-name-object"
   },
   "ranges": {
     "Runtime/LevelWorld.cs": [
@@ -123,6 +124,10 @@
       {
         "start": "    bool StackCurrency(ushort purseHandle, ushort coinHandle, Action<ushort, ushort> warning)",
         "end": "    ushort[] Chain(ushort handle)"
+      },
+      {
+        "start": "    internal void Rename(ushort handle, string text)",
+        "end": "    public ushort CreateContainer()"
       }
     ],
     "Runtime/MagicArrowActions.cs": [

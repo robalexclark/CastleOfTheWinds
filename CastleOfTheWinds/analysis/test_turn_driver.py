@@ -1107,6 +1107,77 @@ class TurnDriverTest(unittest.TestCase):
                 self.assertEqual(native['sortInvalidatedWindows'],managed['sortInvalidatedWindows'])
                 self.assertEqual(native['randomDraws'],[])
 
+    def test_original_name_object_dialog_selection_and_lifetime(self):
+        # The actual 1028:143a command opens resource132 and calls 1030:1236.
+        # These inputs vary retained state in memory; no output becomes a fixture.
+        base=self.traces[5]['before']
+        data=bytes.fromhex(base['data']);player=struct.unpack_from('<H',data,0x4dea)[0]
+        inventory=bytes.fromhex(base['records'][str(player)])
+        occupied=[(slot,struct.unpack_from('<H',inventory,43+slot*5)[0]) for slot in range(15)]
+        slot,handle=next((slot,handle) for slot,handle in occupied if handle and str(handle) in base['records'])
+
+        def source(old_name=None,unnameable=False):
+            state=dict(base,records=dict(base['records']),nextHandle=max(map(int,base['records']))+2)
+            item=bytearray.fromhex(state['records'][str(handle)])
+            if unnameable:item[8]|=0x20
+            if old_name is not None:
+                name_handle=state['nextHandle'];state['nextHandle']+=2
+                state['records'][str(name_handle)]=(old_name.encode('latin1')+b'\0').hex()
+                struct.pack_into('<H',item,6,name_handle)
+            else:struct.pack_into('<H',item,6,0)
+            state['records'][str(handle)]=item.hex()
+            return state
+
+        for label,old_name,text in (('cancel',None,None),('new',None,'Flame'),
+                                    ('replace','Old','New'),('unchanged','Same','Same'),
+                                    ('clear','Old',''),('spaces',None,'  A  '),
+                                    ('latin1',None,'Café'),('nul',None,'A\0B'),
+                                    ('bounded',None,'X'*270)):
+            with self.subTest(label=label):
+                state=source(old_name)
+                old_handle=struct.unpack_from('<H',bytes.fromhex(state['records'][str(handle)]),6)[0]
+                request=dict(operation='item-name-command',state=state,
+                             input=dict(handle=handle,text=text,selectionContext=dict(fixedSlot=slot)),
+                             traceLocalAllocations=True)
+                native,managed=self.compare(request)
+                self.assertEqual(native['nameObjectDialog'],managed['nameObjectDialog'])
+                self.assertEqual(native['oracleContract'],managed['oracleContract'])
+                self.assertEqual(native['randomDraws'],[])
+                trace=native['localAllocationTrace']
+                if old_handle and text is not None:
+                    self.assertEqual(trace[0]['operation'],'free')
+                    self.assertEqual(trace[0]['handle'],old_handle)
+                if text:
+                    self.assertEqual(trace[-1]['operation'],'alloc')
+                    self.assertEqual(trace[-1]['length'],len(text.encode('latin1').split(b'\0',1)[0][:255])+1)
+                else:self.assertFalse(any(entry['operation']=='alloc' for entry in trace))
+
+        for label,state,context in (
+            ('missing-fixed-slot',source(),dict(fixedSlot=0)),
+            ('unnameable',source(unnameable=True),dict(fixedSlot=slot))):
+            with self.subTest(label=label):
+                request=dict(operation='item-name-command',state=state,
+                             input=dict(handle=handle,text=None,selectionContext=context))
+                native,managed=self.compare(request)
+                self.assertEqual(native['nameObjectDialog'],managed['nameObjectDialog'])
+                self.assertFalse(native['nameObjectDialog']['opened'])
+
+        # Native checks the selected row's stock bit before a dialog, even if
+        # the same handle is also retained in a player fixed slot.
+        for stock,merchant in ((False,0),(True,0),(True,65535)):
+            with self.subTest(stock=stock,merchant=merchant):
+                state=source();data=bytearray.fromhex(state['data'])
+                struct.pack_into('<H',data,0x4cbc,1)
+                struct.pack_into('<H',data,0x4b60+13,slot)
+                struct.pack_into('<H',data,0x4b60+15,player)
+                data[0x4b60+11]=1 if stock else 0
+                struct.pack_into('<H',data,0x5ae,merchant)
+                state['data']=data.hex()
+                native,managed=self.compare(dict(operation='item-name-command',state=state,
+                    input=dict(handle=handle,text=None,selectionContext=dict(activeRow=0))))
+                self.assertEqual(native['nameObjectDialog'],managed['nameObjectDialog'])
+                self.assertEqual(native['nameObjectDialog']['opened'],not stock or merchant==65535)
+
     def test_mode_zero_item_names_custom_quality_and_charge_knowledge(self):
         # Development matrix, original factory sources; no capture or corpus replay.
         cases = 0

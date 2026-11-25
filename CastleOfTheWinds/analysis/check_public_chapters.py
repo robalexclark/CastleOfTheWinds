@@ -21,6 +21,45 @@ from pathlib import Path
 from check_public_save_restart import open_ending_flow, request, start_server, stop_server
 
 
+def name_object_restart():
+    process, base = start_server()
+    try:
+        created = request(base, '/api/games', {
+            'attributes': [45, 45, 45, 45], 'female': False,
+            'difficulty': 0, 'startingSpell': 0,
+        })
+        prefix = '/api/games/' + created['id']
+        gear = next(item for item in created['state']['equipment'] if item['canName'])
+        opened = request(base, prefix + '/items/name', {'handle': gear['handle']})
+        assert opened['nameObject']['defaultText'] == gear['name']
+        for path, body in (('/move', {'action': 40}), ('/save', None)):
+            try:
+                request(base, prefix + path, body)
+            except RuntimeError as error:
+                assert "HTTP 409:" in str(error)
+            else:
+                raise AssertionError('Pending naming dialog admitted ' + path)
+        cancelled = request(base, prefix + '/items/name/resolve', {'text': None})
+        assert cancelled['nameObject'] is None
+        request(base, prefix + '/items/name', {'handle': gear['handle']})
+        named = request(base, prefix + '/items/name/resolve', {'text': '  Traveller  '})
+        expected = next(item for item in named['equipment'] if item['handle'] == gear['handle'])['name']
+        assert '  Traveller  ' in expected
+        stream = request(base, prefix + '/save', binary_response=True)
+        with tempfile.TemporaryDirectory(prefix='cotw-name-restart-') as directory:
+            path = Path(directory) / 'name.sav'
+            path.write_bytes(stream)
+            stop_server(process)
+            process, base = start_server()
+            loaded = request(base, '/api/games/load', path.read_bytes(), 'application/octet-stream')
+            assert any(item['name'] == expected for item in loaded['state']['equipment'])
+        return {'freshProcessNamePreserved': True, 'saveBytes': len(stream)}
+        return {'dialogCancelAndSaveBlocking': True, 'freshProcessCustomName': expected,
+                'saveBytes': len(stream), 'saveSha256': hashlib.sha256(stream).hexdigest()}
+    finally:
+        stop_server(process)
+
+
 def opening_to_town(base):
     created = request(base, '/api/games', {
         'attributes': [45, 45, 45, 45], 'female': False,
@@ -1496,6 +1535,7 @@ def main():
         weapons = [active_weapon(base,args.prepared_save.with_name(f'active-weapon-{seed:x}.sav').read_bytes()) for seed in (0x9e3779b9,0x3c6ef372)]
         cache_fallback = missing_cache_fallback(args.prepared_save.with_name('missing-cache-fallback.sav').read_bytes())
         highway = highway_modal(base,args.prepared_save.with_name('highway-modal.sav').read_bytes())
+        naming = name_object_restart()
         opening = opening_to_town(base)
         fixed_roundtrip = fixed_area_round_trip()
         empty_expiry = empty_player_expiry_restart(args.prepared_save.with_name('empty-player-expiry.sav').read_bytes())
@@ -1536,6 +1576,8 @@ def main():
         print(json.dumps({
             'result': 'bounded-public-chapters-pass',
             'opening': opening,
+            'nameObjectRestart': naming,
+            'nameObjectRestart': name_object_restart(),
             'highwayModal': highway,
             'sleepScroll': sleep,
             'activeWeapons': weapons,

@@ -217,6 +217,19 @@ internal sealed class ItemStore
         if (!records.Remove(handle)) throw new InvalidDataException("Cannot release an unresolved item.");
         FreeObserver?.Invoke(handle);
     }
+    // Native1030:1236 ->1060:51d4; unchanged OK still replaces the allocation.
+    internal void Rename(ushort handle, string text)
+    {
+        int end = text.IndexOf('\0'); if (end >= 0) text = text[..end];
+        text = text[..Math.Min(text.Length, 255)];
+        if (text.Any(character => character > 255)) throw new ArgumentException("Use the original single-byte character set for an object name.", nameof(text));
+        if (text.Length != 0 && next > ushort.MaxValue - 2)
+            throw new NotSupportedException("Native1060:51d4 naming allocation-pressure failure requires1058:1f58 recovery."); // recovery-guard: e1-name-object
+        byte[] item = Record(handle); ushort old = Word(item, 6);
+        if (old != 0) Free(old);
+        ushort name = text.Length == 0 ? (ushort)0 : Allocate(System.Text.Encoding.Latin1.GetBytes(text + '\0'));
+        Put(item, 6, name);
+    }
     public ushort CreateContainer()
     {
         var record = new byte[45]; record[9] = 128; Put(record, 38, 1);

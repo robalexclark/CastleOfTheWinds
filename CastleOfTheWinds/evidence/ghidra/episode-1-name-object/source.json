@@ -1,0 +1,23 @@
+{
+  "source": "castwind/castle1/CASTLE1.EXE",
+  "sourceSha256": "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0",
+  "mapping": "Ghidra 1030=NE7, 1060=NE13; offsets are NE segment offsets",
+  "routines": [
+    {
+      "name": "1030_1236-CALLOBJECTDLGPROC",
+      "segment": 7,
+      "offset": "0x1236",
+      "length": 178,
+      "fileOffset": "0x168b6",
+      "bytesSha256": "65030834b405440884412c68f6d05a4597322000e0032e066992ef56cfdb3059"
+    },
+    {
+      "name": "1060_51d4-FUN_1060_51d4",
+      "segment": 13,
+      "offset": "0x51d4",
+      "length": 102,
+      "fileOffset": "0x26104",
+      "bytesSha256": "a94fca8dd30339f717481816818f4372e802c9f85c37b1b07ccf9a649513022d"
+    }
+  ]
+}

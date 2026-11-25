@@ -4,7 +4,7 @@ The faithful browser port remains incomplete. Episode I is first; Episode II
 implementation follows its completion. Ledger counts describe operations, not
 percentage completion of the game.
 
-Episode I: **161/206 general**, 33 captured-only, 12 stub; effect dispatch is
+Episode I: **161/207 general**, 34 captured-only, 12 stub; effect dispatch is
 **150/166 general**. Episode II has six initial entries, none general; this is
 not a complete inventory. The generated ledger summary is authoritative for counts.
 
