@@ -15,7 +15,7 @@ public sealed partial class OpeningGameSession
     string ReadStoryText(ushort page)
     {
         if (!image.Resources.Any(resource => resource.Type == "custom-260" && resource.Name == page.ToString(System.Globalization.CultureInfo.InvariantCulture)))
-            throw new NotSupportedException("Native1088:1c4a story repaint after a missing resource requires its original failed-resource window continuation."); // recovery-guard: e1-story-review
+            throw new NotSupportedException("Native1088:1aee/1c4a missing-resource story creation or repaint requires its original failure continuation."); // recovery-guard: e1-story-review
         return StoryTextRecovery.Read(image, page, female);
     }
     StoryTextWindow CreateStoryText(ushort count, ushort page)

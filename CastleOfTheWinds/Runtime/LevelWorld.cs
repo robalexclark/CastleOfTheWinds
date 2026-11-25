@@ -573,6 +573,10 @@ internal sealed partial class LevelWorld
         ushort cell = unchecked((ushort)(point.Y * 64 + point.X));
         return unchecked((ushort)(0xce2 + cell * 3));
     }
+    internal void ReleaseCursorCaptureIfActive()
+    {
+        if (Word(0x98) == 1) ItemStore.Put(Data, 0x98, 0);
+    }
     bool LevitationAvoidsTrap(byte kind) => unchecked((short)Word(0x492e)) > 0 && image.Data(image.Segments[17])[0x18f8 + kind] == 0;
     internal bool SupportsTrap(byte index, MapPosition destination)
     {
@@ -621,6 +625,7 @@ internal sealed partial class LevelWorld
         byte[] code = image.Data(image.Segments[17]);
         uint random = ItemStore.Read32(Data, 0x4eb2); bool hidden = (Data[cell + 1] & 0x10) != 0;
         ItemStore.Put(Data, 0x330, 0);
+        ReleaseCursorCaptureIfActive();
         if (paintHost?.IsConfigured == true) paintHost.Paint();
         Data[cell + 1] &= 0xef;
         int damage = 0; ushort messageId = 0, extraId = 0, directMessageId = 0, followupMessageId = 0; bool resistanceWarning = false, removeTrap = false, transitioned = false;
@@ -1907,7 +1912,7 @@ internal sealed partial class LevelWorld
         EnterRuneReturn(destination);
         ItemStore.Put(Data, 0x508, 0);
         ItemStore.Put(Data, 0x330, 0);
-        if (Word(0x98) == 1) ItemStore.Put(Data, 0x98, 0);
+        ReleaseCursorCaptureIfActive();
         if (Word(0xb6) != 0) Data[0x4d1a] &= 0xfe;
     }, RevealMap, RevealObjects));
     internal void RecoverNegativeAttributes()

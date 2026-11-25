@@ -188,9 +188,18 @@
       "path": "Runtime/OpeningGameSession.cs",
       "ledgerId": "e1-level-cache-transition",
       "nativeEntry": "1088:177c",
-      "finding": "Supports admits ordinary event9 onlyarea1/page1, while native177c..17a9 presents the live object page and clears event generically. Shared MoveCore/StoryEventRules body is generic. Compare page/window publication, object removal and ordered movement/scheduler tail before widening admission; supplied-content reachability remains separate.",
-      "status": "confirmed-profile-operation-recovery-required",
-      "reviewedAtCommit": "51e76aaf"
+      "finding": "Removed ordinary event9 area1/page1 admission after inspecting1088:177c/1aee and comparing actual queued presenter/WM_CREATE/destruction/caller state for supplied pages1..15. The caller now presents before clearing the event and reproduces native synchronous paint and mode1 capture release. No new masks/fixtures. Direct comparisons declare the existing process-local BUTTON callback identity in BEFORE input, not copied AFTER output. Prepared HTTP5/15 proves functional movement/window/save/winner/restart; its gameplay replay retains the history-only presenter boundary, so actual native window parity is established separately. Missing-resource/history-alias/USER lifetime operations remain explicit; no campaign or held-out proof.",
+      "status": "implemented-scoped-native-comparisons-passing-canonical-pending",
+      "reviewedAtCommit": "51e76aaf",
+      "regressionMethods": [
+        "test_queued_story_event_all_pages_use_actual_presenter_across_areas",
+        "test_queued_story_event_cleanup_preserves_low_bits_and_owned_loot",
+        "test_queued_story_event_without_tile_flag_does_not_present",
+        "test_queued_story_event_closes_through_native_callbacks_and_ending_boundary",
+        "test_queued_story_event_revisit_after_done_does_not_present_again",
+        "test_tile_event_cursor_release_matches_native_before_story_and_traps",
+        "test_queued_story_event_following_move_preserves_native_message_emissions"
+      ]
     }
   ]
 }

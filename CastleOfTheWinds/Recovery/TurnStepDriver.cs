@@ -1398,18 +1398,66 @@ internal static class TurnStepDriver
                         queueSnapshot = session.ChooseSpell(choice);
                     }
                 queueSnapshot ??= session.Snapshot();
-                var queueMessages = session.Messages.ToList();
-                string joinedMessages = string.Join("\r\n", queueMessages);
-                if (queueSnapshot.Message.Length != 0 && queueSnapshot.Message != joinedMessages)
+                List<string> ReadQueueMessages(OpeningSnapshot snapshot)
                 {
-                    string suffix = "\r\n" + joinedMessages;
-                    if (joinedMessages.Length != 0 && queueSnapshot.Message.EndsWith(suffix, StringComparison.Ordinal))
-                        queueMessages.Insert(0, queueSnapshot.Message[..^suffix.Length]);
-                    else queueMessages.Add(queueSnapshot.Message);
+                    var emitted = session.Messages.ToList();
+                    string joined = string.Join("\r\n", emitted);
+                    if (snapshot.Message.Length != 0 && snapshot.Message != joined)
+                    {
+                        string suffix = "\r\n" + joined;
+                        if (joined.Length != 0 && snapshot.Message.EndsWith(suffix, StringComparison.Ordinal))
+                            emitted.Insert(0, snapshot.Message[..^suffix.Length]);
+                        else emitted.Add(snapshot.Message);
+                    }
+                    if (snapshot.Story is { Id: > 15 } messageBox) emitted.Insert(0, messageBox.Text);
+                    return emitted;
                 }
-                if (queueSnapshot.Story is { Id: > 15 } messageBox) queueMessages.Insert(0, messageBox.Text);
+                var queueMessages = ReadQueueMessages(queueSnapshot);
                 queueMessages.InsertRange(0, modalMessages);
                 if (highwayNotice is { } notice) queueMessages.Insert(notice.Index, notice.Text);
+                bool queuedStoryWindowHost = queueOperation.GetString() == "queued-movement" &&
+                    input.TryGetProperty("storyWindowHost", out var queuedStoryBinding) && queuedStoryBinding.GetBoolean();
+                var queuedStoryWindows = (queueSnapshot.StoryWindows ?? []).Select(window => window.Id).ToList();
+                if (input.TryGetProperty("storyActions", out var queuedStoryActions))
+                {
+                    if (!queuedStoryWindowHost || queuedStoryActions.ValueKind != JsonValueKind.Array)
+                        throw new ArgumentException("Queued story actions require the declared story-window host.");
+                    try
+                    {
+                        foreach (var storyAction in queuedStoryActions.EnumerateArray())
+                        {
+                            if (queueSnapshot.Ending?.Phase == "save")
+                                throw new ArgumentException("Queued story actions cannot continue beyond the native Save As boundary.");
+                            string command = storyAction.GetProperty("command").GetString()!;
+                            if (command == "move" && storyAction.EnumerateObject().Count() == 2)
+                            {
+                                queueSnapshot = session.MovePlayerInput(storyAction.GetProperty("action").GetUInt16());
+                                queueMessages.AddRange(ReadQueueMessages(queueSnapshot));
+                                foreach (var window in queueSnapshot.StoryWindows ?? [])
+                                    if (!queuedStoryWindows.Contains(window.Id)) queuedStoryWindows.Add(window.Id);
+                                continue;
+                            }
+                            var live = queueSnapshot.StoryWindows ?? [];
+                            int index = storyAction.TryGetProperty("window", out var selectedWindow)
+                                ? selectedWindow.GetInt32() : queuedStoryWindows.FindLastIndex(id => live.Any(window => window.Id == id));
+                            if (index < 0 || index >= queuedStoryWindows.Count || !live.Any(window => window.Id == queuedStoryWindows[index]) ||
+                                storyAction.EnumerateObject().Any(property => property.Name is not ("command" or "window")))
+                                throw new ArgumentException("Queued story action requires a live text window.");
+                            Guid id = queuedStoryWindows[index];
+                            ushort remaining = live.Single(window => window.Id == id).Remaining;
+                            if (command == "next" && remaining == 1 || command == "done" && remaining != 1)
+                                throw new ArgumentException("Queued story action disagrees with the native Next/Done label.");
+                            queueSnapshot = command switch
+                            {
+                                "next" => session.NextStoryText(id),
+                                "done" or "escape" => session.CloseStoryText(id, true),
+                                "close-text" => session.CloseStoryText(id, false),
+                                _ => throw new ArgumentException("Unsupported queued story action.")
+                            };
+                        }
+                    }
+                    catch (NotSupportedException error) { queueUnsupported = error.Message; queueSnapshot = session.Snapshot(); }
+                }
                 var queueRecords = ExportQueueRecords();
                 var observedQueueDraws = draws.Concat(session.PendingCommandDraws.Select(draw => (object)new
                 { before=draw.Before, bound=draw.Bound, after=draw.Result.State, value=draw.Result.Value })).ToList();
@@ -1417,6 +1465,10 @@ internal static class TurnStepDriver
                     evidenceReads, queueUnsupported, queueSnapshot.Story?.Id, session.StepCachePayloads, nativePaintEvents:session.PaintEvents,nativePaintPendingRegions:session.PaintPendingRegions, pendingSpellChoice: queueSnapshot.SpellChoice is { } runChoice ? new { level=runChoice.Level, choices=runChoice.Choices.Select(choice=>choice.Index).ToArray() } : null, churchRemoveCurseTargets: churchRemoveCurseTargets, selectorQuestions: selectorQuestions,
                     oracleContract: sceneCommand ? new { name="public-scene-semantic-paint",wholeNativeCommand=false,nativeEntry="1000:0d30 ->10a0:03aa(mode0)",scope="full invalidation and normal semantic paint; readonly pixel projection excluded" } : null,
                     specialModal: specialModal,
+                    storyTextWindows: queuedStoryWindowHost
+                        ? new { mainEnabled = queueSnapshot.StoryMainEnabled,
+                            texts = queueSnapshot.StoryWindows!.Select(window => new { index = queuedStoryWindows.IndexOf(window.Id), page = window.Page, remaining = window.Remaining }).ToArray() } : null,
+                    storyTextPendingSaveAs: queuedStoryWindowHost ? queueSnapshot.Ending?.Phase == "save" : null,
                     selectionConfirmation: queueSnapshot.SelectionConfirmation is { } selectorQuestion
                         ? new { title = selectorQuestion.Title, text = selectorQuestion.Text } : null);
             }

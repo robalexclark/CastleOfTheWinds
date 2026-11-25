@@ -1,6 +1,7 @@
 using CastleOfTheWinds.Runtime;
 using CastleOfTheWinds.Game;
 using System.Reflection;
+using System.Text.Json;
 
 namespace CastleOfTheWinds.Recovery;
 
@@ -40,7 +41,51 @@ public static class StoryWindowSelfTest
             Require(items.InsertPlayer(7,items.Allocate(item)),"Cannot prepare the original Use-menu free-hand item.");
             File.WriteAllBytes(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(output))!,"campaign-story-windows.sav"),prepared.EncodeApplicationSave());
         }
-        Console.WriteLine("PASS campaign text windows: independent ownership, Escape, main-enable latch, save and sibling-preserving ending.");
+        foreach (ushort page in new ushort[] { 0, 5, 15 })
+        {
+            var prepared = new OpeningGameSession(games[0], [45,45,45,45], timeProvider:new OpeningCastingSelfTest.CastingClock());
+            var levels = (LevelWorld)typeof(OpeningGameSession).GetField("levels",BindingFlags.Instance|BindingFlags.NonPublic)!.GetValue(prepared)!;
+            int cell = Enumerable.Range(0, levels.World.Width * levels.World.Height)
+                .Select(i => 0xce2 + (i / levels.World.Width * 64 + i % levels.World.Width) * 3)
+                .First(offset => (offset - 0xce2) / 3 % 64 > 0 && prepared.Data[offset + 2] != 0 &&
+                    prepared.Data[offset - 1] == 0 && ItemStore.Word(prepared.MapObject(prepared.Data[offset + 2]),0) == 0 &&
+                    ItemStore.Word(prepared.MapObject(prepared.Data[offset + 2]),2) == 0);
+            byte index = prepared.Data[cell + 2];
+            Span<byte> obj = prepared.MapObject(index); obj.Clear(); obj[5] = 9 << 2 | 3; ItemStore.Put(obj,6,page);
+            prepared.Data[cell] = 1; prepared.Data[cell + 1] |= 1;
+            prepared.Data[cell - 3] = 1; prepared.Data[cell - 2] &= 0xfe;
+            int position = (cell - 0xce2) / 3;
+            prepared.Data[0x4d1d] = (byte)(position % 64 - 1); prepared.Data[0x4d1c] = (byte)(position / 64);
+            if (page == 0)
+            {
+                string before = JsonSerializer.Serialize(TurnStepDriver.ExportState(prepared));
+                string? refusal = null;
+                try { prepared.MovePlayerInput(3); } catch (NotSupportedException error) { refusal = error.Message; }
+                Require(refusal?.Contains("Native1088:1aee/1c4a missing-resource", StringComparison.Ordinal) == true &&
+                    JsonSerializer.Serialize(TurnStepDriver.ExportState(prepared)) == before,
+                    "Unrecovered missing-resource story creation did not refuse atomically.");
+                continue;
+            }
+            if (!string.IsNullOrWhiteSpace(output))
+                File.WriteAllBytes(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(output))!, $"ordinary-story-event-{page}.sav"), prepared.EncodeApplicationSave());
+            var entered = prepared.MovePlayerInput(3);
+            Require(entered.StoryWindows is [{Remaining:1}] && entered.StoryWindows[0].Page == page && !entered.StoryMainEnabled,
+                "Ordinary event9 did not present its live page through player input.");
+            Require(prepared.Data[0x4d2e + page] == 1 && (prepared.Data[cell + 1] & 1) == 0 && prepared.Data[cell + 2] == 0,
+                "Ordinary event9 did not preserve history and clear its empty object after presentation.");
+            var closed = prepared.CloseStoryText(entered.StoryWindows![0].Id,true);
+            if (page == 15)
+            {
+                Require(closed.Ending?.Phase == "save" && prepared.EncodeApplicationSave().Length > 0 &&
+                    prepared.ResolvePartOneEnding(1).DeathReason == "A Total Winner", "Ordinary event9 page15 did not enter the ending/save flow.");
+            }
+            else
+            {
+                prepared.MovePlayerInput(7);
+                Require(prepared.MovePlayerInput(3).StoryWindows is [], "Cleared ordinary event9 reopened on revisit.");
+            }
+        }
+        Console.WriteLine("PASS story text windows and ordinary event9: ownership, close/revisit, history, save and page15 ending.");
     }
     static void Require(bool condition,string message){if(!condition)throw new InvalidOperationException(message);}
 }

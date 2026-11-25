@@ -482,10 +482,14 @@ def step(request):
     cpu, segments = env['cpu'], env['segments']
     machine = env['hook'].__globals__
     item_story_host=request.get('operation')=='item-use-command' and request['input'].get('storyWindowHost',False)
-    if 'storyWindowHost' in request['input'] and (request.get('operation')!='item-use-command' or type(request['input']['storyWindowHost'])is not bool):
-        raise ValueError('storyWindowHost is an explicit boolean for whole item-use-command only')
+    movement_story_host=request.get('operation')=='queued-movement' and request['input'].get('storyWindowHost',False)
+    caller_story_host=item_story_host or movement_story_host
+    if 'storyActions' in request['input'] and (not movement_story_host or not isinstance(request['input']['storyActions'],list)):
+        raise ValueError('storyActions requires queued-movement with storyWindowHost true and an actions array')
+    if 'storyWindowHost' in request['input'] and (request.get('operation') not in ('item-use-command','queued-movement') or type(request['input']['storyWindowHost'])is not bool):
+        raise ValueError('storyWindowHost is an explicit boolean for item-use-command or queued-movement only')
     review_resources={}
-    if request.get('operation') in ('review-story-command','story-text-command') or item_story_host:
+    if request.get('operation') in ('review-story-command','story-text-command') or caller_story_host:
         binary=env['source'];ne=struct.unpack_from('<I',binary,60)[0]
         table=ne+struct.unpack_from('<H',binary,ne+36)[0]
         stop=ne+struct.unpack_from('<H',binary,ne+38)[0]
@@ -664,9 +668,9 @@ def step(request):
             use_menus.menus[root][4]=dict(id=popup,popup=True,flags=0,text='')
         spell_menu_dialog['popup']=popup
     review_dialog=dict(entries=[],selection=-1,open=True,activeCallback=False,textWindows=[],mainEnabled=True,
-                       resourceLoads=[],posted=[],actions=[],windowWords={},buttons={},pendingSaveAs=False,modalOwners=[]) if request.get('operation') in ('review-story-command','story-text-command') or item_story_host else None
+                       resourceLoads=[],posted=[],actions=[],windowWords={},buttons={},pendingSaveAs=False,modalOwners=[]) if request.get('operation') in ('review-story-command','story-text-command') or caller_story_host else None
     def item_story_owner():
-        return next((window['handle'] for window in reversed(review_dialog['textWindows']) if window['alive']),1) if item_story_host else 1
+        return next((window['handle'] for window in reversed(review_dialog['textWindows']) if window['alive']),1) if caller_story_host else 1
 
     main_paint_context=None;main_region=None;main_painting=False;main_paints=[];main_formatters=[];formatter_return=None
     if request.get('operation')=='terminal-window':
@@ -1332,7 +1336,7 @@ def step(request):
                 if (result,window)!=(0,0x7005):raise ValueError('Undeclared Options EndDialog')
                 options_dialog['ended']=True;ret(4,1);return
         if (review_dialog is not None and imported is not None and
-                (not item_story_host or struct.unpack('<2H',cpu.mem_read(0xd0000+cpu.reg_read(UC_X86_REG_SP),4))[1]==segments[17]['address']>>4)):
+                (not caller_story_host or struct.unpack('<2H',cpu.mem_read(0xd0000+cpu.reg_read(UC_X86_REG_SP),4))[1]==segments[17]['address']>>4)):
             sp=cpu.reg_read(UC_X86_REG_SP);args=0xd0000+sp+4
             def review_args(count):return struct.unpack('<'+'H'*count,cpu.mem_read(args,count*2))
             caller=struct.unpack('<2H',cpu.mem_read(0xd0000+sp,4))
@@ -3100,7 +3104,7 @@ def step(request):
             options_dialog['controls'].update({0x3e9+i:int(check) for i,check in enumerate(checks)})
             options_callback(0x111,1)
             if not options_dialog['ended']:raise RuntimeError('Gameplay Options OK did not end original dialog')
-    if review_dialog is not None and not item_story_host:
+    if review_dialog is not None and (not caller_story_host or movement_story_host and 'storyActions' in request['input']):
         def review_state():
             return dict(entries=review_dialog['entries'].copy(),selectedIndex=review_dialog['selection'],
                 open=review_dialog['open'],mainEnabled=review_dialog['mainEnabled'],
@@ -3154,14 +3158,23 @@ def step(request):
                     # even when the gameplay Save As call pauses that callback.
                     next(entry for entry in review_dialog['textWindows'] if entry['handle']==window)['alive']=False
                 else:raise ValueError('Undeclared Review posted message')
-        story_text_operation=operation=='story-text-command'
+        story_text_operation=operation=='story-text-command' or movement_story_host
         def story_text_state():
             return dict(mainEnabled=review_dialog['mainEnabled'],
                 texts=review_state()['texts'])
         if not story_text_operation:review_callback(0x110)
         review_dialog['actions'].append(dict(action='init',state=story_text_state() if story_text_operation else review_state()))
-        for action in inputs['actions']:
-            if story_text_operation and set(action)=={'command','count','page'} and action['command']=='create':
+        story_actions=request['input']['storyActions'] if movement_story_host else inputs['actions']
+        for action in story_actions:
+            if not isinstance(action,dict):raise ValueError('Story action requires a command object')
+            if movement_story_host and set(action)=={'command','action'} and action['command']=='move':
+                if not review_dialog['mainEnabled'] or review_dialog['pendingSaveAs']:
+                    raise ValueError('Queued story movement requires an enabled main window and no pending Save As')
+                movement_action=action['action']
+                if type(movement_action)is not int or movement_action not in (*range(1,11),*range(43,51)):
+                    raise ValueError('Invalid movement after story close')
+                env['call'](8,0x04a4,[movement_action],instruction_budget=100_000_000)
+            elif story_text_operation and not movement_story_host and set(action)=={'command','count','page'} and action['command']=='create':
                 count,page=action['count'],action['page']
                 if type(count)is not int or type(page)is not int or not 0<=count<=3 or not 1<=page<=15 or page+count>16:
                     raise ValueError('Story text Create requires a valid original count/page')
@@ -3190,7 +3203,7 @@ def step(request):
             else:raise ValueError('Unsupported Review Story action')
             review_dialog['actions'].append(dict(action=action['command'],state=story_text_state() if story_text_operation else review_state()))
             if review_dialog['pendingSaveAs']:
-                if action is not inputs['actions'][-1]:
+                if action is not story_actions[-1]:
                     raise ValueError('Review Story actions cannot continue beyond pending original Save As')
                 break
     if quantity_dialog is not None and not quantity_dialog['started'] and 'quantityText' in request['input']:
@@ -3514,6 +3527,22 @@ def step(request):
         result_data['storyTextPendingSaveAs']=review_dialog['pendingSaveAs']
         result_data['oracleContract']=dict(name='original-campaign-story-text-windows',nativeEntry='1088:1aee ->1088:1c4a/1faa',wholeNativeCommand=False,
             scope='original story presenter/text-window callbacks through pending10b0:0000 Save As entry under declared owner HWND; Win16 geometry, USER lifetime and Save As continuation excluded')
+    if movement_story_host:
+        result_data['queuedStoryWindowHost']=dict(mainEnabled=review_dialog['mainEnabled'],
+            texts=[dict(index=index,handle=window['handle'],owner=window['owner'],alive=window['alive'],
+                page=review_dialog['windowWords'][window['handle']].get(0,0),
+                remaining=review_dialog['windowWords'][window['handle']].get(2,0))
+                for index,window in enumerate(review_dialog['textWindows'])],
+            resourceLoads=review_dialog['resourceLoads'],modalOwners=review_dialog['modalOwners'],
+            actions=review_dialog['actions'],pendingSaveAs=review_dialog['pendingSaveAs'])
+        result_data['storyTextPendingSaveAs']=review_dialog['pendingSaveAs']
+        result_data['storyTextWindows']=dict(mainEnabled=review_dialog['mainEnabled'],
+            texts=[{key:text[key] for key in ('index','page','remaining')}
+                   for text in result_data['queuedStoryWindowHost']['texts'] if text['alive']])
+        result_data['oracleContract']=dict(nativeEntry='1038:04a4 ->1040:0392 ->1088:0b70/177c ->1088:1aee/1c4a',
+            wholeNativeCommand=False,wholeQueuedCaller=True,
+            storyWindowHost=dict(nativePresenter=True,
+                scope='original queued movement/event caller, actual presenter/text WM_CREATE and explicit storyActions callbacks through pending10b0:0000 Save As entry; optional move resumes direct1038:04a4 after main enable without draining posted merchant/modal continuations; declared Win16 resource/child host, not outer USER routing, text repaint or Save As completion'))
     if operation == 'item-use':
         result_data['oracleContract'] = dict(ITEM_USE_ORACLE_CONTRACT)
     if operation == 'item-use-selection':

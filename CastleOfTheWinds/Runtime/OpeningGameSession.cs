@@ -311,7 +311,7 @@ public sealed partial class OpeningGameSession
             return TryConnection(target, out ushort destination, out ushort entry) && levels.CanEnterPlayerRoute(destination, entry);
         if (index != 0 && world.MapObjects[index][5] >> 2 == 19)
             return TryConnection(target, out ushort destination, out ushort entry) && levels.CanEnterPlayerRoute(destination, entry);
-        if (index != 0 && world.MapObjects[index][5] >> 2 == 9 && Word(0x96) == 1 && ItemStore.Word(world.MapObjects[index], 6) == 1) return true;
+        if (index != 0 && world.MapObjects[index][5] >> 2 == 9) return true;
         byte eventType = index == 0 ? (byte)0 : (byte)(world.MapObjects[index][5] >> 2);
         if (eventType == 5) return true;
         return categories[Map[offset]] != 11 && index != 0 && (eventType is 1 or 2 or 3 or 4 or 6 or 8 or 12 or 13 or 14 or 15 or 16 or 17 or 18);
@@ -687,6 +687,7 @@ public sealed partial class OpeningGameSession
                     else
                     {
                         BinaryPrimitives.WriteUInt16LittleEndian(world.Player.Data.AsSpan(0x330), 0);
+                        levels.ReleaseCursorCaptureIfActive();
                         int eventType = obj![5] >> 2;
                         if (eventType is 1 or 3 or 4 or 6 or 15 or 16 or 17 or 18)
                         {
@@ -773,8 +774,11 @@ public sealed partial class OpeningGameSession
                         }
                         else if (obj[5] >> 2 == 9)
                         {
-                            ushort id = StoryEventRules.Begin(obj, Map.Slice(offset, 3), world.Player.Data.AsSpan(0x4d2e, 16));
+                            if (PaintHost.IsConfigured) PaintWindow();
+                            ushort id = ItemStore.Word(obj, 6);
                             PresentStoryWindow(1, id);
+                            // Native1088:1799 clears the event only after synchronous story creation.
+                            StoryEventRules.Begin(obj, Map.Slice(offset, 3), world.Player.Data.AsSpan(0x4d2e, 16));
                             if (levels.RemoveIfEmpty(index)) Map[offset + 2] = 0;
                         }
                         else if (MapMessageRules.Visit(obj) is ushort text) message = OriginalTextRecovery.Read(image, text);

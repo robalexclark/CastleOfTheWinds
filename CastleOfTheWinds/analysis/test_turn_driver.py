@@ -7918,6 +7918,185 @@ class TurnDriverTest(unittest.TestCase):
             self.assertEqual(outcomes[1], outcomes[0x7fff])
             if kind == 1:self.assertNotEqual(outcomes[0], outcomes[1])
 
+    def ordinary_story_event_state(self, page, area, low_bits=0, retain_loot=False, enabled=True):
+        # Existing regression supplies a valid player/map/heap. Replace
+        # its adjacent trap with an ordinary non-trap event, not a captured route.
+        state, cell, handle = self.trap_trigger_state(0, area)
+        data = bytearray.fromhex(state['data'])
+        data[0x4d1d], data[0x4d1c] = 12, 10
+        # Bind the existing declared Win16 host's standard BUTTON WNDPROC
+        # identity as input, just like its HWND/paint context. Native WM_CREATE
+        # writes this process-local value again; this does not prove its lifetime.
+        struct.pack_into('<I', data, 0x4c5c, 0xf000e000)
+        data[0x4d2e:0x4d3e] = bytes(16)
+        data[cell] = 1
+        data[cell + 1] = (data[cell + 1] & 0xee) | int(enabled)
+        obj = bytearray(8); obj[5] = (9 << 2) | low_bits
+        struct.pack_into('<H', obj, 6, page)
+        if retain_loot:
+            # Move an existing ground inventory root, preserving exclusive
+            # ownership instead of fabricating another captured inventory.
+            for index in range(1, 256):
+                other_handle = struct.unpack_from('<H', data, 0x4960 + index * 2)[0]
+                if not other_handle or other_handle == handle:continue
+                other = bytearray.fromhex(state['records'][str(other_handle)])
+                if struct.unpack_from('<H', other, 2)[0]:
+                    obj[2:4] = other[2:4]; other[2:4] = bytes(2)
+                    state['records'][str(other_handle)] = other.hex()
+                    break
+            else:raise AssertionError('Regression has no existing ground inventory to retain')
+        state['records'][str(handle)] = obj.hex()
+        now = struct.unpack_from('<I', data, 0x3cfa)[0]
+        registry = struct.unpack_from('<H', data, 0x4eba)[0]
+        if registry:
+            actors = bytes.fromhex(state['records'][str(registry)])
+            for index in range(struct.unpack_from('<H', actors)[0]):
+                actor = struct.unpack_from('<H', actors, 4 + index * 2)[0]
+                raw = bytearray.fromhex(state['records'][str(actor)])
+                struct.pack_into('<I', raw, 14, (now + 100000) & 0xffffffff)
+                state['records'][str(actor)] = raw.hex()
+        state['data'] = data.hex()
+        return state, cell, handle
+
+    def assert_queued_story_event(self, page, area, low_bits, retain_loot):
+        state, cell, handle = self.ordinary_story_event_state(page, area, low_bits, retain_loot)
+        native, managed = self.compare(dict(operation='queued-movement', state=state,
+            input=dict(action=6, storyWindowHost=True)))
+        expected = dict(mainEnabled=False, texts=[dict(index=0, page=page, remaining=1)])
+        self.assertEqual(native['storyTextWindows'], expected)
+        self.assertEqual(managed['storyTextWindows'], expected)
+        self.assertEqual(native['queuedStoryWindowHost']['resourceLoads'], [page])
+        self.assertTrue(native['oracleContract']['storyWindowHost']['nativePresenter'])
+        self.assertTrue(native['oracleContract']['wholeQueuedCaller'])
+        after = bytes.fromhex(native['state']['data'])
+        self.assertEqual(after[0x4d2e + page], 1)
+        self.assertEqual(after[cell + 1] & 1, 0)
+        self.assertEqual(after[cell + 2] != 0, retain_loot)
+        if retain_loot:
+            obj = bytes.fromhex(native['state']['records'][str(handle)])
+            self.assertEqual(obj[5], low_bits)
+            self.assertEqual(obj[6:8], bytes(2))
+            self.assertNotEqual(obj[2:4], bytes(2))
+        self.assertEqual(native['randomDraws'], [])
+
+    def test_queued_story_event_all_pages_use_actual_presenter_across_areas(self):
+        for page in range(1, 16):
+            area = (1, 8, 16, 20)[(page - 1) % 4]
+            with self.subTest(page=page, area=area):
+                self.assert_queued_story_event(page, area, page % 4, bool(page % 2))
+
+    def test_queued_story_event_cleanup_preserves_low_bits_and_owned_loot(self):
+        for low_bits in range(4):
+            for retain_loot in (False, True):
+                with self.subTest(lowBits=low_bits, retainLoot=retain_loot):
+                    self.assert_queued_story_event(7, 16, low_bits, retain_loot)
+
+    def test_queued_story_event_closes_through_native_callbacks_and_ending_boundary(self):
+        for page in (1, 7, 15):
+            for command in ('done', 'escape', 'close-text'):
+                with self.subTest(page=page, command=command):
+                    state, _, _ = self.ordinary_story_event_state(page, 16)
+                    data = bytearray.fromhex(state['data']); data[0x4eb7] &= 0xfe
+                    state['data'] = data.hex()
+                    native, managed = self.compare(dict(operation='queued-movement', state=state,
+                        input=dict(action=6, storyWindowHost=True, storyActions=[dict(command=command)])))
+                    self.assertEqual(native['storyTextWindows'], managed['storyTextWindows'])
+                    self.assertEqual(native['storyTextWindows']['texts'], [])
+                    self.assertEqual(native['storyTextPendingSaveAs'], page == 15)
+                    self.assertEqual(native['storyTextPendingSaveAs'], managed['storyTextPendingSaveAs'])
+                    self.assertFalse(native['queuedStoryWindowHost']['texts'][0]['alive'])
+                    if page == 15:
+                        after = bytes.fromhex(native['state']['data'])
+                        self.assertEqual(after[0x4eb7] & 1, 1)
+                        self.assertEqual(after[0x4d1a] & 2, 2)
+
+    def test_queued_story_event_revisit_after_done_does_not_present_again(self):
+        for retain_loot in (False, True):
+            with self.subTest(retainLoot=retain_loot):
+                state, _, _ = self.ordinary_story_event_state(7, 16, retain_loot=retain_loot)
+                native, managed = self.compare(dict(operation='queued-movement', state=state,
+                    input=dict(action=6, storyWindowHost=True, storyActions=[dict(command='done'),
+                        dict(command='move', action=2), dict(command='move', action=6)])))
+                self.assertEqual(native['storyTextWindows'], dict(mainEnabled=True, texts=[]))
+                self.assertEqual(native['storyTextWindows'], managed['storyTextWindows'])
+                self.assertEqual(native['queuedStoryWindowHost']['resourceLoads'], [7])
+                self.assertFalse(native['storyTextPendingSaveAs'])
+                after = bytes.fromhex(native['state']['data'])
+                self.assertEqual((after[0x4d1d], after[0x4d1c]), (11, 11))
+                # Initial empty-RNG assumption was wrong: the unchanged three
+                # movement/scheduler steps make one native bound8 draw. The
+                # comparison above remains strict for every ordered draw field.
+                self.assertEqual([draw['bound'] for draw in native['randomDraws']], [8])
+
+    def test_queued_story_event_following_move_preserves_native_message_emissions(self):
+        state, _, _ = self.ordinary_story_event_state(7, 16)
+        data = bytearray.fromhex(state['data'])
+        # Instrument the unchanged origin only when it has no retained object;
+        # the continuation remains ordinary movement through actual04a4/0b70.
+        cell = 0xce2 + (10 * 64 + 12) * 3
+        self.assertEqual(data[cell + 2], 0)
+        index = next(index for index in range(1, 256)
+                     if struct.unpack_from('<H', data, 0x4960 + index * 2)[0] == 0)
+        handle = state['nextHandle']; state['nextHandle'] += 2
+        obj = bytearray(8); obj[5] = 8 << 2
+        struct.pack_into('<H', obj, 6, 0x1d0)
+        state['records'][str(handle)] = obj.hex()
+        struct.pack_into('<H', data, 0x4960 + index * 2, handle)
+        data[cell] = 1; data[cell + 1] |= 1; data[cell + 2] = index
+        state['data'] = data.hex()
+        native, managed = self.compare(dict(operation='queued-movement', state=state,
+            input=dict(action=6, storyWindowHost=True,
+                       storyActions=[dict(command='done'), dict(command='move', action=2)])))
+        self.assertTrue(native['messages'])
+        self.assertEqual(native['messages'], managed['messages'])
+        self.assertEqual(native['randomDraws'], managed['randomDraws'])
+        self.assertEqual(native['storyTextWindows'], dict(mainEnabled=True, texts=[]))
+        after = bytes.fromhex(native['state']['data'])
+        self.assertEqual((after[0x4d1d], after[0x4d1c]), (12, 10))
+
+    def test_tile_event_cursor_release_matches_native_before_story_and_traps(self):
+        for mode in (0, 1, 6):
+            with self.subTest(event='story9', cursorMode=mode):
+                state, _, _ = self.ordinary_story_event_state(7, 16)
+                data = bytearray.fromhex(state['data'])
+                struct.pack_into('<H', data, 0x98, mode)
+                state['data'] = data.hex()
+                native, _ = self.compare(dict(operation='queued-movement', state=state,
+                    input=dict(action=6, storyWindowHost=True)))
+                after = bytes.fromhex(native['state']['data'])
+                self.assertEqual(struct.unpack_from('<H', after, 0x98)[0], 0 if mode == 1 else mode)
+                self.assertEqual(native['storyTextWindows']['texts'], [dict(index=0, page=7, remaining=1)])
+            for kind, levitation in ((1, 0), (1, 1), (13, 0), (14, 0), (18, 0)):
+                with self.subTest(event='trap', kind=kind, levitation=levitation, cursorMode=mode):
+                    state, cell, handle = self.trap_trigger_state(kind, 16, levitation)
+                    data = bytearray.fromhex(state['data'])
+                    struct.pack_into('<H', data, 0x98, mode)
+                    state['data'] = data.hex()
+                    native, _ = self.compare(dict(operation='trap-trigger', state=state, input={}))
+                    after = bytes.fromhex(native['state']['data'])
+                    # Native levitation early return precedes cancellation.
+                    expected = mode if levitation else (0 if mode == 1 else mode)
+                    self.assertEqual(struct.unpack_from('<H', after, 0x98)[0], expected)
+                    if levitation:
+                        self.assertEqual(after[cell:cell + 3], data[cell:cell + 3])
+                        self.assertEqual(native['state']['records'][str(handle)], state['records'][str(handle)])
+                        self.assertEqual(native['randomDraws'], [])
+
+    def test_queued_story_event_without_tile_flag_does_not_present(self):
+        for area in (1, 8, 16, 20):
+            with self.subTest(area=area):
+                state, cell, handle = self.ordinary_story_event_state(15, area, enabled=False)
+                original = state['records'][str(handle)]
+                native, managed = self.compare(dict(operation='queued-movement', state=state,
+                    input=dict(action=6, storyWindowHost=True)))
+                expected = dict(mainEnabled=True, texts=[])
+                self.assertEqual(native['storyTextWindows'], expected)
+                self.assertEqual(managed['storyTextWindows'], expected)
+                after = bytes.fromhex(native['state']['data'])
+                self.assertEqual(after[0x4d2e + 15], 0)
+                self.assertEqual(native['state']['records'][str(handle)], original)
+                self.assertEqual(native['queuedStoryWindowHost']['resourceLoads'], [])
+
     def test_category_eleven_type_twelve_dispatch_is_level_independent(self):
         case = json.loads((ROOT / 'analysis/recovery/episode-1-level11-type12-gas-trap-regression.json').read_text())
         state = case['state']

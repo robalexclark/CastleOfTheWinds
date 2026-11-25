@@ -1707,6 +1707,75 @@ def inventory_window_save(base, prepared_save, prepared_transfers=None):
     return {'preparedSiblingWindows':4,'populatedGroundRebound':True,'freshProcessSaveLoad':True,'closePreservesSiblingIdentity':True,'subsequentPublicOpenSave':True,'newCharacterParentLifecycle':True}
 
 
+def ordinary_story_events(base, prepared_saves):
+    """Prepared HTTP lifecycle; actual native windows are compared separately.
+
+    HTTP state replay retains the existing queued history boundary. The opt-in
+    queued story host independently checks actual creation/destruction and its
+    declared process-local BUTTON binding. Neither is a campaign claim.
+    """
+    import campaign_route_rules as rules
+    compare = public_step_comparator()['_compare_public_step']
+    outcomes = []
+    for page in (5, 15):
+        loaded = request(base, '/api/games/load', prepared_saves[page], 'application/octet-stream')
+        game = loaded['id']; prefix = '/api/games/' + game
+        target = (loaded['state']['x'] + 1, loaded['state']['y'])
+        cell = 0xce2 + (target[1] * 64 + target[0]) * 3
+        def probe():
+            exported = request(base, '/__dev/games/' + game + '/step-state')
+            return rules.AnimationClockState(exported['state'], exported['animationClockTrace'], game, exported['paintHost'])
+        def move(action):
+            before = probe()
+            result = request(base, prefix + '/move', {'action': action})
+            after = probe()
+            compare('queued-movement', {'action': action}, before,
+                    expected_state=after, expected_messages=result['message'].splitlines())
+            return result, after
+        entered, after = move(3)
+        assert len(entered['storyWindows']) == 1 and not entered['storyMainEnabled']
+        window = entered['storyWindows'][0]
+        assert window['page'] == page and window['remaining'] == 1 and window['text']
+        data = bytes.fromhex(after['data'])
+        assert data[0x4d2e + page] == 1 and data[cell + 1] & 1 == 0 and data[cell + 2] == 0
+        for route, body in (('/move', {'action': 40}), ('/save', None)):
+            try:request(base, prefix + route, body)
+            except RuntimeError as error:
+                assert isinstance(error.__cause__, urllib.error.HTTPError) and error.__cause__.code == 409
+            else:raise AssertionError('Pending story text accepted ' + route)
+            assert probe() == after
+        closed = request(base, prefix + '/story/text/close', {'windowId': window['id'], 'done': True})
+        assert closed['clock'] == entered['clock'] and not closed['storyWindows'] and closed['storyMainEnabled']
+        if page == 5:
+            move(7)
+            revisited, after = move(3)
+            assert not revisited['storyWindows']
+        else:
+            assert closed['ending']['phase'] == 'save'
+            after = probe()
+        saved = request(base, prefix + '/save', binary_response=True)
+        if page == 15:
+            winner = request(base, prefix + '/story/ending', {'result': 1})
+            assert winner['deathReason'] == 'A Total Winner'
+        process, fresh_base = start_server()
+        try:
+            restored = request(fresh_base, '/api/games/load', saved, 'application/octet-stream')
+            fresh = request(fresh_base, '/__dev/games/' + restored['id'] + '/step-state')['state']
+            fresh_data = bytes.fromhex(fresh['data'])
+            assert fresh_data[cell:cell + 3] == bytes.fromhex(after['data'])[cell:cell + 3]
+            assert fresh_data[0x4d2e + page] == 1
+            if page == 15:assert fresh_data[0x4eb7] & 1
+            for field in ('area', 'clock', 'health', 'mana', 'level', 'x', 'y'):
+                assert restored['state'][field] == (closed if page == 15 else revisited)[field], field
+        finally:stop_server(process)
+        outcomes.append(dict(page=page, gameplayReplayMatched=True, publicWindowLifecycle=True,
+                             clearedEventSurvivedRestart=True, endingReached=page == 15,
+                             saveBytes=len(saved), saveSha256=hashlib.sha256(saved).hexdigest()))
+    return dict(preparedComponent=True, campaignComplete=False,
+                nativePresenterScope='actual queued-window host checked separately; HTTP replay uses existing history boundary',
+                outcomes=outcomes)
+
+
 def trap_effects(base, prepared_saves):
     """Prepared fixed-floor components through HTTP; no campaign claim."""
     import campaign_route_rules as rules
@@ -1915,6 +1984,7 @@ def main():
         bank = bank_deposit(base, args.prepared_save.with_name('bank-deposit.sav').read_bytes())
         free_hand_result = free_hand(base, args.prepared_save.with_name('equipment-ring-boots.sav').read_bytes())
         disarm = disarm_trap(base, args.prepared_save.with_name('disarm-trap.sav').read_bytes())
+        ordinary_events = ordinary_story_events(base, {page: args.prepared_save.with_name(f'ordinary-story-event-{page}.sav').read_bytes() for page in (5, 15)})
         trap_effect_result = trap_effects(base, {kind: args.prepared_save.with_name(f'trap-effect-{kind}.sav').read_bytes() for kind in (13, 14, 18)})
         running_result = running_command(base,args.prepared_save.with_name('running-corridor.sav').read_bytes(),args.prepared_save.with_name('running-experience.sav').read_bytes())
         paint_transport = public_paint_transport(base,args.prepared_save)
@@ -1991,6 +2061,7 @@ def main():
             'paintHostReplay': paint_transport,
             'equipmentRingBoots': equipment,
             'disarmTrap': disarm,
+            'ordinaryStoryEvents': ordinary_events,
             'trapEffects': trap_effect_result,
             'preparedEnding': {
                 'page': ending['page']['id'], 'phase': ending['phase'],
