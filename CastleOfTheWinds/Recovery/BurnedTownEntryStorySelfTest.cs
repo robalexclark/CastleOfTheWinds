@@ -1359,10 +1359,9 @@ public static class BurnedTownEntryStorySelfTest
         Require(session.Data[level20DoorCell] == 17, "Level20's recorded closed door did not open through player movement.");
         var hrungnirRecord = sessionItems.Record(hrungnir[0]);
         var hrungnirPosition = new MapPosition(hrungnirRecord[23], hrungnirRecord[22]);
-        var hrungnirApproach = new MapPosition(7, 51);
         var hrungnirStoryPages = new List<ushort>();
-        WalkDungeonRoute(session, games[0], hrungnirApproach, 20, "Level20's walk to Hrungnir", allowEncounters: true);
-        for (int attacks = 0; sessionItems.Records.ContainsKey(hrungnir[0]); attacks++)
+        int approaches = 0;
+        for (int attacks = 0; sessionItems.Records.ContainsKey(hrungnir[0]);)
         {
             if (attacks == 64) throw new InvalidDataException("Hrungnir survived64 adjacent player attacks.");
             while (session.Snapshot().Story is { Id: 7 or 8 } pendingPage)
@@ -1371,7 +1370,15 @@ public static class BurnedTownEntryStorySelfTest
             hrungnirPosition = new(hrungnirRecord[23], hrungnirRecord[22]);
             ushort attack = Enumerable.Range(1, 8).Select(value => (ushort)value)
                 .FirstOrDefault(value => MovementRules.GetBoundedDestination(value, Position(session), levels.World.Width, levels.World.Height, 0)?.Position == hrungnirPosition);
-            Require(attack != 0, "The player could not reach Hrungnir from the recorded adjacent level20 tile.");
+            if (attack == 0)
+            {
+                // Native turn timing can move Hrungnir before the recorded approach tile is reached.
+                Require(approaches++ < 512, "The live Hrungnir approach did not converge.");
+                ushort approach = FindDungeonRoute(session, games[0], hrungnirPosition, allowEncounters: true)[0];
+                Require(session.MovePlayerInput(approach).Area == 20, "The live Hrungnir approach left level20.");
+                continue;
+            }
+            attacks++;
             var encounter = session.MovePlayerInput(attack);
             Require(encounter.Area == 20, "The native Hrungnir encounter left level20.");
             while (encounter.Story is { Id: 7 or 8 } pendingPage)

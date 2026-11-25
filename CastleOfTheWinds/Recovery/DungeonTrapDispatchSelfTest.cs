@@ -128,7 +128,7 @@ public static class DungeonTrapDispatchSelfTest
                 var currentRecords = items.Records.Concat(levels.ObjectHandles.Select(pair => new KeyValuePair<ushort, byte[]>(pair.Value, levels.World.MapObjects[pair.Key])))
                     .ToDictionary(pair => pair.Key, pair => pair.Value);
                 if (levels.FreeObjectHandle != 0) currentRecords.Add(levels.FreeObjectHandle, new byte[8]);
-                if (refusal != "This trap type or its destination is outside the recovered dungeon route." || !data.SequenceEqual(savedData) || items.NextHandle != after.GetProperty("nextHandle").GetUInt16() ||
+                if (refusal != "Trap dispatch 1088:0b70 needs its effect, storage or destination operation recovered." || !data.SequenceEqual(savedData) || items.NextHandle != after.GetProperty("nextHandle").GetUInt16() ||
                     savedRecords.Count != currentRecords.Count || savedRecords.Any(pair => !currentRecords.TryGetValue(pair.Key, out var value) || !pair.Value.SequenceEqual(value)))
                     throw new InvalidDataException("Unknown dungeon trap did not refuse before mutation.");
             }

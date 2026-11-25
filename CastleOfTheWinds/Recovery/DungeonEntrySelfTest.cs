@@ -203,7 +203,7 @@ public static class DungeonEntrySelfTest
         byte[] guardedData = data.ToArray(); var guardedObjects = levels.World.MapObjects.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
         var guardedItems = store.Records.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray()); ushort guardedNextHandle = store.NextHandle; string? trapdoorRefusal = null;
         try { levels.TriggerTrap(trapIndex); } catch (NotSupportedException error) { trapdoorRefusal = error.Message; }
-        if (trapdoorRefusal != "This trap type or its destination is outside the recovered dungeon route." ||
+        if (trapdoorRefusal != "Trap dispatch 1088:0b70 needs its effect, storage or destination operation recovered." ||
             !data.SequenceEqual(guardedData) || store.NextHandle != guardedNextHandle ||
             guardedObjects.Any(pair => !levels.World.MapObjects.TryGetValue(pair.Key, out var current) || !current.SequenceEqual(pair.Value)) ||
             guardedItems.Any(pair => !store.Records.TryGetValue(pair.Key, out var current) || !current.SequenceEqual(pair.Value)))
