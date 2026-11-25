@@ -8874,6 +8874,40 @@ class TurnDriverTest(unittest.TestCase):
             with self.subTest(page=page, area=area):
                 self.assert_queued_story_event(page, area, page % 4, bool(page % 2))
 
+    def test_queued_message_event10_consumes_once_and_preserves_owned_ground(self):
+        # Original1088:178e pushes obj+6 then zero into1048:0298;
+        #1799 shares event9 cleanup. Prepared event records establish dispatch
+        # behavior, not naturally generated campaign reachability.
+        for text in (0x3d8,0x3dd,0x36b):
+            for low_bits in range(4):
+                for retain_loot in (False,True):
+                    for enabled in (False,True):
+                        with self.subTest(text=text,lowBits=low_bits,retainLoot=retain_loot,enabled=enabled):
+                            state,cell,handle=self.ordinary_story_event_state(text,16,low_bits,retain_loot,enabled)
+                            raw=bytearray.fromhex(state['records'][str(handle)]);raw[5]=(10<<2)|low_bits
+                            state['records'][str(handle)]=raw.hex()
+                            before=bytes.fromhex(state['data'])
+                            native,_=self.compare(dict(operation='queued-movement',state=state,input=dict(action=6)),split_multiline_messages=True)
+                            after=bytes.fromhex(native['state']['data'])
+                            self.assertGreater(struct.unpack_from('<I',after,0x3cfa)[0],struct.unpack_from('<I',before,0x3cfa)[0])
+                            self.assertEqual(len(native['messages']),1 if enabled else 0)
+                            if enabled:
+                                self.assertEqual(after[cell+1]&1,0)
+                                self.assertEqual(bool(after[cell+2]),retain_loot)
+                                if retain_loot:
+                                    remaining=bytes.fromhex(native['state']['records'][str(handle)])
+                                    self.assertEqual(remaining[5],low_bits)
+                                    self.assertEqual(remaining[6:8],bytes(2))
+                                    self.assertNotEqual(remaining[2:4],bytes(2))
+                                else:
+                                    # Original0196 returns this logical map-object
+                                    # slot to its pool; it does not LocalFree it.
+                                    self.assertEqual(native['state']['records'][str(handle)],bytes(8).hex())
+                            else:self.assertEqual(native['state']['records'][str(handle)],raw.hex())
+                            returned,_=self.compare(dict(operation='queued-movement',state=native['state'],input=dict(action=2)),split_multiline_messages=True)
+                            revisited,_=self.compare(dict(operation='queued-movement',state=returned['state'],input=dict(action=6)),split_multiline_messages=True)
+                            self.assertEqual(revisited['messages'],[])
+
     def test_queued_story_event_cleanup_preserves_low_bits_and_owned_loot(self):
         for low_bits in range(4):
             for retain_loot in (False, True):

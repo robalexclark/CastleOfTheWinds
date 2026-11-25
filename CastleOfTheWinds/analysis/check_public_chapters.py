@@ -1830,6 +1830,34 @@ def missing_story_resources(base, absent_event_save, review_save):
                 consumedAbsentEventWithoutWindow=True, retainedAdvancedPageAndWrappedCount=True, outcomes=results)
 
 
+def one_shot_message_event(base, prepared_save):
+    import campaign_route_rules as rules
+    compare=public_step_comparator()['_compare_public_step']
+    loaded=request(base,'/api/games/load',prepared_save,'application/octet-stream')
+    game=loaded['id'];prefix='/api/games/'+game
+    cell=0xce2+(loaded['state']['y']*64+loaded['state']['x']+1)*3
+    def probe():
+        exported=request(base,'/__dev/games/'+game+'/step-state')
+        return rules.AnimationClockState(exported['state'],exported['animationClockTrace'],game,exported['paintHost'])
+    history=bytes.fromhex(probe()['data'])[0x4d2e:0x4d3e]
+    for ordinal,action in enumerate((3,7,3)):
+        before=probe();state=request(base,prefix+'/move',{'action':action});after=probe()
+        compare('queued-movement',dict(action=action),before,expected_state=after,expected_messages=state['message'].splitlines())
+        assert ('badly neglected highway' in state['message'])==(ordinal==0)
+        assert not state['storyWindows'] and state['storyMainEnabled']
+        data=bytes.fromhex(after['data'])
+        assert data[0x4d2e:0x4d3e]==history and data[cell+1]&1==0 and data[cell+2]==0
+    saved=request(base,prefix+'/save',binary_response=True)
+    process,fresh_base=start_server()
+    try:
+        restored=request(fresh_base,'/api/games/load',saved,'application/octet-stream')
+        exported=request(fresh_base,'/__dev/games/'+restored['id']+'/step-state')['state']
+        data=bytes.fromhex(exported['data'])
+        assert data[cell:cell+3]==bytes.fromhex(after['data'])[cell:cell+3] and data[0x4d2e:0x4d3e]==history
+    finally:stop_server(process)
+    return dict(preparedComponent=True,nativeEntryAndRevisitMatched=True,noStoryHistoryMutation=True,freshProcessClearPreserved=True)
+
+
 def ordinary_story_events(base, prepared_saves):
     """Prepared HTTP lifecycle; actual native windows are compared separately.
 
@@ -2108,6 +2136,7 @@ def main():
         free_hand_result = free_hand(base, args.prepared_save.with_name('equipment-ring-boots.sav').read_bytes())
         disarm = disarm_trap(base, args.prepared_save.with_name('disarm-trap.sav').read_bytes())
         missing_resources = missing_story_resources(base, args.prepared_save.with_name('ordinary-story-event-0.sav').read_bytes(), args.prepared_save.with_name('story-missing-page-review.sav').read_bytes())
+        one_shot_event = one_shot_message_event(base, args.prepared_save.with_name('one-shot-message-event.sav').read_bytes())
         ordinary_events = ordinary_story_events(base, {page: args.prepared_save.with_name(f'ordinary-story-event-{page}.sav').read_bytes() for page in (5, 15)})
         trap_effect_result = trap_effects(base, {kind: args.prepared_save.with_name(f'trap-effect-{kind}.sav').read_bytes() for kind in (13, 14, 18)})
         running_result = running_command(base,args.prepared_save.with_name('running-corridor.sav').read_bytes(),args.prepared_save.with_name('running-experience.sav').read_bytes())
@@ -2189,6 +2218,7 @@ def main():
             'disarmTrap': disarm,
             'missingStoryResources': missing_resources,
             'ordinaryStoryEvents': ordinary_events,
+            'oneShotMessageEvent': one_shot_event,
             'trapEffects': trap_effect_result,
             'preparedEnding': {
                 'page': ending['page']['id'], 'phase': ending['phase'],

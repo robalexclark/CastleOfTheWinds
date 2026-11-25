@@ -120,7 +120,9 @@
         "analysis/turn_driver.py",
         "evidence/ghidra/episode-1-starter-casting/10a8_00e4-FUN_10a8_00e4.asm",
         "evidence/ghidra/episode-1-movement/1088_0b70-FUN_1088_0b70.asm",
-        "evidence/ghidra/episode-1-movement/1038_0ad6-FUN_1038_0ad6.c"
+        "evidence/ghidra/episode-1-movement/1038_0ad6-FUN_1038_0ad6.c",
+        "Game/MapMessageRules.cs",
+        "Game/StoryEventRules.cs"
       ],
       "owningTests": [
         "SchedulerCompleteSelfTest",
@@ -134,7 +136,9 @@
         "analysis/check_play_controls.cjs",
         "analysis/check_public_chapters.py",
         "MerchantSessionSelfTest",
-        "DisarmSelfTest"
+        "DisarmSelfTest",
+        "MapMessageSelfTest",
+        "StoryWindowSelfTest"
       ],
       "missingOperations": [
         "1058:0bb0 calendar callback inventory and ordering across all reachable mixed world/player/timed-effect queue combinations; reserved due-creature strata, 48 mixed expiry callback/queue-promotion comparisons, and the new four-case two-due-actor order matrix cover only selected combinations.",
@@ -252,7 +256,8 @@
         "2026-11-18 bounded trueRun1038:0000 uppercase direction->0330/0332=1->1038:04a4 is now public. Session immutable caller cursor preserves retainedSI vs load/clear032c after each native action, threads liveRepeat through existingPlayerStepRules, and resumes after existingXP/calendar/encounter tails without replaying move/time. Run defers automatic queued input with a separately checkpointed flag, not IsItemCommandInput; existing dispatcher optional single-action leaf preserves caller boundaries and existing repeat refusal. Shared EntityPeriodicRules.HasActiveObject1058:0ff6 adapter is used by scheduler and Run, not rest LOS scan. Actual shipped initialDS00b2=1 and1008:2242 CS21da/2349..236d proves StopRunningOnSpecialSites default1; explicitINI override loading remains outside this packet. Whole native development cases cover corridors, boundaries, room transitions, special option0/1, actors, queued39, ordered notices, pending/completedXP, and duepoisondeath. Native phase4 retainsSI and advances corpse to wall; only ownedinternalRun bypasses publicdead-input refusal to match that exact operation. StagedRNG diagnostic reuses the command buffer without extra draws; completed trace publishes once. RunningSelfTest proves pending invalid-input/save guards, actualmissingworldIdentify refusal atomic rollback, same-session retry and save restore. Prepared HTTP normal/XP completion and fresh-process save/load plus DOMRun/uppercase/Shiftstairs/search controls are component evidence, not campaign/general-calendar completion. No new fixture, masks, corpus replay, seed/hash/position/move admission or campaign-controller change; no parent status promotion.",
         "2026-11-23 candidate: item-command queued movement uses the same RunCursor retained-action loop as public Run, including one extra dispatch after stop-scan clears0330 and XP choice pause. Scheduler-triggered XP before the queued tail now retains the whole-command checkpoint/RNG buffer until choice/resumption; kind1/2 notices survive that pause. Nonmovement repeats retain an operation-named refusal; queued1a/15 ownership remains unresolved. No full command dispatcher or calendar generality claim. Reserved inputs are in the adjacent protocol and not replaced.",
         "Eight reserved original item-command caller vectors now match native (32 ordered RNG draws total), after a phase1/stale-shop-index false refusal was fixed without changing any input. Both attempts are retained. Normal/repeat movement aliases, XP pending/completed, unknown-host atomic rollback and explicit native paint-host comparisons pass in development. Public HTTP queued item/XP and fresh-process persistence pass; repeat flags are not serialized by native saves, so that HTTP gate is not a persisted-repeat claim. Current phases, not stale shop indices, drive movement/merchant view; other old index-as-active assumptions outside movement remain for semantic audit. Dispatcher status unchanged.",
-        "Clean d469164a canonical all exits0 in919.735s/1100s (970.227s wall), managed387.351/native1012.919 worker-seconds. Source/assemblies unchanged; native failures/errors/unexpected skips empty. Prepared HTTP queued-item XP pause/resume/native comparison, pending command atomicity and fresh-process persistence pass, along with prepared ending/public chapters/temple/clean distribution. This verifies the stated partial caller integration, not full dispatcher or campaign completion. Native saves omit0330/0332; repaired eight-vector results are regression evidence after the documented phase correction, not untouched held-out generality. Status unchanged."
+        "Clean d469164a canonical all exits0 in919.735s/1100s (970.227s wall), managed387.351/native1012.919 worker-seconds. Source/assemblies unchanged; native failures/errors/unexpected skips empty. Prepared HTTP queued-item XP pause/resume/native comparison, pending command atomicity and fresh-process persistence pass, along with prepared ending/public chapters/temple/clean distribution. This verifies the stated partial caller integration, not full dispatcher or campaign completion. Native saves omit0330/0332; repaired eight-vector results are regression evidence after the documented phase correction, not untouched held-out generality. Status unchanged.",
+        "Non-trap event10 now follows original1088:178e\u21921048:0298 ordinary message then shared1799 one-shot cleanup. StoryEventRules.Complete shares event9/10 low-bit preservation, text clear and active-tile clear; LevelWorld retains/reclaims map objects by the existing native rule. No story history or dialog is created for10. Forty-eight prepared profiles span three original text IDs, all low bits, retained ground/discardable records and active/inactive cells; entry/leave/revisit gives144 strict whole queued-command native comparisons. Supplied-map natural reachability remains unverified, not a campaign claim. HTTP comparison exposed common0c02 UpdateWindow missing outside event9; it now runs at the shared non-trap dispatch point. The SAME prepared save matches native gameplay/heap/messages/RNG and paint host after correction, including fresh-process consumed-event persistence."
       ]
     },
     {
@@ -7639,7 +7644,8 @@
         "Ordinary movement now composes PositionRules.Commit (native1040:0444/056c, force0 with inherited view) before reveal and scheduler execution. The D1 offline chest approach exposed a genuine missing integration call: native drew8 times and left29HP while old managed drew3 and left33HP. Exact-state replay and12 parameterized viewport cases match after correction without excluding logical bounds. Existing position oracle remains the shared rule; no Bandit formula, production admission or fixture was added."
       ],
       "notes": [
-        "A fixed-input public difficulty0 run stopped at a Level8 pit: native and managed both died with one identical ordered RNG draw and reason, but native calendar bytes 4c56..4c58 remained 2,2,5 while managed advanced them to 3,0,0. 1040:0000 pseudocode dispatches 1088:0b70 before the final 1058:10fc/10b8/0bb0 calls, while the existing movement request-order self-test requires Schedule before TileEvent. OpeningGameSession retains the native-derived request digest order and defers ordinary tile-event movement scheduling until after TileEvent, suppressing it when the event sets death phase4. Category-11 trap kind12 invokes its own native elapsed-time work and therefore keeps the immediate outer movement schedule order; the category-independent differential covers this exception. Public campaign acceptance has not been rerun; the diagnostic remains in /tmp and no fixture was added."
+        "A fixed-input public difficulty0 run stopped at a Level8 pit: native and managed both died with one identical ordered RNG draw and reason, but native calendar bytes 4c56..4c58 remained 2,2,5 while managed advanced them to 3,0,0. 1040:0000 pseudocode dispatches 1088:0b70 before the final 1058:10fc/10b8/0bb0 calls, while the existing movement request-order self-test requires Schedule before TileEvent. OpeningGameSession retains the native-derived request digest order and defers ordinary tile-event movement scheduling until after TileEvent, suppressing it when the event sets death phase4. Category-11 trap kind12 invokes its own native elapsed-time work and therefore keeps the immediate outer movement schedule order; the category-independent differential covers this exception. Public campaign acceptance has not been rerun; the diagnostic remains in /tmp and no fixture was added.",
+        "Native1088:0c02 synchronous main-window paint is common to all non-trap tile events, after0330 reset/cursor release and before dispatch/cleanup. The port previously applied it only to9; event10 actual-paint HTTP replay exposed pending-region divergence and now matches with the call at the shared prefix. No comparison mask or host adaptation was added."
       ]
     },
     {
@@ -9345,7 +9351,7 @@
       "sourceBindings": {
         "Game/FountainDrinkRules.cs": "4d6ec8cc3eab61c72862796f51e9ca92fc1e548560d024e18e40db576d573ce9",
         "Runtime/LevelWorld.cs": "75515e732cde2c40a1280926d4b5e2f932997dd605be63477b89286a2e276f74",
-        "Runtime/OpeningGameSession.cs": "ca02cdbd58fd7b7b5601cc499845d75ebef1a921d09fa5e7fbfaa95c9de18950"
+        "Runtime/OpeningGameSession.cs": "d45a12c75070ad88b4e83637fab190de505f31653f13b1d58e80275d834e5e09"
       },
       "tableCases": [
         {

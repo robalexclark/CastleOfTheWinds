@@ -26,6 +26,15 @@ public static class MapMessageSelfTest
         }
         if (Convert.ToHexStringLower(hash.GetHashAndReset()) != "7726e6f433e13d866a37320fb7b364648d473decdc5ed2e0f23d38c685ceb9d2")
             throw new InvalidDataException("Persistent/first-visit map messages differ from native object, tile, repeat and emission state.");
+        for (byte lowBits = 0; lowBits < 4; lowBits++)
+        {
+            byte[] obj = [0,0,0,0,0x80,(byte)(40|lowBits),0xd8,3], cell = [2,0xff,1];
+            Require(MapMessageRules.Visit(obj)==0x3d8 && obj[5]>>2==10 && cell[1]==0xff,
+                "One-shot message must be read before event cleanup.");
+            StoryEventRules.Complete(obj, cell);
+            Require(obj[4]==0x80 && obj[5]==lowBits && obj[6]==0 && obj[7]==0 && cell[0]==2 && cell[1]==0xfe && cell[2]==1,
+                "One-shot cleanup lost retained object bits or changed unrelated tile fields.");
+        }
         var unsupported = new byte[8]; unsupported[5] = 36; var before = unsupported.ToArray(); bool rejected = false;
         try { MapMessageRules.Visit(unsupported); } catch (ArgumentException) { rejected = true; }
         if (!rejected || !before.SequenceEqual(unsupported)) throw new InvalidDataException("Unsupported event changed map state.");
@@ -34,4 +43,5 @@ public static class MapMessageSelfTest
             throw new InvalidDataException("First-area message source changed.");
         Console.WriteLine("PASS episode-one map-message projection: 4,096 native events/8,192 visits match text, tile and object state; event14 shop state remains outside this comparison.");
     }
+    static void Require(bool condition, string message) { if (!condition) throw new InvalidDataException(message); }
 }

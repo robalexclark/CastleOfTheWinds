@@ -68,6 +68,22 @@ public static class StoryWindowSelfTest
             }
             if (!string.IsNullOrWhiteSpace(output))
                 File.WriteAllBytes(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(output))!, $"ordinary-story-event-{page}.sav"), prepared.EncodeApplicationSave());
+            if (page == 0)
+            {
+                var oneShot = OpeningGameSession.RestoreApplicationSave(games[0], prepared.EncodeApplicationSave(), timeProvider: new OpeningCastingSelfTest.CastingClock());
+                oneShot.MapObject(index)[5] = 10 << 2 | 3; ItemStore.Put(oneShot.MapObject(index),6,0x3d8);
+                if (!string.IsNullOrWhiteSpace(output))
+                    File.WriteAllBytes(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(output))!, "one-shot-message-event.sav"), oneShot.EncodeApplicationSave());
+                byte[] history = oneShot.Data.Slice(0x4d2e,16).ToArray();
+                var announced = oneShot.MovePlayerInput(3);
+                Require(announced.Message.Contains(OriginalTextRecovery.Read(games[0],0x3d8),StringComparison.Ordinal) &&
+                    announced.StoryWindows is [] && announced.StoryMainEnabled && oneShot.Data.Slice(0x4d2e,16).SequenceEqual(history) &&
+                    (oneShot.Data[cell+1]&1)==0 && oneShot.Data[cell+2]==0,
+                    "One-shot message must print, clear its event and reclaim its empty object without marking story history.");
+                oneShot.MovePlayerInput(7);
+                Require(!oneShot.MovePlayerInput(3).Message.Contains(OriginalTextRecovery.Read(games[0],0x3d8),StringComparison.Ordinal),
+                    "Spent one-shot message repeated on revisit.");
+            }
             var entered = prepared.MovePlayerInput(3);
             if (page == 0)
             {
