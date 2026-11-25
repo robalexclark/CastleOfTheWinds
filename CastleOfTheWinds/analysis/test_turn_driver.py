@@ -2101,6 +2101,25 @@ class TurnDriverTest(unittest.TestCase):
                     self.compare(dict(operation='item-use-command',state=equal,input=dict(selectionIndex=7)))
         self.assertEqual(effects_seen,{100,114})
 
+    def test_supplied_consumable_and_active_charged_use_dispatch_matrix(self):
+        # Every supplied fixed subtype, not a route/seed whitelist; native factory supplies the record.
+        for kind,count in ((1,43),(2,39),(3,20),(4,7),(5,11)):
+            for subtype in range(count):
+                original,handle=self.inventory_transfer_state(kind,subtype)
+                item=bytes.fromhex(original['records'][str(handle)])
+                active=any(struct.unpack_from('<H',item,12+index*10)[0]&0x1000 for index in range(item[10]&15))
+                if kind>=3 and not active:continue
+                original=step(dict(operation='inventory-transfer',state=original,input=dict(handle=handle,destination='hand')))['state']
+                for difficulty in range(4):
+                    for animation in (False,True):
+                        with self.subTest(kind=kind,subtype=subtype,difficulty=difficulty,animation=animation):
+                            state=dict(original,records=dict(original['records']));data=bytearray.fromhex(state['data'])
+                            struct.pack_into('<H',data,0xae,difficulty)
+                            struct.pack_into('<H',data,0xb6,int(animation));state['data']=data.hex()
+                            inputs=dict(selectionIndex=7)
+                            if animation:inputs['animationClockCentiseconds']=list(range(0,102400,100))
+                            self.compare(dict(operation='item-use-command',state=state,input=inputs))
+
     def test_original_factory_sleep_scroll_reaches_whole_use_command(self):
         for seed in (0,1,7,0x12345678,0xffffffff):
             with self.subTest(seed=seed):

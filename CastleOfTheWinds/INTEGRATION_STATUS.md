@@ -40,6 +40,11 @@ source high-before-low clears and native partial success. Direct and ordinary-me
 comparisons cover null slots, subtype0 and wrapped DS aliases. Arbitrary window
 transfer callers and adjacent heap/segment storage remain partial.
 
+Supplied-item initial Use now has an explicit native regression over all potion/scroll
+subtypes and active wand/staff/amulet subtypes across all four difficulties and
+animation on/off. It uses one prepared character; target/selector completion,
+other item values and whole campaigns require separate evidence.
+
 Public Save now has complete method-level CI guard ownership. Ordinary story-page
 blocking follows native main-window disablement; page15 retains its separate ending
 Save flow. Pending spell/save ownership and the wider semantic audit remain open.
