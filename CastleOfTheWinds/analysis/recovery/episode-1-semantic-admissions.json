@@ -1654,7 +1654,7 @@
     },
     {
       "path": "Runtime/PlayerExpiryQueue.cs",
-      "sha256": "0928965c3c8453e1a96908e7f494088937f3a8c018cbad6543de91c300cd35b3",
+      "sha256": "4bc1d197fb3a7f9adf0d31f678bcfca4bfcba78a9c11743ae1c13c10a59579dc",
       "review": "reviewed",
       "notes": [
         "Read end-to-end including shared Episode Two branches. E1 entry methods pass episodeTwo=false; explicit E2 wrappers and AdvanceEpisodeTwo are called by EpisodeTwoStartSession/equipment/trap paths, not OpeningGameSession/LevelWorld.",

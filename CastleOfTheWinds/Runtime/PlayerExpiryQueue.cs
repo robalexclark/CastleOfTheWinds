@@ -268,7 +268,7 @@ internal static class PlayerExpiryQueue
             _ => throw new ArgumentOutOfRangeException(nameof(effect))
         };
     }
-    internal static bool SupportsItemProducer(TimedEffect effect) => SupportsScalar(effect.Type) || SupportsContextualItem(effect.Type) || WorldEffectQueue.IsEpisodeOneNoOp(effect.Type) || effect.Type is >= 35 and <= 39 or 60 or 61 or 62 or 63 or 70 or 71 or 72 or 73 or 106;
+    internal static bool SupportsItemProducer(TimedEffect effect) => SupportsScalar(effect.Type) || SupportsContextualItem(effect.Type) || WorldEffectQueue.IsEpisodeOneNoOp(effect.Type) || effect.Type is >= 35 and <= 39 or 60 or 61 or 62 or 63 or 70 or 71 or 72 or 73 or 103 or 106;
     // Native1080:0000 storage only. Failure after an earlier-head swap keeps that
     // publication but leaves the pending delta bytes untouched.
     internal static bool TryInsertItemEffect(byte[] data, ItemStore items, TimedEffect effect, Action memoryWarning)

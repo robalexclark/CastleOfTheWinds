@@ -3817,6 +3817,27 @@ class TurnDriverTest(unittest.TestCase):
                 if first_unknown==32:self.assertEqual(after[0x63e+32*12],255)
                 else:self.assertNotEqual(after[0x63e+first_unknown*12],255)
 
+    def test_scheduled_experience_item_producer_and_owned_expiry_match_native(self):
+        for level in (1,2,28,29):
+            for duration in (0,1,3,4,40,65535):
+                state,handle=self.ordered_gain_level_state(1,42,[(103,65535,0x1234,0xabcd)])
+                data=bytearray.fromhex(state['data'])
+                struct.pack_into('<HII',data,0x4d04,level,0,0)
+                struct.pack_into('<H',data,0x4eba,0)
+                for spell in range(32):data[0x63e+spell*12]=255
+                raw=bytearray.fromhex(state['records'][str(handle)])
+                struct.pack_into('<HH',raw,12,0x9067,duration)
+                state['data']=data.hex();state['records'][str(handle)]=raw.hex()
+                with self.subTest(level=level,duration=duration,stage='produce'):
+                    produced,_=self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
+                    self.assertEqual(struct.unpack_from('<I',bytes.fromhex(produced['state']['data']),0x4d06)[0],0)
+                    outcomes=[[]] if level==29 or duration<4 else [[],[0]]
+                    for choices in outcomes:
+                        with self.subTest(level=level,duration=duration,stage='expiry',choices=choices):
+                            native,managed=self.compare(dict(operation='player-expiry',state=produced['state'],input=dict(elapsed=max(1,duration>>2),spellChoices=choices)))
+                            self.assertEqual(managed.get('pendingSpellChoice'),native.get('pendingSpellChoice'))
+                            self.assertEqual(len(native['randomDraws']),0 if level==29 or duration<4 else 2)
+
     def test_scheduled_life_drain_item_producer_and_expiry_match_native(self):
         for level,experience in ((1,1),(2,100),(5,1000)):
             state,handle=self.ordered_gain_level_state(1,42,[(106,65535,0x1234,0xabcd)])
@@ -15530,6 +15551,29 @@ class TurnDriverTest(unittest.TestCase):
                         input=dict(queue='world', duration=10, type=0x8c, parameter=0, arg0=0, arg1=0)))
                     self.assertEqual(native['result'], 1)
                     self.assertEqual(native['randomDraws'], [])
+
+    def test_scheduled_equipment_experience_activation_and_removal_use_owned_expiry(self):
+        for activate in (True,False):
+            state,handle=self.inventory_transfer_state(13,0)
+            data=bytearray.fromhex(state['data']);records=dict(state['records'])
+            struct.pack_into('<HII',data,0x4d04,1,0,0)
+            struct.pack_into('<H',data,0x4eba,0)
+            for spell in range(32):data[0x63e+spell*12]=255
+            item=bytearray.fromhex(records[str(handle)])[:12]+bytearray(10)
+            item[8]|=3;item[9]&=~6;item[10]=0x11
+            struct.pack_into('<5H',item,12,0x8467 if activate else 0x8867,4000,0xffff,0x1234,0xabcd)
+            records[str(handle)]=item.hex();state.update(data=data.hex(),records=records)
+            if not activate:
+                equipped,_=self.compare(dict(operation='inventory-transfer',state=state,input=dict(handle=handle,destination='equipment',slot=3)),split_multiline_messages=True)
+                state=equipped['state']
+            inputs=dict(handle=handle,destination='equipment',slot=3) if activate else dict(handle=handle,destination='bag')
+            with self.subTest(activate=activate):
+                transferred,_=self.compare(dict(operation='inventory-transfer',state=state,input=inputs),split_multiline_messages=True)
+                for choices in ([],[0]):
+                    with self.subTest(activate=activate,choices=choices):
+                        native,managed=self.compare(dict(operation='player-expiry',state=transferred['state'],input=dict(elapsed=1000,spellChoices=choices)))
+                        self.assertEqual(managed['pendingSpellChoice'],native['pendingSpellChoice'])
+                        self.assertEqual(native['pendingSpellChoice'] is not None,not choices)
 
     def test_scheduled_equipment_callbacks_insert_native_expiry_records(self):
         for effect_type, duration in ((25, 120), (26, 360), (25, 0x7fff), (26, 0xffff)):

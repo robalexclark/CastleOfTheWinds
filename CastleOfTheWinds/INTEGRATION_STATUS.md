@@ -13,6 +13,15 @@ explicit postmortem report seal from the retained journal and terminal log;
 that recovery is recorded separately. This is failed campaign acceptance,
 not an engine mismatch or completed campaign. Canonical gameplay is verified atbf97f409; Episode I and the full port remain incomplete.
 
+## Current recovery packet — scheduled experience item producer
+
+Original1068:1692 now admits scheduled103 through the shared queue and owned
+player-expiry progression. Whole Use and pending/completed expiry match native
+at levels1/2/28/29 and duration truncation/maximum boundaries. Scheduled equipment
+activation/removal match as well; immediate equipment103 remains unproven.
+No new fixture or general-entry promotion. Canonical all is pending for this
+packet; bf97f409 remains the last full green source. Acceptance stays closed.
+
 ## Current recovery packet — player-expiry experience continuation
 
 Native1080:0b69 ->1058:1320/1398 now uses the existing progression handler

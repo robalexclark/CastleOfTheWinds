@@ -602,3 +602,12 @@ Final broader native expiry/progression controls pass124.593s; Rune controls26.2
 ## 2026-11-26 — owned player-expiry103 canonical verification
 
 Clean isolated canonical all atbf97f409693f718a42585c999a6ddcaa988cf17b passes1036.591/1800s (1081.652s including prerequisites/build). Managed254.584/native1362.687 are summed worker-seconds. All HTTP/save/distribution phases pass; clean source at both boundaries, unchanged source and assemblies, no integrity errors. Source-bound full report retained in local validation-report archive. Existing three selector/player-XP limitations are now comparisons, not substitutions; general counts stay unchanged because other caller operations remain unproven. A/D0 remains closed at40 loads without an ending, and the frozen12-case corpus remains untouched.
+
+
+## 2026-11-26 — scheduled experience item producer and equipment callers
+
+Native1068:166d..1692 masks the descriptor type, shifts raw duration right twice, and calls shared1080:0000; native134c/1422 scheduled equipment records use the same producer. With owned player-expiry103 now recovered, connect the item capability check to that callback instead of inventing another queue or XP rule. Existing-source whole Use comparisons fail at all four level strata before this one-line admission. Same inputs pass after connection, extended across raw durations0/1/3/4/40/65535: truncation to zero stays dormant, positive timers enter103 and cap29 draws no RNG. Native equipment activation/removal and their pending/completed expiry also compare. Immediate equipment103 is a distinct unresolved modal caller, not admitted here. No new fixture, guard deletion, seed/profile rotation or reservation replay.
+
+Release12.83s zero warnings/errors. Scheduled item XP boundary comparisons pass2.294s; scheduled equipment XP activation/removal passes0.556s. General ledger counts remain unchanged; these are development comparisons, not untouched held-out or campaign completion. Broader focused controls and canonical validation follow.
+
+Final scheduled-caller native controls pass8.034s (timing rechecked before canonical), managed queue/progression/cached-entry controls0.972s and recovery enforcement6.390s. The runtime delta is solely the shared103 producer capability; guards and underlying queue/XP rules remain intact. Commit this coherent caller packet and validate canonical all once from its clean source.
