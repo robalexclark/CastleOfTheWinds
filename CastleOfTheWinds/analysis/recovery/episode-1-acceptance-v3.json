@@ -5,7 +5,7 @@
   "protocol": {
     "id": "episode-1-acceptance-v3",
     "state": "frozen",
-    "sourceCommit": "c5a5441603d9851baa57108b992ddaa2414b3373",
+    "sourceCommit": "e8672771defbf4a72a81aa176049ac99c476167b",
     "controller": {
       "path": "analysis/accept_episode_one_ending.py",
       "sha256": "1747351c440d281fcf2f55d054e0f6d9b4a364754a2d1ebdad7a32a26500b069",
@@ -17,7 +17,7 @@
         "analysis/campaign_route_rules.py": "c765202eaa28ef146bb4721c49eafa2ccf974fade2a14ae37a6dee7316f7d5e8",
         "analysis/turn_driver.py": "5073594a5c7047ff1c3df37de7594a1e6d6eb230e0ece00f2bb04f9f939ad758",
         "analysis/check_public_save_restart.py": "3e740d1b8ae44f8cb77fb342876de2d8bda2ba7ba47426beb72e179b987c0054",
-        "bin/Release/net10.0/CastleOfTheWinds.dll": "226df8439ff392c651ded43d73424420707024bf9dc91fce274edf08db8794c6"
+        "bin/Release/net10.0/CastleOfTheWinds.dll": "69bd2f524a9c7d518c2420c989db481c002ff72dfac93e0b5f5013f159306942"
       },
       "environment": {}
     },
@@ -80,39 +80,30 @@
         "profileId": "A",
         "difficulty": 0,
         "stage": "first",
-        "status": "failed-validation",
+        "status": "unexecuted",
         "recordedIntents": 4869,
         "loads": 29,
         "executionSeconds": 1711.7236256599426,
-        "attempts": [
-          {
-            "outcome": "subprocess-failed",
-            "elapsedSeconds": 833.339,
-            "detail": "Inventory transfer pending-region mismatch; native1090:28cd Thief escape calls10a0:1418 redraw absent from C# wrapper. Exact input retained; original result unchanged."
-          }
-        ],
-        "result": {
-          "report": "/home/robin/.local/state/cotw/readiness-v3-death-identity/A/D0/final-report.json",
-          "sha256": "0810921a4e90596d35824f144998163b1abe0b3cc380953f4e7734e61e0b8a01"
-        },
+        "attempts": [],
+        "result": null,
         "evidence": [],
-        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-death-identity/A/D0/run",
+        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-thief-redraw/A/D0/run",
         "continuationParent": {
           "kind": "archived-candidate",
-          "outcome": "repeated-native-matched-death",
-          "report": "/home/robin/.local/state/cotw/readiness-v3-late-town/A/D0/final-report.json",
-          "sha256": "0b6247ab985f4096f4bb1affc514edf0a65b9edb25266dbd26c9d69fa0d4613b",
-          "manifestSha256": "c4e635039f560d099fb4eba326ea4047498545b4651b01c3270537b6f4bdd3a7",
-          "journalSha256": "ed1a7c52ca3b3f0b3d49550117ecc193cada3592d9ddf7f6f35d4c79413d6579",
+          "outcome": "subprocess-failed",
+          "report": "/home/robin/.local/state/cotw/readiness-v3-death-identity/A/D0/final-report.json",
+          "sha256": "0810921a4e90596d35824f144998163b1abe0b3cc380953f4e7734e61e0b8a01",
+          "manifestSha256": "e984074245c29bb198c338e3d73f75a4ff16859ada0ee545df90d2b658a6168f",
+          "journalSha256": "6dd72216fe0ab2c3d4eacbf47d4abb290c4f4f32c5e782bca47c7b382bd67d28",
           "checkpointSha256": "92dfc4b5b8e89db8b814ac081956ad090ce24c52c200afff75c5c67aaa829895",
-          "protocolSpecSha256": "b472b4a3bd00ab858624f22fc674bede5b98743d238725be81dd74b2aacaea66",
-          "archiveRoot": "/home/robin/.local/state/cotw/readiness-v3-late-town/A/frozen-candidate"
+          "protocolSpecSha256": "7b8be2727c1cf58c4897be72dbb41baa0668536fed8a5b96d673da6967a58e0d",
+          "archiveRoot": "/home/robin/.local/state/cotw/readiness-v3-death-identity/A/frozen-candidate"
         },
         "historicalOutcome": "subprocess-failed; original immutable v3 report retained via sealed parent",
         "priorTotals": {
-          "intents": 3205,
-          "loads": 11,
-          "executionSeconds": 877.6340503692627,
+          "intents": 4869,
+          "loads": 29,
+          "executionSeconds": 1711.7236256599426,
           "creations": 1
         },
         "validationLimitation": "1038:10ce rest pending-paint discrepancy cannot be replayed exactly: COTW_STEP_FAILURE_PATH was not configured; step-state response bodies and effective request were not retained. Intervening actions preclude equating the last durable save with this failing state. Keep the failed result; do not retire/replace it or claim a fix from another input.",
@@ -242,6 +233,31 @@
               "protocolSpecSha256": "f34c4c27957d45d84ec9f3a5216f06861d87c12ffae150f54bc8fc4348c82675",
               "archiveRoot": "/home/robin/.local/state/cotw/readiness-v3-door-paint/A/frozen-candidate"
             }
+          },
+          {
+            "result": {
+              "report": "/home/robin/.local/state/cotw/readiness-v3-death-identity/A/D0/final-report.json",
+              "sha256": "0810921a4e90596d35824f144998163b1abe0b3cc380953f4e7734e61e0b8a01"
+            },
+            "attempts": [
+              {
+                "outcome": "subprocess-failed",
+                "elapsedSeconds": 833.339,
+                "detail": "Inventory transfer pending-region mismatch; native1090:28cd Thief escape calls10a0:1418 redraw absent from C# wrapper. Exact input retained; original result unchanged."
+              }
+            ],
+            "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-death-identity/A/D0/run",
+            "continuationParent": {
+              "kind": "archived-candidate",
+              "outcome": "repeated-native-matched-death",
+              "report": "/home/robin/.local/state/cotw/readiness-v3-late-town/A/D0/final-report.json",
+              "sha256": "0b6247ab985f4096f4bb1affc514edf0a65b9edb25266dbd26c9d69fa0d4613b",
+              "manifestSha256": "c4e635039f560d099fb4eba326ea4047498545b4651b01c3270537b6f4bdd3a7",
+              "journalSha256": "ed1a7c52ca3b3f0b3d49550117ecc193cada3592d9ddf7f6f35d4c79413d6579",
+              "checkpointSha256": "92dfc4b5b8e89db8b814ac081956ad090ce24c52c200afff75c5c67aaa829895",
+              "protocolSpecSha256": "b472b4a3bd00ab858624f22fc674bede5b98743d238725be81dd74b2aacaea66",
+              "archiveRoot": "/home/robin/.local/state/cotw/readiness-v3-late-town/A/frozen-candidate"
+            }
           }
         ]
       },
@@ -257,7 +273,7 @@
         "attempts": [],
         "result": null,
         "evidence": [],
-        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-death-identity/A/D1/run",
+        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-thief-redraw/A/D1/run",
         "blockedBy": "A/D0 has no ending or fresh-process persistence proof."
       },
       {
@@ -272,7 +288,7 @@
         "attempts": [],
         "result": null,
         "evidence": [],
-        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-death-identity/A/D2/run"
+        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-thief-redraw/A/D2/run"
       },
       {
         "id": "A/D3",
@@ -286,7 +302,7 @@
         "attempts": [],
         "result": null,
         "evidence": [],
-        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-death-identity/A/D3/run"
+        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-thief-redraw/A/D3/run"
       },
       {
         "id": "B/D0",
@@ -300,7 +316,7 @@
         "attempts": [],
         "result": null,
         "evidence": [],
-        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-death-identity/B/D0/run"
+        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-thief-redraw/B/D0/run"
       },
       {
         "id": "B/D1",
@@ -314,7 +330,7 @@
         "attempts": [],
         "result": null,
         "evidence": [],
-        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-death-identity/B/D1/run"
+        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-thief-redraw/B/D1/run"
       },
       {
         "id": "B/D2",
@@ -328,7 +344,7 @@
         "attempts": [],
         "result": null,
         "evidence": [],
-        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-death-identity/B/D2/run"
+        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-thief-redraw/B/D2/run"
       },
       {
         "id": "B/D3",
@@ -342,7 +358,7 @@
         "attempts": [],
         "result": null,
         "evidence": [],
-        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-death-identity/B/D3/run"
+        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-thief-redraw/B/D3/run"
       }
     ],
     "resultContract": {
@@ -358,7 +374,7 @@
       ],
       "notEvidence": "A status label or controller completion message alone cannot admit the next case."
     },
-    "artifactRoot": "/home/robin/.local/state/cotw/readiness-v3-death-identity",
+    "artifactRoot": "/home/robin/.local/state/cotw/readiness-v3-thief-redraw",
     "bindingContract": {
       "protocolSpecSha256": "Includes immutable profiles, case IDs/difficulties/stages/run directories, artifact root, budgets, rules and frozen controller SHA-256. Excludes mutable status/counters/attempts/results/evidence.",
       "controllerSha256Included": true,
@@ -367,17 +383,16 @@
     "phaseStartedUtc": "2026-11-26T17:24:37.776350+00:00",
     "phaseDeadlineUtc": "2026-11-27T23:59:59Z",
     "freezeEvidence": {
-      "productionSourceCommit": "d03b150fd7504bcbe4f64b074174e952ae9cfd7e",
+      "productionSourceCommit": "d14c80b4efe3b7879c721ad907665886389b209b",
       "productionGateResult": "exit0,clean,sourceUnchanged,assembliesUnchanged",
-      "productionGateReportSha256": "ff1b0493552ec830685edf4f3fde37e0da7f347e7f9371a0cb93566602115c33",
-      "productionDllSha256": "226df8439ff392c651ded43d73424420707024bf9dc91fce274edf08db8794c6"
+      "productionGateReportSha256": "9997370eb28017a0f3baabe9c18cb2b4c40b0e0d2943d256358410f975db2199",
+      "productionDllSha256": "69bd2f524a9c7d518c2420c989db481c002ff72dfac93e0b5f5013f159306942"
     },
     "amendment": {
-      "parentReportSha256": "0b6247ab985f4096f4bb1affc514edf0a65b9edb25266dbd26c9d69fa0d4613b",
-      "reason": "Retain distinct native-matching producer deaths instead of empty duplicate keys; bind death classification to the actual event. Keep duplicate detector, caps, profile, character, clock, cutoff and tactics unchanged.",
+      "parentReportSha256": "0810921a4e90596d35824f144998163b1abe0b3cc380953f4e7734e61e0b8a01",
+      "reason": "Recover original1090:28cd and10a8:3675 actor redraw callbacks. No tactics/profile/clock/caps/cutoff change; retain failed input, character and all spending.",
       "newCharacterAllowed": false,
-      "policyChangesDuringRunAllowed": false,
-      "focusedValidation": "110 contracts25.228s and210 enforcement6.503s pass; actual retained event lines distinct; production assembly unchanged"
+      "policyChangesDuringRunAllowed": false
     }
   },
   "recoveryChanges": [
