@@ -80,12 +80,21 @@
         "profileId": "A",
         "difficulty": 0,
         "stage": "first",
-        "status": "unexecuted",
-        "recordedIntents": 1677,
-        "loads": 6,
-        "executionSeconds": 285.85137033462524,
-        "attempts": [],
-        "result": null,
+        "status": "campaign-readiness-stop",
+        "recordedIntents": 3072,
+        "loads": 9,
+        "executionSeconds": 863.1833200454712,
+        "attempts": [
+          {
+            "outcome": "campaign-readiness-stop",
+            "elapsedSeconds": 577.12,
+            "detail": "Area17 level2 health4/mana1; training target3 not reached; critical-health town retreat incorrectly limited to areas<7; no engine mismatch reported."
+          }
+        ],
+        "result": {
+          "report": "/home/robin/.local/state/cotw/readiness-v3-door-paint/A/D0/final-report.json",
+          "sha256": "ddda050ecf99b83b766c7d6e9a56e1456768f725c4633d69cb0314a58e87d60d"
+        },
         "evidence": [],
         "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-door-paint/A/D0/run",
         "continuationParent": {

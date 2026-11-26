@@ -1332,7 +1332,7 @@ def train_current_floor(prefix,level,required_level=None):
     if not campaign_poison_requires_town(prefix,state):
         if state['level']>=target_level:return state
         state,actions=hunt_until_level(prefix,level,target_level)
-        if level<7 and not state['deathReason'] and state['health']*4<=state['maximumHealth']*3 and actor_within(prefix,state,4):
+        if not state['deathReason'] and state['health']*4<=state['maximumHealth']*3 and actor_within(prefix,state,4):
             town=retreat_to_town(prefix,state)
             if town['deathReason']:return town
             if not is_recovery_town(town['area']):

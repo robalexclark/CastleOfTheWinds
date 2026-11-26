@@ -214,6 +214,20 @@ class CampaignProgressTest(unittest.TestCase):
         exec(self.functions('train_current_floor','stop_campaign_readiness'),n)
         return state,n,checks
 
+    def test_critical_training_retreat_uses_recovery_town_after_early_floors(self):
+        for area in (3,17):
+            with self.subTest(area=area):
+                state,n,_=self.training_namespace(area,[dict(state=[0,1])],[(4,5)])
+                state.update(health=4,maximumHealth=22,wallet=0)
+                arrivals=[]
+                town=dict(state,area=7,health=10)
+                n.update(actor_within=lambda *a:True,
+                         retreat_to_town=lambda prefix,current:(arrivals.append(current) or town))
+                with self.assertRaises(SystemExit) as stopped:
+                    n['train_current_floor']('/api/games/g',area)
+                self.assertEqual(stopped.exception.code,0)
+                self.assertEqual(arrivals,[state])
+
     def test_training_below_target_completes_only_after_current_safe_targets_are_exhausted(self):
         for area in (2,20):
             for actors in ([],[dict(state=[0,1])]):
