@@ -162,7 +162,7 @@
         "A reserved awake Manticore near-wrap state matches the due tailspike branch, full gameplay state, actor counter, messages and12 ordered RNG draws. The documented DS:4142 presentation latch is the sole allowed data difference; other Manticore state combinations remain open.",
         "A reserved wounded Gruesome Troll near-wrap state matches native timer arming, periodic healing at clocks52 and102, due attack, full gameplay state and three ordered RNG draws. A scheduler self-check covers exact +50 low-word orbit deadlines and parity-unreachable timers; native differential coverage of those timer-edge states and broader Troll states remains open.",
         "A reserved sleeping default actor wakes on the first wrapped tick and continues through its due action with native/managed state and five ordered RNG draws matching. A second reserved case verifies the0x0200 wake-suppression flag, final next-action synchronization and roster ordering before a due Goblin attack at clock102; managed self-check verifies synchronization at the distant target. Native no-activity full-loop validation exceeds the harness instruction budget; wake-roll branches and custom sleeping handlers remain guarded.",
-        "10a8:01e0 case5 -> 10a8:0e90 native Heal Minor Wounds animation interleaved with due 1058:0bb0 creature callbacks; the step driver cannot yet compare the composite cast-frame scheduler order and RNG.",
+        "10a8:01e0 case5 -> 10a8:0e90 native Shield animation interleaved with due 1058:0bb0 creature callbacks; the step driver cannot yet compare the composite cast-frame scheduler order and RNG.",
         "1038:04a4 nonmovement repeat at07e1 still requires its potentially unbounded caller continuation around1058:0ff6. Successful declared-host queued0d..14/1b pointer movement,1a examination and15 cancellation are integrated; failed1058:0066 residual-pointer provenance,1058:01c2 clipping and reentrant USER/modal ownership remain separate missing operations.",
         "1088:0b70 category11 dispatch: recover kind22 at13c6, kind23 at13f0 and default18d5 description/cleanup; unknown map-index/LocalLock aliases remain explicit. Ordinary generated kinds1..21 are implemented. Kind11 destination/cache transitions retain their own preflight. Phase2 death inventory-host teardown at1000:1e96 is not established by the phase1 trap comparisons. Do not replace these operations with floor admissions."
       ],
@@ -276,7 +276,8 @@
         "Clean d469164a canonical all exits0 in919.735s/1100s (970.227s wall), managed387.351/native1012.919 worker-seconds. Source/assemblies unchanged; native failures/errors/unexpected skips empty. Prepared HTTP queued-item XP pause/resume/native comparison, pending command atomicity and fresh-process persistence pass, along with prepared ending/public chapters/temple/clean distribution. This verifies the stated partial caller integration, not full dispatcher or campaign completion. Native saves omit0330/0332; repaired eight-vector results are regression evidence after the documented phase correction, not untouched held-out generality. Status unchanged.",
         "Non-trap event10 now follows original1088:178e\u21921048:0298 ordinary message then shared1799 one-shot cleanup. StoryEventRules.Complete shares event9/10 low-bit preservation, text clear and active-tile clear; LevelWorld retains/reclaims map objects by the existing native rule. No story history or dialog is created for10. Forty-eight prepared profiles span three original text IDs, all low bits, retained ground/discardable records and active/inactive cells; entry/leave/revisit gives144 strict whole queued-command native comparisons. Supplied-map natural reachability remains unverified, not a campaign claim. HTTP comparison exposed common0c02 UpdateWindow missing outside event9; it now runs at the shared non-trap dispatch point. The SAME prepared save matches native gameplay/heap/messages/RNG and paint host after correction, including fresh-process consumed-event persistence.",
         "Native non-trap switch defaults0/11/12/14/20..63 now share the inert18d5 body: preserve all object/text/active fields, emit no event message and retain common0330/capture/paint plus caller scheduling. Supports no longer uses a numeric event whitelist once trap and7/19 route preflights have resolved; every six-bit value has an established native handler or default. MapMessageRules ignores default text without loading a resource. Explicit handler/transition/window limitations remain independently guarded; this is not a whole calendar/general or campaign promotion. Development comparisons enumerate all48 inert values \u00d7four low bits \u00d7entry/leave/revisit, with ownership/active variants. Public prepared63 with textffff verifies repeat entry and fresh-process persistence; natural supplied-map reachability remains unproved.",
-        "Clean isolated canonical all on83c8699d passes: aggregate1049.690/1800s, managed252.956/native1350.958 summed worker-seconds. Exact source/assemblies unchanged, clean endpoints and no integrity errors. Eight HTTP trap checks match native/managed/public and fresh-process persistence, including recovered16/17/19/20/21. Prepared ending, temple and clean distribution pass. Ordinary selectable trap kinds1..21 are implemented; no held-out, campaign or whole-calendar generality claim."
+        "Clean isolated canonical all on83c8699d passes: aggregate1049.690/1800s, managed252.956/native1350.958 summed worker-seconds. Exact source/assemblies unchanged, clean endpoints and no integrity errors. Eight HTTP trap checks match native/managed/public and fresh-process persistence, including recovered16/17/19/20/21. Prepared ending, temple and clean distribution pass. Ordinary selectable trap kinds1..21 are implemented; no held-out, campaign or whole-calendar generality claim.",
+        "Corrected historical operation label:10a8:01e0 case5 ->0e90 is Shield, already routed by BeginShieldSpell, not Heal Minor Wounds. The remaining composite-animation validation qualification is not evidence of a missing healing handler."
       ]
     },
     {
@@ -1422,7 +1423,8 @@
         "evidence/ghidra/episode-1-timed-effects/1080_070a-FUN_1080_070a.c",
         "evidence/ghidra/episode-1-movement/1088_0b70-FUN_1088_0b70.c",
         "evidence/ghidra/dungeon-trap-dispatch-episode-1.json.gz",
-        "analysis/recovery/episode-1-world-effect-0d-held-out-reservation.json"
+        "analysis/recovery/episode-1-world-effect-0d-held-out-reservation.json",
+        "analysis/recovery/episode-1-equipment-producer-validation.json"
       ],
       "owningTests": [
         "analysis/test_turn_driver.py",
@@ -1437,6 +1439,9 @@
         "Ordinary player-expiry mode 0 is general: type 0x0d writes Arg1, Arg0 and Parameter to DS:0090, DS:0092 and DS:0094. Current and pending queue cases with varied words pass native differential checks.",
         "World-expiry mode 0 uses the same descriptor mapping and now matches four held-out scheduler expiries; producer reachability beyond direct scheduled state remains unresolved.",
         "Immediate equipment mode 1 resets the descriptor to 2d1+0 through EquipmentRules and is covered by native differential and public session tests. Producer reachability across native gear, slot and curse strata remains under e1-equipment."
+      ],
+      "notes": [
+        "Original factory producer coverage is recorded in the fixed128 development matrix; existing rule implementation predates its reservation, so it is not retroactively held-out."
       ]
     },
     {
@@ -1471,14 +1476,15 @@
         "Game/EquipmentRules.cs",
         "Game/CombatRules.cs",
         "evidence/ghidra/episode-1-equipment/oracle.json",
-        "analysis/recovery/episode-1-world-effect-0e-held-out-reservation.json"
+        "analysis/recovery/episode-1-world-effect-0e-held-out-reservation.json",
+        "analysis/recovery/episode-1-equipment-producer-validation.json"
       ],
       "owningTests": [
         "analysis/test_turn_driver.py",
         "OpeningSessionSelfTest"
       ],
       "missingOperations": [
-        "Inventory held-out 1068:134c/1422 gear, slot, curse and item-record strata that produce type 0x0e, then verify each reachable scheduled tuple through public equip/unequip."
+        "1068:134c/1422 type0x0e producer in authored or imported item records remains unidentified; the inspected supplied equipment factory tables contain no0x0e row. Existing raw callback append/remove comparisons do not establish a supplied gear producer or scheduled tuple. Recover its actual producer/data format before claiming public reachability."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "c28111c",
@@ -1810,20 +1816,24 @@
         "Game/CombatBonusRules.cs",
         "Game/EquipmentRules.cs",
         "Game/CombatRules.cs",
-        "analysis/recovery/episode-1-world-effect-19-held-out-reservation.json"
+        "analysis/recovery/episode-1-world-effect-19-held-out-reservation.json",
+        "analysis/recovery/episode-1-equipment-producer-validation.json"
       ],
       "owningTests": [
         "analysis/test_turn_driver.py",
         "OpeningSessionSelfTest"
       ],
       "missingOperations": [
-        "Validate the 1068:134c/1422 scheduled producer for type0x19 across the reserved held-out equipment record, slot and curse strata; direct callback modes and one public session path are covered."
+        "1068:134c/1422 native weapon-special immediate0x19 producer integration across independent gear/slot/curse strata remains unvalidated. Direct callback modes are compared, but the unchanged fixed128 factory matrix did not produce this special. Scheduled equipment production is not established by the original tables inspected."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "e5f47c4",
       "knownDivergences": [
         "Mode 0 appends rows (0x0100/0x0202/0, 0x0002/0x0303/0 and 0x0020/0x0404/0); mode 1 removes those keys in order using native fixed-tail compaction. Native differential tests cover current/pending expiry, queue insertion and direct equipment activation/removal; the public session exercises scheduled equip/unequip.",
         "World-expiry mode0 now shares the fixed three-row CombatBonusRules implementation and matches four reserved scheduler cases; gear producer combinations remain unresolved."
+      ],
+      "notes": [
+        "Original1070:2686 weapon-special table2945 index5 produces immediate25 on both good/cursed weapons with equip/remove flags3. Previous scheduled-producer wording was unsubstantiated. Fixed128 development matrix did not generate25; no seed replacement or new capture."
       ]
     },
     {
@@ -1857,20 +1867,24 @@
         "Game/EquipmentRules.cs",
         "evidence/ghidra/episode-1-equipment/oracle.json",
         "analysis/test_turn_driver.py",
-        "analysis/recovery/episode-1-world-effect-1a-held-out-reservation.json"
+        "analysis/recovery/episode-1-world-effect-1a-held-out-reservation.json",
+        "analysis/recovery/episode-1-equipment-producer-validation.json"
       ],
       "owningTests": [
         "analysis/test_turn_driver.py",
         "OpeningSessionSelfTest"
       ],
       "missingOperations": [
-        "Validate the 1068:134c/1422 scheduled producer for type0x1a across the reserved held-out equipment record, slot and curse strata; direct callback modes and one public session path are covered."
+        "1068:134c/1422 native weapon-special immediate0x1a producer integration across independent gear/slot/curse strata remains unvalidated. Direct callback modes are compared, but the unchanged fixed128 factory matrix did not produce this special. Scheduled equipment production is not established by the original tables inspected."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "c88adc2",
       "knownDivergences": [
         "Mode 0 appends (0x0004,0x0303,0); mode 1 removes key0x0004 using native fixed-tail compaction. Native differential tests cover current/pending expiry, queue insertion and direct equipment activation/removal; the public session exercises scheduled equip/unequip.",
         "World-expiry mode0 shares the fixed CombatBonusRules row and matches four reserved scheduler cases; held-out gear producer strata remain open."
+      ],
+      "notes": [
+        "Original1070:2686 weapon-special table2945 index6 produces immediate26 on good weapons with equip/remove flags3. Cursed Rand6 cannot select index6. Previous scheduled-producer wording was unsubstantiated. Fixed128 matrix did not generate26; no seed replacement or new capture."
       ]
     },
     {
@@ -2836,19 +2850,23 @@
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
         "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
-        "evidence/ghidra/episode-1-effect-expiry/1080_0332-FUN_1080_0332.asm"
+        "evidence/ghidra/episode-1-effect-expiry/1080_0332-FUN_1080_0332.asm",
+        "analysis/recovery/episode-1-equipment-producer-validation.json"
       ],
       "owningTests": [
         "analysis/test_turn_driver.py",
         "OpeningSessionSelfTest"
       ],
       "missingOperations": [
-        "Inventory held-out 1068:134c/1422 gear, slot and curse strata that produce type 0x38 and verify public session queue insertion."
+        "1068:134c/1422 independently reserved gear, slot and curse validation for immediate0x38 producer combinations remains incomplete. Original fixed-table protection uses equip/remove flags3, not queue insertion; the128-case development matrix covers42 supplied defense variants but is not strict held-out validation."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": null,
       "knownDivergences": [
         "Native ordinary expiry adds the callback parameter to DS:4d0e as a wrapping word and ignores Arg0/Arg1. Differential tests cover current and zero-relative-delay pending queue records, carry/wrap boundaries, varied ignored words, and the ordinary turn path. Public session scheduled enqueue covers the current known type matrix; complete producer reachability remains under e1-equipment."
+      ],
+      "notes": [
+        "Original factory producer coverage is recorded in the fixed128 development matrix; existing rule implementation predates its reservation, so it is not retroactively held-out."
       ]
     },
     {
@@ -3892,7 +3910,8 @@
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
         "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
-        "analysis/test_turn_driver.py"
+        "analysis/test_turn_driver.py",
+        "analysis/recovery/episode-1-equipment-producer-validation.json"
       ],
       "owningTests": [
         "analysis/test_turn_driver.py",
@@ -4106,7 +4125,8 @@
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
         "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
-        "analysis/test_turn_driver.py"
+        "analysis/test_turn_driver.py",
+        "analysis/recovery/episode-1-equipment-producer-validation.json"
       ],
       "owningTests": [
         "analysis/test_turn_driver.py",
@@ -6734,7 +6754,8 @@
         "analysis/check_public_chapters.py",
         "analysis/check_play_controls.cjs",
         "wwwroot/play.js",
-        "Program.cs"
+        "Program.cs",
+        "analysis/recovery/episode-1-equipment-producer-validation.json"
       ],
       "owningTests": [
         "EquipmentSelfTest",
@@ -6752,7 +6773,8 @@
       "knownDivergences": [
         "Immediate callback families 1-7,13-14,19-1a,35-45,61,63,70-73 and93 and scheduled expiry callbacks are connected where recovered. Public session checks ring slots3/8, boots9, belt4, and factory-produced kind13 ring and kind14 boot records. Native producer equivalence across all subtypes, enchantments, curse states, occupied-slot choices and remaining callbacks is still open.",
         "Kind12 cloaks use original slot11 through public Equip/Unequip and the shared property-based equipment dispatcher. All8 shipped cloak subtypes now compare whole native1020:0ed0 inventory-transfer calls, including the native nearby-monster epilogue; BAG ICON removal pays50 after deactivation. Original negative-protection cursed inputs compare exact resource28d refusal without time or mutation. No messages are normalized or new byte exclusions added. Subtype6 effect80 is native no-op and explicitly bypasses the armor fallback. The native-only equipment-transfer helper remains preparation with an explicit composition contract; its unused managed public-command proxy was removed because it was not a whole-caller oracle.",
-        "2026-11-17: original1070:1804 ring table1914 (7subtypes) and068a boot table079a (10subtypes) produce immediate activation/removal flags3. Whole1020:0ed0\u2192134c/1422 comparisons cover all17 original-factory records, both ring destinations3/8 and fixed boot slot9, then exact removal/cursed refusal:24pairs/48actions. Equip pays100 scaled after activation (cursed slowing boot5 pays150); removal to BAG ICON pays50 after deactivation; cursed removal reports resource28d without time/effect/tail. Synthetic Equipped/Moved messages are removed. API forwards optional original slot, browser exposes only eligible ring choices, and immutable transfer outcome publishes before time with actual target/source slot. Shared logical selection reducer no longer hardcodes destination7; fixed-source context uses BEFORE ownership and original slot rather than assuming hand7. This is a whole0ed0 caller envelope, not whole WNDPROC/menu equality or arbitrary compound/scheduled equipment generality."
+        "2026-11-17: original1070:1804 ring table1914 (7subtypes) and068a boot table079a (10subtypes) produce immediate activation/removal flags3. Whole1020:0ed0\u2192134c/1422 comparisons cover all17 original-factory records, both ring destinations3/8 and fixed boot slot9, then exact removal/cursed refusal:24pairs/48actions. Equip pays100 scaled after activation (cursed slowing boot5 pays150); removal to BAG ICON pays50 after deactivation; cursed removal reports resource28d without time/effect/tail. Synthetic Equipped/Moved messages are removed. API forwards optional original slot, browser exposes only eligible ring choices, and immutable transfer outcome publishes before time with actual target/source slot. Shared logical selection reducer no longer hardcodes destination7; fixed-source context uses BEFORE ownership and original slot rather than assuming hand7. This is a whole0ed0 caller envelope, not whole WNDPROC/menu equality or arbitrary compound/scheduled equipment generality.",
+        "Original factory9/5 and9/6 produce protection56 plus unconditional070a epilogues97/90. EquipmentRules now shares WorldEffectQueue.IsEpisodeOneNoOp for support and execution, preserving descriptor order, identification, slot/curse checks and scheduled preflight. Same128 fixed original-factory variants match whole equip/remove after documented native pack-prefix repair;34 cursed removals remain valid refusals. Two public helmet equip/remove pairs match native/managed/public; equipped save values survive fresh-process loading. Development/component validation, not strict held-out or campaign proof. Effects25/26 absent from fixed matrix,14 producer unknown; no general-status promotion."
       ],
       "notes": [
         "2026-11-25: shared1422 removal effects are also connected to direct fixed-equipment source hand/held-container/belt transfers, after successful insertion only. Original-factory ring/boot/weapon whole0ed0 comparisons and public transfer/save checks cover this caller without promoting compound/scheduled/general equipment scope.",

@@ -7,8 +7,8 @@ Ledger counts describe operations, not percentage completion of the game. Curren
 
 Prioritise Episode I capabilities that block ordinary play, persistence or campaign
 completion. Choose each packet by its blocking operation and observable player
-outcome. Finish the paused ordinary-trap packet before choosing another operation;
-do not expand synthetic callback probes merely because their harness is convenient.
+outcome. The ordinary-trap packet is complete; do not expand synthetic callback
+probes merely because their harness is convenient.
 Episode II implementation remains deferred until Episode I completion.
 
 During development, run the smallest affected managed/native checks and the relevant
@@ -32,6 +32,8 @@ signed arithmetic, attribute deaths, paint and retained loot; public HTTP outcom
 survive fresh-process saves. Traps22/23 and phase2 inventory-host cleanup remain named
 limitations. No campaign or general-status promotion. Clean isolated canonical all
 on83c8699d passes1049.690/1800s.
+
+Supplied helmet kinds9/5 and9/6 now share native070a no-op dispatch for97/90 while applying and reversing real protection56. The fixed128 original-factory development matrix and native/managed/public equip/remove checks pass; equipped saves reload in a fresh process. This is not strict held-out validation or another campaign. Effects25/26 were absent from the fixed matrix,14 producer remains unidentified, and browser access was unavailable. Coherent checkpoint canonical validation is pending; no general-status promotion.
 
 Owned1080:0618 fast/slow timed-list Identify and Remove Curse now pause before live-row decrement and resume the original calendar phase. Prepared native/managed and eight HTTP selector/save-restart checks pass; clean isolated canonical all on079458d2 is green: aggregate1012.686/1800s, managed259.321/native1321.950 summed worker-seconds, unchanged source/assemblies and clean endpoints. Self-editing120, player-expiry103 at1080:0b69 and supplied scheduled-selector provenance remain named gaps. No general-status or campaign promotion.
 

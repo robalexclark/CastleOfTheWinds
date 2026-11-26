@@ -57,7 +57,12 @@ public static class EquipmentSelfTest
         }
         var unsupported = new byte[22]; unsupported[0] = 6; unsupported[8] = 0x81; unsupported[10] = 1;
         BinaryPrimitives.WriteUInt16LittleEndian(unsupported.AsSpan(12), 0x40f);
-        var before = unsupported.ToArray(); var previousPlayer = player.ToArray(); bool rejected = false;
+        var before = unsupported.ToArray(); var previousPlayer = player.ToArray();
+        EquipmentRules.ApplyPlain(2, unsupported, player, inventory, true);
+        Require(player.AsSpan().SequenceEqual(previousPlayer), "Native15 equipment epilogue changed player state.");
+        unsupported = before.ToArray();
+        BinaryPrimitives.WriteUInt16LittleEndian(unsupported.AsSpan(12), 0x478);
+        before = unsupported.ToArray(); bool rejected = false;
         try { EquipmentRules.ApplyPlain(2, unsupported, player, inventory, true); } catch (NotSupportedException) { rejected = true; }
         Require(rejected && unsupported.AsSpan().SequenceEqual(before) && player.AsSpan().SequenceEqual(previousPlayer), "Unsupported equipment changed state.");
         unsupported[9] = 4;
@@ -155,6 +160,7 @@ public static class EquipmentSelfTest
         }
         ushort first = Add(2, 13, 1), second = Add(2, 13, 1);
         Add(0, 14, 6); Add(0, 14, 5);
+        Add(65, 9, 5); Add(65, 9, 6);
         ItemStore.Put32(session.Data, 0x4eb2, random);
         // Prepared original-factory component input, saved at the normal phase1 start; not a campaign checkpoint.
         if (Environment.GetEnvironmentVariable("COTW_PREPARED_ENDING_SAVE_PATH") is { Length: > 0 } path)
@@ -205,6 +211,19 @@ public static class EquipmentSelfTest
                 !refused.Equipment.Single(slot => slot.Slot == 9).CanRemove && session.Data.SequenceEqual(cursedData) &&
                 session.ItemRecords.Count == cursedRecords.Count && cursedRecords.All(pair => session.ItemRecords[pair.Key].SequenceEqual(pair.Value)),
             "Native cursed-boot removal did not preserve state and return its28d notice.");
+        foreach (byte subtype in new byte[] { 5, 6 })
+        {
+            ushort helmet = session.Snapshot().Bag.Single(entry => items.Record(entry.Handle)[0] == 9 && items.Record(entry.Handle)[1] == subtype).Handle;
+            ushort before = ItemStore.Word(session.Data, 0x4d0e);
+            Require(session.Snapshot().Bag.Single(entry => entry.Handle == helmet).EquipmentSlots!.Contains((ushort)12),
+                "Original helmet90/97 was hidden from equipment choices.");
+            _ = session.Equip(helmet, 12);
+            Require(items.PlayerSlot(12) == helmet && ItemStore.Word(session.Data, 0x4d0e) == before + 9,
+                "Original helmet no-op prevented its real protection effect.");
+            _ = session.Unequip(12);
+            Require(items.PlayerSlot(12) == 0 && ItemStore.Word(session.Data, 0x4d0e) == before,
+                "Original helmet removal failed to reverse protection.");
+        }
     }
     sealed class EquipmentClock : TimeProvider
     {

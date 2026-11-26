@@ -410,9 +410,9 @@
     },
     {
       "path": "Game/EquipmentRules.cs",
-      "sha256": "255a5816eb8678482612dfb68639bcdbb7eab4c9be1761a602118b048c631278",
+      "sha256": "946ba04433f6300b0c4182677b7e4fb8b6a427900e68a9ee8c750df7880e9547",
       "review": "reviewed",
-      "notes": "Full file read. Episode I 1068:14de is slot applicability, not the cursed-item test in its caller. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+      "notes": "Full file read. Episode I 1068:14de is slot applicability, not the cursed-item test in its caller. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file. Reviewed native070a equipment no-ops90/97 from shipped helmet9/6 and9/5; shared dispatcher classification, schedule/slot/curse checks retained; no captured admission."
     },
     {
       "path": "Game/ExperienceProgress.cs",

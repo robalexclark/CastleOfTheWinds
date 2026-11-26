@@ -2855,3 +2855,28 @@ Release12.18s clean; strict native/managed108 paired inputs14.486s; HTTP eight-k
 
 
 Final clean isolated canonical all on83c8699d is green: aggregate1049.690/1800s; managed252.956/native1350.958 summed worker-seconds. Source and assemblies unchanged, clean endpoints, no integrity errors. Both native shards pass with only the expected consumed-reservation skip. Eight HTTP trap outcomes match native/managed/public and survive fresh-process saves, with ordered draws0/0/1/1/0/2/1/2 for kinds13/14/16/17/18/19/20/21. Prepared ending/page15/save/winner, temple and clean distribution pass. Ledger statuses remain161/211 general, effects150/166; all21 ordinarily selectable trap kinds now have handlers. Campaigns remain1/4; no new campaign, fixture, runtime-save commit or reservation replay. Traps22/23 and phase2 inventory-host cleanup remain explicitly qualified. A bounded supplied consumable/charged-table review found no ordinary producer for immediate106 or scheduled103; do not open speculative callback packets without a producer-to-refusal path. Next work must target a demonstrable missing playable capability.
+
+
+## 2026-11-26 — next packet: supplied equipment producers
+
+Bounded item/world source reviews after2e9d97ee established no new ordinary
+producer-to-refusal path; do not open hypothetical106/queued105 or native
+allocation/stack/alias packets from ledger wording alone. Complete producer
+validation for existing equipment effects13/14/25/26/56 using the fixed procedure
+in episode-1-equipment-producer-validation.json. Freeze the exact native census
+before comparisons, retain every outcome and classify failures. This is independent
+producer validation, not retroactively reserved-before-implementation held-out
+proof; do not promote status merely from this matrix. Frozen12-case reservation
+and expired campaign budgets remain untouched. Browser access was attempted but
+IAB/backend host and Playwright transport were unavailable; no browser pass.
+
+
+## 2026-11-26 — supplied helmet equipment no-ops
+
+A fixed128 original-factory equipment matrix, declared before comparisons, found actual public capability refusals for kind9/subtypes5/6: protection56 followed by97/90. Original070a table07f6/07e8 points to10e0;071d clears the invalidation flag, so these are unconditional no-ops, including removal. Reuse existing WorldEffectQueue.IsEpisodeOneNoOp in equipment support and execution; retain scheduled, slot, curse and rollback checks. E2 equipment uses separate helpers. No byte/seed/hash admissions, guards deleted, runtime saves or new fixtures.
+
+First128 run12.710s retained21 native bag-capacity setup errors,5 valid occupied-weapon outcomes,1 false dormant-flag expectation and2 genuine managed no-op refusals. Harness correction uses an original native-created kind16/subtype9 pack and the same128 item operands; no capacity/effect bytes edited. The second run still used the old assembly because stale review metadata blocked build; it retained exactly the two actual refusals. After metadata/build and rule correction, matrix plus existing ring/boot/cloak/descriptor comparisons pass18.951s;34 cursed removals remain native refusals. Full initial logs remain temporary with hashes in the protocol.
+
+The same C# no-op15 negative was an obsolete test assumption: retain it as a positive and add genuine120 refusal/atomicity control. HTTP comparison initially omitted the existing inventoryTransferTail sidecar; restore that actual public field, without any new mask. Both supplied helmets now equip/remove with native/managed/public state/messages/RNG matching and equipped values survive a fresh process (4.252s including existing rings/boots checks). Browser transports were unavailable; no browser or campaign claim. Build metadata failures, a wrong command directory and a temporary Python invocation syntax error were harness/invocation errors, not hidden parity passes.
+
+Static producer census corrects ledger overclaims:25/26 are immediate weapon specials at2945 indices5/6 (26 good-only); fixed seeds did not produce them, so retain that limitation without rotation. No supplied gear14 producer was identified. Kind9/subtype0 Append re-enables its equipment flags; the earlier dormant inference was wrong.13/56 have producer-backed development coverage, not retroactive strict held-out proof. Counts/statuses and campaign histories remain unchanged. Canonical follows the coherent source checkpoint; last full green remains83c8699d until terminal.

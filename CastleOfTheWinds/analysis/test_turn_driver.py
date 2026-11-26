@@ -7483,7 +7483,7 @@ class TurnDriverTest(unittest.TestCase):
             if action in (7, 49):
                 self.assertTrue(any('Evil Warrior' in message for message in native['messages']))
 
-    def inventory_transfer_state(self,kind=1,subtype=3,with_belt=False):
+    def inventory_transfer_state(self,kind=1,subtype=3,with_belt=False,*,mode=64,depth=3,random=None,replace_pack=False):
         source=self.traces[5]['before']
         state=dict(source,records=dict(source['records']),nextHandle=max(map(int,source['records']))+2)
         data=bytearray.fromhex(state['data']);struct.pack_into('<H',data,0x5ae,65535);data[0x4eb6]=1
@@ -7492,12 +7492,42 @@ class TurnDriverTest(unittest.TestCase):
         for index in range(struct.unpack_from('<H',registry)[0]):
             actor=struct.unpack_from('<H',registry,4+index*2)[0];raw=bytearray.fromhex(state['records'][str(actor)])
             struct.pack_into('<I',raw,14,clock+100000);state['records'][str(actor)]=raw.hex()
+        if random is not None:struct.pack_into('<I',data,0x4eb2,random)
         state['data']=data.hex()
+        if replace_pack:
+            state=step(dict(operation='item-factory',state=state,input=dict(kind=16,subtype=9,mode=64,depth=3,replacePack=True)))['state']
         if with_belt:
             made=step(dict(operation='item-factory',state=state,input=dict(kind=15,subtype=3,mode=64,depth=3,attachToBag=True)))
             state=step(dict(operation='equipment-transfer',state=made['state'],input=dict(activate=True,slot=4,handle=made['result'])))['state']
-        made=step(dict(operation='item-factory',state=state,input=dict(kind=kind,subtype=subtype,mode=64,depth=3,attachToBag=True)))
+        made=step(dict(operation='item-factory',state=state,input=dict(kind=kind,subtype=subtype,mode=mode,depth=depth,attachToBag=True)))
         return made['state'],made['result']
+
+    def test_frozen_supplied_equipment_producer_matrix(self):
+        protocol=json.loads((ROOT/'analysis/recovery/episode-1-equipment-producer-validation.json').read_text())
+        observed=set();cursed_removals=0
+        for case in protocol['fixedInputs']['cases']:
+            with self.subTest(case=case['id']):
+                state,handle=self.inventory_transfer_state(case['kind'],case['subtype'],mode=case['mode'],depth=case['depth'],random=case['seed'],replace_pack=True)
+                raw=bytes.fromhex(state['records'][str(handle)])
+                self.assertEqual(tuple(raw[:2]),(case['kind'],case['subtype']))
+                observed.update(struct.unpack_from('<H',raw,12+i*10)[0]&0x3ff for i in range(raw[10]&15))
+                data=bytes.fromhex(state['data']);player=struct.unpack_from('<H',data,0x4dea)[0]
+                old=struct.unpack_from('<H',bytes.fromhex(state['records'][str(player)]),43+case['slot']*5)[0]
+                if old:state=step(dict(operation='inventory-transfer',state=state,input=dict(handle=old,destination='bag')))['state']
+                equipped,_=self.compare(dict(operation='inventory-transfer',state=state,input=dict(handle=handle,destination='equipment',slot=case['slot'])),split_multiline_messages=True)
+                inventory=bytes.fromhex(equipped['state']['records'][str(player)])
+                self.assertEqual(struct.unpack_from('<H',inventory,43+case['slot']*5)[0],handle)
+                item=bytes.fromhex(equipped['state']['records'][str(handle)]);cursed=item[9]&6==4
+                removed,_=self.compare(dict(operation='inventory-transfer',state=equipped['state'],input=dict(handle=handle,destination='bag')),split_multiline_messages=True)
+                inventory=bytes.fromhex(removed['state']['records'][str(player)])
+                self.assertEqual(struct.unpack_from('<H',inventory,43+case['slot']*5)[0],handle if cursed else 0)
+                if cursed:
+                    cursed_removals+=1;self.assertEqual(removed['randomDraws'],[])
+                    self.assertEqual(removed['state']['records'],equipped['state']['records'])
+                self.assertEqual(item[8]&3,3)
+        self.assertEqual(len(protocol['fixedInputs']['cases']),128)
+        self.assertTrue({13,56,90,97}<=observed)
+        print('Equipment producer matrix: '+json.dumps(dict(cases=128,observedEffects=sorted(observed),cursedRemovals=cursed_removals,strictHeldOut=False)))
 
     def test_original_ring_boot_whole_equipment_activation_and_removal(self):
         from campaign_route_rules import inventory_transfer_context, inventory_transfer_after_context

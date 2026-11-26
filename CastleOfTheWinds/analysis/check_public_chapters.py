@@ -2240,6 +2240,41 @@ def equipment_ring_boots(base, prepared_save):
             assert [item['name'] for item in restored['bag']]==[item['name'] for item in removed['bag']]
         finally:stop_server(process)
         outcomes.append({'ringPosition':1 if slot==3 else 2,'equipTime':100,'removeTime':50,'freshProcessSaveLoad':True})
+    import campaign_route_rules as rules
+    compare=public_step_comparator()['_compare_public_step']
+    helmets=[]
+    for subtype in (5,6):
+        loaded=request(base,'/api/games/load',prepared_save,'application/octet-stream')
+        prefix='/api/games/'+loaded['id']
+        def probe():
+            exported=request(base,'/__dev/games/'+loaded['id']+'/step-state')
+            state=rules.AnimationClockState(exported['state'],exported['animationClockTrace'],loaded['id'],exported['paintHost'])
+            state.inventory_transfer_tail=exported.get('inventoryTransferTail')
+            return state
+        before=probe()
+        handle=next(item['handle'] for item in loaded['state']['bag']
+                    if bytes.fromhex(before['records'][str(item['handle'])])[:2]==bytes((9,subtype)))
+        assert 12 in next(item for item in loaded['state']['bag'] if item['handle']==handle)['equipmentSlots']
+        equipped=request(base,prefix+'/equipment/equip',dict(handle=handle,slot=12))
+        compare('inventory-transfer',dict(handle=handle,destination='equipment',slot=12),before,
+                expected_state=probe(),expected_messages=equipped['message'].splitlines())
+        assert next(item for item in equipped['equipment'] if item['slot']==12)['handle']==handle
+        saved=request(base,prefix+'/save',binary_response=True)
+        process,fresh_base=start_server()
+        try:
+            restored=request(fresh_base,'/api/games/load',saved,'application/octet-stream')
+            fresh=request(fresh_base,'/__dev/games/'+restored['id']+'/step-state')['state']
+            for field in ('area','clock','health','mana','attributes'):assert restored['state'][field]==equipped[field],field
+            worn=next(item for item in restored['state']['equipment'] if item['slot']==12)
+            assert bytes.fromhex(fresh['records'][str(worn['handle'])])[:2]==bytes((9,subtype))
+            assert bytes.fromhex(fresh['data'])[0x4d0e:0x4d10]==bytes.fromhex(probe()['data'])[0x4d0e:0x4d10]
+        finally:stop_server(process)
+        before=probe()
+        removed=request(base,prefix+'/equipment/unequip',dict(slot=12))
+        compare('inventory-transfer',dict(handle=handle,destination='bag'),before,
+                expected_state=probe(),expected_messages=removed['message'].splitlines())
+        assert next(item for item in removed['equipment'] if item['slot']==12)['handle']==0
+        helmets.append(dict(subtype=subtype,nativeManagedPublicEquipAndRemove=True,freshProcessEquippedSave=True))
     loaded=request(base,'/api/games/load',prepared_save,'application/octet-stream')
     prefix='/api/games/'+loaded['id']; initial=loaded['state']
     raw_items=request(base,'/__dev/games/'+loaded['id']+'/step-state')['state']['records']
@@ -2250,7 +2285,7 @@ def equipment_ring_boots(base, prepared_save):
     refused=request(base,prefix+'/equipment/unequip',{'slot':9})
     assert refused['clock']==equipped['clock'] and refused['message']
     assert next(item for item in refused['equipment'] if item['slot']==9)['handle']==boots['handle']
-    return {'preparedComponent':True,'rings':outcomes,'cursedBootsRefuseWithoutTime':True}
+    return {'preparedComponent':True,'rings':outcomes,'helmets':helmets,'cursedBootsRefuseWithoutTime':True}
 
 
 def ground_inventory_window_save(base, prepared_save):
