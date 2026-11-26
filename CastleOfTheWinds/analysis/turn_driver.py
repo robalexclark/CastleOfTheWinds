@@ -703,7 +703,9 @@ def step(request):
     clock_index = 0
     original_hook = env['hook']
     ret = env['ret']
-    use_menus = Win16MenuRegistry() if request.get('operation') in ('item-use-command', 'free-hand', 'spell-menu-command') else None
+    if 'menuContext' in request and (not isinstance(request['menuContext'], dict) or request['menuContext']):
+        raise ValueError('Menu context declares the existing successful USER menu host with an empty object')
+    use_menus = Win16MenuRegistry() if 'menuContext' in request or request.get('operation') in ('item-use-command', 'free-hand', 'spell-menu-command') else None
     inventory_windows = (Win16InventoryWindows(data,request['inventoryWindowContext'])
         if 'inventoryWindowContext' in request else None)
     church_dialog = {'context':None,'enabled':{},'ended':False,'confirmationPending':False,
@@ -1782,6 +1784,7 @@ def step(request):
                 raw = source[start:start + unit * count]
                 cpu.mem_write(0xd0000 + pointer, raw)
                 disk_positions[fd] = start + len(raw)
+                cache_file_operations.append(dict(operation='read',path=disk_fds[fd],offset=start,requested=unit*count,read=len(raw)))
                 ret(0, len(raw) // unit)
                 return
         if address == segments[2]['address'] + 0x02ea:  # Original CRT fwrite over the virtual disk file.
@@ -1824,7 +1827,7 @@ def step(request):
                 del disk_files[path]
                 ret(0, 0)
                 return
-        if (request.get('operation')=='level-enter' and request['input'].get('acknowledge') is False and
+        if (request.get('operation') in ('level-enter','queued-movement') and request['input'].get('acknowledge') is False and
                 address==segments[11]['address']+0x1d72):
             sp=cpu.reg_read(UC_X86_REG_SP)
             return_ip,return_cs,*args=struct.unpack('<6H',cpu.mem_read(0xd0000+sp,12))
@@ -2834,6 +2837,8 @@ def step(request):
         call_observing_spell_choice(8,0x4a4,[action])
     elif operation == 'queued-movement':
         action = request['input'].get('action')
+        if 'acknowledge' in request['input'] and type(request['input']['acknowledge']) is not bool:
+            raise ValueError('Queued entry acknowledgement decision must be boolean')
         if type(action) is not int or action not in (*range(1, 11), *range(43, 51)):
             raise ValueError('Invalid queued movement input')
         call_observing_spell_choice(8, 0x4a4, [action])
@@ -3655,10 +3660,13 @@ def step(request):
     if observe_spell_choice:
         result_data['pendingSpellChoice']=({k:pending_spell_choice[k] for k in ('level','choices')} if pending_spell_choice else None)
     if operation in ('player-wait', 'queued-movement', 'player-run', 'player-rest', 'mana-rest', 'player-search', 'player-disarm'):
-        result_data['nativeEntrySuspended']=pending_spell_choice is not None or selector_dialog is not None
+        result_data['nativeEntrySuspended']=pending_spell_choice is not None or selector_dialog is not None or pending_entry_ack is not None
+        if operation=='queued-movement' and 'acknowledge' in request['input']:
+            result_data['pendingEntryAcknowledgement']=pending_entry_ack
+            result_data['entryStoryPages']=story_pages
         result_data['entryContract']=dict(nativeEntry=('1038:04a4 action40' if operation == 'player-wait' else '1038:04a4 original running loop' if operation == 'player-run' else '1038:04a4 ->1038:0f62/10ce rest loop' if operation == 'player-rest' else '1038:10ce mana rest loop' if operation == 'mana-rest' else '1038:04a4 ->1040:1686 search' if operation == 'player-search' else '1038:04a4 ->1040:0d12 Disarm' if operation == 'player-disarm' else '1038:04a4 ->1040:021d attack/022f scheduler/0234..0274 object cleanup or ordinary movement') + ' ->1058:0bb0 including original player/world expiry',
-            wholeCallerCompleted=pending_spell_choice is None and selector_dialog is None, returnValueAvailable=False,
-            pendingBoundary='original1030:01e6 resource131 or1058:1398 resource133 before DialogBox INIT; actual outer caller CPU retained (direct10ce for mana-rest,04a4 otherwise); result0 is typed void-ABI placeholder, not native AX')
+            wholeCallerCompleted=pending_spell_choice is None and selector_dialog is None and pending_entry_ack is None, returnValueAvailable=False,
+            pendingBoundary='original1030:01e6 resource131 or1058:1398 resource133 before DialogBox INIT; 1058:1d72 parchment acknowledgement may also retain queued-movement; actual outer caller CPU retained (direct10ce for mana-rest,04a4 otherwise); result0 is typed void-ABI placeholder, not native AX')
     if operation=='turn':
         result_data['nativeEntrySuspended']=pending_spell_choice is not None or selector_dialog is not None
         result_data['entryContract']=dict(nativeEntry='1058:0bb0 including original calendar player/world expiry order',

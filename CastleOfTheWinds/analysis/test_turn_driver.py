@@ -13256,6 +13256,70 @@ class TurnDriverTest(unittest.TestCase):
                 self.assertEqual(bool(native['nativePaintPendingRegions']),stage!='xp-pending')
                 self.assertEqual(native['nativePaintEvents'],[])
 
+    def cached_town_selector_state(self,disk=False,elapsed=True,index=10):
+        if not hasattr(self,'_cached_town_selector_source'):
+            state=step(dict(operation='construct-fixed-state',input=dict(attributes=[45]*4,difficulty=0,seed=0x12345678,area=0,entry=0,localDateTime='1993-08-07T14:22:09+00:00')))['state']
+            data=bytearray.fromhex(state['data']);data[0x4eb6]=1;data[0x4eb7]|=8;struct.pack_into('<I',data,0x3cfa,36000)
+            state=dict(state,data=data.hex())
+            for area in (1,8):state=step(dict(operation='level-enter',state=state,input=dict(level=area,entry=0)))['state']
+            state=step(dict(operation='item-factory',state=state,input=dict(kind=20,subtype=1,mode=0,depth=1,attachToBag=True)))['state']
+            self._cached_town_selector_source=state
+        source=self._cached_town_selector_source;state=dict(source,records=dict(source['records']))
+        data=bytearray.fromhex(source['data']);data[0x4eb7]&=0xf7
+        caches=dict(source['levelCaches']);memory=dict(caches['memory']);disks=dict(caches['disk'])
+        cached=bytearray.fromhex(memory['1']);self.assertEqual(struct.unpack_from('<H',cached,14)[0],0)
+        struct.pack_into('<I',cached,0,struct.unpack_from('<I',data,0x3cfa)[0]-(600 if elapsed else 0))
+        struct.pack_into('<5H',cached,4,1,105,index,0,0)
+        if disk:
+            token=1
+            while str(token) in disks:token+=1
+            del memory['1'];disks[str(token)]=cached.hex()
+            struct.pack_into('<HH',data,0x3d8c+36,0,token)
+        else:memory['1']=cached.hex()
+        caches.update(memory=memory,disk=disks);state['levelCaches']=caches
+        connection=0x3d92+8*36;data[connection+2:connection+4]=bytes((1,0))
+        data[0x4d1d]=data[connection+1];data[0x4d1c]=data[connection]-1
+        player=struct.unpack_from('<H',data,0x4dea)[0];inventory=bytes.fromhex(state['records'][str(player)])
+        weapon=struct.unpack_from('<H',inventory,53)[0];item=bytearray.fromhex(state['records'][str(weapon)])
+        item[9]&=254;state['records'][str(weapon)]=item.hex();state['data']=data.hex()
+        return state
+
+    def test_cached_town_entry_selector_acknowledgement_order(self):
+        for disk in (False,True):
+            for elapsed in (False,True):
+                source=self.cached_town_selector_state(disk,elapsed)
+                state,context=self.declared_command_paint_host(source);context=dict(context,dirtyRects=[])
+                outcomes=('ack-pending','selector-pending','cancel','select') if elapsed else ('ack-pending','complete')
+                for outcome in outcomes:
+                    with self.subTest(disk=disk,elapsed=elapsed,outcome=outcome):
+                        inputs=dict(action=5,acknowledge=outcome!='ack-pending')
+                        if outcome in ('cancel','select'):inputs['identifySelections']=[None if outcome=='cancel' else 0]
+                        # Existing disk CRT host policy: original stream-count/status bytes,
+                        # not level payload, ownership, gameplay, messages or RNG.
+                        disk_crt=(0x08fe,0x0a4f) if disk else ()
+                        native,managed=self.compare(dict(operation='queued-movement',state=state,paintContext=context,menuContext={},input=inputs),logical_heap_handles=True,normalize_bitmap_handles=True,allowed_data_differences=disk_crt)
+                        data=bytes.fromhex(native['state']['data']);ack=outcome=='ack-pending';selector=outcome=='selector-pending'
+                        self.assertEqual(native['pendingEntryAcknowledgement'] is not None,ack)
+                        self.assertEqual(native['identifyDialog']['pending'],selector)
+                        self.assertEqual(native['entryStoryPages'],[] if ack else [dict(mode=1,page=2,parent=0x1234)])
+                        self.assertEqual(bool(data[0x4eb7]&8),not ack)
+                        self.assertEqual(bool(data[0x4eb7]&128),ack or selector)
+                        self.assertEqual(struct.unpack_from('<H',data,0x484)[0],int(ack or selector))
+                        self.assertEqual(struct.unpack_from('<H',data,0x4de0)[0],1 if ack or not elapsed else 0)
+
+    def test_cached_town_entry_retains_original_remove_curse_load_alias(self):
+        for disk in (False,True):
+            for elapsed in (False,True):
+                for acknowledge in (False,True):
+                    with self.subTest(disk=disk,elapsed=elapsed,acknowledge=acknowledge):
+                        state=self.cached_town_selector_state(disk,elapsed,index=17)
+                        disk_crt=(0x08fe,0x0a4f) if disk else ()
+                        native,managed=self.compare(dict(operation='queued-movement',state=state,menuContext={},input=dict(action=5,acknowledge=acknowledge)),logical_heap_handles=True,normalize_bitmap_handles=True,allowed_data_differences=disk_crt)
+                        data=bytes.fromhex(native['state']['data'])
+                        self.assertEqual(struct.unpack_from('<H',data,0x4de4)[0],16)
+                        self.assertFalse(native['removeCurseDialog']['pending'])
+                        self.assertEqual(native['removeCurseDialog']['completedSelectors'],0)
+
     def rest_search_selector_state(self, index, queue):
         state, current, head, weapon = self.timed_selector_state(index, queue)
         data = bytearray.fromhex(state['data'])

@@ -407,7 +407,7 @@ public sealed partial class OpeningGameSession
             Action rollbackWorld = levels.CaptureRollback();
             rollbackCommand = () => { rollbackWorld(); rollbackPresentation(); };
         }
-        bool HasPendingCommand() => orderedItemPending || running is not null || levels.HasEffectSelector || levels.HasSpellChoice && (itemCommand || itemContinuation);
+        bool HasPendingCommand() => orderedItemPending || running is not null || levels.HasCachedEntryContinuation || levels.HasEffectSelector || levels.HasSpellChoice && (itemCommand || itemContinuation);
         var trace = OriginalRandomRules.Trace;
         List<(uint Before, ushort Bound, RandomStep Result)>? draws = trace is null ? null : [];
         if (draws is not null) OriginalRandomRules.Trace = (before, bound, result) => draws.Add((before, bound, result));

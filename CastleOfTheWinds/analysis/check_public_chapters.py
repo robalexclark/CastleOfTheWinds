@@ -1490,6 +1490,55 @@ def cached_entry_choice(base, prepared_save):
     return {'preparedComponent':True,'ordinaryStairPaused':True,'choiceResumedEntry':True,'freshProcessSaveLoad':True,'callerTime':completed['clock']-before['clock']}
 
 
+
+def cached_entry_item_selectors(base, prepared_saves):
+    """Prepared caches, original acknowledgement/selector order and public persistence."""
+    import campaign_route_rules as rules
+    compare = public_step_comparator()['_compare_public_step']
+    outcomes = []
+    for storage, saved in prepared_saves.items():
+        for select in (False, True):
+            loaded = request(base, '/api/games/load', saved, 'application/octet-stream')
+            game = loaded['id']; prefix = '/api/games/' + game
+            def probe():
+                exported = request(base, '/__dev/games/' + game + '/step-state')
+                return rules.AnimationClockState(exported['state'], exported['animationClockTrace'], game, exported['paintHost'])
+            before = probe()
+            acknowledgement = request(base, prefix + '/move', {'action':5})
+            assert acknowledgement['story']['id'] == 0x36a and acknowledgement['casting'] is None
+            compare('queued-movement', dict(action=5, acknowledge=False), before,
+                    expected_state=probe(), expected_messages=[])
+            pending = request(base, prefix + '/story/close', {})
+            assert pending['casting']['phase'] == 'item-selection' and pending['casting']['spellIndex'] == 10
+            assert [window['page'] for window in pending['storyWindows']] == [2]
+            compare('queued-movement', dict(action=5, acknowledge=True), before, expected_state=probe(),
+                    expected_messages=[acknowledgement['story']['text']])
+            for route, body in (('/save', None), ('/move', dict(action=40))):
+                try:request(base, prefix + route, body, binary_response=route == '/save')
+                except RuntimeError as error:assert 'HTTP 409:' in str(error)
+                else:raise AssertionError('Cached selector admitted ' + route)
+            handle = pending['identifyTargets'][0]['handle'] if select else None
+            completed = request(base, prefix + '/spells/identify', dict(castId=pending['casting']['id'], handle=handle))
+            after = probe()
+            comparison = compare('queued-movement', dict(action=5, acknowledge=True, identifySelections=[0 if select else None]),
+                                 before, expected_state=after, expected_messages=[acknowledgement['story']['text']] + completed['message'].splitlines())
+            assert completed['casting'] is None and completed['clock'] > acknowledgement['clock']
+            for window in completed['storyWindows']:
+                request(base, prefix + '/story/text/close', dict(windowId=window['id'], done=True))
+            stream = request(base, prefix + '/save', binary_response=True)
+            with tempfile.TemporaryDirectory(prefix='cotw-cached-selector-') as directory:
+                path = Path(directory) / 'completed.sav'; path.write_bytes(stream)
+                process, fresh = start_server()
+                try:
+                    restored = request(fresh, '/api/games/load', path.read_bytes(), 'application/octet-stream')['state']
+                    for field in ('area', 'clock', 'level', 'health', 'mana'):
+                        assert restored[field] == completed[field], field
+                finally:stop_server(process)
+            outcomes.append(dict(storage=storage, selected=select, nativeManagedPublicMatched=True,
+                                 orderedRngDraws=comparison['randomDraws'], freshProcessPersistence=True))
+    return dict(preparedComponent=True, campaignComplete=False, outcomes=outcomes)
+
+
 def zero_clock_cache(base, prepared_save):
     process,fresh_base=start_server()
     try:
@@ -2728,6 +2777,7 @@ def main():
         inventory_windows = inventory_window_save(base, args.prepared_save.with_name('container-windows.sav').read_bytes(), args.prepared_save.with_name('container-window-transfers.sav').read_bytes())
         ground_windows = ground_inventory_window_save(base, args.prepared_save.with_name('container-ground-windows.sav').read_bytes())
         cached_entry = cached_entry_choice(base, args.prepared_save.with_name('cached-entry-choice.sav').read_bytes())
+        cached_selectors = cached_entry_item_selectors(base, {storage: args.prepared_save.with_name(f'cached-town-selector-{storage}.sav').read_bytes() for storage in ('memory', 'disk')})
         trapdoor_entry = trapdoor_cached_entry_choice(base, args.prepared_save.with_name('trapdoor-cached-entry-choice.sav').read_bytes())
         rune_entry = [rune_cached_entry_choice(base, args.prepared_save.with_name('rune-cached-entry-choice.sav').read_bytes(), animation) for animation in (False,True)]
         opening_zero_cache = opening_fixed_zero_clock_cache(base, args.prepared_save.with_name('opening-fixed-zero-clock-cache.sav').read_bytes())
@@ -2795,6 +2845,7 @@ def main():
             'learnedRemoveCurse': learned_curse,
             'learnedRemoveCurseLevelChoice': learned_curse_xp,
             'cachedEntryChoice': cached_entry,
+            'cachedEntryItemSelectors': cached_selectors,
             'runeCachedEntry': rune_entry,
             'trapdoorCachedEntry': trapdoor_entry,
             'zeroClockCache': zero_cache,

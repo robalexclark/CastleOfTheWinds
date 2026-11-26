@@ -383,6 +383,8 @@ def _compare_public_step(operation,inputs,state,expected_state=None,expected_mes
     comparison_state=(apply_inventory_transfer_context(state,(sale_context or transfer_context)['before']) if sale_context or transfer_context
                       else prepare_target_comparison_state(operation,inputs,state))
     effective_request={'operation':operation,'input':inputs,'state':comparison_state}
+    if operation=='queued-movement' and 'acknowledge' in inputs:
+        effective_request['menuContext']={}  # Original cached-town consumption rebuilds the live Use menu.
     paint_host=getattr(state,'paint_host',None)
     if paint_host is None and getattr(expected_state,'paint_host',None) is not None:
         raise ValueError('Public BEFORE paint-host provenance is missing')
@@ -467,6 +469,9 @@ def _compare_public_step(operation,inputs,state,expected_state=None,expected_mes
     # 10b0:1c8e leaves its temporary save-buffer cursor in process-local DS:0xcc6-0xccb.
     for start,end in ((0xcc6,0xccc),(0xcd4,0xcd6)):
         native_data[start:end]=managed_data[start:end]
+    if any(call['operation']=='read' for call in native.get('nativeCacheFileOperations', [])):
+        # Existing1010:042e CRT stream-count/descriptor policy; actual disk reads only.
+        for offset in (0x08fe, 0x0a4f):native_data[offset]=managed_data[offset]
     if operation in ('spell-phase-door','spell-immediate','spell-magic-arrow'):
         # Spell cast comparisons exclude only GDI stock-selection bytes, not gameplay state.
         native_data[0x4140:0x4144]=managed_data[0x4140:0x4144]

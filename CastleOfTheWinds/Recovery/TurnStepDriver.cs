@@ -1478,6 +1478,9 @@ internal static class TurnStepDriver
                         "identifyIndex" or "cancelIdentify" or "removeCurseSelections" or "removeCurseIndex" or "cancelRemoveCurse") &&
                     !(queueOperation.GetString() == "player-rest" && property.Name == "action")))
                     throw new ArgumentException("Rest accepts pinned clocks, modal decisions and its public action.");
+                bool queueEntryAcknowledgement = queueOperation.GetString() == "queued-movement" && input.TryGetProperty("acknowledge", out _);
+                if (queueEntryAcknowledgement && input.GetProperty("acknowledge").ValueKind is not (JsonValueKind.True or JsonValueKind.False))
+                    throw new ArgumentException("Queued-entry acknowledgement decision must be boolean.");
                 bool closeMerchant = queueOperation.GetString() == "merchant-close";
                 bool fountainCommand = queueOperation.GetString() == "fountain-drink";
                 if (fountainCommand && input.EnumerateObject().Any(p => p.Name is not ("animationClockCentiseconds" or "localDateTime" or "spellChoices"))) throw new ArgumentException("Fountain drink accepts clock and spell-choice inputs.");
@@ -1505,6 +1508,15 @@ internal static class TurnStepDriver
                 string? queueUnsupported = null;
                 OpeningSnapshot? queueSnapshot = null;
                 List<string> modalMessages = [];
+                object? queuedEntryAcknowledgement = null;
+                List<object> queuedEntryStoryPages = [];
+                HashSet<Guid> observedEntryStoryWindows = [];
+                void ObserveEntryStoryPages(OpeningSnapshot snapshot)
+                {
+                    foreach (var window in snapshot.StoryWindows ?? [])
+                        if (observedEntryStoryWindows.Add(window.Id))
+                            queuedEntryStoryPages.Add(new { mode = window.Remaining, page = window.Page, parent = ItemStore.Word(session.Data, 0x4eae) });
+                }
                 object? specialModal = null;
                 (int Index, string Text)? highwayNotice = null;
                 Dictionary<ushort, byte[]> ExportQueueRecords()
@@ -1524,6 +1536,18 @@ internal static class TurnStepDriver
                     else queueSnapshot = queueOperation.GetString() == "player-run" ? session.Run(action) : closeMerchant ? session.CloseMerchant() : queueOperation.GetString() is "player-search" or "player-wait" or "player-rest" or "mana-rest"
                         ? session.MovePlayerInput(action)
                         : session.RunQueuedMovement(action);
+                    if (queueOperation.GetString() == "queued-movement" && queueSnapshot.Story is { Id: 0x36a } acknowledgement)
+                    {
+                        if (queueEntryAcknowledgement && !input.GetProperty("acknowledge").GetBoolean())
+                            queuedEntryAcknowledgement = new { titleId = (ushort)0x157, textId = (ushort)0x36a,
+                                owner = ItemStore.Word(session.Data, 0x4eae), nativeEntry = "1058:1d72" };
+                        else
+                        {
+                            modalMessages.Add(acknowledgement.Text);
+                            queueSnapshot = session.CloseStory();
+                        }
+                        ObserveEntryStoryPages(queueSnapshot);
+                    }
                     if (queueSnapshot.Story is { Id: 0x36b } highway)
                     {
                         highwayNotice = (session.Messages.Count, highway.Text);
@@ -1619,12 +1643,13 @@ internal static class TurnStepDriver
                             emitted.Insert(0, snapshot.Message[..^suffix.Length]);
                         else emitted.Add(snapshot.Message);
                     }
-                    if (snapshot.Story is { Id: > 15 } messageBox) emitted.Insert(0, messageBox.Text);
+                    if (snapshot.Story is { Id: > 15 } messageBox && queuedEntryAcknowledgement is null) emitted.Insert(0, messageBox.Text);
                     return emitted;
                 }
                 var queueMessages = ReadQueueMessages(queueSnapshot);
                 queueMessages.InsertRange(0, modalMessages);
                 if (highwayNotice is { } notice) queueMessages.Insert(notice.Index, notice.Text);
+                if (queueEntryAcknowledgement) ObserveEntryStoryPages(queueSnapshot);
                 bool queuedStoryWindowHost = queueOperation.GetString() == "queued-movement" &&
                     input.TryGetProperty("storyWindowHost", out var queuedStoryBinding) && queuedStoryBinding.GetBoolean();
                 var queuedStoryWindows = (queueSnapshot.StoryWindows ?? []).Select(window => window.Id).ToList();
@@ -1678,6 +1703,8 @@ internal static class TurnStepDriver
                     removeCurseDialog: queueOperation.GetString() is "player-wait" or "queued-movement" or "player-run" or "player-search" or "player-rest" or "mana-rest" ? TimedSelectorDialog(session, queueSnapshot, 17, completedTimedRemoveCurse) : null, nativePaintEvents:session.PaintEvents,nativePaintPendingRegions:session.PaintPendingRegions, pendingSpellChoice: queueSnapshot.SpellChoice is { } runChoice ? new { level=runChoice.Level, choices=runChoice.Choices.Select(choice=>choice.Index).ToArray() } : null, churchRemoveCurseTargets: churchRemoveCurseTargets, selectorQuestions: selectorQuestions,
                     oracleContract: sceneCommand ? new { name="public-scene-semantic-paint",wholeNativeCommand=false,nativeEntry="1000:0d30 ->10a0:03aa(mode0)",scope="full invalidation and normal semantic paint; readonly pixel projection excluded" } : null,
                     specialModal: specialModal,
+                    pendingEntryAcknowledgement: queuedEntryAcknowledgement,
+                    entryStoryPages: queueEntryAcknowledgement ? queuedEntryStoryPages : null,
                     storyTextWindows: queuedStoryWindowHost
                         ? new { mainEnabled = queueSnapshot.StoryMainEnabled,
                             texts = queueSnapshot.StoryWindows!.Select(window => new { index = queuedStoryWindows.IndexOf(window.Id), page = window.Page, remaining = window.Remaining }).ToArray() } : null,

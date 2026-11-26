@@ -3107,7 +3107,7 @@ internal sealed partial class LevelWorld
                     // Validate restored callbacks before publishing their modal continuation.
                     if (entryTicks != 0 && (!IsProcedural(level) || Word(0x4de0) != 0))
                     {
-                        try { WorldEffectQueue.RequireSupported(Data, items, image, canPauseExperience: canPauseEntry, canSelectItems: false); }
+                        try { WorldEffectQueue.RequireSupported(Data, items, image, canPauseExperience: canPauseEntry, canSelectItems: canPauseEntry && CanSelectEffectItems); }
                         catch (NotSupportedException error)
                         {
                             string operation = canPauseEntry ? "Native1050:0714 cached effect continuation: " :
