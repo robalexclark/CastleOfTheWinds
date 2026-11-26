@@ -7236,7 +7236,7 @@
       ],
       "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "working-tree",
+      "lastVerifiedCommit": "d03b150fd7504bcbe4f64b074174e952ae9cfd7e",
       "knownDivergences": [
         "Native and managed relocation agree across 5,004 cases, including retained source contents, free-slot reuse, same-cell Thief fallback, occupied destination overwrite, direction and clock cost. Default relocation callers continue to reject unsupported collision states before mutation.",
         "Native and managed spell-phase-door continuation after the cached Level19-to-20 stair-companion collision now match result, messages, all8 ordered RNG draws, logical records and gameplay state. The detached species13 record at (47,9) remains in the scheduler list; native moves it to (48,8) by allocating a new map object despite no origin object index. EntityRelocationRules.Commit now supports a missing origin map record while retaining occupied-destination refusal. Only native GDI stock-selection latch bytes DS:0x4140-0x4143 differ and are normalized under the existing Tier C justification. This one composite callback branch is closed; other mixed scheduler/cast combinations remain open.",

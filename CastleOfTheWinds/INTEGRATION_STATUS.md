@@ -9,8 +9,10 @@ Native1090:1971 invalidates opened doors regardless of creature visibility.
 The shared RelocateEntity callback now does the same. Existing-corpus regression
 was red before the fix and is green afterward. Exact retained native/managed
 request and a public HTTP checkpoint replay match2632 ordered RNG draws, state,
-messages and pending regions. Canonical all is pending on the new source;
-prior89ce236d remains the last full green checkpoint. Acceptance remains incomplete.
+messages and pending regions. Canonical all at d03b150f passes1,045.564/1,800s (total wall1,093.143s);
+managed254.851/native1,374.694 summed worker-seconds. Clean isolated source and
+assemblies unchanged, all public/persistence/distribution phases pass. Acceptance
+remains incomplete.
 
 ## Latest validated checkpoint
 
