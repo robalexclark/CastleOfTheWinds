@@ -33,15 +33,15 @@ survive fresh-process saves. Traps22/23 and phase2 inventory-host cleanup remain
 limitations. No campaign or general-status promotion. Clean isolated canonical all
 on83c8699d passes1049.690/1800s.
 
-Supplied helmet kinds9/5 and9/6 now share native070a no-op dispatch for97/90 while applying and reversing real protection56. The fixed128 original-factory development matrix and native/managed/public equip/remove checks pass; equipped saves reload in a fresh process. This is not strict held-out validation or another campaign. Effects25/26 were absent from the fixed matrix,14 producer remains unidentified, and browser access was unavailable. Coherent checkpoint canonical validation is pending; no general-status promotion.
+Supplied helmet kinds9/5 and9/6 now share native070a no-op dispatch for97/90 while applying and reversing real protection56. The fixed128 original-factory development matrix and native/managed/public equip/remove checks pass; equipped saves reload in a fresh process. This is not strict held-out validation or another campaign. Effects25/26 were absent from the fixed matrix,14 producer remains unidentified, and browser access was unavailable. Clean isolated canonical all ondfac35ee passes1081.721/1800s; no general-status promotion.
 
 Owned1080:0618 fast/slow timed-list Identify and Remove Curse now pause before live-row decrement and resume the original calendar phase. Prepared native/managed and eight HTTP selector/save-restart checks pass; clean isolated canonical all on079458d2 is green: aggregate1012.686/1800s, managed259.321/native1321.950 summed worker-seconds, unchanged source/assemblies and clean endpoints. Self-editing120, player-expiry103 at1080:0b69 and supplied scheduled-selector provenance remain named gaps. No general-status or campaign promotion.
 
 Owned cached-entry Identify now follows native1050:0714 acknowledgement → page2 → selector → actor catch-up → caller return. Ordinary movement retains its original transaction across those pauses; a late injected caller refusal restores source floor, heap, caches and story. Prepared native/managed/HTTP and clean isolated canonical all pass onfee0ae08: aggregate1030.333/1800s, managed256.865/native1312.373 summed worker-seconds; unchanged source/assemblies and clean endpoints. Saved world17 remains the native16 alias, not Remove Curse evidence. Unowned/reentrant entry, other1080:0618 callback integrations and shipped scheduled-selector reachability remain unverified. A focused ordinary public-movement regression now verifies deferred nonzero RNG publication through selector and XP pauses; redundant nested transaction removed. Clean canonical all passes on4be82e05: aggregate1059.606/1800s, managed264.795/native1348.726 summed worker-seconds, source/assemblies unchanged.
 counts and dispatch status are generated in [RECOVERY_LEDGER.md](analysis/RECOVERY_LEDGER.md).
 
-Latest full canonical validation is green on `83c8699d`: aggregate1,049.690/1,800s,
-managed252.956/native1,350.958 summed worker-seconds. All phases passed,
+Latest full canonical validation is green on `dfac35ee`: aggregate1,081.721/1,800s,
+managed275.038/native1,345.167 summed worker-seconds. All phases passed,
 with clean isolated endpoints and unchanged source/assemblies. Only the expected
 consumed12-case reservation skip occurred. Public chapters, prepared ending,
 fresh-process save/restart, temple and clean published distribution passed.

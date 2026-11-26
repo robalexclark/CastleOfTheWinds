@@ -199,6 +199,17 @@
       26
     ],
     "sourceLimitations": "Static table identifies25/26 weapon-special producers, but unchanged fixed seeds do not produce them. No14 producer identified. Do not expand matrix to select passing inputs.",
-    "http": "Helmets9/5 and9/6 equip/remove match native/managed/public and equipped saves survive a fresh process. Actual browser unavailable; not campaign evidence."
+    "http": "Helmets9/5 and9/6 equip/remove match native/managed/public and equipped saves survive a fresh process. Actual browser unavailable; not campaign evidence.",
+    "canonical": {
+      "sourceCommit": "dfac35ee5f9595b3e06450fbe67128528bac1af3",
+      "elapsedSeconds": 1081.721,
+      "budgetSeconds": 1800,
+      "exitCode": 0,
+      "sourceUnchanged": true,
+      "assembliesUnchanged": true,
+      "worktreeClean": true,
+      "worktreeCleanAtStart": true,
+      "sourceIntegrityErrors": []
+    }
   }
 }
