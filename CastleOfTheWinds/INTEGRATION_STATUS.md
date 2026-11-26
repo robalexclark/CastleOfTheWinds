@@ -4,8 +4,8 @@ The faithful browser port remains incomplete. Complete Episode I before Episode 
 Ledger counts describe operations, not percentage completion of the game. Current
 counts and dispatch status are generated in [RECOVERY_LEDGER.md](analysis/RECOVERY_LEDGER.md).
 
-Latest full canonical validation is green on `b7bc62cc`: aggregate1,060.382/1,800s,
-managed255.984/native1,282.311 worker-seconds, total wall1,102.940s. All phases passed,
+Latest full canonical validation is green on `c2950f03`: aggregate1,012.571/1,800s,
+managed257.149/native1,284.192 worker-seconds, total wall1,055.280s. All phases passed,
 with clean isolated endpoints and unchanged source/assemblies. Only the expected
 consumed12-case reservation skip occurred. Public chapters, prepared ending,
 fresh-process save/restart, temple and clean published distribution passed.
@@ -14,8 +14,8 @@ Timed Identify/Remove Curse selectors resume Wait, movement, Run, rest/search,
 attack and Disarm through their native outer continuations. Attack cleanup and
 Disarm trap rolls/XP now precede queued input; rejected loot merges name the
 actual failing container. Death invalidation and Disarm target-view cleanup
-have scoped native/HTTP/persistence checks. Full canonical revalidation of this
-packet is pending. Cached-entry, timed-list and unowned/reentrant modal contexts
+have scoped native/HTTP/persistence checks. Full canonical validation of this
+packet is green. Cached-entry, timed-list and unowned/reentrant modal contexts
 remain missing; shipped scheduled producer reachability remains unproven.
 No general-status promotion or campaign completion is claimed.
 
