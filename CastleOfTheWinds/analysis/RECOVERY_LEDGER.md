@@ -160,7 +160,7 @@ general: 166, captured-only: 33, stub: 12, not-started: 0
 | e1-effect-142 | 1080:070a | Effect callback case 0x8e | general |  |
 | e1-effect-143 | 1080:070a | Effect callback case 0x8f | captured-only | 1038:04a4 repeat-loop ownership at07e1 for queued0039 with nonzero0330 remains unrecovered for nonmovement inputs. The1058:0ff6 nearby-active-object predicate is already implemented, not a missing Windows input poll. Existing shared guard refuses and rolls back the whole item command; no repeat/seed/position admission was added. Ordinary input reachability of a repeated nonmovement sleep is unproven; no-actor zero-duration repetition may not terminate natively. |
 | e1-effect-144 | 1080:070a | Effect callback case 0x90 | general |  |
-| e1-effect-145 | 1080:070a | Effect callback case 0x91 | captured-only | 1080:070a case 0x91: verify native producers and callers for page 0x0a aliasing to 0x0f and page 0x02 setting story flag 0x08; the recovered Hrungnir amulet producer covers page 0x0f, including item mutation, story history, clock and RNG. |
+| e1-effect-145 | 1080:070a | Effect callback case 0x91 | captured-only | 1080:070a case0x91 outside the owned1068:1522 item interpreter: player/world/timed expiry story presenter and current-item4c28 ownership are not recovered. A supplied scheduled145 producer is not established; do not claim ordinary campaign reachability for that combination. Independent held-out caller coverage remains absent. |
 | e1-effect-146 | 1080:070a | Effect callback case 0x92 | general |  |
 | e1-effect-147 | 1080:070a | Effect callback case 0x93 | general |  |
 | e1-effect-148 | 1080:070a | Effect callback case 0x94 | general |  |

@@ -6036,12 +6036,15 @@
         "BurnedTownEntryStorySelfTest"
       ],
       "missingOperations": [
-        "1080:070a case 0x91: verify native producers and callers for page 0x0a aliasing to 0x0f and page 0x02 setting story flag 0x08; the recovered Hrungnir amulet producer covers page 0x0f, including item mutation, story history, clock and RNG."
+        "1080:070a case0x91 outside the owned1068:1522 item interpreter: player/world/timed expiry story presenter and current-item4c28 ownership are not recovered. A supplied scheduled145 producer is not established; do not claim ordinary campaign reachability for that combination. Independent held-out caller coverage remains absent."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "b1d4246c",
       "knownDivergences": [
         "The native item-use trace and property-based managed path match the activated Hrungnir amulet page-0x0f branch, including clearing the item effect. Other valid page values and producers are not established as general."
+      ],
+      "notes": [
+        "Evidence wording correction after static source review:1070:1da2 (called by1068:07c2) emits immediate145/page2 for full-word subtype1 and page5 otherwise. Existing test_kind20_use_follows_native_properties_not_parchment_profile compares native-created parchment Use, consumption and ignored duration; test_kind5_story_effects_follow_live_native_descriptor_order already compares page10 alias15 and page2 flag08 with live descriptor mutation. These are development/regression evidence, not independently reserved held-out proof. Previous wording incorrectly presented those known branches as unverified. No runtime change, status promotion, new capture or reservation execution."
       ]
     },
     {

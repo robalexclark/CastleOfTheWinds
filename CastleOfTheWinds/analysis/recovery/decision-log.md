@@ -2893,3 +2893,8 @@ Clean immutable source47a7f7cc6374c9e9d188e205196ee07deb4f3a5e passes canonical 
 ## 2026-11-26 — scheduled Sleep caller integration
 
 Original1080:1010 queues0039 and duration, leaving action execution to the outer caller. Reuse QueueSleep in player expiry and admit the corresponding scheduled item producer by operation type; Episode II unchanged. Retained development inputs first produced11 explicit refusals; after the shared callback connection, three focused tests/11 operands pass0.754s with native state/messages/heap/RNG equality. Parent calendar completes before nested Sleep; direct expiry only publishes the command. Release build12-second class passes after source-review bindings are refreshed. Canonical validation pending. Nonmovement inherited0330 repeat remains guarded and143 remains captured-only. The initial broad -k sleep selection also ran existing sleeping-creature regressions; it did not select the frozen clean-start reservation. Subsequent selection names only the three new methods. No fixture, seed selection or campaign retry.
+
+
+## 2026-11-26 — story-effect evidence wording correction
+
+Static review found e1-effect-145 missing-operation wording stale: original1070:1da2 establishes page2/page5 parchment producers, and retained parameterized native tests cover page2 flag08 and page10 alias15. Reconcile the ledger with those actual tests without rerunning during canonical validation. Keep captured-only: non-item070a caller/presenter/current-item ownership and independent caller validation remain unproven; a scheduled145 producer is not established. This is an evidence correction, not new gameplay or campaign progress.
