@@ -4,8 +4,8 @@ The faithful browser port remains incomplete. Complete Episode I before Episode 
 Ledger counts describe operations, not percentage completion of the game. Current
 counts and dispatch status are generated in [RECOVERY_LEDGER.md](analysis/RECOVERY_LEDGER.md).
 
-Latest full canonical validation is green on `408d7993`: aggregate1,030.427/1,800s,
-managed249.215/native1,259.771 worker-seconds, total wall1,075.193s. All phases passed,
+Latest full canonical validation is green on `c592d5e2`: aggregate937.141/1,800s,
+managed252.473/native1,271.711 worker-seconds, total wall979.994s. All phases passed,
 with clean isolated endpoints and unchanged source/assemblies. Only the expected
 consumed12-case reservation skip occurred. Public chapters, prepared ending,
 fresh-process save/restart, temple and clean published distribution passed.
@@ -41,7 +41,7 @@ approvals. Representative native comparisons cover successful anchored maps and
 normal placement refusal. No-floor maps still refuse explicitly at1050:16ea:
 forwarded carving coordinates depend on prior native stack storage. Those cases
 remain named limitations, not parity; allocation failures are also unresolved.
-Full canonical validation of this packet follows; no general-status promotion.
+Full canonical validation of this packet is green; no general-status promotion.
 
 One historical difficulty0 original-character campaign reached the ending via
 public HTTP; its earned pre-ending save completed browser ending/download/winner.
