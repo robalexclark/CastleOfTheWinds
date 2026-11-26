@@ -55,7 +55,7 @@ internal static class PlayerExpiryQueue
     static bool Fastness(TimedEffect effect, bool episodeTwo = false) => effect.Type == 64 && (!episodeTwo || effect.Parameter == 0xffce && effect.Arg0 == 0 && effect.Arg1 == 0);
     static bool RuneOfReturn(TimedEffect effect, bool episodeTwo = false) => effect.Type == 127 &&
         (!episodeTwo || effect.Parameter == 0 && effect.Arg0 == 0 && effect.Arg1 == 0);
-    static bool Supported(TimedEffect effect, bool episodeTwo = false) => Shield(effect) || DetectObjects(effect) || DetectTraps(effect) || DetectMonsters(effect, episodeTwo) || Levitation(effect, episodeTwo) || Resistance(effect, episodeTwo) || Invisibility(effect, episodeTwo) || TrueSight(effect, episodeTwo) || Type102(effect) || Speed(effect, episodeTwo) || Fastness(effect, episodeTwo) || RuneOfReturn(effect, episodeTwo) || !episodeTwo && (WorldEffectQueue.IsItemSelector(effect) || SupportsScalar(effect.Type) || effect.Type is 11 or 57 or 58 or 103 or 106 || WorldEffectQueue.IsEpisodeOneNoOp(effect.Type));
+    static bool Supported(TimedEffect effect, bool episodeTwo = false) => Shield(effect) || DetectObjects(effect) || DetectTraps(effect) || DetectMonsters(effect, episodeTwo) || Levitation(effect, episodeTwo) || Resistance(effect, episodeTwo) || Invisibility(effect, episodeTwo) || TrueSight(effect, episodeTwo) || Type102(effect) || Speed(effect, episodeTwo) || Fastness(effect, episodeTwo) || RuneOfReturn(effect, episodeTwo) || !episodeTwo && (WorldEffectQueue.IsItemSelector(effect) || SupportsScalar(effect.Type) || effect.Type is 11 or 57 or 58 or 103 or 106 or 143 || WorldEffectQueue.IsEpisodeOneNoOp(effect.Type));
     internal static void RequireSupportedEpisodeTwoEffect(TimedEffect effect)
     {
         if (!Supported(effect, episodeTwo: true)) throw new NotSupportedException($"C2 equipment expiry effect {effect.Type}/{effect.Parameter:x4}/{effect.Arg0:x4}/{effect.Arg1:x4} is not recovered."); // recovery-guard: e2-player-expiry
@@ -268,7 +268,7 @@ internal static class PlayerExpiryQueue
             _ => throw new ArgumentOutOfRangeException(nameof(effect))
         };
     }
-    internal static bool SupportsItemProducer(TimedEffect effect) => SupportsScalar(effect.Type) || SupportsContextualItem(effect.Type) || WorldEffectQueue.IsEpisodeOneNoOp(effect.Type) || effect.Type is >= 35 and <= 39 or 60 or 61 or 62 or 63 or 70 or 71 or 72 or 73 or 103 or 106;
+    internal static bool SupportsItemProducer(TimedEffect effect) => SupportsScalar(effect.Type) || SupportsContextualItem(effect.Type) || WorldEffectQueue.IsEpisodeOneNoOp(effect.Type) || effect.Type is >= 35 and <= 39 or 60 or 61 or 62 or 63 or 70 or 71 or 72 or 73 or 103 or 106 or 143;
     // Native1080:0000 storage only. Failure after an earlier-head swap keeps that
     // publication but leaves the pending delta bytes untouched.
     internal static bool TryInsertItemEffect(byte[] data, ItemStore items, TimedEffect effect, Action memoryWarning)
@@ -361,6 +361,8 @@ internal static class PlayerExpiryQueue
                 foreach (ushort level in ExperienceRules.DrainLifeExperienceToThreshold(data))
                     messages.Add(ProgressionTextRecovery.ReadLifeDrainLevelLoss(image, level));
             }
+            else if (effect.Type == 143)
+                WorldEffectQueue.QueueSleep(data, image, effect.Parameter, messages.Add);
             else if (effect.Type == 11)
                 ItemStore.Put(data, 0x4d04, unchecked((ushort)(ItemStore.Word(data, 0x4d04) + effect.Parameter)));
             else if (RuneOfReturn(effect))

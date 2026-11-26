@@ -619,7 +619,8 @@
         "Contextual ordered-item070a callbacks58/92/93/95 now share existing map/object/trap/resistance operations with player expiry.58 parameter1 maps quadrant, all other values map level;92/95 ignore effect arguments, retaining original object-presence flags and distance-dependent trap RNG;93 applies arbitrary signed counter21 delta with no timer insertion (descriptor loop alone schedules). Original2096 ring is synchronous presentation-only and remains the existing native presentation boundary; tests assert its invocation for92/95 and93 parameter1, no new gameplay mask. Runtime92 uses actual LevelWorld.MapObjects provider, not ItemStore aliases; raw-heap fallback remains only for existing component calls. Direct factory/map/detection property matchers removed where dominated;105 scroll bridges retain legacy frame lifecycle until descriptor-cursor recovery. Two retired detector comparison audit rows removed; remaining two CurePoison helper rows are E1 component recognizers, not proof of zero semantic producer admissions. No status promotion.",
         "Native player-expiry development adapter02e4 now receives POINTER4ce6, notWord(4ce6):030d..0312 forwards pointer to0332,0366..036d dereferencespointer\u2192handle\u2192queue. Same three-equal-deadline58/95/92 input exposed invalid native compaction under former ABI; corrected comparison retains full state/heap/messages/RNG. Historical Rune producer script corrected to the same pointer, NOT executed and fixtures NOT regenerated; earlier captured Rune empty-pending cases do not establish nonempty/livequeue transition generality. Existing scheduler-owned pending callback tests use original caller and remain distinct from the formerly bad direct adapter.",
         "Scheduled104 is now integrated through the shared spell-learning callback, including pending application-save restoration and ordinary public Wait. Prepared development inputs establish the caller composition, not a shipped scheduled104 producer; other contextual/interactive producers remain unresolved.",
-        "Native case127 does not inspect Parameter/Arg0/Arg1. Episode I player expiry now recognizes type127 independently of those words, preserving raw queue storage. Twenty-one development vectors cover zero/individual/nonzero/FFFF/mixed tuples across cached16\u21929,actual9\u219216 and carried-Helm blocking; all state/logical heap/messages/ordered RNG match. Prepared HTTP pending-save/fresh-process ordinary Wait also matches the blocked callback. Episode II keeps its existing zero-tuple contract; no unverified cross-binary reuse. This closes the tuple admission only, without promoting remaining Rune contexts or held-out/campaign coverage."
+        "Native case127 does not inspect Parameter/Arg0/Arg1. Episode I player expiry now recognizes type127 independently of those words, preserving raw queue storage. Twenty-one development vectors cover zero/individual/nonzero/FFFF/mixed tuples across cached16\u21929,actual9\u219216 and carried-Helm blocking; all state/logical heap/messages/ordered RNG match. Prepared HTTP pending-save/fresh-process ordinary Wait also matches the blocked callback. Episode II keeps its existing zero-tuple contract; no unverified cross-binary reuse. This closes the tuple admission only, without promoting remaining Rune contexts or held-out/campaign coverage.",
+        "Native1080:070a case0x8f at1010 publishes message33c and queued0039/duration; reuse WorldEffectQueue.QueueSleep for scheduled player expiry and item producer143. Eleven retained development operands compare direct publication, following callbacks, parent-calendar then child execution and consumed-item removal; durations0/1/77/65535 include zero/wrap boundaries. Focused native comparisons pass0.754s after explicit prior refusals; canonical verification pending. Nonmovement inherited0330 repeat guard remains; no status promotion."
       ]
     },
     {
@@ -3377,7 +3378,7 @@
         "Game/ResistanceEffectRules.cs": "2be01761eea4cd3bd61537844a18aa1f94563c935deba96e71c54de52fddda6a",
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
         "Runtime/OpeningGameSession.cs": "5e6d95729b4e33fe7848e4f31d1fc72dfd44618821d5fb4929b185637b82a772",
-        "Runtime/PlayerExpiryQueue.cs": "0b017f96fbe1c576e4a449bc426859874d9720783a0ee201316acbe5b388a4f1",
+        "Runtime/PlayerExpiryQueue.cs": "a3b775e98dfa7a9a05d94ea0f7ada65af9dcec4f261b7d309a24d1a4a2f9f2b0",
         "Runtime/LevelWorld.cs": "480fcc7d2c3be603ad284fce1aae3f7ea3fb9d26c256dfb07046e560a766ea8e",
         "Runtime/TimedDamageQueue.cs": "ed21c69eeac5d9576839db54c037187ae57707de3298129e16d0919971a8f74c"
       }
@@ -3426,7 +3427,7 @@
         "Game/ResistanceEffectRules.cs": "2be01761eea4cd3bd61537844a18aa1f94563c935deba96e71c54de52fddda6a",
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
         "Runtime/OpeningGameSession.cs": "5e6d95729b4e33fe7848e4f31d1fc72dfd44618821d5fb4929b185637b82a772",
-        "Runtime/PlayerExpiryQueue.cs": "0b017f96fbe1c576e4a449bc426859874d9720783a0ee201316acbe5b388a4f1",
+        "Runtime/PlayerExpiryQueue.cs": "a3b775e98dfa7a9a05d94ea0f7ada65af9dcec4f261b7d309a24d1a4a2f9f2b0",
         "Runtime/LevelWorld.cs": "480fcc7d2c3be603ad284fce1aae3f7ea3fb9d26c256dfb07046e560a766ea8e",
         "Runtime/TimedDamageQueue.cs": "ed21c69eeac5d9576839db54c037187ae57707de3298129e16d0919971a8f74c"
       }
@@ -3475,7 +3476,7 @@
         "Game/ResistanceEffectRules.cs": "2be01761eea4cd3bd61537844a18aa1f94563c935deba96e71c54de52fddda6a",
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
         "Runtime/OpeningGameSession.cs": "5e6d95729b4e33fe7848e4f31d1fc72dfd44618821d5fb4929b185637b82a772",
-        "Runtime/PlayerExpiryQueue.cs": "0b017f96fbe1c576e4a449bc426859874d9720783a0ee201316acbe5b388a4f1",
+        "Runtime/PlayerExpiryQueue.cs": "a3b775e98dfa7a9a05d94ea0f7ada65af9dcec4f261b7d309a24d1a4a2f9f2b0",
         "Runtime/LevelWorld.cs": "480fcc7d2c3be603ad284fce1aae3f7ea3fb9d26c256dfb07046e560a766ea8e",
         "Runtime/TimedDamageQueue.cs": "ed21c69eeac5d9576839db54c037187ae57707de3298129e16d0919971a8f74c"
       }
@@ -3526,7 +3527,7 @@
         "Game/ResistanceEffectRules.cs": "2be01761eea4cd3bd61537844a18aa1f94563c935deba96e71c54de52fddda6a",
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
         "Runtime/OpeningGameSession.cs": "5e6d95729b4e33fe7848e4f31d1fc72dfd44618821d5fb4929b185637b82a772",
-        "Runtime/PlayerExpiryQueue.cs": "0b017f96fbe1c576e4a449bc426859874d9720783a0ee201316acbe5b388a4f1",
+        "Runtime/PlayerExpiryQueue.cs": "a3b775e98dfa7a9a05d94ea0f7ada65af9dcec4f261b7d309a24d1a4a2f9f2b0",
         "Runtime/LevelWorld.cs": "480fcc7d2c3be603ad284fce1aae3f7ea3fb9d26c256dfb07046e560a766ea8e",
         "Runtime/TimedDamageQueue.cs": "ed21c69eeac5d9576839db54c037187ae57707de3298129e16d0919971a8f74c"
       }
@@ -4136,7 +4137,7 @@
         "Game/ResistanceEffectRules.cs": "2be01761eea4cd3bd61537844a18aa1f94563c935deba96e71c54de52fddda6a",
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
         "Runtime/OpeningGameSession.cs": "5e6d95729b4e33fe7848e4f31d1fc72dfd44618821d5fb4929b185637b82a772",
-        "Runtime/PlayerExpiryQueue.cs": "0b017f96fbe1c576e4a449bc426859874d9720783a0ee201316acbe5b388a4f1",
+        "Runtime/PlayerExpiryQueue.cs": "a3b775e98dfa7a9a05d94ea0f7ada65af9dcec4f261b7d309a24d1a4a2f9f2b0",
         "Runtime/LevelWorld.cs": "480fcc7d2c3be603ad284fce1aae3f7ea3fb9d26c256dfb07046e560a766ea8e",
         "Runtime/TimedDamageQueue.cs": "ed21c69eeac5d9576839db54c037187ae57707de3298129e16d0919971a8f74c"
       }
@@ -5961,8 +5962,7 @@
         "ChargedItemUseSelfTest"
       ],
       "missingOperations": [
-        "1038:04a4 repeat-loop ownership at07e1 for queued0039 with nonzero0330 remains unrecovered for nonmovement inputs. The1058:0ff6 nearby-active-object predicate is already implemented, not a missing Windows input poll. Existing shared guard refuses and rolls back the whole item command; no repeat/seed/position admission was added. Ordinary input reachability of a repeated nonmovement sleep is unproven; no-actor zero-duration repetition may not terminate natively.",
-        "1080:0332 ->1080:02e4 scheduled player-item producer143 and its nested0039 caller continuation remain unintegrated; ordinary immediate Use and world expiry are recovered. See e1-player-expiry/e1-calendar for outer callback ownership."
+        "1038:04a4 repeat-loop ownership at07e1 for queued0039 with nonzero0330 remains unrecovered for nonmovement inputs. The1058:0ff6 nearby-active-object predicate is already implemented, not a missing Windows input poll. Existing shared guard refuses and rolls back the whole item command; no repeat/seed/position admission was added. Ordinary input reachability of a repeated nonmovement sleep is unproven; no-actor zero-duration repetition may not terminate natively."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "66518611e5a74ff29bfc63d8bc3192283b5718bb",
@@ -5971,6 +5971,9 @@
         "Development comparisons cover factory/hand/whole Use, kinds1/2/3/4/5/20, durations0/1/600/20000, mixed/repeated/target/Identify descriptors, four merchant phases, poison death and survival, and active-creature RNG order. Existing native instruction-budget limits for long active-world32767/65535 delays remain validation limitations, not new runtime guards or proven word-limit coverage. No new held-out/general promotion or supplied loot/shop reachability claim.",
         "Public HTTP prepared factory scroll compares use-menu eligibility, original selection, consumption,100 ordinary plus600 queued clock and save/reload. Its runtime save is generated only in the existing isolated prepared-test directory; not an earned campaign item or committed fixture.",
         "Queued39 ownership now also matches native1038:0712/071e/0721 through Rune/cache XP:4944 remains1 during the resource133 pause, then clears only after the delayed scheduler returns. Existing afterResume callback owns cleanup; normal nonsuspended cleanup is unchanged. Same actorless nativeTown0/cache6 pending/final requests match strict gameplay/heap/messages/RNG using only the existing bounded0/1234 bitmap-handle normalization(10a0:20f2) and existing4140..4143 GDI exception. No new mask, fixture or input admission."
+      ],
+      "notes": [
+        "Native1080:070a case0x8f at1010 publishes message33c and queued0039/duration; reuse WorldEffectQueue.QueueSleep for scheduled player expiry and item producer143. Eleven retained development operands compare direct publication, following callbacks, parent-calendar then child execution and consumed-item removal; durations0/1/77/65535 include zero/wrap boundaries. Focused native comparisons pass0.754s after explicit prior refusals; canonical verification pending. Nonmovement inherited0330 repeat guard remains; no status promotion."
       ]
     },
     {

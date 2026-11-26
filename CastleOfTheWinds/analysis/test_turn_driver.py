@@ -3817,6 +3817,52 @@ class TurnDriverTest(unittest.TestCase):
                 if first_unknown==32:self.assertEqual(after[0x63e+32*12],255)
                 else:self.assertNotEqual(after[0x63e+first_unknown*12],255)
 
+    def test_player_expiry_sleep_publishes_queue_before_following_callbacks(self):
+        for duration in (0,1,77,65535):
+            with self.subTest(duration=duration):
+                state=dict(self.traces[0]['before']);data=bytearray.fromhex(state['data']);records=dict(state['records'])
+                struct.pack_into('<5H',data,0x4e1e,1,143,duration,0x1234,0xabcd)
+                struct.pack_into('<HH',data,0x32c,0,0)
+                handle=state['nextHandle'];records[str(handle)]=struct.pack('<HH10H',2,2,0,11,2,0,0,3,144,0,0,0).hex()
+                struct.pack_into('<H',data,0x4ce6,handle)
+                state.update(data=data.hex(),records=records,nextHandle=handle+2)
+                native,_=self.compare(dict(operation='player-expiry',state=state,input=dict(elapsed=1)))
+                after=bytes.fromhex(native['state']['data'])
+                self.assertEqual(struct.unpack_from('<HH',after,0x32c),(57,duration))
+                self.assertEqual(struct.unpack_from('<H',after,0x4d04)[0],(struct.unpack_from('<H',data,0x4d04)[0]+2)&65535)
+                self.assertEqual(after[0x3cfa:0x3cfe],data[0x3cfa:0x3cfe])
+                self.assertEqual(native['randomDraws'],[])
+
+    def test_player_expiry_sleep_child_runs_after_parent_calendar(self):
+        for duration in (0,1,77):
+            with self.subTest(duration=duration):
+                state=dict(self.traces[0]['before']);data=bytearray.fromhex(state['data'])
+                struct.pack_into('<H',data,0x4eba,0)
+                data[0x4c52:0x4c59]=bytes((1,0,0,0,11,4,9))
+                for pointer in (0x504,0x506,0x4ce6,0x4154):struct.pack_into('<H',data,pointer,0)
+                data[0x4de0:0x4dea]=bytes(10)
+                struct.pack_into('<4H',data,0x32c,0,0,0,0)
+                struct.pack_into('<5H',data,0x4e1e,1,143,duration,0x1234,0xabcd)
+                state['data']=data.hex()
+                native,_=self.compare(dict(operation='turn',state=state,input=dict(elapsed=1,stop=False)))
+                after=bytes.fromhex(native['state']['data'])
+                self.assertEqual((struct.unpack_from('<I',after,0x3cfa)[0]-struct.unpack_from('<I',data,0x3cfa)[0])&0xffffffff,1+duration)
+                self.assertEqual(struct.unpack_from('<H',after,0x32c)[0],0)
+
+    def test_scheduled_sleep_item_producer_and_player_expiry_match_native(self):
+        for duration in (0,1,77,65535):
+            with self.subTest(duration=duration):
+                state,handle=self.ordered_gain_level_state(1,42,[(143,duration,0x1234,0xabcd)])
+                data=bytearray.fromhex(state['data']);struct.pack_into('<H',data,0x4eba,0)
+                struct.pack_into('<HH',data,0x32c,0,0);state['data']=data.hex()
+                item=bytearray.fromhex(state['records'][str(handle)]);struct.pack_into('<HH',item,12,0x908f,40)
+                state['records'][str(handle)]=item.hex()
+                produced,_=self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
+                expired,_=self.compare(dict(operation='player-expiry',state=produced['state'],input=dict(elapsed=10)))
+                after=bytes.fromhex(expired['state']['data'])
+                self.assertEqual(struct.unpack_from('<HH',after,0x32c),(57,duration))
+                self.assertNotIn(str(handle),produced['state']['records'])
+
     def test_scheduled_experience_item_producer_and_owned_expiry_match_native(self):
         for level in (1,2,28,29):
             for duration in (0,1,3,4,40,65535):
