@@ -11,7 +11,19 @@ an ending. Its original character, all failed phases, native comparisons and
 budget reset is authorized. The final unhandled reload refusal required an
 explicit postmortem report seal from the retained journal and terminal log;
 that recovery is recorded separately. This is failed campaign acceptance,
-not an engine mismatch or completed campaign. Canonical gameplay is verified at47a7f7cc; Episode I and the full port remain incomplete.
+not an engine mismatch or completed campaign. Canonical gameplay is verified atc3861e43; Episode I and the full port remain incomplete.
+
+## Verified recovery — scheduled Sleep and public persistence
+
+Native1080:1010 now reaches the shared queued-Sleep rule from scheduled item
+production and player expiry. Canonical all atc3861e43 passes1040.055/1800s,
+managed262.028/native1359.597 summed worker-seconds, with clean immutable source.
+A subsequent test-only check verifies disk save, fresh-process HTTP load and
+native-matched ordinary Wait expiry including600 queued time (6.455s).
+The first test incorrectly treated calendar callback duration as raw clock ticks;
+that harness assumption was corrected without changing the runtime rule.
+Inherited0330 nonmovement repeat remains guarded. No general-status or campaign
+promotion, acceptance retry or frozen clean-start replay.
 
 ## Current recovery packet — general timed resistance callbacks
 

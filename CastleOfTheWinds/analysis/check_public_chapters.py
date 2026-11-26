@@ -1311,6 +1311,40 @@ def delayed_learning(base, prepared_save):
     return dict(preparedComponent=True,sourceConsumedBeforeLearning=True,freshProcessExpiryMatchedNative=True)
 
 
+def delayed_sleep(base, prepared_save):
+    """Prepared scheduled descriptor; no shipped scheduled143 producer is claimed."""
+    import campaign_route_rules as rules
+    compare=public_step_comparator()['_compare_public_step']
+    def probe(address,game):
+        exported=request(address,'/__dev/games/'+game+'/step-state')
+        return rules.AnimationClockState(exported['state'],exported['animationClockTrace'],game,exported['paintHost'])
+    loaded=request(base,'/api/games/load',prepared_save,'application/octet-stream')
+    game=loaded['id'];before=probe(base,game)
+    consumed=request(base,'/api/games/'+game+'/items/use',{'selectionIndex':7})
+    compare('item-use-command',dict(selectionIndex=7),before,expected_state=probe(base,game),expected_messages=consumed['message'].splitlines())
+    saved=request(base,'/api/games/'+game+'/save',binary_response=True)
+    with tempfile.TemporaryDirectory(prefix='cotw-delayed-sleep-') as directory:
+        path=Path(directory)/'pending.sav';path.write_bytes(saved)
+        process,fresh=start_server()
+        try:
+            loaded=request(fresh,'/api/games/load',path.read_bytes(),'application/octet-stream')
+            game=loaded['id'];expired=False
+            for _ in range(30):
+                before=probe(fresh,game)
+                state=request(fresh,'/api/games/'+game+'/move',{'action':40})
+                after=probe(fresh,game)
+                compare('player-wait',dict(action=40),before,expected_state=after,expected_messages=state['message'].splitlines())
+                if struct.unpack_from('<H',bytes.fromhex(after['data']),0x4e1e)[0]==0:
+                    assert 'You fall asleep!' in state['message']
+                    assert state['clock']==struct.unpack_from('<I',bytes.fromhex(before['data']),0x3cfa)[0]+650
+                    assert struct.unpack_from('<H',bytes.fromhex(after['data']),0x32c)[0]==0
+                    expired=True;break
+            assert expired,'Scheduled Sleep did not expire after fresh-process load'
+            request(fresh,'/api/games/'+game+'/save',binary_response=True)
+        finally:stop_server(process)
+    return dict(preparedComponent=True,freshProcessExpiryMatchedNative=True,queuedSleepTime=600,campaignComplete=False)
+
+
 def sleep_scroll(base, prepared_save):
     """Original factory descriptor through public Use; not an earned campaign item."""
     loaded=request(base,'/api/games/load',prepared_save,'application/octet-stream')
@@ -2817,6 +2851,7 @@ def main():
     process, base = start_server()
     try:
         sleep = sleep_scroll(base,args.prepared_save.with_name('sleep-scroll.sav').read_bytes())
+        scheduled_sleep = delayed_sleep(base,args.prepared_save.with_name('delayed-sleep.sav').read_bytes())
         weapons = [active_weapon(base,args.prepared_save.with_name(f'active-weapon-{seed:x}.sav').read_bytes()) for seed in (0x9e3779b9,0x3c6ef372)]
         cache_fallback = missing_cache_fallback(args.prepared_save.with_name('missing-cache-fallback.sav').read_bytes())
         highway = highway_modal(base,args.prepared_save.with_name('highway-modal.sav').read_bytes())
@@ -2912,6 +2947,7 @@ def main():
             'nameObjectRestart': name_object_restart(),
             'highwayModal': highway,
             'sleepScroll': sleep,
+            'scheduledSleep': scheduled_sleep,
             'activeWeapons': weapons,
             'missingCacheFallback': cache_fallback,
             'fixedAreaRoundTrip': fixed_roundtrip,

@@ -32,6 +32,24 @@ public static class OriginalItemFlowSelfTest
         Require(used.Clock == before + 700 && used.Casting is null && used.Message.Contains(OriginalTextRecovery.Read(image, 0x33c)) &&
             !session.ItemRecords.ContainsKey(handle) && ItemStore.Word(session.Data, 0x32c) == 0 && ItemStore.Word(session.Data, 0x32e) == 0,
             "Sleep scroll did not consume, spend ordinary time then queued time, and clear its action.");
+        byte[] delayedItem = item.ToArray();
+        ItemStore.Put(delayedItem, 12, 0x908f); ItemStore.Put(delayedItem, 14, 8);
+        ushort delayedHandle = items.Allocate(delayedItem);
+        Require(items.InsertPlayer(7, delayedHandle), "Scheduled sleep hand setup failed.");
+        if (Environment.GetEnvironmentVariable("COTW_PREPARED_ENDING_SAVE_PATH") is { Length: > 0 } delayedOutput)
+            File.WriteAllBytes(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(delayedOutput))!, "delayed-sleep.sav"), session.EncodeApplicationSave());
+        session.UseSelection(7);
+        Require(!session.ItemRecords.ContainsKey(delayedHandle) && ItemStore.Word(session.Data, 0x4e20) == 143 &&
+            ItemStore.Word(session.Data, 0x4e1e) > 0, "Scheduled sleep did not retain its consumed item's callback.");
+        var restored = OpeningGameSession.RestoreApplicationSave(image, session.EncodeApplicationSave(), timeProvider: new Clock());
+        uint pendingClock = restored.Snapshot().Clock;
+        for (int waits = 0; waits < 30 && ItemStore.Word(restored.Data, 0x4e1e) != 0; waits++)
+        {
+            pendingClock = restored.Snapshot().Clock;
+            restored.MovePlayerInput(40);
+        }
+        Require(ItemStore.Word(restored.Data, 0x4e1e) == 0 && ItemStore.Word(restored.Data, 0x32c) == 0 &&
+            restored.Snapshot().Clock == pendingClock + 650, "Saved scheduled sleep did not complete its queued time after reload.");
     }
     static void CheckEquipmentUse(NeImage image)
     {
