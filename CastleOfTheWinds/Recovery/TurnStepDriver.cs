@@ -31,7 +31,7 @@ internal static class TurnStepDriver
         animationClockReads.Value = 0;
         stepPaintHost.Value = null;
         if (request.TryGetProperty("paintContext",out _) && request.TryGetProperty("operation",out var paintOperation) &&
-            paintOperation.GetString() is "application-save-state" or "clean-start-state" or "win16-muldiv" or
+            paintOperation.GetString() is "special-room" or "application-save-state" or "clean-start-state" or "win16-muldiv" or
                 "score-update" or "item-name" or "item-identify" or "container-empty" or "merchant-close-core" or "currency-wallet" or "currency-change" or "bank-deposit" or "random" or "score-update" or
                 "creature-melee" or "creature-template-melee" or "equipment-weight-effect" or "health-effect" or "quantity-select")
             throw new ArgumentException("This component does not own a replayable window paint host.");
@@ -341,7 +341,7 @@ internal static class TurnStepDriver
                     quantityDialog: new { sourceHandle = handle, sourceContainer = source, purseSource = purse, defaultText,
                         selectedHandle = selected.Handle, removeOriginal = selected.RemoveOriginal, pending });
             }
-            if (operation is not ("cursor-command" or "trap-trigger" or "player-examine-host" or "player-examine" or "sort-pack-command" or "sort-pack" or "terminal-cleanup" or "terminal-phase" or "terminal-complete" or "terminal-window" or "scene" or "normal-paint" or "player-run" or "player-disarm" or "free-hand" or "fountain-drink" or "floor-pickup" or "turn" or "player-door" or "queued-door" or "queued-movement" or "merchant-close" or "merchant-close-core" or "merchant-sale" or "merchant-identify" or "merchant-buy" or "bank-visit" or "church-visit" or "player-search" or "player-wait" or "player-rest" or "health-rest" or "mana-rest" or "spell-phase-door" or "spell-immediate" or "spell-magic-arrow" or "spell-sleep-monster" or "spell-slow-monster" or "spell-haste-monster" or "spell-fireball" or "spell-ball-lightning" or "spell-cold-ball" or "spell-teleport-away" or "spell-clone-monster" or "spell-transmogrify" or "item-use" or "item-use-selection" or "item-use-command" or "item-name-command" or "gameplay-options-command" or "character-details-command" or "spell-menu-command" or "review-story-command" or "story-text-command" or "item-drop" or "player-expiry" or "rune-begin" or "creature-melee" or "creature-effect-cleanup" or "queue-effect-insert" or "level-enter" or "container-open" or "container-take" or "inventory-transfer")) throw new ArgumentException("Unknown step operation.");
+            if (operation is not ("special-room" or "cursor-command" or "trap-trigger" or "player-examine-host" or "player-examine" or "sort-pack-command" or "sort-pack" or "terminal-cleanup" or "terminal-phase" or "terminal-complete" or "terminal-window" or "scene" or "normal-paint" or "player-run" or "player-disarm" or "free-hand" or "fountain-drink" or "floor-pickup" or "turn" or "player-door" or "queued-door" or "queued-movement" or "merchant-close" or "merchant-close-core" or "merchant-sale" or "merchant-identify" or "merchant-buy" or "bank-visit" or "church-visit" or "player-search" or "player-wait" or "player-rest" or "health-rest" or "mana-rest" or "spell-phase-door" or "spell-immediate" or "spell-magic-arrow" or "spell-sleep-monster" or "spell-slow-monster" or "spell-haste-monster" or "spell-fireball" or "spell-ball-lightning" or "spell-cold-ball" or "spell-teleport-away" or "spell-clone-monster" or "spell-transmogrify" or "item-use" or "item-use-selection" or "item-use-command" or "item-name-command" or "gameplay-options-command" or "character-details-command" or "spell-menu-command" or "review-story-command" or "story-text-command" or "item-drop" or "player-expiry" or "rune-begin" or "creature-melee" or "creature-effect-cleanup" or "queue-effect-insert" or "level-enter" or "container-open" or "container-take" or "inventory-transfer")) throw new ArgumentException("Unknown step operation.");
             var objects = new Dictionary<byte, byte[]>();
             var handles = new Dictionary<byte, ushort>();
             for (int index = 1; index < 256; index++)
@@ -358,6 +358,40 @@ internal static class TurnStepDriver
                 throw new InvalidDataException("Unresolved free map-object handle.");
             var player = new RecoveredStartingPlayer(data, ItemStore.Word(data, 0x4dea), records, []);
             var world = new RecoveredOpeningGame(player, (short)ItemStore.Word(data, 0x482), (short)ItemStore.Word(data, 0x480), objects);
+            if (operation == "special-room")
+            {
+                if (input.EnumerateObject().Count() != 2 || !input.TryGetProperty("definition", out var definition) ||
+                    !input.TryGetProperty("lit", out var lit) || lit.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
+                    throw new ArgumentException("Special room requires its original definition index and lighting flag.");
+                var roomItems = new ItemStore(world, image, next);
+                (byte Index, byte[] Record) AllocateRoomObject()
+                {
+                    var occupied = new bool[256]; foreach (byte index in objects.Keys) occupied[index] = true;
+                    byte slot = MapObjectAllocation.FindFreeSlot(occupied);
+                    if (slot == 0) throw new NotSupportedException("Native1088:0000 special-room object-slot exhaustion requires its caller pointer provenance."); // recovery-guard: e1-level-cache-transition
+                    ushort handle = ItemStore.Word(data, 0x4960);
+                    byte[] raw;
+                    if (handle == 0) { handle = roomItems.ReserveHandle(); raw = new byte[8]; }
+                    else { raw = freeRecord!; freeRecord = new byte[8]; ItemStore.Put(data, 0x4960, 0); }
+                    objects.Add(slot, raw); handles.Add(slot, handle); ItemStore.Put(data, 0x4960 + slot * 2, handle);
+                    return (slot, raw);
+                }
+                byte CreateRoomTrap(MapPosition point, byte kind)
+                {
+                    var allocated = AllocateRoomObject(); allocated.Record[4] = kind; return allocated.Index;
+                }
+                uint roomRandom = ItemStore.Read32(data, 0x4eb2);
+                var placed = SpecialRoomBuilder.TryPlace(image, data, lit.GetBoolean(), definition.GetInt32(), 255 - objects.Count,
+                    AllocateRoomObject, CreateRoomTrap, ref roomRandom);
+                ItemStore.Put32(data, 0x4eb2, roomRandom);
+                var exported = roomItems.Records.ToDictionary(pair => pair.Key, pair => pair.Value);
+                foreach (var pair in handles) exported.Add(pair.Value, objects[pair.Key]);
+                if (ItemStore.Word(data, 0x4960) != 0) exported.Add(ItemStore.Word(data, 0x4960), freeRecord!);
+                object? roomCaches = state.TryGetProperty("levelCaches", out var caches) ? caches.Clone() : null;
+                return Result(data, exported, roomItems.NextHandle, placed is null ? 0u : 1u, [], draws, evidenceReads,
+                    levelCaches: roomCaches, oracleContract: new { name = "original-special-room-placement", nativeEntry = "1050:1f42",
+                        bounds = placed is { } room ? new int[] { room.Origin.X, room.Origin.Y, room.Origin.X + room.Width, room.Origin.Y + room.Height } : null });
+            }
             if (operation == "cursor-command")
             {
                 ushort action = input.GetProperty("action").GetUInt16();

@@ -140,9 +140,9 @@
     },
     {
       "path": "Game/DungeonCorridorRules.cs",
-      "sha256": "a7493bcd74945f094b4099ee664a5711ba079fde99525210f156cea5ece6fca6",
+      "sha256": "db12dff7c6214ea22a66ab6ad9f427f8ed58c06b29df6512209d5e6ae2da8902",
       "review": "reviewed",
-      "notes": "Full file read. Native1050:0f16; direction4 first selects an axis and the side with more free map space. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+      "notes": "Full file read. Native1050:0f16; direction4 first selects an axis and the side with more free map space. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file. Reviewed1f42 data-driven placement and explicit logical-capacity argument: old fixed-definition/floor coverage guard replaced by named1088:0000 event exhaustion and1050:16ea no-floor caller-stack preflight.96 strict pairs/48 preserved limitations; no world fingerprint, seed, position, move-count or fixture admission. Temporary native copy allocations and later failures remain qualified; canonical pending."
     },
     {
       "path": "Game/DungeonCreaturePopulationRules.cs",
@@ -1200,9 +1200,9 @@
     },
     {
       "path": "Recovery/TurnStepDriver.cs",
-      "sha256": "90c57d40c7ad1167906d5a8389713a5703cfa3d89b29cb380fc67e984aa4b488",
+      "sha256": "1120fd8dbbe3a7ac443501411ddc631ee47dbd217579170224bbe5988ea22bad",
       "review": "excluded",
-      "notes": "Development step driver; GAME_DISTRIBUTION removes this file and its command entry. Merchant identification source/known-item recovery in progress; focused validation passed; canonical pending. Learned Identify optional pending state and real-controller metadata aligned with native resource131; pending validation. Rune continuation changes reviewed; scoped comparisons and canonical validation pass on59bf3d0c. No fingerprint/seed/position/fixture admission added. Whole semantic review remains incomplete. Trapdoor cached-XP continuation reviewed: original0494 return owns233; public area-change movement retains entry messages and caller scheduling. Strict prepared native/managed/HTTP checks pass; semantic full review remains incomplete.",
+      "notes": "Development step driver; GAME_DISTRIBUTION removes this file and its command entry. Merchant identification source/known-item recovery in progress; focused validation passed; canonical pending. Learned Identify optional pending state and real-controller metadata aligned with native resource131; pending validation. Rune continuation changes reviewed; scoped comparisons and canonical validation pass on59bf3d0c. No fingerprint/seed/position/fixture admission added. Whole semantic review remains incomplete. Trapdoor cached-XP continuation reviewed: original0494 return owns233; public area-change movement retains entry messages and caller scheduling. Strict prepared native/managed/HTTP checks pass; semantic full review remains incomplete. Reviewed1f42 data-driven placement and explicit logical-capacity argument: old fixed-definition/floor coverage guard replaced by named1088:0000 event exhaustion and1050:16ea no-floor caller-stack preflight.96 strict pairs/48 preserved limitations; no world fingerprint, seed, position, move-count or fixture admission. Temporary native copy allocations and later failures remain qualified; canonical pending.",
       "previousSha256": "43802bd1356403fd5045637cffdd76aaca78a70636e3d02bdf8d268b205bf3a3"
     },
     {
@@ -1243,10 +1243,11 @@
     },
     {
       "path": "Runtime/DungeonTerrainBuilder.cs",
-      "sha256": "ed0b4303981e1432930abdad13be35cc2c83f0b6237268719b11c9b9937e3930",
+      "sha256": "fdd681426462b032948500cfde44d940d8446b73e15384c162cf93d01f7edeaa",
       "review": "reviewed",
       "notes": [
-        "Read end-to-end: supplied executable identity, original metadata/fixed-room pointers, RNG/clock sample generation and original floor placement. Original image SHA is data identity, not gameplay state admission. Six-level fixed-room guard is named coverage debt."
+        "Read end-to-end: supplied executable identity, original metadata/fixed-room pointers, RNG/clock sample generation and original floor placement. Original image SHA is data identity, not gameplay state admission. Six-level fixed-room guard is named coverage debt.",
+        "Reviewed1f42 data-driven placement and explicit logical-capacity argument: old fixed-definition/floor coverage guard replaced by named1088:0000 event exhaustion and1050:16ea no-floor caller-stack preflight.96 strict pairs/48 preserved limitations; no world fingerprint, seed, position, move-count or fixture admission. Temporary native copy allocations and later failures remain qualified; canonical pending."
       ]
     },
     {
@@ -1670,10 +1671,11 @@
     },
     {
       "path": "Runtime/SpecialRoomBuilder.cs",
-      "sha256": "e334673c39a7fafa7f4a8b536c7f09be3dd2f5ea2eed4392acffba4acb7281b5",
+      "sha256": "5ebcce095ba3cbc6d6f9aaafe3dba5f88537be7e4ab41656d5ee5bcf9fa76afa",
       "review": "reviewed",
       "notes": [
-        "Read end-to-end: original room definition/shape data and random definition selection. Explicit definitions18+ retain level/definition context limits owned by e1-level-cache-transition; these are port coverage limits, not native callee level-validity rules."
+        "Read end-to-end: original room definition/shape data and random definition selection. Explicit definitions18+ retain level/definition context limits owned by e1-level-cache-transition; these are port coverage limits, not native callee level-validity rules.",
+        "Reviewed1f42 data-driven placement and explicit logical-capacity argument: old fixed-definition/floor coverage guard replaced by named1088:0000 event exhaustion and1050:16ea no-floor caller-stack preflight.96 strict pairs/48 preserved limitations; no world fingerprint, seed, position, move-count or fixture admission. Temporary native copy allocations and later failures remain qualified; canonical pending."
       ]
     },
     {
@@ -1967,10 +1969,10 @@
     },
     {
       "id": "runtime-fixed-room-context-coverage",
-      "path": "Runtime/SpecialRoomBuilder.cs",
-      "line": 16,
+      "path": "Runtime/FixedDungeonRoomBuilder.cs",
+      "line": 14,
       "classification": "named-missing-operation-guard",
-      "statement": "Fixed definition contexts retain explicit port coverage limits; do not classify them as native callee validity or as a world-hash admission.",
+      "statement": "SpecialRoomBuilder1f42 now executes original definitions without floor approvals; FixedDungeonRoomBuilder224c and fixed-pointer terrain construction retain named port context/allocation coverage limits. These are not native callee floor-validity rules.",
       "nativeEntry": "1050:1f42 / 1050:206c / 1050:224c",
       "ledgerId": "e1-level-cache-transition",
       "callers": [
@@ -1982,9 +1984,11 @@
         "Runtime/SpecialRoomBuilder.cs:16-17",
         "Runtime/FixedDungeonRoomBuilder.cs:14",
         "Runtime/DungeonTerrainBuilder.cs:28-29",
-        "Ledger missingOperations explicitly identifies general execution outside supplied caller contexts and allocation/exhaustion continuations."
+        "Ledger missingOperations explicitly identifies general execution outside supplied caller contexts and allocation/exhaustion continuations.",
+        "Shared1f42 special-room operation compares96 actual pairs, retains48 original blank-map limits; owner supplies current logical capacity for both native-table and deferred-table components.",
+        "Original16ea17eb reads BP-0a without initialization when no existing floor is found; three declared prior-word probes change forwarded1136 arguments, stopped before carving."
       ],
-      "why": "These guards name a missing native operation family. Normal supplied metadata uses the listed fixed-content contexts; no additional public failing route was established by this static review. They remain operation coverage debt, not evidence lookups.",
+      "why": "Remaining224c/0694/corridor/native allocation and host-history gaps are named ledger operations. Supplied fixed-pointer metadata uses listed normal caller contexts, but native1f42 itself has no such floor whitelist; that successful path is now data-driven. The48 no-floor refusals are not native-equivalence passes.",
       "open": true,
       "isAdmission": false
     },

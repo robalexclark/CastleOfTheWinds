@@ -71,13 +71,13 @@ internal static class DungeonTerrainBuilder
             for (int index = 0; index < count; index++)
             {
                 byte[] descriptor = table.AsSpan(2 + index * 27, 27).ToArray(); int definition = ItemStore.Word(descriptor, 0);
-                var room = SpecialRoomBuilder.TryPlace(image, data, true, definition, Allocate, Trap, ref random);
+                var room = SpecialRoomBuilder.TryPlace(image, data, true, definition, 255 - objects.Count, Allocate, Trap, ref random);
                 if (room is not null) fixedRoomPopulator(descriptor, room.Value, objects, Allocate, ref random);
             }
         }
         for (int room = 1; room < rooms; room++)
         {
-            if (Next(10) == 0) SpecialRoomBuilder.TryPlace(image, data, Next(100) < lightChance, -1, Allocate, Trap, ref random);
+            if (Next(10) == 0) SpecialRoomBuilder.TryPlace(image, data, Next(100) < lightChance, -1, 255 - objects.Count, Allocate, Trap, ref random);
             else
             {
                 rh = (short)(Next(8) + 4); rw = (short)(Next(8) + 4);

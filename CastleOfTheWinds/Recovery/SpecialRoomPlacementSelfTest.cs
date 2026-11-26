@@ -23,7 +23,7 @@ public static class SpecialRoomPlacementSelfTest
                 bool[] occupied = new bool[256]; foreach (byte index in objects.Keys) occupied[index] = true;
                 byte slot = MapObjectAllocation.FindFreeSlot(occupied); byte[] record = new byte[8]; objects.Add(slot, record); return (slot, record);
             }
-            var result = SpecialRoomBuilder.TryPlace(games[0], data, args[0].GetUInt16() != 0, unchecked((short)args[5].GetUInt16()), Allocate,
+            var result = SpecialRoomBuilder.TryPlace(games[0], data, args[0].GetUInt16() != 0, unchecked((short)args[5].GetUInt16()), 255 - objects.Count, Allocate,
                 (point, kind) => { var allocated = Allocate(); allocated.Record[4] = kind; traps++; return allocated.Index; }, ref random);
             if (result.HasValue != trace.GetProperty("success").GetBoolean()) throw new InvalidDataException("Special-room placement result differs.");
             if (result is { } room)

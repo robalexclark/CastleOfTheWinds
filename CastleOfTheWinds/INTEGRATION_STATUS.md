@@ -36,6 +36,13 @@ Firefox verifies ordinary target replacement, atomic invalid-file refusal, and
 that an XP modal blocks Load until spell selection completes. No whole USER or
 native malformed-file failure equivalence claim; canonical verification is green.
 
+Special-room1050:1f42 placement now uses all original definitions without floor
+approvals. Representative native comparisons cover successful anchored maps and
+normal placement refusal. No-floor maps still refuse explicitly at1050:16ea:
+forwarded carving coordinates depend on prior native stack storage. Those cases
+remain named limitations, not parity; allocation failures are also unresolved.
+Full canonical validation of this packet follows; no general-status promotion.
+
 One historical difficulty0 original-character campaign reached the ending via
 public HTTP; its earned pre-ending save completed browser ending/download/winner.
 That does not prove a full new-character browser campaign or native-equivalent

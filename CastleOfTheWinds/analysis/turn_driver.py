@@ -3072,6 +3072,17 @@ def step(request):
                 call_observing_spell_choice(12, 0xbb0, [0, delayed])
             finally:
                 if pending_spell_choice is None: cpu.mem_write(0xd4944, b'\x00')
+    elif operation == 'special-room':
+        inputs = request['input']
+        definition, lit = inputs.get('definition'), inputs.get('lit')
+        if set(inputs) != {'definition', 'lit'} or type(definition) is not int or not -1 <= definition <= 22 or type(lit) is not bool:
+            raise ValueError('Special room requires shipped definition-1..22 and boolean lit')
+        # Four native output references live in the development stack arena;
+        # failed placement must leave them untouched, not fabricate geometry.
+        outputs = 0xe100  # Disjoint from env.call return/argument frame at DS:e000.
+        cpu.mem_write(0xd0000 + outputs, struct.pack('<4H', *([0xa55a] * 4)))
+        env['call'](11, 0x1f42, [int(lit), outputs, outputs + 2, outputs + 4, outputs + 6, definition & 65535], instruction_budget=100_000_000)
+        special_room_words = list(struct.unpack('<4H', cpu.mem_read(0xd0000 + outputs, 8)))
     elif operation == 'random':
         bound = request['input']['bound']
         if type(bound) is not int or not 0 <= bound <= 65535:
@@ -3507,6 +3518,14 @@ def step(request):
                 selectionConfirmation={k:selector_dialog['confirmation'][k] for k in ('title','text')} if pending and selector_dialog['confirmation'] else None,
                 completedSelectors=len(completed),selectorResults=completed,wholeCallerCompleted=selector_dialog is None and pending_spell_choice is None)
     if operation=='queued-door':result_data['oracleContract']='original-1038:04a4-door-with-map-coordinate-0066-boundary'
+    if operation=='special-room':
+        result_data['specialRoom']=dict(placed=bool(result), outputWords=special_room_words,
+            geometry=({'x': special_room_words[2], 'y': special_room_words[3],
+                       'rightExclusive': special_room_words[0], 'bottomExclusive': special_room_words[1]} if result else None))
+        result_data['oracleContract']=dict(name='original-special-room-placement', nativeEntry='1050:1f42',
+            bounds=([special_room_words[2], special_room_words[3], special_room_words[0], special_room_words[1]] if result else None),
+            wholeNativeRoutine=True, wholeNativeCommand=False,
+            scope='original placement, object allocation and corridor callees; real temporary heap copies allocated/freed; output references published only on success; no generator/quest caller or allocation-failure equivalence claim')
     if operation=='trap-trigger':
         result_data['oracleContract']=dict(nativeEntry='1088:0b70',wholeNativeCommand=False,wholeNativeRoutine=pending_spell_choice is None,
             scope='actual current-tile trap dispatcher and reached native callees; existing presentation/import host retained; movement, scheduler and outer window caller excluded')

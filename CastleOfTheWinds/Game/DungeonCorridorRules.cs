@@ -86,7 +86,7 @@ public static class DungeonCorridorRules
                 { found = new(x, (short)row); break; }
             row--; if (row < 0) row = Word(data, 0x480) - 1;
         }
-        if (found is not MapPosition target) throw new NotSupportedException("No existing floor lies outside this room.");
+        if (found is not MapPosition target) throw new NotSupportedException("Native1050:16ea no-floor connection requires its uninitialized caller-stack coordinate."); // recovery-guard: e1-level-cache-transition
         bool special = !specialRoom.IsEmpty; ushort startDirection, endDirection; MapPosition start;
         if (target.Y < origin.Y - 1 && target.X <= right)
         {

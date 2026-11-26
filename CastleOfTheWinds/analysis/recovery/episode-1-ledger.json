@@ -7762,7 +7762,8 @@
         "evidence/ghidra/episode-1-opening-transitions/1058_1b00-FUN_1058_1b00.asm",
         "evidence/ghidra/episode-1-opening-transitions/1058_1bae-FUN_1058_1bae.asm",
         "evidence/ghidra/episode-1-opening-transitions/1088_1aee-FUN_1088_1aee.asm",
-        "evidence/ghidra/episode-1-story-text/1088_1c4a-TEXTFILEWNDPROC.asm"
+        "evidence/ghidra/episode-1-story-text/1088_1c4a-TEXTFILEWNDPROC.asm",
+        "evidence/ghidra/episode-1-dungeon-generation/1050_16ea-FUN_1050_16ea.asm"
       ],
       "owningTests": [
         "analysis/test_turn_driver.py",
@@ -7785,16 +7786,18 @@
         "RuneOfReturnSelfTest",
         "TownEntryAcknowledgementSelfTest",
         "StoryWindowSelfTest",
-        "SchedulerSelfTest"
+        "SchedulerSelfTest",
+        "DungeonCorridorSelfTest"
       ],
       "missingOperations": [
         "1050:0494 DS0486 regeneration must discard caches and reconstruct. The normal WM_CHAR stair caller demonstrably leaves saved-clock highword BP-4 from historical USER stack, which0714 uses for gameplay catch-up. Recover or explicitly model that native host input and full construction/catch-up before connecting regeneration; zero/current-time substitution is not established.",
         "1050:0714 ->1080:02e4/0332 interactive entry nested inside other unowned suspended scheduler contexts still requires the owning outer native callback continuation; these compositions retain the existing experience-pause refusal before publication.",
         "Fixed descriptor1088:0000 exhaustion returns0x1000 without a defined output pointer; recover caller stack provenance before admitting fewer free slots than constructor descriptors/items. Original heap/OS allocation failure return0 in10d8:010e/0131 and underlying factories is not modelled by the successful managed allocator; DS0486 regeneration remains separate.",
-        "1050:1f42/206c/224c general fixed-definition/descriptor execution outside the supplied caller contexts, plus temporary-copy/shape allocation failure and1088:0000 event-slot exhaustion continuations. Existing guards are port coverage limits, not native callee level-validity rules.",
+        "1050:224c general descriptor population outside supplied caller contexts remains separate from the recovered data-driven1f42/206c successful path. Temporary-copy/shape allocation failure and1088:0000 event/corridor allocation exhaustion remain unrecovered; retained guards are operation coverage limits, not native callee floor-validity rules.",
         "10b0:2776 successful-open truncated/read-failure cleanup2b25..2b3f and partial allocation ownership remain unrecovered. Present malformed storage refuses before loading; this is separate from recovered OPENFILE=-1 absent-file fallback.",
         "10b0:2776 successful-open read/truncation failure cleanup at2b25..2b3f and partially allocated restoration remain unrecovered. Present malformed payloads and dangling memory handles refuse before publication; missing-file OPENFILE=-1 is the recovered constructor path, not this branch.",
-        "1050:0494 ignores1058:04f4 failed random-arrival return on fixed maps without terrain1/2 and forwards output locals. Recover their native caller-stack provenance before connecting this failure continuation; fixed-map random entry refuses atomically, while explicit entries are recovered."
+        "1050:0494 ignores1058:04f4 failed random-arrival return on fixed maps without terrain1/2 and forwards output locals. Recover their native caller-stack provenance before connecting this failure continuation; fixed-map random entry refuses atomically, while explicit entries are recovered.",
+        "1050:16ea no-existing-floor path reads an uninitialized caller-stack coordinate at17eb/BP-0a and forwards it through0eb2 to1136. Prior-word0/7/32767 probes with unchanged gameplay input produce distinct forwarded carve arguments; recover caller-stack/host provenance before admitting this path. Managed preflight refuses before map/object/RNG publication;48 original blank inputs remain explicit limitations, not parity."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "b0a4c804d25f24a6bdd131952fd3d8f554c27c5b",
@@ -7834,11 +7837,12 @@
         "2026-11-25: native1050:0494/0694/0714 has no source-pair approval. Nineteen prepared comparisons cover fixed destination entries, memory/disk cache round trips, zero-clock reconstruction, actual queued event7 with a retargeted live connection, and direct7->1 cached entries2/3. All compare gameplay, logical records/messages and ordered RNG; existing bitmap4dee..4e1e and disk CRT08fe/0a4f contracts apply. This is development-input coverage, not held-out or supplied-content campaign reachability. Real parser, source-release, constructor allocation, experience continuation and regeneration refusals remain.",
         "2026-11-25 safety correction: restored destination callbacks are validated before0714 story-prefix publication when cached effect catch-up will run. An unsupported105 spell callback now refuses atomically rather than leaving a36a prompt whose continuation cannot complete. Original story-before-effects ordering and zero-elapsed entry remain unchanged. Memory/disk public event7 regressions cover DS, items, objects, cache allocations, UI and ordered RNG rollback.",
         "Recovered player Rune127 ->cached world103 ->resource133 ->outer expiry/calendar continuation. Native direct/current+pending and two-calendar-pause states match managed data, logical heap, messages and ordered RNG with only the pre-existing4140..4143 GDI exception. Player delay0/pending ownership and0508 marker survive the prompt; world cache parameter bit0 clears natively at10b0:2ed1. Rune cleanup now runs after entry returns, including0e54 synchronous paint; native/managed/public original Rune Use/Wait/choice, atomic pending refusals and fresh-process saves match with animation off/on. Prepared component proof, not campaign/held-out completion; other outer callback and unrepresented USER/3854 contexts remain separate.",
-        "Recovered1088:0b70 case11 ->1050:0494/0714 cached world103 ->resource133 continuation. Original source trap record is released before the modal; message233 is emitted only after spell learning and entry return. Strict native/managed prepared direct pending/final pairs and actual HTTP adjacent movement/choice compare data, logical heap, messages and ordered RNG using existing GDI contracts. Public pending movement/Save/invalid choice refuse atomically; completed18172-byte stream survives a fresh process. Prepared component proof, not earned campaign/held-out coverage; other unowned scheduler and USER lifetime contexts remain open."
+        "Recovered1088:0b70 case11 ->1050:0494/0714 cached world103 ->resource133 continuation. Original source trap record is released before the modal; message233 is emitted only after spell learning and entry return. Strict native/managed prepared direct pending/final pairs and actual HTTP adjacent movement/choice compare data, logical heap, messages and ordered RNG using existing GDI contracts. Public pending movement/Save/invalid choice refuse atomically; completed18172-byte stream survives a fresh process. Prepared component proof, not earned campaign/held-out coverage; other unowned scheduler and USER lifetime contexts remain open.",
+        "1050:1f42/206c placement is now data-driven for all23 original definitions plus random-1, without fixed definition/floor approvals. Final144-case matrix13.299s separates96 strict native/managed bounds/map/logical heap/messages/ordered-RNG matches from48 unchanged blank-map caller-stack limitations. All48 added anchored cases use the same floor/difficulty/RNG/light inputs as the original blank cases; none replaces a failure. New preflight takes current logical slot capacity from the owner, handles deferred native pointer tables, and refuses event exhaustion/no-floor before mutation. Shared production caller updates and six adjacent groups pass; managed core66.195s, Release12.25s zero warnings/errors. Temporary successful Win16 definition25-byte/shape copies are freed before return and omitted from the managed array-reading boundary; persistent logical record count/order/content and RNG remain strict, no new mask. Allocation failure/native host aliases and later corridor exhaustion remain separate. No status promotion, fixture, campaign/reservation/E2 work; canonical validation follows."
       ],
       "sourceBindings": {
-        "Runtime/SpecialRoomBuilder.cs": "e334673c39a7fafa7f4a8b536c7f09be3dd2f5ea2eed4392acffba4acb7281b5",
-        "Runtime/DungeonTerrainBuilder.cs": "ed0b4303981e1432930abdad13be35cc2c83f0b6237268719b11c9b9937e3930",
+        "Runtime/SpecialRoomBuilder.cs": "5ebcce095ba3cbc6d6f9aaafe3dba5f88537be7e4ab41656d5ee5bcf9fa76afa",
+        "Runtime/DungeonTerrainBuilder.cs": "fdd681426462b032948500cfde44d940d8446b73e15384c162cf93d01f7edeaa",
         "Runtime/FixedDungeonRoomBuilder.cs": "3c56c96e84d9f53d541668be42f490b3b61270be37e18b3ba29def023d19a840",
         "Game/SpecialRoomRules.cs": "a281426530a77ccb911a2420f94d76a95e5174c3f47f77694cbff852c9606a4e",
         "Recovery/SpecialRoomRecovery.cs": "f5cee2ed90afb72d74bd6fce93ee721af797654a84c2753263ee5b3eb32a1124"
@@ -7852,7 +7856,7 @@
             "shape": 0,
             "status": "captured-only",
             "missingOperations": [
-              "1050:1f42/206c general placement/application beyond the current bounded successful terrain/object comparisons, including native temporary-copy and exhausted event-allocation continuations."
+              "1050:1f42/206c -> 10b8:0000/071a temporary definition/shape allocation failure and1088:0000 event/corridor allocation exhaustion;1050:16ea no-existing-floor caller-stack provenance. Successful data-driven placement/application is compared in the recorded representative maps, not independently held-out universal-state coverage."
             ]
           },
           {
@@ -7861,7 +7865,7 @@
             "shape": 3,
             "status": "captured-only",
             "missingOperations": [
-              "1050:1f42/206c general placement/application beyond the current bounded successful terrain/object comparisons, including native temporary-copy and exhausted event-allocation continuations."
+              "1050:1f42/206c -> 10b8:0000/071a temporary definition/shape allocation failure and1088:0000 event/corridor allocation exhaustion;1050:16ea no-existing-floor caller-stack provenance. Successful data-driven placement/application is compared in the recorded representative maps, not independently held-out universal-state coverage."
             ]
           },
           {
@@ -7870,7 +7874,7 @@
             "shape": 4,
             "status": "captured-only",
             "missingOperations": [
-              "1050:1f42/206c general placement/application beyond the current bounded successful terrain/object comparisons, including native temporary-copy and exhausted event-allocation continuations."
+              "1050:1f42/206c -> 10b8:0000/071a temporary definition/shape allocation failure and1088:0000 event/corridor allocation exhaustion;1050:16ea no-existing-floor caller-stack provenance. Successful data-driven placement/application is compared in the recorded representative maps, not independently held-out universal-state coverage."
             ]
           },
           {
@@ -7879,7 +7883,7 @@
             "shape": 2,
             "status": "captured-only",
             "missingOperations": [
-              "1050:1f42/206c general placement/application beyond the current bounded successful terrain/object comparisons, including native temporary-copy and exhausted event-allocation continuations."
+              "1050:1f42/206c -> 10b8:0000/071a temporary definition/shape allocation failure and1088:0000 event/corridor allocation exhaustion;1050:16ea no-existing-floor caller-stack provenance. Successful data-driven placement/application is compared in the recorded representative maps, not independently held-out universal-state coverage."
             ]
           },
           {
@@ -7888,7 +7892,7 @@
             "shape": 5,
             "status": "captured-only",
             "missingOperations": [
-              "1050:1f42/206c general placement/application beyond the current bounded successful terrain/object comparisons, including native temporary-copy and exhausted event-allocation continuations."
+              "1050:1f42/206c -> 10b8:0000/071a temporary definition/shape allocation failure and1088:0000 event/corridor allocation exhaustion;1050:16ea no-existing-floor caller-stack provenance. Successful data-driven placement/application is compared in the recorded representative maps, not independently held-out universal-state coverage."
             ]
           },
           {
@@ -7897,7 +7901,7 @@
             "shape": 7,
             "status": "captured-only",
             "missingOperations": [
-              "1050:1f42/206c general placement/application beyond the current bounded successful terrain/object comparisons, including native temporary-copy and exhausted event-allocation continuations."
+              "1050:1f42/206c -> 10b8:0000/071a temporary definition/shape allocation failure and1088:0000 event/corridor allocation exhaustion;1050:16ea no-existing-floor caller-stack provenance. Successful data-driven placement/application is compared in the recorded representative maps, not independently held-out universal-state coverage."
             ]
           },
           {
@@ -7906,7 +7910,7 @@
             "shape": 9,
             "status": "captured-only",
             "missingOperations": [
-              "1050:1f42/206c general placement/application beyond the current bounded successful terrain/object comparisons, including native temporary-copy and exhausted event-allocation continuations."
+              "1050:1f42/206c -> 10b8:0000/071a temporary definition/shape allocation failure and1088:0000 event/corridor allocation exhaustion;1050:16ea no-existing-floor caller-stack provenance. Successful data-driven placement/application is compared in the recorded representative maps, not independently held-out universal-state coverage."
             ]
           },
           {
@@ -7915,7 +7919,7 @@
             "shape": 8,
             "status": "captured-only",
             "missingOperations": [
-              "1050:1f42/206c general placement/application beyond the current bounded successful terrain/object comparisons, including native temporary-copy and exhausted event-allocation continuations."
+              "1050:1f42/206c -> 10b8:0000/071a temporary definition/shape allocation failure and1088:0000 event/corridor allocation exhaustion;1050:16ea no-existing-floor caller-stack provenance. Successful data-driven placement/application is compared in the recorded representative maps, not independently held-out universal-state coverage."
             ]
           },
           {
@@ -7924,7 +7928,7 @@
             "shape": 11,
             "status": "captured-only",
             "missingOperations": [
-              "1050:1f42/206c general placement/application beyond the current bounded successful terrain/object comparisons, including native temporary-copy and exhausted event-allocation continuations."
+              "1050:1f42/206c -> 10b8:0000/071a temporary definition/shape allocation failure and1088:0000 event/corridor allocation exhaustion;1050:16ea no-existing-floor caller-stack provenance. Successful data-driven placement/application is compared in the recorded representative maps, not independently held-out universal-state coverage."
             ]
           },
           {
@@ -7933,7 +7937,7 @@
             "shape": 6,
             "status": "captured-only",
             "missingOperations": [
-              "1050:1f42/206c general placement/application beyond the current bounded successful terrain/object comparisons, including native temporary-copy and exhausted event-allocation continuations."
+              "1050:1f42/206c -> 10b8:0000/071a temporary definition/shape allocation failure and1088:0000 event/corridor allocation exhaustion;1050:16ea no-existing-floor caller-stack provenance. Successful data-driven placement/application is compared in the recorded representative maps, not independently held-out universal-state coverage."
             ]
           },
           {
@@ -7942,7 +7946,7 @@
             "shape": 11,
             "status": "captured-only",
             "missingOperations": [
-              "1050:1f42/206c general placement/application beyond the current bounded successful terrain/object comparisons, including native temporary-copy and exhausted event-allocation continuations."
+              "1050:1f42/206c -> 10b8:0000/071a temporary definition/shape allocation failure and1088:0000 event/corridor allocation exhaustion;1050:16ea no-existing-floor caller-stack provenance. Successful data-driven placement/application is compared in the recorded representative maps, not independently held-out universal-state coverage."
             ]
           },
           {
@@ -7951,7 +7955,7 @@
             "shape": 13,
             "status": "captured-only",
             "missingOperations": [
-              "1050:1f42/206c general placement/application beyond the current bounded successful terrain/object comparisons, including native temporary-copy and exhausted event-allocation continuations."
+              "1050:1f42/206c -> 10b8:0000/071a temporary definition/shape allocation failure and1088:0000 event/corridor allocation exhaustion;1050:16ea no-existing-floor caller-stack provenance. Successful data-driven placement/application is compared in the recorded representative maps, not independently held-out universal-state coverage."
             ]
           },
           {
@@ -7960,7 +7964,7 @@
             "shape": 6,
             "status": "captured-only",
             "missingOperations": [
-              "1050:1f42/206c general placement/application beyond the current bounded successful terrain/object comparisons, including native temporary-copy and exhausted event-allocation continuations."
+              "1050:1f42/206c -> 10b8:0000/071a temporary definition/shape allocation failure and1088:0000 event/corridor allocation exhaustion;1050:16ea no-existing-floor caller-stack provenance. Successful data-driven placement/application is compared in the recorded representative maps, not independently held-out universal-state coverage."
             ]
           },
           {
@@ -7969,7 +7973,7 @@
             "shape": 0,
             "status": "captured-only",
             "missingOperations": [
-              "1050:1f42/206c general placement/application beyond the current bounded successful terrain/object comparisons, including native temporary-copy and exhausted event-allocation continuations."
+              "1050:1f42/206c -> 10b8:0000/071a temporary definition/shape allocation failure and1088:0000 event/corridor allocation exhaustion;1050:16ea no-existing-floor caller-stack provenance. Successful data-driven placement/application is compared in the recorded representative maps, not independently held-out universal-state coverage."
             ]
           },
           {
@@ -7978,7 +7982,7 @@
             "shape": 6,
             "status": "captured-only",
             "missingOperations": [
-              "1050:1f42/206c general placement/application beyond the current bounded successful terrain/object comparisons, including native temporary-copy and exhausted event-allocation continuations."
+              "1050:1f42/206c -> 10b8:0000/071a temporary definition/shape allocation failure and1088:0000 event/corridor allocation exhaustion;1050:16ea no-existing-floor caller-stack provenance. Successful data-driven placement/application is compared in the recorded representative maps, not independently held-out universal-state coverage."
             ]
           },
           {
@@ -7987,7 +7991,7 @@
             "shape": 6,
             "status": "captured-only",
             "missingOperations": [
-              "1050:1f42/206c general placement/application beyond the current bounded successful terrain/object comparisons, including native temporary-copy and exhausted event-allocation continuations."
+              "1050:1f42/206c -> 10b8:0000/071a temporary definition/shape allocation failure and1088:0000 event/corridor allocation exhaustion;1050:16ea no-existing-floor caller-stack provenance. Successful data-driven placement/application is compared in the recorded representative maps, not independently held-out universal-state coverage."
             ]
           },
           {
@@ -7996,7 +8000,7 @@
             "shape": 6,
             "status": "captured-only",
             "missingOperations": [
-              "1050:1f42/206c general placement/application beyond the current bounded successful terrain/object comparisons, including native temporary-copy and exhausted event-allocation continuations."
+              "1050:1f42/206c -> 10b8:0000/071a temporary definition/shape allocation failure and1088:0000 event/corridor allocation exhaustion;1050:16ea no-existing-floor caller-stack provenance. Successful data-driven placement/application is compared in the recorded representative maps, not independently held-out universal-state coverage."
             ]
           },
           {
@@ -8005,7 +8009,7 @@
             "shape": 1,
             "status": "captured-only",
             "missingOperations": [
-              "1050:1f42/206c general placement/application beyond the current bounded successful terrain/object comparisons, including native temporary-copy and exhausted event-allocation continuations."
+              "1050:1f42/206c -> 10b8:0000/071a temporary definition/shape allocation failure and1088:0000 event/corridor allocation exhaustion;1050:16ea no-existing-floor caller-stack provenance. Successful data-driven placement/application is compared in the recorded representative maps, not independently held-out universal-state coverage."
             ]
           },
           {
@@ -8014,7 +8018,7 @@
             "shape": 10,
             "status": "captured-only",
             "missingOperations": [
-              "1050:1f42/206c general placement/application beyond the current bounded successful terrain/object comparisons, including native temporary-copy and exhausted event-allocation continuations."
+              "1050:1f42/206c -> 10b8:0000/071a temporary definition/shape allocation failure and1088:0000 event/corridor allocation exhaustion;1050:16ea no-existing-floor caller-stack provenance. Successful data-driven placement/application is compared in the recorded representative maps, not independently held-out universal-state coverage."
             ]
           },
           {
@@ -8023,7 +8027,7 @@
             "shape": 7,
             "status": "captured-only",
             "missingOperations": [
-              "1050:1f42/206c general placement/application beyond the current bounded successful terrain/object comparisons, including native temporary-copy and exhausted event-allocation continuations."
+              "1050:1f42/206c -> 10b8:0000/071a temporary definition/shape allocation failure and1088:0000 event/corridor allocation exhaustion;1050:16ea no-existing-floor caller-stack provenance. Successful data-driven placement/application is compared in the recorded representative maps, not independently held-out universal-state coverage."
             ]
           },
           {
@@ -8032,7 +8036,7 @@
             "shape": 12,
             "status": "captured-only",
             "missingOperations": [
-              "1050:1f42/206c general placement/application beyond the current bounded successful terrain/object comparisons, including native temporary-copy and exhausted event-allocation continuations."
+              "1050:1f42/206c -> 10b8:0000/071a temporary definition/shape allocation failure and1088:0000 event/corridor allocation exhaustion;1050:16ea no-existing-floor caller-stack provenance. Successful data-driven placement/application is compared in the recorded representative maps, not independently held-out universal-state coverage."
             ]
           },
           {
@@ -8041,7 +8045,7 @@
             "shape": 6,
             "status": "captured-only",
             "missingOperations": [
-              "1050:1f42/206c general placement/application beyond the current bounded successful terrain/object comparisons, including native temporary-copy and exhausted event-allocation continuations."
+              "1050:1f42/206c -> 10b8:0000/071a temporary definition/shape allocation failure and1088:0000 event/corridor allocation exhaustion;1050:16ea no-existing-floor caller-stack provenance. Successful data-driven placement/application is compared in the recorded representative maps, not independently held-out universal-state coverage."
             ]
           },
           {
@@ -8050,7 +8054,7 @@
             "shape": 3,
             "status": "captured-only",
             "missingOperations": [
-              "1050:1f42/206c general placement/application beyond the current bounded successful terrain/object comparisons, including native temporary-copy and exhausted event-allocation continuations."
+              "1050:1f42/206c -> 10b8:0000/071a temporary definition/shape allocation failure and1088:0000 event/corridor allocation exhaustion;1050:16ea no-existing-floor caller-stack provenance. Successful data-driven placement/application is compared in the recorded representative maps, not independently held-out universal-state coverage."
             ]
           }
         ],

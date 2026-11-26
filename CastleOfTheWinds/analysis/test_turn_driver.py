@@ -16511,6 +16511,74 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(struct.unpack_from('<H', bytes.fromhex(native['state']['data']), 0x96)[0], 6)
         self.assertNotIn(str(handle), native['state']['records'])
 
+    def test_native_special_room_all_shipped_definitions_across_declared_maps(self):
+        with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
+            original = json.load(stream)['state']
+        profiles = (('blank-floor3', 3, 0, 0x12345678, False),
+                    ('blank-floor11', 11, 3, 0xfedcba98, True),
+                    ('generated-floor16', 16, 1, 0x10203040, False),
+                    ('occupied-floor3', 3, 2, 0x89abcdef, True),
+                    ('anchor-floor3', 3, 0, 0x12345678, False),
+                    ('anchor-floor11', 11, 3, 0xfedcba98, True))
+        for label, floor, difficulty, random, lit in profiles:
+            data = bytearray.fromhex(original['data'])
+            struct.pack_into('<H', data, 0x96, floor)
+            struct.pack_into('<H', data, 0x4c60, difficulty)
+            struct.pack_into('<I', data, 0x4eb2, random)
+            if not label.startswith('generated'):
+                struct.pack_into('<HH', data, 0x480, 64, 64)
+                data[0xce2:0x3ce2] = bytes(0x3000)
+                data[0x4960:0x4b60] = bytes(512)
+                struct.pack_into('<H', data, 0x4eba, 0)
+                if label.startswith('anchor'):
+                    # Separately declared pre-existing floor, added without
+                    # replacing the original undefined no-floor caller cases.
+                    for y in range(2, 6):
+                        for x in range(2, 6): data[0xce2 + (y * 64 + x) * 3] = 1
+                if label.startswith('occupied'):
+                    for cell in range(4096): data[0xce2 + cell * 3] = 1
+            state = dict(original, data=data.hex())
+            placement_results = []
+            for definition in range(-1, 23):
+                with self.subTest(profile=label, definition=definition):
+                    request = dict(operation='special-room', state=state, input=dict(definition=definition, lit=lit))
+                    if label.startswith('blank'):
+                        # Explicit Native1050:16ea caller-stack limitation, NOT
+                        # parity. All48 original blank inputs remain unchanged in
+                        # this matrix. Original17eb reads uninitializedBP-0xa
+                        # when no external floor exists; managed must refuse.
+                        # Observed0/7/32767 prior stack storage changes the target
+                        # forwarded by0eb2 BEFORE1136; do not invent a zero rule.
+                        native = step(request)
+                        self.managed.stdin.write(json.dumps(request, separators=(',', ':')) + '\n')
+                        self.managed.stdin.flush()
+                        limited = json.loads(self.managed.stdout.readline())
+                        self.assertEqual(limited.get('errorType'), 'NotSupportedException')
+                        self.assertIn('1050:16ea', limited.get('error', ''))
+                        self.assertEqual(native['result'], 1)
+                    else:
+                        native, managed = self.compare(request, logical_heap_handles=True)
+                        self.assertEqual(native['oracleContract']['bounds'], managed['oracleContract']['bounds'])
+                    self.assertTrue(native['oracleContract']['wholeNativeRoutine'])
+                    self.assertIn(native['result'], (0, 1))
+                    placement_results.append(native['result'])
+                    output = native['specialRoom']
+                    self.assertEqual(output['placed'], bool(native['result']))
+                    if native['result']:
+                        right, bottom, x, y = output['outputWords']
+                        self.assertTrue(0 <= x < right <= struct.unpack_from('<H', data, 0x482)[0])
+                        self.assertTrue(0 <= y < bottom <= struct.unpack_from('<H', data, 0x480)[0])
+                    else:
+                        self.assertEqual(output['outputWords'], [0xa55a] * 4)
+                    if label.startswith('occupied'):
+                        self.assertEqual(native['result'], 0)
+                        expected_draws = 21 if definition == -1 else 20
+                        self.assertEqual(len(native['randomDraws']), expected_draws)
+                        self.assertEqual(bytes.fromhex(native['state']['data'])[0xce2:0x3ce2], data[0xce2:0x3ce2])
+
+            print('Special-room profile', label, 'comparisonScope', 'native-stack-limitation-NOT-parity' if label.startswith('blank') else 'strict-paired',
+                  'placed', sum(placement_results), 'placement refusals', placement_results.count(0))
+
     def test_zero_timestamp_cache_fallback_preserves_native_world_heap_ownership(self):
         with gzip.open(ROOT/'analysis/recovery/episode-1-global-cache-arena-regression.json.gz','rt') as stream:
             original=json.load(stream)['state']
