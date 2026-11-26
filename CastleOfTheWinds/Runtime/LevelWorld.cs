@@ -2835,6 +2835,7 @@ internal sealed partial class LevelWorld
             bool visible = VisibilityRules.HasLineOfSight(new(Data[0x4d1d], Data[0x4d1c]), targetPosition, p => (definitions[Terrain(p)] & 64) == 0);
             var door = EntityMovementRules.ChangeClosedDoor(Data[cell + 1], Data[cell + 2], traits, ItemStore.Read32(entity, 14), entity[7], entity[6], visible);
             Data[cell] = door.Terrain; Data[cell + 1] = door.Flags; ItemStore.Put32(entity, 14, door.Clock);
+            invalidateTile?.Invoke(targetPosition); // Native1090:1971 redraws the opened door regardless of actor visibility.
             if (door.Message is ushort message) combatMessages.Add(OriginalTextRecovery.Read(image, message));
             return;
         }

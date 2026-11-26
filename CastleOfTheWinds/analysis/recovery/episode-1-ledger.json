@@ -7226,18 +7226,22 @@
         "analysis/check_entity_relocation.py",
         "Game/EntityRelocationRules.cs",
         "Recovery/EntityRelocationSelfTest.cs",
-        "analysis/DEFAULT_ENTITY_AI.md"
+        "analysis/DEFAULT_ENTITY_AI.md",
+        "evidence/ghidra/dungeon-scheduler-spawning-episode-1.json.gz"
       ],
       "owningTests": [
         "EntityRelocationSelfTest",
-        "EntityLiveMovementSelfTest"
+        "EntityLiveMovementSelfTest",
+        "analysis/test_turn_driver.py"
       ],
       "missingOperations": [],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "working-tree",
       "knownDivergences": [
         "Native and managed relocation agree across 5,004 cases, including retained source contents, free-slot reuse, same-cell Thief fallback, occupied destination overwrite, direction and clock cost. Default relocation callers continue to reject unsupported collision states before mutation.",
-        "Native and managed spell-phase-door continuation after the cached Level19-to-20 stair-companion collision now match result, messages, all8 ordered RNG draws, logical records and gameplay state. The detached species13 record at (47,9) remains in the scheduler list; native moves it to (48,8) by allocating a new map object despite no origin object index. EntityRelocationRules.Commit now supports a missing origin map record while retaining occupied-destination refusal. Only native GDI stock-selection latch bytes DS:0x4140-0x4143 differ and are normalized under the existing Tier C justification. This one composite callback branch is closed; other mixed scheduler/cast combinations remain open."
+        "Native and managed spell-phase-door continuation after the cached Level19-to-20 stair-companion collision now match result, messages, all8 ordered RNG draws, logical records and gameplay state. The detached species13 record at (47,9) remains in the scheduler list; native moves it to (48,8) by allocating a new map object despite no origin object index. EntityRelocationRules.Commit now supports a missing origin map record while retaining occupied-destination refusal. Only native GDI stock-selection latch bytes DS:0x4140-0x4143 differ and are normalized under the existing Tier C justification. This one composite callback branch is closed; other mixed scheduler/cast combinations remain open.",
+        "Native1090:1971 unconditionally invalidates the closed-door tile after terrain change, independently of visibility. LevelWorld.RelocateEntity now supplies the live callback; existing scheduler corpus branch regression and retained acceptance input compare the actual pending regions without new masks or fixtures. Original acceptance failure remains recorded.",
+        "2026-11-26: original1090:1971 closed-door redraw now supplied by the live RelocateEntity callback regardless of visibility. Existing corpus case187 fails pending-region equality before the fix and passes afterward. Retained acceptance request matches native/managed with2632 ordered RNG draws; public checkpoint replay opens two doors and matches native/managed/public state, messages and pending regions with2632 draws. Historical failed public AFTER bytes intentionally remain unchanged."
       ]
     },
     {
@@ -9536,7 +9540,7 @@
       ],
       "sourceBindings": {
         "Game/FountainDrinkRules.cs": "4d6ec8cc3eab61c72862796f51e9ca92fc1e548560d024e18e40db576d573ce9",
-        "Runtime/LevelWorld.cs": "974f02e32d8ee0d0852e7c112630ac5af80d68e4c09586be3c47ec88a320f25d",
+        "Runtime/LevelWorld.cs": "611b606e5ddd0a0513dd6240f0daf4b8b6224bcee8e826cbe0e06dd6a92c21aa",
         "Runtime/OpeningGameSession.cs": "cbac39330fbadc7c901ed1232209ff8a23cff7ffba621293cf7484373be336d4"
       },
       "tableCases": [

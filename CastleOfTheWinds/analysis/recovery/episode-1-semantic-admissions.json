@@ -1478,7 +1478,7 @@
     },
     {
       "path": "Runtime/LevelWorld.cs",
-      "sha256": "974f02e32d8ee0d0852e7c112630ac5af80d68e4c09586be3c47ec88a320f25d",
+      "sha256": "611b606e5ddd0a0513dd6240f0daf4b8b6224bcee8e826cbe0e06dd6a92c21aa",
       "review": "reviewed",
       "notes": [
         "Read end-to-end (1-3092): constructors, map/object allocation, fountains/traps, melee/loot, spell dispatch, scheduler/XP continuations, cursor/door queue, Thief/custom AI, cache save/load and campaign story transitions.",

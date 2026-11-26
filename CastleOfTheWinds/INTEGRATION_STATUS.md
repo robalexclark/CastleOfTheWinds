@@ -3,6 +3,15 @@
 The faithful browser port remains incomplete. Complete Episode I before Episode II.
 Ledger counts describe operations, not percentage completion of the game. Current
 
+## Current packet — creature door redraw
+
+Native1090:1971 invalidates opened doors regardless of creature visibility.
+The shared RelocateEntity callback now does the same. Existing-corpus regression
+was red before the fix and is green afterward. Exact retained native/managed
+request and a public HTTP checkpoint replay match2632 ordered RNG draws, state,
+messages and pending regions. Canonical all is pending on the new source;
+prior89ce236d remains the last full green checkpoint. Acceptance remains incomplete.
+
 ## Latest validated checkpoint
 
 Canonical all at `89ce236d` is green:1,333.035/1,800s measured aggregate,

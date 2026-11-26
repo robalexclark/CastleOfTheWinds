@@ -11717,6 +11717,19 @@ class TurnDriverTest(unittest.TestCase):
                         input=dict(elapsed=trace['elapsed'],stop=False)))
                     self.assertTrue(native['paintContract']['afterHost']['dirtyRects'] or native['nativePaintEvents'])
 
+    def test_creature_door_opening_invalidates_tiles_outside_hero_sight(self):
+        with gzip.open(ROOT/'evidence/ghidra/dungeon-scheduler-spawning-episode-1.json.gz','rt') as stream:
+            traces=json.load(stream)['traces']
+        trace=traces[187]
+        state=dict(trace['before']);data=bytearray.fromhex(state['data'])
+        for offset,value in ((0x3d84,0),(0x4be8,0),(0x495e,64),(0x4d68,64),(0x4dde,64),(0x3cf6,64)):
+            struct.pack_into('<H',data,offset,value)
+        state['data']=data.hex();state,host=self.declared_command_paint_host(state);host['dirtyRects']=[]
+        native,_=self.compare(dict(operation='turn',state=state,paintContext=host,
+            input=dict(elapsed=trace['elapsed'],stop=False)))
+        after=bytes.fromhex(native['state']['data'])
+        self.assertTrue(any(data[cell]==16 and after[cell]!=16 for cell in range(0xce2,0x3ce2,3)))
+
     def test_dungeon_turn_continuations_keep_independent_driver_states(self):
         path = ROOT / 'evidence/ghidra/dungeon-scheduler-spawning-episode-1.json.gz'
         traces = json.loads(gzip.decompress(path.read_bytes()))['traces']
