@@ -40,7 +40,7 @@ public sealed partial class OpeningGameSession
             levels.ClearMessages(); disarming = null;
             levels.DisarmTrap(new((short)x, (short)y));
             return SnapshotCore("");
-        });
+        }, itemCommand: true);
     }
 
     public OpeningSnapshot CancelDisarm()

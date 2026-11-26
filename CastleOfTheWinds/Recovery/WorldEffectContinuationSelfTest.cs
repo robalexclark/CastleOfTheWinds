@@ -1,4 +1,5 @@
 using CastleOfTheWinds.Runtime;
+using CastleOfTheWinds.Game;
 
 namespace CastleOfTheWinds.Recovery;
 
@@ -7,6 +8,7 @@ public static class WorldEffectContinuationSelfTest
     public static void Run(NeImage[] games)
     {
         CheckItemSelectors(games[0]);
+        CheckAttackSelectors(games[0]);
         CheckRestSearchRollback(games[0]);
         var world = OpeningGameRecovery.Create(games[0], [45, 45, 45, 45]);
         var items = new ItemStore(world, games[0]);
@@ -27,6 +29,88 @@ public static class WorldEffectContinuationSelfTest
             throw new InvalidDataException("Choosing a level-up spell did not resume and finish the calendar phases.");
         Console.WriteLine("PASS world-effect progression continuation: spell choice resumes world expiry and the remaining calendar phases.");
     }
+    static void CheckAttackSelectors(NeImage image)
+    {
+        string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..", "CastleOfTheWinds/evidence/ghidra/default-creature-scheduler-episode-1.json.gz"));
+        using var file = File.OpenRead(path);
+        using var input = new System.IO.Compression.GZipStream(file, System.IO.Compression.CompressionMode.Decompress);
+        using var document = System.Text.Json.JsonDocument.Parse(input);
+        if (document.RootElement.GetProperty("sourceSha256").GetString() != image.Sha256) throw new InvalidDataException("Attack preparation source differs.");
+        var source = document.RootElement.GetProperty("traces")[0].GetProperty("before");
+        foreach (bool lethal in new[] { false, true })
+        foreach (bool player in new[] { false, true })
+        foreach (ushort index in new ushort[] { 10, 17 })
+        foreach (bool select in new[] { false, true })
+        {
+            byte[] data = Convert.FromHexString(source.GetProperty("data").GetString()!);
+            var records = source.GetProperty("records").EnumerateObject().ToDictionary(pair => ushort.Parse(pair.Name), pair => Convert.FromHexString(pair.Value.GetString()!));
+            byte[] roster = records[ItemStore.Word(data, 0x4eba)];
+            for (int row = 0; row < ItemStore.Word(roster, 0); row++)
+            {
+                byte[] creature = records[ItemStore.Word(roster, 4 + row * 2)];
+                ItemStore.Put32(creature, 14, unchecked(ItemStore.Read32(data, 0x3cfa) + 100000));
+                // The old scheduler capture omits these inventory allocations; prepare complete empty ownership.
+                ushort loot = ItemStore.Word(creature, 8);
+                if (loot != 0 && !records.ContainsKey(loot)) ItemStore.Put(creature, 8, 0);
+            }
+            int cell = 0xce2 + (data[0x4d1c] * 64 + data[0x4d1d] - 1) * 3;
+            byte objectIndex = data[cell + 2]; ushort actor = ItemStore.Word(records[ItemStore.Word(data, 0x4960 + objectIndex * 2)], 0);
+            ItemStore.Put(records[actor], 2, lethal ? (ushort)1 : ItemStore.Word(records[actor], 4));
+            ItemStore.Put(data, 0x4d04, 20); ItemStore.Put(data, 0x4d10, 1000);
+            ItemStore.Put(data, 0x5ae, ushort.MaxValue); ItemStore.Put(data, 0xb6, 0); data[0x4eb6] = 1;
+            for (int level = 0; level < 22; level++) { ItemStore.Put(data, 0x3d8c + level * 36, 0); ItemStore.Put(data, 0x3d8e + level * 36, 0); }
+            foreach (int current in new[] { 0x4e1e, 0x4de0 }) data.AsSpan(current, 10).Clear();
+            ItemStore.Put(data, 0x4ce6, 0); ItemStore.Put(data, 0x4154, 0);
+            new byte[] { 11,4,9 }.CopyTo(data, 0x4c56);
+            int effect = player ? 0x4e1e : 0x4de0;
+            ItemStore.Put(data, effect, 1); ItemStore.Put(data, effect + 2, 105); ItemStore.Put(data, effect + 4, index);
+            byte[] weapon = records[ItemStore.Word(records[ItemStore.Word(data, 0x4dea)], 43 + 2 * 5)];
+            weapon[9] = index == 10 ? (byte)(weapon[9] & 254) : (byte)((weapon[9] & 248) | 5);
+            var objects = new Dictionary<byte, byte[]>(); var handles = new Dictionary<byte, ushort>();
+            for (int slot = 1; slot < 256; slot++)
+            {
+                ushort handle = ItemStore.Word(data, 0x4960 + slot * 2);
+                if (handle != 0) { objects.Add((byte)slot, records[handle]); handles.Add((byte)slot, handle); records.Remove(handle); }
+            }
+            ushort free = ItemStore.Word(data, 0x4960);
+            byte[] freeRecord = free != 0 ? records[free] : new byte[8];
+            if (free != 0) records.Remove(free);
+            var world = new RecoveredOpeningGame(new(data, ItemStore.Word(data, 0x4dea), records, []),
+                (short)ItemStore.Word(data, 0x482), (short)ItemStore.Word(data, 0x480), objects);
+            var session = new OpeningGameSession(image, world, false, new OpeningCastingSelfTest.CastingClock(), null, handles, source.GetProperty("nextHandle").GetUInt16());
+            session.RestoreFreeObjectRecord(freeRecord);
+            if (!select && Environment.GetEnvironmentVariable("COTW_PREPARED_ENDING_SAVE_PATH") is { Length: > 0 } output)
+                File.WriteAllBytes(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(output))!, $"attack-selector-{(lethal ? "lethal" : "alive")}-{(player ? "player" : "world")}-{index}.sav"), session.EncodeApplicationSave());
+            byte[]? rollbackSource = lethal && player && index == 10 && !select ? session.EncodeApplicationSave() : null;
+            var pending = session.MovePlayerInput(7);
+            if (pending.Casting is not { Phase: "item-selection" } choice || data[cell + 2] != objectIndex ||
+                session.ItemRecords.ContainsKey(actor) == lethal)
+                throw new InvalidDataException("Attack failed to preserve native object ownership during the scheduler selector.");
+            var targets = index == 10 ? pending.IdentifyTargets : pending.RemoveCurseTargets;
+            var completed = index == 10 ? session.SelectIdentifyItem(choice.Id, select ? targets![0].Handle : null) : session.SelectRemoveCurseItem(choice.Id, select ? targets![0].Handle : null);
+            if (completed.Casting is not null || (lethal ? data[cell + 2] != 0 : data[cell + 2] != objectIndex))
+                throw new InvalidDataException("Attack failed to finish original post-scheduler cleanup.");
+            if (rollbackSource is not null)
+            {
+                var retry = OpeningGameSession.RestoreApplicationSave(image, rollbackSource, timeProvider: new OpeningCastingSelfTest.CastingClock());
+                ItemStore.Put(retry.Data, 0x4d04, 1); ItemStore.Put(retry.Data, 0x4d10, 1000);
+                ItemStore.Put32(retry.Data, 0x4d06, ExperienceRules.Threshold(2, ItemStore.Word(retry.Data, 0x4c60), ItemStore.Word(retry.Data, 0xae)) - 1);
+                ItemStore.Put(retry.Data, 0x32c, 80);
+                string before = System.Text.Json.JsonSerializer.Serialize(TurnStepDriver.ExportState(retry));
+                var xp = retry.MovePlayerInput(7);
+                if (xp.SpellChoice is not { } learned) throw new InvalidDataException("Attack rollback input did not reach its initial XP choice.");
+                var selector = retry.ChooseSpell(learned.Choices[0].Index);
+                while (selector.SpellChoice is { } nextChoice) selector = retry.ChooseSpell(nextChoice.Choices[0].Index);
+                if (selector.Casting is not { Phase: "item-selection" } paused) throw new InvalidDataException("Attack did not transfer XP ownership to its timed selector.");
+                bool refused = false;
+                try { retry.SelectIdentifyItem(paused.Id, null); }
+                catch (NotSupportedException error) { refused = error.Message.Contains("Queued action", StringComparison.Ordinal); }
+                if (!refused || System.Text.Json.JsonSerializer.Serialize(TurnStepDriver.ExportState(retry)) != before)
+                    throw new InvalidDataException("Late queued-operation refusal failed whole attack rollback across XP and selector.");
+            }
+        }
+    }
+
     static void CheckRestSearchRollback(NeImage image)
     {
         foreach (ushort action in new ushort[] { 59, 80, 42 })

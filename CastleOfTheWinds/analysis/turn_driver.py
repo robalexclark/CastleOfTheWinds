@@ -683,7 +683,7 @@ def step(request):
         raise ValueError('Scripted spell choices must be valid spell indices')
     observe_spell_choice=request.get('operation','turn') in ('player-rest','mana-rest','player-search','queued-movement','trap-trigger','player-wait','turn','level-enter','player-expiry','player-disarm','player-examine','player-run','item-use-command','fountain-drink','spell-immediate')
     native_spell_choices = []
-    timed_selector_caller = request.get('operation', 'turn') in ('turn', 'player-wait', 'player-expiry', 'level-enter', 'queued-movement', 'player-run', 'player-rest', 'mana-rest', 'player-search')
+    timed_selector_caller = request.get('operation', 'turn') in ('turn', 'player-wait', 'player-expiry', 'level-enter', 'queued-movement', 'player-run', 'player-rest', 'mana-rest', 'player-search', 'player-disarm')
     timed_selector_decision_indices = {15:0, 25:0}
     selector_dialog = None
     selector_questions=[]
@@ -3654,9 +3654,9 @@ def step(request):
             scope='declared shortcut0 menu producer and optional dungeon Enter/Escape, including original queued tails; existing pointer/resource/XP hosts remain partial; no manual queue drain or whole USER lifecycle claim')
     if observe_spell_choice:
         result_data['pendingSpellChoice']=({k:pending_spell_choice[k] for k in ('level','choices')} if pending_spell_choice else None)
-    if operation in ('player-wait', 'queued-movement', 'player-run', 'player-rest', 'mana-rest', 'player-search'):
+    if operation in ('player-wait', 'queued-movement', 'player-run', 'player-rest', 'mana-rest', 'player-search', 'player-disarm'):
         result_data['nativeEntrySuspended']=pending_spell_choice is not None or selector_dialog is not None
-        result_data['entryContract']=dict(nativeEntry=('1038:04a4 action40' if operation == 'player-wait' else '1038:04a4 original running loop' if operation == 'player-run' else '1038:04a4 ->1038:0f62/10ce rest loop' if operation == 'player-rest' else '1038:10ce mana rest loop' if operation == 'mana-rest' else '1038:04a4 ->1040:1686 search' if operation == 'player-search' else '1038:04a4 movement') + ' ->1058:0bb0 including original player/world expiry',
+        result_data['entryContract']=dict(nativeEntry=('1038:04a4 action40' if operation == 'player-wait' else '1038:04a4 original running loop' if operation == 'player-run' else '1038:04a4 ->1038:0f62/10ce rest loop' if operation == 'player-rest' else '1038:10ce mana rest loop' if operation == 'mana-rest' else '1038:04a4 ->1040:1686 search' if operation == 'player-search' else '1038:04a4 ->1040:0d12 Disarm' if operation == 'player-disarm' else '1038:04a4 ->1040:021d attack/022f scheduler/0234..0274 object cleanup or ordinary movement') + ' ->1058:0bb0 including original player/world expiry',
             wholeCallerCompleted=pending_spell_choice is None and selector_dialog is None, returnValueAvailable=False,
             pendingBoundary='original1030:01e6 resource131 or1058:1398 resource133 before DialogBox INIT; actual outer caller CPU retained (direct10ce for mana-rest,04a4 otherwise); result0 is typed void-ABI placeholder, not native AX')
     if operation=='turn':

@@ -1040,7 +1040,6 @@ internal sealed partial class LevelWorld
     }
     internal string[] BumpAndAdvance(byte index)
     {
-        RequireSynchronousEffects("Native1000:019c attack cleanup");
         RequireNoSpellChoice();
         if (Word(0x330) != 0) { ItemStore.Put(Data, 0x330, 0); return []; }
         // The map cell, rather than its object index, must be reread after creatures move.
@@ -1050,13 +1049,22 @@ internal sealed partial class LevelWorld
         ushort actor = ItemStore.Word(World.MapObjects[index], 0); byte[] entity = items.Record(actor);
         if (entity[1] == 74 && entity[0] == 0x10 && (entity[10] & 0x80) == 0) RunHrungnirInteraction(actor, 3);
         BumpEntity(index);
-        void Finish()
+        void Cleanup()
         {
-            AdvanceTurns(elapsed);
+            // Native1040:0234 rereads the original target cell only after022f returns.
             byte current = Data[cell + 2];
             if (current != 0 && ItemStore.Word(World.MapObjects[current], 0) == 0 && RemoveIfEmpty(current)) Data[cell + 2] = 0;
+            if (!runningInput && deferredQueuedInputDepth == 0) FinishItemCommandInput();
         }
-        if (HasSpellChoice || HasEffectSelector) finishEncounter = Finish; else Finish();
+        void Finish()
+        {
+            AdvanceItemCommand(elapsed, finishInput: false);
+            if (schedulerContinuation is not null) finishActionAfterScheduler = _ => Cleanup();
+            else Cleanup();
+        }
+        if (HasEffectSelector) AfterEffectSelector(Finish);
+        else if (HasSpellChoice) finishEncounter = Finish;
+        else Finish();
         return combatMessages.ToArray();
     }
 
@@ -1919,6 +1927,7 @@ internal sealed partial class LevelWorld
             if (floor == 0) ItemStore.Put(obj, 2, loot); else MergeInventories(floor, loot);
             ItemStore.Put(entity, 8, 0);
         }
+        invalidateTile?.Invoke(new(entity[23], entity[22]));
         items.UnregisterEntity(actor);
         items.Free(actor); ItemStore.Put(obj, 0, 0);
     }
@@ -2270,19 +2279,6 @@ internal sealed partial class LevelWorld
         if ((uint)target.X >= World.Width || (uint)target.Y >= World.Height) throw new ArgumentOutOfRangeException(nameof(target));
         ApplyDoorAction(24, target);
         DispatchQueuedTime();
-    }
-
-    internal void RequireSynchronousEffects(string operation)
-    {
-        try
-        {
-            WorldEffectQueue.RequireSupported(Data, items, image, canPauseExperience: true);
-            PlayerExpiryQueue.RequireSupported(Data, items);
-        }
-        catch (NotSupportedException error)
-        {
-            throw new NotSupportedException($"{operation} requires its outer modal continuation: {error.Message}", error); // recovery-guard: e1-effect-105
-        }
     }
 
     internal void RestUntilHealed(bool finishInput = false) => RestUntilRecovered(mana: false, finishInput);
@@ -2732,7 +2728,12 @@ internal sealed partial class LevelWorld
     }
 
     void MergeInventories(ushort destination, ushort source) =>
-        _ = items.MergeOrdinaryInventories(destination, source, PurseAdmissionWarning(destination));
+        _ = items.MergeOrdinaryInventories(destination, source, (id, failedContainer) =>
+        {
+            string text = OriginalTextRecovery.Read(image, id);
+            if (id is 0x2bd or 0x2be) text += ItemNameRecovery.Read(image, items.Record(failedContainer), Data, items.Records);
+            combatMessages.Add(text);
+        });
 
     void MoveEntity(ushort actor, EntityActionRoutine routine, byte[] definitions, Func<ushort, ushort> random)
     {

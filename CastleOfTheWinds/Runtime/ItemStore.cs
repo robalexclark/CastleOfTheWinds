@@ -303,6 +303,9 @@ internal sealed class ItemStore
         return Enumerable.Range(0, Word(record, 36)).Select(i => Word(record, 43 + i * 5)).ToArray();
     }
     public bool Append(ushort destination, ushort item, bool check = true, Action<ushort>? message = null)
+        => AppendCore(destination, item, check, message is null ? null : (id, _) => message(id));
+
+    bool AppendCore(ushort destination, ushort item, bool check, Action<ushort, ushort>? message)
     {
         var record = Record(destination); ValidateContainer(record);
         if (record[0] == 16 && record[1] == 13) return AppendPurse(destination, item, message);
@@ -335,7 +338,12 @@ internal sealed class ItemStore
                 for (int i = 0; i < capacities.Length; i++) capacities[i] = capacities[i] with { Totals = totals[i] };
             }
         }
-        if (!result.Inserted) { if (result.Message != 0) message?.Invoke(result.Message); return false; }
+        if (!result.Inserted)
+        {
+            if (result.Message != 0) message?.Invoke(result.Message,
+                result.Message is 0x2bd or 0x2be ? Admission(destination, item).FailedContainer : (ushort)0);
+            return false;
+        }
         if (record.Length != 40 + slots.Length) Array.Resize(ref record, 40 + slots.Length);
         slots.CopyTo(record, 40); Put(record, 36, count); Put(record, 38, capacity); records[destination] = record;
         Apply(handles, capacities.Select(node => node.Totals).ToArray(), result.RecalculateLoad);
@@ -382,26 +390,26 @@ internal sealed class ItemStore
         }
     }
     // Native1068:0572 keeps earlier successful appends when a later one fails; source is freed only on complete success.
-    public bool MergeOrdinaryInventories(ushort destination, ushort source, Action<ushort>? message = null)
+    public bool MergeOrdinaryInventories(ushort destination, ushort source, Action<ushort, ushort>? message = null)
     {
         RequireOrdinaryMerge(destination, source);
         foreach (ushort child in Contents(source))
-            if (child != 0 && !Append(destination, child, message: message)) return false;
+            if (child != 0 && !AppendCore(destination, child, true, message)) return false;
         ushort name = Word(Record(source), 6); if (name != 0) Free(name);
         Free(source); return true;
     }
-    bool AppendPurse(ushort purseHandle, ushort item, Action<ushort>? message)
+    bool AppendPurse(ushort purseHandle, ushort item, Action<ushort, ushort>? message)
     {
         if (purseHandle == item) throw new ArgumentException("Expected distinct purse and item handles.");
         byte[] incoming = Record(item);
         if (incoming[0] == 18)
         {
-            if (!StackThiefCoin(purseHandle, item, message)) return false;
+            if (!StackCurrency(purseHandle, item, (id, failedContainer) => message?.Invoke(id, failedContainer))) return false;
             FreeInventory(item);
             return true;
         }
         if (incoming[0] != 16 || incoming[1] != 13) return false;
-        TransferPurse(purseHandle, item, (id, _) => message?.Invoke(id));
+        TransferPurse(purseHandle, item, message);
         return false; // Native1068:0162 ignores1834 success and returns zero on this arm.
     }
     internal bool TransferPurse(ushort destination, ushort source, Action<ushort, ushort>? warning = null)
@@ -445,7 +453,7 @@ internal sealed class ItemStore
     public bool Insert(ushort destination, int slot, ushort item, bool check = true, Action<ushort>? message = null, bool recalculatePlayerLoad = true)
     {
         var record = Record(destination); ValidateContainer(record);
-        if (record[0] == 16 && record[1] == 13) return AppendPurse(destination, item, message);
+        if (record[0] == 16 && record[1] == 13) return AppendPurse(destination, item, message is null ? null : (id, _) => message(id));
         var handles = Chain(destination); var capacities = Capacities(handles); int playerIndex = Array.IndexOf(handles, player);
         ushort weapon = playerIndex == 0 ? PlayerSlot(2) : (ushort)0;
         byte? weaponSubtype = weapon == 0 ? null : Record(weapon)[1];

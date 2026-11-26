@@ -550,7 +550,7 @@ public sealed partial class OpeningGameSession
             }
             if (!HasOpenMerchant && action is >= 1 and <= 10 or >= 43 and <= 50) RequirePlayerInputRoute(action);
             return Move(action);
-            }, itemCommand: action is 59 or 80 or 42);
+            }, itemCommand: true);
         }
     }
 
@@ -563,7 +563,7 @@ public sealed partial class OpeningGameSession
                 queuedMovementSnapshot = null;
                 levels.QueueMovement(action);
                 return queuedMovementSnapshot ?? SnapshotCore("");
-            });
+            }, itemCommand: true);
         }
     }
     public OpeningSnapshot InteractDoor(ushort action, int x, int y)
@@ -610,7 +610,7 @@ public sealed partial class OpeningGameSession
     {
         lock (gate)
         {
-            return AtomicCommand(() => MoveCore(action, true));
+            return AtomicCommand(() => MoveCore(action, true), itemCommand: true);
         }
     }
     void DispatchQueuedMovement(ushort action)

@@ -66,6 +66,57 @@ public static class DisarmSelfTest
             }
             trap[4] = originalKind; session.Data[cell + 1] = originalFlags;
         }
+        byte[] selectorSource = session.EncodeApplicationSave();
+        foreach (bool playerQueue in new[] { false, true })
+        foreach (ushort selector in new ushort[] { 10, 17 })
+        foreach (bool select in new[] { false, true })
+        {
+            var candidate = OpeningGameSession.RestoreApplicationSave(games[0], selectorSource, timeProvider: new FixedClock());
+            foreach (int current in new[] { 0x4e1e, 0x4de0 }) candidate.Data.Slice(current, 10).Clear();
+            ItemStore.Put(candidate.Data, 0x4ce6, 0); ItemStore.Put(candidate.Data, 0x4154, 0);
+            int effect = playerQueue ? 0x4e1e : 0x4de0;
+            ItemStore.Put(candidate.Data, effect, 1); ItemStore.Put(candidate.Data, effect + 2, 105); ItemStore.Put(candidate.Data, effect + 4, selector);
+            new byte[] { 11,4,9 }.CopyTo(candidate.Data.Slice(0x4c56, 3));
+            ushort weapon = ItemStore.Word(candidate.ItemRecords[ItemStore.Word(candidate.Data, 0x4dea)], 43 + 2 * 5);
+            byte[] item = candidate.ItemRecords[weapon];
+            item[9] = selector == 10 ? (byte)(item[9] & 254) : (byte)((item[9] & 248) | 5);
+            if (!select && Environment.GetEnvironmentVariable("COTW_PREPARED_ENDING_SAVE_PATH") is { Length: > 0 } output)
+                File.WriteAllBytes(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(output))!, $"disarm-selector-{(playerQueue ? "player" : "world")}-{selector}.sav"), candidate.EncodeApplicationSave());
+            if (!playerQueue && selector == 17 && !select)
+            {
+                var alias = OpeningGameSession.RestoreApplicationSave(games[0], candidate.EncodeApplicationSave(), timeProvider: new FixedClock());
+                Require(ItemStore.Word(alias.Data, effect + 4) == 16, "Native saved-world parameter normalization changed.");
+                alias.BeginDisarm(target.X, target.Y);
+                var finishedAlias = alias.ResolveDisarm(target.X, target.Y);
+                while (finishedAlias.SpellChoice is { } learned) finishedAlias = alias.ChooseSpell(learned.Choices[0].Index);
+                Require(finishedAlias.Casting is null && ItemStore.Word(alias.Data, 0x32a) == 0,
+                    "Disarm cleared its native mode but left a nonmodal timed spell target in the public view.");
+                Require(alias.MovePlayerInput(40).Clock == finishedAlias.Clock + 50, "Completed Disarm blocked the next ordinary input.");
+            }
+            candidate.BeginDisarm(target.X, target.Y);
+            var paused = candidate.ResolveDisarm(target.X, target.Y);
+            Require(paused.Casting is { Phase: "item-selection" } && ItemStore.Word(candidate.Data, 0x32a) == 0x35 && candidate.Data[cell] == session.Data[cell],
+                "Disarm ran its roll or target cleanup while scheduler selection was pending.");
+            var choice = paused.Casting!;
+            var targets = selector == 10 ? paused.IdentifyTargets : paused.RemoveCurseTargets;
+            var resolved = selector == 10 ? candidate.SelectIdentifyItem(choice.Id, select ? targets![0].Handle : null) : candidate.SelectRemoveCurseItem(choice.Id, select ? targets![0].Handle : null);
+            while (resolved.SpellChoice is { } learned) resolved = candidate.ChooseSpell(learned.Choices[0].Index);
+            Require(resolved.Casting is null && ItemStore.Word(candidate.Data, 0x32a) == 0 && candidate.Data[cell] == cleared,
+                "Disarm did not resume its original roll, XP and mode cleanup after selection.");
+        }
+        var retry = OpeningGameSession.RestoreApplicationSave(games[0], selectorSource, timeProvider: new FixedClock());
+        ItemStore.Put(retry.Data, 0x4d04, 1);
+        ItemStore.Put32(retry.Data, 0x4d06, ExperienceRules.Threshold(2, ItemStore.Word(retry.Data, 0x4c60), ItemStore.Word(retry.Data, 0xae)) - 1);
+        ItemStore.Put(retry.Data, 0x32c, 80);
+        retry.BeginDisarm(target.X, target.Y);
+        string beforeRetry = JsonSerializer.Serialize(TurnStepDriver.ExportState(retry));
+        var pendingXp = retry.ResolveDisarm(target.X, target.Y);
+        Require(pendingXp.SpellChoice is not null, "Disarm rollback input did not reach success XP.");
+        bool lateRefused = false; string lateError = "";
+        try { while (retry.Snapshot().SpellChoice is { } nextChoice) retry.ChooseSpell(nextChoice.Choices[0].Index); }
+        catch (NotSupportedException error) { lateError = error.Message; lateRefused = error.Message.Contains("Queued action", StringComparison.Ordinal); }
+        Require(lateRefused && JsonSerializer.Serialize(TurnStepDriver.ExportState(retry)) == beforeRetry,
+            $"Late queued-operation refusal failed whole Disarm rollback across success XP: refused={lateRefused}, error={lateError}, same={JsonSerializer.Serialize(TurnStepDriver.ExportState(retry)) == beforeRetry}.");
         var pending = session.BeginDisarm(target.X, target.Y);
         Require(pending.Disarm == new DisarmTargetView(target.X,target.Y) && pending.Clock == clock, "Disarm did not retain its native target without spending time.");
         byte[] before = session.Data.ToArray();

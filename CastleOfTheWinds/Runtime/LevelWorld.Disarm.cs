@@ -29,10 +29,7 @@ internal sealed partial class LevelWorld
             AppendMessage(message); Complete(); return;
         }
         ushort cost = ActionCostRules.ScaleRatio(600, Word(0x4d16), Word(0x4d14));
-        SchedulerAdvance advance;
-        deferredQueuedInputDepth++;
-        try { advance = WorldScheduler.Advance(this, items, cost, true, DispatchQueuedTime); }
-        finally { deferredQueuedInputDepth--; }
+        var advance = AdvanceItemCommand(cost, finishInput: false, stopOnActivity: true);
         if (schedulerContinuation is not null) finishActionAfterScheduler = Resolve;
         else Resolve(advance.NativeResult);
 
@@ -49,6 +46,7 @@ internal sealed partial class LevelWorld
             {
                 Data[cell] = DisarmTrapRules.ClearedTerrain(Data[cell]); Data[cell + 1] &= 0xfe; trap[4] &= 0x80;
                 if (RemoveIfEmpty(index)) Data[cell + 2] = 0;
+                invalidateTile?.Invoke(target);
                 AppendMessage(0x252);
                 AwardExperience(DisarmTrapRules.Experience(difficulty), Complete);
             }
@@ -67,6 +65,7 @@ internal sealed partial class LevelWorld
         void Complete()
         {
             ItemStore.Put(Data, 0x4eac, Word(0x3d72)); ItemStore.Put(Data, 0x32a, 0);
+            clearTargetView?.Invoke();
             FinishItemCommandInput();
         }
     }

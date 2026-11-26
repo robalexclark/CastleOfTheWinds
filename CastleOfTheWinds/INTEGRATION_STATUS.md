@@ -10,13 +10,14 @@ with clean isolated endpoints and unchanged source/assemblies. Only the expected
 consumed12-case reservation skip occurred. Public chapters, prepared ending,
 fresh-process save/restart, temple and clean published distribution passed.
 
-Timed Identify/Remove Curse selectors now resume Wait, movement and Run with
-native/managed comparisons and HTTP/fresh-process checks. Rest/search now resume
-their outer action after selectors/XP, hold the mana-rest
-flag and defer queued input. Attack cleanup, cached-story and timed-list callers
-retain named refusals; shipped scheduled producer reachability remains unproven.
-Full canonical validation of this packet is green. No general-status promotion
-is claimed.
+Timed Identify/Remove Curse selectors resume Wait, movement, Run, rest/search,
+attack and Disarm through their native outer continuations. Attack cleanup and
+Disarm trap rolls/XP now precede queued input; rejected loot merges name the
+actual failing container. Death invalidation and Disarm target-view cleanup
+have scoped native/HTTP/persistence checks. Full canonical revalidation of this
+packet is pending. Cached-entry, timed-list and unowned/reentrant modal contexts
+remain missing; shipped scheduled producer reachability remains unproven.
+No general-status promotion or campaign completion is claimed.
 
 The Episode I semantic **source review is complete** for its declared inventory:
 206 reviewed files and60 explicitly excluded Episode II/development files. The

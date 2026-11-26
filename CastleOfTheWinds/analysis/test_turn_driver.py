@@ -12946,6 +12946,316 @@ class TurnDriverTest(unittest.TestCase):
         records[str(weapon)] = item.hex()
         return dict(source, data=data.hex(), records=records, nextHandle=handle + 2), current, head, weapon
 
+    def attach_attack_disarm_selector(self, source, index, queue, pending=False):
+        state = dict(source,records=dict(source['records']))
+        data = bytearray.fromhex(state['data'])
+        for current, head in ((0x4e1e,0x4ce6),(0x4de0,0x4154)):
+            data[current:current+10] = bytes(10); struct.pack_into('<H',data,head,0)
+        data[0x4c58],data[0x4c57],data[0x4c56] = 9,4,11
+        struct.pack_into('<H',data,0xb6,0);struct.pack_into('<H',data,0x5ae,0xffff)
+        data[0x4eb6] = 1
+        current,head = (0x4e1e,0x4ce6) if queue=='player' else (0x4de0,0x4154)
+        effect = (0 if pending else 1,105,index,0x1234,0x5678)
+        rows = (effect,(7,8,0,0,0)) if pending else ((7,8,0,0,0),)
+        struct.pack_into('<5H',data,current,*((1,8,0,0,0) if pending else effect))
+        handle = state['nextHandle']; state['nextHandle'] += 2
+        state['records'][str(handle)] = (struct.pack('<2H',len(rows),len(rows))+b''.join(struct.pack('<5H',*row) for row in rows)).hex()
+        struct.pack_into('<H',data,head,handle)
+        player = struct.unpack_from('<H',data,0x4dea)[0]
+        inventory = bytes.fromhex(state['records'][str(player)])
+        weapon = struct.unpack_from('<H',inventory,43+2*5)[0]
+        raw = bytearray.fromhex(state['records'][str(weapon)])
+        raw[9] = raw[9]&0xf8|5 if index==17 else raw[9]&254
+        state['records'][str(weapon)] = raw.hex()
+        state['data'] = data.hex()
+        return state,current,head,weapon
+
+    def attack_selector_state(self,index,queue,pending=False,lethal=False):
+        source = self.traces[0]['before']
+        state = dict(source,records=dict(source['records']))
+        data = bytearray.fromhex(source['data']);clock=struct.unpack_from('<I',data,0x3cfa)[0]
+        registry = bytes.fromhex(state['records'][str(struct.unpack_from('<H',data,0x4eba)[0])])
+        for row in range(struct.unpack_from('<H',registry)[0]):
+            handle=struct.unpack_from('<H',registry,4+row*2)[0]
+            actor=bytearray.fromhex(state['records'][str(handle)])
+            struct.pack_into('<I',actor,14,clock+100000);state['records'][str(handle)]=actor.hex()
+        x,y=data[0x4d1d]-1,data[0x4d1c];cell=0xce2+(y*64+x)*3
+        object_index=data[cell+2];obj_handle=struct.unpack_from('<H',data,0x4960+object_index*2)[0]
+        actor_handle=struct.unpack_from('<H',bytes.fromhex(state['records'][str(obj_handle)]))[0]
+        actor=bytearray.fromhex(state['records'][str(actor_handle)])
+        # The old raw scheduler evidence uses inventory7 without any heap record.
+        # Declare valid empty ownership for this whole attack-state preparation.
+        struct.pack_into('<H',actor,8,0);struct.pack_into('<H',actor,2,1 if lethal else 30000)
+        state['records'][str(actor_handle)]=actor.hex()
+        struct.pack_into('<H',data,0x4d04,20);struct.pack_into('<H',data,0x4d10,1000)
+        state['data']=data.hex()
+        state,current,head,weapon=self.attach_attack_disarm_selector(state,index,queue,pending)
+        return state,current,head,weapon,cell,object_index,obj_handle,actor_handle
+
+    def test_attack_timed_selector_retains_post_scheduler_object_cleanup(self):
+        for lethal in (False,True):
+            for index in (10,17):
+                field='identifySelections' if index==10 else 'removeCurseSelections'
+                key='identifyDialog' if index==10 else 'removeCurseDialog'
+                for queue in ('player','world'):
+                    for pending_row in (False,True):
+                        state,current,head,weapon,cell,object_index,obj_handle,actor_handle=self.attack_selector_state(index,queue,pending_row,lethal)
+                        for outcome in ('pending','cancel','select'):
+                            with self.subTest(lethal=lethal,index=index,queue=queue,pendingRow=pending_row,outcome=outcome):
+                                inputs=dict(action=7)
+                                if outcome!='pending':inputs[field]=[None if outcome=='cancel' else 0]
+                                native,managed=self.compare(dict(operation='queued-movement',state=state,input=inputs))
+                                paused=outcome=='pending';after=bytes.fromhex(native['state']['data'])
+                                self.assertEqual(native[key]['pending'],paused)
+                                self.assertEqual(native['entryContract']['wholeCallerCompleted'],not paused)
+                                self.assertEqual(after[cell+2],object_index if paused or not lethal else 0)
+                                self.assertEqual(struct.unpack_from('<H',after,0x4960+object_index*2)[0],obj_handle if paused or not lethal else 0)
+                                if lethal and not paused:
+                                    self.assertEqual(struct.unpack_from('<H',after,0x4960)[0],obj_handle)
+                                    self.assertEqual(native['state']['records'][str(obj_handle)],bytes(8).hex())
+                                self.assertEqual(str(actor_handle) in native['state']['records'],not lethal)
+                                if paused and lethal:self.assertEqual(struct.unpack_from('<H',bytes.fromhex(native['state']['records'][str(obj_handle)]))[0],0)
+
+    def test_disarm_timed_selector_retains_roll_and_pending_target(self):
+        for index in (10,17):
+            field='identifySelections' if index==10 else 'removeCurseSelections'
+            key='identifyDialog' if index==10 else 'removeCurseDialog'
+            for queue in ('player','world'):
+                for pending_row in (False,True):
+                    source,target,cell,object_index=self.disarm_state()
+                    # Produce the native saved pending target before preparing expiry.
+                    source=step(dict(operation='player-disarm',state=source,input=dict(stage='begin',target=target)))['state']
+                    state,current,head,weapon=self.attach_attack_disarm_selector(source,index,queue,pending_row)
+                    obj_handle=struct.unpack_from('<H',bytes.fromhex(state['data']),0x4960+object_index*2)[0]
+                    for outcome in ('pending','cancel','select'):
+                        with self.subTest(index=index,queue=queue,pendingRow=pending_row,outcome=outcome):
+                            inputs=dict(stage='confirm',target=target)
+                            if outcome!='pending':inputs[field]=[None if outcome=='cancel' else 0]
+                            native,managed=self.compare(dict(operation='player-disarm',state=state,input=inputs))
+                            paused=outcome=='pending';after=bytes.fromhex(native['state']['data'])
+                            self.assertEqual(native[key]['pending'],paused)
+                            self.assertEqual(native['entryContract']['wholeCallerCompleted'],not paused)
+                            self.assertEqual(after[cell],0x22 if paused else 1)
+                            self.assertEqual(struct.unpack_from('<H',after,0x32a)[0],0x35 if paused else 0)
+                            self.assertEqual(struct.unpack_from('<H',after,0x4960+object_index*2)[0],obj_handle if paused else 0)
+                            if not paused:
+                                self.assertEqual(struct.unpack_from('<H',after,0x4960)[0],obj_handle)
+                                self.assertEqual(native['state']['records'][str(obj_handle)],bytes(8).hex())
+                            self.assertEqual(len(native['randomDraws']),0 if paused else 1)
+
+    def test_attack_selector_retains_floor_pile_and_transfers_actor_loot(self):
+        for ownership in ('floor','actor','merge-zero-capacity','merge'):
+            state,current,head,weapon,cell,object_index,obj_handle,actor_handle=self.attack_selector_state(10,'world',lethal=True)
+            data=bytearray.fromhex(state['data']);records=dict(state['records']);next_handle=state['nextHandle']
+            children=[]
+            def inventory():
+                nonlocal next_handle
+                bag,child=next_handle,next_handle+2;next_handle+=4
+                raw=bytearray(45);raw[0]=15;raw[9]=128
+                struct.pack_into('<HH',raw,36,1,1);struct.pack_into('<H',raw,43,child)
+                if ownership=='merge':struct.pack_into('<II',raw,20,0xffffffff,0xffffffff)
+                item=bytearray(22);item[0]=1;item[1]=3;item[9]=1
+                records[str(bag)]=raw.hex();records[str(child)]=item.hex();children.append(child)
+                return bag
+            if ownership in ('floor','merge-zero-capacity','merge'):
+                obj=bytearray.fromhex(records[str(obj_handle)]);struct.pack_into('<H',obj,2,inventory());records[str(obj_handle)]=obj.hex()
+            if ownership in ('actor','merge-zero-capacity','merge'):
+                actor=bytearray.fromhex(records[str(actor_handle)]);struct.pack_into('<H',actor,8,inventory());records[str(actor_handle)]=actor.hex()
+            state=dict(state,records=records,nextHandle=next_handle)
+            for finish in (False,True):
+                with self.subTest(ownership=ownership,finish=finish):
+                    inputs=dict(action=7)
+                    if finish:inputs['identifySelections']=[None]
+                    native,managed=self.compare(dict(operation='queued-movement',state=state,input=inputs))
+                    after=bytes.fromhex(native['state']['data']);obj=bytes.fromhex(native['state']['records'][str(obj_handle)])
+                    self.assertEqual(after[cell+2],object_index)
+                    self.assertEqual(struct.unpack_from('<H',obj)[0],0)
+                    self.assertEqual(str(actor_handle) in native['state']['records'],False)
+                    pile=struct.unpack_from('<H',obj,2)[0];self.assertNotEqual(pile,0)
+                    bag=bytes.fromhex(native['state']['records'][str(pile)])
+                    owned=[struct.unpack_from('<H',bag,43+n*5)[0] for n in range(struct.unpack_from('<H',bag,36)[0])]
+                    self.assertEqual(sorted(owned),sorted(children[:1] if ownership=='merge-zero-capacity' else children))
+
+    def test_running_attack_stops_before_selector_or_combat(self):
+        state,current,head,weapon,cell,object_index,obj_handle,actor_handle=self.attack_selector_state(10,'world',lethal=True)
+        native,managed=self.compare(dict(operation='player-run',state=state,input=dict(action=7)))
+        self.assertFalse(native['identifyDialog']['pending'])
+        self.assertEqual(native['identifyDialog']['completedSelectors'],0)
+        self.assertEqual(native['randomDraws'],[])
+        self.assertEqual(native['state']['records'][str(actor_handle)],state['records'][str(actor_handle)])
+
+    def test_running_stopped_bump_dispatches_queued_attack_before_selector(self):
+        state,current,head,weapon,cell,object_index,obj_handle,actor_handle=self.attack_selector_state(10,'world',lethal=True)
+        data=bytearray.fromhex(state['data']);struct.pack_into('<H',data,0x32c,7)
+        state=dict(state,data=data.hex())
+        for finish in (False,True):
+            with self.subTest(finish=finish):
+                inputs=dict(action=7)
+                if finish:inputs['identifySelections']=[None]
+                native,managed=self.compare(dict(operation='player-run',state=state,input=inputs))
+                after=bytes.fromhex(native['state']['data'])
+                self.assertEqual(native['identifyDialog']['pending'],not finish)
+                self.assertEqual(after[cell+2],0 if finish else object_index)
+                self.assertEqual(struct.unpack_from('<H',after,0x330)[0],0)
+
+    def test_attack_xp_before_timer_and_timer_xp_after_attack(self):
+        for scenario in ('attack-xp-first','timer-xp','selector-timer-xp'):
+            stages=('xp-pending','selector-pending','complete') if scenario=='attack-xp-first' else ('pending','complete')
+            for stage in stages:
+                with self.subTest(scenario=scenario,stage=stage):
+                    state,current,head,weapon,cell,object_index,obj_handle,actor_handle=self.attack_selector_state(10,'world',lethal=scenario=='attack-xp-first')
+                    data=bytearray.fromhex(state['data']);records=dict(state['records'])
+                    struct.pack_into('<HII',data,0x4d04,1,19 if scenario=='attack-xp-first' else 0,0)
+                    for spell in range(32):data[0x63e+spell*12]=255
+                    if scenario=='timer-xp':struct.pack_into('<5H',data,current,1,103,0,0,0)
+                    if scenario=='selector-timer-xp':
+                        handle=struct.unpack_from('<H',data,head)[0]
+                        records[str(handle)]=(struct.pack('<2H',2,2)+struct.pack('<10H',0,103,0,0,0,7,8,0,0,0)).hex()
+                    inputs=dict(action=7)
+                    if scenario=='attack-xp-first' and stage!='xp-pending':inputs['spellChoices']=[0]
+                    if scenario=='attack-xp-first' and stage=='complete' or scenario=='selector-timer-xp':inputs['identifySelections']=[None]
+                    if scenario!='attack-xp-first' and stage=='complete':inputs['spellChoices']=[0]
+                    native,managed=self.compare(dict(operation='queued-movement',state=dict(state,data=data.hex(),records=records),input=inputs))
+                    self.assertEqual(native['entryContract']['wholeCallerCompleted'],stage=='complete')
+                    self.assertEqual(native['pendingSpellChoice'],managed['pendingSpellChoice'])
+                    if scenario=='attack-xp-first' and stage=='xp-pending':
+                        self.assertIsNotNone(native['pendingSpellChoice'])
+                        self.assertIn(str(actor_handle),native['state']['records'])
+                        self.assertEqual(struct.unpack_from('<H',bytes.fromhex(native['state']['data']),current)[0],1)
+                    elif scenario=='attack-xp-first' and stage=='selector-pending':
+                        self.assertTrue(native['identifyDialog']['pending'])
+                        self.assertNotIn(str(actor_handle),native['state']['records'])
+
+    def test_disarm_selector_xp_and_queued_child_order(self):
+        for scenario in ('xp-after-roll','selector-xp-before-roll','delayed-after-roll'):
+            for finish in (False,True):
+                with self.subTest(scenario=scenario,finish=finish):
+                    source,target,cell,object_index=self.disarm_state()
+                    source=step(dict(operation='player-disarm',state=source,input=dict(stage='begin',target=target)))['state']
+                    state,current,head,weapon=self.attach_attack_disarm_selector(source,10,'world')
+                    data=bytearray.fromhex(state['data']);records=dict(state['records'])
+                    struct.pack_into('<HII',data,0x4d04,1,19 if scenario=='xp-after-roll' else 0,0)
+                    for spell in range(32):data[0x63e+spell*12]=255
+                    if scenario=='selector-xp-before-roll':
+                        handle=struct.unpack_from('<H',data,head)[0]
+                        records[str(handle)]=(struct.pack('<2H',2,2)+struct.pack('<10H',0,103,0,0,0,7,8,0,0,0)).hex()
+                    if scenario in ('xp-after-roll','delayed-after-roll'):struct.pack_into('<2H',data,0x32c,0x39,50)
+                    inputs=dict(stage='confirm',target=target)
+                    if scenario!='delayed-after-roll' or finish:inputs['identifySelections']=[None]
+                    if scenario!='delayed-after-roll' and finish:inputs['spellChoices']=[0]
+                    native,managed=self.compare(dict(operation='player-disarm',state=dict(state,data=data.hex(),records=records),input=inputs))
+                    after=bytes.fromhex(native['state']['data'])
+                    self.assertEqual(native['entryContract']['wholeCallerCompleted'],finish)
+                    self.assertEqual(struct.unpack_from('<H',after,0x32a)[0],0 if finish else 0x35)
+                    self.assertEqual(after[cell],1 if scenario=='xp-after-roll' or finish and scenario=='delayed-after-roll' else 0x22)
+                    if finish and scenario=='selector-xp-before-roll':self.assertIn('You failed to disarm the trap.',native['messages'])
+                    if not finish and scenario!='delayed-after-roll':self.assertIsNotNone(native['pendingSpellChoice'])
+                    if scenario in ('xp-after-roll','delayed-after-roll'):
+                        self.assertEqual(struct.unpack_from('<H',after,0x32c)[0],0 if finish else 0x39)
+
+    def test_attack_selector_ordinary_health_record(self):
+        for queue in ('player','world'):
+            for finish in (False,True):
+                with self.subTest(queue=queue,finish=finish):
+                    state,current,head,weapon,cell,object_index,obj_handle,actor_handle=self.attack_selector_state(10,queue)
+                    records=dict(state['records']);actor=bytearray.fromhex(records[str(actor_handle)])
+                    struct.pack_into('<HH',actor,2,150,150);records[str(actor_handle)]=actor.hex()
+                    inputs=dict(action=7)
+                    if finish:inputs['identifySelections']=[None]
+                    native,managed=self.compare(dict(operation='queued-movement',state=dict(state,records=records),input=inputs))
+                    self.assertEqual(native['identifyDialog']['pending'],not finish)
+                    after=bytes.fromhex(native['state']['records'][str(actor_handle)])
+                    self.assertGreater(struct.unpack_from('<H',after,2)[0],0)
+                    self.assertLess(struct.unpack_from('<H',after,2)[0],150)
+
+    def test_inventory_merge_capacity_warning_names_failed_parent(self):
+        for limit in ('weight','volume'):
+            with self.subTest(limit=limit):
+                source=self.traces[0]['before'];state=dict(source,records=dict(source['records']))
+                next_handle=state['nextHandle'];parent,destination,incoming,item,parent_name,dest_name=range(next_handle,next_handle+12,2)
+                records=state['records']
+                def bag(child=0,parent_handle=0,name=0):
+                    raw=bytearray(45);raw[0]=16;raw[1]=3;raw[9]=129
+                    struct.pack_into('<H',raw,6,name);struct.pack_into('<H',raw,10,parent_handle)
+                    struct.pack_into('<II',raw,20,0xffffffff,0xffffffff)
+                    struct.pack_into('<HH',raw,36,int(child!=0),1)
+                    if child:struct.pack_into('<H',raw,43,child)
+                    return raw
+                outer=bag(destination,name=parent_name)
+                struct.pack_into('<I',outer,20 if limit=='weight' else 24,0)
+                records[str(parent)]=outer.hex();records[str(destination)]=bag(parent_handle=parent,name=dest_name).hex()
+                records[str(incoming)]=bag(item).hex()
+                raw=bytearray(22);raw[0]=1;raw[1]=3;raw[9]=1;records[str(item)]=raw.hex()
+                parent_text='Weight Parent' if limit=='weight' else 'Volume Parent'
+                records[str(parent_name)]=(parent_text+'\0').encode('latin1').hex()
+                records[str(dest_name)]=b'Inner Destination\0'.hex()
+                state['nextHandle']=next_handle+12
+                native,managed=self.compare(dict(operation='inventory-merge',state=state,input=dict(destination=destination,source=incoming)))
+                self.assertEqual(native['result'],0)
+                self.assertEqual(len(native['messages']),1)
+                self.assertIn(parent_text,native['messages'][0])
+                self.assertNotIn('Inner Destination',native['messages'][0])
+                self.assertEqual(native['randomDraws'],[])
+                self.assertIn(str(incoming),native['state']['records'])
+
+    def test_attack_selector_actual_paint_regions(self):
+        for lethal in (False,True):
+            source,current,head,weapon,cell,object_index,obj_handle,actor_handle=self.attack_selector_state(10,'player',lethal=lethal)
+            if not lethal:
+                records=dict(source['records']);actor=bytearray.fromhex(records[str(actor_handle)])
+                struct.pack_into('<HH',actor,2,150,150);records[str(actor_handle)]=actor.hex();source=dict(source,records=records)
+            state,context=self.declared_command_paint_host(source);context=dict(context,dirtyRects=[])
+            for finish in (False,True):
+                with self.subTest(lethal=lethal,finish=finish):
+                    inputs=dict(action=7)
+                    if finish:inputs['identifySelections']=[None]
+                    native,managed=self.compare(dict(operation='queued-movement',state=state,paintContext=context,input=inputs))
+                    self.assertEqual(native['identifyDialog']['pending'],not finish)
+                    self.assertEqual(str(actor_handle) in native['state']['records'],not lethal)
+
+    def test_disarm_selector_actual_paint_regions(self):
+        source,target,cell,object_index=self.disarm_state()
+        source=step(dict(operation='player-disarm',state=source,input=dict(stage='begin',target=target)))['state']
+        source,current,head,weapon=self.attach_attack_disarm_selector(source,10,'player')
+        state,context=self.declared_command_paint_host(source);context=dict(context,dirtyRects=[])
+        for finish in (False,True):
+            with self.subTest(finish=finish):
+                inputs=dict(stage='confirm',target=target)
+                if finish:inputs['identifySelections']=[None]
+                native,managed=self.compare(dict(operation='player-disarm',state=state,paintContext=context,input=inputs))
+                self.assertEqual(native['identifyDialog']['pending'],not finish)
+                self.assertEqual(native['nativePaintEvents'],[])
+                self.assertEqual(native['nativeInvalidationCalls'],int(finish))
+
+    def test_missed_attack_selector_actual_paint_regions(self):
+        source,current,head,weapon,cell,object_index,obj_handle,actor_handle=self.attack_selector_state(10,'player')
+        records=dict(source['records']);actor=bytearray.fromhex(records[str(actor_handle)])
+        struct.pack_into('<HH',actor,2,150,150);records[str(actor_handle)]=actor.hex()
+        data=bytearray.fromhex(source['data']);struct.pack_into('<H',data,0x4d10,0x8000)
+        state,context=self.declared_command_paint_host(dict(source,data=data.hex(),records=records));context=dict(context,dirtyRects=[])
+        for finish in (False,True):
+            with self.subTest(finish=finish):
+                inputs=dict(action=7)
+                if finish:inputs['identifySelections']=[None]
+                native,managed=self.compare(dict(operation='queued-movement',state=state,paintContext=context,input=inputs))
+                self.assertEqual(native['identifyDialog']['pending'],not finish)
+                self.assertEqual(struct.unpack_from('<H',bytes.fromhex(native['state']['records'][str(actor_handle)]),2)[0],150)
+
+    def test_lethal_attack_xp_precedes_death_paint(self):
+        source,current,head,weapon,cell,object_index,obj_handle,actor_handle=self.attack_selector_state(10,'world',lethal=True)
+        data=bytearray.fromhex(source['data']);struct.pack_into('<HII',data,0x4d04,1,19,0)
+        for spell in range(32):data[0x63e+spell*12]=255
+        state,context=self.declared_command_paint_host(dict(source,data=data.hex()));context=dict(context,dirtyRects=[])
+        for stage in ('xp-pending','selector-pending','complete'):
+            with self.subTest(stage=stage):
+                inputs=dict(action=7)
+                if stage!='xp-pending':inputs['spellChoices']=[0]
+                if stage=='complete':inputs['identifySelections']=[None]
+                native,managed=self.compare(dict(operation='queued-movement',state=state,paintContext=context,input=inputs))
+                self.assertEqual(native['nativeInvalidationCalls'],0 if stage=='xp-pending' else 1)
+                self.assertEqual(bool(native['nativePaintPendingRegions']),stage!='xp-pending')
+                self.assertEqual(native['nativePaintEvents'],[])
+
     def rest_search_selector_state(self, index, queue):
         state, current, head, weapon = self.timed_selector_state(index, queue)
         data = bytearray.fromhex(state['data'])

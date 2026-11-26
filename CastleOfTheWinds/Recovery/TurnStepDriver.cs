@@ -107,6 +107,51 @@ internal static class TurnStepDriver
         {
             string operation = request.TryGetProperty("operation", out var value) ? value.GetString()! : "turn";
             var input = request.GetProperty("input");
+            (OpeningSnapshot Snapshot, int Identify, int RemoveCurse) CompleteTimedDialogs(
+                OpeningGameSession session, OpeningSnapshot snapshot, string? unsupported = null)
+            {
+                int completedTimedIdentify = 0, completedTimedRemoveCurse = 0;
+                var identify = SelectorDecisions(input, "identifySelections", "identifyIndex", "cancelIdentify");
+                var removeCurse = SelectorDecisions(input, "removeCurseSelections", "removeCurseIndex", "cancelRemoveCurse");
+                var spellChoices = new Queue<int>(input.TryGetProperty("spellChoices", out var queuedChoices)
+                    ? queuedChoices.EnumerateArray().Select(choice => choice.GetInt32()) : []);
+                for (int frame = 0; unsupported is null && frame < 512; frame++)
+                {
+                    if (snapshot.SpellChoice is not null && spellChoices.TryDequeue(out int choice))
+                        snapshot = session.ChooseSpell(choice);
+                    else if (snapshot.Casting is { Phase: "item-selection" } selection &&
+                        (selection.SpellIndex == 10 ? identify : removeCurse).TryDequeue(out var decision))
+                    {
+                        var targets = selection.SpellIndex == 10 ? snapshot.IdentifyTargets : snapshot.RemoveCurseTargets;
+                        if (decision.Index is int selected && (targets is null || selected >= targets.Length))
+                            throw new ArgumentException("Selection index is not an original resource131 list entry.");
+                        ushort? handle = decision.Index is int index ? targets![index].Handle : null;
+                        snapshot = selection.SpellIndex == 10
+                            ? session.SelectIdentifyItem(selection.Id, handle, decision.Submit, decision.Proceed)
+                            : session.SelectRemoveCurseItem(selection.Id, handle, decision.Submit, decision.Proceed);
+                        if (decision.Submit && decision.Index is null) ObserveSelectorQuestion(snapshot);
+                        if (snapshot.Casting?.Id != selection.Id)
+                        {
+                            if (selection.SpellIndex == 10) completedTimedIdentify++;
+                            else completedTimedRemoveCurse++;
+                        }
+                    }
+                    else break;
+                }
+                if (unsupported is null && (identify.Count != 0 || removeCurse.Count != 0 || spellChoices.Count != 0))
+                    throw new ArgumentException("Unused timed selector or spell-choice decisions.");
+                return (snapshot, completedTimedIdentify, completedTimedRemoveCurse);
+            }
+            object TimedSelectorDialog(OpeningGameSession session, OpeningSnapshot snapshot, int index, int completed)
+            {
+                bool pending = snapshot.Casting is { Phase: "item-selection" } selection && selection.SpellIndex == index;
+                var targets = index == 10 ? snapshot.IdentifyTargets : snapshot.RemoveCurseTargets;
+                return new { pending, entries = pending ? targets!.Select(item => item.Name).ToArray() : [],
+                    eligibleHandles = pending ? targets!.Select(item => item.Handle).ToArray() : [],
+                    mode = pending ? ItemStore.Word(session.Data, 0x3d66) : 0,
+                    selectionConfirmation = snapshot.SelectionConfirmation is { } question ? new { title = question.Title, text = question.Text } : null,
+                    completedSelectors = completed, wholeCallerCompleted = snapshot.Casting?.Phase != "item-selection" && snapshot.SpellChoice is null };
+            }
             if (operation == "item-factory")
             {
                 if (input.EnumerateObject().Any(property => property.Name is not ("mode" or "subtype" or "kind" or "depth")))
@@ -163,11 +208,11 @@ internal static class TurnStepDriver
                     (short)ItemStore.Word(data, 0x480), new Dictionary<byte, byte[]>()), image, next);
                 List<string> mergeMessages = [];
                 bool merged = mergeItems.MergeOrdinaryInventories(input.GetProperty("destination").GetUInt16(), input.GetProperty("source").GetUInt16(),
-                    id =>
+                    (id, failedContainer) =>
                     {
                         string text = OriginalTextRecovery.Read(image, id);
-                        if (id is 0x2bd or 0x2be) text += TableItemNameRecovery.ReadBaseName(image,
-                            mergeItems.Record(input.GetProperty("destination").GetUInt16()), data);
+                        if (id is 0x2bd or 0x2be) text += ItemNameRecovery.Read(image,
+                            mergeItems.Record(failedContainer), data, mergeItems.Records);
                         mergeMessages.Add(text);
                     });
                 object? caches = state.TryGetProperty("levelCaches", out var savedCaches) ? savedCaches.Clone() : null;
@@ -1371,6 +1416,7 @@ internal static class TurnStepDriver
                 string? disarmUnsupported = null;
                 List<string> notices = [];
                 DisarmTargetView? disarmTarget = null;
+                int completedDisarmIdentify = 0, completedDisarmRemoveCurse = 0;
                 try
                 {
                     int[]? cursor = input.TryGetProperty("cursor", out var cursorInput) ? cursorInput.EnumerateArray().Select(v => v.GetInt32()).ToArray() : null;
@@ -1406,8 +1452,7 @@ internal static class TurnStepDriver
                         }
                         else throw new ArgumentException("Unknown Disarm target stage.");
                     }
-                    if (input.TryGetProperty("spellChoices", out var choices))
-                        foreach (var choice in choices.EnumerateArray()) session.ChooseSpell(choice.GetInt32());
+                    (_, completedDisarmIdentify, completedDisarmRemoveCurse) = CompleteTimedDialogs(session, session.Snapshot());
                 }
                 catch (NotSupportedException error) { disarmUnsupported = error.Message; }
                 notices.AddRange(session.Messages);
@@ -1415,9 +1460,15 @@ internal static class TurnStepDriver
                 foreach (var pair in session.ObjectHandles) exported.Add(pair.Value, session.MapObject(pair.Key).ToArray());
                 ushort free = ItemStore.Word(session.Data, 0x4960);
                 if (free != 0) exported.Add(free, session.FreeObjectRecord);
-                return Result(session.Data.ToArray(), exported, session.NextHandle, 0, notices, draws, evidenceReads,
-                    disarmUnsupported, session.Snapshot().Story?.Id, session.StepCachePayloads,
-                    pendingSpellChoice: session.Snapshot().SpellChoice is { } disarmChoice ? new { level = disarmChoice.Level, choices = disarmChoice.Choices.Select(c => c.Index).ToArray() } : null,
+                var disarmSnapshot = session.Snapshot();
+                var observedDraws = draws.Concat(session.PendingCommandDraws.Select(draw => (object)new
+                    { before = draw.Before, bound = draw.Bound, after = draw.Result.State, value = draw.Result.Value })).ToList();
+                return Result(session.Data.ToArray(), exported, session.NextHandle, 0, notices, observedDraws, evidenceReads,
+                    disarmUnsupported, disarmSnapshot.Story?.Id, session.StepCachePayloads,
+                    identifyDialog: operation == "player-disarm" ? TimedSelectorDialog(session, disarmSnapshot, 10, completedDisarmIdentify) : null,
+                    removeCurseDialog: operation == "player-disarm" ? TimedSelectorDialog(session, disarmSnapshot, 17, completedDisarmRemoveCurse) : null,
+                    selectorQuestions: selectorQuestions, nativePaintEvents: session.PaintEvents, nativePaintPendingRegions: session.PaintPendingRegions,
+                    pendingSpellChoice: disarmSnapshot.SpellChoice is { } disarmChoice ? new { level = disarmChoice.Level, choices = disarmChoice.Choices.Select(c => c.Index).ToArray() } : null,
                     disarmTarget: disarmTarget is null ? null : new[] { disarmTarget.X, disarmTarget.Y });
             }
             if (request.TryGetProperty("operation", out var queueOperation) && queueOperation.GetString() is "scene" or "player-run" or "queued-movement" or "queued-door" or "player-search" or "player-wait" or "player-rest" or "mana-rest" or "merchant-close" or "bank-visit" or "church-visit" or "fountain-drink")
@@ -1553,38 +1604,7 @@ internal static class TurnStepDriver
                 catch (NotSupportedException error) { queueUnsupported = error.Message; }
                 int completedTimedIdentify = 0, completedTimedRemoveCurse = 0;
                 if (queueOperation.GetString() != "church-visit")
-                {
-                    var identify = SelectorDecisions(input, "identifySelections", "identifyIndex", "cancelIdentify");
-                    var removeCurse = SelectorDecisions(input, "removeCurseSelections", "removeCurseIndex", "cancelRemoveCurse");
-                    var spellChoices = new Queue<int>(input.TryGetProperty("spellChoices", out var queuedChoices)
-                        ? queuedChoices.EnumerateArray().Select(choice => choice.GetInt32()) : []);
-                    queueSnapshot ??= session.Snapshot();
-                    for (int frame = 0; queueUnsupported is null && frame < 512; frame++)
-                    {
-                        if (queueSnapshot.SpellChoice is not null && spellChoices.TryDequeue(out int choice))
-                            queueSnapshot = session.ChooseSpell(choice);
-                        else if (queueSnapshot.Casting is { Phase: "item-selection" } selection &&
-                            (selection.SpellIndex == 10 ? identify : removeCurse).TryDequeue(out var decision))
-                        {
-                            var targets = selection.SpellIndex == 10 ? queueSnapshot.IdentifyTargets : queueSnapshot.RemoveCurseTargets;
-                            if (decision.Index is int selected && (targets is null || selected >= targets.Length))
-                                throw new ArgumentException("Selection index is not an original resource131 list entry.");
-                            ushort? handle = decision.Index is int index ? targets![index].Handle : null;
-                            queueSnapshot = selection.SpellIndex == 10
-                                ? session.SelectIdentifyItem(selection.Id, handle, decision.Submit, decision.Proceed)
-                                : session.SelectRemoveCurseItem(selection.Id, handle, decision.Submit, decision.Proceed);
-                            if (decision.Submit && decision.Index is null) ObserveSelectorQuestion(queueSnapshot);
-                            if (queueSnapshot.Casting?.Id != selection.Id)
-                            {
-                                if (selection.SpellIndex == 10) completedTimedIdentify++;
-                                else completedTimedRemoveCurse++;
-                            }
-                        }
-                        else break;
-                    }
-                    if (queueUnsupported is null && (identify.Count != 0 || removeCurse.Count != 0 || spellChoices.Count != 0))
-                        throw new ArgumentException("Unused timed selector or spell-choice decisions.");
-                }
+                    (queueSnapshot, completedTimedIdentify, completedTimedRemoveCurse) = CompleteTimedDialogs(session, queueSnapshot ?? session.Snapshot(), queueUnsupported);
                 else if (queueUnsupported is null && input.TryGetProperty("spellChoices", out var queuedChoices))
                     foreach (var choice in queuedChoices.EnumerateArray()) queueSnapshot = session.ChooseSpell(choice.GetInt32());
                 queueSnapshot ??= session.Snapshot();
@@ -1649,23 +1669,13 @@ internal static class TurnStepDriver
                     }
                     catch (NotSupportedException error) { queueUnsupported = error.Message; queueSnapshot = session.Snapshot(); }
                 }
-                object TimedSelectorDialog(int index, int completed)
-                {
-                    bool pending = queueSnapshot.Casting is { Phase: "item-selection" } selection && selection.SpellIndex == index;
-                    var targets = index == 10 ? queueSnapshot.IdentifyTargets : queueSnapshot.RemoveCurseTargets;
-                    return new { pending, entries = pending ? targets!.Select(item => item.Name).ToArray() : [],
-                        eligibleHandles = pending ? targets!.Select(item => item.Handle).ToArray() : [],
-                        mode = pending ? ItemStore.Word(session.Data, 0x3d66) : 0,
-                        selectionConfirmation = queueSnapshot.SelectionConfirmation is { } question ? new { title = question.Title, text = question.Text } : null,
-                        completedSelectors = completed, wholeCallerCompleted = queueSnapshot.Casting?.Phase != "item-selection" && queueSnapshot.SpellChoice is null };
-                }
                 var queueRecords = ExportQueueRecords();
                 var observedQueueDraws = draws.Concat(session.PendingCommandDraws.Select(draw => (object)new
                 { before=draw.Before, bound=draw.Bound, after=draw.Result.State, value=draw.Result.Value })).ToList();
                 return Result(session.Data.ToArray(), queueRecords, session.NextHandle, 0, queueMessages, observedQueueDraws,
                     evidenceReads, queueUnsupported, queueSnapshot.Story?.Id, session.StepCachePayloads,
-                    identifyDialog: queueOperation.GetString() is "player-wait" or "queued-movement" or "player-run" or "player-search" or "player-rest" or "mana-rest" ? TimedSelectorDialog(10, completedTimedIdentify) : null,
-                    removeCurseDialog: queueOperation.GetString() is "player-wait" or "queued-movement" or "player-run" or "player-search" or "player-rest" or "mana-rest" ? TimedSelectorDialog(17, completedTimedRemoveCurse) : null, nativePaintEvents:session.PaintEvents,nativePaintPendingRegions:session.PaintPendingRegions, pendingSpellChoice: queueSnapshot.SpellChoice is { } runChoice ? new { level=runChoice.Level, choices=runChoice.Choices.Select(choice=>choice.Index).ToArray() } : null, churchRemoveCurseTargets: churchRemoveCurseTargets, selectorQuestions: selectorQuestions,
+                    identifyDialog: queueOperation.GetString() is "player-wait" or "queued-movement" or "player-run" or "player-search" or "player-rest" or "mana-rest" ? TimedSelectorDialog(session, queueSnapshot, 10, completedTimedIdentify) : null,
+                    removeCurseDialog: queueOperation.GetString() is "player-wait" or "queued-movement" or "player-run" or "player-search" or "player-rest" or "mana-rest" ? TimedSelectorDialog(session, queueSnapshot, 17, completedTimedRemoveCurse) : null, nativePaintEvents:session.PaintEvents,nativePaintPendingRegions:session.PaintPendingRegions, pendingSpellChoice: queueSnapshot.SpellChoice is { } runChoice ? new { level=runChoice.Level, choices=runChoice.Choices.Select(choice=>choice.Index).ToArray() } : null, churchRemoveCurseTargets: churchRemoveCurseTargets, selectorQuestions: selectorQuestions,
                     oracleContract: sceneCommand ? new { name="public-scene-semantic-paint",wholeNativeCommand=false,nativeEntry="1000:0d30 ->10a0:03aa(mode0)",scope="full invalidation and normal semantic paint; readonly pixel projection excluded" } : null,
                     specialModal: specialModal,
                     storyTextWindows: queuedStoryWindowHost

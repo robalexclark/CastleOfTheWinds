@@ -121,7 +121,7 @@
         "end": "    // Episode I 1058:18f6:"
       },
       {
-        "start": "    bool AppendPurse(ushort purseHandle, ushort item, Action<ushort>? message)",
+        "start": "    bool AppendPurse(ushort purseHandle, ushort item, Action<ushort, ushort>? message)",
         "end": "    public ushort PlayerHandle =>"
       },
       {
