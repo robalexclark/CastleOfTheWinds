@@ -599,8 +599,12 @@ def main():
                 return report_result(started,budget,1,'death-reload-missing-public-game-id')
             request = urllib.request.Request(address + '/api/games/load?currentGameId=' + urllib.parse.quote(game_id,safe=''), data=save_bytes,
                                              headers={'Content-Type': 'application/octet-stream'})
-            loaded = (recorder.reload_recorded_bytes(save_bytes,'native-matched death checkpoint',retain_live_context=True) if recorder else
-                      json.loads(urllib.request.urlopen(request, timeout=10).read()))
+            try:
+                loaded = (recorder.reload_recorded_bytes(save_bytes,'native-matched death checkpoint',retain_live_context=True) if recorder else
+                          json.loads(urllib.request.urlopen(request, timeout=10).read()))
+            except RuntimeError as error:
+                if str(error) not in ('Original cumulative reload budget exhausted','Total reload budget exhausted'):raise
+                return report_result(started,budget,1,'reload-budget-exhausted',str(error))
             meta = json.loads(save_path.with_suffix('.sav.json').read_text())
             env.update({'COTW_CONTINUE_GAME_ID': loaded['id'], 'COTW_CONTINUE_CAMPAIGN': '1',
                         'COTW_DEEPEST_RANK': str(meta['rank'])})

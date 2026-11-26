@@ -80,12 +80,21 @@
         "profileId": "A",
         "difficulty": 0,
         "stage": "first",
-        "status": "unexecuted",
-        "recordedIntents": 5643,
-        "loads": 37,
-        "executionSeconds": 1886.1472306251526,
-        "attempts": [],
-        "result": null,
+        "status": "failed-budget-exhausted",
+        "recordedIntents": 5927,
+        "loads": 40,
+        "executionSeconds": 1932.002372264862,
+        "attempts": [
+          {
+            "outcome": "reload-budget-exhausted",
+            "detail": "Original cumulative40-load cap reached without ending. Original exception lacked report; explicitly recovered from journal/terminal-log timing, no replay or counter reset.",
+            "reportRecovery": "/home/robin/.local/state/cotw/readiness-v3-terminal-death/A/D0/report-recovery.json"
+          }
+        ],
+        "result": {
+          "report": "/home/robin/.local/state/cotw/readiness-v3-terminal-death/A/D0/final-report.json",
+          "sha256": "f5fd2d226904e77e3db15a528a14309992d00c4c348debd644ead2c4b9319c16"
+        },
         "evidence": [],
         "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-terminal-death/A/D0/run",
         "continuationParent": {
@@ -454,7 +463,7 @@
   },
   "harnessRepairEvidence": "Six historical helper files recoverable from the frozen git revision. Original executed DLL digest is recorded, archived DLL bytes are unavailable. The failed run completed one load and zero gameplay commands.",
   "phaseReview": {
-    "outcome": "campaign-controller-route-limitation",
+    "outcome": "fixed-case-failed-at-original-reload-cap",
     "campaignsCompletedThisProtocol": 0,
     "engineMismatchReported": false,
     "fullPortCompletionClaimed": false

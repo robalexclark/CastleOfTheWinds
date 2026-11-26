@@ -343,6 +343,29 @@ class RecorderTest(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError,'reload budget'):
             reopened.reload_recorded_bytes(raw,'cannot reset load count')
 
+    def test_fresh_wrapper_seals_reload_budget_refusal_without_another_load(self):
+        from analysis import accept_episode_one_ending as ending
+        import subprocess,os,sys,urllib.request
+        run=self.folder.parent/'capped/run';artifacts=run.parent/'artifacts';log=run.parent/'attempt.jsonl'
+        def controller(*args,**kwargs):
+            recorder=CampaignRecorder(kwargs['env']['COTW_CAMPAIGN_RECORDER_DIR'])
+            self.read_recorded(recorder,recorder.base+'/__dev/step-config')
+            body={key:recorder.manifest['profile'][key] for key in ('attributes','female','startingSpell','difficulty')}
+            self.read_recorded(recorder,urllib.request.Request(recorder.base+'/api/games',data=json.dumps(body).encode()))
+            saved=recorder.save();artifacts.mkdir(exist_ok=True)
+            (artifacts/'deepest.sav').write_bytes((recorder.folder/'saves'/saved['name']).read_bytes())
+            (artifacts/'deepest.sav.json').write_text(json.dumps(dict(rank=4,area=4)))
+            output='PUBLIC_GAME_ID /api/games/'+recorder.pointer()['sessionId']+'\nPUBLIC_ITEM_USE Killed by a Troll native-managed-public-match RNG 3\n'
+            return subprocess.CompletedProcess(args[0],0,stdout=output,stderr='')
+        argv=['accept_episode_one_ending.py','--run',str(run),'--artifact-dir',str(artifacts),'--attempt-log',str(log)]
+        with patch.object(ending,'start_server',return_value=(unittest.mock.Mock(),self.recorder.base)),patch.object(ending.subprocess,'run',side_effect=controller),patch.object(CampaignRecorder,'reload_recorded_bytes',side_effect=RuntimeError('Original cumulative reload budget exhausted')),patch.object(sys,'argv',argv),patch.dict(os.environ,{'COTW_ENDING_ACCEPTANCE_BUDGET_SECONDS':'7200'}),contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(ending.main(),1)
+        report=json.loads((run.parent/'final-report.json').read_text())
+        self.assertEqual(report['result'],'reload-budget-exhausted')
+        self.assertEqual(report['cumulativeReloads'],0)
+        self.assertEqual(report['creations'],1)
+        self.assertEqual(report['journalSHA256'],hashlib.sha256((run/'journal.jsonl').read_bytes()).hexdigest())
+
     def test_fresh_wrapper_records_startup_creation_and_classifies_readiness_stop(self):
         from analysis import accept_episode_one_ending as ending
         import subprocess,os,sys,urllib.request

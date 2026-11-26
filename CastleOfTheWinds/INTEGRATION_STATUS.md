@@ -3,6 +3,17 @@
 The faithful browser port remains incomplete. Complete Episode I before Episode II.
 Ledger counts describe operations, not percentage completion of the game. Current
 
+## Ending acceptance boundary
+
+The fixed A/D0 case has exhausted its original40/40 cumulative loads without
+an ending. Its original character, all failed phases, native comparisons and
+5927 intents remain recorded. No automatic retry, seed/profile rotation or
+budget reset is authorized. The final unhandled reload refusal required an
+explicit postmortem report seal from the retained journal and terminal log;
+that recovery is recorded separately. This is failed campaign acceptance,
+not an engine mismatch or completed campaign. Canonical gameplay remains green
+at d14c80b4; Episode I and the full port remain incomplete.
+
 ## Latest verified recovery — actor escape redraw
 
 Canonical all at `d14c80b4` passes1080.335/1800s;
