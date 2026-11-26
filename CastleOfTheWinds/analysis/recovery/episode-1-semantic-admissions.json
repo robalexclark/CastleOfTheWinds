@@ -428,9 +428,9 @@
     },
     {
       "path": "Game/ExpiringEffectRules.cs",
-      "sha256": "9a003b627400648110fbf8bcd0e8806cc4f0708d8bd2410d8b07b28a775d7d7a",
+      "sha256": "941e4e948fd2f4cc558f9b3fddcb46bdf1a65db4c1ad694ab281bed494024d55",
       "review": "reviewed",
-      "notes": "Full file read. Episode I 1080:0000: current holds the first delay; pending delays are relative. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+      "notes": "Full file read. Episode I 1080:0000: current holds the first delay; pending delays are relative. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file. Rune continuation changes reviewed and scoped native/managed/public comparisons pass; full canonical validation follows. No fingerprint/seed/position/fixture admission added. Whole semantic review remains incomplete."
     },
     {
       "path": "Game/FixedRecordItemFactoryRules.cs",
@@ -808,9 +808,9 @@
     },
     {
       "path": "Game/SchedulerRules.cs",
-      "sha256": "9299981e1f40d6c8f706983e06786c5a44e72573c9d0a38558e04b857f701e56",
+      "sha256": "dde838c089a16eebaa1f636d9c483addbe2808b080ae26c4e305b7e557147fdf",
       "review": "reviewed",
-      "notes": "Full file read. Original 4c52..4c58, slowest to fastest. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+      "notes": "Full file read. Original 4c52..4c58, slowest to fastest. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file. Rune continuation changes reviewed and scoped native/managed/public comparisons pass; full canonical validation follows. No fingerprint/seed/position/fixture admission added. Whole semantic review remains incomplete."
     },
     {
       "path": "Game/SchedulerTurnRules.cs",
@@ -1200,9 +1200,9 @@
     },
     {
       "path": "Recovery/TurnStepDriver.cs",
-      "sha256": "e551f7a881f8244c0deff1c5104fdb82eebdd724e446961e1756b616cca5fd1c",
+      "sha256": "b972aba1217e778f448f663904f85d2ca6e2133f6ed6ec7a9f1b21a0cf305202",
       "review": "excluded",
-      "notes": "Development step driver; GAME_DISTRIBUTION removes this file and its command entry. Merchant identification source/known-item recovery in progress; focused validation passed; canonical pending. Learned Identify optional pending state and real-controller metadata aligned with native resource131; pending validation.",
+      "notes": "Development step driver; GAME_DISTRIBUTION removes this file and its command entry. Merchant identification source/known-item recovery in progress; focused validation passed; canonical pending. Learned Identify optional pending state and real-controller metadata aligned with native resource131; pending validation. Rune continuation changes reviewed and scoped native/managed/public comparisons pass; full canonical validation follows. No fingerprint/seed/position/fixture admission added. Whole semantic review remains incomplete.",
       "previousSha256": "43802bd1356403fd5045637cffdd76aaca78a70636e3d02bdf8d268b205bf3a3"
     },
     {
@@ -1471,7 +1471,7 @@
     },
     {
       "path": "Runtime/LevelWorld.cs",
-      "sha256": "5bb4d6f3ce872cbfd6738ab3f62c282b8008e84bf9c4d8a53e35ee88284a38c9",
+      "sha256": "536c32717d6b6084106e3f03d023ceb9552efe5e753bbb9832bd8f5c754d7765",
       "review": "reviewed",
       "notes": [
         "Read end-to-end (1-3092): constructors, map/object allocation, fountains/traps, melee/loot, spell dispatch, scheduler/XP continuations, cursor/door queue, Thief/custom AI, cache save/load and campaign story transitions.",
@@ -1546,7 +1546,8 @@
         "i",
         "n",
         "g",
-        "."
+        ".",
+        "Rune continuation changes reviewed and scoped native/managed/public comparisons pass; full canonical validation follows. No fingerprint/seed/position/fixture admission added. Whole semantic review remains incomplete."
       ],
       "previousSha256": "75515e732cde2c40a1280926d4b5e2f932997dd605be63477b89286a2e276f74"
     },
@@ -1697,13 +1698,14 @@
     },
     {
       "path": "Runtime/PlayerExpiryQueue.cs",
-      "sha256": "a25948f93eb82dbd5633ccfa9205cbeb73c88c446b7ab2474c090aa1d96fed00",
+      "sha256": "f671a2944afca67eae4645feb5f0d49072932d3eba1d4fba7c0130dd4a2376c2",
       "review": "reviewed",
       "notes": [
         "Read end-to-end including shared Episode Two branches. E1 entry methods pass episodeTwo=false; explicit E2 wrappers and AdvanceEpisodeTwo are called by EpisodeTwoStartSession/equipment/trap paths, not OpeningGameSession/LevelWorld.",
         "E1 scalar, resistance, speed and no-op checks generally dispatch by type; strict RuneOfReturn zero-argument tuple remains an open semantic admission documented in findings.",
         "Native allocated-empty14-byte queue exception and ordinary count/capacity storage checks are format handling; no world hash/seed/move/position or evidence lookup.",
-        "Post-review candidate: native E1 case127 ignores callback arguments; dispatch by type. Episode II retains its prior zero-tuple contract; validated on21 native/managed argument vectors and a public fresh-process blocked expiry; other Rune contexts remain scoped."
+        "Post-review candidate: native E1 case127 ignores callback arguments; dispatch by type. Episode II retains its prior zero-tuple contract; validated on21 native/managed argument vectors and a public fresh-process blocked expiry; other Rune contexts remain scoped.",
+        "Rune continuation changes reviewed and scoped native/managed/public comparisons pass; full canonical validation follows. No fingerprint/seed/position/fixture admission added. Whole semantic review remains incomplete."
       ],
       "previousSha256": "bd572b8fb39e6aade9d8810ae1de42da3291194b8b231c1c885fc7623f84419d"
     },
@@ -1785,10 +1787,11 @@
     },
     {
       "path": "Runtime/WorldScheduler.cs",
-      "sha256": "60b7c5121a8a258fdce2dbc1775769c4861ec3eaa9c006ef2134af2177bf9f68",
+      "sha256": "d22407d116455a36555b276583230b70e8c0988fb4ab6ea467d6a7bc6b1734a8",
       "review": "reviewed",
       "notes": [
-        "Read end-to-end: clock advancement, due/wake gating and callback ordering. Stable-sleeper acceleration checks live handler/species/flags/range/visibility and falls back to per-tick execution; no captured-state admission."
+        "Read end-to-end: clock advancement, due/wake gating and callback ordering. Stable-sleeper acceleration checks live handler/species/flags/range/visibility and falls back to per-tick execution; no captured-state admission.",
+        "Rune continuation changes reviewed and scoped native/managed/public comparisons pass; full canonical validation follows. No fingerprint/seed/position/fixture admission added. Whole semantic review remains incomplete."
       ]
     },
     {

@@ -156,7 +156,7 @@ internal static class WorldScheduler
         void Event(SchedulerEvent kind, ushort value)
         {
             if (kind == SchedulerEvent.RefreshClock) PublishClock();
-            else if (kind == SchedulerEvent.PlayerExpiry) { world.AdvancePlayerExpiry(value); ReadVitals(); }
+            else if (kind == SchedulerEvent.PlayerExpiry) { calendarSuspended = world.AdvancePlayerExpiry(value); ReadVitals(); }
             else if (kind == SchedulerEvent.WorldExpiry)
             {
                 var result = world.AdvanceWorldEffects(value, calendar.Health);
@@ -201,7 +201,7 @@ internal static class WorldScheduler
                 var roll = OriginalRandomRules.Next(ItemStore.Read32(data, 0x4eb2), 2);
                 ItemStore.Put32(data, 0x4eb2, roll.State); return roll.Value;
             }, () => { }, () => calendarSuspended,
-            resume => world.SetSchedulerContinuation(resume, PublishState, afterResume), nearbyStableWhenNoEntities: true,
+            resume => world.SetSchedulerContinuation(() => { ReadVitals(); return resume(); }, PublishState, afterResume), nearbyStableWhenNoEntities: true,
             atomicCallbacks: true);
         PublishState();
         return result;

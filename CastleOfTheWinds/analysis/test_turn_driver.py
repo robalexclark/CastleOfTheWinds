@@ -16150,7 +16150,7 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(struct.unpack_from('<I',after,0x3cfa)[0],now+cost)
         self.assertIsNone(managed['pendingSpellChoice'])
 
-    def test_cached_fixed_floor_interactive_catch_up_refuses_atomically(self):
+    def test_cached_fixed_floor_interactive_catch_up_retains_outer_rune_until_choice(self):
         with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
             state = json.load(stream)['state']
         data = bytearray.fromhex(state['data']); now = struct.unpack_from('<I', data, 0x3cfa)[0]
@@ -16161,11 +16161,236 @@ class TurnDriverTest(unittest.TestCase):
         caches['memory']['9'] = cached.hex()
         struct.pack_into('<5H', data, 0x4e1e, 1, 127, 0, 0, 0); data[0x508] = 1
         state = dict(state, data=data.hex(), levelCaches=caches)
-        response = self.managed_step(dict(operation='player-expiry', input=dict(elapsed=10), state=state))
-        self.assertIn('Native1050:0714', response['unsupported'])
-        self.assertIn('outer callback continuation', response['unsupported'])
-        self.assertEqual(response['state'], state)
-        self.assertEqual(response['randomDraws'], [])
+        request = dict(operation='player-expiry', input=dict(elapsed=10), state=state)
+        pending, managed = self.compare(request, logical_heap_handles=True,
+            allowed_data_differences=range(0x4140,0x4144))  # Existing entry GDI latches only.
+        self.assertEqual(managed['pendingSpellChoice'], pending['pendingSpellChoice'])
+        self.assertEqual(struct.unpack_from('<H', bytes.fromhex(managed['state']['data']), 0x508)[0], 1)
+        completed, managed = self.compare(dict(request, input=dict(elapsed=10,spellChoices=[0])),
+            logical_heap_handles=True, allowed_data_differences=range(0x4140,0x4144))
+        self.assertIsNone(managed['pendingSpellChoice'])
+        self.assertEqual(struct.unpack_from('<H', bytes.fromhex(completed['state']['data']), 0x508)[0], 0)
+
+    def test_native_rune_expiry_retains_both_queue_heads_during_cached_level_choice(self):
+        # Same regression source as the managed atomic-refusal test above. The
+        # queued variant exposes zero-delay successors behind BOTH active heads.
+        with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
+            original = json.load(stream)['state']
+        for queued in (False, True):
+            with self.subTest(zeroDelaySuccessors=queued):
+                data = bytearray.fromhex(original['data'])
+                now = struct.unpack_from('<I', data, 0x3cfa)[0]
+                struct.pack_into('<H', data, 0x4d04, 1)
+                struct.pack_into('<II', data, 0x4d06, 0, 0)
+                cached = bytearray.fromhex(original['levelCaches']['memory']['9'])
+                struct.pack_into('<I5H', cached, 0, now - 6000, 1, 0x67, 0, 0, 0)
+                records = dict(original['records'])
+                next_handle = original['nextHandle']
+                if queued:
+                    struct.pack_into('<H', cached, 14, 1)
+                    cached[16:16] = struct.pack('<7H', 1, 1, 0, 35, 1, 0, 0)
+                    struct.pack_into('<H', data, 0x4ce6, next_handle)
+                    records[str(next_handle)] = struct.pack('<7H', 1, 1, 0, 35, 1, 0, 0).hex()
+                    next_handle += 2
+                caches = dict(original['levelCaches'], memory=dict(original['levelCaches']['memory']))
+                caches['memory']['9'] = cached.hex()
+                struct.pack_into('<5H', data, 0x4e1e, 1, 127, 0, 0, 0)
+                data[0x508] = 1
+                state = dict(original, data=data.hex(), records=records, levelCaches=caches, nextHandle=next_handle)
+                pending, managed_pending = self.compare(dict(operation='player-expiry', input=dict(elapsed=10), state=state),
+                    logical_heap_handles=True, allowed_data_differences=range(0x4140, 0x4144))
+                self.assertEqual(pending['pendingSpellChoice'], managed_pending['pendingSpellChoice'])
+                self.assertTrue(pending['nativeEntrySuspended'])
+                self.assertFalse(pending['entryContract']['wholeCallerCompleted'])
+                self.assertIsNotNone(pending['pendingSpellChoice'])
+                before_choice = bytes.fromhex(pending['state']['data'])
+                self.assertEqual(struct.unpack_from('<5H', before_choice, 0x4e1e), (0, 127, 0, 0, 0))
+                self.assertEqual(struct.unpack_from('<5H', before_choice, 0x4de0), (0, 103, 0, 0, 0))
+                self.assertEqual(before_choice[0x508], 1)
+                self.assertEqual(struct.unpack_from('<H', before_choice, 0x96)[0], 9)
+                self.assertEqual(struct.unpack_from('<H', before_choice, 0x4d04)[0], 2)
+                player_queue = struct.unpack_from('<H', before_choice, 0x4ce6)[0]
+                world_queue = struct.unpack_from('<H', before_choice, 0x4154)[0]
+                if queued:
+                    self.assertEqual(player_queue, original['nextHandle'])
+                    for handle in (player_queue, world_queue):
+                        raw = bytes.fromhex(pending['state']['records'][str(handle)])
+                        self.assertEqual(struct.unpack_from('<H', raw)[0], 1)
+                        # Original10b0:2e8c/2ed1 clears the restored world's
+                        # parameter low bit; the live player queue is not loaded.
+                        parameter = 1 if handle == player_queue else 0
+                        self.assertEqual(struct.unpack_from('<5H', raw, 4), (0, 35, parameter, 0, 0))
+                else:
+                    self.assertEqual((player_queue, world_queue), (0, 0))
+                completed, managed_completed = self.compare(dict(operation='player-expiry', input=dict(elapsed=10, spellChoices=[0]), state=state),
+                    logical_heap_handles=True, allowed_data_differences=range(0x4140, 0x4144))
+                self.assertEqual(completed['pendingSpellChoice'], managed_completed['pendingSpellChoice'])
+                after = bytes.fromhex(completed['state']['data'])
+                self.assertFalse(completed['nativeEntrySuspended'])
+                self.assertTrue(completed['entryContract']['wholeCallerCompleted'])
+                self.assertIsNone(completed['pendingSpellChoice'])
+                self.assertEqual(completed['nativeSpellChoices'], [0])
+                self.assertEqual(after[0x508], 0)
+                self.assertEqual(struct.unpack_from('<H', after, 0x4ce6)[0], 0)
+                self.assertEqual(struct.unpack_from('<H', after, 0x4154)[0], 0)
+                if queued:
+                    self.assertNotIn(str(player_queue), completed['state']['records'])
+                    self.assertNotIn(str(world_queue), completed['state']['records'])
+
+    def test_native_rune_calendar_resumes_cached_choice_then_outer_world_choice(self):
+        # Separate prepared calendar-carry branch over the SAME cache-arena
+        # source. No actors, startup seed, route or reserved corpus is replaced.
+        with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
+            original = json.load(stream)['state']
+        data = bytearray.fromhex(original['data'])
+        now = struct.unpack_from('<I', data, 0x3cfa)[0]
+        struct.pack_into('<H', data, 0x4d04, 1)
+        struct.pack_into('<II', data, 0x4d06, 0, 0)
+        data[0x4c58] = 9
+        data[0x4c57] = 4
+        data[0x4c56] = 11
+        struct.pack_into('<5H', data, 0x4e1e, 1, 127, 0, 0, 0)
+        data[0x508] = 1
+        cached = bytearray.fromhex(original['levelCaches']['memory']['9'])
+        struct.pack_into('<I5H', cached, 0, now - 6000, 1, 103, 0, 0, 0)
+        struct.pack_into('<H', cached, 14, 1)
+        cached[16:16] = struct.pack('<7H', 1, 1, 10, 103, 0, 0, 0)
+        caches = dict(original['levelCaches'], memory=dict(original['levelCaches']['memory']))
+        caches['memory']['9'] = cached.hex()
+        state = dict(original, data=data.hex(), levelCaches=caches)
+        outcomes = []
+        for choices in ([], [0], [0, 1]):
+            native, managed = self.compare(dict(operation='turn', input=dict(elapsed=1, stop=False, spellChoices=choices), state=state),
+                logical_heap_handles=True, allowed_data_differences=range(0x4140, 0x4144))
+            self.assertEqual(native['pendingSpellChoice'], managed['pendingSpellChoice'])
+            outcomes.append(native)
+            after = bytes.fromhex(native['state']['data'])
+            self.assertEqual(native['nativeSpellChoices'], choices)
+            self.assertEqual(native['entryContract']['wholeCallerCompleted'], len(choices) == 2)
+            self.assertEqual(native['entryContract']['returnValueAvailable'], len(choices) == 2)
+            self.assertEqual(native['nativeEntrySuspended'], len(choices) != 2)
+            self.assertEqual(struct.unpack_from('<H', after, 0x96)[0], 9)
+            self.assertEqual(struct.unpack_from('<H', after, 0x4d04)[0], 2 if not choices else 3)
+            self.assertEqual(struct.unpack_from('<5H', after, 0x4de0), (0, 103, 0, 0, 0))
+            if not choices:
+                self.assertEqual(struct.unpack_from('<5H', after, 0x4e1e), (0, 127, 0, 0, 0))
+                self.assertEqual(after[0x508], 1)
+                queue = struct.unpack_from('<H', after, 0x4154)[0]
+                raw = bytes.fromhex(native['state']['records'][str(queue)])
+                self.assertEqual(struct.unpack_from('<H', raw)[0], 1)
+                self.assertEqual(struct.unpack_from('<5H', raw, 4), (10, 103, 0, 0, 0))
+            else:
+                self.assertEqual(after[0x508], 0)
+                self.assertEqual(struct.unpack_from('<H', after, 0x4154)[0], 0)
+            if len(choices) < 2:
+                self.assertIsNotNone(native['pendingSpellChoice'])
+            else:
+                self.assertIsNone(native['pendingSpellChoice'])
+        self.assertEqual(outcomes[0]['randomDraws'], outcomes[1]['randomDraws'][:len(outcomes[0]['randomDraws'])])
+        self.assertEqual(outcomes[1]['randomDraws'], outcomes[2]['randomDraws'])
+
+    def test_rune_expiry_ages_resistance_callback_installed_current_before_return(self):
+        # Original cached105/18 ->01e0 ->13a4 installs a PLAYER expiry head.
+        # Shield5 cannot prove this: native2e8c restores cached parameter5 as4.
+        with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
+            original = json.load(stream)['state']
+        for queued in (False, True):
+            with self.subTest(zeroDelayPlayerSuccessor=queued):
+                data = bytearray.fromhex(original['data'])
+                now = struct.unpack_from('<I', data, 0x3cfa)[0]
+                struct.pack_into('<H', data, 0x4d04, 1)
+                struct.pack_into('<II', data, 0x4d06, 0, 0)
+                struct.pack_into('<5H', data, 0x4e1e, 1, 127, 0, 0, 0)
+                data[0x508] = 1
+                cached = bytearray.fromhex(original['levelCaches']['memory']['9'])
+                struct.pack_into('<I5H', cached, 0, now - 6000, 1, 105, 18, 0, 0)
+                caches = dict(original['levelCaches'], memory=dict(original['levelCaches']['memory']))
+                caches['memory']['9'] = cached.hex()
+                records = dict(original['records'])
+                next_handle = original['nextHandle']
+                if queued:
+                    struct.pack_into('<H', data, 0x4ce6, next_handle)
+                    records[str(next_handle)] = struct.pack('<7H', 1, 1, 0, 35, 1, 0, 0).hex()
+                    next_handle += 2
+                state = dict(original, data=data.hex(), levelCaches=caches, records=records, nextHandle=next_handle)
+                native, managed = self.compare(dict(operation='player-expiry', input=dict(elapsed=10, animationClockCentiseconds=list(range(0, 102400, 100))), state=state),
+                    logical_heap_handles=True, allowed_data_differences=range(0x4140, 0x4144))
+                after = bytes.fromhex(native['state']['data'])
+                self.assertFalse(native['nativeEntrySuspended'])
+                self.assertTrue(native['entryContract']['wholeCallerCompleted'])
+                self.assertEqual(after[0x508], 0)
+                self.assertEqual(struct.unpack_from('<H', after, 0x4ce6)[0], 0)
+                # Outer02e4 retained nine elapsed ticks while Rune callback
+                # installed duration11; with no successor, its current ages to2.
+                expected = (0, 35, 1, 0, 0) if queued else (2, 35, 0xffff, 0, 0)
+                self.assertEqual(struct.unpack_from('<5H', after, 0x4e1e), expected)
+                self.assertEqual(struct.unpack_from('<h', after, 0x4918)[0],
+                                 struct.unpack_from('<h', data, 0x4918)[0] + (2 if queued else 1))
+                # Native2470 executes100particle draws(32,32,8); animation
+                # randomness is gameplay state and already compares in full.
+                self.assertEqual([draw['bound'] for draw in native['randomDraws']], [32, 32, 8] * 100)
+                self.assertGreater(native['nativeAnimationClockCalls'], 0)
+                self.assertEqual(native['nativeAnimationClockCalls'], managed['animationClockReads'])
+                print('Rune replacement animation', queued, 'RNG draws', len(native['randomDraws']),
+                      'clock reads', native['nativeAnimationClockCalls'])
+                self.assertEqual(struct.unpack_from('<I', after, 0x3cfa)[0], now)
+
+    def queued_sleep_rune_state(self):
+        # The same arena source enters town through original0494. A prepared
+        # world Sleep then exposes original04a4's nested0039 caller ownership.
+        with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
+            original = json.load(stream)['state']
+        town = step(dict(operation='level-enter', state=original,
+                         input=dict(level=0, entry=0, localDateTime='1993-08-07T14:22:09+00:00')))['state']
+        data = bytearray.fromhex(town['data'])
+        now = struct.unpack_from('<I', data, 0x3cfa)[0]
+        data[0x4c58] = 9
+        data[0x4c57] = 4
+        data[0x4c56] = 11
+        struct.pack_into('<5H', data, 0x4de0, 1, 143, 1200, 0, 0)
+        struct.pack_into('<5H', data, 0x4e1e, 2, 127, 0, 0, 0)
+        data[0x508] = 1
+        cached = bytearray.fromhex(town['levelCaches']['memory']['6'])
+        struct.pack_into('<I5H', cached, 0, now - 6000, 1, 103, 0, 0, 0)
+        caches = dict(town['levelCaches'], memory=dict(town['levelCaches']['memory']))
+        caches['memory']['6'] = cached.hex()
+        state = dict(town, data=data.hex(), levelCaches=caches)
+        return state
+
+    def test_queued_sleep_retains_time_dispatch_owner_during_rune_cached_choice(self):
+        state = self.queued_sleep_rune_state()
+        for choices in ([], [0]):
+            with self.subTest(spellChoices=choices):
+                native, managed = self.compare(dict(operation='player-wait', state=state,
+                    input=dict(action=40, spellChoices=choices)), logical_heap_handles=True,
+                    # Existing10a0:20f2 LOADBITMAP0/1234 ownership contract only.
+                    normalize_bitmap_handles=True,
+                    allowed_data_differences=range(0x4140, 0x4144))
+                after = bytes.fromhex(native['state']['data'])
+                self.assertEqual(struct.unpack_from('<H', after, 0x96)[0], 6)
+                self.assertEqual(struct.unpack_from('<H', after, 0x4944)[0], 1 if not choices else 0)
+                self.assertEqual(native['entryContract']['wholeCallerCompleted'], bool(choices))
+                self.assertEqual(native['pendingSpellChoice'], managed['pendingSpellChoice'])
+                self.assertEqual(native['nativeSpellChoices'], choices)
+
+    def test_turn_preserves_primary_result_when_queued_rune_child_pauses(self):
+        state = self.queued_sleep_rune_state()
+        for choices in ([], [0]):
+            with self.subTest(spellChoices=choices):
+                native, managed = self.compare(dict(operation='turn', state=state,
+                    input=dict(elapsed=50, stop=True, spellChoices=choices)), logical_heap_handles=True,
+                    normalize_bitmap_handles=True, allowed_data_differences=range(0x4140, 0x4144))
+                self.assertEqual(native['result'], 1)
+                contract = native['entryContract']
+                self.assertTrue(contract['primaryCallerCompleted'])
+                self.assertTrue(contract['returnValueAvailable'])
+                self.assertTrue(contract['queuedAdapterStarted'])
+                self.assertEqual(contract['queuedAdapterPending'], not bool(choices))
+                self.assertEqual(contract['wholeCallerCompleted'], bool(choices))
+                self.assertEqual(native['nativeEntrySuspended'], not bool(choices))
+                self.assertEqual(native['pendingSpellChoice'], managed['pendingSpellChoice'])
+                self.assertEqual(struct.unpack_from('<H', bytes.fromhex(native['state']['data']), 0x4944)[0],
+                                 1 if not choices else 0)
 
     def test_zero_timestamp_cache_fallback_preserves_native_world_heap_ownership(self):
         with gzip.open(ROOT/'analysis/recovery/episode-1-global-cache-arena-regression.json.gz','rt') as stream:

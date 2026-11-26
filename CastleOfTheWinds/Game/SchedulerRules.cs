@@ -70,6 +70,19 @@ public static class SchedulerRules
         carry = Carry(ref state.FiveSeconds, carry, 12);
         if (carry == 0) return false;
         invoke(SchedulerEvent.PlayerExpiry, carry);
+        if (isSuspended?.Invoke() == true)
+        {
+            if (onSuspended is null) throw new InvalidOperationException("A suspended calendar requires a continuation owner.");
+            onSuspended(() => ContinueAfterPlayerExpiry(state, carry, revision, invoke, randomTwo, isSuspended, onSuspended));
+            return revision != state.QueueRevision;
+        }
+        return ContinueAfterPlayerExpiry(state, carry, revision, invoke, randomTwo, isSuspended, onSuspended);
+    }
+
+    static bool ContinueAfterPlayerExpiry(SchedulerState state, ushort carry, ushort revision,
+        Action<SchedulerEvent, ushort> invoke, Func<ushort> randomTwo, Func<bool>? isSuspended,
+        Action<Func<bool>>? onSuspended)
+    {
         invoke(SchedulerEvent.WorldExpiry, carry);
         bool changed = revision != state.QueueRevision;
         if (isSuspended?.Invoke() == true)

@@ -316,11 +316,16 @@ internal static class PlayerExpiryQueue
         }
         Put(data, currentOffset, current);
     }
-    internal static string[] Advance(byte[] data, ItemStore items, NeImage image, ushort elapsed, Action? expireRuneOfReturn = null, Func<bool, string>? revealMap = null, Action? revealObjects = null)
+    internal static string[] Advance(byte[] data, ItemStore items, NeImage image, ushort elapsed)
+        => AdvanceResumable(data, items, image, elapsed).Messages;
+
+    internal static (string[] Messages, bool Suspended, ushort RemainingElapsed, bool ResumeAfterCallback) AdvanceResumable(
+        byte[] data, ItemStore items, NeImage image, ushort elapsed, Action<IReadOnlyList<string>>? expireRuneOfReturn = null,
+        Func<bool, string>? revealMap = null, Action? revealObjects = null, Func<bool>? suspendAfterCallback = null, bool resumeAfterCallback = false)
     {
         var (current, pending) = Read(data, items); int previousCount = pending.Count;
         ushort[]? resistanceMessages = null; List<string> messages = [];
-        ExpiringEffectRules.Advance(ref current, pending, elapsed, effect =>
+        void Apply(TimedEffect effect)
         {
             if (WorldEffectQueue.IsEpisodeOneNoOp(effect.Type)) return;
             if (SupportsScalar(effect.Type)) ApplyScalar(data, image, items, effect, messages.Add);
@@ -329,7 +334,8 @@ internal static class PlayerExpiryQueue
             else if (RuneOfReturn(effect))
             {
                 if (expireRuneOfReturn is null) throw new NotSupportedException("Rune of Return expiry requires a level-transition handler."); // recovery-guard: e1-player-expiry
-                expireRuneOfReturn();
+                expireRuneOfReturn(messages);
+                messages.Clear();
             }
             else if (SupportsContextualItem(effect.Type))
             {
@@ -346,9 +352,18 @@ internal static class PlayerExpiryQueue
                 string? message = ApplyResistanceChange(data, image, effect, resistanceMessages);
                 if (message is not null) messages.Add(message);
             }
-        });
+        }
+        ExpiringEffectRules.Advance(ref current, pending, elapsed, effect =>
+        {
+            // Native0309 publishes delay0 before0332 calls070a; callbacks may change the live player queue.
+            StoreAdvanced(data, items, current, pending, previousCount, 0x4e1e, 0x4ce6);
+            Apply(effect);
+            var live = Read(data, items);
+            current = live.Current;
+            pending.Clear(); pending.AddRange(live.Pending); previousCount = pending.Count;
+        }, suspendAfterCallback, resumeAfterCallback, out ushort remaining, out bool suspended, out bool resumeRequired);
         StoreAdvanced(data, items, current, pending, previousCount, 0x4e1e, 0x4ce6);
-        return messages.ToArray();
+        return (messages.ToArray(), suspended, remaining, resumeRequired);
     }
 
     internal static string[] AdvanceEpisodeTwo(byte[] data, ItemStore items, ushort elapsed, bool runeBlockedByHelm = false)

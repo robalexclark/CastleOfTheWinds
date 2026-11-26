@@ -66,6 +66,15 @@ public static class ExpiringEffectSelfTest
         _ = ExpiringEffectRules.Advance(ref suspendedCurrent, suspendedPending, remaining, effect => resumedInvocations.Add(effect.Type),
             null, resumeCurrent, out _, out _, out _);
         Require(resumedInvocations.SequenceEqual(new ushort[] { 20, 21 }), "Zero-delay expiry did not resume at the same timestamp.");
+        var replacedCurrent = new TimedEffect(1, 30, 0, 0, 0);
+        var replacedInvocations = new List<ushort>();
+        _ = ExpiringEffectRules.Advance(ref replacedCurrent, [], 4, effect =>
+        {
+            replacedInvocations.Add(effect.Type);
+            if (effect.Type == 30) replacedCurrent = new(2, 31, 0, 0, 0);
+        });
+        Require(replacedInvocations.SequenceEqual(new ushort[] {30,31}) && replacedCurrent.Remaining == 0,
+            "Native02e4 residual time did not advance a callback-installed current record after0332 returned with no pending list.");
         var guarded = new TimedEffect(1, 2, 3, 4, 5);
         bool rejected = false;
         try { ExpiringEffectRules.Advance(ref guarded, [], 1, null!); } catch (ArgumentNullException) { rejected = true; }

@@ -61,6 +61,23 @@ public static class SchedulerSelfTest
             }
         }
         Require(Convert.ToHexStringLower(hash.GetHashAndReset()) == "e4d6088ce6b21672525f26bd5c6182c1d564afd5707dcf311bb9bab232521fc3", "Scheduler cadence differs from native execution.");
+        var pausedCalendar = new SchedulerState { Fraction=9, Second=4, FiveSeconds=11, Health=1, MaximumHealth=1, QueueRevision=1 };
+        var pausedEvents = new List<SchedulerEvent>();
+        bool paused = false; Func<bool>? resume = null;
+        _ = SchedulerRules.AdvanceCalendar(pausedCalendar, 1, (kind, _) =>
+        {
+            pausedEvents.Add(kind);
+            if (kind is SchedulerEvent.PlayerExpiry or SchedulerEvent.WorldExpiry) paused = true;
+        }, () => 0, () => paused, continuation => resume = continuation);
+        Require(pausedEvents.SequenceEqual(new[] {SchedulerEvent.FastEffects,SchedulerEvent.PlayerExpiry}),
+            "Calendar advanced world effects before its player callback returned.");
+        paused = false; pausedCalendar.QueueRevision = 0; _ = resume!();
+        Require(pausedEvents.SequenceEqual(new[] {SchedulerEvent.FastEffects,SchedulerEvent.PlayerExpiry,SchedulerEvent.WorldExpiry}),
+            "Calendar did not retain a second suspension inside world expiry.");
+        paused = false;
+        Require(resume!() && pausedCalendar.Minute == 1 && pausedEvents.SequenceEqual(new[] {
+            SchedulerEvent.FastEffects,SchedulerEvent.PlayerExpiry,SchedulerEvent.WorldExpiry,SchedulerEvent.SlowEffects}),
+            "Calendar replayed a returned callback or lost Rune revision/carry across nested suspension.");
         bool rejected = false;
         try { SchedulerRules.AdvanceCalendar(new SchedulerState { Hour = 24 }, 1, (_, _) => { }, () => 0); }
         catch (ArgumentOutOfRangeException) { rejected = true; }

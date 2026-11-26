@@ -21,7 +21,7 @@ public static class ExpiringEffectRules
     }
 
     // Episode I 1080:02e4/0332. Returns whether the pending storage was released.
-    // shortcut: callbacks must not change current/pending; revisit with queue-changing effect handlers.
+    // Live-record callers publish and reread current/pending around each callback.
     public static bool Advance(ref TimedEffect current, List<TimedEffect> pending, ushort elapsed, Action<TimedEffect> apply)
         => Advance(ref current, pending, elapsed, apply, null, false, out _, out _, out _);
 
@@ -56,7 +56,7 @@ public static class ExpiringEffectRules
                     }
                 }
                 callbackCompleted = false;
-                if (pending.Count == 0) return released;
+                if (pending.Count == 0) break; // Return from0332;02e4 can still age a callback-installed current record.
                 current = pending[0]; pending.RemoveAt(0);
                 if (pending.Count == 0) released = true;
             } while (current.Remaining == 0);

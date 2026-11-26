@@ -1868,9 +1868,15 @@ internal static class TurnStepDriver
                     EntityEffectCleanup.RemoveForActor(data, items, input.GetProperty("actor").GetUInt16());
                 else if (operation == "player-expiry")
                 {
-                    if (input.EnumerateObject().Any(property => property.Name is not ("elapsed" or "animationClockCentiseconds")))
-                        throw new ArgumentException("Player expiry takes only elapsed time.");
+                    if (input.EnumerateObject().Any(property => property.Name is not ("elapsed" or "animationClockCentiseconds" or "spellChoices")))
+                        throw new ArgumentException("Player expiry takes elapsed time and optional spell choices.");
                     levels.RunAtomically(() => { levels.AdvancePlayerExpiry(input.GetProperty("elapsed").GetUInt16()); return 0; });
+                    if (input.TryGetProperty("spellChoices", out var expiryChoices))
+                        foreach (int choice in expiryChoices.EnumerateArray().Select(value => value.GetInt32()))
+                        {
+                            if (!levels.HasSpellChoice) throw new ArgumentException("No pending expiry spell choice for the scripted selection.");
+                            levels.RunAtomically(() => levels.ChooseLevelUpSpell(choice));
+                        }
                 }
                 else if (operation == "rune-begin")
                 {

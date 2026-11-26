@@ -10,6 +10,7 @@ public static class CachedEntryChoiceSelfTest
 {
     public static void Run(NeImage[] games)
     {
+        CheckRuneCachedChoice(games[0]);
         string evidence = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..", "CastleOfTheWinds/analysis/recovery/episode-1-global-cache-arena-regression.json.gz"));
         using var file = File.OpenRead(evidence); using var gzip = new GZipStream(file, CompressionMode.Decompress);
         using var json = JsonDocument.Parse(gzip); var source = json.RootElement.GetProperty("state");
@@ -255,6 +256,47 @@ public static class CachedEntryChoiceSelfTest
         Require(completed.Area == 8 && completed.Story is null && completed.SpellChoice is null && completed.Clock == recovered + elapsed,
             "Highway cached entry lost or duplicated its post-choice movement charge.");
     }
+    static void CheckRuneCachedChoice(NeImage image)
+    {
+        // Prepared cached effect; the Rune itself is produced and used through the ordinary item path.
+        var session = new OpeningGameSession(image, [45,45,45,45], timeProvider: new Clock());
+        var levels = (LevelWorld)typeof(OpeningGameSession).GetField("levels", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(session)!;
+        var items = (ItemStore)typeof(OpeningGameSession).GetField("items", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(session)!;
+        levels.AdvanceTurns(6000);
+        levels.Enter(3,0); levels.Enter(0,0);
+        uint random = ItemStore.Read32(session.Data,0x4eb2);
+        byte[] rune = ConsumableItemFactoryRules.Create(new(64,10,2,0), ItemDataRecovery.ReadBuilderSegment(image),
+            StartingSpellRecovery.ReadTable(image), ref random);
+        ItemStore.Put32(session.Data,0x4eb2,random);
+        ushort handle = items.Allocate(rune);
+        Require(items.Append(items.PlayerSlot(13),handle,false), "Prepared Rune could not enter the starting bag.");
+        session.TransferItem(handle,"hand");
+        var memory = (Dictionary<ushort,byte[]>)typeof(LevelWorld).GetField("cache", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(levels)!;
+        byte[] cached = memory[3];
+        Require(ItemStore.Word(cached,14)==0, "Prepared Rune destination unexpectedly owns a pending world queue.");
+        ItemStore.Put32(cached,0,ItemStore.Read32(session.Data,0x3cfa)-6000);
+        ItemStore.Put(cached,4,1); ItemStore.Put(cached,6,103);
+        for (int offset=8;offset<=12;offset+=2) ItemStore.Put(cached,offset,0);
+        byte[] save = session.EncodeApplicationSave();
+        if (Environment.GetEnvironmentVariable("COTW_PREPARED_ENDING_SAVE_PATH") is {Length:>0} path)
+            File.WriteAllBytes(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(path))!,"rune-cached-entry-choice.sav"),save);
+        session = OpeningGameSession.RestoreApplicationSave(image,save,timeProvider:new Clock());
+        var state = session.Snapshot();
+        ushort held = state.Equipment.Single(item=>item.Slot==7).Handle;
+        state = session.UseSelection(state.UseMenu!.Single(item=>item.Handle==held).SelectionIndex);
+        for (int waits=0;waits<30 && state.SpellChoice is null;waits++) state=session.MovePlayerInput(40);
+        Require(state.Area==3 && state.SpellChoice is not null && ItemStore.Word(session.Data,0x508)==1 &&
+            ItemStore.Word(session.Data,0x4e1e)==0 && ItemStore.Word(session.Data,0x4e20)==127,
+            "Ordinary Rune expiry did not retain its outer callback while cached experience requested a spell.");
+        var completed = session.ChooseSpell(state.SpellChoice!.Choices[0].Index);
+        Require(completed.Area==3 && completed.SpellChoice is null && completed.Level==2 && ItemStore.Word(session.Data,0x508)==0,
+            "Completing cached Rune experience did not release its outer expiry/caller.");
+        var restored = OpeningGameSession.RestoreApplicationSave(image,session.EncodeApplicationSave(),timeProvider:new Clock()).Snapshot();
+        Require(restored.Area==completed.Area && restored.Clock==completed.Clock && restored.Level==completed.Level &&
+            restored.Health==completed.Health && restored.Mana==completed.Mana,
+            "Completed Rune cached experience did not survive save/reload.");
+    }
+
     sealed class Clock : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => new(1993, 8, 7, 14, 22, 9, TimeSpan.Zero);

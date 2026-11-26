@@ -43,6 +43,8 @@ internal sealed partial class LevelWorld
     ushort remainingWorldEffectTicks;
     bool worldEffectSuspended;
     bool resumeWorldEffectAfterCallback;
+    bool advancingPlayerExpiry;
+    (ushort RemainingTicks, bool ResumeAfterCallback)? playerExpiryContinuation;
     bool? resumedSchedulerResult;
     MapPosition? queuedDoorTarget;
     MapPosition? queuedExamineClient;
@@ -1901,34 +1903,63 @@ internal sealed partial class LevelWorld
         RemoveKilledEntity(index);
     }
 
-    internal void AdvancePlayerExpiry(ushort elapsed) => combatMessages.AddRange(PlayerExpiryQueue.Advance(Data, items, image, elapsed, () =>
+    internal bool AdvancePlayerExpiry(ushort elapsed) => AdvancePlayerExpiry(elapsed, false);
+    bool AdvancePlayerExpiry(ushort elapsed, bool resumeAfterCallback)
     {
-        if (PlayerCarries(9, 8))
+        bool previous = advancingPlayerExpiry; advancingPlayerExpiry = true;
+        try
         {
-            combatMessages.Add(OriginalTextRecovery.Read(image, 0x402)); ItemStore.Put(Data, 0x508, 0); return;
-        }
-        ushort destination = RuneReturnDestination();
-        combatMessages.Add(OriginalTextRecovery.Read(image, 0x2b4));
-        if (Data[0x4eb6] == 2)
-        {
-            WindowClosePlan windowClose = ShopEntryRules.PreflightWindowClose(Data, items.Records, items.PlayerHandle);
-            (byte[] Storage, int Offset)? merchantDestination = null;
-            if (Word(0x5ae) != ushort.MaxValue)
+            var result = PlayerExpiryQueue.AdvanceResumable(Data, items, image, elapsed, precedingMessages =>
             {
-                if (Word(0x5ae) > 7)
-                    throw new NotSupportedException("Native1000:1e96 Rune transition requires an active merchant."); // recovery-guard: e1-player-expiry
-                merchantDestination = MerchantContentsDestination();
+                combatMessages.AddRange(precedingMessages);
+                if (PlayerCarries(9, 8))
+                {
+                    combatMessages.Add(OriginalTextRecovery.Read(image, 0x402)); ItemStore.Put(Data, 0x508, 0); return;
+                }
+                ushort destination = RuneReturnDestination();
+                combatMessages.Add(OriginalTextRecovery.Read(image, 0x2b4));
+                if (Data[0x4eb6] == 2)
+                {
+                    WindowClosePlan windowClose = ShopEntryRules.PreflightWindowClose(Data, items.Records, items.PlayerHandle);
+                    (byte[] Storage, int Offset)? merchantDestination = null;
+                    if (Word(0x5ae) != ushort.MaxValue)
+                    {
+                        if (Word(0x5ae) > 7)
+                            throw new NotSupportedException("Native1000:1e96 Rune transition requires an active merchant."); // recovery-guard: e1-player-expiry
+                        merchantDestination = MerchantContentsDestination();
+                    }
+                    Data[0x4eb6] = 1;
+                    ShopEntryRules.ApplyWindowClose(Data, windowClose);
+                    if (merchantDestination is { } target) ShopEntryRules.Close(Data, target.Storage, target.Offset);
+                }
+                EnterRuneReturn(destination);
+                AfterEntry(() =>
+                {
+                    ItemStore.Put(Data, 0x508, 0);
+                    ItemStore.Put(Data, 0x330, 0);
+                    ReleaseCursorCaptureIfActive();
+                    if (Word(0xb6) != 0) Data[0x4d1a] |= 1;
+                    if (paintHost?.IsConfigured == true) paintHost.Paint(); // Native1080:0e54 UpdateWindow precedes callback return.
+                    if (Word(0xb6) != 0) Data[0x4d1a] &= 0xfe;
+                });
+            }, RevealMap, RevealObjects, () => HasCachedEntryContinuation, resumeAfterCallback);
+            combatMessages.AddRange(result.Messages);
+            if (result.Suspended)
+            {
+                playerExpiryContinuation = (result.RemainingElapsed, result.ResumeAfterCallback);
+                AfterEntry(ResumePlayerExpiry);
             }
-            Data[0x4eb6] = 1;
-            ShopEntryRules.ApplyWindowClose(Data, windowClose);
-            if (merchantDestination is { } target) ShopEntryRules.Close(Data, target.Storage, target.Offset);
+            return result.Suspended;
         }
-        EnterRuneReturn(destination);
-        ItemStore.Put(Data, 0x508, 0);
-        ItemStore.Put(Data, 0x330, 0);
-        ReleaseCursorCaptureIfActive();
-        if (Word(0xb6) != 0) Data[0x4d1a] &= 0xfe;
-    }, RevealMap, RevealObjects));
+        finally { advancingPlayerExpiry = previous; }
+    }
+    void ResumePlayerExpiry()
+    {
+        var pending = playerExpiryContinuation ?? throw new InvalidOperationException("No player expiry callback is suspended.");
+        playerExpiryContinuation = null;
+        AdvancePlayerExpiry(pending.RemainingTicks, pending.ResumeAfterCallback);
+        if (playerExpiryContinuation is null) ResumeSchedulerContinuation();
+    }
     internal void RecoverNegativeAttributes()
     {
         for (int attribute = 0; attribute < 4; attribute++)
@@ -1960,7 +1991,7 @@ internal sealed partial class LevelWorld
                 combatMessages.AddRange(precedingMessages);
                 AwardExperienceToNextLevel(complete);
                 if (!canPauseExperience && HasSpellChoice)
-                    throw new NotSupportedException("Native1050:0714 interactive entry inside Rune expiry, trapdoor or a suspended scheduler requires its outer callback continuation."); // recovery-guard: e1-level-cache-transition
+                    throw new NotSupportedException("Native1050:0714 interactive entry inside a trapdoor or unowned suspended scheduler requires its outer callback continuation."); // recovery-guard: e1-level-cache-transition
             }, () => HasSpellChoice, resumeAfterCallback, RevealMap, RevealObjects, ApplyPhaseDoorEffect,
             SummonCreatureEffect, beginTargetSpell is null ? null : BeginWorldEffectTarget);
         combatMessages.AddRange(result.Messages);
@@ -2018,8 +2049,7 @@ internal sealed partial class LevelWorld
         });
     internal void SetSchedulerContinuation(Func<bool> resumeCalendar, Action publish, Action? afterResume)
     {
-        resumedSchedulerResult = null;
-        schedulerContinuation = () =>
+        void Resume()
         {
             if (worldEffectSuspended)
             {
@@ -2029,7 +2059,15 @@ internal sealed partial class LevelWorld
             }
             if (HasSpellChoice || worldEffectSuspended) { if (HasSpellChoice) finishExperience = ResumeSchedulerContinuation; return; }
             schedulerContinuation = null;
-            bool nativeResult = resumeCalendar(); resumedSchedulerResult = nativeResult;
+            bool nativeResult = resumeCalendar();
+            if (HasSpellChoice || worldEffectSuspended || HasCachedEntryContinuation)
+            {
+                schedulerContinuation = Resume;
+                if (HasSpellChoice && !HasCachedEntryContinuation) finishExperience = ResumeSchedulerContinuation;
+                publish(); return;
+            }
+            // The first completed scheduler owns the observed return, before queued child calls.
+            resumedSchedulerResult ??= nativeResult;
             publish(); afterResume?.Invoke();
             if (!HasSpellChoice && schedulerContinuation is null)
             {
@@ -2037,7 +2075,8 @@ internal sealed partial class LevelWorld
                 finish?.Invoke(nativeResult);
             }
             FinishEncounterIfReady();
-        };
+        }
+        schedulerContinuation = Resume;
     }
     void ResumeSchedulerContinuation() => schedulerContinuation?.Invoke();
     void FinishEncounterIfReady()
@@ -2064,6 +2103,8 @@ internal sealed partial class LevelWorld
         var savedEntryAcknowledgement = entryAcknowledgement;
         bool savedRunningInput = runningInput;
         int savedDeferredDepth = deferredQueuedInputDepth;
+        bool savedAdvancingPlayerExpiry = advancingPlayerExpiry;
+        var savedPlayerExpiryContinuation = playerExpiryContinuation;
         var savedSchedulerContinuation = schedulerContinuation; ushort savedWorldEffectTicks = remainingWorldEffectTicks;
         bool savedWorldEffectSuspended = worldEffectSuspended;
         bool savedResumeWorldEffectAfterCallback = resumeWorldEffectAfterCallback;
@@ -2090,6 +2131,7 @@ internal sealed partial class LevelWorld
             cachedEntry = savedCachedEntry;
             entryAcknowledgement = savedEntryAcknowledgement;
             runningInput = savedRunningInput; deferredQueuedInputDepth = savedDeferredDepth;
+            advancingPlayerExpiry = savedAdvancingPlayerExpiry; playerExpiryContinuation = savedPlayerExpiryContinuation;
             schedulerContinuation = savedSchedulerContinuation; remainingWorldEffectTicks = savedWorldEffectTicks;
             worldEffectSuspended = savedWorldEffectSuspended;
             resumeWorldEffectAfterCallback = savedResumeWorldEffectAfterCallback;
@@ -2129,6 +2171,7 @@ internal sealed partial class LevelWorld
         resumedSchedulerResult = null;
         DispatchQueuedTime();
         var result = WorldScheduler.Advance(this, items, elapsed, stopOnActivity, DispatchQueuedTime);
+        if (schedulerContinuation is null) resumedSchedulerResult = result.NativeResult;
         if (!HasSpellChoice) DispatchQueuedTime();
         return result;
     });
@@ -2267,7 +2310,7 @@ internal sealed partial class LevelWorld
     // queued duration under DS:4944 so Globs cannot enqueue the same paralysis while that time elapses.
     void DispatchQueuedTime()
     {
-        if (deferredQueuedInputDepth != 0 || runningInput) return;
+        if (deferredQueuedInputDepth != 0 || runningInput || HasCachedEntryContinuation || schedulerContinuation is not null) return;
         DispatchQueuedTimeCore();
     }
     internal void ClearCursorClientInput() { queuedExamineClient = null; CursorBeeps = 0; }
@@ -2352,8 +2395,9 @@ internal sealed partial class LevelWorld
                 if (HasSpellChoice) throw new NotSupportedException("Choose a spell before advancing time."); // recovery-guard: e1-calendar
                 if (elapsed != 0) WorldScheduler.RequireSupported(this, items);
                 ItemStore.Put(Data, 0x32e, 0); ItemStore.Put(Data, 0x4944, 1);
-                try { WorldScheduler.Advance(this, items, elapsed, false, DispatchQueuedTime); }
-                finally { ItemStore.Put(Data, 0x4944, 0); }
+                void CompleteDelay() { ItemStore.Put(Data, 0x4944, 0); DispatchQueuedTime(); }
+                try { WorldScheduler.Advance(this, items, elapsed, false, CompleteDelay); }
+                finally { if (schedulerContinuation is null) ItemStore.Put(Data, 0x4944, 0); }
             }
             else throw new NotSupportedException($"Queued action {action:#06x} continuation is still being recovered."); // recovery-guard: e1-calendar
             RequireRepeatControl();
@@ -2974,7 +3018,7 @@ internal sealed partial class LevelWorld
                     invalidateMap?.Invoke();
                     break;
                 case LevelTransitionCall.EnterStory:
-                    bool canPauseEntry = allowInteractiveEntry && !runeReturn && schedulerContinuation is null;
+                    bool canPauseEntry = allowInteractiveEntry && (advancingPlayerExpiry || !runeReturn && schedulerContinuation is null);
                     uint entryNow = ItemStore.Read32(Data, 0x3cfa);
                     ushort entryTicks = request.Value == 0 ? (ushort)0 : unchecked((ushort)((entryNow - Math.Min(request.Value, entryNow)) / 600));
                     // Validate restored callbacks before publishing their modal continuation.

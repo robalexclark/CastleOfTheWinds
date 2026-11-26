@@ -1157,6 +1157,56 @@ def highway_modal(base, prepared_save):
     return dict(sourceAreaAtModal=0,areaAfterAcknowledgement=1,blockedInputAndSave=True,exactlyOnce=True,saveReload=True,campaign=False)
 
 
+def rune_cached_entry_choice(base, prepared_save, animation=False):
+    """Prepared cached experience; original Rune factory item, public Use/Wait/choice and fresh-process persistence."""
+    import campaign_route_rules as rules
+    compare=public_step_comparator()['_compare_public_step']
+    loaded=request(base,'/api/games/load',prepared_save,'application/octet-stream')
+    game=loaded['id'];prefix='/api/games/'+game;state=loaded['state']
+    assert state['area']==0 and state['level']==1 and state['spellChoice'] is None
+    options=request(base,prefix+'/options',{})
+    checks=options['gameplayOptions']['checks'];checks[4]=animation
+    state=request(base,prefix+'/options/resolve',{'checks':checks})
+    def probe():
+        exported=request(base,'/__dev/games/'+game+'/step-state')
+        return rules.AnimationClockState(exported['state'],exported['animationClockTrace'],game,exported['paintHost'])
+    held=next(item['handle'] for item in state['equipment'] if item['slot']==7)
+    selected=next(item for item in state['useMenu'] if item['handle']==held)
+    before=probe();operation='item-use-command';inputs={'selectionIndex':selected['selectionIndex']}
+    state=request(base,prefix+'/items/use',inputs);after=probe()
+    compare(operation,inputs,before,expected_state=after,expected_messages=state['message'].splitlines())
+    for waits in range(30):
+        if state['spellChoice'] is not None:break
+        before=probe();operation='player-wait';inputs={'action':40}
+        state=request(base,prefix+'/move',inputs);after=probe()
+        compare(operation,inputs,before,expected_state=after,expected_messages=state['message'].splitlines())
+    if state['spellChoice'] is None:raise AssertionError('Original Rune did not reach its cached experience choice within30ordinary Wait inputs')
+    assert state['area']==3 and state['level']==2
+    raw=bytes.fromhex(after['data'])
+    assert struct.unpack_from('<3H',raw,0x4e1e)==(0,127,0) and struct.unpack_from('<H',raw,0x508)[0]==1
+    for route,body,status in (('/move',{'action':40},409),('/save',None,409),('/spells/learn',{'index':999},400)):
+        try:request(base,prefix+route,body,binary_response=route=='/save')
+        except RuntimeError as error:assert isinstance(error.__cause__,urllib.error.HTTPError) and error.__cause__.code==status
+        else:raise AssertionError('Pending Rune cached entry admitted '+route)
+        assert probe()==after
+    choice=state['spellChoice']['choices'][0]['index']
+    completed=request(base,prefix+'/spells/learn',{'index':choice});finished=probe()
+    compare(operation,dict(inputs,spellChoices=[choice]),before,expected_state=finished,expected_messages=completed['message'].splitlines())
+    assert completed['area']==3 and completed['spellChoice'] is None
+    assert struct.unpack_from('<H',bytes.fromhex(finished['data']),0x508)[0]==0
+    assert next(item['handle'] for item in completed['equipment'] if item['slot']==7)==0
+    stream=request(base,prefix+'/save',binary_response=True)
+    process,fresh=start_server()
+    try:
+        restored=request(fresh,'/api/games/load',stream,'application/octet-stream')['state']
+        for field in ('area','clock','health','mana','level','x','y','spells'):assert restored[field]==completed[field],field
+        assert restored['spellChoice'] is None
+    finally:stop_server(process)
+    return dict(preparedComponent=True,animation=animation,originalRuneUse=True,ordinaryWaitReachedNestedChoice=True,
+                nativeManagedPublicMatched=True,pendingCommandsAtomic=True,freshProcessSaveLoad=True,
+                saveBytes=len(stream),saveSha256=hashlib.sha256(stream).hexdigest(),campaignComplete=False)
+
+
 def cached_entry_choice(base, prepared_save):
     # Load in an independent process before taking the ordinary public down stair.
     process,fresh_base=start_server()
@@ -2404,6 +2454,7 @@ def main():
         inventory_windows = inventory_window_save(base, args.prepared_save.with_name('container-windows.sav').read_bytes(), args.prepared_save.with_name('container-window-transfers.sav').read_bytes())
         ground_windows = ground_inventory_window_save(base, args.prepared_save.with_name('container-ground-windows.sav').read_bytes())
         cached_entry = cached_entry_choice(base, args.prepared_save.with_name('cached-entry-choice.sav').read_bytes())
+        rune_entry = [rune_cached_entry_choice(base, args.prepared_save.with_name('rune-cached-entry-choice.sav').read_bytes(), animation) for animation in (False,True)]
         opening_zero_cache = opening_fixed_zero_clock_cache(base, args.prepared_save.with_name('opening-fixed-zero-clock-cache.sav').read_bytes())
         fixed_zero_cache = fixed_zero_clock_cache(base, args.prepared_save.with_name('fixed-zero-clock-cache.sav').read_bytes())
         zero_cache = zero_clock_cache(base, args.prepared_save.with_name('zero-clock-cache.sav').read_bytes())
@@ -2469,6 +2520,7 @@ def main():
             'learnedRemoveCurse': learned_curse,
             'learnedRemoveCurseLevelChoice': learned_curse_xp,
             'cachedEntryChoice': cached_entry,
+            'runeCachedEntry': rune_entry,
             'zeroClockCache': zero_cache,
             'fixedZeroClockCache': fixed_zero_cache,
             'openingFixedZeroClockCache': opening_zero_cache,

@@ -53,7 +53,7 @@
         "end": "    byte[] Data =>"
       },
       {
-        "start": "    internal void AdvancePlayerExpiry(ushort elapsed)",
+        "start": "    internal bool AdvancePlayerExpiry(ushort elapsed)",
         "end": "    internal void RecoverNegativeAttributes()"
       },
       {
