@@ -1,0 +1,298 @@
+{
+  "schemaVersion": 1,
+  "episode": 1,
+  "acceptanceBoard": "episode-1-acceptance.json",
+  "protocol": {
+    "id": "episode-1-acceptance-v3",
+    "state": "frozen",
+    "sourceCommit": "2aa5fbd4ceca7171011313a3570af39a46ad938d",
+    "controller": {
+      "path": "analysis/accept_episode_one_ending.py",
+      "sha256": "fecdda04e241a86e468157abcccd9899db4117c79607e38032b610c5b8ad3352",
+      "freezeRequiredBeforeExecution": true,
+      "files": {
+        "analysis/accept_episode_one_ending.py": "fecdda04e241a86e468157abcccd9899db4117c79607e38032b610c5b8ad3352",
+        "analysis/record_public_campaign.py": "a999f4741fe8870afab50be12189d7bcc8b35082a6153ff977c3b77476296378",
+        "analysis/check_dungeon_entry_http.py": "7ed80be9636216451b767cb0c0a6bfb4e7bd8e9018c507d4c976463333a9a65c",
+        "analysis/campaign_route_rules.py": "acdd04672f59dced5573127b6dd9c2f7c35e0a72a93454ecd866dc1bec4d6578",
+        "analysis/turn_driver.py": "5073594a5c7047ff1c3df37de7594a1e6d6eb230e0ece00f2bb04f9f939ad758",
+        "analysis/check_public_save_restart.py": "3e740d1b8ae44f8cb77fb342876de2d8bda2ba7ba47426beb72e179b987c0054",
+        "bin/Release/net10.0/CastleOfTheWinds.dll": "73d54a436753588ddd2dd78708ff8a238108d77424e86c4fba7b87e116cb7efa"
+      },
+      "environment": {}
+    },
+    "profiles": [
+      {
+        "id": "A",
+        "attributes": [
+          72,
+          20,
+          72,
+          66
+        ],
+        "female": false,
+        "startingSpell": 4,
+        "preferredSpell": 5,
+        "localDateTime": "1993-08-07T14:22:09Z"
+      },
+      {
+        "id": "B",
+        "attributes": [
+          60,
+          60,
+          60,
+          50
+        ],
+        "female": true,
+        "startingSpell": 4,
+        "preferredSpell": 5,
+        "localDateTime": "1993-08-08T14:22:09Z"
+      }
+    ],
+    "randomness": {
+      "policy": "Native startup-clock RNG; no manually selected seed, seed rotation or prepared campaign start."
+    },
+    "budgets": {
+      "scope": "Per case, cumulative across all linked phases and retries; no linked reset.",
+      "recordedIntents": 20000,
+      "loads": 40,
+      "executionSeconds": 14400,
+      "executionClock": "Cumulative active controller execution across all linked phases, excluding downtime; no counter or budget reset."
+    },
+    "executionOrder": [
+      "A/D0",
+      "A/D1"
+    ],
+    "stageGate": "A/D1 may start only after A/D0 reaches the ending and passes its persistence proof. The other six cases remain unexecuted pending review.",
+    "endingCriterion": [
+      "page15",
+      "ending save flow",
+      "winner text",
+      "save-stream byte length",
+      "save-stream SHA-256",
+      "fresh-process persistence"
+    ],
+    "dayFivePolicy": "Original five-working-day phase expired23November. This explicit single-continuation amendment ends2026-11-27T23:59:59Z; no implicit cutoff or cumulative budget extension.",
+    "historicalD1": "The historical D1 campaign exhausted40/40 loads and remains immutable; it must not be resumed, reset or relabelled as an attempt in this protocol.",
+    "cases": [
+      {
+        "id": "A/D0",
+        "profileId": "A",
+        "difficulty": 0,
+        "stage": "first",
+        "status": "reserved-continuation",
+        "recordedIntents": 0,
+        "loads": 0,
+        "executionSeconds": 0,
+        "attempts": [],
+        "result": null,
+        "evidence": [],
+        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3/A/D0/run",
+        "continuationParent": {
+          "kind": "archived-candidate",
+          "outcome": "campaign-blocked",
+          "report": "/home/robin/.local/state/cotw/readiness-v2-harness-repair/A/D0/final-report.json",
+          "sha256": "5047b71d3899aa90036d1076864f2dd7135a415a847d47ff33926a067357b66e",
+          "manifestSha256": "44866e5c5a79817831ac213845643f4915f220f5b105a4146b70ca56328f1642",
+          "journalSha256": "62f387156ce2f095a4cf3a80bc1e6553a93dbe1c3007411b8ce4d4ce42ac0081",
+          "checkpointSha256": "968a87160f0989bd09431d65d617419688c62be68ce215dec958d2f6e126b8ac",
+          "protocolSpecSha256": "1a30cc0ee444b950de6cfd0689dc1694d6bae2f9cf2f498107de23abee63da8a",
+          "archiveRoot": "/home/robin/.local/state/cotw/readiness-v2-harness-repair/frozen-candidate"
+        },
+        "historicalOutcome": "campaign-blocked; retained via sealed parent report, not retired",
+        "priorTotals": {
+          "intents": 702,
+          "loads": 2,
+          "executionSeconds": 87.90143632888794,
+          "creations": 1
+        }
+      },
+      {
+        "id": "A/D1",
+        "profileId": "A",
+        "difficulty": 1,
+        "stage": "after-A/D0-ending-and-persistence",
+        "status": "unexecuted",
+        "recordedIntents": 0,
+        "loads": 0,
+        "executionSeconds": 0,
+        "attempts": [],
+        "result": null,
+        "evidence": [],
+        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3/A/D1/run",
+        "blockedBy": "A/D0 has no ending or fresh-process persistence proof."
+      },
+      {
+        "id": "A/D2",
+        "profileId": "A",
+        "difficulty": 2,
+        "stage": "hold-unexecuted",
+        "status": "unexecuted",
+        "recordedIntents": 0,
+        "loads": 0,
+        "executionSeconds": 0,
+        "attempts": [],
+        "result": null,
+        "evidence": [],
+        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3/A/D2/run"
+      },
+      {
+        "id": "A/D3",
+        "profileId": "A",
+        "difficulty": 3,
+        "stage": "hold-unexecuted",
+        "status": "unexecuted",
+        "recordedIntents": 0,
+        "loads": 0,
+        "executionSeconds": 0,
+        "attempts": [],
+        "result": null,
+        "evidence": [],
+        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3/A/D3/run"
+      },
+      {
+        "id": "B/D0",
+        "profileId": "B",
+        "difficulty": 0,
+        "stage": "hold-unexecuted",
+        "status": "unexecuted",
+        "recordedIntents": 0,
+        "loads": 0,
+        "executionSeconds": 0,
+        "attempts": [],
+        "result": null,
+        "evidence": [],
+        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3/B/D0/run"
+      },
+      {
+        "id": "B/D1",
+        "profileId": "B",
+        "difficulty": 1,
+        "stage": "hold-unexecuted",
+        "status": "unexecuted",
+        "recordedIntents": 0,
+        "loads": 0,
+        "executionSeconds": 0,
+        "attempts": [],
+        "result": null,
+        "evidence": [],
+        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3/B/D1/run"
+      },
+      {
+        "id": "B/D2",
+        "profileId": "B",
+        "difficulty": 2,
+        "stage": "hold-unexecuted",
+        "status": "unexecuted",
+        "recordedIntents": 0,
+        "loads": 0,
+        "executionSeconds": 0,
+        "attempts": [],
+        "result": null,
+        "evidence": [],
+        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3/B/D2/run"
+      },
+      {
+        "id": "B/D3",
+        "profileId": "B",
+        "difficulty": 3,
+        "stage": "hold-unexecuted",
+        "status": "unexecuted",
+        "recordedIntents": 0,
+        "loads": 0,
+        "executionSeconds": 0,
+        "attempts": [],
+        "result": null,
+        "evidence": [],
+        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3/B/D3/run"
+      }
+    ],
+    "resultContract": {
+      "shape": {
+        "report": "Absolute path to immutable final report",
+        "sha256": "SHA-256 of the report bytes"
+      },
+      "stageGateChecks": [
+        "Validate report digest and prior caseId/profile binding",
+        "Report outcome is completed and winner is true",
+        "Validate pre-ending.sav and ending.sav artifact hashes",
+        "Validate fresh-process persistence evidence before admitting A/D1"
+      ],
+      "notEvidence": "A status label or controller completion message alone cannot admit the next case."
+    },
+    "artifactRoot": "/home/robin/.local/state/cotw/readiness-v3",
+    "bindingContract": {
+      "protocolSpecSha256": "Includes immutable profiles, case IDs/difficulties/stages/run directories, artifact root, budgets, rules and frozen controller SHA-256. Excludes mutable status/counters/attempts/results/evidence.",
+      "controllerSha256Included": true,
+      "executionDirectory": "Controller must resolve --run to exactly the case runDirectory; no second fresh directory or linked budget reset."
+    },
+    "phaseStartedUtc": "2026-11-26T17:24:37.776350+00:00",
+    "phaseDeadlineUtc": "2026-11-27T23:59:59Z",
+    "freezeEvidence": {
+      "controllerCommit": "2aa5fbd4ceca7171011313a3570af39a46ad938d",
+      "productionSourceCommit": "a759f5ef737eabaa082873ec6bda1406d91c4702",
+      "productionGateResult": "exit0,clean,sourceUnchanged,assembliesUnchanged",
+      "productionGateReportSha256": "d24c4acb28fe41e18ba1d9fac1a5d1dcd6b26643d40a1829fc1e7a6b30b2a325",
+      "productionDllSha256": "73d54a436753588ddd2dd78708ff8a238108d77424e86c4fba7b87e116cb7efa",
+      "focusedContracts": "105 campaign contracts pass26.031s; 210 recovery enforcement pass10.596s; typed amendment protocol tests pass"
+    },
+    "amendment": {
+      "previousPhaseDeadlineUtc": "2026-11-23T23:59:59Z",
+      "parentReportSha256": "5047b71d3899aa90036d1076864f2dd7135a415a847d47ff33926a067357b66e",
+      "reason": "Read exact archived ancestry independently of the current candidate; retain townward route ownership and native live-context death Load. Preserve original character, profiles and cumulative caps; reopen only this explicitly bounded execution window.",
+      "changes": [
+        "archived historical reader remains read-only; current candidate stays hash-bound",
+        "townward route owns its planned move; generic flee no longer overrides it",
+        "death Load preserves live application RNG/options; fresh-process import remains explicit"
+      ],
+      "historicalBoard": "analysis/recovery/episode-1-acceptance-v2-harness-repair.json",
+      "historicalReport": "/home/robin/.local/state/cotw/readiness-v2-harness-repair/A/D0/final-report.json",
+      "priorTotals": {
+        "intents": 702,
+        "loads": 2,
+        "executionSeconds": 87.90143632888794,
+        "creations": 1
+      },
+      "newCharacterAllowed": false,
+      "policyChangesDuringRunAllowed": false
+    }
+  },
+  "recoveryChanges": [
+    {
+      "operation": "1068:1522 immediate104 ->1080:070a ->10a8:0000",
+      "commit": "1b58adaf",
+      "behavior": "Ordered kind1/2 item learning follows descriptors without the former scroll price/subtype recognition. Exact logical custom-name storage boundary remains guarded.",
+      "status": "scoped-native-and-managed-verified",
+      "wholeDispatcherGeneral": false
+    },
+    {
+      "operation": "1068:1522 immediate126 ->1080:070a Rune producer",
+      "commit": "56b6a06e",
+      "behavior": "Descriptor-driven initiation queues the native delayed return; unresolved destination capability is checked at actual expiry, without a premature item-use probe.",
+      "status": "scoped-native-and-managed-verified",
+      "wholeDispatcherGeneral": false
+    },
+    {
+      "operation": "1068:1522 ordered105 detection1/9",
+      "commit": "35823b61",
+      "status": "scoped-native-and-managed-verified"
+    },
+    {
+      "operation": "1068:1522 ordered105 monsters8/levitation11",
+      "commit": "5324599a",
+      "status": "scoped-native-and-managed-verified"
+    }
+  ],
+  "admissionAuditContinuation": {
+    "reviewComplete": false,
+    "zeroAdmissionsEstablished": false,
+    "note": "Original board bounded audit remains historical. Immediate104 and126 producer integrations supersede their corresponding legacy recognizers; remaining105,103 and charged record-profile restrictions and wider semantic scopes remain open."
+  },
+  "harnessRepairEvidence": "Six historical helper files recoverable from the frozen git revision. Original executed DLL digest is recorded, archived DLL bytes are unavailable. The failed run completed one load and zero gameplay commands.",
+  "phaseReview": {
+    "outcome": "campaign-controller-route-limitation",
+    "campaignsCompletedThisProtocol": 0,
+    "engineMismatchReported": false,
+    "fullPortCompletionClaimed": false
+  }
+}
