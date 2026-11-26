@@ -11,7 +11,7 @@ an ending. Its original character, all failed phases, native comparisons and
 budget reset is authorized. The final unhandled reload refusal required an
 explicit postmortem report seal from the retained journal and terminal log;
 that recovery is recorded separately. This is failed campaign acceptance,
-not an engine mismatch or completed campaign. Canonical gameplay is verified at820db7e8; Episode I and the full port remain incomplete.
+not an engine mismatch or completed campaign. Canonical gameplay is verified at47a7f7cc; Episode I and the full port remain incomplete.
 
 ## Current recovery packet — general timed resistance callbacks
 
@@ -20,7 +20,9 @@ live decrement/compaction, preserving following selector continuation ownership.
 All60 independently reserved operands matched on first evaluation with unchanged
 source and no replaced cases. General dispatch entries are recorded in the generated
 ledger summary; other queue callbacks/producers and campaigns remain incomplete.
-Canonical all is pending for this packet;820db7e8 is the last full green source.
+Clean isolated canonical all at47a7f7cc passes1106.022/1800s;
+managed253.656/native1373.867 summed worker-seconds. Public HTTP, save and
+published-build checks pass; source and assemblies remain unchanged.
 The original development process output was unavailable later; a passing rerun on
 identical source is recorded, without claiming its earlier exit status as proven.
 No native captures, campaign retry or frozen clean-start replay.

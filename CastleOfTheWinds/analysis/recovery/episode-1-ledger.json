@@ -509,7 +509,7 @@
         "1080:0618/070a callbacks beyond recovered type32, type90/native epilogues and owned105/10/17 selectors, including provenance of supplied-content selector rows. Type120 Cure Poison mutates the executing list while0618 retains its old end/cursor; native diagnostic behavior is known but its shared animation/callback integration remains unrecovered. Other queue-mutating or floor-changing callbacks need their specific outer ownership. Unowned selectors remain refused."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "079458d2484df1dd4f81d2a659996bab21bf7bf6",
+      "lastVerifiedCommit": "47a7f7cc6374c9e9d188e205196ee07deb4f3a5e",
       "knownDivergences": [
         "Native-generated ordinary-turn producers observed at 1090:224c and 1088:0b70 insert supported type32 records; unknown record callbacks remain atomically refused.",
         "Native1080:0618 now retains the locked live row/end/remaining-tick cursor across owned105/10 and105/17 selectors, decrements only after modal return, preserves compaction/trailing bytes and frees the final list. Scheduler fast0506 pauses before FiveSeconds carry; slow0504 pauses before regeneration. Forty-two prepared native/managed rows match strict DS/heap/messages/RNG; additional fountain31/33 and fast/slow/world-XP handoffs are checked separately. Timed-list17 survives original10b0:0ba6 save loading unchanged; eight HTTP selector/cancel outcomes match and reload in a fresh process. This is not a shipped producer or campaign claim. Self-editing120 callbacks, other unresolved070a operations, unowned/reentrant callers and animation integration remain missing. EpisodeII arbitrary-pointer preflight retains its original32/90 contract."
@@ -1849,7 +1849,9 @@
         "Game/EquipmentRules.cs",
         "Game/CombatRules.cs",
         "analysis/recovery/episode-1-world-effect-19-held-out-reservation.json",
-        "analysis/recovery/episode-1-equipment-producer-validation.json"
+        "analysis/recovery/episode-1-equipment-producer-validation.json",
+        "evidence/ghidra/episode-1-item-factory/1070_23ea-FUN_1070_23ea.c",
+        "evidence/ghidra/episode-1-weapon-enchantment/1070_2686-FUN_1070_2686.c"
       ],
       "owningTests": [
         "analysis/test_turn_driver.py",
@@ -1865,7 +1867,8 @@
         "World-expiry mode0 now shares the fixed three-row CombatBonusRules implementation and matches four reserved scheduler cases; gear producer combinations remain unresolved."
       ],
       "notes": [
-        "Original1070:2686 weapon-special table2945 index5 produces immediate25 on both good/cursed weapons with equip/remove flags3. Previous scheduled-producer wording was unsubstantiated. Fixed128 development matrix did not generate25; no seed replacement or new capture."
+        "Original1070:2686 weapon-special table2945 index5 produces immediate25 on both good/cursed weapons with equip/remove flags3. Previous scheduled-producer wording was unsubstantiated. Fixed128 development matrix did not generate25; no seed replacement or new capture.",
+        "Bounded original-data review, not a new native run:1070 segment words2945..295e are[35,36,37,40,43,25,26,130,131,132,133,134,93]. Native2686 selects the first6 entries when cursed and13 otherwise, so its special selection can emit25 while cursed but not26. The7 stat rows2965 have types1..7, and additional records299d/29a9 have types100/114. This is scoped to direct1070:23ea/2686 factory output; later curse operations were not reviewed. It does not validate the missing whole-command integration or make the fixed128 matrix held-out, and that matrix remains unchanged."
       ]
     },
     {
@@ -1900,7 +1903,9 @@
         "evidence/ghidra/episode-1-equipment/oracle.json",
         "analysis/test_turn_driver.py",
         "analysis/recovery/episode-1-world-effect-1a-held-out-reservation.json",
-        "analysis/recovery/episode-1-equipment-producer-validation.json"
+        "analysis/recovery/episode-1-equipment-producer-validation.json",
+        "evidence/ghidra/episode-1-item-factory/1070_23ea-FUN_1070_23ea.c",
+        "evidence/ghidra/episode-1-weapon-enchantment/1070_2686-FUN_1070_2686.c"
       ],
       "owningTests": [
         "analysis/test_turn_driver.py",
@@ -1916,7 +1921,8 @@
         "World-expiry mode0 shares the fixed CombatBonusRules row and matches four reserved scheduler cases; held-out gear producer strata remain open."
       ],
       "notes": [
-        "Original1070:2686 weapon-special table2945 index6 produces immediate26 on good weapons with equip/remove flags3. Cursed Rand6 cannot select index6. Previous scheduled-producer wording was unsubstantiated. Fixed128 matrix did not generate26; no seed replacement or new capture."
+        "Original1070:2686 weapon-special table2945 index6 produces immediate26 on good weapons with equip/remove flags3. Cursed Rand6 cannot select index6. Previous scheduled-producer wording was unsubstantiated. Fixed128 matrix did not generate26; no seed replacement or new capture.",
+        "Bounded original-data review, not a new native run:1070 segment words2945..295e are[35,36,37,40,43,25,26,130,131,132,133,134,93]. Native2686 selects the first6 entries when cursed and13 otherwise, so its special selection can emit25 while cursed but not26. The7 stat rows2965 have types1..7, and additional records299d/29a9 have types100/114. This is scoped to direct1070:23ea/2686 factory output; later curse operations were not reviewed. It does not validate the missing whole-command integration or make the fixed128 matrix held-out, and that matrix remains unchanged."
       ]
     },
     {
@@ -3359,7 +3365,7 @@
       ],
       "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "5f9ab1e",
+      "lastVerifiedCommit": "47a7f7cc6374c9e9d188e205196ee07deb4f3a5e",
       "knownDivergences": [],
       "notes": [
         "General070a counter callback: native146c signed arithmetic, reverse/mode feedback and73/93 view invalidation are shared across ordinary delta expiry, property-based Use, equipment activation/removal and now0618 fast/slow lists. Native0618 calls mode0 before live decrement/compaction; existing cursor owns following modal selectors.",
@@ -3408,7 +3414,7 @@
       ],
       "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "5f9ab1e",
+      "lastVerifiedCommit": "47a7f7cc6374c9e9d188e205196ee07deb4f3a5e",
       "knownDivergences": [],
       "notes": [
         "General070a counter callback: native146c signed arithmetic, reverse/mode feedback and73/93 view invalidation are shared across ordinary delta expiry, property-based Use, equipment activation/removal and now0618 fast/slow lists. Native0618 calls mode0 before live decrement/compaction; existing cursor owns following modal selectors.",
@@ -3457,7 +3463,7 @@
       ],
       "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "5f9ab1e",
+      "lastVerifiedCommit": "47a7f7cc6374c9e9d188e205196ee07deb4f3a5e",
       "knownDivergences": [],
       "notes": [
         "General070a counter callback: native146c signed arithmetic, reverse/mode feedback and73/93 view invalidation are shared across ordinary delta expiry, property-based Use, equipment activation/removal and now0618 fast/slow lists. Native0618 calls mode0 before live decrement/compaction; existing cursor owns following modal selectors.",
@@ -3508,7 +3514,7 @@
       ],
       "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "820db7e8f9753b7aa0a00909db50a44fd9856e66",
+      "lastVerifiedCommit": "47a7f7cc6374c9e9d188e205196ee07deb4f3a5e",
       "knownDivergences": [],
       "notes": [
         "General070a counter callback: native146c signed arithmetic, reverse/mode feedback and73/93 view invalidation are shared across ordinary delta expiry, property-based Use, equipment activation/removal and now0618 fast/slow lists. Native0618 calls mode0 before live decrement/compaction; existing cursor owns following modal selectors.",
@@ -4118,7 +4124,7 @@
       ],
       "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "820db7e8f9753b7aa0a00909db50a44fd9856e66",
+      "lastVerifiedCommit": "47a7f7cc6374c9e9d188e205196ee07deb4f3a5e",
       "knownDivergences": [],
       "notes": [
         "General070a counter callback: native146c signed arithmetic, reverse/mode feedback and73/93 view invalidation are shared across ordinary delta expiry, property-based Use, equipment activation/removal and now0618 fast/slow lists. Native0618 calls mode0 before live decrement/compaction; existing cursor owns following modal selectors.",
