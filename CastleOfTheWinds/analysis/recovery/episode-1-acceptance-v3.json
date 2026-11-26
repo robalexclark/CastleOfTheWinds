@@ -80,12 +80,21 @@
         "profileId": "A",
         "difficulty": 0,
         "stage": "first",
-        "status": "unexecuted",
-        "recordedIntents": 1024,
-        "loads": 3,
+        "status": "failed-validation",
+        "recordedIntents": 1403,
+        "loads": 4,
         "executionSeconds": 148.37051844596863,
-        "attempts": [],
-        "result": null,
+        "attempts": [
+          {
+            "outcome": "subprocess-failed",
+            "detail": "Level6 pickup loop attempts to equip carried dagger into occupied weapon slot; HTTP400; no ending",
+            "elapsedSeconds": 67.842
+          }
+        ],
+        "result": {
+          "report": "/home/robin/.local/state/cotw/readiness-v3-spawn-paint/A/D0/final-report.json",
+          "sha256": "96f14626950e7d21df1376c708e059f285ee353635e43dbc94ddc3f49e8d1e48"
+        },
         "evidence": [],
         "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-spawn-paint/A/D0/run",
         "continuationParent": {
