@@ -13719,6 +13719,70 @@ class TurnDriverTest(unittest.TestCase):
         struct.pack_into('<H',data,pointer,handle)
         return dict(state,data=data.hex(),records=records,nextHandle=handle+2),handle,weapon
 
+    def test_reserved_timed_resistance_callbacks_match_native(self):
+        reservation=json.loads((ROOT/'analysis/recovery/episode-1-timed-resistance-held-out-reservation.json').read_text())
+        self.assertEqual(reservation['casesSha256'],hashlib.sha256(json.dumps(reservation['cases'],sort_keys=True,separators=(',',':')).encode()).hexdigest())
+        source=json.loads(gzip.decompress((ROOT/reservation['sourceTrace']).read_bytes()))['traces'][reservation['sourceTraceIndex']]['before']
+        self.assertEqual(reservation['sourceStateSha256'],hashlib.sha256(json.dumps(source,sort_keys=True,separators=(',',':')).encode()).hexdigest())
+        indexes={70:15,71:18,72:17,73:20,93:21}
+        for case in reservation['cases']:
+            with self.subTest(case=case['id']):
+                data=bytearray.fromhex(source['data']);records=dict(source['records'])
+                for slot in range(1,256):
+                    handle=struct.unpack_from('<H',data,0x4960+slot*2)[0]
+                    if handle:
+                        raw=bytearray.fromhex(records[str(handle)])
+                        struct.pack_into('<H',raw,0,0);records[str(handle)]=raw.hex()
+                for pointer in (0x4eba,0x504,0x506,0x4ce6,0x4154):struct.pack_into('<H',data,pointer,0)
+                for current in (0x4e1e,0x4de0):data[current:current+10]=bytes(10)
+                data[0x4c52:0x4c59]=bytes((1,0,0,0,0,0,0))
+                struct.pack_into('<H',data,0xb6,case['animation'])
+                struct.pack_into('<h',data,0x4918+indexes[case['type']]*2,case['initial'])
+                rows=[(case['remaining'],case['type'],case['parameter'],case['arg0'],case['arg1'])]
+                if case['tailNoop']:rows.append((1,144,0,0,0))
+                handle=source['nextHandle'];self.assertNotIn(str(handle),records)
+                records[str(handle)]=(struct.pack('<HH',len(rows),len(rows))+b''.join(struct.pack('<5H',*row) for row in rows)).hex()
+                struct.pack_into('<H',data,case['pointer'],handle)
+                state=dict(source,data=data.hex(),records=records,nextHandle=handle+2)
+                state,_=self.declared_command_paint_host(state)
+                native,managed=self.compare(dict(operation='turn',state=state,input=dict(elapsed=case['elapsed'],stop=False),paintContext=dict(clientRect=[0,0,192,384],dirtyRects=[])))
+                self.assertEqual(managed['evidenceReads'],[])
+
+    def test_timed_resistance_development_callbacks_precede_decrement_and_compaction(self):
+        indexes={70:15,71:18,72:17,73:20,93:21}
+        for pointer in (0x506,0x504):
+            for effect,index in indexes.items():
+                with self.subTest(pointer=pointer,effect=effect):
+                    state,handle,_=self.timed_list_selector_state(pointer,rows=((2,effect,2,0x1357,0x2468),(1,144,0,0,0)))
+                    data=bytearray.fromhex(state['data']);struct.pack_into('<h',data,0x4918+index*2,0)
+                    state['data']=data.hex();state,context=self.declared_command_paint_host(state);context=dict(context,dirtyRects=[])
+                    first,_=self.compare(dict(operation='player-wait',state=state,input=dict(action=40),paintContext=context))
+                    after=bytes.fromhex(first['state']['data']);raw=bytes.fromhex(first['state']['records'][str(handle)])
+                    self.assertEqual(struct.unpack_from('<h',after,0x4918+index*2)[0],2)
+                    self.assertEqual(struct.unpack_from('<HH5H',raw),(1,2,1,effect,2,0x1357,0x2468))
+                    final,_=self.compare(dict(operation='turn',state=first['state'],input=dict(elapsed=600,stop=False),paintContext=context))
+                    after=bytes.fromhex(final['state']['data'])
+                    self.assertEqual(struct.unpack_from('<h',after,0x4918+index*2)[0],4)
+                    self.assertEqual(struct.unpack_from('<H',after,pointer)[0],0)
+                    self.assertNotIn(str(handle),final['state']['records'])
+
+    def test_timed_resistance_development_precedes_selector_and_resumes_once(self):
+        indexes={70:15,71:18,72:17,73:20,93:21}
+        for pointer in (0x506,0x504):
+            for effect,index in indexes.items():
+                for finish in (False,True):
+                    with self.subTest(pointer=pointer,effect=effect,finish=finish):
+                        state,handle,_=self.timed_list_selector_state(pointer,rows=((2,effect,2,0x1357,0x2468),(1,105,10,0,0)))
+                        data=bytearray.fromhex(state['data']);struct.pack_into('<h',data,0x4918+index*2,0);state['data']=data.hex()
+                        state,context=self.declared_command_paint_host(state);context=dict(context,dirtyRects=[])
+                        inputs=dict(action=40)
+                        if finish:inputs['identifySelections']=[None]
+                        native,_=self.compare(dict(operation='player-wait',state=state,input=inputs,paintContext=context))
+                        self.assertEqual(native['identifyDialog']['pending'],not finish)
+                        after=bytes.fromhex(native['state']['data']);raw=bytes.fromhex(native['state']['records'][str(handle)])
+                        self.assertEqual(struct.unpack_from('<h',after,0x4918+index*2)[0],2)
+                        self.assertEqual(struct.unpack_from('<HHH',raw),(1 if finish else 2,2,1))
+
     def test_timed_list_selector_pauses_before_live_duration_decrement(self):
         for pointer in (0x506,0x504):
             for index in (10,17):

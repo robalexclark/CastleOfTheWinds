@@ -1478,7 +1478,7 @@
     },
     {
       "path": "Runtime/LevelWorld.cs",
-      "sha256": "139536d217f1edba6aa5dd46498525f4bf6664e1bbe0d063888502ed49d7cef5",
+      "sha256": "480fcc7d2c3be603ad284fce1aae3f7ea3fb9d26c256dfb07046e560a766ea8e",
       "review": "reviewed",
       "notes": [
         "Read end-to-end (1-3092): constructors, map/object allocation, fountains/traps, melee/loot, spell dispatch, scheduler/XP continuations, cursor/door queue, Thief/custom AI, cache save/load and campaign story transitions.",
@@ -1721,7 +1721,7 @@
     },
     {
       "path": "Runtime/TimedDamageQueue.cs",
-      "sha256": "ddbcfa50134e94ab08652702713daec327020ea82cea39bd7415f5789e1bc511",
+      "sha256": "ed21c69eeac5d9576839db54c037187ae57707de3298129e16d0919971a8f74c",
       "review": "reviewed",
       "notes": [
         "Read end-to-end, including explicit E2 wrappers. Type32/0x90 queue dispatch and count/capacity validation; no hash/seed/position admission or fixture lookup.",
@@ -2043,7 +2043,7 @@
       "why": "Native content coordinates and current-cache validity are distinct from admitting recorded positions. Does not establish all transition continuations general.",
       "open": false,
       "isAdmission": false,
-      "sha256": "139536d217f1edba6aa5dd46498525f4bf6664e1bbe0d063888502ed49d7cef5"
+      "sha256": "480fcc7d2c3be603ad284fce1aae3f7ea3fb9d26c256dfb07046e560a766ea8e"
     },
     {
       "id": "runtime-hash-helper-e2-boundary",
@@ -2132,7 +2132,7 @@
         "sourcePath": "Runtime/LevelWorld.cs",
         "sourceSha256": "7962f8a36243f49fab2ba915a6d7c12f3118d123ca59608bb1f1ba7116b3c72c"
       },
-      "sha256": "139536d217f1edba6aa5dd46498525f4bf6664e1bbe0d063888502ed49d7cef5"
+      "sha256": "480fcc7d2c3be603ad284fce1aae3f7ea3fb9d26c256dfb07046e560a766ea8e"
     },
     {
       "id": "recovery-binary-identity",

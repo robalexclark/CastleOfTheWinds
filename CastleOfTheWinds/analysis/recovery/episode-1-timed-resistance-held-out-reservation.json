@@ -11,13 +11,13 @@
   ],
   "owner": "recovery-maintainer",
   "reservedAfterCommit": "820db7e8f9753b7aa0a00909db50a44fd9856e66",
-  "status": "reserved-not-run",
+  "status": "validated",
   "sourceTrace": "evidence/ghidra/default-creature-scheduler-episode-1.json.gz",
   "sourceTraceIndex": 7,
   "sourceStateSha256": "f553a061f5b21a4ba2673032508a3f94d9e991d1eb2cdaccc6125d9f271b0f18",
   "casesSha256": "745d6c5732ef2e5b139e8153f1bf5c6ac6566686c3accd4d5fd023bb3469a01a",
   "policy": "Freeze before timed-list resistance implementation. Run only after development inputs pass. Preserve every result; no replacement, seed selection or retirement. Not the frozen clean-start12-case reservation. No captured outputs or snapshot admission.",
-  "stateSetup": "Copy the sealed existing trace before-state and records. Clear registry and each map-object record actor-handle word (retain the allocated records); clear both timed-list pointers plus player/world expiry heads and queue pointers. Set calendar bytes4c52..4c58 to[1,0,0,0,0,0,0]. Set animation flag and mapped resistance counter from the case. Allocate one new timed-list record at nextHandle, with the case row and optionally one following remaining1/type144 no-op row; preserve all other logical records. Compare whole turn with elapsed from case, stop=false and clientRect[0,0,192,384],dirtyRects[].",
+  "stateSetup": "Copy the sealed existing trace before-state and records. Clear registry and each map-object record actor-handle word (retain the allocated records); clear both timed-list pointers plus player/world expiry heads and queue pointers. Declare the existing command paint host bindings DS4eae=0x1234,DS413c=0x7777,DS413e=0x7778; these are process bindings, not gameplay values. Set calendar bytes4c52..4c58 to[1,0,0,0,0,0,0]. Set animation flag and mapped resistance counter from the case. Allocate one new timed-list record at nextHandle, with the case row and optionally one following remaining1/type144 no-op row; preserve all other logical records. Compare whole turn with elapsed from case, stop=false and clientRect[0,0,192,384],dirtyRects[].",
   "coverageTarget": {
     "dispatchCases": 5,
     "pointers": 2,
@@ -808,11 +808,332 @@
       "animation": 1
     }
   ],
-  "validationAttempts": [],
+  "validationAttempts": [
+    {
+      "attempt": 1,
+      "classification": "first held-out evaluation after independent development cases passed",
+      "matched": 60,
+      "failed": 0,
+      "elapsedSeconds": 1.15,
+      "sourceUnchanged": true,
+      "sourceBindings": {
+        "Runtime/TimedDamageQueue.cs": "ed21c69eeac5d9576839db54c037187ae57707de3298129e16d0919971a8f74c",
+        "Runtime/LevelWorld.cs": "480fcc7d2c3be603ad284fce1aae3f7ea3fb9d26c256dfb07046e560a766ea8e",
+        "analysis/test_turn_driver.py": "d7e40105ceeb42be4ab4c2134d8f65071a8c2eb92f74055e8c1f091310cdc261",
+        "bin/Release/net10.0/CastleOfTheWinds.dll": "9b3406a21f31eae056a5ab5bab25cd201ffaa15935f422e06d0877a95def3197"
+      },
+      "reportPath": "/home/robin/.local/state/cotw/timed-resistance-held-out-first-run.json",
+      "reportSha256": "214b9f5e4c3b80f9a6c37625b7bdfc1436f7c2d4426ba88901631e59d74eac2b",
+      "results": [
+        {
+          "id": "0618-46-0506-0",
+          "status": "matched",
+          "detail": null
+        },
+        {
+          "id": "0618-46-0506-1",
+          "status": "matched",
+          "detail": null
+        },
+        {
+          "id": "0618-46-0506-2",
+          "status": "matched",
+          "detail": null
+        },
+        {
+          "id": "0618-46-0506-3",
+          "status": "matched",
+          "detail": null
+        },
+        {
+          "id": "0618-46-0506-4",
+          "status": "matched",
+          "detail": null
+        },
+        {
+          "id": "0618-46-0506-5",
+          "status": "matched",
+          "detail": null
+        },
+        {
+          "id": "0618-46-0504-0",
+          "status": "matched",
+          "detail": null
+        },
+        {
+          "id": "0618-46-0504-1",
+          "status": "matched",
+          "detail": null
+        },
+        {
+          "id": "0618-46-0504-2",
+          "status": "matched",
+          "detail": null
+        },
+        {
+          "id": "0618-46-0504-3",
+          "status": "matched",
+          "detail": null
+        },
+        {
+          "id": "0618-46-0504-4",
+          "status": "matched",
+          "detail": null
+        },
+        {
+          "id": "0618-46-0504-5",
+          "status": "matched",
+          "detail": null
+        },
+        {
+          "id": "0618-47-0506-0",
+          "status": "matched",
+          "detail": null
+        },
+        {
+          "id": "0618-47-0506-1",
+          "status": "matched",
+          "detail": null
+        },
+        {
+          "id": "0618-47-0506-2",
+          "status": "matched",
+          "detail": null
+        },
+        {
+          "id": "0618-47-0506-3",
+          "status": "matched",
+          "detail": null
+        },
+        {
+          "id": "0618-47-0506-4",
+          "status": "matched",
+          "detail": null
+        },
+        {
+          "id": "0618-47-0506-5",
+          "status": "matched",
+          "detail": null
+        },
+        {
+          "id": "0618-47-0504-0",
+          "status": "matched",
+          "detail": null
+        },
+        {
+          "id": "0618-47-0504-1",
+          "status": "matched",
+          "detail": null
+        },
+        {
+          "id": "0618-47-0504-2",
+          "status": "matched",
+          "detail": null
+        },
+        {
+          "id": "0618-47-0504-3",
+          "status": "matched",
+          "detail": null
+        },
+        {
+          "id": "0618-47-0504-4",
+          "status": "matched",
+          "detail": null
+        },
+        {
+          "id": "0618-47-0504-5",
+          "status": "matched",
+          "detail": null
+        },
+        {
+          "id": "0618-48-0506-0",
+          "status": "matched",
+          "detail": null
+        },
+        {
+          "id": "0618-48-0506-1",
+          "status": "matched",
+          "detail": null
+        },
+        {
+          "id": "0618-48-0506-2",
+          "status": "matched",
+          "detail": null
+        },
+        {
+          "id": "0618-48-0506-3",
+          "status": "matched",
+          "detail": null
+        },
+        {
+          "id": "0618-48-0506-4",
+          "status": "matched",
+          "detail": null
+        },
+        {
+          "id": "0618-48-0506-5",
+          "status": "matched",
+          "detail": null
+        },
+        {
+          "id": "0618-48-0504-0",
+          "status": "matched",
+          "detail": null
+        },
+        {
+          "id": "0618-48-0504-1",
+          "status": "matched",
+          "detail": null
+        },
+        {
+          "id": "0618-48-0504-2",
+          "status": "matched",
+          "detail": null
+        },
+        {
+          "id": "0618-48-0504-3",
+          "status": "matched",
+          "detail": null
+        },
+        {
+          "id": "0618-48-0504-4",
+          "status": "matched",
+          "detail": null
+        },
+        {
+          "id": "0618-48-0504-5",
+          "status": "matched",
+          "detail": null
+        },
+        {
+          "id": "0618-49-0506-0",
+          "status": "matched",
+          "detail": null
+        },
+        {
+          "id": "0618-49-0506-1",
+          "status": "matched",
+          "detail": null
+        },
+        {
+          "id": "0618-49-0506-2",
+          "status": "matched",
+          "detail": null
+        },
+        {
+          "id": "0618-49-0506-3",
+          "status": "matched",
+          "detail": null
+        },
+        {
+          "id": "0618-49-0506-4",
+          "status": "matched",
+          "detail": null
+        },
+        {
+          "id": "0618-49-0506-5",
+          "status": "matched",
+          "detail": null
+        },
+        {
+          "id": "0618-49-0504-0",
+          "status": "matched",
+          "detail": null
+        },
+        {
+          "id": "0618-49-0504-1",
+          "status": "matched",
+          "detail": null
+        },
+        {
+          "id": "0618-49-0504-2",
+          "status": "matched",
+          "detail": null
+        },
+        {
+          "id": "0618-49-0504-3",
+          "status": "matched",
+          "detail": null
+        },
+        {
+          "id": "0618-49-0504-4",
+          "status": "matched",
+          "detail": null
+        },
+        {
+          "id": "0618-49-0504-5",
+          "status": "matched",
+          "detail": null
+        },
+        {
+          "id": "0618-5d-0506-0",
+          "status": "matched",
+          "detail": null
+        },
+        {
+          "id": "0618-5d-0506-1",
+          "status": "matched",
+          "detail": null
+        },
+        {
+          "id": "0618-5d-0506-2",
+          "status": "matched",
+          "detail": null
+        },
+        {
+          "id": "0618-5d-0506-3",
+          "status": "matched",
+          "detail": null
+        },
+        {
+          "id": "0618-5d-0506-4",
+          "status": "matched",
+          "detail": null
+        },
+        {
+          "id": "0618-5d-0506-5",
+          "status": "matched",
+          "detail": null
+        },
+        {
+          "id": "0618-5d-0504-0",
+          "status": "matched",
+          "detail": null
+        },
+        {
+          "id": "0618-5d-0504-1",
+          "status": "matched",
+          "detail": null
+        },
+        {
+          "id": "0618-5d-0504-2",
+          "status": "matched",
+          "detail": null
+        },
+        {
+          "id": "0618-5d-0504-3",
+          "status": "matched",
+          "detail": null
+        },
+        {
+          "id": "0618-5d-0504-4",
+          "status": "matched",
+          "detail": null
+        },
+        {
+          "id": "0618-5d-0504-5",
+          "status": "matched",
+          "detail": null
+        }
+      ],
+      "developmentOutputQualification": "The pre-evaluation development command was launched and terminal, but its output handle was unavailable when queried later. A passing development rerun on identical source follows (2.455s); do not infer its original exit status from handle disappearance. No source/test/DLL changes followed held-out evaluation, so the held-out operands were not used for rule development."
+    }
+  ],
   "limitations": [
     "No native execution at reservation time. These operands remain unused for development until the new branch implementation is ready.",
     "Does not establish an original equipment/item factory producer for placing these effects into fast/slow lists.",
     "Does not reopen A/D0, replace its profile, replay the clean-start reservation or prove a complete campaign."
   ],
-  "setupNote": "Setup consistency corrected before the reservation checkpoint or any implementation/native run: clearing the creature registry also clears map-object actor references, preserving all original logical allocations. No case operand was changed."
+  "setupNote": "Setup consistency corrected before the reservation checkpoint or any implementation/native run: clearing the creature registry also clears map-object actor references, preserving all original logical allocations. No case operand was changed. Development-only native paint preflight also requires those explicit existing host bindings; specified before implementation or any held-out execution, with source and operand digests unchanged.",
+  "subsequentRuns": "These fixed inputs become regressions after the recorded first evaluation; no subsequent run is claimed as untouched held-out validation."
 }

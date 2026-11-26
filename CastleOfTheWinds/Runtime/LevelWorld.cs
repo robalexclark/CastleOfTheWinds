@@ -2066,6 +2066,12 @@ internal sealed partial class LevelWorld
         timedEffectContinuation = TimedDamageQueue.AdvanceOwned(Data, items, pointer, steps, effect =>
         {
             if (WorldEffectQueue.IsItemSelector(effect)) BeginEffectItemSelection(effect.Parameter);
+            else if (TimedDamageQueue.IsResistanceCallback(effect.Type))
+            {
+                string? notice = PlayerExpiryQueue.ApplyResistanceChange(Data, image, effect,
+                    CombatDataRecovery.ReadResistanceMessages(image), messageMode: 0, invalidateMap: invalidateMap);
+                if (notice is not null) combatMessages.Add(notice);
+            }
             else if (effect.Type == TimedDamageQueue.Damage32)
                 health = TimedPoisonDamage.Apply(Data, image, effect.Parameter, health);
         }, () => HasEffectSelector, timedEffectContinuation);

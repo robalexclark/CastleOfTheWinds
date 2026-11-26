@@ -516,7 +516,8 @@
       ],
       "notes": [
         "Canonical40c26573 stopped82.444s at an obsolete scheduler-test expectation: Remaining1/type0 is native070a default no-op, newly accepted correctly. The exact duration1/type0 scheduler input is retained as positive; its negative control now sets actual unintegrated105 at4e20, keeping all other rejection/data/ownership checks. Native whole turn25 then original player-expiry1 compare strict state/heap/messages/RNG for zero-type. Targeted audit found no additional E1 expiry unsupported sentinels using MaxValue/ffff/3fe; existing3fe positive conversions and skipped cases remain. No runtime behavior change/status promotion.",
-        "Reserved60 independent input operands before implementing1080:0618 resistance callbacks. Both queues and six lifecycle strata; source/case digests sealed. Status reserved-not-run; no native comparison, general promotion or campaign claim. analysis/recovery/episode-1-timed-resistance-held-out-reservation.json"
+        "Reserved60 independent input operands before implementing1080:0618 resistance callbacks. Both queues and six lifecycle strata; source/case digests sealed. Status reserved-not-run; no native comparison, general promotion or campaign claim. analysis/recovery/episode-1-timed-resistance-held-out-reservation.json",
+        "0618 resistance callbacks70/71/72/73/93 now use the shared146c counter rule in mode0 before decrement/compaction. Independent development callback/selector cases pass; sealed60 first-run held-out inputs match with zero mismatches and unchanged source. Other callbacks, self-mutating120 and producer operations remain separate; no full timed-list generality claim."
       ]
     },
     {
@@ -3339,30 +3340,41 @@
         "1080:070a dispatch",
         "1080:146c resistance change"
       ],
-      "status": "captured-only",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
         "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
         "evidence/ghidra/episode-1-timed-effects/1080_146c-FUN_1080_146c.c",
         "analysis/test_turn_driver.py",
-        "analysis/recovery/episode-1-timed-resistance-held-out-reservation.json"
+        "analysis/recovery/episode-1-timed-resistance-held-out-reservation.json",
+        "evidence/ghidra/episode-1-timed-effects/1080_0618-FUN_1080_0618.asm",
+        "evidence/ghidra/episode-1-timed-effects/1080_146c-FUN_1080_146c.asm"
       ],
       "owningTests": [
         "analysis/test_turn_driver.py",
-        "HealingItemUseSelfTest"
+        "HealingItemUseSelfTest",
+        "ResistanceEffectSelfTest",
+        "EquipmentSelfTest"
       ],
-      "missingOperations": [
-        "1080:070a case 0x46 non-expiry modes and producer routes into 1080:146c."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "5f9ab1e",
-      "knownDivergences": [
-        "Ordinary Episode I expiry dispatches this type to its native 1080:146c index, applies the stored signed parameter with word wrapping, ignores the other two descriptor words, and retains native message rules. Held-out differential tests cover every admitted type with zero, positive, negative and high-bit parameters. Other modes and producers remain unrecovered."
-      ],
+      "knownDivergences": [],
       "notes": [
-        "Reserved60 independent input operands before implementing1080:0618 resistance callbacks. Both queues and six lifecycle strata; source/case digests sealed. Status reserved-not-run; no native comparison, general promotion or campaign claim. analysis/recovery/episode-1-timed-resistance-held-out-reservation.json"
-      ]
+        "General070a counter callback: native146c signed arithmetic, reverse/mode feedback and73/93 view invalidation are shared across ordinary delta expiry, property-based Use, equipment activation/removal and now0618 fast/slow lists. Native0618 calls mode0 before live decrement/compaction; existing cursor owns following modal selectors.",
+        "The60 operands were sealed before0618 implementation and remained unused during independent development. All60 first-run native/managed cases matched gameplay state, logical heap/allocation, messages, ordered RNG and semantic paint. Source and operand digests unchanged. See the source-bound first-run result in analysis/recovery/episode-1-timed-resistance-held-out-reservation.json.",
+        "This status concerns the dispatch operation, not an assertion that supplied factories emit every timed-list producer. Timed queue producer/other callback and campaign limitations stay in their separate ledger entries. No claim of Windows ARC/DC call-trace equality; inspected2096/1cb4 use local drawing/time scratch with no gameplay or RNG mutation. No comparison exception was expanded.",
+        "Current general implementation is bound by source hashes and focused/native held-out evidence; canonical all is pending for the forthcoming implementation commit. lastVerifiedCommit retains the prior canonical checkpoint until that run completes."
+      ],
+      "sourceBindings": {
+        "Game/ResistanceEffectRules.cs": "2be01761eea4cd3bd61537844a18aa1f94563c935deba96e71c54de52fddda6a",
+        "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
+        "Runtime/OpeningGameSession.cs": "5e6d95729b4e33fe7848e4f31d1fc72dfd44618821d5fb4929b185637b82a772",
+        "Runtime/PlayerExpiryQueue.cs": "0b017f96fbe1c576e4a449bc426859874d9720783a0ee201316acbe5b388a4f1",
+        "Runtime/LevelWorld.cs": "480fcc7d2c3be603ad284fce1aae3f7ea3fb9d26c256dfb07046e560a766ea8e",
+        "Runtime/TimedDamageQueue.cs": "ed21c69eeac5d9576839db54c037187ae57707de3298129e16d0919971a8f74c"
+      }
     },
     {
       "id": "e1-effect-71",
@@ -3377,30 +3389,41 @@
         "1080:070a dispatch",
         "1080:146c resistance change"
       ],
-      "status": "captured-only",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
         "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
         "evidence/ghidra/episode-1-timed-effects/1080_146c-FUN_1080_146c.c",
         "analysis/test_turn_driver.py",
-        "analysis/recovery/episode-1-timed-resistance-held-out-reservation.json"
+        "analysis/recovery/episode-1-timed-resistance-held-out-reservation.json",
+        "evidence/ghidra/episode-1-timed-effects/1080_0618-FUN_1080_0618.asm",
+        "evidence/ghidra/episode-1-timed-effects/1080_146c-FUN_1080_146c.asm"
       ],
       "owningTests": [
         "analysis/test_turn_driver.py",
-        "HealingItemUseSelfTest"
+        "HealingItemUseSelfTest",
+        "ResistanceEffectSelfTest",
+        "EquipmentSelfTest"
       ],
-      "missingOperations": [
-        "1080:070a case 0x47 non-expiry modes and producer routes into 1080:146c."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "5f9ab1e",
-      "knownDivergences": [
-        "Ordinary Episode I expiry dispatches this type to its native 1080:146c index, applies the stored signed parameter with word wrapping, ignores the other two descriptor words, and retains native message rules. Held-out differential tests cover every admitted type with zero, positive, negative and high-bit parameters. Other modes and producers remain unrecovered."
-      ],
+      "knownDivergences": [],
       "notes": [
-        "Reserved60 independent input operands before implementing1080:0618 resistance callbacks. Both queues and six lifecycle strata; source/case digests sealed. Status reserved-not-run; no native comparison, general promotion or campaign claim. analysis/recovery/episode-1-timed-resistance-held-out-reservation.json"
-      ]
+        "General070a counter callback: native146c signed arithmetic, reverse/mode feedback and73/93 view invalidation are shared across ordinary delta expiry, property-based Use, equipment activation/removal and now0618 fast/slow lists. Native0618 calls mode0 before live decrement/compaction; existing cursor owns following modal selectors.",
+        "The60 operands were sealed before0618 implementation and remained unused during independent development. All60 first-run native/managed cases matched gameplay state, logical heap/allocation, messages, ordered RNG and semantic paint. Source and operand digests unchanged. See the source-bound first-run result in analysis/recovery/episode-1-timed-resistance-held-out-reservation.json.",
+        "This status concerns the dispatch operation, not an assertion that supplied factories emit every timed-list producer. Timed queue producer/other callback and campaign limitations stay in their separate ledger entries. No claim of Windows ARC/DC call-trace equality; inspected2096/1cb4 use local drawing/time scratch with no gameplay or RNG mutation. No comparison exception was expanded.",
+        "Current general implementation is bound by source hashes and focused/native held-out evidence; canonical all is pending for the forthcoming implementation commit. lastVerifiedCommit retains the prior canonical checkpoint until that run completes."
+      ],
+      "sourceBindings": {
+        "Game/ResistanceEffectRules.cs": "2be01761eea4cd3bd61537844a18aa1f94563c935deba96e71c54de52fddda6a",
+        "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
+        "Runtime/OpeningGameSession.cs": "5e6d95729b4e33fe7848e4f31d1fc72dfd44618821d5fb4929b185637b82a772",
+        "Runtime/PlayerExpiryQueue.cs": "0b017f96fbe1c576e4a449bc426859874d9720783a0ee201316acbe5b388a4f1",
+        "Runtime/LevelWorld.cs": "480fcc7d2c3be603ad284fce1aae3f7ea3fb9d26c256dfb07046e560a766ea8e",
+        "Runtime/TimedDamageQueue.cs": "ed21c69eeac5d9576839db54c037187ae57707de3298129e16d0919971a8f74c"
+      }
     },
     {
       "id": "e1-effect-72",
@@ -3415,30 +3438,41 @@
         "1080:070a dispatch",
         "1080:146c resistance change"
       ],
-      "status": "captured-only",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
         "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
         "evidence/ghidra/episode-1-timed-effects/1080_146c-FUN_1080_146c.c",
         "analysis/test_turn_driver.py",
-        "analysis/recovery/episode-1-timed-resistance-held-out-reservation.json"
+        "analysis/recovery/episode-1-timed-resistance-held-out-reservation.json",
+        "evidence/ghidra/episode-1-timed-effects/1080_0618-FUN_1080_0618.asm",
+        "evidence/ghidra/episode-1-timed-effects/1080_146c-FUN_1080_146c.asm"
       ],
       "owningTests": [
         "analysis/test_turn_driver.py",
-        "HealingItemUseSelfTest"
+        "HealingItemUseSelfTest",
+        "ResistanceEffectSelfTest",
+        "EquipmentSelfTest"
       ],
-      "missingOperations": [
-        "1080:070a case 0x48 non-expiry modes and producer routes into 1080:146c."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "5f9ab1e",
-      "knownDivergences": [
-        "Ordinary Episode I expiry dispatches this type to its native 1080:146c index, applies the stored signed parameter with word wrapping, ignores the other two descriptor words, and retains native message rules. Held-out differential tests cover every admitted type with zero, positive, negative and high-bit parameters. Other modes and producers remain unrecovered."
-      ],
+      "knownDivergences": [],
       "notes": [
-        "Reserved60 independent input operands before implementing1080:0618 resistance callbacks. Both queues and six lifecycle strata; source/case digests sealed. Status reserved-not-run; no native comparison, general promotion or campaign claim. analysis/recovery/episode-1-timed-resistance-held-out-reservation.json"
-      ]
+        "General070a counter callback: native146c signed arithmetic, reverse/mode feedback and73/93 view invalidation are shared across ordinary delta expiry, property-based Use, equipment activation/removal and now0618 fast/slow lists. Native0618 calls mode0 before live decrement/compaction; existing cursor owns following modal selectors.",
+        "The60 operands were sealed before0618 implementation and remained unused during independent development. All60 first-run native/managed cases matched gameplay state, logical heap/allocation, messages, ordered RNG and semantic paint. Source and operand digests unchanged. See the source-bound first-run result in analysis/recovery/episode-1-timed-resistance-held-out-reservation.json.",
+        "This status concerns the dispatch operation, not an assertion that supplied factories emit every timed-list producer. Timed queue producer/other callback and campaign limitations stay in their separate ledger entries. No claim of Windows ARC/DC call-trace equality; inspected2096/1cb4 use local drawing/time scratch with no gameplay or RNG mutation. No comparison exception was expanded.",
+        "Current general implementation is bound by source hashes and focused/native held-out evidence; canonical all is pending for the forthcoming implementation commit. lastVerifiedCommit retains the prior canonical checkpoint until that run completes."
+      ],
+      "sourceBindings": {
+        "Game/ResistanceEffectRules.cs": "2be01761eea4cd3bd61537844a18aa1f94563c935deba96e71c54de52fddda6a",
+        "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
+        "Runtime/OpeningGameSession.cs": "5e6d95729b4e33fe7848e4f31d1fc72dfd44618821d5fb4929b185637b82a772",
+        "Runtime/PlayerExpiryQueue.cs": "0b017f96fbe1c576e4a449bc426859874d9720783a0ee201316acbe5b388a4f1",
+        "Runtime/LevelWorld.cs": "480fcc7d2c3be603ad284fce1aae3f7ea3fb9d26c256dfb07046e560a766ea8e",
+        "Runtime/TimedDamageQueue.cs": "ed21c69eeac5d9576839db54c037187ae57707de3298129e16d0919971a8f74c"
+      }
     },
     {
       "id": "e1-effect-73",
@@ -3453,7 +3487,7 @@
         "1080:070a dispatch",
         "1080:146c resistance change"
       ],
-      "status": "captured-only",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -3462,7 +3496,9 @@
         "analysis/test_turn_driver.py",
         "evidence/ghidra/episode-1-item-transfer/1068_134c-FUN_1068_134c.asm",
         "evidence/ghidra/episode-1-item-transfer/1068_1422-FUN_1068_1422.asm",
-        "analysis/recovery/episode-1-timed-resistance-held-out-reservation.json"
+        "analysis/recovery/episode-1-timed-resistance-held-out-reservation.json",
+        "evidence/ghidra/episode-1-timed-effects/1080_0618-FUN_1080_0618.asm",
+        "evidence/ghidra/episode-1-timed-effects/1080_146c-FUN_1080_146c.asm"
       ],
       "owningTests": [
         "analysis/test_turn_driver.py",
@@ -3470,18 +3506,24 @@
         "EquipmentSelfTest",
         "ResistanceEffectSelfTest"
       ],
-      "missingOperations": [
-        "1080:0618 ->1080:070a type73 fast/slow timed-list callback integration remains refused by TimedDamageQueue. Shared146c arithmetic and successful configured-view invalidation are now compared for equipment, Use and delta expiry; this does not establish every outer/native USER context or independently held-out generality."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "820db7e8f9753b7aa0a00909db50a44fd9856e66",
-      "knownDivergences": [
-        "Ordinary Episode I expiry dispatches this type to its native 1080:146c index, applies the stored signed parameter with word wrapping, ignores the other two descriptor words, and retains native message rules. Held-out differential tests cover every admitted type with zero, positive, negative and high-bit parameters. Other modes and producers remain unrecovered.",
-        "2026-11-26: native1080:070a case49 epilogue and case5d both invalidate the main view after146c. Whole1068:134c/1422 transfer comparisons expose missing pending paint regions for73/93; shared resistance arithmetic already matched. Connect the existing invalidation result through EquipmentRules and the configured paint host, including93. Auditing every shared helper caller exposes the same omission in1068:1522 Use and direct player/world expiry; pass the owned invalidation callback through those existing paths too. Exact failing inputs now compare; no paint assertion or guard is removed. Equipment controls cover70/71/72/73/93, identify mode0/1, signed wrapping, equip/remove and animation off/on. Prepared development comparisons, not campaign or held-out qualification; no new fixture or general-entry promotion."
-      ],
+      "knownDivergences": [],
       "notes": [
-        "Reserved60 independent input operands before implementing1080:0618 resistance callbacks. Both queues and six lifecycle strata; source/case digests sealed. Status reserved-not-run; no native comparison, general promotion or campaign claim. analysis/recovery/episode-1-timed-resistance-held-out-reservation.json"
-      ]
+        "General070a counter callback: native146c signed arithmetic, reverse/mode feedback and73/93 view invalidation are shared across ordinary delta expiry, property-based Use, equipment activation/removal and now0618 fast/slow lists. Native0618 calls mode0 before live decrement/compaction; existing cursor owns following modal selectors.",
+        "The60 operands were sealed before0618 implementation and remained unused during independent development. All60 first-run native/managed cases matched gameplay state, logical heap/allocation, messages, ordered RNG and semantic paint. Source and operand digests unchanged. See the source-bound first-run result in analysis/recovery/episode-1-timed-resistance-held-out-reservation.json.",
+        "This status concerns the dispatch operation, not an assertion that supplied factories emit every timed-list producer. Timed queue producer/other callback and campaign limitations stay in their separate ledger entries. No claim of Windows ARC/DC call-trace equality; inspected2096/1cb4 use local drawing/time scratch with no gameplay or RNG mutation. No comparison exception was expanded.",
+        "Current general implementation is bound by source hashes and focused/native held-out evidence; canonical all is pending for the forthcoming implementation commit. lastVerifiedCommit retains the prior canonical checkpoint until that run completes."
+      ],
+      "sourceBindings": {
+        "Game/ResistanceEffectRules.cs": "2be01761eea4cd3bd61537844a18aa1f94563c935deba96e71c54de52fddda6a",
+        "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
+        "Runtime/OpeningGameSession.cs": "5e6d95729b4e33fe7848e4f31d1fc72dfd44618821d5fb4929b185637b82a772",
+        "Runtime/PlayerExpiryQueue.cs": "0b017f96fbe1c576e4a449bc426859874d9720783a0ee201316acbe5b388a4f1",
+        "Runtime/LevelWorld.cs": "480fcc7d2c3be603ad284fce1aae3f7ea3fb9d26c256dfb07046e560a766ea8e",
+        "Runtime/TimedDamageQueue.cs": "ed21c69eeac5d9576839db54c037187ae57707de3298129e16d0919971a8f74c"
+      }
     },
     {
       "id": "e1-effect-74",
@@ -4053,7 +4095,7 @@
         "1080:146c resistance change",
         "10a8:2096 GDI detection animation"
       ],
-      "status": "captured-only",
+      "status": "general",
       "dependencies": [],
       "evidenceReferences": [
         "analysis/recovery/episode-1-effect-dispatch.json",
@@ -4063,7 +4105,9 @@
         "analysis/test_turn_driver.py",
         "evidence/ghidra/episode-1-item-transfer/1068_134c-FUN_1068_134c.asm",
         "evidence/ghidra/episode-1-item-transfer/1068_1422-FUN_1068_1422.asm",
-        "analysis/recovery/episode-1-timed-resistance-held-out-reservation.json"
+        "analysis/recovery/episode-1-timed-resistance-held-out-reservation.json",
+        "evidence/ghidra/episode-1-timed-effects/1080_0618-FUN_1080_0618.asm",
+        "evidence/ghidra/episode-1-timed-effects/1080_146c-FUN_1080_146c.asm"
       ],
       "owningTests": [
         "analysis/test_turn_driver.py",
@@ -4072,19 +4116,24 @@
         "EquipmentSelfTest",
         "ResistanceEffectSelfTest"
       ],
-      "missingOperations": [
-        "1080:0618 ->1080:070a type93 fast/slow timed-list callback integration remains refused by TimedDamageQueue. Shared146c arithmetic and successful configured-view invalidation are now compared for equipment, Use and delta expiry; this does not establish every outer/native USER context or independently held-out generality."
-      ],
+      "missingOperations": [],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "820db7e8f9753b7aa0a00909db50a44fd9856e66",
-      "knownDivergences": [
-        "Ordinary Episode I expiry applies the stored signed parameter at resistance index21 with native word wrapping and messages. Parameter1 also invokes the 10a8:2096 GDI animation; the differential harness skips only that drawing routine after inspecting its GDI-only body and records the call. Other modes and producer routes remain unrecovered.",
-        "Immediate equipment mode and reversal for type0x5d are differentially checked against native, including its resistance update and notice text; other direct caller modes and producer tuples remain open.",
-        "2026-11-26: native1080:070a case49 epilogue and case5d both invalidate the main view after146c. Whole1068:134c/1422 transfer comparisons expose missing pending paint regions for73/93; shared resistance arithmetic already matched. Connect the existing invalidation result through EquipmentRules and the configured paint host, including93. Auditing every shared helper caller exposes the same omission in1068:1522 Use and direct player/world expiry; pass the owned invalidation callback through those existing paths too. Exact failing inputs now compare; no paint assertion or guard is removed. Equipment controls cover70/71/72/73/93, identify mode0/1, signed wrapping, equip/remove and animation off/on. Prepared development comparisons, not campaign or held-out qualification; no new fixture or general-entry promotion."
-      ],
+      "knownDivergences": [],
       "notes": [
-        "Reserved60 independent input operands before implementing1080:0618 resistance callbacks. Both queues and six lifecycle strata; source/case digests sealed. Status reserved-not-run; no native comparison, general promotion or campaign claim. analysis/recovery/episode-1-timed-resistance-held-out-reservation.json"
-      ]
+        "General070a counter callback: native146c signed arithmetic, reverse/mode feedback and73/93 view invalidation are shared across ordinary delta expiry, property-based Use, equipment activation/removal and now0618 fast/slow lists. Native0618 calls mode0 before live decrement/compaction; existing cursor owns following modal selectors.",
+        "The60 operands were sealed before0618 implementation and remained unused during independent development. All60 first-run native/managed cases matched gameplay state, logical heap/allocation, messages, ordered RNG and semantic paint. Source and operand digests unchanged. See the source-bound first-run result in analysis/recovery/episode-1-timed-resistance-held-out-reservation.json.",
+        "This status concerns the dispatch operation, not an assertion that supplied factories emit every timed-list producer. Timed queue producer/other callback and campaign limitations stay in their separate ledger entries. No claim of Windows ARC/DC call-trace equality; inspected2096/1cb4 use local drawing/time scratch with no gameplay or RNG mutation. No comparison exception was expanded.",
+        "Current general implementation is bound by source hashes and focused/native held-out evidence; canonical all is pending for the forthcoming implementation commit. lastVerifiedCommit retains the prior canonical checkpoint until that run completes."
+      ],
+      "sourceBindings": {
+        "Game/ResistanceEffectRules.cs": "2be01761eea4cd3bd61537844a18aa1f94563c935deba96e71c54de52fddda6a",
+        "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
+        "Runtime/OpeningGameSession.cs": "5e6d95729b4e33fe7848e4f31d1fc72dfd44618821d5fb4929b185637b82a772",
+        "Runtime/PlayerExpiryQueue.cs": "0b017f96fbe1c576e4a449bc426859874d9720783a0ee201316acbe5b388a4f1",
+        "Runtime/LevelWorld.cs": "480fcc7d2c3be603ad284fce1aae3f7ea3fb9d26c256dfb07046e560a766ea8e",
+        "Runtime/TimedDamageQueue.cs": "ed21c69eeac5d9576839db54c037187ae57707de3298129e16d0919971a8f74c"
+      }
     },
     {
       "id": "e1-effect-94",
@@ -9611,7 +9660,7 @@
       ],
       "sourceBindings": {
         "Game/FountainDrinkRules.cs": "4d6ec8cc3eab61c72862796f51e9ca92fc1e548560d024e18e40db576d573ce9",
-        "Runtime/LevelWorld.cs": "139536d217f1edba6aa5dd46498525f4bf6664e1bbe0d063888502ed49d7cef5",
+        "Runtime/LevelWorld.cs": "480fcc7d2c3be603ad284fce1aae3f7ea3fb9d26c256dfb07046e560a766ea8e",
         "Runtime/OpeningGameSession.cs": "5e6d95729b4e33fe7848e4f31d1fc72dfd44618821d5fb4929b185637b82a772"
       },
       "tableCases": [

@@ -10,6 +10,7 @@ internal static class TimedDamageQueue
 {
     internal const ushort SlowPointer = 0x504, FastPointer = 0x506;
     internal const ushort Damage32 = 32;
+    internal static bool IsResistanceCallback(ushort type) => type is 70 or 71 or 72 or 73 or 93;
 
     internal static bool IsEmpty(byte[] data, ushort pointer) => ItemStore.Word(data, pointer) == 0;
 
@@ -77,7 +78,7 @@ internal static class TimedDamageQueue
             if (count > capacity || record.Length < TimedEffectRules.HeaderBytes + capacity * TimedEffectRules.EntryBytes)
                 throw new InvalidDataException("Truncated timed effect record.");
             foreach (var effect in TimedEffectRules.Read(record))
-                if (effect.Type is not (Damage32 or 0x90) && (episodeTwo || !WorldEffectQueue.IsEpisodeOneNoOp(effect.Type)) && !(canSelectItems && WorldEffectQueue.IsItemSelector(effect)))
+                if (effect.Type is not (Damage32 or 0x90) && (episodeTwo || !WorldEffectQueue.IsEpisodeOneNoOp(effect.Type) && !IsResistanceCallback(effect.Type)) && !(canSelectItems && WorldEffectQueue.IsItemSelector(effect)))
                 {
                     if (episodeTwo) throw new NotSupportedException("This timed effect needs additional effect integration."); // recovery-guard: e2-timed-effects
                     throw new NotSupportedException("This timed effect needs additional effect integration."); // recovery-guard: e1-timed-effect-record-validation
