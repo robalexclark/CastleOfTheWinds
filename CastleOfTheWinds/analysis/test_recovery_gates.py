@@ -515,7 +515,7 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
         self.assertIn('def stair_routes(prefix,stairs,width,height,avoid_actor_distance=0):',route)
         stair=route.split('def approach_stair(',1)[1].split('\ndef stair_routes',1)[0]
         self.assertIn('allow_route_combat=True',stair)
-        self.assertIn('allow_close_combat=False,',stair)
+        self.assertIn('allow_close_combat=prefer_town,',stair)
         self.assertNotIn('allow_close_combat=prefer_nearest,',stair)
         acceptance=(ROOT/'analysis/accept_episode_one_ending.py').read_text()
         self.assertIn("'retreatStairPolicy':'recorded town-route connector order; Phase Door when blocked'",acceptance)
@@ -1530,7 +1530,7 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
         stair=source.split('def approach_stair(',1)[1].split('\ndef stair_routes',1)[0]
         self.assertIn('ordered=campaign_town_stair_order(data,level,',stair)
         self.assertIn('elif prefer_nearest:ordered=nearest_target_order(routes)',stair)
-        self.assertIn('allow_close_combat=False,',stair)
+        self.assertIn('allow_close_combat=prefer_town,',stair)
         self.assertNotIn('allow_close_combat=prefer_nearest,',stair)
         self.assertIn('allow_route_combat=True',stair)
 

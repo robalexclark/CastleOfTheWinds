@@ -1772,8 +1772,9 @@ def approach_stair(prefix,level,terrain,prefer_nearest=False,prefer_town=False):
                                'total':len(routes),'terrain':terrain,'stairs':ordered}
     print('PUBLIC_STAIR_CONNECTIVITY',level,stair_connectivity[level],flush=True)
     for stair in ordered:
+        # A townward route owns its step; generic low-health flight must not redirect it.
         result=approach_target(prefix,stair,scene['width'],scene['height'],level,
-                               allow_close_combat=False,
+                               allow_close_combat=prefer_town,
                                allow_route_combat=True,
                                phase_door_health_limit=(3,4) if prefer_town else (1,2))
         if result is not None:

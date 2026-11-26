@@ -123,7 +123,11 @@ recorded12/13loads without endings. Preserve these histories and budgets.
 The readiness protocol's17–23November2026 window expired without completion.
 Its frozen A/D0 harness-repair continuation stopped alive on area3 when the
 controller could not route a critical-health retreat; A/D1 remains blocked and
-six cases were unexecuted. No profile, seed, cumulative budget or cutoff has been
+six cases were unexecuted. The controller now preserves townward route ownership
+instead of substituting generic flight; focused no-host behavior is tested. A
+bounded same-character continuation is proposed in the decision log but is not
+armed: historical lineage validation must be separated from current-candidate
+source validation first. No profile, seed, cumulative budget or cutoff has been
 reset. Prepared ending checks remain independent of survival.
 
 Fixed-room item population now preserves native1050:224c container replacement and

@@ -77,6 +77,45 @@ class CampaignProgressTest(unittest.TestCase):
         nodes=[n for n in ast.parse(source).body if isinstance(n,ast.FunctionDef) and n.name in names]
         return compile(ast.Module(body=nodes,type_ignores=[]),'<actual-campaign-boundary>','exec')
 
+    def test_townward_route_keeps_its_step_under_low_health_and_compares_death(self):
+        for townward,dies in ((False,False),(True,False),(True,True)):
+            with self.subTest(townward=townward,dies=dies):
+                state=dict(area=3,x=1,y=1,level=1,health=1,maximumHealth=14,mana=0,
+                           maximumMana=2,spells=[],bag=[],story=None,deathReason=None,message='')
+                cells=[dict(terrain=2) for _ in range(64)];cells[10]['terrain']=18
+                scene=dict(width=8,height=8,cells=cells,objects=[dict(position=dict(x=3,y=2),state=[1,0])])
+                data=self.depth_data();struct.pack_into('<H',data,0x96,3)
+                actions=[];comparisons=[]
+                def http(path,body=None,*args):
+                    if '/__dev/' in path:return dict(state=dict(data=data.hex(),records={}))
+                    if path.endswith('/scene'):return dict(scene=scene)
+                    if body is None:return dict(state=dict(state))
+                    self.assertTrue(path.endswith('/move'))
+                    action=body['action'];actions.append(action)
+                    dx,dy=rules.DIRECTIONS[(action-42 if action>42 else action)-1]
+                    state.update(x=state['x']+dx,y=state['y']+dy)
+                    if dies:state['deathReason']='test death'
+                    return dict(state)
+                def route(prefix,target,*args,**kwargs):
+                    if isinstance(target,set):return [5] # Generic flight competes with the stair route.
+                    return [] if (state['x'],state['y'])==target else [3]
+                def compare(operation,inputs,*args,**kwargs):
+                    comparisons.append((operation,inputs));return dict(status='test-comparator',randomDraws=0)
+                n=vars(rules).copy();n.update(http_request=http,route_to=route,json=json,os=os,directions=rules.DIRECTIONS,
+                    has_timed_effect=lambda *a:False,has_player_shield=lambda *a:False,
+                    actor_within=lambda *a:True,cast_magic_arrow_at_adjacent_actor=lambda *a:dict(state),
+                    checkpoint_floor=lambda *a:None,campaign_town_stair_order=lambda d,l,r:list(r),
+                    compare_public_step=compare,movement_input=lambda action,choices:dict(action=action),
+                    minimum_level=1,church_visits={},church_visit_session=None,
+                    stair_connectivity={},death_comparisons=[])
+                exec(self.functions('request','reset_church_visit_session','approach_target','approach_stair','stair_routes'),n)
+                with patch.dict(os.environ,COTW_FIGHT_ADJACENT_FIRST='0'):
+                    result=n['approach_stair']('/api/games/g',3,18,prefer_town=townward)
+                self.assertEqual(actions,[3] if townward else [47])
+                if townward and not dies:self.assertEqual((result[0]['x'],result[0]['y']),(2,1))
+                else:self.assertIsNone(result)
+                self.assertEqual(comparisons,[('queued-movement',dict(action=3))] if dies else [])
+
     def test_down_stair_refuses_before_post_and_records_named_readiness(self):
         state=dict(area=20,x=0,y=0,level=2,health=25,maximumHealth=25,mana=3,spells=[])
         calls=[];events=[]
