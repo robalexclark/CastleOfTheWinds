@@ -561,3 +561,10 @@ Connect only this immediate descriptor to the shared rule, preserve native4c28 a
 Release13.85s zero warnings/errors; whole-command comparison0.636s passes lethal level1 and surviving levels2/5 with noncanonical item value and ignored extreme descriptor tuple. Existing progression control groups pass2.611s. This closes one direct item caller, not scheduled Life Drain or the entire dispatcher; do not promote the aggregate ledger entry from captured-only. Broader focused controls and canonical verification follow.
 
 Final focused checks: progression control groups2.611s, direct/fountain Life Drain groups0.837s, explicit whole-command phase/XP assertions0.636s,210 enforcement6.565s pass. No failed input is retired. Use one clean isolated canonical all run for the coherent source; reuse the completed validation worktree rather than adding another checkout or rerunning completed suites separately. The original A/D0 cap remains closed.
+
+
+## 2026-11-26 — canonical direct-Life-Drain checkpoint
+
+Canonical all at8cb6fb52a9e0185ebf742af18b1aa88456ac2c2e exits0 in1113.393/1800s; total wall1159.991s. Managed286.984/native1394.611 summed worker-seconds. Clean isolated source and assemblies unchanged, zero integrity errors; all public/persistence/distribution phases pass. Preserve full reports by source commit under /home/robin/.local/state/cotw/validation-reports before updating the latest local pointer, so prior candidate gate digests remain reconstructable. No general/campaign promotion or reopening of40/40 A/D0.
+
+Next bounded item operation is1080:0000 scheduled-item production ->1080:0332 expiry ->070a case6a. Read-only listing confirms expiry dispatches the original callback and promotes the pending delta queue without a special Life Drain branch; current PlayerExpiryQueue refuses106 at producer and supported-queue validation. Recover that caller with native queued expiry/death ordering comparisons before admitting it. This is Episode I item behavior, not another campaign probe or snapshot substitution.

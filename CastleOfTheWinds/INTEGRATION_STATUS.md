@@ -21,7 +21,9 @@ rule through the whole Use command. Existing source states with varied valid
 level/experience and extreme descriptor arguments match native, including lethal
 level1 and surviving levels2/5. This adds a property-dispatched item caller;
 it does not complete the whole item dispatcher or reopen the exhausted campaign.
-Full canonical verification is pending on this new source.
+Clean isolated canonical all at8cb6fb52 passes1113.393/1800s;
+managed286.984/native1394.611 summed worker-seconds.
+Public/persistence/distribution phases pass; source and assemblies unchanged.
 
 ## Latest verified recovery — actor escape redraw
 

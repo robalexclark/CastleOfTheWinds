@@ -897,7 +897,7 @@
         "Native10a8:0000 explicit spell indices outside the shipped36-record table (other than FFFF automatic selection) require original DS alias storage; shared immediate104 rejects that unresolved operation atomically."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "bbbfb202c50e424fb5b09d1c4c4acbade5e198b5",
+      "lastVerifiedCommit": "8cb6fb52a9e0185ebf742af18b1aa88456ac2c2e",
       "knownDivergences": [
         "This audit entry records stage C debt and does not promote any item-use branch to general.",
         "The native step driver maps a bag handle to the 1068:1522 list selection and supplies the temporary player+0x3f active-container pointer; the item-use differential regression confirms the Water path. This reconstructs harness selection context and does not change production item-use coverage.",
@@ -4605,7 +4605,7 @@
       ],
       "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "86a73a1",
+      "lastVerifiedCommit": "8cb6fb52a9e0185ebf742af18b1aa88456ac2c2e",
       "knownDivergences": [
         "Native 1080:070a case0x6a computes the life-loss threshold, subtracts the experience delta to threshold+1 using 32-bit arithmetic, and calls native death handling when the signed result is nonpositive. The callback ignores all descriptor arguments.",
         "Four reserved level/experience strata with zero/extreme descriptor arguments match native gameplay state, logical records, messages and RNG; a separate level1 death regression also matches. Other producer routes into 0x6a remain unenumerated.",
