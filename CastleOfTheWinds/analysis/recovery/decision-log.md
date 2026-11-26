@@ -2826,3 +2826,20 @@ Final handoff classification checks pass1.728s: six true native/managed handoff 
 Final clean isolated canonical all on079458d2 passes: aggregate1012.686/1800s, total wall1055.945s; managed259.321/native1321.950 summed worker-seconds. Release12.593s clean; workers803.611s, prepared ending/fresh-process save3.872s, public chapters189.189s, temple2.370s and clean distribution13.194s all pass. Both native shards succeed; only the consumed12-case reservation skip occurred. Exact source commit, clean endpoints, unchanged source/assemblies and empty integrity errors verified. All eight timed-list HTTP outcomes are actual selectors including17, not world-cache aliases. Operations remain161/211 general, effect dispatch150/166 and campaigns unchanged; no new fixture, admission or campaign proof.
 
 Next ordinary-content packet is trap kinds16/17/19/20/21, closing the missing selectable kinds in generated range1..21. Read-only originalDS050a thresholds are5/5/6/7/7; callers1050:1e02(population),1050:1136(corridors),10a8:368c(CreateTraps) use1070:2a26. Reuse shared resistance/damage, immediate equipment and attribute helpers, preserving full branch/RNG/message/paint/cleanup order. Native branches1134/11a8/128e/12d6/1338. Kinds22/23 remain separate: threshold0 excludes ordinary producers;22 is authored only in special-room definition20, while randomroom1f42 selects0..17 and known fixed definitions do not include20; no23 producer was found in inspected fixed/object tables. Those are bounded negative findings, not proof of global unreachability. Do not invent activation. Self-editing timed120 and player-expiry103 stay named gaps rather than becoming the next synthetic expansion ahead of shipped ordinary traps. No tests, native jobs or source edits were performed during this read-only audit.
+
+
+## 2026-11-26 — resume with capability-first checkpoints
+
+User approved reducing repeated broad validation and prioritising missing playable
+capabilities. Focused affected checks run during development; shared changes receive
+broader relevant coverage. Canonical all remains mandatory at coherent source
+checkpoints, not after each small edit. Preserve tests, comparison tiers, admissions
+enforcement and independent ending/campaign requirements. Distinguish wall time
+from summed worker time. No duplicate heavy jobs; canonical owns both heavy slots.
+
+Resume the existing ordinary-trap packet rather than opening another probe thread.
+Its prior native and HTTP checks are scoped component evidence; broader managed and
+canonical checks are still pending. Choose following packets by the player capability
+and named blocking operation, not convenient harness expansion. Campaign protocol
+expiry, frozen reservation, Episode I-first ordering and current completion claims
+remain unchanged. No tactics search or acceptance amendment is implied.
