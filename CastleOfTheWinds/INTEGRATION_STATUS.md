@@ -4,13 +4,11 @@ The faithful browser port remains incomplete. Complete Episode I before Episode 
 Ledger counts describe operations, not percentage completion of the game. Current
 counts and dispatch status are generated in [RECOVERY_LEDGER.md](analysis/RECOVERY_LEDGER.md).
 
-Latest full canonical validation is green on `37979b94`: aggregate1,025.284/1,800s,
-managed247.766/native1,260.395 worker-seconds, total wall1,068.062s. All phases passed,
+Latest full canonical validation is green on `408d7993`: aggregate1,030.427/1,800s,
+managed249.215/native1,259.771 worker-seconds, total wall1,075.193s. All phases passed,
 with clean isolated endpoints and unchanged source/assemblies. Only the expected
 consumed12-case reservation skip occurred. Public chapters, prepared ending,
 fresh-process save/restart, temple and clean published distribution passed.
-The source-review reconciliation afterward changes comments, audit metadata and
-reporting only; it is not another full-suite result.
 
 The Episode I semantic **source review is complete** for its declared inventory:
 206 reviewed files and60 explicitly excluded Episode II/development files. The
@@ -36,7 +34,7 @@ and queue draining before restoring the saved state. Browser Load now shares an
 explicit modal/busy preflight outside the inert game region and stages attachment.
 Firefox verifies ordinary target replacement, atomic invalid-file refusal, and
 that an XP modal blocks Load until spell selection completes. No whole USER or
-native malformed-file failure equivalence claim; full canonical verification follows.
+native malformed-file failure equivalence claim; canonical verification is green.
 
 One historical difficulty0 original-character campaign reached the ending via
 public HTTP; its earned pre-ending save completed browser ending/download/winner.
