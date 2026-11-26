@@ -525,3 +525,10 @@ Native trace reaches10a0:1326 with return10a0:14a3, corresponding to old visible
 The existing Thief corpus supplies escape-and-arm-cooldown and player-collision fallback states. A declared full-map paint host and prior-seen bit expose both missing origin redraws; both subtests fail before the fix. Retained transfer request now matches native/managed gameplay, logical records, messages, ordered RNG and pending regions without changing historical public AFTER evidence. Public confirmation remains for the next actual HTTP continuation, not claimed from old bytes. Release15.29s zero warnings/errors after refreshing reviewed source hashes.
 
 Focused verification on final assembly:12 Thief groups pass3.406s, two Teleport Away groups pass3.723s,210 recovery enforcement pass6.562s. Exact retained transfer request matches native/managed with8 ordered draws and original messages; pending origin rectangle agrees. No old public AFTER rewrite or new runtime fixture. Full canonical all follows this source checkpoint; same-case continuation remains gated by its terminal result.
+
+
+## 2026-11-26 — canonical actor-redraw checkpoint
+
+Clean isolated canonical all atd14c80b4efe3b7879c721ad907665886389b209b exits0 in1080.335/1800s; total wall1127.962s. Managed265.472/native1405.408 summed worker-seconds. Every public/persistence/distribution phase passes; source/assemblies unchanged, clean start/end, no integrity errors. Copy exact hash-verified validated assembly/deps/runtimeconfig for continuation. No campaign/general promotion.
+
+Resume only the same A/D0 character from sealed inventory-transfer failure; preserve4869intents,29loads,1711.7236256599426seconds,one creation and original caps/cutoff. No tactics or profile change. The previous seven executed helper/binary files and original frozen protocol are archived and validate read-only; the failed report stays unchanged.

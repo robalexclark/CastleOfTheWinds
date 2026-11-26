@@ -6673,7 +6673,7 @@
       "status": "stub",
       "dependencies": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "4d033be",
+      "lastVerifiedCommit": "d14c80b4efe3b7879c721ad907665886389b209b",
       "notes": [
         "First validation of seven frozen original-selection inputs on449fddcf matched native/managed state, records, messages and341 ordered RNG draws; all outcomes/digests are preserved in episode-1-original-item-selection-held-out-reservation.json and no case was rerun as held-out. Separately, unreserved awake thief trace2 + fixed amulet completed native1522 and stole an actual belt child, while managed failed SnapshotCore\u2192ItemStore.Contents(0) because player bag slot13 was absent. This valid native state is now a consumed regression: SnapshotCore exposes an empty bag list only for handle0, retaining strict unresolved nonzero-handle errors and all purse rules. The exact failed input now matches three ordered draws (2,1),(2,0),(3,1) and actual belt theft; no bag is inserted or parent aliased. No new admission or full WNDPROC/menu lifecycle claim."
       ]

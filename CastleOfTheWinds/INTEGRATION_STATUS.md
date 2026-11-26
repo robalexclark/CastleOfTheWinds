@@ -3,6 +3,16 @@
 The faithful browser port remains incomplete. Complete Episode I before Episode II.
 Ledger counts describe operations, not percentage completion of the game. Current
 
+## Latest verified recovery — actor escape redraw
+
+Canonical all at `d14c80b4` passes1080.335/1800s;
+managed265.472/native1405.408 summed worker-seconds.
+Clean isolated source and assemblies unchanged; all public/save/distribution
+checks pass. Native1090:28cd Thief escape and10a8:3675 Teleport Away now share
+the original10a0:1418 redraw. Exact retained transfer input matches both drivers.
+Campaign acceptance remains incomplete at29 cumulative loads; previous failures
+and the same-character lineage are retained. No general-entry promotion.
+
 ## Current packet — Thief escape redraw
 
 The area17 acceptance continuation stopped on an inventory-transfer paint mismatch
