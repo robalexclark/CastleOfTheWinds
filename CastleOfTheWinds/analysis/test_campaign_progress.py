@@ -7,6 +7,17 @@ from analysis import campaign_route_rules as rules
 from analysis.campaign_route_rules import CampaignTrainingProgress, campaign_descent_ready
 
 class CampaignProgressTest(unittest.TestCase):
+    def test_pickup_equip_requires_free_normal_slot_not_belt_storage(self):
+        dagger=dict(equipmentSlots=[4],canEquip=True)
+        self.assertIsNone(rules.pickup_equipment_slot(dagger,bytes([6]),[dict(slot=2,handle=100)]))
+        dagger['equipmentSlots']=[2,4]
+        self.assertEqual(rules.pickup_equipment_slot(dagger,bytes([6]),[]),2)
+        ring=dict(equipmentSlots=[3,8])
+        self.assertEqual(rules.pickup_equipment_slot(ring,bytes([13]),[dict(slot=3,handle=100)]),8)
+        self.assertIsNone(rules.pickup_equipment_slot(ring,bytes([13]),[dict(slot=3,handle=100),dict(slot=8,handle=102)]))
+        self.assertEqual(rules.pickup_equipment_slot(dict(equipmentSlots=[4]),bytes([15]),[]),4)
+        self.assertIsNone(rules.pickup_equipment_slot(dict(equipmentSlots=[4]),bytes([20]),[]))
+
     def depth_data(self):
         data=bytearray(65536)
         for area,depth in enumerate((0,0,0,1,2,2,3,0,0,3,3,4,4,5,5,6,6,7,7,8,8,0)):

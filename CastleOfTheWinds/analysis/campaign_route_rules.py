@@ -571,6 +571,12 @@ def armor_protection_bonus(record):
                if struct.unpack_from('<H',record,12+index*10)[0]&0x400 and
                struct.unpack_from('<H',record,12+index*10)[0]&0x3ff==56)
 
+def pickup_equipment_slot(item, record, equipment):
+    preferred={5:(10,),6:(2,),7:(0,),8:(5,),9:(12,),10:(1,),11:(6,),
+               12:(11,),13:(3,8),14:(9,),15:(4,)}.get(record[0],())
+    occupied={entry['slot'] for entry in equipment if entry['handle']}
+    return next((slot for slot in preferred if slot in item['equipmentSlots'] and slot not in occupied),None)
+
 def choose_armor_upgrade(stock, records, current_bonus, funds):
     candidates=[]
     for item in stock:
