@@ -6573,7 +6573,7 @@
       ],
       "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "25b152ec",
+      "lastVerifiedCommit": "89ce236df77db33128c1b0e708363440347c9c13",
       "knownDivergences": [
         "Native scheduler differential covers 608 states across every level with a nonzero spawn table (3\u20136 and 9\u201320), all four difficulties, 68 lower-floor spawns and fixed level-20 Hrungnir rosters; fixed levels 7\u20138 have zero spawn rate. A level-2 second-area state with an injected nonzero spawn-table value also matches, including all11 ordered RNG draws and four created logical records.",
         "The native level3/4/5 terrain regression now checks static up-stair to both down-stair connections for reachability across all48 native geometry cases. It found that the initial self-test implementation reversed Y/X in the start coordinate; the check was corrected and must pass before relying on its connectivity result.",

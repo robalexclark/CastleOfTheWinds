@@ -3,7 +3,17 @@
 The faithful browser port remains incomplete. Complete Episode I before Episode II.
 Ledger counts describe operations, not percentage completion of the game. Current
 
-## Current packet — native File Load context
+## Latest validated checkpoint
+
+Canonical all at `89ce236d` is green:1,333.035/1,800s measured aggregate,
+1,400.396s including prerequisites; managed362.609/native1,635.437 summed
+worker-seconds. Clean isolated source and assemblies unchanged. Hourly creature
+spawn now invalidates its destination through the live paint host (1098:1327).
+The recorded failing command suffix matches native/managed/public after recovery;
+original historical byte identity remains unproved. Campaign acceptance remains
+failed, not promoted by the diagnostic.
+
+## Previous packet — native File Load context
 
 Contextual browser/HTTP Load now retains native live options, RNG and exact
 viewport/client geometry, with saved Run-word precedence; fresh-process Load
