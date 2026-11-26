@@ -5,7 +5,7 @@
   "protocol": {
     "id": "episode-1-acceptance-v3",
     "state": "frozen",
-    "sourceCommit": "1ea296aab44d3a6029409f6b79a91ef77b34f683",
+    "sourceCommit": "2e9e3c7828c5f58a77e909bdfea9455501cecdc6",
     "controller": {
       "path": "analysis/accept_episode_one_ending.py",
       "sha256": "139c6b3f0b89c8969c44194caed1f20b82c835ab44c576dcaa0c7c89fdd6aedf",
@@ -13,8 +13,8 @@
       "files": {
         "analysis/accept_episode_one_ending.py": "139c6b3f0b89c8969c44194caed1f20b82c835ab44c576dcaa0c7c89fdd6aedf",
         "analysis/record_public_campaign.py": "a999f4741fe8870afab50be12189d7bcc8b35082a6153ff977c3b77476296378",
-        "analysis/check_dungeon_entry_http.py": "5144a53187a5b76bf07c918d8f8d5829bf6a749fb6eea56f2895143b55c09824",
-        "analysis/campaign_route_rules.py": "acdd04672f59dced5573127b6dd9c2f7c35e0a72a93454ecd866dc1bec4d6578",
+        "analysis/check_dungeon_entry_http.py": "f605ecf8bbe52b8b8e6cee205fc4a632bdb174c1ae54c99c60fbc96be94b2341",
+        "analysis/campaign_route_rules.py": "c765202eaa28ef146bb4721c49eafa2ccf974fade2a14ae37a6dee7316f7d5e8",
         "analysis/turn_driver.py": "5073594a5c7047ff1c3df37de7594a1e6d6eb230e0ece00f2bb04f9f939ad758",
         "analysis/check_public_save_restart.py": "3e740d1b8ae44f8cb77fb342876de2d8bda2ba7ba47426beb72e179b987c0054",
         "bin/Release/net10.0/CastleOfTheWinds.dll": "55f1f8bc3bc526710db2215cf34a348b13ec9bb50e773bbc6ccb73fc4be7c580"
@@ -80,39 +80,30 @@
         "profileId": "A",
         "difficulty": 0,
         "stage": "first",
-        "status": "failed-validation",
+        "status": "frozen-unexecuted",
         "recordedIntents": 1403,
         "loads": 4,
         "executionSeconds": 148.37051844596863,
-        "attempts": [
-          {
-            "outcome": "subprocess-failed",
-            "detail": "Level6 pickup loop attempts to equip carried dagger into occupied weapon slot; HTTP400; no ending",
-            "elapsedSeconds": 67.842
-          }
-        ],
-        "result": {
-          "report": "/home/robin/.local/state/cotw/readiness-v3-spawn-paint/A/D0/final-report.json",
-          "sha256": "96f14626950e7d21df1376c708e059f285ee353635e43dbc94ddc3f49e8d1e48"
-        },
+        "attempts": [],
+        "result": null,
         "evidence": [],
-        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-spawn-paint/A/D0/run",
+        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-equip/A/D0/run",
         "continuationParent": {
           "kind": "archived-candidate",
           "outcome": "subprocess-failed",
-          "report": "/home/robin/.local/state/cotw/readiness-v3/A/D0/final-report.json",
-          "sha256": "078c1cd1d8f6afe4dc9cc344f85312aafeddcfa1d190994833efa09e5c9bfc1a",
-          "manifestSha256": "69b803d3457c80938391f0736f880bd95d2ad7c49182a160609a17fe97e5f890",
-          "journalSha256": "2e403714e8de08df8585597d14d442d70762226e638cd7df608a670a99608bc7",
-          "checkpointSha256": "0427c7ceba5d1bdde2e2a3e9f7a58320a22754fb6af965bf64f512e971348872",
-          "protocolSpecSha256": "02937f9fecd5cb55570f38ede7a6c064fab22ccff58aee25bd7caeff8a714cc9",
-          "archiveRoot": "/home/robin/.local/state/cotw/readiness-v3/frozen-candidate"
+          "report": "/home/robin/.local/state/cotw/readiness-v3-spawn-paint/A/D0/final-report.json",
+          "sha256": "96f14626950e7d21df1376c708e059f285ee353635e43dbc94ddc3f49e8d1e48",
+          "manifestSha256": "9a91972047c0d69ced9f4cbbec3519221164b6a8f92e9cd3b356e1e603843081",
+          "journalSha256": "57d0566fc8794bbad00a1e1f73274711846433bf619185a651bc4f96d9f00d04",
+          "checkpointSha256": "4a932f94da68271a5c06b6d63fa0d597d920e2bb8174cf449bd0e7bfde29426f",
+          "protocolSpecSha256": "39c7007e7cb60af58dd196097347f9d7a99fb24924819ca59bdbb56a41078825",
+          "archiveRoot": "/home/robin/.local/state/cotw/readiness-v3-spawn-paint/A/frozen-candidate"
         },
         "historicalOutcome": "subprocess-failed; original immutable v3 report retained via sealed parent",
         "priorTotals": {
-          "intents": 1024,
-          "loads": 3,
-          "executionSeconds": 148.37051844596863,
+          "intents": 1403,
+          "loads": 4,
+          "executionSeconds": 216.01767253875732,
           "creations": 1
         },
         "validationLimitation": "1038:10ce rest pending-paint discrepancy cannot be replayed exactly: COTW_STEP_FAILURE_PATH was not configured; step-state response bodies and effective request were not retained. Intervening actions preclude equating the last durable save with this failing state. Keep the failed result; do not retire/replace it or claim a fix from another input.",
@@ -127,7 +118,26 @@
           "historicalByteIdentityProven": false,
           "originalResultRetained": true,
           "newAcceptanceAttempt": false
-        }
+        },
+        "historicalPhases": [
+          {
+            "result": {
+              "report": "/home/robin/.local/state/cotw/readiness-v3-spawn-paint/A/D0/final-report.json",
+              "sha256": "96f14626950e7d21df1376c708e059f285ee353635e43dbc94ddc3f49e8d1e48"
+            },
+            "attempts": [
+              {
+                "outcome": "subprocess-failed",
+                "detail": "Level6 pickup loop attempts to equip carried dagger into occupied weapon slot; HTTP400; no ending",
+                "elapsedSeconds": 67.842
+              }
+            ],
+            "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-spawn-paint/A/D0/run",
+            "recordedIntents": 1403,
+            "loads": 4,
+            "executionSeconds": 216.01767253875732
+          }
+        ]
       },
       {
         "id": "A/D1",
@@ -141,7 +151,7 @@
         "attempts": [],
         "result": null,
         "evidence": [],
-        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-spawn-paint/A/D1/run",
+        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-equip/A/D1/run",
         "blockedBy": "A/D0 has no ending or fresh-process persistence proof."
       },
       {
@@ -156,7 +166,7 @@
         "attempts": [],
         "result": null,
         "evidence": [],
-        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-spawn-paint/A/D2/run"
+        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-equip/A/D2/run"
       },
       {
         "id": "A/D3",
@@ -170,7 +180,7 @@
         "attempts": [],
         "result": null,
         "evidence": [],
-        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-spawn-paint/A/D3/run"
+        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-equip/A/D3/run"
       },
       {
         "id": "B/D0",
@@ -184,7 +194,7 @@
         "attempts": [],
         "result": null,
         "evidence": [],
-        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-spawn-paint/B/D0/run"
+        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-equip/B/D0/run"
       },
       {
         "id": "B/D1",
@@ -198,7 +208,7 @@
         "attempts": [],
         "result": null,
         "evidence": [],
-        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-spawn-paint/B/D1/run"
+        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-equip/B/D1/run"
       },
       {
         "id": "B/D2",
@@ -212,7 +222,7 @@
         "attempts": [],
         "result": null,
         "evidence": [],
-        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-spawn-paint/B/D2/run"
+        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-equip/B/D2/run"
       },
       {
         "id": "B/D3",
@@ -226,7 +236,7 @@
         "attempts": [],
         "result": null,
         "evidence": [],
-        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-spawn-paint/B/D3/run"
+        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-equip/B/D3/run"
       }
     ],
     "resultContract": {
@@ -242,7 +252,7 @@
       ],
       "notEvidence": "A status label or controller completion message alone cannot admit the next case."
     },
-    "artifactRoot": "/home/robin/.local/state/cotw/readiness-v3-spawn-paint",
+    "artifactRoot": "/home/robin/.local/state/cotw/readiness-v3-equip",
     "bindingContract": {
       "protocolSpecSha256": "Includes immutable profiles, case IDs/difficulties/stages/run directories, artifact root, budgets, rules and frozen controller SHA-256. Excludes mutable status/counters/attempts/results/evidence.",
       "controllerSha256Included": true,
@@ -257,8 +267,8 @@
       "productionDllSha256": "55f1f8bc3bc526710db2215cf34a348b13ec9bb50e773bbc6ccb73fc4be7c580"
     },
     "amendment": {
-      "reason": "Recover native1098:1327 spawn tile invalidation and retain exact failure inputs; no tactics/profile/caps/cutoff change.",
-      "parentReportSha256": "078c1cd1d8f6afe4dc9cc344f85312aafeddcfa1d190994833efa09e5c9bfc1a",
+      "parentReportSha256": "96f14626950e7d21df1376c708e059f285ee353635e43dbc94ddc3f49e8d1e48",
+      "reason": "Correct invalid occupied-slot pickup equip command only; preserve character, profile, clock, caps and cutoff.",
       "newCharacterAllowed": false,
       "policyChangesDuringRunAllowed": false
     }
