@@ -20,6 +20,11 @@ the Load mode; fresh-server imports remain separate. Recording/protocol contract
 pass25.815s. The proposed acceptance amendment is in the decision log; the expired
 protocol, historical attempts and budgets remain untouched. No new campaign ran.
 
+Rendered Firefox verification now covers Options -> Phase Door -> earlier-file
+import: contextual Load retains live RNG/options and exact864x927 client, with
+saved Run precedence and source unchanged. Actual cast matches native/managed
+state, paint and two ordered RNG draws. This is a bounded UI check, not a campaign.
+
 ## Active delivery policy — 26 November 2026
 
 Prioritise Episode I capabilities that block ordinary play, persistence or campaign
