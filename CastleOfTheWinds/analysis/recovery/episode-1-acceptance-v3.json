@@ -80,12 +80,20 @@
         "profileId": "A",
         "difficulty": 0,
         "stage": "first",
-        "status": "frozen-unexecuted",
-        "recordedIntents": 1403,
-        "loads": 4,
-        "executionSeconds": 148.37051844596863,
-        "attempts": [],
-        "result": null,
+        "status": "failed-validation",
+        "recordedIntents": 1663,
+        "loads": 5,
+        "executionSeconds": 260.28780245780945,
+        "attempts": [
+          {
+            "outcome": "subprocess-failed",
+            "detail": "Public parchment acknowledgement remained open; comparator auto-accepted it. Exact failing input retained; replay with acknowledge=false matches native/managed/public."
+          }
+        ],
+        "result": {
+          "report": "/home/robin/.local/state/cotw/readiness-v3-equip/A/D0/final-report.json",
+          "sha256": "dfce473c99eae3ea58d741d05ffe80f94479446c09026063f179f18ede4f5601"
+        },
         "evidence": [],
         "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-equip/A/D0/run",
         "continuationParent": {

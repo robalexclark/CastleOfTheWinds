@@ -621,7 +621,8 @@ def select_pending_spells(game_id,state):
     raise AssertionError('One player action produced more than64 pending spell selections.')
 
 def movement_input(action,spell_choices):
-    result={'action':action}
+    # A public move leaves its acknowledgement open; closing it is a separate HTTP command.
+    result={'action':action,'acknowledge':False}
     if spell_choices:result['spellChoices']=spell_choices
     return result
 
