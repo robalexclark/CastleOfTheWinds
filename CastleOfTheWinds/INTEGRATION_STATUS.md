@@ -28,8 +28,8 @@ work when authorised; keep one writer per area.
 
 Paused work is now resumed. Current checkpoint: complete existing trap kinds
 16/17/19/20/21, including their shared attribute arithmetic and public save/reload
-checks. Focused results precede the pause; broader managed and canonical verification
-remain pending. No new campaign or general-status promotion is claimed.
+checks. Focused native/HTTP checks and broader managed verification pass; canonical
+verification follows the coherent source checkpoint. No new campaign or general-status promotion is claimed.
 
 Owned1080:0618 fast/slow timed-list Identify and Remove Curse now pause before live-row decrement and resume the original calendar phase. Prepared native/managed and eight HTTP selector/save-restart checks pass; clean isolated canonical all on079458d2 is green: aggregate1012.686/1800s, managed259.321/native1321.950 summed worker-seconds, unchanged source/assemblies and clean endpoints. Self-editing120, player-expiry103 at1080:0b69 and supplied scheduled-selector provenance remain named gaps. No general-status or campaign promotion.
 

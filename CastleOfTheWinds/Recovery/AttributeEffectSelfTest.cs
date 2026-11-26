@@ -45,9 +45,12 @@ public static class AttributeEffectSelfTest
             try { AttributeEffectRules.Change(invalid, default, default, 0, 0); } catch (ArgumentOutOfRangeException) { rejected = true; }
             Require(rejected, "Invalid attribute accepted.");
         }
-        bool invalidEffective = false;
-        try { AttributeEffectRules.Change(0, new(0, 0, 0, 0, 101), default, 0, 0); } catch (ArgumentOutOfRangeException) { invalidEffective = true; }
-        Require(invalidEffective, "Invalid effective attribute accepted.");
+        foreach (var (cached, expected) in new (byte, short)[] { (101,-18), (127,-24), (128,32), (255,0) })
+        {
+            var changed = AttributeEffectRules.Change(0, new(0, 0, 0, 0, cached), default, 0, 0);
+            Require(changed.Components.Effective == 0 && changed.Derived.Word4d12 == expected,
+                "Native15a0 signed cached effective byte was rejected or interpreted unsigned.");
+        }
         Console.WriteLine("PASS episode-one attributes: 9,216 component/derived-stat cases match original instructions (inventory absent).");
     }
     static void Require(bool condition, string message) { if (!condition) throw new InvalidOperationException(message); }

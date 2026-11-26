@@ -12,10 +12,9 @@ public static class AttributeEffectRules
     public static AttributeChange Change(int attribute, AttributeComponents components, DerivedAttributeState derived, ushort flags, short delta)
     {
         if ((uint)attribute > 3) throw new ArgumentOutOfRangeException(nameof(attribute));
-        if (components.Effective > 100) throw new ArgumentOutOfRangeException(nameof(components));
         byte deaths = 0;
         var refreshes = new List<byte>(2);
-        UpdateDerived(components.Effective, -1);
+        UpdateDerived(unchecked((sbyte)components.Effective), -1);
         sbyte Add(sbyte value) => unchecked((sbyte)(value + delta));
         if ((flags & 1) != 0) components = components with { Base = (sbyte)Math.Max(0, (int)Add(components.Base)) };
         else if ((flags & 2) != 0) components = components with { Modifier2 = Add(components.Modifier2) };

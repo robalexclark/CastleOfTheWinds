@@ -32,7 +32,7 @@ ITEM_USE_ORACLE_CONTRACT = dict(
 # queue producer itself has no UI and carries an existing host through unchanged.
 # Existing partial command oracle contracts below remain partial.
 PAINT_CONTEXT_OPERATIONS = frozenset({
-    'sort-pack-command','normal-paint','scene','terminal-cleanup','terminal-phase','terminal-complete','terminal-window','turn','player-run','queued-movement','player-door','queued-door','player-disarm','player-examine','player-examine-host','cursor-command',
+    'sort-pack-command','normal-paint','scene','terminal-cleanup','terminal-phase','terminal-complete','terminal-window','turn','player-run','queued-movement','trap-trigger','player-door','queued-door','player-disarm','player-examine','player-examine-host','cursor-command',
     'player-search','player-wait','player-rest','fountain-drink','floor-pickup','health-rest','mana-rest','free-hand','item-drop','container-open',
     'container-take','inventory-transfer','merchant-sale','merchant-buy','merchant-identify','merchant-close','bank-visit','church-visit',
     'item-use','item-use-selection','item-use-command','spell-phase-door','spell-immediate',

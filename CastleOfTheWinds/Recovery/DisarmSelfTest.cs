@@ -59,7 +59,7 @@ public static class DisarmSelfTest
             File.WriteAllBytes(Path.Combine(directory, "disarm-trap.sav"), session.EncodeApplicationSave());
             Span<byte> trap = session.MapObject(session.Data[cell + 2]);
             byte originalKind = trap[4], originalFlags = session.Data[cell + 1];
-            foreach (byte effectKind in new byte[] { 13, 14, 18 })
+            foreach (byte effectKind in new byte[] { 13, 14, 16, 17, 18, 19, 20, 21 })
             {
                 trap[4] = effectKind; session.Data[cell + 1] |= 0x11;
                 File.WriteAllBytes(Path.Combine(directory, $"trap-effect-{effectKind}.sav"), session.EncodeApplicationSave());

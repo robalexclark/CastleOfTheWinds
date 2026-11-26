@@ -617,7 +617,7 @@ internal sealed partial class LevelWorld
         // Native1088:0b70 dispatches category11 events; the committed tile byte can differ from34 by this recheck.
         if (image.Data(image.Segments[20])[0x10f + Data[cell] * 4] != 11) return false;
         if (LevitationAvoidsTrap(kind)) return true;
-        if ((kind is < 1 or > 15) && kind != 18) return false;
+        if (kind is < 1 or > 21) return false;
         if (kind is 14 or 18)
         {
             try { PlayerExpiryQueue.RequireSupported(Data, items, canSelectItems: CanSelectEffectItems); }
@@ -660,6 +660,7 @@ internal sealed partial class LevelWorld
         if (paintHost?.IsConfigured == true) paintHost.Paint();
         Data[cell + 1] &= 0xef;
         int damage = 0; ushort messageId = 0, extraId = 0, directMessageId = 0, followupMessageId = 0; bool resistanceWarning = false, removeTrap = false;
+        var messages = new List<string>(4);
         switch (kind)
         {
             case 1:
@@ -755,18 +756,46 @@ internal sealed partial class LevelWorld
                     new TimedEffect(unchecked((ushort)(levelClock * 3)), TimedDamageQueue.Damage32, 1, 0, 0));
                 break;
             case 15:
-                trap[4] |= 0x80; directMessageId = 0x230; messageId = 0x231; extraId = 0x172;
-                if (IsImmune(1)) resistanceWarning = true; else damage = Roll(10);
-                short pitResistance = unchecked((short)Word(0x4918));
+            case 16:
+            case 17:
+                trap[4] |= 0x80; directMessageId = 0x230; messageId = 0x231;
+                extraId = kind == 15 ? (ushort)0x172 : kind == 16 ? (ushort)0x175 : (ushort)0x173;
+                if (IsImmune(kind == 15 ? (ushort)1 : kind == 16 ? (ushort)4 : (ushort)2)) resistanceWarning = true;
+                else damage = Roll(10);
+                short pitResistance = unchecked((short)Word(kind == 15 ? 0x4918 : kind == 16 ? 0x491c : 0x491a));
                 if (pitResistance != 0)
                 {
                     resistanceWarning = true;
                     damage >>= (byte)pitResistance & 0x1f;
                 }
                 trap[4] &= 0x80;
-                Data[cell] = Data[cell] == 0x22 ? (byte)0x24 : (byte)0x3f;
+                Data[cell] = Data[cell] == 0x22 ? (kind == 15 ? (byte)0x24 : (byte)0x25) : (kind == 15 ? (byte)0x3f : (byte)0x40);
                 Data[cell + 1] &= 0xfe;
                 removeTrap = true;
+                break;
+            case 19:
+                trap[4] |= 0x80; messageId = 0x230;
+                damage = Roll(10) + Roll(10);
+                ConsumeHazard();
+                break;
+            case 20:
+                trap[4] |= 0x80; messages.Add(OriginalTextRecovery.Read(image, 0x230));
+                short mana = unchecked((short)Word(0x4d00));
+                if (mana != 0)
+                {
+                    ushort amount = unchecked((ushort)(Roll(unchecked((ushort)(mana / 2))) + 1));
+                    PlayerExpiryQueue.ApplyEquipmentImmediate(Data, image, items, new(12, amount, 0, 0, 0, 0, 1, false), messages.Add);
+                }
+                ConsumeHazard();
+                break;
+            case 21:
+                trap[4] |= 0x80;
+                ushort attribute = (ushort)Roll(4);
+                messages.Add(OriginalTextRecovery.Read(image, 0x230));
+                ushort loss = (ushort)(Roll(10) + 10);
+                PlayerExpiryQueue.ApplyEquipmentImmediate(Data, image, items, new((ushort)(4 + attribute), loss, 2, 0, 0, 0, 1, false), messages.Add);
+                messages.Add(FormatTrapMessage(0x28f, (ushort)(0x191 + attribute), 0x33));
+                ConsumeHazard();
                 break;
             case 14:
             case 18:
@@ -780,14 +809,13 @@ internal sealed partial class LevelWorld
                 Data[cell + 1] &= 0xfe;
                 break;
         }
-        var messages = new List<string>(3);
         if (directMessageId != 0) messages.Add(OriginalTextRecovery.Read(image, directMessageId));
-        messages.Add(extraId == 0 ? OriginalTextRecovery.Read(image, messageId) : FormatTrapMessage(messageId, extraId));
+        if (messageId != 0) messages.Add(extraId == 0 ? OriginalTextRecovery.Read(image, messageId) : FormatTrapMessage(messageId, extraId));
         if (followupMessageId != 0) messages.Add(OriginalTextRecovery.Read(image, followupMessageId));
         if (resistanceWarning) messages.Add(OriginalTextRecovery.Read(image, 0x159));
         if (damage != 0)
         {
-            int remaining = unchecked((short)Word(0x4cfc)) - damage;
+            short remaining = unchecked((short)(Word(0x4cfc) - damage));
             ItemStore.Put(Data, 0x4cfc, unchecked((ushort)remaining));
             if (remaining < 1)
             {
@@ -807,6 +835,13 @@ internal sealed partial class LevelWorld
         int Roll(ushort bound)
         {
             var step = OriginalRandomRules.Next(random, bound); random = step.State; return step.Value;
+        }
+        void ConsumeHazard()
+        {
+            trap[4] &= 0x80;
+            Data[cell] = Data[cell] == 0x22 ? (byte)0x25 : (byte)0x40;
+            Data[cell + 1] &= 0xfe;
+            removeTrap = true;
         }
         void ReduceByResistance()
         {
@@ -908,10 +943,10 @@ internal sealed partial class LevelWorld
         if (Word(0xb6) != 0) Data[0x4d1a] &= 0xfe;
     }
     static int TrapCell(MapPosition position) => 0xce2 + (position.Y * 64 + position.X) * 3;
-    string FormatTrapMessage(ushort outcome, ushort objectId)
+    string FormatTrapMessage(ushort outcome, ushort objectId, ushort templateId = 0x2e)
     {
-        string template = OriginalTextRecovery.Read(image, 0x2e);
-        if (template != "You are %i by %i!") throw new InvalidDataException("Unsupported native trap-message template.");
+        string template = OriginalTextRecovery.Read(image, templateId);
+        if (template != (templateId == 0x2e ? "You are %i by %i!" : "%i %i")) throw new InvalidDataException("Unsupported native trap-message template.");
         int first = template.IndexOf("%i", StringComparison.Ordinal);
         if (first < 0) throw new InvalidDataException("Trap-message template lost its first item.");
         template = template[..first] + OriginalTextRecovery.Read(image, outcome) + template[(first + 2)..];

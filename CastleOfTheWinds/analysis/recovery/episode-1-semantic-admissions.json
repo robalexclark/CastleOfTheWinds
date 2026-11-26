@@ -43,9 +43,9 @@
     },
     {
       "path": "Game/AttributeEffectRules.cs",
-      "sha256": "6835e6a83de18c7015c05b7c1f916ea04cb9111690a005d943035d4c4fc75767",
+      "sha256": "be3ea2cd7fc363108448ef6b420e0021a34702c9a663cb5df090f1d33925dcb4",
       "review": "reviewed",
-      "notes": "Full file read. Episode I 1080:118e/15a0. shortcut: inventory capacity and display text are omitted; add them when integrating inventory/UI. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
+      "notes": "Full file read. Episode I 1080:118e/15a0. shortcut: inventory capacity and display text are omitted; add them when integrating inventory/UI. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file. NativeE1 1080:15b2/15b6 and E2 1068:14b8/14bc read and CBW the cached effective byte BEFORE recomputing/clamping the new sum. Replace the unsupported0..100 input assumption with that signed-byte operation; retain computed clamp and attribute-index validation. Existing9216-case native hash remains unchanged; added signed-cache boundary and trap regressions pending."
     },
     {
       "path": "Game/CharacterCreationRules.cs",
@@ -1477,7 +1477,7 @@
     },
     {
       "path": "Runtime/LevelWorld.cs",
-      "sha256": "0f53fea131ae71f7df8da7d222a1618dc1ecf10e0418aa15091c35ab3270ca8c",
+      "sha256": "aadb849015a73602afd4121be2d3dd3441e1d4f4c325327e14ecc80fd78e6861",
       "review": "reviewed",
       "notes": [
         "Read end-to-end (1-3092): constructors, map/object allocation, fountains/traps, melee/loot, spell dispatch, scheduler/XP continuations, cursor/door queue, Thief/custom AI, cache save/load and campaign story transitions.",
@@ -1495,7 +1495,8 @@
         "Owned cached-entry selector preflight and transaction retention reviewed; no hash/seed/move/position admissions or runtime evidence reads. Prepared native/managed/HTTP checks and same-input late-caller rollback pass; full canonical pending. Nested public nonzero-RNG trace transport remains unverified.",
         "Reviewed owned cached-entry selector and original transaction retention; focused native/managed/HTTP and clean isolated canonical all pass onfee0ae08, source/assemblies unchanged. No new fingerprint/seed/position admission, runtime fixture lookup or general-status promotion; nonzero nested public RNG trace transport remains unverified.",
         "Timed0618 selector ownership work: native row cursor retained before decrement, fast/slow calendar pause points, existing selector presenter and rollback captured. Admission remains native-operation based; unowned selector/self-editing callbacks remain refused; EpisodeII APIs unchanged. Validation pending.",
-        "Clean isolated canonical all passes on079458d2: exact source, clean endpoints, unchanged source/assemblies and no integrity errors. Native/HTTP timed selectors, live row tails, calendar phases, E2 preservation and rollback checks pass. Other callbacks/producers retain named limitations; no general-status promotion."
+        "Clean isolated canonical all passes on079458d2: exact source, clean endpoints, unchanged source/assemblies and no integrity errors. Native/HTTP timed selectors, live row tails, calendar phases, E2 preservation and rollback checks pass. Other callbacks/producers retain named limitations; no general-status promotion.",
+        "Ordinary trap16/17/19/20/21 branches recovered from1134..13c6: native operation dispatch, shared scalar effects, orderedRNG and common signed16 damage/consumption; no state hash, seed, move/position admission or evidence read. Validation pending."
       ],
       "previousSha256": "7962f8a36243f49fab2ba915a6d7c12f3118d123ca59608bb1f1ba7116b3c72c"
     },

@@ -9488,6 +9488,149 @@ class TurnDriverTest(unittest.TestCase):
         state['data'] = data.hex()
         return state, cell, handle
 
+    def missing_ordinary_trap_state(self,kind,caller='trap-trigger',difficulty=1,terrain=34,retain_loot=False):
+        state,cell,handle=self.trap_trigger_state(kind,17)
+        data=bytearray.fromhex(state['data']);records=dict(state['records'])
+        struct.pack_into('<H',data,0x4c60,difficulty);data[0x4eb6]=1;data[cell]=terrain
+        if retain_loot:
+            donor=next(h for i in range(1,256) if (h:=struct.unpack_from('<H',data,0x4960+i*2)[0]) and h!=handle and struct.unpack_from('<H',bytes.fromhex(records[str(h)]),2)[0])
+            old=bytearray.fromhex(records[str(donor)]);loot=struct.unpack_from('<H',old,2)[0]
+            struct.pack_into('<H',old,2,0);records[str(donor)]=old.hex()
+            trap=bytearray.fromhex(records[str(handle)]);struct.pack_into('<H',trap,2,loot);records[str(handle)]=trap.hex()
+        if caller=='queued-movement':data[0x4d1c],data[0x4d1d]=10,11
+        return dict(state,data=data.hex(),records=records),cell,handle
+
+    def test_ordinary_missing_traps_follow_native_in_all_difficulties_and_callers(self):
+        for kind in (16,17,19,20,21):
+            for difficulty in range(4):
+                for caller in ('trap-trigger','queued-movement'):
+                    with self.subTest(kind=kind,difficulty=difficulty,caller=caller):
+                        state,cell,handle=self.missing_ordinary_trap_state(kind,caller,difficulty)
+                        native,managed=self.compare(dict(operation=caller,state=state,input=dict(action=5) if caller=='queued-movement' else {}),split_multiline_messages=caller=='queued-movement')
+                        after=bytes.fromhex(native['state']['data'])
+                        self.assertEqual(after[cell],37)
+                        self.assertEqual(after[cell+1]&17,0)
+
+    def test_ordinary_missing_trap_resistance_and_scalar_limits(self):
+        for kind,offset in ((16,0x491c),(17,0x491a)):
+            for resistance in (1,15,16,31,32,0x8000,0xffff):
+                with self.subTest(kind=kind,resistance=resistance):
+                    state,cell,handle=self.missing_ordinary_trap_state(kind)
+                    data=bytearray.fromhex(state['data']);struct.pack_into('<H',data,offset,resistance)
+                    native,managed=self.compare(dict(operation='trap-trigger',state=dict(state,data=data.hex()),input={}))
+                    self.assertEqual([draw['bound'] for draw in native['randomDraws']],[10])
+        for mana in (0,1,3,0x7fff,0x8000,0xfffe,0xffff):
+            with self.subTest(kind=20,mana=mana):
+                state,cell,handle=self.missing_ordinary_trap_state(20)
+                data=bytearray.fromhex(state['data']);struct.pack_into('<H',data,0x4d00,mana)
+                native,managed=self.compare(dict(operation='trap-trigger',state=dict(state,data=data.hex()),input={}))
+                self.assertEqual(len(native['randomDraws']),int(mana!=0))
+        for attribute in (0x80,0xff,0,1,2,0x7f):
+            with self.subTest(kind=21,attribute=attribute):
+                state,cell,handle=self.missing_ordinary_trap_state(21)
+                data=bytearray.fromhex(state['data']);data[0x4cec:0x4cf0]=bytes([attribute])*4
+                native,managed=self.compare(dict(operation='trap-trigger',state=dict(state,data=data.hex()),input={}))
+                self.assertEqual([draw['bound'] for draw in native['randomDraws']],[4,10])
+
+    def test_ordinary_attribute_trap_selects_each_native_attribute(self):
+        for attribute,random in enumerate((0,0x4000,0x8000,0xc000)):
+            with self.subTest(attribute=attribute+4,random=random):
+                state,cell,handle=self.missing_ordinary_trap_state(21)
+                data=bytearray.fromhex(state['data']);struct.pack_into('<I',data,0x4eb2,random)
+                native,managed=self.compare(dict(operation='trap-trigger',state=dict(state,data=data.hex()),input={}))
+                self.assertEqual(native['randomDraws'][0]['bound'],4)
+                self.assertEqual(native['randomDraws'][0]['value'],attribute)
+
+    def test_ordinary_attribute_trap_can_kill_each_depleted_attribute(self):
+        for attribute,random in enumerate((0,0x4000,0x8000,0xc000)):
+            with self.subTest(attribute=attribute+4):
+                state,cell,handle=self.missing_ordinary_trap_state(21)
+                data=bytearray.fromhex(state['data']);struct.pack_into('<I',data,0x4eb2,random)
+                signed=lambda value:value if value<128 else value-256
+                modifier=1-signed(data[0x4ce8+attribute])-signed(data[0x4cf0+attribute])-signed(data[0x4cf8+attribute])
+                self.assertTrue(-128<=modifier<=127)
+                data[0x4cf4+attribute]=modifier&255;data[0x4cec+attribute]=1
+                native,managed=self.compare(dict(operation='trap-trigger',state=dict(state,data=data.hex()),input={}))
+                after=bytes.fromhex(native['state']['data'])
+                self.assertEqual(after[0x4eb6],4)
+                self.assertEqual(after[0x4cec+attribute],0)
+                self.assertEqual(native['randomDraws'][0]['value'],attribute)
+
+    def test_ordinary_missing_traps_preserve_consumption_paint_and_loot(self):
+        for kind in (16,17,19,20,21):
+            for terrain in (34,61):
+                for retain in (False,True):
+                    with self.subTest(kind=kind,terrain=terrain,retain=retain):
+                        source,cell,handle=self.missing_ordinary_trap_state(kind,terrain=terrain,retain_loot=retain)
+                        state,context=self.declared_command_paint_host(source);context=dict(context,dirtyRects=[])
+                        native,managed=self.compare(dict(operation='trap-trigger',state=state,paintContext=context,input={}))
+                        after=bytes.fromhex(native['state']['data'])
+                        self.assertEqual(after[cell],37 if terrain==34 else 64)
+                        self.assertEqual(after[cell+1]&17,0)
+                        self.assertEqual(after[cell+2]!=0,retain)
+                        self.assertEqual(native['nativeInvalidationCalls'],1)
+                        self.assertEqual(native['nativePaintEvents'],[])
+
+    def test_ordinary_missing_trap_death_and_existing_damage_wrap(self):
+        for kind in (16,17,19):
+            for caller in ('trap-trigger','queued-movement'):
+                with self.subTest(kind=kind,caller=caller,health=1):
+                    state,cell,handle=self.missing_ordinary_trap_state(kind,caller)
+                    data=bytearray.fromhex(state['data']);struct.pack_into('<H',data,0x4cfc,1)
+                    native,managed=self.compare(dict(operation=caller,state=dict(state,data=data.hex()),input=dict(action=5) if caller=='queued-movement' else {}),split_multiline_messages=caller=='queued-movement')
+                    self.assertEqual(bytes.fromhex(native['state']['data'])[0x4eb6],4)
+        for kind in (15,19):
+            with self.subTest(kind=kind,health=0x8000):
+                state,cell,handle=self.missing_ordinary_trap_state(kind)
+                data=bytearray.fromhex(state['data']);struct.pack_into('<H',data,0x4cfc,0x8000)
+                native,managed=self.compare(dict(operation='trap-trigger',state=dict(state,data=data.hex()),input={}))
+                self.assertEqual(bytes.fromhex(native['state']['data'])[0x4eb6],1)
+
+    def test_native_generator_produces_missing_ordinary_trap_kinds(self):
+        # Native constructors establish producer reachability; the five queued
+        # comparisons below establish dispatch parity, not campaign reachability.
+        # All16 predeclared constructors run; never replace an inconvenient input.
+        observed=set();examples={}
+        graphics=turn_driver.runpy.run_path(str(ROOT/'analysis/native_episode_one.py'))['segments'][20]['original']
+        for seed in (0x12345678,0x87654321,0xdeadbeef,1):
+            for difficulty in range(4):
+                with self.subTest(seed=seed,difficulty=difficulty):
+                    # Existing constructor API starts fixed areas; enter the
+                    # same predeclared procedural target through its real loader.
+                    made=step(dict(operation='construct-fixed-state',input=dict(attributes=[45]*4,difficulty=difficulty,seed=seed,area=0,entry=0,localDateTime='1993-08-07T14:22:09+00:00')))
+                    native=step(dict(operation='level-enter',state=made['state'],input=dict(level=17,entry=0,localDateTime='1993-08-07T14:22:09+00:00')))
+                    data=bytes.fromhex(native['state']['data']);records=native['state']['records']
+                    for cell in range(0xce2,0x3ce2,3):
+                        index=data[cell+2]
+                        if not index or data[cell] not in (34,61,161):continue
+                        handle=struct.unpack_from('<H',data,0x4960+index*2)[0]
+                        kind=bytes.fromhex(records[str(handle)])[4]&127;observed.add(kind)
+                        if kind in (16,17,19,20,21) and kind not in examples:
+                            examples[kind]=(native['state'],cell,seed,difficulty)
+        self.assertTrue({16,17,19,20,21}<=observed,observed)
+        # First produced trap per kind, fixed traversal order, never selected by
+        # survival or comparison outcome. Pre-positioning is a component input;
+        # this does not claim a clean-start route to the generated cell.
+        for kind,(source,cell,seed,difficulty) in sorted(examples.items()):
+            with self.subTest(generatedKind=kind,sourceSeed=seed,difficulty=difficulty):
+                data=bytearray.fromhex(source['data']);tile=(cell-0xce2)//3;x,y=tile%64,tile//64
+                # Original ordinary movement accepts all eight directions;
+                # 1040:0000 checks target07e0, without a diagonal corner veto.
+                candidates=((x,y-1,5),(x+1,y-1,6),(x+1,y,7),(x+1,y+1,8),(x,y+1,1),(x-1,y+1,2),(x-1,y,3),(x-1,y-1,4))
+                def legal_origin(ox,oy):
+                    if not (0<=ox<struct.unpack_from('<H',data,0x482)[0] and 0<=oy<struct.unpack_from('<H',data,0x480)[0]):return False
+                    at=0xce2+(oy*64+ox)*3
+                    if graphics[0x10e+data[at]*4]&128==0:return False
+                    index=data[at+2]
+                    if not index:return True
+                    handle=struct.unpack_from('<H',data,0x4960+index*2)[0]
+                    return struct.unpack_from('<H',bytes.fromhex(source['records'][str(handle)]))[0]==0
+                origin=next(((ox,oy,action) for ox,oy,action in candidates if legal_origin(ox,oy)),None)
+                data[0x4eb6]=1;struct.pack_into('<H',data,0x5ae,0xffff)
+                self.assertIsNotNone(origin,'Diagnose this same generated trap if no native-walkable actor-free origin exists; never replace its input')
+                ox,oy,action=origin;data[0x4d1d],data[0x4d1c]=ox,oy
+                self.compare(dict(operation='queued-movement',state=dict(source,data=data.hex()),input=dict(action=action)),split_multiline_messages=True)
+
     def test_trap_trigger_poison_duration_uses_live_floor_metadata(self):
         for area, depth in ((1, 0), (8, 1), (16, 21845), (20, 21846), (11, 65535)):
             for existing in (False, True):

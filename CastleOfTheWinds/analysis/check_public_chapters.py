@@ -2567,7 +2567,7 @@ def trap_effects(base, prepared_saves):
         return (data[0x4d16:0x4d18], data[0x4e1e:0x4e28],
                 effect_entries(state, 0x4ce6), effect_entries(state, 0x504), effect_entries(state, 0x506))
 
-    for kind in (13, 14, 18):
+    for kind in prepared_saves:
         loaded = request(base, '/api/games/load', prepared_saves[kind], 'application/octet-stream')
         game = loaded['id']; prefix = '/api/games/' + game
         initial = loaded['state']; target = (initial['x'] + 1, initial['y'])
@@ -2597,7 +2597,7 @@ def trap_effects(base, prepared_saves):
             assert result[cell + 2] == 0
         if kind == 13:
             assert any(entry[1:] == (32, 1, 0, 0) for entry in effect_entries(after, 0x504))
-        else:
+        elif kind in (14, 18):
             assert struct.unpack_from('<H', result, 0x4d16)[0] == (struct.unpack_from('<H', data, 0x4d16)[0] + 50) & 65535
             assert struct.unpack_from('<4H', result, 0x4e20) == (64, 0xffce, 0, 0)
         saved = request(base, prefix + '/save', binary_response=True)
@@ -2612,6 +2612,12 @@ def trap_effects(base, prepared_saves):
                 fresh_handle = struct.unpack_from('<H', fresh_data, 0x4960 + fresh_data[cell + 2] * 2)[0]
                 assert bytes.fromhex(fresh['records'][str(fresh_handle)]) == bytes.fromhex(after['records'][str(handle)])
             assert persistent_effects(fresh) == persistent_effects(after)
+            if kind in (16, 17, 19, 20, 21):
+                assert fresh_data[0x4ce8:0x4d1a] == result[0x4ce8:0x4d1a]
+                def capacity(state):
+                    player = struct.unpack_from('<H', bytes.fromhex(state['data']), 0x4dea)[0]
+                    return struct.unpack_from('<I', bytes.fromhex(state['records'][str(player)]), 20)[0]
+                assert capacity(fresh) == capacity(after)
             for field in ('area', 'clock', 'health', 'mana', 'level', 'x', 'y'):
                 assert restored['state'][field] == completed[field], field
         finally:stop_server(process)
@@ -2773,7 +2779,7 @@ def main():
         inert_event = inert_map_event(base, args.prepared_save.with_name('inert-map-event.sav').read_bytes())
         one_shot_event = one_shot_message_event(base, args.prepared_save.with_name('one-shot-message-event.sav').read_bytes())
         ordinary_events = ordinary_story_events(base, {page: args.prepared_save.with_name(f'ordinary-story-event-{page}.sav').read_bytes() for page in (5, 15)})
-        trap_effect_result = trap_effects(base, {kind: args.prepared_save.with_name(f'trap-effect-{kind}.sav').read_bytes() for kind in (13, 14, 18)})
+        trap_effect_result = trap_effects(base, {kind: args.prepared_save.with_name(f'trap-effect-{kind}.sav').read_bytes() for kind in (13, 14, 16, 17, 18, 19, 20, 21)})
         running_result = running_command(base,args.prepared_save.with_name('running-corridor.sav').read_bytes(),args.prepared_save.with_name('running-experience.sav').read_bytes())
         paint_transport = public_paint_transport(base,args.prepared_save)
         equipment = equipment_ring_boots(base, args.prepared_save.with_name('equipment-ring-boots.sav').read_bytes())

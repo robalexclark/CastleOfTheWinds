@@ -2843,3 +2843,12 @@ canonical checks are still pending. Choose following packets by the player capab
 and named blocking operation, not convenient harness expansion. Campaign protocol
 expiry, frozen reservation, Episode I-first ordering and current completion claims
 remain unchanged. No tactics search or acceptance amendment is implied.
+
+
+## 2026-11-26 — ordinary generated trap range
+
+Recovered1088:0b70 branches16@1134,17@11a8,19@128e,20@12d6,21@1338 with shared damage/resistance and immediate equipment/attribute rules. Preserve ordered draws, zero-bound mana draw, signed mana division, original message spacing, tile consumption, retained loot and invalidation. Original1090:268a subtracts in16 bits before signed death testing. Raw cached attribute mismatch exposed a shared signed-byte interpretation error: E1 1080:15b2/15b6 and E2 1068:14b8/14bc both use CBW. Correct that shared read; retain computed clamps and invalid-index guards. Existing9216-case attribute hash is unchanged.
+
+The original failing inputs were retained: absent trap paint-host support was a harness bug; queued message grouping uses the existing ordered-line projection; raw cached attributes were a gameplay mismatch fixed in the shared rule. No gameplay/RNG masks added. Generator procedure retains all16 fixed-clock constructor inputs and first-produced trap per kind. An overly strict origin search was corrected against native eight-direction movement and floor-loot ownership; the same kind19 input then dies with native parity. This is prepared component evidence, not a clean-start route or campaign progress.
+
+Release12.18s clean; strict native/managed108 paired inputs14.486s; HTTP eight-kind state/RNG and fresh-process save checks7.817s; broader managed248-group check69.384s; recovery/admission checks6.943s. Independent static review found no concrete defect. These focused results are not canonical all. Full canonical validation follows the coherent source checkpoint. Ordinary selectable kinds1..21 are now implemented;22/23/default and phase2 inventory-host death cleanup remain named gaps. General status and campaign counts are unchanged. No fixture, runtime save artifact, reservation replay, campaign attempt or EpisodeII implementation is included.
