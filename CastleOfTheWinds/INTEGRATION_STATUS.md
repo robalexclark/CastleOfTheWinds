@@ -4,8 +4,8 @@ The faithful browser port remains incomplete. Complete Episode I before Episode 
 Ledger counts describe operations, not percentage completion of the game. Current
 counts and dispatch status are generated in [RECOVERY_LEDGER.md](analysis/RECOVERY_LEDGER.md).
 
-Latest full canonical validation is green on `19793064`: aggregate1,031.710/1,800s,
-managed252.382/native1,267.620 worker-seconds, total wall1,073.800s. All phases passed,
+Latest full canonical validation is green on `3a5c5b70`: aggregate933.233/1,800s,
+managed257.465/native1,271.311 worker-seconds, total wall976.007s. All phases passed,
 with clean isolated endpoints and unchanged source/assemblies. Only the expected
 consumed12-case reservation skip occurred. Public chapters, prepared ending,
 fresh-process save/restart, temple and clean published distribution passed.
@@ -26,8 +26,9 @@ spell/Open/Close/Examine/Disarm targets survive Save and fresh-process reload.
 These have scoped native/managed/HTTP comparisons. Prepared floor20 Open/Close
 now change the real door after disk save/restart; floor8 Disarm clears the real
 trap without beginning again. Both match native and survive another restart.
-Broader states and rendered-browser confirmation remain unverified; canonical
-validation of this packet is pending. Pending modal/animation/running Save and unrepresented USER/file-failure Load
+Firefox file import and actual map clicks also confirm saved Open/Close/Disarm.
+Examine/spell confirmations in the rendered browser and broader states remain
+unverified. Canonical validation of this packet is green. Pending modal/animation/running Save and unrepresented USER/file-failure Load
 ownership remain distinct limitations.
 
 NativeMENU74 cancellation preserves current point/spell targets; successful owned
