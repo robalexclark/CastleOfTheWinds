@@ -6988,6 +6988,23 @@ class TurnDriverTest(unittest.TestCase):
                 expired=True;break
         self.assertTrue(expired,'Fresh original126 did not expire within its ordinary Search sequence')
 
+    def test_direct_spell_learning_uses_original_callback_without_prepared_spell_bytes(self):
+        for attributes in ([20,20,20,70],[45]*4,[72,72,66,20]):
+            source=step(dict(operation='construct-fixed-state',input=dict(attributes=attributes,difficulty=1,
+                seed=0x12345678,area=0,entry=0,localDateTime='1993-08-07T14:22:09+00:00')))['state']
+            for parameter in (0,26,35,65535):
+                with self.subTest(attributes=attributes,parameter=parameter):
+                    before=source
+                    for repeat in range(2):
+                        native,_=self.compare(dict(operation='spell-learning',state=before,input=dict(parameter=parameter)))
+                        a=bytes.fromhex(before['data']);b=bytes.fromhex(native['state']['data'])
+                        self.assertEqual(b[0x3cfa:0x3cfe],a[0x3cfa:0x3cfe])
+                        self.assertEqual(b[0x4d04:0x4d0c],a[0x4d04:0x4d0c])
+                        self.assertEqual(native['state']['records'],before['records'])
+                        self.assertEqual(native['randomDraws'],[])
+                        if parameter!=65535:self.assertNotEqual(b[0x63e+parameter*12],255)
+                        before=native['state']
+
     def test_direct_rune_producer_uses_actual126_without_advancing_time(self):
         for area in (0,2,9,21):
             with self.subTest(area=area):

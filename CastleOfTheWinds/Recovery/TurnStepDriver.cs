@@ -33,7 +33,7 @@ internal static class TurnStepDriver
         if (request.TryGetProperty("paintContext",out _) && request.TryGetProperty("operation",out var paintOperation) &&
             paintOperation.GetString() is "special-room" or "fixed-room-populate" or "application-save-state" or "clean-start-state" or "win16-muldiv" or
                 "score-update" or "item-name" or "item-identify" or "container-empty" or "merchant-close-core" or "currency-wallet" or "currency-change" or "bank-deposit" or "random" or "score-update" or
-                "creature-melee" or "creature-template-melee" or "equipment-weight-effect" or "health-effect" or "quantity-select")
+                "creature-melee" or "creature-template-melee" or "equipment-weight-effect" or "spell-learning" or "health-effect" or "quantity-select")
             throw new ArgumentException("This component does not own a replayable window paint host.");
 
         if (request.TryGetProperty("operation", out var saveOperation) && saveOperation.GetString() == "application-save-state")
@@ -364,6 +364,13 @@ internal static class TurnStepDriver
                     PlayerExpiryQueue.SupportsEquipmentImmediate, effect => PlayerExpiryQueue.ApplyEquipmentImmediate(data, image,
                         new ItemStore(new RecoveredOpeningGame(new RecoveredStartingPlayer(data, playerHandle, records, []), 0, 0, new Dictionary<byte, byte[]>()), image, next), effect, resistanceNotices.Add));
                 return Result(data, records, next, 0, notices.Select(id => OriginalTextRecovery.Read(image, id)).Concat(resistanceNotices).ToArray(), draws, evidenceReads);
+            }
+            if (operation == "spell-learning")
+            {
+                if (input.EnumerateObject().Count() != 1) throw new ArgumentException("Spell learning requires only its parameter.");
+                List<string> messages = [];
+                WorldEffectQueue.LearnSpell(data, image, input.GetProperty("parameter").GetUInt16(), messages.Add);
+                return Result(data, records, next, 0, messages, draws, evidenceReads);
             }
             if (operation == "health-effect")
             {

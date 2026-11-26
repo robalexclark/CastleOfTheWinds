@@ -3189,6 +3189,11 @@ def step(request):
         cpu.mem_write(0xd0000 + actor_pointer, bytes(raw))
         descriptor_pointer = actor_pointer + 34 + descriptor_index * 4
         env['call'](19, 0x2044, [int(charge), descriptor_pointer, actor_pointer])
+    elif operation == 'spell-learning':
+        inputs=request['input'];parameter=inputs.get('parameter')
+        if set(inputs)!={'parameter'} or type(parameter)is not int or parameter not in (*range(36),65535):
+            raise ValueError('Spell learning requires a shipped index or automatic selector65535')
+        env['call'](17,0x070a,[0,0,0,0,parameter,104])
     elif operation == 'health-effect':
         inputs = request['input']
         mode, flags, parameter = (inputs.get(name) for name in ('mode', 'flags', 'parameter'))
@@ -3538,7 +3543,7 @@ def step(request):
         raise ValueError('Initial cache allocation failure was not reached')
     output = snapshot_state()
     output_data = bytes.fromhex(output['data'])
-    result = 0 if operation in ('cursor-command','player-run', 'player-disarm', 'player-examine', 'player-examine-host', 'player-door', 'queued-door', 'queued-movement', 'player-wait', 'player-rest', 'player-search', 'fountain-drink', 'floor-pickup', 'health-rest', 'mana-rest', 'spell-phase-door', 'spell-immediate', 'spell-magic-arrow', 'spell-sleep-monster', 'spell-slow-monster', 'spell-haste-monster', 'spell-fireball', 'spell-ball-lightning', 'spell-cold-ball', 'spell-teleport-away', 'spell-clone-monster', 'spell-transmogrify', 'item-use', 'item-use-selection', 'player-expiry', 'creature-effect-cleanup', 'equipment-weight-effect', 'health-effect', 'creature-melee', 'creature-template-melee') else turn_result if operation == 'turn' else cpu.reg_read(UC_X86_REG_AX)
+    result = 0 if operation in ('cursor-command','player-run', 'player-disarm', 'player-examine', 'player-examine-host', 'player-door', 'queued-door', 'queued-movement', 'player-wait', 'player-rest', 'player-search', 'fountain-drink', 'floor-pickup', 'health-rest', 'mana-rest', 'spell-phase-door', 'spell-immediate', 'spell-magic-arrow', 'spell-sleep-monster', 'spell-slow-monster', 'spell-haste-monster', 'spell-fireball', 'spell-ball-lightning', 'spell-cold-ball', 'spell-teleport-away', 'spell-clone-monster', 'spell-transmogrify', 'item-use', 'item-use-selection', 'player-expiry', 'creature-effect-cleanup', 'equipment-weight-effect', 'spell-learning', 'health-effect', 'creature-melee', 'creature-template-melee') else turn_result if operation == 'turn' else cpu.reg_read(UC_X86_REG_AX)
     if operation in ('trap-trigger','level-enter','construct-fixed-state','rune-begin','merchant-close-core','normal-paint','scene','terminal-cleanup','terminal-phase','terminal-complete','terminal-window'): result = 0  # Void routines; final presentation return is incidental.
     if operation == 'item-use-command':result=whole_initial_result
     if operation in ('equipment-transfer', 'item-name', 'sort-pack', 'sort-pack-command'): result = 0
@@ -3605,6 +3610,8 @@ def step(request):
             wholeNativeCommand=False,attributesAppliedBeforeInitialization=True,
             hostContext=dict(viewportWidth=27,viewportHeight=28,parentWindow=0x1234),
             scope='fresh shippedDS and empty heap; original player/inventory initialization and fixed-world entry preserve phase0; character dialog, phase1 input-loop activation and window creation beyond32f7 excluded')
+    if operation=='spell-learning':
+        result_data['oracleContract']=dict(nativeEntry='1080:070a case104 ->10a8:0000',wholeNativeCommand=False,scope='original direct learning callback; no inventory, level, mana or known-spell patch')
     if operation=='rune-begin':
         result_data['oracleContract']=dict(name='original-direct-rune-producer',nativeEntry='1080:070a type126',
             arguments=[0,0,0,0,0,126],wholeNativeCommand=False,
