@@ -3051,16 +3051,20 @@ def step(request):
     elif operation in ('player-disarm','player-examine'):
         inputs = request['input']
         stage = inputs.get('stage', 'resolve')
-        if stage not in ('begin', 'cancel', 'resolve'):
+        if stage not in ('begin', 'cancel', 'resolve', 'confirm') or stage == 'confirm' and operation != 'player-disarm':
             raise ValueError('Unknown target stage')
         for point in (inputs.get('cursor'), inputs.get('target')):
             if point is not None and (not isinstance(point,list) or len(point)!=2 or any(type(v) is not int or not 0<=v<64 for v in point)):
                 raise ValueError('Cursor and target must be two map coordinates')
-        if stage == 'resolve' and inputs.get('target') is None:
+        if stage in ('resolve', 'confirm') and inputs.get('target') is None:
             raise ValueError('Target resolution requires a target')
-        env['call'](8, 0x4a4, [0x19 if operation=='player-examine' else 0x36])
+        if stage == 'confirm':
+            if word(0x32a) != 0x35:
+                raise ValueError('Disarm confirmation requires its pending native command0x35')
+        else:
+            env['call'](8, 0x4a4, [0x19 if operation=='player-examine' else 0x36])
         if stage == 'cancel': env['call'](8, 0x4a4, [0x15])
-        elif stage == 'resolve':
+        elif stage in ('resolve', 'confirm'):
             disarm_cursor = inputs['target']
             call_observing_spell_choice(8, 0x4a4, [0x1a if operation=='player-examine' else 0x35])
     elif operation == 'queued-door':
@@ -3603,7 +3607,7 @@ def step(request):
         result_data.update(cursorProjection=cursor_projection,cursorHostCalls=cursor_host_calls,nativeProjectionEntries=cursor_projection_entries,oracleContract='original-1058:0066-with-declared-Win16-host')
     if operation in ('player-disarm','player-examine'):
         result_data['examineTarget' if operation=='player-examine' else 'disarmTarget']=disarm_default
-        result_data['oracleContract']='whole-native-1038:04a4-examine-19-1a-15' if operation=='player-examine' else 'whole-native-1038:04a4-disarm-36-35-15'
+        result_data['oracleContract']='whole-native-1038:04a4-examine-19-1a-15' if operation=='player-examine' else 'whole-native-1038:04a4-disarm-confirm-35' if request['input'].get('stage') == 'confirm' else 'whole-native-1038:04a4-disarm-36-35-15'
         if operation=='player-examine':result_data['examineBeeps']=examine_beeps
         result_data['cursorContract']=dict(boundary='map-coordinate-0066-component-shim',wholeHostInput=False,original0066Executed=False)
     if operation in PAINT_CONTEXT_OPERATIONS and operation!='normal-paint':

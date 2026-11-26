@@ -253,8 +253,7 @@ public sealed partial class OpeningGameSession
         if (Word(session.Data, 0x32a) == 0x29 && WorldEffectQueue.IsTargetSpell(targetSpell))
             session.casting = new(Guid.NewGuid(), "target", 0, session.Position.X, session.Position.Y, [],
                 Text: OriginalTextRecovery.Read(image, 0x206), SpellIndex: targetSpell);
-        if (Word(session.Data, 0x32a) == 0x35)
-            session.disarming = new(session.Position.X, session.Position.Y);
+        session.RestoreDisarmTarget();
         session.ContinueQueuedInput(); // Native1000:0ab7 consumes the restored command before publishing the loaded game.
         _ = session.Snapshot();
         _ = session.Scene();

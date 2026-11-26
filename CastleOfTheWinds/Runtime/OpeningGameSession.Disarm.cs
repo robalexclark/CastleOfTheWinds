@@ -8,6 +8,9 @@ public sealed partial class OpeningGameSession
 {
     DisarmTargetView? disarming;
 
+    internal void RestoreDisarmTarget()
+        => disarming = Word(0x32a) == 0x35 ? new(Position.X, Position.Y) : null;
+
     public OpeningSnapshot BeginDisarm(int? x = null, int? y = null)
     {
         lock (gate) return AtomicCommand(() =>

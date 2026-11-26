@@ -5501,7 +5501,8 @@ class TurnDriverTest(unittest.TestCase):
             self.assertEqual([(r['start'],r['endExclusive']) for r in ranges],[(0x5b4,0x5b6)])
             allowed_data_differences=set(allowed_data_differences)|{0x5b4,0x5b5}
         if request.get('operation') == 'player-disarm':
-            self.assertEqual(native['oracleContract'],'whole-native-1038:04a4-disarm-36-35-15')
+            self.assertEqual(native['oracleContract'], 'whole-native-1038:04a4-disarm-confirm-35'
+                             if request['input'].get('stage') == 'confirm' else 'whole-native-1038:04a4-disarm-36-35-15')
         if request.get('operation') == 'item-use':
             self.assertEqual(native['oracleContract'], turn_driver.ITEM_USE_ORACLE_CONTRACT)
             self.assertFalse(native['oracleContract']['wholeNativeCommand'])
@@ -10616,6 +10617,28 @@ class TurnDriverTest(unittest.TestCase):
                 native,managed=self.compare(dict(operation='player-disarm',state=state,input=dict(target=point)))
                 self.assertEqual(native['randomDraws'],[])
                 self.assertEqual(bytes.fromhex(native['state']['data'])[0x3cfa:0x3cfe],data[0x3cfa:0x3cfe])
+
+    def test_disarm_confirmation_resumes_pending_command_without_begin(self):
+        for terrain in (0x22, 0x3d, 0xa1):
+            state, target, cell, index = self.disarm_state(terrain=terrain)
+            pending, _ = self.compare(dict(operation='player-disarm', state=state, input=dict(stage='begin', target=target)))
+            for capture in (0, 6):
+                with self.subTest(terrain=terrain, capture=capture):
+                    data = bytearray.fromhex(pending['state']['data'])
+                    struct.pack_into('<H', data, 0x98, capture)
+                    resumed = dict(pending['state'], data=data.hex())
+                    native, managed = self.compare(dict(operation='player-disarm', state=resumed,
+                        input=dict(stage='confirm', target=target)))
+                    self.assertEqual(native['oracleContract'], 'whole-native-1038:04a4-disarm-confirm-35')
+                    self.assertEqual(bytes.fromhex(native['state']['data'])[cell], {0x22:1, 0x3d:2, 0xa1:3}[terrain])
+                    self.assertNotIn('Command Pending: Disarm...', native['messages'])
+            request = dict(operation='player-disarm', state=state, input=dict(stage='confirm', target=target))
+            with self.assertRaisesRegex(ValueError, 'pending native command'):
+                step(request)
+            self.managed.stdin.write(json.dumps(request) + '\n'); self.managed.stdin.flush()
+            rejected = json.loads(self.managed.stdout.readline())
+            self.assertEqual(rejected.get('errorType'), 'ArgumentException')
+            self.assertIn('saved pending command', rejected.get('error', ''))
 
     def test_disarm_unsigned_threshold_failure_trigger_and_experience_continuations(self):
         # Predetermined branch inputs, not held-out reservations or admission seeds.

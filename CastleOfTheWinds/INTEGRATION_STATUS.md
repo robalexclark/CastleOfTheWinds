@@ -23,9 +23,11 @@ completion. Details and exclusions are in
 Rune expiry and trapdoor case11 now preserve cached-floor spell choices and
 resume entry, timer, notice and caller scheduling in native order. Ordinary
 spell/Open/Close/Examine/Disarm targets survive Save and fresh-process reload.
-These have scoped native/managed/HTTP comparisons. Actual door-opening or trap
-clearing after reload, and rendered-browser coverage of all point-target saves,
-remain unverified. Pending modal/animation/running Save and unrepresented USER/file-failure Load
+These have scoped native/managed/HTTP comparisons. Prepared floor20 Open/Close
+now change the real door after disk save/restart; floor8 Disarm clears the real
+trap without beginning again. Both match native and survive another restart.
+Broader states and rendered-browser confirmation remain unverified; canonical
+validation of this packet is pending. Pending modal/animation/running Save and unrepresented USER/file-failure Load
 ownership remain distinct limitations.
 
 NativeMENU74 cancellation preserves current point/spell targets; successful owned

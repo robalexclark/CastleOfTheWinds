@@ -1398,14 +1398,20 @@ internal static class TurnStepDriver
                 try
                 {
                     int[]? cursor = input.TryGetProperty("cursor", out var cursorInput) ? cursorInput.EnumerateArray().Select(v => v.GetInt32()).ToArray() : null;
-                    if (operation != "player-disarm") session.BeginExamine();
-                    else disarmTarget = session.BeginDisarm(cursor?[0], cursor?[1]).Disarm;
                     string stage = input.TryGetProperty("stage", out var stageInput) ? stageInput.GetString()! : "resolve";
+                    if (stage == "confirm")
+                    {
+                        if (operation != "player-disarm" || ItemStore.Word(data, 0x32a) != 0x35)
+                            throw new ArgumentException("Disarm confirmation requires its saved pending command.");
+                        session.RestoreDisarmTarget();
+                    }
+                    else if (operation != "player-disarm") session.BeginExamine();
+                    else disarmTarget = session.BeginDisarm(cursor?[0], cursor?[1]).Disarm;
                     if (stage != "begin")
                     {
                         notices.AddRange(session.Messages);
                         if (stage == "cancel") { if (operation != "player-disarm") session.CancelExamine(); else session.CancelDisarm(); }
-                        else if (stage == "resolve")
+                        else if (stage is "resolve" or "confirm")
                         {
                             if (operation == "player-examine-host")
                             {

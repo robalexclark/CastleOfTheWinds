@@ -957,6 +957,125 @@ def pending_point_target_save(base):
     return dict(ordinaryPublicInputs=True,freshProcessCanceled=outcomes,freshProcessSelfTargetCompleted=outcomes,campaignComplete=False)
 
 
+def pending_door_action_save(base, prepared_save):
+    """Prepared original floor/near-door position; real pending command, disk restart and action."""
+    import campaign_route_rules as rules
+    compare = public_step_comparator()['_compare_public_step']
+    loaded = request(base, '/api/games/load', prepared_save, 'application/octet-stream')
+    scene = request(base, '/api/games/' + loaded['id'] + '/scene')['scene']
+    width, height = scene['width'], scene['height']
+    candidates = []
+    for index, cell in enumerate(scene['cells']):
+        if cell['terrain'] not in (16, 17):continue
+        x, y = index % width, index // width
+        for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+            px, py = x + dx, y + dy
+            if 0 <= px < width and 0 <= py < height:
+                neighbor = scene['cells'][py * width + px]
+                if neighbor['terrain'] in (1, 2) and neighbor['objectIndex'] == 0:
+                    candidates.append(((x, y), (px, py), cell['terrain']))
+    assert candidates, 'Composed original floor has no door with an empty adjacent floor; retain input'
+    target, position, terrain = candidates[0]
+    # Documented component preparation, never a campaign route or runtime admission.
+    current = bytearray(prepared_save)
+    current[128 + 0x34], current[128 + 0x35] = position[1], position[0]
+    current = bytes(current)
+    actions = ((22, 16), (11, 17)) if terrain == 17 else ((11, 17), (22, 16))
+    outcomes = []
+    for action, expected_terrain in actions:
+        loaded = request(base, '/api/games/load', current, 'application/octet-stream')
+        prefix = '/api/games/' + loaded['id']
+        pending = request(base, prefix + '/move', {'action':12 if action == 11 else 23})
+        assert pending['door'] is not None
+        stream = request(base, prefix + '/save', binary_response=True)
+        with tempfile.TemporaryDirectory(prefix='cotw-door-target-restart-') as directory:
+            path = Path(directory) / 'pending.sav'; path.write_bytes(stream)
+            process, fresh = start_server()
+            try:
+                resumed = request(fresh, '/api/games/load', path.read_bytes(), 'application/octet-stream')
+                game = resumed['id']; state = resumed['state']; prefix = '/api/games/' + game
+                assert state['door'] is not None and state['clock'] == pending['clock']
+                def probe():
+                    exported = request(fresh, '/__dev/games/' + game + '/step-state')
+                    return rules.AnimationClockState(exported['state'], exported['animationClockTrace'], game, exported['paintHost'])
+                before = probe()
+                client = [(target[0] - state['cursor']['left']) * 32 + 16,
+                          (target[1] - state['cursor']['top']) * 32 + 16]
+                completed = request(fresh, prefix + '/move', {'action':action, 'clientX':client[0], 'clientY':client[1]})
+                after = probe()
+                comparison = compare('cursor-command', dict(action=action, screenPoint=client, clientOrigin=[0, 0]),
+                                     before, expected_state=after, expected_messages=completed['message'].splitlines())
+                cell = 0xce2 + (target[1] * 64 + target[0]) * 3
+                assert completed['door'] is None and bytes.fromhex(after['data'])[cell] == expected_terrain
+                current = request(fresh, prefix + '/save', binary_response=True)
+                path.write_bytes(current)
+                stop_server(process); process, fresh = start_server()
+                again = request(fresh, '/api/games/load', path.read_bytes(), 'application/octet-stream')
+                raw = request(fresh, '/__dev/games/' + again['id'] + '/step-state')['state']
+                assert bytes.fromhex(raw['data'])[cell] == expected_terrain and again['state']['door'] is None
+                for field in ('area', 'clock', 'health', 'mana', 'level', 'x', 'y'):
+                    assert again['state'][field] == completed[field], field
+                outcomes.append(dict(action=action, terrain=expected_terrain, orderedRngDraws=comparison['randomDraws'],
+                                     saveBytes=len(current), saveSha256=hashlib.sha256(current).hexdigest()))
+            finally:stop_server(process)
+    return dict(preparedComponent=True, campaignComplete=False, nativeManagedPublicMatched=True,
+                freshProcessPendingAndCompleted=True, outcomes=outcomes)
+
+
+def pending_disarm_action_save(base, prepared_save):
+    """Actual saved Disarm confirmation; original36 begin is not replayed by the oracle."""
+    from check_public_save_restart import ROOT, DLL
+    loaded = request(base, '/api/games/load', prepared_save, 'application/octet-stream')
+    prefix = '/api/games/' + loaded['id']; initial = loaded['state']
+    target = [initial['x'] + 1, initial['y']]
+    pending = request(base, prefix + '/traps/disarm', {'x':target[0], 'y':target[1]})
+    stream = request(base, prefix + '/save', binary_response=True)
+    with tempfile.TemporaryDirectory(prefix='cotw-disarm-target-restart-') as directory:
+        path = Path(directory) / 'pending.sav'; path.write_bytes(stream)
+        process, fresh = start_server()
+        try:
+            resumed = request(fresh, '/api/games/load', path.read_bytes(), 'application/octet-stream')
+            prefix = '/api/games/' + resumed['id']; state = resumed['state']
+            assert state['disarm'] is not None and state['clock'] == pending['clock']
+            before = request(fresh, '/__dev/games/' + resumed['id'] + '/step-state')['state']
+            data = bytes.fromhex(before['data']); cell = 0xce2 + (target[1] * 64 + target[0]) * 3
+            assert struct.unpack_from('<H', data, 0x32a)[0] == 0x35 and data[cell] in (0x22, 0x3d, 0xa1)
+            completed = request(fresh, prefix + '/traps/disarm/target', {'x':target[0], 'y':target[1]})
+            after = request(fresh, '/__dev/games/' + resumed['id'] + '/step-state')['state']
+            line = json.dumps(dict(operation='player-disarm', state=before, input=dict(stage='confirm', target=target))) + '\n'
+            result = subprocess.run([str(ROOT / 'analysis/venv/bin/python'), str(ROOT / 'analysis/turn_driver.py')],
+                                    input=line, text=True, capture_output=True, check=True)
+            native = json.loads(result.stdout)
+            managed_result = subprocess.run(['dotnet', str(DLL), '--turn-driver'],
+                                            input=line, text=True, capture_output=True, check=True)
+            managed = json.loads(managed_result.stdout)
+            assert 'error' not in native and 'error' not in managed, (native, managed)
+            assert not managed['evidenceReads'] and managed['unsupported'] is None
+            assert native['oracleContract'] == 'whole-native-1038:04a4-disarm-confirm-35'
+            assert native['messages'] == managed['messages'] == completed['message'].splitlines()
+            assert native['randomDraws'] == managed['randomDraws']
+            assert bytes.fromhex(native['state']['data'])[:0x6000] == bytes.fromhex(managed['state']['data'])[:0x6000] == bytes.fromhex(after['data'])[:0x6000]
+            for field in ('records', 'nextHandle'):assert native['state'][field] == managed['state'][field] == after[field], field
+            assert completed['disarm'] is None and completed['clock'] == state['clock'] + 600
+            cleared = {0x22:1, 0x3d:2, 0xa1:3}[data[cell]]
+            final_data = bytes.fromhex(after['data']); assert final_data[cell] == cleared
+            saved = request(fresh, prefix + '/save', binary_response=True); path.write_bytes(saved)
+            stop_server(process); process, fresh = start_server()
+            again = request(fresh, '/api/games/load', path.read_bytes(), 'application/octet-stream')
+            raw = request(fresh, '/__dev/games/' + again['id'] + '/step-state')['state']
+            fresh_data = bytes.fromhex(raw['data'])
+            assert fresh_data[cell:cell + 2] == final_data[cell:cell + 2]
+            assert fresh_data[0x4d06:0x4d0e] == final_data[0x4d06:0x4d0e]
+            assert again['state']['disarm'] is None
+            for field in ('area', 'clock', 'health', 'mana', 'level', 'x', 'y'):
+                assert again['state'][field] == completed[field], field
+        finally:stop_server(process)
+    return dict(preparedComponent=True, campaignComplete=False, nativeManagedPublicMatched=True,
+                confirmationWithoutBegin=True, trapCleared=True, freshProcessPendingAndCompleted=True,
+                orderedRngScope='native and managed drivers; HTTP final state and messages',
+                orderedRngDraws=len(native['randomDraws']), saveBytes=len(saved), saveSha256=hashlib.sha256(saved).hexdigest())
+
+
 def carried_merchant_identification(base):
     """Bounded new-character town service checks; not campaign acceptance."""
     sources=[]
@@ -2484,6 +2603,8 @@ def main():
         bank = bank_deposit(base, args.prepared_save.with_name('bank-deposit.sav').read_bytes())
         free_hand_result = free_hand(base, args.prepared_save.with_name('equipment-ring-boots.sav').read_bytes())
         disarm = disarm_trap(base, args.prepared_save.with_name('disarm-trap.sav').read_bytes())
+        saved_disarm = pending_disarm_action_save(base, args.prepared_save.with_name('disarm-trap.sav').read_bytes())
+        saved_doors = pending_door_action_save(base, args.prepared_save.read_bytes())
         missing_resources = missing_story_resources(base, args.prepared_save.with_name('ordinary-story-event-0.sav').read_bytes(), args.prepared_save.with_name('story-missing-page-review.sav').read_bytes())
         inert_event = inert_map_event(base, args.prepared_save.with_name('inert-map-event.sav').read_bytes())
         one_shot_event = one_shot_message_event(base, args.prepared_save.with_name('one-shot-message-event.sav').read_bytes())
@@ -2582,6 +2703,8 @@ def main():
             'paintHostReplay': paint_transport,
             'equipmentRingBoots': equipment,
             'disarmTrap': disarm,
+            'savedDisarmAction': saved_disarm,
+            'savedDoorActions': saved_doors,
             'missingStoryResources': missing_resources,
             'ordinaryStoryEvents': ordinary_events,
             'oneShotMessageEvent': one_shot_event,
