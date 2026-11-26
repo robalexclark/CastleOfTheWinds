@@ -5,19 +5,19 @@
   "protocol": {
     "id": "episode-1-acceptance-v3",
     "state": "frozen",
-    "sourceCommit": "2aa5fbd4ceca7171011313a3570af39a46ad938d",
+    "sourceCommit": "1ea296aab44d3a6029409f6b79a91ef77b34f683",
     "controller": {
       "path": "analysis/accept_episode_one_ending.py",
-      "sha256": "fecdda04e241a86e468157abcccd9899db4117c79607e38032b610c5b8ad3352",
+      "sha256": "139c6b3f0b89c8969c44194caed1f20b82c835ab44c576dcaa0c7c89fdd6aedf",
       "freezeRequiredBeforeExecution": true,
       "files": {
-        "analysis/accept_episode_one_ending.py": "fecdda04e241a86e468157abcccd9899db4117c79607e38032b610c5b8ad3352",
+        "analysis/accept_episode_one_ending.py": "139c6b3f0b89c8969c44194caed1f20b82c835ab44c576dcaa0c7c89fdd6aedf",
         "analysis/record_public_campaign.py": "a999f4741fe8870afab50be12189d7bcc8b35082a6153ff977c3b77476296378",
-        "analysis/check_dungeon_entry_http.py": "7ed80be9636216451b767cb0c0a6bfb4e7bd8e9018c507d4c976463333a9a65c",
+        "analysis/check_dungeon_entry_http.py": "5144a53187a5b76bf07c918d8f8d5829bf6a749fb6eea56f2895143b55c09824",
         "analysis/campaign_route_rules.py": "acdd04672f59dced5573127b6dd9c2f7c35e0a72a93454ecd866dc1bec4d6578",
         "analysis/turn_driver.py": "5073594a5c7047ff1c3df37de7594a1e6d6eb230e0ece00f2bb04f9f939ad758",
         "analysis/check_public_save_restart.py": "3e740d1b8ae44f8cb77fb342876de2d8bda2ba7ba47426beb72e179b987c0054",
-        "bin/Release/net10.0/CastleOfTheWinds.dll": "73d54a436753588ddd2dd78708ff8a238108d77424e86c4fba7b87e116cb7efa"
+        "bin/Release/net10.0/CastleOfTheWinds.dll": "55f1f8bc3bc526710db2215cf34a348b13ec9bb50e773bbc6ccb73fc4be7c580"
       },
       "environment": {}
     },
@@ -80,39 +80,30 @@
         "profileId": "A",
         "difficulty": 0,
         "stage": "first",
-        "status": "failed-validation",
+        "status": "unexecuted",
         "recordedIntents": 1024,
         "loads": 3,
         "executionSeconds": 148.37051844596863,
-        "attempts": [
-          {
-            "outcome": "subprocess-failed",
-            "detail": "mana-rest native/managed pending-paint mismatch; exact failed input not retained",
-            "elapsedSeconds": 60.607
-          }
-        ],
-        "result": {
-          "report": "/home/robin/.local/state/cotw/readiness-v3/A/D0/final-report.json",
-          "sha256": "078c1cd1d8f6afe4dc9cc344f85312aafeddcfa1d190994833efa09e5c9bfc1a"
-        },
+        "attempts": [],
+        "result": null,
         "evidence": [],
-        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3/A/D0/run",
+        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-spawn-paint/A/D0/run",
         "continuationParent": {
           "kind": "archived-candidate",
-          "outcome": "campaign-blocked",
-          "report": "/home/robin/.local/state/cotw/readiness-v2-harness-repair/A/D0/final-report.json",
-          "sha256": "5047b71d3899aa90036d1076864f2dd7135a415a847d47ff33926a067357b66e",
-          "manifestSha256": "44866e5c5a79817831ac213845643f4915f220f5b105a4146b70ca56328f1642",
-          "journalSha256": "62f387156ce2f095a4cf3a80bc1e6553a93dbe1c3007411b8ce4d4ce42ac0081",
-          "checkpointSha256": "968a87160f0989bd09431d65d617419688c62be68ce215dec958d2f6e126b8ac",
-          "protocolSpecSha256": "1a30cc0ee444b950de6cfd0689dc1694d6bae2f9cf2f498107de23abee63da8a",
-          "archiveRoot": "/home/robin/.local/state/cotw/readiness-v2-harness-repair/frozen-candidate"
+          "outcome": "subprocess-failed",
+          "report": "/home/robin/.local/state/cotw/readiness-v3/A/D0/final-report.json",
+          "sha256": "078c1cd1d8f6afe4dc9cc344f85312aafeddcfa1d190994833efa09e5c9bfc1a",
+          "manifestSha256": "69b803d3457c80938391f0736f880bd95d2ad7c49182a160609a17fe97e5f890",
+          "journalSha256": "2e403714e8de08df8585597d14d442d70762226e638cd7df608a670a99608bc7",
+          "checkpointSha256": "0427c7ceba5d1bdde2e2a3e9f7a58320a22754fb6af965bf64f512e971348872",
+          "protocolSpecSha256": "02937f9fecd5cb55570f38ede7a6c064fab22ccff58aee25bd7caeff8a714cc9",
+          "archiveRoot": "/home/robin/.local/state/cotw/readiness-v3/frozen-candidate"
         },
-        "historicalOutcome": "campaign-blocked; retained via sealed parent report, not retired",
+        "historicalOutcome": "subprocess-failed; original immutable v3 report retained via sealed parent",
         "priorTotals": {
-          "intents": 702,
-          "loads": 2,
-          "executionSeconds": 87.90143632888794,
+          "intents": 1024,
+          "loads": 3,
+          "executionSeconds": 148.37051844596863,
           "creations": 1
         },
         "validationLimitation": "1038:10ce rest pending-paint discrepancy cannot be replayed exactly: COTW_STEP_FAILURE_PATH was not configured; step-state response bodies and effective request were not retained. Intervening actions preclude equating the last durable save with this failing state. Keep the failed result; do not retire/replace it or claim a fix from another input.",
@@ -141,7 +132,7 @@
         "attempts": [],
         "result": null,
         "evidence": [],
-        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3/A/D1/run",
+        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-spawn-paint/A/D1/run",
         "blockedBy": "A/D0 has no ending or fresh-process persistence proof."
       },
       {
@@ -156,7 +147,7 @@
         "attempts": [],
         "result": null,
         "evidence": [],
-        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3/A/D2/run"
+        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-spawn-paint/A/D2/run"
       },
       {
         "id": "A/D3",
@@ -170,7 +161,7 @@
         "attempts": [],
         "result": null,
         "evidence": [],
-        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3/A/D3/run"
+        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-spawn-paint/A/D3/run"
       },
       {
         "id": "B/D0",
@@ -184,7 +175,7 @@
         "attempts": [],
         "result": null,
         "evidence": [],
-        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3/B/D0/run"
+        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-spawn-paint/B/D0/run"
       },
       {
         "id": "B/D1",
@@ -198,7 +189,7 @@
         "attempts": [],
         "result": null,
         "evidence": [],
-        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3/B/D1/run"
+        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-spawn-paint/B/D1/run"
       },
       {
         "id": "B/D2",
@@ -212,7 +203,7 @@
         "attempts": [],
         "result": null,
         "evidence": [],
-        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3/B/D2/run"
+        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-spawn-paint/B/D2/run"
       },
       {
         "id": "B/D3",
@@ -226,7 +217,7 @@
         "attempts": [],
         "result": null,
         "evidence": [],
-        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3/B/D3/run"
+        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-spawn-paint/B/D3/run"
       }
     ],
     "resultContract": {
@@ -242,7 +233,7 @@
       ],
       "notEvidence": "A status label or controller completion message alone cannot admit the next case."
     },
-    "artifactRoot": "/home/robin/.local/state/cotw/readiness-v3",
+    "artifactRoot": "/home/robin/.local/state/cotw/readiness-v3-spawn-paint",
     "bindingContract": {
       "protocolSpecSha256": "Includes immutable profiles, case IDs/difficulties/stages/run directories, artifact root, budgets, rules and frozen controller SHA-256. Excludes mutable status/counters/attempts/results/evidence.",
       "controllerSha256Included": true,
@@ -251,30 +242,14 @@
     "phaseStartedUtc": "2026-11-26T17:24:37.776350+00:00",
     "phaseDeadlineUtc": "2026-11-27T23:59:59Z",
     "freezeEvidence": {
-      "controllerCommit": "2aa5fbd4ceca7171011313a3570af39a46ad938d",
-      "productionSourceCommit": "a759f5ef737eabaa082873ec6bda1406d91c4702",
+      "productionSourceCommit": "89ce236df77db33128c1b0e708363440347c9c13",
       "productionGateResult": "exit0,clean,sourceUnchanged,assembliesUnchanged",
-      "productionGateReportSha256": "d24c4acb28fe41e18ba1d9fac1a5d1dcd6b26643d40a1829fc1e7a6b30b2a325",
-      "productionDllSha256": "73d54a436753588ddd2dd78708ff8a238108d77424e86c4fba7b87e116cb7efa",
-      "focusedContracts": "105 campaign contracts pass26.031s; 210 recovery enforcement pass10.596s; typed amendment protocol tests pass"
+      "productionGateReportSha256": "5eda62889f2dd5f8d00a125d7b1083e40fabdd79e64b8ce9be57cc34245c73a1",
+      "productionDllSha256": "55f1f8bc3bc526710db2215cf34a348b13ec9bb50e773bbc6ccb73fc4be7c580"
     },
     "amendment": {
-      "previousPhaseDeadlineUtc": "2026-11-23T23:59:59Z",
-      "parentReportSha256": "5047b71d3899aa90036d1076864f2dd7135a415a847d47ff33926a067357b66e",
-      "reason": "Read exact archived ancestry independently of the current candidate; retain townward route ownership and native live-context death Load. Preserve original character, profiles and cumulative caps; reopen only this explicitly bounded execution window.",
-      "changes": [
-        "archived historical reader remains read-only; current candidate stays hash-bound",
-        "townward route owns its planned move; generic flee no longer overrides it",
-        "death Load preserves live application RNG/options; fresh-process import remains explicit"
-      ],
-      "historicalBoard": "analysis/recovery/episode-1-acceptance-v2-harness-repair.json",
-      "historicalReport": "/home/robin/.local/state/cotw/readiness-v2-harness-repair/A/D0/final-report.json",
-      "priorTotals": {
-        "intents": 702,
-        "loads": 2,
-        "executionSeconds": 87.90143632888794,
-        "creations": 1
-      },
+      "reason": "Recover native1098:1327 spawn tile invalidation and retain exact failure inputs; no tactics/profile/caps/cutoff change.",
+      "parentReportSha256": "078c1cd1d8f6afe4dc9cc344f85312aafeddcfa1d190994833efa09e5c9bfc1a",
       "newCharacterAllowed": false,
       "policyChangesDuringRunAllowed": false
     }
