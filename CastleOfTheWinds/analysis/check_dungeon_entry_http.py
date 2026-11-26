@@ -1940,10 +1940,10 @@ def retreat_to_town(prefix,state):
         level=state['area']
         print('PUBLIC_RETREAT_START',level,(state['x'],state['y']),state['health'],state['mana'],flush=True)
         state=collect_floor_healing(prefix,state,level)
+        if state['deathReason']:return state
         scene=request(prefix+'/scene')['scene']
         print('PUBLIC_RETREAT_AFTER_HEALING',level,(state['x'],state['y']),
               scene['cells'][state['y']*scene['width']+state['x']]['terrain'],state['health'],state['mana'],flush=True)
-        if state['deathReason']:return state
         scene=request(prefix+'/scene')['scene']
         if any(cell['terrain']==18 for cell in scene['cells']):
             here=scene['cells'][state['y']*scene['width']+state['x']]

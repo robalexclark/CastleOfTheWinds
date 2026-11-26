@@ -532,3 +532,10 @@ Focused verification on final assembly:12 Thief groups pass3.406s, two Teleport 
 Clean isolated canonical all atd14c80b4efe3b7879c721ad907665886389b209b exits0 in1080.335/1800s; total wall1127.962s. Managed265.472/native1405.408 summed worker-seconds. Every public/persistence/distribution phase passes; source/assemblies unchanged, clean start/end, no integrity errors. Copy exact hash-verified validated assembly/deps/runtimeconfig for continuation. No campaign/general promotion.
 
 Resume only the same A/D0 character from sealed inventory-transfer failure; preserve4869intents,29loads,1711.7236256599426seconds,one creation and original caps/cutoff. No tactics or profile change. The previous seven executed helper/binary files and original frozen protocol are archived and validate read-only; the failed report stays unchanged.
+
+
+## 2026-11-26 — preserve terminal healing death before scene diagnostics
+
+The validated actor-redraw continuation ends175.175s with IndexError in retreat_to_town. collect_floor_healing returns the native-matching Walking Corpse death (health-4,terminal area65535); the logger requests an empty scene and indexes it before its existing death guard. Move that guard immediately after healing returns, before scene access. No guard deletion, tactics, production or native behavior change. An actual-function regression fails before the fix and requires no terminal scene request afterward. Retain the failed report and5643 cumulative intents,37loads,1886.1472306251526seconds,one original character. Original40-load cap still applies; only three loads remain, including continuation import. No ending claim or replacement checkpoint.
+
+Validation:111 recording/progression/protocol tests pass25.280s;210 enforcement pass6.695s, ledger/admission ratchet green. Production source and exact validated d14c80b4 assembly unchanged; do not rerun canonical gameplay suites for this harness-only guard ordering. Freeze a same-character continuation retaining37/40 loads consumed; do not reset the budget if it exhausts.

@@ -80,12 +80,21 @@
         "profileId": "A",
         "difficulty": 0,
         "stage": "first",
-        "status": "unexecuted",
-        "recordedIntents": 4869,
-        "loads": 29,
-        "executionSeconds": 1711.7236256599426,
-        "attempts": [],
-        "result": null,
+        "status": "failed-validation",
+        "recordedIntents": 5643,
+        "loads": 37,
+        "executionSeconds": 1886.1472306251526,
+        "attempts": [
+          {
+            "outcome": "subprocess-failed",
+            "elapsedSeconds": 175.175,
+            "detail": "retreat diagnostic indexed terminal scene after native-matched healing death; IndexError; failure retained"
+          }
+        ],
+        "result": {
+          "report": "/home/robin/.local/state/cotw/readiness-v3-thief-redraw/A/D0/final-report.json",
+          "sha256": "d5d00b468535954b56962b20619ce297becf4f183462a5fab48ca579144e2acb"
+        },
         "evidence": [],
         "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-thief-redraw/A/D0/run",
         "continuationParent": {

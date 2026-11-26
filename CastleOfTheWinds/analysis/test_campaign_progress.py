@@ -24,6 +24,15 @@ class CampaignProgressTest(unittest.TestCase):
         self.assertEqual(namespace['movement_input'](5,[]),dict(action=5,acknowledge=False))
         self.assertEqual(namespace['movement_input'](9,[3]),dict(action=9,acknowledge=False,spellChoices=[3]))
 
+    def test_retreat_stops_after_healing_death_before_reading_terminal_scene(self):
+        alive=dict(area=17,health=4,mana=1,x=3,y=31,deathReason=None)
+        dead=dict(alive,area=65535,health=-4,deathReason='Killed by a Walking Corpse')
+        namespace=vars(rules).copy()
+        namespace.update(collect_floor_healing=lambda *a:dead,
+                         request=lambda *a:self.fail('No scene access after healing death'))
+        exec(self.functions('retreat_to_town'),namespace)
+        self.assertIs(namespace['retreat_to_town']('/api/games/g',alive),dead)
+
     def depth_data(self):
         data=bytearray(65536)
         for area,depth in enumerate((0,0,0,1,2,2,3,0,0,3,3,4,4,5,5,6,6,7,7,8,8,0)):
