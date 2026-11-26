@@ -15,6 +15,11 @@ open. Clean isolated canonical all on `a759f5ef` passes1,572.294/1,800s;
 managed396.368/native1,943.283 summed worker-seconds, source/assemblies unchanged.
 No general-entry or campaign promotion.
 
+Campaign controller/death reload now explicitly uses that live context and journals
+the Load mode; fresh-server imports remain separate. Recording/protocol contracts
+pass25.815s. The proposed acceptance amendment is in the decision log; the expired
+protocol, historical attempts and budgets remain untouched. No new campaign ran.
+
 ## Active delivery policy — 26 November 2026
 
 Prioritise Episode I capabilities that block ordinary play, persistence or campaign

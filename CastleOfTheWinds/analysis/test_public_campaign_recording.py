@@ -257,7 +257,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         if self.path == '/api/games':
             self.respond({'id': 'game-1', 'state': {'area': 4}})
-        elif self.path == '/api/games/load':
+        elif self.path.split('?')[0] == '/api/games/load':
             self.respond({'id': f'game-{len(self.calls)}', 'state': {'area': 5}})
         else:
             self.respond({'area': 4, 'echo': json.loads(data)})
@@ -483,6 +483,44 @@ class RecorderTest(unittest.TestCase):
             reopened.reload()
         self.assertEqual(len(Handler.calls), before)
         self.assertEqual(sum(event['kind'] == 'reload-intent' for event in reopened.events()), 1)
+
+    def test_death_reload_retains_live_context_and_fresh_resume_does_not(self):
+        for live in (False,True):
+            with self.subTest(live=live):
+                recorder=CampaignRecorder.create(self.folder.parent/str(live),PROFILE,self.recorder.base)
+                recorder.create_game();saved=recorder.save()
+                raw=(recorder.folder/'saves'/saved['name']).read_bytes()
+                recorder.reload_recorded_bytes(raw,'matched death' if live else 'fresh server resume',retain_live_context=live)
+                path='/api/games/load'+('?currentGameId=game-1' if live else '')
+                self.assertEqual(Handler.calls[-1],('POST',path,raw))
+                intent=next(e for e in reversed(recorder.events()) if e['kind']=='reload-intent')
+                self.assertEqual(intent['path'],path)
+                self.assertEqual(intent['sourceSessionId'],'game-1')
+                self.assertEqual(intent['loadContext'],'live-application' if live else 'fresh-process')
+
+    def test_controller_load_uses_live_context_without_fresh_fallback(self):
+        import urllib.request
+        self.recorder.create_game();saved=self.recorder.save();pointer=self.recorder.pointer()
+        raw=(self.recorder.folder/'saves'/saved['name']).read_bytes()
+        path='/api/games/load?currentGameId=game-1'
+        Handler.failures[path]=(404,b'missing live session')
+        with self.assertRaises(urllib.error.HTTPError) as caught:
+            self.recorder.recorded_urlopen(urllib.request.Request(self.recorder.base+'/api/games/load',data=raw))
+        self.assertEqual(caught.exception.code,404);caught.exception.close()
+        self.assertEqual(Handler.calls[-1],('POST',path,raw))
+        self.assertEqual(self.recorder.pointer(),pointer)
+        self.assertEqual(sum(method=='POST' and url.startswith('/api/games/load') for method,url,_ in Handler.calls),1)
+        self.assertEqual(sum(e['kind']=='reload-intent' for e in self.recorder.events()),1)
+
+    def test_live_death_reload_refusal_does_not_fall_back_or_change_pointer(self):
+        self.recorder.create_game();self.recorder.save();before=self.recorder.pointer()
+        Handler.failures['/api/games/load?currentGameId=game-1']=(404,b'missing live session')
+        count=len(Handler.calls)
+        with self.assertRaisesRegex(RuntimeError,'HTTP 404'):
+            self.recorder.reload(retain_live_context=True)
+        self.assertEqual(self.recorder.pointer(),before)
+        self.assertEqual(len(Handler.calls),count+1)
+        self.assertEqual(Handler.calls[-1][1],'/api/games/load?currentGameId=game-1')
 
     def test_interrupted_create_recovers_without_second_post(self):
         with patch('analysis.record_public_campaign.os.replace', side_effect=OSError('interrupted')):
@@ -980,11 +1018,13 @@ class RecorderTest(unittest.TestCase):
         self.recorder.create_game();saved=self.recorder.save();raw=b'error-body'*200
         urls=[('/api/games/game-1/save',409,None),('/api/games/load',400,b'original-application-save')]
         for path,status,body in urls:
-            Handler.failures={path:(status,raw)};before=len(Handler.calls)
+            wire_path=path+('?currentGameId=game-1' if path=='/api/games/load' else '')
+            Handler.failures={wire_path:(status,raw)};before=len(Handler.calls)
             with self.assertRaises(urllib.error.HTTPError) as caught:
                 self.recorder.recorded_urlopen(urllib.request.Request(self.recorder.base+path,data=body))
             self.assertEqual(caught.exception.code,status);self.assertEqual(caught.exception.read(),raw);caught.exception.close()
             self.assertEqual(len(Handler.calls),before+1)
+            self.assertEqual(Handler.calls[-1][1],wire_path)
         self.assertEqual(sum(e['kind']=='reload-intent' for e in self.recorder.events()),1)
         self.assertEqual(sum(e['kind']=='save-intent' for e in self.recorder.events()),2)
 

@@ -574,7 +574,7 @@ class CampaignRecorder:
         atomic_pointer(self.pointer_path, dict(self.pointer(), save=name, sha256=digest))
         return self.reload()
 
-    def reload_recorded_bytes(self, raw, reason):
+    def reload_recorded_bytes(self, raw, reason, *, retain_live_context=False):
         digest=hashlib.sha256(raw).hexdigest()
         event=next((e for e in reversed(self.events()) if e['kind'] in ('save-snapshot','parent-import')
                     and e['sha256']==digest),None)
@@ -583,7 +583,7 @@ class CampaignRecorder:
         if (self.folder/'saves'/name).read_bytes()!=raw:raise ValueError('Recorded checkpoint bytes changed')
         self.append(dict(kind='checkpoint-selection',save=name,sha256=digest,reason=reason))
         atomic_pointer(self.pointer_path,dict(self.pointer(),save=name,sha256=digest))
-        return self.reload()
+        return self.reload(retain_live_context=retain_live_context)
 
     def recorded_urlopen(self, request, data=None, timeout=None, **kwargs):
         try:return self._recorded_urlopen(request,data,timeout,**kwargs)
@@ -603,7 +603,7 @@ class CampaignRecorder:
             method=getattr(request,'method',None) or ('POST' if body is not None else 'GET')
         else:method='POST' if body is not None else 'GET'
         if method=='POST' and path=='/api/games/load':
-            result=self.reload_recorded_bytes(body,'controller load of an already recorded checkpoint')
+            result=self.reload_recorded_bytes(body,'controller load of an already recorded checkpoint',retain_live_context=True)
             raw=canonical(result)
         elif method=='POST' and path=='/api/games':
             expected={key:self.manifest['profile'][key] for key in ('attributes','female','startingSpell','difficulty')}
@@ -877,7 +877,7 @@ class CampaignRecorder:
         atomic_pointer(self.pointer_path, {'sessionId': pointer['sessionId'], 'save': name, 'sha256': digest})
         return {'name': name, 'sha256': digest, 'bytes': len(raw), 'parentSha256': previous}
 
-    def reload(self):
+    def reload(self, *, retain_live_context=False):
         pointer = self.pointer()
         if not pointer or not pointer['save']:
             raise RuntimeError('Save this run before reloading')
@@ -890,8 +890,13 @@ class CampaignRecorder:
         raw = save.read_bytes()
         if hashlib.sha256(raw).hexdigest() != pointer['sha256']:
             raise RuntimeError('Current save hash does not match its pointer')
-        self.append({'kind': 'reload-intent', 'name': pointer['save'], 'sha256': pointer['sha256']})
-        status, response = self.request('POST', '/api/games/load', raw, 'application/octet-stream')
+        path = '/api/games/load'
+        if retain_live_context:
+            path += '?currentGameId=' + urllib.parse.quote(pointer['sessionId'], safe='')
+        self.append({'kind': 'reload-intent', 'name': pointer['save'], 'sha256': pointer['sha256'],
+                     'path': path, 'loadContext': 'live-application' if retain_live_context else 'fresh-process',
+                     'sourceSessionId': pointer['sessionId']})
+        status, response = self.request('POST', path, raw, 'application/octet-stream')
         result = json.loads(response) if status == 200 else None
         self.append({'kind': 'reload-result', 'status': status, 'sha256': hashlib.sha256(response).hexdigest(),
                      'sessionId': result['id'] if result else None, 'save': pointer['save'],

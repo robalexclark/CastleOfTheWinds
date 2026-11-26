@@ -7,6 +7,7 @@ import socket
 import subprocess
 import sys
 import time
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -582,9 +583,12 @@ def main():
                 print('BLOCKED deepest-save resume repeated the same native-matched death; no tactic or seed changed: '+outcome)
                 return report_result(started,budget,1,'repeated-native-matched-death')
             seen_failures.add(failure)
-            request = urllib.request.Request(address + '/api/games/load', data=save_bytes,
+            game_id = public_game_id(result.stdout)
+            if game_id is None:
+                return report_result(started,budget,1,'death-reload-missing-public-game-id')
+            request = urllib.request.Request(address + '/api/games/load?currentGameId=' + urllib.parse.quote(game_id,safe=''), data=save_bytes,
                                              headers={'Content-Type': 'application/octet-stream'})
-            loaded = (recorder.reload_recorded_bytes(save_bytes,'native-matched death checkpoint') if recorder else
+            loaded = (recorder.reload_recorded_bytes(save_bytes,'native-matched death checkpoint',retain_live_context=True) if recorder else
                       json.loads(urllib.request.urlopen(request, timeout=10).read()))
             meta = json.loads(save_path.with_suffix('.sav.json').read_text())
             env.update({'COTW_CONTINUE_GAME_ID': loaded['id'], 'COTW_CONTINUE_CAMPAIGN': '1',
