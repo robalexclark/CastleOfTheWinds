@@ -11,7 +11,7 @@ an ending. Its original character, all failed phases, native comparisons and
 budget reset is authorized. The final unhandled reload refusal required an
 explicit postmortem report seal from the retained journal and terminal log;
 that recovery is recorded separately. This is failed campaign acceptance,
-not an engine mismatch or completed campaign. Canonical gameplay is verified atbf97f409; Episode I and the full port remain incomplete.
+not an engine mismatch or completed campaign. Canonical gameplay is verified at3e8de2a8; Episode I and the full port remain incomplete.
 
 ## Current recovery packet — scheduled experience item producer
 
@@ -19,8 +19,10 @@ Original1068:1692 now admits scheduled103 through the shared queue and owned
 player-expiry progression. Whole Use and pending/completed expiry match native
 at levels1/2/28/29 and duration truncation/maximum boundaries. Scheduled equipment
 activation/removal match as well; immediate equipment103 remains unproven.
-No new fixture or general-entry promotion. Canonical all is pending for this
-packet; bf97f409 remains the last full green source. Acceptance stays closed.
+No new fixture or general-entry promotion. Clean isolated canonical all at3e8de2a8
+passes1036.531/1800s, managed248.815/native1362.573 summed worker-seconds.
+All HTTP/save/distribution phases pass; source and assemblies unchanged.
+Acceptance stays closed.
 
 ## Current recovery packet — player-expiry experience continuation
 

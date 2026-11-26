@@ -611,3 +611,8 @@ Native1068:166d..1692 masks the descriptor type, shifts raw duration right twice
 Release12.83s zero warnings/errors. Scheduled item XP boundary comparisons pass2.294s; scheduled equipment XP activation/removal passes0.556s. General ledger counts remain unchanged; these are development comparisons, not untouched held-out or campaign completion. Broader focused controls and canonical validation follow.
 
 Final scheduled-caller native controls pass8.034s (timing rechecked before canonical), managed queue/progression/cached-entry controls0.972s and recovery enforcement6.390s. The runtime delta is solely the shared103 producer capability; guards and underlying queue/XP rules remain intact. Commit this coherent caller packet and validate canonical all once from its clean source.
+
+
+## 2026-11-26 — scheduled experience producer canonical verification
+
+Clean isolated canonical all at3e8de2a8694080308a6ec9489e6021ac067161b2 passes1036.531/1800s (1081.275s including prerequisites/build). Managed248.815/native1362.573 are summed worker-seconds. All public/persistence/distribution phases pass; clean source at both boundaries, unchanged source and assemblies, zero integrity errors. Full report preserved by source commit in the local validation-report archive. This validates the scheduled103 caller packet, not general equipment/immediate103 or campaign completion. General counts unchanged; no replay of capped A/D0 or the frozen12-case corpus.
