@@ -132,13 +132,12 @@ internal static class NativeApplicationSaveReader
         if (effectsBeforeCaches ? effectCursor != firstCache || offsets[22] != file.Length : effectCursor != file.Length || offsets[22] != effectsOffset)
             throw new InvalidDataException("Native application-save cache and timed-effect boundaries are invalid."); // recovery-guard: e1-inventory-window-save
         var caches = new Dictionary<byte, byte[]>(); var memoryCaches = new Dictionary<byte, byte[]>(); var diskCaches = new Dictionary<ushort, byte[]>();
+        bool forceDisk = Word(data, 0x4c6e) != 0;
         for (int level = 0; level < 22; level++)
         {
             int descriptor = 0x3d8c + level * 36; ushort memoryHandle = Word(data, descriptor), diskToken = Word(data, descriptor + 2);
-            if (memoryHandle != 0 && diskToken != 0)
+            if (memoryHandle != 0 && diskToken != 0 && !forceDisk)
             {
-                if (Word(data, 0x4c6e) != 0)
-                    throw new NotSupportedException("Native10b0:0ba6 forced-disk reconstruction of dual cache descriptors requires its temporary-file allocation continuation."); // recovery-guard: e1-inventory-window-save
                 // Native1329 reconstructs one payload in memory and clears the alternate disk descriptor.
                 Put(data, descriptor + 2, 0); diskToken = 0;
             }
@@ -152,6 +151,13 @@ internal static class NativeApplicationSaveReader
                 throw new InvalidDataException($"Invalid native level{level} cache payload range."); // recovery-guard: e1-inventory-window-save
             byte[] payload = file.AsSpan(checked((int)start), checked((int)(end - start))).ToArray();
             caches.Add((byte)level, payload);
+            if (forceDisk)
+            {
+                // Native138a..139b creates a fresh temporary file for every present payload.
+                // Logical tokens are fresh ordinals; Win16 filename identities are host-local.
+                memoryHandle = 0; diskToken = checked((ushort)(diskCaches.Count + 1));
+                Put(data, descriptor, 0); Put(data, descriptor + 2, diskToken);
+            }
             if (memoryHandle != 0) memoryCaches.Add((byte)level, payload);
             else if (!diskCaches.TryAdd(diskToken, payload)) throw new InvalidDataException("Duplicate native disk-cache token."); // recovery-guard: e1-inventory-window-save
         }

@@ -100,8 +100,11 @@ public static class RuneOfReturnSelfTest
         if (ItemStore.Word(restored.Data, 0x3d8c + 9 * 36) != 0 || ItemStore.Word(restored.Data, 0x3d8e + 9 * 36) != 0)
             throw new InvalidDataException("Application load retained its consumed active cache.");
         byte[] forcedHost = session.Data.ToArray(); ItemStore.Put(forcedHost, 0x4c6e, 1);
-        try { NativeApplicationSaveReader.Decode(save, forcedHost); throw new InvalidDataException("Unrecovered forced-disk dual cache reload was admitted."); }
-        catch (NotSupportedException error) when (error.Message.Contains("forced-disk reconstruction", StringComparison.Ordinal)) { }
+        var forced = NativeApplicationSaveReader.Decode(save, forcedHost);
+        if (forced.MemoryCaches.Count != 0 || forced.DiskCaches.Count != forced.CachePayloads.Count ||
+            forced.CachePayloads.Any(pair => ItemStore.Word(forced.Data, 0x3d8c + pair.Key * 36) != 0 ||
+                !forced.DiskCaches[ItemStore.Word(forced.Data, 0x3d8e + pair.Key * 36)].SequenceEqual(pair.Value)))
+            throw new InvalidDataException("Forced-disk dual cache reload lost a descriptor or payload.");
         if (Environment.GetEnvironmentVariable("COTW_PREPARED_ENDING_SAVE_PATH") is { Length: > 0 } output)
         {
             string directory = Path.GetDirectoryName(Path.GetFullPath(output))!; Directory.CreateDirectory(directory);

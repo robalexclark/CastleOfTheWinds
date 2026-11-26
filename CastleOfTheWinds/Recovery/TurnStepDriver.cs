@@ -44,7 +44,23 @@ internal static class TurnStepDriver
             OriginalRandomRules.Trace = (before, bound, result) => loadDraws.Add(new { before, bound, after = result.State, value = result.Value });
             try
             {
-                var session = OpeningGameSession.RestoreApplicationSave(image, save, timeProvider: new DriverClock());
+                ApplicationLoadContext? loadContext = null;
+                if (request.GetProperty("input").TryGetProperty("loadHostContext", out var host))
+                {
+                    ushort[] client = host.GetProperty("clientSize").EnumerateArray().Select(value => value.GetUInt16()).ToArray();
+                    if (client.Length != 2) throw new ArgumentException("Expected width and height for the load client.");
+                    ushort[] options = host.GetProperty("options").EnumerateArray().Select(value => value.GetUInt16()).ToArray();
+                    short[] Pair(string name)
+                    {
+                        var values = host.GetProperty(name).EnumerateArray().Select(value => value.GetInt16()).ToArray();
+                        if (values.Length != 2) throw new ArgumentException("Expected a load-host coordinate pair.");
+                        return values;
+                    }
+                    var origin = Pair("origin"); var span = Pair("viewportSize"); var margins = Pair("margins"); var centers = Pair("centers"); var end = Pair("end");
+                    loadContext = new(options, client[0], client[1], host.GetProperty("fontHeight").GetUInt16(), host.GetProperty("randomState").GetUInt32(),
+                        new(origin[0], origin[1], span[0], span[1], margins[0], margins[1], centers[0], centers[1]), (ushort)end[0], (ushort)end[1]);
+                }
+                var session = OpeningGameSession.RestoreApplicationSave(image, save, timeProvider: new DriverClock(), loadContext: loadContext);
                 var result = (Dictionary<string, object?>)ExportState(session);
                 result["randomDraws"] = loadDraws;
                 result["messages"] = session.Snapshot().Message.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries);

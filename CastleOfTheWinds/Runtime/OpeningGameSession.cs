@@ -225,13 +225,25 @@ public sealed partial class OpeningGameSession
     }
 
     internal static OpeningGameSession RestoreApplicationSave(NeImage image, ReadOnlySpan<byte> save, uint randomSeed = 0,
-        TimeProvider? timeProvider = null, StartupTimeZone? startupTimeZone = null, TimeProvider? animationTimeProvider = null)
+        TimeProvider? timeProvider = null, StartupTimeZone? startupTimeZone = null, TimeProvider? animationTimeProvider = null,
+        ApplicationLoadContext? loadContext = null)
     {
         if (save.Length < 136) throw new InvalidDataException("Truncated native application-save attributes.");
         if (BinaryPrimitives.ReadUInt16LittleEndian(save) == 0x7777 && save[2] == 1 && save[3] <= 1)
             throw new NotSupportedException("Episode Two application-save restoration is not connected.");
         // Saved attributes can be permanently reduced below character-creation limits; Decode restores their current values.
         var baseline = OpeningGameRecovery.Create(image, [45, 45, 45, 45]);
+        if (loadContext is { } host)
+        {
+            if (host.Options.Length != OptionOffsets.Length) throw new ArgumentException("Expected the seven native options.", nameof(loadContext)); // recovery-guard: e1-gameplay-options
+            for (int index = 0; index < host.Options.Length; index++) ItemStore.Put(baseline.Player.Data, OptionOffsets[index], host.Options[index]);
+            ItemStore.Put(baseline.Player.Data, 0x4134, host.FontHeight);
+            var view = host.View;
+            foreach (var (offset, value) in new (int, short)[] { (0x3d84,view.Left),(0x4be8,view.Top),(0x495e,view.Width),(0x4d68,view.Height),
+                (0x336,view.MarginX),(0x334,view.MarginY),(0x33a,view.CenterX),(0x338,view.CenterY) })
+                ItemStore.Put(baseline.Player.Data, offset, unchecked((ushort)value));
+            ItemStore.Put(baseline.Player.Data, 0x4dde, host.Right); ItemStore.Put(baseline.Player.Data, 0x3cf6, host.Bottom);
+        }
         var restored = NativeApplicationSaveReader.Decode(save, baseline.Player.Data);
         ushort level = ItemStore.Word(restored.Data, 0x96);
         if (level >= 22) throw new NotSupportedException($"Native application save for level{level} is outside the recovered range.");
@@ -241,11 +253,10 @@ public sealed partial class OpeningGameSession
         var world = new RecoveredOpeningGame(player, width, height, new Dictionary<byte, byte[]>());
         var session = new OpeningGameSession(image, world, restored.Data[0x4d22] != 0, timeProvider, startupTimeZone,
             animationTimeProvider: animationTimeProvider);
-        ItemStore.Put32(session.Data, 0x4eb2, randomSeed);
-        if (restored.RandomState is uint savedRandomState) ItemStore.Put32(session.Data, 0x4eb2, savedRandomState);
+        ItemStore.Put32(session.Data, 0x4eb2, loadContext?.RandomState ?? restored.RandomState ?? randomSeed);
         if (restored.StoryFlags is byte storyFlags) session.Data[0x4eb7] = storyFlags;
         session.levels.RestoreApplicationSave((byte)level, restored.CachePayloads[(byte)level], restored.MemoryCaches, restored.DiskCaches);
-        session.InitializePaintHost();
+        session.PaintHost.Initialize(loadContext is { } client ? (client.ClientWidth, client.ClientHeight) : null);
         session.RestoreInventoryWindows(restored.Windows);
         // Browser file selection leaves the host pointer outside the map; native0066 rejects it without recasting.
         session.levels.SetExamineClientInput(new(-1, -1));

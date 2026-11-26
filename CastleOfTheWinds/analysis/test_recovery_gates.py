@@ -61,7 +61,7 @@ const input=()=>({files:[{size:32}],disabled:false,value:'chosen'});
   await c.loadSave({files:[],value:''});assert.equal(c.state,target);assert.equal(c.moving,false);
  }
  let release;c.state={door:{action:11}};const old=c.state;
- c.request=(url,options)=>{c.calls++;assert.equal(url,'/api/games/load');assert.equal(options.body.size,32);return new Promise(resolve=>release=resolve);};
+ c.request=(url,options)=>{c.calls++;assert.equal(url,'/api/games/load?currentGameId=old');assert.equal(options.body.size,32);return new Promise(resolve=>release=resolve);};
  const file=input(),pending=c.loadSave(file);assert.equal(c.moving,true);assert.equal(file.disabled,true);assert.equal(c.state,old);
  await c.loadSave(input());assert.equal(c.calls,1);
  release({id:'new',state:{area:3}});await pending;

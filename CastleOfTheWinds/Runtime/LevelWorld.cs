@@ -1473,9 +1473,15 @@ internal sealed partial class LevelWorld
             }
             if (index is 4 or 25)
             {
+                // Native10a8:11bc/1f96 update before animation and after1040:0780 invalidates.
+                if (paintHost?.IsConfigured == true) paintHost.Paint();
                 void Relocate()
                 {
                     if (index == 4) ApplyPhaseDoorEffect(); else ApplyTeleportEffect();
+                    paintHost?.Invalidate(null);
+                    if (Word(0xb6) != 0) Data[0x4d1a] |= 1;
+                    if (paintHost?.IsConfigured == true) paintHost.Paint();
+                    if (Word(0xb6) != 0) Data[0x4d1a] &= 0xfe;
                     if (Word(0xb6) != 0 && Data[0x4eb6] == 1) appear!(FinishTime); else FinishTime();
                 }
                 if (Word(0xb6) != 0 && Data[0x4eb6] == 1) animate!(Relocate); else Relocate();

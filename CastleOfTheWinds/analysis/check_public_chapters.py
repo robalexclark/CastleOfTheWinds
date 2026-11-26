@@ -162,7 +162,51 @@ def gameplay_options(base):
     restored = request(base, '/api/games/' + loaded['id'] + '/options', {})
     assert restored['gameplayOptions']['checks'][1] == checks[1]
     request(base, '/api/games/' + loaded['id'] + '/options/resolve', {'checks': restored['gameplayOptions']['checks']})
-    return {'runOptionSaveReloaded': True, 'dialogSpendsTime': False}
+    return {'runOptionSaveReloaded': True, 'dialogSpendsTime': False, 'liveLoadContext': live_load_context(base)}
+
+
+
+def live_load_context(base):
+    import campaign_route_rules as rules
+    compare=public_step_comparator()['_compare_public_step']
+    created=request(base,'/api/games',dict(attributes=[45]*4,female=False,difficulty=0,startingSpell=4))
+    game=created['id'];prefix='/api/games/'+game
+    def probe(game_id=game):
+        exported=request(base,'/__dev/games/'+game_id+'/step-state')
+        return rules.AnimationClockState(exported['state'],exported['animationClockTrace'],game_id,exported['paintHost'])
+    initial=probe();saved_random=bytes.fromhex(initial['data'])[0x4eb2:0x4eb6]
+    stream=request(base,prefix+'/save',binary_response=True)
+    checks=request(base,prefix+'/options',{})['gameplayOptions']['checks']
+    saved_run=checks[1];checks=[not value for value in checks];checks[0]=True;checks[4]=False
+    request(base,prefix+'/options/resolve',dict(checks=checks))
+    before=probe();cast=request(base,prefix+'/spells/cast',dict(index=4))
+    assert cast['casting'] is None and not cast['deathReason']
+    source=probe()
+    compare('spell-phase-door',dict(index=4),before,expected_state=source,expected_messages=cast['message'].splitlines())
+    source_data=bytes.fromhex(source['data']);current_random=source_data[0x4eb2:0x4eb6]
+    assert current_random!=saved_random,'RNG regression needs a real public command that advances the stream'
+    endpoint='/api/games/load?currentGameId='+game
+    for url,body,status in ((endpoint,b'bad',400),('/api/games/load?currentGameId=bad',stream,400),
+            ('/api/games/load?currentGameId=00000000-0000-0000-0000-000000000000',stream,404)):
+        try:request(base,url,body,'application/octet-stream')
+        except RuntimeError as error:assert 'HTTP '+str(status)+':' in str(error),(url,error)
+        else:raise AssertionError('Invalid load context/file was accepted')
+        assert probe()==source,'Failed Load mutated the old game'
+    loaded=request(base,endpoint,stream,'application/octet-stream')
+    after=probe(loaded['id']);actual=bytes.fromhex(after['data'])
+    expected=checks[:];expected[1]=saved_run
+    options=request(base,'/api/games/'+loaded['id']+'/options',{})['gameplayOptions']['checks']
+    assert options==expected
+    request(base,'/api/games/'+loaded['id']+'/options/resolve',dict(checks=options))
+    assert actual[0x4eb2:0x4eb6]==current_random
+    assert actual[0x412c:0x4130]==source_data[0x412c:0x4130]
+    assert actual[0x495e:0x4960]==source_data[0x495e:0x4960] and actual[0x4d68:0x4d6a]==source_data[0x4d68:0x4d6a]
+    assert loaded['state']['area']==created['state']['area'] and loaded['state']['x']==created['state']['x'] and loaded['state']['y']==created['state']['y']
+    assert probe()==source,'Successful Load mutated the old game'
+    fresh=request(base,'/api/games/load',stream,'application/octet-stream')
+    assert bytes.fromhex(probe(fresh['id'])['data'])[0x4eb2:0x4eb6]==saved_random
+    return dict(liveOptionsPreserved=True,savedRunWins=True,exactClientPreserved=True,liveRngRetained=True,
+        freshContextSavedRngRestored=True,sourceAtomic=True,nativePhaseDoorMatched=True,preparedCampaign=False)
 
 
 def live_casting_duration_restart():

@@ -2,10 +2,26 @@ using CastleOfTheWinds.Game;
 
 namespace CastleOfTheWinds.Runtime;
 
+internal sealed record ApplicationLoadContext(ushort[] Options, ushort ClientWidth, ushort ClientHeight, ushort FontHeight,
+    uint RandomState, MapView View, ushort Right, ushort Bottom);
+
 public sealed partial class OpeningGameSession
 {
     static ReadOnlySpan<int> OptionOffsets => [0x4c6e, 0xb2, 0x5b2, 0xb4, 0xb6, 0x4c5a, 0x9e];
     bool optionsOpen;
+
+    internal ApplicationLoadContext CaptureApplicationLoadContext()
+    {
+        lock (gate)
+        {
+            var options = new ushort[OptionOffsets.Length];
+            for (int index = 0; index < options.Length; index++) options[index] = Word(OptionOffsets[index]);
+            return new(options, Word(0x412c), Word(0x412e), Word(0x4134), ItemStore.Read32(Data, 0x4eb2),
+                new(unchecked((short)Word(0x3d84)), unchecked((short)Word(0x4be8)), unchecked((short)Word(0x495e)), unchecked((short)Word(0x4d68)),
+                    unchecked((short)Word(0x336)), unchecked((short)Word(0x334)), unchecked((short)Word(0x33a)), unchecked((short)Word(0x338))),
+                Word(0x4dde), Word(0x3cf6));
+        }
+    }
 
     public OpeningSnapshot OpenGameplayOptions()
     {

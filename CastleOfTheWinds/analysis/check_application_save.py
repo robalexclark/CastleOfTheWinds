@@ -97,6 +97,7 @@ window_pending_random = []
 window_cursor_calls = []
 window_load_messages = []
 window_load_beeps = []
+window_disk_cache_restorations = []
 window_cursor_screen_point = None
 window_save_menu_result = None
 
@@ -452,6 +453,13 @@ def native_hook(cpu, address, size, user):
     global position, stream, stop_reason, load_stop_reason, resave_stop_reason, phase, writer_pass, next_generated_cache_token
     global page15_save_boundary, page15_writer_return
     global window_load_viewport_return, window_load_before_tail, window_cursor_screen_point, window_save_menu_result
+    if window_contract and phase == 'load' and address == segments[22]['address'] + 0x139b:
+        token = cpu.reg_read(UC_X86_REG_AX)
+        raw = bytes(virtual_files[f'CW{token:04X}.TMP'])
+        descriptor = cpu.reg_read(UC_X86_REG_SI)
+        window_disk_cache_restorations.append({'nativeReturn': '10b0:139b', 'token': token,
+            'descriptorOffset': descriptor, 'memoryHandle': struct.unpack('<H', cpu.mem_read(data + descriptor, 2))[0],
+            'bytes': len(raw), 'sha256': hashlib.sha256(raw).hexdigest(), 'payload': raw.hex()})
     if window_contract and window_load_host_observing:
         if phase == 'save' and address == page15_writer_return_site:
             window_save_menu_result = cpu.reg_read(UC_X86_REG_AX)
@@ -724,7 +732,7 @@ def native_hook(cpu, address, size, user):
         ret(int(entry.attrib['PURGE']), 0)
         return
     api_calls.append((library, name))
-    if cache_probe and library == 'kernel' and name == 'GETTEMPFILENAME':
+    if (cache_probe or window_contract) and library == 'kernel' and name == 'GETTEMPFILENAME':
         sp = cpu.reg_read(UC_X86_REG_SP)
         output_offset, output_segment, unique, prefix_offset, prefix_segment, drive = struct.unpack('<6H', cpu.mem_read(data + sp + 4, 12))
         prefix = far_cstring(prefix_segment, prefix_offset)
@@ -738,13 +746,17 @@ def native_hook(cpu, address, size, user):
         path = f'CW{token:04X}.TMP'
         cpu.mem_write((output_segment << 4) + output_offset, path.encode('ascii') + b'\0')
         cache_temp_names.append((unique, prefix, path, drive))
-        virtual_files.setdefault(path, bytearray())
+        if cache_probe or unique == 0:
+            virtual_files.setdefault(path, bytearray())
         ret(int(entry.attrib['PURGE']), token)
         return
-    if cache_probe and library == 'kernel' and name == 'OPENFILE':
+    if (cache_probe or window_contract) and library == 'kernel' and name == 'OPENFILE':
         sp = cpu.reg_read(UC_X86_REG_SP)
         style, _, _, path_offset, path_segment = struct.unpack('<5H', cpu.mem_read(data + sp + 4, 10))
         path = far_cstring(path_segment, path_offset).upper()
+        if window_contract and path not in virtual_files:
+            ret(int(entry.attrib['PURGE']), 0xffff)
+            return
         assert path in virtual_files, (path, style, tuple(virtual_files))
         fd = 4 + len(cache_file_opens)
         paths_by_fd[fd] = path
@@ -781,14 +793,6 @@ def native_hook(cpu, address, size, user):
         ret(int(entry.attrib['PURGE']), 1)
         return
     if library == 'kernel' and name == 'GETTEMPFILENAME':
-        if window_contract:
-            sp = cpu.reg_read(UC_X86_REG_SP)
-            output_offset, output_segment, token, prefix_offset, prefix_segment, drive = struct.unpack('<6H', cpu.mem_read(data + sp + 4, 12))
-            if not token or far_cstring(prefix_segment, prefix_offset) != 'cw' or drive & 0xff:
-                raise NotImplementedError('Window/save contract only resolves existing cache tokens')
-            cpu.mem_write((output_segment << 4) + output_offset, f'CW{token:04X}.TMP'.encode('ascii') + b'\0')
-            ret(int(entry.attrib['PURGE']), token)
-            return
         if cache_probe:
             raise AssertionError('cache GetTempFileName unexpectedly reached a non-cache branch')
         message = 'Win16 GetTempFileName and its source-file state are not recovered.'
@@ -1151,8 +1155,12 @@ if window_contract:
     cpu.mem_write(data + 0x4128, struct.pack('<2H', *load_dimensions))
     load_host = specification.get('loadHostContext')
     if load_host is not None:
-        if not isinstance(load_host, dict) or not {'viewportSize', 'clientSize'} <= set(load_host) or set(load_host) - {'viewportSize', 'clientSize', 'origin', 'margins', 'centers'}:
+        if not isinstance(load_host, dict) or not {'viewportSize', 'clientSize'} <= set(load_host) or set(load_host) - {'viewportSize', 'clientSize', 'origin', 'margins', 'centers', 'forceDisk'}:
             raise ValueError('loadHostContext requires viewportSize and clientSize')
+        if 'forceDisk' in load_host:
+            if type(load_host['forceDisk']) is not bool:
+                raise ValueError('forceDisk must be boolean')
+            cpu.mem_write(data + 0x4c6e, struct.pack('<H', int(load_host['forceDisk'])))
         for name, offsets, maximum in (('viewportSize', (0x495e, 0x4d68), 64),
                                        ('clientSize', (0x412c, 0x412e), 32767)):
             values = load_host[name]
@@ -1429,6 +1437,7 @@ if window_contract:
                       'afterLoadInput': after_load_input,
                       'queuedTailEntries': window_queued_tail_entries, 'rngDraws': window_random_draws,
                       'loadCursorCalls': window_cursor_calls, 'loadMessages': window_load_messages, 'loadBeeps': window_load_beeps,
+                      'diskCacheRestorations': window_disk_cache_restorations,
                       'saveProvenance': 'native-character-input-menu-save' if pre_save_input and after_save_menu else 'native-learned-target-menu-save' if pre_save_target and after_save_menu else 'prepared-state-native-writer' if prepared_command else 'native-window-contract-setup',
                       'preSaveTarget': pre_save_target, 'preSaveInput': pre_save_input, 'afterSaveMenu': after_save_menu,
                       'beforeLoadCall': before_load_call,

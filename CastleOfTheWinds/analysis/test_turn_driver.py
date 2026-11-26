@@ -4532,6 +4532,38 @@ class TurnDriverTest(unittest.TestCase):
                 for offset,length in ((0x96,2),(0x4cfc,8),(0x4d1c,2),(0xce2,0x3000),(0x3d8c,4)):
                     self.assertEqual(actual[offset:offset+length],expected[offset:offset+length],hex(offset))
 
+    def test_application_load_live_context_preserves_rng_view_and_disk_caches(self):
+        for token in (None,1,65535):
+            for force_disk in (False,True):
+                with self.subTest(token=token,forceDisk=force_disk):
+                    specification=dict(dimensions=[640,480],views=[dict(path=[13],rect=[20,30,240,160])],
+                        loadHostContext=dict(viewportSize=[11,9],clientSize=[357,291],origin=[1,2],
+                            margins=[3,3],centers=[5,4],forceDisk=force_disk))
+                    if token is not None:specification['currentDiskToken']=token
+                    process=subprocess.run([sys.executable,str(ROOT/'analysis/check_application_save.py'),'--window-contract'],
+                        input=json.dumps(specification),text=True,capture_output=True,check=True)
+                    native=json.loads(process.stdout);save=bytes.fromhex(native['save'])
+                    before=bytes.fromhex(native['beforeLoadCall']['data'])
+                    host=dict(native['loadHostBefore'],options=[struct.unpack_from('<H',before,offset)[0]
+                        for offset in (0x4c6e,0xb2,0x5b2,0xb4,0xb6,0x4c5a,0x9e)],
+                        fontHeight=struct.unpack_from('<H',before,0x4134)[0],randomState=struct.unpack_from('<I',before,0x4eb2)[0])
+                    managed=self.managed_step(dict(operation='application-save-state',input=dict(
+                        save=base64.b64encode(save).decode('ascii'),loadHostContext=host)))
+                    actual=bytes.fromhex(managed['state']['data']);expected=bytes.fromhex(native['data'])
+                    for offset,length in ((0x96,2),(0x4cfc,8),(0x4d1c,2),(0xce2,0x3000),(0x3d8c,4),
+                        (0x4c6e,2),(0x4eb2,4),(0x495e,2),(0x4d68,2),(0x412c,4),(0x3d84,2),
+                        (0x4be8,2),(0x4dde,2),(0x3cf6,2),(0x334,8),(0xb2,2),(0x5b2,2),(0xb4,4),(0x4c5a,2),(0x9e,2)):
+                        self.assertEqual(actual[offset:offset+length],expected[offset:offset+length],hex(offset))
+                    self.assertEqual(managed['randomDraws'],native['rngDraws'][native['beforeLoadCall']['rngDrawCount']:])
+                    disk=native['diskCacheRestorations'];self.assertEqual(len(disk),int(force_disk))
+                    if force_disk:
+                        self.assertEqual(disk[0]['memoryHandle'],0)
+                        table=struct.unpack_from('<H',save,28)[0]
+                        offsets=struct.unpack_from('<23I',save,table)
+                        end=next(value for value in offsets[1:] if value)
+                        self.assertEqual(bytes.fromhex(disk[0]['payload']),save[offsets[0]:end])
+                    self.assertEqual(struct.unpack_from('<2H',actual,0x3d8c),(0,0))
+
     def test_application_load_prepared_queue_executes_original_menu_tail(self):
         # Prepared command words are written by the native writer, not claimed as
         # ordinary gameplay-produced saves. Loader parity remains range-scoped;

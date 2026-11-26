@@ -175,7 +175,7 @@ const entered={...base,x:10,merchant:{name:'Merchant',stock:[{handle:1,name:'Nor
   const file={size:32};elements.get('load-save').files=[file];
   responses.push({id:'test',state:base,avatarResourceIndex:1});
   await elements.get('load-save').listeners.change({currentTarget:elements.get('load-save')});
-  assert.equal(lastAction().url,'/api/games/load');assert.equal(lastAction().options.body,file);
+  assert.equal(lastAction().url,'/api/games/load?currentGameId=test');assert.equal(lastAction().options.body,file);
   assert(vm.runInContext('!state.door&&!state.examine&&!state.disarm&&doorAction===null&&doorCell===null',context));
   assert(!elements.get('load-save').disabled&&directions.every(button=>!button.disabled));
  }

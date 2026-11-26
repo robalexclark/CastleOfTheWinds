@@ -39,11 +39,11 @@ internal sealed class SemanticPaintHost(Func<RecoveredOpeningGame> world, ItemSt
         foreach (int[] rectangle in dirty)
             if (rectangle.Length != 4 || rectangle.Any(value=>value is < short.MinValue or > short.MaxValue)) throw new ArgumentException("Expected signed Win16 dirty rectangles.");
     }
-    internal void Initialize()
+    internal void Initialize((ushort Width, ushort Height)? clientSize = null)
     {
         // Native new-game/load ends with full invalidation; the port owns a logical
         // client matching its declared viewport and two successful software DCs.
-        int width=Word(0x495e)*32,height=Word(0x4d68)*32;
+        int width=clientSize?.Width ?? Word(0x495e)*32,height=clientSize?.Height ?? Word(0x4d68)*32;
         // Keep the owned parent layout consistent with1000:1ab8 before Options can resize its child.
         int bar = Word(0x9e) == 0 ? 0 : Math.Max(26, unchecked((ushort)(Word(0x4134) * 3)) >> 1) + 5;
         ItemStore.Put(Data,0x4128,unchecked((ushort)width)); ItemStore.Put(Data,0x412a,unchecked((ushort)(height+bar)));

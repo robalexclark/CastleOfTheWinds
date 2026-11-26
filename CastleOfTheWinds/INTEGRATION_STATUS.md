@@ -3,6 +3,16 @@
 The faithful browser port remains incomplete. Complete Episode I before Episode II.
 Ledger counts describe operations, not percentage completion of the game. Current
 
+## Current packet — native File Load context
+
+Contextual browser/HTTP Load now retains native live options, RNG and exact
+viewport/client geometry, with saved Run-word precedence; fresh-process Load
+retains own-save RNG restoration. Successful forced-disk cache reconstruction
+is implemented from10b0:1329..139b/2c26. Focused native/managed/HTTP checks pass.
+The public check also exposed and verified the missing Phase Door/Teleport
+caller paint sequence. Allocation failures and whole-window validation remain
+open; canonical validation pending, no general-entry or campaign promotion.
+
 ## Active delivery policy — 26 November 2026
 
 Prioritise Episode I capabilities that block ordinary play, persistence or campaign

@@ -341,9 +341,16 @@ app.MapPost("/api/games/load", async (HttpRequest request) =>
     if (error is not null) return error;
     try
     {
-        uint seed = StartupClockRules.Sample(() => timeProvider.GetLocalNow().DateTime, startupTimeZone);
+        ApplicationLoadContext? context = null;
+        if (request.Query.TryGetValue("currentGameId", out var currentGame))
+        {
+            if (!Guid.TryParse(currentGame.ToString(), out Guid currentId)) return Results.BadRequest(new { Message = "Invalid current game." });
+            if (!sessions.TryGetValue(currentId, out var current)) return Results.NotFound();
+            context = current.CaptureApplicationLoadContext();
+        }
+        uint seed = context?.RandomState ?? StartupClockRules.Sample(() => timeProvider.GetLocalNow().DateTime, startupTimeZone);
         var session = OpeningGameSession.RestoreApplicationSave(games[0], bytes!, seed, timeProvider: timeProvider,
-            startupTimeZone: startupTimeZone, animationTimeProvider: TimeProvider.System);
+            startupTimeZone: startupTimeZone, animationTimeProvider: TimeProvider.System, loadContext: context);
         session.BindHighScoreStore(scoreStore);
         Guid id = Guid.NewGuid(); var response = SessionResponse(id, session);
         sessions[id] = session;
