@@ -6906,6 +6906,58 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(bytes.fromhex(native['state']['data'])[0x96], 17)
         self.assertEqual(bytes.fromhex(managed['state']['data'])[0x96], 17)
 
+    def test_native_funded_start_walks_to_temple_and_buys_rune_without_state_patches(self):
+        context=dict(parent=dict(handle=0x7400,clientRect=[0,0,432,448],
+            windowRect=[0,0,432,448],clientOrigin=[0,0]),windows=[])
+        state=step(dict(operation='construct-fixed-state',inventoryWindowContext=context,
+            input=dict(attributes=[45]*4,difficulty=0,seed=12345,area=0,entry=0,
+                localDateTime='1993-08-07T14:22:09Z',startupInventory=True,startingSpell=4,activateInput=True)))['state']
+        for _ in range(4):
+            native,_=self.compare(dict(operation='queued-movement',state=state,input=dict(action=5)))
+            state=native['state']
+        native,_=self.compare(dict(operation='church-visit',state=state,input=dict(action=5,services=[0xd2],close=True)))
+        state=native['state'];data=bytes.fromhex(state['data'])
+        self.assertEqual(step(dict(operation='currency-wallet',state=state,input={}))['result'],500)
+        self.assertEqual(struct.unpack_from('<H',data,0x508)[0],1)
+        for _ in range(3):
+            if struct.unpack_from('<H',bytes.fromhex(state['data']),0x508)[0]==0:break
+            native,_=self.compare(dict(operation='player-search',state=state,input=dict(action=42)))
+            state=native['state']
+        self.assertEqual(struct.unpack_from('<H',bytes.fromhex(state['data']),0x508)[0],0)
+        self.assertEqual(struct.unpack_from('<H',bytes.fromhex(state['data']),0x96)[0],0)
+
+    def test_native_starting_spell_dialog_runs_init_and_ok_without_spell_byte_patch(self):
+        for attributes in ([20,20,20,70],[45]*4,[72,72,66,20]):
+            for difficulty in range(4):
+                for choice in range(6):
+                    with self.subTest(attributes=attributes,difficulty=difficulty,choice=choice):
+                        context=dict(parent=dict(handle=0x7400,clientRect=[0,0,432,448],
+                            windowRect=[0,0,432,448],clientOrigin=[0,0]),windows=[])
+                        request=dict(operation='construct-fixed-state',inventoryWindowContext=context,
+                            input=dict(attributes=attributes,difficulty=difficulty,seed=12345,area=0,entry=0,
+                                localDateTime='1993-08-07T14:22:09Z',startupInventory=True,startingSpell=choice))
+                        result=step(request);state=result['state'];data=bytes.fromhex(state['data'])
+                        self.assertTrue(result['startingSpellDialog']['ended'])
+                        self.assertEqual(result['startingSpellDialog']['selected'],choice)
+                        self.assertEqual(len(result['startingSpellDialog']['entries']),6)
+                        learned=[index for index in range(36) if data[0x63e+index*12]<254]
+                        self.assertEqual(learned,[choice])
+                        self.assertEqual([data[0x63e+index*12] for index in (21,22)],[254,254])
+                        self.assertEqual(struct.unpack_from('<H',data,0x81c)[0],choice)
+                        self.assertEqual(data[0x4eb6],0)
+                        self.assertEqual(result['startingSpellDialog']['parent'],0x1234)
+                        self.assertEqual(step(dict(operation='currency-wallet',state=state,input={}))['result'],1500)
+                        if attributes==[45]*4 and difficulty==0:self.assertEqual(result,step(request))
+                        if choice==4:
+                            active=step(dict(request,input=dict(request['input'],activateInput=True)))
+                            self.assertEqual(bytes.fromhex(active['state']['data'])[0x4eb6],1)
+                            native,_=self.compare(dict(operation='player-wait',state=active['state'],input=dict(action=40)))
+                            self.assertEqual(struct.unpack_from('<I',bytes.fromhex(native['state']['data']),0x3cfa)[0],51)
+        request['input']['startingSpell']=26
+        with self.assertRaisesRegex(ValueError,'absent from original dialog list'):step(request)
+        request['input']['startupInventory']=False
+        with self.assertRaisesRegex(ValueError,'requires funded startup'):step(request)
+
     def test_native_startup_inventory_and_funding_execute_original_callbacks(self):
         for attributes in ([20,20,20,70],[45]*4,[72,72,66,20]):
             for difficulty in range(4):

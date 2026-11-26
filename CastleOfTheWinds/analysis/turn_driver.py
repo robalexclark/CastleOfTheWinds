@@ -568,12 +568,16 @@ def step(request):
     if constructing_fixed:
         inputs=request['input'];required={'attributes','difficulty','seed','area','entry','localDateTime'}
         attributes=inputs.get('attributes');difficulty=inputs.get('difficulty');seed=inputs.get('seed')
-        if (set(inputs)-{'startupInventory'}!=required or type(inputs.get('startupInventory',False))is not bool or not isinstance(attributes,list) or len(attributes)!=4 or
+        if (set(inputs)-{'startupInventory','startingSpell','activateInput'}!=required or type(inputs.get('startupInventory',False))is not bool or not isinstance(attributes,list) or len(attributes)!=4 or
                 any(type(value)is not int or not 20<=value<=72 for value in attributes) or not 130<=sum(attributes)<=230 or
                 type(difficulty)is not int or not 0<=difficulty<=3 or type(seed)is not int or not 0<=seed<=0xffffffff or
                 type(inputs.get('area'))is not int or inputs['area'] not in (0,1,2,7,8,9,21) or
                 type(inputs.get('entry'))is not int or not 0<=inputs['entry']<=5 or type(inputs.get('localDateTime'))is not str):
             raise ValueError('Fixed construction requires valid explicit attributes, difficulty, seed, fixed area, entry and clock')
+        if type(inputs.get('activateInput',False))is not bool or inputs.get('activateInput') and 'startingSpell' not in inputs:
+            raise ValueError('Input activation requires an explicit original starting spell dialog')
+        if 'startingSpell' in inputs and (not inputs.get('startupInventory') or type(inputs['startingSpell'])is not int or not 0<=inputs['startingSpell']<36):
+            raise ValueError('Starting spell requires funded startup and a shipped spell index')
         if datetime.fromisoformat(inputs['localDateTime'].replace('Z','+00:00')).utcoffset() is None:
             raise ValueError('Fixed construction requires an explicit clock offset')
         initial=bytearray(65536);initial[:len(segments[31]['original'])]=segments[31]['original']
@@ -695,6 +699,7 @@ def step(request):
     identify_selectors = []
     remove_curse_selectors = []
     pending_spell_choice = None
+    starting_dialog=dict(entries=[],ended=False,handle=0x7600) if constructing_fixed and 'startingSpell' in request['input'] else None
     pending_entry_ack = None
     update_window_calls = 0
     visibility_calls = refresh_calls = invalidation_calls = status_calls = sound_calls = drawing_calls = 0
@@ -990,6 +995,42 @@ def step(request):
         imported=env['stubs'].get(address)
         if inventory_windows is not None and inventory_windows.creating and imported==(2,57):
             ret(4,0x7900);return  # Declared successful logical font; native owns LOGFONT construction.
+        if starting_dialog is not None and imported is not None:
+            sp=cpu.reg_read(UC_X86_REG_SP);args=0xd0000+sp+4
+            caller=struct.unpack('<2H',cpu.mem_read(0xd0000+sp,4))
+            if imported==(1,51) and caller==(0x3324,segments[1]['address']>>4):
+                instance,offset,selector=struct.unpack('<3H',cpu.mem_read(args,6))
+                if (offset,selector)!=(0x2308,segments[6]['address']>>4):raise ValueError('Unexpected starting dialog procedure')
+                cpu.reg_write(UC_X86_REG_DX,selector);ret(6,offset);return
+            if imported==(1,52) and caller==(0x334d,segments[1]['address']>>4):ret(4);return
+            if imported==(3,87) and caller==(0x3346,segments[1]['address']>>4):
+                procedure,selector,parent,resource,resource_segment,instance=struct.unpack('<6H',cpu.mem_read(args,12))
+                if (procedure,selector,resource,resource_segment)!=(0x2308,segments[6]['address']>>4,0x133,0):
+                    raise ValueError('Unexpected starting spell DialogBox')
+                starting_dialog['parent']=parent
+                start_window_callbacks(dict(purge=12,result=0,callbacks=[(starting_dialog['handle'],0x110),(starting_dialog['handle'],0x111)],
+                    procedureTargets={starting_dialog['handle']:(0x2308,6)},
+                    messageArgs={(starting_dialog['handle'],0x111):(0,0,1)}));return
+            if imported==(3,101):
+                low,high,param,message,control,window=struct.unpack('<6H',cpu.mem_read(args,12))
+                if (window,control)!=(starting_dialog['handle'],0xae):raise ValueError('Unexpected starting spell list host')
+                if message==0x401:
+                    label=bytes(cpu.mem_read((high<<4)+low,1024)).split(b'\0',1)[0].decode('latin1')
+                    starting_dialog['entries'].append(label);ret(12,len(starting_dialog['entries'])-1);return
+                if message==0x407:ret(12,0);return
+                if message==0x409:
+                    eligible=[]
+                    for index in range(32):
+                        if cpu.mem_read(0xd063c+index*12,1)[0]>max(1,word(0x4d04)>>1):break
+                        if cpu.mem_read(0xd063e+index*12,1)[0]==255:eligible.append(index)
+                    choice=request['input']['startingSpell']
+                    if len(eligible)!=len(starting_dialog['entries']) or choice not in eligible:raise ValueError('Starting spell is absent from original dialog list')
+                    starting_dialog['selected']=eligible.index(choice);ret(12,starting_dialog['selected']);return
+                raise NotImplementedError('Starting spell list message is not recovered')
+            if imported==(3,88):
+                result,window=struct.unpack('<2H',cpu.mem_read(args,4))
+                if window!=starting_dialog['handle']:raise ValueError('Unexpected starting spell dialog completion')
+                starting_dialog['ended']=True;ret(4,1);return
         if inventory_windows is not None and inventory_windows.creating and imported==(1,88):
             args=0xd0000+cpu.reg_read(UC_X86_REG_SP)+4
             src,ss,dst,ds=struct.unpack('<4H',cpu.mem_read(args,8))
@@ -2577,12 +2618,19 @@ def step(request):
                 cpu.mem_write(0xd0000+offset,struct.pack('<H',value))
             cpu.emu_start(segments[1]['address']+0x32f7,segments[1]['address']+0x3313,count=1_000_000)
             if cpu.reg_read(UC_X86_REG_IP)!=0x3313:raise RuntimeError('Original startup did not reach post-funding3313')
+            if starting_dialog is not None:
+                starting_dialog['handle']=max(inventory_windows.windows)+1
+                if starting_dialog['handle']>65535:raise ValueError('Startup dialog HWND space exhausted')
+                cpu.mem_write(0xdf806,struct.pack('<H',0x1234))  # Original caller HWND argument at SS:BP+6.
+                cpu.emu_start(segments[1]['address']+0x3313,segments[1]['address']+0x3359,count=1_000_000)
+                if cpu.reg_read(UC_X86_REG_IP)!=0x3359 or not starting_dialog['ended']:raise RuntimeError('Original starting spell caller did not finish')
         env['call'](11,0,[])
         # Declared existing opening-world recipe host context, before real0494.
         for offset,value in ((0x495e,27),(0x4d68,28),(0x3d84,0),(0x4be8,0),(0x4dde,27),(0x3cf6,28),
                 (0x336,0),(0x334,0),(0x33a,0),(0x338,0),(0x4eae,0x1234)):
             cpu.mem_write(0xd0000+offset,struct.pack('<H',value))
         env['call'](11,0x494,[0,request['input']['entry'],request['input']['area']],instruction_budget=100_000_000)
+        if request['input'].get('activateInput',False):env['call'](1,0x1e96,[1])
     elif operation=='score-update':
         env['call'](2,0x27ba,[],instruction_budget=100_000_000)
     elif operation in ('terminal-cleanup','terminal-phase','terminal-complete','terminal-window'):
@@ -3654,12 +3702,14 @@ def step(request):
     if operation=='player-rest':result_data['oracleContract']='whole-native-1038:04a4-rest-59-80'
     if operation=='construct-fixed-state':
         funded=request['input'].get('startupInventory',False)
+        if starting_dialog is not None:result_data['startingSpellDialog']=starting_dialog
         result_data['oracleContract']=dict(name='original-fixed-state-construction',
-            nativeEntry=('1008:3194..3313' if funded else '1008:3194..32f7')+' ->1050:0000 ->1050:0494',
+            nativeEntry=('1008:3194..3359' if starting_dialog is not None else '1008:3194..3313' if funded else '1008:3194..32f7')+' ->1050:0000 ->1050:0494'+(' ->1000:1e96(1)' if request['input'].get('activateInput',False) else ''),
             wholeNativeCommand=False,attributesAppliedBeforeInitialization=True,startupInventoryAndFunding=funded,
+            originalInputActivation=request['input'].get('activateInput',False),
             hostContext=dict(viewportWidth=27,viewportHeight=28,parentWindow=0x1234,
                 inventoryCreation=('declared successful CREATE/initial child SIZE, zero nonclient insets, logical font/cursor, absent system menu' if funded else 'excluded')),
-            scope='fresh shippedDS and empty heap; original initialization and fixed-world entry preserve phase0; character/spell dialog and phase1 input-loop activation excluded; funded variant ends before3313 spell selection')
+            scope='fresh shippedDS and empty heap; original initialization and fixed-world entry; character creation dialog and icon tail excluded; optional startingSpell executes original133 INIT/OK through3359; activateInput explicitly calls1000:1e96(1), otherwise phase0 remains')
     if operation=='spell-learning':
         result_data['oracleContract']=dict(nativeEntry='1080:070a case104 ->10a8:0000',wholeNativeCommand=False,scope='original direct learning callback; no inventory, level, mana or known-spell patch')
     if operation=='rune-begin':
