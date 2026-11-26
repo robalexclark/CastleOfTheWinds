@@ -10,7 +10,7 @@ internal static class WorldScheduler
         byte[] data = world.World.Player.Data;
         ushort Word(int offset) => ItemStore.Word(data, offset);
         WorldEffectQueue.RequireSupported(data, items, world.Image, canPauseExperience: true, canSelectItems: world.CanSelectEffectItems);
-        PlayerExpiryQueue.RequireSupported(data, items, canSelectItems: world.CanSelectEffectItems);
+        PlayerExpiryQueue.RequireSupported(data, items, canSelectItems: world.CanSelectEffectItems, canPauseExperience: true);
         TimedDamageQueue.RequireSupported(data, items, canSelectItems: world.CanSelectEffectItems);
         if (Word(0x4eba) == 0) return;
         byte[] list = items.Record(Word(0x4eba)); int count = ItemStore.Word(list, 0);

@@ -7,11 +7,18 @@ namespace CastleOfTheWinds.Runtime;
 internal static class PlayerExpiryQueue
 {
     // Native1080:0000/02e4/0332. Other effect callbacks must be recovered before admitting them here.
-    internal static void RequireSupported(byte[] data, ItemStore items, bool canSelectItems = false)
+    internal static void RequireSupported(byte[] data, ItemStore items, bool canSelectItems = false, bool canPauseExperience = false)
     {
         var (current, pending) = Read(data, items, 0x4e1e, 0x4ce6);
+        RequireExperienceOwner(data, current, pending, canPauseExperience);
         if (!canSelectItems && (current.Remaining != 0 && WorldEffectQueue.IsItemSelector(current) || pending.Any(WorldEffectQueue.IsItemSelector)))
             throw new NotSupportedException("Native1080:0332/070a item selection requires its owning player-expiry continuation."); // recovery-guard: e1-effect-105
+    }
+    static void RequireExperienceOwner(byte[] data, TimedEffect current, List<TimedEffect> pending, bool canPauseExperience)
+    {
+        int awards = pending.Count(effect => effect.Type == 103) + (current.Remaining != 0 && current.Type == 103 ? 1 : 0);
+        if (!canPauseExperience && awards != 0 && !ExperienceRules.CanAwardNextLevelsWithoutSpellChoice(data, awards))
+            throw new NotSupportedException("Native1080:0b69 experience requires its owning player-expiry continuation."); // recovery-guard: e1-effect-103
     }
     internal static void RequireSupportedEpisodeTwo(byte[] data, ItemStore items) => _ = Read(data, items, 0x4f1e, 0x4dec, episodeTwo: true);
     static (TimedEffect Current, List<TimedEffect> Pending) Read(byte[] data, ItemStore items) => Read(data, items, 0x4e1e, 0x4ce6);
@@ -48,7 +55,7 @@ internal static class PlayerExpiryQueue
     static bool Fastness(TimedEffect effect, bool episodeTwo = false) => effect.Type == 64 && (!episodeTwo || effect.Parameter == 0xffce && effect.Arg0 == 0 && effect.Arg1 == 0);
     static bool RuneOfReturn(TimedEffect effect, bool episodeTwo = false) => effect.Type == 127 &&
         (!episodeTwo || effect.Parameter == 0 && effect.Arg0 == 0 && effect.Arg1 == 0);
-    static bool Supported(TimedEffect effect, bool episodeTwo = false) => Shield(effect) || DetectObjects(effect) || DetectTraps(effect) || DetectMonsters(effect, episodeTwo) || Levitation(effect, episodeTwo) || Resistance(effect, episodeTwo) || Invisibility(effect, episodeTwo) || TrueSight(effect, episodeTwo) || Type102(effect) || Speed(effect, episodeTwo) || Fastness(effect, episodeTwo) || RuneOfReturn(effect, episodeTwo) || !episodeTwo && (WorldEffectQueue.IsItemSelector(effect) || SupportsScalar(effect.Type) || effect.Type is 11 or 57 or 58 or 106 || WorldEffectQueue.IsEpisodeOneNoOp(effect.Type));
+    static bool Supported(TimedEffect effect, bool episodeTwo = false) => Shield(effect) || DetectObjects(effect) || DetectTraps(effect) || DetectMonsters(effect, episodeTwo) || Levitation(effect, episodeTwo) || Resistance(effect, episodeTwo) || Invisibility(effect, episodeTwo) || TrueSight(effect, episodeTwo) || Type102(effect) || Speed(effect, episodeTwo) || Fastness(effect, episodeTwo) || RuneOfReturn(effect, episodeTwo) || !episodeTwo && (WorldEffectQueue.IsItemSelector(effect) || SupportsScalar(effect.Type) || effect.Type is 11 or 57 or 58 or 103 or 106 || WorldEffectQueue.IsEpisodeOneNoOp(effect.Type));
     internal static void RequireSupportedEpisodeTwoEffect(TimedEffect effect)
     {
         if (!Supported(effect, episodeTwo: true)) throw new NotSupportedException($"C2 equipment expiry effect {effect.Type}/{effect.Parameter:x4}/{effect.Arg0:x4}/{effect.Arg1:x4} is not recovered."); // recovery-guard: e2-player-expiry
@@ -326,9 +333,10 @@ internal static class PlayerExpiryQueue
 
     internal static (string[] Messages, bool Suspended, ushort RemainingElapsed, bool ResumeAfterCallback) AdvanceResumable(
         byte[] data, ItemStore items, NeImage image, ushort elapsed, Action<IReadOnlyList<string>>? expireRuneOfReturn = null,
-        Func<bool, string>? revealMap = null, Action? revealObjects = null, Func<bool>? suspendAfterCallback = null, bool resumeAfterCallback = false, Action<ushort>? beginItemSelection = null)
+        Func<bool, string>? revealMap = null, Action? revealObjects = null, Func<bool>? suspendAfterCallback = null, bool resumeAfterCallback = false, Action<ushort>? beginItemSelection = null, Action<IReadOnlyList<string>>? awardNextLevel = null)
     {
         var (current, pending) = Read(data, items); int previousCount = pending.Count;
+        RequireExperienceOwner(data, current, pending, awardNextLevel is not null && suspendAfterCallback is not null);
         if ((beginItemSelection is null || suspendAfterCallback is null) &&
             (current.Remaining != 0 && WorldEffectQueue.IsItemSelector(current) || pending.Any(WorldEffectQueue.IsItemSelector)))
             throw new NotSupportedException("Native1080:0332/070a item selection requires its owning player-expiry continuation."); // recovery-guard: e1-effect-105
@@ -338,6 +346,16 @@ internal static class PlayerExpiryQueue
             if (WorldEffectQueue.IsEpisodeOneNoOp(effect.Type)) return;
             if (WorldEffectQueue.IsItemSelector(effect)) beginItemSelection!(effect.Parameter);
             else if (SupportsScalar(effect.Type)) ApplyScalar(data, image, items, effect, messages.Add);
+            else if (effect.Type == 103)
+            {
+                if (awardNextLevel is null)
+                    ExperienceRules.AwardToNextLevelWithoutSpellChoice(data, request =>
+                    {
+                        if (request.Kind is ExperienceCall.LevelMessage or ExperienceCall.LearnMessage)
+                            messages.Add(ProgressionTextRecovery.Read(image, request));
+                    });
+                else { awardNextLevel(messages); messages.Clear(); }
+            }
             else if (effect.Type == 106)
             {
                 foreach (ushort level in ExperienceRules.DrainLifeExperienceToThreshold(data))

@@ -922,6 +922,19 @@ public static class HealingItemUseSelfTest
         PlayerExpiryQueue.RequireSupportedEpisodeTwo(data, items);
         PlayerExpiryQueue.RequireSupportedEpisodeTwoEffect(new(1, 40, 0xffff, 0, 0));
         if (!episodeOneRefused) throw new InvalidDataException("C1 admitted a C2-only timed resistance callback.");
+
+        ItemStore.Put(data, 0x4e1e, 1); ItemStore.Put(data, 0x4e20, 103);
+        ItemStore.Put(data, 0x4d04, 1); ItemStore.Put32(data, 0x4d06, 0);
+        for (int spell = 0; spell < 32; spell++) data[0x63e + spell * 12] = 255;
+        byte[] before = data.ToArray(); int recordCount = items.Records.Count;
+        foreach (Action advance in new Action[] { () => PlayerExpiryQueue.RequireSupported(data, items), () => PlayerExpiryQueue.Advance(data, items, image, 1) })
+        {
+            bool refused = false;
+            try { advance(); } catch (NotSupportedException error) { refused = error.Message.Contains("owning player-expiry continuation", StringComparison.Ordinal); }
+            if (!refused || !data.SequenceEqual(before) || items.Records.Count != recordCount)
+                throw new InvalidDataException("Unowned player-expiry spell choice did not refuse before changing data, RNG or allocations.");
+        }
+
     }
 
     static void CheckAttributeRestoreFixture(NeImage image, JsonElement trace)

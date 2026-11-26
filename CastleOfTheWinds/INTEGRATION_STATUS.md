@@ -13,6 +13,15 @@ explicit postmortem report seal from the retained journal and terminal log;
 that recovery is recorded separately. This is failed campaign acceptance,
 not an engine mismatch or completed campaign. Canonical gameplay is verified at30162392; Episode I and the full port remain incomplete.
 
+## Current recovery packet — player-expiry experience continuation
+
+Native1080:0b69 ->1058:1320/1398 now uses the existing progression handler
+with owned player-queue and calendar suspension. The three retained composed
+selector/XP states match at both prompts and completion; repeated/delayed queue
+records and nonmodal/cap boundaries also match. Detached modal callbacks still
+refuse atomically. Broader item103 production remains partial. Focused controls
+pass; canonical all is pending for this source. No campaign retry or new capture.
+
 ## Current recovery packet — scheduled Life Drain item expiry
 
 Original1068:1692 ->1080:0000 production and1080:0332 expiry now accept

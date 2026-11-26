@@ -444,7 +444,7 @@ internal sealed partial class LevelWorld
             speedMessage = PlayerExpiryQueue.ApplySpeedChange(Data, image, new TimedEffect(0, 64, 50, 0, 0), fastness: true);
         }
         if (runeOfReturn) runeMessage = ApplyRuneOfReturnEffect(ref random);
-        if (detectMonsters) PlayerExpiryQueue.RequireSupported(Data, items, canSelectItems: CanSelectEffectItems);
+        if (detectMonsters) PlayerExpiryQueue.RequireSupported(Data, items, canSelectItems: CanSelectEffectItems, canPauseExperience: true);
         if (type32Damage)
         {
             short[] mapping = CombatDataRecovery.ReadResistanceMapping(image);
@@ -620,7 +620,7 @@ internal sealed partial class LevelWorld
         if (kind is < 1 or > 21) return false;
         if (kind is 14 or 18)
         {
-            try { PlayerExpiryQueue.RequireSupported(Data, items, canSelectItems: CanSelectEffectItems); }
+            try { PlayerExpiryQueue.RequireSupported(Data, items, canSelectItems: CanSelectEffectItems, canPauseExperience: true); }
             catch (Exception error) when (error is NotSupportedException or InvalidDataException) { return false; }
         }
         if (kind == 13)
@@ -2021,24 +2021,33 @@ internal sealed partial class LevelWorld
                     if (paintHost?.IsConfigured == true) paintHost.Paint(); // Native1080:0e54 UpdateWindow precedes callback return.
                     if (Word(0xb6) != 0) Data[0x4d1a] &= 0xfe;
                 });
-            }, RevealMap, RevealObjects, () => HasCachedEntryContinuation || HasEffectSelector, resumeAfterCallback,
-                CanSelectEffectItems ? BeginEffectItemSelection : null);
+            }, RevealMap, RevealObjects, () => HasCachedEntryContinuation || HasEffectSelector || HasSpellChoice, resumeAfterCallback,
+                CanSelectEffectItems ? BeginEffectItemSelection : null, precedingMessages =>
+                {
+                    combatMessages.AddRange(precedingMessages);
+                    AwardExperienceToNextLevel(() => { });
+                });
             combatMessages.AddRange(result.Messages);
             if (result.Suspended)
             {
                 playerExpiryContinuation = (result.RemainingElapsed, result.ResumeAfterCallback);
-                if (HasEffectSelector && !HasCachedEntryContinuation) AfterEffectSelector(ResumePlayerExpiry);
-                else AfterEntry(ResumePlayerExpiry);
+                if (HasCachedEntryContinuation) AfterEntry(ResumePlayerExpiry);
+                else if (HasSpellChoice) finishExperience = ResumePlayerExpiry;
+                else AfterEffectSelector(ResumePlayerExpiry);
             }
             return result.Suspended;
         }
         finally { advancingPlayerExpiry = previous; }
     }
-    void ResumePlayerExpiry()
+    void ResumePlayerExpiryCore()
     {
         var pending = playerExpiryContinuation ?? throw new InvalidOperationException("No player expiry callback is suspended.");
         playerExpiryContinuation = null;
         AdvancePlayerExpiry(pending.RemainingTicks, pending.ResumeAfterCallback);
+    }
+    void ResumePlayerExpiry()
+    {
+        ResumePlayerExpiryCore();
         if (playerExpiryContinuation is null) ResumeSchedulerContinuation();
     }
     internal void RecoverNegativeAttributes()
@@ -2140,6 +2149,9 @@ internal sealed partial class LevelWorld
             if (timedEffectContinuation is { } timed)
                 _ = AdvanceTimedEffects(timed.Pointer, 0, unchecked((short)Word(0x4cfc)));
             if (HasEffectSelector || timedEffectContinuation is not null) return;
+            if (playerExpiryContinuation is not null) ResumePlayerExpiryCore();
+            if (HasSpellChoice || HasEffectSelector || playerExpiryContinuation is not null)
+            { if (HasSpellChoice) finishExperience = ResumeSchedulerContinuation; return; }
             if (worldEffectSuspended)
             {
                 ushort ticks = remainingWorldEffectTicks; remainingWorldEffectTicks = 0; worldEffectSuspended = false;
@@ -2149,7 +2161,7 @@ internal sealed partial class LevelWorld
             if (HasSpellChoice || HasEffectSelector || worldEffectSuspended) { if (HasSpellChoice) finishExperience = ResumeSchedulerContinuation; return; }
             schedulerContinuation = null;
             bool nativeResult = resumeCalendar();
-            if (HasSpellChoice || HasEffectSelector || worldEffectSuspended || HasCachedEntryContinuation)
+            if (HasSpellChoice || HasEffectSelector || playerExpiryContinuation is not null || worldEffectSuspended || HasCachedEntryContinuation)
             {
                 schedulerContinuation = Resume;
                 if (HasSpellChoice && !HasCachedEntryContinuation) finishExperience = ResumeSchedulerContinuation;
@@ -3016,7 +3028,7 @@ internal sealed partial class LevelWorld
         bool storyUnavailable = IsBurnedTown(level) && (storyFlags & 16) == 0 && presentStory is null;
         if (HasSpellChoice || HasEffectSelector || parchmentPromptUnavailable || storyUnavailable || !CanReleaseSourceWorld()) return false;
         // Native0494 destination/cache operations do not depend on an approved source-floor pair.
-        try { WorldEffectQueue.RequireSupported(Data, items, image, canPauseExperience: true, canSelectItems: CanSelectEffectItems); PlayerExpiryQueue.RequireSupported(Data, items, canSelectItems: CanSelectEffectItems); TimedDamageQueue.RequireSupported(Data, items, canSelectItems: CanSelectEffectItems); return true; }
+        try { WorldEffectQueue.RequireSupported(Data, items, image, canPauseExperience: true, canSelectItems: CanSelectEffectItems); PlayerExpiryQueue.RequireSupported(Data, items, canSelectItems: CanSelectEffectItems, canPauseExperience: true); TimedDamageQueue.RequireSupported(Data, items, canSelectItems: CanSelectEffectItems); return true; }
         catch (Exception error) when (error is NotSupportedException or InvalidDataException) { return false; }
     }
 

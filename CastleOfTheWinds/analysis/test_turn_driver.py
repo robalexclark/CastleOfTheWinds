@@ -13711,23 +13711,47 @@ class TurnDriverTest(unittest.TestCase):
                     if stage!='selector-pending':inputs['identifySelections']=[None]
                     if stage=='complete':inputs['spellChoices']=[0]
                     request=dict(operation='player-wait',state=state,input=inputs)
-                    if queue=='player':
-                        # Retained native inputs, not claimed parity: player expiry
-                        # 1080:070a/103 still lacks its owned XP integration.
-                        native=step(request);managed=self.managed_step(request)
-                        self.assertIn('expiry callback needs additional effect integration',managed['unsupported'])
-                        self.assertEqual(managed['state'],state)
-                        self.assertEqual(managed['randomDraws'],[])
-                        self.assertEqual(managed['messages'],[])
-                        self.assertEqual(managed['evidenceReads'],[])
-                    else:native,managed=self.compare(request)
+                    native,managed=self.compare(request)
                     self.assertEqual(native['entryContract']['wholeCallerCompleted'],stage=='complete')
                     self.assertEqual(native['identifyDialog']['pending'],stage=='selector-pending')
                     self.assertEqual(native['pendingSpellChoice'] is not None,stage=='xp-pending')
-                    if queue=='world':self.assertEqual(managed['pendingSpellChoice'],native['pendingSpellChoice'])
+                    self.assertEqual(managed['pendingSpellChoice'],native['pendingSpellChoice'])
                     self.assertEqual(len(native['randomDraws']),0 if stage=='selector-pending' else 2)
                     after=bytes.fromhex(native['state']['data'])
                     self.assertEqual(after[0x4c56],11 if stage=='selector-pending' else 0)
+
+    def test_player_expiry_xp_nonmodal_and_level_cap_match_native(self):
+        for level in (1,2,28,29):
+            with self.subTest(level=level):
+                state=dict(self.traces[0]['before']);data=bytearray.fromhex(state['data'])
+                struct.pack_into('<HII',data,0x4d04,level,0,0)
+                for spell in range(36):data[0x63e+spell*12]=1
+                struct.pack_into('<5H',data,0x4e1e,1,103,0xffff,0x8000,0x1234)
+                state['data']=data.hex()
+                native,managed=self.compare(dict(operation='player-expiry',state=state,input=dict(elapsed=1)))
+                self.assertEqual(len(native['randomDraws']),0 if level==29 else 2)
+
+    def test_player_expiry_xp_owns_repeated_and_delayed_queue_callbacks(self):
+        source,fast,weapon=self.timed_list_selector_state(0x506)
+        for following in ((0,103,0xffff,0x8000,0x1234),(0,11,2,0,0),(3,103,1,2,3)):
+            outcomes=([],[0],[0,1]) if following[0]==0 and following[1]==103 else ([],[0])
+            for choices in outcomes:
+                with self.subTest(following=following,choices=choices):
+                    data=bytearray.fromhex(source['data']);records=dict(source['records'])
+                    struct.pack_into('<H',data,0x506,0)
+                    struct.pack_into('<5H',data,0x4e1e,1,103,0xffff,0x8000,0x1234)
+                    struct.pack_into('<HII',data,0x4d04,1,0,0)
+                    for spell in range(32):data[0x63e+spell*12]=255
+                    handle=source['nextHandle']
+                    records[str(handle)]=struct.pack('<HH5H',1,1,*following).hex()
+                    struct.pack_into('<H',data,0x4ce6,handle)
+                    state=dict(source,data=data.hex(),records=records,nextHandle=handle+2)
+                    native,managed=self.compare(dict(operation='player-wait',state=state,input=dict(action=40,spellChoices=choices)))
+                    self.assertEqual(managed['pendingSpellChoice'],native['pendingSpellChoice'])
+                    after=bytes.fromhex(native['state']['data'])
+                    if not choices:
+                        self.assertEqual(struct.unpack_from('<H',after,0x4ce6)[0],handle)
+                        self.assertEqual(native['state']['records'][str(handle)],records[str(handle)])
 
     def test_timed_list_repeated_ticks_keep_selector_cursor(self):
         for pointer in (0x506,0x504):

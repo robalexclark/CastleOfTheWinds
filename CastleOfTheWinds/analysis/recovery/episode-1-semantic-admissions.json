@@ -1478,7 +1478,7 @@
     },
     {
       "path": "Runtime/LevelWorld.cs",
-      "sha256": "1fa9ac1c8f93ec3e8e58291f71c0e280cf1ddab01ace6e529e6bb683222e8c5d",
+      "sha256": "f6087f6780eb2bd4e5c3a59027e0f0c23aebfae6df8a0a91e46593214d102200",
       "review": "reviewed",
       "notes": [
         "Read end-to-end (1-3092): constructors, map/object allocation, fountains/traps, melee/loot, spell dispatch, scheduler/XP continuations, cursor/door queue, Thief/custom AI, cache save/load and campaign story transitions.",
@@ -1654,7 +1654,7 @@
     },
     {
       "path": "Runtime/PlayerExpiryQueue.cs",
-      "sha256": "be0cf91bf933f073e05b6ac4802b1f6c20a4e5b37b4f7fbe74a6974f25bd3f8e",
+      "sha256": "0928965c3c8453e1a96908e7f494088937f3a8c018cbad6543de91c300cd35b3",
       "review": "reviewed",
       "notes": [
         "Read end-to-end including shared Episode Two branches. E1 entry methods pass episodeTwo=false; explicit E2 wrappers and AdvanceEpisodeTwo are called by EpisodeTwoStartSession/equipment/trap paths, not OpeningGameSession/LevelWorld.",
@@ -1750,7 +1750,7 @@
     },
     {
       "path": "Runtime/WorldScheduler.cs",
-      "sha256": "20c6dbd901b3e7578f8be810fa721bbe707de086b754abfd48c9902452e0878e",
+      "sha256": "7f93ec674e1be16090f49026778be78a53c9412e2a78e2d53f39422306b98836",
       "review": "reviewed",
       "notes": [
         "Read end-to-end: clock advancement, due/wake gating and callback ordering. Stable-sleeper acceleration checks live handler/species/flags/range/visibility and falls back to per-tick execution; no captured-state admission.",
@@ -2043,7 +2043,7 @@
       "why": "Native content coordinates and current-cache validity are distinct from admitting recorded positions. Does not establish all transition continuations general.",
       "open": false,
       "isAdmission": false,
-      "sha256": "1fa9ac1c8f93ec3e8e58291f71c0e280cf1ddab01ace6e529e6bb683222e8c5d"
+      "sha256": "f6087f6780eb2bd4e5c3a59027e0f0c23aebfae6df8a0a91e46593214d102200"
     },
     {
       "id": "runtime-hash-helper-e2-boundary",
@@ -2132,7 +2132,7 @@
         "sourcePath": "Runtime/LevelWorld.cs",
         "sourceSha256": "7962f8a36243f49fab2ba915a6d7c12f3118d123ca59608bb1f1ba7116b3c72c"
       },
-      "sha256": "1fa9ac1c8f93ec3e8e58291f71c0e280cf1ddab01ace6e529e6bb683222e8c5d"
+      "sha256": "f6087f6780eb2bd4e5c3a59027e0f0c23aebfae6df8a0a91e46593214d102200"
     },
     {
       "id": "recovery-binary-identity",
