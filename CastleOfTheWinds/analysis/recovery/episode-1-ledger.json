@@ -494,7 +494,8 @@
         "evidence/ghidra/episode-1-timed-effects/1080_0618-FUN_1080_0618.c",
         "analysis/recovery/episode-1-effect-dispatch.json",
         "analysis/test_turn_driver.py",
-        "evidence/ghidra/episode-1-timed-effects/1080_0618-FUN_1080_0618.asm"
+        "evidence/ghidra/episode-1-timed-effects/1080_0618-FUN_1080_0618.asm",
+        "analysis/recovery/episode-1-timed-resistance-held-out-reservation.json"
       ],
       "owningTests": [
         "WorldSchedulerBoundarySelfTest",
@@ -514,7 +515,8 @@
         "Native1080:0618 now retains the locked live row/end/remaining-tick cursor across owned105/10 and105/17 selectors, decrements only after modal return, preserves compaction/trailing bytes and frees the final list. Scheduler fast0506 pauses before FiveSeconds carry; slow0504 pauses before regeneration. Forty-two prepared native/managed rows match strict DS/heap/messages/RNG; additional fountain31/33 and fast/slow/world-XP handoffs are checked separately. Timed-list17 survives original10b0:0ba6 save loading unchanged; eight HTTP selector/cancel outcomes match and reload in a fresh process. This is not a shipped producer or campaign claim. Self-editing120 callbacks, other unresolved070a operations, unowned/reentrant callers and animation integration remain missing. EpisodeII arbitrary-pointer preflight retains its original32/90 contract."
       ],
       "notes": [
-        "Canonical40c26573 stopped82.444s at an obsolete scheduler-test expectation: Remaining1/type0 is native070a default no-op, newly accepted correctly. The exact duration1/type0 scheduler input is retained as positive; its negative control now sets actual unintegrated105 at4e20, keeping all other rejection/data/ownership checks. Native whole turn25 then original player-expiry1 compare strict state/heap/messages/RNG for zero-type. Targeted audit found no additional E1 expiry unsupported sentinels using MaxValue/ffff/3fe; existing3fe positive conversions and skipped cases remain. No runtime behavior change/status promotion."
+        "Canonical40c26573 stopped82.444s at an obsolete scheduler-test expectation: Remaining1/type0 is native070a default no-op, newly accepted correctly. The exact duration1/type0 scheduler input is retained as positive; its negative control now sets actual unintegrated105 at4e20, keeping all other rejection/data/ownership checks. Native whole turn25 then original player-expiry1 compare strict state/heap/messages/RNG for zero-type. Targeted audit found no additional E1 expiry unsupported sentinels using MaxValue/ffff/3fe; existing3fe positive conversions and skipped cases remain. No runtime behavior change/status promotion.",
+        "Reserved60 independent input operands before implementing1080:0618 resistance callbacks. Both queues and six lifecycle strata; source/case digests sealed. Status reserved-not-run; no native comparison, general promotion or campaign claim. analysis/recovery/episode-1-timed-resistance-held-out-reservation.json"
       ]
     },
     {
@@ -3343,7 +3345,8 @@
         "analysis/recovery/episode-1-effect-dispatch.json",
         "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
         "evidence/ghidra/episode-1-timed-effects/1080_146c-FUN_1080_146c.c",
-        "analysis/test_turn_driver.py"
+        "analysis/test_turn_driver.py",
+        "analysis/recovery/episode-1-timed-resistance-held-out-reservation.json"
       ],
       "owningTests": [
         "analysis/test_turn_driver.py",
@@ -3356,6 +3359,9 @@
       "lastVerifiedCommit": "5f9ab1e",
       "knownDivergences": [
         "Ordinary Episode I expiry dispatches this type to its native 1080:146c index, applies the stored signed parameter with word wrapping, ignores the other two descriptor words, and retains native message rules. Held-out differential tests cover every admitted type with zero, positive, negative and high-bit parameters. Other modes and producers remain unrecovered."
+      ],
+      "notes": [
+        "Reserved60 independent input operands before implementing1080:0618 resistance callbacks. Both queues and six lifecycle strata; source/case digests sealed. Status reserved-not-run; no native comparison, general promotion or campaign claim. analysis/recovery/episode-1-timed-resistance-held-out-reservation.json"
       ]
     },
     {
@@ -3377,7 +3383,8 @@
         "analysis/recovery/episode-1-effect-dispatch.json",
         "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
         "evidence/ghidra/episode-1-timed-effects/1080_146c-FUN_1080_146c.c",
-        "analysis/test_turn_driver.py"
+        "analysis/test_turn_driver.py",
+        "analysis/recovery/episode-1-timed-resistance-held-out-reservation.json"
       ],
       "owningTests": [
         "analysis/test_turn_driver.py",
@@ -3390,6 +3397,9 @@
       "lastVerifiedCommit": "5f9ab1e",
       "knownDivergences": [
         "Ordinary Episode I expiry dispatches this type to its native 1080:146c index, applies the stored signed parameter with word wrapping, ignores the other two descriptor words, and retains native message rules. Held-out differential tests cover every admitted type with zero, positive, negative and high-bit parameters. Other modes and producers remain unrecovered."
+      ],
+      "notes": [
+        "Reserved60 independent input operands before implementing1080:0618 resistance callbacks. Both queues and six lifecycle strata; source/case digests sealed. Status reserved-not-run; no native comparison, general promotion or campaign claim. analysis/recovery/episode-1-timed-resistance-held-out-reservation.json"
       ]
     },
     {
@@ -3411,7 +3421,8 @@
         "analysis/recovery/episode-1-effect-dispatch.json",
         "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
         "evidence/ghidra/episode-1-timed-effects/1080_146c-FUN_1080_146c.c",
-        "analysis/test_turn_driver.py"
+        "analysis/test_turn_driver.py",
+        "analysis/recovery/episode-1-timed-resistance-held-out-reservation.json"
       ],
       "owningTests": [
         "analysis/test_turn_driver.py",
@@ -3424,6 +3435,9 @@
       "lastVerifiedCommit": "5f9ab1e",
       "knownDivergences": [
         "Ordinary Episode I expiry dispatches this type to its native 1080:146c index, applies the stored signed parameter with word wrapping, ignores the other two descriptor words, and retains native message rules. Held-out differential tests cover every admitted type with zero, positive, negative and high-bit parameters. Other modes and producers remain unrecovered."
+      ],
+      "notes": [
+        "Reserved60 independent input operands before implementing1080:0618 resistance callbacks. Both queues and six lifecycle strata; source/case digests sealed. Status reserved-not-run; no native comparison, general promotion or campaign claim. analysis/recovery/episode-1-timed-resistance-held-out-reservation.json"
       ]
     },
     {
@@ -3447,7 +3461,8 @@
         "evidence/ghidra/episode-1-timed-effects/1080_146c-FUN_1080_146c.c",
         "analysis/test_turn_driver.py",
         "evidence/ghidra/episode-1-item-transfer/1068_134c-FUN_1068_134c.asm",
-        "evidence/ghidra/episode-1-item-transfer/1068_1422-FUN_1068_1422.asm"
+        "evidence/ghidra/episode-1-item-transfer/1068_1422-FUN_1068_1422.asm",
+        "analysis/recovery/episode-1-timed-resistance-held-out-reservation.json"
       ],
       "owningTests": [
         "analysis/test_turn_driver.py",
@@ -3463,6 +3478,9 @@
       "knownDivergences": [
         "Ordinary Episode I expiry dispatches this type to its native 1080:146c index, applies the stored signed parameter with word wrapping, ignores the other two descriptor words, and retains native message rules. Held-out differential tests cover every admitted type with zero, positive, negative and high-bit parameters. Other modes and producers remain unrecovered.",
         "2026-11-26: native1080:070a case49 epilogue and case5d both invalidate the main view after146c. Whole1068:134c/1422 transfer comparisons expose missing pending paint regions for73/93; shared resistance arithmetic already matched. Connect the existing invalidation result through EquipmentRules and the configured paint host, including93. Auditing every shared helper caller exposes the same omission in1068:1522 Use and direct player/world expiry; pass the owned invalidation callback through those existing paths too. Exact failing inputs now compare; no paint assertion or guard is removed. Equipment controls cover70/71/72/73/93, identify mode0/1, signed wrapping, equip/remove and animation off/on. Prepared development comparisons, not campaign or held-out qualification; no new fixture or general-entry promotion."
+      ],
+      "notes": [
+        "Reserved60 independent input operands before implementing1080:0618 resistance callbacks. Both queues and six lifecycle strata; source/case digests sealed. Status reserved-not-run; no native comparison, general promotion or campaign claim. analysis/recovery/episode-1-timed-resistance-held-out-reservation.json"
       ]
     },
     {
@@ -4044,7 +4062,8 @@
         "evidence/ghidra/episode-1-timed-effects/10a8_2096-FUN_10a8_2096.c",
         "analysis/test_turn_driver.py",
         "evidence/ghidra/episode-1-item-transfer/1068_134c-FUN_1068_134c.asm",
-        "evidence/ghidra/episode-1-item-transfer/1068_1422-FUN_1068_1422.asm"
+        "evidence/ghidra/episode-1-item-transfer/1068_1422-FUN_1068_1422.asm",
+        "analysis/recovery/episode-1-timed-resistance-held-out-reservation.json"
       ],
       "owningTests": [
         "analysis/test_turn_driver.py",
@@ -4062,6 +4081,9 @@
         "Ordinary Episode I expiry applies the stored signed parameter at resistance index21 with native word wrapping and messages. Parameter1 also invokes the 10a8:2096 GDI animation; the differential harness skips only that drawing routine after inspecting its GDI-only body and records the call. Other modes and producer routes remain unrecovered.",
         "Immediate equipment mode and reversal for type0x5d are differentially checked against native, including its resistance update and notice text; other direct caller modes and producer tuples remain open.",
         "2026-11-26: native1080:070a case49 epilogue and case5d both invalidate the main view after146c. Whole1068:134c/1422 transfer comparisons expose missing pending paint regions for73/93; shared resistance arithmetic already matched. Connect the existing invalidation result through EquipmentRules and the configured paint host, including93. Auditing every shared helper caller exposes the same omission in1068:1522 Use and direct player/world expiry; pass the owned invalidation callback through those existing paths too. Exact failing inputs now compare; no paint assertion or guard is removed. Equipment controls cover70/71/72/73/93, identify mode0/1, signed wrapping, equip/remove and animation off/on. Prepared development comparisons, not campaign or held-out qualification; no new fixture or general-entry promotion."
+      ],
+      "notes": [
+        "Reserved60 independent input operands before implementing1080:0618 resistance callbacks. Both queues and six lifecycle strata; source/case digests sealed. Status reserved-not-run; no native comparison, general promotion or campaign claim. analysis/recovery/episode-1-timed-resistance-held-out-reservation.json"
       ]
     },
     {
