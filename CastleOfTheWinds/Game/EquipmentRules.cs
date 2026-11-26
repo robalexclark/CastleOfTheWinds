@@ -55,7 +55,7 @@ public static class EquipmentRules
     public static ushort[] ApplyPlain(ushort slot, Span<byte> item, Span<byte> player, Span<byte> inventory, bool activate,
         Func<EquipmentEffect, bool>? supportsScheduled, Action<EquipmentEffect>? schedule,
         Action<ResistanceNotice>? resistanceNotice = null, ReadOnlySpan<ushort> resistanceMessages = default,
-        Func<EquipmentEffect, bool>? supportsImmediate = null, Action<EquipmentEffect>? applyImmediate = null)
+        Func<EquipmentEffect, bool>? supportsImmediate = null, Action<EquipmentEffect>? applyImmediate = null, Action? invalidateMap = null)
     {
         Validate(item);
         if (player.Length != 65536) throw new ArgumentException("Expected original player data.", nameof(player));
@@ -126,6 +126,7 @@ public static class EquipmentRules
                     values, resistanceMessages);
                 for (int i = 0; i < values.Length; i++) BinaryPrimitives.WriteInt16LittleEndian(player[(0x4918 + i * 2)..], values[i]);
                 if (result.Notice.Kind != 0) resistanceNotice?.Invoke(result.Notice);
+                if (result.InvalidateMap) invalidateMap?.Invoke();
             }
             else Put(player, 0x4d0e, unchecked((ushort)(BinaryPrimitives.ReadUInt16LittleEndian(player[0x4d0e..]) +
                 (effect.Reverse == 0 ? effect.Parameter : -effect.Parameter))));

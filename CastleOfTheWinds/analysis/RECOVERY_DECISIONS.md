@@ -616,3 +616,12 @@ Final scheduled-caller native controls pass8.034s (timing rechecked before canon
 ## 2026-11-26 — scheduled experience producer canonical verification
 
 Clean isolated canonical all at3e8de2a8694080308a6ec9489e6021ac067161b2 passes1036.531/1800s (1081.275s including prerequisites/build). Managed248.815/native1362.573 are summed worker-seconds. All public/persistence/distribution phases pass; clean source at both boundaries, unchanged source and assemblies, zero integrity errors. Full report preserved by source commit in the local validation-report archive. This validates the scheduled103 caller packet, not general equipment/immediate103 or campaign completion. General counts unchanged; no replay of capped A/D0 or the frozen12-case corpus.
+
+
+## 2026-11-26 — shared detection/True Sight invalidation across callers
+
+Inspect native1080:070a case49 epilogue and case5d: both invalidate the main view after146c. The shared resistance result marked73 but EquipmentRules ignored it, and93 lacked the result flag. The whole transfer regression is red for12 equip subcases while70/71/72 controls and counter arithmetic pass. Thread the existing invalidation callback through equipment. The same test then passes2.738s; expanded animation off/on and identify modes pass5.168s.
+
+Caller audit finds1068:1522 Use and player/world expiry also drop the native invalidation. Direct-context comparisons expose all six effect/caller pairs as red (0.748s); a normal Wait could mask the omission through other repaint work. Pass an owned optional invalidation callback through existing shared ApplyResistanceChange/contextual and queue paths instead of adding another effect implementation. The exact six inputs pass0.783s after connection. No new capture, admission, guard deletion or relaxed paint assertion. Fast/slow0618 callback contexts remain named limitations, not silently promoted to general. Final controls and canonical validation follow.
+
+Final root-caller validation: native Use/direct-player/world invalidation comparisons0.783s; expanded equipment feedback/paint controls5.168s; player-expiry controls11.422s. Broader equipment controls passed before the additional non-equipment callback wiring; equipment code remained unchanged afterward. Six selected managed equipment/resistance/opening/item/continuation/cached-entry controls1.762s and recovery enforcement6.470s pass. Final Release12.30s zero warnings/errors. Commit the complete root-caller fix and run one clean isolated canonical all; no full gate is claimed for this source yet.

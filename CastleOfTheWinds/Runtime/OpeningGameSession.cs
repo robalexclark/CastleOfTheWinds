@@ -1740,7 +1740,8 @@ public sealed partial class OpeningGameSession
                         effect => PlayerExpiryQueue.InsertEquipmentEffect(world.Player.Data, items, effect),
                         notice => notices.Add(PlayerExpiryQueue.FormatNotice(image, notice)), CombatDataRecovery.ReadResistanceMessages(image),
                         PlayerExpiryQueue.SupportsEquipmentImmediate,
-                        effect => PlayerExpiryQueue.ApplyEquipmentImmediate(world.Player.Data, image, items, effect, notices.Add));
+                        effect => PlayerExpiryQueue.ApplyEquipmentImmediate(world.Player.Data, image, items, effect, notices.Add),
+                        () => InvalidatePaint(null));
                     notices.AddRange(effects.Select(id => OriginalTextRecovery.Read(image, id)));
                 }
                 if (moved && removeEquipment) ApplyEquipment((ushort)sourceSlot, false);
@@ -2044,7 +2045,7 @@ public sealed partial class OpeningGameSession
                     string? ApplyContextual()
                     {
                         string? notice = PlayerExpiryQueue.ApplyContextualItem(world.Player.Data, items, image,
-                            callback, levels.RevealMap, levels.RevealObjects);
+                            callback, levels.RevealMap, levels.RevealObjects, () => InvalidatePaint(null));
                         if (effect is 92 or 95) InvalidatePaint(null); // Native0f68/1036 end with a map invalidation.
                         return notice;
                     }
@@ -2074,7 +2075,7 @@ public sealed partial class OpeningGameSession
                     {
                         string? notice = PlayerExpiryQueue.ApplyResistanceChange(world.Player.Data, image,
                             new TimedEffect(0, effect, callback.Parameter, callback.Arg0, callback.Arg1),
-                            CombatDataRecovery.ReadResistanceMessages(image));
+                            CombatDataRecovery.ReadResistanceMessages(image), invalidateMap: () => InvalidatePaint(null));
                         if (notice is not null) messages.Add(notice);
                     }
                     else if (effect == 100)

@@ -88,7 +88,7 @@ general: 161, captured-only: 38, stub: 12, not-started: 0
 | e1-effect-70 | 1080:070a | Effect callback case 0x46 | captured-only | 1080:070a case 0x46 non-expiry modes and producer routes into 1080:146c. |
 | e1-effect-71 | 1080:070a | Effect callback case 0x47 | captured-only | 1080:070a case 0x47 non-expiry modes and producer routes into 1080:146c. |
 | e1-effect-72 | 1080:070a | Effect callback case 0x48 | captured-only | 1080:070a case 0x48 non-expiry modes and producer routes into 1080:146c. |
-| e1-effect-73 | 1080:070a | Effect callback case 0x49 | captured-only | 1080:070a case 0x49 non-expiry modes and producer routes into 1080:146c. |
+| e1-effect-73 | 1080:070a | Effect callback case 0x49 | captured-only | 1080:0618 ->1080:070a type73 fast/slow timed-list callback integration remains refused by TimedDamageQueue. Shared146c arithmetic and successful configured-view invalidation are now compared for equipment, Use and delta expiry; this does not establish every outer/native USER context or independently held-out generality. |
 | e1-effect-74 | 1080:070a | Effect callback case 0x4a | general |  |
 | e1-effect-75 | 1080:070a | Effect callback case 0x4b | general |  |
 | e1-effect-76 | 1080:070a | Effect callback case 0x4c | general |  |
@@ -108,7 +108,7 @@ general: 161, captured-only: 38, stub: 12, not-started: 0
 | e1-effect-90 | 1080:070a | Effect callback case 0x5a | general |  |
 | e1-effect-91 | 1080:070a | Effect callback case 0x5b | general |  |
 | e1-effect-92 | 1080:070a | Effect callback case 0x5c | general |  |
-| e1-effect-93 | 1080:070a | Effect callback case 0x5d | captured-only | 1080:070a case 0x5d non-expiry modes and producer routes into 1080:146c, including the mode-dependent presentation path. |
+| e1-effect-93 | 1080:070a | Effect callback case 0x5d | captured-only | 1080:0618 ->1080:070a type93 fast/slow timed-list callback integration remains refused by TimedDamageQueue. Shared146c arithmetic and successful configured-view invalidation are now compared for equipment, Use and delta expiry; this does not establish every outer/native USER context or independently held-out generality. |
 | e1-effect-94 | 1080:070a | Effect callback case 0x5e | general |  |
 | e1-effect-95 | 1080:070a | Effect callback case 0x5f | general |  |
 | e1-effect-96 | 1080:070a | Effect callback case 0x60 | general |  |

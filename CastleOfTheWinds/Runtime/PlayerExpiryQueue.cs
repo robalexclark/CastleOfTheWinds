@@ -255,7 +255,7 @@ internal static class PlayerExpiryQueue
     internal static bool SupportsContextualItem(ushort type) => type is 58 or 92 or 93 or 95;
     // Native070a context callbacks;2096 is presentation-only (no gameplay/RNG writes).
     // The descriptor producer, never this dispatcher, owns timer insertion.
-    internal static string? ApplyContextualItem(byte[] data, ItemStore items, NeImage image, TimedEffect effect, Func<bool,string>? revealMap, Action? revealObjects = null)
+    internal static string? ApplyContextualItem(byte[] data, ItemStore items, NeImage image, TimedEffect effect, Func<bool,string>? revealMap, Action? revealObjects = null, Action? invalidateMap = null)
     {
         if (effect.Type == 92 && revealObjects is not null)
         { revealObjects(); return OriginalTextRecovery.Read(image, 0x379); }
@@ -263,7 +263,7 @@ internal static class PlayerExpiryQueue
         {
             58 => revealMap is null ? throw new NotSupportedException("Map reveal callback requires a level handler.") : revealMap(effect.Parameter != 1), // recovery-guard: e1-player-expiry
             92 => RevealObjects(data, items, image),
-            93 => ApplyResistanceChange(data, image, effect, CombatDataRecovery.ReadResistanceMessages(image)),
+            93 => ApplyResistanceChange(data, image, effect, CombatDataRecovery.ReadResistanceMessages(image), invalidateMap: invalidateMap),
             95 => RevealTraps(data, image),
             _ => throw new ArgumentOutOfRangeException(nameof(effect))
         };
@@ -333,7 +333,7 @@ internal static class PlayerExpiryQueue
 
     internal static (string[] Messages, bool Suspended, ushort RemainingElapsed, bool ResumeAfterCallback) AdvanceResumable(
         byte[] data, ItemStore items, NeImage image, ushort elapsed, Action<IReadOnlyList<string>>? expireRuneOfReturn = null,
-        Func<bool, string>? revealMap = null, Action? revealObjects = null, Func<bool>? suspendAfterCallback = null, bool resumeAfterCallback = false, Action<ushort>? beginItemSelection = null, Action<IReadOnlyList<string>>? awardNextLevel = null)
+        Func<bool, string>? revealMap = null, Action? revealObjects = null, Func<bool>? suspendAfterCallback = null, bool resumeAfterCallback = false, Action<ushort>? beginItemSelection = null, Action<IReadOnlyList<string>>? awardNextLevel = null, Action? invalidateMap = null)
     {
         var (current, pending) = Read(data, items); int previousCount = pending.Count;
         RequireExperienceOwner(data, current, pending, awardNextLevel is not null && suspendAfterCallback is not null);
@@ -371,7 +371,7 @@ internal static class PlayerExpiryQueue
             }
             else if (SupportsContextualItem(effect.Type))
             {
-                string? message = ApplyContextualItem(data, items, image, effect, revealMap, revealObjects);
+                string? message = ApplyContextualItem(data, items, image, effect, revealMap, revealObjects, invalidateMap);
                 if (message is not null) messages.Add(message);
             }
             else if (Speed(effect))
@@ -381,7 +381,7 @@ internal static class PlayerExpiryQueue
             else
             {
                 resistanceMessages ??= CombatDataRecovery.ReadResistanceMessages(image);
-                string? message = ApplyResistanceChange(data, image, effect, resistanceMessages);
+                string? message = ApplyResistanceChange(data, image, effect, resistanceMessages, invalidateMap: invalidateMap);
                 if (message is not null) messages.Add(message);
             }
         }
@@ -525,7 +525,7 @@ internal static class PlayerExpiryQueue
             (delta > 0 ? (ushort)0x2ba : (ushort)0x2b9));
     }
 
-    internal static string? ApplyResistanceChange(byte[] data, NeImage image, TimedEffect effect, ushort[] messages, ushort messageMode = 1)
+    internal static string? ApplyResistanceChange(byte[] data, NeImage image, TimedEffect effect, ushort[] messages, ushort messageMode = 1, Action? invalidateMap = null)
     {
         ushort index = DetectMonsters(effect) ? (ushort)21 : Levitation(effect) ? (ushort)11 : Invisibility(effect) ? (ushort)18 : TrueSight(effect) ? (ushort)20 :
             checked((ushort)(effect.Type switch { 61 => 16, 63 => 19, 70 => 15, 72 => 17, _ => effect.Type - 35 }));
@@ -533,6 +533,7 @@ internal static class PlayerExpiryQueue
         var change = ResistanceEffectRules.Change(index, unchecked((short)ItemStore.Word(data, offset)),
             unchecked((short)effect.Parameter), messageMode, messages);
         ItemStore.Put(data, offset, unchecked((ushort)change.Value));
+        if (effect.Type is 73 or 93) invalidateMap?.Invoke();
         return change.Notice.Kind == 0 ? null : FormatNotice(image, change.Notice);
     }
 }

@@ -188,7 +188,7 @@ internal static class WorldEffectQueue
         ItemStore items, NeImage image, ushort elapsed, short health, Func<int>? animationClock = null,
         Action<Action, IReadOnlyList<string>>? awardNextLevel = null, Func<bool>? hasPendingSpellChoice = null, bool resumeAfterCallback = false,
         Func<bool, string>? revealMap = null, Action? revealObjects = null, Action? phaseDoor = null,
-        Func<TimedEffect, string?>? summonCreature = null, Action<ushort>? beginTargetSpell = null, Action<ushort>? beginItemSelection = null)
+        Func<TimedEffect, string?>? summonCreature = null, Action<ushort>? beginTargetSpell = null, Action<ushort>? beginItemSelection = null, Action? invalidateMap = null)
     {
         var (current, pending) = Read(data, items, image, awardNextLevel is not null);
         if ((beginItemSelection is null || hasPendingSpellChoice is null) &&
@@ -401,7 +401,7 @@ internal static class WorldEffectQueue
             if (ResistanceChange(effect))
             {
                 string? message = PlayerExpiryQueue.ApplyResistanceChange(data, image, effect,
-                    CombatDataRecovery.ReadResistanceMessages(image), messageMode: 0x6a);
+                    CombatDataRecovery.ReadResistanceMessages(image), messageMode: 0x6a, invalidateMap: invalidateMap);
                 if (message is not null) messages.Add(message);
                 return;
             }

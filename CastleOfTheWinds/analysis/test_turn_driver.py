@@ -12904,6 +12904,48 @@ class TurnDriverTest(unittest.TestCase):
             self.assertEqual(struct.unpack_from('<H', after, 0x4d0e)[0], 0xffce if subtract else 0x0012)
             self.assertEqual(native['nativeEffectDispatches'], [56])
 
+    def test_detection_item_and_expiry_callers_preserve_native_invalidation(self):
+        for effect,index in ((73,20),(93,21)):
+            for caller in ('item','player','world'):
+                with self.subTest(effect=effect,caller=caller):
+                    state,handle=self.ordered_gain_level_state(1,42,[(effect,1,0x1234,0xabcd)])
+                    data=bytearray.fromhex(state['data'])
+                    struct.pack_into('<H',data,0xb6,0);struct.pack_into('<H',data,0x4eba,0)
+                    struct.pack_into('<h',data,0x4918+index*2,0)
+                    if caller!='item':
+                        struct.pack_into('<5H',data,0x4e1e if caller=='player' else 0x4de0,1,effect,1,0x1234,0xabcd)
+                    state['data']=data.hex()
+                    context=dict(clientRect=[0,0,192,384],dirtyRects=[])
+                    operation='item-use-command' if caller=='item' else 'player-expiry' if caller=='player' else 'turn'
+                    inputs=dict(selectionIndex=7) if caller=='item' else dict(elapsed=1) if caller=='player' else dict(elapsed=600,stop=False)
+                    self.compare(dict(operation=operation,state=state,input=inputs,paintContext=context))
+
+    def test_equipment_detection_whole_transfer_preserves_feedback_and_paint(self):
+        indexes={70:15,71:18,72:17,73:20,93:21}
+        for effect,index in indexes.items():
+            for identify_on_equip in (False,True):
+                for animation in (0,1):
+                    for initial,parameter in ((0,1),(0x7fff,1),(-1,0xffff)):
+                        with self.subTest(effect=effect,identify=identify_on_equip,animation=animation,initial=initial,parameter=parameter):
+                            state,handle=self.inventory_transfer_state(13,0)
+                            data=bytearray.fromhex(state['data']);records=dict(state['records'])
+                            struct.pack_into('<H',data,0xb6,animation)
+                            struct.pack_into('<H',data,0x4eba,0)
+                            struct.pack_into('<h',data,0x4918+index*2,initial)
+                            item=bytearray.fromhex(records[str(handle)])[:12]+bytearray(10)
+                            item[8]=0x83 if identify_on_equip else 3
+                            item[9]&=~7;item[9]|=0 if identify_on_equip else 1
+                            item[10]=0x11
+                            struct.pack_into('<5H',item,12,0xc00|effect,0,parameter,0x1234,0xabcd)
+                            records[str(handle)]=item.hex();state.update(data=data.hex(),records=records)
+                            context=dict(clientRect=[0,0,192,384],dirtyRects=[])
+                            equipped,_=self.compare(dict(operation='inventory-transfer',state=state,paintContext=context,
+                                input=dict(handle=handle,destination='equipment',slot=3)),split_multiline_messages=True)
+                            removed,_=self.compare(dict(operation='inventory-transfer',state=equipped['state'],paintContext=context,
+                                input=dict(handle=handle,destination='bag')),split_multiline_messages=True)
+                            after=bytes.fromhex(removed['state']['data'])
+                            self.assertEqual(struct.unpack_from('<h',after,0x4918+index*2)[0],initial)
+
     def test_equipment_resistance_callbacks_match_native_with_feedback(self):
         indexes = {**{kind: kind - 35 for kind in range(35, 46)}, 61: 16, 62: 11, 63: 19,
                    70: 15, 71: 18, 72: 17, 73: 20, 93: 21}

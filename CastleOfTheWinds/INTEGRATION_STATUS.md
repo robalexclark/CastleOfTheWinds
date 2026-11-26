@@ -13,6 +13,16 @@ explicit postmortem report seal from the retained journal and terminal log;
 that recovery is recorded separately. This is failed campaign acceptance,
 not an engine mismatch or completed campaign. Canonical gameplay is verified at3e8de2a8; Episode I and the full port remain incomplete.
 
+## Current recovery packet — detection and True Sight view invalidation
+
+Native1080:070a73/93 view invalidation now reaches the existing paint host from
+equipment, item Use and player/world expiry. Exact native comparisons expose
+the prior pending-region mismatch and pass after the shared caller fix.
+Equipment feedback, signed limits, identification and animation off/on compare.
+Fast/slow0618 integration remains unrecovered; no general-entry promotion.
+Canonical all is pending for this packet;3e8de2a8 is the last full green source.
+No campaign attempt, fixture generation or reservation replay.
+
 ## Current recovery packet — scheduled experience item producer
 
 Original1068:1692 now admits scheduled103 through the shared queue and owned

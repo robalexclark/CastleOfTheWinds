@@ -2026,7 +2026,7 @@ internal sealed partial class LevelWorld
                 {
                     combatMessages.AddRange(precedingMessages);
                     AwardExperienceToNextLevel(() => { });
-                });
+                }, invalidateMap);
             combatMessages.AddRange(result.Messages);
             if (result.Suspended)
             {
@@ -2085,7 +2085,7 @@ internal sealed partial class LevelWorld
                     throw new NotSupportedException("Native1050:0714 interactive entry inside an unowned suspended scheduler requires its outer callback continuation."); // recovery-guard: e1-level-cache-transition
             }, () => HasSpellChoice || HasEffectSelector, resumeAfterCallback, RevealMap, RevealObjects, ApplyPhaseDoorEffect,
             SummonCreatureEffect, beginTargetSpell is null ? null : BeginWorldEffectTarget,
-            canPauseExperience && CanSelectEffectItems ? BeginEffectItemSelection : null);
+            canPauseExperience && CanSelectEffectItems ? BeginEffectItemSelection : null, invalidateMap);
         combatMessages.AddRange(result.Messages);
         return result;
     }

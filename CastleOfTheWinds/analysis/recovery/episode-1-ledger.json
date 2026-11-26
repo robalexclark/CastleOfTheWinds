@@ -551,7 +551,9 @@
         "Runtime/LevelWorld.cs",
         "evidence/ghidra/episode-1-effect-expiry/1080_0332-FUN_1080_0332.asm",
         "evidence/ghidra/episode-1-timed-effects/1058_1320-FUN_1058_1320.asm",
-        "evidence/ghidra/episode-1-kill-progression/1058_1398-FUN_1058_1398.asm"
+        "evidence/ghidra/episode-1-kill-progression/1058_1398-FUN_1058_1398.asm",
+        "evidence/ghidra/episode-1-item-transfer/1068_134c-FUN_1068_134c.asm",
+        "evidence/ghidra/episode-1-item-transfer/1068_1422-FUN_1068_1422.asm"
       ],
       "owningTests": [
         "ShieldQueueSelfTest",
@@ -564,7 +566,9 @@
         "SchedulerSelfTest",
         "CachedEntryChoiceSelfTest",
         "analysis/check_public_chapters.py",
-        "HealingItemUseSelfTest"
+        "HealingItemUseSelfTest",
+        "EquipmentSelfTest",
+        "ResistanceEffectSelfTest"
       ],
       "missingOperations": [
         "Producers for remaining player-effect records and level-transition expiry cases.",
@@ -602,7 +606,8 @@
         "Recovered1088:0b70 case11 ->1050:0494/0714 cached world103 ->resource133 continuation. Original source trap record is released before the modal; message233 is emitted only after spell learning and entry return. Strict native/managed prepared direct pending/final pairs and actual HTTP adjacent movement/choice compare data, logical heap, messages and ordered RNG using existing GDI contracts. Public pending movement/Save/invalid choice refuse atomically; completed18172-byte stream survives a fresh process. Prepared component proof, not earned campaign/held-out coverage; other unowned scheduler and USER lifetime contexts remain open.",
         "2026-11-26: scheduled item106 ->1080:0000 ->1080:0332 ->070a/6a now uses the same experience rule as immediate items/world/fountains. Existing-source native comparisons cover delayed production, lethal level1 and surviving levels2/5, same-time and non-due queue promotion after death, and ordinary calendar rollover. New tests fail the prior producer/expiry refusal and pass after the callback is connected. No new fixture or general-entry promotion; player103 and other named producer/transition operations remain missing.",
         "2026-11-26: recovered1080:0b69 ->1058:1320/1398 player-expiry103 ownership. The three retained fast-selector/player-XP inputs now compare at selector pending, spell pending and completion. Existing progression arithmetic is reused; player queue promotion and calendar tail wait for modal return. Native comparisons also cover repeated103, same-time type11, positive-delay pending103, nonmodal levels1/2/28 and cap29. Detached spell-choice callbacks retain an atomic owner guard. No new capture, campaign retry or general-entry promotion; arbitrary scheduled item103 production and other outer callers remain unproven.",
-        "2026-11-26: original1068:1692 ->1080:0000 scheduled item103 now uses the shared property-based producer admission and owned1080:0b69 ->1058:1320/1398 expiry. Whole Use plus native/managed pending/completed expiry compare at levels1/2/28/29 and raw durations0/1/3/4/40/65535, including zero-delay truncation and the native cap. Original1068:134c/1422 scheduled ring activation/removal also compare through owned expiry; no immediate equipment103 support is claimed. Prepared development inputs, not held-out or campaign evidence; no new capture or general-entry promotion."
+        "2026-11-26: original1068:1692 ->1080:0000 scheduled item103 now uses the shared property-based producer admission and owned1080:0b69 ->1058:1320/1398 expiry. Whole Use plus native/managed pending/completed expiry compare at levels1/2/28/29 and raw durations0/1/3/4/40/65535, including zero-delay truncation and the native cap. Original1068:134c/1422 scheduled ring activation/removal also compare through owned expiry; no immediate equipment103 support is claimed. Prepared development inputs, not held-out or campaign evidence; no new capture or general-entry promotion.",
+        "2026-11-26: native1080:070a case49 epilogue and case5d both invalidate the main view after146c. Whole1068:134c/1422 transfer comparisons expose missing pending paint regions for73/93; shared resistance arithmetic already matched. Connect the existing invalidation result through EquipmentRules and the configured paint host, including93. Auditing every shared helper caller exposes the same omission in1068:1522 Use and direct player/world expiry; pass the owned invalidation callback through those existing paths too. Exact failing inputs now compare; no paint assertion or guard is removed. Equipment controls cover70/71/72/73/93, identify mode0/1, signed wrapping, equip/remove and animation off/on. Prepared development comparisons, not campaign or held-out qualification; no new fixture or general-entry promotion."
       ],
       "notes": [
         "Scheduled item producer1068:1692\u21921080:0000 now shares native delta insertion for recovered non-queue-mutating callbacks35..39/60..63/70..73/102. Tests cover captured-count/live cooldown arguments, zero/equal/earlier/later, duplicate/growth and native allocation/reallocation false after scripted OK acknowledgement. Initial1058:1f58 failure publishes earlier current, emits DS4b6/titleDSb8/style10 warning, frees/clears30history handles, retries once; false stops descriptors but preserves earlier immediate mutation and normal identification/consume/time tail. Allocation outcomes are an internal test seam, not handle exhaustion/OOM admissions. Blocking USERMESSAGEBOX continuation/presentation remains unmodeled (text projection only); no full failure-modal fidelity claim. Other expiry callbacks and queue-mutating callback/pop integration remain named dependencies; no status promotion.",
@@ -703,7 +708,9 @@
         "Runtime/OpeningGameSession.cs",
         "Recovery/TurnStepDriver.cs",
         "analysis/turn_driver.py",
-        "analysis/check_public_chapters.py"
+        "analysis/check_public_chapters.py",
+        "evidence/ghidra/episode-1-item-transfer/1068_134c-FUN_1068_134c.asm",
+        "evidence/ghidra/episode-1-item-transfer/1068_1422-FUN_1068_1422.asm"
       ],
       "owningTests": [
         "DungeonResumeWorldSelfTest",
@@ -714,7 +721,9 @@
         "analysis/test_turn_driver.py",
         "CachedEntryChoiceSelfTest",
         "WorldEffectContinuationSelfTest",
-        "analysis/check_public_chapters.py"
+        "analysis/check_public_chapters.py",
+        "EquipmentSelfTest",
+        "ResistanceEffectSelfTest"
       ],
       "missingOperations": [
         "1080:070a remaining non-no-op callback cases and valid world-queue producer tuples beyond recovered types 0x23-0x2d, 0x39-0x3c, 0x3e, 0x40, 0x46-0x49, 0x5c, 0x5d, 0x78, producer-backed 0x7c tuple (0,0), and producer reachability for callback0x7d."
@@ -759,7 +768,8 @@
         "The new reserved mixed-expiry matrix passes 48 combinations with player/world queue promotion, both type32 damage lists and six world callbacks across eight floor/difficulty/build strata; broader producer tuple and callback coverage remains open.",
         "World expiry callback0x19 now reuses CombatBonusRules.Apply for its fixed three-row table. Four reserved current-effect scheduler cases match state, records, messages and ordered RNG; effect producer combinations remain under e1-effect-25.",
         "World expiry callback0x1a now uses CombatBonusRules.Apply for its fixed (4,0x303,0) row. Four reserved current-effect scheduler cases match state, records, messages and ordered RNG; equipment producer combinations remain under e1-effect-26.",
-        "2026-11-16: original1080:0309 zeros current delay before0332/070a; pending133/1398 spell choice blocks before0332 successor promotion/count decrement/free. Managed suspension now retains the expired current and intact successor queue; ResumeAfterCallback skips the already-awarded callback, then promotes successors including tied zero delays. Fixed/procedural1050:0714 cached entry uses one immutable, checkpointed continuation: destination/spawn prefix once; world expiry/choices; live-registry actor healing/rebase; entry-flag clear;0494 companion/refresh; caller stair/movement time once. Whole native pending and completed0494 comparisons cover both floor kinds and earlier no-op/healing callbacks, with exact logical heap/cache/messages/RNG. Preceding world-effect notices are published before experience messages; normal area-entry movement retains these through its deferred time. Public prepared near-stair Save/fresh-processLoad/input/choice/Save tests are component evidence, not new-character campaign acceptance. No fixture, seed admission or frozen-reservation replay. Existing type0/out-of-range dispatcher no-op handling is shared by world queue validation and dispatch. Rune/active-scheduler nested entry and separate zero-clock/regeneration constructors remain named limitations."
+        "2026-11-16: original1080:0309 zeros current delay before0332/070a; pending133/1398 spell choice blocks before0332 successor promotion/count decrement/free. Managed suspension now retains the expired current and intact successor queue; ResumeAfterCallback skips the already-awarded callback, then promotes successors including tied zero delays. Fixed/procedural1050:0714 cached entry uses one immutable, checkpointed continuation: destination/spawn prefix once; world expiry/choices; live-registry actor healing/rebase; entry-flag clear;0494 companion/refresh; caller stair/movement time once. Whole native pending and completed0494 comparisons cover both floor kinds and earlier no-op/healing callbacks, with exact logical heap/cache/messages/RNG. Preceding world-effect notices are published before experience messages; normal area-entry movement retains these through its deferred time. Public prepared near-stair Save/fresh-processLoad/input/choice/Save tests are component evidence, not new-character campaign acceptance. No fixture, seed admission or frozen-reservation replay. Existing type0/out-of-range dispatcher no-op handling is shared by world queue validation and dispatch. Rune/active-scheduler nested entry and separate zero-clock/regeneration constructors remain named limitations.",
+        "2026-11-26: native1080:070a case49 epilogue and case5d both invalidate the main view after146c. Whole1068:134c/1422 transfer comparisons expose missing pending paint regions for73/93; shared resistance arithmetic already matched. Connect the existing invalidation result through EquipmentRules and the configured paint host, including93. Auditing every shared helper caller exposes the same omission in1068:1522 Use and direct player/world expiry; pass the owned invalidation callback through those existing paths too. Exact failing inputs now compare; no paint assertion or guard is removed. Equipment controls cover70/71/72/73/93, identify mode0/1, signed wrapping, equip/remove and animation off/on. Prepared development comparisons, not campaign or held-out qualification; no new fixture or general-entry promotion."
       ]
     },
     {
@@ -871,7 +881,10 @@
         "analysis/recovery/episode-1-charged-ordered-protocol.json",
         "Game/WeaponFactoryRules.cs",
         "evidence/ghidra/episode-1-item-factory/1070_23ea-FUN_1070_23ea.asm",
-        "evidence/ghidra/episode-1-item-factory/1070_2686-FUN_1070_2686.asm"
+        "evidence/ghidra/episode-1-item-factory/1070_2686-FUN_1070_2686.asm",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
+        "evidence/ghidra/episode-1-item-transfer/1068_134c-FUN_1068_134c.asm",
+        "evidence/ghidra/episode-1-item-transfer/1068_1422-FUN_1068_1422.asm"
       ],
       "owningTests": [
         "HealingItemUseSelfTest",
@@ -891,7 +904,9 @@
         "FloorPickupSelfTest",
         "EquipmentNameSelfTest",
         "FixedItemNameSelfTest",
-        "QuantityItemSelfTest"
+        "QuantityItemSelfTest",
+        "EquipmentSelfTest",
+        "ResistanceEffectSelfTest"
       ],
       "missingOperations": [
         "1068:1522 property dispatch beyond recovered synchronous kind1/2 immediate100/103/114/120/101/115/1..7/10/12..14/25/26/35..45/56/60..64/70..73/110..113 and nonmodal105 target producers plus recovered01e0 recovery indices0/12/14/27/30 and detection1/8/9 and levitation11 and Shield5/resistance18..22 and Phase Door4/Teleport25 plus shared immediate/player-queued104 learning and106 Life Drain and immediate126 Rune/143 queued-time and144 native no-op producers and kind5 A5/A6/91; other operation integrations remain partial, including105 queued callback contexts,other timed callback ownership and remaining timed callback families. CurePoison/Water/healing/mana/fear synchronous production admissions are replaced by descriptor-driven dispatch, not general entry completion.",
@@ -971,7 +986,8 @@
         "2026-11-25 supplied-catalog initial Use audit: native factory mode64/depth3 produces all43potion and39scroll fixed subtypes, plus19active wands,6active staves and2active amulets. Whole1000:019c Use command compares109subtype cases x4difficulty values xanimation off/on, with explicit native/managed DOS-clock samples when enabled. Strict gameplay/records/cache/messages/orderedRNG comparison, no new exclusions or captures. Prepared source character and delayed actor deadlines; native factory/transfer supply each actual item. This proves bounded initial-command coverage, not every target/selector completion, charge/cooldown value, character, held-out input or campaign. No fixed consumable produces106, so its missing ordered-Use branch is not an observed ordinary-consumable refusal; broader producers remain unenumerated.",
         "Direct1068:1522 ->1080:070a effect0x6a Life Drain now reuses ExperienceRules.DrainLifeExperienceToThreshold, with ordered command completion and item context cleared after return. Native whole-Use comparisons cover level1 death and level2/5 surviving experience reduction with extreme ignored descriptor arguments and noncanonical item value; no hash/profile admission or new fixture. Other item/timed producers and USER lifecycle remain partial.",
         "2026-11-26: scheduled item106 ->1080:0000 ->1080:0332 ->070a/6a now uses the same experience rule as immediate items/world/fountains. Existing-source native comparisons cover delayed production, lethal level1 and surviving levels2/5, same-time and non-due queue promotion after death, and ordinary calendar rollover. New tests fail the prior producer/expiry refusal and pass after the callback is connected. No new fixture or general-entry promotion; player103 and other named producer/transition operations remain missing.",
-        "2026-11-26: original1068:1692 ->1080:0000 scheduled item103 now uses the shared property-based producer admission and owned1080:0b69 ->1058:1320/1398 expiry. Whole Use plus native/managed pending/completed expiry compare at levels1/2/28/29 and raw durations0/1/3/4/40/65535, including zero-delay truncation and the native cap. Original1068:134c/1422 scheduled ring activation/removal also compare through owned expiry; no immediate equipment103 support is claimed. Prepared development inputs, not held-out or campaign evidence; no new capture or general-entry promotion."
+        "2026-11-26: original1068:1692 ->1080:0000 scheduled item103 now uses the shared property-based producer admission and owned1080:0b69 ->1058:1320/1398 expiry. Whole Use plus native/managed pending/completed expiry compare at levels1/2/28/29 and raw durations0/1/3/4/40/65535, including zero-delay truncation and the native cap. Original1068:134c/1422 scheduled ring activation/removal also compare through owned expiry; no immediate equipment103 support is claimed. Prepared development inputs, not held-out or campaign evidence; no new capture or general-entry promotion.",
+        "2026-11-26: native1080:070a case49 epilogue and case5d both invalidate the main view after146c. Whole1068:134c/1422 transfer comparisons expose missing pending paint regions for73/93; shared resistance arithmetic already matched. Connect the existing invalidation result through EquipmentRules and the configured paint host, including93. Auditing every shared helper caller exposes the same omission in1068:1522 Use and direct player/world expiry; pass the owned invalidation callback through those existing paths too. Exact failing inputs now compare; no paint assertion or guard is removed. Equipment controls cover70/71/72/73/93, identify mode0/1, signed wrapping, equip/remove and animation off/on. Prepared development comparisons, not campaign or held-out qualification; no new fixture or general-entry promotion."
       ],
       "notes": [
         "Public Chromium route 2026-11-10: a normal difficulty0 Phase Door character bought ordinary armor and gauntlets/bracers through the UI, reached generated area6 through public movement/stairs, picked up the factory-generated Potion and kind20/subtype1 parchment, and viewed story page2. The character then died to seven Kobold hits during Potion use while an actor was adjacent. No exact pre-use state or ordered RNG trace was captured, so this death is unclassified and is not regression evidence. To classify, capture the pre-use state and compare native item dispatch 1068:1522 plus scheduler callbacks 1058:0bb0; no fixture or held-out reservation was added.",
@@ -3429,19 +3445,24 @@
         "analysis/recovery/episode-1-effect-dispatch.json",
         "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
         "evidence/ghidra/episode-1-timed-effects/1080_146c-FUN_1080_146c.c",
-        "analysis/test_turn_driver.py"
+        "analysis/test_turn_driver.py",
+        "evidence/ghidra/episode-1-item-transfer/1068_134c-FUN_1068_134c.asm",
+        "evidence/ghidra/episode-1-item-transfer/1068_1422-FUN_1068_1422.asm"
       ],
       "owningTests": [
         "analysis/test_turn_driver.py",
-        "HealingItemUseSelfTest"
+        "HealingItemUseSelfTest",
+        "EquipmentSelfTest",
+        "ResistanceEffectSelfTest"
       ],
       "missingOperations": [
-        "1080:070a case 0x49 non-expiry modes and producer routes into 1080:146c."
+        "1080:0618 ->1080:070a type73 fast/slow timed-list callback integration remains refused by TimedDamageQueue. Shared146c arithmetic and successful configured-view invalidation are now compared for equipment, Use and delta expiry; this does not establish every outer/native USER context or independently held-out generality."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "5f9ab1e",
       "knownDivergences": [
-        "Ordinary Episode I expiry dispatches this type to its native 1080:146c index, applies the stored signed parameter with word wrapping, ignores the other two descriptor words, and retains native message rules. Held-out differential tests cover every admitted type with zero, positive, negative and high-bit parameters. Other modes and producers remain unrecovered."
+        "Ordinary Episode I expiry dispatches this type to its native 1080:146c index, applies the stored signed parameter with word wrapping, ignores the other two descriptor words, and retains native message rules. Held-out differential tests cover every admitted type with zero, positive, negative and high-bit parameters. Other modes and producers remain unrecovered.",
+        "2026-11-26: native1080:070a case49 epilogue and case5d both invalidate the main view after146c. Whole1068:134c/1422 transfer comparisons expose missing pending paint regions for73/93; shared resistance arithmetic already matched. Connect the existing invalidation result through EquipmentRules and the configured paint host, including93. Auditing every shared helper caller exposes the same omission in1068:1522 Use and direct player/world expiry; pass the owned invalidation callback through those existing paths too. Exact failing inputs now compare; no paint assertion or guard is removed. Equipment controls cover70/71/72/73/93, identify mode0/1, signed wrapping, equip/remove and animation off/on. Prepared development comparisons, not campaign or held-out qualification; no new fixture or general-entry promotion."
       ]
     },
     {
@@ -4021,21 +4042,26 @@
         "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
         "evidence/ghidra/episode-1-timed-effects/1080_146c-FUN_1080_146c.c",
         "evidence/ghidra/episode-1-timed-effects/10a8_2096-FUN_10a8_2096.c",
-        "analysis/test_turn_driver.py"
+        "analysis/test_turn_driver.py",
+        "evidence/ghidra/episode-1-item-transfer/1068_134c-FUN_1068_134c.asm",
+        "evidence/ghidra/episode-1-item-transfer/1068_1422-FUN_1068_1422.asm"
       ],
       "owningTests": [
         "analysis/test_turn_driver.py",
         "HealingItemUseSelfTest",
-        "OpeningSessionSelfTest"
+        "OpeningSessionSelfTest",
+        "EquipmentSelfTest",
+        "ResistanceEffectSelfTest"
       ],
       "missingOperations": [
-        "1080:070a case 0x5d non-expiry modes and producer routes into 1080:146c, including the mode-dependent presentation path."
+        "1080:0618 ->1080:070a type93 fast/slow timed-list callback integration remains refused by TimedDamageQueue. Shared146c arithmetic and successful configured-view invalidation are now compared for equipment, Use and delta expiry; this does not establish every outer/native USER context or independently held-out generality."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "8707b13",
       "knownDivergences": [
         "Ordinary Episode I expiry applies the stored signed parameter at resistance index21 with native word wrapping and messages. Parameter1 also invokes the 10a8:2096 GDI animation; the differential harness skips only that drawing routine after inspecting its GDI-only body and records the call. Other modes and producer routes remain unrecovered.",
-        "Immediate equipment mode and reversal for type0x5d are differentially checked against native, including its resistance update and notice text; other direct caller modes and producer tuples remain open."
+        "Immediate equipment mode and reversal for type0x5d are differentially checked against native, including its resistance update and notice text; other direct caller modes and producer tuples remain open.",
+        "2026-11-26: native1080:070a case49 epilogue and case5d both invalidate the main view after146c. Whole1068:134c/1422 transfer comparisons expose missing pending paint regions for73/93; shared resistance arithmetic already matched. Connect the existing invalidation result through EquipmentRules and the configured paint host, including93. Auditing every shared helper caller exposes the same omission in1068:1522 Use and direct player/world expiry; pass the owned invalidation callback through those existing paths too. Exact failing inputs now compare; no paint assertion or guard is removed. Equipment controls cover70/71/72/73/93, identify mode0/1, signed wrapping, equip/remove and animation off/on. Prepared development comparisons, not campaign or held-out qualification; no new fixture or general-entry promotion."
       ]
     },
     {
@@ -6786,7 +6812,10 @@
         "analysis/check_play_controls.cjs",
         "wwwroot/play.js",
         "Program.cs",
-        "analysis/recovery/episode-1-equipment-producer-validation.json"
+        "analysis/recovery/episode-1-equipment-producer-validation.json",
+        "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
+        "evidence/ghidra/episode-1-item-transfer/1068_134c-FUN_1068_134c.asm",
+        "evidence/ghidra/episode-1-item-transfer/1068_1422-FUN_1068_1422.asm"
       ],
       "owningTests": [
         "EquipmentSelfTest",
@@ -6794,7 +6823,8 @@
         "analysis/test_turn_driver.py",
         "MerchantSessionSelfTest",
         "analysis/check_public_chapters.py",
-        "analysis/check_play_controls.cjs"
+        "analysis/check_play_controls.cjs",
+        "ResistanceEffectSelfTest"
       ],
       "missingOperations": [
         "1068:134c/1422 compound and scheduled property records, broader enchantment/stat arithmetic combinations and occupied-slot caller choices remain unverified beyond the original17 ring/boot subtype families and separately covered cloak/helper paths; native-generated subtype/slot activation/removal itself now has whole1020:0ed0 comparisons."
@@ -6806,7 +6836,8 @@
         "Kind12 cloaks use original slot11 through public Equip/Unequip and the shared property-based equipment dispatcher. All8 shipped cloak subtypes now compare whole native1020:0ed0 inventory-transfer calls, including the native nearby-monster epilogue; BAG ICON removal pays50 after deactivation. Original negative-protection cursed inputs compare exact resource28d refusal without time or mutation. No messages are normalized or new byte exclusions added. Subtype6 effect80 is native no-op and explicitly bypasses the armor fallback. The native-only equipment-transfer helper remains preparation with an explicit composition contract; its unused managed public-command proxy was removed because it was not a whole-caller oracle.",
         "2026-11-17: original1070:1804 ring table1914 (7subtypes) and068a boot table079a (10subtypes) produce immediate activation/removal flags3. Whole1020:0ed0\u2192134c/1422 comparisons cover all17 original-factory records, both ring destinations3/8 and fixed boot slot9, then exact removal/cursed refusal:24pairs/48actions. Equip pays100 scaled after activation (cursed slowing boot5 pays150); removal to BAG ICON pays50 after deactivation; cursed removal reports resource28d without time/effect/tail. Synthetic Equipped/Moved messages are removed. API forwards optional original slot, browser exposes only eligible ring choices, and immutable transfer outcome publishes before time with actual target/source slot. Shared logical selection reducer no longer hardcodes destination7; fixed-source context uses BEFORE ownership and original slot rather than assuming hand7. This is a whole0ed0 caller envelope, not whole WNDPROC/menu equality or arbitrary compound/scheduled equipment generality.",
         "Original factory9/5 and9/6 produce protection56 plus unconditional070a epilogues97/90. EquipmentRules now shares WorldEffectQueue.IsEpisodeOneNoOp for support and execution, preserving descriptor order, identification, slot/curse checks and scheduled preflight. Same128 fixed original-factory variants match whole equip/remove after documented native pack-prefix repair;34 cursed removals remain valid refusals. Two public helmet equip/remove pairs match native/managed/public; equipped save values survive fresh-process loading. Development/component validation, not strict held-out or campaign proof. Effects25/26 absent from fixed matrix,14 producer unknown; no general-status promotion.",
-        "2026-11-26: original1068:1692 ->1080:0000 scheduled item103 now uses the shared property-based producer admission and owned1080:0b69 ->1058:1320/1398 expiry. Whole Use plus native/managed pending/completed expiry compare at levels1/2/28/29 and raw durations0/1/3/4/40/65535, including zero-delay truncation and the native cap. Original1068:134c/1422 scheduled ring activation/removal also compare through owned expiry; no immediate equipment103 support is claimed. Prepared development inputs, not held-out or campaign evidence; no new capture or general-entry promotion."
+        "2026-11-26: original1068:1692 ->1080:0000 scheduled item103 now uses the shared property-based producer admission and owned1080:0b69 ->1058:1320/1398 expiry. Whole Use plus native/managed pending/completed expiry compare at levels1/2/28/29 and raw durations0/1/3/4/40/65535, including zero-delay truncation and the native cap. Original1068:134c/1422 scheduled ring activation/removal also compare through owned expiry; no immediate equipment103 support is claimed. Prepared development inputs, not held-out or campaign evidence; no new capture or general-entry promotion.",
+        "2026-11-26: native1080:070a case49 epilogue and case5d both invalidate the main view after146c. Whole1068:134c/1422 transfer comparisons expose missing pending paint regions for73/93; shared resistance arithmetic already matched. Connect the existing invalidation result through EquipmentRules and the configured paint host, including93. Auditing every shared helper caller exposes the same omission in1068:1522 Use and direct player/world expiry; pass the owned invalidation callback through those existing paths too. Exact failing inputs now compare; no paint assertion or guard is removed. Equipment controls cover70/71/72/73/93, identify mode0/1, signed wrapping, equip/remove and animation off/on. Prepared development comparisons, not campaign or held-out qualification; no new fixture or general-entry promotion."
       ],
       "notes": [
         "2026-11-25: shared1422 removal effects are also connected to direct fixed-equipment source hand/held-container/belt transfers, after successful insertion only. Original-factory ring/boot/weapon whole0ed0 comparisons and public transfer/save checks cover this caller without promoting compound/scheduled/general equipment scope.",
@@ -9558,8 +9589,8 @@
       ],
       "sourceBindings": {
         "Game/FountainDrinkRules.cs": "4d6ec8cc3eab61c72862796f51e9ca92fc1e548560d024e18e40db576d573ce9",
-        "Runtime/LevelWorld.cs": "f6087f6780eb2bd4e5c3a59027e0f0c23aebfae6df8a0a91e46593214d102200",
-        "Runtime/OpeningGameSession.cs": "16bad470b4979fa2f163f5fb8c79518c7aeec2691ea5f0da316ef9c6cbae5c52"
+        "Runtime/LevelWorld.cs": "139536d217f1edba6aa5dd46498525f4bf6664e1bbe0d063888502ed49d7cef5",
+        "Runtime/OpeningGameSession.cs": "5e6d95729b4e33fe7848e4f31d1fc72dfd44618821d5fb4929b185637b82a772"
       },
       "tableCases": [
         {

@@ -43,7 +43,7 @@ public static class ResistanceEffectRules
         };
         short delta = type == 101 ? unchecked((short)-values[index]) : reverse == 0
             ? unchecked((short)parameter) : unchecked((short)-(short)parameter);
-        var result = Change((ushort)index, values[index], delta, messageMode, messages) with { InvalidateMap = type == 73 };
+        var result = Change((ushort)index, values[index], delta, messageMode, messages) with { InvalidateMap = type is 73 or 93 };
         values[index] = result.Value;
         return result;
     }
