@@ -207,7 +207,7 @@ public sealed partial class OpeningGameSession
         levels = new(initial, items, image, objectHandles, readLocalClock: () => this.timeProvider.GetLocalNow().DateTime,
             presentStory: PresentStoryWindow, startupTimeZone: startupTimeZone ?? StartupClockRules.CompiledDefault,
             presentMessageBox: PresentMessageBox, beginTargetSpell: BeginWorldEffectTarget, dispatchQueuedMovement: DispatchQueuedMovement,
-            readAnimationClock: EffectAnimationClock, finishInventoryHost: FinishInventoryHost, invalidateTile:InvalidatePaintTile, invalidateMap:()=>InvalidatePaint(null), beforeRangedAnimation:PaintBeforeRangedAnimation, destroyInventoryHost:DestroyTerminalInventoryHost, finishQueuedInput:ContinueQueuedInput, clearTargetView:ClearCanceledTargetView, presentAcknowledgement:PresentAcknowledgement);
+            readAnimationClock: EffectAnimationClock, finishInventoryHost: FinishInventoryHost, invalidateTile:InvalidatePaintTile, invalidateMap:()=>InvalidatePaint(null), beforeRangedAnimation:PaintBeforeRangedAnimation, destroyInventoryHost:DestroyTerminalInventoryHost, finishQueuedInput:ContinueQueuedInput, clearTargetView:ClearCanceledTargetView, presentAcknowledgement:PresentAcknowledgement, beginItemSelection:BeginEffectItemSelection);
         _ = levels.PaintHost;
         liveGraphics = new(image);
         itemDefinitions = ItemDataRecovery.ReadBuilderSegment(image); spellDefinitions = StartingSpellRecovery.ReadTable(image); titleIds = ShopDataRecovery.ReadTitleIds(image);
@@ -402,12 +402,12 @@ public sealed partial class OpeningGameSession
     {
         Action rollbackPresentation = CapturePresentationRollback();
         Action? rollbackCommand = itemContinuation ? itemCommandRollback : null;
-        if (itemCommand && rollbackCommand is null)
+        if ((itemCommand || levels.CanSelectEffectItems) && rollbackCommand is null)
         {
             Action rollbackWorld = levels.CaptureRollback();
             rollbackCommand = () => { rollbackWorld(); rollbackPresentation(); };
         }
-        bool HasPendingCommand() => orderedItemPending || running is not null || levels.HasSpellChoice && rollbackCommand is not null;
+        bool HasPendingCommand() => orderedItemPending || running is not null || levels.HasEffectSelector || levels.HasSpellChoice && rollbackCommand is not null;
         var trace = OriginalRandomRules.Trace;
         List<(uint Before, ushort Bound, RandomStep Result)>? draws = trace is null ? null : [];
         if (draws is not null) OriginalRandomRules.Trace = (before, bound, result) => draws.Add((before, bound, result));
@@ -480,13 +480,13 @@ public sealed partial class OpeningGameSession
     {
         while (running is { } cursor)
         {
-            if (levels.HasSpellChoice || finishStory is not null) return SnapshotCore("");
+            if (levels.HasSpellChoice || levels.HasEffectSelector || finishStory is not null) return SnapshotCore("");
             if (!cursor.AfterDispatch)
             {
                 running = cursor with { AfterDispatch = true };
                 if (cursor.Action is >= 1 and <= 10 or >= 43 and <= 50) _ = MoveCore(cursor.Action, false);
                 else { levels.ClearMessages(); levels.DispatchRunningAction(cursor.Action); }
-                if (levels.HasSpellChoice || finishStory is not null) return SnapshotCore("");
+                if (levels.HasSpellChoice || levels.HasEffectSelector || finishStory is not null) return SnapshotCore("");
             }
             cursor = running!;
             string[] messages = [.. cursor.Messages, .. levels.Messages];
@@ -540,6 +540,7 @@ public sealed partial class OpeningGameSession
             if (action == 80)
             {
                 if (HasOpenMerchant) throw new NotSupportedException("Close the merchant before resting."); // recovery-guard: e1-calendar
+                levels.RequireSynchronousEffects("Native1038:10ce mana rest");
                 levels.ClearMessages(); Data[0x4eb7] |= 0x40;
                 try
                 {
@@ -863,7 +864,8 @@ public sealed partial class OpeningGameSession
     {
         levels.ClearMessages(); levels.AdvanceTurns(elapsed);
         // Native0ed0 selection precedes191c/0bb0; normal host exit follows return.
-        if (!levels.HasSpellChoice && Data[0x4eb6] == 1) FinishInventoryHost();
+        void Finish() { if (!levels.HasSpellChoice && Data[0x4eb6] == 1) FinishInventoryHost(); }
+        if (levels.HasEffectSelector) levels.AfterEffectSelector(Finish); else Finish();
     }
 
     public RecoveredSceneGraphics Scene()
@@ -2160,7 +2162,7 @@ public sealed partial class OpeningGameSession
             else if (targetProduced) levels.FinishItemTargetInput(); // Existing legacy target-dispatch composition, not a whole caller claim.
         }
         else levels.AdvanceItemCommand(elapsed, wholeCommand);
-        if (item[0] is 1 or 2 && !keepMessages && !levels.HasSpellChoice) return SnapshotCore(string.Join("\r\n", messages));
+        if (item[0] is 1 or 2 && !keepMessages && !levels.HasSpellChoice && !levels.HasEffectSelector) return SnapshotCore(string.Join("\r\n", messages));
         foreach (string message in messages.AsEnumerable().Reverse()) levels.PrependMessage(message);
         return SnapshotCore("");
 
@@ -2534,6 +2536,19 @@ public sealed partial class OpeningGameSession
         levels.SetExamineClientInput(CursorProjectionRules.ToClient(Position, Word(0x3d84), Word(0x4be8), Word(0x495e), Word(0x4d68)));
         casting = new(Guid.NewGuid(), "target", 0, Position.X, Position.Y, [], Text: OriginalTextRecovery.Read(image, 0x206), SpellIndex: index);
     }
+    void BeginEffectItemSelection(ushort index, Action resume)
+    {
+        var parentCast = casting;
+        var parentFinishCast = finishCast;
+        var parentSelection = itemSelection;
+        BeginItemSelection(Guid.NewGuid(), index, notice =>
+        {
+            casting = parentCast; finishCast = parentFinishCast; itemSelection = parentSelection;
+            if (notice.Length != 0) levels.AppendMessage(notice);
+            resume();
+            return running is not null ? ContinueRunning() : SnapshotCore("");
+        });
+    }
     public OpeningSnapshot ChooseSpell(int index)
     {
         lock (gate)
@@ -2611,7 +2626,7 @@ public sealed partial class OpeningGameSession
                 if (selection?.Complete is { } complete) return complete(message);
                 finish?.Invoke();
                 return SnapshotCore(message);
-            }, itemContinuation: orderedItemPending);
+            }, itemContinuation: orderedItemPending || levels.HasEffectSelector || itemCommandRollback is not null);
         }
     }
     bool CompleteItemSelector(ushort? handle, bool submit, bool? proceed)

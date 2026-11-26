@@ -10,6 +10,11 @@ with clean isolated endpoints and unchanged source/assemblies. Only the expected
 consumed12-case reservation skip occurred. Public chapters, prepared ending,
 fresh-process save/restart, temple and clean published distribution passed.
 
+Current packet connects timed Identify/Remove Curse selectors for Wait, movement
+and Run, with native/managed and HTTP/fresh-process checks. Rest/search/attack,
+cached-story and timed-list modal callers retain named refusals; shipped scheduled
+producer reachability remains unproven. Full canonical revalidation is pending.
+
 The Episode I semantic **source review is complete** for its declared inventory:
 206 reviewed files and60 explicitly excluded Episode II/development files. The
 initial complete partition reads and later changed-file reviews cover current

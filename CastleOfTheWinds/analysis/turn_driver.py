@@ -683,6 +683,8 @@ def step(request):
         raise ValueError('Scripted spell choices must be valid spell indices')
     observe_spell_choice=request.get('operation','turn') in ('queued-movement','trap-trigger','player-wait','turn','level-enter','player-expiry','player-disarm','player-examine','player-run','item-use-command','fountain-drink','spell-immediate')
     native_spell_choices = []
+    timed_selector_caller = request.get('operation', 'turn') in ('turn', 'player-wait', 'player-expiry', 'level-enter', 'queued-movement', 'player-run')
+    timed_selector_decision_indices = {15:0, 25:0}
     selector_dialog = None
     selector_questions=[]
     identify_selectors = []
@@ -2001,7 +2003,7 @@ def step(request):
             return_ip,return_cs=struct.unpack('<HH',cpu.mem_read(0xd0000+sp,4))
             def selector_args(count):return struct.unpack('<'+'H'*count,cpu.mem_read(args,count*2))
             learned_selector=request.get('operation')=='spell-immediate' and request['input'].get('index') in (10,17)
-            selector_caller_supported=learned_selector or request.get('operation','turn')=='item-use-command' or church_dialog is not None and church_dialog.get('activeCallback')
+            selector_caller_supported=timed_selector_caller or learned_selector or request.get('operation','turn')=='item-use-command' or church_dialog is not None and church_dialog.get('activeCallback')
             if selector_caller_supported and module==1 and ordinal==51 and (return_cs,return_ip)==(segments[6]['address']>>4,0x1c2):
                 instance,offset,selector=selector_args(3)
                 if (instance,offset,selector)!=(word(0x3d28),0x210,segments[6]['address']>>4):
@@ -2384,7 +2386,7 @@ def step(request):
 
     # Explicit partial component choices retain the existing headless selector
     # contract; whole item commands execute real resource131 callbacks below.
-    if request.get('operation','turn') != 'item-use-command' and not (request.get('operation')=='spell-immediate' and request['input'].get('index') in (10,17)):
+    if not timed_selector_caller and request.get('operation','turn') != 'item-use-command' and not (request.get('operation')=='spell-immediate' and request['input'].get('index') in (10,17)):
         identify_choice='identifyIndex' in request['input'] or request['input'].get('cancelIdentify')
         curse_choice='removeCurseIndex' in request['input'] or request['input'].get('cancelRemoveCurse')
         if identify_choice and curse_choice:
@@ -2458,7 +2460,8 @@ def step(request):
         finished=selector_dialog
         cpu.context_restore(finished['context']);ret(12,finished['result']);selector_dialog=None
         cpu.emu_start((cpu.reg_read(UC_X86_REG_CS)<<4)+cpu.reg_read(UC_X86_REG_IP),segments[1]['address']+0xf000,count=100_000_000)
-        if cpu.reg_read(UC_X86_REG_IP)!=0xf000:raise RuntimeError('Original resource131 caller continuation did not return')
+        if cpu.reg_read(UC_X86_REG_IP)!=0xf000 and pending_spell_choice is None and pending_entry_ack is None:
+            raise RuntimeError('Original resource131 caller continuation did not return')
         return dict(entries=list(finished['entries']),eligibleHandles=finished['eligibleHandles'],result=finished['result'])
 
     def run_selector_decisions(inputs, require_used=True):
@@ -2467,7 +2470,8 @@ def step(request):
         for choices in decisions.values():
             if not isinstance(choices,list):raise ValueError('Selector decisions must be a list')
             for choice in choices:validate_selector_choice(choice)
-        decision_indices={15:0,25:0};completed_selectors={15:identify_selectors,25:remove_curse_selectors}
+        decision_indices=timed_selector_decision_indices if timed_selector_caller else {15:0,25:0}
+        completed_selectors={15:identify_selectors,25:remove_curse_selectors}
         while selector_dialog is not None:
             initialize_selector();mode=selector_dialog['mode'];index=decision_indices[mode]
             if index==len(decisions[mode]):break
@@ -2485,7 +2489,9 @@ def step(request):
             # Retain CPU at the actual blocking resource133 DialogBox import;
             # neither a default choice nor the enclosing caller tail has run.
             return False
-        return True
+        if timed_selector_caller and selector_dialog is not None:
+            run_selector_decisions(request['input'], require_used=False)
+        return selector_dialog is None and pending_spell_choice is None and pending_entry_ack is None
 
     operation = request.get('operation', 'turn')
     turn_result = None
@@ -2831,7 +2837,7 @@ def step(request):
         if type(action) is not int or action not in (*range(1, 11), *range(43, 51)):
             raise ValueError('Invalid queued movement input')
         call_observing_spell_choice(8, 0x4a4, [action])
-        if pending_spell_choice is None and posted_messages:
+        if pending_spell_choice is None and selector_dialog is None and posted_messages:
             # WNDPROC1000:019c WM_COMMAND68 dispatches action51. Browser inventory
             # is already present; component inputs supply an existing Win16 HWND.
             # With4cbc=0, original1020:0df0 has no native object-list windows to refresh.
@@ -3076,7 +3082,7 @@ def step(request):
     elif operation == 'player-expiry':
         inputs = request['input']
         elapsed = inputs.get('elapsed')
-        if set(inputs) - {'elapsed', 'animationClockCentiseconds', 'spellChoices'} or type(elapsed) is not int or not 0 <= elapsed <= 65535:
+        if set(inputs) - {'elapsed', 'animationClockCentiseconds', 'spellChoices', 'identifySelections', 'removeCurseSelections'} or type(elapsed) is not int or not 0 <= elapsed <= 65535:
             raise ValueError('Player expiry requires an unsigned elapsed time')
         call_observing_spell_choice(17, 0x02e4, [elapsed, 0x4ce6, 0x4e1e])
     elif operation == 'turn':
@@ -3086,7 +3092,7 @@ def step(request):
         primary_returned = call_observing_spell_choice(12, 0xbb0, [int(stop), elapsed])
         turn_result = cpu.reg_read(UC_X86_REG_AX) if primary_returned else 0  # Suspended result is a placeholder, not native AX.
         queued_adapter_started = False
-        while pending_spell_choice is None and word(0x32c):
+        while pending_spell_choice is None and selector_dialog is None and word(0x32c):
             queued_adapter_started = True
             if word(0x32c) != 0x39:
                 raise NotImplementedError(f'Unrecovered native queued action {word(0x32c):#06x} with delay {word(0x32e):#06x}')
@@ -3096,7 +3102,7 @@ def step(request):
             try:
                 call_observing_spell_choice(12, 0xbb0, [0, delayed])
             finally:
-                if pending_spell_choice is None: cpu.mem_write(0xd4944, b'\x00')
+                if pending_spell_choice is None and selector_dialog is None: cpu.mem_write(0xd4944, b'\x00')
     elif operation == 'fixed-room-populate':
         level = word(0x96)
         if level not in (6, 10, 13, 15, 17, 20):
@@ -3489,6 +3495,8 @@ def step(request):
                 cpu.context_restore(church_dialog['context']);ret(12,0)
                 cpu.emu_start((cpu.reg_read(UC_X86_REG_CS)<<4)+cpu.reg_read(UC_X86_REG_IP),segments[1]['address']+0xf000,count=100_000_000)
                 if cpu.reg_read(UC_X86_REG_IP)!=0xf000:raise RuntimeError('Temple entry continuation did not return')
+    if timed_selector_caller:
+        run_selector_decisions(request['input'])
     if len(native_spell_choices) != len(scripted_spell_choices):
         raise ValueError('Unused scripted spell-choice inputs')
     # The sentinel stops emulation before its hook can observe the final RNG return.
@@ -3555,7 +3563,7 @@ def step(request):
                     verifiedCallerReturns=['10a0:1f85','10a0:2095'],
                     scope='simple-icon pure presentation wait only; no gameplay/RNG/event pump; return AX unused',
                     excluded='other callers and direct DOS clocks, including2470/228a, execute unchanged'))
-    if operation=='item-use-command' or operation=='spell-immediate' and request['input']['index'] in (10,17):
+    if timed_selector_caller or operation=='item-use-command' or operation=='spell-immediate' and request['input']['index'] in (10,17):
         for mode,name,completed in ((15,'identifyDialog',identify_selectors),(25,'removeCurseDialog',remove_curse_selectors)):
             pending=selector_dialog is not None and selector_dialog['mode']==mode
             result_data[name]=dict(pending=pending,entries=selector_dialog['entries'] if pending else [],
@@ -3646,29 +3654,29 @@ def step(request):
             scope='declared shortcut0 menu producer and optional dungeon Enter/Escape, including original queued tails; existing pointer/resource/XP hosts remain partial; no manual queue drain or whole USER lifecycle claim')
     if observe_spell_choice:
         result_data['pendingSpellChoice']=({k:pending_spell_choice[k] for k in ('level','choices')} if pending_spell_choice else None)
-    if operation=='player-wait':
-        result_data['nativeEntrySuspended']=pending_spell_choice is not None
-        result_data['entryContract']=dict(nativeEntry='1038:04a4 action40 ->1058:0bb0 including original player/world expiry',
-            wholeCallerCompleted=pending_spell_choice is None, returnValueAvailable=False,
-            pendingBoundary='original1058:1398 resource133 before DialogBox INIT; actual04a4 caller CPU retained; result0 is typed void-ABI placeholder, not native AX')
+    if operation in ('player-wait', 'queued-movement', 'player-run'):
+        result_data['nativeEntrySuspended']=pending_spell_choice is not None or selector_dialog is not None
+        result_data['entryContract']=dict(nativeEntry=('1038:04a4 action40' if operation == 'player-wait' else '1038:04a4 original running loop' if operation == 'player-run' else '1038:04a4 movement') + ' ->1058:0bb0 including original player/world expiry',
+            wholeCallerCompleted=pending_spell_choice is None and selector_dialog is None, returnValueAvailable=False,
+            pendingBoundary='original1030:01e6 resource131 or1058:1398 resource133 before DialogBox INIT; actual04a4 caller CPU retained; result0 is typed void-ABI placeholder, not native AX')
     if operation=='turn':
-        result_data['nativeEntrySuspended']=pending_spell_choice is not None
+        result_data['nativeEntrySuspended']=pending_spell_choice is not None or selector_dialog is not None
         result_data['entryContract']=dict(nativeEntry='1058:0bb0 including original calendar player/world expiry order',
-            wholeCallerCompleted=pending_spell_choice is None, returnValueAvailable=primary_returned,
+            wholeCallerCompleted=pending_spell_choice is None and selector_dialog is None, returnValueAvailable=primary_returned,
             primaryCallerCompleted=primary_returned, queuedAdapterStarted=queued_adapter_started,
-            queuedAdapterPending=primary_returned and pending_spell_choice is not None,
+            queuedAdapterPending=primary_returned and (pending_spell_choice is not None or selector_dialog is not None),
             returnScope='original primary1058:0bb0 AX captured before legacy queued-time child; unavailable primary result uses typed0 placeholder',
-            pendingBoundary='original1058:1398 resource133 before DialogBox INIT; nativeEntrySuspended describes retained CPU in primary or queued child; wholeCallerCompleted describes the composite adapter, separately from primary return availability')
+            pendingBoundary='original1030:01e6 resource131 or1058:1398 resource133 before DialogBox INIT; nativeEntrySuspended describes retained CPU in primary or queued child; wholeCallerCompleted describes the composite adapter, separately from primary return availability')
     if operation=='player-expiry':
-        result_data['nativeEntrySuspended']=pending_spell_choice is not None
-        result_data['entryContract']=dict(nativeEntry='1080:02e4 ->0332 ->070a Rune127 ->1050:0494/0714',
-            wholeCallerCompleted=pending_spell_choice is None,
-            pendingBoundary='original1058:1398 resource133 DialogBox before presentation INIT; outer player expiry CPU context retained; enclosing1058:0bb0 scheduler excluded')
+        result_data['nativeEntrySuspended']=pending_spell_choice is not None or selector_dialog is not None
+        result_data['entryContract']=dict(nativeEntry='1080:02e4 ->0332 ->070a and reached original effect callees',
+            wholeCallerCompleted=pending_spell_choice is None and selector_dialog is None,
+            pendingBoundary='original1030:01e6 resource131 or1058:1398 resource133 DialogBox before presentation INIT; outer player expiry CPU context retained; enclosing1058:0bb0 scheduler excluded')
     if operation=='level-enter':
-        result_data['nativeEntrySuspended']=pending_spell_choice is not None or pending_entry_ack is not None
+        result_data['nativeEntrySuspended']=pending_spell_choice is not None or selector_dialog is not None or pending_entry_ack is not None
         result_data['pendingEntryAcknowledgement']=pending_entry_ack
         if 'acknowledge' in request['input']:result_data['entryStoryPages']=story_pages
-        result_data['entryContract']=dict(nativeEntry='1050:0494/0714',wholeCallerCompleted=pending_spell_choice is None and pending_entry_ack is None,
+        result_data['entryContract']=dict(nativeEntry='1050:0494/0714',wholeCallerCompleted=pending_spell_choice is None and selector_dialog is None and pending_entry_ack is None,
             pendingBoundary='1058:1d72 resource36a before MessageBox for acknowledge=false; 1058:1398 resource133 DialogBox before presentation INIT when spell choice pending; CPU retained, no default choice')
     if church_dialog is not None and church_dialog['context'] is not None:
         result_data['templeDialog']=dict(selectedService=word(0xcc2),closed=church_dialog['ended'],

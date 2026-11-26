@@ -957,6 +957,78 @@ def pending_point_target_save(base):
     return dict(ordinaryPublicInputs=True,freshProcessCanceled=outcomes,freshProcessSelfTargetCompleted=outcomes,campaignComplete=False)
 
 
+def timed_item_selectors(base, prepared_saves):
+    """Prepared callback records; ordinary Wait, modal decisions and disk restart through HTTP."""
+    import campaign_route_rules as rules
+    compare = public_step_comparator()['_compare_public_step']
+    outcomes = []
+    for (queue, index), saved in prepared_saves.items():
+        for select in (False, True):
+            loaded = request(base, '/api/games/load', saved, 'application/octet-stream')
+            game = loaded['id']; prefix = '/api/games/' + game
+            def probe():
+                exported = request(base, '/__dev/games/' + game + '/step-state')
+                return rules.AnimationClockState(exported['state'], exported['animationClockTrace'], game, exported['paintHost'])
+            before = probe(); initial = loaded['state']
+            current = 0x4e1e if queue == 'player' else 0x4de0
+            restored_index = struct.unpack_from('<H', bytes.fromhex(before['data']), current + 4)[0]
+            if restored_index != index:
+                # Native10b0:2eeb clears the live current-world parameter's pointer flag on load.
+                # Retain this original input; it cannot validate the intended selector.
+                assert (queue, index, restored_index) == ('world', 17, 16)
+                pending = request(base, prefix + '/move', {'action':40}); paused = probe()
+                assert pending['casting']['phase'] == 'target' and pending['casting']['spellIndex'] == 16
+                comparison = compare('player-wait', {'action':40}, before, expected_state=paused,
+                                     expected_messages=pending['message'].splitlines())
+                outcomes.append(dict(queue=queue, index=index, requestedSelection=select,
+                                     expectedNativeLoadAlias=16, intendedSelectorHttpValidated=False,
+                                     nativeManagedPublicMatched=True, orderedRngDraws=comparison['randomDraws']))
+                continue
+            pending = request(base, prefix + '/move', {'action':40}); paused = probe()
+            assert pending['casting']['phase'] == 'item-selection' and pending['casting']['spellIndex'] == index
+            assert pending['clock'] == initial['clock'] + 50 and pending['mana'] == initial['mana']
+            current = 0x4e1e if queue == 'player' else 0x4de0
+            assert struct.unpack_from('<H', bytes.fromhex(paused['data']), current)[0] == 0
+            compare('player-wait', {'action':40}, before, expected_state=paused,
+                    expected_messages=pending['message'].splitlines())
+            for endpoint, body in (('/move', {'action':40}), ('/save', None), ('/items/use', {'selectionIndex':2})):
+                try:request(base, prefix + endpoint, body, binary_response=endpoint == '/save')
+                except RuntimeError as error:assert 'HTTP 409:' in str(error), (endpoint, str(error))
+                else:raise AssertionError('Timed selector admitted ' + endpoint)
+                assert probe() == paused
+            targets = pending['identifyTargets' if index == 10 else 'removeCurseTargets']
+            assert targets
+            handle = targets[0]['handle'] if select else None
+            route = '/spells/identify' if index == 10 else '/spells/remove-curse'
+            completed = request(base, prefix + route, {'castId':pending['casting']['id'], 'handle':handle})
+            after = probe()
+            inputs = {'action':40, 'identifySelections' if index == 10 else 'removeCurseSelections':[0 if select else None]}
+            comparison = compare('player-wait', inputs, before, expected_state=after,
+                                 expected_messages=completed['message'].splitlines())
+            assert completed['casting'] is None and completed['clock'] == pending['clock'] and completed['mana'] == initial['mana']
+            stream = request(base, prefix + '/save', binary_response=True)
+            with tempfile.TemporaryDirectory(prefix='cotw-timed-selector-restart-') as directory:
+                path = Path(directory) / 'completed.sav'; path.write_bytes(stream)
+                process, fresh = start_server()
+                try:
+                    resumed = request(fresh, '/api/games/load', path.read_bytes(), 'application/octet-stream')
+                    restored = request(fresh, '/__dev/games/' + resumed['id'] + '/step-state')['state']
+                    original_data, restored_data = bytes.fromhex(after['data']), bytes.fromhex(restored['data'])
+                    assert restored_data[current:current + 10] == original_data[current:current + 10]
+                    assert resumed['state']['casting'] is None
+                    for field in ('area', 'clock', 'health', 'mana', 'level', 'x', 'y'):
+                        assert resumed['state'][field] == completed[field], field
+                    def weapon_flags(state):
+                        data = bytes.fromhex(state['data']); player = struct.unpack_from('<H', data, 0x4dea)[0]
+                        weapon = struct.unpack_from('<H', bytes.fromhex(state['records'][str(player)]), 43 + 2 * 5)[0]
+                        return bytes.fromhex(state['records'][str(weapon)])[9]
+                    assert weapon_flags(restored) == weapon_flags(after)
+                finally:stop_server(process)
+            outcomes.append(dict(queue=queue, index=index, selected=select, nativeManagedPublicMatched=True,
+                                 freshProcessPersistence=True, orderedRngDraws=comparison['randomDraws'], saveBytes=len(stream)))
+    return dict(preparedComponent=True, suppliedProducerReachability=False, campaignComplete=False, outcomes=outcomes)
+
+
 def pending_door_action_save(base, prepared_save):
     """Prepared original floor/near-door position; real pending command, disk restart and action."""
     import campaign_route_rules as rules
@@ -2605,6 +2677,8 @@ def main():
         disarm = disarm_trap(base, args.prepared_save.with_name('disarm-trap.sav').read_bytes())
         saved_disarm = pending_disarm_action_save(base, args.prepared_save.with_name('disarm-trap.sav').read_bytes())
         saved_doors = pending_door_action_save(base, args.prepared_save.read_bytes())
+        timed_selectors = timed_item_selectors(base, {(queue, index): args.prepared_save.with_name(f'timed-selector-{queue}-{index}.sav').read_bytes()
+                                                     for queue in ('player', 'world') for index in (10, 17)})
         missing_resources = missing_story_resources(base, args.prepared_save.with_name('ordinary-story-event-0.sav').read_bytes(), args.prepared_save.with_name('story-missing-page-review.sav').read_bytes())
         inert_event = inert_map_event(base, args.prepared_save.with_name('inert-map-event.sav').read_bytes())
         one_shot_event = one_shot_message_event(base, args.prepared_save.with_name('one-shot-message-event.sav').read_bytes())
@@ -2705,6 +2779,7 @@ def main():
             'disarmTrap': disarm,
             'savedDisarmAction': saved_disarm,
             'savedDoorActions': saved_doors,
+            'timedItemSelectors': timed_selectors,
             'missingStoryResources': missing_resources,
             'ordinaryStoryEvents': ordinary_events,
             'oneShotMessageEvent': one_shot_event,

@@ -12918,6 +12918,193 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(struct.unpack_from('<H',data,0x4c28)[0],0)
         return state
 
+    def timed_selector_state(self, index, queue, pending=False, unknown_curse=False):
+        if not hasattr(self, '_timed_selector_source'):
+            with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
+                arena = json.load(stream)['state']
+            self._timed_selector_source = step(dict(operation='level-enter', state=arena,
+                input=dict(level=0, entry=0, localDateTime='1993-08-07T14:22:09+00:00')))['state']
+        source = self._timed_selector_source
+        data = bytearray.fromhex(source['data']); records = dict(source['records'])
+        # Prepared callback records, not a claim that supplied item tables emit
+        # these selectors. Preserve all existing heap records in both inputs.
+        for current, head in ((0x4e1e, 0x4ce6), (0x4de0, 0x4154)):
+            data[current:current + 10] = bytes(10); struct.pack_into('<H', data, head, 0)
+        data[0x4c58], data[0x4c57], data[0x4c56] = 9, 4, 11
+        struct.pack_into('<H', data, 0xb6, 0)
+        current, head = (0x4e1e, 0x4ce6) if queue == 'player' else (0x4de0, 0x4154)
+        effect = (0 if pending else 1, 105, index, 0x1234, 0x5678)
+        rows = [effect, (7, 8, 0, 0, 0)] if pending else [(7, 8, 0, 0, 0)]
+        struct.pack_into('<5H', data, current, *((1, 8, 0, 0, 0) if pending else effect))
+        handle = source['nextHandle']; record = struct.pack('<2H', len(rows), len(rows))
+        records[str(handle)] = (record + b''.join(struct.pack('<5H', *row) for row in rows)).hex()
+        struct.pack_into('<H', data, head, handle)
+        player = struct.unpack_from('<H', data, 0x4dea)[0]
+        weapon = struct.unpack_from('<H', bytes.fromhex(records[str(player)]), 43 + 2 * 5)[0]
+        item = bytearray.fromhex(records[str(weapon)])
+        item[9] = item[9] & 0xf8 | (4 if unknown_curse else 5) if index == 17 else item[9] & 254
+        records[str(weapon)] = item.hex()
+        return dict(source, data=data.hex(), records=records, nextHandle=handle + 2), current, head, weapon
+
+    def test_timed_selector_current_pending_expiry_preserves_native_caller(self):
+        for index in (10, 17):
+            field = 'identifySelections' if index == 10 else 'removeCurseSelections'
+            key = 'identifyDialog' if index == 10 else 'removeCurseDialog'
+            for queue in ('player', 'world'):
+                for pending_row in (False, True):
+                    state, current, head, weapon = self.timed_selector_state(index, queue, pending_row)
+                    before = bytes.fromhex(state['data'])
+                    for outcome in ('pending', 'cancel', 'select'):
+                        with self.subTest(index=index, queue=queue, pendingRow=pending_row, outcome=outcome):
+                            inputs = dict(action=40)
+                            if outcome != 'pending':inputs[field] = [None if outcome == 'cancel' else 0]
+                            native, managed = self.compare(dict(operation='player-wait', state=state, input=inputs))
+                            data = bytes.fromhex(native['state']['data']); paused = outcome == 'pending'
+                            self.assertEqual(struct.unpack_from('<I', data, 0x3cfa)[0], struct.unpack_from('<I', before, 0x3cfa)[0] + 50)
+                            self.assertEqual(native['randomDraws'], [])
+                            self.assertEqual(native[key]['pending'], paused)
+                            self.assertEqual({k:v for k,v in native[key].items() if k != 'selectorResults'}, managed[key])
+                            self.assertEqual(native['nativeEntrySuspended'], paused)
+                            self.assertEqual(native['entryContract']['wholeCallerCompleted'], not paused)
+                            self.assertEqual(data[0x4c55], before[0x4c55] + (0 if paused else 1))
+                            if paused:
+                                self.assertEqual(struct.unpack_from('<5H', data, current), (0,105,index,0x1234,0x5678))
+                                handle = struct.unpack_from('<H', data, head)[0]; self.assertNotEqual(handle, 0)
+                                self.assertEqual(struct.unpack_from('<H', bytes.fromhex(native['state']['records'][str(handle)]))[0], 1)
+                                self.assertIn(weapon, native[key]['eligibleHandles'])
+                            else:
+                                self.assertEqual(struct.unpack_from('<5H', data, current), (7,8,0,0,0))
+                                self.assertEqual(struct.unpack_from('<H', data, head)[0], 0)
+                                if outcome == 'cancel':self.assertEqual(native['state']['records'][str(weapon)], state['records'][str(weapon)])
+                                elif index == 17:self.assertEqual(bytes.fromhex(native['state']['records'][str(weapon)])[9] & 7, 7)
+                                else:self.assertTrue(bytes.fromhex(native['state']['records'][str(weapon)])[9] & 1)
+
+    def test_timed_selector_unselected_question_preserves_outer_scheduler(self):
+        scripts = (('question',[{'command':'ok'}]),
+                   ('no',[{'command':'ok'},{'proceed':False}]),
+                   ('yes',[{'command':'ok'},{'proceed':True}]))
+        for index in (10, 17):
+            state, current, head, weapon = self.timed_selector_state(index, 'world')
+            field = 'identifySelections' if index == 10 else 'removeCurseSelections'
+            key = 'identifyDialog' if index == 10 else 'removeCurseDialog'
+            for outcome, decisions in scripts:
+                with self.subTest(index=index, outcome=outcome):
+                    native, managed = self.compare(dict(operation='player-wait', state=state,
+                        input=dict(action=40, **{field:decisions})))
+                    paused = outcome != 'yes'; data = bytes.fromhex(native['state']['data'])
+                    self.assertEqual(native[key]['pending'], paused)
+                    self.assertEqual(managed[key]['selectionConfirmation'], native[key]['selectionConfirmation'])
+                    self.assertEqual(managed['selectorQuestions'], native['selectorQuestions'])
+                    self.assertEqual(native[key]['selectionConfirmation'] is not None, outcome == 'question')
+                    self.assertEqual(native['entryContract']['wholeCallerCompleted'], not paused)
+                    self.assertEqual(data[0x4c55], bytes.fromhex(state['data'])[0x4c55] + (0 if paused else 1))
+                    self.assertEqual(native['state']['records'][str(weapon)], state['records'][str(weapon)])
+
+    def test_timed_selector_chain_retains_second_pending_callback(self):
+        state, current, head, weapon = self.timed_selector_state(10, 'world')
+        data = bytes.fromhex(state['data']); handle = struct.unpack_from('<H', data, head)[0]
+        rows = ((0,105,17,0,0), (7,8,0,0,0))
+        records = dict(state['records']); records[str(handle)] = (struct.pack('<2H',2,2) + b''.join(struct.pack('<5H',*row) for row in rows)).hex()
+        state = dict(state, records=records)
+        for finish in (False, True):
+            with self.subTest(finish=finish):
+                inputs = dict(action=40, identifySelections=[None])
+                if finish:inputs['removeCurseSelections'] = [None]
+                native, managed = self.compare(dict(operation='player-wait', state=state, input=inputs))
+                after = bytes.fromhex(native['state']['data'])
+                self.assertEqual(native['identifyDialog']['completedSelectors'], 1)
+                self.assertEqual(native['removeCurseDialog']['pending'], not finish)
+                for key in ('identifyDialog','removeCurseDialog'):
+                    self.assertEqual({k:v for k,v in native[key].items() if k!='selectorResults'}, managed[key])
+                self.assertEqual(struct.unpack_from('<5H',after,current), (7,8,0,0,0) if finish else (0,105,17,0,0))
+                self.assertEqual(native['entryContract']['wholeCallerCompleted'], finish)
+                self.assertEqual(after[0x4c55], data[0x4c55] + int(finish))
+                self.assertEqual(native['state']['records'][str(weapon)], state['records'][str(weapon)])
+
+    def test_timed_selector_empty_cancel_and_later_level_choice(self):
+        for index in (10, 17):
+            field = 'identifySelections' if index == 10 else 'removeCurseSelections'
+            key = 'identifyDialog' if index == 10 else 'removeCurseDialog'
+            for scenario in ('empty-cancel', 'later-xp'):
+                with self.subTest(index=index, scenario=scenario):
+                    state, current, head, weapon = self.timed_selector_state(index, 'world')
+                    data = bytearray.fromhex(state['data']); records = dict(state['records'])
+                    if scenario == 'empty-cancel':
+                        visited = set()
+                        def mark_owned(handle):
+                            self.assertNotIn(handle, visited); visited.add(handle)
+                            raw = bytearray.fromhex(records[str(handle)])
+                            children = [struct.unpack_from('<H', raw, 43 + n * 5)[0] for n in range(struct.unpack_from('<H', raw, 36)[0])] if raw[9] & 128 else []
+                            raw[9] = raw[9] & 0xf8 | 1; records[str(handle)] = raw.hex()
+                            for child in children:
+                                if child:mark_owned(child)
+                        mark_owned(struct.unpack_from('<H', data, 0x4dea)[0])
+                    else:
+                        handle = struct.unpack_from('<H', data, head)[0]
+                        records[str(handle)] = (struct.pack('<2H',2,2) + struct.pack('<10H',0,103,0,0,0,7,8,0,0,0)).hex()
+                        struct.pack_into('<HII', data, 0x4d04, 1, 0, 0)
+                        # Declared availability state exercises the subsequent XP
+                        # prompt; not an ordinary-character producer assertion.
+                        for spell in range(32):data[0x63a + spell * 12 + 4] = 255
+                    state = dict(state, data=data.hex(), records=records)
+                    native, managed = self.compare(dict(operation='player-wait', state=state,
+                        input=dict(action=40, **{field:[None]})))
+                    dialog = native[key]
+                    self.assertFalse(dialog['pending']); self.assertEqual(dialog['completedSelectors'],1)
+                    self.assertEqual({k:v for k,v in dialog.items() if k!='selectorResults'}, managed[key])
+                    if scenario == 'empty-cancel':
+                        self.assertEqual(dialog['selectorResults'][0]['eligibleHandles'], [])
+                        self.assertTrue(native['entryContract']['wholeCallerCompleted'])
+                    else:
+                        self.assertEqual(native['pendingSpellChoice'],dict(level=2,choices=[0,1,2,3,4,5]))
+                        self.assertEqual(managed['pendingSpellChoice'],native['pendingSpellChoice'])
+                        self.assertFalse(native['entryContract']['wholeCallerCompleted'])
+                        self.assertEqual(len(native['randomDraws']),2)
+
+    def test_running_timed_selector_retains_original_loop_owner(self):
+        state, current, head, weapon = self.timed_selector_state(10, 'world')
+        data = bytearray.fromhex(state['data'])
+        data[0xce2:0x3ce2] = bytes(0x3000); data[0x4960:0x4b60] = bytes(512)
+        struct.pack_into('<H', data, 0x4eba, 0)
+        data[0x4d1d], data[0x4d1c] = 5, 5
+        for x in range(1,11):data[0xce2 + (5 * 64 + x) * 3:0xce2 + (5 * 64 + x) * 3 + 3] = bytes((2,6,0))
+        state = dict(state, data=data.hex())
+        for complete in (False, True):
+            with self.subTest(complete=complete):
+                inputs = dict(action=3)
+                if complete:inputs['identifySelections']=[None]
+                native, managed = self.compare(dict(operation='player-run', state=state, input=inputs))
+                after = bytes.fromhex(native['state']['data'])
+                self.assertEqual(native['identifyDialog']['pending'], not complete)
+                self.assertEqual({k:v for k,v in native['identifyDialog'].items() if k!='selectorResults'}, managed['identifyDialog'])
+                self.assertEqual(native['entryContract']['wholeCallerCompleted'], complete)
+                self.assertEqual(struct.unpack_from('<H',after,0x330)[0], 0 if complete else 1)
+                self.assertEqual(after[0x4d1c],5)
+                self.assertEqual(after[0x4d1d],10 if complete else 6)
+
+    def test_native_timed_selector_primary_and_queued_return_contract(self):
+        # Native-only typed return proof. Bare managed LevelWorld has no selector
+        # presenter; it must not be counted as a matching session continuation.
+        for index in (10, 17):
+            state, current, head, weapon = self.timed_selector_state(index, 'player')
+            for queued_child in (False, True):
+                data = bytearray.fromhex(state['data'])
+                if queued_child:struct.pack_into('<2H', data, 0x32c, 0x39, 50)
+                source = dict(state, data=data.hex())
+                for complete in (False, True):
+                    with self.subTest(index=index, queuedChild=queued_child, complete=complete):
+                        inputs = dict(elapsed=0 if queued_child else 50, stop=False)
+                        if complete:inputs['identifySelections' if index==10 else 'removeCurseSelections']=[None]
+                        native=step(dict(operation='turn', state=source, input=inputs))
+                        contract=native['entryContract']; after=bytes.fromhex(native['state']['data'])
+                        self.assertEqual(contract['primaryCallerCompleted'], queued_child or complete)
+                        self.assertEqual(contract['returnValueAvailable'], queued_child or complete)
+                        self.assertEqual(contract['queuedAdapterStarted'], queued_child)
+                        self.assertEqual(contract['queuedAdapterPending'], queued_child and not complete)
+                        self.assertEqual(contract['wholeCallerCompleted'], complete)
+                        self.assertEqual(native['result'], 1 if queued_child or complete else 0)
+                        self.assertEqual(struct.unpack_from('<H', after, 0x4944)[0], int(queued_child and not complete))
+
     def test_learned_cast_resumes_after_world_level_choice_before_item_selector(self):
         state=self.learned_remove_curse_state();data=bytearray.fromhex(state['data'])
         player=struct.unpack_from('<H',data,0x4dea)[0];player_raw=bytes.fromhex(state['records'][str(player)])

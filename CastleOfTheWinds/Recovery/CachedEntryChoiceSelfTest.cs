@@ -212,7 +212,7 @@ public static class CachedEntryChoiceSelfTest
             try { session.MovePlayerInput(5); }
             catch (NotSupportedException error)
             {
-                refused = error.Message.Contains("World-effect callback 0x69", StringComparison.Ordinal);
+                refused = error.Message.Contains("item selection requires its owning expiry continuation", StringComparison.Ordinal);
             }
             var after = session.Snapshot();
             Require(refused && after.Story is null && after.StoryWindows is [] && after.Area == before.Area,

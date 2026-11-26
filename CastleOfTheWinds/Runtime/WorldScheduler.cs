@@ -9,8 +9,8 @@ internal static class WorldScheduler
     {
         byte[] data = world.World.Player.Data;
         ushort Word(int offset) => ItemStore.Word(data, offset);
-        WorldEffectQueue.RequireSupported(data, items, world.Image, canPauseExperience: true);
-        PlayerExpiryQueue.RequireSupported(data, items);
+        WorldEffectQueue.RequireSupported(data, items, world.Image, canPauseExperience: true, canSelectItems: world.CanSelectEffectItems);
+        PlayerExpiryQueue.RequireSupported(data, items, canSelectItems: world.CanSelectEffectItems);
         TimedDamageQueue.RequireSupported(data, items);
         if (Word(0x4eba) == 0) return;
         byte[] list = items.Record(Word(0x4eba)); int count = ItemStore.Word(list, 0);
@@ -28,6 +28,7 @@ internal static class WorldScheduler
     public static SchedulerAdvance Advance(LevelWorld world, ItemStore items, ushort elapsed, bool stopOnActivity, Action? afterResume = null)
     {
         if (world.HasSpellChoice) throw new NotSupportedException("Choose a spell before advancing time."); // recovery-guard: e1-calendar
+        if (world.HasEffectSelector) throw new NotSupportedException("Finish native1030:019c item selection before advancing time."); // recovery-guard: e1-effect-105
         byte[] data = world.World.Player.Data;
         ushort Word(int offset) => ItemStore.Word(data, offset);
         if (elapsed == 0) return new(0, 0, true);

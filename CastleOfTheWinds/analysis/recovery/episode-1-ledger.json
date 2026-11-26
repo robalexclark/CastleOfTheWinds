@@ -4442,7 +4442,11 @@
         "evidence/ghidra/episode-1-phase-door/10a8_122c-FUN_10a8_122c.asm",
         "evidence/ghidra/episode-1-phase-door/1040_0780-FUN_1040_0780.asm",
         "evidence/ghidra/episode-1-phase-door/10a8_3854-FUN_10a8_3854.asm",
-        "evidence/ghidra/episode-1-phase-door/10a8_37cc-FUN_10a8_37cc.asm"
+        "evidence/ghidra/episode-1-phase-door/10a8_37cc-FUN_10a8_37cc.asm",
+        "Recovery/WorldEffectContinuationSelfTest.cs",
+        "Recovery/CachedEntryChoiceSelfTest.cs",
+        "analysis/check_public_chapters.py",
+        "evidence/ghidra/episode-1-opening-transitions/10b0_2e8c-FUN_10b0_2e8c.asm"
       ],
       "owningTests": [
         "analysis/test_effect_dispatch.py",
@@ -4456,8 +4460,9 @@
         "HealingItemUseSelfTest"
       ],
       "missingOperations": [
-        "Identify/RemoveCurse1030:019c inside timed world/player callbacks still needs its owning outer continuation; ordered item10/17 and existing staff/learned selection paths are connected. Remaining timed/player-world01e0 producer continuations (including queued25), and property compositions beyond the ordered item path. Immediate ordered105/25 is recovered. Nonmodal target initial producer15set is integrated without item cursor; no full general105 claim.",
-        "Scheduled player105 producer/expiry livequeue interaction and additional1000:1e96 phase0/unresolved merchant/window contexts; existing phase2 realmerchant-close/queuedreturn initialcommand is compared."
+        "Remaining timed/player-world10a8:01e0 producer continuations (including queued25),1080:0618 timed-list selector ownership, unowned/reentrant USER modal contexts, and additional property compositions. Identify/Remove Curse10/17 player/world expiry selectors are connected for Wait, movement and Run; outer1038:0f62 health rest,1038:10ce mana rest,1040:1686 search,1000:019c attack cleanup and1050:0714 cached entry remain explicitly refused pending their caller continuations. No full general105 claim.",
+        "Native1080:0618 timed-list selector ownership, Native1050:0714 cached-entry story/selector composition, Native1038:04a4 outer rest/search loops and Native1000:019c post-attack cleanup with selectors remain refused before mutation. Additional1000:1e96 phase0/unresolved merchant/window contexts remain unproven.",
+        "Supplied-content scheduled Identify/Remove Curse producer reachability is unproven; the bounded existing4105-item factory corpus contains38 immediate1069 descriptors and no scheduled selector descriptors."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "9ccb1fef625d4da34f526c65aa3bd1d43e3a1f72",
@@ -4490,7 +4495,8 @@
         "Ordered immediate105/index4 now follows original1080:070a\u219210a8:01e0(0,Parameter),028e/028f\u219211bc:3854(disappear),122c destination RNG,1040:0780 position/visibility/room reveal, conditionalB6 4d1a bit0 cleanup,3854(appear), then inert1000:1e2e and the unchanged1522 loop/tail. OuterArg0/Arg1 are ignored; no learned/mana check, queue insertion or additional action cost occurs. The shared PhaseDoorRules/LevelWorld plan+commit math is reused without duplication. Exact IsPhaseDoorScroll production recognition and its dominated fallback are removed; charged arbitrary-record and scheduled105 boundaries remain unchanged.",
         "For animationON/phase1 the ordered callback reuses the existing learned Phase32-frame renderer and immutable ItemUseProgress:16 disappearance batches precede destination RNG/position commit,16 appearance batches follow,4c28 source remains live until callback return, then subsequent descriptors and identification/consumption/cost run once. Phase2 orB6off performs the same relocation synchronously. Existing command-start checkpoints and buffered listener draws restore map/array identity/caches/casting/RNG on later genuine unintegrated105/25. Duplicate final-frame retries do not repeat RNG or time. No new item cursor or animation-clock input is introduced.",
         "Native whole-item differential retains the existing3854 pixel-wrapper boundary: original37cc executes16 fixed64-pixel batches with pure1cb4 waits, no gameplay/RNG writes; actual Win16 pixel/timing and async poll-clock equivalence are NOT claimed. Native animation-clock calls remain0 under that declared partial oracle, while mixed2470 callbacks still receive explicit required samples. Development property tests cover kind1/2/5, canonical and noncanonical names/value/arguments/spare capacity,ON/OFF/retention,ordered scalar/heal/target/timed/Phase mixtures,cooldown equality/expiry and actualphase2 merchant state; existing exact4 negative inputs are preserved as positives with separate25 atomic controls. Parent status remains captured-only; no fixture,reservation,campaign or full arbitrary1522/window-lifecycle promotion.",
-        "2026-11-24: original070a/0b7e passes mode0 and producer25 into01e0, which calls1f96 directly; ordered item integration reuses learned Teleport inner rules only, with no learned mana/timing.1f96 sets DS:4d1a bit0 around UpdateWindow then clears it BEFORE3854(1), not after appearing animation; the port leaves it clear at that boundary. Existing whole-Use oracle compares final gameplay/heap/messages/RNG, while its existing3854/UpdateWindow presentation boundary does not establish exact intermediate painter frames. No new exclusion/mask was added."
+        "2026-11-24: original070a/0b7e passes mode0 and producer25 into01e0, which calls1f96 directly; ordered item integration reuses learned Teleport inner rules only, with no learned mana/timing.1f96 sets DS:4d1a bit0 around UpdateWindow then clears it BEFORE3854(1), not after appearing animation; the port leaves it clear at that boundary. Existing whole-Use oracle compares final gameplay/heap/messages/RNG, while its existing3854/UpdateWindow presentation boundary does not establish exact intermediate painter frames. No new exclusion/mask was added.",
+        "2026-11-26: recovered070a/01e0 mode0 indices10/17 resource131 selector with expiry-owned suspension, no learned-spell cost. Native/managed38 prepared comparisons and8 native return rows pass after final caller review; canonical pending. Review identified unowned rest/search/attack/cache callers: preserve named operation refusals; inventory-host exit deferred until callback completion. Saved world17 aliases16 at native10b0:2eeb (current, nonzero duration) /2ed1 (pending); HTTP counts6 actual selector completions plus2 retained alias outcomes, not8 selectors. Factory corpus review found38 immediate1069 descriptors and0 scheduled selectors among4105 cases; supplied-content scheduled reachability remains unproven. Status remains captured-only; no fixture, reservation or campaign change."
       ],
       "notes": [
         "Architecture correction: nonmodal105 target producers do NOT suspend1068:1522 or retain an item descriptor cursor.070a:0b7e..0b89 passes only(0,Parameter) into01e0, ignoringArg0/Arg1; target arms07b4 set032a29/0830index/0098=6 and RETURN.1522:16cf clears4c28,16d5..16de continues captured/live descriptors; later target wins.16f3..175a identifies/consumes/refreshes immediately,175f branches on FINAL032a and178a stores scaled032e. Target0332 uses032e/0830, not sourceitem/parent. Generic ordered kind1/2/kind5 target15set shares existinghandlers; removed only superseded ConsumedTargetScrollRules productionbranch/CanUse term, retained recognizer/legacycomponenttests. Native070a/01e0 target initialcommand compares zeroMP/arbitrarynames/value/capacity14sparestorage/ignoredtupleargs, later scalar/scheduled/target/cooldownskip and realphase2Close+queuedreturn; kind5deferredcost50 vs potion100. ExplicitWholeInitialCommand=true/WholeTargetLifecycle=false remains for headless direct target/cancel composites. No browser workflow/general105 claim.",
@@ -9430,8 +9436,8 @@
       ],
       "sourceBindings": {
         "Game/FountainDrinkRules.cs": "4d6ec8cc3eab61c72862796f51e9ca92fc1e548560d024e18e40db576d573ce9",
-        "Runtime/LevelWorld.cs": "7962f8a36243f49fab2ba915a6d7c12f3118d123ca59608bb1f1ba7116b3c72c",
-        "Runtime/OpeningGameSession.cs": "91950286bbbd32f127f4d50fb143585b6de1045c980d3f3676f5f62018b9435a"
+        "Runtime/LevelWorld.cs": "d9125f2faa530d38ba1fe1349d08bc088b6d3e365544b93bb8146b2e1eb17f44",
+        "Runtime/OpeningGameSession.cs": "a24d63b7e1344820d74810d0a9593a4cbb2ce4a841dc1d5093716cb650947a95"
       },
       "tableCases": [
         {

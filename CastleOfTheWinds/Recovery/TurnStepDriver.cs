@@ -1569,12 +1569,42 @@ internal static class TurnStepDriver
                     }
                 }
                 catch (NotSupportedException error) { queueUnsupported = error.Message; }
-                if (queueUnsupported is null && input.TryGetProperty("spellChoices", out var queuedChoices))
-                    foreach (int choice in queuedChoices.EnumerateArray().Select(value => value.GetInt32()))
+                int completedTimedIdentify = 0, completedTimedRemoveCurse = 0;
+                if (queueOperation.GetString() != "church-visit")
+                {
+                    var identify = SelectorDecisions(input, "identifySelections", "identifyIndex", "cancelIdentify");
+                    var removeCurse = SelectorDecisions(input, "removeCurseSelections", "removeCurseIndex", "cancelRemoveCurse");
+                    var spellChoices = new Queue<int>(input.TryGetProperty("spellChoices", out var queuedChoices)
+                        ? queuedChoices.EnumerateArray().Select(choice => choice.GetInt32()) : []);
+                    queueSnapshot ??= session.Snapshot();
+                    for (int frame = 0; queueUnsupported is null && frame < 512; frame++)
                     {
-                        if (session.Snapshot().SpellChoice is null) throw new ArgumentException("No pending spell choice for the scripted selection.");
-                        queueSnapshot = session.ChooseSpell(choice);
+                        if (queueSnapshot.SpellChoice is not null && spellChoices.TryDequeue(out int choice))
+                            queueSnapshot = session.ChooseSpell(choice);
+                        else if (queueSnapshot.Casting is { Phase: "item-selection" } selection &&
+                            (selection.SpellIndex == 10 ? identify : removeCurse).TryDequeue(out var decision))
+                        {
+                            var targets = selection.SpellIndex == 10 ? queueSnapshot.IdentifyTargets : queueSnapshot.RemoveCurseTargets;
+                            if (decision.Index is int selected && (targets is null || selected >= targets.Length))
+                                throw new ArgumentException("Selection index is not an original resource131 list entry.");
+                            ushort? handle = decision.Index is int index ? targets![index].Handle : null;
+                            queueSnapshot = selection.SpellIndex == 10
+                                ? session.SelectIdentifyItem(selection.Id, handle, decision.Submit, decision.Proceed)
+                                : session.SelectRemoveCurseItem(selection.Id, handle, decision.Submit, decision.Proceed);
+                            if (decision.Submit && decision.Index is null) ObserveSelectorQuestion(queueSnapshot);
+                            if (queueSnapshot.Casting?.Id != selection.Id)
+                            {
+                                if (selection.SpellIndex == 10) completedTimedIdentify++;
+                                else completedTimedRemoveCurse++;
+                            }
+                        }
+                        else break;
                     }
+                    if (queueUnsupported is null && (identify.Count != 0 || removeCurse.Count != 0 || spellChoices.Count != 0))
+                        throw new ArgumentException("Unused timed selector or spell-choice decisions.");
+                }
+                else if (queueUnsupported is null && input.TryGetProperty("spellChoices", out var queuedChoices))
+                    foreach (var choice in queuedChoices.EnumerateArray()) queueSnapshot = session.ChooseSpell(choice.GetInt32());
                 queueSnapshot ??= session.Snapshot();
                 List<string> ReadQueueMessages(OpeningSnapshot snapshot)
                 {
@@ -1637,11 +1667,23 @@ internal static class TurnStepDriver
                     }
                     catch (NotSupportedException error) { queueUnsupported = error.Message; queueSnapshot = session.Snapshot(); }
                 }
+                object TimedSelectorDialog(int index, int completed)
+                {
+                    bool pending = queueSnapshot.Casting is { Phase: "item-selection" } selection && selection.SpellIndex == index;
+                    var targets = index == 10 ? queueSnapshot.IdentifyTargets : queueSnapshot.RemoveCurseTargets;
+                    return new { pending, entries = pending ? targets!.Select(item => item.Name).ToArray() : [],
+                        eligibleHandles = pending ? targets!.Select(item => item.Handle).ToArray() : [],
+                        mode = pending ? ItemStore.Word(session.Data, 0x3d66) : 0,
+                        selectionConfirmation = queueSnapshot.SelectionConfirmation is { } question ? new { title = question.Title, text = question.Text } : null,
+                        completedSelectors = completed, wholeCallerCompleted = queueSnapshot.Casting?.Phase != "item-selection" && queueSnapshot.SpellChoice is null };
+                }
                 var queueRecords = ExportQueueRecords();
                 var observedQueueDraws = draws.Concat(session.PendingCommandDraws.Select(draw => (object)new
                 { before=draw.Before, bound=draw.Bound, after=draw.Result.State, value=draw.Result.Value })).ToList();
                 return Result(session.Data.ToArray(), queueRecords, session.NextHandle, 0, queueMessages, observedQueueDraws,
-                    evidenceReads, queueUnsupported, queueSnapshot.Story?.Id, session.StepCachePayloads, nativePaintEvents:session.PaintEvents,nativePaintPendingRegions:session.PaintPendingRegions, pendingSpellChoice: queueSnapshot.SpellChoice is { } runChoice ? new { level=runChoice.Level, choices=runChoice.Choices.Select(choice=>choice.Index).ToArray() } : null, churchRemoveCurseTargets: churchRemoveCurseTargets, selectorQuestions: selectorQuestions,
+                    evidenceReads, queueUnsupported, queueSnapshot.Story?.Id, session.StepCachePayloads,
+                    identifyDialog: queueOperation.GetString() is "player-wait" or "queued-movement" or "player-run" ? TimedSelectorDialog(10, completedTimedIdentify) : null,
+                    removeCurseDialog: queueOperation.GetString() is "player-wait" or "queued-movement" or "player-run" ? TimedSelectorDialog(17, completedTimedRemoveCurse) : null, nativePaintEvents:session.PaintEvents,nativePaintPendingRegions:session.PaintPendingRegions, pendingSpellChoice: queueSnapshot.SpellChoice is { } runChoice ? new { level=runChoice.Level, choices=runChoice.Choices.Select(choice=>choice.Index).ToArray() } : null, churchRemoveCurseTargets: churchRemoveCurseTargets, selectorQuestions: selectorQuestions,
                     oracleContract: sceneCommand ? new { name="public-scene-semantic-paint",wholeNativeCommand=false,nativeEntry="1000:0d30 ->10a0:03aa(mode0)",scope="full invalidation and normal semantic paint; readonly pixel projection excluded" } : null,
                     specialModal: specialModal,
                     storyTextWindows: queuedStoryWindowHost

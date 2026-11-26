@@ -25,11 +25,11 @@ public static class RunningSelfTest
                 File.WriteAllBytes(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(endingPath))!, experience ? "running-experience.sav" : "running-corridor.sav"),session.EncodeApplicationSave());
             if (!experience)
             {
-                // A valid queued modal producer whose owning world-callback continuation remains unrecovered.
-                ItemStore.Put(session.Data,0x4de0,1); ItemStore.Put(session.Data,0x4de2,105); ItemStore.Put(session.Data,0x4de4,10);
+                // Teleport still requires its unrecovered world-callback operation; Identify now has an owned selector.
+                ItemStore.Put(session.Data,0x4de0,1); ItemStore.Put(session.Data,0x4de2,105); ItemStore.Put(session.Data,0x4de4,25);
                 string before=System.Text.Json.JsonSerializer.Serialize(TurnStepDriver.ExportState(session));
-                try { session.Run(3);throw new InvalidDataException("Run admitted unrecovered world Identify continuation."); } catch(NotSupportedException) { }
-                Require(System.Text.Json.JsonSerializer.Serialize(TurnStepDriver.ExportState(session))==before,"Late Run refusal failed whole-command rollback.");
+                try { session.Run(3);throw new InvalidDataException("Run admitted unrecovered world Teleport continuation."); } catch(NotSupportedException) { }
+                Require(System.Text.Json.JsonSerializer.Serialize(TurnStepDriver.ExportState(session))==before,"Run refusal failed whole-command rollback.");
                 session.Data.Slice(0x4de0,10).Clear();
             }
             {

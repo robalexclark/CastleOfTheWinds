@@ -20,6 +20,29 @@ internal sealed partial class LevelWorld
     Action<bool>? finishSpellAfterScheduler;
     Action? finishEncounter;
     Action? schedulerContinuation;
+    bool effectSelectorPending;
+    Action? effectSelectorContinuation;
+    internal bool HasEffectSelector => effectSelectorPending;
+    internal bool CanSelectEffectItems => beginItemSelection is not null;
+    void BeginEffectItemSelection(ushort index)
+    {
+        if (beginItemSelection is null)
+            throw new NotSupportedException("Native1080:070a/10a8:01e0 item selection requires its owning modal continuation."); // recovery-guard: e1-effect-105
+        if (effectSelectorPending) throw new NotSupportedException("Native1030:019c reentrant item selection requires its outer modal owner."); // recovery-guard: e1-effect-105
+        effectSelectorPending = true;
+        beginItemSelection(index, () =>
+        {
+            effectSelectorPending = false;
+            Action? continuation = effectSelectorContinuation; effectSelectorContinuation = null;
+            continuation?.Invoke();
+        });
+    }
+    internal void AfterEffectSelector(Action complete)
+    {
+        if (!effectSelectorPending) { complete(); return; }
+        Action? previous = effectSelectorContinuation;
+        effectSelectorContinuation = previous is null ? complete : () => { previous(); AfterEffectSelector(complete); };
+    }
     sealed record CachedEntry(ushort RemainingTicks, bool ResumeAfterCallback, Action CompleteActors,
         Action? CompleteTransition = null, Action? CompleteCaller = null);
     CachedEntry? cachedEntry;
@@ -75,7 +98,11 @@ internal sealed partial class LevelWorld
     internal bool? ResumedSchedulerResult => resumedSchedulerResult;
     internal ushort PendingSpellLevel => experience?.Level ?? 0;
     internal IReadOnlyList<int> PendingSpellChoices => experience?.Choices ?? Array.Empty<int>();
-    void RequireNoSpellChoice() { if (HasSpellChoice) throw new NotSupportedException("Choose a spell before continuing."); } // recovery-guard: e1-effect-103
+    void RequireNoSpellChoice()
+    {
+        if (HasSpellChoice) throw new NotSupportedException("Choose a spell before continuing."); // recovery-guard: e1-effect-103
+        if (HasEffectSelector) throw new NotSupportedException("Finish native1030:019c item selection before continuing."); // recovery-guard: e1-effect-105
+    }
     byte[] Data => World.Player.Data;
     ushort Word(int offset) => ItemStore.Word(Data, offset);
     bool HasDescribedLevelCache(ushort level)
@@ -227,6 +254,7 @@ internal sealed partial class LevelWorld
     internal IReadOnlyList<(ushort Count, ushort Page)> PendingStoryPages => pendingStoryPages;
     readonly Action<ushort, ushort, Action>? presentAcknowledgement;
     readonly Action<ushort>? beginTargetSpell;
+    readonly Action<ushort, Action>? beginItemSelection;
     readonly Action<ushort>? dispatchQueuedMovement;
     readonly Action? finishQueuedInput;
     readonly Action? clearTargetView;
@@ -242,10 +270,10 @@ internal sealed partial class LevelWorld
     public LevelWorld(RecoveredOpeningGame world, ItemStore items, NeImage image, IReadOnlyDictionary<byte, ushort>? objectHandles = null,
         Func<DateTime>? readLocalClock = null, Action<ushort, ushort>? presentStory = null, StartupTimeZone? startupTimeZone = null,
         Action<ushort, ushort>? presentMessageBox = null, Action<ushort>? beginTargetSpell = null,
-        Action<ushort>? dispatchQueuedMovement = null, Func<int>? readAnimationClock = null, Action? finishInventoryHost = null, Action<MapPosition>? invalidateTile = null, Action? invalidateMap = null, Action? beforeRangedAnimation = null, Action? destroyInventoryHost = null, Action? finishQueuedInput = null, Action? clearTargetView = null, Action<ushort, ushort, Action>? presentAcknowledgement = null)
+        Action<ushort>? dispatchQueuedMovement = null, Func<int>? readAnimationClock = null, Action? finishInventoryHost = null, Action<MapPosition>? invalidateTile = null, Action? invalidateMap = null, Action? beforeRangedAnimation = null, Action? destroyInventoryHost = null, Action? finishQueuedInput = null, Action? clearTargetView = null, Action<ushort, ushort, Action>? presentAcknowledgement = null, Action<ushort, Action>? beginItemSelection = null)
     {
         World = world; this.items = items; this.image = image; this.readLocalClock = readLocalClock ?? (() => DateTime.Now); this.presentStory = presentStory;
-        this.startupTimeZone = startupTimeZone ?? StartupClockRules.CompiledDefault; this.beginTargetSpell = beginTargetSpell;
+        this.startupTimeZone = startupTimeZone ?? StartupClockRules.CompiledDefault; this.beginTargetSpell = beginTargetSpell; this.beginItemSelection = beginItemSelection;
         this.presentAcknowledgement = presentAcknowledgement;
         this.dispatchQueuedMovement = dispatchQueuedMovement; this.finishQueuedInput = finishQueuedInput; this.clearTargetView = clearTargetView;
         this.readAnimationClock = readAnimationClock; this.finishInventoryHost = finishInventoryHost;
@@ -415,7 +443,7 @@ internal sealed partial class LevelWorld
             speedMessage = PlayerExpiryQueue.ApplySpeedChange(Data, image, new TimedEffect(0, 64, 50, 0, 0), fastness: true);
         }
         if (runeOfReturn) runeMessage = ApplyRuneOfReturnEffect(ref random);
-        if (detectMonsters) PlayerExpiryQueue.RequireSupported(Data, items);
+        if (detectMonsters) PlayerExpiryQueue.RequireSupported(Data, items, canSelectItems: CanSelectEffectItems);
         if (type32Damage)
         {
             short[] mapping = CombatDataRecovery.ReadResistanceMapping(image);
@@ -591,7 +619,7 @@ internal sealed partial class LevelWorld
         if ((kind is < 1 or > 15) && kind != 18) return false;
         if (kind is 14 or 18)
         {
-            try { PlayerExpiryQueue.RequireSupported(Data, items); }
+            try { PlayerExpiryQueue.RequireSupported(Data, items, canSelectItems: CanSelectEffectItems); }
             catch (Exception error) when (error is NotSupportedException or InvalidDataException) { return false; }
         }
         if (kind == 13)
@@ -1012,6 +1040,7 @@ internal sealed partial class LevelWorld
     }
     internal string[] BumpAndAdvance(byte index)
     {
+        RequireSynchronousEffects("Native1000:019c attack cleanup");
         RequireNoSpellChoice();
         if (Word(0x330) != 0) { ItemStore.Put(Data, 0x330, 0); return []; }
         // The map cell, rather than its object index, must be reread after creatures move.
@@ -1027,7 +1056,7 @@ internal sealed partial class LevelWorld
             byte current = Data[cell + 2];
             if (current != 0 && ItemStore.Word(World.MapObjects[current], 0) == 0 && RemoveIfEmpty(current)) Data[cell + 2] = 0;
         }
-        if (HasSpellChoice) finishEncounter = Finish; else Finish();
+        if (HasSpellChoice || HasEffectSelector) finishEncounter = Finish; else Finish();
         return combatMessages.ToArray();
     }
 
@@ -1384,7 +1413,7 @@ internal sealed partial class LevelWorld
             void FinishTime()
             {
                 if (spellTime != 0) AdvanceItemCommand(SpellCastingRules.ScaleDuration(unchecked((ushort)spellTime), Word(0x4d16), Word(0x4d14)), finishInput:false);
-                if (HasSpellChoice) finishSpellAfterScheduler = _ => FinishItemCommandInput(); else FinishItemCommandInput();
+                if (HasSpellChoice || HasEffectSelector) finishSpellAfterScheduler = _ => FinishItemCommandInput(); else FinishItemCommandInput();
             }
             if (index is 2 or 3 or 6 or 7 or 13 or 15 or 16 or 23 or 24 or 28 or 29 or 31 or 33 or 34 or 35)
             {
@@ -1642,7 +1671,7 @@ internal sealed partial class LevelWorld
     {
         void ClearMode() { ItemStore.Put(Data,0x830,0xffff); ItemStore.Put(Data,0x32a,0); FinishItemCommandInput(); }
         if (elapsed != 0) AdvanceItemCommand(SpellCastingRules.ScaleDuration(elapsed,Word(0x4d16),Word(0x4d14)),finishInput:false);
-        if (HasSpellChoice) finishEncounter = ClearMode; else ClearMode();
+        if (HasSpellChoice || HasEffectSelector) finishEncounter = ClearMode; else ClearMode();
     }
     void CompleteMonsterStatusTarget(int spellIndex, MapPosition target)
     {
@@ -1796,7 +1825,7 @@ internal sealed partial class LevelWorld
         void FinishEffect()
         {
             plan.Apply();
-            if (HasSpellChoice) finishEncounter = FinishTime; else FinishTime();
+            if (HasSpellChoice || HasEffectSelector) finishEncounter = FinishTime; else FinishTime();
         }
         if (Word(0xb6) != 0 && plan.Animation.Pixels.Length != 0) animate(plan.Animation, FinishEffect); else FinishEffect();
     }
@@ -1940,12 +1969,14 @@ internal sealed partial class LevelWorld
                     if (paintHost?.IsConfigured == true) paintHost.Paint(); // Native1080:0e54 UpdateWindow precedes callback return.
                     if (Word(0xb6) != 0) Data[0x4d1a] &= 0xfe;
                 });
-            }, RevealMap, RevealObjects, () => HasCachedEntryContinuation, resumeAfterCallback);
+            }, RevealMap, RevealObjects, () => HasCachedEntryContinuation || HasEffectSelector, resumeAfterCallback,
+                CanSelectEffectItems ? BeginEffectItemSelection : null);
             combatMessages.AddRange(result.Messages);
             if (result.Suspended)
             {
                 playerExpiryContinuation = (result.RemainingElapsed, result.ResumeAfterCallback);
-                AfterEntry(ResumePlayerExpiry);
+                if (HasEffectSelector && !HasCachedEntryContinuation) AfterEffectSelector(ResumePlayerExpiry);
+                else AfterEntry(ResumePlayerExpiry);
             }
             return result.Suspended;
         }
@@ -1990,8 +2021,9 @@ internal sealed partial class LevelWorld
                 AwardExperienceToNextLevel(complete);
                 if (!canPauseExperience && HasSpellChoice)
                     throw new NotSupportedException("Native1050:0714 interactive entry inside an unowned suspended scheduler requires its outer callback continuation."); // recovery-guard: e1-level-cache-transition
-            }, () => HasSpellChoice, resumeAfterCallback, RevealMap, RevealObjects, ApplyPhaseDoorEffect,
-            SummonCreatureEffect, beginTargetSpell is null ? null : BeginWorldEffectTarget);
+            }, () => HasSpellChoice || HasEffectSelector, resumeAfterCallback, RevealMap, RevealObjects, ApplyPhaseDoorEffect,
+            SummonCreatureEffect, beginTargetSpell is null ? null : BeginWorldEffectTarget,
+            canPauseExperience && CanSelectEffectItems ? BeginEffectItemSelection : null);
         combatMessages.AddRange(result.Messages);
         return result;
     }
@@ -2002,6 +2034,7 @@ internal sealed partial class LevelWorld
         {
             remainingWorldEffectTicks = result.RemainingElapsed; worldEffectSuspended = true;
             resumeWorldEffectAfterCallback = result.ResumeAfterCallback;
+            if (HasEffectSelector) AfterEffectSelector(ResumeSchedulerContinuation);
         }
         return (result.Health, result.Suspended);
     }
@@ -2010,7 +2043,8 @@ internal sealed partial class LevelWorld
         var result = ticks == 0 ? default : RunWorldEffects(ticks, unchecked((short)Word(0x4cfc)), canPauseExperience: canPause);
         if (!result.Suspended) { completeActors(); return; }
         cachedEntry = new(result.RemainingElapsed, result.ResumeAfterCallback, completeActors);
-        finishExperience = ResumeCachedEntry;
+        if (HasEffectSelector) AfterEffectSelector(ResumeCachedEntry);
+        else finishExperience = ResumeCachedEntry;
     }
     void ResumeCachedEntry()
     {
@@ -2019,7 +2053,8 @@ internal sealed partial class LevelWorld
         if (result.Suspended)
         {
             cachedEntry = pending with { RemainingTicks = result.RemainingElapsed, ResumeAfterCallback = result.ResumeAfterCallback };
-            finishExperience = ResumeCachedEntry;
+            if (HasEffectSelector) AfterEffectSelector(ResumeCachedEntry);
+            else finishExperience = ResumeCachedEntry;
             return;
         }
         pending.CompleteActors();
@@ -2055,10 +2090,10 @@ internal sealed partial class LevelWorld
                 bool resumeCurrent = resumeWorldEffectAfterCallback; resumeWorldEffectAfterCallback = false;
                 _ = AdvanceWorldEffects(ticks, unchecked((short)Word(0x4cfc)), resumeCurrent);
             }
-            if (HasSpellChoice || worldEffectSuspended) { if (HasSpellChoice) finishExperience = ResumeSchedulerContinuation; return; }
+            if (HasSpellChoice || HasEffectSelector || worldEffectSuspended) { if (HasSpellChoice) finishExperience = ResumeSchedulerContinuation; return; }
             schedulerContinuation = null;
             bool nativeResult = resumeCalendar();
-            if (HasSpellChoice || worldEffectSuspended || HasCachedEntryContinuation)
+            if (HasSpellChoice || HasEffectSelector || worldEffectSuspended || HasCachedEntryContinuation)
             {
                 schedulerContinuation = Resume;
                 if (HasSpellChoice && !HasCachedEntryContinuation) finishExperience = ResumeSchedulerContinuation;
@@ -2067,7 +2102,7 @@ internal sealed partial class LevelWorld
             // The first completed scheduler owns the observed return, before queued child calls.
             resumedSchedulerResult ??= nativeResult;
             publish(); afterResume?.Invoke();
-            if (!HasSpellChoice && schedulerContinuation is null)
+            if (!HasSpellChoice && !HasEffectSelector && schedulerContinuation is null)
             {
                 var finish = finishSpellAfterScheduler; finishSpellAfterScheduler = null;
                 finish?.Invoke(nativeResult);
@@ -2079,7 +2114,7 @@ internal sealed partial class LevelWorld
     void ResumeSchedulerContinuation() => schedulerContinuation?.Invoke();
     void FinishEncounterIfReady()
     {
-        if (HasSpellChoice || schedulerContinuation is not null) return;
+        if (HasSpellChoice || HasEffectSelector || schedulerContinuation is not null) return;
         var encounter = finishEncounter; finishEncounter = null; encounter?.Invoke();
     }
     // shortcut: callers must include their own external presentation state until all command paths use this checkpoint.
@@ -2103,7 +2138,9 @@ internal sealed partial class LevelWorld
         int savedDeferredDepth = deferredQueuedInputDepth;
         bool savedAdvancingPlayerExpiry = advancingPlayerExpiry;
         var savedPlayerExpiryContinuation = playerExpiryContinuation;
-        var savedSchedulerContinuation = schedulerContinuation; ushort savedWorldEffectTicks = remainingWorldEffectTicks;
+        var savedSchedulerContinuation = schedulerContinuation;
+        bool savedEffectSelectorPending = effectSelectorPending; var savedEffectSelectorContinuation = effectSelectorContinuation;
+        ushort savedWorldEffectTicks = remainingWorldEffectTicks;
         bool savedWorldEffectSuspended = worldEffectSuspended;
         bool savedResumeWorldEffectAfterCallback = resumeWorldEffectAfterCallback;
         bool? savedResumedSchedulerResult = resumedSchedulerResult;
@@ -2130,6 +2167,7 @@ internal sealed partial class LevelWorld
             entryAcknowledgement = savedEntryAcknowledgement;
             runningInput = savedRunningInput; deferredQueuedInputDepth = savedDeferredDepth;
             advancingPlayerExpiry = savedAdvancingPlayerExpiry; playerExpiryContinuation = savedPlayerExpiryContinuation;
+            effectSelectorPending = savedEffectSelectorPending; effectSelectorContinuation = savedEffectSelectorContinuation;
             schedulerContinuation = savedSchedulerContinuation; remainingWorldEffectTicks = savedWorldEffectTicks;
             worldEffectSuspended = savedWorldEffectSuspended;
             resumeWorldEffectAfterCallback = savedResumeWorldEffectAfterCallback;
@@ -2170,7 +2208,7 @@ internal sealed partial class LevelWorld
         DispatchQueuedTime();
         var result = WorldScheduler.Advance(this, items, elapsed, stopOnActivity, DispatchQueuedTime);
         if (schedulerContinuation is null) resumedSchedulerResult = result.NativeResult;
-        if (!HasSpellChoice) DispatchQueuedTime();
+        if (!HasSpellChoice && !HasEffectSelector) DispatchQueuedTime();
         return result;
     });
 
@@ -2179,7 +2217,7 @@ internal sealed partial class LevelWorld
     {
         resumedSchedulerResult = null;
         var result = WorldScheduler.Advance(this, items, elapsed, false, DispatchQueuedTime);
-        if (!HasSpellChoice) DispatchQueuedTime();
+        if (!HasSpellChoice && !HasEffectSelector) DispatchQueuedTime();
         return result;
     });
 
@@ -2192,7 +2230,7 @@ internal sealed partial class LevelWorld
         SchedulerAdvance result;
         try { result = WorldScheduler.Advance(this, items, elapsed, stopOnActivity, finishInput ? FinishItemCommandInput : null); }
         finally { deferredQueuedInputDepth--; }
-        if (finishInput && !HasSpellChoice) FinishItemCommandInput();
+        if (finishInput && !HasSpellChoice && !HasEffectSelector) FinishItemCommandInput();
         return result;
     });
 
@@ -2234,18 +2272,32 @@ internal sealed partial class LevelWorld
         DispatchQueuedTime();
     }
 
+    internal void RequireSynchronousEffects(string operation)
+    {
+        try
+        {
+            WorldEffectQueue.RequireSupported(Data, items, image, canPauseExperience: true);
+            PlayerExpiryQueue.RequireSupported(Data, items);
+        }
+        catch (NotSupportedException error)
+        {
+            throw new NotSupportedException($"{operation} requires its outer modal continuation: {error.Message}", error); // recovery-guard: e1-effect-105
+        }
+    }
+
     internal void RestUntilHealed()
     {
+        RequireSynchronousEffects("Native1038:0f62 health rest");
         while (unchecked((short)Word(0x4cfc)) < unchecked((short)Word(0x4cfe)))
         {
             var advance = AdvanceTurns(50, true);
             if (advance.NativeResult)
             {
                 if (!HasNearbyInterruptEntity()) continue;
-                if (!HasSpellChoice) AppendMessage(0x27f);
+                if (!HasSpellChoice && !HasEffectSelector) AppendMessage(0x27f);
                 return;
             }
-            if (!HasSpellChoice && unchecked((short)Word(0x4cfc)) < unchecked((short)Word(0x4cfe))) AppendMessage(0x27f);
+            if (!HasSpellChoice && !HasEffectSelector && unchecked((short)Word(0x4cfc)) < unchecked((short)Word(0x4cfe))) AppendMessage(0x27f);
             return;
         }
     }
@@ -2279,6 +2331,7 @@ internal sealed partial class LevelWorld
 
     internal void SearchNearby()
     {
+        RequireSynchronousEffects("Native1040:1686 search");
         ushort elapsed = ActionCostRules.ScaleRatio(600, Word(0x4d16), Word(0x4d14));
         if (!AdvanceTurns(elapsed, true).NativeResult)
         {
@@ -2308,7 +2361,7 @@ internal sealed partial class LevelWorld
     // queued duration under DS:4944 so Globs cannot enqueue the same paralysis while that time elapses.
     void DispatchQueuedTime()
     {
-        if (deferredQueuedInputDepth != 0 || runningInput || HasCachedEntryContinuation || schedulerContinuation is not null) return;
+        if (deferredQueuedInputDepth != 0 || runningInput || HasEffectSelector || HasCachedEntryContinuation || schedulerContinuation is not null) return;
         DispatchQueuedTimeCore();
     }
     internal void ClearCursorClientInput() { queuedExamineClient = null; CursorBeeps = 0; }
@@ -2328,7 +2381,7 @@ internal sealed partial class LevelWorld
             if (honorRepeatControl && Word(0x330) != 0)
                 throw new NotSupportedException("Native1038:04a4 inherited repeat requires its caller-loop continuation around1058:0ff6."); // recovery-guard: e1-hrungnir-amulet-use
         }
-        while ((initialAction ?? Word(0x32c)) != 0 && !HasSpellChoice)
+        while ((initialAction ?? Word(0x32c)) != 0 && !HasSpellChoice && !HasEffectSelector)
         {
             ushort action = initialAction ?? Word(0x32c);
             if (action == 0x28 && Word(0x330) != 0)
@@ -2876,9 +2929,9 @@ internal sealed partial class LevelWorld
         bool parchmentPromptUnavailable = level == 1 && Word(0x3d86 + 36) == 1 && (storyFlags & 8) == 0 &&
             PlayerCarries(20, 1) && (presentAcknowledgement is null || presentStory is null);
         bool storyUnavailable = IsBurnedTown(level) && (storyFlags & 16) == 0 && presentStory is null;
-        if (HasSpellChoice || parchmentPromptUnavailable || storyUnavailable || !CanReleaseSourceWorld()) return false;
+        if (HasSpellChoice || HasEffectSelector || parchmentPromptUnavailable || storyUnavailable || !CanReleaseSourceWorld()) return false;
         // Native0494 destination/cache operations do not depend on an approved source-floor pair.
-        try { WorldEffectQueue.RequireSupported(Data, items, image, canPauseExperience: true); PlayerExpiryQueue.RequireSupported(Data, items); TimedDamageQueue.RequireSupported(Data, items); return true; }
+        try { WorldEffectQueue.RequireSupported(Data, items, image, canPauseExperience: true, canSelectItems: CanSelectEffectItems); PlayerExpiryQueue.RequireSupported(Data, items, canSelectItems: CanSelectEffectItems); TimedDamageQueue.RequireSupported(Data, items); return true; }
         catch (Exception error) when (error is NotSupportedException or InvalidDataException) { return false; }
     }
 
@@ -3022,7 +3075,7 @@ internal sealed partial class LevelWorld
                     // Validate restored callbacks before publishing their modal continuation.
                     if (entryTicks != 0 && (!IsProcedural(level) || Word(0x4de0) != 0))
                     {
-                        try { WorldEffectQueue.RequireSupported(Data, items, image, canPauseExperience: canPauseEntry); }
+                        try { WorldEffectQueue.RequireSupported(Data, items, image, canPauseExperience: canPauseEntry, canSelectItems: false); }
                         catch (NotSupportedException error)
                         {
                             string operation = canPauseEntry ? "Native1050:0714 cached effect continuation: " :
