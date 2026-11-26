@@ -4,8 +4,8 @@ The faithful browser port remains incomplete. Complete Episode I before Episode 
 Ledger counts describe operations, not percentage completion of the game. Current
 counts and dispatch status are generated in [RECOVERY_LEDGER.md](analysis/RECOVERY_LEDGER.md).
 
-Latest full canonical validation is green on `6318954a`: aggregate970.192/1,800s,
-managed253.873/native1,276.814 worker-seconds, total wall1,015.491s. All phases passed,
+Latest full canonical validation is green on `b7bc62cc`: aggregate1,060.382/1,800s,
+managed255.984/native1,282.311 worker-seconds, total wall1,102.940s. All phases passed,
 with clean isolated endpoints and unchanged source/assemblies. Only the expected
 consumed12-case reservation skip occurred. Public chapters, prepared ending,
 fresh-process save/restart, temple and clean published distribution passed.
@@ -15,8 +15,8 @@ native/managed comparisons and HTTP/fresh-process checks. Rest/search now resume
 their outer action after selectors/XP, hold the mana-rest
 flag and defer queued input. Attack cleanup, cached-story and timed-list callers
 retain named refusals; shipped scheduled producer reachability remains unproven.
-This packet has focused checks; full canonical revalidation is pending. No
-general-status promotion is claimed.
+Full canonical validation of this packet is green. No general-status promotion
+is claimed.
 
 The Episode I semantic **source review is complete** for its declared inventory:
 206 reviewed files and60 explicitly excluded Episode II/development files. The
