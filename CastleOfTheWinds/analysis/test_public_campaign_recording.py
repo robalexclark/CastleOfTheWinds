@@ -18,6 +18,22 @@ from analysis.campaign_route_rules import inventory_transfer_context, inventory_
 
 
 class AnimationClockInputTests(unittest.TestCase):
+    def test_death_details_distinguish_cast_and_item_deaths_and_require_bound_match(self):
+        from analysis import accept_episode_one_ending as ending
+        first='PUBLIC_PHASE_DOOR_CAST Killed by a Carrion Creeper native-managed-public-match RNG 18'
+        second='PUBLIC_ITEM_USE 24590 -3 / 22 Killed by a Huge Ogre native-managed-public-match RNG 5415'
+        self.assertNotEqual(ending.native_matched_death_details(first),ending.native_matched_death_details(second))
+        for output in (first,second):
+            outcome,comparison=ending.native_matched_death_details(output)
+            self.assertIn('Killed by ',outcome)
+            self.assertIn('native-managed-public-match',comparison)
+        paired='PUBLIC_DEATH health-rest Killed by a Troll\nPUBLIC_DEATH_CLASSIFICATION {"status":"native-managed-public-match","randomDraws":7}'
+        self.assertIsNotNone(ending.native_matched_death_details(paired))
+        unrelated='PUBLIC_SHIELD_CAST survived native-managed-public-match RNG 2\nPUBLIC_TRAINING Killed by a Troll'
+        self.assertIsNone(ending.native_matched_death_details(unrelated))
+        self.assertFalse(ending.has_native_matched_death(unrelated,[dict(status='native-managed-public-match')]))
+
+
     def test_comparison_failure_keeps_effective_request_and_clears_stale_results(self):
         import subprocess
         from analysis import campaign_route_rules as rules

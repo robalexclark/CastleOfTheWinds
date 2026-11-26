@@ -38,11 +38,24 @@ def start_server(env):
     raise TimeoutError('HTTP server did not become ready')
 
 
+def native_matched_death_details(output):
+    lines=output.splitlines()
+    death=None
+    for index,line in enumerate(lines):
+        if not line.startswith('PUBLIC_') or 'Killed by ' not in line:continue
+        if 'native-managed-public-match' in line:
+            death=(line,line)
+        elif line.startswith(('PUBLIC_DEATH ','PUBLIC_HEAL_DEATH ')) and index+1<len(lines):
+            following=lines[index+1]
+            if '_CLASSIFICATION ' not in following:continue
+            try:comparison=json.loads(following.split('_CLASSIFICATION ',1)[1])
+            except json.JSONDecodeError:continue
+            if comparison.get('status')=='native-managed-public-match':death=(line,following)
+    return death
+
+
 def has_native_matched_death(output, comparisons):
-    has_death=any('Killed by ' in line for line in output.splitlines())
-    has_match='native-managed-public-match' in output or any(
-        item.get('status')=='native-managed-public-match' for item in comparisons)
-    return has_death and has_match
+    return native_matched_death_details(output) is not None
 
 
 def public_game_id(output):
@@ -570,11 +583,7 @@ def main():
                 print('FAIL campaign ended without a deepest-floor checkpoint')
                 return report_result(started,budget,1,'missing-deepest-save')
             save_bytes=save_path.read_bytes()
-            death_lines=[line for line in result.stdout.splitlines() if line.startswith('PUBLIC_DEATH ')]
-            comparison_lines=[line for line in result.stdout.splitlines() if 'PUBLIC_DEATH_CLASSIFICATION ' in line]
-            outcome=death_lines[-1] if death_lines else next(
-                (line for line in result.stdout.splitlines() if line.startswith('EXPECTED OUTCOME')), '')
-            comparison=comparison_lines[-1] if comparison_lines else ''
+            outcome,comparison=native_matched_death_details(result.stdout)
             checkpoint_hash=hashlib.sha256(save_bytes).hexdigest()
             failure=(checkpoint_hash,outcome,comparison)
             death_record=ACCEPTANCE_PROCEDURE|{'event':'matched-death','checkpointSha256':checkpoint_hash,

@@ -570,12 +570,13 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
         self.assertLess(entrance.index('path is None and fight_route_blocker'),
                         entrance.index("assert path is not None,('No route to the cave mouth'"))
 
-    def test_burned_campaign_floors_recover_in_place_without_fabricating_town_return(self):
+    def test_campaign_retreat_uses_recovered_connections_without_fabricating_town_return(self):
         source=(ROOT/'analysis/check_dungeon_entry_http.py').read_text()
         hunt=source.split('def hunt_until_level',1)[1].split('\ndef train_current_floor',1)[0]
         training=source.split('def train_current_floor',1)[1].split('\ndef campaign_poison_requires_town',1)[0]
         self.assertIn('PUBLIC_TRAINING_EMERGENCY_PHASE_DOOR',hunt)
-        self.assertIn("level<7 and not state['deathReason'] and state['health']*4<=",training)
+        self.assertIn("if not state['deathReason'] and state['health']*4<=",training)
+        self.assertNotIn("level<7 and not state['deathReason']",training)
         self.assertIn('reachable_target=level<7 and actors and has_reachable_training_target(prefix,state)',training)
         self.assertIn('if reachable_target:',training)
         self.assertIn('PUBLIC_TRAINING_ROUTE_PHASE_DOOR',source)

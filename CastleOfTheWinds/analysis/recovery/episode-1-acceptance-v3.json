@@ -80,12 +80,21 @@
         "profileId": "A",
         "difficulty": 0,
         "stage": "first",
-        "status": "unexecuted",
-        "recordedIntents": 3072,
-        "loads": 9,
-        "executionSeconds": 863.1833200454712,
-        "attempts": [],
-        "result": null,
+        "status": "failed-validation",
+        "recordedIntents": 3205,
+        "loads": 11,
+        "executionSeconds": 877.6340503692627,
+        "attempts": [
+          {
+            "outcome": "repeated-native-matched-death",
+            "elapsedSeconds": 15.184,
+            "detail": "Distinct native-matching Phase Door/Carrion Creeper and item-use/Huge Ogre deaths collapsed to empty duplicate keys; failed result retained, not gameplay mismatch."
+          }
+        ],
+        "result": {
+          "report": "/home/robin/.local/state/cotw/readiness-v3-late-town/A/D0/final-report.json",
+          "sha256": "0b6247ab985f4096f4bb1affc514edf0a65b9edb25266dbd26c9d69fa0d4613b"
+        },
         "evidence": [],
         "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-late-town/A/D0/run",
         "continuationParent": {
