@@ -332,6 +332,7 @@ class RecorderTest(unittest.TestCase):
         import subprocess,os,sys,urllib.request
         run=self.folder.parent/'fresh/run';artifacts=run.parent/'artifacts';log=run.parent/'attempt.jsonl'
         def controller(*args,**kwargs):
+            self.assertEqual(kwargs['env']['COTW_STEP_FAILURE_PATH'],str(artifacts/'step-failure.json'))
             recorder=CampaignRecorder(kwargs['env']['COTW_CAMPAIGN_RECORDER_DIR'])
             self.read_recorded(recorder,recorder.base+'/__dev/step-config')
             body={key:recorder.manifest['profile'][key] for key in ('attributes','female','startingSpell','difficulty')}

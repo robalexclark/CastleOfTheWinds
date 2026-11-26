@@ -202,6 +202,7 @@ def run_linked_phase(args):
         COTW_PREENDING_SAVE_PATH=str(artifact_root/'pre-ending.sav'),
         COTW_ENDING_SAVE_PATH=str(artifact_root/'ending.sav'),
         COTW_DEEPEST_SAVE_PATH=str(artifact_root/'deepest.sav'),COTW_REPORT_GAME_ID='1')
+    env['COTW_STEP_FAILURE_PATH']=str(artifact_root/'step-failure.json')
     process,address=start_server(env)
     recorder=None;outcome='linked-phase-failed';code=1;ending_artifacts={}
     try:
@@ -413,6 +414,7 @@ def main():
         'COTW_PREPARED_ENDING_SAVE_PATH': str(preending_save_path),
         'COTW_ENDING_SAVE_PATH': str(ending_save_path),
         'COTW_DEEPEST_SAVE_PATH': str(deepest_save_path),
+        'COTW_STEP_FAILURE_PATH': str(artifact_root/'step-failure.json'),
         'COTW_REPORT_GAME_ID': '1',
         'COTW_REST_AFTER_HEAL': '1',
     }

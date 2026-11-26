@@ -120,15 +120,17 @@ whole campaign on the current build. Historical comparisons included a later
 corrected viewport exclusion. D1 exhausted40loads without an ending; D2/D3 last
 recorded12/13loads without endings. Preserve these histories and budgets.
 
-The readiness protocol's17–23November2026 window expired without completion.
-Its frozen A/D0 harness-repair continuation stopped alive on area3 when the
-controller could not route a critical-health retreat; A/D1 remains blocked and
-six cases were unexecuted. The controller now preserves townward route ownership
-instead of substituting generic flight; focused no-host behavior is tested. A
-bounded same-character continuation is proposed in the decision log but is not
-armed: historical lineage validation must be separated from current-candidate
-source validation first. No profile, seed, cumulative budget or cutoff has been
-reset. Prepared ending checks remain independent of survival.
+The original readiness window17–23November2026 remains expired and unchanged.
+A/D0 v3 continued the same character under a precommitted deadline amendment and
+unchanged cumulative caps. Townward routing passed its former stop, then mana
+rest in area3 failed native/managed pending-paint comparison. Independent ending
+acceptance is red; campaigns remain1/4. Cumulative spending is1024intents,3loads,
+148.371active seconds, one character. D1–3 were not started.
+The exact failed input was not retained because the failure-output path was not
+configured. This is recorded as a validation limitation, not retired/replaced.
+The harness now preserves actual failed request/results and separate paint-host
+provenance automatically. No rerun or native fix has been claimed. Details and
+immutable report links are in episode-1-acceptance-v3.json and the decision log.
 
 Fixed-room item population now preserves native1050:224c container replacement and
 retained heap ownership. Four prepared component comparisons pass; table-wide

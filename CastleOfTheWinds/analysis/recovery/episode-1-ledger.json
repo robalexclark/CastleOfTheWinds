@@ -9001,7 +9001,8 @@
       "missingOperations": [
         "1000:0d30 phase2 default-window and phase7 painter; failed/uninitialized native1058:1e92 compatible-DC acquisition remain unrecovered contexts.",
         "1018:0000/1020:0000 terminal parent/child WM_DESTROY dispatch for unbound/imported inventory hosts without declared owned callbacks; known software/public host callbacks are connected.",
-        "1008:260c/26ec physical score-file partial-transfer and publication-failure continuation; the staged store explicitly refuses post-open I/O failure."
+        "1008:260c/26ec physical score-file partial-transfer and publication-failure continuation; the staged store explicitly refuses post-open I/O failure.",
+        "2026-11-26 v3 A/D0 mana-rest (native1038:10ce): native/managed pending-paint regions differ before public AFTER comparison. Exact failed input/host state was not retained because failure output was unconfigured; independent acceptance remains failed with this limitation. Recover/reproduce the relevant rest/callback paint branch before claiming parity; no new byte mask or replacement input closes the historical case."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "a759f5ef737eabaa082873ec6bda1406d91c4702",

@@ -176,7 +176,10 @@ def compare_public_step(operation,inputs,state,expected_state=None,expected_mess
         return _compare_public_step(operation,inputs,state,expected_state,expected_messages,return_states,pending_item_history=pending_item_history,sale_entered_yes_tail=sale_entered_yes_tail,sale_before_message=sale_before_message)
     except Exception as error:
         diagnostic={'operation':operation,'input':inputs,'error':str(error),'state':state,
-                    'publicAfterStep':expected_state,**step_comparison_diagnostic}
+                    'publicAfterStep':expected_state,
+                    'beforePaintHost':getattr(state,'paint_host',None),
+                    'publicAfterPaintHost':getattr(expected_state,'paint_host',None),
+                    **step_comparison_diagnostic}
         if pending_item_history is not None:diagnostic['beforePublicMessage']=pending_item_history
         failure_path=os.environ.get('COTW_STEP_FAILURE_PATH')
         if failure_path:Path(failure_path).write_text(json.dumps(diagnostic,separators=(',',':')))

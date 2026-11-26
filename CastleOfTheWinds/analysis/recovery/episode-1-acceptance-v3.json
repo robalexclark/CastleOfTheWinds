@@ -80,12 +80,21 @@
         "profileId": "A",
         "difficulty": 0,
         "stage": "first",
-        "status": "reserved-continuation",
-        "recordedIntents": 0,
-        "loads": 0,
-        "executionSeconds": 0,
-        "attempts": [],
-        "result": null,
+        "status": "failed-validation",
+        "recordedIntents": 1024,
+        "loads": 3,
+        "executionSeconds": 148.37051844596863,
+        "attempts": [
+          {
+            "outcome": "subprocess-failed",
+            "detail": "mana-rest native/managed pending-paint mismatch; exact failed input not retained",
+            "elapsedSeconds": 60.607
+          }
+        ],
+        "result": {
+          "report": "/home/robin/.local/state/cotw/readiness-v3/A/D0/final-report.json",
+          "sha256": "078c1cd1d8f6afe4dc9cc344f85312aafeddcfa1d190994833efa09e5c9bfc1a"
+        },
         "evidence": [],
         "runDirectory": "/home/robin/.local/state/cotw/readiness-v3/A/D0/run",
         "continuationParent": {
@@ -105,7 +114,10 @@
           "loads": 2,
           "executionSeconds": 87.90143632888794,
           "creations": 1
-        }
+        },
+        "validationLimitation": "1038:10ce rest pending-paint discrepancy cannot be replayed exactly: COTW_STEP_FAILURE_PATH was not configured; step-state response bodies and effective request were not retained. Intervening actions preclude equating the last durable save with this failing state. Keep the failed result; do not retire/replace it or claim a fix from another input.",
+        "phaseRecordedIntents": 322,
+        "phaseLoads": 1
       },
       {
         "id": "A/D1",

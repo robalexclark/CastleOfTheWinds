@@ -77,6 +77,31 @@ class CampaignProgressTest(unittest.TestCase):
         nodes=[n for n in ast.parse(source).body if isinstance(n,ast.FunctionDef) and n.name in names]
         return compile(ast.Module(body=nodes,type_ignores=[]),'<actual-campaign-boundary>','exec')
 
+    def test_failed_comparison_retains_exact_request_and_separate_paint_provenance(self):
+        import tempfile
+        before=rules.PaintHostState(dict(data='before'),dict(clientRect=[0,0,32,32],dirtyRects=[[0,0,32,32]]))
+        after=rules.PaintHostState(dict(data='after'),dict(clientRect=[0,0,32,32],dirtyRects=[]))
+        evidence=dict(effectiveRequest=dict(operation='mana-rest',input={},state=dict(before),paintContext=before.paint_host),
+                      native=dict(paintContract=dict(afterHost=before.paint_host)),managed=dict(paintHost=after.paint_host))
+        def mismatch(*args,**kwargs):raise AssertionError('Pending paint region mismatch')
+        n=dict(json=json,os=os,Path=Path,step_comparison_diagnostic=evidence,_compare_public_step=mismatch)
+        exec(self.functions('compare_public_step'),n)
+        with tempfile.TemporaryDirectory() as directory:
+            path=Path(directory)/'step-failure.json'
+            with patch.dict(os.environ,COTW_STEP_FAILURE_PATH=str(path)):
+                with self.assertRaisesRegex(AssertionError,'Pending paint'):
+                    n['compare_public_step']('mana-rest',{},before,expected_state=after)
+                saved=json.loads(path.read_text())
+                self.assertEqual(saved['effectiveRequest'],evidence['effectiveRequest'])
+                self.assertEqual(saved['native'],evidence['native'])
+                self.assertEqual(saved['managed'],evidence['managed'])
+                self.assertEqual(saved['beforePaintHost'],before.paint_host)
+                self.assertEqual(saved['publicAfterPaintHost'],after.paint_host)
+                self.assertEqual(saved['publicAfterStep'],dict(after))
+                path.unlink();n['_compare_public_step']=lambda *a,**kw:dict(status='ok')
+                n['compare_public_step']('mana-rest',{},before,expected_state=after)
+                self.assertFalse(path.exists())
+
     def test_townward_route_keeps_its_step_under_low_health_and_compares_death(self):
         for townward,dies in ((False,False),(True,False),(True,True)):
             with self.subTest(townward=townward,dies=dies):
