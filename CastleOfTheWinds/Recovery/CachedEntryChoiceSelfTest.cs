@@ -11,6 +11,7 @@ public static class CachedEntryChoiceSelfTest
     public static void Run(NeImage[] games)
     {
         CheckRuneCachedChoice(games[0]);
+        CheckTrapdoorCachedChoice(games[0]);
         string evidence = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..", "CastleOfTheWinds/analysis/recovery/episode-1-global-cache-arena-regression.json.gz"));
         using var file = File.OpenRead(evidence); using var gzip = new GZipStream(file, CompressionMode.Decompress);
         using var json = JsonDocument.Parse(gzip); var source = json.RootElement.GetProperty("state");
@@ -295,6 +296,55 @@ public static class CachedEntryChoiceSelfTest
         Require(restored.Area==completed.Area && restored.Clock==completed.Clock && restored.Level==completed.Level &&
             restored.Health==completed.Health && restored.Mana==completed.Mana,
             "Completed Rune cached experience did not survive save/reload.");
+    }
+
+    static void CheckTrapdoorCachedChoice(NeImage image)
+    {
+        var session = new OpeningGameSession(image, [45,45,45,45], timeProvider: new Clock());
+        var levels = (LevelWorld)typeof(OpeningGameSession).GetField("levels", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(session)!;
+        levels.AdvanceTurns(6000);
+        foreach (ushort floor in new ushort[] { 4,5,6,3 }) levels.Enter(floor,0);
+        var memory = (Dictionary<ushort,byte[]>)typeof(LevelWorld).GetField("cache", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(levels)!;
+        int trapCell = Enumerable.Range(0,levels.World.Height*64).Select(i=>0xce2+i*3).First(offset=>
+            session.Data[offset]==34 && session.Data[offset+2]!=0 &&
+            (levels.World.MapObjects[session.Data[offset+2]][4]&0x7f) is >=1 and <=10);
+        int tile=(trapCell-0xce2)/3;
+        var target=new MapPosition((short)(tile%64),(short)(tile/64));
+        ushort action=0;
+        for (ushort candidate=1;candidate<=8;candidate++)
+        {
+            var delta=MovementRules.GetDestination(candidate,new(0,0))!.Value;
+            int x=target.X-delta.X,y=target.Y-delta.Y;
+            if (x<0 || y<0 || x>=levels.World.Width || y>=levels.World.Height) continue;
+            int cell=0xce2+(y*64+x)*3;
+            if (session.Data[cell] is not (1 or 2) || session.Data[cell+2]!=0) continue;
+            session.Data[0x4d1d]=(byte)x;session.Data[0x4d1c]=(byte)y;action=candidate;break;
+        }
+        Require(action!=0,"Prepared trapdoor has no ordinary adjacent approach.");
+        byte[] trap=levels.World.MapObjects[session.Data[trapCell+2]];trap[4]=11;
+        uint random=ItemStore.Read32(session.Data,0x4eb2);
+        Require(LevelWorld.TryTrapdoorDestination(3,ref random,out ushort destination),"Prepared trapdoor has no destination.");
+        byte[] cached=memory[destination];
+        Require(ItemStore.Word(cached,14)==0,"Prepared trapdoor destination has an unexpected pending queue.");
+        ItemStore.Put32(cached,0,ItemStore.Read32(session.Data,0x3cfa)-6000);
+        ItemStore.Put(cached,4,1);ItemStore.Put(cached,6,103);
+        for(int offset=8;offset<=12;offset+=2)ItemStore.Put(cached,offset,0);
+        byte[] save=session.EncodeApplicationSave();
+        if(Environment.GetEnvironmentVariable("COTW_PREPARED_ENDING_SAVE_PATH") is {Length:>0} path)
+            File.WriteAllBytes(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(path))!,"trapdoor-cached-entry-choice.sav"),save);
+        session=OpeningGameSession.RestoreApplicationSave(image,save,timeProvider:new Clock());
+        uint now=session.Snapshot().Clock;
+        var pending=session.MovePlayerInput(action);
+        Require(pending.Area==destination && pending.SpellChoice is not null && pending.Clock==now &&
+            !pending.Message.Contains(OriginalTextRecovery.Read(image,0x233),StringComparison.Ordinal),
+            "Trapdoor must wait for cached experience before its notice and movement charge.");
+        var completed=session.ChooseSpell(pending.SpellChoice!.Choices[0].Index);
+        Require(completed.Area==destination && completed.SpellChoice is null && completed.Clock>now &&
+            completed.Message.Contains(OriginalTextRecovery.Read(image,0x233),StringComparison.Ordinal),
+            "Trapdoor did not finish its notice and movement scheduler after the choice.");
+        var restored=OpeningGameSession.RestoreApplicationSave(image,session.EncodeApplicationSave(),timeProvider:new Clock()).Snapshot();
+        Require(restored.Area==completed.Area && restored.Clock==completed.Clock && restored.Level==completed.Level &&
+            restored.Health==completed.Health && restored.Mana==completed.Mana,"Completed trapdoor choice did not survive save/reload.");
     }
 
     sealed class Clock : TimeProvider

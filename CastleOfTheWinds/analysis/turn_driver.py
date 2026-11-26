@@ -669,7 +669,7 @@ def step(request):
     scripted_spell_choices = request.get('input', {}).get('spellChoices', [])
     if not isinstance(scripted_spell_choices, list) or any(type(choice) is not int or not 0 <= choice < 36 for choice in scripted_spell_choices):
         raise ValueError('Scripted spell choices must be valid spell indices')
-    observe_spell_choice=request.get('operation','turn') in ('player-wait','turn','level-enter','player-expiry','player-disarm','player-examine','player-run','item-use-command','fountain-drink','spell-immediate')
+    observe_spell_choice=request.get('operation','turn') in ('queued-movement','trap-trigger','player-wait','turn','level-enter','player-expiry','player-disarm','player-examine','player-run','item-use-command','fountain-drink','spell-immediate')
     native_spell_choices = []
     selector_dialog = None
     selector_questions=[]
@@ -2551,7 +2551,7 @@ def step(request):
         cpu.mem_write(entry, prologue + b'\xe9' + struct.pack('<h', 0x03bf - (0x0298 + 18)))
         env['call'](6, 0x0298, [0, handle, 0])
     elif operation == 'trap-trigger':
-        if request['input']:raise ValueError('Trap trigger takes no input')
+        if set(request['input'])-{'spellChoices','animationClockCentiseconds','localDateTime'}:raise ValueError('Trap trigger takes optional spell-choice/clock host inputs')
         x, y = data[0x4d1d], data[0x4d1c]
         cell = 0xce2 + (y * 64 + x) * 3
         tile, _, index = bytes(cpu.mem_read(0xd0000 + cell, 3))
@@ -2559,7 +2559,7 @@ def step(request):
         category = cpu.mem_read(segments[20]['address'] + 0x10f + tile * 4, 1)[0]
         if category != 11 or index == 0 or handle not in heap or heap[handle][1] < 5:
             raise ValueError('Trap trigger requires a current category11 tile and retained trap record')
-        env['call'](18, 0x0b70, [], instruction_budget=100_000_000)
+        call_observing_spell_choice(18, 0x0b70, [])
     elif operation == 'fountain-drink':
         if set(request['input'])-{'animationClockCentiseconds','localDateTime','spellChoices'}:raise ValueError('Fountain drink accepts clock and spell-choice inputs')
         call_observing_spell_choice(18,0x2134,[])
@@ -2809,8 +2809,8 @@ def step(request):
         action = request['input'].get('action')
         if type(action) is not int or action not in (*range(1, 11), *range(43, 51)):
             raise ValueError('Invalid queued movement input')
-        env['call'](8, 0x4a4, [action])
-        if posted_messages:
+        call_observing_spell_choice(8, 0x4a4, [action])
+        if pending_spell_choice is None and posted_messages:
             # WNDPROC1000:019c WM_COMMAND68 dispatches action51. Browser inventory
             # is already present; component inputs supply an existing Win16 HWND.
             # With4cbc=0, original1020:0df0 has no native object-list windows to refresh.
@@ -3508,8 +3508,12 @@ def step(request):
                 completedSelectors=len(completed),selectorResults=completed,wholeCallerCompleted=selector_dialog is None and pending_spell_choice is None)
     if operation=='queued-door':result_data['oracleContract']='original-1038:04a4-door-with-map-coordinate-0066-boundary'
     if operation=='trap-trigger':
-        result_data['oracleContract']=dict(nativeEntry='1088:0b70',wholeNativeCommand=False,wholeNativeRoutine=True,
+        result_data['oracleContract']=dict(nativeEntry='1088:0b70',wholeNativeCommand=False,wholeNativeRoutine=pending_spell_choice is None,
             scope='actual current-tile trap dispatcher and reached native callees; existing presentation/import host retained; movement, scheduler and outer window caller excluded')
+    if operation=='trap-trigger':
+        result_data['nativeEntrySuspended']=pending_spell_choice is not None
+        result_data['entryContract']=dict(nativeEntry='1088:0b70 case11 ->1050:0494/0714',wholeCallerCompleted=pending_spell_choice is None,
+            returnValueAvailable=False,pendingBoundary='resource133 before DialogBox INIT; original trap dispatcher CPU retained before post-entry233 message; movement caller excluded')
     if operation=='fountain-drink':result_data['oracleContract']='original-1088:2134-command-body'
     if operation=='floor-pickup':result_data['oracleContract']='original-1038:04a4-pickup-28'
     if operation=='player-rest':result_data['oracleContract']='whole-native-1038:04a4-rest-59-80'

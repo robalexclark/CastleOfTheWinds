@@ -689,7 +689,12 @@ public sealed partial class OpeningGameSession
                 else if (request.Kind == MovementRequestKind.MarkNearby) VisibilityRules.MarkNearby(Map, world.Width, world.Height, movement.Current, Word(0x4d20));
                 else if (request.Kind == MovementRequestKind.TileEvent)
                 {
-                    if (categories[Map[offset]] == 11) message = string.Join("\r\n", levels.TriggerTrap(index));
+                    if (categories[Map[offset]] == 11)
+                    {
+                        ushort sourceArea = Word(0x96);
+                        message = string.Join("\r\n", levels.TriggerTrap(index));
+                        enteredLevel = Word(0x96) != sourceArea;
+                    }
                     else
                     {
                         BinaryPrimitives.WriteUInt16LittleEndian(world.Player.Data.AsSpan(0x330), 0);

@@ -1207,6 +1207,50 @@ def rune_cached_entry_choice(base, prepared_save, animation=False):
                 saveBytes=len(stream),saveSha256=hashlib.sha256(stream).hexdigest(),campaignComplete=False)
 
 
+def trapdoor_cached_entry_choice(base, prepared_save):
+    """Prepared type11/cached experience; ordinary public movement owns the paused caller."""
+    import campaign_route_rules as rules
+    compare=public_step_comparator()['_compare_public_step']
+    loaded=request(base,'/api/games/load',prepared_save,'application/octet-stream')
+    game=loaded['id'];prefix='/api/games/'+game;initial=loaded['state']
+    def probe():
+        exported=request(base,'/__dev/games/'+game+'/step-state')
+        return rules.AnimationClockState(exported['state'],exported['animationClockTrace'],game,exported['paintHost'])
+    before=probe();raw=bytes.fromhex(before['data']);x,y=raw[0x4d1d],raw[0x4d1c]
+    action=None
+    for direction,(dx,dy) in enumerate(((0,-1),(1,-1),(1,0),(1,1),(0,1),(-1,1),(-1,0),(-1,-1)),1):
+        tx,ty=x+dx,y+dy
+        if tx<0 or ty<0 or tx>=64 or ty>=64:continue
+        cell=0xce2+(ty*64+tx)*3;index=raw[cell+2]
+        if raw[cell]!=34 or index==0:continue
+        handle=struct.unpack_from('<H',raw,0x4960+index*2)[0]
+        if bytes.fromhex(before['records'][str(handle)])[4]&0x7f==11:action=direction;break
+    assert action is not None,'Prepared trapdoor has no adjacent ordinary input'
+    inputs=dict(action=action);pending=request(base,prefix+'/move',inputs);after=probe()
+    compare('queued-movement',inputs,before,expected_state=after,expected_messages=pending['message'].splitlines())
+    assert pending['area']>initial['area'] and pending['spellChoice'] is not None and pending['clock']==initial['clock']
+    assert 'You fall through a trap door!' not in pending['message']
+    for route,body,status in (('/move',{'action':40},409),('/save',None,409),('/spells/learn',{'index':999},400)):
+        try:request(base,prefix+route,body,binary_response=route=='/save')
+        except RuntimeError as error:assert isinstance(error.__cause__,urllib.error.HTTPError) and error.__cause__.code==status
+        else:raise AssertionError('Pending trapdoor admitted '+route)
+        assert probe()==after
+    choice=pending['spellChoice']['choices'][0]['index']
+    completed=request(base,prefix+'/spells/learn',{'index':choice});finished=probe()
+    compare('queued-movement',dict(inputs,spellChoices=[choice]),before,expected_state=finished,expected_messages=completed['message'].splitlines())
+    assert completed['spellChoice'] is None and completed['clock']>initial['clock']
+    assert completed['message'].splitlines()[-1]=='You fall through a trap door!'
+    stream=request(base,prefix+'/save',binary_response=True)
+    process,fresh=start_server()
+    try:
+        restored=request(fresh,'/api/games/load',stream,'application/octet-stream')['state']
+        for field in ('area','clock','health','mana','level','x','y','spells'):assert restored[field]==completed[field],field
+        assert restored['spellChoice'] is None
+    finally:stop_server(process)
+    return dict(preparedComponent=True,ordinaryMovement=True,nativeManagedPublicMatched=True,pendingCommandsAtomic=True,
+                freshProcessSaveLoad=True,saveBytes=len(stream),saveSha256=hashlib.sha256(stream).hexdigest(),campaignComplete=False)
+
+
 def cached_entry_choice(base, prepared_save):
     # Load in an independent process before taking the ordinary public down stair.
     process,fresh_base=start_server()
@@ -2454,6 +2498,7 @@ def main():
         inventory_windows = inventory_window_save(base, args.prepared_save.with_name('container-windows.sav').read_bytes(), args.prepared_save.with_name('container-window-transfers.sav').read_bytes())
         ground_windows = ground_inventory_window_save(base, args.prepared_save.with_name('container-ground-windows.sav').read_bytes())
         cached_entry = cached_entry_choice(base, args.prepared_save.with_name('cached-entry-choice.sav').read_bytes())
+        trapdoor_entry = trapdoor_cached_entry_choice(base, args.prepared_save.with_name('trapdoor-cached-entry-choice.sav').read_bytes())
         rune_entry = [rune_cached_entry_choice(base, args.prepared_save.with_name('rune-cached-entry-choice.sav').read_bytes(), animation) for animation in (False,True)]
         opening_zero_cache = opening_fixed_zero_clock_cache(base, args.prepared_save.with_name('opening-fixed-zero-clock-cache.sav').read_bytes())
         fixed_zero_cache = fixed_zero_clock_cache(base, args.prepared_save.with_name('fixed-zero-clock-cache.sav').read_bytes())
@@ -2521,6 +2566,7 @@ def main():
             'learnedRemoveCurseLevelChoice': learned_curse_xp,
             'cachedEntryChoice': cached_entry,
             'runeCachedEntry': rune_entry,
+            'trapdoorCachedEntry': trapdoor_entry,
             'zeroClockCache': zero_cache,
             'fixedZeroClockCache': fixed_zero_cache,
             'openingFixedZeroClockCache': opening_zero_cache,

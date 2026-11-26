@@ -1842,13 +1842,20 @@ internal static class TurnStepDriver
                 }
                 else if (operation == "trap-trigger")
                 {
-                    if (input.EnumerateObject().Any()) throw new ArgumentException("Direct trap dispatch takes no inputs.");
+                    if (input.EnumerateObject().Any(property => property.Name is not ("spellChoices" or "localDateTime" or "animationClockCentiseconds")))
+                        throw new ArgumentException("Direct trap dispatch takes only clock and spell-choice inputs.");
                     byte index = data[0xce2 + (data[0x4d1c] * 64 + data[0x4d1d]) * 3 + 2];
                     levels.RunAtomically(() =>
                     {
                         foreach (string message in levels.TriggerTrap(index)) levels.AppendMessage(message);
                         return 0;
                     });
+                    if (input.TryGetProperty("spellChoices", out var trapChoices))
+                        foreach (int choice in trapChoices.EnumerateArray().Select(value => value.GetInt32()))
+                        {
+                            if (!levels.HasSpellChoice) throw new ArgumentException("No pending trapdoor spell choice for the scripted selection.");
+                            levels.RunAtomically(() => levels.ChooseLevelUpSpell(choice));
+                        }
                 }
                 else if (operation == "player-door")
                 {

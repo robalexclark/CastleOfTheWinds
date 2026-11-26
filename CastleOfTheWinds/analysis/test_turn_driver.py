@@ -16392,6 +16392,70 @@ class TurnDriverTest(unittest.TestCase):
                 self.assertEqual(struct.unpack_from('<H', bytes.fromhex(native['state']['data']), 0x4944)[0],
                                  1 if not choices else 0)
 
+    def test_native_trapdoor_cached_entry_choice_delays_fall_message_until_return(self):
+        with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
+            original = json.load(stream)['state']
+        # Original5->6 trapdoor is a legitimate connected drop and uses the
+        # native single-floor special case, without changing seed or attributes.
+        source = step(dict(operation='level-enter', state=original,
+            input=dict(level=5, entry=0, localDateTime='1993-08-07T14:22:09+00:00')))['state']
+        data = bytearray.fromhex(source['data'])
+        now = struct.unpack_from('<I', data, 0x3cfa)[0]
+        cell = 0xce2 + (data[0x4d1c] * 64 + data[0x4d1d]) * 3
+        self.assertEqual(data[cell + 2], 0, 'Original arrival cell unexpectedly owns an object; retain source for diagnosis')
+        index = next(i for i in range(1, 256) if struct.unpack_from('<H', data, 0x4960 + i * 2)[0] == 0)
+        handle = source['nextHandle']
+        records = dict(source['records'])
+        records[str(handle)] = struct.pack('<HHBBH', 0, 0, 11, 0, 0).hex()
+        struct.pack_into('<H', data, 0x4960 + index * 2, handle)
+        data[cell:cell + 3] = bytes((0x22, data[cell + 1] | 0x10, index))
+        cached = bytearray.fromhex(source['levelCaches']['memory']['6'])
+        struct.pack_into('<I5H', cached, 0, now - 6000, 1, 103, 0, 0, 0)
+        caches = dict(source['levelCaches'], memory=dict(source['levelCaches']['memory']))
+        caches['memory']['6'] = cached.hex()
+        state = dict(source, data=data.hex(), records=records, nextHandle=handle + 2, levelCaches=caches)
+        for choices in ([], [0]):
+            with self.subTest(spellChoices=choices):
+                native, managed = self.compare(dict(operation='trap-trigger', state=state,
+                    input=dict(spellChoices=choices, localDateTime='1993-08-07T14:22:09+00:00')),
+                    logical_heap_handles=True, normalize_bitmap_handles=True,
+                    allowed_data_differences=range(0x4140, 0x4144))
+                self.assertEqual(native['pendingSpellChoice'], managed['pendingSpellChoice'])
+                after = bytes.fromhex(native['state']['data'])
+                self.assertEqual(struct.unpack_from('<H', after, 0x96)[0], 6)
+                self.assertEqual(native['nativeSpellChoices'], choices)
+                self.assertEqual(native['entryContract']['wholeCallerCompleted'], bool(choices))
+                self.assertEqual(native['oracleContract']['wholeNativeRoutine'], bool(choices))
+                self.assertEqual(native['nativeEntrySuspended'], not bool(choices))
+                self.assertEqual(native['pendingSpellChoice'] is None, bool(choices))
+                # Source trap was unlocked before native0494 destroys its floor.
+                self.assertNotIn(str(handle), native['state']['records'])
+                fall_messages = [message for message in native['messages'] if 'fall' in message.lower()]
+                self.assertEqual(bool(fall_messages), bool(choices))
+                expected_messages = ['Welcome to Level 2']
+                if choices:
+                    expected_messages += ['You learn the spell of Heal Minor Wounds', 'You fall through a trap door!']
+                self.assertEqual(native['messages'], expected_messages)
+
+        # Same source and cached destination, with its XP head explicitly
+        # disabled: synchronous entry still owns exactly one233 notice.
+        synchronous_cache = bytearray(cached)
+        struct.pack_into('<5H', synchronous_cache, 4, 0, 0, 0, 0, 0)
+        synchronous_caches = dict(caches, memory=dict(caches['memory']))
+        synchronous_caches['memory']['6'] = synchronous_cache.hex()
+        synchronous_state = dict(state, levelCaches=synchronous_caches)
+        native, managed = self.compare(dict(operation='trap-trigger', state=synchronous_state,
+            input=dict(spellChoices=[], localDateTime='1993-08-07T14:22:09+00:00')),
+            logical_heap_handles=True, normalize_bitmap_handles=True,
+            allowed_data_differences=range(0x4140, 0x4144))
+        self.assertFalse(native['nativeEntrySuspended'])
+        self.assertTrue(native['entryContract']['wholeCallerCompleted'])
+        self.assertIsNone(native['pendingSpellChoice'])
+        self.assertEqual(native['nativeSpellChoices'], [])
+        self.assertEqual(native['messages'], ['You fall through a trap door!'])
+        self.assertEqual(struct.unpack_from('<H', bytes.fromhex(native['state']['data']), 0x96)[0], 6)
+        self.assertNotIn(str(handle), native['state']['records'])
+
     def test_zero_timestamp_cache_fallback_preserves_native_world_heap_ownership(self):
         with gzip.open(ROOT/'analysis/recovery/episode-1-global-cache-arena-regression.json.gz','rt') as stream:
             original=json.load(stream)['state']

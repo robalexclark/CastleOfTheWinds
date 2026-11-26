@@ -630,7 +630,7 @@ internal sealed partial class LevelWorld
         ReleaseCursorCaptureIfActive();
         if (paintHost?.IsConfigured == true) paintHost.Paint();
         Data[cell + 1] &= 0xef;
-        int damage = 0; ushort messageId = 0, extraId = 0, directMessageId = 0, followupMessageId = 0; bool resistanceWarning = false, removeTrap = false, transitioned = false;
+        int damage = 0; ushort messageId = 0, extraId = 0, directMessageId = 0, followupMessageId = 0; bool resistanceWarning = false, removeTrap = false;
         switch (kind)
         {
             case 1:
@@ -712,9 +712,9 @@ internal sealed partial class LevelWorld
                 if (!TryTrapdoorDestination(Word(0x96), ref random, out ushort level) || !CanEnterPlayerRoute(level, ushort.MaxValue))
                     throw new NotSupportedException("This trapdoor destination is not recovered.");
                 ItemStore.Put32(Data, 0x4eb2, random);
-                Enter(level, ushort.MaxValue, 0, runeReturn: false, allowInteractiveEntry: false);
-                messageId = 0x233; transitioned = true;
-                break;
+                Enter(level, ushort.MaxValue);
+                AfterEntry(() => AppendMessage(0x233));
+                return [];
             case 12:
                 trap[4] |= 0x80; messageId = 0x22d; followupMessageId = 0x33c;
                 ItemStore.Put(Data, 0x32c, 0x39); ItemStore.Put(Data, 0x32e, 600);
@@ -767,8 +767,8 @@ internal sealed partial class LevelWorld
                 Data[0x4eb6] = 4; reason.CopyTo(Data, 0x4d8e);
             }
         }
-        if (!transitioned) ItemStore.Put32(Data, 0x4eb2, random);
-        if (!transitioned && (kind == 5 || removeTrap))
+        ItemStore.Put32(Data, 0x4eb2, random);
+        if (kind == 5 || removeTrap)
         {
             if (RemoveIfEmpty(index)) Data[cell + 2] = 0;
             paintHost?.InvalidateTile(origin);
@@ -1991,7 +1991,7 @@ internal sealed partial class LevelWorld
                 combatMessages.AddRange(precedingMessages);
                 AwardExperienceToNextLevel(complete);
                 if (!canPauseExperience && HasSpellChoice)
-                    throw new NotSupportedException("Native1050:0714 interactive entry inside a trapdoor or unowned suspended scheduler requires its outer callback continuation."); // recovery-guard: e1-level-cache-transition
+                    throw new NotSupportedException("Native1050:0714 interactive entry inside an unowned suspended scheduler requires its outer callback continuation."); // recovery-guard: e1-level-cache-transition
             }, () => HasSpellChoice, resumeAfterCallback, RevealMap, RevealObjects, ApplyPhaseDoorEffect,
             SummonCreatureEffect, beginTargetSpell is null ? null : BeginWorldEffectTarget);
         combatMessages.AddRange(result.Messages);
