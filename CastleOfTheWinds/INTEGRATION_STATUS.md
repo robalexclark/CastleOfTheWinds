@@ -11,7 +11,7 @@ an ending. Its original character, all failed phases, native comparisons and
 budget reset is authorized. The final unhandled reload refusal required an
 explicit postmortem report seal from the retained journal and terminal log;
 that recovery is recorded separately. This is failed campaign acceptance,
-not an engine mismatch or completed campaign. Canonical gameplay is verified at3e8de2a8; Episode I and the full port remain incomplete.
+not an engine mismatch or completed campaign. Canonical gameplay is verified at820db7e8; Episode I and the full port remain incomplete.
 
 ## Current recovery packet — detection and True Sight view invalidation
 
@@ -20,7 +20,9 @@ equipment, item Use and player/world expiry. Exact native comparisons expose
 the prior pending-region mismatch and pass after the shared caller fix.
 Equipment feedback, signed limits, identification and animation off/on compare.
 Fast/slow0618 integration remains unrecovered; no general-entry promotion.
-Canonical all is pending for this packet;3e8de2a8 is the last full green source.
+Clean isolated canonical all at820db7e8 passes1029.535/1800s;
+managed256.104/native1364.870 summed worker-seconds. All public/save/distribution
+phases pass, with source and assemblies unchanged.
 No campaign attempt, fixture generation or reservation replay.
 
 ## Current recovery packet — scheduled experience item producer

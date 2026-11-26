@@ -577,7 +577,7 @@
         "10b0:1efc dangling nonzero memory handle has no recovered safe null-GLOBALLOCK fallback. Present malformed disk payload/read-failure cleanup at10b0:2b25..2b3f remains separate from the recovered OPENFILE=-1 constructor fallback; invalid storage still refuses atomically."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "3e8de2a8694080308a6ec9489e6021ac067161b2",
+      "lastVerifiedCommit": "820db7e8f9753b7aa0a00909db50a44fd9856e66",
       "knownDivergences": [
         "DS:4ce6 pending list and DS:4e1e current entry; native type0x38 now applies its parameter to DS:4d0e across 16-bit wrap boundaries, but remaining callbacks and held-out producer coverage are unresolved.",
         "Shared C# class also contains Episode II checks; those checks are not covered by this Episode I entry.",
@@ -731,7 +731,7 @@
         "1080:070a remaining non-no-op callback cases and valid world-queue producer tuples beyond recovered types 0x23-0x2d, 0x39-0x3c, 0x3e, 0x40, 0x46-0x49, 0x5c, 0x5d, 0x78, producer-backed 0x7c tuple (0,0), and producer reachability for callback0x7d."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "working-tree",
+      "lastVerifiedCommit": "820db7e8f9753b7aa0a00909db50a44fd9856e66",
       "knownDivergences": [
         "DS:4154 pending list and DS:4de0 current entry",
         "Current owning tests cover generic queue storage and supported-state validation; complete native entity-expiry comparisons remain pending.",
@@ -922,7 +922,7 @@
         "Native10a8:0000 explicit spell indices outside the shipped36-record table (other than FFFF automatic selection) require original DS alias storage; shared immediate104 rejects that unresolved operation atomically."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "3e8de2a8694080308a6ec9489e6021ac067161b2",
+      "lastVerifiedCommit": "820db7e8f9753b7aa0a00909db50a44fd9856e66",
       "knownDivergences": [
         "This audit entry records stage C debt and does not promote any item-use branch to general.",
         "The native step driver maps a bag handle to the 1068:1522 list selection and supplies the temporary player+0x3f active-container pointer; the item-use differential regression confirms the Water path. This reconstructs harness selection context and does not change production item-use coverage.",
@@ -3474,7 +3474,7 @@
         "1080:0618 ->1080:070a type73 fast/slow timed-list callback integration remains refused by TimedDamageQueue. Shared146c arithmetic and successful configured-view invalidation are now compared for equipment, Use and delta expiry; this does not establish every outer/native USER context or independently held-out generality."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "5f9ab1e",
+      "lastVerifiedCommit": "820db7e8f9753b7aa0a00909db50a44fd9856e66",
       "knownDivergences": [
         "Ordinary Episode I expiry dispatches this type to its native 1080:146c index, applies the stored signed parameter with word wrapping, ignores the other two descriptor words, and retains native message rules. Held-out differential tests cover every admitted type with zero, positive, negative and high-bit parameters. Other modes and producers remain unrecovered.",
         "2026-11-26: native1080:070a case49 epilogue and case5d both invalidate the main view after146c. Whole1068:134c/1422 transfer comparisons expose missing pending paint regions for73/93; shared resistance arithmetic already matched. Connect the existing invalidation result through EquipmentRules and the configured paint host, including93. Auditing every shared helper caller exposes the same omission in1068:1522 Use and direct player/world expiry; pass the owned invalidation callback through those existing paths too. Exact failing inputs now compare; no paint assertion or guard is removed. Equipment controls cover70/71/72/73/93, identify mode0/1, signed wrapping, equip/remove and animation off/on. Prepared development comparisons, not campaign or held-out qualification; no new fixture or general-entry promotion."
@@ -4076,7 +4076,7 @@
         "1080:0618 ->1080:070a type93 fast/slow timed-list callback integration remains refused by TimedDamageQueue. Shared146c arithmetic and successful configured-view invalidation are now compared for equipment, Use and delta expiry; this does not establish every outer/native USER context or independently held-out generality."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "8707b13",
+      "lastVerifiedCommit": "820db7e8f9753b7aa0a00909db50a44fd9856e66",
       "knownDivergences": [
         "Ordinary Episode I expiry applies the stored signed parameter at resistance index21 with native word wrapping and messages. Parameter1 also invokes the 10a8:2096 GDI animation; the differential harness skips only that drawing routine after inspecting its GDI-only body and records the call. Other modes and producer routes remain unrecovered.",
         "Immediate equipment mode and reversal for type0x5d are differentially checked against native, including its resistance update and notice text; other direct caller modes and producer tuples remain open.",
@@ -6852,7 +6852,7 @@
         "1068:134c/1422 compound and scheduled property records, broader enchantment/stat arithmetic combinations and occupied-slot caller choices remain unverified beyond the original17 ring/boot subtype families and separately covered cloak/helper paths; native-generated subtype/slot activation/removal itself now has whole1020:0ed0 comparisons."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "3e8de2a8694080308a6ec9489e6021ac067161b2",
+      "lastVerifiedCommit": "820db7e8f9753b7aa0a00909db50a44fd9856e66",
       "knownDivergences": [
         "Immediate callback families 1-7,13-14,19-1a,35-45,61,63,70-73 and93 and scheduled expiry callbacks are connected where recovered. Public session checks ring slots3/8, boots9, belt4, and factory-produced kind13 ring and kind14 boot records. Native producer equivalence across all subtypes, enchantments, curse states, occupied-slot choices and remaining callbacks is still open.",
         "Kind12 cloaks use original slot11 through public Equip/Unequip and the shared property-based equipment dispatcher. All8 shipped cloak subtypes now compare whole native1020:0ed0 inventory-transfer calls, including the native nearby-monster epilogue; BAG ICON removal pays50 after deactivation. Original negative-protection cursed inputs compare exact resource28d refusal without time or mutation. No messages are normalized or new byte exclusions added. Subtype6 effect80 is native no-op and explicitly bypasses the armor fallback. The native-only equipment-transfer helper remains preparation with an explicit composition contract; its unused managed public-command proxy was removed because it was not a whole-caller oracle.",

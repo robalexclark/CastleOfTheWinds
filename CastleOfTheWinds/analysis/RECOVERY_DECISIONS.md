@@ -630,3 +630,8 @@ Final root-caller validation: native Use/direct-player/world invalidation compar
 ## 2026-11-26 — reserve the new0618 resistance branch before implementation
 
 Freeze60 operand-only inputs for1080:0618 ->070a types70/71/72/73/93, both timed-list pointers and six lifecycle strata. Seal existing source-state and operand digests before code changes; all remain reserved-not-run. No new captured outputs, passing-seed selection or reuse of the frozen clean-start12-case corpus. Use separate development inputs; preserve every held-out outcome and classify failures. The820db7e8 canonical run remains independent in its clean worktree. No behavior or general-entry promotion in this reservation checkpoint.
+
+
+## 2026-11-26 — detection view invalidation canonical verification
+
+Clean isolated canonical all at820db7e8f9753b7aa0a00909db50a44fd9856e66 passes1029.535/1800s (1074.650s including prerequisites/build). Managed256.104/native1364.870 are summed worker-seconds. Every public/persistence/distribution phase passes; clean source at both boundaries, unchanged source/assemblies and no integrity errors. Full source-bound report retained in the validation-report archive. General counts and campaign outcomes unchanged; no capped campaign or frozen clean-start replay. The independently reserved0618 operands remain unrun while separate development inputs are investigated.
