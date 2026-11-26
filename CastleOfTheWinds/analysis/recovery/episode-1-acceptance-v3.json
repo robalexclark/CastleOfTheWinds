@@ -5,13 +5,13 @@
   "protocol": {
     "id": "episode-1-acceptance-v3",
     "state": "frozen",
-    "sourceCommit": "a9a6810745e937ce0d0f2f5e0c6c8d71325f1bc5",
+    "sourceCommit": "c5a5441603d9851baa57108b992ddaa2414b3373",
     "controller": {
       "path": "analysis/accept_episode_one_ending.py",
-      "sha256": "139c6b3f0b89c8969c44194caed1f20b82c835ab44c576dcaa0c7c89fdd6aedf",
+      "sha256": "1747351c440d281fcf2f55d054e0f6d9b4a364754a2d1ebdad7a32a26500b069",
       "freezeRequiredBeforeExecution": true,
       "files": {
-        "analysis/accept_episode_one_ending.py": "139c6b3f0b89c8969c44194caed1f20b82c835ab44c576dcaa0c7c89fdd6aedf",
+        "analysis/accept_episode_one_ending.py": "1747351c440d281fcf2f55d054e0f6d9b4a364754a2d1ebdad7a32a26500b069",
         "analysis/record_public_campaign.py": "a999f4741fe8870afab50be12189d7bcc8b35082a6153ff977c3b77476296378",
         "analysis/check_dungeon_entry_http.py": "28d0d24817f1b857ee12e952e21ca7b463ca4b3d646b9cc733be7d8cc0baec15",
         "analysis/campaign_route_rules.py": "c765202eaa28ef146bb4721c49eafa2ccf974fade2a14ae37a6dee7316f7d5e8",
@@ -80,39 +80,30 @@
         "profileId": "A",
         "difficulty": 0,
         "stage": "first",
-        "status": "failed-validation",
+        "status": "unexecuted",
         "recordedIntents": 3205,
         "loads": 11,
         "executionSeconds": 877.6340503692627,
-        "attempts": [
-          {
-            "outcome": "repeated-native-matched-death",
-            "elapsedSeconds": 15.184,
-            "detail": "Distinct native-matching Phase Door/Carrion Creeper and item-use/Huge Ogre deaths collapsed to empty duplicate keys; failed result retained, not gameplay mismatch."
-          }
-        ],
-        "result": {
-          "report": "/home/robin/.local/state/cotw/readiness-v3-late-town/A/D0/final-report.json",
-          "sha256": "0b6247ab985f4096f4bb1affc514edf0a65b9edb25266dbd26c9d69fa0d4613b"
-        },
+        "attempts": [],
+        "result": null,
         "evidence": [],
-        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-late-town/A/D0/run",
+        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-death-identity/A/D0/run",
         "continuationParent": {
           "kind": "archived-candidate",
-          "outcome": "campaign-readiness-stop",
-          "report": "/home/robin/.local/state/cotw/readiness-v3-door-paint/A/D0/final-report.json",
-          "sha256": "ddda050ecf99b83b766c7d6e9a56e1456768f725c4633d69cb0314a58e87d60d",
-          "manifestSha256": "64c48d20a6410758a61a8badecdb7d9b5db5ca96be0ceec67af41fbf1872d092",
-          "journalSha256": "06c6bd48106f54a2e984f222e97b0e74e2274f2cad056e00172818c77fefc217",
+          "outcome": "repeated-native-matched-death",
+          "report": "/home/robin/.local/state/cotw/readiness-v3-late-town/A/D0/final-report.json",
+          "sha256": "0b6247ab985f4096f4bb1affc514edf0a65b9edb25266dbd26c9d69fa0d4613b",
+          "manifestSha256": "c4e635039f560d099fb4eba326ea4047498545b4651b01c3270537b6f4bdd3a7",
+          "journalSha256": "ed1a7c52ca3b3f0b3d49550117ecc193cada3592d9ddf7f6f35d4c79413d6579",
           "checkpointSha256": "92dfc4b5b8e89db8b814ac081956ad090ce24c52c200afff75c5c67aaa829895",
-          "protocolSpecSha256": "f34c4c27957d45d84ec9f3a5216f06861d87c12ffae150f54bc8fc4348c82675",
-          "archiveRoot": "/home/robin/.local/state/cotw/readiness-v3-door-paint/A/frozen-candidate"
+          "protocolSpecSha256": "b472b4a3bd00ab858624f22fc674bede5b98743d238725be81dd74b2aacaea66",
+          "archiveRoot": "/home/robin/.local/state/cotw/readiness-v3-late-town/A/frozen-candidate"
         },
         "historicalOutcome": "subprocess-failed; original immutable v3 report retained via sealed parent",
         "priorTotals": {
-          "intents": 3072,
-          "loads": 9,
-          "executionSeconds": 863.1833200454712,
+          "intents": 3205,
+          "loads": 11,
+          "executionSeconds": 877.6340503692627,
           "creations": 1
         },
         "validationLimitation": "1038:10ce rest pending-paint discrepancy cannot be replayed exactly: COTW_STEP_FAILURE_PATH was not configured; step-state response bodies and effective request were not retained. Intervening actions preclude equating the last durable save with this failing state. Keep the failed result; do not retire/replace it or claim a fix from another input.",
@@ -217,6 +208,31 @@
               "protocolSpecSha256": "bbb725f446e5f096f455d3dcd11aa60ac8db07b7bcc028e31ab4a165767877df",
               "archiveRoot": "/home/robin/.local/state/cotw/readiness-v3-parchment-boundary/A/frozen-candidate"
             }
+          },
+          {
+            "result": {
+              "report": "/home/robin/.local/state/cotw/readiness-v3-late-town/A/D0/final-report.json",
+              "sha256": "0b6247ab985f4096f4bb1affc514edf0a65b9edb25266dbd26c9d69fa0d4613b"
+            },
+            "attempts": [
+              {
+                "outcome": "repeated-native-matched-death",
+                "elapsedSeconds": 15.184,
+                "detail": "Distinct native-matching Phase Door/Carrion Creeper and item-use/Huge Ogre deaths collapsed to empty duplicate keys; failed result retained, not gameplay mismatch."
+              }
+            ],
+            "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-late-town/A/D0/run",
+            "continuationParent": {
+              "kind": "archived-candidate",
+              "outcome": "campaign-readiness-stop",
+              "report": "/home/robin/.local/state/cotw/readiness-v3-door-paint/A/D0/final-report.json",
+              "sha256": "ddda050ecf99b83b766c7d6e9a56e1456768f725c4633d69cb0314a58e87d60d",
+              "manifestSha256": "64c48d20a6410758a61a8badecdb7d9b5db5ca96be0ceec67af41fbf1872d092",
+              "journalSha256": "06c6bd48106f54a2e984f222e97b0e74e2274f2cad056e00172818c77fefc217",
+              "checkpointSha256": "92dfc4b5b8e89db8b814ac081956ad090ce24c52c200afff75c5c67aaa829895",
+              "protocolSpecSha256": "f34c4c27957d45d84ec9f3a5216f06861d87c12ffae150f54bc8fc4348c82675",
+              "archiveRoot": "/home/robin/.local/state/cotw/readiness-v3-door-paint/A/frozen-candidate"
+            }
           }
         ]
       },
@@ -232,7 +248,7 @@
         "attempts": [],
         "result": null,
         "evidence": [],
-        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-late-town/A/D1/run",
+        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-death-identity/A/D1/run",
         "blockedBy": "A/D0 has no ending or fresh-process persistence proof."
       },
       {
@@ -247,7 +263,7 @@
         "attempts": [],
         "result": null,
         "evidence": [],
-        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-late-town/A/D2/run"
+        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-death-identity/A/D2/run"
       },
       {
         "id": "A/D3",
@@ -261,7 +277,7 @@
         "attempts": [],
         "result": null,
         "evidence": [],
-        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-late-town/A/D3/run"
+        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-death-identity/A/D3/run"
       },
       {
         "id": "B/D0",
@@ -275,7 +291,7 @@
         "attempts": [],
         "result": null,
         "evidence": [],
-        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-late-town/B/D0/run"
+        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-death-identity/B/D0/run"
       },
       {
         "id": "B/D1",
@@ -289,7 +305,7 @@
         "attempts": [],
         "result": null,
         "evidence": [],
-        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-late-town/B/D1/run"
+        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-death-identity/B/D1/run"
       },
       {
         "id": "B/D2",
@@ -303,7 +319,7 @@
         "attempts": [],
         "result": null,
         "evidence": [],
-        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-late-town/B/D2/run"
+        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-death-identity/B/D2/run"
       },
       {
         "id": "B/D3",
@@ -317,7 +333,7 @@
         "attempts": [],
         "result": null,
         "evidence": [],
-        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-late-town/B/D3/run"
+        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-death-identity/B/D3/run"
       }
     ],
     "resultContract": {
@@ -333,7 +349,7 @@
       ],
       "notEvidence": "A status label or controller completion message alone cannot admit the next case."
     },
-    "artifactRoot": "/home/robin/.local/state/cotw/readiness-v3-late-town",
+    "artifactRoot": "/home/robin/.local/state/cotw/readiness-v3-death-identity",
     "bindingContract": {
       "protocolSpecSha256": "Includes immutable profiles, case IDs/difficulties/stages/run directories, artifact root, budgets, rules and frozen controller SHA-256. Excludes mutable status/counters/attempts/results/evidence.",
       "controllerSha256Included": true,
@@ -348,11 +364,11 @@
       "productionDllSha256": "226df8439ff392c651ded43d73424420707024bf9dc91fce274edf08db8794c6"
     },
     "amendment": {
-      "reason": "Remove controller-only area<7 restriction from the already declared critical-health recovery loop; reuse existing late-town route and services. No thresholds, training targets, profile, clock, cutoff, budgets or native gameplay change.",
-      "parentReportSha256": "ddda050ecf99b83b766c7d6e9a56e1456768f725c4633d69cb0314a58e87d60d",
+      "parentReportSha256": "0b6247ab985f4096f4bb1affc514edf0a65b9edb25266dbd26c9d69fa0d4613b",
+      "reason": "Retain distinct native-matching producer deaths instead of empty duplicate keys; bind death classification to the actual event. Keep duplicate detector, caps, profile, character, clock, cutoff and tactics unchanged.",
       "newCharacterAllowed": false,
       "policyChangesDuringRunAllowed": false,
-      "focusedValidation": "109 contracts pass25.176s; ledger and admission ratchet pass; production assembly unchanged from canonical d03b150f"
+      "focusedValidation": "110 contracts25.228s and210 enforcement6.503s pass; actual retained event lines distinct; production assembly unchanged"
     }
   },
   "recoveryChanges": [
