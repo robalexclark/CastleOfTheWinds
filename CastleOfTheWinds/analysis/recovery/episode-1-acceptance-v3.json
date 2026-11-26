@@ -80,12 +80,20 @@
         "profileId": "A",
         "difficulty": 0,
         "stage": "first",
-        "status": "unexecuted",
-        "recordedIntents": 1663,
-        "loads": 5,
-        "executionSeconds": 260.28780245780945,
-        "attempts": [],
-        "result": null,
+        "status": "failed-validation",
+        "recordedIntents": 1677,
+        "loads": 6,
+        "executionSeconds": 285.85137033462524,
+        "attempts": [
+          {
+            "outcome": "subprocess-failed",
+            "detail": "mana-rest: native1090:1971 creature closed-door redraw missing; native/managed ordered2632RNG draws match; full input retained"
+          }
+        ],
+        "result": {
+          "report": "/home/robin/.local/state/cotw/readiness-v3-parchment-boundary/A/D0/final-report.json",
+          "sha256": "2d939f0f85ceea76453549f2ba2d247ee27a59c71644112399d3ee82d490c842"
+        },
         "evidence": [],
         "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-parchment-boundary/A/D0/run",
         "continuationParent": {
