@@ -11702,6 +11702,21 @@ class TurnDriverTest(unittest.TestCase):
                         covered.add((floor, difficulty))
         self.assertEqual(covered, {(floor, difficulty) for floor in (3, 4, 5) for difficulty in range(4)})
 
+    def test_hourly_creature_spawns_invalidate_their_tiles(self):
+        with gzip.open(ROOT/'evidence/ghidra/dungeon-scheduler-spawning-episode-1.json.gz','rt') as stream:
+            traces=json.load(stream)['traces']
+        for floor_offset in (0,32,64):
+            for difficulty in (0,3):
+                trace=traces[floor_offset+difficulty*4+2]
+                state=dict(trace['before']);data=bytearray.fromhex(state['data'])
+                for offset,value in ((0x3d84,0),(0x4be8,0),(0x495e,64),(0x4d68,64),(0x4dde,64),(0x3cf6,64)):
+                    struct.pack_into('<H',data,offset,value)
+                state['data']=data.hex();state,host=self.declared_command_paint_host(state);host['dirtyRects']=[]
+                with self.subTest(floor=floor_offset//32+3,difficulty=difficulty):
+                    native,_=self.compare(dict(operation='turn',state=state,paintContext=host,
+                        input=dict(elapsed=trace['elapsed'],stop=False)))
+                    self.assertTrue(native['paintContract']['afterHost']['dirtyRects'] or native['nativePaintEvents'])
+
     def test_dungeon_turn_continuations_keep_independent_driver_states(self):
         path = ROOT / 'evidence/ghidra/dungeon-scheduler-spawning-episode-1.json.gz'
         traces = json.loads(gzip.decompress(path.read_bytes()))['traces']

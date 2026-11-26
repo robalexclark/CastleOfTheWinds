@@ -1207,11 +1207,12 @@
     },
     {
       "path": "Runtime/DungeonCreaturePopulationBuilder.cs",
-      "sha256": "41e1c25f88d15a5fdd449839f67cc2e097b6f3772106ba3580844021e31456bd",
+      "sha256": "c08a19aec919db938185a305b695643f95d06f5c779580d37943886c664e038c",
       "review": "reviewed",
       "notes": [
         "Full source read for admission/evidence semantics and current Episode I callers. Runtime guards select native data/dispatch, live ownership or named missing operations; no captured world identity or runtime evidence lookup found in this file.",
-        "This source review does not substitute for native differential validation."
+        "This source review does not substitute for native differential validation.",
+        "2026-11-26: native1098:12a6 tile invalidation after creature registration; live scheduler supplies its existing paint callback. No captured-state admission; constructor-only callers retain no live host."
       ]
     },
     {
@@ -1477,7 +1478,7 @@
     },
     {
       "path": "Runtime/LevelWorld.cs",
-      "sha256": "de928f7c1cfc08290cf48b61fafc379ab7c36573b8753c722f2c9c2973d1f79b",
+      "sha256": "974f02e32d8ee0d0852e7c112630ac5af80d68e4c09586be3c47ec88a320f25d",
       "review": "reviewed",
       "notes": [
         "Read end-to-end (1-3092): constructors, map/object allocation, fountains/traps, melee/loot, spell dispatch, scheduler/XP continuations, cursor/door queue, Thief/custom AI, cache save/load and campaign story transitions.",
@@ -1496,7 +1497,8 @@
         "Reviewed owned cached-entry selector and original transaction retention; focused native/managed/HTTP and clean isolated canonical all pass onfee0ae08, source/assemblies unchanged. No new fingerprint/seed/position admission, runtime fixture lookup or general-status promotion; nonzero nested public RNG trace transport remains unverified.",
         "Timed0618 selector ownership work: native row cursor retained before decrement, fast/slow calendar pause points, existing selector presenter and rollback captured. Admission remains native-operation based; unowned selector/self-editing callbacks remain refused; EpisodeII APIs unchanged. Validation pending.",
         "Clean isolated canonical all passes on079458d2: exact source, clean endpoints, unchanged source/assemblies and no integrity errors. Native/HTTP timed selectors, live row tails, calendar phases, E2 preservation and rollback checks pass. Other callbacks/producers retain named limitations; no general-status promotion.",
-        "Ordinary trap16/17/19/20/21 branches recovered from1134..13c6: native operation dispatch, shared scalar effects, orderedRNG and common signed16 damage/consumption; no state hash, seed, move/position admission or evidence read. Validation pending."
+        "Ordinary trap16/17/19/20/21 branches recovered from1134..13c6: native operation dispatch, shared scalar effects, orderedRNG and common signed16 damage/consumption; no state hash, seed, move/position admission or evidence read. Validation pending.",
+        "2026-11-26: native1098:12a6 tile invalidation after creature registration; live scheduler supplies its existing paint callback. No captured-state admission; constructor-only callers retain no live host."
       ],
       "previousSha256": "7962f8a36243f49fab2ba915a6d7c12f3118d123ca59608bb1f1ba7116b3c72c"
     },

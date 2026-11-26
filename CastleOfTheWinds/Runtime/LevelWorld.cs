@@ -365,7 +365,7 @@ internal sealed partial class LevelWorld
     {
         var objects = World.MapObjects.ToDictionary(pair => pair.Key, pair => pair.Value);
         uint random = ItemStore.Read32(Data, 0x4eb2);
-        DungeonCreaturePopulationBuilder.Populate(image, Data, items, objects, handles, ref random, 1, AppendMessage);
+        DungeonCreaturePopulationBuilder.Populate(image, Data, items, objects, handles, ref random, 1, AppendMessage, invalidateTile);
         World = World with { MapObjects = objects };
     }
     internal void PlaceStairCompanion(ushort actor, MapPosition point)

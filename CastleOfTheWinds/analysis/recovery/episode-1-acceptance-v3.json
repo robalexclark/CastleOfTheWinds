@@ -117,7 +117,17 @@
         },
         "validationLimitation": "1038:10ce rest pending-paint discrepancy cannot be replayed exactly: COTW_STEP_FAILURE_PATH was not configured; step-state response bodies and effective request were not retained. Intervening actions preclude equating the last durable save with this failing state. Keep the failed result; do not retire/replace it or claim a fix from another input.",
         "phaseRecordedIntents": 322,
-        "phaseLoads": 1
+        "phaseLoads": 1,
+        "followUpValidation": {
+          "kind": "recorded-command-suffix-diagnostic",
+          "commands": 98,
+          "semanticPrefixMatched": true,
+          "status": "native-managed-public-match-after-spawn-redraw-recovery",
+          "orderedRngDraws": 211,
+          "historicalByteIdentityProven": false,
+          "originalResultRetained": true,
+          "newAcceptanceAttempt": false
+        }
       },
       {
         "id": "A/D1",

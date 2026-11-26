@@ -8,7 +8,8 @@ internal static class DungeonCreaturePopulationBuilder
     // Episode I 1050:1dbc and1098:133a/12a6, using recovered random-item and coin-loot creation paths.
     // shortcut: loot variants other than0/1/6..10 reject; recover before widening population.
     public static void Populate(NeImage image, byte[] data, ItemStore items, IDictionary<byte, byte[]> objects,
-        IDictionary<byte, ushort> objectHandles, ref uint random, ushort? spawnAttempts = null, Action<string>? message = null)
+        IDictionary<byte, ushort> objectHandles, ref uint random, ushort? spawnAttempts = null, Action<string>? message = null,
+        Action<MapPosition>? invalidateTile = null)
     {
         if (data.Length != 65536) throw new ArgumentException("Expected original data segment.", nameof(data));
         ushort level = ItemStore.Word(data, 0x96);
@@ -44,6 +45,7 @@ internal static class DungeonCreaturePopulationBuilder
                 entity[10] = (byte)((entity[10] & ~1) | (hostile ? 1 : 0));
                 EntityPlacementBuilder.PlaceUnpositioned(data, items, objects, objectHandles, actor, point.Value, directions);
                 items.RegisterEntity(actor);
+                invalidateTile?.Invoke(point.Value); // Native1098:12a6 invalidates after registration, even outside sight.
             }
         }
         finally { ItemStore.Put32(data, 0x4eb2, random); }

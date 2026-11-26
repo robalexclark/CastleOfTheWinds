@@ -6562,7 +6562,9 @@
         "analysis/check_second_area.py",
         "analysis/check_dungeon_entry_http.py",
         "analysis/recovery/episode-1-public-search-interrupted-by-creature.json.gz",
-        "evidence/ghidra/application-save-generated-level19-episode-1.bin"
+        "evidence/ghidra/application-save-generated-level19-episode-1.bin",
+        "evidence/ghidra/episode-1-entity-creation/1098_12a6-FUN_1098_12a6.asm",
+        "evidence/ghidra/episode-1-opening-transitions/10a0_1326-FUN_10a0_1326.asm"
       ],
       "owningTests": [
         "DungeonSchedulerSpawningSelfTest",
@@ -6584,6 +6586,9 @@
         "The public HTTP traversal asserts active creatures only when it first validates a newly constructed floor. A floor continued from an existing game may be cleared; lack of living actors in that state is not a spawn mismatch.",
         "2026-11-11 fresh public campaign routing: on difficulty0 with attributes [72,66,72,20], a Heal-start, dagger and three-piece-armor route that did not force adjacent attacks reached Level6, collected the parchment, returned through the town story pages, then progressed to Level14 before a Gray Wolf death on the down-stair approach. The fatal movement matched native/managed/public state with five ordered RNG draws. Enabling rest-after-heal on a separate fresh route reached Level13 before a native-matching Giant Red Ant death; forced adjacent attacks and a Shield-start/full-armor build died earlier. These are expected gameplay outcomes, not route mismatches. No seed was supplied, no fixture was retained, and no held-out reservation changed. This remains partial campaign progress; Part One and all-difficulty completion are open.",
         "A native original-save level19 state entered level20 through its metadata down stair with queued action10 in both step drivers. All gameplay data, 602 ordered RNG draws, messages, logical heap and cache payloads match. Both populations have 15 actors including one species74 Hrungnir. This prepared transition does not explain the separate public level20 observation without Hrungnir and does not establish a continuous campaign."
+      ],
+      "notes": [
+        "2026-11-26: correct omitted native1098:12a6 post-registration redraw (131a register,1327 CALL10a0:1326). Shared population builder now publishes requested tile invalidation to the live host after registration, including out-of-sight spawns; constructor-only callers have no live host. Existing floor3\u20135/difficulty0/3 inputs with declared clean full-map viewport fail before/pass after. Recorded v3 HTTP suffix matches native/managed/public with211 ordered RNG draws after fix. No new fixture/admission or status promotion; exact lost historical step bytes remain unproved."
       ]
     },
     {
@@ -9001,8 +9006,7 @@
       "missingOperations": [
         "1000:0d30 phase2 default-window and phase7 painter; failed/uninitialized native1058:1e92 compatible-DC acquisition remain unrecovered contexts.",
         "1018:0000/1020:0000 terminal parent/child WM_DESTROY dispatch for unbound/imported inventory hosts without declared owned callbacks; known software/public host callbacks are connected.",
-        "1008:260c/26ec physical score-file partial-transfer and publication-failure continuation; the staged store explicitly refuses post-open I/O failure.",
-        "2026-11-26 v3 A/D0 mana-rest (native1038:10ce): native/managed pending-paint regions differ before public AFTER comparison. Exact failed input/host state was not retained because failure output was unconfigured; independent acceptance remains failed with this limitation. Recover/reproduce the relevant rest/callback paint branch before claiming parity; no new byte mask or replacement input closes the historical case."
+        "1008:260c/26ec physical score-file partial-transfer and publication-failure continuation; the staged store explicitly refuses post-open I/O failure."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "a759f5ef737eabaa082873ec6bda1406d91c4702",
@@ -9022,7 +9026,7 @@
         "Successful EpisodeI terminal sprintf comparison projects only transient pointer words0ccc/0cd0 after verifying raw Base/Current relations; count, flags, cd3, all other DS/heap/cache/messages/RNG remain strict. See episode-1-terminal-formatter-tier-c.md. Development phase4/5/6 whole WM_PAINT/finalizer matrix is compared, not held-out/public integration or general status promotion.",
         "Terminal integration regression atd09485c5: broad session exception handling incorrectly restored the Run command-start checkpoint for invalid modal input. Existing RunningSelfTest reproduces it. Corrected session rollback now aborts the whole suspended command only for NotSupportedException; other exceptions restore the current world frame and presentation, retaining the valid pending command. No guard or input was removed."
       ],
-      "notes": "Partial entry retained: normal paint and owned phase4/5/6 WM_PAINT/finalizer have native development comparisons. Public terminal scene and functional score modal are connected; prepared public ending is verified. Resource failures, phase2/7 and unbound inventory hosts remain explicit limitations; no generality or campaign completion promotion. Clean ee532862 canonical all exits0 in573.021s/1050s; all managed/native workers, prepared public ending/restart, chapter/temple and clean distribution checks pass with source/assemblies unchanged. Actual browser access was unavailable; no new campaign or status promotion. 2026-11-26: public option/Phase Door/Load test exposed missing native10a8:11bc/1f96 UpdateWindow calls. Spell caller now paints before relocation, invalidates after1040:0780 and paints with native animation hide latch before appearance. Same HTTP input matches native/managed/public paint region and ordered two-draw RNG without masks; existing animated Teleport and Phase Door comparisons stay green. This does not establish item/world-callback caller painting."
+      "notes": "Partial entry retained: normal paint and owned phase4/5/6 WM_PAINT/finalizer have native development comparisons. Public terminal scene and functional score modal are connected; prepared public ending is verified. Resource failures, phase2/7 and unbound inventory hosts remain explicit limitations; no generality or campaign completion promotion. Clean ee532862 canonical all exits0 in573.021s/1050s; all managed/native workers, prepared public ending/restart, chapter/temple and clean distribution checks pass with source/assemblies unchanged. Actual browser access was unavailable; no new campaign or status promotion. 2026-11-26: public option/Phase Door/Load test exposed missing native10a8:11bc/1f96 UpdateWindow calls. Spell caller now paints before relocation, invalidates after1040:0780 and paints with native animation hide latch before appearance. Same HTTP input matches native/managed/public paint region and ordered two-draw RNG without masks; existing animated Teleport and Phase Door comparisons stay green. This does not establish item/world-callback caller painting. 2026-11-26: v3 mana-rest discrepancy reproduced through its recorded98-command suffix and traced to missing1098:12a6 spawn invalidation. Reconstructed native/managed/public replay passes211 ordered RNG draws after shared callback recovery. Keep the historical failed acceptance outcome: original exact step-state/clock bytes were unretained, so byte-identical historical validation is still unavailable. This is an evidence qualification, not an unresolved rest callback or a completed campaign."
     },
     {
       "id": "e1-sort-pack",
@@ -9532,7 +9536,7 @@
       ],
       "sourceBindings": {
         "Game/FountainDrinkRules.cs": "4d6ec8cc3eab61c72862796f51e9ca92fc1e548560d024e18e40db576d573ce9",
-        "Runtime/LevelWorld.cs": "de928f7c1cfc08290cf48b61fafc379ab7c36573b8753c722f2c9c2973d1f79b",
+        "Runtime/LevelWorld.cs": "974f02e32d8ee0d0852e7c112630ac5af80d68e4c09586be3c47ec88a320f25d",
         "Runtime/OpeningGameSession.cs": "cbac39330fbadc7c901ed1232209ff8a23cff7ffba621293cf7484373be336d4"
       },
       "tableCases": [

@@ -124,7 +124,10 @@ The original readiness window17–23November2026 remains expired and unchanged.
 A/D0 v3 continued the same character under a precommitted deadline amendment and
 unchanged cumulative caps. Townward routing passed its former stop, then mana
 rest in area3 failed native/managed pending-paint comparison. Independent ending
-acceptance is red; campaigns remain1/4. Cumulative spending is1024intents,3loads,
+acceptance is red; campaigns remain1/4. The recorded command suffix now reproduces
+the fault and passes after recovering native1098:12a6 post-registration tile
+invalidation; historical byte-identical state is still unavailable. No acceptance
+retry has occurred. Cumulative spending is1024intents,3loads,
 148.371active seconds, one character. D1–3 were not started.
 The exact failed input was not retained because the failure-output path was not
 configured. This is recorded as a validation limitation, not retired/replaced.
