@@ -3817,6 +3817,52 @@ class TurnDriverTest(unittest.TestCase):
                 if first_unknown==32:self.assertEqual(after[0x63e+32*12],255)
                 else:self.assertNotEqual(after[0x63e+first_unknown*12],255)
 
+    def test_scheduled_life_drain_item_producer_and_expiry_match_native(self):
+        for level,experience in ((1,1),(2,100),(5,1000)):
+            state,handle=self.ordered_gain_level_state(1,42,[(106,65535,0x1234,0xabcd)])
+            data=bytearray.fromhex(state['data']);struct.pack_into('<HII',data,0x4d04,level,experience,experience)
+            struct.pack_into('<H',data,0x4eba,0)
+            raw=bytearray.fromhex(state['records'][str(handle)]);struct.pack_into('<HH',raw,12,0x906a,40)
+            state.update(data=data.hex());state['records'][str(handle)]=raw.hex()
+            with self.subTest(level=level):
+                produced,_=self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
+                self.assertEqual(struct.unpack_from('<I',bytes.fromhex(produced['state']['data']),0x4d06)[0],experience)
+                expired,_=self.compare(dict(operation='player-expiry',state=produced['state'],input=dict(elapsed=10)))
+                after=bytes.fromhex(expired['state']['data'])
+                self.assertNotEqual(struct.unpack_from('<I',after,0x4d06)[0],experience)
+                self.assertEqual(after[0x4eb6],4 if level==1 else 1)
+
+    def test_life_drain_player_expiry_preserves_due_and_later_callbacks_after_death(self):
+        for level,experience in ((1,1),(2,100)):
+            for next_delay in (0,2):
+                state=dict(self.traces[0]['before']);data=bytearray.fromhex(state['data'])
+                struct.pack_into('<HII',data,0x4d04,level,experience,experience)
+                struct.pack_into('<H',data,0x4eba,0)
+                struct.pack_into('<5H',data,0x4e1e,1,106,65535,0x1234,0xabcd)
+                state['data']=data.hex()
+                state=step(dict(operation='queue-effect-insert',state=state,input=dict(queue='player',duration=1+next_delay,type=11,parameter=2,arg0=0,arg1=0)))['state']
+                with self.subTest(level=level,next_delay=next_delay):
+                    native,_=self.compare(dict(operation='player-expiry',state=state,input=dict(elapsed=1)))
+                    after=bytes.fromhex(native['state']['data'])
+                    self.assertEqual(struct.unpack_from('<H',after,0x4d04)[0],level+(2 if next_delay==0 else 0))
+                    self.assertEqual(after[0x4eb6],4 if level==1 else 1)
+                    self.assertEqual(struct.unpack_from('<H',after,0x4ce6)[0],0)
+                    self.assertEqual(struct.unpack_from('<H',after,0x4e1e)[0],next_delay)
+
+    def test_life_drain_player_expiry_runs_through_calendar_rollover(self):
+        for level,experience in ((1,1),(2,100)):
+            state=dict(self.traces[0]['before']);data=bytearray.fromhex(state['data'])
+            data[0x4c52:0x4c59]=bytes((0,0,0,0,11,4,9))
+            struct.pack_into('<HII',data,0x4d04,level,experience,experience)
+            struct.pack_into('<H',data,0x4eba,0)
+            struct.pack_into('<5H',data,0x4e1e,1,106,65535,0x1234,0xabcd)
+            state['data']=data.hex()
+            with self.subTest(level=level):
+                native,_=self.compare(dict(operation='turn',state=state,input=dict(elapsed=1,stop=False)))
+                after=bytes.fromhex(native['state']['data'])
+                self.assertNotEqual(struct.unpack_from('<I',after,0x4d06)[0],experience)
+                self.assertEqual(after[0x4eb6],4 if level==1 else 1)
+
     def test_scheduled_item_learn_spell104_modifier_and_expiry_order(self):
         for index,known in ((0,False),(17,False),(35,False),(17,True),(65535,False)):
             with self.subTest(index=index,known=known):

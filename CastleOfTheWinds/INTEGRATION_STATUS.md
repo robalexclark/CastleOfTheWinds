@@ -14,6 +14,15 @@ that recovery is recorded separately. This is failed campaign acceptance,
 not an engine mismatch or completed campaign. Canonical gameplay remains green
 at d14c80b4; Episode I and the full port remain incomplete.
 
+## Current recovery packet — scheduled Life Drain item expiry
+
+Original1068:1692 ->1080:0000 production and1080:0332 expiry now accept
+Life Drain106 through the recovered shared rule. Native comparisons cover
+lethal/surviving callbacks, immediate versus delayed execution, same-time and
+non-due queue promotion after death, and ordinary calendar rollover.
+Episode II support is unchanged. Canonical all is pending on this source;
+the exhausted A/D0 case remains closed and the port incomplete.
+
 ## Current recovery packet — direct Life Drain item producer
 
 Original1068:1522 ->1080:070a case6a now reuses the recovered experience-drain
