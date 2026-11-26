@@ -3,6 +3,16 @@
 The faithful browser port remains incomplete. Complete Episode I before Episode II.
 Ledger counts describe operations, not percentage completion of the game. Current
 
+## Current packet — Thief escape redraw
+
+The area17 acceptance continuation stopped on an inventory-transfer paint mismatch
+with full diagnostic input retained. Native1090:28cd calls10a0:1418 after Thief
+escape; C# omitted that callback. Shared movement invalidation now covers escape
+and the corresponding Teleport Away caller10a8:3675. Existing escape branch
+regressions fail before the fix; retained native/managed transfer comparison is
+now green. Canonical all is pending on this source; d03b150f remains the last
+full green checkpoint. The failed run and all cumulative spending stay recorded.
+
 ## Current packet — creature door redraw
 
 Native1090:1971 invalidates opened doors regardless of creature visibility.

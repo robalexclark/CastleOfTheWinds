@@ -1821,6 +1821,7 @@ internal sealed partial class LevelWorld
                     byte[] definitions = Enumerable.Range(0, 256).Select(index => graphics[0x10e + index * 4]).ToArray();
                     combatMessages = [];
                     RelocateEntity(actor, actorOrigin, destination, definitions, allowNativeFallbackCollision: true);
+                    InvalidateEntityMovement(entity, actorOrigin, definitions); // Native10a8:3675 follows relocation with10a0:1418.
                 }
                 else
                 {
@@ -2599,20 +2600,22 @@ internal sealed partial class LevelWorld
                 if (routine == EntityActionRoutine.AdjacentAction) EntityMeleeActions.Run(Data, items, entity, image, combatMessages, InvalidateHeading);
                 else if (routine == EntityActionRoutine.Routine1e62) EntityMeleeActions.RunSpecial(Data, items, entity, image, combatMessages, beforeRangedAnimation, InvalidateHeading);
                 else MoveEntity(actor, routine, definitions, Random);
-            }, origin =>
-            {
-                // Original10a0:1418 only invalidates changed position/visibility; it does not set seen.
-                var current = new MapPosition(entity[23],entity[22]);
-                bool seen=(entity[11]&1)!=0;
-                bool visible=EntityGraphicsRules.IsVisible(Data,current,EntityDataRecovery.ReadDisplayRange(image,entity[1]),definitions);
-                bool InView(MapPosition p)=>p.X>=Word(0x3d84)&&p.X<=Word(0x4dde)&&p.Y>=Word(0x4be8)&&p.Y<=Word(0x3cf6);
-                if (origin != current || seen != visible)
-                {
-                    if (seen && InView(origin)) invalidateTile?.Invoke(origin);
-                    if (visible && InView(current)) invalidateTile?.Invoke(current);
-                }
-            },
+            }, origin => InvalidateEntityMovement(entity, origin, definitions),
             (descriptor, charge) => EntityMeleeActions.Execute(Data, items, entity, image, combatMessages, descriptor, charge, headingChanged: InvalidateHeading), AbsorbGlobFloorItems, thiefActions, beforeRangedAnimation);
+    }
+
+    void InvalidateEntityMovement(byte[] entity, MapPosition origin, byte[] definitions)
+    {
+        // Original10a0:1418 only invalidates changed position/visibility; it does not set seen.
+        var current = new MapPosition(entity[23],entity[22]);
+        bool seen=(entity[11]&1)!=0;
+        bool visible=EntityGraphicsRules.IsVisible(Data,current,EntityDataRecovery.ReadDisplayRange(image,entity[1]),definitions);
+        bool InView(MapPosition p)=>p.X>=Word(0x3d84)&&p.X<=Word(0x4dde)&&p.Y>=Word(0x4be8)&&p.Y<=Word(0x3cf6);
+        if (origin != current || seen != visible)
+        {
+            if (seen && InView(origin)) invalidateTile?.Invoke(origin);
+            if (visible && InView(current)) invalidateTile?.Invoke(current);
+        }
     }
 
     ushort StealFromThiefTarget(byte[] entity, Func<ushort, ushort> random)
@@ -2738,6 +2741,7 @@ internal sealed partial class LevelWorld
             if (!World.MapObjects.ContainsKey(targetIndex)) throw new InvalidDataException("Thief escape destination object index is unresolved.");
         }
         RelocateEntity(actor, origin, target, definitions, allowNativeFallbackCollision: true);
+        InvalidateEntityMovement(entity, origin, definitions); // Native1090:28cd calls10a0:1418 after escape.
     }
 
     void AbsorbGlobFloorItems(byte[] entity)

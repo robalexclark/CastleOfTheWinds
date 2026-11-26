@@ -11052,6 +11052,20 @@ class TurnDriverTest(unittest.TestCase):
                     state['data'] = data.hex()
                     self.compare(dict(state=state, input=dict(elapsed=1, stop=False)))
 
+    def test_thief_escape_redraws_previously_seen_origin(self):
+        for scenario in ('escape-and-arm-cooldown','escape-fallback-to-player'):
+            trace=next(item for item in self.thief_traces if item['scenario']['name']==scenario)
+            state=dict(trace['before'],records=dict(trace['before']['records']));data=bytearray.fromhex(state['data'])
+            registry=struct.unpack_from('<H',data,0x4eba)[0]
+            actor=struct.unpack_from('<H',bytes.fromhex(state['records'][str(registry)]),4)[0]
+            record=bytearray.fromhex(state['records'][str(actor)]);record[11]|=1
+            state['records'][str(actor)]=record.hex()
+            for offset,value in ((0x3d84,0),(0x4be8,0),(0x495e,64),(0x4d68,64),(0x4dde,64),(0x3cf6,64)):
+                struct.pack_into('<H',data,offset,value)
+            state['data']=data.hex();state,host=self.declared_command_paint_host(state);host['dirtyRects']=[]
+            with self.subTest(scenario=scenario):
+                self.compare(dict(state=state,paintContext=host,input=dict(elapsed=1,stop=False)))
+
     def test_thief_currency_capacity_rejection_reports_purse_warning(self):
         trace = next(item for item in self.thief_traces if item['scenario']['name'] == 'steal-coins')
         state = dict(trace['before'])

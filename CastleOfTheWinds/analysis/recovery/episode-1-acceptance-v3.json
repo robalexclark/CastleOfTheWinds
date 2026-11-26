@@ -80,12 +80,21 @@
         "profileId": "A",
         "difficulty": 0,
         "stage": "first",
-        "status": "unexecuted",
-        "recordedIntents": 3205,
-        "loads": 11,
-        "executionSeconds": 877.6340503692627,
-        "attempts": [],
-        "result": null,
+        "status": "failed-validation",
+        "recordedIntents": 4869,
+        "loads": 29,
+        "executionSeconds": 1711.7236256599426,
+        "attempts": [
+          {
+            "outcome": "subprocess-failed",
+            "elapsedSeconds": 833.339,
+            "detail": "Inventory transfer pending-region mismatch; native1090:28cd Thief escape calls10a0:1418 redraw absent from C# wrapper. Exact input retained; original result unchanged."
+          }
+        ],
+        "result": {
+          "report": "/home/robin/.local/state/cotw/readiness-v3-death-identity/A/D0/final-report.json",
+          "sha256": "0810921a4e90596d35824f144998163b1abe0b3cc380953f4e7734e61e0b8a01"
+        },
         "evidence": [],
         "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-death-identity/A/D0/run",
         "continuationParent": {

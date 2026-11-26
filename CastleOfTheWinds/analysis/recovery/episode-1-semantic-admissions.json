@@ -1478,7 +1478,7 @@
     },
     {
       "path": "Runtime/LevelWorld.cs",
-      "sha256": "611b606e5ddd0a0513dd6240f0daf4b8b6224bcee8e826cbe0e06dd6a92c21aa",
+      "sha256": "1fa9ac1c8f93ec3e8e58291f71c0e280cf1ddab01ace6e529e6bb683222e8c5d",
       "review": "reviewed",
       "notes": [
         "Read end-to-end (1-3092): constructors, map/object allocation, fountains/traps, melee/loot, spell dispatch, scheduler/XP continuations, cursor/door queue, Thief/custom AI, cache save/load and campaign story transitions.",
@@ -2042,7 +2042,8 @@
       ],
       "why": "Native content coordinates and current-cache validity are distinct from admitting recorded positions. Does not establish all transition continuations general.",
       "open": false,
-      "isAdmission": false
+      "isAdmission": false,
+      "sha256": "1fa9ac1c8f93ec3e8e58291f71c0e280cf1ddab01ace6e529e6bb683222e8c5d"
     },
     {
       "id": "runtime-hash-helper-e2-boundary",
@@ -2130,7 +2131,8 @@
         "scope": "Removed obsolete fixed-species/six-spell shortcut comments; no executable change or generality promotion.",
         "sourcePath": "Runtime/LevelWorld.cs",
         "sourceSha256": "7962f8a36243f49fab2ba915a6d7c12f3118d123ca59608bb1f1ba7116b3c72c"
-      }
+      },
+      "sha256": "1fa9ac1c8f93ec3e8e58291f71c0e280cf1ddab01ace6e529e6bb683222e8c5d"
     },
     {
       "id": "recovery-binary-identity",
