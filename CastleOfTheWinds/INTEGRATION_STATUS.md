@@ -11,7 +11,7 @@ an ending. Its original character, all failed phases, native comparisons and
 budget reset is authorized. The final unhandled reload refusal required an
 explicit postmortem report seal from the retained journal and terminal log;
 that recovery is recorded separately. This is failed campaign acceptance,
-not an engine mismatch or completed campaign. Canonical gameplay is verified at30162392; Episode I and the full port remain incomplete.
+not an engine mismatch or completed campaign. Canonical gameplay is verified atbf97f409; Episode I and the full port remain incomplete.
 
 ## Current recovery packet — player-expiry experience continuation
 
@@ -20,7 +20,9 @@ with owned player-queue and calendar suspension. The three retained composed
 selector/XP states match at both prompts and completion; repeated/delayed queue
 records and nonmodal/cap boundaries also match. Detached modal callbacks still
 refuse atomically. Broader item103 production remains partial. Focused controls
-pass; canonical all is pending for this source. No campaign retry or new capture.
+pass; clean isolated canonical all atbf97f409 passes1036.591/1800s, with
+managed254.584/native1362.687 summed worker-seconds. All public/save/distribution
+phases pass; clean source and assemblies unchanged. No campaign retry or new capture.
 
 ## Current recovery packet — scheduled Life Drain item expiry
 

@@ -597,3 +597,8 @@ The cached Rune control caught a real integration regression: assigning the new 
 Focused controls after preserving nested ownership: timed-selector native comparisons11.848s; Rune native comparisons26.245s; player-expiry controls11.463s; repeated/delayed and nonmodal/cap XP comparisons1.062s. Final managed controls0.932s; recovery enforcement6.483s. A broader substring-selected native XP/expiry control run is in progress; canonical all follows the committed packet. No source-bound report is claimed for uncommitted code.
 
 Final broader native expiry/progression controls pass124.593s; Rune controls26.245s; final enforcement6.483s. The broad substring selection also included already-consumed regression evidence, without replaying the frozen clean-start12-case reservation; it creates no new held-out claim. Commit the coherent callback packet, then run canonical all once on its clean immutable source.
+
+
+## 2026-11-26 — owned player-expiry103 canonical verification
+
+Clean isolated canonical all atbf97f409693f718a42585c999a6ddcaa988cf17b passes1036.591/1800s (1081.652s including prerequisites/build). Managed254.584/native1362.687 are summed worker-seconds. All HTTP/save/distribution phases pass; clean source at both boundaries, unchanged source and assemblies, no integrity errors. Source-bound full report retained in local validation-report archive. Existing three selector/player-XP limitations are now comparisons, not substitutions; general counts stay unchanged because other caller operations remain unproven. A/D0 remains closed at40 loads without an ending, and the frozen12-case corpus remains untouched.
