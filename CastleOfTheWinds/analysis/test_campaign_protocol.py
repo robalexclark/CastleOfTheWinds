@@ -127,8 +127,66 @@ class CampaignProtocolTests(unittest.TestCase):
             run.return_value.returncode=0
             verify_protocol_source(self.root,'commit',self.root/'analysis/recovery/episode-1-acceptance-v2.json')
             self.assertEqual(run.call_args.args[0][-1],':(exclude)analysis/recovery/episode-1-acceptance-v2.json')
+            verify_protocol_source(self.root,'commit',self.root/'analysis/recovery/episode-1-acceptance-v3.json')
+            self.assertEqual(run.call_args.args[0][-1],':(exclude)analysis/recovery/episode-1-acceptance-v3.json')
+            verify_protocol_source(self.root,'commit',self.root/'analysis/recovery/episode-1-acceptance-v3.json')
+            self.assertEqual(run.call_args.args[0][-1],':(exclude)analysis/recovery/episode-1-acceptance-v3.json')
             for path in (self.root/'other/episode-1-acceptance-v2.json',self.root/'analysis/recovery/anything.json'):
                 with self.assertRaisesRegex(ValueError,'Unexpected'):verify_protocol_source(self.root,'commit',path)
+
+    def archived_parent(self):
+        parent,seal=self.sealed_parent()
+        report=Path(seal['report']);doc=json.loads(report.read_text())
+        doc.update(result='campaign-blocked',campaignProtocol=parent.manifest['campaignProtocol'])
+        report.write_text(json.dumps(doc))
+        seal.update(kind='archived-candidate',outcome='campaign-blocked',sha256=hashlib.sha256(report.read_bytes()).hexdigest())
+        self.protocol['id']='test-v3';self.protocol['phaseDeadlineUtc']='2031-01-01T00:00:00Z'
+        self.protocol['amendment']=dict(previousPhaseDeadlineUtc='2030-01-01T00:00:00Z',
+            parentReportSha256=seal['sha256'],reason='Correct the documented controller ownership and Load semantics')
+        self.protocol['cases'][0]['continuationParent']=seal;self.write_board()
+        return parent,seal
+
+    def test_archived_reader_is_readonly_while_live_candidate_binding_remains_strict(self):
+        parent,seal=self.archived_parent()
+        before={p:p.read_bytes() for p in (parent.folder/'manifest.json',parent.journal_path,parent.pointer_path)}
+        with patch('analysis.record_public_campaign.__file__',str(self.root/'analysis/record_public_campaign.py')):
+            source=CampaignRecorder.sealed_protocol_parent(seal);historical=source['parent']
+            self.assertEqual(source['lineage']['previousBudgetIntents'],2)
+            self.assertEqual(source['lineage']['previousReloads'],0)
+            self.assertEqual(historical.execution_seconds(),25)
+            self.assertEqual(historical.pointer(),json.loads(parent.pointer_path.read_bytes()))
+            for operation in (lambda:historical.append({}),historical.begin_execution,historical.budget,
+                              lambda:historical.request('POST','/api/games',{})):
+                with self.assertRaises(ValueError):operation()
+            child=CampaignRecorder.create_protocol_continuation(self.root/'v2/run',PROFILE,parent.base,self.binding())
+            self.assertEqual(child.execution_seconds(),25)
+            self.assertEqual(child.manifest['lineage']['creations'],1)
+            self.controller.write_text('changed active candidate')
+            CampaignRecorder.sealed_protocol_parent(seal)
+            with self.assertRaisesRegex(ValueError,'Frozen campaign file changed'):CampaignRecorder(child.folder)
+        self.assertEqual({p:p.read_bytes() for p in before},before)
+
+    def test_archived_continuation_requires_bound_amendment_and_preserves_limits_case_and_profile(self):
+        parent,seal=self.archived_parent()
+        with patch('analysis.record_public_campaign.__file__',str(self.root/'analysis/record_public_campaign.py')):
+            frozen=self.binding()
+            changes=(dict(amendment={}),dict(amendment=dict(frozen['amendment'],parentReportSha256='0'*64)),
+                     dict(caseId='A/D1'),dict(budgets=dict(frozen['budgets'],loads=41)))
+            for change in changes:
+                with self.subTest(change=change),self.assertRaises(ValueError):
+                    CampaignRecorder.create_protocol_continuation(self.root/'v2/run',PROFILE,parent.base,dict(frozen,**change))
+                self.assertFalse((self.root/'v2/run').exists())
+            with self.assertRaisesRegex(ValueError,'profile differs'):
+                CampaignRecorder.create_protocol_continuation(self.root/'v2/run',dict(PROFILE,female=True),parent.base,frozen)
+
+    def test_archived_parent_rejects_seal_or_archive_tampering(self):
+        parent,seal=self.archived_parent()
+        with patch('analysis.record_public_campaign.__file__',str(self.root/'analysis/record_public_campaign.py')):
+            for key in ('sha256','manifestSha256','journalSha256','checkpointSha256','protocolSpecSha256'):
+                with self.subTest(key=key),self.assertRaises(ValueError):
+                    CampaignRecorder.sealed_protocol_parent(dict(seal,**{key:'0'*64}))
+            (Path(seal['archiveRoot'])/'analysis/controller.py').write_text('tampered archive')
+            with self.assertRaisesRegex(ValueError,'Archived'):CampaignRecorder.sealed_protocol_parent(seal)
 
     def test_exact_null_registry_repair_preserves_both_sealed_ancestors(self):
         original,v1seal=self.sealed_parent()

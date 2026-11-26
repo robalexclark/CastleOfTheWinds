@@ -371,7 +371,7 @@ def main():
         default_log)).resolve()
     validate_attempt_slot(attempt_log,attempt_index,args.resume,args.retry_harness,args.difficulty)
     ACCEPTANCE_PROCEDURE={'attemptIndex':attempt_index,'attemptLimit':attempt_limit,
-        'kind':'sealed-v2-harness-repair-continuation' if protocol and protocol.get('protocolId')=='episode-1-five-day-acceptance-v2-harness-repair' else 'sealed-v2-same-character-continuation' if protocol and protocol.get('continuationParent') else 'harness-retry' if args.retry_harness else 'new-character' if not args.resume else 'deepest-save-resume',
+        'kind':'sealed-archived-candidate-continuation' if protocol and (protocol.get('continuationParent') or {}).get('kind')=='archived-candidate' else 'sealed-v2-harness-repair-continuation' if protocol and protocol.get('protocolId')=='episode-1-five-day-acceptance-v2-harness-repair' else 'sealed-v2-same-character-continuation' if protocol and protocol.get('continuationParent') else 'harness-retry' if args.retry_harness else 'new-character' if not args.resume else 'deepest-save-resume',
         'difficulty':args.difficulty,'fixedClock':fixed_now,'attributes':json.loads(fixed_attributes),
         'startingSpell':4,'preferredSpell':5,'depthScaledTraining':True,
         'depthScaledTarget':'max(minimumLevel,2,(nativeDepth+2)//3)','connectorTrainingTarget':'max(minimumLevel,2)',

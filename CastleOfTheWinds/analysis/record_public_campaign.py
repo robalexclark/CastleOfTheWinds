@@ -71,7 +71,7 @@ def verify_protocol_source(project, source_commit, board_path=None):
     if not source_commit:
         raise ValueError('Protocol source commit must be frozen')
     board = Path(board_path or project/'analysis/recovery/episode-1-acceptance.json').resolve()
-    if board.parent != (project/'analysis/recovery').resolve() or board.name not in ('episode-1-acceptance.json','episode-1-acceptance-v2.json','episode-1-acceptance-v2-harness-repair.json'):
+    if board.parent != (project/'analysis/recovery').resolve() or board.name not in ('episode-1-acceptance.json','episode-1-acceptance-v2.json','episode-1-acceptance-v2-harness-repair.json','episode-1-acceptance-v3.json'):
         raise ValueError('Unexpected protocol board source exclusion')
     checked = subprocess.run(['git','diff','--quiet',source_commit,'--','.',
         ':(exclude)'+str(board.relative_to(project.resolve()))],cwd=project)
@@ -161,6 +161,7 @@ def campaign_protocol_binding(board_path, case_id, files):
     return dict(caseId=case_id, protocolSpecSha256=digest, protocolId=protocol.get('id'),
                 policySha256=hashlib.sha256(canonical({k:v for k,v in protocol.items() if k not in ('id','state','sourceCommit','controller','cases','artifactRoot','freezeEvidence','amendment')})).hexdigest(),
                 continuationParent=case.get('continuationParent'),
+                **({'amendment':protocol['amendment']} if 'amendment' in protocol else {}),
                 files=hashes, profile=profile, difficulty=case['difficulty'], budgets=protocol['budgets'],
                 runDirectory=str(Path(case['runDirectory']).resolve()),
                 environment=expected_environment,phaseDeadlineUtc=protocol['phaseDeadlineUtc'])
@@ -344,8 +345,8 @@ class CampaignRecorder:
     def sealed_protocol_parent(cls, sealed):
         """Read one explicitly sealed readiness-stop parent against its archived candidate.
 
-        Ordinary recorder resume still verifies live candidate files. Only this
-        v2 import validates the immutable v1 files at their archived locations.
+        Ordinary recorder resume still verifies live candidate files. Historical
+        imports validate the immutable candidate at its archived locations.
         """
         report_path = Path(sealed['report']).resolve()
         raw_report = report_path.read_bytes()
@@ -353,7 +354,12 @@ class CampaignRecorder:
             raise ValueError('Sealed parent report hash changed')
         report = json.loads(raw_report)
         repair=sealed.get('kind')=='null-registry-harness-repair'
-        expected_outcome='subprocess-failed' if repair else 'campaign-readiness-stop'
+        archived=sealed.get('kind')=='archived-candidate'
+        if sealed.get('kind') not in (None,'null-registry-harness-repair','archived-candidate'):
+            raise ValueError('Unknown sealed parent operation')
+        if archived and (not isinstance(sealed.get('outcome'),str) or not sealed['outcome'] or sealed['outcome']=='completed'):
+            raise ValueError('Archived parent requires its explicit incomplete outcome')
+        expected_outcome=sealed['outcome'] if archived else 'subprocess-failed' if repair else 'campaign-readiness-stop'
         if report.get('result') != expected_outcome or report.get('winner') or report.get('endingReached'):
             raise ValueError('Sealed parent must be exactly '+expected_outcome)
         folder = report_path.parent/'run'
@@ -362,18 +368,22 @@ class CampaignRecorder:
                 raise ValueError('Sealed parent artifact hash changed: '+name)
         manifest = json.loads((folder/'manifest.json').read_bytes())
         frozen = manifest.get('campaignProtocol')
-        if not frozen or frozen.get('caseId') != 'A/D0' or frozen.get('protocolSpecSha256') != sealed['protocolSpecSha256'] or bool(manifest.get('lineage'))!=repair:
-            raise ValueError('Sealed parent must be the approved frozen A/D0 campaign')
+        if not frozen or frozen.get('protocolSpecSha256') != sealed['protocolSpecSha256'] or not archived and (frozen.get('caseId') != 'A/D0' or bool(manifest.get('lineage'))!=repair):
+            raise ValueError('Sealed parent protocol identity differs')
+        if archived and (not frozen.get('files') or report.get('campaignProtocol')!=frozen):
+            raise ValueError('Archived parent report candidate binding differs')
         checkpoint = report.get('checkpoint',report.get('lastDurableSave'))
         if not checkpoint or checkpoint.get('sha256') != sealed['checkpointSha256']:
             raise ValueError('Sealed parent checkpoint differs')
         project = Path(__file__).resolve().parents[1]
         archive = Path(sealed['archiveRoot']).resolve()
         def verify_candidate():
+            if archived and (report.get('campaignProtocol')!=frozen or not frozen.get('files')):
+                raise ValueError('Archived report candidate binding differs')
             if not repair:
                 for original,digest in frozen['files'].items():
-                    archived=(archive/Path(original).resolve().relative_to(project)).resolve()
-                    if not archived.is_relative_to(archive) or hashlib.sha256(archived.read_bytes()).hexdigest()!=digest:
+                    archived_path=(archive/Path(original).resolve().relative_to(project)).resolve()
+                    if not archived_path.is_relative_to(archive) or hashlib.sha256(archived_path.read_bytes()).hexdigest()!=digest:
                         raise ValueError('Archived frozen parent candidate changed')
                 return
             old_board_path=Path(sealed['frozenBoard']['path']).resolve()
@@ -424,6 +434,10 @@ class CampaignRecorder:
         class HistoricalRecorder(cls):
             def append(self,event):raise ValueError('Sealed parent is read-only')
             def begin_execution(self):raise ValueError('Sealed parent cannot resume')
+            def budget(self,reload=False):raise ValueError('Sealed parent cannot resume')
+            def request(self,*args,**kwargs):raise ValueError('Sealed parent cannot send HTTP')
+            def pointer(self):
+                return json.loads(self.pointer_path.read_bytes()) if self.pointer_path.exists() else None
             def verify_protocol(self,binding=None):
                 if binding is not None or self.folder.resolve()!=folder.resolve():
                     raise ValueError('Sealed parent is read-only and cannot resume')
@@ -435,7 +449,8 @@ class CampaignRecorder:
 
     @classmethod
     def create_protocol_continuation(cls, folder, profile, base, protocol):
-        if protocol.get('caseId') != 'A/D0' or not (str(protocol.get('protocolId','')).endswith('-v2') or protocol.get('protocolId')=='episode-1-five-day-acceptance-v2-harness-repair'):
+        archived=protocol['continuationParent'].get('kind')=='archived-candidate'
+        if not archived and (protocol.get('caseId') != 'A/D0' or not (str(protocol.get('protocolId','')).endswith('-v2') or protocol.get('protocolId')=='episode-1-five-day-acceptance-v2-harness-repair')):
             raise ValueError('Sealed continuation is restricted to the approved v2 A/D0 case')
         source = cls.sealed_protocol_parent(protocol['continuationParent'])
         repair=protocol.get('protocolId')=='episode-1-five-day-acceptance-v2-harness-repair'
@@ -447,8 +462,15 @@ class CampaignRecorder:
             policy=hashlib.sha256(canonical({k:v for k,v in old_protocol.items() if k not in ('id','state','sourceCommit','controller','cases','artifactRoot','freezeEvidence','amendment')})).hexdigest()
             if protocol.get('policySha256')!=policy:raise ValueError('Harness repair cannot amend controller policy')
         old_protocol = source['parent'].manifest['campaignProtocol']
+        if archived and protocol.get('caseId')!=old_protocol['caseId']:
+            raise ValueError('Archived continuation cannot replace its original case')
         if protocol['phaseDeadlineUtc'] != old_protocol['phaseDeadlineUtc']:
-            raise ValueError('Sealed continuation cannot extend or change the original deadline')
+            amendment=protocol.get('amendment',{})
+            if (not archived or amendment.get('previousPhaseDeadlineUtc')!=old_protocol['phaseDeadlineUtc'] or
+                    amendment.get('parentReportSha256')!=protocol['continuationParent']['sha256'] or
+                    not isinstance(amendment.get('reason'),str) or not amendment['reason'].strip() or
+                    protocol_deadline(protocol)<=protocol_deadline(old_protocol)):
+                raise ValueError('Sealed continuation cannot change deadline without its explicit bound amendment')
         for key in ('attributes','female','startingSpell','difficulty'):
             if profile[key] != previous[key]: raise ValueError('Sealed continuation profile differs: '+key)
         if datetime.fromisoformat(profile['fixedClock']) != datetime.fromisoformat(previous['fixedClock']):
