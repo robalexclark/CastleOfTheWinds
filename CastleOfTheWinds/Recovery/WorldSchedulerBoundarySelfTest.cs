@@ -39,6 +39,16 @@ public static class WorldSchedulerBoundarySelfTest
         ushort unsupportedHandle = items.Allocate(unsupportedQueue);
         ItemStore.Put(data, 0x504, unsupportedHandle);
         byte[] unsupportedQueueBefore = data.ToArray();
+        TimedDamageQueue.RequireSupported(data, items);
+        if (!data.SequenceEqual(unsupportedQueueBefore) || !items.Record(unsupportedHandle).SequenceEqual(unsupportedQueue))
+            throw new InvalidDataException("Native timed callback0x21 epilogue preflight changed state.");
+        bool legacyRefused = false;
+        try { TimedDamageQueue.RequireSupported(data, items, 0x504, 0x506); }
+        catch (NotSupportedException) { legacyRefused = true; }
+        if (!legacyRefused) throw new InvalidDataException("The Episode II arbitrary-pointer timed-list contract was widened.");
+        // Preserve the old0x21 input above; self-editing Cure Poison is a separate missing operation.
+        ItemStore.Put(items.Record(unsupportedHandle), 6, 120);
+        unsupportedQueue = items.Record(unsupportedHandle).ToArray();
         bool rejectedTimedQueue = false;
         try { TimedDamageQueue.RequireSupported(data, items); }
         catch (NotSupportedException error) when (error.Message.Contains("timed effect needs additional effect integration", StringComparison.Ordinal)) { rejectedTimedQueue = true; }

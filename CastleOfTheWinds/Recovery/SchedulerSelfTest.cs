@@ -78,6 +78,26 @@ public static class SchedulerSelfTest
         Require(resume!() && pausedCalendar.Minute == 1 && pausedEvents.SequenceEqual(new[] {
             SchedulerEvent.FastEffects,SchedulerEvent.PlayerExpiry,SchedulerEvent.WorldExpiry,SchedulerEvent.SlowEffects}),
             "Calendar replayed a returned callback or lost Rune revision/carry across nested suspension.");
+        var timedCalendar = new SchedulerState { Fraction=9, Second=4, FiveSeconds=11, Health=1, MaximumHealth=3, QueueRevision=1 };
+        var timedEvents = new List<SchedulerEvent>();
+        bool timedPaused = false; Func<bool>? resumeTimed = null;
+        _ = SchedulerRules.AdvanceCalendar(timedCalendar, 1, (kind, _) =>
+        {
+            timedEvents.Add(kind);
+            if (kind is SchedulerEvent.FastEffects or SchedulerEvent.SlowEffects) timedPaused = true;
+        }, () => 0, () => timedPaused, continuation => resumeTimed = continuation);
+        Require(timedEvents.SequenceEqual(new[] { SchedulerEvent.FastEffects }) && timedCalendar.FiveSeconds == 11 && timedCalendar.Health == 1,
+            "Calendar crossed the five-second carry before its fast-list callback returned.");
+        // The revision baseline belongs after the fast callback, including its modal continuation.
+        timedCalendar.QueueRevision = 7; timedPaused = false;
+        Require(!resumeTimed!() && timedEvents.SequenceEqual(new[] {
+            SchedulerEvent.FastEffects, SchedulerEvent.PlayerExpiry, SchedulerEvent.WorldExpiry, SchedulerEvent.SlowEffects }) &&
+            timedCalendar.Minute == 0 && timedCalendar.Health == 1,
+            "Calendar replayed fast effects or recovered health before its slow-list callback returned.");
+        timedPaused = false;
+        Require(!resumeTimed!() && timedCalendar.Minute == 1 && timedCalendar.Health == 2 && timedEvents.SequenceEqual(new[] {
+            SchedulerEvent.FastEffects, SchedulerEvent.PlayerExpiry, SchedulerEvent.WorldExpiry, SchedulerEvent.SlowEffects, SchedulerEvent.RefreshHealth }),
+            "Calendar lost its post-fast revision baseline or replayed a timed list after suspension.");
         bool rejected = false;
         try { SchedulerRules.AdvanceCalendar(new SchedulerState { Hour = 24 }, 1, (_, _) => { }, () => 0); }
         catch (ArgumentOutOfRangeException) { rejected = true; }

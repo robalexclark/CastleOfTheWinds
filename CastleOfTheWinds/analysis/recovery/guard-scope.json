@@ -57,7 +57,7 @@
         "end": "    internal void RecoverNegativeAttributes()"
       },
       {
-        "start": "    internal short AdvanceTimedDamage(ushort pointer, ushort steps, short health)",
+        "start": "    internal (short Health, bool Suspended) AdvanceTimedEffects(ushort pointer, ushort steps, short health)",
         "end": "    internal (short Health, bool Suspended) AdvanceWorldEffects("
       },
       {

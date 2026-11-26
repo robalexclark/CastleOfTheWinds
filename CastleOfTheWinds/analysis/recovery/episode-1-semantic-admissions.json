@@ -808,9 +808,9 @@
     },
     {
       "path": "Game/SchedulerRules.cs",
-      "sha256": "dde838c089a16eebaa1f636d9c483addbe2808b080ae26c4e305b7e557147fdf",
+      "sha256": "47dda8d57f1aecc0c98d9329453f95903500f478b90cad5ca9763ec7d6f981b4",
       "review": "reviewed",
-      "notes": "Full file read. Original 4c52..4c58, slowest to fastest. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file. Rune continuation changes reviewed; scoped comparisons and canonical validation pass on59bf3d0c. No fingerprint/seed/position/fixture admission added. Whole semantic review remains incomplete."
+      "notes": "Full file read. Original 4c52..4c58, slowest to fastest. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file. Rune continuation changes reviewed; scoped comparisons and canonical validation pass on59bf3d0c. No fingerprint/seed/position/fixture admission added. Whole semantic review remains incomplete. Timed0618 selector ownership work: native row cursor retained before decrement, fast/slow calendar pause points, existing selector presenter and rollback captured. Admission remains native-operation based; unowned selector/self-editing callbacks remain refused; EpisodeII APIs unchanged. Validation pending."
     },
     {
       "path": "Game/SchedulerTurnRules.cs",
@@ -1477,7 +1477,7 @@
     },
     {
       "path": "Runtime/LevelWorld.cs",
-      "sha256": "3e8dcf8e74551ddec04a50b50779840094ab1dd8c5e96b23a0a0307b9c39917f",
+      "sha256": "0f53fea131ae71f7df8da7d222a1618dc1ecf10e0418aa15091c35ab3270ca8c",
       "review": "reviewed",
       "notes": [
         "Read end-to-end (1-3092): constructors, map/object allocation, fountains/traps, melee/loot, spell dispatch, scheduler/XP continuations, cursor/door queue, Thief/custom AI, cache save/load and campaign story transitions.",
@@ -1493,7 +1493,8 @@
         "Reviewed attack/Disarm continuation and warning changes: native post-scheduler/XP object cleanup, deferred queued input, active Run ownership, explicit command checkpoints, target-view clear after Disarm mode clear, and actual failed-container warning context. Public one-id Append/Insert behavior and purse partial transfer preserved; no world hash/seed/move/position/fixture admission added. Temporary prepared saves are development-only inputs. Strict development/native/HTTP checks pass; clean isolated canonical all passes on c2950f03, source/assemblies unchanged; no general-status promotion.",
         "Cached entry selector preflight requires both owned interactive entry and existing item presenter; unowned scheduler refusal preserved. Native composed comparisons pending.",
         "Owned cached-entry selector preflight and transaction retention reviewed; no hash/seed/move/position admissions or runtime evidence reads. Prepared native/managed/HTTP checks and same-input late-caller rollback pass; full canonical pending. Nested public nonzero-RNG trace transport remains unverified.",
-        "Reviewed owned cached-entry selector and original transaction retention; focused native/managed/HTTP and clean isolated canonical all pass onfee0ae08, source/assemblies unchanged. No new fingerprint/seed/position admission, runtime fixture lookup or general-status promotion; nonzero nested public RNG trace transport remains unverified."
+        "Reviewed owned cached-entry selector and original transaction retention; focused native/managed/HTTP and clean isolated canonical all pass onfee0ae08, source/assemblies unchanged. No new fingerprint/seed/position admission, runtime fixture lookup or general-status promotion; nonzero nested public RNG trace transport remains unverified.",
+        "Timed0618 selector ownership work: native row cursor retained before decrement, fast/slow calendar pause points, existing selector presenter and rollback captured. Admission remains native-operation based; unowned selector/self-editing callbacks remain refused; EpisodeII APIs unchanged. Validation pending."
       ],
       "previousSha256": "7962f8a36243f49fab2ba915a6d7c12f3118d123ca59608bb1f1ba7116b3c72c"
     },
@@ -1713,10 +1714,11 @@
     },
     {
       "path": "Runtime/TimedDamageQueue.cs",
-      "sha256": "e8ed84b0f440476383204fe2792f449bd3d04b2b55161ab258abcdcc1ae9eac0",
+      "sha256": "ddbcfa50134e94ab08652702713daec327020ea82cea39bd7415f5789e1bc511",
       "review": "reviewed",
       "notes": [
-        "Read end-to-end, including explicit E2 wrappers. Type32/0x90 queue dispatch and count/capacity validation; no hash/seed/position admission or fixture lookup."
+        "Read end-to-end, including explicit E2 wrappers. Type32/0x90 queue dispatch and count/capacity validation; no hash/seed/position admission or fixture lookup.",
+        "Timed0618 selector ownership work: native row cursor retained before decrement, fast/slow calendar pause points, existing selector presenter and rollback captured. Admission remains native-operation based; unowned selector/self-editing callbacks remain refused; EpisodeII APIs unchanged. Validation pending."
       ]
     },
     {
@@ -1740,12 +1742,13 @@
     },
     {
       "path": "Runtime/WorldScheduler.cs",
-      "sha256": "4633c9a1f028cdb8e2590f9fa2b40fb2cc994d496c9d7dbdf1924d95861b738f",
+      "sha256": "20c6dbd901b3e7578f8be810fa721bbe707de086b754abfd48c9902452e0878e",
       "review": "reviewed",
       "notes": [
         "Read end-to-end: clock advancement, due/wake gating and callback ordering. Stable-sleeper acceleration checks live handler/species/flags/range/visibility and falls back to per-tick execution; no captured-state admission.",
         "Rune continuation changes reviewed; scoped comparisons and canonical validation pass on59bf3d0c. No fingerprint/seed/position/fixture admission added. Whole semantic review remains incomplete.",
-        "Timed69/index10/17 changes reviewed: native operation IDs, expiry-owned resource131 selection, retained scheduler/Run/rollback and deferred inventory-host exit; unowned rest/search/attack/cache/presenter paths retain named refusals. No hash/seed/move/position admission or runtime fixture lookup. Temporary composed saves validate HTTP and fresh-process persistence; saved world17 aliases16 under original10b0:2e8c normalization. Focused checks and clean isolated canonical pass on6318954a; source/assemblies unchanged. Ordinary XP trace publication remains distinct from item-continuation buffering."
+        "Timed69/index10/17 changes reviewed: native operation IDs, expiry-owned resource131 selection, retained scheduler/Run/rollback and deferred inventory-host exit; unowned rest/search/attack/cache/presenter paths retain named refusals. No hash/seed/move/position admission or runtime fixture lookup. Temporary composed saves validate HTTP and fresh-process persistence; saved world17 aliases16 under original10b0:2e8c normalization. Focused checks and clean isolated canonical pass on6318954a; source/assemblies unchanged. Ordinary XP trace publication remains distinct from item-continuation buffering.",
+        "Timed0618 selector ownership work: native row cursor retained before decrement, fast/slow calendar pause points, existing selector presenter and rollback captured. Admission remains native-operation based; unowned selector/self-editing callbacks remain refused; EpisodeII APIs unchanged. Validation pending."
       ],
       "previousSha256": "d22407d116455a36555b276583230b70e8c0988fb4ab6ea467d6a7bc6b1734a8"
     },

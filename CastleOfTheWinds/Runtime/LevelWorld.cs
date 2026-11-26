@@ -65,6 +65,7 @@ internal sealed partial class LevelWorld
     }
     ushort remainingWorldEffectTicks;
     bool worldEffectSuspended;
+    TimedDamageQueue.Cursor? timedEffectContinuation;
     bool resumeWorldEffectAfterCallback;
     bool advancingPlayerExpiry;
     (ushort RemainingTicks, bool ResumeAfterCallback)? playerExpiryContinuation;
@@ -471,7 +472,7 @@ internal sealed partial class LevelWorld
         }
         if (curePoison)
         {
-            TimedDamageQueue.RequireSupported(Data, items);
+            TimedDamageQueue.RequireSupported(Data, items, canSelectItems: CanSelectEffectItems);
             TimedDamageQueue.RemoveType(Data, items, TimedDamageQueue.SlowPointer, TimedDamageQueue.Damage32);
             TimedDamageQueue.RemoveType(Data, items, TimedDamageQueue.FastPointer, TimedDamageQueue.Damage32);
         }
@@ -624,7 +625,7 @@ internal sealed partial class LevelWorld
         }
         if (kind == 13)
         {
-            try { TimedDamageQueue.RequireSupported(Data, items); }
+            try { TimedDamageQueue.RequireSupported(Data, items, canSelectItems: CanSelectEffectItems); }
             catch (Exception error) when (error is NotSupportedException or InvalidDataException) { return false; }
         }
         if (kind == 11)
@@ -2008,17 +2009,18 @@ internal sealed partial class LevelWorld
         }
     }
 
-    // Native1058:0bb0 ticks DS:0506 per five seconds and DS:0504 per minute; every recovered record is a type32
-    // health effect whose1080:070a body checks the attack5 immunity and then applies its parameter as damage.
-    internal short AdvanceTimedDamage(ushort pointer, ushort steps, short health)
+    // Native1058:0bb0 owns0618 fast/slow callbacks before the corresponding calendar tail.
+    internal (short Health, bool Suspended) AdvanceTimedEffects(ushort pointer, ushort steps, short health)
     {
-        if (TimedDamageQueue.IsEmpty(Data, pointer)) return health;
-        TimedDamageQueue.Advance(Data, items, pointer, steps, effect =>
+        timedEffectContinuation = TimedDamageQueue.AdvanceOwned(Data, items, pointer, steps, effect =>
         {
-            if (effect.Type == 0x90) return;
-            health = TimedPoisonDamage.Apply(Data, image, effect.Parameter, health);
-        });
-        return health;
+            if (WorldEffectQueue.IsItemSelector(effect)) BeginEffectItemSelection(effect.Parameter);
+            else if (effect.Type == TimedDamageQueue.Damage32)
+                health = TimedPoisonDamage.Apply(Data, image, effect.Parameter, health);
+        }, () => HasEffectSelector, timedEffectContinuation);
+        ItemStore.Put(Data, 0x4cfc, unchecked((ushort)health));
+        if (timedEffectContinuation is not null) AfterEffectSelector(ResumeSchedulerContinuation);
+        return (health, timedEffectContinuation is not null);
     }
     (string[] Messages, short Health, bool Suspended, ushort RemainingElapsed, bool ResumeAfterCallback) RunWorldEffects(
         ushort elapsed, short health, bool resumeAfterCallback = false, bool canPauseExperience = true)
@@ -2093,6 +2095,9 @@ internal sealed partial class LevelWorld
     {
         void Resume()
         {
+            if (timedEffectContinuation is { } timed)
+                _ = AdvanceTimedEffects(timed.Pointer, 0, unchecked((short)Word(0x4cfc)));
+            if (HasEffectSelector || timedEffectContinuation is not null) return;
             if (worldEffectSuspended)
             {
                 ushort ticks = remainingWorldEffectTicks; remainingWorldEffectTicks = 0; worldEffectSuspended = false;
@@ -2151,6 +2156,7 @@ internal sealed partial class LevelWorld
         bool savedEffectSelectorPending = effectSelectorPending; var savedEffectSelectorContinuation = effectSelectorContinuation;
         ushort savedWorldEffectTicks = remainingWorldEffectTicks;
         bool savedWorldEffectSuspended = worldEffectSuspended;
+        var savedTimedEffectContinuation = timedEffectContinuation;
         bool savedResumeWorldEffectAfterCallback = resumeWorldEffectAfterCallback;
         bool? savedResumedSchedulerResult = resumedSchedulerResult;
         MapPosition? savedQueuedDoorTarget = queuedDoorTarget, savedQueuedExamineClient = queuedExamineClient;
@@ -2179,6 +2185,7 @@ internal sealed partial class LevelWorld
             effectSelectorPending = savedEffectSelectorPending; effectSelectorContinuation = savedEffectSelectorContinuation;
             schedulerContinuation = savedSchedulerContinuation; remainingWorldEffectTicks = savedWorldEffectTicks;
             worldEffectSuspended = savedWorldEffectSuspended;
+            timedEffectContinuation = savedTimedEffectContinuation;
             resumeWorldEffectAfterCallback = savedResumeWorldEffectAfterCallback;
             resumedSchedulerResult = savedResumedSchedulerResult;
             queuedDoorTarget = savedQueuedDoorTarget; queuedExamineClient = savedQueuedExamineClient; CursorBeeps = savedCursorBeeps;
@@ -2963,7 +2970,7 @@ internal sealed partial class LevelWorld
         bool storyUnavailable = IsBurnedTown(level) && (storyFlags & 16) == 0 && presentStory is null;
         if (HasSpellChoice || HasEffectSelector || parchmentPromptUnavailable || storyUnavailable || !CanReleaseSourceWorld()) return false;
         // Native0494 destination/cache operations do not depend on an approved source-floor pair.
-        try { WorldEffectQueue.RequireSupported(Data, items, image, canPauseExperience: true, canSelectItems: CanSelectEffectItems); PlayerExpiryQueue.RequireSupported(Data, items, canSelectItems: CanSelectEffectItems); TimedDamageQueue.RequireSupported(Data, items); return true; }
+        try { WorldEffectQueue.RequireSupported(Data, items, image, canPauseExperience: true, canSelectItems: CanSelectEffectItems); PlayerExpiryQueue.RequireSupported(Data, items, canSelectItems: CanSelectEffectItems); TimedDamageQueue.RequireSupported(Data, items, canSelectItems: CanSelectEffectItems); return true; }
         catch (Exception error) when (error is NotSupportedException or InvalidDataException) { return false; }
     }
 

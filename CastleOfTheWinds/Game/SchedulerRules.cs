@@ -66,6 +66,20 @@ public static class SchedulerRules
         carry = Carry(ref state.Second, carry, 5);
         if (carry == 0) return false;
         invoke(SchedulerEvent.FastEffects, carry);
+        if (isSuspended?.Invoke() == true)
+        {
+            if (onSuspended is null) throw new InvalidOperationException("A suspended calendar requires a continuation owner.");
+            onSuspended(() => ContinueAfterFastEffects(state, carry, invoke, randomTwo, isSuspended, onSuspended));
+            return false;
+        }
+        return ContinueAfterFastEffects(state, carry, invoke, randomTwo, isSuspended, onSuspended);
+    }
+
+    static bool ContinueAfterFastEffects(SchedulerState state, ushort carry,
+        Action<SchedulerEvent, ushort> invoke, Func<ushort> randomTwo, Func<bool>? isSuspended,
+        Action<Func<bool>>? onSuspended)
+    {
+        // Native samples the player-queue revision only after the fast list returns.
         ushort revision = state.QueueRevision;
         carry = Carry(ref state.FiveSeconds, carry, 12);
         if (carry == 0) return false;
@@ -88,16 +102,29 @@ public static class SchedulerRules
         if (isSuspended?.Invoke() == true)
         {
             if (onSuspended is null) throw new InvalidOperationException("A suspended calendar requires a continuation owner.");
-            onSuspended(() => ContinueAfterWorldExpiry(state, carry, changed, invoke, randomTwo));
+            onSuspended(() => ContinueAfterWorldExpiry(state, carry, changed, invoke, randomTwo, isSuspended, onSuspended));
             return changed;
         }
-        return ContinueAfterWorldExpiry(state, carry, changed, invoke, randomTwo);
+        return ContinueAfterWorldExpiry(state, carry, changed, invoke, randomTwo, isSuspended, onSuspended);
     }
 
     static bool ContinueAfterWorldExpiry(SchedulerState state, ushort carry, bool changed,
-        Action<SchedulerEvent, ushort> invoke, Func<ushort> randomTwo)
+        Action<SchedulerEvent, ushort> invoke, Func<ushort> randomTwo, Func<bool>? isSuspended,
+        Action<Func<bool>>? onSuspended)
     {
         invoke(SchedulerEvent.SlowEffects, carry);
+        if (isSuspended?.Invoke() == true)
+        {
+            if (onSuspended is null) throw new InvalidOperationException("A suspended calendar requires a continuation owner.");
+            onSuspended(() => ContinueAfterSlowEffects(state, carry, changed, invoke, randomTwo));
+            return changed;
+        }
+        return ContinueAfterSlowEffects(state, carry, changed, invoke, randomTwo);
+    }
+
+    static bool ContinueAfterSlowEffects(SchedulerState state, ushort carry, bool changed,
+        Action<SchedulerEvent, ushort> invoke, Func<ushort> randomTwo)
+    {
         if (state.Health < state.MaximumHealth)
         {
             state.Health = unchecked((short)Math.Min(unchecked((ushort)(state.Health + carry)), (ushort)state.MaximumHealth));

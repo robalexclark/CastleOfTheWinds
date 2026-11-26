@@ -149,6 +149,26 @@ class TurnDriverTest(unittest.TestCase):
                         animationClockCentiseconds=list(range(0,102400,100)),localDateTime='1993-08-07T14:22:09+00:00')))
                     self.assertEqual(native['oracleContract'],'original-1088:2134-command-body')
 
+    def test_fountain_poison_cure_preserves_native_noop_timed_rows(self):
+        with gzip.open(ROOT/'evidence/ghidra/fountain-drink-episode-1.json.gz','rt') as stream:
+            source=next(trace['before'] for trace in json.load(stream)['traces'] if trace['name']=='category5-poison-cure-remains')
+        for callback in (31,33):
+            with self.subTest(callback=callback):
+                state=dict(source,records=dict(source['records']))
+                data=bytes.fromhex(state['data']);handle=struct.unpack_from('<H',data,0x504)[0]
+                row=bytearray.fromhex(state['records'][str(handle)])
+                self.assertEqual(struct.unpack_from('<H',row,6)[0],32)
+                # Preserve the exact former negative31 input;33 covers the
+                # neighboring native default epilogue through this same caller.
+                struct.pack_into('<H',row,6,callback);state['records'][str(handle)]=row.hex()
+                native,managed=self.compare(dict(operation='fountain-drink',state=state,input=dict(
+                    animationClockCentiseconds=list(range(0,102400,100)),localDateTime='1993-08-07T14:22:09+00:00')))
+                after=bytes.fromhex(native['state']['data'])
+                self.assertEqual(struct.unpack_from('<H',after,0x504)[0],handle)
+                retained=bytes.fromhex(native['state']['records'][str(handle)])
+                self.assertEqual(struct.unpack_from('<H',retained,6)[0],callback)
+                self.assertIn('Your body feels purged of toxins',native['messages'])
+
     def test_fountain_next_level_award_waits_for_choice_before_depletion(self):
         with gzip.open(ROOT/'evidence/ghidra/fountain-drink-episode-1.json.gz','rt') as stream:
             source=next(t['before'] for t in json.load(stream)['traces'] if t['name']=='water-healing-fountain-removed')
@@ -13319,6 +13339,125 @@ class TurnDriverTest(unittest.TestCase):
                         self.assertEqual(struct.unpack_from('<H',data,0x4de4)[0],16)
                         self.assertFalse(native['removeCurseDialog']['pending'])
                         self.assertEqual(native['removeCurseDialog']['completedSelectors'],0)
+
+    def timed_list_selector_state(self,pointer,index=10,remaining=1,rows=None):
+        state,current,head,weapon=self.rest_search_selector_state(index,'world')
+        data=bytearray.fromhex(state['data']);records=dict(state['records'])
+        for at in (0x4e1e,0x4de0):data[at:at+10]=bytes(10)
+        for at in (0x4ce6,0x4154,0x504,0x506):struct.pack_into('<H',data,at,0)
+        rows=rows or ((remaining,105,index,0x1234,0x5678),)
+        handle=state['nextHandle'];records[str(handle)]=(struct.pack('<2H',len(rows),len(rows))+b''.join(struct.pack('<5H',*row) for row in rows)).hex()
+        struct.pack_into('<H',data,pointer,handle)
+        return dict(state,data=data.hex(),records=records,nextHandle=handle+2),handle,weapon
+
+    def test_timed_list_selector_pauses_before_live_duration_decrement(self):
+        for pointer in (0x506,0x504):
+            for index in (10,17):
+                for remaining in (1,2):
+                    state,handle,weapon=self.timed_list_selector_state(pointer,index,remaining)
+                    key='identifyDialog' if index==10 else 'removeCurseDialog';field='identifySelections' if index==10 else 'removeCurseSelections'
+                    for outcome in ('pending','cancel','select'):
+                        with self.subTest(pointer=pointer,index=index,remaining=remaining,outcome=outcome):
+                            inputs=dict(action=40)
+                            if outcome!='pending':inputs[field]=[None if outcome=='cancel' else 0]
+                            native,managed=self.compare(dict(operation='player-wait',state=state,input=inputs))
+                            after=bytes.fromhex(native['state']['data']);paused=outcome=='pending'
+                            self.assertEqual(native[key]['pending'],paused)
+                            self.assertEqual(native['entryContract']['wholeCallerCompleted'],not paused)
+                            self.assertEqual(native['randomDraws'],[])
+                            if paused:
+                                self.assertEqual(native['state']['records'][str(handle)],state['records'][str(handle)])
+                                self.assertEqual(after[0x4c56],11 if pointer==0x506 else 0)
+                            elif remaining==1:
+                                self.assertEqual(struct.unpack_from('<H',after,pointer)[0],0)
+                                self.assertNotIn(str(handle),native['state']['records'])
+                            else:self.assertEqual(struct.unpack_from('<H',bytes.fromhex(native['state']['records'][str(handle)]),4)[0],1)
+
+    def test_fast_then_slow_timed_selectors_preserve_calendar_handoff(self):
+        source,fast,weapon=self.timed_list_selector_state(0x506)
+        data=bytearray.fromhex(source['data']);records=dict(source['records']);slow=source['nextHandle']
+        records[str(slow)]=struct.pack('<HH5H',1,1,1,105,10,0x1234,0x5678).hex()
+        struct.pack_into('<H',data,0x504,slow)
+        state=dict(source,data=data.hex(),records=records,nextHandle=slow+2)
+        for decisions in ((),(None,),(None,None)):
+            with self.subTest(decisions=len(decisions)):
+                native,managed=self.compare(dict(operation='player-wait',state=state,input=dict(action=40,identifySelections=list(decisions))))
+                after=bytes.fromhex(native['state']['data'])
+                self.assertEqual(native['identifyDialog']['pending'],len(decisions)<2)
+                self.assertEqual(native['identifyDialog']['completedSelectors'],len(decisions))
+                self.assertEqual(after[0x4c56],11 if len(decisions)==0 else 0)
+                self.assertEqual(struct.unpack_from('<H',after,0x506)[0],fast if len(decisions)==0 else 0)
+                self.assertEqual(struct.unpack_from('<H',after,0x504)[0],slow if len(decisions)<2 else 0)
+                self.assertEqual(native['randomDraws'],[])
+
+    def test_fast_timed_selector_hands_off_to_player_or_world_xp(self):
+        for queue in ('player','world'):
+            source,fast,weapon=self.timed_list_selector_state(0x506)
+            data=bytearray.fromhex(source['data'])
+            current=0x4e1e if queue=='player' else 0x4de0
+            struct.pack_into('<5H',data,current,1,103,0,0,0)
+            struct.pack_into('<HII',data,0x4d04,1,0,0)
+            for spell in range(32):data[0x63e+spell*12]=255
+            state=dict(source,data=data.hex())
+            for stage in ('selector-pending','xp-pending','complete'):
+                with self.subTest(queue=queue,stage=stage):
+                    inputs=dict(action=40)
+                    if stage!='selector-pending':inputs['identifySelections']=[None]
+                    if stage=='complete':inputs['spellChoices']=[0]
+                    request=dict(operation='player-wait',state=state,input=inputs)
+                    if queue=='player':
+                        # Retained native inputs, not claimed parity: player expiry
+                        # 1080:070a/103 still lacks its owned XP integration.
+                        native=step(request);managed=self.managed_step(request)
+                        self.assertIn('expiry callback needs additional effect integration',managed['unsupported'])
+                        self.assertEqual(managed['state'],state)
+                        self.assertEqual(managed['randomDraws'],[])
+                        self.assertEqual(managed['messages'],[])
+                        self.assertEqual(managed['evidenceReads'],[])
+                    else:native,managed=self.compare(request)
+                    self.assertEqual(native['entryContract']['wholeCallerCompleted'],stage=='complete')
+                    self.assertEqual(native['identifyDialog']['pending'],stage=='selector-pending')
+                    self.assertEqual(native['pendingSpellChoice'] is not None,stage=='xp-pending')
+                    if queue=='world':self.assertEqual(managed['pendingSpellChoice'],native['pendingSpellChoice'])
+                    self.assertEqual(len(native['randomDraws']),0 if stage=='selector-pending' else 2)
+                    after=bytes.fromhex(native['state']['data'])
+                    self.assertEqual(after[0x4c56],11 if stage=='selector-pending' else 0)
+
+    def test_timed_list_repeated_ticks_keep_selector_cursor(self):
+        for pointer in (0x506,0x504):
+            for decisions in ((),(None,),(None,None)):
+                with self.subTest(pointer=pointer,decisions=len(decisions)):
+                    state,handle,weapon=self.timed_list_selector_state(pointer,remaining=2)
+                    data=bytearray.fromhex(state['data']);struct.pack_into('<HH',data,0x4d00,0,3)
+                    native,managed=self.compare(dict(operation='mana-rest',state=dict(state,data=data.hex()),input=dict(identifySelections=list(decisions))))
+                    self.assertEqual(native['identifyDialog']['pending'],len(decisions)<2)
+                    self.assertEqual(native['identifyDialog']['completedSelectors'],len(decisions))
+                    self.assertEqual(native['randomDraws'],[])
+                    if len(decisions)<2:self.assertEqual(struct.unpack_from('<H',bytes.fromhex(native['state']['records'][str(handle)]),4)[0],2-len(decisions))
+                    else:self.assertEqual(struct.unpack_from('<H',bytes.fromhex(native['state']['data']),pointer)[0],0)
+
+    def test_timed_list_compaction_and_nonmodal_callbacks_preserve_live_heap(self):
+        layouts=(((1,8,0,0,0),(2,105,10,0x1234,0x5678)),((1,105,10,0x1234,0x5678),(2,8,0,0,0)))
+        for pointer in (0x506,0x504):
+            for layout,rows in enumerate(layouts):
+                state,handle,weapon=self.timed_list_selector_state(pointer,rows=rows)
+                for finish in (False,True):
+                    with self.subTest(pointer=pointer,layout=layout,finish=finish):
+                        inputs=dict(action=40)
+                        if finish:inputs['identifySelections']=[None]
+                        native,managed=self.compare(dict(operation='player-wait',state=state,input=inputs))
+                        record=bytes.fromhex(native['state']['records'][str(handle)])
+                        self.assertEqual(native['identifyDialog']['pending'],not finish)
+                        self.assertEqual(struct.unpack_from('<HH',record), (1 if finish or layout==0 else 2,2))
+            for callback in (32,33):
+                with self.subTest(pointer=pointer,nonmodal=callback):
+                    rows=((1,8,0,0,0),(2,callback,1,0,0),(3,0x90,0,0,0))
+                    state,handle,weapon=self.timed_list_selector_state(pointer,rows=rows)
+                    native,managed=self.compare(dict(operation='player-wait',state=state,input=dict(action=40)))
+                    record=bytes.fromhex(native['state']['records'][str(handle)])
+                    self.assertEqual(struct.unpack_from('<HH',record),(2,3))
+                    self.assertEqual(struct.unpack_from('<5H',record,4),(1,callback,1,0,0))
+                    self.assertEqual(struct.unpack_from('<5H',record,14),(2,0x90,0,0,0))
 
     def rest_search_selector_state(self, index, queue):
         state, current, head, weapon = self.timed_selector_state(index, queue)

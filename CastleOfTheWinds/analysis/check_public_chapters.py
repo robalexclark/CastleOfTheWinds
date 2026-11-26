@@ -957,7 +957,7 @@ def pending_point_target_save(base):
     return dict(ordinaryPublicInputs=True,freshProcessCanceled=outcomes,freshProcessSelfTargetCompleted=outcomes,campaignComplete=False)
 
 
-def timed_item_selectors(base, prepared_saves, action=40, disarm=False):
+def timed_item_selectors(base, prepared_saves, action=40, disarm=False, timed_lists=False):
     """Prepared callback records; ordinary action, modal decisions and disk restart through HTTP."""
     import campaign_route_rules as rules
     compare_native = public_step_comparator()['_compare_public_step']
@@ -982,8 +982,11 @@ def timed_item_selectors(base, prepared_saves, action=40, disarm=False):
             command_input = dict(stage='confirm', target=target) if disarm else dict(action=action)
             def command():
                 return request(base, prefix + '/traps/disarm/target', dict(x=target[0], y=target[1])) if disarm else request(base, prefix + '/move', dict(action=action))
-            current = 0x4e1e if queue == 'player' else 0x4de0
-            restored_index = struct.unpack_from('<H', bytes.fromhex(before['data']), current + 4)[0]
+            current = (0x506 if queue == 'fast' else 0x504) if timed_lists else (0x4e1e if queue == 'player' else 0x4de0)
+            if timed_lists:
+                head = struct.unpack_from('<H', bytes.fromhex(before['data']), current)[0]
+                restored_index = struct.unpack_from('<H', bytes.fromhex(before['records'][str(head)]), 8)[0]
+            else:restored_index = struct.unpack_from('<H', bytes.fromhex(before['data']), current + 4)[0]
             if restored_index != index:
                 # Native10b0:2eeb clears the live current-world parameter's pointer flag on load.
                 # Retain this original input; it cannot validate the intended selector.
@@ -1007,8 +1010,10 @@ def timed_item_selectors(base, prepared_saves, action=40, disarm=False):
             assert pending['clock'] > initial['clock'] and pending['mana'] == initial['mana']
             if not disarm and action in (40, 59):assert pending['clock'] == initial['clock'] + 50
             assert (bytes.fromhex(paused['data'])[0x4eb7] & 0x40) == (0x40 if action == 80 else 0)
-            current = 0x4e1e if queue == 'player' else 0x4de0
-            assert struct.unpack_from('<H', bytes.fromhex(paused['data']), current)[0] == 0
+            if timed_lists:
+                assert struct.unpack_from('<H', bytes.fromhex(paused['data']), current)[0] == head
+                assert struct.unpack_from('<H', bytes.fromhex(paused['records'][str(head)]), 4)[0] == 1
+            else:assert struct.unpack_from('<H', bytes.fromhex(paused['data']), current)[0] == 0
             if disarm:assert struct.unpack_from('<H', bytes.fromhex(paused['data']), 0x32a)[0] == 0x35
             compare(operation, command_input, before, expected_state=paused,
                     expected_messages=pending['message'].splitlines())
@@ -1038,7 +1043,8 @@ def timed_item_selectors(base, prepared_saves, action=40, disarm=False):
                     resumed = request(fresh, '/api/games/load', path.read_bytes(), 'application/octet-stream')
                     restored = request(fresh, '/__dev/games/' + resumed['id'] + '/step-state')['state']
                     original_data, restored_data = bytes.fromhex(after['data']), bytes.fromhex(restored['data'])
-                    assert restored_data[current:current + 10] == original_data[current:current + 10]
+                    length = 2 if timed_lists else 10
+                    assert restored_data[current:current + length] == original_data[current:current + length]
                     assert resumed['state']['casting'] is None
                     for field in ('area', 'clock', 'health', 'mana', 'level', 'x', 'y'):
                         assert resumed['state'][field] == completed[field], field
@@ -2776,6 +2782,7 @@ def main():
         containers = container_inventory(base, args.prepared_save.with_name('container-inventory.sav').read_bytes())
         inventory_windows = inventory_window_save(base, args.prepared_save.with_name('container-windows.sav').read_bytes(), args.prepared_save.with_name('container-window-transfers.sav').read_bytes())
         ground_windows = ground_inventory_window_save(base, args.prepared_save.with_name('container-ground-windows.sav').read_bytes())
+        timed_list = timed_item_selectors(base, {(queue, index): args.prepared_save.with_name(f'timed-list-{pointer:x}-{index}.sav').read_bytes() for queue, pointer in (('fast',0x506),('slow',0x504)) for index in (10,17)}, timed_lists=True)
         cached_entry = cached_entry_choice(base, args.prepared_save.with_name('cached-entry-choice.sav').read_bytes())
         cached_selectors = cached_entry_item_selectors(base, {storage: args.prepared_save.with_name(f'cached-town-selector-{storage}.sav').read_bytes() for storage in ('memory', 'disk')})
         trapdoor_entry = trapdoor_cached_entry_choice(base, args.prepared_save.with_name('trapdoor-cached-entry-choice.sav').read_bytes())
@@ -2844,6 +2851,7 @@ def main():
             'orderedRemoveCurse': remove_curse,
             'learnedRemoveCurse': learned_curse,
             'learnedRemoveCurseLevelChoice': learned_curse_xp,
+            'timedListSelectors': timed_list,
             'cachedEntryChoice': cached_entry,
             'cachedEntryItemSelectors': cached_selectors,
             'runeCachedEntry': rune_entry,

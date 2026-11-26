@@ -78,6 +78,16 @@ public static class DungeonEntrySelfTest
         string cacheBefore = System.Text.Json.JsonSerializer.Serialize(levels.StepCachePayloads);
         foreach (var (destination, entry) in new (ushort, ushort)[] { (2, 2), (4, 0) })
         {
+            levels.RequireCanEnter(destination, entry);
+            if (!data.SequenceEqual(dataBefore) || !slowRecord.SequenceEqual(unsupportedBefore) || store.NextHandle != nextHandle ||
+                System.Text.Json.JsonSerializer.Serialize(levels.StepCachePayloads) != cacheBefore)
+                throw new InvalidDataException("Native type31 epilogue preflight changed source/cache transition state.");
+        }
+        // Retain both original31 preflights above; the self-editing120 caller is still missing.
+        ItemStore.Put(slowRecord, TimedEffectRules.HeaderBytes + 2, 120);
+        unsupportedBefore = slowRecord.ToArray();
+        foreach (var (destination, entry) in new (ushort, ushort)[] { (2, 2), (4, 0) })
+        {
             bool unsupportedEffectRefused = false;
             try { levels.RequireCanEnter(destination, entry); } catch (NotSupportedException) { unsupportedEffectRefused = true; }
             if (!unsupportedEffectRefused || !data.SequenceEqual(dataBefore) || !slowRecord.SequenceEqual(unsupportedBefore) || store.NextHandle != nextHandle ||

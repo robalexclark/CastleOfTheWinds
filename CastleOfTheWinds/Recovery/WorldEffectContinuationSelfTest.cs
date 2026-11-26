@@ -7,6 +7,7 @@ public static class WorldEffectContinuationSelfTest
 {
     public static void Run(NeImage[] games)
     {
+        CheckTimedListSelectors(games[0]);
         CheckItemSelectors(games[0]);
         CheckAttackSelectors(games[0]);
         CheckRestSearchRollback(games[0]);
@@ -29,6 +30,59 @@ public static class WorldEffectContinuationSelfTest
             throw new InvalidDataException("Choosing a level-up spell did not resume and finish the calendar phases.");
         Console.WriteLine("PASS world-effect progression continuation: spell choice resumes world expiry and the remaining calendar phases.");
     }
+    static void CheckTimedListSelectors(NeImage image)
+    {
+        foreach (ushort pointer in new ushort[] { 0x504, 0x506 })
+        foreach (ushort index in new ushort[] { 10, 17 })
+        foreach (bool select in new[] { false, true })
+        {
+            var session = new OpeningGameSession(image, [45,45,45,45], timeProvider: new OpeningCastingSelfTest.CastingClock());
+            var items = (ItemStore)typeof(OpeningGameSession).GetField("items", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(session)!;
+            ushort weapon = ItemStore.Word(session.ItemRecords[ItemStore.Word(session.Data, 0x4dea)], 53);
+            session.ItemRecords[weapon][9] = index == 10 ? (byte)(session.ItemRecords[weapon][9] & 254) : (byte)((session.ItemRecords[weapon][9] & 248) | 5);
+            new byte[] { 11,4,9 }.CopyTo(session.Data.Slice(0x4c56, 3));
+            ushort handle = items.Allocate(TimedEffectRules.Write([new(1,105,index,0,0)], 1));
+            ItemStore.Put(session.Data, pointer, handle);
+            byte[] prepared = session.EncodeApplicationSave();
+            if (!select && Environment.GetEnvironmentVariable("COTW_PREPARED_ENDING_SAVE_PATH") is { Length: > 0 } path)
+                File.WriteAllBytes(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(path))!, $"timed-list-{pointer:x}-{index}.sav"), prepared);
+            var pending = session.MovePlayerInput(40);
+            if (pending.Casting is not { Phase: "item-selection" } selector || ItemStore.Word(session.ItemRecords[handle],4) != 1 ||
+                ItemStore.Word(session.Data,pointer) != handle || session.Data[0x4c56] != (pointer == 0x506 ? 11 : 0))
+                throw new InvalidDataException("Timed-list selector did not pause before native duration decrement and calendar carry.");
+            var targets = index == 10 ? pending.IdentifyTargets : pending.RemoveCurseTargets;
+            var completed = index == 10 ? session.SelectIdentifyItem(selector.Id, select ? targets![0].Handle : null) :
+                session.SelectRemoveCurseItem(selector.Id, select ? targets![0].Handle : null);
+            if (completed.Casting is not null || ItemStore.Word(session.Data,pointer) != 0 || session.ItemRecords.ContainsKey(handle))
+                throw new InvalidDataException("Timed-list completion did not release the final row and continue its calendar.");
+            if (!select && index == 10)
+            {
+                var retry = OpeningGameSession.RestoreApplicationSave(image, prepared, timeProvider: new OpeningCastingSelfTest.CastingClock());
+                ItemStore.Put(retry.Data, 0x32c, 80);
+                string before = System.Text.Json.JsonSerializer.Serialize(TurnStepDriver.ExportState(retry));
+                bool refused = false;
+                try { retry.MovePlayerInput(40); }
+                catch (NotSupportedException error) { refused = error.Message.Contains("Queued action", StringComparison.Ordinal); }
+                if (!refused || System.Text.Json.JsonSerializer.Serialize(TurnStepDriver.ExportState(retry)) != before)
+                    throw new InvalidDataException("Existing queued caller refusal did not preserve the timed-list input.");
+                retry = OpeningGameSession.RestoreApplicationSave(image, prepared, timeProvider: new OpeningCastingSelfTest.CastingClock());
+                before = System.Text.Json.JsonSerializer.Serialize(TurnStepDriver.ExportState(retry));
+                var paused = retry.MovePlayerInput(40);
+                var levels = (LevelWorld)typeof(OpeningGameSession).GetField("levels", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(retry)!;
+                levels.AfterEffectSelector(() => throw new NotSupportedException("Unowned0618 test caller."));
+                refused = false;
+                try { retry.SelectIdentifyItem(paused.Casting!.Id, null); }
+                catch (NotSupportedException error) { refused = error.Message == "Unowned0618 test caller."; }
+                if (!refused || System.Text.Json.JsonSerializer.Serialize(TurnStepDriver.ExportState(retry)) != before)
+                    throw new InvalidDataException("Timed-list late caller refusal did not restore list cursor, heap and original command state.");
+                var restarted = retry.MovePlayerInput(40);
+                var finished = retry.SelectIdentifyItem(restarted.Casting!.Id, null);
+                if (finished.Casting is not null || ItemStore.Word(retry.Data, pointer) != 0)
+                    throw new InvalidDataException("Timed-list retry retained a stale cursor after rollback.");
+            }
+        }
+    }
+
     static void CheckAttackSelectors(NeImage image)
     {
         string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../..", "CastleOfTheWinds/evidence/ghidra/default-creature-scheduler-episode-1.json.gz"));

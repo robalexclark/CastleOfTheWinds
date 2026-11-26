@@ -3,7 +3,9 @@
 The faithful browser port remains incomplete. Complete Episode I before Episode II.
 Ledger counts describe operations, not percentage completion of the game. Current
 
-Owned cached-entry Identify now follows native1050:0714 acknowledgement → page2 → selector → actor catch-up → caller return. Ordinary movement retains its original transaction across those pauses; a late injected caller refusal restores source floor, heap, caches and story. Prepared native/managed/HTTP and clean isolated canonical all pass onfee0ae08: aggregate1030.333/1800s, managed256.865/native1312.373 summed worker-seconds; unchanged source/assemblies and clean endpoints. Saved world17 remains the native16 alias, not Remove Curse evidence. Unowned/reentrant entry,1080:0618 ownership, shipped scheduled-selector reachability remain unverified. A focused ordinary public-movement regression now verifies deferred nonzero RNG publication through selector and XP pauses; redundant nested transaction removed. Clean canonical all passes on4be82e05: aggregate1059.606/1800s, managed264.795/native1348.726 summed worker-seconds, source/assemblies unchanged.
+Owned1080:0618 fast/slow timed-list Identify and Remove Curse now pause before live-row decrement and resume the original calendar phase. Prepared native/managed and eight HTTP selector/save-restart checks pass; full canonical validation is pending. Self-editing120, player-expiry103 at1080:0b69 and supplied scheduled-selector provenance remain named gaps. No general-status or campaign promotion.
+
+Owned cached-entry Identify now follows native1050:0714 acknowledgement → page2 → selector → actor catch-up → caller return. Ordinary movement retains its original transaction across those pauses; a late injected caller refusal restores source floor, heap, caches and story. Prepared native/managed/HTTP and clean isolated canonical all pass onfee0ae08: aggregate1030.333/1800s, managed256.865/native1312.373 summed worker-seconds; unchanged source/assemblies and clean endpoints. Saved world17 remains the native16 alias, not Remove Curse evidence. Unowned/reentrant entry, other1080:0618 callback integrations and shipped scheduled-selector reachability remain unverified. A focused ordinary public-movement regression now verifies deferred nonzero RNG publication through selector and XP pauses; redundant nested transaction removed. Clean canonical all passes on4be82e05: aggregate1059.606/1800s, managed264.795/native1348.726 summed worker-seconds, source/assemblies unchanged.
 counts and dispatch status are generated in [RECOVERY_LEDGER.md](analysis/RECOVERY_LEDGER.md).
 
 Latest full canonical validation is green on `c2950f03`: aggregate1,012.571/1,800s,
@@ -17,7 +19,7 @@ attack and Disarm through their native outer continuations. Attack cleanup and
 Disarm trap rolls/XP now precede queued input; rejected loot merges name the
 actual failing container. Death invalidation and Disarm target-view cleanup
 have scoped native/HTTP/persistence checks. Full canonical validation of this
-packet is green. Cached-entry, timed-list and unowned/reentrant modal contexts
+packet is green. Unowned cached-entry, other timed-list callbacks and reentrant modal contexts
 remain missing; shipped scheduled producer reachability remains unproven.
 No general-status promotion or campaign completion is claimed.
 

@@ -11,7 +11,7 @@ internal static class WorldScheduler
         ushort Word(int offset) => ItemStore.Word(data, offset);
         WorldEffectQueue.RequireSupported(data, items, world.Image, canPauseExperience: true, canSelectItems: world.CanSelectEffectItems);
         PlayerExpiryQueue.RequireSupported(data, items, canSelectItems: world.CanSelectEffectItems);
-        TimedDamageQueue.RequireSupported(data, items);
+        TimedDamageQueue.RequireSupported(data, items, canSelectItems: world.CanSelectEffectItems);
         if (Word(0x4eba) == 0) return;
         byte[] list = items.Record(Word(0x4eba)); int count = ItemStore.Word(list, 0);
         if (list.Length < 4 + count * 2) throw new InvalidDataException("Truncated creature list.");
@@ -169,8 +169,16 @@ internal static class WorldScheduler
             }
             else if (kind == SchedulerEvent.RecoverAttributes) world.RecoverNegativeAttributes();
             // Native1058:0bb0 calls1080:0618 on DS:0506 at the five-second carry and on DS:0504 at the minute carry.
-            else if (kind == SchedulerEvent.FastEffects) calendar.Health = world.AdvanceTimedDamage(TimedDamageQueue.FastPointer, value, calendar.Health);
-            else if (kind == SchedulerEvent.SlowEffects) calendar.Health = world.AdvanceTimedDamage(TimedDamageQueue.SlowPointer, value, calendar.Health);
+            else if (kind is SchedulerEvent.FastEffects or SchedulerEvent.SlowEffects)
+            {
+                ushort pointer = kind == SchedulerEvent.FastEffects ? TimedDamageQueue.FastPointer : TimedDamageQueue.SlowPointer;
+                var result = world.AdvanceTimedEffects(pointer, value, calendar.Health);
+                calendar.Health = result.Health; calendarSuspended = result.Suspended;
+                calendar.MaximumHealth = unchecked((short)Word(0x4cfe));
+                calendar.Mana = unchecked((short)Word(0x4d00));
+                calendar.MaximumMana = unchecked((short)Word(0x4d02));
+                calendar.Flags = data[0x4eb7];
+            }
             else if (kind == SchedulerEvent.RecoverStamina)
                 foreach (var entity in turn.Entities)
                 {
