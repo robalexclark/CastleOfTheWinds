@@ -11,7 +11,9 @@ retains own-save RNG restoration. Successful forced-disk cache reconstruction
 is implemented from10b0:1329..139b/2c26. Focused native/managed/HTTP checks pass.
 The public check also exposed and verified the missing Phase Door/Teleport
 caller paint sequence. Allocation failures and whole-window validation remain
-open; canonical validation pending, no general-entry or campaign promotion.
+open. Clean isolated canonical all on `a759f5ef` passes1,572.294/1,800s;
+managed396.368/native1,943.283 summed worker-seconds, source/assemblies unchanged.
+No general-entry or campaign promotion.
 
 ## Active delivery policy — 26 November 2026
 
@@ -50,8 +52,8 @@ Owned1080:0618 fast/slow timed-list Identify and Remove Curse now pause before l
 Owned cached-entry Identify now follows native1050:0714 acknowledgement → page2 → selector → actor catch-up → caller return. Ordinary movement retains its original transaction across those pauses; a late injected caller refusal restores source floor, heap, caches and story. Prepared native/managed/HTTP and clean isolated canonical all pass onfee0ae08: aggregate1030.333/1800s, managed256.865/native1312.373 summed worker-seconds; unchanged source/assemblies and clean endpoints. Saved world17 remains the native16 alias, not Remove Curse evidence. Unowned/reentrant entry, other1080:0618 callback integrations and shipped scheduled-selector reachability remain unverified. A focused ordinary public-movement regression now verifies deferred nonzero RNG publication through selector and XP pauses; redundant nested transaction removed. Clean canonical all passes on4be82e05: aggregate1059.606/1800s, managed264.795/native1348.726 summed worker-seconds, source/assemblies unchanged.
 counts and dispatch status are generated in [RECOVERY_LEDGER.md](analysis/RECOVERY_LEDGER.md).
 
-Latest full canonical validation is green on `dfac35ee`: aggregate1,081.721/1,800s,
-managed275.038/native1,345.167 summed worker-seconds. All phases passed,
+Latest full canonical validation is green on `a759f5ef`: aggregate1,572.294/1,800s,
+managed396.368/native1,943.283 summed worker-seconds.
 with clean isolated endpoints and unchanged source/assemblies. Only the expected
 consumed12-case reservation skip occurred. Public chapters, prepared ending,
 fresh-process save/restart, temple and clean published distribution passed.
