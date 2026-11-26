@@ -5,7 +5,7 @@
   "protocol": {
     "id": "episode-1-acceptance-v3",
     "state": "frozen",
-    "sourceCommit": "2e9e3c7828c5f58a77e909bdfea9455501cecdc6",
+    "sourceCommit": "07e2bedbfd8e96e814d3f1725b1dddb28642721f",
     "controller": {
       "path": "analysis/accept_episode_one_ending.py",
       "sha256": "139c6b3f0b89c8969c44194caed1f20b82c835ab44c576dcaa0c7c89fdd6aedf",
@@ -13,7 +13,7 @@
       "files": {
         "analysis/accept_episode_one_ending.py": "139c6b3f0b89c8969c44194caed1f20b82c835ab44c576dcaa0c7c89fdd6aedf",
         "analysis/record_public_campaign.py": "a999f4741fe8870afab50be12189d7bcc8b35082a6153ff977c3b77476296378",
-        "analysis/check_dungeon_entry_http.py": "f605ecf8bbe52b8b8e6cee205fc4a632bdb174c1ae54c99c60fbc96be94b2341",
+        "analysis/check_dungeon_entry_http.py": "8f4a0644efedca47ceeccb779bc4047704908e5f8d7ca6345dc8f53abea994bc",
         "analysis/campaign_route_rules.py": "c765202eaa28ef146bb4721c49eafa2ccf974fade2a14ae37a6dee7316f7d5e8",
         "analysis/turn_driver.py": "5073594a5c7047ff1c3df37de7594a1e6d6eb230e0ece00f2bb04f9f939ad758",
         "analysis/check_public_save_restart.py": "3e740d1b8ae44f8cb77fb342876de2d8bda2ba7ba47426beb72e179b987c0054",
@@ -80,38 +80,30 @@
         "profileId": "A",
         "difficulty": 0,
         "stage": "first",
-        "status": "failed-validation",
+        "status": "unexecuted",
         "recordedIntents": 1663,
         "loads": 5,
         "executionSeconds": 260.28780245780945,
-        "attempts": [
-          {
-            "outcome": "subprocess-failed",
-            "detail": "Public parchment acknowledgement remained open; comparator auto-accepted it. Exact failing input retained; replay with acknowledge=false matches native/managed/public."
-          }
-        ],
-        "result": {
-          "report": "/home/robin/.local/state/cotw/readiness-v3-equip/A/D0/final-report.json",
-          "sha256": "dfce473c99eae3ea58d741d05ffe80f94479446c09026063f179f18ede4f5601"
-        },
+        "attempts": [],
+        "result": null,
         "evidence": [],
-        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-equip/A/D0/run",
+        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-parchment-boundary/A/D0/run",
         "continuationParent": {
           "kind": "archived-candidate",
           "outcome": "subprocess-failed",
-          "report": "/home/robin/.local/state/cotw/readiness-v3-spawn-paint/A/D0/final-report.json",
-          "sha256": "96f14626950e7d21df1376c708e059f285ee353635e43dbc94ddc3f49e8d1e48",
-          "manifestSha256": "9a91972047c0d69ced9f4cbbec3519221164b6a8f92e9cd3b356e1e603843081",
-          "journalSha256": "57d0566fc8794bbad00a1e1f73274711846433bf619185a651bc4f96d9f00d04",
-          "checkpointSha256": "4a932f94da68271a5c06b6d63fa0d597d920e2bb8174cf449bd0e7bfde29426f",
-          "protocolSpecSha256": "39c7007e7cb60af58dd196097347f9d7a99fb24924819ca59bdbb56a41078825",
-          "archiveRoot": "/home/robin/.local/state/cotw/readiness-v3-spawn-paint/A/frozen-candidate"
+          "report": "/home/robin/.local/state/cotw/readiness-v3-equip/A/D0/final-report.json",
+          "sha256": "dfce473c99eae3ea58d741d05ffe80f94479446c09026063f179f18ede4f5601",
+          "manifestSha256": "f51f1b2d6abf7c6d5461d4bc0aefb744418e937e7c69950b0e5dd473d2e61d20",
+          "journalSha256": "ff6b64bccf7fb8efb7e02d6664bfa82b1c1009b31bc064bc93b7c358565cdb9a",
+          "checkpointSha256": "2ad69648cbe1f5c7be3ee5821def54847b469f1867bd04e8e7fa72624b199fc8",
+          "protocolSpecSha256": "a2ac36b36083b797d3588e251ab92b0e51105e84aad8dd5335a35c6530f4e8dc",
+          "archiveRoot": "/home/robin/.local/state/cotw/readiness-v3-equip/A/frozen-candidate"
         },
         "historicalOutcome": "subprocess-failed; original immutable v3 report retained via sealed parent",
         "priorTotals": {
-          "intents": 1403,
-          "loads": 4,
-          "executionSeconds": 216.01767253875732,
+          "intents": 1663,
+          "loads": 5,
+          "executionSeconds": 260.28780245780945,
           "creations": 1
         },
         "validationLimitation": "1038:10ce rest pending-paint discrepancy cannot be replayed exactly: COTW_STEP_FAILURE_PATH was not configured; step-state response bodies and effective request were not retained. Intervening actions preclude equating the last durable save with this failing state. Keep the failed result; do not retire/replace it or claim a fix from another input.",
@@ -144,6 +136,29 @@
             "recordedIntents": 1403,
             "loads": 4,
             "executionSeconds": 216.01767253875732
+          },
+          {
+            "result": {
+              "report": "/home/robin/.local/state/cotw/readiness-v3-equip/A/D0/final-report.json",
+              "sha256": "dfce473c99eae3ea58d741d05ffe80f94479446c09026063f179f18ede4f5601"
+            },
+            "attempts": [
+              {
+                "outcome": "subprocess-failed",
+                "detail": "Public parchment acknowledgement remained open; comparator auto-accepted it. Exact failing input retained; replay with acknowledge=false matches native/managed/public."
+              }
+            ],
+            "continuationParent": {
+              "kind": "archived-candidate",
+              "outcome": "subprocess-failed",
+              "report": "/home/robin/.local/state/cotw/readiness-v3-spawn-paint/A/D0/final-report.json",
+              "sha256": "96f14626950e7d21df1376c708e059f285ee353635e43dbc94ddc3f49e8d1e48",
+              "manifestSha256": "9a91972047c0d69ced9f4cbbec3519221164b6a8f92e9cd3b356e1e603843081",
+              "journalSha256": "57d0566fc8794bbad00a1e1f73274711846433bf619185a651bc4f96d9f00d04",
+              "checkpointSha256": "4a932f94da68271a5c06b6d63fa0d597d920e2bb8174cf449bd0e7bfde29426f",
+              "protocolSpecSha256": "39c7007e7cb60af58dd196097347f9d7a99fb24924819ca59bdbb56a41078825",
+              "archiveRoot": "/home/robin/.local/state/cotw/readiness-v3-spawn-paint/A/frozen-candidate"
+            }
           }
         ]
       },
@@ -159,7 +174,7 @@
         "attempts": [],
         "result": null,
         "evidence": [],
-        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-equip/A/D1/run",
+        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-parchment-boundary/A/D1/run",
         "blockedBy": "A/D0 has no ending or fresh-process persistence proof."
       },
       {
@@ -174,7 +189,7 @@
         "attempts": [],
         "result": null,
         "evidence": [],
-        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-equip/A/D2/run"
+        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-parchment-boundary/A/D2/run"
       },
       {
         "id": "A/D3",
@@ -188,7 +203,7 @@
         "attempts": [],
         "result": null,
         "evidence": [],
-        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-equip/A/D3/run"
+        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-parchment-boundary/A/D3/run"
       },
       {
         "id": "B/D0",
@@ -202,7 +217,7 @@
         "attempts": [],
         "result": null,
         "evidence": [],
-        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-equip/B/D0/run"
+        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-parchment-boundary/B/D0/run"
       },
       {
         "id": "B/D1",
@@ -216,7 +231,7 @@
         "attempts": [],
         "result": null,
         "evidence": [],
-        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-equip/B/D1/run"
+        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-parchment-boundary/B/D1/run"
       },
       {
         "id": "B/D2",
@@ -230,7 +245,7 @@
         "attempts": [],
         "result": null,
         "evidence": [],
-        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-equip/B/D2/run"
+        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-parchment-boundary/B/D2/run"
       },
       {
         "id": "B/D3",
@@ -244,7 +259,7 @@
         "attempts": [],
         "result": null,
         "evidence": [],
-        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-equip/B/D3/run"
+        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-parchment-boundary/B/D3/run"
       }
     ],
     "resultContract": {
@@ -260,7 +275,7 @@
       ],
       "notEvidence": "A status label or controller completion message alone cannot admit the next case."
     },
-    "artifactRoot": "/home/robin/.local/state/cotw/readiness-v3-equip",
+    "artifactRoot": "/home/robin/.local/state/cotw/readiness-v3-parchment-boundary",
     "bindingContract": {
       "protocolSpecSha256": "Includes immutable profiles, case IDs/difficulties/stages/run directories, artifact root, budgets, rules and frozen controller SHA-256. Excludes mutable status/counters/attempts/results/evidence.",
       "controllerSha256Included": true,
@@ -275,8 +290,8 @@
       "productionDllSha256": "55f1f8bc3bc526710db2215cf34a348b13ec9bb50e773bbc6ccb73fc4be7c580"
     },
     "amendment": {
-      "parentReportSha256": "96f14626950e7d21df1376c708e059f285ee353635e43dbc94ddc3f49e8d1e48",
-      "reason": "Correct invalid occupied-slot pickup equip command only; preserve character, profile, clock, caps and cutoff.",
+      "parentReportSha256": "dfce473c99eae3ea58d741d05ffe80f94479446c09026063f179f18ede4f5601",
+      "reason": "Compare public move at its unaccepted parchment acknowledgement boundary; separate HTTP close remains separate. No gameplay or tactics change.",
       "newCharacterAllowed": false,
       "policyChangesDuringRunAllowed": false
     }
