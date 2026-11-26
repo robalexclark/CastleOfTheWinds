@@ -1639,7 +1639,7 @@
     },
     {
       "path": "Runtime/OpeningGameSession.cs",
-      "sha256": "cbac39330fbadc7c901ed1232209ff8a23cff7ffba621293cf7484373be336d4",
+      "sha256": "16bad470b4979fa2f163f5fb8c79518c7aeec2691ea5f0da316ef9c6cbae5c52",
       "review": "reviewed",
       "notes": "All2966lines read. Constructor seed/clock assignments generate state and never select admitted seed profiles. Position predicates resolve current stairs/connections, adjacency, map bounds and native slot/container ownership. Native content constants cover effect IDs, text IDs, shop service costs, table sizes and learned spell availability. Fixed You-feel template equality checks original supplied resource content, not captured gameplay bytes. No world fingerprint/hash/seed/move-count/captured-coordinate/fixture/evidence-path admission found in this file. Named operation gaps remain recorded in findings; no claim of complete behavior. Merchant identification source/known-item recovery in progress; focused validation passed; canonical pending. Shop casting caller/phase recovery in progress; validation pending. Trapdoor cached-XP continuation reviewed: original0494 return owns233; public area-change movement retains entry messages and caller scheduling. Strict prepared native/managed/HTTP checks pass; semantic full review remains incomplete. Saved Disarm ownership initialization factored unchanged from native-file restore into a shared helper; development confirm-only stage uses that helper without replaying Begin. No new gameplay admission. Native/managed/HTTP actual target completion passes; bounded Firefox160 saved Open/Close/Disarm map-click confirmations also pass. Canonical all green on3a5c5b70, unchanged source/assemblies; no new runtime admission. Reviewed timed69/index10/17 selector ownership: native case IDs select recovered operations, shared resource131 UI replaces missing continuation; no hash/seed/move/position/fixture admission. Unowned presenter/reentrant modal refusals name1030:019c and ledger105. Validation pending. Timed item-selector changes reviewed including retained running/rollback ownership and callback-only no-mana/no-cast-time path; regression preparation emits temporary native-format saves only. Validation in progress. Reviewed native1038:0f62/10ce and1040:1686 outer continuation changes: shared scheduler caller owner, deferred queued input, mana40 through modal, operation-based rest/search transaction marker for XP-first rollback, unsigned search threshold and original1326/UpdateWindow painting. No hash/seed/move/position admission or fixture lookup. Development comparisons and managed/HTTP checks pass; no shipped-producer or whole-general claim. Clean isolated canonical all passes onb7bc62cc; source and assemblies unchanged. Reviewed attack/Disarm continuation and warning changes: native post-scheduler/XP object cleanup, deferred queued input, active Run ownership, explicit command checkpoints, target-view clear after Disarm mode clear, and actual failed-container warning context. Public one-id Append/Insert behavior and purse partial transfer preserved; no world hash/seed/move/position/fixture admission added. Temporary prepared saves are development-only inputs. Strict development/native/HTTP checks pass; clean isolated canonical all passes on c2950f03, source/assemblies unchanged; no general-status promotion. Cached-entry acknowledgement/selector retains whole ordinary-movement transaction checkpoint; unchanged native operation guards. Failing same-input late-caller rollback test established missing ownership; validation pending. Owned cached-entry selector preflight and transaction retention reviewed; no hash/seed/move/position admissions or runtime evidence reads. Prepared native/managed/HTTP checks and same-input late-caller rollback pass; full canonical pending. Nested public nonzero-RNG trace transport remains unverified. Reviewed owned cached-entry selector and original transaction retention; focused native/managed/HTTP and clean isolated canonical all pass onfee0ae08, source/assemblies unchanged. No new fingerprint/seed/position admission, runtime fixture lookup or general-status promotion; nonzero nested public RNG trace transport remains unverified. Removed redundant nested AtomicCommand in ordinary MovePlayerInput by calling existing MoveCore under the unchanged outer command checkpoint; original RequireInput/route preflight, world/presentation rollback and continuation behavior retained. Focused same-input nonzero RNG publication regression passes; no gameplay draw, guard or admission changed. Canonical validation pending. Clean isolated canonical all passes on4be82e05: ordinary movement RNG observer regression, existing native/HTTP state comparisons and retained rollback checks; source/assemblies unchanged, no integrity errors. Broader transaction contexts remain outside the bounded observer proof. Reviewed native0ba6 live option/view/RNG inheritance and138a..139b forced-disk reconstruction; session GUID identifies current host, not captured gameplay. Fresh loads retain defaults; no hash/seed/position admission. Validation pending.",
       "previousSha256": "91950286bbbd32f127f4d50fb143585b6de1045c980d3f3676f5f62018b9435a"
@@ -2262,7 +2262,8 @@
       ],
       "why": "Keep the native phase1 writer precondition and named remaining modal/animation/running Save, unbound USER and physical file-failure continuations. Declared owned nonmodal point-target Load is now recovered; browser cancels/fails without publishing a replacement, and successful attachment replaces local target ownership. No universal Load-host or arbitrary error-lifetime equivalence claim.",
       "open": true,
-      "isAdmission": false
+      "isAdmission": false,
+      "sha256": "16bad470b4979fa2f163f5fb8c79518c7aeec2691ea5f0da316ef9c6cbae5c52"
     },
     {
       "id": "OPENING-002",
@@ -2286,7 +2287,8 @@
       ],
       "why": "0330 is live native repeat state, not fixture move-number gating. The refusal identifies a missing operation and remains an operation-completeness limitation.",
       "open": true,
-      "isAdmission": false
+      "isAdmission": false,
+      "sha256": "16bad470b4979fa2f163f5fb8c79518c7aeec2691ea5f0da316ef9c6cbae5c52"
     },
     {
       "id": "OPENING-003",
@@ -2320,7 +2322,8 @@
         "verification": "36 strict whole-native merchant cases, 98 currency-name cases, all 3 existing managed merchant/pricing/quantity groups, HTTP equipment/hand/bag No/Yes/save/restart, Firefox160 new-character pointer/keyboard sage fee No/Yes with ownership/time unchanged.",
         "verifiedSourceCommit": "bbbfb202c50e424fb5b09d1c4c4acbade5e198b5",
         "canonicalVerification": "All phases green 857.139/1800s; managed247.516/native1235.996 worker-seconds. Source/assemblies unchanged; isolated tree clean at both endpoints."
-      }
+      },
+      "sha256": "16bad470b4979fa2f163f5fb8c79518c7aeec2691ea5f0da316ef9c6cbae5c52"
     },
     {
       "id": "OPENING-004",
@@ -2348,7 +2351,8 @@
       "resolution": {
         "verifiedCommit": "e6b78fbde825bb8528f1172946711a0525969a25",
         "canonicalVerification": "Every phase green862.327/1800s; managed249.986/native1243.589 worker-seconds; source/assemblies unchanged and isolated tree clean at both endpoints. Pending saved-command/cursor ownership remains separate."
-      }
+      },
+      "sha256": "16bad470b4979fa2f163f5fb8c79518c7aeec2691ea5f0da316ef9c6cbae5c52"
     },
     {
       "id": "OPENING-005",
@@ -2370,7 +2374,8 @@
       ],
       "why": "Literal effect/spell dispatch cases are operation IDs, not captured record whitelists. Custom-name/storage/layout checks identify trust/DS-alias boundaries; new character initial-state checks are constructor contracts.",
       "open": false,
-      "isAdmission": false
+      "isAdmission": false,
+      "sha256": "16bad470b4979fa2f163f5fb8c79518c7aeec2691ea5f0da316ef9c6cbae5c52"
     },
     {
       "id": "recovery-currency-name-qualification",

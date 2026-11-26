@@ -886,7 +886,7 @@
         "QuantityItemSelfTest"
       ],
       "missingOperations": [
-        "1068:1522 property dispatch beyond recovered synchronous kind1/2 immediate100/103/114/120/101/115/1..7/10/12..14/25/26/35..45/56/60..64/70..73/110..113 and nonmodal105 target producers plus recovered01e0 recovery indices0/12/14/27/30 and detection1/8/9 and levitation11 and Shield5/resistance18..22 and Phase Door4/Teleport25 plus shared immediate/player-queued104 learning and immediate126 Rune/143 queued-time and144 native no-op producers and kind5 A5/A6/91; other operation integrations remain partial, including105 queued callback contexts,106 progression and scheduled103 integration and remaining timed callback families. CurePoison/Water/healing/mana/fear synchronous production admissions are replaced by descriptor-driven dispatch, not general entry completion.",
+        "1068:1522 property dispatch beyond recovered synchronous kind1/2 immediate100/103/114/120/101/115/1..7/10/12..14/25/26/35..45/56/60..64/70..73/110..113 and nonmodal105 target producers plus recovered01e0 recovery indices0/12/14/27/30 and detection1/8/9 and levitation11 and Shield5/resistance18..22 and Phase Door4/Teleport25 plus shared immediate/player-queued104 learning and immediate126 Rune/143 queued-time and144 native no-op producers and kind5 A5/A6/91; other operation integrations remain partial, including105 queued callback contexts,scheduled103 integration and remaining timed callback families. CurePoison/Water/healing/mana/fear synchronous production admissions are replaced by descriptor-driven dispatch, not general entry completion.",
         "Native1028:073e scans(item10 low nibble)*10 bytes from12 without a container special case; when that exceeds a logical item allocation, original DS-heap alias semantics remain unrecovered and refuse explicitly before use. No general original Use-menu lifecycle is claimed for that range.",
         "1068:163a\u201316ab cooldown order is recovered for the shared ordered descriptor interpreter, including supplied equipment producers100/114; still-unintegrated active operations retain their shared callback guard: deadline>=clock branches164a/1651 to169e message0323 and then continues16d5 (not necessarily whole-command refusal); an expired deadline refreshes at1653\u2013166a before dispatch. This differs intentionally from1028:073e menu disabling only when deadline>clock. No general arbitrary timed-record Use claim is made.",
         "1068:1692 scheduled item producer callbacks outside shared scalar1..7/10/12..14/25/26/56/64/110..113, resistance35..39/60..63/70..73, contextual58/92/93/95 and proven E1 native no-ops and interactive/queue-mutating expiry composition; allocation warning USERMESSAGEBOX4b6/titleb8/style10 blocking continuation remains partial despite tested post-OK retry/history/queue/tail semantics.",
@@ -960,7 +960,8 @@
         "Immediate143 queues sleep through the shared native1010 rule; original subtype24 is admitted by descriptor properties, not subtype/price/factory bytes. Native144 empty callback is shared across callers too. Former143 and temporary144 negative inputs are positive regressions; late rollback controls use genuinely unintegrated scheduled105/1080:0332 with duration120/parameter0. Nonmovement repeat039/1058:0ff6 remains an atomic named refusal, not silently cleared.",
         "Native1068:1522 equipment Use now follows item8 bit4 and the shared descriptor interpreter rather than a consumable-kind restriction. Original factory passive kinds6..14/19 and active kind6 healing100/mana114 compare through factory -> hand transfer -> whole command. Full cost switch6..12/14=100,13=50,17=300,default0 is scaled/clamped; prepared known-book no-use tests are not ordinary loot reachability. Unknown active descriptors, custom DS aliases, nested callbacks and heap-allocation gaps remain named refusals; no general promotion.",
         "Fixed development matrix retains seeds0..31 plus32 multiplicatively spread words; all outputs, including inactive factory results, are compared. Supplied high-depth weapon producers100/114, cooldown timestamp writes/equality, costs and late scheduled105 rollback pass. Public HTTP restores temporary factory saves, drives real animation frames and compares native/managed/public gameplay/heap/messages/ordered RNG before checking retention, disabled cooldown and save/reload. Not earned campaign items, held-out validation, or new fixtures. Internal bag-composition CanUse remains an operation-support diagnostic; original public Use menu eligibility is separate and unchanged.",
-        "2026-11-25 supplied-catalog initial Use audit: native factory mode64/depth3 produces all43potion and39scroll fixed subtypes, plus19active wands,6active staves and2active amulets. Whole1000:019c Use command compares109subtype cases x4difficulty values xanimation off/on, with explicit native/managed DOS-clock samples when enabled. Strict gameplay/records/cache/messages/orderedRNG comparison, no new exclusions or captures. Prepared source character and delayed actor deadlines; native factory/transfer supply each actual item. This proves bounded initial-command coverage, not every target/selector completion, charge/cooldown value, character, held-out input or campaign. No fixed consumable produces106, so its missing ordered-Use branch is not an observed ordinary-consumable refusal; broader producers remain unenumerated."
+        "2026-11-25 supplied-catalog initial Use audit: native factory mode64/depth3 produces all43potion and39scroll fixed subtypes, plus19active wands,6active staves and2active amulets. Whole1000:019c Use command compares109subtype cases x4difficulty values xanimation off/on, with explicit native/managed DOS-clock samples when enabled. Strict gameplay/records/cache/messages/orderedRNG comparison, no new exclusions or captures. Prepared source character and delayed actor deadlines; native factory/transfer supply each actual item. This proves bounded initial-command coverage, not every target/selector completion, charge/cooldown value, character, held-out input or campaign. No fixed consumable produces106, so its missing ordered-Use branch is not an observed ordinary-consumable refusal; broader producers remain unenumerated.",
+        "Direct1068:1522 ->1080:070a effect0x6a Life Drain now reuses ExperienceRules.DrainLifeExperienceToThreshold, with ordered command completion and item context cleared after return. Native whole-Use comparisons cover level1 death and level2/5 surviving experience reduction with extreme ignored descriptor arguments and noncanonical item value; no hash/profile admission or new fixture. Other item/timed producers and USER lifecycle remain partial."
       ],
       "notes": [
         "Public Chromium route 2026-11-10: a normal difficulty0 Phase Door character bought ordinary armor and gauntlets/bracers through the UI, reached generated area6 through public movement/stairs, picked up the factory-generated Potion and kind20/subtype1 parchment, and viewed story page2. The character then died to seven Kobold hits during Potion use while an actor was adjacent. No exact pre-use state or ordered RNG trace was captured, so this death is unclassified and is not regression evidence. To classify, capture the pre-use state and compare native item dispatch 1068:1522 plus scheduler callbacks 1058:0bb0; no fixture or held-out reservation was added.",
@@ -4583,7 +4584,8 @@
         "1080:070a case 0x6a -> 0b8c"
       ],
       "callers": [
-        "1080:070a"
+        "1080:070a",
+        "1068:1522 ordered immediate item descriptor"
       ],
       "status": "general",
       "dependencies": [
@@ -4606,7 +4608,8 @@
       "lastVerifiedCommit": "86a73a1",
       "knownDivergences": [
         "Native 1080:070a case0x6a computes the life-loss threshold, subtracts the experience delta to threshold+1 using 32-bit arithmetic, and calls native death handling when the signed result is nonpositive. The callback ignores all descriptor arguments.",
-        "Four reserved level/experience strata with zero/extreme descriptor arguments match native gameplay state, logical records, messages and RNG; a separate level1 death regression also matches. Other producer routes into 0x6a remain unenumerated."
+        "Four reserved level/experience strata with zero/extreme descriptor arguments match native gameplay state, logical records, messages and RNG; a separate level1 death regression also matches. Other producer routes into 0x6a remain unenumerated.",
+        "The ordered immediate item producer is integrated through the same shared arithmetic; whole-command native comparisons cover lethal/nonlethal cases. This does not generalize the entire item dispatcher or unowned modal/heap-alias cases."
       ]
     },
     {
@@ -9542,7 +9545,7 @@
       "sourceBindings": {
         "Game/FountainDrinkRules.cs": "4d6ec8cc3eab61c72862796f51e9ca92fc1e548560d024e18e40db576d573ce9",
         "Runtime/LevelWorld.cs": "1fa9ac1c8f93ec3e8e58291f71c0e280cf1ddab01ace6e529e6bb683222e8c5d",
-        "Runtime/OpeningGameSession.cs": "cbac39330fbadc7c901ed1232209ff8a23cff7ffba621293cf7484373be336d4"
+        "Runtime/OpeningGameSession.cs": "16bad470b4979fa2f163f5fb8c79518c7aeec2691ea5f0da316ef9c6cbae5c52"
       },
       "tableCases": [
         {

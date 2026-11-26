@@ -2089,6 +2089,19 @@ class TurnDriverTest(unittest.TestCase):
         state.update(data=data.hex());state['records'][str(handle)]=raw.hex()
         return state,handle
 
+    def test_ordered_life_drain_item_whole_command_matches_native(self):
+        for level,experience in ((1,1),(2,100),(5,1000)):
+            state,handle=self.ordered_gain_level_state(1,42,[(106,0xffff,0x1234,0xabcd)])
+            data=bytearray.fromhex(state['data'])
+            struct.pack_into('<HII',data,0x4d04,level,experience,experience)
+            struct.pack_into('<H',data,0x4eba,0)
+            state['data']=data.hex()
+            with self.subTest(level=level):
+                native,_=self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
+                after=bytes.fromhex(native['state']['data'])
+                self.assertNotEqual(struct.unpack_from('<I',after,0x4d06)[0],experience)
+                self.assertEqual(after[0x4eb6],4 if level==1 else data[0x4eb6])
+
     def test_ordered_gain_level_103_whole_command_properties_and_spell_choice(self):
         cases=((1,42,[(103,65535,0x1234,0xabcd)]),(1,2,[(103,0,65535,65535),(3,1,17,19)]),
                (2,0,[(3,1,1,2),(103,7,3,4)]),(1,27,[(103,1,1,0),(103,2,5,6),(3,1,7,8)]),

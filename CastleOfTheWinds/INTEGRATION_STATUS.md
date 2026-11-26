@@ -14,6 +14,15 @@ that recovery is recorded separately. This is failed campaign acceptance,
 not an engine mismatch or completed campaign. Canonical gameplay remains green
 at d14c80b4; Episode I and the full port remain incomplete.
 
+## Current recovery packet — direct Life Drain item producer
+
+Original1068:1522 ->1080:070a case6a now reuses the recovered experience-drain
+rule through the whole Use command. Existing source states with varied valid
+level/experience and extreme descriptor arguments match native, including lethal
+level1 and surviving levels2/5. This adds a property-dispatched item caller;
+it does not complete the whole item dispatcher or reopen the exhausted campaign.
+Full canonical verification is pending on this new source.
+
 ## Latest verified recovery — actor escape redraw
 
 Canonical all at `d14c80b4` passes1080.335/1800s;
