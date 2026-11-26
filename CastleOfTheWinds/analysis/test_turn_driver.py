@@ -6906,6 +6906,35 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(bytes.fromhex(native['state']['data'])[0x96], 17)
         self.assertEqual(bytes.fromhex(managed['state']['data'])[0x96], 17)
 
+    def test_native_startup_inventory_and_funding_execute_original_callbacks(self):
+        for attributes in ([20,20,20,70],[45]*4,[72,72,66,20]):
+            for difficulty in range(4):
+                for width,height in ((432,448),(640,480)):
+                    with self.subTest(attributes=attributes,difficulty=difficulty,size=(width,height)):
+                        context=dict(parent=dict(handle=0x7400,clientRect=[0,0,width,height],
+                            windowRect=[0,0,width,height],clientOrigin=[0,0]),windows=[])
+                        request=dict(operation='construct-fixed-state',inventoryWindowContext=context,
+                            input=dict(attributes=attributes,difficulty=difficulty,seed=12345,area=0,entry=0,
+                                localDateTime='1993-08-07T14:22:09Z',startupInventory=True))
+                        constructed=step(request);state=constructed['state'];data=bytes.fromhex(state['data'])
+                        self.assertEqual(data[0x4eb6],0)
+                        self.assertEqual(list(data[0x4cec:0x4cf0]),attributes)
+                        self.assertEqual(struct.unpack_from('<H',data,0x4d88)[0],0x7400)
+                        self.assertEqual(struct.unpack_from('<H',data,0x4cbc)[0],2)
+                        self.assertEqual(step(dict(operation='currency-wallet',state=state,input={}))['result'],1500)
+                        for index in range(2):
+                            self.assertGreater(data[0x4b60+index*17+10],0)
+                            child=struct.unpack_from('<H',data,0x4b60+index*17)[0]
+                            self.assertIn(str(child),constructed['inventoryWindowState']['windows'])
+                        callbacks=[pair for event in constructed['inventoryWindowState']['callbacks'] for pair in event['callbacks']]
+                        self.assertIn((0x7400,1),callbacks)
+                        self.assertTrue(any(message==5 for handle,message in callbacks))
+                        self.assertTrue(constructed['oracleContract']['startupInventoryAndFunding'])
+                        if attributes==[45]*4 and difficulty==0:self.assertEqual(constructed,step(request))
+        with self.assertRaisesRegex(ValueError,'explicit successful window host'):
+            step(dict(operation='construct-fixed-state',input=dict(attributes=[45]*4,difficulty=0,seed=12345,
+                area=0,entry=0,localDateTime='1993-08-07T14:22:09Z',startupInventory=True)))
+
     def test_native_fixed_state_constructor_initializes_before_all_fixed_worlds(self):
         for attributes in ([20,20,20,70],[45,45,45,45],[72,72,66,20]):
             for difficulty in range(4):

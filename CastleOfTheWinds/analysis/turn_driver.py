@@ -183,10 +183,15 @@ class Win16MenuRegistry:
 
 class Win16InventoryWindows:
     """Declared BEFORE presentation context; native procedures own all DS rows."""
-    def __init__(self, data, context):
+    def __init__(self, data, context, creating=False):
         self.windows={}; self.events=[]; self.destroyed=[]
+        self.creating=creating
         self.destroy_child_order=[spec['handle'] for spec in context['windows']]
         self.parent=struct.unpack_from('<H',data,0x4d88)[0]
+        if creating:
+            if self.parent or context['windows'] or struct.unpack_from('<H',data,0x4cbc)[0]:
+                raise ValueError('Startup inventory host requires no existing native parent or rows')
+            self.parent=context['parent']['handle']
         if not self.parent or context['parent']['handle']!=self.parent:
             raise ValueError('Inventory window context must bind the actual nonzero4d88 parent HWND')
         self.add(context['parent'],None)
@@ -563,7 +568,7 @@ def step(request):
     if constructing_fixed:
         inputs=request['input'];required={'attributes','difficulty','seed','area','entry','localDateTime'}
         attributes=inputs.get('attributes');difficulty=inputs.get('difficulty');seed=inputs.get('seed')
-        if (set(inputs)!=required or not isinstance(attributes,list) or len(attributes)!=4 or
+        if (set(inputs)-{'startupInventory'}!=required or type(inputs.get('startupInventory',False))is not bool or not isinstance(attributes,list) or len(attributes)!=4 or
                 any(type(value)is not int or not 20<=value<=72 for value in attributes) or not 130<=sum(attributes)<=230 or
                 type(difficulty)is not int or not 0<=difficulty<=3 or type(seed)is not int or not 0<=seed<=0xffffffff or
                 type(inputs.get('area'))is not int or inputs['area'] not in (0,1,2,7,8,9,21) or
@@ -705,8 +710,8 @@ def step(request):
     ret = env['ret']
     if 'menuContext' in request and (not isinstance(request['menuContext'], dict) or request['menuContext']):
         raise ValueError('Menu context declares the existing successful USER menu host with an empty object')
-    use_menus = Win16MenuRegistry() if 'menuContext' in request or request.get('operation') in ('item-use-command', 'free-hand', 'spell-menu-command') else None
-    inventory_windows = (Win16InventoryWindows(data,request['inventoryWindowContext'])
+    use_menus = Win16MenuRegistry() if 'menuContext' in request or request.get('operation') in ('item-use-command', 'free-hand', 'spell-menu-command') or constructing_fixed and request['input'].get('startupInventory',False) else None
+    inventory_windows = (Win16InventoryWindows(data,request['inventoryWindowContext'],creating=constructing_fixed and request['input'].get('startupInventory',False))
         if 'inventoryWindowContext' in request else None)
     church_dialog = {'context':None,'enabled':{},'ended':False,'confirmationPending':False,
                      'confirmationIndex':0,'selector':None,'selectionIndex':0,'selectors':[]} if request.get('operation') in ('queued-movement','church-visit') else None
@@ -837,8 +842,9 @@ def step(request):
         code=bytearray(b'\x55\x8b\xec\x53\x51\x52\x56\x57\x1e\x06')
         for handle,message in action['callbacks']:
             code += b'\x68'+struct.pack('<H',handle)+b'\x68'+struct.pack('<H',message)+b'\x6a\x00'*3
-            if handle in action.get('messageArgs',{}):
-                low,high,param=action['messageArgs'][handle]
+            message_args=action.get('messageArgs',{}).get((handle,message),action.get('messageArgs',{}).get(handle))
+            if message_args is not None:
+                low,high,param=message_args
                 code[-6:]=b''.join(b'\x68'+struct.pack('<H',value) for value in (param,high,low))
             target=action.get('procedureTargets',{}).get(handle)
             entry,segment=(target if target is not None else (0,3 if handle==inventory_windows.parent else 4))
@@ -889,7 +895,7 @@ def step(request):
 
     def interrupt(cpu, number, user):
         if number != 0x21:
-            raise NotImplementedError(f'Unrecovered native interrupt {number:#04x}')
+            raise NotImplementedError(f'Unrecovered native interrupt {number:#04x} at runtime {cpu.reg_read(UC_X86_REG_CS):04x}:{cpu.reg_read(UC_X86_REG_IP):04x}')
         ax = cpu.reg_read(UC_X86_REG_AX)
         if ax >> 8 == 0x42:
             fd = cpu.reg_read(UC_X86_REG_BX)
@@ -982,6 +988,13 @@ def step(request):
             window_callback_results.append(dict(callbacks=action['callbacks'],count=count,activeIndex=word(0x4914),
                 rows=bytes(cpu.mem_read(0xd4b60,(count+1)*17)).hex()))
         imported=env['stubs'].get(address)
+        if inventory_windows is not None and inventory_windows.creating and imported==(2,57):
+            ret(4,0x7900);return  # Declared successful logical font; native owns LOGFONT construction.
+        if inventory_windows is not None and inventory_windows.creating and imported==(1,88):
+            args=0xd0000+cpu.reg_read(UC_X86_REG_SP)+4
+            src,ss,dst,ds=struct.unpack('<4H',cpu.mem_read(args,8))
+            raw=bytes(cpu.mem_read(ss*16+src,2048)).split(b'\0',1)[0]+b'\0'
+            cpu.mem_write(ds*16+dst,raw);cpu.reg_write(UC_X86_REG_DX,ds);ret(8,dst);return
         if cursor_screen_point is not None and imported is not None and imported[0]==3:
             args=0xd0000+cpu.reg_read(UC_X86_REG_SP)+4
             ordinal=imported[1]
@@ -1673,10 +1686,38 @@ def step(request):
                     return list(struct.unpack('<'+'h'*count,cpu.mem_read((selector<<4)+offset,count*2)))
                 def write_rect(selector,offset,values):
                     cpu.mem_write((selector<<4)+offset,struct.pack('<'+'H'*len(values),*(value&65535 for value in values)))
-                if request.get('operation') in ('terminal-phase','terminal-complete','terminal-window') and name=='SETSCROLLRANGE' and read(5)[4]==word(0x4eae):
+                if (request.get('operation') in ('terminal-phase','terminal-complete','terminal-window') or constructing_fixed) and name in ('SETSCROLLRANGE','SETSCROLLPOS') and read(5 if name=='SETSCROLLRANGE' else 4)[-1]==word(0x4eae):
                     # This is the separately bound main dungeon window, not an
                     # inventory child. Its actual import was observed above.
-                    ret(10,1);return
+                    ret(10 if name=='SETSCROLLRANGE' else 8,1 if name=='SETSCROLLRANGE' else 0);return
+                if inventory_windows is not None and inventory_windows.creating and name=='CHANGEMENU':
+                    if read(6)[-1]!=0:raise ValueError('Startup menu mutation requires the declared absent system menu')
+                    ret(12,0);return
+                if inventory_windows is not None and inventory_windows.creating and name=='GETSYSTEMMENU':
+                    ret(4,0);return  # Declared host has no system menu.
+                if inventory_windows is not None and inventory_windows.creating and name=='LOADCURSOR':
+                    ret(6,0x7800);return
+                if inventory_windows is not None and inventory_windows.creating and name=='CREATEWINDOW':
+                    values=read(15);parent=values[4]
+                    first=word(0x4d88)==0
+                    if menu_text(values[14],values[13])!=('Inventory' if first else 'Objlist'):
+                        raise NotImplementedError('Startup CreateWindow class requires another native window procedure')
+                    if first and list(values[5:7])!=list(reversed(inventory_windows.windows[inventory_windows.parent]['client'][2:])):
+                        raise ValueError('Startup parent geometry differs from the declared host')
+                    if not first and parent!=inventory_windows.parent:raise ValueError('Unexpected startup inventory child parent')
+                    hwnd=inventory_windows.parent if first else max(inventory_windows.windows)+1
+                    if not first:
+                        signed=lambda value:value if value<32768 else value-65536
+                        height,width,y,x=map(signed,values[5:9])
+                        inventory_windows.add(dict(handle=hwnd,clientRect=[0,0,max(0,width),max(0,height)],
+                            windowRect=[x,y,x+max(0,width),y+max(0,height)],clientOrigin=[x,y]),parent)
+                        inventory_windows.windows[hwnd]['words']={}
+                        inventory_windows.destroy_child_order.append(hwnd)
+                    address=0xa8000+len(inventory_windows.windows)*64
+                    cpu.mem_write(address,struct.pack('<15H',*values))
+                    start_window_callbacks(dict(purge=30,result=hwnd,callbacks=[(hwnd,1)]+([] if first else [(hwnd,5)]),
+                        procedureTargets={hwnd:(0,3 if first else 4)},
+                        messageArgs={(hwnd,1):(address-0xa8000,0xa800,0),(hwnd,5):(values[6],values[5],0)}));return
                 handled=(inventory_windows.dispatch(name,read,read_rect,write_rect) if inventory_windows is not None else None)
                 if isinstance(handled,dict):
                     start_window_callbacks(handled);return
@@ -2530,6 +2571,12 @@ def step(request):
             cpu.reg_write(reg,value)
         cpu.emu_start(segments[1]['address']+0x3194,segments[1]['address']+0x32f7,count=1_000_000)
         if cpu.reg_read(UC_X86_REG_IP)!=0x32f7:raise RuntimeError('Original player initializer did not reach32f7')
+        if request['input'].get('startupInventory',False):
+            if inventory_windows is None:raise ValueError('Startup inventory requires an explicit successful window host')
+            for offset,value in ((0x4128,inventory_windows.windows[inventory_windows.parent]['client'][2]),(0x412a,inventory_windows.windows[inventory_windows.parent]['client'][3])):
+                cpu.mem_write(0xd0000+offset,struct.pack('<H',value))
+            cpu.emu_start(segments[1]['address']+0x32f7,segments[1]['address']+0x3313,count=1_000_000)
+            if cpu.reg_read(UC_X86_REG_IP)!=0x3313:raise RuntimeError('Original startup did not reach post-funding3313')
         env['call'](11,0,[])
         # Declared existing opening-world recipe host context, before real0494.
         for offset,value in ((0x495e,27),(0x4d68,28),(0x3d84,0),(0x4be8,0),(0x4dde,27),(0x3cf6,28),
@@ -3606,10 +3653,13 @@ def step(request):
     if operation=='floor-pickup':result_data['oracleContract']='original-1038:04a4-pickup-28'
     if operation=='player-rest':result_data['oracleContract']='whole-native-1038:04a4-rest-59-80'
     if operation=='construct-fixed-state':
-        result_data['oracleContract']=dict(name='original-fixed-state-construction',nativeEntry='1008:3194..32f7 ->1050:0000 ->1050:0494',
-            wholeNativeCommand=False,attributesAppliedBeforeInitialization=True,
-            hostContext=dict(viewportWidth=27,viewportHeight=28,parentWindow=0x1234),
-            scope='fresh shippedDS and empty heap; original player/inventory initialization and fixed-world entry preserve phase0; character dialog, phase1 input-loop activation and window creation beyond32f7 excluded')
+        funded=request['input'].get('startupInventory',False)
+        result_data['oracleContract']=dict(name='original-fixed-state-construction',
+            nativeEntry=('1008:3194..3313' if funded else '1008:3194..32f7')+' ->1050:0000 ->1050:0494',
+            wholeNativeCommand=False,attributesAppliedBeforeInitialization=True,startupInventoryAndFunding=funded,
+            hostContext=dict(viewportWidth=27,viewportHeight=28,parentWindow=0x1234,
+                inventoryCreation=('declared successful CREATE/initial child SIZE, zero nonclient insets, logical font/cursor, absent system menu' if funded else 'excluded')),
+            scope='fresh shippedDS and empty heap; original initialization and fixed-world entry preserve phase0; character/spell dialog and phase1 input-loop activation excluded; funded variant ends before3313 spell selection')
     if operation=='spell-learning':
         result_data['oracleContract']=dict(nativeEntry='1080:070a case104 ->10a8:0000',wholeNativeCommand=False,scope='original direct learning callback; no inventory, level, mana or known-spell patch')
     if operation=='rune-begin':
