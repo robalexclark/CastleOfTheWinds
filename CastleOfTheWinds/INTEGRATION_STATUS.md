@@ -11,8 +11,7 @@ an ending. Its original character, all failed phases, native comparisons and
 budget reset is authorized. The final unhandled reload refusal required an
 explicit postmortem report seal from the retained journal and terminal log;
 that recovery is recorded separately. This is failed campaign acceptance,
-not an engine mismatch or completed campaign. Canonical gameplay remains green
-at d14c80b4; Episode I and the full port remain incomplete.
+not an engine mismatch or completed campaign. Canonical gameplay is verified at30162392; Episode I and the full port remain incomplete.
 
 ## Current recovery packet — scheduled Life Drain item expiry
 
@@ -20,8 +19,10 @@ Original1068:1692 ->1080:0000 production and1080:0332 expiry now accept
 Life Drain106 through the recovered shared rule. Native comparisons cover
 lethal/surviving callbacks, immediate versus delayed execution, same-time and
 non-due queue promotion after death, and ordinary calendar rollover.
-Episode II support is unchanged. Canonical all is pending on this source;
-the exhausted A/D0 case remains closed and the port incomplete.
+Episode II support is unchanged. Clean isolated canonical all at30162392
+passes1044.414/1800s; managed260.124/native1365.707 summed worker-seconds.
+Public/save/distribution checks pass; source and assemblies unchanged.
+The exhausted A/D0 case remains closed and the port incomplete.
 
 ## Current recovery packet — direct Life Drain item producer
 

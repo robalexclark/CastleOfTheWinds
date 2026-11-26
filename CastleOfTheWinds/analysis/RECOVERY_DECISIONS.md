@@ -579,3 +579,8 @@ Add106 only to Episode I supported player callbacks and item-producer recognitio
 Release12.68s zero warnings/errors. Five Life Drain/direct/fountain/producer/expiry/calendar groups pass1.105s after adding non-due boundaries. General aggregate statuses stay unchanged; this closes an item caller family, not player103 or every expiry operation. Keep A/D0 failed40/40, without retry, cap change or new profile. Broader focused controls and canonical verification follow.
 
 Final focused controls: scheduled-item groups2.205s, player-expiry groups10.785s, recovery enforcement6.363s pass. Direct, scheduled and calendar Life Drain comparisons preserve native state, logical allocations and ordered RNG, including zero/nonzero promoted delays after death. No extra held-out corpus or capture generation. Commit this coherent Episode I item packet and run one clean isolated canonical all; do not repeat already-green managed/native suites separately.
+
+
+## 2026-11-26 — scheduled Life Drain canonical verification
+
+Clean isolated canonical all at301623924936ff785957df80827a138552c7c77c passes1044.414/1800s (1089.360s including prerequisites/build). Managed260.124/native1365.707 are summed worker-seconds, not aggregate wall time. All public/save/distribution phases pass; clean source at start/end, unchanged HEAD/assemblies and zero source-integrity errors. Preserve the full source-bound report in the local validation-report archive. No general-entry promotion, acceptance retry or reservation replay. Next recovery is owned player-expiry103 progression at1080:0b69 ->1058:1320/1398 using the three already retained selector/XP/completion inputs; the existing guard stays until parity is demonstrated.
