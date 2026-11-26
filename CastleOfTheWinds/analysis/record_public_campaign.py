@@ -466,7 +466,7 @@ class CampaignRecorder:
             raise ValueError('Archived continuation cannot replace its original case')
         if protocol['phaseDeadlineUtc'] != old_protocol['phaseDeadlineUtc']:
             amendment=protocol.get('amendment',{})
-            if (not archived or amendment.get('previousPhaseDeadlineUtc')!=old_protocol['phaseDeadlineUtc'] or
+            if (not isinstance(amendment,dict) or not archived or amendment.get('previousPhaseDeadlineUtc')!=old_protocol['phaseDeadlineUtc'] or
                     amendment.get('parentReportSha256')!=protocol['continuationParent']['sha256'] or
                     not isinstance(amendment.get('reason'),str) or not amendment['reason'].strip() or
                     protocol_deadline(protocol)<=protocol_deadline(old_protocol)):

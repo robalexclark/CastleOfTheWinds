@@ -170,7 +170,7 @@ class CampaignProtocolTests(unittest.TestCase):
         parent,seal=self.archived_parent()
         with patch('analysis.record_public_campaign.__file__',str(self.root/'analysis/record_public_campaign.py')):
             frozen=self.binding()
-            changes=(dict(amendment={}),dict(amendment=dict(frozen['amendment'],parentReportSha256='0'*64)),
+            changes=(dict(amendment={}),dict(amendment='invalid'),dict(amendment=dict(frozen['amendment'],parentReportSha256='0'*64)),
                      dict(caseId='A/D1'),dict(budgets=dict(frozen['budgets'],loads=41)))
             for change in changes:
                 with self.subTest(change=change),self.assertRaises(ValueError):
