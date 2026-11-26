@@ -5,7 +5,7 @@
   "protocol": {
     "id": "episode-1-acceptance-v3",
     "state": "frozen",
-    "sourceCommit": "b4be9880a5e8acca325cc8dfc71058138a0dbaba",
+    "sourceCommit": "a9a6810745e937ce0d0f2f5e0c6c8d71325f1bc5",
     "controller": {
       "path": "analysis/accept_episode_one_ending.py",
       "sha256": "139c6b3f0b89c8969c44194caed1f20b82c835ab44c576dcaa0c7c89fdd6aedf",
@@ -13,7 +13,7 @@
       "files": {
         "analysis/accept_episode_one_ending.py": "139c6b3f0b89c8969c44194caed1f20b82c835ab44c576dcaa0c7c89fdd6aedf",
         "analysis/record_public_campaign.py": "a999f4741fe8870afab50be12189d7bcc8b35082a6153ff977c3b77476296378",
-        "analysis/check_dungeon_entry_http.py": "8f4a0644efedca47ceeccb779bc4047704908e5f8d7ca6345dc8f53abea994bc",
+        "analysis/check_dungeon_entry_http.py": "28d0d24817f1b857ee12e952e21ca7b463ca4b3d646b9cc733be7d8cc0baec15",
         "analysis/campaign_route_rules.py": "c765202eaa28ef146bb4721c49eafa2ccf974fade2a14ae37a6dee7316f7d5e8",
         "analysis/turn_driver.py": "5073594a5c7047ff1c3df37de7594a1e6d6eb230e0ece00f2bb04f9f939ad758",
         "analysis/check_public_save_restart.py": "3e740d1b8ae44f8cb77fb342876de2d8bda2ba7ba47426beb72e179b987c0054",
@@ -80,39 +80,30 @@
         "profileId": "A",
         "difficulty": 0,
         "stage": "first",
-        "status": "campaign-readiness-stop",
+        "status": "unexecuted",
         "recordedIntents": 3072,
         "loads": 9,
         "executionSeconds": 863.1833200454712,
-        "attempts": [
-          {
-            "outcome": "campaign-readiness-stop",
-            "elapsedSeconds": 577.12,
-            "detail": "Area17 level2 health4/mana1; training target3 not reached; critical-health town retreat incorrectly limited to areas<7; no engine mismatch reported."
-          }
-        ],
-        "result": {
-          "report": "/home/robin/.local/state/cotw/readiness-v3-door-paint/A/D0/final-report.json",
-          "sha256": "ddda050ecf99b83b766c7d6e9a56e1456768f725c4633d69cb0314a58e87d60d"
-        },
+        "attempts": [],
+        "result": null,
         "evidence": [],
-        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-door-paint/A/D0/run",
+        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-late-town/A/D0/run",
         "continuationParent": {
           "kind": "archived-candidate",
-          "outcome": "subprocess-failed",
-          "report": "/home/robin/.local/state/cotw/readiness-v3-parchment-boundary/A/D0/final-report.json",
-          "sha256": "2d939f0f85ceea76453549f2ba2d247ee27a59c71644112399d3ee82d490c842",
-          "manifestSha256": "6d4938e74789592d63319527d53bc0ac0069e4d9feb9eaa79bed71eaf15b644f",
-          "journalSha256": "610c6b192625a5fdbf87fa92f378bf5104a70554c2240a0c52fb7c84f2d08a5b",
-          "checkpointSha256": "a6ef8fa114434346e42b160952bcc1240bad868f677ee05f676ebf6a54964c2d",
-          "protocolSpecSha256": "bbb725f446e5f096f455d3dcd11aa60ac8db07b7bcc028e31ab4a165767877df",
-          "archiveRoot": "/home/robin/.local/state/cotw/readiness-v3-parchment-boundary/A/frozen-candidate"
+          "outcome": "campaign-readiness-stop",
+          "report": "/home/robin/.local/state/cotw/readiness-v3-door-paint/A/D0/final-report.json",
+          "sha256": "ddda050ecf99b83b766c7d6e9a56e1456768f725c4633d69cb0314a58e87d60d",
+          "manifestSha256": "64c48d20a6410758a61a8badecdb7d9b5db5ca96be0ceec67af41fbf1872d092",
+          "journalSha256": "06c6bd48106f54a2e984f222e97b0e74e2274f2cad056e00172818c77fefc217",
+          "checkpointSha256": "92dfc4b5b8e89db8b814ac081956ad090ce24c52c200afff75c5c67aaa829895",
+          "protocolSpecSha256": "f34c4c27957d45d84ec9f3a5216f06861d87c12ffae150f54bc8fc4348c82675",
+          "archiveRoot": "/home/robin/.local/state/cotw/readiness-v3-door-paint/A/frozen-candidate"
         },
         "historicalOutcome": "subprocess-failed; original immutable v3 report retained via sealed parent",
         "priorTotals": {
-          "intents": 1677,
-          "loads": 6,
-          "executionSeconds": 285.85137033462524,
+          "intents": 3072,
+          "loads": 9,
+          "executionSeconds": 863.1833200454712,
           "creations": 1
         },
         "validationLimitation": "1038:10ce rest pending-paint discrepancy cannot be replayed exactly: COTW_STEP_FAILURE_PATH was not configured; step-state response bodies and effective request were not retained. Intervening actions preclude equating the last durable save with this failing state. Keep the failed result; do not retire/replace it or claim a fix from another input.",
@@ -192,6 +183,31 @@
               "protocolSpecSha256": "a2ac36b36083b797d3588e251ab92b0e51105e84aad8dd5335a35c6530f4e8dc",
               "archiveRoot": "/home/robin/.local/state/cotw/readiness-v3-equip/A/frozen-candidate"
             }
+          },
+          {
+            "result": {
+              "report": "/home/robin/.local/state/cotw/readiness-v3-door-paint/A/D0/final-report.json",
+              "sha256": "ddda050ecf99b83b766c7d6e9a56e1456768f725c4633d69cb0314a58e87d60d"
+            },
+            "attempts": [
+              {
+                "outcome": "campaign-readiness-stop",
+                "elapsedSeconds": 577.12,
+                "detail": "Area17 level2 health4/mana1; training target3 not reached; critical-health town retreat incorrectly limited to areas<7; no engine mismatch reported."
+              }
+            ],
+            "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-door-paint/A/D0/run",
+            "continuationParent": {
+              "kind": "archived-candidate",
+              "outcome": "subprocess-failed",
+              "report": "/home/robin/.local/state/cotw/readiness-v3-parchment-boundary/A/D0/final-report.json",
+              "sha256": "2d939f0f85ceea76453549f2ba2d247ee27a59c71644112399d3ee82d490c842",
+              "manifestSha256": "6d4938e74789592d63319527d53bc0ac0069e4d9feb9eaa79bed71eaf15b644f",
+              "journalSha256": "610c6b192625a5fdbf87fa92f378bf5104a70554c2240a0c52fb7c84f2d08a5b",
+              "checkpointSha256": "a6ef8fa114434346e42b160952bcc1240bad868f677ee05f676ebf6a54964c2d",
+              "protocolSpecSha256": "bbb725f446e5f096f455d3dcd11aa60ac8db07b7bcc028e31ab4a165767877df",
+              "archiveRoot": "/home/robin/.local/state/cotw/readiness-v3-parchment-boundary/A/frozen-candidate"
+            }
           }
         ]
       },
@@ -207,7 +223,7 @@
         "attempts": [],
         "result": null,
         "evidence": [],
-        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-door-paint/A/D1/run",
+        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-late-town/A/D1/run",
         "blockedBy": "A/D0 has no ending or fresh-process persistence proof."
       },
       {
@@ -222,7 +238,7 @@
         "attempts": [],
         "result": null,
         "evidence": [],
-        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-door-paint/A/D2/run"
+        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-late-town/A/D2/run"
       },
       {
         "id": "A/D3",
@@ -236,7 +252,7 @@
         "attempts": [],
         "result": null,
         "evidence": [],
-        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-door-paint/A/D3/run"
+        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-late-town/A/D3/run"
       },
       {
         "id": "B/D0",
@@ -250,7 +266,7 @@
         "attempts": [],
         "result": null,
         "evidence": [],
-        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-door-paint/B/D0/run"
+        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-late-town/B/D0/run"
       },
       {
         "id": "B/D1",
@@ -264,7 +280,7 @@
         "attempts": [],
         "result": null,
         "evidence": [],
-        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-door-paint/B/D1/run"
+        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-late-town/B/D1/run"
       },
       {
         "id": "B/D2",
@@ -278,7 +294,7 @@
         "attempts": [],
         "result": null,
         "evidence": [],
-        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-door-paint/B/D2/run"
+        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-late-town/B/D2/run"
       },
       {
         "id": "B/D3",
@@ -292,7 +308,7 @@
         "attempts": [],
         "result": null,
         "evidence": [],
-        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-door-paint/B/D3/run"
+        "runDirectory": "/home/robin/.local/state/cotw/readiness-v3-late-town/B/D3/run"
       }
     ],
     "resultContract": {
@@ -308,7 +324,7 @@
       ],
       "notEvidence": "A status label or controller completion message alone cannot admit the next case."
     },
-    "artifactRoot": "/home/robin/.local/state/cotw/readiness-v3-door-paint",
+    "artifactRoot": "/home/robin/.local/state/cotw/readiness-v3-late-town",
     "bindingContract": {
       "protocolSpecSha256": "Includes immutable profiles, case IDs/difficulties/stages/run directories, artifact root, budgets, rules and frozen controller SHA-256. Excludes mutable status/counters/attempts/results/evidence.",
       "controllerSha256Included": true,
@@ -323,10 +339,11 @@
       "productionDllSha256": "226df8439ff392c651ded43d73424420707024bf9dc91fce274edf08db8794c6"
     },
     "amendment": {
-      "reason": "Recover original1090:1971 unconditional creature-door redraw; same character/profile/clock/caps/cutoff, no tactics change.",
-      "parentReportSha256": "2d939f0f85ceea76453549f2ba2d247ee27a59c71644112399d3ee82d490c842",
+      "reason": "Remove controller-only area<7 restriction from the already declared critical-health recovery loop; reuse existing late-town route and services. No thresholds, training targets, profile, clock, cutoff, budgets or native gameplay change.",
+      "parentReportSha256": "ddda050ecf99b83b766c7d6e9a56e1456768f725c4633d69cb0314a58e87d60d",
       "newCharacterAllowed": false,
-      "policyChangesDuringRunAllowed": false
+      "policyChangesDuringRunAllowed": false,
+      "focusedValidation": "109 contracts pass25.176s; ledger and admission ratchet pass; production assembly unchanged from canonical d03b150f"
     }
   },
   "recoveryChanges": [
