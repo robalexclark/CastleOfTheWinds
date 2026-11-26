@@ -467,6 +467,18 @@ def step(request):
         raise ValueError('paintContext is supported only by declared Session/LevelWorld command operations')
     if request.get('operation') == 'construct-dungeon':
         return construct_development_dungeon(request)
+    fixed_room_context = None
+    if request.get('operation') == 'fixed-room-populate':
+        inputs = request.get('input', {})
+        descriptor, room = inputs.get('descriptor'), inputs.get('room')
+        if (set(inputs) != {'descriptor', 'room'} or not isinstance(descriptor, str) or len(descriptor) != 54 or
+                not isinstance(room, list) or len(room) != 4 or any(type(value) is not int for value in room) or
+                not (0 <= room[0] < room[0] + room[2] <= 64 and 0 <= room[1] < room[1] + room[3] <= 64)):
+            raise ValueError('Fixed room requires one27-byte descriptor and bounded left/top/width/height')
+        descriptor = bytes.fromhex(descriptor)
+        if any(descriptor[14:]):
+            raise ValueError('Fixed-room component currently declares item-only descriptors')
+        fixed_room_context = dict(descriptor=descriptor, room=room, placementCalls=[])
     identification_context = None
     if request.get('operation')=='merchant-identify':
         identification_context=merchant_identification_context(request['state'],request['input'])
@@ -926,6 +938,15 @@ def step(request):
                       nextHandle=machine['next_handle'], levelCaches=cache_output)
 
     def hook(cpu, address, size, user):
+        if fixed_room_context is not None and address == fixed_room_context.get('codeBase', -0x1f42) + 0x1f42:
+            # Declared component boundary only: the already-tested placement
+            # supplies geometry; every224c population instruction/callee runs.
+            args = struct.unpack('<6H', cpu.mem_read(0xd0000 + cpu.reg_read(UC_X86_REG_SP) + 4, 12))
+            left, top, width, height = fixed_room_context['room']
+            for pointer, value in zip(args[1:5], (left + width, top + height, left, top)):
+                cpu.mem_write(0xd0000 + pointer, struct.pack('<H', value))
+            fixed_room_context['placementCalls'].append(dict(lit=args[0], definition=args[5]))
+            ret(12, 1); return
         if purchase_dialog is not None:
             if address==segments[4]['address']+0x179f:purchase_dialog['reachedUiTail']=True
             if address==segments[4]['address']+0x1913:
@@ -3072,6 +3093,26 @@ def step(request):
                 call_observing_spell_choice(12, 0xbb0, [0, delayed])
             finally:
                 if pending_spell_choice is None: cpu.mem_write(0xd4944, b'\x00')
+    elif operation == 'fixed-room-populate':
+        level = word(0x96)
+        if level not in (6, 10, 13, 15, 17, 20):
+            raise ValueError('Fixed-room population retains the six supplied floor contexts')
+        # CS-relative tables require a private clone of relocated1050 code:
+        # CS:e200 in its original allocation would alias another code segment.
+        original_base = segments[10]['address']; clone_base = 0x60000; table = 0xe200
+        clone = bytearray(cpu.mem_read(original_base, len(segments[10]['original'])))
+        struct.pack_into('<H', clone, 0x67 + level * 36, table)
+        cpu.mem_write(clone_base, bytes(clone))
+        cpu.mem_write(clone_base + table, struct.pack('<H', 1) + fixed_room_context['descriptor'])
+        fixed_room_context['codeBase'] = clone_base
+        outputs = 0xe100
+        cpu.mem_write(0xd0000 + outputs, bytes(4))
+        segments[10]['address'] = clone_base
+        try:
+            env['call'](11, 0x224c, [outputs, outputs + 2], instruction_budget=10_000_000)
+        finally:
+            segments[10]['address'] = original_base
+        fixed_room_context['outputWords'] = list(struct.unpack('<2H', cpu.mem_read(0xd0000 + outputs, 4)))
     elif operation == 'special-room':
         inputs = request['input']
         definition, lit = inputs.get('definition'), inputs.get('lit')
@@ -3518,6 +3559,12 @@ def step(request):
                 selectionConfirmation={k:selector_dialog['confirmation'][k] for k in ('title','text')} if pending and selector_dialog['confirmation'] else None,
                 completedSelectors=len(completed),selectorResults=completed,wholeCallerCompleted=selector_dialog is None and pending_spell_choice is None)
     if operation=='queued-door':result_data['oracleContract']='original-1038:04a4-door-with-map-coordinate-0066-boundary'
+    if operation == 'fixed-room-populate':
+        result_data['fixedRoomPopulation'] = dict(placementCalls=fixed_room_context['placementCalls'],
+            outputWords=fixed_room_context['outputWords'])
+        result_data['oracleContract'] = dict(name='original-fixed-room-item-population-component', nativeEntry='1050:224c',
+            wholeNativeRoutine=False, wholeNativeCommand=False,
+            scope='original224c instructions and population callees in a relocated-code clone; one declared item-only descriptor table;1f42 supplies declared successful geometry; no placement/table-selection/actor/connection/failure equivalence claim')
     if operation=='special-room':
         result_data['specialRoom']=dict(placed=bool(result), outputWords=special_room_words,
             geometry=({'x': special_room_words[2], 'y': special_room_words[3],

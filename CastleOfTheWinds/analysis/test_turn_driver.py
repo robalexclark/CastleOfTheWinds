@@ -16511,6 +16511,53 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(struct.unpack_from('<H', bytes.fromhex(native['state']['data']), 0x96)[0], 6)
         self.assertNotIn(str(handle), native['state']['records'])
 
+    def test_fixed_room_item_population_replaces_existing_container(self):
+        with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
+            original = json.load(stream)['state']
+        # Prepared component states, not ordinary campaign reachability: native
+        # caller224c receives a declared single descriptor and placed geometry.
+        # All native item/map-object/heap callees execute without new masks.
+        for scenario in ('new-object', 'empty-object', 'existing-container', 'two-items-one-cell'):
+            with self.subTest(scenario=scenario):
+                data = bytearray.fromhex(original['data'])
+                records = dict(original['records']); next_handle = original['nextHandle']
+                struct.pack_into('<H', data, 0x96, 6)
+                descriptor = bytearray(27)
+                struct.pack_into('<H', descriptor, 0, 18)
+                descriptor[2:6] = bytes((1, 2, 1, 1))
+                if scenario == 'two-items-one-cell':
+                    descriptor[6:10] = bytes((1, 1, 1, 1))
+                room = [10, 10, 12, 12]; cell = 0xce2 + (11 * 64 + 11) * 3
+                data[cell:cell + 3] = bytes((1, 0, 0))
+                old_container = None
+                if scenario != 'new-object':
+                    slot = next(index for index in range(1, 256) if struct.unpack_from('<H', data, 0x4960 + index * 2)[0] == 0)
+                    handle = next_handle; next_handle += 2
+                    map_object = bytearray(8)
+                    if scenario in ('existing-container', 'two-items-one-cell'):
+                        old_container = next_handle; next_handle += 2
+                        container = bytearray(45); container[9] = 128
+                        struct.pack_into('<H', container, 38, 1)
+                        struct.pack_into('<2I', container, 20, 0xffffffff, 0xffffffff)
+                        records[str(old_container)] = container.hex()
+                        struct.pack_into('<H', map_object, 2, old_container)
+                    records[str(handle)] = map_object.hex()
+                    struct.pack_into('<H', data, 0x4960 + slot * 2, handle)
+                    data[cell + 2] = slot
+                state = dict(original, data=data.hex(), records=records, nextHandle=next_handle)
+                native, managed = self.compare(dict(operation='fixed-room-populate', state=state,
+                    input=dict(descriptor=descriptor.hex(), room=room)), logical_heap_handles=True)
+                self.assertFalse(native['oracleContract']['wholeNativeRoutine'])
+                self.assertEqual(native['fixedRoomPopulation']['placementCalls'], [dict(lit=1, definition=18)])
+                self.assertEqual(native['fixedRoomPopulation']['outputWords'], room[:2])
+                after = bytes.fromhex(native['state']['data'])
+                object_handle = struct.unpack_from('<H', after, 0x4960 + after[cell + 2] * 2)[0]
+                container = struct.unpack_from('<H', bytes.fromhex(native['state']['records'][str(object_handle)]), 2)[0]
+                self.assertNotEqual(container, 0)
+                if old_container is not None:
+                    self.assertNotEqual(container, old_container)
+                    self.assertEqual(native['state']['records'][str(old_container)], records[str(old_container)])
+
     def test_native_special_room_all_shipped_definitions_across_declared_maps(self):
         with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
             original = json.load(stream)['state']

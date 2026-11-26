@@ -71,8 +71,8 @@ internal static class FixedDungeonRoomBuilder
                 var created = allocate(); index = created.Index; mapObject = created.Record; data[cell + 2] = index;
             }
             else mapObject = objects[index];
-            ushort container = ItemStore.Word(mapObject, 2);
-            if (container == 0) { container = items.CreateContainer(); ItemStore.Put(mapObject, 2, container); }
+            // Native1050:236c/23de replaces the pointer without freeing an earlier container.
+            ushort container = items.CreateContainer(); ItemStore.Put(mapObject, 2, container);
             ushort item = factory.Create(new(mode, subtype, kind, depth), ref state);
             if (item != 0 && !items.Append(container, item, false))
             {

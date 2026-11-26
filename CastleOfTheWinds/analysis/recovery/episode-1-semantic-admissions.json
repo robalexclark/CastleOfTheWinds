@@ -1200,10 +1200,10 @@
     },
     {
       "path": "Recovery/TurnStepDriver.cs",
-      "sha256": "1120fd8dbbe3a7ac443501411ddc631ee47dbd217579170224bbe5988ea22bad",
+      "sha256": "da3d3e181046a4bbce7b857bd02a224fc3a311b2b41370e11c851945140b49d7",
       "review": "excluded",
-      "notes": "Development step driver; GAME_DISTRIBUTION removes this file and its command entry. Merchant identification source/known-item recovery in progress; focused validation passed; canonical pending. Learned Identify optional pending state and real-controller metadata aligned with native resource131; pending validation. Rune continuation changes reviewed; scoped comparisons and canonical validation pass on59bf3d0c. No fingerprint/seed/position/fixture admission added. Whole semantic review remains incomplete. Trapdoor cached-XP continuation reviewed: original0494 return owns233; public area-change movement retains entry messages and caller scheduling. Strict prepared native/managed/HTTP checks pass; semantic full review remains incomplete. Reviewed1f42 data-driven placement and explicit logical-capacity argument: old fixed-definition/floor coverage guard replaced by named1088:0000 event exhaustion and1050:16ea no-floor caller-stack preflight.96 strict pairs/48 preserved limitations; no world fingerprint, seed, position, move-count or fixture admission. Temporary native copy allocations and later failures remain qualified; canonical pending.",
-      "previousSha256": "43802bd1356403fd5045637cffdd76aaca78a70636e3d02bdf8d268b205bf3a3"
+      "notes": "Development step driver; GAME_DISTRIBUTION removes this file and its command entry. Merchant identification source/known-item recovery in progress; focused validation passed; canonical pending. Learned Identify optional pending state and real-controller metadata aligned with native resource131; pending validation. Rune continuation changes reviewed; scoped comparisons and canonical validation pass on59bf3d0c. No fingerprint/seed/position/fixture admission added. Whole semantic review remains incomplete. Trapdoor cached-XP continuation reviewed: original0494 return owns233; public area-change movement retains entry messages and caller scheduling. Strict prepared native/managed/HTTP checks pass; semantic full review remains incomplete. Reviewed1f42 data-driven placement and explicit logical-capacity argument: old fixed-definition/floor coverage guard replaced by named1088:0000 event exhaustion and1050:16ea no-floor caller-stack preflight.96 strict pairs/48 preserved limitations; no world fingerprint, seed, position, move-count or fixture admission. Temporary native copy allocations and later failures remain qualified; canonical pending. Development-only fixed-room population component adapter reuses existing object allocator and shared rule; no new production admission. Native comparison pending. Reviewed1050:224c floor-item replacement: unconditional new container preserves native retained old heap ownership; development component supplies declared placement geometry only. Floor whitelist/failure continuations retained. Four same-input ownership comparisons pass0.430s after pre-fix failures; no new masks. Canonical pending.",
+      "previousSha256": "fe3fd5ef910b7ea0ba132190981c955611176b10ed73930911028652c3e0c30b"
     },
     {
       "path": "Runtime/DungeonCreaturePopulationBuilder.cs",
@@ -1393,11 +1393,13 @@
     },
     {
       "path": "Runtime/FixedDungeonRoomBuilder.cs",
-      "sha256": "3c56c96e84d9f53d541668be42f490b3b61270be37e18b3ba29def023d19a840",
+      "sha256": "d5ece33a31e16cacab4bdd18a6fbaaa1a07a5d7c4b7bb264cfa20c549558d65b",
       "review": "reviewed",
       "notes": [
-        "Read end-to-end: fixed room descriptors, original content levels and geometry/item construction. Six-level scope is a named implementation coverage restriction; no seed, world hash or captured coordinate match."
-      ]
+        "Read end-to-end: fixed room descriptors, original content levels and geometry/item construction. Six-level scope is a named implementation coverage restriction; no seed, world hash or captured coordinate match.",
+        "Reviewed1050:224c floor-item replacement: unconditional new container preserves native retained old heap ownership; development component supplies declared placement geometry only. Floor whitelist/failure continuations retained. Focused comparison pending."
+      ],
+      "previousSha256": "3c56c96e84d9f53d541668be42f490b3b61270be37e18b3ba29def023d19a840"
     },
     {
       "path": "Runtime/FloorPickupActions.cs",

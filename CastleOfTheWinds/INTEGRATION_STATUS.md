@@ -56,6 +56,10 @@ controller could not route a critical-health retreat; A/D1 remains blocked and
 six cases were unexecuted. No profile, seed, cumulative budget or cutoff has been
 reset. Prepared ending checks remain independent of survival.
 
+Fixed-room item population now preserves native1050:224c container replacement and
+retained heap ownership. Four prepared component comparisons pass; table-wide
+failure and caller ownership remain open. Full validation of this fix is pending.
+
 Open native-operation risks include `1038:04a4` nonmovement repeat termination;
 `1050:0494` regeneration/random-arrival stack provenance; `1050:1f42/206c/224c`
 cross-context fixed definitions and allocation/exhaustion; `10b0:2776` partial-I/O
