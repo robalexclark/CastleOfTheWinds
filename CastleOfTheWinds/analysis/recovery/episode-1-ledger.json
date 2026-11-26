@@ -8706,7 +8706,8 @@
         "analysis/test_turn_driver.py",
         "RuneOfReturnSelfTest",
         "OriginalItemFlowSelfTest",
-        "analysis/check_play_controls.cjs"
+        "analysis/check_play_controls.cjs",
+        "analysis/test_recovery_gates.py"
       ],
       "missingOperations": [
         "Independently reserved valid-state validation of the complete1018:007a restore and10b0:06dd writer across nested inventory capacities and nonempty ground owners is not established by the development matrix.",
@@ -8748,7 +8749,8 @@
         "Clean isolated e4922d70 canonical all passes: aggregate976.169s/1800s, wall1021.176s; managed249.615/native1240.944 worker-seconds; all phases0, source/assemblies unchanged and clean endpoints. Active learned-spell target Save As and fresh-process public resume are included; no campaign or frozen reservation replay.",
         "2026-11-25 ordinary WM_CHAR o/c/x/d ->MENU65 SaveAs ->MENU74 load ->Escape executes original command producers and writer/loader. Native preserves pending032a0b/16/1a/35 through save and load; cancellation changes no gameplay clock/mana/map/inventory or ordered RNG. Public Save now retains these targets; fresh-session Disarm restores its view from032a35.0098 capture and pointer coordinates are host state, not serialized. No arbitrary modal/reentrant/failed USER/file-host generality or campaign proof is claimed.",
         "Post-load WM_CHAR Enter now has retained outside-client and separate inside-client gesture comparisons on the same original o/c/x/d producers and save streams. The derived self point(432,560) is outside declared640x480; original0066 beeps and retains ownership without DS-prefix/gameplay/inventory/RNG changes. Inside(16,16) reaches distant-door/disarm refusal or Examine farmland and completes the target. Public fresh-process self-target completion uses its own in-bounds logical host; actual door-opening/trap-clearing after reload and whole USER/rendering equivalence are not claimed.",
-        "Clean isolated85d747e8 canonical all passes: aggregate942.701s/1800s, wall988.179s; managed255.031/native1243.160 worker-seconds; every phase0, unchanged source/assemblies, clean endpoints. Public pending Save expectations are repaired and native outside/inside Enter cases included. No campaign or frozen-reservation replay."
+        "Clean isolated85d747e8 canonical all passes: aggregate942.701s/1800s, wall988.179s; managed255.031/native1243.160 worker-seconds; every phase0, unchanged source/assemblies, clean endpoints. Public pending Save expectations are repaired and native outside/inside Enter cases included. No campaign or frozen-reservation replay.",
+        "NativeMENU74 actualphase1 cancellation preserves current Open/Close/Examine/Disarm/learnedLight ownership. Successful four point-target replacements execute original1008:336c ->1018/1020 WM_DESTROY, then1000:1e46 declared empty keyboard/mouse queue polls before native load returns. Shared browser load preflight blocks actual modal/busy ownership outside inert #game, stages load and preserves old targets on failure. Native paired rows, actual JS regression and Firefox pointer/file/modal checks pass; canonical validation pending. Declared owned host only; arbitrary USER, queue contents, allocator and physical I/O failure remain unproven."
       ],
       "sourceBindings": {
         "Runtime/NativeApplicationSaveReader.cs": "855e2364d45d4e110fe87ce47eac4a0823aa164dfed719ee35d74e8917fc3dcd",

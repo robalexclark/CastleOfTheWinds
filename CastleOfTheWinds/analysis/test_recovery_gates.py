@@ -41,6 +41,39 @@ class RecoveryGatesTest(unittest.TestCase):
             else:incomplete['findings']=[dict(open=True,isAdmission=True)]
             with self.assertRaises(ValueError):check_recovery_admissions.check_semantic_review(incomplete,sources)
 
+    def test_browser_load_preserves_modal_ownership_and_stages_handoff(self):
+        script = r"""
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const source=fs.readFileSync(process.argv[1],'utf8');
+const c={moving:false,state:null,id:'old',message:{textContent:''},calls:0};
+c.storyBlocksMain=()=>!!c.state?.storyBlocking;c.draw=()=>{};c.focusGame=()=>{};
+c.attach=async data=>{assert.equal(c.moving,true);c.id=data.id;c.state=data.state;};
+vm.createContext(c);vm.runInContext(source.split('\n').filter(line=>line.startsWith('function loadBlocked(')||line.startsWith('async function loadSave(')).join('\n'),c);
+const input=()=>({files:[{size:32}],disabled:false,value:'chosen'});
+(async()=>{
+ for(const field of ['highScores','storyReview','characterDetails','spellMenu','gameplayOptions','nameObject','quantitySelection','purchase','selectionConfirmation','identification','junkSale','spellChoice','ending','bankDeposit','church','storyBlocking']){
+  c.state={[field]:{}};c.request=()=>{throw Error('Blocked load dispatched');};
+  assert.equal(!!c.loadBlocked(),true,field);await c.loadSave(input());
+ }
+ c.state={casting:{phase:'animation'}};assert.equal(!!c.loadBlocked(),true);
+ for(const target of [{door:{action:11}},{door:{action:22}},{examine:{}},{disarm:{}},{casting:{phase:'target'}}]){
+  c.state=target;assert.equal(!!c.loadBlocked(),false);
+  await c.loadSave({files:[],value:''});assert.equal(c.state,target);assert.equal(c.moving,false);
+ }
+ let release;c.state={door:{action:11}};const old=c.state;
+ c.request=(url,options)=>{c.calls++;assert.equal(url,'/api/games/load');assert.equal(options.body.size,32);return new Promise(resolve=>release=resolve);};
+ const file=input(),pending=c.loadSave(file);assert.equal(c.moving,true);assert.equal(file.disabled,true);assert.equal(c.state,old);
+ await c.loadSave(input());assert.equal(c.calls,1);
+ release({id:'new',state:{area:3}});await pending;
+ assert.equal(c.id,'new');assert.equal(c.state.area,3);assert.equal(c.moving,false);assert.equal(file.disabled,false);assert.equal(file.value,'');
+ c.state={examine:{}};const retained=c.state;c.request=async()=>{throw Error('Invalid native save');};await c.loadSave(input());
+ assert.equal(c.state,retained);assert.equal(c.moving,false);assert.equal(c.message.textContent,'Invalid native save');
+ c.request=()=>{throw Error('Oversized file dispatched');};const oversized=input();oversized.files[0].size=1048577;
+ await c.loadSave(oversized);assert.equal(c.state,retained);assert.match(c.message.textContent,/1 MiB/);
+})().catch(error=>{console.error(error);process.exitCode=1;});
+"""
+        subprocess.run(['node','-e',script,str(ROOT/'wwwroot/play.js')],check=True,cwd=ROOT)
+
     def test_missing_resource_manifests_use_reader_without_replacing_existing_cache(self):
         with tempfile.TemporaryDirectory() as directory,patch.object(validate_recovery,'ROOT',Path(directory)):
             root=Path(directory);existing=root/'recovered/episode-1/manifest.json'
@@ -213,7 +246,7 @@ function element(){return {children:[],style:{},dataset:{},append(x){this.childr
 const document={getElementById(id){if(!nodes.has(id))nodes.set(id,element());return nodes.get(id)},createElement:element};
 const state={wallet:0,bank:0,bag:[],equipment:[],spells:[],church:{name:'Temple',services:[{id:204,name:'Heal',price:500,enabled:true}]}};
 const context={document,state,moving:false,game:{},canvas:{style:{}},targetCell:null,controls(){},drawContainerInventory(){},drawJunkSale(){},inventoryBlocked(){return true}};
-vm.createContext(context);vm.runInContext(source.slice(source.indexOf('function modalStory()'),source.indexOf('function inventoryBlocked()')),context);vm.runInContext(source.slice(source.indexOf('function renderInventory()'),source.indexOf('function drawJunkSale()')),context);
+vm.createContext(context);vm.runInContext(source.slice(source.indexOf('function modalStory()'),source.indexOf('function inventoryBlocked()')),context);vm.runInContext(source.split('\n').find(line=>line.startsWith('function loadBlocked(')),context);vm.runInContext(source.slice(source.indexOf('function renderInventory()'),source.indexOf('function drawJunkSale()')),context);
 context.renderInventory();assert.equal(context.game.inert,true);assert.equal(nodes.get('load-save').disabled,true);assert.equal(nodes.get('close-church').disabled,false);assert.equal(nodes.get('church-services').children[0].disabled,false);
 state.casting={phase:'animation',spellIndex:0};context.renderInventory();
 assert.equal(context.game.inert,false);assert.equal(nodes.get('load-save').disabled,true);assert.equal(nodes.get('church').hidden,true);assert.equal(nodes.get('viewport').hidden,false);assert.equal(nodes.get('resume-cast').hidden,false);assert.equal(nodes.get('close-church').disabled,true);assert.equal(nodes.get('church-services').children[0].disabled,true);

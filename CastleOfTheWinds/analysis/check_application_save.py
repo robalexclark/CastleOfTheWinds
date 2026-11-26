@@ -83,6 +83,7 @@ window_state_zeroed = None
 window_list_zeroed = None
 logical_windows = {}
 window_callbacks = []
+window_destroy_calls = []
 window_story_requests = []
 window_message_boxes = []
 window_callback_return = 0xfff00
@@ -505,6 +506,8 @@ def native_hook(cpu, address, size, user):
             cpu.context_restore(continuation['context'])
             cpu.reg_write(UC_X86_REG_CS, continuation['cs'])
             cpu.reg_write(UC_X86_REG_IP, continuation['ip'])
+            for destroyed in continuation.get('destroyHandles', []):
+                logical_windows[destroyed]['alive'] = False
             if 'destroy' in continuation:
                 logical_windows[continuation['destroy']]['alive'] = False
         return
@@ -759,6 +762,10 @@ def native_hook(cpu, address, size, user):
         ret(int(entry.attrib['PURGE']), 1)
         return
     if library == 'commdlg' and name == 'GETOPENFILENAME' and phase == 'load':
+        if window_contract and specification.get('loadChooserCancel', False):
+            file_calls.append(('dialog-cancel', 'COW.SAV'))
+            ret(int(entry.attrib['PURGE']), 0)
+            return
         bp = cpu.reg_read(UC_X86_REG_BP)
         cpu.mem_write(data + bp - 0x11a, b'COW.SAV\0')
         file_calls.append(('dialog-select', 'COW.SAV'))
@@ -814,6 +821,19 @@ def dispatch_window_callback(continuation):
 def window_import(library, name, purge):
     if library != 'user':
         return False
+    if name == 'PEEKMESSAGE':
+        sp = cpu.reg_read(UC_X86_REG_SP)
+        ip, cs = struct.unpack('<2H', cpu.mem_read(data + sp, 4))
+        if cs != segments[0]['address'] >> 4 or ip not in (0x1e6c, 0x1e89):
+            raise ValueError(('Unrecovered PeekMessage caller', cs, ip))
+        args = struct.unpack('<6H', cpu.mem_read(data + sp + 4, 12))
+        expected_filter = (1, 0x108, 0x100, 0) if ip == 0x1e6c else (1, 0x209, 0x200, 0)
+        if args[0:4] != expected_filter:
+            raise ValueError(('Unexpected original1000:1e46 queue poll', args))
+        assert not window_callbacks, 'Native posted/callback work must finish before declaring an empty USER queue'
+        file_calls.append(('empty-message-queue', '1000:1e46', list(args)))
+        ret(12, 0)
+        return True
     if name == 'CREATEWINDOW':
         # Original1008:0d59..0d84/1028:02bb..0303 push15 words. The Ghidra
         # export metadata incorrectly gives CREATEWINDOW the EX variant's34.
@@ -858,11 +878,28 @@ def window_import(library, name, purge):
         # Original1018:0f62 destroys non-player-root views on normal inventory
         # exit. The host dispatches the same original WM_DESTROY as WM_CLOSE.
         hwnd = args[0] if name == 'DESTROYWINDOW' else args[4]
-        assert logical_windows[hwnd]['segment'] == segments[4]['address'] >> 4, 'only child window closing is in this contract'
+        if hwnd not in logical_windows or not logical_windows[hwnd]['alive']:
+            raise ValueError(('DestroyWindow requires a declared live owned window', hwnd))
+        segment = logical_windows[hwnd]['segment']
+        if segment == segments[3]['address'] >> 4:
+            assert hwnd == struct.unpack('<H', cpu.mem_read(data + 0x4d88, 2))[0], 'undeclared inventory master ownership'
+            # Same declared parent-first USER ordering as Win16InventoryWindows.
+            # Actual1018:0202 clears4d88; actual1020 children own row teardown.
+            children = [child for child, window in logical_windows.items()
+                        if window['parent'] == hwnd and window['alive']]
+            assert all(logical_windows[child]['segment'] == segments[4]['address'] >> 4 for child in children)
+            destroyed = [hwnd, *children]
+        elif segment == segments[4]['address'] >> 4:
+            destroyed = [hwnd]
+        else:
+            raise ValueError(('Unrecovered owned window destroy procedure', hwnd, segment))
+        window_destroy_calls.append({'api': name, 'handle': hwnd, 'callbacks': [
+            {'handle': child, 'message': 2, 'nativeProcedure': '1018:0000' if logical_windows[child]['segment'] == segments[3]['address'] >> 4 else '1020:0000'}
+            for child in destroyed]})
         ret(2, 1) if name == 'DESTROYWINDOW' else ret(10, 0)
         continuation = {'context': cpu.context_save(), 'sp': cpu.reg_read(UC_X86_REG_SP),
                         'cs': cpu.reg_read(UC_X86_REG_CS), 'ip': cpu.reg_read(UC_X86_REG_IP),
-                        'messages': [(hwnd, 2, 0, 0, 0)], 'destroy': hwnd}
+                        'messages': [(child, 2, 0, 0, 0) for child in destroyed], 'destroyHandles': destroyed}
         window_callbacks.append(continuation)
         dispatch_window_callback(continuation)
         return True
@@ -1151,8 +1188,29 @@ if window_contract:
                 raise ValueError('Invalid loadCursor signed coordinate pair')
     if specification.get('loadCursor') is not None:
         window_cursor_screen_point = specification['loadCursor']['screenPoint'][:]
+    if type(specification.get('loadChooserCancel', False)) is not bool:
+        raise ValueError('loadChooserCancel must be boolean')
+    before_load_input = specification.get('beforeLoadInput')
+    if before_load_input is not None:
+        if not isinstance(before_load_input, dict) or set(before_load_input) != {'character'} or type(before_load_input['character']) is not int or not 0 <= before_load_input['character'] <= 65535:
+            raise ValueError('beforeLoadInput requires uint16 character')
+        if specification.get('loadCursor') is None or not specification.get('loadThroughMenu', False):
+            raise ValueError('beforeLoadInput requires declared loadCursor and loadThroughMenu')
+        window_load_host_observing = True
+        try:
+            call(1, 0x0b72, [0, 0, before_load_input['character'], 0x102,
+                struct.unpack('<H', cpu.mem_read(data + 0x4eae, 2))[0]])
+        finally:
+            window_load_host_observing = False
     load_host_before = window_host_snapshot()
-    cpu.mem_write(data + 0x4eb6, b'\0')
+    before_load_call = {'data': bytes(cpu.mem_read(data, 65536)).hex(),
+        'records': {str(handle): heap_record(handle).hex() for handle in native['heap']},
+        'inventory': inventory_snapshot(), 'windows': window_snapshot(),
+        'rngDrawCount': len(window_random_draws)}
+    # Legacy loader probes use a phase0 fixture host. A current-session chooser
+    # check retains the actual phase and pending input produced by native code.
+    if before_load_input is None and not specification.get('loadChooserCancel', False):
+        cpu.mem_write(data + 0x4eb6, b'\0')
     window_load_host_observing = True
     try:
         if specification.get('loadThroughMenu', False):
@@ -1164,7 +1222,7 @@ if window_contract:
     assert not window_pending_random, 'native load returned during an RNG call'
     if specification.get('loadThroughMenu', False):
         assert window_load_before_tail is not None, 'native load never returned to WNDPROC07d3'
-        assert window_load_before_tail['loaderResult'] == 1 and load_stop_reason is None
+        assert window_load_before_tail['loaderResult'] == (0 if specification.get('loadChooserCancel', False) else 1) and load_stop_reason is None
         assert window_queued_tail_entries, 'native load did not reach WNDPROC queued tail'
     else:
         assert cpu.reg_read(UC_X86_REG_AX) == 1 and load_stop_reason is None
@@ -1174,6 +1232,14 @@ if window_contract:
             'records': {str(handle): heap_record(handle).hex() for handle in native['heap']},
             'inventory': inventory_snapshot(), 'windows': window_snapshot(),
             'host': window_host_snapshot(), 'rngDrawCount': len(window_random_draws)}
+    if specification.get('loadChooserCancel', False):
+        print(json.dumps({'specification': specification, 'save': saved.hex(),
+            'beforeLoadCall': before_load_call, 'loadBeforeQueuedTail': window_load_before_tail,
+            'loadAfterQueuedTail': load_after_queued_tail, 'rngDraws': window_random_draws,
+            'loadCursorCalls': window_cursor_calls, 'loadMessages': window_load_messages,
+            'fileCalls': file_calls, 'destroyWindowCalls': window_destroy_calls, 'queuedTailEntries': window_queued_tail_entries,
+            'hostScope': 'original MENU74/load chooser cancellation and full WNDPROC return; declared USER/file host'}))
+        raise SystemExit(0)
     after_load_input = None
     if specification.get('afterLoadInput') is not None:
         followup = specification['afterLoadInput']
@@ -1357,13 +1423,15 @@ if window_contract:
             retained_caches['disk'][str(disk_token)] = bytes(virtual_files[f'CW{disk_token:04X}.TMP']).hex()
     print(json.dumps({'specification': specification, 'windowBlock': native_block.hex(), 'before': before,
                       'loadHostBefore': load_host_before, 'loadHostAfter': load_host_after,
-                      'loadViewportCalls': window_load_viewport_calls,
+                      'loadViewportCalls': window_load_viewport_calls, 'fileCalls': file_calls,
+                      'destroyWindowCalls': window_destroy_calls,
                       'loadBeforeQueuedTail': window_load_before_tail, 'loadAfterQueuedTail': load_after_queued_tail,
                       'afterLoadInput': after_load_input,
                       'queuedTailEntries': window_queued_tail_entries, 'rngDraws': window_random_draws,
                       'loadCursorCalls': window_cursor_calls, 'loadMessages': window_load_messages, 'loadBeeps': window_load_beeps,
                       'saveProvenance': 'native-character-input-menu-save' if pre_save_input and after_save_menu else 'native-learned-target-menu-save' if pre_save_target and after_save_menu else 'prepared-state-native-writer' if prepared_command else 'native-window-contract-setup',
                       'preSaveTarget': pre_save_target, 'preSaveInput': pre_save_input, 'afterSaveMenu': after_save_menu,
+                      'beforeLoadCall': before_load_call,
                       'after': after, 'inventoryBefore': before_inventory, 'inventoryAfter': after_inventory,
                       'afterLoadBeforeInventory': after_load_before_inventory,
                       'groundOwnerAfterLoad': ground_owner, 'groundViewsAfterLoad': loaded_ground_views, 'selections': selections,

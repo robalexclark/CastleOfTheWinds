@@ -27,8 +27,16 @@ resume entry, timer, notice and caller scheduling in native order. Ordinary
 spell/Open/Close/Examine/Disarm targets survive Save and fresh-process reload.
 These have scoped native/managed/HTTP comparisons. Actual door-opening or trap
 clearing after reload, and rendered-browser coverage of all point-target saves,
-remain unverified. Pending modal/animation/running Save and pending-target Load
+remain unverified. Pending modal/animation/running Save and unrepresented USER/file-failure Load
 ownership remain distinct limitations.
+
+NativeMENU74 cancellation preserves current point/spell targets; successful owned
+Open/Close/Examine/Disarm replacement runs original inventory-master/child teardown
+and queue draining before restoring the saved state. Browser Load now shares an
+explicit modal/busy preflight outside the inert game region and stages attachment.
+Firefox verifies ordinary target replacement, atomic invalid-file refusal, and
+that an XP modal blocks Load until spell selection completes. No whole USER or
+native malformed-file failure equivalence claim; full canonical verification follows.
 
 One historical difficulty0 original-character campaign reached the ending via
 public HTTP; its earned pre-ending save completed browser ending/download/winner.

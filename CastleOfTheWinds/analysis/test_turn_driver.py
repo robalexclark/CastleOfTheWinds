@@ -4781,6 +4781,61 @@ class TurnDriverTest(unittest.TestCase):
                 self.assertEqual(inside_native['rngDraws'], [])
                 self.assertEqual(inside_native['loadAfterQueuedTail']['records'], inside_native['afterLoadInput']['records'])
 
+    def test_native_load_chooser_cancel_preserves_original_pending_input(self):
+        for name in ('o', 'c', 'x', 'd', 'spell'):
+            with self.subTest(pending=name):
+                cursor = {'screenPoint': [-1, -1], 'clientOrigin': [0, 0]}
+                specification = {
+                    'dimensions': [640, 480],
+                    'views': [{'path': [13], 'rect': [20, 30, 240, 160]}],
+                    'saveThroughMenu': True, 'loadThroughMenu': True,
+                    'loadChooserCancel': True, 'loadCursor': cursor,
+                }
+                if name == 'spell':
+                    specification['preSaveLearnedTarget'] = {'index': 2, 'menuCursor': cursor}
+                else:
+                    specification['preSaveInput'] = {'character': ord(name), 'menuCursor': cursor}
+                process = subprocess.run([sys.executable, str(ROOT / 'analysis/check_application_save.py'), '--window-contract'],
+                    input=json.dumps(specification), text=True, capture_output=True, check=True)
+                native = json.loads(process.stdout)
+                before = native['beforeLoadCall']
+                after = native['loadAfterQueuedTail']
+                self.assertEqual(native['loadBeforeQueuedTail']['loaderResult'], 0)
+                self.assertEqual(bytes.fromhex(before['data'])[:0x5000], bytes.fromhex(after['data'])[:0x5000])
+                self.assertEqual(before['inventory'], after['inventory'])
+                self.assertEqual(before['windows'], after['windows'])
+                self.assertEqual(before['rngDrawCount'], after['rngDrawCount'])
+                self.assertIn(['dialog-cancel', 'COW.SAV'], native['fileCalls'])
+                self.assertEqual(bytes.fromhex(after['data'])[0x4eb6], 1)
+
+    def test_native_load_success_replaces_pending_point_input_with_saved_plain_state(self):
+        for character in ('o', 'c', 'x', 'd'):
+            with self.subTest(pending=character):
+                specification = {
+                    'dimensions': [640, 480],
+                    'views': [{'path': [13], 'rect': [20, 30, 240, 160]}],
+                    'loadThroughMenu': True,
+                    'loadCursor': {'screenPoint': [-1, -1], 'clientOrigin': [0, 0]},
+                    'beforeLoadInput': {'character': ord(character)},
+                }
+                process = subprocess.run([sys.executable, str(ROOT / 'analysis/check_application_save.py'), '--window-contract'],
+                    input=json.dumps(specification), text=True, capture_output=True, check=True)
+                native = json.loads(process.stdout)
+                before = bytes.fromhex(native['beforeLoadCall']['data'])
+                after = bytes.fromhex(native['loadAfterQueuedTail']['data'])
+                self.assertNotEqual(struct.unpack_from('<H', before, 0x32a)[0], 0)
+                self.assertEqual(native['loadBeforeQueuedTail']['loaderResult'], 1)
+                self.assertEqual(struct.unpack_from('<H', after, 0x32a)[0], 0)
+                self.assertEqual(struct.unpack_from('<H', after, 0x830)[0], 0xffff)
+                self.assertEqual(struct.unpack_from('<H', after, 0x98)[0], 0)
+                self.assertEqual(after[0x4eb6], 1)
+                self.assertEqual(after[0x3cfa:0x3cfe], before[0x3cfa:0x3cfe])
+                self.assertEqual(native['rngDraws'], [])
+                callbacks = [callback['nativeProcedure'] for call in native['destroyWindowCalls'] for callback in call['callbacks']]
+                self.assertIn('1018:0000', callbacks)
+                self.assertIn('1020:0000', callbacks)
+                self.assertEqual(sum(call[0] == 'empty-message-queue' for call in native['fileCalls']), 2)
+
     def test_application_save_live_windows_refresh_exit_and_ordinary_movement(self):
         # Original WM_CREATE/writer/loader, then actual33 refresh +34 exit. This
         # is a development comparison, not a captured application-save fixture.

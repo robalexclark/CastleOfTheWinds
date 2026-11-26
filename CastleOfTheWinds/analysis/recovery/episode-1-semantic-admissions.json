@@ -1760,9 +1760,9 @@
     },
     {
       "path": "wwwroot/play.js",
-      "sha256": "23ed899ac1b2c3f29c81ad1dccecb0c6c2ea47054a18e89bb67d9b5cf060caa8",
+      "sha256": "c6c34e6ca68221405e2617d77b4c4445e81285b22aab15b229f6d1cae7604bfd",
       "review": "reviewed",
-      "notes": "Reviewed all 347 dense lines. Browser sends public HTTP commands based on current snapshot/modal ownership and native command ids; area is a display-cache key, spell indices are command routing, and sessionStorage stores session id only. No state hash, seed, move-count, captured coordinate or oracle lookup. Merchant identification source/known-item recovery in progress; focused validation passed; canonical pending. Shop casting caller/phase recovery in progress; validation pending.",
+      "notes": "Reviewed all 347 dense lines. Browser sends public HTTP commands based on current snapshot/modal ownership and native command ids; area is a display-cache key, spell indices are command routing, and sessionStorage stores session id only. No state hash, seed, move-count, captured coordinate or oracle lookup. Merchant identification source/known-item recovery in progress; focused validation passed; canonical pending. Shop casting caller/phase recovery in progress; validation pending. Load preflight/current-session handoff reviewed: nativeMENU74 cancellation retains five targets; successful owned inventory teardown replaces four point targets with saved plain state. Shared loadBlocked keeps modal/busy ownership explicit because file input is outside inert game; invalid/oversized load preserves old target. Scoped native, Node and Firefox pointer/file/modal checks pass; canonical validation pending.",
       "previousSha256": "d01e3ce43cd6a8a914460aa69ab99e5d0f2019b3e091828145551df46bf34a5b"
     }
   ],
@@ -2201,7 +2201,7 @@
       "path": "Runtime/OpeningGameSession.cs",
       "line": 2836,
       "classification": "native-phase-one-save-precondition-with-unresolved-pending-input-ownership",
-      "statement": "Native10b0:01fe requires phase1 at0217..021e. Spell-target, Open/Close/Examine/Disarm Save ownership is recovered. Modal/animation/spell-choice/running Save and pending-target Load qualifications remain separate named operation limitations.",
+      "statement": "Native10b0:01fe requires phase1. Spell/Open/Close/Examine/Disarm target Save is recovered. NativeMENU74 cancellation preserves five target modes; successful load replaces four point targets after owned inventory teardown. Broader modal/animation/running Save and unrepresented Load/USER/file-failure ownership remain separate limitations.",
       "nativeEntry": "1000:019c ->10b0:01fe/0ba6; target/selector/spell-choice continuations",
       "ledgerId": "e1-inventory-window-save",
       "callers": [
@@ -2219,9 +2219,11 @@
         "analysis/test_turn_driver.py: test_native_save_as_preserves_original_learned_spell_target_ownership; original controller and writer success with unchanged target state",
         "Commits663b7b29,85d747e8,d4d62078: original WM_CHAR o/c/x/d ->MENU65 ->MENU74 preserves pending words; Escape/outside/inside gestures remain compared.",
         "analysis/test_turn_driver.py:test_native_save_as_preserves_ordinary_pending_door_examine_disarm_ownership",
-        "wwwroot/play.js:saveGame/controls accept pending point targets; loadSave separately blocks them."
+        "wwwroot/play.js:saveGame/controls accept pending point targets; loadSave separately blocks them.",
+        "analysis/test_turn_driver.py:test_native_load_chooser_cancel_preserves_original_pending_input and test_native_load_success_replaces_pending_point_input_with_saved_plain_state; actualphase1, original1018/1020 WM_DESTROY, original1000:1e46 empty queue polling.",
+        "wwwroot/play.js:loadBlocked/loadSave share modal/busy preflight and staged handoff; actual load input lies outside #game.inert."
       ],
-      "why": "Native phase1 writer precondition is established. Current target Save flows preserve native ownership and survive fresh-process HTTP load; broader modal/animation/running Save and pending-target Load still need branch-specific native ownership evidence. A source-complete audit does not resolve these operation limits.",
+      "why": "Keep the native phase1 writer precondition and named remaining modal/animation/running Save, unbound USER and physical file-failure continuations. Declared owned nonmodal point-target Load is now recovered; browser cancels/fails without publishing a replacement, and successful attachment replaces local target ownership. No universal Load-host or arbitrary error-lifetime equivalence claim.",
       "open": true,
       "isAdmission": false
     },
@@ -2358,7 +2360,7 @@
     "Source inventory and SHA-256 bindings are mandatory; additions or edits require renewed review. The semantic checker rejects partial coverage and open captured admissions when reviewComplete is true.",
     "Global admission-baseline.json remains a syntactic candidate ratchet with reviewComplete=false. Episode II and whole-port admission freedom are not established by the Episode I semantic review.",
     "Existing differential and canonical results retain their recorded scopes. No fresh native execution, campaign attempt, frozen reservation replay or fixture generation was performed for this source-review reconciliation.",
-    "Pending modal/animation/running Save, pending-target Load, nonmovement repeat termination, cross-context fixed definitions and constructor/allocation/host failures remain explicit operation limitations. Source coverage completion must not be reported as zero missing gameplay operations."
+    "Pending modal/animation/running Save, unrepresented Load/USER/file failures, nonmovement repeat termination, cross-context fixed definitions and constructor/allocation/host failures remain explicit operation limitations. Source coverage completion must not be reported as zero missing gameplay operations."
   ],
   "coverageReconciliation": {
     "reviewedSourceCommit": "3250ba1a",
