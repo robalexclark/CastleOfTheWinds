@@ -17,7 +17,7 @@ internal sealed partial class LevelWorld
     ushort nextDiskCacheToken = 1;
     ExperienceProgress? experience;
     Action? finishExperience;
-    Action<bool>? finishSpellAfterScheduler;
+    Action<bool>? finishActionAfterScheduler;
     Action? finishEncounter;
     Action? schedulerContinuation;
     bool effectSelectorPending;
@@ -1394,7 +1394,7 @@ internal sealed partial class LevelWorld
             var advance = AdvanceItemCommand(SpellCastingRules.ScaleDuration(unchecked((ushort)spellTime), Word(0x4d16), Word(0x4d14)), finishInput:false, stopOnActivity:true);
             if (schedulerContinuation is not null)
             {
-                finishSpellAfterScheduler = completed =>
+                finishActionAfterScheduler = completed =>
                 {
                     spellTime = 0;
                     CompleteAfterCasting(completed);
@@ -1413,7 +1413,7 @@ internal sealed partial class LevelWorld
             void FinishTime()
             {
                 if (spellTime != 0) AdvanceItemCommand(SpellCastingRules.ScaleDuration(unchecked((ushort)spellTime), Word(0x4d16), Word(0x4d14)), finishInput:false);
-                if (HasSpellChoice || HasEffectSelector) finishSpellAfterScheduler = _ => FinishItemCommandInput(); else FinishItemCommandInput();
+                if (HasSpellChoice || HasEffectSelector) finishActionAfterScheduler = _ => FinishItemCommandInput(); else FinishItemCommandInput();
             }
             if (index is 2 or 3 or 6 or 7 or 13 or 15 or 16 or 23 or 24 or 28 or 29 or 31 or 33 or 34 or 35)
             {
@@ -2104,7 +2104,7 @@ internal sealed partial class LevelWorld
             publish(); afterResume?.Invoke();
             if (!HasSpellChoice && !HasEffectSelector && schedulerContinuation is null)
             {
-                var finish = finishSpellAfterScheduler; finishSpellAfterScheduler = null;
+                var finish = finishActionAfterScheduler; finishActionAfterScheduler = null;
                 finish?.Invoke(nativeResult);
             }
             FinishEncounterIfReady();
@@ -2131,7 +2131,7 @@ internal sealed partial class LevelWorld
         ushort savedNextCache = nextCacheHandle, savedNextDiskCache = nextDiskCacheToken;
         var restorePaint = paintHost?.CaptureRollback();
         var savedExperience = experience; var savedFinishExperience = finishExperience; var savedFinishEncounter = finishEncounter;
-        var savedFinishSpell = finishSpellAfterScheduler;
+        var savedFinishSpell = finishActionAfterScheduler;
         var savedCachedEntry = cachedEntry;
         var savedEntryAcknowledgement = entryAcknowledgement;
         bool savedRunningInput = runningInput;
@@ -2162,7 +2162,7 @@ internal sealed partial class LevelWorld
             diskCache.Clear(); foreach (var (key, value) in savedDiskCache) diskCache.Add(key, value);
             nextCacheHandle = savedNextCache; nextDiskCacheToken = savedNextDiskCache;
             experience = savedExperience; finishExperience = savedFinishExperience; finishEncounter = savedFinishEncounter;
-            finishSpellAfterScheduler = savedFinishSpell;
+            finishActionAfterScheduler = savedFinishSpell;
             cachedEntry = savedCachedEntry;
             entryAcknowledgement = savedEntryAcknowledgement;
             runningInput = savedRunningInput; deferredQueuedInputDepth = savedDeferredDepth;
@@ -2285,21 +2285,42 @@ internal sealed partial class LevelWorld
         }
     }
 
-    internal void RestUntilHealed()
+    internal void RestUntilHealed(bool finishInput = false) => RestUntilRecovered(mana: false, finishInput);
+    internal void RestUntilMana(bool finishInput = false) => RestUntilRecovered(mana: true, finishInput);
+
+    void RestUntilRecovered(bool mana, bool finishInput)
     {
-        RequireSynchronousEffects("Native1038:0f62 health rest");
-        while (unchecked((short)Word(0x4cfc)) < unchecked((short)Word(0x4cfe)))
+        if (mana) Data[0x4eb7] |= 0x40;
+        bool interrupted = false;
+        bool NeedsRecovery() => unchecked((short)Word(mana ? 0x4d00 : 0x4cfc)) < unchecked((short)Word(mana ? 0x4d02 : 0x4cfe));
+        bool Continue(bool completed)
         {
-            var advance = AdvanceTurns(50, true);
-            if (advance.NativeResult)
-            {
-                if (!HasNearbyInterruptEntity()) continue;
-                if (!HasSpellChoice && !HasEffectSelector) AppendMessage(0x27f);
-                return;
-            }
-            if (!HasSpellChoice && !HasEffectSelector && unchecked((short)Word(0x4cfc)) < unchecked((short)Word(0x4cfe))) AppendMessage(0x27f);
-            return;
+            if (!completed) return false;
+            if (mana || !HasNearbyInterruptEntity()) return true;
+            interrupted = true; return false;
         }
+        void Finish()
+        {
+            if (interrupted || NeedsRecovery()) AppendMessage(0x27f);
+            if (mana) Data[0x4eb7] &= 0xbf;
+            if (finishInput) FinishItemCommandInput();
+        }
+        void Rest()
+        {
+            while (NeedsRecovery())
+            {
+                var advance = AdvanceItemCommand(mana ? (ushort)600 : (ushort)50, finishInput: false, stopOnActivity: true);
+                if (schedulerContinuation is not null)
+                {
+                    // Native0f85/10f6 observe the scheduler result only after its modal callee returns.
+                    finishActionAfterScheduler = completed => { if (Continue(completed)) Rest(); else Finish(); };
+                    return;
+                }
+                if (!Continue(advance.NativeResult)) break;
+            }
+            Finish();
+        }
+        Rest();
     }
 
     // Native1038:1000 is shared by resting and the1020:0ed0 inventory-action continuation.
@@ -2329,20 +2350,28 @@ internal sealed partial class LevelWorld
         return false;
     }
 
-    internal void SearchNearby()
+    internal void SearchNearby(bool finishInput = false)
     {
-        RequireSynchronousEffects("Native1040:1686 search");
         ushort elapsed = ActionCostRules.ScaleRatio(600, Word(0x4d16), Word(0x4d14));
-        if (!AdvanceTurns(elapsed, true).NativeResult)
+        var advance = AdvanceItemCommand(elapsed, finishInput: false, stopOnActivity: true);
+        void Complete(bool completed)
         {
-            combatMessages.Add(OriginalTextRecovery.Read(image, 0x27f)); return;
+            if (completed) SearchCurrentNeighborhood(); else AppendMessage(0x27f);
+            if (finishInput) FinishItemCommandInput();
         }
+        if (schedulerContinuation is not null) finishActionAfterScheduler = Complete;
+        else Complete(advance.NativeResult);
+    }
+
+    void SearchCurrentNeighborhood()
+    {
         int y = Data[0x4d1c], x = Data[0x4d1d];
         int top = y == 0 ? 0 : y - 1, left = x == 0 ? 0 : x - 1;
         int rows = y == 0 || y >= World.Height - 1 ? 2 : 3;
         int columns = x == 0 || x >= World.Width - 1 ? 2 : 3;
-        int chance = unchecked((sbyte)Data[0x4ced]) / 2 + 40;
+        ushort chance = unchecked((ushort)(unchecked((sbyte)Data[0x4ced]) / 2 + 40));
         byte[] categories = image.Data(image.Segments[20]);
+        bool found = false;
         for (int row = 0; row < rows; row++)
         for (int column = 0; column < columns; column++)
         {
@@ -2354,7 +2383,9 @@ internal sealed partial class LevelWorld
             if (roll.Value >= chance) continue;
             if (hiddenCategory) { Data[cell + 1] &= 0xef; combatMessages.Add(OriginalTextRecovery.Read(image, 0x23b)); }
             else { Data[cell] = 0x10; combatMessages.Add(OriginalTextRecovery.Read(image, 0x23c)); }
+            invalidateTile?.Invoke(new((short)(left + column), (short)tile)); found = true;
         }
+        if (found && paintHost?.IsConfigured == true) paintHost.Paint();
     }
 
     // Native1000:019c dispatches the delayed0x39 action after its preceding event; native1038:04a4 advances the

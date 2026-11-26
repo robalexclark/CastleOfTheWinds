@@ -12946,6 +12946,175 @@ class TurnDriverTest(unittest.TestCase):
         records[str(weapon)] = item.hex()
         return dict(source, data=data.hex(), records=records, nextHandle=handle + 2), current, head, weapon
 
+    def rest_search_selector_state(self, index, queue):
+        state, current, head, weapon = self.timed_selector_state(index, queue)
+        data = bytearray.fromhex(state['data'])
+        # Explicit empty actor registry: health rest's original1000 enumerates it.
+        records = dict(state['records']); registry = state['nextHandle']
+        records[str(registry)] = bytes(4).hex()
+        struct.pack_into('<H', data, 0x4eba, registry)
+        data[0xce2:0x3ce2] = bytes(0x3000)
+        data[0x4960:0x4b60] = bytes(512)
+        data[0x4d1d], data[0x4d1c] = 5, 5
+        for y in range(4, 7):
+            for x in range(4, 7):
+                cell = 0xce2 + (y * 64 + x) * 3
+                data[cell:cell + 3] = bytes((2, 6, 0))
+        # Two distinct native branches in row-major order, not fixture routing.
+        data[0xce2 + (4 * 64 + 4) * 3:0xce2 + (4 * 64 + 4) * 3 + 3] = bytes((34, 0x10, 0))
+        data[0xce2 + (4 * 64 + 5) * 3:0xce2 + (4 * 64 + 5) * 3 + 3] = bytes((25, 6, 0))
+        struct.pack_into('<4H', data, 0x4cfc, 2, 3, 1, 2)
+        return dict(state, data=data.hex(), records=records, nextHandle=registry + 2), current, head, weapon
+
+    def test_rest_search_timed_selectors_preserve_outer_loop(self):
+        # Predeclared36 inputs: no seed rotation or native result filtering.
+        for action in (59, 80, 42):
+            operation = 'player-search' if action == 42 else 'player-rest'
+            for index in (10, 17):
+                field = 'identifySelections' if index == 10 else 'removeCurseSelections'
+                key = 'identifyDialog' if index == 10 else 'removeCurseDialog'
+                for queue in ('player', 'world'):
+                    state, current, head, weapon = self.rest_search_selector_state(index, queue)
+                    before = bytes.fromhex(state['data'])
+                    for outcome in ('pending', 'cancel', 'select'):
+                        with self.subTest(action=action, index=index, queue=queue, outcome=outcome):
+                            inputs = dict(action=action)
+                            if outcome != 'pending':inputs[field] = [None if outcome == 'cancel' else 0]
+                            native, managed = self.compare(dict(operation=operation, state=state, input=inputs))
+                            paused = outcome == 'pending'; after = bytes.fromhex(native['state']['data'])
+                            self.assertEqual(native[key]['pending'], paused)
+                            self.assertEqual({k:v for k,v in native[key].items() if k != 'selectorResults'},
+                                             {k:v for k,v in managed[key].items() if k != 'selectorResults'})
+                            self.assertEqual(native['entryContract']['wholeCallerCompleted'], not paused)
+                            self.assertEqual(after[0x4eb7] & 0x40, 0x40 if action == 80 and paused else 0)
+                            if paused:
+                                self.assertEqual(struct.unpack_from('<5H', after, current), (0,105,index,0x1234,0x5678))
+                                self.assertEqual(native['randomDraws'], [])
+                            elif action == 42:
+                                self.assertEqual(len(native['randomDraws']), 2)
+                            else:
+                                offset = 0x4cfc if action == 59 else 0x4d00
+                                self.assertEqual(struct.unpack_from('<H', after, offset)[0],
+                                                 struct.unpack_from('<H', after, offset + 2)[0])
+
+    def test_mana_rest_selector_interface_matches_public_rest(self):
+        # Separate implicit-action80 bridge: same four states, all three outcomes.
+        for index in (10,17):
+            field = 'identifySelections' if index == 10 else 'removeCurseSelections'
+            key = 'identifyDialog' if index == 10 else 'removeCurseDialog'
+            for queue in ('player','world'):
+                state, current, head, weapon = self.rest_search_selector_state(index,queue)
+                for outcome in ('pending','cancel','select'):
+                    with self.subTest(index=index,queue=queue,outcome=outcome):
+                        inputs = {} if outcome == 'pending' else {field:[None if outcome == 'cancel' else 0]}
+                        native, managed = self.compare(dict(operation='mana-rest',state=state,input=inputs))
+                        paused = outcome == 'pending'; after = bytes.fromhex(native['state']['data'])
+                        self.assertEqual(native[key]['pending'],paused)
+                        self.assertEqual(native['entryContract']['wholeCallerCompleted'],not paused)
+                        self.assertEqual(after[0x4eb7]&0x40,0x40 if paused else 0)
+                        self.assertEqual({k:v for k,v in native[key].items() if k!='selectorResults'},
+                                         {k:v for k,v in managed[key].items() if k!='selectorResults'})
+                        if not paused:self.assertEqual(struct.unpack_from('<H',after,0x4d00)[0],struct.unpack_from('<H',after,0x4d02)[0])
+
+    def test_rest_search_selector_chains_xp_and_delayed_queue(self):
+        # Three distinct continuation owners, six inputs per public command.
+        for action in (59, 80, 42):
+            for scenario in ('chain', 'xp', 'delayed'):
+                for finish in (False, True):
+                    with self.subTest(action=action, scenario=scenario, finish=finish):
+                        state, current, head, weapon = self.rest_search_selector_state(10, 'world')
+                        data = bytearray.fromhex(state['data']); records = dict(state['records'])
+                        handle = struct.unpack_from('<H', data, head)[0]
+                        if scenario in ('chain', 'xp'):
+                            rows = ((0,105,17,0,0), (7,8,0,0,0)) if scenario == 'chain' else ((0,103,0,0,0), (7,8,0,0,0))
+                            records[str(handle)] = (struct.pack('<2H',2,2) + b''.join(struct.pack('<5H',*row) for row in rows)).hex()
+                        if scenario == 'xp':
+                            struct.pack_into('<HII', data, 0x4d04, 1, 0, 0)
+                            for spell in range(32):data[0x63e + spell * 12] = 255
+                        if scenario == 'delayed':struct.pack_into('<2H', data, 0x32c, 0x39, 50)
+                        inputs = dict(action=action)
+                        if scenario != 'delayed' or finish:inputs['identifySelections'] = [None]
+                        if finish and scenario == 'chain':inputs['removeCurseSelections'] = [None]
+                        if finish and scenario == 'xp':inputs['spellChoices'] = [0]
+                        operation = 'player-search' if action == 42 else 'player-rest'
+                        native, managed = self.compare(dict(operation=operation, state=dict(state, data=data.hex(), records=records), input=inputs))
+                        self.assertEqual(native['entryContract']['wholeCallerCompleted'], finish)
+                        if scenario == 'xp' and not finish:
+                            self.assertEqual(native['pendingSpellChoice'], dict(level=2,choices=[0,1,2,3,4,5]))
+                            self.assertEqual(managed['pendingSpellChoice'],native['pendingSpellChoice'])
+                        if scenario == 'chain':self.assertEqual(native['removeCurseDialog']['pending'], not finish)
+                        if scenario == 'delayed':
+                            after = bytes.fromhex(native['state']['data'])
+                            self.assertEqual(struct.unpack_from('<H',after,0x32c)[0], 0 if finish else 0x39)
+
+    def test_rest_search_selector_before_existing_creature_interruption(self):
+        with gzip.open(ROOT / 'analysis/recovery/episode-1-health-rest-interrupt-after-heal.json.gz', 'rt') as stream:
+            source = json.load(stream)['request']['state']
+        for action in (59, 80, 42):
+            for finish in (False, True):
+                with self.subTest(action=action, finish=finish):
+                    data = bytearray.fromhex(source['data'])
+                    struct.pack_into('<5H', data, 0x4e1e, 1,105,10,0,0)
+                    records = dict(source['records'])
+                    # Make one existing owned item eligible; retain every actor.
+                    player = struct.unpack_from('<H', data, 0x4dea)[0]
+                    inventory = bytes.fromhex(records[str(player)])
+                    item = next(struct.unpack_from('<H',inventory,43+n*5)[0] for n in range(struct.unpack_from('<H',inventory,36)[0]) if struct.unpack_from('<H',inventory,43+n*5)[0])
+                    raw = bytearray.fromhex(records[str(item)]); raw[9] &= 254; records[str(item)] = raw.hex()
+                    inputs = dict(action=action)
+                    if finish:inputs['identifySelections'] = [None]
+                    native, managed = self.compare(dict(operation='player-search' if action==42 else 'player-rest', state=dict(source,data=data.hex(),records=records), input=inputs))
+                    self.assertEqual(native['identifyDialog']['pending'], not finish)
+                    self.assertEqual(native['entryContract']['wholeCallerCompleted'], finish)
+                    if finish and action == 59:self.assertIn('You are interrupted!',native['messages'])
+
+    def test_rest_search_initial_xp_preserves_outer_loop(self):
+        for action in (59,80,42):
+            for finish in (False,True):
+                with self.subTest(action=action,finish=finish):
+                    state, current, head, weapon = self.rest_search_selector_state(10,'world')
+                    data = bytearray.fromhex(state['data'])
+                    struct.pack_into('<5H',data,current,1,103,0,0,0)
+                    struct.pack_into('<HII',data,0x4d04,1,0,0)
+                    for spell in range(32):data[0x63e+spell*12] = 255
+                    inputs = dict(action=action)
+                    if finish:inputs['spellChoices'] = [0]
+                    native, managed = self.compare(dict(operation='player-search' if action==42 else 'player-rest',state=dict(state,data=data.hex()),input=inputs))
+                    self.assertEqual(native['entryContract']['wholeCallerCompleted'],finish)
+                    self.assertEqual(managed['pendingSpellChoice'],native['pendingSpellChoice'])
+                    if not finish:
+                        self.assertEqual(native['pendingSpellChoice'],dict(level=2,choices=[0,1,2,3,4,5]))
+                        self.assertEqual(len(native['randomDraws']),2)
+                    else:self.assertIsNone(native['pendingSpellChoice'])
+
+    def test_search_selector_success_repaints_only_after_modal_return(self):
+        source, current, head, weapon = self.rest_search_selector_state(10,'world')
+        state, context = self.declared_command_paint_host(source)
+        context = dict(context,dirtyRects=[])
+        for finish in (False,True):
+            with self.subTest(finish=finish):
+                inputs = dict(action=42)
+                if finish:inputs['identifySelections'] = [None]
+                native, managed = self.compare(dict(operation='player-search',state=state,paintContext=context,input=inputs))
+                self.assertEqual(native['identifyDialog']['pending'],not finish)
+                if finish:
+                    self.assertGreater(native['nativeInvalidationCalls'],0)
+                    self.assertGreater(len(native['nativePaintEvents']),0)
+                else:
+                    self.assertEqual(native['nativePaintEvents'],[])
+                    self.assertEqual(native['randomDraws'],[])
+
+    def test_search_signed_intelligence_unsigned_threshold_matches_native(self):
+        # Native IDIV signed byte then unsigned JAE at1779/1796. Negative raw
+        # attributes are arithmetic coverage; shipped producer reachability unproven.
+        for intelligence in (0x80, 0xaf, 0xb0, 0xb1, 0xff, 0x00, 0x7f):
+            with self.subTest(intelligence=intelligence):
+                state, current, head, weapon = self.rest_search_selector_state(10, 'world')
+                data = bytearray.fromhex(state['data']); data[0x4ced] = intelligence
+                data[current:current + 10] = bytes(10); struct.pack_into('<H', data, head, 0)
+                native, managed = self.compare(dict(operation='player-search', state=dict(state, data=data.hex()), input=dict(action=42)))
+                self.assertEqual(len(native['randomDraws']), 2)
+
     def test_timed_selector_current_pending_expiry_preserves_native_caller(self):
         for index in (10, 17):
             field = 'identifySelections' if index == 10 else 'removeCurseSelections'

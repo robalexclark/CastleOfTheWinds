@@ -681,9 +681,9 @@ def step(request):
     scripted_spell_choices = request.get('input', {}).get('spellChoices', [])
     if not isinstance(scripted_spell_choices, list) or any(type(choice) is not int or not 0 <= choice < 36 for choice in scripted_spell_choices):
         raise ValueError('Scripted spell choices must be valid spell indices')
-    observe_spell_choice=request.get('operation','turn') in ('queued-movement','trap-trigger','player-wait','turn','level-enter','player-expiry','player-disarm','player-examine','player-run','item-use-command','fountain-drink','spell-immediate')
+    observe_spell_choice=request.get('operation','turn') in ('player-rest','mana-rest','player-search','queued-movement','trap-trigger','player-wait','turn','level-enter','player-expiry','player-disarm','player-examine','player-run','item-use-command','fountain-drink','spell-immediate')
     native_spell_choices = []
-    timed_selector_caller = request.get('operation', 'turn') in ('turn', 'player-wait', 'player-expiry', 'level-enter', 'queued-movement', 'player-run')
+    timed_selector_caller = request.get('operation', 'turn') in ('turn', 'player-wait', 'player-expiry', 'level-enter', 'queued-movement', 'player-run', 'player-rest', 'mana-rest', 'player-search')
     timed_selector_decision_indices = {15:0, 25:0}
     selector_dialog = None
     selector_questions=[]
@@ -2859,19 +2859,19 @@ def step(request):
     elif operation == 'player-search':
         if request['input'].get('action') != 42:
             raise ValueError('Player search input must use action 42')
-        env['call'](8, 0x4a4, [42])
+        call_observing_spell_choice(8, 0x4a4, [42])
     elif operation == 'player-rest':
-        if set(request['input'])-{'action','animationClockCentiseconds','localDateTime'} or request['input'].get('action') not in (59,80):
+        if set(request['input'])-{'action','animationClockCentiseconds','localDateTime','identifySelections','removeCurseSelections','spellChoices'} or request['input'].get('action') not in (59,80):
             raise ValueError('Player rest takes action59/80 and optional pinned clock inputs')
-        env['call'](8,0x04a4,[request['input']['action']],instruction_budget=100_000_000)
+        call_observing_spell_choice(8,0x04a4,[request['input']['action']])
     elif operation == 'health-rest':
         if set(request['input']) - {'animationClockCentiseconds', 'localDateTime'}:
             raise ValueError('Health rest takes only optional pinned clock fields')
         env['call'](8, 0x0f62, [], instruction_budget=100_000_000)
     elif operation == 'mana-rest':
-        if set(request['input']) - {'animationClockCentiseconds', 'localDateTime'}:
+        if set(request['input']) - {'animationClockCentiseconds', 'localDateTime', 'identifySelections', 'removeCurseSelections', 'spellChoices'}:
             raise ValueError('Mana rest takes only optional pinned clock fields')
-        env['call'](8, 0x10ce, [], instruction_budget=100_000_000)
+        call_observing_spell_choice(8, 0x10ce, [])
     elif operation in ('spell-magic-arrow', 'spell-sleep-monster', 'spell-slow-monster', 'spell-haste-monster', 'spell-fireball', 'spell-ball-lightning', 'spell-cold-ball', 'spell-teleport-away', 'spell-clone-monster', 'spell-transmogrify'):
         prompt_start = len(messages)
         spell_index = 31 if operation == 'spell-transmogrify' else 35 if operation == 'spell-clone-monster' else 34 if operation == 'spell-teleport-away' else 13 if operation == 'spell-cold-ball' else 28 if operation == 'spell-fireball' else 29 if operation == 'spell-ball-lightning' else 33 if operation == 'spell-haste-monster' else 24 if operation == 'spell-slow-monster' else 23 if operation == 'spell-sleep-monster' else 3
@@ -3533,7 +3533,7 @@ def step(request):
         raise ValueError('Initial cache allocation failure was not reached')
     output = snapshot_state()
     output_data = bytes.fromhex(output['data'])
-    result = 0 if operation in ('cursor-command','player-run', 'player-disarm', 'player-examine', 'player-examine-host', 'player-door', 'queued-door', 'queued-movement', 'player-wait', 'player-rest', 'fountain-drink', 'floor-pickup', 'health-rest', 'mana-rest', 'spell-phase-door', 'spell-immediate', 'spell-magic-arrow', 'spell-sleep-monster', 'spell-slow-monster', 'spell-haste-monster', 'spell-fireball', 'spell-ball-lightning', 'spell-cold-ball', 'spell-teleport-away', 'spell-clone-monster', 'spell-transmogrify', 'item-use', 'item-use-selection', 'player-expiry', 'creature-effect-cleanup', 'equipment-weight-effect', 'health-effect', 'creature-melee', 'creature-template-melee') else turn_result if operation == 'turn' else cpu.reg_read(UC_X86_REG_AX)
+    result = 0 if operation in ('cursor-command','player-run', 'player-disarm', 'player-examine', 'player-examine-host', 'player-door', 'queued-door', 'queued-movement', 'player-wait', 'player-rest', 'player-search', 'fountain-drink', 'floor-pickup', 'health-rest', 'mana-rest', 'spell-phase-door', 'spell-immediate', 'spell-magic-arrow', 'spell-sleep-monster', 'spell-slow-monster', 'spell-haste-monster', 'spell-fireball', 'spell-ball-lightning', 'spell-cold-ball', 'spell-teleport-away', 'spell-clone-monster', 'spell-transmogrify', 'item-use', 'item-use-selection', 'player-expiry', 'creature-effect-cleanup', 'equipment-weight-effect', 'health-effect', 'creature-melee', 'creature-template-melee') else turn_result if operation == 'turn' else cpu.reg_read(UC_X86_REG_AX)
     if operation in ('trap-trigger','level-enter','construct-fixed-state','rune-begin','merchant-close-core','normal-paint','scene','terminal-cleanup','terminal-phase','terminal-complete','terminal-window'): result = 0  # Void routines; final presentation return is incidental.
     if operation == 'item-use-command':result=whole_initial_result
     if operation in ('equipment-transfer', 'item-name', 'sort-pack', 'sort-pack-command'): result = 0
@@ -3654,11 +3654,11 @@ def step(request):
             scope='declared shortcut0 menu producer and optional dungeon Enter/Escape, including original queued tails; existing pointer/resource/XP hosts remain partial; no manual queue drain or whole USER lifecycle claim')
     if observe_spell_choice:
         result_data['pendingSpellChoice']=({k:pending_spell_choice[k] for k in ('level','choices')} if pending_spell_choice else None)
-    if operation in ('player-wait', 'queued-movement', 'player-run'):
+    if operation in ('player-wait', 'queued-movement', 'player-run', 'player-rest', 'mana-rest', 'player-search'):
         result_data['nativeEntrySuspended']=pending_spell_choice is not None or selector_dialog is not None
-        result_data['entryContract']=dict(nativeEntry=('1038:04a4 action40' if operation == 'player-wait' else '1038:04a4 original running loop' if operation == 'player-run' else '1038:04a4 movement') + ' ->1058:0bb0 including original player/world expiry',
+        result_data['entryContract']=dict(nativeEntry=('1038:04a4 action40' if operation == 'player-wait' else '1038:04a4 original running loop' if operation == 'player-run' else '1038:04a4 ->1038:0f62/10ce rest loop' if operation == 'player-rest' else '1038:10ce mana rest loop' if operation == 'mana-rest' else '1038:04a4 ->1040:1686 search' if operation == 'player-search' else '1038:04a4 movement') + ' ->1058:0bb0 including original player/world expiry',
             wholeCallerCompleted=pending_spell_choice is None and selector_dialog is None, returnValueAvailable=False,
-            pendingBoundary='original1030:01e6 resource131 or1058:1398 resource133 before DialogBox INIT; actual04a4 caller CPU retained; result0 is typed void-ABI placeholder, not native AX')
+            pendingBoundary='original1030:01e6 resource131 or1058:1398 resource133 before DialogBox INIT; actual outer caller CPU retained (direct10ce for mana-rest,04a4 otherwise); result0 is typed void-ABI placeholder, not native AX')
     if operation=='turn':
         result_data['nativeEntrySuspended']=pending_spell_choice is not None or selector_dialog is not None
         result_data['entryContract']=dict(nativeEntry='1058:0bb0 including original calendar player/world expiry order',

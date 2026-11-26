@@ -33,7 +33,7 @@ internal sealed partial class LevelWorld
         deferredQueuedInputDepth++;
         try { advance = WorldScheduler.Advance(this, items, cost, true, DispatchQueuedTime); }
         finally { deferredQueuedInputDepth--; }
-        if (schedulerContinuation is not null) finishSpellAfterScheduler = Resolve;
+        if (schedulerContinuation is not null) finishActionAfterScheduler = Resolve;
         else Resolve(advance.NativeResult);
 
         void Resolve(bool completed)

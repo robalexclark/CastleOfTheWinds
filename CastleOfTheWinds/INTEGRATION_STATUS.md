@@ -11,9 +11,12 @@ consumed12-case reservation skip occurred. Public chapters, prepared ending,
 fresh-process save/restart, temple and clean published distribution passed.
 
 Timed Identify/Remove Curse selectors now resume Wait, movement and Run with
-native/managed comparisons and HTTP/fresh-process checks. Rest/search/attack,
-cached-story and timed-list modal callers retain named refusals; shipped scheduled
-producer reachability remains unproven. No general-status promotion is claimed.
+native/managed comparisons and HTTP/fresh-process checks. Rest/search now resume
+their outer action after selectors/XP, hold the mana-rest
+flag and defer queued input. Attack cleanup, cached-story and timed-list callers
+retain named refusals; shipped scheduled producer reachability remains unproven.
+This packet has focused checks; full canonical revalidation is pending. No
+general-status promotion is claimed.
 
 The Episode I semantic **source review is complete** for its declared inventory:
 206 reviewed files and60 explicitly excluded Episode II/development files. The

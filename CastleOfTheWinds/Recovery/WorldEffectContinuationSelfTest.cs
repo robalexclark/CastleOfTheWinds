@@ -7,6 +7,7 @@ public static class WorldEffectContinuationSelfTest
     public static void Run(NeImage[] games)
     {
         CheckItemSelectors(games[0]);
+        CheckRestSearchRollback(games[0]);
         var world = OpeningGameRecovery.Create(games[0], [45, 45, 45, 45]);
         var items = new ItemStore(world, games[0]);
         var levels = new LevelWorld(world, items, games[0]);
@@ -26,6 +27,27 @@ public static class WorldEffectContinuationSelfTest
             throw new InvalidDataException("Choosing a level-up spell did not resume and finish the calendar phases.");
         Console.WriteLine("PASS world-effect progression continuation: spell choice resumes world expiry and the remaining calendar phases.");
     }
+    static void CheckRestSearchRollback(NeImage image)
+    {
+        foreach (ushort action in new ushort[] { 59, 80, 42 })
+        {
+            var session = new OpeningGameSession(image, [45,45,45,45], timeProvider: new OpeningCastingSelfTest.CastingClock());
+            ItemStore.Put(session.Data, 0x4cfc, (ushort)(ItemStore.Word(session.Data, 0x4cfe) - 2));
+            ItemStore.Put(session.Data, 0x4d00, (ushort)(ItemStore.Word(session.Data, 0x4d02) - 1));
+            new byte[] { 11,4,9 }.CopyTo(session.Data.Slice(0x4c56, 3));
+            ItemStore.Put(session.Data, 0x4de0, 1); ItemStore.Put(session.Data, 0x4de2, 103);
+            ItemStore.Put(session.Data, 0x32c, 40); ItemStore.Put(session.Data, 0x330, 1);
+            string before = System.Text.Json.JsonSerializer.Serialize(TurnStepDriver.ExportState(session));
+            var pending = session.MovePlayerInput(action);
+            if (pending.SpellChoice is not { } choice) throw new InvalidDataException("Rest/search did not suspend in its first XP callback.");
+            bool refused = false;
+            try { session.ChooseSpell(choice.Choices[0].Index); }
+            catch (NotSupportedException error) { refused = error.Message.Contains("nonmovement repeat", StringComparison.Ordinal); }
+            if (!refused || System.Text.Json.JsonSerializer.Serialize(TurnStepDriver.ExportState(session)) != before)
+                throw new InvalidDataException("Late queued repeat refusal failed whole rest/search rollback across XP selection.");
+        }
+    }
+
     static void CheckItemSelectors(NeImage image)
     {
         foreach (bool player in new[] { false, true })
@@ -54,14 +76,25 @@ public static class WorldEffectContinuationSelfTest
             if (restoredIndex != (player ? index : (ushort)(index & 0xfffe)))
                 throw new InvalidDataException("Native world-cache parameter flag normalization changed.");
             foreach (ushort action in new ushort[] { 59, 80, 42 })
+            foreach (bool select in new[] { false, true })
             {
-                var refusedSession = Create();
-                byte[] beforeData = refusedSession.Data.ToArray();
-                bool refused = false;
-                try { refusedSession.MovePlayerInput(action); }
-                catch (NotSupportedException error) { refused = error.Message.Contains("outer modal continuation", StringComparison.Ordinal); }
-                if (!refused || !beforeData.AsSpan().SequenceEqual(refusedSession.Data))
-                    throw new InvalidDataException("Unowned rest/search selector must refuse atomically before time or flags change.");
+                var session = Create();
+                ItemStore.Put(session.Data, 0x4cfc, (ushort)(ItemStore.Word(session.Data, 0x4cfe) - 2));
+                ItemStore.Put(session.Data, 0x4d00, (ushort)(ItemStore.Word(session.Data, 0x4d02) - 1));
+                if (action == 59 && !select && Environment.GetEnvironmentVariable("COTW_PREPARED_ENDING_SAVE_PATH") is { Length: > 0 } restOutput)
+                    File.WriteAllBytes(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(restOutput))!,
+                        $"timed-rest-{(player ? "player" : "world")}-{index}.sav"), session.EncodeApplicationSave());
+                var pending = session.MovePlayerInput(action);
+                if (pending.Casting is not { Phase: "item-selection" } choice || choice.SpellIndex != index ||
+                    (session.Data[0x4eb7] & 0x40) != (action == 80 ? 0x40 : 0) ||
+                    pending.Message.Contains(OriginalTextRecovery.Read(image, 0x27f), StringComparison.Ordinal))
+                    throw new InvalidDataException("Rest/search ran its outer completion before the timed selector returned.");
+                var targets = index == 10 ? pending.IdentifyTargets : pending.RemoveCurseTargets;
+                ushort? selected = select ? targets![0].Handle : null;
+                var completed = index == 10 ? session.SelectIdentifyItem(choice.Id, selected) : session.SelectRemoveCurseItem(choice.Id, selected);
+                if (completed.Casting is not null || completed.SpellChoice is not null || (session.Data[0x4eb7] & 0x40) != 0 ||
+                    completed.Clock < pending.Clock)
+                    throw new InvalidDataException("Rest/search did not finish its original outer continuation.");
             }
             foreach (bool select in new[] { false, true })
             {
@@ -80,7 +113,7 @@ public static class WorldEffectContinuationSelfTest
                     throw new InvalidDataException("Timed item selector failed to resume its original scheduler once.");
             }
         }
-        Console.WriteLine("PASS timed Identify/Remove Curse: player/world expiry owns selector pause and completion without cast cost.");
+        Console.WriteLine("PASS timed Identify/Remove Curse: player/world expiry and rest/search own selector pause and completion without cast cost.");
     }
 
 }

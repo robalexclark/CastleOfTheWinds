@@ -534,30 +534,23 @@ public sealed partial class OpeningGameSession
             if (action == 59)
             {
                 if (HasOpenMerchant) throw new NotSupportedException("Close the merchant before resting."); // recovery-guard: e1-calendar
-                levels.ClearMessages(); levels.RestUntilHealed();
+                levels.ClearMessages(); levels.RestUntilHealed(finishInput: true);
                 return SnapshotCore("");
             }
             if (action == 80)
             {
                 if (HasOpenMerchant) throw new NotSupportedException("Close the merchant before resting."); // recovery-guard: e1-calendar
-                levels.RequireSynchronousEffects("Native1038:10ce mana rest");
-                levels.ClearMessages(); Data[0x4eb7] |= 0x40;
-                try
-                {
-                    while (unchecked((short)Word(0x4d00)) < unchecked((short)Word(0x4d02)) && levels.AdvanceTurns(600, true).NativeResult) { }
-                    if (unchecked((short)Word(0x4d00)) < unchecked((short)Word(0x4d02))) levels.AppendMessage(0x27f);
-                }
-                finally { Data[0x4eb7] &= 0xbf; }
+                levels.ClearMessages(); levels.RestUntilMana(finishInput: true);
                 return SnapshotCore("");
             }
             if (action == 42)
             {
                 if (HasOpenMerchant) throw new NotSupportedException("Close the merchant before searching."); // recovery-guard: e1-calendar
-                levels.ClearMessages(); levels.SearchNearby(); return SnapshotCore("");
+                levels.ClearMessages(); levels.SearchNearby(finishInput: true); return SnapshotCore("");
             }
             if (!HasOpenMerchant && action is >= 1 and <= 10 or >= 43 and <= 50) RequirePlayerInputRoute(action);
             return Move(action);
-            });
+            }, itemCommand: action is 59 or 80 or 42);
         }
     }
 

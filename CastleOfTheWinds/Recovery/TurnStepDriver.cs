@@ -1360,30 +1360,6 @@ internal static class TurnStepDriver
                         completedSelectors = completedRemoveCurseSelectors, wholeCallerCompleted = snapshot.Casting is null && snapshot.SpellChoice is null
                     } : null, selectorQuestions: selectorQuestions);
             }
-            if (operation is "mana-rest" or "player-rest")
-            {
-                if (input.EnumerateObject().Any(property => property.Name is not ("animationClockCentiseconds" or "localDateTime") && !(operation == "player-rest" && property.Name == "action")))
-                    throw new ArgumentException("Rest takes only optional pinned clock fields.");
-                var sessionClock = input.TryGetProperty("localDateTime", out var restDateTime)
-                    ? DateTimeOffset.Parse(restDateTime.GetString()!) : (DateTimeOffset?)null;
-                TimeProvider animationClock = input.TryGetProperty("animationClockCentiseconds", out var restSamples)
-                    ? new SampledAnimationClock(restSamples.EnumerateArray().Select(sample => sample.GetInt32()).ToArray())
-                    : new MissingAnimationClock();
-                var session = new OpeningGameSession(image, world, data[0x4d22] != 0, new DriverClock(sessionClock), null,
-                    handles, next, animationTimeProvider: animationClock);
-                BindPaintHost(session,request);
-                session.RestoreStepCachePayloads(memoryCaches, diskCaches, nextCacheHandle, nextDiskCacheToken);
-                session.RestoreFreeObjectRecord(freeRecord!);
-                ushort restAction = operation == "mana-rest" ? (ushort)80 : input.GetProperty("action").GetUInt16();
-                if (restAction is not (59 or 80)) throw new ArgumentOutOfRangeException(nameof(restAction));
-                session.MovePlayerInput(restAction);
-                var restRecords = session.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value);
-                foreach (var pair in session.ObjectHandles) restRecords.Add(pair.Value, session.MapObject(pair.Key).ToArray());
-                ushort restFreeHandle = ItemStore.Word(session.Data, 0x4960);
-                if (restFreeHandle != 0) restRecords.Add(restFreeHandle, session.FreeObjectRecord);
-                return Result(session.Data.ToArray(), restRecords, session.NextHandle, 0,
-                    session.Messages.ToArray(), draws, evidenceReads, levelCaches: session.StepCachePayloads);
-            }
             if (operation is "player-disarm" or "player-examine" or "player-examine-host")
             {
                 DateTimeOffset? clock = input.TryGetProperty("localDateTime", out var date) ? DateTimeOffset.Parse(date.GetString()!) : null;
@@ -1444,8 +1420,13 @@ internal static class TurnStepDriver
                     pendingSpellChoice: session.Snapshot().SpellChoice is { } disarmChoice ? new { level = disarmChoice.Level, choices = disarmChoice.Choices.Select(c => c.Index).ToArray() } : null,
                     disarmTarget: disarmTarget is null ? null : new[] { disarmTarget.X, disarmTarget.Y });
             }
-            if (request.TryGetProperty("operation", out var queueOperation) && queueOperation.GetString() is "scene" or "player-run" or "queued-movement" or "queued-door" or "player-search" or "player-wait" or "merchant-close" or "bank-visit" or "church-visit" or "fountain-drink")
+            if (request.TryGetProperty("operation", out var queueOperation) && queueOperation.GetString() is "scene" or "player-run" or "queued-movement" or "queued-door" or "player-search" or "player-wait" or "player-rest" or "mana-rest" or "merchant-close" or "bank-visit" or "church-visit" or "fountain-drink")
             {
+                if (queueOperation.GetString() is "player-rest" or "mana-rest" && input.EnumerateObject().Any(property =>
+                    property.Name is not ("animationClockCentiseconds" or "localDateTime" or "spellChoices" or "identifySelections" or
+                        "identifyIndex" or "cancelIdentify" or "removeCurseSelections" or "removeCurseIndex" or "cancelRemoveCurse") &&
+                    !(queueOperation.GetString() == "player-rest" && property.Name == "action")))
+                    throw new ArgumentException("Rest accepts pinned clocks, modal decisions and its public action.");
                 bool closeMerchant = queueOperation.GetString() == "merchant-close";
                 bool fountainCommand = queueOperation.GetString() == "fountain-drink";
                 if (fountainCommand && input.EnumerateObject().Any(p => p.Name is not ("animationClockCentiseconds" or "localDateTime" or "spellChoices"))) throw new ArgumentException("Fountain drink accepts clock and spell-choice inputs.");
@@ -1454,7 +1435,8 @@ internal static class TurnStepDriver
                 if (sceneCommand && (input.EnumerateObject().Any() || !request.TryGetProperty("paintContext",out _)))
                     throw new ArgumentException("Scene requires empty input and explicit paint context.");
                 if (sceneCommand && data[0x4eb6] != 1) throw new ArgumentException("Scene comparison component requires native normal phase1.");
-                ushort action = closeMerchant || sceneCommand || fountainCommand ? (ushort)0 : input.GetProperty("action").GetUInt16();
+                ushort action = queueOperation.GetString() == "mana-rest" ? (ushort)80 : closeMerchant || sceneCommand || fountainCommand ? (ushort)0 : input.GetProperty("action").GetUInt16();
+                if (queueOperation.GetString() == "player-rest" && action is not (59 or 80)) throw new ArgumentOutOfRangeException(nameof(action));
                 if (doorCommand && action is not (11 or 22 or 24)) throw new ArgumentOutOfRangeException(nameof(action));
                 if (queueOperation.GetString() == "player-wait" && action != 40) throw new ArgumentOutOfRangeException(nameof(action));
                 if (queueOperation.GetString() == "player-search" && action != 42) throw new ArgumentOutOfRangeException(nameof(action));
@@ -1488,7 +1470,7 @@ internal static class TurnStepDriver
                     if (fountainCommand) queueSnapshot=session.DrinkFromFountain();
                     else if (sceneCommand) { _=session.Scene(); queueSnapshot=session.Snapshot(); }
                     else if (doorCommand) queueSnapshot = session.InteractDoor(action,input.GetProperty("x").GetInt16(),input.GetProperty("y").GetInt16());
-                    else queueSnapshot = queueOperation.GetString() == "player-run" ? session.Run(action) : closeMerchant ? session.CloseMerchant() : queueOperation.GetString() is "player-search" or "player-wait"
+                    else queueSnapshot = queueOperation.GetString() == "player-run" ? session.Run(action) : closeMerchant ? session.CloseMerchant() : queueOperation.GetString() is "player-search" or "player-wait" or "player-rest" or "mana-rest"
                         ? session.MovePlayerInput(action)
                         : session.RunQueuedMovement(action);
                     if (queueSnapshot.Story is { Id: 0x36b } highway)
@@ -1682,8 +1664,8 @@ internal static class TurnStepDriver
                 { before=draw.Before, bound=draw.Bound, after=draw.Result.State, value=draw.Result.Value })).ToList();
                 return Result(session.Data.ToArray(), queueRecords, session.NextHandle, 0, queueMessages, observedQueueDraws,
                     evidenceReads, queueUnsupported, queueSnapshot.Story?.Id, session.StepCachePayloads,
-                    identifyDialog: queueOperation.GetString() is "player-wait" or "queued-movement" or "player-run" ? TimedSelectorDialog(10, completedTimedIdentify) : null,
-                    removeCurseDialog: queueOperation.GetString() is "player-wait" or "queued-movement" or "player-run" ? TimedSelectorDialog(17, completedTimedRemoveCurse) : null, nativePaintEvents:session.PaintEvents,nativePaintPendingRegions:session.PaintPendingRegions, pendingSpellChoice: queueSnapshot.SpellChoice is { } runChoice ? new { level=runChoice.Level, choices=runChoice.Choices.Select(choice=>choice.Index).ToArray() } : null, churchRemoveCurseTargets: churchRemoveCurseTargets, selectorQuestions: selectorQuestions,
+                    identifyDialog: queueOperation.GetString() is "player-wait" or "queued-movement" or "player-run" or "player-search" or "player-rest" or "mana-rest" ? TimedSelectorDialog(10, completedTimedIdentify) : null,
+                    removeCurseDialog: queueOperation.GetString() is "player-wait" or "queued-movement" or "player-run" or "player-search" or "player-rest" or "mana-rest" ? TimedSelectorDialog(17, completedTimedRemoveCurse) : null, nativePaintEvents:session.PaintEvents,nativePaintPendingRegions:session.PaintPendingRegions, pendingSpellChoice: queueSnapshot.SpellChoice is { } runChoice ? new { level=runChoice.Level, choices=runChoice.Choices.Select(choice=>choice.Index).ToArray() } : null, churchRemoveCurseTargets: churchRemoveCurseTargets, selectorQuestions: selectorQuestions,
                     oracleContract: sceneCommand ? new { name="public-scene-semantic-paint",wholeNativeCommand=false,nativeEntry="1000:0d30 ->10a0:03aa(mode0)",scope="full invalidation and normal semantic paint; readonly pixel projection excluded" } : null,
                     specialModal: specialModal,
                     storyTextWindows: queuedStoryWindowHost
