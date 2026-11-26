@@ -94,8 +94,8 @@ const entered={...base,x:10,merchant:{name:'Merchant',stock:[{handle:1,name:'Nor
  const examinePending={...base,cursor:{left:0,top:0,clientX:null,clientY:null},examine:{x:12,y:18},message:'Command Pending: Look...'};
  responses.push(examinePending);await elements.get('examine').listeners.click();
  assert.equal(lastAction().url,'/api/games/test/examine');assert.equal(elements.get('scene').style.cursor,'crosshair');
- assert(elements.get('examine').disabled&&!elements.get('save-game').disabled&&elements.get('load-save').disabled&&directions.every(button=>button.disabled));
- const examineBlocked=calls.length;await vm.runInContext("move(40);takeFreeHand();getItems();trade('sort',undefined,'inventory');disarmCommand();loadSave({files:[{}]})",context);assert.equal(calls.length,examineBlocked);
+ assert(elements.get('examine').disabled&&!elements.get('save-game').disabled&&!elements.get('load-save').disabled&&directions.every(button=>button.disabled));
+ const examineBlocked=calls.length;await vm.runInContext("move(40);takeFreeHand();getItems();trade('sort',undefined,'inventory');disarmCommand();loadSave({files:[]})",context);assert.equal(calls.length,examineBlocked);
  responses.push({...examinePending,cursor:{left:0,top:0,clientX:13*32+16,clientY:18*32+16}});await elements.get('scene').listeners.keydown({key:'ArrowRight',preventDefault(){}});assert.equal(vm.runInContext('mapTargetCell.x',context),13);assert.deepEqual(JSON.parse(lastAction().options.body),{action:15,clientX:12*32+16,clientY:18*32+16});
  responses.push(new Error('Examine temporarily unavailable'));await elements.get('scene').listeners.keydown({key:'Enter',preventDefault(){}});
  assert.equal(lastAction().url,'/api/games/test/move');assert.equal(JSON.parse(lastAction().options.body).action,26);assert(vm.runInContext('!!state.examine',context));
@@ -123,7 +123,7 @@ const entered={...base,x:10,merchant:{name:'Merchant',stock:[{handle:1,name:'Nor
  await vm.runInContext('chooseDoor(24)',context);assert.equal(vm.runInContext('doorAction',context),24);
  responses.push(openPending);await elements.get('open-door').listeners.click();
  assert.equal(lastAction().url,'/api/games/test/move');assert.deepEqual(JSON.parse(lastAction().options.body),{action:12});
- assert.equal(vm.runInContext('mapTargetCell.x',context),12);assert(directions.every(button=>button.disabled)&&!elements.get('save-game').disabled&&elements.get('load-save').disabled&&elements.get('sort-pack').disabled);
+ assert.equal(vm.runInContext('mapTargetCell.x',context),12);assert(directions.every(button=>button.disabled)&&!elements.get('save-game').disabled&&!elements.get('load-save').disabled&&elements.get('sort-pack').disabled);
  const doorBlocked=calls.length;await vm.runInContext("move(1);trade('sort',undefined,'inventory');mapTargetCommand('examine')",context);assert.equal(calls.length,doorBlocked);
  responses.push({...base,clock:51,message:'Command completed.'});
  await elements.get('scene').listeners.keydown({key:'ArrowRight',preventDefault(){}});
@@ -169,6 +169,16 @@ const entered={...base,x:10,merchant:{name:'Merchant',stock:[{handle:1,name:'Nor
  assert.equal(calls.at(-2).url,'/api/games/test/traps/disarm/target');
  assert.equal(calls.at(-1).url,'/api/games/test/scene','Disarm did not refresh changed terrain');
  assert.equal(vm.runInContext('mapTargetCell',context),null);
+ for(const pending of [openPending,closePending,examinePending,disarmPending]){
+  vm.runInContext(`state=${JSON.stringify(pending)};doorAction=24;doorCell={x:1,y:1};draw();`,context);
+  assert(!elements.get('load-save').disabled,'Native nonmodal target incorrectly blocked Load');
+  const file={size:32};elements.get('load-save').files=[file];
+  responses.push({id:'test',state:base,avatarResourceIndex:1});
+  await elements.get('load-save').listeners.change({currentTarget:elements.get('load-save')});
+  assert.equal(lastAction().url,'/api/games/load');assert.equal(lastAction().options.body,file);
+  assert(vm.runInContext('!state.door&&!state.examine&&!state.disarm&&doorAction===null&&doorCell===null',context));
+  assert(!elements.get('load-save').disabled&&directions.every(button=>!button.disabled));
+ }
  responses.push(entered);await vm.runInContext('move(7)',context);
  const buyButtons=()=>elements.get('stock').children.map(row=>row.children[2].children[0]);
  assert.equal(buyButtons()[0].disabled,false,'Affordable buy stayed disabled after entering');assert.equal(buyButtons()[1].disabled,false,'Native purchase quote must remain available before its affordability check');
@@ -250,7 +260,8 @@ const entered={...base,x:10,merchant:{name:'Merchant',stock:[{handle:1,name:'Nor
  vm.runInContext(`state=${JSON.stringify(pendingSpell)};draw();focusGame();`,context);
  const spellSelect=elements.get('level-spell'),learnButton=elements.get('learn-spell');
  assert.equal(elements.get('spell-choice').hidden,false);assert(elements.get('game').inert);assert(directions.every(button=>button.disabled));assert(elements.get('new-character').disabled);assert(spellSelect.focused);assert.equal(spellSelect.value,'1');assert.equal(spellSelect.children[1].textContent,'Magic Arrow');
- const blockedCalls=calls.length;await vm.runInContext('move(1)',context);await vm.runInContext("trade('equip',{handle:1},'equipment')",context);assert.equal(calls.length,blockedCalls,'Pending spell choice allowed another game action');
+ assert(elements.get('load-save').disabled,'Outer file control ignored the spell-choice modal');
+ const blockedCalls=calls.length;await vm.runInContext('loadSave({files:[{size:32}]})',context);await vm.runInContext('move(1)',context);await vm.runInContext("trade('equip',{handle:1},'equipment')",context);assert.equal(calls.length,blockedCalls,'Pending spell choice allowed another game action');
  spellSelect.value='3';vm.runInContext('draw()',context);assert.equal(spellSelect.value,'3');
  let tabBlocked=false;elements.get('spell-choice').listeners.keydown({key:'Tab',target:learnButton,shiftKey:false,preventDefault(){tabBlocked=true;}});assert(tabBlocked&&spellSelect.focused);
  responses.push(new Error('Choice temporarily unavailable'));await learnButton.listeners.click();assert.equal(lastAction().url,'/api/games/test/spells/learn');assert.deepEqual(JSON.parse(lastAction().options.body),{index:3});assert(elements.get('game').inert);assert.equal(spellSelect.value,'3');assert(!learnButton.disabled);assert(elements.get('message').textContent.includes('temporarily unavailable'));
