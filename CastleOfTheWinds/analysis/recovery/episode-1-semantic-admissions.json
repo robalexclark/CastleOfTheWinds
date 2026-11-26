@@ -810,7 +810,7 @@
       "path": "Game/SchedulerRules.cs",
       "sha256": "47dda8d57f1aecc0c98d9329453f95903500f478b90cad5ca9763ec7d6f981b4",
       "review": "reviewed",
-      "notes": "Full file read. Original 4c52..4c58, slowest to fastest. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file. Rune continuation changes reviewed; scoped comparisons and canonical validation pass on59bf3d0c. No fingerprint/seed/position/fixture admission added. Whole semantic review remains incomplete. Timed0618 selector ownership work: native row cursor retained before decrement, fast/slow calendar pause points, existing selector presenter and rollback captured. Admission remains native-operation based; unowned selector/self-editing callbacks remain refused; EpisodeII APIs unchanged. Validation pending."
+      "notes": "Full file read. Original 4c52..4c58, slowest to fastest. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file. Rune continuation changes reviewed; scoped comparisons and canonical validation pass on59bf3d0c. No fingerprint/seed/position/fixture admission added. Whole semantic review remains incomplete. Timed0618 selector ownership work: native row cursor retained before decrement, fast/slow calendar pause points, existing selector presenter and rollback captured. Admission remains native-operation based; unowned selector/self-editing callbacks remain refused; EpisodeII APIs unchanged. Validation pending. Clean isolated canonical all passes on079458d2: exact source, clean endpoints, unchanged source/assemblies and no integrity errors. Native/HTTP timed selectors, live row tails, calendar phases, E2 preservation and rollback checks pass. Other callbacks/producers retain named limitations; no general-status promotion."
     },
     {
       "path": "Game/SchedulerTurnRules.cs",
@@ -1494,7 +1494,8 @@
         "Cached entry selector preflight requires both owned interactive entry and existing item presenter; unowned scheduler refusal preserved. Native composed comparisons pending.",
         "Owned cached-entry selector preflight and transaction retention reviewed; no hash/seed/move/position admissions or runtime evidence reads. Prepared native/managed/HTTP checks and same-input late-caller rollback pass; full canonical pending. Nested public nonzero-RNG trace transport remains unverified.",
         "Reviewed owned cached-entry selector and original transaction retention; focused native/managed/HTTP and clean isolated canonical all pass onfee0ae08, source/assemblies unchanged. No new fingerprint/seed/position admission, runtime fixture lookup or general-status promotion; nonzero nested public RNG trace transport remains unverified.",
-        "Timed0618 selector ownership work: native row cursor retained before decrement, fast/slow calendar pause points, existing selector presenter and rollback captured. Admission remains native-operation based; unowned selector/self-editing callbacks remain refused; EpisodeII APIs unchanged. Validation pending."
+        "Timed0618 selector ownership work: native row cursor retained before decrement, fast/slow calendar pause points, existing selector presenter and rollback captured. Admission remains native-operation based; unowned selector/self-editing callbacks remain refused; EpisodeII APIs unchanged. Validation pending.",
+        "Clean isolated canonical all passes on079458d2: exact source, clean endpoints, unchanged source/assemblies and no integrity errors. Native/HTTP timed selectors, live row tails, calendar phases, E2 preservation and rollback checks pass. Other callbacks/producers retain named limitations; no general-status promotion."
       ],
       "previousSha256": "7962f8a36243f49fab2ba915a6d7c12f3118d123ca59608bb1f1ba7116b3c72c"
     },
@@ -1718,7 +1719,8 @@
       "review": "reviewed",
       "notes": [
         "Read end-to-end, including explicit E2 wrappers. Type32/0x90 queue dispatch and count/capacity validation; no hash/seed/position admission or fixture lookup.",
-        "Timed0618 selector ownership work: native row cursor retained before decrement, fast/slow calendar pause points, existing selector presenter and rollback captured. Admission remains native-operation based; unowned selector/self-editing callbacks remain refused; EpisodeII APIs unchanged. Validation pending."
+        "Timed0618 selector ownership work: native row cursor retained before decrement, fast/slow calendar pause points, existing selector presenter and rollback captured. Admission remains native-operation based; unowned selector/self-editing callbacks remain refused; EpisodeII APIs unchanged. Validation pending.",
+        "Clean isolated canonical all passes on079458d2: exact source, clean endpoints, unchanged source/assemblies and no integrity errors. Native/HTTP timed selectors, live row tails, calendar phases, E2 preservation and rollback checks pass. Other callbacks/producers retain named limitations; no general-status promotion."
       ]
     },
     {
@@ -1748,7 +1750,8 @@
         "Read end-to-end: clock advancement, due/wake gating and callback ordering. Stable-sleeper acceleration checks live handler/species/flags/range/visibility and falls back to per-tick execution; no captured-state admission.",
         "Rune continuation changes reviewed; scoped comparisons and canonical validation pass on59bf3d0c. No fingerprint/seed/position/fixture admission added. Whole semantic review remains incomplete.",
         "Timed69/index10/17 changes reviewed: native operation IDs, expiry-owned resource131 selection, retained scheduler/Run/rollback and deferred inventory-host exit; unowned rest/search/attack/cache/presenter paths retain named refusals. No hash/seed/move/position admission or runtime fixture lookup. Temporary composed saves validate HTTP and fresh-process persistence; saved world17 aliases16 under original10b0:2e8c normalization. Focused checks and clean isolated canonical pass on6318954a; source/assemblies unchanged. Ordinary XP trace publication remains distinct from item-continuation buffering.",
-        "Timed0618 selector ownership work: native row cursor retained before decrement, fast/slow calendar pause points, existing selector presenter and rollback captured. Admission remains native-operation based; unowned selector/self-editing callbacks remain refused; EpisodeII APIs unchanged. Validation pending."
+        "Timed0618 selector ownership work: native row cursor retained before decrement, fast/slow calendar pause points, existing selector presenter and rollback captured. Admission remains native-operation based; unowned selector/self-editing callbacks remain refused; EpisodeII APIs unchanged. Validation pending.",
+        "Clean isolated canonical all passes on079458d2: exact source, clean endpoints, unchanged source/assemblies and no integrity errors. Native/HTTP timed selectors, live row tails, calendar phases, E2 preservation and rollback checks pass. Other callbacks/producers retain named limitations; no general-status promotion."
       ],
       "previousSha256": "d22407d116455a36555b276583230b70e8c0988fb4ab6ea467d6a7bc6b1734a8"
     },
