@@ -549,7 +549,7 @@ public sealed partial class OpeningGameSession
                 levels.ClearMessages(); levels.SearchNearby(finishInput: true); return SnapshotCore("");
             }
             if (!HasOpenMerchant && action is >= 1 and <= 10 or >= 43 and <= 50) RequirePlayerInputRoute(action);
-            return Move(action);
+            return MoveCore(action, true);
             }, itemCommand: true);
         }
     }

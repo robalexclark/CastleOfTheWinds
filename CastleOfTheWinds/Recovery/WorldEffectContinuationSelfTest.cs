@@ -92,6 +92,7 @@ public static class WorldEffectContinuationSelfTest
                 throw new InvalidDataException("Attack failed to finish original post-scheduler cleanup.");
             if (rollbackSource is not null)
             {
+                CheckPublicMoveTrace(image, rollbackSource);
                 var retry = OpeningGameSession.RestoreApplicationSave(image, rollbackSource, timeProvider: new OpeningCastingSelfTest.CastingClock());
                 ItemStore.Put(retry.Data, 0x4d04, 1); ItemStore.Put(retry.Data, 0x4d10, 1000);
                 ItemStore.Put32(retry.Data, 0x4d06, ExperienceRules.Threshold(2, ItemStore.Word(retry.Data, 0x4c60), ItemStore.Word(retry.Data, 0xae)) - 1);
@@ -107,6 +108,39 @@ public static class WorldEffectContinuationSelfTest
                 catch (NotSupportedException error) { refused = error.Message.Contains("Queued action", StringComparison.Ordinal); }
                 if (!refused || System.Text.Json.JsonSerializer.Serialize(TurnStepDriver.ExportState(retry)) != before)
                     throw new InvalidDataException("Late queued-operation refusal failed whole attack rollback across XP and selector.");
+            }
+        }
+    }
+
+    static void CheckPublicMoveTrace(NeImage image, byte[] save)
+    {
+        foreach (bool experience in new[] { false, true })
+        {
+            List<(uint Before, ushort Bound, RandomStep Result)>? expected = null;
+            foreach (bool queued in new[] { true, false })
+            {
+                var session = OpeningGameSession.RestoreApplicationSave(image, save, timeProvider: new OpeningCastingSelfTest.CastingClock());
+                if (experience)
+                {
+                    ItemStore.Put(session.Data, 0x4d04, 1);
+                    ItemStore.Put32(session.Data, 0x4d06, ExperienceRules.Threshold(2, ItemStore.Word(session.Data, 0x4c60), ItemStore.Word(session.Data, 0xae)) - 1);
+                }
+                var emitted = new List<(uint Before, ushort Bound, RandomStep Result)>();
+                var previous = OriginalRandomRules.Trace;
+                OriginalRandomRules.Trace = (before, bound, result) => emitted.Add((before, bound, result));
+                try
+                {
+                    var pending = queued ? session.RunQueuedMovement(7) : session.MovePlayerInput(7);
+                    while (pending.SpellChoice is { } choice) pending = session.ChooseSpell(choice.Choices[0].Index);
+                    if (pending.Casting is not { Phase: "item-selection" } selector || emitted.Count != 0 || session.PendingCommandDraws.Count == 0)
+                        throw new InvalidDataException("Attack must buffer nonzero RNG until its modal command completes.");
+                    var buffered = session.PendingCommandDraws.ToArray();
+                    session.SelectIdentifyItem(selector.Id, null);
+                    if (!emitted.SequenceEqual(buffered) || expected is not null && !emitted.SequenceEqual(expected))
+                        throw new InvalidDataException($"Public attack RNG publication differs from its buffered/native-driver order (queued={queued}, experience={experience}, emitted={emitted.Count}, buffered={buffered.Length}).");
+                    expected = emitted;
+                }
+                finally { OriginalRandomRules.Trace = previous; }
             }
         }
     }
