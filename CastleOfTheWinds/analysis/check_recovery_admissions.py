@@ -230,7 +230,8 @@ def main():
         check_guards((ROOT / path).read_text(), entries, FORMAT_GUARD)
     for path, ranges in scope.get('ranges', {}).items():
         check_scoped_ranges((ROOT / path).read_text(), ranges, entries)
-    print('PASS admission ratchet, new refusal guards and scoped references (full audit pending)')
+    detail = 'Episode I semantic source review complete; whole-port audit pending' if semantic_review['reviewComplete'] else 'full audit pending'
+    print(f'PASS admission ratchet, new refusal guards and scoped references ({detail})')
 
 
 if __name__ == '__main__':

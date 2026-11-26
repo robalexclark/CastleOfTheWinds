@@ -890,7 +890,6 @@ internal sealed partial class LevelWorld
         if (second < 0) throw new InvalidDataException("Trap-message template lost its second item.");
         return template[..second] + OriginalTextRecovery.Read(image, objectId) + template[(second + 2)..];
     }
-    // shortcut: fixed-species ordinary melee; wire remaining attacks and presentation before occupied gameplay.
     internal string[] BumpEntity(byte index)
     {
         RequireNoSpellChoice();
@@ -1072,7 +1071,6 @@ internal sealed partial class LevelWorld
         var messages = FloorPickupActions.Run(this, items, image); combatMessages = messages.ToList(); return messages;
     }
 
-    // shortcut: healing, Shield, detection, Light, Magic Arrow and Phase Door only; recover the remaining dispatch/target routes before general casting.
     // The presentation callback must consume the original gated animation batches and publish its RNG state.
     internal bool CastHealingSpell(bool continueOverdraw, Action animate)
         => BeginHealingSpell(continueOverdraw, finish => { animate(); finish(); });
