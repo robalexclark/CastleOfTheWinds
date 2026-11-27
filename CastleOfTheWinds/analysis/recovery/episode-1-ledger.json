@@ -3394,7 +3394,7 @@
       "sourceBindings": {
         "Game/ResistanceEffectRules.cs": "2be01761eea4cd3bd61537844a18aa1f94563c935deba96e71c54de52fddda6a",
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
-        "Runtime/OpeningGameSession.cs": "059d5caa62c9bbc1e8549324d78b2801c551af2e98532438a8840fea6f106874",
+        "Runtime/OpeningGameSession.cs": "b7b50a924b06128f2e889f05687487049a5d506a433802d981c9fbf2bd01eaf3",
         "Runtime/PlayerExpiryQueue.cs": "e533aedf7335244a55487ae474d95b7011a062b370de395299a1f5c362ee8aa4",
         "Runtime/LevelWorld.cs": "f52ead6ad4b2e0644d7212d65a2460ef499df441d48ecd578fc7aa092b2eebb5",
         "Runtime/TimedDamageQueue.cs": "ebd7dc0c73fdcb70175751bf07c8b52e73426d4fce72eed6ab2e567e8cc827fe"
@@ -3443,7 +3443,7 @@
       "sourceBindings": {
         "Game/ResistanceEffectRules.cs": "2be01761eea4cd3bd61537844a18aa1f94563c935deba96e71c54de52fddda6a",
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
-        "Runtime/OpeningGameSession.cs": "059d5caa62c9bbc1e8549324d78b2801c551af2e98532438a8840fea6f106874",
+        "Runtime/OpeningGameSession.cs": "b7b50a924b06128f2e889f05687487049a5d506a433802d981c9fbf2bd01eaf3",
         "Runtime/PlayerExpiryQueue.cs": "e533aedf7335244a55487ae474d95b7011a062b370de395299a1f5c362ee8aa4",
         "Runtime/LevelWorld.cs": "f52ead6ad4b2e0644d7212d65a2460ef499df441d48ecd578fc7aa092b2eebb5",
         "Runtime/TimedDamageQueue.cs": "ebd7dc0c73fdcb70175751bf07c8b52e73426d4fce72eed6ab2e567e8cc827fe"
@@ -3492,7 +3492,7 @@
       "sourceBindings": {
         "Game/ResistanceEffectRules.cs": "2be01761eea4cd3bd61537844a18aa1f94563c935deba96e71c54de52fddda6a",
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
-        "Runtime/OpeningGameSession.cs": "059d5caa62c9bbc1e8549324d78b2801c551af2e98532438a8840fea6f106874",
+        "Runtime/OpeningGameSession.cs": "b7b50a924b06128f2e889f05687487049a5d506a433802d981c9fbf2bd01eaf3",
         "Runtime/PlayerExpiryQueue.cs": "e533aedf7335244a55487ae474d95b7011a062b370de395299a1f5c362ee8aa4",
         "Runtime/LevelWorld.cs": "f52ead6ad4b2e0644d7212d65a2460ef499df441d48ecd578fc7aa092b2eebb5",
         "Runtime/TimedDamageQueue.cs": "ebd7dc0c73fdcb70175751bf07c8b52e73426d4fce72eed6ab2e567e8cc827fe"
@@ -3543,7 +3543,7 @@
       "sourceBindings": {
         "Game/ResistanceEffectRules.cs": "2be01761eea4cd3bd61537844a18aa1f94563c935deba96e71c54de52fddda6a",
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
-        "Runtime/OpeningGameSession.cs": "059d5caa62c9bbc1e8549324d78b2801c551af2e98532438a8840fea6f106874",
+        "Runtime/OpeningGameSession.cs": "b7b50a924b06128f2e889f05687487049a5d506a433802d981c9fbf2bd01eaf3",
         "Runtime/PlayerExpiryQueue.cs": "e533aedf7335244a55487ae474d95b7011a062b370de395299a1f5c362ee8aa4",
         "Runtime/LevelWorld.cs": "f52ead6ad4b2e0644d7212d65a2460ef499df441d48ecd578fc7aa092b2eebb5",
         "Runtime/TimedDamageQueue.cs": "ebd7dc0c73fdcb70175751bf07c8b52e73426d4fce72eed6ab2e567e8cc827fe"
@@ -4153,7 +4153,7 @@
       "sourceBindings": {
         "Game/ResistanceEffectRules.cs": "2be01761eea4cd3bd61537844a18aa1f94563c935deba96e71c54de52fddda6a",
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
-        "Runtime/OpeningGameSession.cs": "059d5caa62c9bbc1e8549324d78b2801c551af2e98532438a8840fea6f106874",
+        "Runtime/OpeningGameSession.cs": "b7b50a924b06128f2e889f05687487049a5d506a433802d981c9fbf2bd01eaf3",
         "Runtime/PlayerExpiryQueue.cs": "e533aedf7335244a55487ae474d95b7011a062b370de395299a1f5c362ee8aa4",
         "Runtime/LevelWorld.cs": "f52ead6ad4b2e0644d7212d65a2460ef499df441d48ecd578fc7aa092b2eebb5",
         "Runtime/TimedDamageQueue.cs": "ebd7dc0c73fdcb70175751bf07c8b52e73426d4fce72eed6ab2e567e8cc827fe"
@@ -8753,7 +8753,8 @@
         "2026-11-25: identification shares recovered1030:23b0 quantity selection before its fee branch. No/insufficient/Yes jump1077 without restoring/freeing a partial clone; original quantity/value/totals already decrease and clone remains unlisted with copied parent. Seven whole-native quantity inputs, including originally failing unknown-currency names, retained and compared. Allocation-pressure/heap-alias storage limits unchanged.",
         "2026-11-27: original1020:0ed0 with declared actual purse and bag list windows compared to managed TakeFromContainer for pending, Cancel, zero, partial, all and excess amounts. Logical item records, allocation handle, messages, clock and ordered RNG agree; original modal1030:23b0 actually ran. Native list selection and other DS bytes are not compared by this component check; arbitrary source windows, allocator/name aliasing and the existing guard remain open. No fixture, held-out replay or general-status promotion.",
         "2026-11-27: fixed the development managed transfer driver clearing an inactive object-list row that native retained. Existing original drop followed by equipment-conflict preflight exposed the mismatch; the unchanged regression now matches complete DS and gameplay state. This corrects the harness, not runtime equipment rules.",
-        "2026-11-27: original1020:0ed0 failed bag insertion restores a named partial purse withdrawal by merging the split into its source. Native1058:1fac frees the shared name while the original coin retains it; the port now refuses this unrecovered lifetime atomically at confirmation, preserving cancellation and successful bag withdrawals. The source purse and bag capacity are state-derived; no route or fixture admission."
+        "2026-11-27: original1020:0ed0 failed bag insertion restores a named partial purse withdrawal by merging the split into its source. Native1058:1fac frees the shared name while the original coin retains it; the port now refuses this unrecovered lifetime atomically at confirmation, preserving cancellation and successful bag withdrawals. The source purse and bag capacity are state-derived; no route or fixture admission.",
+        "2026-11-27: shared1020:0ed0 transfer accepts an item in the currently open accessible container as source. Native whole-command development inputs cover carried and floor containers, ordinary and partial-quantity items, and hand/equipment/bag/belt destinations, with full logical state, records, messages and ordered RNG. Public HTTP moves an item directly from a nested container to the free hand; browser adds the corresponding Hold control. Other arbitrary window/allocator/modal compositions and independent held-out validation remain open; no general-status promotion."
       ]
     },
     {
@@ -9748,7 +9749,7 @@
       "sourceBindings": {
         "Game/FountainDrinkRules.cs": "4d6ec8cc3eab61c72862796f51e9ca92fc1e548560d024e18e40db576d573ce9",
         "Runtime/LevelWorld.cs": "f52ead6ad4b2e0644d7212d65a2460ef499df441d48ecd578fc7aa092b2eebb5",
-        "Runtime/OpeningGameSession.cs": "059d5caa62c9bbc1e8549324d78b2801c551af2e98532438a8840fea6f106874"
+        "Runtime/OpeningGameSession.cs": "b7b50a924b06128f2e889f05687487049a5d506a433802d981c9fbf2bd01eaf3"
       },
       "tableCases": [
         {

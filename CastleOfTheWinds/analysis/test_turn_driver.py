@@ -7813,6 +7813,38 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(native['messages'], [])
         self.assertEqual(native['randomDraws'], [])
 
+    def test_open_container_direct_hand_matches_native(self):
+        for kind, subtype, quantity in ((1, 3, None), (18, 2, '5')):
+            for destination, slot in (('hand', None), ('equipment', 4), ('bag', None), ('belt', 0)):
+                for location in ('bag', 'ground'):
+                    with self.subTest(kind=kind, destination=destination, location=location):
+                        state, item = self.inventory_transfer_state(kind, subtype, with_belt=destination == 'belt')
+                        made = step(dict(operation='item-factory', state=state,
+                            input=dict(kind=16, subtype=1, mode=64, depth=3, attachToBag=True)))
+                        source = made['result']
+                        put = dict(handle=item, destination='container', targetHandle=source)
+                        if quantity:
+                            put['quantityText'] = str(struct.unpack_from('<I', bytes.fromhex(made['state']['records'][str(item)]), 18)[0])
+                        state = step(dict(operation='inventory-transfer', state=made['state'], input=put))['state']
+                        if location == 'ground':
+                            state = step(dict(operation='item-drop', state=state, input=dict(handle=source)))['state']
+                        inputs = dict(handle=item, sourceContainer=source, destination=destination)
+                        if slot is not None: inputs['slot'] = slot
+                        if quantity: inputs['quantityText'] = quantity
+                        native, managed = self.compare(dict(operation='inventory-transfer', state=state, input=inputs), logical_heap_handles=True)
+                        data = bytes.fromhex(native['state']['data'])
+                        player = struct.unpack_from('<H', data, 0x4dea)[0]
+                        inventory = bytes.fromhex(native['state']['records'][str(player)])
+                        selected = native.get('quantityDialog', {}).get('selectedHandle', item)
+                        if destination in ('hand', 'equipment'):
+                            self.assertEqual(struct.unpack_from('<H', inventory, 43 + (slot if slot is not None else 7) * 5)[0], selected)
+                        else:
+                            owner = struct.unpack_from('<H', inventory, 43 + (4 if destination == 'belt' else 13) * 5)[0]
+                            record = bytes.fromhex(native['state']['records'][str(owner)])
+                            self.assertIn(selected, [struct.unpack_from('<H', record, 43 + i * 5)[0] for i in range(struct.unpack_from('<H', record, 36)[0])])
+                        self.assertEqual(native['randomDraws'], [])
+                        self.assertEqual(native['state']['records'], managed['state']['records'])
+
     def test_native_purse_withdrawal_whole_caller(self):
         # Declare the two real object-list windows used by the original caller.
         state, bag_item = self.inventory_transfer_state(18, 2)
@@ -7837,7 +7869,7 @@ class TurnDriverTest(unittest.TestCase):
             before.update({0x4b60: bytes(rows), 0x4cbc: struct.pack('<H', 2),
                            0x4914: struct.pack('<H', 1), 0x1c6: bytes(2),
                            0x1c8: bytes(2), 0x4d8c: struct.pack('<H', coin)})
-            context.update(before=before, sourceKind='container', sourceIndex=0,
+            context.update(before=before, sourceKind='container', sourceIndex=0, sourceRow=1,
                            targetRow=0, targetWindow=2)
             return context
 

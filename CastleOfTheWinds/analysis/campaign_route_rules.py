@@ -199,6 +199,9 @@ def inventory_transfer_context(state, inputs):
     owners.extend(('equipment',slot) for slot in range(13) if slot!=7 and word(raw,43+slot*5)==handle)
     for kind,parent in (('bag',bag),('belt',actual_belt)):
         owners.extend((kind,index) for index,item in enumerate(contents(parent)) if item==handle and item)
+    opened_source=inputs.get('sourceContainer',0)
+    if opened_source and opened_source not in (bag,actual_belt):
+        owners.extend(('container',index) for index,item in enumerate(contents(opened_source)) if item==handle and item)
     if len(owners)!=1:raise ValueError('Transfer context requires unique direct bag, fixed inventory or actual belt ownership')
     source,index=owners[0];destination=inputs['destination']
     if destination not in ('hand','bag','belt','equipment','container'):raise ValueError('Unknown transfer destination')
@@ -211,6 +214,7 @@ def inventory_transfer_context(state, inputs):
     if destination=='belt' and (type(inputs.get('slot')) is not int or not 0<=inputs['slot']<len(contents(actual_belt))):
         raise ValueError('Transfer context requires an actual belt destination slot')
     parents=[(bag,'bag')]+([(actual_belt,'belt')] if use_belt else [])
+    if source=='container':parents.append((opened_source,'container'))
     if destination=='container':
         target=inputs.get('targetHandle')
         if type(target) is not int or not 0<target<=0xffff:raise ValueError('Opened target requires a container handle')
@@ -221,14 +225,15 @@ def inventory_transfer_context(state, inputs):
         if target not in [parent for parent,_ in parents]:parents.append((target,'container'))
     else:target=actual_belt if destination=='belt' else 0
     target_row=next((i for i,(parent,_) in enumerate(parents) if parent==target),None) if target else None
+    source_row=next((i for i,(_,kind) in enumerate(parents) if kind==source),None)
     rows=bytearray(17*len(parents))
     for row,(parent,kind) in enumerate(parents):
         window=row+2
         start=row*17
         struct.pack_into('<H',rows,start,window);rows[start+10]=2
-        struct.pack_into('<HH',rows,start+13,index if source==kind else 0xffff,parent)
+        struct.pack_into('<HH',rows,start+13,index if row==source_row else 0xffff,parent)
     before={0x4b60:bytes(rows),0x4cbc:struct.pack('<H',len(parents)),
-            0x4d88:struct.pack('<H',1),0x4914:struct.pack('<H',0xffff if source in ('hand','equipment') else 0 if source=='bag' else 1),
+            0x4d88:struct.pack('<H',1),0x4914:struct.pack('<H',0xffff if source in ('hand','equipment') else source_row),
             0x4156:struct.pack('<H',index if source in ('hand','equipment') else 7 if destination=='hand' else inputs['slot'] if destination=='equipment' else 13),
             0x1c6:struct.pack('<H',index),0x1c8:struct.pack('<H',index),
             0x4d8c:struct.pack('<H',handle),0x4ebc:struct.pack('<H',1)}
@@ -237,8 +242,8 @@ def inventory_transfer_context(state, inputs):
     # 0098/4d8c/4ebc remain strict public/native outputs, never projected here.
     after.update({0x1c6:struct.pack('<H',0xffff),0x1c8:struct.pack('<H',index if source in ('hand','equipment') else 0xffff)})
     return dict(before=before,after=after,sourceKind=source,sourceIndex=index,
-                bagHandle=bag,beltHandle=actual_belt,playerHandle=player,handle=handle,destination=destination,
-                targetRow=target_row,targetWindow=target_row+2 if target_row is not None else 1,
+                bagHandle=bag,beltHandle=actual_belt,sourceContainer=opened_source,playerHandle=player,handle=handle,destination=destination,
+                sourceRow=source_row,targetRow=target_row,targetWindow=target_row+2 if target_row is not None else 1,
                 targetFixedSlot=inputs.get('slot') if destination=='equipment' else 7)
 
 
@@ -254,7 +259,7 @@ def inventory_transfer_after_context(context, outcome):
     if outcome.get('handle')!=context['handle'] or outcome.get('destination')!=context['destination']:
         raise ValueError('Inventory-transfer outcome does not belong to this request')
     source=context['sourceKind']
-    owner=context['bagHandle'] if source=='bag' else context['beltHandle'] if source=='belt' else context['playerHandle']
+    owner=context['bagHandle'] if source=='bag' else context['beltHandle'] if source=='belt' else context['sourceContainer'] if source=='container' else context['playerHandle']
     if outcome.get('sourceOwner')!=owner or outcome.get('fromHand')!=(source in ('hand','equipment')):
         raise ValueError('Inventory-transfer outcome has the wrong actual source owner')
     if type(outcome.get('reachedUiTail')) is not bool or type(outcome.get('targetIsIcon')) is not bool or type(outcome.get('sourceCount')) is not int or not 0<=outcome['sourceCount']<=65535:
@@ -269,7 +274,7 @@ def inventory_transfer_after_context(context, outcome):
             if not is_list:after[0x4156]=struct.pack('<H',context['targetFixedSlot'])
             elif struct.unpack_from('<H',rows,target_row*17+13)[0]==0xffff:struct.pack_into('<H',rows,target_row*17+13,0)
         if source not in ('hand','equipment'):
-            row=0 if source=='bag' else 17
+            row=context['sourceRow']*17
             selected=struct.unpack_from('<h',rows,row+13)[0]
             owner=struct.unpack_from('<H',rows,row+15)[0];count=outcome['sourceCount']
             signed_count=count if count<32768 else count-65536

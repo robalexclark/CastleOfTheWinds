@@ -462,6 +462,10 @@ const entered={...base,x:10,merchant:{name:'Merchant',stock:[{handle:1,name:'Nor
  const nameable={handle:401,name:'Normal Dagger',canName:true},unnamed={handle:402,name:'Coins',canName:false};
  const namingInventory={...base,bag:[nameable,unnamed],ground:[nameable,unnamed],equipment:[{...nameable,slot:0,label:'Weapon',canRemove:true},{...unnamed,slot:1,label:'Shield'}],container:{handle:400,name:'Pack',parentHandle:null,items:[nameable,unnamed]}};
  const naming={...namingInventory,nameObject:{handle:401,title:'Name Object',defaultText:'Normal Dagger'}};
+ vm.runInContext(`state=${JSON.stringify(namingInventory)};draw();`,context);
+ const nestedHold=elements.get('container-items').children[0].children.find(child=>child.textContent==='Hold');
+ assert(nestedHold&&!nestedHold.disabled);assert.equal(nestedHold['aria-label'],'Hold Normal Dagger in your free hand');
+ responses.push(namingInventory);await nestedHold.listeners.click();assert.equal(lastAction().url,'/api/games/test/items/transfer');assert.deepEqual(JSON.parse(lastAction().options.body),{handle:401,destination:'hand'});
  assert.match(html,/<section id="name-object"[^>]*role="dialog"[^>]*aria-modal="true"[^>]*aria-labelledby="name-object-title"/);
  assert.match(html,/<label for="name-object-text">/);assert.match(html,/<input id="name-object-text"[^>]*maxlength="255"/);
  for(const list of ['bag-list','ground-list','container-items','equipment-list']){

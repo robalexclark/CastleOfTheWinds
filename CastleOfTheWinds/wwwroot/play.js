@@ -36,7 +36,8 @@ function drawContainerInventory(){
  const list=document.getElementById('container-items');list.replaceChildren();
  for(const item of view.items){
   const entry=document.createElement('li');entry.textContent=item.name;addOpenContainerButton(entry,item);addNameObjectButton(entry,item);addMerchantIdentifyButton(entry,item);
-  const take=document.createElement('button');take.type='button';take.textContent='Take to bag';take.setAttribute('aria-label',`Take ${item.name} to your bag`);take.disabled=inventoryBlocked();take.addEventListener('click',()=>trade('container/take',{handle:item.handle},'items'));entry.append(take);list.append(entry);
+  const take=document.createElement('button');take.type='button';take.textContent='Take to bag';take.setAttribute('aria-label',`Take ${item.name} to your bag`);take.disabled=inventoryBlocked();take.addEventListener('click',()=>trade('container/take',{handle:item.handle},'items'));entry.append(take);
+  const hold=document.createElement('button');hold.type='button';hold.textContent='Hold';hold.setAttribute('aria-label',`Hold ${item.name} in your free hand`);hold.disabled=inventoryBlocked();hold.addEventListener('click',()=>trade('transfer',{handle:item.handle,destination:'hand'},'items'));entry.append(hold);list.append(entry);
  }
  if(!view.items.length){const entry=document.createElement('li');entry.textContent='This container is empty.';list.append(entry);}
 }

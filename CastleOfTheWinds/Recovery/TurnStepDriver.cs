@@ -935,20 +935,27 @@ internal static class TurnStepDriver
                 if (fixedSlots.Length > 1) throw new ArgumentException("Fixed equipment source requires unique ownership.");
                 bool fixedSource = hand || fixedSlots.Length == 1;
                 int selected = hand ? 7 : fixedSlots.Length == 1 ? fixedSlots[0] : Array.IndexOf(Children(bag),handle);
-                bool fromBelt = !fixedSource && selected < 0;
+                bool fromBelt = !fixedSource && selected < 0 && Array.IndexOf(Children(belt),handle) >= 0;
                 if(fromBelt) selected=Array.IndexOf(Children(belt),handle);
-                int rows=fromBelt||destination=="belt"?2:1;
+                ushort sourceContainer = input.TryGetProperty("sourceContainer", out var sourceProperty) ? sourceProperty.GetUInt16() : (ushort)0;
+                bool fromOpened = !fixedSource && selected < 0 && sourceContainer != 0;
+                if (fromOpened) selected = Array.IndexOf(Children(sourceContainer), handle);
+                if (selected < 0) throw new ArgumentException("Transfer source does not contain the item.");
+                var owners = new List<ushort> { bag };
+                if (fromBelt || destination == "belt") owners.Add(belt);
+                if (fromOpened && !owners.Contains(sourceContainer)) owners.Add(sourceContainer);
                 ushort openedTarget = destination == "container" ? input.GetProperty("targetHandle").GetUInt16() : (ushort)0;
-                int openedRow = openedTarget == bag ? 0 : rows == 2 && openedTarget == belt ? 1 : rows;
-                if (destination == "container" && openedRow == rows) rows++;
+                if (openedTarget != 0 && !owners.Contains(openedTarget)) owners.Add(openedTarget);
+                int sourceRow = fixedSource ? -1 : owners.IndexOf(fromOpened ? sourceContainer : fromBelt ? belt : bag);
+                int rows = owners.Count;
                 for(int rowIndex=0;rowIndex<rows;rowIndex++)
                 {
                     int row=0x4b60+rowIndex*17;data.AsSpan(row,17).Clear();
                     ItemStore.Put(data,row,(ushort)(rowIndex+2));data[row+10]=2;
-                    ItemStore.Put(data,row+13,!fixedSource && rowIndex==(fromBelt?1:0)?(ushort)selected:(ushort)65535);
-                    ItemStore.Put(data,row+15,rowIndex==0?bag:rowIndex==openedRow && destination=="container"?openedTarget:belt);
+                    ItemStore.Put(data,row+13,rowIndex==sourceRow?(ushort)selected:(ushort)65535);
+                    ItemStore.Put(data,row+15,owners[rowIndex]);
                 }
-                ItemStore.Put(data,0x4cbc,(ushort)rows);ItemStore.Put(data,0x4d88,1);ItemStore.Put(data,0x4914,fixedSource?(ushort)65535:fromBelt?(ushort)1:(ushort)0);
+                ItemStore.Put(data,0x4cbc,(ushort)rows);ItemStore.Put(data,0x4d88,1);ItemStore.Put(data,0x4914,fixedSource?(ushort)65535:(ushort)sourceRow);
                 ItemStore.Put(data,0x4156,fixedSource?(ushort)selected:destination=="hand"?(ushort)7:destination=="equipment"?input.GetProperty("slot").GetUInt16():(ushort)13);
                 ItemStore.Put(data,0x1c6,(ushort)selected);ItemStore.Put(data,0x1c8,(ushort)selected);ItemStore.Put(data,0x4d8c,handle);ItemStore.Put(data,0x4ebc,1);
                 if (operation == "merchant-identify")
@@ -1084,6 +1091,8 @@ internal static class TurnStepDriver
                         bool fixedSource = fixedSlot >= 0;
                         string destination = input.GetProperty("destination").GetString()!;
                         ushort targetFixedSlot = destination == "equipment" ? input.GetProperty("slot").GetUInt16() : (ushort)7;
+                        if (input.TryGetProperty("sourceContainer", out var sourceContainer))
+                            session.BindContainerComponent(sourceContainer.GetUInt16(), false);
                         if (destination == "container")
                         {
                             ushort target = input.GetProperty("targetHandle").GetUInt16();
@@ -1097,6 +1106,17 @@ internal static class TurnStepDriver
                                         targetRow, tail.TargetIsIcon, tail.SourceCount, targetFixedSlot);
                             };
                         }
+                        else if (input.TryGetProperty("sourceContainer", out _))
+                            session.TransferTailObserver = tail =>
+                            {
+                                if (!tail.ReachedUiTail) return;
+                                ushort sourceRow = ItemStore.Word(data, 0x4914);
+                                ushort? targetRow = tail.Destination == "belt" && !tail.TargetIsIcon
+                                    ? Enumerable.Range(0, ItemStore.Word(data, 0x4cbc)).Select(row => (ushort)row)
+                                        .Single(row => ItemStore.Word(data, 0x4b60 + row * 17 + 15) == ItemStore.Word(inventory, 63))
+                                    : null;
+                                InventoryTransferSelectionRules.ApplyPhysicalRows(data, sourceRow, targetRow, tail.TargetIsIcon, tail.SourceCount, targetFixedSlot);
+                            };
                         else session.TransferTailObserver = tail => InventoryTransferSelectionRules.Apply(data, tail.ReachedUiTail, tail.FromHand,
                             tail.TargetIsIcon, tail.Destination == "belt", tail.SourceCount, targetFixedSlot);
                         snapshot = session.TransferItem(incoming,destination,input.TryGetProperty("slot",out var transferSlot)?transferSlot.GetUInt16():null);

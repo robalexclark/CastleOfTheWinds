@@ -933,8 +933,30 @@ def container_inventory(base, prepared_save):
             raise AssertionError('Fresh-process save duplicated the extracted item in its old container')
     finally:
         stop_server(process)
+    direct = request(base, '/api/games/load', prepared_save, 'application/octet-stream')
+    direct_prefix = '/api/games/' + direct['id']
+    direct_state = direct['state']
+    hand = next(item for item in direct_state['equipment'] if item['slot'] == 7)
+    if hand['handle']:
+        direct_state = request(base, direct_prefix + '/items/transfer', {'handle': hand['handle'], 'destination': 'bag'})
+    chest = next(item for item in direct_state['bag'] if item['canOpen'])
+    opened = request(base, direct_prefix + '/items/container/open', {'handle': chest['handle']})
+    nested = next(item for item in opened['container']['items'] if item['canOpen'])
+    opened = request(base, direct_prefix + '/items/container/open', {'handle': nested['handle']})
+    weapon = next(item for item in opened['container']['items'] if not item['canOpen'])
+    held = request(base, direct_prefix + '/items/transfer', {'handle': weapon['handle'], 'destination': 'hand'})
+    assert held['clock'] == opened['clock'] + 100
+    assert next(item for item in held['equipment'] if item['slot'] == 7)['handle'] == weapon['handle']
+    assert all(item['handle'] != weapon['handle'] for item in held['container']['items'])
+    held_save = request(base, direct_prefix + '/save', binary_response=True)
+    process, fresh_base = start_server()
+    try:
+        restored = request(fresh_base, '/api/games/load', held_save, 'application/octet-stream')['state']
+        assert next(item for item in restored['equipment'] if item['slot'] == 7)['name'] == weapon['name']
+    finally:
+        stop_server(process)
     return {'nestedNavigation': True, 'ordinaryExtraction': True, 'openContainerInsertion': True, 'transferTime': 100,
-            'existingEquipmentFlow': True, 'freshProcessOwnershipPreserved': True}
+            'directHandTransfer': True, 'existingEquipmentFlow': True, 'freshProcessOwnershipPreserved': True}
 
 
 def original_item_requests(base, save):

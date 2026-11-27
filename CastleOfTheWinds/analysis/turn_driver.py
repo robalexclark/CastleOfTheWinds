@@ -2773,7 +2773,8 @@ def step(request):
             target=inputs['targetHandle'];target_raw=bytes(cpu.mem_read(0xd0000+heap[target][0],heap[target][1]))
             slot=struct.unpack_from('<H',target_raw,36)[0]
         x,y=(slot%2*80+40,slot//2*80+40) if destination in ('belt','container') else (0,0)
-        source_window=1 if origin in ('hand','equipment') else 2 if origin=='bag' else 3
+        source_window=1 if origin in ('hand','equipment') else transfer_context['sourceRow']+2
+        if origin not in ('hand','equipment'):sale_window_words[(source_window,0)]=transfer_context['sourceRow']
         env['call'](5,0x0ed0,[x,y,source_window])
     elif operation=='merchant-identify':
         context=identification_context

@@ -1669,7 +1669,7 @@ public sealed partial class OpeningGameSession
         }
         TransferTailObserver?.Invoke(tail);
     }
-    // Original1020:0ed0 direct bag / fixed inventory / actual-belt transfer.
+    // Original1020:0ed0 transfer from fixed inventory or an open item list.
     public OpeningSnapshot TransferItem(ushort handle, string destination, ushort? slot = null)
     {
         lock (gate) return AtomicCommand(() =>
@@ -1685,7 +1685,10 @@ public sealed partial class OpeningGameSession
             if (fromHand) { source = items.PlayerHandle; sourceSlot = GearSlots[fixedSlot].Slot; }
             else if (bag != 0 && Array.IndexOf(items.Contents(bag), handle) is int bagIndex && bagIndex >= 0) { source = bag; sourceSlot = bagIndex; }
             else if (belt != 0 && items.Record(belt)[0] == 15 && Array.IndexOf(items.Contents(belt), handle) is int beltIndex && beltIndex >= 0) { source = belt; sourceSlot = beltIndex; }
-            else throw new ArgumentException("Select an item in your bag, fixed inventory or actual belt.", nameof(handle));
+            else if (openContainers.Count != 0 && AccessibleContainer(openContainers[^1]) &&
+                Array.IndexOf(items.Contents(openContainers[^1]), handle) is int openedIndex && openedIndex >= 0)
+            { source = openContainers[^1]; sourceSlot = openedIndex; }
+            else throw new ArgumentException("Select an item in your inventory or open container.", nameof(handle));
             LastTransferTail = null;
             levels.ClearMessages();
             OpeningSnapshot Early(string message)
@@ -1770,7 +1773,10 @@ public sealed partial class OpeningGameSession
                 bool moved = targetSlot >= 0 ? items.Insert(target, targetSlot, selected, check: source != target, message: Notice) : items.Append(target, selected, check: source != target, message: Notice);
                 if (!moved)
                 {
-                    bool fixedSource = (items.Record(source)[9] & 64) != 0;
+                    byte[] sourceRecord = items.Record(source);
+                    if (sourceRecord[0] == 16 && sourceRecord[1] == 13 && selectedItem[0] == 18 && ItemStore.Word(selectedItem, 6) != 0)
+                        throw new NotSupportedException("Native1058:1fac shared name-handle disposal and 10b0:2286 subsequent save require native heap ownership recovery."); // recovery-guard: e1-container-transfer
+                    bool fixedSource = (sourceRecord[9] & 64) != 0;
                     bool restored = fixedSource ? items.Insert(source, sourceSlot, selected, false, Notice) : items.Append(source, selected, false, Notice);
                     // Original16a4 reports but ignores failed restoration of a detached split into its occupied fixed slot.
                     if (!restored && removeOriginal) throw new InvalidDataException("Original transfer restoration failed.");
