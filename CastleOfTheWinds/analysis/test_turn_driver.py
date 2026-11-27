@@ -1540,6 +1540,31 @@ class TurnDriverTest(unittest.TestCase):
             input=dict(handle=handle, text='New', selectionContext=dict(fixedSlot=slot))))
         self.assertNotIn(str(name), native['state']['records'])
 
+    def test_name_object_other_name_bytes_remain_conservative(self):
+        state, other = self.inventory_transfer_state(1, 3)
+        data = bytes.fromhex(state['data']); player = struct.unpack_from('<H', data, 0x4dea)[0]
+        inventory = bytes.fromhex(state['records'][str(player)])
+        slot, handle = next((slot, struct.unpack_from('<H', inventory, 43 + slot * 5)[0])
+            for slot in range(13) if struct.unpack_from('<H', inventory, 43 + slot * 5)[0])
+        name = state['nextHandle']
+        while not 0x20 <= (name & 0xff) <= 0x7e: name += 2
+        self.assertTrue(0x20 <= name >> 8 <= 0x7e)
+        other_name = name + 2; state['nextHandle'] = other_name + 2
+        state['records'][str(name)] = b'First\0'.hex()
+        state['records'][str(other_name)] = (b'Prefix' + bytes((name & 0xff, name >> 8)) + b'\0').hex()
+        for item_handle, name_handle in ((handle, name), (other, other_name)):
+            item = bytearray.fromhex(state['records'][str(item_handle)]); struct.pack_into('<H', item, 6, name_handle)
+            state['records'][str(item_handle)] = item.hex()
+        request = dict(operation='item-name-command', state=state,
+            input=dict(handle=handle, text='New', selectionContext=dict(fixedSlot=slot)))
+        native = step(request)
+        self.assertNotIn(str(name), native['state']['records'])
+        self.assertIn(str(other_name), native['state']['records'])
+        self.managed.stdin.write(json.dumps(request, separators=(',', ':')) + '\n'); self.managed.stdin.flush()
+        managed = json.loads(self.managed.stdout.readline())
+        self.assertEqual(managed['errorType'], 'NotSupportedException')
+        self.assertIn('1060:51d4', managed['error'])
+
     def test_name_object_shared_name_refuses_before_native_dangling_handle(self):
         state, alias = self.inventory_transfer_state(1, 3)
         data = bytes.fromhex(state['data']); player = struct.unpack_from('<H', data, 0x4dea)[0]

@@ -3318,3 +3318,5 @@ Original10a8:3266 frees a target creature inventory even when a loot name is sha
 ## 2026-11-27 — avoid self-aliasing a name string
 
 The conservative shared-name check could mistake bytes6-7 inside the name allocation itself for an item reference if they equaled that allocation handle. An original native name-command input reproduced the incorrect refusal. The check now excludes the name allocation itself; native renaming matches and shared-item refusal remains. Public inventory/bank checks pass. Other non-item record coincidences can still refuse, and full native heap ownership remains open.
+
+A retained in-memory native regression confirms a remaining false refusal: bytes6-7 of a different item name can equal the name handle being replaced. Original1060:51d4 succeeds; the conservative managed alias scan refuses. Excluding all apparent strings by content would risk hiding a real item alias, so resolving this needs typed allocation provenance across fresh creation, save loading, floor caches and rollback. No fixture or production admission changed.
