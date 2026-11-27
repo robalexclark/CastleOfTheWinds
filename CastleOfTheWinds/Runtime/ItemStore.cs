@@ -550,6 +550,8 @@ internal sealed class ItemStore
             byte[] item = Record(handle);
             if (item[0] == 18)
             {
+                if (HasSharedName(handle))
+                    throw new NotSupportedException("Native1088:0436/1058:1fac shared name-handle disposal and 10b0:2286 subsequent save require native heap ownership recovery."); // recovery-guard: e1-bank-deposit
                 uint value = Read32(item, 18);
                 for (int denomination = item[1]; denomination > 1; denomination--)
                     value = unchecked(value * 10);

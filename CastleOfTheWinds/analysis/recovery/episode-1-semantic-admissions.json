@@ -1442,9 +1442,10 @@
     },
     {
       "path": "Runtime/ItemStore.cs",
-      "sha256": "84e13bf8c0b7cfade368a738644bd00416a1c711a6d54ad7ba1bc3b782c64160",
+      "sha256": "8e704be9ca6b41b668d76ccd5c981dd00f15d9e24bd19fb32ac3736a60d8896a",
       "review": "reviewed",
       "notes": [
+        "Reviewed bank shared-name disposal refusal at1088:0436/1058:1fac; no fingerprint, seed or fixture admission.",
         "Reviewed atomic shared-name replacement refusal at1060:51d4/10b0:2286; record ownership check has no state fingerprint or fixture lookup.",
         "Read end-to-end: logical allocation/checkpoint, recursive ownership, fixed/list inventory movement, currency aliases/payment/deposit, quantity splitting, naming and load refresh.",
         "StateSha256 is called only by recovery tests; production LogicalStateSha256 callers are EpisodeTwo builders/pickup rooted in EpisodeTwoStartSession. No E1 runtime caller found.",

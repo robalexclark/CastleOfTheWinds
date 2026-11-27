@@ -3292,3 +3292,7 @@ The isolated6ac2 aggregate failed on a stale expected refusal for the previously
 ## 2026-11-27 — shared-name floor pickup preserves saves
 
 A normal HTTP name-purse-coin, withdraw-part, drop and Get sequence exposed another dangling name: original1058:179a/1058:1fac frees the ground coin name while the purse sibling retains it, and the prior port then could not save. Pickup now checks the existing shared-name predicate and actual purse admission before collection. The public command refuses atomically and Save remains available; an in-memory native step confirms the original freed-handle behavior. Normal pickup regressions pass. Full Win16 heap ownership remains unrecovered; no fixture or campaign attempt.
+
+## 2026-11-27 — shared-name bank deposit preserves saves
+
+A normal split of a named purse coin followed by bank deposit also freed the shared name while the purse coin retained it. Original1088:0436/1058:1fac confirms the same operation under the existing allocator shim. Deposit now refuses atomically when loose currency has a shared name; the bank question remains open, declining preserves the inventory, and Save succeeds. Native normal-deposit and HTTP fresh-process regressions pass. This does not recover native heap reuse and can conservatively reject a coincidental non-item word; no fixture or campaign attempt.

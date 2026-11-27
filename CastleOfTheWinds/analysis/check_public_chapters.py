@@ -711,9 +711,33 @@ def bank_deposit(base, prepared_save):
                 raise AssertionError('Fresh-process bank save changed ' + key)
     finally:
         stop_server(process)
+    shared = request(base, '/api/games/load', prepared_save, 'application/octet-stream')
+    shared_prefix = '/api/games/' + shared['id']
+    opened = request(base, shared_prefix + '/items/container/open', {'handle':shared['state']['purse']['handle']})
+    coin = opened['container']['items'][0]['handle']
+    request(base, shared_prefix + '/items/name', {'handle':coin})
+    request(base, shared_prefix + '/items/name/resolve', {'text':'Shared bank coins'})
+    request(base, shared_prefix + '/items/container/take', {'handle':coin})
+    request(base, shared_prefix + '/items/quantity/resolve', {'text':'5'})
+    request(base, shared_prefix + '/items/container/close', {})
+    question = request(base, shared_prefix + '/move', {'action':action})
+    assert question['bankDeposit'] is not None
+    debug = '/__dev/games/' + shared['id'] + '/step-state'
+    before = request(base, debug)['state']
+    name = struct.unpack_from('<H', bytes.fromhex(before['records'][str(coin)]), 6)[0]
+    import turn_driver
+    native = turn_driver.step(dict(operation='bank-deposit', state=before, input={}))
+    assert str(name) not in native['state']['records']
+    assert struct.unpack_from('<H', bytes.fromhex(native['state']['records'][str(coin)]), 6)[0] == name
+    try:request(base, shared_prefix + '/bank/resolve', {'proceed':True})
+    except RuntimeError as error:assert 'HTTP 409' in str(error) and '1088:0436' in str(error)
+    else:raise AssertionError('Bank deposit freed a shared name')
+    assert request(base, debug)['state'] == before and request(base, shared_prefix)['state'] == question
+    request(base, shared_prefix + '/bank/resolve', {'proceed':False})
+    assert request(base, shared_prefix + '/save', binary_response=True)
     return {'confirmationDeclined': True, 'receiptBeforeTimeAdvance': True,
             'modalCommandsAtomic': True, 'bankCredit': completed['bank'],
-            'freshProcessCreditPreserved': True}
+            'freshProcessCreditPreserved': True, 'sharedNameRefusedAtomically': True}
 
 
 
