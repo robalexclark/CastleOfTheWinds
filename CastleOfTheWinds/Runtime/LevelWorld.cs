@@ -1194,12 +1194,12 @@ internal sealed partial class LevelWorld
         RequireCreateTraps(); CreateAdjacentTraps();
         string message = string.Join("\r\n", combatMessages); combatMessages = []; return message;
     }
-    void CreateAdjacentTraps()
+    void CreateAdjacentTraps(Action<string>? emit = null)
     {
         ushort area = Word(0x96);
         if (Word(0x3d86 + area * 36) != 2)
         {
-            combatMessages.Add("You feel " + OriginalTextRecovery.Read(image, 0x403) + "!"); return;
+            (emit ?? combatMessages.Add)("You feel " + OriginalTextRecovery.Read(image, 0x403) + "!"); return;
         }
         var objects = World.MapObjects.ToDictionary(pair => pair.Key, pair => pair.Value);
         var occupied = new bool[256]; foreach (byte index in objects.Keys) occupied[index] = true;
@@ -2122,7 +2122,8 @@ internal sealed partial class LevelWorld
                     throw new NotSupportedException("Native1050:0714 interactive entry inside an unowned suspended scheduler requires its outer callback continuation."); // recovery-guard: e1-level-cache-transition
             }, () => HasSpellChoice || HasEffectSelector, resumeAfterCallback, RevealMap, RevealObjects, ApplyPhaseDoorEffect,
             SummonCreatureEffect, beginTargetSpell is null ? null : BeginWorldEffectTarget,
-            canPauseExperience && CanSelectEffectItems ? BeginEffectItemSelection : null, invalidateMap, invalidateTile, ApplyWorldTeleport);
+            canPauseExperience && CanSelectEffectItems ? BeginEffectItemSelection : null, invalidateMap, invalidateTile, ApplyWorldTeleport,
+            emit => { RequireCreateTraps(); CreateAdjacentTraps(emit); });
         combatMessages.AddRange(result.Messages);
         return result;
     }

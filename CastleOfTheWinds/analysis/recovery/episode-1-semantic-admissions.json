@@ -1235,12 +1235,13 @@
     },
     {
       "path": "Runtime/DungeonLevelResumeBuilder.cs",
-      "sha256": "7ecd65c643fe041180802a2160082fe04eaf87f7455edcd4b468c7ce5cd1ced7",
+      "sha256": "67536e4675ebd3a88c1417d799b54e886e281df6f59ba6381a61c4a77460a628",
       "review": "reviewed",
       "notes": [
         "Full source read for admission/evidence semantics and current Episode I callers. Runtime guards select native data/dispatch, live ownership or named missing operations; no captured world identity or runtime evidence lookup found in this file.",
         "This source review does not substitute for native differential validation.",
-        "Reviewed world105/25 operation integration against01e0/1f96/2006/1040:0780: parameter25 names the recovered spell dispatch, not a state/profile admission. Active level owns relocation and paint updates; missing-owner refusal remains explicit before detached catch-up. No fixture/seed/hash/position check or comparison exclusion added."
+        "Reviewed world105/25 operation integration against01e0/1f96/2006/1040:0780: parameter25 names the recovered spell dispatch, not a state/profile admission. Active level owns relocation and paint updates; missing-owner refusal remains explicit before detached catch-up. No fixture/seed/hash/position check or comparison exclusion added.",
+        "Reviewed original Create Traps world-expiry callback and explicit inactive-host refusal; no captured-state admission."
       ]
     },
     {
@@ -1479,7 +1480,7 @@
     },
     {
       "path": "Runtime/LevelWorld.cs",
-      "sha256": "f52ead6ad4b2e0644d7212d65a2460ef499df441d48ecd578fc7aa092b2eebb5",
+      "sha256": "062faa11a2601738ac78b73292311b729766455a0b330228c33644f054d3e2cd",
       "review": "reviewed",
       "notes": [
         "Read end-to-end (1-3092): constructors, map/object allocation, fountains/traps, melee/loot, spell dispatch, scheduler/XP continuations, cursor/door queue, Thief/custom AI, cache save/load and campaign story transitions.",
@@ -1508,7 +1509,8 @@
         "Delayed-recovery caller review: admissions classify native effect type and actual descriptor operands; shared100/120 and105 recovery mapping replaces missing-operation restrictions only for recovered callbacks. E2 restrictions and atomic unknown-operation refusal remain; no state fingerprint or fixture lookup added.",
         "Native1088:0c66..0c6c default trap kinds0/24..127 use the existing common prelude and return, with no fixture or captured admission; transition/summon22/23 retain their operation guard.",
         "Reviewed regeneration change: only native operation and caller-stack availability govern refusal; no seed, hash, move, position or evidence admission. Focused native differential validation passed; wider caller and host-stack paths remain guarded.",
-        "Public original-stair translation and operation-specific preflight reviewed; unknown-host/cache guards remain. No seed, hash, position, move-count or fixture admission."
+        "Public original-stair translation and operation-specific preflight reviewed; unknown-host/cache guards remain. No seed, hash, position, move-count or fixture admission.",
+        "Reviewed original Create Traps world-expiry callback and explicit inactive-host refusal; no captured-state admission."
       ],
       "previousSha256": "7962f8a36243f49fab2ba915a6d7c12f3118d123ca59608bb1f1ba7116b3c72c"
     },
@@ -1758,7 +1760,7 @@
     },
     {
       "path": "Runtime/WorldEffectQueue.cs",
-      "sha256": "e9d025bcf5645d1887da8f401d679fd80d90bb5e8308fbfeaf66e263be7dc2cb",
+      "sha256": "8c0945e83670a5db17465215ae685fcf6f7dae0094396bd29012c3117ce5fc5a",
       "review": "reviewed",
       "notes": [
         "Read end-to-end: queue layout, per-effect/producer dispatch, host callback requirements, XP pause, RNG-consuming animation, and entity effect expiry.",
@@ -1768,7 +1770,8 @@
         "Reviewed0618 Cure Poison caller integration and shared070a120 callback: declared animation/RNG, native player-tile invalidation and in-place type32 removal; existing live cursor retained. Admission is by recovered operation type only, with E2 contract and unknown callback guards preserved. No evidence lookup, captured operand restriction or comparison exclusion.",
         "Reviewed world105/25 operation integration against01e0/1f96/2006/1040:0780: parameter25 names the recovered spell dispatch, not a state/profile admission. Active level owns relocation and paint updates; missing-owner refusal remains explicit before detached catch-up. No fixture/seed/hash/position check or comparison exclusion added.",
         "Reviewed owned105/25 integration for0332 player expiry and0618 timed lists. Shared type/index predicate names native dispatch, not captured state. Existing level owns relocation; missing-owner guard remains atomic, Episode II contract unchanged, no evidence/seed/hash/move/position admission or comparison exclusion.",
-        "Delayed-recovery caller review: admissions classify native effect type and actual descriptor operands; shared100/120 and105 recovery mapping replaces missing-operation restrictions only for recovered callbacks. E2 restrictions and atomic unknown-operation refusal remain; no state fingerprint or fixture lookup added."
+        "Delayed-recovery caller review: admissions classify native effect type and actual descriptor operands; shared100/120 and105 recovery mapping replaces missing-operation restrictions only for recovered callbacks. E2 restrictions and atomic unknown-operation refusal remain; no state fingerprint or fixture lookup added.",
+        "Reviewed original Create Traps world-expiry callback and explicit inactive-host refusal; no captured-state admission."
       ],
       "previousSha256": "cc68d06c03fc528b484722695a96b296146ebec21482a98c860fdbc83838bd91"
     },

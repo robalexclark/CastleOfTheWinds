@@ -791,6 +791,9 @@
         "World expiry callback0x1a now uses CombatBonusRules.Apply for its fixed (4,0x303,0) row. Four reserved current-effect scheduler cases match state, records, messages and ordered RNG; equipment producer combinations remain under e1-effect-26.",
         "2026-11-16: original1080:0309 zeros current delay before0332/070a; pending133/1398 spell choice blocks before0332 successor promotion/count decrement/free. Managed suspension now retains the expired current and intact successor queue; ResumeAfterCallback skips the already-awarded callback, then promotes successors including tied zero delays. Fixed/procedural1050:0714 cached entry uses one immutable, checkpointed continuation: destination/spawn prefix once; world expiry/choices; live-registry actor healing/rebase; entry-flag clear;0494 companion/refresh; caller stair/movement time once. Whole native pending and completed0494 comparisons cover both floor kinds and earlier no-op/healing callbacks, with exact logical heap/cache/messages/RNG. Preceding world-effect notices are published before experience messages; normal area-entry movement retains these through its deferred time. Public prepared near-stair Save/fresh-processLoad/input/choice/Save tests are component evidence, not new-character campaign acceptance. No fixture, seed admission or frozen-reservation replay. Existing type0/out-of-range dispatcher no-op handling is shared by world queue validation and dispatch. Rune/active-scheduler nested entry and separate zero-clock/regeneration constructors remain named limitations.",
         "2026-11-26: native1080:070a case49 epilogue and case5d both invalidate the main view after146c. Whole1068:134c/1422 transfer comparisons expose missing pending paint regions for73/93; shared resistance arithmetic already matched. Connect the existing invalidation result through EquipmentRules and the configured paint host, including93. Auditing every shared helper caller exposes the same omission in1068:1522 Use and direct player/world expiry; pass the owned invalidation callback through those existing paths too. Exact failing inputs now compare; no paint assertion or guard is removed. Equipment controls cover70/71/72/73/93, identify mode0/1, signed wrapping, equip/remove and animation off/on. Prepared development comparisons, not campaign or held-out qualification; no new fixture or general-entry promotion."
+      ],
+      "notes": [
+        "2026-11-27: world expiry105/index32 dispatches the shared original10a8:368c Create Traps rule through the active LevelWorld. Current and queued development states match native in town, open dungeon terrain and blocked terrain, including compared gameplay state, logical heap, messages and ordered RNG. A builder without an active level handler still refuses atomically; other queues, producer reachability and allocation/stack failure remain unresolved. No held-out input or fixture was added and no general status is claimed."
       ]
     },
     {
@@ -3396,7 +3399,7 @@
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
         "Runtime/OpeningGameSession.cs": "4e8554719bf6467c225e07d95685d9b692ea6b27b1ec8a7b0e50d05b9b1d2506",
         "Runtime/PlayerExpiryQueue.cs": "e533aedf7335244a55487ae474d95b7011a062b370de395299a1f5c362ee8aa4",
-        "Runtime/LevelWorld.cs": "f52ead6ad4b2e0644d7212d65a2460ef499df441d48ecd578fc7aa092b2eebb5",
+        "Runtime/LevelWorld.cs": "062faa11a2601738ac78b73292311b729766455a0b330228c33644f054d3e2cd",
         "Runtime/TimedDamageQueue.cs": "ebd7dc0c73fdcb70175751bf07c8b52e73426d4fce72eed6ab2e567e8cc827fe"
       }
     },
@@ -3445,7 +3448,7 @@
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
         "Runtime/OpeningGameSession.cs": "4e8554719bf6467c225e07d95685d9b692ea6b27b1ec8a7b0e50d05b9b1d2506",
         "Runtime/PlayerExpiryQueue.cs": "e533aedf7335244a55487ae474d95b7011a062b370de395299a1f5c362ee8aa4",
-        "Runtime/LevelWorld.cs": "f52ead6ad4b2e0644d7212d65a2460ef499df441d48ecd578fc7aa092b2eebb5",
+        "Runtime/LevelWorld.cs": "062faa11a2601738ac78b73292311b729766455a0b330228c33644f054d3e2cd",
         "Runtime/TimedDamageQueue.cs": "ebd7dc0c73fdcb70175751bf07c8b52e73426d4fce72eed6ab2e567e8cc827fe"
       }
     },
@@ -3494,7 +3497,7 @@
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
         "Runtime/OpeningGameSession.cs": "4e8554719bf6467c225e07d95685d9b692ea6b27b1ec8a7b0e50d05b9b1d2506",
         "Runtime/PlayerExpiryQueue.cs": "e533aedf7335244a55487ae474d95b7011a062b370de395299a1f5c362ee8aa4",
-        "Runtime/LevelWorld.cs": "f52ead6ad4b2e0644d7212d65a2460ef499df441d48ecd578fc7aa092b2eebb5",
+        "Runtime/LevelWorld.cs": "062faa11a2601738ac78b73292311b729766455a0b330228c33644f054d3e2cd",
         "Runtime/TimedDamageQueue.cs": "ebd7dc0c73fdcb70175751bf07c8b52e73426d4fce72eed6ab2e567e8cc827fe"
       }
     },
@@ -3545,7 +3548,7 @@
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
         "Runtime/OpeningGameSession.cs": "4e8554719bf6467c225e07d95685d9b692ea6b27b1ec8a7b0e50d05b9b1d2506",
         "Runtime/PlayerExpiryQueue.cs": "e533aedf7335244a55487ae474d95b7011a062b370de395299a1f5c362ee8aa4",
-        "Runtime/LevelWorld.cs": "f52ead6ad4b2e0644d7212d65a2460ef499df441d48ecd578fc7aa092b2eebb5",
+        "Runtime/LevelWorld.cs": "062faa11a2601738ac78b73292311b729766455a0b330228c33644f054d3e2cd",
         "Runtime/TimedDamageQueue.cs": "ebd7dc0c73fdcb70175751bf07c8b52e73426d4fce72eed6ab2e567e8cc827fe"
       }
     },
@@ -4155,7 +4158,7 @@
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
         "Runtime/OpeningGameSession.cs": "4e8554719bf6467c225e07d95685d9b692ea6b27b1ec8a7b0e50d05b9b1d2506",
         "Runtime/PlayerExpiryQueue.cs": "e533aedf7335244a55487ae474d95b7011a062b370de395299a1f5c362ee8aa4",
-        "Runtime/LevelWorld.cs": "f52ead6ad4b2e0644d7212d65a2460ef499df441d48ecd578fc7aa092b2eebb5",
+        "Runtime/LevelWorld.cs": "062faa11a2601738ac78b73292311b729766455a0b330228c33644f054d3e2cd",
         "Runtime/TimedDamageQueue.cs": "ebd7dc0c73fdcb70175751bf07c8b52e73426d4fce72eed6ab2e567e8cc827fe"
       }
     },
@@ -4723,7 +4726,8 @@
         "Native0332 invokes070a105/index25 at player expiry;0618 invokes the same callback before decrement on both timed lists. Active LevelWorld now supplies the existing1f96/2006/1040:0780 Teleport callback for all three owners. Twelve new development cases first produced managed refusals, then matched full state/heap/messages/RNG/paint: current/pending player expiry and both timed pointers with durations1/2, animation0/1 and later scheduler execution/freeing. Existing world/Run controls also pass. Player expiry without a handler refuses before mutation; explicit Episode II32/90 contract still rejects timed105/25. No shipped scheduled-producer reachability, full105 or campaign claim. Canonical verification of the combined Teleport packet is pending; last full green remainsa3d2de0a.",
         "Combined Teleport runtime source702327aec6c8c258328dcbc42a10866fd68a866a passes clean isolated canonical all1160.748/1800s (total1206.285s), managed251.363/native1402.110 summed worker-seconds, clean endpoints, unchanged source/assemblies, zero integrity errors. Subsequent test-only addition verifies pending player/slow/fast Teleport through disk save and fresh-process HTTP load, native-matched ordinary Wait, then another disk save/process restart (5.427s). These are three prepared callback cases, not shipped producers, held-out or campaign evidence. Separate world25 input restores as24 by original10b0:2e8c low-bit masking; it is explicitly not executed/countable as restored Teleport. No runtime change, new native fixture, status promotion or acceptance run in this persistence addition.",
         "2026-11-27: Native1080:070a recovery100/120 and10a8:01e0 producer indices0/12/14/27/30 now share recovered arithmetic,2470 animation RNG/tile invalidation and poison removal across owned current/pending player expiry and both0618 timed lists. Development comparisons cover unsigned limits, animation off/on, repeated callbacks, live-list compaction and consumed scheduled items. These are development inputs, not held-out or proof of every supplied producer; statuses unchanged. Unowned callbacks and Episode II restrictions remain.",
-        "Canonical93df65b6 exposed three additional legacy atomicity methods still expecting scheduled105/0 refusal. Retain their exact inputs as native positives, then change only the final scheduled operation to unrecovered105/32 for rollback checks. All three methods pass2.789s; no runtime change or new comparison exclusion."
+        "Canonical93df65b6 exposed three additional legacy atomicity methods still expecting scheduled105/0 refusal. Retain their exact inputs as native positives, then change only the final scheduled operation to unrecovered105/32 for rollback checks. All three methods pass2.789s; no runtime change or new comparison exclusion.",
+        "2026-11-27: world expiry105/index32 dispatches the shared original10a8:368c Create Traps rule through the active LevelWorld. Current and queued development states match native in town, open dungeon terrain and blocked terrain, including compared gameplay state, logical heap, messages and ordered RNG. A builder without an active level handler still refuses atomically; other queues, producer reachability and allocation/stack failure remain unresolved. No held-out input or fixture was added and no general status is claimed."
       ]
     },
     {
@@ -7863,7 +7867,8 @@
         "Clean isolated canonical all on da8ed0ff passes every phase: aggregate909.618/1800s,total wall952.279s,managed255.518/native1162.455 worker-seconds. Both native shards successful without failures/errors/unexpected skips; source/assemblies unchanged and tree clean at both endpoints. Public duration/native-state/fresh-process checks on all4difficulties pass. No new campaign, frozen-consumed reservation replay, fixture or EpisodeII implementation. Entry remains partial for named operations and whole-lifetime rollback.",
         "2026-11-25: recovered phase2 merchant learned casting from enabled native Spells popup and WNDPROC95..9e. Immediate callees retain merchant; target group closes it and drains queued return. Original1058:0252/01c2 under a declared outside-menu USER host prepares old-player client position before return; public callback preserves it. Inside host point is retained natively, not claimed as browser menu behavior. Real learned Identify1030:019c/resource131 replaces the old suppressed controller. Seven focused native methods8.152s and managed/public/fresh-process/browser checks pass; canonical pending. No general/campaign promotion.",
         "Clean isolated canonical all on e6b78fbd passes: aggregate862.327/1800s,total wall907.696s,managed249.986/native1243.589 worker-seconds. Every phase exits0, source/assemblies unchanged and tree clean at both endpoints; expected consumed12-case skip only. Merchant learned casting packet verified, not broader saved command/target ownership or campaign completion.",
-        "Clean isolated canonical all on0afe72f0 passes: aggregate935.727/1800s,total wall977.958s; managed256.473/native1237.359 worker-seconds. All phases exit0; source/assemblies unchanged and tree clean at both endpoints. Expected consumed12-case skip only. Restored queue/target ownership correction verified in its documented host/loader scope; active-target Save remains separate. No general/campaign promotion."
+        "Clean isolated canonical all on0afe72f0 passes: aggregate935.727/1800s,total wall977.958s; managed256.473/native1237.359 worker-seconds. All phases exit0; source/assemblies unchanged and tree clean at both endpoints. Expected consumed12-case skip only. Restored queue/target ownership correction verified in its documented host/loader scope; active-target Save remains separate. No general/campaign promotion.",
+        "2026-11-27: world expiry105/index32 dispatches the shared original10a8:368c Create Traps rule through the active LevelWorld. Current and queued development states match native in town, open dungeon terrain and blocked terrain, including compared gameplay state, logical heap, messages and ordered RNG. A builder without an active level handler still refuses atomically; other queues, producer reachability and allocation/stack failure remain unresolved. No held-out input or fixture was added and no general status is claimed."
       ]
     },
     {
@@ -9749,7 +9754,7 @@
       ],
       "sourceBindings": {
         "Game/FountainDrinkRules.cs": "4d6ec8cc3eab61c72862796f51e9ca92fc1e548560d024e18e40db576d573ce9",
-        "Runtime/LevelWorld.cs": "f52ead6ad4b2e0644d7212d65a2460ef499df441d48ecd578fc7aa092b2eebb5",
+        "Runtime/LevelWorld.cs": "062faa11a2601738ac78b73292311b729766455a0b330228c33644f054d3e2cd",
         "Runtime/OpeningGameSession.cs": "4e8554719bf6467c225e07d95685d9b692ea6b27b1ec8a7b0e50d05b9b1d2506"
       },
       "tableCases": [

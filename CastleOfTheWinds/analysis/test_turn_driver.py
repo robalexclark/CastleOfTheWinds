@@ -17226,6 +17226,43 @@ class TurnDriverTest(unittest.TestCase):
         state['data'] = data.hex()
         self.compare(dict(state=state, input=dict(elapsed=1, stop=False)))
 
+    def test_world_effect_create_traps_uses_native_dispatch(self):
+        with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
+            dungeon = json.load(stream)['state']
+        town, _ = self.inventory_transfer_state()
+        for label, original, terrain in (('town', town, None), ('dungeon floor', dungeon, 1), ('dungeon blocked', dungeon, 0)):
+            for queued in (False, True):
+                with self.subTest(location=label, queued=queued):
+                    state = dict(original, records=dict(original['records']))
+                    data = bytearray.fromhex(state['data'])
+                    struct.pack_into('<H', data, 0x4154, 0)
+                    struct.pack_into('<5H', data, 0x4de0, 1, 105, 32, 0, 0)
+                    if queued:
+                        queue = state.get('nextHandle', max(map(int, state['records'])) + 2)
+                        state['nextHandle'] = queue + 2
+                        state['records'][str(queue)] = struct.pack('<7H', 1, 1, 1, 105, 32, 0, 0).hex()
+                        struct.pack_into('<H', data, 0x4154, queue)
+                        struct.pack_into('<5H', data, 0x4de0, 1, 144, 0, 0, 0)
+                    if terrain is not None:
+                        struct.pack_into('<hh', data, 0x4cfc, 1000, 1000)
+                        clock = struct.unpack_from('<I', data, 0x3cfa)[0]
+                        registry = bytes.fromhex(state['records'][str(struct.unpack_from('<H', data, 0x4eba)[0])])
+                        for i in range(struct.unpack_from('<H', registry)[0]):
+                            actor = struct.unpack_from('<H', registry, 4 + 2 * i)[0]
+                            raw = bytearray.fromhex(state['records'][str(actor)])
+                            struct.pack_into('<I', raw, 14, clock + 100000)
+                            state['records'][str(actor)] = raw.hex()
+                        x, y = data[0x4d1d], data[0x4d1c]
+                        for dx, dy in ((0,-1),(1,-1),(1,0),(1,1),(0,1),(-1,1),(-1,0),(-1,-1)):
+                            cell = 0xce2 + ((y + dy) * 64 + x + dx) * 3
+                            if data[cell + 2] == 0: data[cell] = terrain
+                    state['data'] = data.hex()
+                    native, managed = self.compare(dict(state=state, input=dict(elapsed=1200 if queued else 600, stop=False)), logical_heap_handles=True)
+                    self.assertEqual(struct.unpack_from('<H', bytes.fromhex(native['state']['data']), 0x4de0)[0], 0)
+                    self.assertEqual(native['randomDraws'], managed['randomDraws'])
+                    if terrain is None: self.assertIn('You feel lucky for some reason!', native['messages'])
+                    if terrain == 1: self.assertGreater(len(native['randomDraws']), 0)
+
     def test_world_effect_69_index_zero_uses_native_healing_dispatch(self):
         reservation = json.loads((ROOT / 'analysis/recovery/episode-1-effect-69-heal-held-out-reservation.json').read_text())
         source = self.traces[0]['before']

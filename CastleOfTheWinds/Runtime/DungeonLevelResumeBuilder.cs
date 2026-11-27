@@ -12,6 +12,8 @@ internal static class DungeonLevelResumeBuilder
         WorldEffectQueue.RequireSupported(data, items, image);
         if (WorldEffectQueue.RequiresPhaseDoor(data, items, image) && phaseDoor is null)
             throw new NotSupportedException("World-effect Phase Door requires an active level handler."); // recovery-guard: e1-world-expiry
+        if (WorldEffectQueue.RequiresCreateTraps(data, items, image))
+            throw new NotSupportedException("World-effect Create Traps requires an active level handler."); // recovery-guard: e1-effect-105
         if (WorldEffectQueue.RequiresTeleport(data, items, image) && teleport is null)
             throw new NotSupportedException("World-effect Teleport requires an active level handler."); // recovery-guard: e1-effect-105
         var resume = Begin(image, data, items, objects, handles, savedClock, messages.Add);
