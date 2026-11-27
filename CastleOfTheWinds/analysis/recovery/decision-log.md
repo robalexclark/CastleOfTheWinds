@@ -3272,3 +3272,7 @@ The existing native quantity driver now optionally invokes original10b0:2286 imm
 ## 2026-11-27 — whole uniquely named currency into a purse
 
 The ordinary whole-stack named-coin transfer now proceeds when no other live record contains its name handle at the item-name offset. Original1020:0ed0 and managed state/heap/messages/RNG match and free both source and name. The partial-stack and explicitly shared-name inputs retain atomic refusal. A normal HTTP sequence withdraws unnamed coins, names the resulting stack, returns it whole, saves and reloads in a fresh process. The conservative record scan can reject coincidental non-item words, and unknown host aliases and handle reuse remain unresolved; no general-status promotion or fixture.
+
+## 2026-11-27 — supplied Win16 LOCALFREE evidence
+
+The supplied WINDOWS/SYSTEM/KRNL386.EXE (SHA-256 b2686eb8882e251e00471a9c7a43b365390800c8ccffda9fd7e7eb1141cfea2e) exports LOCALFREE ordinal7 at segment1:055f. Static instructions follow055f ->8cd5 ->373b: for a movable handle, the kernel marks handle+2 ffff and links handle into the free list by replacing its first word with the former list head. The driver shim instead zeros the first word. Thus the prior empty-name serialization is a shim-specific result; an actual dangling name can reflect prior heap history. Full local-heap initialization, allocation/reuse and real-heap Save As remain unverified, and the shared-name guard remains. No code or fixture changed.
