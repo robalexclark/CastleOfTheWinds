@@ -54,8 +54,14 @@ ending proofs do not clear this failed case or prove a full new-character browse
 campaign. The v3 higher-difficulty cases remain unexecuted.
 
 [The proposed B sequence](analysis/recovery/episode-1-next-campaign-proposal.md)
-awaits explicit approval. It releases no case by itself. Neither B nor the frozen
-clean-start reservation has been executed as part of the current recovery packets.
+was approved and B/D0 ran once; its failure stopped the sequence. The frozen
+clean-start reservation was not replayed.
+
+Approved B/D0 was executed once on de8e5b64: the controller stopped at area2
+with critical health and no route to an up stair. Result `campaign-blocked`,
+346 intents, one reload, no ending. B/D1–D3 remain unexecuted under the approved
+stop-on-failure rule. The journal, report and approved protocol are retained at
+`/home/robin/.local/state/cotw/readiness-v3-terminal-death/B/D0/`.
 
 ## Remaining completion boundaries
 

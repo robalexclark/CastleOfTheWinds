@@ -3056,3 +3056,8 @@ Clean isolated de8e5b648e9b8c905d9c454df77249dff48ddeaa passes canonical all1097
 Read-only producer review finds special-room definition20 has four kind22 cells, while all six supplied fixed descriptor tables select other definitions and random1f42 selection uses0..17. Keep22/23 guards and the bounded reachability limitation; no global-unreachability claim or invented activation. This does not justify another speculative campaign-blocker packet.
 
 Refresh only the pending B proposal from a3d2de0a to this verified source/DLL; all six helper hashes are unchanged. Profile/clock/tactics, original cumulative case limits, stop-on-failure sequencing,30November proposed cutoff and archived failures are unchanged. The frozen v3 protocol/cases and consumed12-case reservation are not modified. A review/approval of the refreshed candidate is required before any B request; neither general goal continuations nor elapsed time supply it.
+
+
+## 2026-11-27 — approved B/D0 acceptance result
+
+User approved the refreshed proposal. Run B/D0 once on de8e5b648e9b8c905d9c454df77249dff48ddeaa with frozen profile, fixed clock, controller hashes and original limits. Result campaign-blocked after33.188s,346 intents and one reload: area2, health4, mana1, controller could not route to an up stair. No ending or persistence proof; this is a controller route outcome, not a demonstrated native mismatch. Preserve report SHA-256 2715239248c9c17e1a0e12f38100f336e4259c3cb640f1bd416c7c62e7dcad0a, journal, manifest and approved protocol under /home/robin/.local/state/cotw/readiness-v3-terminal-death/B/D0/. The approved sequence stops here; B/D1–D3 unexecuted. No retries, seed changes, or reservation replay.
