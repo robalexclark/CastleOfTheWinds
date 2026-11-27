@@ -1349,6 +1349,78 @@ def carried_merchant_identification(base):
     return dict(sources=sources,knownItemCharged=True,noOwnershipOrClockChange=True,freshProcessPreserved=True,campaignComplete=False)
 
 
+def restored_sage_default_fee(base):
+    """Original-factory items and distinct restored sage stock; no campaign claim."""
+    from turn_driver import step
+    outcomes = []
+    for kind, subtype, cursed_hand in ((19, 0, False), (20, 1, False), (19, 0, True), (20, 1, True)):
+        created = request(base, '/api/games', dict(attributes=[45] * 4, female=False, startingSpell=0, difficulty=0))
+        state = request(base, '/__dev/games/' + created['id'] + '/step-state')['state']
+        made = step(dict(operation='item-factory', state=state,
+                         input=dict(kind=kind, subtype=subtype, mode=64, depth=3, attachToBag=True)))
+        state = made['state']; handle = made['result']
+        if cursed_hand:
+            records = dict(state['records']); item = bytearray.fromhex(records[str(handle)])
+            item[9] = (item[9] & ~6) | 4; records[str(handle)] = item.hex()
+            state = dict(state, records=records)
+        data = bytearray.fromhex(state['data']); records = dict(state['records'])
+        player = struct.unpack_from('<H', data, 0x4dea)[0]
+        bag = struct.unpack_from('<H', bytes.fromhex(records[str(player)]), 108)[0]
+        stock = bytearray.fromhex(records[str(bag)])
+        stock_item = state['nextHandle']; stock_owner = stock_item + 2
+        records[str(stock_item)] = records[str(handle)]
+        struct.pack_into('<H', stock, 36, 1); stock[40:] = bytes(len(stock) - 40)
+        struct.pack_into('<H', stock, 43, stock_item); records[str(stock_owner)] = stock.hex()
+        struct.pack_into('<H', data, 0x54a, stock_owner)
+        prepare = dict(operation='scene', state=dict(state, data=data.hex(), records=records, nextHandle=stock_owner + 2),
+                       input=dict(exportSave=True))
+        completed = subprocess.run(['dotnet', str(DLL), '--turn-driver'], cwd=ROOT, input=json.dumps(prepare) + '\n',
+                                   text=True, capture_output=True, check=True)
+        prepared = json.loads(completed.stdout)
+        if 'save' not in prepared: raise AssertionError(('Sage preparation failed', kind, cursed_hand, prepared))
+        save = base64.b64decode(prepared['save'], validate=True)
+        loaded = request(base, '/api/games/load', save, 'application/octet-stream')
+        game = loaded['id']; prefix = '/api/games/' + game
+        if cursed_hand:
+            handle = loaded['state']['bag'][0]['handle']
+            request(base, prefix + '/items/transfer', dict(handle=handle, destination='hand'))
+        for action in (1, 1, 1, 1, 7, 7, 7):
+            current = request(base, prefix + '/move', dict(action=action))
+        assert current['merchant']['type'] == 2 and len(current['merchant']['stock']) == 1
+        target = next(item for item in current['equipment'] if item['slot'] == 7) if cursed_hand else current['bag'][0]
+        handle = target['handle']; fee = (7 << 16 if cursed_hand else 0) | (kind - 1)
+        assert target['canIdentify'] and target['identificationFee'] == fee
+        for proceed in (False, True):
+            before = request(base, '/__dev/games/' + game + '/step-state')['state']
+            native = step(dict(operation='merchant-identify', state=before, input=dict(handle=handle, proceed=proceed)))
+            pending = request(base, prefix + '/merchant/identify', dict(handle=handle))
+            assert pending['identification']['fee'] == native['identificationDialog']['fee'] == fee
+            assert pending['identification']['text'] == native['identificationDialog']['text']
+            wallet = current['wallet']; clock = current['clock']
+            current = request(base, prefix + '/merchant/identify/resolve', dict(proceed=proceed))
+            after = request(base, '/__dev/games/' + game + '/step-state')['state']
+            assert current['wallet'] == wallet - (fee if proceed and wallet >= fee else 0) and current['clock'] == clock
+            assert after['records'][str(handle)] == native['state']['records'][str(handle)] and not native['randomDraws']
+            before_data = bytes.fromhex(before['data']); player = struct.unpack_from('<H', before_data, 0x4dea)[0]
+            inventory = bytes.fromhex(before['records'][str(player)])
+            purse = struct.unpack_from('<H', inventory, 113)[0]; coins = bytes.fromhex(before['records'][str(purse)])
+            for owned in [purse] + [struct.unpack_from('<H', coins, 43 + i * 5)[0] for i in range(4)]:
+                assert after['records'][str(owned)] == native['state']['records'][str(owned)]
+        current = request(base, prefix + '/merchant/close', {})
+        saved = request(base, prefix + '/save', binary_response=True)
+        process, fresh = start_server()
+        try:
+            restored = request(fresh, '/api/games/load', saved, 'application/octet-stream')['state']
+            assert restored['wallet'] == current['wallet'] and restored['clock'] == current['clock']
+            for field in ('bag', 'equipment'):
+                assert [item['name'] for item in restored[field]] == [item['name'] for item in current[field]]
+        finally:
+            stop_server(process)
+        outcomes.append(dict(kind=kind, cursedHand=cursed_hand, fee=fee))
+    return dict(factoryKinds=outcomes, nonemptyDistinctStock=True, feeItemAndPurseMatchNative=True,
+                freshProcessPreserved=True, nativeWindowHostEquivalent=False, campaignComplete=False)
+
+
 def rune_ignored_arguments(base, prepared_save):
     import campaign_route_rules as rules
     compare=public_step_comparator()['_compare_public_step']
@@ -3063,6 +3135,7 @@ def main():
         quantities = quantity_selection(base, args.prepared_save.with_name('quantity-selection.sav').read_bytes())
         rune_arguments = rune_ignored_arguments(base, args.prepared_save.with_name('rune-expiry-ignored-args.sav').read_bytes())
         merchant_identification = carried_merchant_identification(base)
+        restored_sage = restored_sage_default_fee(base)
         merchant_casting = merchant_learned_casting(base)
         loaded_target = loaded_target_command(base)
         saved_target = pending_target_save(base)
@@ -3105,6 +3178,7 @@ def main():
             'delayedLearning': delayed_spell,
             'runeIgnoredArguments': rune_arguments,
             'carriedMerchantIdentification': merchant_identification,
+            'restoredSageDefaultFee': restored_sage,
             'merchantLearnedCasting': merchant_casting,
             'loadedTargetCommand': loaded_target,
             'pendingTargetSave': saved_target,

@@ -3394,7 +3394,7 @@
       "sourceBindings": {
         "Game/ResistanceEffectRules.cs": "2be01761eea4cd3bd61537844a18aa1f94563c935deba96e71c54de52fddda6a",
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
-        "Runtime/OpeningGameSession.cs": "8f9e1c9948530c7813471d42ee0618ed9a3cdc4a44e51cbf4f88840f8f73de37",
+        "Runtime/OpeningGameSession.cs": "29a7a83da2ab72620f25547593c46fa3351ca037006c17200d8c69706d1d86b5",
         "Runtime/PlayerExpiryQueue.cs": "e533aedf7335244a55487ae474d95b7011a062b370de395299a1f5c362ee8aa4",
         "Runtime/LevelWorld.cs": "f52ead6ad4b2e0644d7212d65a2460ef499df441d48ecd578fc7aa092b2eebb5",
         "Runtime/TimedDamageQueue.cs": "ebd7dc0c73fdcb70175751bf07c8b52e73426d4fce72eed6ab2e567e8cc827fe"
@@ -3443,7 +3443,7 @@
       "sourceBindings": {
         "Game/ResistanceEffectRules.cs": "2be01761eea4cd3bd61537844a18aa1f94563c935deba96e71c54de52fddda6a",
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
-        "Runtime/OpeningGameSession.cs": "8f9e1c9948530c7813471d42ee0618ed9a3cdc4a44e51cbf4f88840f8f73de37",
+        "Runtime/OpeningGameSession.cs": "29a7a83da2ab72620f25547593c46fa3351ca037006c17200d8c69706d1d86b5",
         "Runtime/PlayerExpiryQueue.cs": "e533aedf7335244a55487ae474d95b7011a062b370de395299a1f5c362ee8aa4",
         "Runtime/LevelWorld.cs": "f52ead6ad4b2e0644d7212d65a2460ef499df441d48ecd578fc7aa092b2eebb5",
         "Runtime/TimedDamageQueue.cs": "ebd7dc0c73fdcb70175751bf07c8b52e73426d4fce72eed6ab2e567e8cc827fe"
@@ -3492,7 +3492,7 @@
       "sourceBindings": {
         "Game/ResistanceEffectRules.cs": "2be01761eea4cd3bd61537844a18aa1f94563c935deba96e71c54de52fddda6a",
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
-        "Runtime/OpeningGameSession.cs": "8f9e1c9948530c7813471d42ee0618ed9a3cdc4a44e51cbf4f88840f8f73de37",
+        "Runtime/OpeningGameSession.cs": "29a7a83da2ab72620f25547593c46fa3351ca037006c17200d8c69706d1d86b5",
         "Runtime/PlayerExpiryQueue.cs": "e533aedf7335244a55487ae474d95b7011a062b370de395299a1f5c362ee8aa4",
         "Runtime/LevelWorld.cs": "f52ead6ad4b2e0644d7212d65a2460ef499df441d48ecd578fc7aa092b2eebb5",
         "Runtime/TimedDamageQueue.cs": "ebd7dc0c73fdcb70175751bf07c8b52e73426d4fce72eed6ab2e567e8cc827fe"
@@ -3543,7 +3543,7 @@
       "sourceBindings": {
         "Game/ResistanceEffectRules.cs": "2be01761eea4cd3bd61537844a18aa1f94563c935deba96e71c54de52fddda6a",
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
-        "Runtime/OpeningGameSession.cs": "8f9e1c9948530c7813471d42ee0618ed9a3cdc4a44e51cbf4f88840f8f73de37",
+        "Runtime/OpeningGameSession.cs": "29a7a83da2ab72620f25547593c46fa3351ca037006c17200d8c69706d1d86b5",
         "Runtime/PlayerExpiryQueue.cs": "e533aedf7335244a55487ae474d95b7011a062b370de395299a1f5c362ee8aa4",
         "Runtime/LevelWorld.cs": "f52ead6ad4b2e0644d7212d65a2460ef499df441d48ecd578fc7aa092b2eebb5",
         "Runtime/TimedDamageQueue.cs": "ebd7dc0c73fdcb70175751bf07c8b52e73426d4fce72eed6ab2e567e8cc827fe"
@@ -4153,7 +4153,7 @@
       "sourceBindings": {
         "Game/ResistanceEffectRules.cs": "2be01761eea4cd3bd61537844a18aa1f94563c935deba96e71c54de52fddda6a",
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
-        "Runtime/OpeningGameSession.cs": "8f9e1c9948530c7813471d42ee0618ed9a3cdc4a44e51cbf4f88840f8f73de37",
+        "Runtime/OpeningGameSession.cs": "29a7a83da2ab72620f25547593c46fa3351ca037006c17200d8c69706d1d86b5",
         "Runtime/PlayerExpiryQueue.cs": "e533aedf7335244a55487ae474d95b7011a062b370de395299a1f5c362ee8aa4",
         "Runtime/LevelWorld.cs": "f52ead6ad4b2e0644d7212d65a2460ef499df441d48ecd578fc7aa092b2eebb5",
         "Runtime/TimedDamageQueue.cs": "ebd7dc0c73fdcb70175751bf07c8b52e73426d4fce72eed6ab2e567e8cc827fe"
@@ -8842,7 +8842,7 @@
         "1018:0f06 unresolved container ancestry/window-table storage; broader oldphase2\u2192phase4 caller composition remains unintegrated (known logical destruction is recovered).",
         "Development sale-view adapter: native1020:1890\u201318d4 source selection precedes191c\u21921058:0bb0. General inventory-changing due-callback contexts need a pre-time selection seam; current post-response-count adapter is not proof for those contexts. Active phase2 is a caller-envelope qualification, not a scheduler-pause guarantee; all DS remains strict, with no selection/load mask.",
         "1088:0ab6 merchant contents alias requires adjacent-segment storage for a word beginning at DS:ffff, or unresolved logical handle storage. These cases refuse atomically; no native adjacent-segment heap model is claimed.",
-        "1020:0bb4 ->1088:0250 default identification fee for kinds outside1..18 with a restored nonempty merchant2 target: recover the caller DX highword from native target columns/scroll/drop hit-testing. Normal empty merchant2 owner yields DX0 after the bounded descriptor-index IMUL; nonempty restored stock is accepted by10b0:0ba6 and remains explicitly guarded."
+        "1020:0bb4 ->1088:0250 default identification fee for kinds outside1..18 with a restored nonempty merchant2 target: recover the caller DX highword from native target columns/scroll/drop hit-testing. For the browser Identify button, an explicit top-left, unscrolled merchant target makes native1020:0bb4 supply DX0; cursed fixed-slot items can subsequently replace it via1068:14de. Other default-kind/quantity and native drag/scroll caller contexts remain guarded or unverified."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "bbbfb202c50e424fb5b09d1c4c4acbade5e198b5",
@@ -8877,7 +8877,10 @@
         "Inactive phase1 snapshots no longer evaluate merchant sale or identification capabilities from retained05ae. Existing pickup case104 (purse nested in existing bag), shop7, exposed irrelevant merchant purse validation; the complete input and currency validation are retained. Active merchant sale behavior is unchanged; this is not general merchant recovery.",
         "Whole1020:0ed0 quantity Buy development matrix compares ten prepared valid-state branches: pending quantity, Cancel, zero, excess, all, partial, No, pending price, insufficient funds and failed capacity. Original factory currency is assigned quantity6 and stored price600; ancestor totals are adjusted by the native currency contribution. This is typed-operand coverage, not a shipped stock producer or campaign claim. The earlier stale-total pending-price input remains explicitly a mutation regression. Native1030:23b0 continuation suspends at real1020:13bf; managed development drag context retains the actual selected Purchase.Handle. Split-before-price retains reduced original and detached clone on No/insufficient funds. No production rule, fixture, mask, reservation or general-status promotion changed.",
         "2026-11-25: recovered1058:176a/1822 and signed long helper1010:0a70: wrapping unsigned wallet/caller affordability, wrapped signed borrowing quotient/comparison and adjustment arithmetic. Seven boundary native/managed vectors pass; uint.MaxValue tens with payment1 reaches beyond four denomination slots and remains a named adjacent-storage limitation, retained in test rather than counted as equivalence. Existing aliases/cached-load regressions pass. Pure wallet model does not claim aliased-record equivalence. No general-status or campaign promotion.",
-        "2026-11-25: whole1020:0ed0 identification now accepts fixed inventory/bag/belt/opened list sources, charges known items, applies fixed-curse refusal before quantity/fee, and preserves native partial-clone retention. 36 development vectors compare pending/No/Yes/insufficient/cursed source, quantity Cancel/zero/excess/full/partial and factory19/20 fees. HTTP equipment/hand/bag fresh-process checks and Firefox160 new-character sage No/Yes pass. Empty merchant2 target proves default fee DX0; restored nonempty target caller highword remains guarded. No held-out, arbitrary-opened-list differential, parent general-status or campaign promotion. Canonical pending. Final six-method focus2.717s also retains a nonempty-restored-target refusal beside its ordinary native diagnostic; that case is a named limitation, not parity."
+        "2026-11-25: whole1020:0ed0 identification now accepts fixed inventory/bag/belt/opened list sources, charges known items, applies fixed-curse refusal before quantity/fee, and preserves native partial-clone retention. 36 development vectors compare pending/No/Yes/insufficient/cursed source, quantity Cancel/zero/excess/full/partial and factory19/20 fees. HTTP equipment/hand/bag fresh-process checks and Firefox160 new-character sage No/Yes pass. Empty merchant2 target proves default fee DX0; restored nonempty target caller highword remains guarded. No held-out, arbitrary-opened-list differential, parent general-status or campaign promotion. Canonical pending. Final six-method focus2.717s also retains a nonempty-restored-target refusal beside its ordinary native diagnostic; that case is a named limitation, not parity.",
+        "2026-11-27: native1020:0bb4 with browser Identify button mapped to the top-left unscrolled merchant cell initially yields DX0 even for a distinct nonempty restored merchant inventory; a later cursed fixed-slot check can overwrite DX. For non-stackable/non-container ordinary factory kinds19/20, shared eligibility and Identify use that fee while retaining the unresolved quantity/other-kind guard. The same factory-produced bag/hand, pending/no/yes, separate-stock development inputs first refused and are retained for native/managed comparison; earlier alias diagnostic remains a regression. Arbitrary original drag coordinates/scroll and uncommon malformed records are not claimed.",
+        "A wider same-input probe exposed a native cursed-hand exception:1020:116a calls1068:14de, which leaves the fixed-slot index in DX; default1088:0250 retains it as the fee high word. The managed displayed and pending prices now use the same slot-dependent high word. This also corrects the earlier empty-stock assumption; non-cursed and carried-bag paths still use the declared top-left host. Native drag/scroll and quantity continuations remain qualified.",
+        "HTTP prepared-save checks retain distinct nonempty sage stock and factory kinds19/20, including cursed items moved to the hand through ordinary input. Fee text, item record and purse records match native for No/Yes; player, inventory and wallet survive save/reload in a fresh process. Native inventory-window bookkeeping differs from the browser host and is not claimed equal. Default-kind quantity/container paths refuse atomically for both empty and nonempty merchant stock; no whole host or campaign claim."
       ]
     },
     {
@@ -9738,7 +9741,7 @@
       "sourceBindings": {
         "Game/FountainDrinkRules.cs": "4d6ec8cc3eab61c72862796f51e9ca92fc1e548560d024e18e40db576d573ce9",
         "Runtime/LevelWorld.cs": "f52ead6ad4b2e0644d7212d65a2460ef499df441d48ecd578fc7aa092b2eebb5",
-        "Runtime/OpeningGameSession.cs": "8f9e1c9948530c7813471d42ee0618ed9a3cdc4a44e51cbf4f88840f8f73de37"
+        "Runtime/OpeningGameSession.cs": "29a7a83da2ab72620f25547593c46fa3351ca037006c17200d8c69706d1d86b5"
       },
       "tableCases": [
         {

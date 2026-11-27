@@ -1034,7 +1034,18 @@ public sealed partial class OpeningGameSession
     bool CanIdentify(ushort handle)
     {
         return handle != 0 && HasOpenMerchant && Word(0x5ae) == 2 &&
-            (items.Record(handle)[0] is >= 1 and <= 18 || Word(0x54a) == 0);
+            SupportsIdentificationFee(items.Record(handle));
+    }
+    // The browser's Identify button targets the first, unscrolled merchant cell (1020:0bb4).
+    bool SupportsIdentificationFee(byte[] item) => item[0] is >= 1 and <= 18 ||
+        (item[9] & 0x88) == 0 && (Word(0x54a) == 0 || item[0] is 19 or 20);
+    uint IdentificationFee(ushort handle)
+    {
+        byte[] item = items.Record(handle);
+        int slot = (item[9] & 6) == 4
+            ? Enumerable.Range(0, 15).FirstOrDefault(index => items.PlayerSlot((ushort)index) == handle, -1) : -1;
+        // Native1068:14de leaves the equipment slot in DX on the cursed-item path.
+        return MerchantPricingRules.IdentificationFee(item[0], slot < 0 ? (ushort)0 : (ushort)slot);
     }
     ItemView[] IdentifySpellTargets() => levels.IdentifyChoices().Select(SelectorItemView).ToArray();
     ItemView[] RemoveCurseChoices() => levels.RemoveCurseTargets().Select(SelectorItemView).ToArray();
@@ -1067,7 +1078,7 @@ public sealed partial class OpeningGameSession
                 ClearIdentificationSelection();
                 return SnapshotCore(OriginalTextRecovery.Read(image, 0x28d));
             }
-            if ((item[0] is < 1 or > 18) && Word(0x54a) != 0)
+            if (!SupportsIdentificationFee(item))
                 throw new NotSupportedException("Native1088:0250 default identification fee retains caller DX; its whole1020:0ed0 register/host provenance is not recovered."); // recovery-guard: e1-town-merchant-dispatch
             if (fixedSlot < 0) SelectInventorySource(inBag ? bag : inBelt ? belt : openOwner, handle);
             ItemStore.Put(Data, 0x98, 0);
@@ -1078,7 +1089,7 @@ public sealed partial class OpeningGameSession
                 (selected, _) =>
                 {
                     ItemStore.Put(Data, 0x4d8c, selected);
-                    merchantIdentification = (selected, MerchantPricingRules.IdentificationFee(items.Record(selected)[0]));
+                    merchantIdentification = (selected, IdentificationFee(selected));
                     return SnapshotCore("");
                 }, () => { ClearIdentificationSelection(); return SnapshotCore(""); });
             });
@@ -2979,7 +2990,7 @@ public sealed partial class OpeningGameSession
         if (openContainers.Count != 0 && !AccessibleContainer(openContainers[^1])) openContainers.Clear();
         ContainerInventoryView? container = openContainers.Count == 0 ? null : new(openContainers[^1], ItemName(openContainers[^1]),
             openContainers.Count > 1 ? openContainers[^2] : null, items.Contents(openContainers[^1]).Select((handle, index) => (handle, index)).Where(entry => entry.handle != 0)
-                .Select(entry => new ItemView(entry.handle, ItemName(entry.handle), 0, CanOpen: (items.Record(entry.handle)[9] & 128) != 0, InventorySlot: (ushort)entry.index, CanName: CanName(entry.handle), CanIdentify: CanIdentify(entry.handle), IdentificationFee: CanIdentify(entry.handle) ? MerchantPricingRules.IdentificationFee(items.Record(entry.handle)[0]) : 0)).ToArray(),
+                .Select(entry => new ItemView(entry.handle, ItemName(entry.handle), 0, CanOpen: (items.Record(entry.handle)[9] & 128) != 0, InventorySlot: (ushort)entry.index, CanName: CanName(entry.handle), CanIdentify: CanIdentify(entry.handle), IdentificationFee: CanIdentify(entry.handle) ? IdentificationFee(entry.handle) : 0)).ToArray(),
             (ushort)items.Contents(openContainers[^1]).Length, (items.Record(openContainers[^1])[9] & 64) != 0);
         ushort merchantType = Data[0x4eb6] == 2 ? Word(0x5ae) : ushort.MaxValue;
         ushort stockHandle = merchantType <= 7 ? Word(0x52e + merchantType * 14) : (ushort)0;
@@ -3020,7 +3031,7 @@ public sealed partial class OpeningGameSession
                 byte[] item = items.Record(handle); bool canIdentify = CanIdentify(handle);
                 ushort[] equipmentSlots = AvailableEquipmentSlots(handle);
                 return new ItemView(handle, ItemName(handle), merchant is null || !CanSell(handle) ? 0 : SellPrice(handle), equipmentSlots.Length != 0, CanSell(handle), false, equipmentSlots,
-                    canIdentify, canIdentify ? MerchantPricingRules.IdentificationFee(item[0]) : 0, (item[9] & 128) != 0, CanName: CanName(handle));
+                    canIdentify, canIdentify ? IdentificationFee(handle) : 0, (item[9] & 128) != 0, CanName: CanName(handle));
             }).ToArray(),
             Enumerable.Range(0, 36).Where(index => world.Player.Data[0x63a + index * 12 + 4] is not (254 or 255))
                 .Select(index => new SpellView(index, OriginalTextRecovery.Read(image, Word(0x63a + index * 12)), (sbyte)world.Player.Data[0x63a + index * 12 + 4], (index is >= 0 and <= 20 or 23 or 24 or 25 or 26 or 27 or 28 or 29 or 30 or 31 or 32 or 33 or 34 or 35) && casting is null && disarming is null && !HasExamineTarget && !HasDoorTarget && !HasBlockingStory && bankDeposit is null && partOneEndingPhase is null && !levels.HasSpellChoice && deathReason is null)).ToArray(),
@@ -3028,7 +3039,7 @@ public sealed partial class OpeningGameSession
             {
                 ushort handle = items.PlayerSlot(entry.Slot);
                 return new GearView(entry.Slot, entry.Label, handle, handle == 0 ? "Empty" : ItemName(handle),
-                    handle != 0 && (entry.Slot == 7 || !EquipmentRules.CannotRemove(entry.Slot, items.Record(handle)) && EquipmentRules.SupportsPlain(entry.Slot, items.Record(handle), false, PlayerExpiryQueue.SupportsEquipmentEffect, PlayerExpiryQueue.SupportsEquipmentImmediate)), handle != 0 && (items.Record(handle)[9] & 128) != 0, CanName(handle), handle == 0 ? [] : AvailableEquipmentSlots(handle), handle != 0 && CanIdentify(handle), handle != 0 && CanIdentify(handle) ? MerchantPricingRules.IdentificationFee(items.Record(handle)[0]) : 0);
+                    handle != 0 && (entry.Slot == 7 || !EquipmentRules.CannotRemove(entry.Slot, items.Record(handle)) && EquipmentRules.SupportsPlain(entry.Slot, items.Record(handle), false, PlayerExpiryQueue.SupportsEquipmentEffect, PlayerExpiryQueue.SupportsEquipmentImmediate)), handle != 0 && (items.Record(handle)[9] & 128) != 0, CanName(handle), handle == 0 ? [] : AvailableEquipmentSlots(handle), handle != 0 && CanIdentify(handle), handle != 0 && CanIdentify(handle) ? IdentificationFee(handle) : 0);
             }).ToArray(), Word(0x96), story, levels.HasSpellChoice ? new(levels.PendingSpellLevel,
                 levels.PendingSpellChoices.Select(index => new SpellOptionView(index, OriginalTextRecovery.Read(image, Word(0x63a + index * 12)))).ToArray()) : null, deathReason, ground, casting,
             partOneEndingPhase is null ? null : new(partOneEndingPhase, OriginalTextRecovery.Read(image, 0x157), OriginalTextRecovery.Read(image, 0x34a)), identification, identifyTargets, removeCurseTargets, church, container,

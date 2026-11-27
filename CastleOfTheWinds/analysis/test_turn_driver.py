@@ -8343,7 +8343,58 @@ class TurnDriverTest(unittest.TestCase):
                 self.assertEqual(native['randomDraws'],[])
                 after=bytes.fromhex(native['state']['data']);self.assertEqual(after[0x3cfa:0x3cfe],data[0x3cfa:0x3cfe])
 
-    def test_merchant_identification_default_fee_restored_stock_remains_named_limitation(self):
+    def test_merchant_identification_default_fee_with_distinct_restored_stock(self):
+        for kind, subtype in ((19, 0), (20, 1)):
+            for source in ('bag', 'hand'):
+                state, handle = self.inventory_transfer_state(kind, subtype)
+                if source == 'hand':
+                    state = step(dict(operation='inventory-transfer', state=state,
+                                      input=dict(handle=handle, destination='hand')))['state']
+                data = bytearray.fromhex(state['data']); records = dict(state['records'])
+                player = struct.unpack_from('<H', data, 0x4dea)[0]
+                bag = struct.unpack_from('<H', bytes.fromhex(records[str(player)]), 108)[0]
+                stock = bytearray.fromhex(records[str(bag)])
+                stock_item = state['nextHandle']; stock_owner = stock_item + 2
+                records[str(stock_item)] = records[str(handle)]
+                struct.pack_into('<H', stock, 36, 1); stock[40:] = bytes(len(stock) - 40)
+                struct.pack_into('<H', stock, 43, stock_item); records[str(stock_owner)] = stock.hex()
+                struct.pack_into('<H', data, 0x5ae, 2); struct.pack_into('<H', data, 0x54a, stock_owner)
+                struct.pack_into('<I', data, 0x4c62, 100000); data[0x4eb6] = 2
+                state = dict(state, data=data.hex(), records=records, nextHandle=stock_owner + 2)
+                for decision in (None, False, True):
+                    with self.subTest(kind=kind, source=source, decision=decision):
+                        inputs = dict(handle=handle)
+                        if decision is not None: inputs['proceed'] = decision
+                        native, managed = self.compare(dict(operation='merchant-identify', state=state, input=inputs),
+                                                       split_multiline_messages=True)
+                        self.assertEqual(native['identificationDialog'], managed['identificationDialog'])
+                        self.assertEqual(native['identificationDialog']['fee'], kind - 1)
+                        self.assertEqual(native['randomDraws'], [])
+
+    def test_merchant_identification_cursed_carried_items_preserve_native_fee_high_word(self):
+        for kind, subtype in ((19, 0), (20, 1)):
+            for source in ('bag', 'hand'):
+                state, handle = self.inventory_transfer_state(kind, subtype)
+                if source == 'hand':
+                    state = step(dict(operation='inventory-transfer', state=state,
+                                      input=dict(handle=handle, destination='hand')))['state']
+                records = dict(state['records']); item = bytearray.fromhex(records[str(handle)])
+                item[9] = (item[9] & ~6) | 4; records[str(handle)] = item.hex()
+                for nonempty in (False, True):
+                    data = bytearray.fromhex(state['data']); player = struct.unpack_from('<H', data, 0x4dea)[0]
+                    bag = struct.unpack_from('<H', bytes.fromhex(records[str(player)]), 108)[0]
+                    struct.pack_into('<H', data, 0x5ae, 2); struct.pack_into('<H', data, 0x54a, bag if nonempty else 0)
+                    data[0x4eb6] = 2
+                    for decision in (None, False, True):
+                        with self.subTest(kind=kind, source=source, nonempty=nonempty, decision=decision):
+                            inputs = dict(handle=handle)
+                            if decision is not None: inputs['proceed'] = decision
+                            native, managed = self.compare(dict(operation='merchant-identify',
+                                state=dict(state, data=data.hex(), records=records), input=inputs), split_multiline_messages=True)
+                            self.assertEqual(native['identificationDialog'], managed['identificationDialog'])
+                            self.assertEqual(native['identificationDialog']['fee'], (7 << 16 if source == 'hand' else 0) | (kind - 1))
+
+    def test_merchant_identification_default_fee_restored_stock_and_unowned_quantity(self):
         state,handle=self.inventory_transfer_state(19,0)
         state=dict(state,records=dict(state['records']))
         data=bytearray.fromhex(state['data']);player=struct.unpack_from('<H',data,0x4dea)[0]
@@ -8351,17 +8402,25 @@ class TurnDriverTest(unittest.TestCase):
         struct.pack_into('<H',data,0x5ae,2);data[0x4eb6]=2
         struct.pack_into('<H',data,0x54a,bag);struct.pack_into('<I',data,0x4c62,100000)
         state['data']=data.hex();request=dict(operation='merchant-identify',state=state,input=dict(handle=handle,proceed=True))
-        # Diagnostic native observation, not an equivalence claim for all restored scroll/drop contexts.
-        native=step(request)
+        # Preserve the earlier aliased-stock diagnostic as a regression input.
+        native,managed=self.compare(request,split_multiline_messages=True)
         self.assertEqual(native['identificationDialog']['fee'],18)
         self.assertTrue(native['identificationDialog']['wholeCallerCompleted'])
         self.assertEqual(native['randomDraws'],[])
-        managed=self.managed_step(request)
-        self.assertIn('Native1088:0250',managed['unsupported'])
-        self.assertIn('caller DX',managed['unsupported'])
-        self.assertEqual(managed['randomDraws'],[])
-        self.assertEqual(managed['state']['records'],state['records'])
-        self.assertEqual(managed['state']['nextHandle'],state['nextHandle'])
+        self.assertEqual(native['identificationDialog'],managed['identificationDialog'])
+        records=dict(state['records']);item=bytearray.fromhex(records[str(handle)]);item[9]|=8;records[str(handle)]=item.hex()
+        for stock in (0, bag):
+            candidate=bytearray.fromhex(state['data']);struct.pack_into('<H',candidate,0x54a,stock)
+            scenario=dict(state,data=candidate.hex(),records=records)
+            managed=self.managed_step(dict(operation='merchant-identify',state=scenario,input=dict(handle=handle,proceed=True)))
+            self.assertIn('Native1088:0250',managed['unsupported'])
+            self.assertIn('caller DX',managed['unsupported'])
+            self.assertEqual(managed['randomDraws'],[])
+            context=turn_driver.merchant_identification_context(scenario,dict(handle=handle,proceed=True))
+            prepared=turn_driver.apply_inventory_transfer_context(scenario,context['before'])
+            self.assertEqual(managed['state']['data'],prepared['data'])
+            self.assertEqual(managed['state']['records'],scenario['records'])
+            self.assertEqual(managed['state']['nextHandle'],scenario['nextHandle'])
 
     def test_merchant_identification_whole_native_quantity_split_retains_unlisted_clone(self):
         for branch in ('pending','cancel','zero','excess','full-yes','partial-no','partial-yes'):
