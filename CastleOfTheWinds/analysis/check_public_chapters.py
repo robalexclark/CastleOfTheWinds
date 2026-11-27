@@ -783,6 +783,30 @@ def junk_store(base, prepared_save):
             'fixedQuote':price,'saleTime':completed['clock']-money_time[2],'freshProcessFundsAndKnowledgePreserved':True}
 
 
+def purse_currency_roundtrip(base):
+    created = request(base, '/api/games', dict(attributes=[45] * 4, female=False, difficulty=0, startingSpell=0))
+    prefix = '/api/games/' + created['id']
+    initial = created['state']
+    purse = initial['purse']['handle']
+    opened = request(base, prefix + '/items/container/open', {'handle': purse})
+    coin = opened['container']['items'][0]['handle']
+    assert request(base, prefix + '/items/container/take', {'handle': coin})['quantitySelection'] is not None
+    taken = request(base, prefix + '/items/quantity/resolve', {'text': '5'})
+    split = next(item for item in taken['bag'] if item['name'].startswith('5 pieces of Copper'))
+    assert request(base, prefix + '/items/transfer', {'handle': split['handle'], 'destination': 'container', 'slot': 0})['quantitySelection'] is not None
+    returned = request(base, prefix + '/items/quantity/resolve', {'text': '5'})
+    assert returned['wallet'] == initial['wallet'] and returned['clock'] == initial['clock'] + 200
+    assert all(item['handle'] != split['handle'] for item in returned['bag'])
+    saved = request(base, prefix + '/save', binary_response=True)
+    process, fresh_base = start_server()
+    try:
+        restored = request(fresh_base, '/api/games/load', saved, 'application/octet-stream')['state']
+        assert restored['wallet'] == returned['wallet'] and restored['clock'] == returned['clock']
+    finally:
+        stop_server(process)
+    return {'publicPurse': True, 'partialTakeAndReturn': True, 'transferTime': 200, 'freshProcessLoad': True}
+
+
 def named_purse_alias_refusal(base):
     created = request(base, '/api/games', dict(attributes=[45] * 4, female=False, difficulty=0, startingSpell=0))
     prefix = '/api/games/' + created['id']
@@ -3175,6 +3199,7 @@ def main():
         purchase = merchant_purchase(base, args.prepared_save.with_name('merchant-purchase.sav').read_bytes(), args.prepared_save.with_name('merchant-purchase-insufficient.sav').read_bytes())
         junk = junk_store(base, args.prepared_save.with_name('junk-store.sav').read_bytes())
         containers = container_inventory(base, args.prepared_save.with_name('container-inventory.sav').read_bytes())
+        purse_roundtrip = purse_currency_roundtrip(base)
         named_purse_alias = named_purse_alias_refusal(base)
         inventory_windows = inventory_window_save(base, args.prepared_save.with_name('container-windows.sav').read_bytes(), args.prepared_save.with_name('container-window-transfers.sav').read_bytes())
         ground_windows = ground_inventory_window_save(base, args.prepared_save.with_name('container-ground-windows.sav').read_bytes())
@@ -3234,6 +3259,7 @@ def main():
             'emptyPlayerExpiryRestart': empty_expiry,
             'examine':examined,
             'containers': containers,
+            'purseRoundtrip': purse_roundtrip,
             'namedPurseAlias': named_purse_alias,
             'inventoryWindows': inventory_windows,
             'groundInventoryWindows': ground_windows,
