@@ -48,7 +48,7 @@ public static class InventoryStorage
     }
     // Parse completely before allocating so malformed input cannot partially replace owned inventory.
     public static ushort Decode(ReadOnlySpan<byte> input, Func<byte[], ushort> allocate, out int consumed,
-        Action<int>? validateAllocationCount = null)
+        Action<int>? validateAllocationCount = null, Action<ushort>? observeNameAllocation = null)
     {
         ArgumentNullException.ThrowIfNull(allocate); // recovery-guard: e1-inventory-window-save
         byte[] bytes = input.ToArray(); int offset = 0, nodes = 0, names = 0;
@@ -95,7 +95,11 @@ public static class InventoryStorage
                 BinaryPrimitives.WriteUInt16LittleEndian(raw.AsSpan(38), Word(raw, 36));
             }
             else raw[10] = (byte)((raw[10] & 15) * 17);
-            if (item.Name is not null) BinaryPrimitives.WriteUInt16LittleEndian(raw.AsSpan(6), allocate(item.Name));
+            if (item.Name is not null)
+            {
+                ushort name = allocate(item.Name); observeNameAllocation?.Invoke(name);
+                BinaryPrimitives.WriteUInt16LittleEndian(raw.AsSpan(6), name);
+            }
             foreach (var (slot, child) in item.Children)
                 BinaryPrimitives.WriteUInt16LittleEndian(raw.AsSpan(43 + slot * 5), Create(child, handle));
             return handle;

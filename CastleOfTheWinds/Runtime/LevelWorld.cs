@@ -176,7 +176,7 @@ internal sealed partial class LevelWorld
     }
     uint RestoreCachedLevel(byte[] stored)
     {
-        var restored = LevelStorage.Decode(stored, items.Allocate, items.RegisterEntity, out int used);
+        var restored = LevelStorage.Decode(stored, items.Allocate, items.RegisterEntity, out int used, items.ObserveNameAllocation);
         if (!LevelStorage.HasValidNativePadding(stored, used)) throw new InvalidDataException("Trailing level cache records.");
         // Native loaders overwrite the table without freeing an earlier zero-clock load.
         foreach (var (index, record) in World.MapObjects) items.RetainMapObject(handles[index], record);

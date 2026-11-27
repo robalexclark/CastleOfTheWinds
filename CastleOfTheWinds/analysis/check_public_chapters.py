@@ -841,16 +841,6 @@ def purse_currency_roundtrip(base):
     assert request(base, prefix + '/items/container/take', {'handle': coin})['quantitySelection'] is not None
     taken = request(base, prefix + '/items/quantity/resolve', {'text': '5'})
     split = next(item for item in taken['bag'] if item['name'].startswith('5 pieces of Copper'))
-    request(base, prefix + '/items/name', {'handle': split['handle']})
-    before_rename = request(base, debug)['state']
-    try:
-        request(base, prefix + '/items/name/resolve', {'text': 'Changed'})
-    except RuntimeError as error:
-        assert 'HTTP 409' in str(error) and '1060:51d4' in str(error)
-    else:raise AssertionError('Shared-name replacement left an unresolved purse name')
-    assert request(base, debug)['state'] == before_rename
-    request(base, prefix + '/items/name/resolve', {'text': None})
-    assert request(base, prefix + '/save', binary_response=True)
     assert request(base, prefix + '/items/transfer', {'handle': split['handle'], 'destination': 'container', 'slot': 0})['quantitySelection'] is not None
     returned = request(base, prefix + '/items/quantity/resolve', {'text': '5'})
     assert returned['wallet'] == initial['wallet'] and returned['clock'] == initial['clock'] + 200
@@ -883,6 +873,16 @@ def named_purse_alias_refusal(base):
     assert pending['quantitySelection'] is not None
     taken = request(base, prefix + '/items/quantity/resolve', {'text': '5'})
     split = next(item for item in taken['bag'] if item['name'].startswith('5 pieces of Copper'))
+    request(base, prefix + '/items/name', {'handle': split['handle']})
+    before_rename = request(base, debug)['state']
+    try:
+        request(base, prefix + '/items/name/resolve', {'text': 'Changed'})
+    except RuntimeError as error:
+        assert 'HTTP 409' in str(error) and '1060:51d4' in str(error)
+    else:raise AssertionError('Shared-name replacement left an unresolved purse name')
+    assert request(base, debug)['state'] == before_rename
+    request(base, prefix + '/items/name/resolve', {'text': None})
+    assert request(base, prefix + '/save', binary_response=True)
     before_cancel = request(base, debug)['state']
     pending = request(base, prefix + '/items/transfer', {'handle': split['handle'], 'destination': 'container', 'slot': 0})
     assert pending['quantitySelection'] is not None
@@ -1016,6 +1016,77 @@ def named_purse_alias_refusal(base):
             'sharedFloorReleaseRefusedAtomically': True, 'nestedFloorReleaseRefusedAtomically': True,
             'actorLootReleaseRefusedAtomically': True,
             'uniqueWholeStackMerged': True, 'createdNamesDistinguished': True, 'saveStillAvailable': True}
+
+
+def name_allocation_roundtrips(base):
+    """Name allocation identity across native saves and floor-cache loads."""
+    created = request(base, '/api/games', dict(attributes=[45] * 4, female=False, difficulty=0, startingSpell=0))
+    prefix = '/api/games/' + created['id']
+    opened = request(base, prefix + '/items/container/open', {'handle':created['state']['purse']['handle']})
+    coin = opened['container']['items'][0]['handle']
+    weapon = next(slot['handle'] for slot in created['state']['equipment'] if slot['slot']==2)
+    for handle, text in ((coin,'First'), (weapon,'Other')):
+        request(base, prefix + '/items/name', {'handle':handle})
+        request(base, prefix + '/items/name/resolve', {'text':text})
+    stream = request(base, prefix + '/save', binary_response=True)
+    process, fresh = start_server()
+    try:
+        loaded = request(fresh, '/api/games/load', stream, 'application/octet-stream')
+        prefix = '/api/games/' + loaded['id']; debug = '/__dev/games/' + loaded['id'] + '/step-state'
+        opened = request(fresh, prefix + '/items/container/open', {'handle':loaded['state']['purse']['handle']})
+        coin = opened['container']['items'][0]['handle']
+        weapon = next(slot['handle'] for slot in loaded['state']['equipment'] if slot['slot']==2)
+        state = request(fresh, debug)['state']
+        name = struct.unpack_from('<H', bytes.fromhex(state['records'][str(coin)]), 6)[0]
+        assert name & 255 and name >> 8
+        request(fresh, prefix + '/items/name', {'handle':weapon})
+        request(fresh, prefix + '/items/name/resolve', {'text':'Prefix' + chr(name & 255) + chr(name >> 8)})
+        stream = request(fresh, prefix + '/save', binary_response=True)
+    finally:stop_server(process)
+    process, fresh = start_server()
+    try:
+        loaded = request(fresh, '/api/games/load', stream, 'application/octet-stream')
+        prefix = '/api/games/' + loaded['id']; debug = '/__dev/games/' + loaded['id'] + '/step-state'
+        opened = request(fresh, prefix + '/items/container/open', {'handle':loaded['state']['purse']['handle']})
+        coin = opened['container']['items'][0]['handle']
+        state = request(fresh, debug)['state']
+        assert struct.unpack_from('<H', bytes.fromhex(state['records'][str(coin)]), 6)[0] == name
+        weapon = next(slot['handle'] for slot in loaded['state']['equipment'] if slot['slot']==2)
+        other_name = struct.unpack_from('<H', bytes.fromhex(state['records'][str(weapon)]), 6)[0]
+        assert bytes.fromhex(state['records'][str(other_name)])[6:8] == struct.pack('<H', name)
+        request(fresh, prefix + '/items/name', {'handle':coin})
+        assert request(fresh, prefix + '/items/name/resolve', {'text':'New'})['nameObject'] is None
+        assert request(fresh, prefix + '/save', binary_response=True)
+    finally:stop_server(process)
+
+    created = request(base, '/api/games', dict(attributes=[45] * 4, female=False, difficulty=0, startingSpell=0))
+    prefix = '/api/games/' + created['id']; debug = '/__dev/games/' + created['id'] + '/step-state'
+    opened = request(base, prefix + '/items/container/open', {'handle':created['state']['purse']['handle']})
+    coin = opened['container']['items'][0]['handle']
+    request(base, prefix + '/items/name', {'handle':coin})
+    request(base, prefix + '/items/name/resolve', {'text':'First'})
+    state = request(base, debug)['state']
+    name = struct.unpack_from('<H', bytes.fromhex(state['records'][str(coin)]), 6)[0]
+    weapon = next(slot['handle'] for slot in created['state']['equipment'] if slot['slot']==2)
+    request(base, prefix + '/items/name', {'handle':weapon})
+    request(base, prefix + '/items/name/resolve', {'text':'Prefix' + chr(name & 255) + chr(name >> 8)})
+    request(base, prefix + '/items/container/close', {})
+    request(base, prefix + '/equipment/unequip', {'slot':2})
+    request(base, prefix + '/items/drop', {'handle':weapon})
+    for _ in range(17):state = request(base, prefix + '/move', {'action':1})
+    assert state['area'] == 1
+    state = request(base, prefix + '/move', {'action':5})
+    assert state['area'] == 0
+    opened = request(base, prefix + '/items/container/open', {'handle':state['purse']['handle']})
+    coin = opened['container']['items'][0]['handle']
+    state = request(base, debug)['state']
+    assert struct.unpack_from('<H', bytes.fromhex(state['records'][str(coin)]), 6)[0] == name
+    assert any(bytes.fromhex(record).startswith(b'Prefix' + struct.pack('<H', name) + b'\0')
+               for record in state['records'].values())
+    request(base, prefix + '/items/name', {'handle':coin})
+    assert request(base, prefix + '/items/name/resolve', {'text':'New'})['nameObject'] is None
+    assert request(base, prefix + '/save', binary_response=True)
+    return dict(freshProcessNames=True, restoredFloorNames=True)
 
 
 def container_inventory(base, prepared_save):
@@ -3491,6 +3562,7 @@ def main():
         containers = container_inventory(base, args.prepared_save.with_name('container-inventory.sav').read_bytes())
         purse_roundtrip = purse_currency_roundtrip(base)
         named_purse_alias = named_purse_alias_refusal(base)
+        name_roundtrips = name_allocation_roundtrips(base)
         inventory_windows = inventory_window_save(base, args.prepared_save.with_name('container-windows.sav').read_bytes(), args.prepared_save.with_name('container-window-transfers.sav').read_bytes())
         ground_windows = ground_inventory_window_save(base, args.prepared_save.with_name('container-ground-windows.sav').read_bytes())
         timed_list = timed_item_selectors(base, {(queue, index): args.prepared_save.with_name(f'timed-list-{pointer:x}-{index}.sav').read_bytes() for queue, pointer in (('fast',0x506),('slow',0x504)) for index in (10,17)}, timed_lists=True)
@@ -3554,6 +3626,7 @@ def main():
             'containers': containers,
             'purseRoundtrip': purse_roundtrip,
             'namedPurseAlias': named_purse_alias,
+            'nameAllocationRoundtrips': name_roundtrips,
             'inventoryWindows': inventory_windows,
             'groundInventoryWindows': ground_windows,
             'quantitySelection': quantities,

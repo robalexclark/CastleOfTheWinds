@@ -225,6 +225,11 @@ internal sealed class ItemStore
         ushort name = Word(Record(handle), 6);
         return name != 0 && records.Any(pair => pair.Key != handle && pair.Key != name && !createdNames.Contains(pair.Key) && pair.Value.Length >= 8 && Word(pair.Value, 6) == name);
     }
+    internal void ObserveNameAllocation(ushort handle)
+    {
+        if (!records.ContainsKey(handle)) throw new InvalidDataException("Name allocation is not owned by the item store."); // recovery-guard: e1-inventory-window-save
+        createdNames.Add(handle);
+    }
     internal bool HasSharedInventoryName(ushort handle)
     {
         if (handle == 0) return false;

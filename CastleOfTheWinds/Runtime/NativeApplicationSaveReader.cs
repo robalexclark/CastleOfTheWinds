@@ -5,7 +5,7 @@ namespace CastleOfTheWinds.Runtime;
 
 internal sealed record NativeApplicationSaveState(byte[] Data, Dictionary<ushort, byte[]> Items,
     Dictionary<byte, byte[]> CachePayloads, Dictionary<byte, byte[]> MemoryCaches, Dictionary<ushort, byte[]> DiskCaches,
-    uint? RandomState, byte? StoryFlags, NativeInventoryWindows Windows);
+    uint? RandomState, byte? StoryFlags, NativeInventoryWindows Windows, HashSet<ushort> NameHandles);
 
 internal static class NativeApplicationSaveReader
 {
@@ -26,7 +26,7 @@ internal static class NativeApplicationSaveReader
         int stateOffset = Word(file, 12), inventoryEnd = stateOffset - 15;
         if (inventoryEnd < cursor || stateOffset + 64 > file.Length || Word(file, 16) != stateOffset + 64)
             throw new InvalidDataException("Invalid native application-save state offsets."); // recovery-guard: e1-inventory-window-save
-        var records = new Dictionary<ushort, byte[]>(); ushort nextHandle = 0x6000;
+        var records = new Dictionary<ushort, byte[]>(); var names = new HashSet<ushort>(); ushort nextHandle = 0x6000;
         ushort Allocate(byte[] record)
         {
             if (nextHandle > ushort.MaxValue - 2) throw new NotSupportedException("Native application-save item handles exceed the recovered range."); // recovery-guard: e1-inventory-window-save
@@ -34,7 +34,7 @@ internal static class NativeApplicationSaveReader
             if (!records.TryAdd(handle, record)) throw new InvalidDataException("Duplicate native application-save item handle."); // recovery-guard: e1-inventory-window-save
             return handle;
         }
-        ushort inventory = InventoryStorage.Decode(file.AsSpan(cursor, inventoryEnd - cursor), Allocate, out int inventoryBytes);
+        ushort inventory = InventoryStorage.Decode(file.AsSpan(cursor, inventoryEnd - cursor), Allocate, out int inventoryBytes, observeNameAllocation: name => names.Add(name));
         if (inventory == 0 || inventoryBytes != inventoryEnd - cursor) throw new InvalidDataException("Invalid native player inventory block."); // recovery-guard: e1-inventory-window-save
         Put(data, 0x4dea, inventory); cursor = inventoryEnd;
         foreach (var (offset, length) in new (int, int)[] { (0x4100, 3), (0x3d7c, 5), (0x3d81, 1), (0x3d6c, 6) }) Copy(offset, length);
@@ -88,7 +88,7 @@ internal static class NativeApplicationSaveReader
             ushort stock = Word(data, offset + 12);
             if (stock != 0)
             {
-                ushort restored = InventoryStorage.Decode(file.AsSpan(cursor, shopsEnd - cursor), Allocate, out int bytes);
+                ushort restored = InventoryStorage.Decode(file.AsSpan(cursor, shopsEnd - cursor), Allocate, out int bytes, observeNameAllocation: name => names.Add(name));
                 if (restored == 0) throw new InvalidDataException("Native merchant inventory resolved to a null handle."); // recovery-guard: e1-inventory-window-save
                 cursor += bytes; Put(data, offset + 12, restored);
             }
@@ -182,7 +182,7 @@ internal static class NativeApplicationSaveReader
                 if (index != 0 && !level.Objects.ContainsKey(index)) throw new InvalidDataException("Native level cache map refers to a missing object record."); // recovery-guard: e1-inventory-window-save
             }
         }
-        return new(data, records, caches, memoryCaches, diskCaches, randomState, storyFlags, windows);
+        return new(data, records, caches, memoryCaches, diskCaches, randomState, storyFlags, windows, names);
 
         void Copy(int target, int length)
         {

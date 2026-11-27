@@ -66,12 +66,14 @@ public static class LevelStorage
     }
     // Episode I 10b0:1efc; restoration allocates object and item records in original traversal order.
     public static RestoredLevel DecodeUnoccupied(ReadOnlySpan<byte> input, Func<byte[], ushort> allocate, out int consumed)
-        => DecodeCore(input, allocate, _ => { }, false, out consumed);
+        => DecodeCore(input, allocate, _ => { }, false, out consumed, null);
 
-    public static RestoredLevel Decode(ReadOnlySpan<byte> input, Func<byte[], ushort> allocate, Action<ushort> registerEntity, out int consumed)
-        => DecodeCore(input, allocate, registerEntity, true, out consumed);
+    public static RestoredLevel Decode(ReadOnlySpan<byte> input, Func<byte[], ushort> allocate, Action<ushort> registerEntity, out int consumed,
+        Action<ushort>? observeNameAllocation = null)
+        => DecodeCore(input, allocate, registerEntity, true, out consumed, observeNameAllocation);
 
-    static RestoredLevel DecodeCore(ReadOnlySpan<byte> input, Func<byte[], ushort> allocate, Action<ushort> registerEntity, bool allowEntities, out int consumed)
+    static RestoredLevel DecodeCore(ReadOnlySpan<byte> input, Func<byte[], ushort> allocate, Action<ushort> registerEntity, bool allowEntities, out int consumed,
+        Action<ushort>? observeNameAllocation)
     {
         ArgumentNullException.ThrowIfNull(registerEntity);
         ArgumentNullException.ThrowIfNull(allocate);
@@ -126,7 +128,7 @@ public static class LevelStorage
                         }
                     if (Word(entity, 8) != 0)
                     {
-                        ushort inventory = InventoryStorage.Decode(bytes.AsSpan(used), create, out int itemBytes); used += itemBytes;
+                        ushort inventory = InventoryStorage.Decode(bytes.AsSpan(used), create, out int itemBytes, observeNameAllocation: publish ? observeNameAllocation : null); used += itemBytes;
                         BinaryPrimitives.WriteUInt16LittleEndian(entity.AsSpan(8), inventory);
                     }
                     if (publish) registerEntity(actor);
@@ -135,7 +137,7 @@ public static class LevelStorage
                 }
                 if (Word(obj, 2) != 0)
                 {
-                    ushort contents = InventoryStorage.Decode(bytes.AsSpan(used), create, out int itemBytes); used += itemBytes;
+                    ushort contents = InventoryStorage.Decode(bytes.AsSpan(used), create, out int itemBytes, observeNameAllocation: publish ? observeNameAllocation : null); used += itemBytes;
                     BinaryPrimitives.WriteUInt16LittleEndian(obj.AsSpan(2), contents);
                 }
                 handles.Add((byte)index, handle); objects.Add((byte)index, obj);

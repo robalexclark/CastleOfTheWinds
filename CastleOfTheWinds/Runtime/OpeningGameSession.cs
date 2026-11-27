@@ -253,6 +253,7 @@ public sealed partial class OpeningGameSession
         var world = new RecoveredOpeningGame(player, width, height, new Dictionary<byte, byte[]>());
         var session = new OpeningGameSession(image, world, restored.Data[0x4d22] != 0, timeProvider, startupTimeZone,
             animationTimeProvider: animationTimeProvider);
+        foreach (ushort name in restored.NameHandles) session.items.ObserveNameAllocation(name);
         ItemStore.Put32(session.Data, 0x4eb2, loadContext?.RandomState ?? restored.RandomState ?? randomSeed);
         if (restored.StoryFlags is byte storyFlags) session.Data[0x4eb7] = storyFlags;
         session.levels.RestoreApplicationSave((byte)level, restored.CachePayloads[(byte)level], restored.MemoryCaches, restored.DiskCaches);

@@ -73,7 +73,11 @@ public static class ItemStoreSelfTest
                 throw new InvalidDataException("Recursive inventory cache differs from native serialization.");
             var restored = new Dictionary<ushort, byte[]>(); ushort next = 0x6000;
             ushort Allocate(byte[] raw) { ushort allocated = next; next += 2; restored.Add(allocated, raw); return allocated; }
-            ushort root = InventoryStorage.Decode(encoded.Concat(new byte[] { 9, 8 }).ToArray(), Allocate, out int consumed);
+            var names = new List<ushort>();
+            ushort root = InventoryStorage.Decode(encoded.Concat(new byte[] { 9, 8 }).ToArray(), Allocate, out int consumed, observeNameAllocation: names.Add);
+            foreach (ushort name in names)
+                if (!restored.ContainsKey(name) || !restored.Values.Any(record => record.Length >= 8 && ItemStore.Word(record, 6) == name))
+                    throw new InvalidDataException("Restored name allocation was not linked to an inventory item.");
             using var restoredHash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
             foreach (var pair in restored)
             {
@@ -85,8 +89,9 @@ public static class ItemStoreSelfTest
                 throw new InvalidDataException("Recursive inventory restoration differs from native records, new handles, parent links or stream consumption.");
             int allocatedCount = restored.Count;
             bool rejected = false;
-            try { InventoryStorage.Decode(encoded[..^1], Allocate, out _); } catch (InvalidDataException) { rejected = true; }
-            if (!rejected || restored.Count != allocatedCount) throw new InvalidDataException("Truncated inventory cache changed owned records.");
+            int nameCount = names.Count;
+            try { InventoryStorage.Decode(encoded[..^1], Allocate, out _, observeNameAllocation: names.Add); } catch (InvalidDataException) { rejected = true; }
+            if (!rejected || restored.Count != allocatedCount || names.Count != nameCount) throw new InvalidDataException("Truncated inventory cache changed owned records or names.");
         }
         foreach (var (handle, encoded, decoded) in new (ushort, string, string)[]
         {
