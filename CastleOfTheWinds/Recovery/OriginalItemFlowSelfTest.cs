@@ -294,6 +294,8 @@ public static class OriginalItemFlowSelfTest
         byte[] targetItem = delayedItem.ToArray();
         ItemStore.Put(targetItem,12,0x9069); ItemStore.Put(targetItem,16,3);
         ushort targetHandle = targetItems.Allocate(targetItem); Require(targetItems.InsertPlayer(7,targetHandle), "Scheduled target source setup failed.");
+        if (Environment.GetEnvironmentVariable("COTW_PREPARED_ENDING_SAVE_PATH") is { Length: > 0 } targetOutput)
+            File.WriteAllBytes(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(targetOutput))!, "scheduled-target-item.sav"), delayedTarget.EncodeApplicationSave());
         delayedTarget.UseSelection(7);
         Require(ItemStore.Word(delayedTarget.Data,0x4e20)==105 && ItemStore.Word(delayedTarget.Data,0x4e22)==3 && ItemStore.Word(delayedTarget.Data,0x4e1e)>0,
             "Scheduled target was not retained after item use.");

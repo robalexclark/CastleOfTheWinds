@@ -1621,6 +1621,31 @@ def delayed_learning(base, prepared_save):
     return dict(preparedComponent=True,sourceConsumedBeforeLearning=True,freshProcessExpiryMatchedNative=True)
 
 
+def delayed_item_target(base, prepared_save):
+    """Exercise a synthetic scheduled descriptor through public inputs and restart."""
+    loaded=request(base,'/api/games/load',prepared_save,'application/octet-stream')
+    prefix='/api/games/'+loaded['id']
+    state=request(base,prefix+'/items/use',{'selectionIndex':7})
+    assert state['casting'] is None
+    stream=request(base,prefix+'/save',binary_response=True)
+    process,fresh=start_server()
+    try:
+        restored=request(fresh,'/api/games/load',stream,'application/octet-stream')
+        prefix='/api/games/'+restored['id']
+        for _ in range(30):
+            state=request(fresh,prefix+'/move',{'action':40})
+            if state['casting'] is not None:break
+        else:raise AssertionError('Scheduled item target did not open after fresh-process load')
+        assert state['casting']['phase']=='target' and state['casting']['spellIndex']==3
+        state=request(fresh,prefix+'/spells/target',{'castId':state['casting']['id'],'x':state['x'],'y':state['y']})
+        assert state['casting'] is None
+        stream=request(fresh,prefix+'/save',binary_response=True)
+        restored=request(fresh,'/api/games/load',stream,'application/octet-stream')['state']
+        assert restored['casting'] is None and restored['clock']==state['clock']
+    finally:stop_server(process)
+    return dict(preparedComponent=True,publicTargetCompleted=True,freshProcessPreserved=True)
+
+
 def pending_teleport_restart(base, prepared_saves):
     """Prepared player/timed callbacks and a separate native world-format alias control."""
     import campaign_route_rules as rules
@@ -3290,6 +3315,7 @@ def main():
         saved_target = pending_target_save(base)
         saved_point_target = pending_point_target_save(base)
         delayed_spell = delayed_learning(base, args.prepared_save.with_name('delayed-learning.sav').read_bytes())
+        delayed_target = delayed_item_target(base, args.prepared_save.with_name('scheduled-target-item.sav').read_bytes())
         item_requests = original_item_requests(base, args.prepared_save.read_bytes())
         ending = open_ending_flow(base, args.prepared_save.read_bytes())
         if ending['phase'] != 'save' or ending['page']['id'] != 15:
@@ -3327,6 +3353,7 @@ def main():
             'groundInventoryWindows': ground_windows,
             'quantitySelection': quantities,
             'delayedLearning': delayed_spell,
+            'delayedItemTarget': delayed_target,
             'runeIgnoredArguments': rune_arguments,
             'carriedMerchantIdentification': merchant_identification,
             'restoredSageDefaultFee': restored_sage,
