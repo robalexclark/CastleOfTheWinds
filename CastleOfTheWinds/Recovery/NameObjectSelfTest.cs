@@ -17,6 +17,20 @@ public static class NameObjectSelfTest
         items.Rename(handle, "Old");
         Require(freedBeforeAllocation && !items.Records.ContainsKey(old) && ItemStore.Word(items.Record(handle), 6) != old,
             "Unchanged OK must free the original name before allocating its replacement.");
+        items.FreeObserver = null;
+        ushort firstName = ItemStore.Word(items.Record(handle), 6);
+        Require((firstName & 255) != 0 && (firstName >> 8) != 0, "Name provenance test needs nonzero handle bytes.");
+        ushort other = items.Allocate(new byte[22]);
+        items.Rename(other, "Prefix" + (char)(firstName & 255) + (char)(firstName >> 8));
+        var checkpoint = items.Checkpoint();
+        items.Rename(other, "Temporary"); items.Restore(checkpoint);
+        items.Rename(handle, "New");
+        ushort sharedName = ItemStore.Word(items.Record(handle), 6);
+        ushort alias = items.Allocate(new byte[22]); ItemStore.Put(items.Record(alias), 6, sharedName);
+        try { items.Rename(handle, "Unsafe"); throw new InvalidOperationException("Shared name replacement was admitted."); }
+        catch (NotSupportedException) { }
+        Require(ItemStore.Word(items.Record(handle), 6) == sharedName && items.Records.ContainsKey(sharedName),
+            "Shared name refusal changed the original allocation.");
         var session = new OpeningGameSession(games[0], [45, 45, 45, 45], timeProvider: new OpeningCastingSelfTest.CastingClock());
         var before = session.Snapshot();
         ushort selected = before.Equipment.First(item => item.CanName).Handle;

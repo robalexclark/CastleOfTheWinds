@@ -996,11 +996,26 @@ def named_purse_alias_refusal(base):
         restored = request(fresh_base, '/api/games/load', stream, 'application/octet-stream')['state']
         assert restored['wallet'] == merged['wallet']
     finally:stop_server(process)
+    fresh = request(base, '/api/games', dict(attributes=[45] * 4, female=False, difficulty=0, startingSpell=0))
+    prefix = '/api/games/' + fresh['id']; debug = '/__dev/games/' + fresh['id'] + '/step-state'
+    opened = request(base, prefix + '/items/container/open', {'handle':fresh['state']['purse']['handle']})
+    coin = opened['container']['items'][0]['handle']
+    request(base, prefix + '/items/name', {'handle':coin})
+    request(base, prefix + '/items/name/resolve', {'text':'First'})
+    state = request(base, debug)['state']
+    name = struct.unpack_from('<H', bytes.fromhex(state['records'][str(coin)]), 6)[0]
+    assert 0x20 <= (name & 255) <= 0x7e and 0x20 <= (name >> 8) <= 0x7e
+    weapon = next(slot['handle'] for slot in fresh['state']['equipment'] if slot['slot']==2)
+    request(base, prefix + '/items/name', {'handle':weapon})
+    request(base, prefix + '/items/name/resolve', {'text':'Prefix' + chr(name & 255) + chr(name >> 8)})
+    request(base, prefix + '/items/name', {'handle':coin})
+    renamed = request(base, prefix + '/items/name/resolve', {'text':'New'})
+    assert renamed['nameObject'] is None and request(base, prefix + '/save', binary_response=True)
     return {'publicEndpoints': True, 'walletHandleFromPublicState': True,
             'sharedNameRefusedAtomically': True, 'sharedRenameRefusedAtomically': True, 'sharedPickupRefusedAtomically': True,
             'sharedFloorReleaseRefusedAtomically': True, 'nestedFloorReleaseRefusedAtomically': True,
             'actorLootReleaseRefusedAtomically': True,
-            'uniqueWholeStackMerged': True, 'saveStillAvailable': True}
+            'uniqueWholeStackMerged': True, 'createdNamesDistinguished': True, 'saveStillAvailable': True}
 
 
 def container_inventory(base, prepared_save):
