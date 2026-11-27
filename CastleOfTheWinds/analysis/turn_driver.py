@@ -3607,7 +3607,7 @@ def step(request):
                     source=quantity_dialog['sourceContainer'];raw=bytes(cpu.mem_read(0xd0000+heap[source][0],heap[source][1]))
                     children=[struct.unpack_from('<H',raw,43+j*5)[0] for j in range(struct.unpack_from('<H',raw,36)[0])]
                     source_slot=children.index(quantity_dialog['sourceHandle'])
-                    env['call'](14,0x0162,[0,source_slot,source,selected])
+                    env['call'](14,0x0162,[0,source_slot if raw[9]&64 else 0xffff,source,selected])
                     quantity_dialog['restoreResult']=cpu.reg_read(UC_X86_REG_AX)
             if not quantity_dialog['core']:
                 cpu.context_restore(quantity_dialog['context']);ret(12,quantity_dialog['result'])

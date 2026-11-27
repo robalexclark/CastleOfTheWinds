@@ -1811,7 +1811,7 @@
     },
     {
       "path": "wwwroot/play.html",
-      "sha256": "30695099ae337f50f73d5d68a10c2a85474e76aa97a03f6baefc9a94ae89cd1b",
+      "sha256": "28d315848d7809c5c15c3ec5ea202d60fbcf4c9c1aeb535801f9f0abdd49572b",
       "review": "reviewed",
       "notes": "Reviewed all 95 lines. Static controls, original command ids and creation attribute/difficulty domains; no captured route, fixture or oracle call."
     },

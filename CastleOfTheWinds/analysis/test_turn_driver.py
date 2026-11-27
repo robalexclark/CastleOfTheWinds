@@ -8925,6 +8925,27 @@ class TurnDriverTest(unittest.TestCase):
                 self.assertEqual(native['randomDraws'],[])
                 self.assertEqual(native['result'],managed['result'])
 
+    def test_named_quantity_restore_preserves_native_name_ownership(self):
+        for purse in (False, True):
+            with self.subTest(purse=purse):
+                state, source, handle = self.quantity_selection_state(purse=purse, price=0, whole=not purse)
+                name = state.get('nextHandle', max(map(int, state['records'])) + 2)
+                state['nextHandle'] = name + 2
+                state['records'][str(name)] = b'Named coins\0'.hex()
+                item = bytearray.fromhex(state['records'][str(handle)])
+                struct.pack_into('<H', item, 6, name)
+                state['records'][str(handle)] = item.hex()
+                native, _ = self.compare(dict(operation='quantity-select', state=state,
+                    input=dict(handle=handle, sourceContainer=source, quantityText='5', restoreToSource=True)),
+                    logical_heap_handles=True)
+                selected = native['quantityDialog']['selectedHandle']
+                self.assertEqual(native['result'], 1)
+                self.assertEqual(struct.unpack_from('<H', bytes.fromhex(native['state']['records'][str(handle)]), 6)[0], name)
+                self.assertEqual(str(name) in native['state']['records'], not purse)
+                self.assertEqual(str(selected) in native['state']['records'], not purse)
+                if not purse:
+                    self.assertEqual(struct.unpack_from('<H', bytes.fromhex(native['state']['records'][str(selected)]), 6)[0], name)
+
     def test_quantity_whole_inventory_transfer_and_failed_insertion_tail(self):
         absent=object()
         for branch in ('pending','cancel','zero','tooLarge','all','partial'):
