@@ -7362,11 +7362,13 @@
         "analysis/check_public_chapters.py"
       ],
       "missingOperations": [
+        "1038:0f62/10ce original PEEKMESSAGE input interruption and an owned resumable HTTP/browser rest continuation.",
         "1058:0bb0 complete scheduler callback ordering across reachable mixed world/player/timed-effect queues during rest; current direct comparisons cover empty rosters, species54 visibility/range cases, the new interrupt-after-full-heal branch and selected live floor states."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "b7bc62cc2406139fe576374d62125709aff8061a",
       "knownDivergences": [
+        "2026-11-27: Native1038:0f62 PEEKMESSAGE detects pending keyboard or mouse input after a successful 50-tick advance and nearby-actor scan. In-memory original-driver comparison with its existing recover-two-to-three state and a pending key stops at clock50, HP2, message You are interrupted!, zero RNG draws; empty queue reaches clock600, HP3. Browser rest cannot yet interrupt and the synchronous public request needs an owned resumable continuation. Input was injected only at the existing USER host shim; no new fixture or admission.",
         "The native routine leaves AX from its final Win16 presentation call; the player dispatcher ignores this value. The native differential compares gameplay data, logical records, RNG and messages. Queued Windows input is not covered.",
         "The managed rest path now emits the native interruption message when an actor interrupts the final 50-tick batch, including when that batch heals the player to full. The new live Level5 branch matches native message, final state and both ordered RNG draws. Mixed scheduler callback ordering at1058:0bb0 remains open.",
         "2026-11-26 outer rest/search continuation recovery: native1038:0f62/10ce and1040:1686 retain the scheduler return through resource131/133; managed reuses the scheduler caller continuation, defers queued input until outer completion, retains mana40 during modal and XP-first whole-command rollback. Search uses live post-return position/Intelligence, unsigned threshold and per-found1326 tile invalidation plus one UpdateWindow. Development native/managed87 inputs pass (not a held-out corpus); remaining mixed-queue, USER input and producer-reachability scope is unchanged. Clean isolated canonical all passes onb7bc62cc: aggregate1060.382/1800s, managed255.984/native1282.311 worker-seconds; source/assemblies unchanged. Public HTTP covers18 true rest/search selector completions with fresh-process persistence plus6 expected native-load aliases, not24 selector completions."
@@ -7408,11 +7410,13 @@
         "analysis/check_public_chapters.py"
       ],
       "missingOperations": [
+        "1038:10ce original PEEKMESSAGE input interruption and an owned resumable HTTP/browser rest continuation.",
         "1058:0bb0 complete scheduler callback ordering for mixed creature, player and timed-effect queues during long mana rest; direct comparisons currently cover three existing rest-oracle states."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "b7bc62cc2406139fe576374d62125709aff8061a",
       "knownDivergences": [
+        "2026-11-27: Native1038:10ce PEEKMESSAGE checks pending keyboard or mouse input after each successful 600-tick advance. In-memory original-driver comparison on its existing recover-zero-to-three state with a pending key stops at clock600, mana0, message You are interrupted!, zero RNG draws; empty queue reaches clock72000, mana3. Browser rest cannot yet interrupt and the synchronous public request needs an owned resumable continuation. Input was injected only at the existing USER host shim; no new fixture or admission.",
         "Native Win16 input/presentation calls are represented by the public action shim; UI identity and queued Windows input are outside gameplay comparison.",
         "2026-11-26 outer rest/search continuation recovery: native1038:0f62/10ce and1040:1686 retain the scheduler return through resource131/133; managed reuses the scheduler caller continuation, defers queued input until outer completion, retains mana40 during modal and XP-first whole-command rollback. Search uses live post-return position/Intelligence, unsigned threshold and per-found1326 tile invalidation plus one UpdateWindow. Development native/managed87 inputs pass (not a held-out corpus); remaining mixed-queue, USER input and producer-reachability scope is unchanged. Clean isolated canonical all passes onb7bc62cc: aggregate1060.382/1800s, managed255.984/native1282.311 worker-seconds; source/assemblies unchanged. Public HTTP covers18 true rest/search selector completions with fresh-process persistence plus6 expected native-load aliases, not24 selector completions."
       ]
