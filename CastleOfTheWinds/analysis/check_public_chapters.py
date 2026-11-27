@@ -1342,6 +1342,53 @@ def delayed_learning(base, prepared_save):
     return dict(preparedComponent=True,sourceConsumedBeforeLearning=True,freshProcessExpiryMatchedNative=True)
 
 
+def pending_teleport_restart(base, prepared_saves):
+    """Prepared player/timed callbacks and a separate native world-format alias control."""
+    import campaign_route_rules as rules
+    compare=public_step_comparator()['_compare_public_step']
+    outcomes=[]
+    for pointer,saved in prepared_saves.items():
+        loaded=request(base,'/api/games/load',saved,'application/octet-stream')
+        if pointer==0x4de0:
+            state=request(base,'/__dev/games/'+loaded['id']+'/step-state')['state']
+            assert struct.unpack_from('<H',bytes.fromhex(state['data']),pointer+4)[0]==24
+            outcomes.append(dict(pointer=pointer,nativeFormatAlias=24,teleportExecuted=False))
+            continue
+        pending=request(base,'/api/games/'+loaded['id']+'/save',binary_response=True)
+        with tempfile.TemporaryDirectory(prefix='cotw-pending-teleport-') as directory:
+            path=Path(directory)/'pending.sav';path.write_bytes(pending)
+            process,fresh=start_server()
+            try:
+                loaded=request(fresh,'/api/games/load',path.read_bytes(),'application/octet-stream')
+                game=loaded['id'];prefix='/api/games/'+game
+                def probe():
+                    exported=request(fresh,'/__dev/games/'+game+'/step-state')
+                    return rules.AnimationClockState(exported['state'],exported['animationClockTrace'],game,exported['paintHost'])
+                before=probe();data=bytes.fromhex(before['data'])
+                index=(struct.unpack_from('<H',data,pointer+4)[0] if pointer==0x4e1e else
+                       struct.unpack_from('<H',bytes.fromhex(before['records'][str(struct.unpack_from('<H',data,pointer)[0])]),8)[0])
+                assert index==25,(pointer,index)
+                state=request(fresh,prefix+'/move',dict(action=40));after=probe()
+                compare('player-wait',dict(action=40),before,expected_state=after,expected_messages=state['message'].splitlines())
+                assert struct.unpack_from('<H',bytes.fromhex(after['data']),pointer)[0]==0
+                assert state['casting'] is None and not state['deathReason']
+                completed=request(fresh,prefix+'/save',binary_response=True)
+                path=Path(directory)/'completed.sav';path.write_bytes(completed)
+            finally:stop_server(process)
+            process,fresh=start_server()
+            try:
+                restored=request(fresh,'/api/games/load',path.read_bytes(),'application/octet-stream')
+                for field in ('x','y','health','mana','level','clock','wallet'):
+                    assert restored['state'][field]==state[field],(pointer,field)
+                exported=request(fresh,'/__dev/games/'+restored['id']+'/step-state')['state']
+                assert struct.unpack_from('<H',bytes.fromhex(exported['data']),pointer)[0]==0
+            finally:stop_server(process)
+        outcomes.append(dict(pointer=pointer,pendingIndex=25,nativeManagedPublicMatched=True,
+                             freshProcessBeforeAndAfterExpiry=True,saveBytes=len(completed),
+                             saveSha256=hashlib.sha256(completed).hexdigest(),preparedComponent=True,campaignComplete=False))
+    return outcomes
+
+
 def delayed_sleep(base, prepared_save):
     """Prepared scheduled descriptor; no shipped scheduled143 producer is claimed."""
     import campaign_route_rules as rules
@@ -2884,6 +2931,7 @@ def main():
         starting_shortcuts = starting_spell_shortcuts(base)
         sleep = sleep_scroll(base,args.prepared_save.with_name('sleep-scroll.sav').read_bytes())
         scheduled_sleep = delayed_sleep(base,args.prepared_save.with_name('delayed-sleep.sav').read_bytes())
+        pending_teleports = pending_teleport_restart(base,{pointer:args.prepared_save.with_name(f'pending-teleport-{pointer:x}.sav').read_bytes() for pointer in (0x4de0,0x4e1e,0x504,0x506)})
         weapons = [active_weapon(base,args.prepared_save.with_name(f'active-weapon-{seed:x}.sav').read_bytes()) for seed in (0x9e3779b9,0x3c6ef372)]
         cache_fallback = missing_cache_fallback(args.prepared_save.with_name('missing-cache-fallback.sav').read_bytes())
         highway = highway_modal(base,args.prepared_save.with_name('highway-modal.sav').read_bytes())
@@ -2981,6 +3029,7 @@ def main():
             'startingSpellShortcuts': starting_shortcuts,
             'sleepScroll': sleep,
             'scheduledSleep': scheduled_sleep,
+            'pendingTeleportRestart': pending_teleports,
             'activeWeapons': weapons,
             'missingCacheFallback': cache_fallback,
             'fixedAreaRoundTrip': fixed_roundtrip,

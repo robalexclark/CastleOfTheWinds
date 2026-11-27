@@ -8,6 +8,7 @@ public static class WorldEffectContinuationSelfTest
     public static void Run(NeImage[] games)
     {
         CheckTimedListSelectors(games[0]);
+        CheckPendingTeleportPersistence(games[0]);
         CheckItemSelectors(games[0]);
         CheckAttackSelectors(games[0]);
         CheckRestSearchRollback(games[0]);
@@ -30,6 +31,36 @@ public static class WorldEffectContinuationSelfTest
             throw new InvalidDataException("Choosing a level-up spell did not resume and finish the calendar phases.");
         Console.WriteLine("PASS world-effect progression continuation: spell choice resumes world expiry and the remaining calendar phases.");
     }
+    static void CheckPendingTeleportPersistence(NeImage image)
+    {
+        foreach (ushort pointer in new ushort[] { 0x4de0, 0x4e1e, 0x504, 0x506 })
+        {
+            var session = new OpeningGameSession(image, [45,45,45,45], timeProvider: new OpeningCastingSelfTest.CastingClock());
+            var items = (ItemStore)typeof(OpeningGameSession).GetField("items", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(session)!;
+            new byte[] { 11,4,9 }.CopyTo(session.Data.Slice(0x4c56,3));
+            if (pointer is 0x4de0 or 0x4e1e)
+            {
+                ItemStore.Put(session.Data,pointer,1); ItemStore.Put(session.Data,pointer+2,105); ItemStore.Put(session.Data,pointer+4,25);
+            }
+            else ItemStore.Put(session.Data,pointer,items.Allocate(TimedEffectRules.Write([new(1,105,25,0,0)],1)));
+            byte[] saved = session.EncodeApplicationSave();
+            if (Environment.GetEnvironmentVariable("COTW_PREPARED_ENDING_SAVE_PATH") is { Length: > 0 } path)
+                File.WriteAllBytes(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(path))!, $"pending-teleport-{pointer:x}.sav"),saved);
+            var restored = OpeningGameSession.RestoreApplicationSave(image,saved,timeProvider:new OpeningCastingSelfTest.CastingClock());
+            ushort handle = ItemStore.Word(restored.Data,pointer);
+            ushort index = pointer is 0x4de0 or 0x4e1e ? ItemStore.Word(restored.Data,pointer+4) : ItemStore.Word(restored.ItemRecords[handle],8);
+            if (pointer == 0x4de0)
+            {
+                if (index != 24) throw new InvalidDataException("Native2e8c world parameter low-bit alias was not retained.");
+                continue;
+            }
+            if (index != 25) throw new InvalidDataException("Pending Teleport index changed during player/timed save restore.");
+            var completed = restored.MovePlayerInput(40);
+            if (ItemStore.Word(restored.Data,pointer) != 0 || completed.Casting is not null)
+                throw new InvalidDataException("Restored pending Teleport did not complete through an ordinary Wait.");
+        }
+    }
+
     static void CheckTimedListSelectors(NeImage image)
     {
         foreach (ushort pointer in new ushort[] { 0x504, 0x506 })
