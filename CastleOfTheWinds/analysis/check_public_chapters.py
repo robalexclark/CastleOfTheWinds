@@ -16,6 +16,7 @@ import struct
 import subprocess
 import time
 import tempfile
+import uuid
 from collections import deque
 import urllib.error
 from pathlib import Path
@@ -1477,6 +1478,37 @@ def pending_point_target_save(base):
         finally:stop_server(process)
         outcomes.append(name)
     return dict(ordinaryPublicInputs=True,freshProcessCanceled=outcomes,freshProcessSelfTargetCompleted=outcomes,campaignComplete=False)
+
+
+def timed_rest_interrupt(base, prepared_saves):
+    """Original rest resumes its pending selector before observing queued input."""
+    from campaign_route_rules import AnimationClockState
+    compare = public_step_comparator()['_compare_public_step']
+    results = []
+    for action in (59, 80):
+        for index, saved in prepared_saves.items():
+            loaded = request(base, '/api/games/load', saved, 'application/octet-stream')
+            game = loaded['id']; prefix = '/api/games/' + game; token = str(uuid.uuid4())
+            def probe():
+                exported = request(base, '/__dev/games/' + game + '/step-state')
+                return AnimationClockState(exported['state'], exported['animationClockTrace'], game, exported['paintHost'])
+            before = probe()
+            pending = request(base, prefix + '/move', {'action':action, 'restRequestId':token})
+            assert pending['casting']['phase'] == 'item-selection' and pending['casting']['spellIndex'] == index
+            assert not request(base, prefix + '/rest/interrupt', {'requestId':str(uuid.uuid4())})['accepted']
+            assert request(base, prefix + '/rest/interrupt', {'requestId':token})['accepted']
+            route = '/spells/identify' if index == 10 else '/spells/remove-curse'
+            completed = request(base, prefix + route, {'castId':pending['casting']['id'], 'handle':None})
+            after = probe()
+            assert 'You are interrupted!' in completed['message']
+            assert not request(base, prefix + '/rest/interrupt', {'requestId':token})['accepted']
+            inputs = {'action':action, 'identifySelections' if index == 10 else 'removeCurseSelections':[None],
+                      'pendingRestInput':{'kind':'keyboard', 'afterAdvances':1}}
+            comparison = compare('player-rest', inputs, before, expected_state=after,
+                                 expected_messages=completed['message'].splitlines())
+            results.append(dict(action=action, selector=index, nativeManagedPublicMatched=True,
+                                orderedRngDraws=comparison['randomDraws']))
+    return results
 
 
 def timed_item_selectors(base, prepared_saves, action=40, disarm=False, timed_lists=False):
@@ -3542,6 +3574,8 @@ def main():
             {(queue, index): args.prepared_save.with_name(f'timed-rest-{queue}-{index}.sav').read_bytes()
              for queue in ('player', 'world') for index in (10, 17)}, action)
             for action in (59, 80, 42)}
+        rest_interrupt = timed_rest_interrupt(base, {index:args.prepared_save.with_name(f'timed-rest-player-{index}.sav').read_bytes()
+                                                    for index in (10, 17)})
         timed_combat = {name: timed_item_selectors(base,
             {(queue, index): args.prepared_save.with_name(f'attack-selector-{name}-{queue}-{index}.sav').read_bytes()
              for queue in ('player', 'world') for index in (10, 17)}, action=7)
@@ -3672,6 +3706,7 @@ def main():
             'savedDisarmAction': saved_disarm,
             'savedDoorActions': saved_doors,
             'timedItemSelectors': timed_selectors,
+            'timedRestInterrupt': rest_interrupt,
             'timedRestAndSearchSelectors': timed_outer,
             'timedCombatSelectors': timed_combat,
             'missingStoryResources': missing_resources,
