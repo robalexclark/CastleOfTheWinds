@@ -4537,7 +4537,7 @@
       ],
       "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "aad3d70bc6eea556c62e45e128af535365eda6d0",
+      "lastVerifiedCommit": "a2512c211f6c48e98e446725a81592fdea661bad",
       "knownDivergences": [
         "All Episode I consumable, effect, charged and weapon factory subtypes were scanned for type0x68 producers; the only producer is Scroll of Spell Learning, kind2/subtype1. Its spell index is selected from the live available spell table. Native direct dispatch is compared for every index0..35, auto-select0xffff, known/non-learnable spells, empty/full shortcut slots, and the held-out scheduled callback. Public item use compares learning, shortcut insertion, message, knowledge, consumption, action time and RNG. Native dialog drawing and menu refresh remain presentation shims; gameplay shortcut state is compared."
       ],
@@ -5439,7 +5439,7 @@
         "1080:070a/type126 -> type127 -> 1050:0494 complete producer/expiry validation across independently reserved native fixed-state constructors and actual native memory-to-disk cache spill remains incomplete for the exact reserved setup recipes; the separate24-case fixed reservation records14 independent validations,3 regression confirmations after exposed Search failures and7 unexecuted exact-setup limitations; original per-case specification statuses remain frozen, and validationOutcomes/validationReadiness carry execution results."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "25d42e4346deb3b7dddb3e2edc721fc06118614b",
+      "lastVerifiedCommit": "a2512c211f6c48e98e446725a81592fdea661bad",
       "knownDivergences": [
         "Held-out native expiry comparisons cover six cases across shallow, fixed-area and deep-dungeon selectors, including the Helm blocker; message, pending flag, effect clearing, destination, transition arguments, RNG and clock match.",
         "Managed live cache transitions restore generated floor3/6/10/20 and fixed floor9 payloads. The earlier Rune oracle intercepts 1050:0494. Direct native 1080:02e4 comparisons now cover area16 to floor9 via memory cache (two viewport states), disk cache and fixed-floor construction on a cache miss. Gameplay, messages, ordered RNG, logical heap and cache payload match. Excluded ranges are documented GDI latches DS:4140-4143, temporary native cache-writer scratch DS:0cc6-0ccb in one memory state, and CRT stream bookkeeping DS:08fe and DS:0a4e-0a4f in the disk state. A chained native area16-to9-to16 expiry also matches the fixed-to-deep memory-cache selector with zero RNG draws; shallow selectors and full command producers remain unverified.",
