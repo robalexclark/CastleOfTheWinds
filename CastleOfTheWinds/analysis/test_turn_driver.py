@@ -11919,6 +11919,30 @@ class TurnDriverTest(unittest.TestCase):
                     state['data']=data.hex()
                     self.compare(dict(operation='turn',state=state,input=dict(elapsed=1,stop=False)))
 
+    def test_thief_expiry_shared_name_refuses_atomically(self):
+        trace = next(item for item in self.thief_traces if item['scenario']['name'] == 'cooldown-expiry-frees-loot')
+        state = dict(trace['before'], records=dict(trace['before']['records']))
+        data = bytes.fromhex(state['data']); registry = struct.unpack_from('<H', data, 0x4eba)[0]
+        actor = struct.unpack_from('<H', bytes.fromhex(state['records'][str(registry)]), 4)[0]
+        inventory = struct.unpack_from('<H', bytes.fromhex(state['records'][str(actor)]), 8)[0]
+        loot = struct.unpack_from('<H', bytes.fromhex(state['records'][str(inventory)]), 48)[0]
+        player = struct.unpack_from('<H', data, 0x4dea)[0]
+        purse = struct.unpack_from('<H', bytes.fromhex(state['records'][str(player)]), 113)[0]
+        coin = struct.unpack_from('<H', bytes.fromhex(state['records'][str(purse)]), 43)[0]
+        name = max(map(int, state['records'])) + 2; state['nextHandle'] = name + 2
+        state['records'][str(name)] = b'Shared\0'.hex()
+        for handle in (loot, coin):
+            raw = bytearray.fromhex(state['records'][str(handle)]); struct.pack_into('<H', raw, 6, name)
+            state['records'][str(handle)] = raw.hex()
+        request = dict(operation='turn', state=state, input=dict(elapsed=1, stop=False))
+        native = step(request)
+        self.assertNotIn(str(name), native['state']['records'])
+        self.assertEqual(struct.unpack_from('<H', bytes.fromhex(native['state']['records'][str(coin)]), 6)[0], name)
+        managed = self.managed_step(request)
+        self.assertIn('1090:1140', managed['unsupported'])
+        for field in ('data', 'records', 'nextHandle'): self.assertEqual(managed['state'][field], state[field])
+        self.assertEqual(managed['randomDraws'], [])
+
     def test_thief_escape_redraws_previously_seen_origin(self):
         for scenario in ('escape-and-arm-cooldown','escape-fallback-to-player'):
             trace=next(item for item in self.thief_traces if item['scenario']['name']==scenario)

@@ -3304,3 +3304,7 @@ Naming purse coins, withdrawing and dropping a part, then walking from the openi
 A separate prepared-bank check confirms the shared-name guard does not block an ordinary uniquely named loose stack: native1088:035c frees its source/name, and the public deposit credits all currency and survives fresh-process save/load. The shared-name refusal remains separately tested.
 
 Prepared in-memory transition checks now cover the shared-name coin inside an original factory container on the ground and, separately, that nested inventory held by an existing original actor record. Original queued transitions free the shared name; the managed command refuses unchanged in both cases. The actor record is from the existing arena regression; no new fixture or campaign input was created.
+
+## 2026-11-27 — thief cleanup and shared names
+
+The existing native cooldown-expiry input, with a loot item and the player purse coin sharing one name, frees the name while the coin retains its handle. Managed1090:1140/1068:0066 cleanup now preflights nested discarded loot and refuses atomically; the original unshared cleanup and other thief behavior remain covered. The name scan is conservative, and real local-heap reuse remains unrecovered. This is a prepared native regression, not a campaign or held-out input.

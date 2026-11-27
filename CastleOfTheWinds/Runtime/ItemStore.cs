@@ -222,6 +222,12 @@ internal sealed class ItemStore
         ushort name = Word(Record(handle), 6);
         return name != 0 && records.Any(pair => pair.Key != handle && pair.Value.Length >= 8 && Word(pair.Value, 6) == name);
     }
+    internal bool HasSharedInventoryName(ushort handle)
+    {
+        if (handle == 0) return false;
+        if (HasSharedName(handle)) return true;
+        return (Record(handle)[9] & 128) != 0 && Contents(handle).Any(HasSharedInventoryName);
+    }
     // Native1030:1236 ->1060:51d4; unchanged OK still replaces the allocation.
     internal void Rename(ushort handle, string text)
     {

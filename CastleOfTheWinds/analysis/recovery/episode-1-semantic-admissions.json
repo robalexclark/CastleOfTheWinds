@@ -1442,9 +1442,10 @@
     },
     {
       "path": "Runtime/ItemStore.cs",
-      "sha256": "8e704be9ca6b41b668d76ccd5c981dd00f15d9e24bd19fb32ac3736a60d8896a",
+      "sha256": "0b11c4a9ade5bbff4cb583d67240fcbb3dc86b5027a5eb871df0f91bce3f5457",
       "review": "reviewed",
       "notes": [
+        "Reviewed thief shared-name cleanup refusal at1090:1140/1068:0066; ownership based, no fingerprint or fixture lookup.",
         "Reviewed bank shared-name disposal refusal at1088:0436/1058:1fac; no fingerprint, seed or fixture admission.",
         "Reviewed atomic shared-name replacement refusal at1060:51d4/10b0:2286; record ownership check has no state fingerprint or fixture lookup.",
         "Read end-to-end: logical allocation/checkpoint, recursive ownership, fixed/list inventory movement, currency aliases/payment/deposit, quantity splitting, naming and load refresh.",
@@ -1483,9 +1484,10 @@
     },
     {
       "path": "Runtime/LevelWorld.cs",
-      "sha256": "0c2c21d0944321b67b66c8da291f83d867513c373da481d6bcb1e254453f4757",
+      "sha256": "852a747cdff16be83a365b837573b784dee7af6b5aefb455b7dbd53bb73db3b9",
       "review": "reviewed",
       "notes": [
+        "Reviewed thief shared-name cleanup refusal at1090:1140/1068:0066; ownership based, no fingerprint or fixture lookup.",
         "Reviewed source-floor shared-name disposal preflight: live inventory ownership and named missing operation only, no fingerprint or fixture admission.",
         "Read end-to-end (1-3092): constructors, map/object allocation, fountains/traps, melee/loot, spell dispatch, scheduler/XP continuations, cursor/door queue, Thief/custom AI, cache save/load and campaign story transitions.",
         "HasPlayerConnection reads the current six connection records; target coordinates and source/destination metadata are native content checks, not captured-position/source-floor whitelists. Rune selector ranges follow native1080:070a.",

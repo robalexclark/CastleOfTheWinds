@@ -2745,6 +2745,8 @@ internal sealed partial class LevelWorld
     {
         ushort inventory = ItemStore.Word(entity, 8);
         if (inventory == 0) throw new InvalidDataException("The Thief cooldown inventory is missing.");
+        if (items.Contents(inventory).Skip(1).Any(items.HasSharedInventoryName))
+            throw new NotSupportedException("Native1090:1140/1068:0066 shared name-handle disposal and 10b0:2286 subsequent save require native heap ownership recovery."); // recovery-guard: e1-thief
         foreach (ushort child in items.Contents(inventory).Skip(1))
         {
             if (child == 0) continue;
@@ -3128,17 +3130,11 @@ internal sealed partial class LevelWorld
         else RequireCanEnter(level, entry, regenerationClock);
         if (Data[0x4eb6] == 1)
         {
-            bool HasSharedInventoryName(ushort root)
-            {
-                if (root == 0) return false;
-                if (items.HasSharedName(root)) return true;
-                return (items.Record(root)[9] & 128) != 0 && items.Contents(root).Any(HasSharedInventoryName);
-            }
             foreach (byte[] mapObject in World.MapObjects.Values)
             {
                 ushort actor = ItemStore.Word(mapObject, 0);
-                if (HasSharedInventoryName(ItemStore.Word(mapObject, 2)) ||
-                    actor != 0 && HasSharedInventoryName(ItemStore.Word(items.Record(actor), 8)))
+                if (items.HasSharedInventoryName(ItemStore.Word(mapObject, 2)) ||
+                    actor != 0 && items.HasSharedInventoryName(ItemStore.Word(items.Record(actor), 8)))
                     throw new NotSupportedException("Native1050:1b22/1088:0196 shared name-handle disposal and 10b0:2286 subsequent save require native heap ownership recovery."); // recovery-guard: e1-level-cache-transition
             }
         }
