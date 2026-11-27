@@ -1671,7 +1671,7 @@
     },
     {
       "path": "Runtime/PlayerExpiryQueue.cs",
-      "sha256": "64230dfe19cf714615e61f0e84bdb42c3c55ddb30c55a63c9c5687a469296afa",
+      "sha256": "076f154d3256301c8105d1470eae39bdb2d615d6da34506df34e8242317ef4fe",
       "review": "reviewed",
       "notes": [
         "Read end-to-end including shared Episode Two branches. E1 entry methods pass episodeTwo=false; explicit E2 wrappers and AdvanceEpisodeTwo are called by EpisodeTwoStartSession/equipment/trap paths, not OpeningGameSession/LevelWorld.",
@@ -1687,7 +1687,8 @@
         "Reviewed scheduled Create Traps descriptor using recovered callback; no captured-state admission.",
         "Reviewed player-expiry target callback, operation-specific host/phase refusal and retained boundary inputs; no captured-state admission.",
         "Reviewed scheduled target item dispatch through existing owned expiry callback; no captured-state admission.",
-        "Reviewed scheduled target item properties using recovered player-expiry target owner; no captured-state admission."
+        "Reviewed scheduled target item properties using recovered player-expiry target owner; no captured-state admission.",
+        "Scheduled selector producer uses existing effect type/index dispatch and retains owner preflight; native item-command queue insertion matches managed. No identity admission."
       ],
       "previousSha256": "0b017f96fbe1c576e4a449bc426859874d9720783a0ee201316acbe5b388a4f1"
     },

@@ -2167,6 +2167,20 @@ class TurnDriverTest(unittest.TestCase):
                 self.assertEqual(expired['randomDraws'], [])
                 self.assertNotIn(str(handle), expired['state']['records'])
 
+    def test_scheduled_item_selectors_enter_native_expiry_queue(self):
+        for index in (10, 17):
+            with self.subTest(index=index):
+                state, handle = self.ordered_gain_level_state(1, 42, [(0x8069, index, 0x1234, 0x5678)])
+                item = bytearray.fromhex(state['records'][str(handle)])
+                struct.pack_into('<H', item, 14, 4)
+                state['records'][str(handle)] = item.hex()
+                native, _ = self.compare(dict(operation='item-use-command', state=state,
+                    input=dict(selectionIndex=7)), logical_heap_handles=True)
+                remaining, kind, actual = struct.unpack_from('<HHH', bytes.fromhex(native['state']['data']), 0x4e1e)
+                self.assertGreater(remaining, 0)
+                self.assertEqual((kind, actual), (105, index))
+                self.assertNotIn(str(handle), native['state']['records'])
+
     def test_scheduled_create_traps_item_runs_at_player_expiry(self):
         for duration in (1, 2, 30):
             with self.subTest(duration=duration):

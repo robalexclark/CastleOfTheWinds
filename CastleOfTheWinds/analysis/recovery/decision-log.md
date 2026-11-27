@@ -3250,3 +3250,7 @@ Scheduled item properties now enqueue the recovered player-expiry target callbac
 The isolated 08c0a16a aggregate failed two native tests that still expected scheduled Create Traps/index32 to refuse after it had been recovered. The exact former inputs now compare against native as positives, and separate unrecovered index36 cases retain the atomic-refusal checks. The current full gate remains pending; no test was deleted or admission added to make the earlier run pass.
 
 A temporary composed item save now exercises item use, save, fresh-process reload, expiry, Magic Arrow target selection and another save/reload over HTTP. This tests a constructed property and the selected target; it does not establish supplied producer reachability or native parity for that complete public sequence.
+
+## 2026-11-27 — scheduled item selectors
+
+Scheduled105/index10 and17 item properties now use the existing player-expiry selector. Native and managed item commands agree on queue insertion; a managed item-use/save/reload/Wait flow opens and cancels each selector. Existing native selector comparisons cover the scheduler separately. The combined native lifecycle and supplied producer reachability remain unverified; no captured input or status promotion.

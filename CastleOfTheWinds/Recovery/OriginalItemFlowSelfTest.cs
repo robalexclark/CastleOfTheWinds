@@ -304,6 +304,20 @@ public static class OriginalItemFlowSelfTest
         for (int waits=0; waits<30 && targetResult.Casting is null; waits++) targetResult=targetReload.MovePlayerInput(40);
         Require(targetResult.Casting is { Phase:"target", SpellIndex:3 }, "Saved scheduled target did not open after Wait.");
         Require(targetReload.CancelTarget(targetResult.Casting!.Id).Casting is null, "Saved scheduled target did not cancel.");
+        foreach (ushort index in new ushort[] { 10, 17 })
+        {
+            var source = new OpeningGameSession(image, [45,45,45,45], timeProvider: new Clock());
+            var sourceItems = (ItemStore)typeof(OpeningGameSession).GetField("items", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(source)!;
+            byte[] selectorItem = targetItem.ToArray(); ItemStore.Put(selectorItem,16,index);
+            ushort sourceHandle = sourceItems.Allocate(selectorItem); Require(sourceItems.InsertPlayer(7,sourceHandle), "Scheduled selector source setup failed.");
+            source.UseSelection(7);
+            var restored = OpeningGameSession.RestoreApplicationSave(image, source.EncodeApplicationSave(), timeProvider: new Clock());
+            OpeningSnapshot selection = restored.Snapshot();
+            for (int waits=0; waits<30 && selection.Casting is null; waits++) selection=restored.MovePlayerInput(40);
+            Require(selection.Casting is { Phase:"item-selection" } && selection.Casting.SpellIndex==index, "Saved scheduled item selector did not open.");
+            var completed = index == 10 ? restored.SelectIdentifyItem(selection.Casting!.Id,null) : restored.SelectRemoveCurseItem(selection.Casting!.Id,null);
+            Require(completed.Casting is null, "Saved scheduled item selector did not cancel.");
+        }
         foreach (ushort callback in new ushort[] { 104, 126 })
         foreach (byte kind in new byte[] { 1, 2 })
         foreach (ushort followingProducer in new ushort[] { 0, 1, 5, 4, 25, 143, 144, 0x8069, 0x9069 })
