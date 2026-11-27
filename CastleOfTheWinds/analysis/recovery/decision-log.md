@@ -3230,3 +3230,7 @@ A scheduled item descriptor can now enqueue type105/index32 because its player-e
 ## 2026-11-27 — Create Traps message ordering and supplied scroll
 
 The initial dungeon Create Traps callback wrote its message directly to the outer combat list, ahead of earlier messages buffered by the player/world expiry queue. Native comparisons with recovery followed by Create Traps exposed the reversal in both queues; the dungeon branch now publishes through the supplied callback, matching ordered native messages. A native-factory kind2/subtype13 scroll also matches managed dungeon use, trap placement, consumption and ordered RNG. Static inspection of the supplied fixed potion/scroll tables found that scroll as an immediate producer and no scheduled105/index32 producer in those tables; other producers remain unexamined. No new capture or held-out input was created.
+
+## 2026-11-27 — target spells during player expiry
+
+Original 1080:0332/070a calls 10a8:01e0 for targeted spells. Player expiry now invokes the existing owned target-selection path and retains prior message order. Development comparisons cover all targeted indices, current and queued callbacks, and phases1/3; a managed save/load and ordinary Wait exposes Magic Arrow targeting and cancellation. Unowned handlers and unsupported phase transitions refuse atomically. Phase2 merchant/window composition, a full public target lifecycle from expiry, shipped-producer reachability and held-out validation remain open; no general-status promotion.

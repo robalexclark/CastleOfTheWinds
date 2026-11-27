@@ -8,6 +8,7 @@ public static class WorldEffectContinuationSelfTest
     public static void Run(NeImage[] games)
     {
         CheckUnownedCreateTraps(games[0]);
+        CheckPlayerTargetExpiry(games[0]);
         CheckTimedListSelectors(games[0]);
         CheckPendingTeleportPersistence(games[0]);
         CheckItemSelectors(games[0]);
@@ -32,6 +33,20 @@ public static class WorldEffectContinuationSelfTest
             throw new InvalidDataException("Choosing a level-up spell did not resume and finish the calendar phases.");
         Console.WriteLine("PASS world-effect progression continuation: spell choice resumes world expiry and the remaining calendar phases.");
     }
+    static void CheckPlayerTargetExpiry(NeImage image)
+    {
+        var session = new OpeningGameSession(image, [45,45,45,45], timeProvider:new OpeningCastingSelfTest.CastingClock());
+        ItemStore.Put(session.Data, 0x4e1e, 1); ItemStore.Put(session.Data, 0x4e20, 105); ItemStore.Put(session.Data, 0x4e22, 3);
+        session.Data[0x4c56] = 11; session.Data[0x4c57] = 4; session.Data[0x4c58] = 0;
+        var restored = OpeningGameSession.RestoreApplicationSave(image, session.EncodeApplicationSave(), timeProvider:new OpeningCastingSelfTest.CastingClock());
+        var result = restored.MovePlayerInput(40);
+        if (result.Casting is not { Phase: "target", SpellIndex: 3 } target)
+            throw new InvalidDataException("Player-expiry Magic Arrow did not publish its target after save/load and Wait.");
+        var cancelled = restored.CancelTarget(target.Id);
+        if (cancelled.Casting is not null)
+            throw new InvalidDataException("Player-expiry target could not be cancelled.");
+    }
+
     static void CheckUnownedCreateTraps(NeImage image)
     {
         var world = OpeningGameRecovery.Create(image, [45, 45, 45, 45]);
@@ -46,6 +61,12 @@ public static class WorldEffectContinuationSelfTest
         if (!refused || !before.SequenceEqual(data) || records.Count != items.Records.Count ||
             records.Any(pair => !pair.Value.AsSpan().SequenceEqual(items.Record(pair.Key))))
             throw new InvalidDataException("Unowned player-expiry Create Traps changed state before refusing.");
+        ItemStore.Put(data, 0x4e22, 31); before = data.ToArray(); refused = false;
+        try { PlayerExpiryQueue.Advance(data, items, image, 1); }
+        catch (NotSupportedException error) when (error.Message.Contains("target spell requires its active level handler", StringComparison.Ordinal)) { refused = true; }
+        if (!refused || !before.SequenceEqual(data) || records.Count != items.Records.Count ||
+            records.Any(pair => !pair.Value.AsSpan().SequenceEqual(items.Record(pair.Key))))
+            throw new InvalidDataException("Unowned player-expiry target changed state before refusing.");
     }
 
     static void CheckPendingTeleportPersistence(NeImage image)

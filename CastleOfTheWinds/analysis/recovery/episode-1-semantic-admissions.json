@@ -1480,7 +1480,7 @@
     },
     {
       "path": "Runtime/LevelWorld.cs",
-      "sha256": "6ba443efaa5e4f0ef9d6b4132b4b00b4749a184fa6bb7dfd2d8b9aedefcce507",
+      "sha256": "837cd9aabdf01854f678c15ef0f981f82917e655323c780edd2458a7f7c9e0ba",
       "review": "reviewed",
       "notes": [
         "Read end-to-end (1-3092): constructors, map/object allocation, fountains/traps, melee/loot, spell dispatch, scheduler/XP continuations, cursor/door queue, Thief/custom AI, cache save/load and campaign story transitions.",
@@ -1512,7 +1512,8 @@
         "Public original-stair translation and operation-specific preflight reviewed; unknown-host/cache guards remain. No seed, hash, position, move-count or fixture admission.",
         "Reviewed original Create Traps world-expiry callback and explicit inactive-host refusal; no captured-state admission.",
         "Reviewed Create Traps player/timed callback and unowned-host refusal; no captured-state admission.",
-        "Reviewed Create Traps message ordering through owning callback; no captured-state admission."
+        "Reviewed Create Traps message ordering through owning callback; no captured-state admission.",
+        "Reviewed player-expiry target callback, operation-specific host/phase refusal and retained boundary inputs; no captured-state admission."
       ],
       "previousSha256": "7962f8a36243f49fab2ba915a6d7c12f3118d123ca59608bb1f1ba7116b3c72c"
     },
@@ -1670,7 +1671,7 @@
     },
     {
       "path": "Runtime/PlayerExpiryQueue.cs",
-      "sha256": "25ae7c92254c935549ee6bc326db2987982d307f635dfda650be42cefe56f6e3",
+      "sha256": "b23c476179fbb88ca8dcd0ba94cb592b86e616f3355bfab8cf82cc5dda4d1000",
       "review": "reviewed",
       "notes": [
         "Read end-to-end including shared Episode Two branches. E1 entry methods pass episodeTwo=false; explicit E2 wrappers and AdvanceEpisodeTwo are called by EpisodeTwoStartSession/equipment/trap paths, not OpeningGameSession/LevelWorld.",
@@ -1683,7 +1684,8 @@
         "Reviewed owned105/25 integration for0332 player expiry and0618 timed lists. Shared type/index predicate names native dispatch, not captured state. Existing level owns relocation; missing-owner guard remains atomic, Episode II contract unchanged, no evidence/seed/hash/move/position admission or comparison exclusion.",
         "Delayed-recovery caller review: admissions classify native effect type and actual descriptor operands; shared100/120 and105 recovery mapping replaces missing-operation restrictions only for recovered callbacks. E2 restrictions and atomic unknown-operation refusal remain; no state fingerprint or fixture lookup added.",
         "Reviewed Create Traps player/timed callback and unowned-host refusal; no captured-state admission.",
-        "Reviewed scheduled Create Traps descriptor using recovered callback; no captured-state admission."
+        "Reviewed scheduled Create Traps descriptor using recovered callback; no captured-state admission.",
+        "Reviewed player-expiry target callback, operation-specific host/phase refusal and retained boundary inputs; no captured-state admission."
       ],
       "previousSha256": "0b017f96fbe1c576e4a449bc426859874d9720783a0ee201316acbe5b388a4f1"
     },

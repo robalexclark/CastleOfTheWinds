@@ -2051,7 +2051,8 @@ internal sealed partial class LevelWorld
                     combatMessages.AddRange(precedingMessages);
                     AwardExperienceToNextLevel(() => { });
                 }, invalidateMap, ApplyWorldTeleport, AnimationClock, invalidateTile,
-                emit => { RequireCreateTraps(); CreateAdjacentTraps(emit); });
+                emit => { RequireCreateTraps(); CreateAdjacentTraps(emit); },
+                beginTargetSpell is null ? null : BeginWorldEffectTarget);
             combatMessages.AddRange(result.Messages);
             if (result.Suspended)
             {
