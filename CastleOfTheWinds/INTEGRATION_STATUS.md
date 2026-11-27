@@ -6,13 +6,13 @@ coverage; its counts are not a percentage completion estimate for the game.
 
 ## Verified source and validation scope
 
-Clean isolated source `de8e5b648e9b8c905d9c454df77249dff48ddeaa` passes
-canonical `--suite all`:1097.992/1800s, total1146.654s. Managed255.405/native1413.948
+Clean isolated source `415eddb6b67d950540576795f1434e9812f59a9f` passes
+canonical `--suite all`:1155.940/1800s, total1207.235s. Managed319.379/native1440.861
 are summed worker-seconds, not separate wall times. Source is clean at both
 endpoints, source/assemblies unchanged, zero integrity errors. Public HTTP,
 persistence, temple and clean-distribution phases pass. The complete source-bound
 report is archived outside the repo under
-`/home/robin/.local/state/cotw/validation-reports/`.
+`/home/robin/.local/state/cotw/validation-reports/415eddb6b67d950540576795f1434e9812f59a9f.json`.
 
 Owned world/player expiry and fast/slow timed lists share recovered Teleport and
 delayed recovery callbacks, retaining original RNG, healing arithmetic, poison
