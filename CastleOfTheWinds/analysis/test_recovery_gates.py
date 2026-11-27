@@ -2573,8 +2573,9 @@ class ValidationBudgetTest(unittest.TestCase):
 
     def test_standalone_native_enforces_complete_inventory_and_worker_failures(self):
         ids = ['native.a', 'native.b', 'native.c']
-        def finished(jobs, deadline, directory):
+        def finished(jobs, deadline, directory, processes):
             self.assertIsNone(deadline)
+            self.assertIsInstance(processes, validate_recovery.WorkerProcesses)
             self.assertTrue(all(job['env']['COTW_SKIP_FROZEN_CLEAN_START'] == '1' for job in jobs))
             return [dict(executedIds=job['ids'], exitCode=0) for job in jobs]
         with patch.object(validate_recovery, 'run_jobs', side_effect=finished):
@@ -2583,6 +2584,44 @@ class ValidationBudgetTest(unittest.TestCase):
             self.assertEqual(validate_recovery.native_standalone(ids), 1)
         with patch.object(validate_recovery, 'run_jobs', return_value=[dict(executedIds=ids[:-1], exitCode=0)]):
             with self.assertRaises(ValueError): validate_recovery.native_standalone(ids)
+
+    @unittest.skipIf(os.name == 'nt', 'Process-group cancellation test uses POSIX signals')
+    def test_native_worker_interrupt_stops_and_joins_both_process_groups(self):
+        import signal
+        import time
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            script = r'''
+import os, sys
+from pathlib import Path
+from validate_recovery import WorkerProcesses, run_jobs
+directory=Path(sys.argv[1])
+child='import os,sys,time;open(sys.argv[1],"w").write(str(os.getpid()));time.sleep(60)'
+jobs=[dict(name=str(i),kind='managed',ids=[str(i)],env=os.environ.copy(),
+           command=[sys.executable,'-c',child,str(directory / (str(i)+'.pid'))]) for i in range(2)]
+try: run_jobs(jobs,None,directory,processes=WorkerProcesses())
+except KeyboardInterrupt: sys.exit(130)
+'''
+            parent = subprocess.Popen([sys.executable, '-c', script, str(directory)], cwd=ROOT/'analysis',
+                                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            pids = []
+            try:
+                deadline = time.monotonic() + 10
+                paths = [directory / f'{index}.pid' for index in range(2)]
+                while time.monotonic() < deadline and not all(path.exists() and path.stat().st_size for path in paths):
+                    time.sleep(.02)
+                self.assertTrue(all(path.exists() and path.stat().st_size for path in paths))
+                pids = [int(path.read_text()) for path in paths]
+                parent.send_signal(signal.SIGINT)
+                self.assertEqual(parent.wait(timeout=5), 130)
+                for pid in pids:
+                    with self.assertRaises(ProcessLookupError): os.kill(pid, 0)
+                pids.clear()
+            finally:
+                if parent.poll() is None: parent.kill(); parent.wait()
+                for pid in pids:
+                    try: os.killpg(pid, signal.SIGKILL)
+                    except ProcessLookupError: pass
 
     def test_pool_has_two_slots_shared_by_native_and_evidence_jobs(self):
         import threading

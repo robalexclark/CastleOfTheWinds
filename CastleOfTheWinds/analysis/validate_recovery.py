@@ -171,7 +171,34 @@ def process_tree_rss_bytes(root_pid):
     return pages * os.sysconf('SC_PAGE_SIZE')
 
 
-def run_command(command, *, env=None, timeout=None, log):
+class WorkerProcesses:
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.active = set()
+        self.cancelled = False
+
+    @staticmethod
+    def kill(process):
+        try:
+            if os.name == 'nt': process.kill()
+            else: os.killpg(process.pid, signal.SIGKILL)
+        except ProcessLookupError: pass
+
+    def add(self, process):
+        with self.lock:
+            if self.cancelled: self.kill(process)
+            else: self.active.add(process)
+
+    def remove(self, process):
+        with self.lock: self.active.discard(process)
+
+    def cancel(self):
+        with self.lock:
+            self.cancelled = True
+            for process in self.active: self.kill(process)
+
+
+def run_command(command, *, env=None, timeout=None, log, processes=None):
     """Join the whole process group on timeout before releasing its worker slot."""
     started = time.monotonic()
     log = Path(log)
@@ -183,6 +210,7 @@ def run_command(command, *, env=None, timeout=None, log):
     with log.open('w') as stream:
         process = subprocess.Popen(command, cwd=ROOT, env=env, stdout=stream,
                                    stderr=subprocess.STDOUT, start_new_session=os.name != 'nt')
+        if processes is not None: processes.add(process)
         stopped = threading.Event()
         def sample_memory():
             while not stopped.is_set():
@@ -205,6 +233,7 @@ def run_command(command, *, env=None, timeout=None, log):
             process.wait()
             code = 1
         finally:
+            if processes is not None: processes.remove(process)
             stopped.set()
             sampler.join()
     elapsed = time.monotonic() - started
@@ -259,15 +288,16 @@ def make_jobs(groups, native_ids, suite, directory, env, native_python):
     return jobs
 
 
-def run_jobs(jobs, deadline, directory):
+def run_jobs(jobs, deadline, directory, processes=None):
     def execute(job):
         remaining = None if deadline is None else deadline - time.monotonic()
         if remaining is not None and remaining <= 0:
             return dict(name=job['name'], kind=job['kind'], exitCode=1, timedOut=True,
                         elapsedSeconds=0, log=None, executedIds=[], error='budget expired before worker start')
         try:
-            result = run_command(job['command'], env=job['env'], timeout=remaining,
-                                 log=directory / (job['name'] + '.log'))
+            options = dict(env=job['env'], timeout=remaining, log=directory / (job['name'] + '.log'))
+            if processes is not None: options['processes'] = processes
+            result = run_command(job['command'], **options)
         except OSError as error:
             return dict(name=job['name'], kind=job['kind'], exitCode=1, timedOut=False,
                         elapsedSeconds=0, log=None, executedIds=[], error=str(error))
@@ -296,14 +326,18 @@ def run_jobs(jobs, deadline, directory):
 
     results = []
     with ThreadPoolExecutor(max_workers=2) as workers:
-        futures = [workers.submit(execute, job) for job in jobs]
-        for future in as_completed(futures):
-            result = future.result()
-            results.append(result)
-            if result['log']:
-                print(Path(result['log']).read_text(), end='')
-            print(json.dumps(dict(worker=result['name'], exitCode=result['exitCode'],
-                                  elapsedSeconds=result['elapsedSeconds'], error=result.get('error'))))
+        try:
+            futures = [workers.submit(execute, job) for job in jobs]
+            for future in as_completed(futures):
+                result = future.result()
+                results.append(result)
+                if result['log']:
+                    print(Path(result['log']).read_text(), end='')
+                print(json.dumps(dict(worker=result['name'], exitCode=result['exitCode'],
+                                      elapsedSeconds=result['elapsedSeconds'], error=result.get('error'))))
+        except KeyboardInterrupt:
+            if processes is not None: processes.cancel()
+            raise
     return results
 
 
@@ -314,7 +348,7 @@ def native_standalone(ids=None):
     with tempfile.TemporaryDirectory(prefix='cotw-native-standalone-') as temporary:
         directory = Path(temporary)
         jobs = make_native_jobs(native_ids, directory, os.environ.copy(), sys.executable)
-        results = run_jobs(jobs, None, directory)
+        results = run_jobs(jobs, None, directory, processes=WorkerProcesses())
         require_exact_ids(native_ids, [name for result in results for name in result['executedIds']],
                           'standalone native completion')
         return 0 if all(result['exitCode'] == 0 for result in results) else 1
