@@ -1647,32 +1647,38 @@ def delayed_item_target(base, prepared_save):
 
 
 def delayed_item_selectors(base, prepared_saves):
-    """Native and public item command, expiry and selector cancellation."""
+    """Native and public item command, expiry and selector outcomes."""
     import campaign_route_rules as rules
     compare=public_step_comparator()['_compare_public_step']
     outcomes=[]
     for index, prepared_save in prepared_saves.items():
-        loaded=request(base,'/api/games/load',prepared_save,'application/octet-stream')
-        game=loaded['id'];prefix='/api/games/'+game
-        def probe():
-            exported=request(base,'/__dev/games/'+game+'/step-state')
-            return rules.AnimationClockState(exported['state'],exported['animationClockTrace'],game,exported['paintHost'])
-        before=probe()
-        used=request(base,prefix+'/items/use',{'selectionIndex':7})
-        compare('item-use-command',dict(selectionIndex=7),before,expected_state=probe(),expected_messages=used['message'].splitlines())
-        for _ in range(30):
-            before=probe();pending=request(base,prefix+'/move',{'action':40});paused=probe()
-            compare('player-wait',dict(action=40),before,expected_state=paused,expected_messages=pending['message'].splitlines())
-            if pending['casting'] is not None:break
-        else:raise AssertionError('Scheduled item selector did not open')
-        assert pending['casting']['phase']=='item-selection' and pending['casting']['spellIndex']==index
-        route='/spells/identify' if index==10 else '/spells/remove-curse'
-        completed=request(base,prefix+route,{'castId':pending['casting']['id'],'handle':None})
-        field='identifySelections' if index==10 else 'removeCurseSelections'
-        compare('player-wait',dict(action=40,**{field:[None]}),before,expected_state=probe(),expected_messages=completed['message'].splitlines())
-        assert completed['casting'] is None
-        outcomes.append(index)
-    return dict(preparedComponent=True,nativeManagedPublicMatched=True,cancelled=outcomes)
+        for select in (False, True):
+            loaded=request(base,'/api/games/load',prepared_save,'application/octet-stream')
+            game=loaded['id'];prefix='/api/games/'+game
+            def probe():
+                exported=request(base,'/__dev/games/'+game+'/step-state')
+                return rules.AnimationClockState(exported['state'],exported['animationClockTrace'],game,exported['paintHost'])
+            before=probe()
+            used=request(base,prefix+'/items/use',{'selectionIndex':7})
+            compare('item-use-command',dict(selectionIndex=7),before,expected_state=probe(),expected_messages=used['message'].splitlines())
+            for _ in range(30):
+                before=probe();pending=request(base,prefix+'/move',{'action':40});paused=probe()
+                compare('player-wait',dict(action=40),before,expected_state=paused,expected_messages=pending['message'].splitlines())
+                if pending['casting'] is not None:break
+            else:raise AssertionError('Scheduled item selector did not open')
+            assert pending['casting']['phase']=='item-selection' and pending['casting']['spellIndex']==index
+            targets=pending['identifyTargets' if index==10 else 'removeCurseTargets']
+            assert targets
+            route='/spells/identify' if index==10 else '/spells/remove-curse'
+            completed=request(base,prefix+route,{'castId':pending['casting']['id'],'handle':targets[0]['handle'] if select else None})
+            field='identifySelections' if index==10 else 'removeCurseSelections'
+            after=probe()
+            compare('player-wait',dict(action=40,**{field:[0 if select else None]}),before,expected_state=after,expected_messages=completed['message'].splitlines())
+            assert completed['casting'] is None
+            item=bytes.fromhex(after['records'][str(targets[0]['handle'])])
+            assert (item[9] & (1 if index==10 else 7)) == ((1 if index==10 else 7) if select else (0 if index==10 else 5))
+            outcomes.append(dict(index=index,selected=select))
+    return dict(preparedComponent=True,nativeManagedPublicMatched=True,outcomes=outcomes)
 
 
 def pending_teleport_restart(base, prepared_saves):

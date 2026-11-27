@@ -3260,3 +3260,5 @@ A temporary composed item save now also drives the public item command, each Wai
 ## 2026-11-27 — empty-neighbor regeneration clock provenance
 
 A read-only watch from the start of the existing native queued-movement driver, with all eight neighboring object indices zeroed, found no write to the later1050:0494 clock high word; it was already zero in the freshly initialized emulator stack. The scan wrote the low word. This excludes earlier USER message history and is not evidence that zero is a native rule. The inherited-host-clock guard remains; no production behavior, fixture or campaign changed.
+
+The scheduled selector public/native comparison now covers selecting an eligible carried weapon as well as cancellation for indices10/17. It asserts the native-matching identified and uncursed flags. The item descriptor and eligible weapon state are constructed; supplied producer reachability remains open.

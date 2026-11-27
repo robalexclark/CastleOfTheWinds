@@ -308,6 +308,9 @@ public static class OriginalItemFlowSelfTest
         {
             var source = new OpeningGameSession(image, [45,45,45,45], timeProvider: new Clock());
             var sourceItems = (ItemStore)typeof(OpeningGameSession).GetField("items", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(source)!;
+            ushort weapon = source.Snapshot().Equipment.Single(slot => slot.Slot == 2).Handle;
+            byte[] weaponRecord = sourceItems.Record(weapon);
+            weaponRecord[9] = index == 10 ? (byte)(weaponRecord[9] & 0xfe) : (byte)((weaponRecord[9] & 0xf8) | 5);
             byte[] selectorItem = targetItem.ToArray(); ItemStore.Put(selectorItem,16,index);
             ushort sourceHandle = sourceItems.Allocate(selectorItem); Require(sourceItems.InsertPlayer(7,sourceHandle), "Scheduled selector source setup failed.");
             if (Environment.GetEnvironmentVariable("COTW_PREPARED_ENDING_SAVE_PATH") is { Length: > 0 } selectorOutput)
