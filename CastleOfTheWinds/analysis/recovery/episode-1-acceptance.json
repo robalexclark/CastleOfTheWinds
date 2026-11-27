@@ -315,11 +315,11 @@
         "e1-public-stair-transition"
       ],
       "missingNativeOperations": [
-        "1050:0494 DS0486 procedural regeneration must discard memory/disk caches and construct; saved-clock stack locals are uninitialized on this branch, so caller/provenance evidence is still required before implementing its0714 continuation.",
-        "1050:0714 ->1080:02e4/0332 interactive entry nested inside a Rune/PlayerExpiry callback, trapdoor1088:0b70 case11 or an already suspended scheduler still requires the owning outer native callback continuation; these compositions retain the existing experience-pause refusal before publication.",
+        "1050:0494 regeneration is connected for queued and public stairs when the companion scan supplies the inherited high word. Empty-neighbor USER stack provenance, direct and Rune callers without an explicit host clock, full WM_CHAR history and wider held-out validation remain incomplete; see e1-level-cache-transition.",
+        "1050:0714 ->1080:02e4/0332 interactive entry nested inside other unowned suspended scheduler contexts still requires the owning outer native callback continuation; these compositions retain the existing experience-pause refusal before publication.",
         "Fixed descriptor1088:0000 exhaustion returns0x1000 without a defined output pointer; recover caller stack provenance before admitting fewer free slots than constructor descriptors/items. Original heap/OS allocation failure return0 in10d8:010e/0131 and underlying factories is not modelled by the successful managed allocator; DS0486 regeneration remains separate.",
         "1050:0494 fixed-area/story transition classes still have source/destination restrictions. Normal explicit procedural entries0..5 and random entryFFFF share recovered loader capabilities; remaining fixed story/input conditions require separate operation recovery.",
-        "1050:0494 regeneration, plus1050:0714 interactive entry nested inside Rune/active scheduler callbacks, remain incomplete; see e1-level-cache-transition. Fixed-area/story transition classes retain scoped source/destination restrictions; normal explicit procedural destinations now use operation preflight and current-metadata public authorization."
+        "1050:0494 regeneration retains host-clock provenance and held-out limitations; other unowned suspended scheduler contexts remain incomplete. Fixed-area/story transition classes retain scoped source/destination restrictions; see e1-level-cache-transition."
       ],
       "evidence": [],
       "acceptanceVerdict": "Not yet accepted against the fixed obligation; component regressions are not complete-campaign evidence."
@@ -453,7 +453,7 @@
         "1018:0f06 unresolved container ancestry/window-table storage; broader oldphase2\u2192phase4 caller composition remains unintegrated (known logical destruction is recovered).",
         "Development sale-view adapter: native1020:1890\u201318d4 source selection precedes191c\u21921058:0bb0. General inventory-changing due-callback contexts need a pre-time selection seam; current post-response-count adapter is not proof for those contexts. Active phase2 is a caller-envelope qualification, not a scheduler-pause guarantee; all DS remains strict, with no selection/load mask.",
         "1088:0ab6 merchant contents alias requires adjacent-segment storage for a word beginning at DS:ffff, or unresolved logical handle storage. These cases refuse atomically; no native adjacent-segment heap model is claimed.",
-        "1020:0bb4 ->1088:0250 default identification fee for kinds outside1..18 with a restored nonempty merchant2 target: recover the caller DX highword from native target columns/scroll/drop hit-testing. Normal empty merchant2 owner yields DX0 after the bounded descriptor-index IMUL; nonempty restored stock is accepted by10b0:0ba6 and remains explicitly guarded.",
+        "1020:0bb4 ->1088:0250 default identification fee: the browser top-left unscrolled target is recovered for ordinary non-stackable kinds19/20, including restored stock and cursed fixed slots. Other default-kind/quantity and native drag/scroll contexts remain guarded or unverified; see e1-town-merchant-dispatch.",
         "1030:0a38 -> 1030:019c/0210 whole modal caller remains without independently reserved held-out validation across service-enable state, prior selector mode and queued-return combinations. The0274-029f question branch is recovered; current development/regression comparisons do not meet the plan's held-out criterion for general status. No runtime admission is introduced by this validation limitation."
       ],
       "evidence": [],
@@ -504,7 +504,7 @@
         "e1-level-cache-transition"
       ],
       "missingNativeOperations": [
-        "1050:0494 DS0486 regeneration must discard caches and reconstruct. The normal WM_CHAR stair caller demonstrably leaves saved-clock highword BP-4 from historical USER stack, which0714 uses for gameplay catch-up. Recover or explicitly model that native host input and full construction/catch-up before connecting regeneration; zero/current-time substitution is not established.",
+        "1050:0494 regeneration is connected for queued and public stairs when the companion scan supplies the inherited high word. Empty-neighbor USER stack provenance, direct and Rune callers without an explicit host clock, full WM_CHAR history and wider held-out validation remain incomplete; see e1-level-cache-transition.",
         "1050:0714 ->1080:02e4/0332 interactive entry nested inside other unowned suspended scheduler contexts still requires the owning outer native callback continuation; these compositions retain the existing experience-pause refusal before publication.",
         "Fixed descriptor1088:0000 exhaustion returns0x1000 without a defined output pointer; recover caller stack provenance before admitting fewer free slots than constructor descriptors/items. Original heap/OS allocation failure return0 in10d8:010e/0131 and underlying factories is not modelled by the successful managed allocator; DS0486 regeneration remains separate.",
         "1050:224c general descriptor population outside supplied caller contexts remains separate from the recovered data-driven1f42/206c successful path. Temporary-copy/shape allocation failure and1088:0000 event/corridor allocation exhaustion remain unrecovered; retained guards are operation coverage limits, not native callee floor-validity rules.",

@@ -7479,7 +7479,7 @@
         "TurnDriverSelfTest"
       ],
       "missingOperations": [
-        "1050:0494 regeneration, plus1050:0714 interactive entry nested inside Rune/active scheduler callbacks, remain incomplete; see e1-level-cache-transition. Fixed-area/story transition classes retain scoped source/destination restrictions; normal explicit procedural destinations now use operation preflight and current-metadata public authorization."
+        "1050:0494 regeneration retains host-clock provenance and held-out limitations; other unowned suspended scheduler contexts remain incomplete. Fixed-area/story transition classes retain scoped source/destination restrictions; see e1-level-cache-transition."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "working-tree",
