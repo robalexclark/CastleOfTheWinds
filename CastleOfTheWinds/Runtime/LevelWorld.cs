@@ -3023,6 +3023,16 @@ internal sealed partial class LevelWorld
     // The public caller additionally verifies the actual stair/event tile and its coordinates.
     internal bool CanEnterPlayerRoute(ushort level, ushort entry) =>
         (entry == ushort.MaxValue || HasPlayerConnection(level, entry)) && CanEnter(level, entry);
+    internal bool CanEnterPlayerStair(ushort level, ushort entry, bool up) =>
+        HasPlayerConnection(level, entry) && CanEnter(level, entry, StairRegenerationClock(level, up));
+    uint? StairRegenerationClock(ushort level, bool up) =>
+        level <= 21 && IsProcedural(level) && Word(0x486) != 0 ? PreviewStairRegenerationClock(up) : null;
+    internal void RequirePlayerStair(ushort level, ushort entry, bool up)
+    {
+        if (!HasPlayerConnection(level, entry))
+            throw new NotSupportedException("Native1050:097a player transition requires a current metadata connection to the requested destination and entry."); // recovery-guard: e1-public-stair-transition
+        RequireCanEnter(level, entry, StairRegenerationClock(level, up));
+    }
     internal void RequirePlayerRoute(ushort level, ushort entry)
     {
         if (entry != ushort.MaxValue && !HasPlayerConnection(level, entry))

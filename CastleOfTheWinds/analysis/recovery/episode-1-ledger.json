@@ -3394,9 +3394,9 @@
       "sourceBindings": {
         "Game/ResistanceEffectRules.cs": "2be01761eea4cd3bd61537844a18aa1f94563c935deba96e71c54de52fddda6a",
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
-        "Runtime/OpeningGameSession.cs": "4c2c4bef98ed251b95dd642d3466f29a0143fcddeccc03961b055c3a1235f338",
+        "Runtime/OpeningGameSession.cs": "8f9e1c9948530c7813471d42ee0618ed9a3cdc4a44e51cbf4f88840f8f73de37",
         "Runtime/PlayerExpiryQueue.cs": "e533aedf7335244a55487ae474d95b7011a062b370de395299a1f5c362ee8aa4",
-        "Runtime/LevelWorld.cs": "3db8a20260491add19af004413971b81fc51b8daf397e644263d3a77b9225d97",
+        "Runtime/LevelWorld.cs": "f52ead6ad4b2e0644d7212d65a2460ef499df441d48ecd578fc7aa092b2eebb5",
         "Runtime/TimedDamageQueue.cs": "ebd7dc0c73fdcb70175751bf07c8b52e73426d4fce72eed6ab2e567e8cc827fe"
       }
     },
@@ -3443,9 +3443,9 @@
       "sourceBindings": {
         "Game/ResistanceEffectRules.cs": "2be01761eea4cd3bd61537844a18aa1f94563c935deba96e71c54de52fddda6a",
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
-        "Runtime/OpeningGameSession.cs": "4c2c4bef98ed251b95dd642d3466f29a0143fcddeccc03961b055c3a1235f338",
+        "Runtime/OpeningGameSession.cs": "8f9e1c9948530c7813471d42ee0618ed9a3cdc4a44e51cbf4f88840f8f73de37",
         "Runtime/PlayerExpiryQueue.cs": "e533aedf7335244a55487ae474d95b7011a062b370de395299a1f5c362ee8aa4",
-        "Runtime/LevelWorld.cs": "3db8a20260491add19af004413971b81fc51b8daf397e644263d3a77b9225d97",
+        "Runtime/LevelWorld.cs": "f52ead6ad4b2e0644d7212d65a2460ef499df441d48ecd578fc7aa092b2eebb5",
         "Runtime/TimedDamageQueue.cs": "ebd7dc0c73fdcb70175751bf07c8b52e73426d4fce72eed6ab2e567e8cc827fe"
       }
     },
@@ -3492,9 +3492,9 @@
       "sourceBindings": {
         "Game/ResistanceEffectRules.cs": "2be01761eea4cd3bd61537844a18aa1f94563c935deba96e71c54de52fddda6a",
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
-        "Runtime/OpeningGameSession.cs": "4c2c4bef98ed251b95dd642d3466f29a0143fcddeccc03961b055c3a1235f338",
+        "Runtime/OpeningGameSession.cs": "8f9e1c9948530c7813471d42ee0618ed9a3cdc4a44e51cbf4f88840f8f73de37",
         "Runtime/PlayerExpiryQueue.cs": "e533aedf7335244a55487ae474d95b7011a062b370de395299a1f5c362ee8aa4",
-        "Runtime/LevelWorld.cs": "3db8a20260491add19af004413971b81fc51b8daf397e644263d3a77b9225d97",
+        "Runtime/LevelWorld.cs": "f52ead6ad4b2e0644d7212d65a2460ef499df441d48ecd578fc7aa092b2eebb5",
         "Runtime/TimedDamageQueue.cs": "ebd7dc0c73fdcb70175751bf07c8b52e73426d4fce72eed6ab2e567e8cc827fe"
       }
     },
@@ -3543,9 +3543,9 @@
       "sourceBindings": {
         "Game/ResistanceEffectRules.cs": "2be01761eea4cd3bd61537844a18aa1f94563c935deba96e71c54de52fddda6a",
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
-        "Runtime/OpeningGameSession.cs": "4c2c4bef98ed251b95dd642d3466f29a0143fcddeccc03961b055c3a1235f338",
+        "Runtime/OpeningGameSession.cs": "8f9e1c9948530c7813471d42ee0618ed9a3cdc4a44e51cbf4f88840f8f73de37",
         "Runtime/PlayerExpiryQueue.cs": "e533aedf7335244a55487ae474d95b7011a062b370de395299a1f5c362ee8aa4",
-        "Runtime/LevelWorld.cs": "3db8a20260491add19af004413971b81fc51b8daf397e644263d3a77b9225d97",
+        "Runtime/LevelWorld.cs": "f52ead6ad4b2e0644d7212d65a2460ef499df441d48ecd578fc7aa092b2eebb5",
         "Runtime/TimedDamageQueue.cs": "ebd7dc0c73fdcb70175751bf07c8b52e73426d4fce72eed6ab2e567e8cc827fe"
       }
     },
@@ -4153,9 +4153,9 @@
       "sourceBindings": {
         "Game/ResistanceEffectRules.cs": "2be01761eea4cd3bd61537844a18aa1f94563c935deba96e71c54de52fddda6a",
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
-        "Runtime/OpeningGameSession.cs": "4c2c4bef98ed251b95dd642d3466f29a0143fcddeccc03961b055c3a1235f338",
+        "Runtime/OpeningGameSession.cs": "8f9e1c9948530c7813471d42ee0618ed9a3cdc4a44e51cbf4f88840f8f73de37",
         "Runtime/PlayerExpiryQueue.cs": "e533aedf7335244a55487ae474d95b7011a062b370de395299a1f5c362ee8aa4",
-        "Runtime/LevelWorld.cs": "3db8a20260491add19af004413971b81fc51b8daf397e644263d3a77b9225d97",
+        "Runtime/LevelWorld.cs": "f52ead6ad4b2e0644d7212d65a2460ef499df441d48ecd578fc7aa092b2eebb5",
         "Runtime/TimedDamageQueue.cs": "ebd7dc0c73fdcb70175751bf07c8b52e73426d4fce72eed6ab2e567e8cc827fe"
       }
     },
@@ -7510,7 +7510,8 @@
         "2026-11-11 final comparator checkpoint: the container canonicalizer preserves table-derived fields (kind16 record offsets12-34; kind15 offsets2,4,12-26) and remaps live child references plus other known handle fields. The collision regression passes. Replaying the same fixed-time public input passed the Level4-to-5 stair action; the character later died to a Walking Corpse on Level5, with native/managed/public parity on the fatal attack. Release build had 0 warnings/errors; managed all passed232 groups in248.589s; standalone native driver passed182 tests in218.674s with one consumed-reservation skip; aggregate recovery all exited0 in488.605s under593.94s, including fresh-process Episode I and Part One story saves from disk and clean distribution. The frozen 12-case reservation was not replayed. Campaign completion and full semantic admission/runtime-fixture audit remain open.",
         "2026-11-11 public Level20 campaign probe through existing HTTP endpoints: a legal difficulty0 build [72,28,72,58], starting Shield, and ordinary town purchases traversed levels3-6, collected the parchment, completed the town story, reached Level20 and entered the public Hrungnir/item route. The action-10 stair wrapper runs the native step driver and compares destination gameplay data and logical records; the Level19-to-20 transition completed without a mismatch. The full public Level20 scene object list had eight living species106 actors and no species74 record, so the observed native-equivalent Level20 state still did not yield Hrungnir; whether the campaign has another valid path or this reveals a native generation/story gap remains unresolved. It died to a Gray Wolf during Level20 movement; the fatal action matched native and managed with9 ordered RNG draws. Two other legal difficulty0 builds died on Level3 with native/managed parity. No held-out case, seed admission or fixture changed; Part One remains incomplete and difficulties1-3 have no complete campaign result.",
         "A current same-character Level19-to-20 cached return exposed the occupied entry cell branch in 1050:0494 -> 1090:18fe when a detached stair companion is placed on the cached floor's current map object. Native and managed queued action10 now match result0, messages, all11 ordered RNG draws, gameplay data apart from the documented serializer cursor DS:0x0cc6-0x0ccb, and every logical record. Only PlaceStairCompanion enables the recovered native collision behavior; ordinary placement callers retain the default refusal. No campaign state was retained as a fixture.",
-        "Acceptance-controller domain correction only: depth-scaled training/readiness now reads native metadata Word(0x3d88+area*36), already consumed by1050:1dbc population, instead of scaling area IDs. Independent existing D2/D3 save metadata gives area9/10depth3 andarea20depth8; fixed7/8depth0, fixed9depth3. Existing max(minimum,2,ceil(depth/3)) heuristic remains controller policy, not native movement eligibility. All readiness/training/final-floor reporting callers use actual depth; prior phase declarations, counters, outcomes and production guards are unchanged. Synthetic domain/AST caller regressions; no new campaign run or completion/general-status claim."
+        "Acceptance-controller domain correction only: depth-scaled training/readiness now reads native metadata Word(0x3d88+area*36), already consumed by1050:1dbc population, instead of scaling area IDs. Independent existing D2/D3 save metadata gives area9/10depth3 andarea20depth8; fixed7/8depth0, fixed9depth3. Existing max(minimum,2,ceil(depth/3)) heuristic remains controller policy, not native movement eligibility. All readiness/training/final-floor reporting callers use actual depth; prior phase declarations, counters, outcomes and production guards are unchanged. Synthetic domain/AST caller regressions; no new campaign run or completion/general-status claim.",
+        "Public stair preflight now passes the recovered regeneration scan context to1050:0494 and retains its connection and operation guards. Native/managed prepared up/down cases match, and ordinary-start HTTP checks original (/) translation without claiming a full campaign."
       ]
     },
     {
@@ -8064,7 +8065,7 @@
         "DungeonCorridorSelfTest"
       ],
       "missingOperations": [
-        "1050:0494 procedural regeneration is connected for queued stairs when the companion scan writes the inherited high word; when all scanned object indices are zero, older USER stack provenance is still required. Direct and Rune callers without an explicit host clock retain an atomic refusal. Full WM_CHAR host history, wider inputs and held-out validation remain incomplete.",
+        "1050:0494 procedural regeneration is connected for queued and public stairs when the companion scan writes the inherited high word; when all scanned object indices are zero, older USER stack provenance is still required. Direct and Rune callers without an explicit host clock retain an atomic refusal. Full WM_CHAR host history, wider inputs and held-out validation remain incomplete.",
         "1050:0714 ->1080:02e4/0332 interactive entry nested inside other unowned suspended scheduler contexts still requires the owning outer native callback continuation; these compositions retain the existing experience-pause refusal before publication.",
         "Fixed descriptor1088:0000 exhaustion returns0x1000 without a defined output pointer; recover caller stack provenance before admitting fewer free slots than constructor descriptors/items. Original heap/OS allocation failure return0 in10d8:010e/0131 and underlying factories is not modelled by the successful managed allocator; DS0486 regeneration remains separate.",
         "1050:224c general descriptor population outside supplied caller contexts remains separate from the recovered data-driven1f42/206c successful path. Temporary-copy/shape allocation failure and1088:0000 event/corridor allocation exhaustion remain unrecovered; retained guards are operation coverage limits, not native callee floor-validity rules.",
@@ -8549,7 +8550,8 @@
         "2026-11-27 queued stair regeneration uses the recovered1058:1dba scan and1090:0000 saved-DI stack words when the scan writes a high word; otherwise the named inherited-USER-stack guard remains atomic. Strict native/managed comparisons cover5 queued cases across destination6/10/14, all difficulties, companion/no-companion and none/memory/disk/both/missing-disk caches; four direct-entry synthetic stack-clock cases cover current and catch-up clock boundaries. Native missing-file DOS21h/41h returns file-not-found; CRT1010:115e writes the word at0896 and low byte at08a4, now preserved by the managed path. Ordered RNG, gameplay data, records and logical caches match under existing comparison contracts. A queued large-clock native experiment exceeded the100-million-instruction harness limit at native1060:4e5e (runtime27c0:4e5e); no native parity claim covers that outer-scheduler case. Source-based development coverage only; no held-out/general promotion, fixture, campaign run or reservation replay.",
         "Sixteen additional native/managed queued stairs place the candidate object in each of the eight neighboring directions, with and without a selectable companion. Full gameplay, logical heap/cache, messages and ordered RNG match under the existing comparison contract. This validates the scan-derived clock for those development inputs; it does not establish empty-neighbor USER history or queued high-clock scheduler completion.",
         "Three additional prepared queued-stair comparisons place an actor and a distinct object in adjacent cells in both relative orders, with and without a selected companion. Native stack tracing confirms the last high-word write and companion low-word overwrite; gameplay data, heap, caches, messages and ordered RNG match managed behavior. This does not resolve the empty-neighbor USER stack residue or establish general regeneration.",
-        "The earlier queued high-clock instruction-budget exhaustion used source actor deadlines near the old clock. With all eight source actor deadlines rebased to 10000 beyond the current clock, queued regeneration completes and strictly matches native gameplay, heap, cache, messages and ordered RNG at inherited clock plus 0, 600 and 1200. The original stale-deadline input still has no completed native result; this narrows the prior scheduler limitation but is not broad clock, USER-host or held-out coverage."
+        "The earlier queued high-clock instruction-budget exhaustion used source actor deadlines near the old clock. With all eight source actor deadlines rebased to 10000 beyond the current clock, queued regeneration completes and strictly matches native gameplay, heap, cache, messages and ordered RNG at inherited clock plus 0, 600 and 1200. The original stale-deadline input still has no completed native result; this narrows the prior scheduler limitation but is not broad clock, USER-host or held-out coverage.",
+        "Public movement preflight now uses the same recovered scan context as queued stairs, while retaining current-connection, unknown-USER-stack and cache-ownership preflights. Original1038:00f0/00fc translator sets0486 for ( and ); browser and existing HTTP move endpoint now supply that command. Prepared native/managed public-input comparisons cover both stair directions and cache modes; public HTTP on a new character checks native translator behavior away from stairs and invalid-input rollback. Full successful stair through HTTP, arbitrary USER history and campaign completion remain unverified."
       ],
       "regenerationStackProvenance": {
         "sourceCommit": "c44415f0",
@@ -9733,8 +9735,8 @@
       ],
       "sourceBindings": {
         "Game/FountainDrinkRules.cs": "4d6ec8cc3eab61c72862796f51e9ca92fc1e548560d024e18e40db576d573ce9",
-        "Runtime/LevelWorld.cs": "3db8a20260491add19af004413971b81fc51b8daf397e644263d3a77b9225d97",
-        "Runtime/OpeningGameSession.cs": "4c2c4bef98ed251b95dd642d3466f29a0143fcddeccc03961b055c3a1235f338"
+        "Runtime/LevelWorld.cs": "f52ead6ad4b2e0644d7212d65a2460ef499df441d48ecd578fc7aa092b2eebb5",
+        "Runtime/OpeningGameSession.cs": "8f9e1c9948530c7813471d42ee0618ed9a3cdc4a44e51cbf4f88840f8f73de37"
       },
       "tableCases": [
         {

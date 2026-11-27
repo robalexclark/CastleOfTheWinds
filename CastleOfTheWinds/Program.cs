@@ -562,14 +562,15 @@ app.MapPost("/api/games/{id:guid}/run", (Guid id, GameMove request) =>
     catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
     catch (ArgumentException ex) { return Results.BadRequest(new { Message = ex.Message }); }
 });
-app.MapPost("/api/games/{id:guid}/move", (Guid id, GameMove request) =>
+app.MapPost("/api/games/{id:guid}/move", (Guid id, GamePlayerMove request) =>
 {
     if (!sessions.TryGetValue(id, out var session)) return Results.NotFound();
     try
     {
         if (request.ClientX.HasValue != request.ClientY.HasValue) throw new ArgumentException("Supply both cursor client coordinates.");
+        if (request.Regenerate && request.ClientX.HasValue) throw new ArgumentException("Regeneration requires a stair action.");
         return Results.Ok(request.ClientX is short x && request.ClientY is short y ?
-            session.MoveTargetCursor(request.Action, x, y) : session.MovePlayerInput(request.Action));
+            session.MoveTargetCursor(request.Action, x, y) : session.MovePlayerInput(request.Action, request.Regenerate));
     }
     catch (NotSupportedException ex) { return Results.Conflict(new { Message = ex.Message }); }
     catch (ArgumentException ex) { return Results.BadRequest(new { Message = ex.Message }); }
@@ -922,6 +923,7 @@ return 0;
 public sealed record GameCreation(int[]? Attributes, bool Female, int StartingSpell = 0, int Difficulty = 0);
 public sealed record EpisodeTwoGameCreation(int[]? Attributes);
 public sealed record GameMove(ushort Action, short? ClientX = null, short? ClientY = null);
+public sealed record GamePlayerMove(ushort Action, short? ClientX = null, short? ClientY = null, bool Regenerate = false);
 public sealed record GameChurchService(ushort Id);
 public sealed record GameBankDepositConfirmation(bool? Proceed);
 public sealed record GameChurchServiceTarget(ushort? Handle, bool Submit = false, bool? Proceed = null);

@@ -99,7 +99,7 @@
     ],
     "Runtime/OpeningGameSession.cs": [
       {
-        "start": "    internal OpeningSnapshot MovePlayerInput(ushort action)",
+        "start": "    internal OpeningSnapshot MovePlayerInput(ushort action, bool regenerate = false)",
         "end": "    internal OpeningSnapshot RunQueuedMovement(ushort action)"
       },
       {

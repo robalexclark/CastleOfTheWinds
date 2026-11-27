@@ -309,7 +309,7 @@ public sealed partial class OpeningGameSession
                 return true;
             }
             return stair.Route == MovementEntryRoute.Stopped ||
-                stair.Route == MovementEntryRoute.Terrain && TryConnection(Position, out ushort stairDestination, out ushort stairEntry) && levels.CanEnterPlayerRoute(stairDestination, stairEntry);
+                stair.Route == MovementEntryRoute.Terrain && TryConnection(Position, out ushort stairDestination, out ushort stairEntry) && levels.CanEnterPlayerStair(stairDestination, stairEntry, action == 9);
         }
         var target = MovementRules.GetBoundedDestination(action, Position, world.Width, world.Height, 0)!.Value.Position;
         int offset = (target.Y * 64 + target.X) * 3;
@@ -526,13 +526,18 @@ public sealed partial class OpeningGameSession
         return SnapshotCore("");
     }
 
-    internal OpeningSnapshot MovePlayerInput(ushort action)
+    internal OpeningSnapshot MovePlayerInput(ushort action, bool regenerate = false)
     {
         lock (gate)
         {
             return AtomicCommand(() =>
             {
             RequireInput();
+            if (regenerate)
+            {
+                if (action is not (9 or 10)) throw new ArgumentException("Regeneration requires a stair action.", nameof(action));
+                ItemStore.Put(Data, 0x486, 1); // Native1038:00f0/00fc sets the flag before dispatch.
+            }
             if (action is 12 or 23)
             {
                 if (HasOpenMerchant) throw new NotSupportedException("Close the merchant before selecting a door."); // recovery-guard: e1-sort-pack
@@ -603,7 +608,7 @@ public sealed partial class OpeningGameSession
         if (action is 9 or 10)
         {
             if (EvaluateStair(action).Route == MovementEntryRoute.Terrain && TryConnection(Position, out ushort destination, out ushort entry))
-                levels.RequirePlayerRoute(destination, entry);
+                levels.RequirePlayerStair(destination, entry, action == 9);
             return;
         }
         var target = MovementRules.GetBoundedDestination(action, Position, world.Width, world.Height, 0)!.Value.Position;

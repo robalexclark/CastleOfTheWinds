@@ -1556,6 +1556,8 @@ internal static class TurnStepDriver
                     if (fountainCommand) queueSnapshot=session.DrinkFromFountain();
                     else if (sceneCommand) { _=session.Scene(); queueSnapshot=session.Snapshot(); }
                     else if (doorCommand) queueSnapshot = session.InteractDoor(action,input.GetProperty("x").GetInt16(),input.GetProperty("y").GetInt16());
+                    else if (queueOperation.GetString() == "queued-movement" && input.TryGetProperty("publicInput", out var publicInput) && publicInput.GetBoolean())
+                        queueSnapshot = session.MovePlayerInput(action, input.TryGetProperty("regenerate", out var regenerate) && regenerate.GetBoolean());
                     else queueSnapshot = queueOperation.GetString() == "player-run" ? session.Run(action) : closeMerchant ? session.CloseMerchant() : queueOperation.GetString() is "player-search" or "player-wait" or "player-rest" or "mana-rest"
                         ? session.MovePlayerInput(action)
                         : session.RunQueuedMovement(action);

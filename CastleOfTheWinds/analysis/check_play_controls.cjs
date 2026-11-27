@@ -61,6 +61,13 @@ const entered={...base,x:10,merchant:{name:'Merchant',stock:[{handle:1,name:'Nor
  vm.runInContext(`state=${JSON.stringify(base)};draw();`,context);
  const dungeonState={...base,area:3};
  vm.runInContext(`state=${JSON.stringify(dungeonState)};background={};backgroundArea=3;`,context);
+ for(const [key,action] of [['(',9],[')',10]]){
+  responses.push(dungeonState,{scene:{width:48,height:40},assets:[],brushes:[],operations:[]});
+  await elements.get('scene').listeners.keydown({key,preventDefault(){}});
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(calls.at(-2).url,'/api/games/test/move');
+  assert.deepEqual(JSON.parse(calls.at(-2).options.body),{action,regenerate:true});
+ }
  responses.push({...dungeonState,clock:50,x:12},{scene:{width:48,height:40},assets:[],brushes:[],operations:[]});
  await vm.runInContext('move(3)',context);assert.equal(calls.at(-1).url,'/api/games/test/scene','Dungeon movement reused its stale same-area background');assert.equal(elements.get('scene').width,1536);
  const dungeonSpell={...dungeonState,clock:0,spells:[{index:11,name:'Levitation',manaCost:1,canCast:true}]};vm.runInContext(`state=${JSON.stringify(dungeonSpell)};draw();`,context);

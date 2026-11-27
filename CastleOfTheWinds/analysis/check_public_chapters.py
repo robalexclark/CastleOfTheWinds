@@ -21,6 +21,29 @@ from pathlib import Path
 from check_public_save_restart import open_ending_flow, request, start_server, stop_server
 
 
+def regeneration_keys(base):
+    """Compare original stair-key translation and public HTTP away from stairs."""
+    from turn_driver import step
+    for action in (9, 10):
+        game = request(base, '/api/games', dict(attributes=[45] * 4, female=False, startingSpell=0, difficulty=0))
+        prefix = '/api/games/' + game['id']
+        before = request(base, '/__dev/games/' + game['id'] + '/step-state')['state']
+        native = step(dict(operation='queued-movement', state=before,
+            input=dict(action=action, regenerate=True, localDateTime='1993-08-07T14:22:09+00:00')))
+        public = request(base, prefix + '/move', dict(action=action, regenerate=True))
+        after = request(base, '/__dev/games/' + game['id'] + '/step-state')['state']
+        assert bytes.fromhex(after['data'])[:0x6000] == bytes.fromhex(native['state']['data'])[:0x6000]
+        assert after['records'] == native['state']['records'] and after['nextHandle'] == native['state']['nextHandle']
+        assert public['message'].splitlines() == native['messages'] and not native['randomDraws']
+        for invalid in (dict(action=1, regenerate=True),
+                        dict(action=action, regenerate=True, clientX=0, clientY=0)):
+            try: request(base, prefix + '/move', invalid)
+            except RuntimeError as error: assert 'HTTP 400' in str(error)
+            else: raise AssertionError('Regeneration accepted an invalid move')
+            assert request(base, '/__dev/games/' + game['id'] + '/step-state')['state'] == after
+    return dict(nativeTranslatorMatched=True, invalidActionAtomic=True, ordinaryStartOnly=True)
+
+
 def starting_spell_shortcuts(base):
     """Native10a8:1e5c count/slots, including a new-process save load."""
     def check(address,game,choice):
@@ -2929,6 +2952,7 @@ def main():
     process, base = start_server()
     try:
         starting_shortcuts = starting_spell_shortcuts(base)
+        regeneration = regeneration_keys(base)
         sleep = sleep_scroll(base,args.prepared_save.with_name('sleep-scroll.sav').read_bytes())
         scheduled_sleep = delayed_sleep(base,args.prepared_save.with_name('delayed-sleep.sav').read_bytes())
         pending_teleports = pending_teleport_restart(base,{pointer:args.prepared_save.with_name(f'pending-teleport-{pointer:x}.sav').read_bytes() for pointer in (0x4de0,0x4e1e,0x504,0x506)})
@@ -3027,6 +3051,7 @@ def main():
             'nameObjectRestart': name_object_restart(),
             'highwayModal': highway,
             'startingSpellShortcuts': starting_shortcuts,
+            'regenerationKeys': regeneration,
             'sleepScroll': sleep,
             'scheduledSleep': scheduled_sleep,
             'pendingTeleportRestart': pending_teleports,

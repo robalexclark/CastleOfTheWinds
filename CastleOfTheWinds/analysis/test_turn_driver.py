@@ -18730,11 +18730,32 @@ class TurnDriverTest(unittest.TestCase):
                 metadata = 0x3d92 + 16 * 36 + 3 * 4
                 data[metadata + 2:metadata + 4] = bytes((destination, 0))
                 state = dict(original, data=data.hex(), records=records, levelCaches=caches)
-                native, managed = self.compare(dict(operation='queued-movement', state=state,
-                    input=dict(action=10, localDateTime='1993-08-07T14:22:09+00:00')),
-                    logical_heap_handles=True, allowed_data_differences=range(0x4140, 0x4144))
-                self.assertEqual(struct.unpack_from('<H', bytes.fromhex(native['state']['data']), 0x486)[0], 0)
-                self.assertEqual(native['randomDraws'], managed['randomDraws'])
+                for public_input, regenerate in ((False, False), (True, False), (True, True)):
+                    with self.subTest(public_input=public_input, regenerate=regenerate):
+                        if regenerate:
+                            before = bytearray.fromhex(state['data']); struct.pack_into('<H', before, 0x486, 0)
+                            scenario = dict(state, data=before.hex())
+                        else:
+                            scenario = state
+                        native, managed = self.compare(dict(operation='queued-movement', state=scenario,
+                            input=dict(action=10, publicInput=public_input, regenerate=regenerate, localDateTime='1993-08-07T14:22:09+00:00')),
+                            logical_heap_handles=True, allowed_data_differences=range(0x4140, 0x4144))
+                        self.assertEqual(struct.unpack_from('<H', bytes.fromhex(native['state']['data']), 0x486)[0], 0)
+                        self.assertEqual(native['randomDraws'], managed['randomDraws'])
+
+    def test_public_up_stair_regeneration_matches_native_translator(self):
+        with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
+            state = json.load(stream)['state']
+        data = bytearray.fromhex(state['data'])
+        x, y = data[0x4d1d], data[0x4d1c]
+        data[0xce2 + (y * 64 + x) * 3] = 18
+        struct.pack_into('<H', data, 0x486, 0)
+        struct.pack_into('<I', data, 0x3cfa, 1)
+        metadata = 0x3d92 + 16 * 36 + 3 * 4
+        data[metadata + 2:metadata + 4] = bytes((6, 0))
+        self.compare(dict(operation='queued-movement', state=dict(state, data=data.hex()),
+            input=dict(action=9, publicInput=True, regenerate=True, localDateTime='1993-08-07T14:22:09+00:00')),
+            logical_heap_handles=True, allowed_data_differences=range(0x4140, 0x4144))
 
     def test_regeneration_scan_clock_matches_each_neighbor(self):
         with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
@@ -18904,11 +18925,16 @@ class TurnDriverTest(unittest.TestCase):
                 if dx or dy:
                     data[0xce4 + ((y + dy) * 64 + x + dx) * 3] = 0
         state = dict(original, data=data.hex())
-        result = self.managed_step(dict(operation='queued-movement', state=state, input=dict(action=10)))
-        self.assertIn('inherited USER stack clock', result['unsupported'])
-        self.assertEqual(result['state'], state)
-        self.assertEqual(result['randomDraws'], [])
-        self.assertEqual(result['messages'], [])
+        for public_input, regenerate in ((False, False), (True, False), (True, True)):
+            before = bytearray.fromhex(state['data'])
+            if regenerate: struct.pack_into('<H', before, 0x486, 0)
+            scenario = dict(state, data=before.hex())
+            result = self.managed_step(dict(operation='queued-movement', state=scenario,
+                                            input=dict(action=10, publicInput=public_input, regenerate=regenerate)))
+            self.assertIn('inherited USER stack clock', result['unsupported'])
+            self.assertEqual(result['state'], scenario)
+            self.assertEqual(result['randomDraws'], [])
+            self.assertEqual(result['messages'], [])
 
     def test_queued_regeneration_refuses_unowned_memory_cache_atomically(self):
         with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
@@ -18920,11 +18946,16 @@ class TurnDriverTest(unittest.TestCase):
         caches = dict(original['levelCaches'], memory=dict(original['levelCaches']['memory']))
         caches['memory'].pop('6')
         state = dict(original, data=data.hex(), levelCaches=caches)
-        result = self.managed_step(dict(operation='queued-movement', state=state, input=dict(action=10)))
-        self.assertIn('cache ownership', result['unsupported'])
-        self.assertEqual(result['state'], state)
-        self.assertEqual(result['randomDraws'], [])
-        self.assertEqual(result['messages'], [])
+        for public_input, regenerate in ((False, False), (True, False), (True, True)):
+            before = bytearray.fromhex(state['data'])
+            if regenerate: struct.pack_into('<H', before, 0x486, 0)
+            scenario = dict(state, data=before.hex())
+            result = self.managed_step(dict(operation='queued-movement', state=scenario,
+                                            input=dict(action=10, publicInput=public_input, regenerate=regenerate)))
+            self.assertIn('cache ownership', result['unsupported'])
+            self.assertEqual(result['state'], scenario)
+            self.assertEqual(result['randomDraws'], [])
+            self.assertEqual(result['messages'], [])
 
     def test_zero_timestamp_loaded_cache_rune_continues_native_0494_0694(self):
         with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:

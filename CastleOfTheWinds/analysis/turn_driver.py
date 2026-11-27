@@ -2993,10 +2993,17 @@ def step(request):
         call_observing_spell_choice(8,0x4a4,[action])
     elif operation == 'queued-movement':
         action = request['input'].get('action')
+        regenerate = request['input'].get('regenerate', False)
+        if type(regenerate) is not bool or regenerate and action not in (9, 10):
+            raise ValueError('Regeneration requires a stair action')
         if 'acknowledge' in request['input'] and type(request['input']['acknowledge']) is not bool:
             raise ValueError('Queued entry acknowledgement decision must be boolean')
         if type(action) is not int or action not in (*range(1, 11), *range(43, 51)):
             raise ValueError('Invalid queued movement input')
+        if regenerate:
+            env['call'](8, 0, [ord('(' if action == 9 else ')')])
+            if cpu.reg_read(UC_X86_REG_AX) != action:
+                raise AssertionError('Native stair translator returned an unexpected action')
         call_observing_spell_choice(8, 0x4a4, [action])
         if pending_spell_choice is None and selector_dialog is None and posted_messages:
             # WNDPROC1000:019c WM_COMMAND68 dispatches action51. Browser inventory
