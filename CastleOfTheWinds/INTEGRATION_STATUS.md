@@ -63,6 +63,15 @@ with critical health and no route to an up stair. Result `campaign-blocked`,
 stop-on-failure rule. The journal, report and approved protocol are retained at
 `/home/robin/.local/state/cotw/readiness-v3-terminal-death/B/D0/`.
 
+The separately registered same-profile training-route attempt on `a34e7dee`
+ended `budget-exceeded` after 14,400 active seconds, 8,794 intents and 28
+reloads. Its deepest checkpoint was area 3, level 1, with 9 experience; no
+ending or fresh-process ending proof was produced. Its retained report is
+`/home/robin/.local/state/cotw/acceptance-training-replan/B/D0/final-report.json`,
+SHA-256 `78c4ae81aa56c54c53317e939c35a204b63b9200bf5fa8d454de372d9c2d420a`.
+The result is a failed acceptance attempt, not evidence of a native gameplay
+mismatch. B/D1–D3 remain unexecuted and the consumed reservation was not replayed.
+
 ## Remaining completion boundaries
 
 Native1038:04a4 inherited0330 nonmovement repeat ownership, unowned1050:0714
