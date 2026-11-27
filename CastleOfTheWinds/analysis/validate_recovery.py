@@ -75,6 +75,10 @@ def native_worker(selection, report_path):
     executed, outcomes_by_id = [], {}
 
     class Result(unittest.TextTestResult):
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, **kwargs)
+            self.started_at = {}
+
         def outcome(self, test, status):
             row = outcomes_by_id.setdefault(test.id(), dict(id=test.id(), status=status))
             if row['status'] not in ('failed', 'error') or status == 'error':
@@ -83,7 +87,13 @@ def native_worker(selection, report_path):
 
         def startTest(self, test):
             executed.append(test.id())
+            self.started_at[test.id()] = time.monotonic()
             super().startTest(test)
+
+        def stopTest(self, test):
+            if test.id() in outcomes_by_id:
+                outcomes_by_id[test.id()]['elapsedSeconds'] = round(time.monotonic() - self.started_at.pop(test.id()), 3)
+            super().stopTest(test)
 
         def addSuccess(self, test):
             self.outcome(test, 'passed')
