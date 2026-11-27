@@ -6,8 +6,8 @@ coverage; its counts are not a percentage completion estimate for the game.
 
 ## Verified source and validation scope
 
-Clean isolated source `93ad85581e0f1b8d3f46a3223a93e5ddf3157361` passes
-canonical `--suite all`:1084.832/1800s, total1133.077s. Managed250.086/native1407.194
+Clean isolated source `de8e5b648e9b8c905d9c454df77249dff48ddeaa` passes
+canonical `--suite all`:1097.992/1800s, total1146.654s. Managed255.405/native1413.948
 are summed worker-seconds, not separate wall times. Source is clean at both
 endpoints, source/assemblies unchanged, zero integrity errors. Public HTTP,
 persistence, temple and clean-distribution phases pass. The complete source-bound
@@ -36,13 +36,12 @@ Real Firefox160 prepared-ending verification also passes: file picker -> visible
 Use -> page15 -> Done -> downloaded50816-byte save -> A Total Winner. A fresh
 application process loads that download through the browser and preserves player,
 inventory, current effect/story fields and16 inactive-floor payloads. The optional
-[repeatable browser check](analysis/check_browser_ending.py) takes5.390s; it is
+[repeatable browser check](analysis/check_browser_ending.py) takes5.059s; it is
 component evidence and does not complete a new-character browser campaign.
 
-Pending canonical verification: native category11 default kinds0/24..127 now
-follow the recovered common prelude/return through direct and queued movement
-callers.22/23 remain guarded. This is prepared native differential evidence,
-not supplied-producer reachability, an HTTP campaign or a status promotion.
+Native category11 default kinds0/24..127 follow the recovered common prelude/
+return through direct and queued movement callers.22/23 remain guarded. The
+prepared differential matrix does not establish supplied-producer reachability.
 
 ## Campaign acceptance boundary
 

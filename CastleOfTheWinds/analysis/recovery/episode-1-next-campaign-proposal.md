@@ -12,7 +12,7 @@ Order B/D0, then B/D1, B/D2, B/D3 only after the preceding case reaches page15, 
 
 Proposed bounded execution cutoff:2026-11-30T23:59:59Z. This is an explicit proposed change from the old27November continuation cutoff, not existing authorization. Stop at cutoff or any case limit and report the actual result.
 
-Use the current controller without tactic changes. Candidate source is `a3d2de0a61fe03624cdb25d773c81aba648bfc3f`; its canonical run must pass before freezing or execution. Freeze the exact controller/helper/DLL hashes and a new execution manifest before the first request. Native port corrections during a run require an explicit documented repair decision; they do not silently restart counters or convert failures into passes. Existing A history and the frozen clean-start reservation are unchanged.
+Use the current controller without tactic changes. Candidate source is `de8e5b648e9b8c905d9c454df77249dff48ddeaa`. This explicitly supersedes the previously proposed a3d2de0a source before any B execution; it includes the subsequent recovered caller fixes and passes canonical all1097.992/1800s with unchanged clean source/assemblies. No profile, clock, tactic, budget or failed outcome changes. Freeze the exact controller/helper/DLL hashes and a new execution manifest before the first request. Native port corrections during a run require an explicit documented repair decision; they do not silently restart counters or convert failures into passes. Existing A history and the frozen clean-start reservation are unchanged.
 
 ## Frozen candidate helper hashes
 
@@ -24,6 +24,13 @@ Use the current controller without tactic changes. Candidate source is `a3d2de0a
 | `analysis/campaign_route_rules.py` | `c765202eaa28ef146bb4721c49eafa2ccf974fade2a14ae37a6dee7316f7d5e8` |
 | `analysis/turn_driver.py` | `fdd619d916244c51e59d8cd70d26111a0e20e38854dbb61e5f91fea50882d397` |
 | `analysis/check_public_save_restart.py` | `3e740d1b8ae44f8cb77fb342876de2d8bda2ba7ba47426beb72e179b987c0054` |
+
+Candidate Release DLL SHA-256: `bccc21649b23c5bdede67ce6944a79b0024162ba338fec152626925d3d5bfbda`.
+The source-bound canonical report is archived at
+`/home/robin/.local/state/cotw/validation-reports/de8e5b648e9b8c905d9c454df77249dff48ddeaa.json`.
+The same build also passes the prepared Firefox ending/download/fresh-process
+check5.059s; that is not a completed new-character campaign. The helper hashes
+above remain unchanged and are checked against the proposed source.
 
 ## Evidence boundary and risk
 
