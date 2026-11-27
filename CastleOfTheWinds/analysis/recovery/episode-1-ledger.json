@@ -3380,7 +3380,7 @@
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
         "Runtime/OpeningGameSession.cs": "f673f3d971ce20aab48b6e16580848a488317480a09da507b5b631e2c4567166",
         "Runtime/PlayerExpiryQueue.cs": "a3b775e98dfa7a9a05d94ea0f7ada65af9dcec4f261b7d309a24d1a4a2f9f2b0",
-        "Runtime/LevelWorld.cs": "480fcc7d2c3be603ad284fce1aae3f7ea3fb9d26c256dfb07046e560a766ea8e",
+        "Runtime/LevelWorld.cs": "850be6de574cfdaf2ac793fc8a631133551ebaa162428ff5ab64a105b448d407",
         "Runtime/TimedDamageQueue.cs": "ed21c69eeac5d9576839db54c037187ae57707de3298129e16d0919971a8f74c"
       }
     },
@@ -3429,7 +3429,7 @@
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
         "Runtime/OpeningGameSession.cs": "f673f3d971ce20aab48b6e16580848a488317480a09da507b5b631e2c4567166",
         "Runtime/PlayerExpiryQueue.cs": "a3b775e98dfa7a9a05d94ea0f7ada65af9dcec4f261b7d309a24d1a4a2f9f2b0",
-        "Runtime/LevelWorld.cs": "480fcc7d2c3be603ad284fce1aae3f7ea3fb9d26c256dfb07046e560a766ea8e",
+        "Runtime/LevelWorld.cs": "850be6de574cfdaf2ac793fc8a631133551ebaa162428ff5ab64a105b448d407",
         "Runtime/TimedDamageQueue.cs": "ed21c69eeac5d9576839db54c037187ae57707de3298129e16d0919971a8f74c"
       }
     },
@@ -3478,7 +3478,7 @@
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
         "Runtime/OpeningGameSession.cs": "f673f3d971ce20aab48b6e16580848a488317480a09da507b5b631e2c4567166",
         "Runtime/PlayerExpiryQueue.cs": "a3b775e98dfa7a9a05d94ea0f7ada65af9dcec4f261b7d309a24d1a4a2f9f2b0",
-        "Runtime/LevelWorld.cs": "480fcc7d2c3be603ad284fce1aae3f7ea3fb9d26c256dfb07046e560a766ea8e",
+        "Runtime/LevelWorld.cs": "850be6de574cfdaf2ac793fc8a631133551ebaa162428ff5ab64a105b448d407",
         "Runtime/TimedDamageQueue.cs": "ed21c69eeac5d9576839db54c037187ae57707de3298129e16d0919971a8f74c"
       }
     },
@@ -3529,7 +3529,7 @@
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
         "Runtime/OpeningGameSession.cs": "f673f3d971ce20aab48b6e16580848a488317480a09da507b5b631e2c4567166",
         "Runtime/PlayerExpiryQueue.cs": "a3b775e98dfa7a9a05d94ea0f7ada65af9dcec4f261b7d309a24d1a4a2f9f2b0",
-        "Runtime/LevelWorld.cs": "480fcc7d2c3be603ad284fce1aae3f7ea3fb9d26c256dfb07046e560a766ea8e",
+        "Runtime/LevelWorld.cs": "850be6de574cfdaf2ac793fc8a631133551ebaa162428ff5ab64a105b448d407",
         "Runtime/TimedDamageQueue.cs": "ed21c69eeac5d9576839db54c037187ae57707de3298129e16d0919971a8f74c"
       }
     },
@@ -4139,7 +4139,7 @@
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
         "Runtime/OpeningGameSession.cs": "f673f3d971ce20aab48b6e16580848a488317480a09da507b5b631e2c4567166",
         "Runtime/PlayerExpiryQueue.cs": "a3b775e98dfa7a9a05d94ea0f7ada65af9dcec4f261b7d309a24d1a4a2f9f2b0",
-        "Runtime/LevelWorld.cs": "480fcc7d2c3be603ad284fce1aae3f7ea3fb9d26c256dfb07046e560a766ea8e",
+        "Runtime/LevelWorld.cs": "850be6de574cfdaf2ac793fc8a631133551ebaa162428ff5ab64a105b448d407",
         "Runtime/TimedDamageQueue.cs": "ed21c69eeac5d9576839db54c037187ae57707de3298129e16d0919971a8f74c"
       }
     },
@@ -6810,7 +6810,8 @@
       "lastVerifiedCommit": "d14c80b4efe3b7879c721ad907665886389b209b",
       "notes": [
         "First validation of seven frozen original-selection inputs on449fddcf matched native/managed state, records, messages and341 ordered RNG draws; all outcomes/digests are preserved in episode-1-original-item-selection-held-out-reservation.json and no case was rerun as held-out. Separately, unreserved awake thief trace2 + fixed amulet completed native1522 and stole an actual belt child, while managed failed SnapshotCore\u2192ItemStore.Contents(0) because player bag slot13 was absent. This valid native state is now a consumed regression: SnapshotCore exposes an empty bag list only for handle0, retaining strict unresolved nonzero-handle errors and all purse rules. The exact failed input now matches three ordered draws (2,1),(2,0),(3,1) and actual belt theft; no bag is inserted or parent aliased. No new admission or full WNDPROC/menu lifecycle claim.",
-        "Bounded static guard review: ordinary escape dispatch uses1090:27de case8 ->10a8:2006, not case3/122c. Native2006 samples1058:0724(mode13) up to9 times, retaining the ninth valid short-distance point; if sampling fails it calls mode0 once and returns. The remaining no-initialized-candidate guard is specifically the both-scans-fail branch, where original output locals are undefined. It is not a missing ninth-attempt/fallback-collision operation: those paths already have separate regression evidence. No ordinary producer reaching a map with no mode0-passable candidate is established by this read. Preserve the guard; do not infer valid-state unreachable proof, general status or request another capture."
+        "Bounded static guard review: ordinary escape dispatch uses1090:27de case8 ->10a8:2006, not case3/122c. Native2006 samples1058:0724(mode13) up to9 times, retaining the ninth valid short-distance point; if sampling fails it calls mode0 once and returns. The remaining no-initialized-candidate guard is specifically the both-scans-fail branch, where original output locals are undefined. It is not a missing ninth-attempt/fallback-collision operation: those paths already have separate regression evidence. No ordinary producer reaching a map with no mode0-passable candidate is established by this read. Preserve the guard; do not infer valid-state unreachable proof, general status or request another capture.",
+        "Original1058:07b8 jumps past category filtering for object index0; EscapeThief incorrectly rejected category11 even on empty cells. New parameterized development regression uses three supplied category11/passable terrain definitions and three development RNG inputs on an existing trace: before the fix3/9 cases consume two extra managed RNG draws; after requiring index!=0 all9 match full native state/records/messages/ordered draws (0.588s). Existing handler and redraw controls pass0.891s/0.437s. This synthetic valid-record coverage is not an ordinary campaign producer/reachability proof. No fixture or held-out replay; both-scans-fail guard and captured-only status remain. Canonical verification pending for this packet; lastVerifiedCommit retains prior evidence."
       ]
     },
     {
@@ -9684,7 +9685,7 @@
       ],
       "sourceBindings": {
         "Game/FountainDrinkRules.cs": "4d6ec8cc3eab61c72862796f51e9ca92fc1e548560d024e18e40db576d573ce9",
-        "Runtime/LevelWorld.cs": "480fcc7d2c3be603ad284fce1aae3f7ea3fb9d26c256dfb07046e560a766ea8e",
+        "Runtime/LevelWorld.cs": "850be6de574cfdaf2ac793fc8a631133551ebaa162428ff5ab64a105b448d407",
         "Runtime/OpeningGameSession.cs": "f673f3d971ce20aab48b6e16580848a488317480a09da507b5b631e2c4567166"
       },
       "tableCases": [

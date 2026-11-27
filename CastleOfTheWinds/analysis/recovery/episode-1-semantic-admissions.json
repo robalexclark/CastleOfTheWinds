@@ -1478,7 +1478,7 @@
     },
     {
       "path": "Runtime/LevelWorld.cs",
-      "sha256": "480fcc7d2c3be603ad284fce1aae3f7ea3fb9d26c256dfb07046e560a766ea8e",
+      "sha256": "850be6de574cfdaf2ac793fc8a631133551ebaa162428ff5ab64a105b448d407",
       "review": "reviewed",
       "notes": [
         "Read end-to-end (1-3092): constructors, map/object allocation, fountains/traps, melee/loot, spell dispatch, scheduler/XP continuations, cursor/door queue, Thief/custom AI, cache save/load and campaign story transitions.",
@@ -1498,7 +1498,8 @@
         "Timed0618 selector ownership work: native row cursor retained before decrement, fast/slow calendar pause points, existing selector presenter and rollback captured. Admission remains native-operation based; unowned selector/self-editing callbacks remain refused; EpisodeII APIs unchanged. Validation pending.",
         "Clean isolated canonical all passes on079458d2: exact source, clean endpoints, unchanged source/assemblies and no integrity errors. Native/HTTP timed selectors, live row tails, calendar phases, E2 preservation and rollback checks pass. Other callbacks/producers retain named limitations; no general-status promotion.",
         "Ordinary trap16/17/19/20/21 branches recovered from1134..13c6: native operation dispatch, shared scalar effects, orderedRNG and common signed16 damage/consumption; no state hash, seed, move/position admission or evidence read. Validation pending.",
-        "2026-11-26: native1098:12a6 tile invalidation after creature registration; live scheduler supplies its existing paint callback. No captured-state admission; constructor-only callers retain no live host."
+        "2026-11-26: native1098:12a6 tile invalidation after creature registration; live scheduler supplies its existing paint callback. No captured-state admission; constructor-only callers retain no live host.",
+        "Reviewed one-predicate Thief escape correction against1058:07b8..081a: category11 exclusion requires a nonzero object index. Existing missing-candidate guard retained; no admission, evidence lookup or comparison exclusion added."
       ],
       "previousSha256": "7962f8a36243f49fab2ba915a6d7c12f3118d123ca59608bb1f1ba7116b3c72c"
     },
@@ -2046,7 +2047,7 @@
       "why": "Native content coordinates and current-cache validity are distinct from admitting recorded positions. Does not establish all transition continuations general.",
       "open": false,
       "isAdmission": false,
-      "sha256": "480fcc7d2c3be603ad284fce1aae3f7ea3fb9d26c256dfb07046e560a766ea8e"
+      "sha256": "850be6de574cfdaf2ac793fc8a631133551ebaa162428ff5ab64a105b448d407"
     },
     {
       "id": "runtime-hash-helper-e2-boundary",
@@ -2135,7 +2136,7 @@
         "sourcePath": "Runtime/LevelWorld.cs",
         "sourceSha256": "7962f8a36243f49fab2ba915a6d7c12f3118d123ca59608bb1f1ba7116b3c72c"
       },
-      "sha256": "480fcc7d2c3be603ad284fce1aae3f7ea3fb9d26c256dfb07046e560a766ea8e"
+      "sha256": "850be6de574cfdaf2ac793fc8a631133551ebaa162428ff5ab64a105b448d407"
     },
     {
       "id": "recovery-binary-identity",

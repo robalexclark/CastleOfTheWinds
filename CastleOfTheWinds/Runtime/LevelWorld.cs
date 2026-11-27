@@ -2736,7 +2736,7 @@ internal sealed partial class LevelWorld
                         if (!World.MapObjects.TryGetValue(index, out byte[]? obj)) throw new InvalidDataException("Thief escape object index is unresolved.");
                         if (ItemStore.Word(obj, 0) != 0) allowed = false;
                     }
-                    if ((mode & 8) != 0 && image.Data(image.Segments[20])[0x10f + terrain * 4] == 11) allowed = false;
+                    if ((mode & 8) != 0 && index != 0 && image.Data(image.Segments[20])[0x10f + terrain * 4] == 11) allowed = false;
                     if ((mode & 4) != 0 && point == player) allowed = false;
                     if (allowed) return point;
                 }

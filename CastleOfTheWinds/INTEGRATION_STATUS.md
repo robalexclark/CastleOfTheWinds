@@ -292,3 +292,13 @@ Episode II retains its initial incomplete inventory and captured runtime paths;
 its implementation follows Episode I completion. Historical status prose is in
 [INTEGRATION_STATUS_ARCHIVE.md](INTEGRATION_STATUS_ARCHIVE.md); decisions and exact
 validation provenance are in [RECOVERY_DECISIONS.md](analysis/RECOVERY_DECISIONS.md).
+
+
+## Current recovery packet — Thief empty-cell filtering
+
+Native1058:0724 skips category11 filtering when object index is zero. The managed
+Thief escape now follows that condition; nine development branches and existing
+handler/redraw controls match native. Release and admission enforcement pass.
+The both-scans-fail guard remains, no general entry is promoted and canonical
+verification of this one-predicate runtime change is pending. Last full green
+source remains530dc0cb. Campaign acceptance remains closed.

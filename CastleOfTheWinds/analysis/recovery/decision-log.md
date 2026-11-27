@@ -2950,3 +2950,8 @@ Final recovery/admission enforcement passes6.405s; source-bound reviews and gene
 ## 2026-11-27 — startup and restored shortcuts canonical checkpoint
 
 Clean isolated source530dc0cbe3968660be13d5268d2bbf7fd98d574c passes canonical all1136.379/1800s, total1181.672s; managed249.585/native1386.208 summed worker-seconds. All public/save/distribution phases pass, source is clean at both endpoints and source/assemblies unchanged, zero integrity errors. Full source-bound report archived externally by SHA. No campaign retry, reservation replay or general-status promotion; fixed A/D0 remains failed at its original40-load cap.
+
+
+## 2026-11-27 — Thief empty-cell category filtering
+
+Read1058:07b8..081a establishes category11 exclusion only for nonzero object indices. Three of nine new development branches failed ordered RNG equality before the runtime change (two extra managed draws). Add the missing index!=0 predicate only; all nine then match full native state/heap/messages/RNG0.588s. Existing handler0.891s and redraw0.437s controls pass; Release12.57s zero warnings/errors and enforcement6.455s pass. Existing both-scans-fail guard is retained: no native initialized destination is established there. Synthetic parameterized maps do not prove campaign producer reachability. No status promotion, fixture, frozen corpus replay or campaign retry. Canonical all pending for this committed runtime packet.

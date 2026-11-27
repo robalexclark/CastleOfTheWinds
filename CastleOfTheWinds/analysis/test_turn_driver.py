@@ -11277,6 +11277,27 @@ class TurnDriverTest(unittest.TestCase):
                     state['data'] = data.hex()
                     self.compare(dict(state=state, input=dict(elapsed=1, stop=False)))
 
+    def test_thief_escape_category_filter_requires_an_object_index(self):
+        trace=next(item for item in self.thief_traces if item['scenario']['name']=='escape-and-arm-cooldown')
+        image=(ROOT.parent/'castwind/castle1/CASTLE1.EXE').read_bytes()
+        ne=struct.unpack_from('<I',image,60)[0];table=ne+struct.unpack_from('<H',image,ne+34)[0]
+        sector,size=struct.unpack_from('<HH',image,table+20*8);shift=struct.unpack_from('<H',image,ne+50)[0]
+        graphics=image[sector<<shift:(sector<<shift)+(size or 65536)]
+        for terrain in (34,61,161):
+            self.assertEqual(graphics[0x10f+terrain*4],11)
+            self.assertTrue(graphics[0x10e+terrain*4]&128)
+            for seed in (1,0x12345678,0xffffffff):
+                with self.subTest(terrain=terrain,seed=seed):
+                    state=dict(trace['before'],records=dict(trace['before']['records']))
+                    data=bytearray.fromhex(state['data']);struct.pack_into('<I',data,0x4eb2,seed)
+                    width,height=struct.unpack_from('<H',data,0x482)[0],struct.unpack_from('<H',data,0x480)[0]
+                    for y in range(height):
+                        for x in range(width):
+                            offset=0xce2+(y*64+x)*3
+                            if graphics[0x10e+data[offset]*4]&128:data[offset]=terrain
+                    state['data']=data.hex()
+                    self.compare(dict(operation='turn',state=state,input=dict(elapsed=1,stop=False)))
+
     def test_thief_escape_redraws_previously_seen_origin(self):
         for scenario in ('escape-and-arm-cooldown','escape-fallback-to-player'):
             trace=next(item for item in self.thief_traces if item['scenario']['name']==scenario)
