@@ -495,6 +495,11 @@ public static class ChargedItemUseSelfTest
         if (trapSession.UseBagComposition(trapHandle).Casting is not null)
             throw new InvalidDataException("Charged delayed Create Traps did not complete its item command.");
         ItemStore.Put(guarded.ItemRecords[unsupportedHandle],26,31);
+        var targetSession = OpeningGameSession.RestoreApplicationSave(image, guarded.EncodeApplicationSave(), timeProvider: new OpeningCastingSelfTest.CastingClock());
+        ushort targetHandle = targetSession.SnapshotBagComposition().Bag.Single(entry => entry.CanUse).Handle;
+        if (targetSession.UseBagComposition(targetHandle).Casting is not null)
+            throw new InvalidDataException("Charged delayed target did not complete its item command.");
+        ItemStore.Put(guarded.ItemRecords[unsupportedHandle],26,36);
         byte[] guardedData = guarded.Data.ToArray();
         var guardedRecords = guarded.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
         bool refusedUnsupported = false;

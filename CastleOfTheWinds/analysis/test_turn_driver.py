@@ -2148,6 +2148,25 @@ class TurnDriverTest(unittest.TestCase):
                 self.assertEqual(native['oracleContract']['initialCommandCompleted'],bool(choices))
                 self.assertEqual(str(handle) in native['state']['records'],not choices)
 
+    def test_scheduled_target_items_start_native_target_at_expiry(self):
+        for index in (2, 3, 6, 7, 13, 15, 16, 23, 24, 28, 29, 31, 33, 34, 35):
+            with self.subTest(index=index):
+                state, handle = self.ordered_gain_level_state(1, 42, [(0x8069, index, 0x1234, 0x5678)])
+                native, _ = self.compare(dict(operation='item-use-command', state=state,
+                    input=dict(selectionIndex=7)), logical_heap_handles=True)
+                after = bytes.fromhex(native['state']['data'])
+                self.assertEqual(struct.unpack_from('<HH', after, 0x4e20), (105, index))
+                remaining = struct.unpack_from('<H', after, 0x4e1e)[0]
+                self.assertGreater(remaining, 0)
+                expired, _ = self.compare(dict(operation='player-expiry', state=native['state'],
+                    input=dict(elapsed=remaining)), logical_heap_handles=True)
+                after = bytes.fromhex(expired['state']['data'])
+                self.assertEqual(struct.unpack_from('<H', after, 0x830)[0], index)
+                self.assertEqual(struct.unpack_from('<H', after, 0x32a)[0], 0x29)
+                self.assertIn('Command Pending: Magic Spell...', expired['messages'])
+                self.assertEqual(expired['randomDraws'], [])
+                self.assertNotIn(str(handle), expired['state']['records'])
+
     def test_scheduled_create_traps_item_runs_at_player_expiry(self):
         for duration in (1, 2, 30):
             with self.subTest(duration=duration):
@@ -2213,10 +2232,21 @@ class TurnDriverTest(unittest.TestCase):
                 else:
                     self.compare(dict(request,input=dict(request['input'],storyWindowHost=True)),
                         allowed_data_differences=range(0x4c5c,0x4c60))
-                # Target spell31 still needs the owning scheduled continuation.
+                # Preserve the former scheduled target refusal as a native positive.
                 state=dict(state,records=dict(state['records']))
                 raw=bytearray.fromhex(state['records'][str(handle)])
                 struct.pack_into('<H',raw,16+10*((raw[10]&15)-1),31)
+                state['records'][str(handle)]=raw.hex()
+                request=dict(request,state=state)
+                if effects[-1] == (105,25,0,0):
+                    self.compare(request)
+                else:
+                    self.compare(dict(request,input=dict(request['input'],storyWindowHost=True)),
+                        allowed_data_differences=range(0x4c5c,0x4c60))
+                # A spell-table alias outside the original table remains unsupported.
+                state=dict(state,records=dict(state['records']))
+                raw=bytearray.fromhex(state['records'][str(handle)])
+                struct.pack_into('<H',raw,16+10*((raw[10]&15)-1),36)
                 state['records'][str(handle)]=raw.hex()
                 request=dict(request,state=state)
                 refused=self.managed_step(request)
@@ -3204,7 +3234,10 @@ class TurnDriverTest(unittest.TestCase):
         struct.pack_into('<H',raw,26,32)
         state=dict(state,records=dict(state['records'],**{str(handle):raw.hex()}))
         self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
-        struct.pack_into('<H',raw,26,31) # Scheduled target selection still needs its owner.
+        struct.pack_into('<H',raw,26,31)
+        state=dict(state,records=dict(state['records'],**{str(handle):raw.hex()}))
+        self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
+        struct.pack_into('<H',raw,26,36) # Spell-table alias remains unrecovered.
         state=dict(state,records=dict(state['records'],**{str(handle):raw.hex()}))
         result=self.managed_step(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
         self.assertIn('1080:0332',result['unsupported'])
@@ -3798,7 +3831,11 @@ class TurnDriverTest(unittest.TestCase):
         struct.pack_into('<HH',unknown_raw,22,0x9069,120)
         recovered=dict(candidate,records=dict(candidate['records'],**{str(handle):unknown_raw.hex()}))
         self.compare(dict(operation='item-use-command',state=recovered,input=dict(selectionIndex=7)))
-        struct.pack_into('<H',unknown_raw,26,32)
+        for index in (32, 31):
+            struct.pack_into('<H',unknown_raw,26,index)
+            recovered=dict(candidate,records=dict(candidate['records'],**{str(handle):unknown_raw.hex()}))
+            self.compare(dict(operation='item-use-command',state=recovered,input=dict(selectionIndex=7)))
+        struct.pack_into('<H',unknown_raw,26,36)
         unknown=dict(candidate,records=dict(candidate['records'],**{str(handle):unknown_raw.hex()}))
         refused=self.managed_step(dict(operation='item-use-selection',state=unknown,input=dict(selectionIndex=7)))
         self.assertIn('1080:0332',refused['unsupported'])
@@ -4423,7 +4460,11 @@ class TurnDriverTest(unittest.TestCase):
             struct.pack_into('<HH',raw,32,0x9069,120)
             recovered=dict(state,records=dict(state['records'],**{str(handle):raw.hex()}))
             self.compare(dict(operation='item-use-command',state=recovered,input=dict(selectionIndex=7)))
-            struct.pack_into('<H',raw,36,32)
+            for index in (32, 31):
+                struct.pack_into('<H',raw,36,index)
+                recovered=dict(state,records=dict(state['records'],**{str(handle):raw.hex()}))
+                self.compare(dict(operation='item-use-command',state=recovered,input=dict(selectionIndex=7)))
+            struct.pack_into('<H',raw,36,36)
             state=dict(state,records=dict(state['records'],**{str(handle):raw.hex()}))
             refused=self.managed_step(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
             self.assertIn('1080:0332',refused['unsupported'])
@@ -5428,7 +5469,10 @@ class TurnDriverTest(unittest.TestCase):
         struct.pack_into('<H',raw,26,32)
         state=dict(state,records=dict(state['records'],**{str(handle):raw.hex()}))
         self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
-        struct.pack_into('<H',raw,26,31) # Scheduled target selection still needs its owner.
+        struct.pack_into('<H',raw,26,31)
+        state=dict(state,records=dict(state['records'],**{str(handle):raw.hex()}))
+        self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
+        struct.pack_into('<H',raw,26,36) # Spell-table alias remains unrecovered.
         state=dict(state,records=dict(state['records'],**{str(handle):raw.hex()}))
         result=self.managed_step(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
         self.assertIn('1080:0332',result['unsupported'])

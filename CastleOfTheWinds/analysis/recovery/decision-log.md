@@ -3238,3 +3238,13 @@ Original 1080:0332/070a calls 10a8:01e0 for targeted spells. Player expiry now i
 Player-expiry target selection now also has native comparisons for the original merchant0 state: current and queued callbacks close the shop, retain stock and publish each target. A managed session separately reaches the shop and performs a purchase that triggers and cancels the expiry target. This is bounded merchant/session evidence, not an HTTP campaign or coverage of other merchant/window hosts.
 
 A temporary composed pre-expiry save additionally exercises the public HTTP route: movement into merchant0, purchase, expiry-owned Magic Arrow target, cancellation and fresh-process save/reload. This uses ordinary endpoints after preparation; it is separate from the native merchant comparisons and is not a full campaign or a committed fixture.
+
+## 2026-11-27 — scheduled targeted spells from items
+
+Scheduled item properties can now enqueue the recovered targeted-spell player-expiry callback. Native item-command and subsequent expiry comparisons cover each targeted index; a managed item-use/save/load/Wait check reaches and cancels Magic Arrow targeting. Earlier index31 refusal inputs remain positive cases and out-of-table index36 retains the refusal controls. These are constructed properties, not evidence of supplied producers or a full public campaign; unowned window contexts and other selectors remain open.
+
+## 2026-11-27 — scheduled item target callbacks
+
+Scheduled item properties now enqueue the recovered player-expiry target callback for all targeted spell indices. Native comparisons cover item command and later expiry; a managed item/save/load/Wait flow opens and cancels Magic Arrow. Earlier index31 refusal inputs remain positive comparisons, while out-of-table index36 retains atomic-refusal coverage. These constructed descriptors do not prove a supplied producer, complete target lifecycle or held-out coverage.
+
+The isolated 08c0a16a aggregate failed two native tests that still expected scheduled Create Traps/index32 to refuse after it had been recovered. The exact former inputs now compare against native as positives, and separate unrecovered index36 cases retain the atomic-refusal checks. The current full gate remains pending; no test was deleted or admission added to make the earlier run pass.

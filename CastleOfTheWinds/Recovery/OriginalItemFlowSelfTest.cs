@@ -289,12 +289,25 @@ public static class OriginalItemFlowSelfTest
         for (int waits=0; waits<30 && ItemStore.Word(delayedReload.Data,0x4e1e)!=0; waits++) delayedReload.MovePlayerInput(40);
         Require(ItemStore.Word(delayedReload.Data,0x4e1e)==0 && delayedReload.Data[0x63a+17*12+4]!=255,
             "Saved scheduled learning did not execute through ordinary Wait after reload.");
+        var delayedTarget = new OpeningGameSession(image, [45,45,45,45], timeProvider: new Clock());
+        var targetItems = (ItemStore)typeof(OpeningGameSession).GetField("items", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(delayedTarget)!;
+        byte[] targetItem = delayedItem.ToArray();
+        ItemStore.Put(targetItem,12,0x9069); ItemStore.Put(targetItem,16,3);
+        ushort targetHandle = targetItems.Allocate(targetItem); Require(targetItems.InsertPlayer(7,targetHandle), "Scheduled target source setup failed.");
+        delayedTarget.UseSelection(7);
+        Require(ItemStore.Word(delayedTarget.Data,0x4e20)==105 && ItemStore.Word(delayedTarget.Data,0x4e22)==3 && ItemStore.Word(delayedTarget.Data,0x4e1e)>0,
+            "Scheduled target was not retained after item use.");
+        var targetReload = OpeningGameSession.RestoreApplicationSave(image, delayedTarget.EncodeApplicationSave(), timeProvider: new Clock());
+        OpeningSnapshot targetResult = targetReload.Snapshot();
+        for (int waits=0; waits<30 && targetResult.Casting is null; waits++) targetResult=targetReload.MovePlayerInput(40);
+        Require(targetResult.Casting is { Phase:"target", SpellIndex:3 }, "Saved scheduled target did not open after Wait.");
+        Require(targetReload.CancelTarget(targetResult.Casting!.Id).Casting is null, "Saved scheduled target did not cancel.");
         foreach (ushort callback in new ushort[] { 104, 126 })
         foreach (byte kind in new byte[] { 1, 2 })
         foreach (ushort followingProducer in new ushort[] { 0, 1, 5, 4, 25, 143, 144, 0x8069, 0x9069 })
-        foreach (ushort scheduledIndex in followingProducer == 0x9069 ? new ushort[] { 32, 31 } : new ushort[] { 0 })
+        foreach (ushort scheduledIndex in followingProducer == 0x9069 ? new ushort[] { 32, 31, 36 } : new ushort[] { 0 })
         {
-            bool lateUnsupported=followingProducer==0x9069 && scheduledIndex==31;
+            bool lateUnsupported=followingProducer==0x9069 && scheduledIndex==36;
             bool scheduled=followingProducer is 0x8069 or 0x9069;
             var session = new OpeningGameSession(image, [45,45,45,45], timeProvider: new Clock());
             var items = (ItemStore)typeof(OpeningGameSession).GetField("items", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(session)!;
@@ -341,9 +354,9 @@ public static class OriginalItemFlowSelfTest
     static void CheckOrderedPhaseDoorFrames(NeImage image)
     {
         foreach(ushort tail in new ushort[]{0,25,143,144,0x8069,0x9069})
-        foreach(ushort scheduledIndex in tail == 0x9069 ? new ushort[]{32,31} : new ushort[]{0})
+        foreach(ushort scheduledIndex in tail == 0x9069 ? new ushort[]{32,31,36} : new ushort[]{0})
         {
-            bool fail=tail==0x9069 && scheduledIndex==31;
+            bool fail=tail==0x9069 && scheduledIndex==36;
             bool scheduled=tail is 0x8069 or 0x9069;
             var session=new OpeningGameSession(image,[45,45,45,45],timeProvider:new Clock());
             var items=(ItemStore)typeof(OpeningGameSession).GetField("items",BindingFlags.Instance|BindingFlags.NonPublic)!.GetValue(session)!;
@@ -395,9 +408,9 @@ public static class OriginalItemFlowSelfTest
     {
         foreach(ushort producer in new ushort[]{9,8,11,5,18,19,20,21,22})
         foreach(ushort tail in new ushort[]{0,5,4,25,143,144,0x8069,0x9069})
-        foreach(ushort scheduledIndex in tail == 0x9069 ? new ushort[]{32,31} : new ushort[]{0})
+        foreach(ushort scheduledIndex in tail == 0x9069 ? new ushort[]{32,31,36} : new ushort[]{0})
         {
-            bool fail=tail==0x9069 && scheduledIndex==31;
+            bool fail=tail==0x9069 && scheduledIndex==36;
             bool scheduled=tail is 0x8069 or 0x9069;
             var session=new OpeningGameSession(image,[45,45,45,45],timeProvider:new Clock(),animationTimeProvider:new FrameClock());
             var items=(ItemStore)typeof(OpeningGameSession).GetField("items",BindingFlags.Instance|BindingFlags.NonPublic)!.GetValue(session)!;
@@ -663,7 +676,13 @@ public static class OriginalItemFlowSelfTest
         ushort trapHandle=trapItems.Allocate(item.ToArray());Require(trapHandle==handle&&trapItems.InsertPlayer(7,trapHandle),"Equivalent kind5 delayed-trap setup changed handles.");
         session.Data.CopyTo(traps.Data);
         Require(UseRendered(traps,7).Story?.Id==12&&ItemStore.Word(trapItems.Record(trapHandle),14)==3,"Kind5 delayed traps lost its source/queue completion.");
-        ItemStore.Put(item,26,31); // Target selection still needs its owning scheduled continuation.
+        ItemStore.Put(item,26,31);
+        var target=new OpeningGameSession(image,[45,45,45,45],timeProvider:new Clock());
+        var targetItems=(ItemStore)typeof(OpeningGameSession).GetField("items",BindingFlags.Instance|BindingFlags.NonPublic)!.GetValue(target)!;
+        ushort targetHandle=targetItems.Allocate(item.ToArray());Require(targetHandle==handle&&targetItems.InsertPlayer(7,targetHandle),"Equivalent kind5 delayed-target setup changed handles.");
+        session.Data.CopyTo(target.Data);
+        Require(UseRendered(target,7).Story?.Id==12&&ItemStore.Word(targetItems.Record(targetHandle),14)==3,"Kind5 delayed target lost its source/queue completion.");
+        ItemStore.Put(item,26,36); // Spell-table alias beyond the shipped table remains unrecovered.
         before=session.Data.ToArray();original=item.ToArray();
         try {session.UseSelection(7);throw new InvalidDataException("Late kind5 operation was admitted.");}catch(NotSupportedException error)
         {Require(error.Message.Contains("1080:0332",StringComparison.Ordinal),"Late refusal did not name its operation.");}

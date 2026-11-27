@@ -1671,7 +1671,7 @@
     },
     {
       "path": "Runtime/PlayerExpiryQueue.cs",
-      "sha256": "b23c476179fbb88ca8dcd0ba94cb592b86e616f3355bfab8cf82cc5dda4d1000",
+      "sha256": "64230dfe19cf714615e61f0e84bdb42c3c55ddb30c55a63c9c5687a469296afa",
       "review": "reviewed",
       "notes": [
         "Read end-to-end including shared Episode Two branches. E1 entry methods pass episodeTwo=false; explicit E2 wrappers and AdvanceEpisodeTwo are called by EpisodeTwoStartSession/equipment/trap paths, not OpeningGameSession/LevelWorld.",
@@ -1685,7 +1685,9 @@
         "Delayed-recovery caller review: admissions classify native effect type and actual descriptor operands; shared100/120 and105 recovery mapping replaces missing-operation restrictions only for recovered callbacks. E2 restrictions and atomic unknown-operation refusal remain; no state fingerprint or fixture lookup added.",
         "Reviewed Create Traps player/timed callback and unowned-host refusal; no captured-state admission.",
         "Reviewed scheduled Create Traps descriptor using recovered callback; no captured-state admission.",
-        "Reviewed player-expiry target callback, operation-specific host/phase refusal and retained boundary inputs; no captured-state admission."
+        "Reviewed player-expiry target callback, operation-specific host/phase refusal and retained boundary inputs; no captured-state admission.",
+        "Reviewed scheduled target item dispatch through existing owned expiry callback; no captured-state admission.",
+        "Reviewed scheduled target item properties using recovered player-expiry target owner; no captured-state admission."
       ],
       "previousSha256": "0b017f96fbe1c576e4a449bc426859874d9720783a0ee201316acbe5b388a4f1"
     },
