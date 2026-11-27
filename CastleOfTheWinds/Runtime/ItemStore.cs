@@ -220,7 +220,7 @@ internal sealed class ItemStore
     internal bool HasSharedName(ushort handle)
     {
         ushort name = Word(Record(handle), 6);
-        return name != 0 && records.Any(pair => pair.Key != handle && pair.Value.Length >= 8 && Word(pair.Value, 6) == name);
+        return name != 0 && records.Any(pair => pair.Key != handle && pair.Key != name && pair.Value.Length >= 8 && Word(pair.Value, 6) == name);
     }
     internal bool HasSharedInventoryName(ushort handle)
     {

@@ -1442,9 +1442,10 @@
     },
     {
       "path": "Runtime/ItemStore.cs",
-      "sha256": "0b11c4a9ade5bbff4cb583d67240fcbb3dc86b5027a5eb871df0f91bce3f5457",
+      "sha256": "f9cc4fb3ea9c07d49cb42a29e04550b9db01a4d9ce8da2df77d020972f7fdb46",
       "review": "reviewed",
       "notes": [
+        "Reviewed exclusion of the name allocation from its own alias scan; this follows allocation ownership, not a captured handle.",
         "Reviewed thief shared-name cleanup refusal at1090:1140/1068:0066; ownership based, no fingerprint or fixture lookup.",
         "Reviewed bank shared-name disposal refusal at1088:0436/1058:1fac; no fingerprint, seed or fixture admission.",
         "Reviewed atomic shared-name replacement refusal at1060:51d4/10b0:2286; record ownership check has no state fingerprint or fixture lookup.",

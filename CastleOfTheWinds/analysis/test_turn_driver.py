@@ -1522,6 +1522,24 @@ class TurnDriverTest(unittest.TestCase):
                 self.assertEqual(native['nameObjectDialog'],managed['nameObjectDialog'])
                 self.assertEqual(native['nameObjectDialog']['opened'],not stock or merchant==65535)
 
+    def test_name_object_does_not_treat_name_bytes_as_an_alias(self):
+        source = self.traces[5]['before']
+        state = dict(source, records=dict(source['records']))
+        data = bytes.fromhex(state['data']); player = struct.unpack_from('<H', data, 0x4dea)[0]
+        inventory = bytes.fromhex(state['records'][str(player)])
+        slot, handle = next((slot, struct.unpack_from('<H', inventory, 43 + slot * 5)[0])
+            for slot in range(13) if struct.unpack_from('<H', inventory, 43 + slot * 5)[0])
+        name = max(map(int, state['records'])) + 2
+        while not 0x20 <= (name & 0xff) <= 0x7e: name += 2
+        self.assertTrue(0x20 <= name >> 8 <= 0x7e)
+        state['nextHandle'] = name + 2
+        state['records'][str(name)] = (b'Prefix' + bytes((name & 0xff, name >> 8)) + b'\0').hex()
+        item = bytearray.fromhex(state['records'][str(handle)]); struct.pack_into('<H', item, 6, name)
+        state['records'][str(handle)] = item.hex()
+        native, _ = self.compare(dict(operation='item-name-command', state=state,
+            input=dict(handle=handle, text='New', selectionContext=dict(fixedSlot=slot))))
+        self.assertNotIn(str(name), native['state']['records'])
+
     def test_name_object_shared_name_refuses_before_native_dangling_handle(self):
         state, alias = self.inventory_transfer_state(1, 3)
         data = bytes.fromhex(state['data']); player = struct.unpack_from('<H', data, 0x4dea)[0]

@@ -3314,3 +3314,7 @@ The thief cooldown comparison also retains the same discarded named item with it
 ## 2026-11-27 — Transmogrify shared-name cleanup
 
 Original10a8:3266 frees a target creature inventory even when a loot name is shared with a player purse coin; the native prepared input leaves the coin referring to the freed handle. Managed target resolution now checks the existing ownership predicate and refuses before replacement. The existing driver verifies that the target action restores gameplay and RNG; cast startup occurred earlier and remains pending. The existing unique-name, arithmetic and immunity comparisons pass. Full native heap ownership and whole-cast rollback remain unrecovered; no new fixture or campaign attempt.
+
+## 2026-11-27 — avoid self-aliasing a name string
+
+The conservative shared-name check could mistake bytes6-7 inside the name allocation itself for an item reference if they equaled that allocation handle. An original native name-command input reproduced the incorrect refusal. The check now excludes the name allocation itself; native renaming matches and shared-item refusal remains. Public inventory/bank checks pass. Other non-item record coincidences can still refuse, and full native heap ownership remains open.
