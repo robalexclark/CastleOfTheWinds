@@ -324,3 +324,13 @@ still refuse atomically without a level handler. Managed core67.188s and admissi
 whole Run comparisons confirming actual expiry. Canonical verification of this
 packet is pending; other queue owners are still unproven. Last full green
 remainsa3d2de0a. No general promotion or campaign execution.
+
+
+## Current recovery packet — Teleport across expiry owners
+
+The same native1f96 Teleport callback now serves owned world/player expiry and
+fast/slow timed lists. Twelve additional development cases match native, including
+repeated timed callbacks and final compaction/freeing. Release, managed core62.195s
+and admission enforcement7.307s pass. Unowned callers still refuse atomically;
+Episode II is unchanged. Combined Teleport canonical validation is pending; last
+full green isa3d2de0a. No general105 or campaign-completion claim.

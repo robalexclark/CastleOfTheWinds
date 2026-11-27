@@ -55,7 +55,7 @@ internal static class PlayerExpiryQueue
     static bool Fastness(TimedEffect effect, bool episodeTwo = false) => effect.Type == 64 && (!episodeTwo || effect.Parameter == 0xffce && effect.Arg0 == 0 && effect.Arg1 == 0);
     static bool RuneOfReturn(TimedEffect effect, bool episodeTwo = false) => effect.Type == 127 &&
         (!episodeTwo || effect.Parameter == 0 && effect.Arg0 == 0 && effect.Arg1 == 0);
-    static bool Supported(TimedEffect effect, bool episodeTwo = false) => Shield(effect) || DetectObjects(effect) || DetectTraps(effect) || DetectMonsters(effect, episodeTwo) || Levitation(effect, episodeTwo) || Resistance(effect, episodeTwo) || Invisibility(effect, episodeTwo) || TrueSight(effect, episodeTwo) || Type102(effect) || Speed(effect, episodeTwo) || Fastness(effect, episodeTwo) || RuneOfReturn(effect, episodeTwo) || !episodeTwo && (WorldEffectQueue.IsItemSelector(effect) || SupportsScalar(effect.Type) || effect.Type is 11 or 57 or 58 or 103 or 106 or 143 || WorldEffectQueue.IsEpisodeOneNoOp(effect.Type));
+    static bool Supported(TimedEffect effect, bool episodeTwo = false) => Shield(effect) || DetectObjects(effect) || DetectTraps(effect) || DetectMonsters(effect, episodeTwo) || Levitation(effect, episodeTwo) || Resistance(effect, episodeTwo) || Invisibility(effect, episodeTwo) || TrueSight(effect, episodeTwo) || Type102(effect) || Speed(effect, episodeTwo) || Fastness(effect, episodeTwo) || RuneOfReturn(effect, episodeTwo) || !episodeTwo && (WorldEffectQueue.IsItemSelector(effect) || WorldEffectQueue.IsTeleport(effect) || SupportsScalar(effect.Type) || effect.Type is 11 or 57 or 58 or 103 or 106 or 143 || WorldEffectQueue.IsEpisodeOneNoOp(effect.Type));
     internal static void RequireSupportedEpisodeTwoEffect(TimedEffect effect)
     {
         if (!Supported(effect, episodeTwo: true)) throw new NotSupportedException($"C2 equipment expiry effect {effect.Type}/{effect.Parameter:x4}/{effect.Arg0:x4}/{effect.Arg1:x4} is not recovered."); // recovery-guard: e2-player-expiry
@@ -333,18 +333,21 @@ internal static class PlayerExpiryQueue
 
     internal static (string[] Messages, bool Suspended, ushort RemainingElapsed, bool ResumeAfterCallback) AdvanceResumable(
         byte[] data, ItemStore items, NeImage image, ushort elapsed, Action<IReadOnlyList<string>>? expireRuneOfReturn = null,
-        Func<bool, string>? revealMap = null, Action? revealObjects = null, Func<bool>? suspendAfterCallback = null, bool resumeAfterCallback = false, Action<ushort>? beginItemSelection = null, Action<IReadOnlyList<string>>? awardNextLevel = null, Action? invalidateMap = null)
+        Func<bool, string>? revealMap = null, Action? revealObjects = null, Func<bool>? suspendAfterCallback = null, bool resumeAfterCallback = false, Action<ushort>? beginItemSelection = null, Action<IReadOnlyList<string>>? awardNextLevel = null, Action? invalidateMap = null, Action? teleport = null)
     {
         var (current, pending) = Read(data, items); int previousCount = pending.Count;
         RequireExperienceOwner(data, current, pending, awardNextLevel is not null && suspendAfterCallback is not null);
         if ((beginItemSelection is null || suspendAfterCallback is null) &&
             (current.Remaining != 0 && WorldEffectQueue.IsItemSelector(current) || pending.Any(WorldEffectQueue.IsItemSelector)))
             throw new NotSupportedException("Native1080:0332/070a item selection requires its owning player-expiry continuation."); // recovery-guard: e1-effect-105
+        if (teleport is null && (current.Remaining != 0 && WorldEffectQueue.IsTeleport(current) || pending.Any(WorldEffectQueue.IsTeleport)))
+            throw new NotSupportedException("Player-expiry Teleport requires an active level handler."); // recovery-guard: e1-effect-105
         ushort[]? resistanceMessages = null; List<string> messages = [];
         void Apply(TimedEffect effect)
         {
             if (WorldEffectQueue.IsEpisodeOneNoOp(effect.Type)) return;
             if (WorldEffectQueue.IsItemSelector(effect)) beginItemSelection!(effect.Parameter);
+            else if (WorldEffectQueue.IsTeleport(effect)) teleport!();
             else if (SupportsScalar(effect.Type)) ApplyScalar(data, image, items, effect, messages.Add);
             else if (effect.Type == 103)
             {

@@ -13913,6 +13913,31 @@ class TurnDriverTest(unittest.TestCase):
                 native,managed=self.compare(dict(operation='turn',state=state,input=dict(elapsed=case['elapsed'],stop=False),paintContext=dict(clientRect=[0,0,192,384],dirtyRects=[])))
                 self.assertEqual(managed['evidenceReads'],[])
 
+    def test_player_teleport_expiry_owns_current_and_pending_callbacks(self):
+        for pending in (False,True):
+            for animation in (False,True):
+                with self.subTest(pending=pending,animation=animation):
+                    state,_,_,_=self.timed_selector_state(25,'player',pending)
+                    data=bytearray.fromhex(state['data']);struct.pack_into('<H',data,0xb6,int(animation));state['data']=data.hex()
+                    state,context=self.declared_command_paint_host(state)
+                    native,managed=self.compare(dict(operation='player-wait',state=state,input=dict(action=40),paintContext=context))
+                    self.assertEqual(managed['evidenceReads'],[])
+                    self.assertEqual(struct.unpack_from('<H',bytes.fromhex(native['state']['data']),0x4e20)[0],8)
+
+    def test_timed_teleport_callbacks_repeat_before_decrement_and_compaction(self):
+        for pointer in (0x504,0x506):
+            for duration in (1,2):
+                for animation in (False,True):
+                    with self.subTest(pointer=pointer,duration=duration,animation=animation):
+                        state,handle,_=self.timed_list_selector_state(pointer,rows=((duration,105,25,0x1357,0x2468),(1,8,0,0,0)))
+                        data=bytearray.fromhex(state['data']);struct.pack_into('<H',data,0xb6,int(animation));state['data']=data.hex()
+                        state,context=self.declared_command_paint_host(state)
+                        native,managed=self.compare(dict(operation='player-wait',state=state,input=dict(action=40),paintContext=context))
+                        self.assertEqual(managed['evidenceReads'],[])
+                        final,_=self.compare(dict(operation='turn',state=native['state'],input=dict(elapsed=600,stop=False),
+                            paintContext=dict(context,dirtyRects=native['paintContract']['afterHost']['dirtyRects'])))
+                        self.assertEqual(struct.unpack_from('<H',bytes.fromhex(final['state']['data']),pointer)[0],0)
+
     def test_timed_cure_poison_preserves_native_live_cursor_after_removal(self):
         layouts=(
             ((2,120,0,0,0),),

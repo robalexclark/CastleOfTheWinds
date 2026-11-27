@@ -2037,7 +2037,7 @@ internal sealed partial class LevelWorld
                 {
                     combatMessages.AddRange(precedingMessages);
                     AwardExperienceToNextLevel(() => { });
-                }, invalidateMap);
+                }, invalidateMap, ApplyWorldTeleport);
             combatMessages.AddRange(result.Messages);
             if (result.Suspended)
             {
@@ -2077,6 +2077,7 @@ internal sealed partial class LevelWorld
         timedEffectContinuation = TimedDamageQueue.AdvanceOwned(Data, items, pointer, steps, effect =>
         {
             if (WorldEffectQueue.IsItemSelector(effect)) BeginEffectItemSelection(effect.Parameter);
+            else if (WorldEffectQueue.IsTeleport(effect)) ApplyWorldTeleport();
             else if (effect.Type == 120)
                 combatMessages.Add(WorldEffectQueue.CurePoison(Data, items, image, AnimationClock, invalidateTile));
             else if (TimedDamageQueue.IsResistanceCallback(effect.Type))

@@ -25,6 +25,13 @@ from check_recovery_admissions import candidates, guards, check_admissions, chec
 
 
 class RecoveryGatesTest(unittest.TestCase):
+    def test_native_driver_test_methods_are_not_shadowed(self):
+        tree=ast.parse((ROOT/'analysis/test_turn_driver.py').read_text())
+        for node in ast.walk(tree):
+            if not isinstance(node,ast.ClassDef):continue
+            names=[child.name for child in node.body if isinstance(child,(ast.FunctionDef,ast.AsyncFunctionDef)) and child.name.startswith('test_')]
+            self.assertEqual(len(names),len(set(names)),f'Duplicate native test method in {node.name}')
+
     def test_semantic_review_rejects_stale_omitted_duplicate_and_unresolved_sources(self):
         import hashlib
         sources={'Runtime/Game.cs':b'original'}

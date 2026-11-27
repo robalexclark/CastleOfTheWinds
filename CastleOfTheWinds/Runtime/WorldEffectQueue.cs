@@ -48,6 +48,7 @@ internal static class WorldEffectQueue
         if (!canSelectItems && (current.Remaining != 0 && IsItemSelector(current) || pending.Any(IsItemSelector)))
             throw new NotSupportedException("Native1080:070a/10a8:01e0 item selection requires its owning expiry continuation."); // recovery-guard: e1-effect-105
     }
+    internal static bool IsTeleport(TimedEffect effect) => effect.Type == 105 && effect.Parameter == 25;
     internal static bool IsItemSelector(TimedEffect effect) => effect.Type == 0x69 && effect.Parameter is 10 or 17;
 
     // Native 1080:0000 uses the same delta ordering and capacity growth for both queues.

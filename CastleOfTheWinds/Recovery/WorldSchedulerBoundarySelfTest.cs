@@ -49,6 +49,12 @@ public static class WorldSchedulerBoundarySelfTest
         // Preserve both recovered callbacks as positive controls; unknown callbacks still refuse atomically.
         ItemStore.Put(items.Record(unsupportedHandle), 6, 120);
         TimedDamageQueue.RequireSupported(data, items);
+        ItemStore.Put(items.Record(unsupportedHandle), 6, 105); ItemStore.Put(items.Record(unsupportedHandle), 8, 25);
+        TimedDamageQueue.RequireSupported(data, items);
+        legacyRefused = false;
+        try { TimedDamageQueue.RequireSupported(data, items, 0x504, 0x506); }
+        catch (NotSupportedException) { legacyRefused = true; }
+        if (!legacyRefused) throw new InvalidDataException("Episode II admitted Episode I timed Teleport.");
         ItemStore.Put(items.Record(unsupportedHandle), 6, 124);
         unsupportedQueue = items.Record(unsupportedHandle).ToArray();
         bool rejectedTimedQueue = false;
@@ -58,6 +64,11 @@ public static class WorldSchedulerBoundarySelfTest
             throw new InvalidDataException("Unsupported timed effect was not refused without mutating its queue.");
         items.Free(unsupportedHandle); ItemStore.Put(data, 0x504, 0);
         checks++;
+        initial.CopyTo(data, 0); ItemStore.Put(data, 0x4e1e, 1); ItemStore.Put(data, 0x4e20, 105); ItemStore.Put(data, 0x4e22, 25);
+        byte[] teleportBefore = data.ToArray(); bool unownedRefused = false;
+        try { PlayerExpiryQueue.Advance(data, items, games[0], 1); }
+        catch (NotSupportedException error) when (error.Message.Contains("Teleport requires an active level handler", StringComparison.Ordinal)) { unownedRefused = true; }
+        if (!unownedRefused || !data.SequenceEqual(teleportBefore)) throw new InvalidDataException("Unowned player Teleport did not refuse atomically.");
         initial.CopyTo(data, 0); ItemStore.Put(data, 0x4154, 1); byte[] zeroBefore = data.ToArray();
         if (!levels.AdvanceTurns(0).NativeResult || !data.SequenceEqual(zeroBefore)) throw new InvalidDataException("Zero-time scheduler call changed state.");
         CheckCreatureAdmission(games[0], 1, true);
