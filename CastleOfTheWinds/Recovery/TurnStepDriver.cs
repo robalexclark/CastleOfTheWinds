@@ -126,7 +126,7 @@ internal static class TurnStepDriver
             Func<bool>? restInput = null;
             if (input.TryGetProperty("pendingRestInput", out var pendingRest))
             {
-                if (operation is not ("health-rest" or "mana-rest") || pendingRest.ValueKind != JsonValueKind.Object ||
+                if (operation is not ("health-rest" or "mana-rest" or "player-rest") || pendingRest.ValueKind != JsonValueKind.Object ||
                     pendingRest.EnumerateObject().Count() != 2 || !pendingRest.TryGetProperty("kind", out var kind) ||
                     kind.GetString() is not ("keyboard" or "mouse") || !pendingRest.TryGetProperty("afterAdvances", out var advances) ||
                     !advances.TryGetInt32(out int target) || target < 1)

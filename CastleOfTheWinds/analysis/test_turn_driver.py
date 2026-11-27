@@ -14943,6 +14943,20 @@ class TurnDriverTest(unittest.TestCase):
         struct.pack_into('<4H', data, 0x4cfc, 2, 3, 1, 2)
         return dict(state, data=data.hex(), records=records, nextHandle=registry + 2), current, head, weapon
 
+    def test_rest_interrupt_after_timed_selector_returns(self):
+        for action in (59, 80):
+            for index in (10, 17):
+                field = 'identifySelections' if index == 10 else 'removeCurseSelections'
+                for kind in ('keyboard', 'mouse'):
+                    with self.subTest(action=action, index=index, kind=kind):
+                        state, _, _, _ = self.rest_search_selector_state(index, 'player')
+                        inputs = {'action': action, field: [None],
+                                  'pendingRestInput': {'kind': kind, 'afterAdvances': 1}}
+                        native, managed = self.compare(dict(operation='player-rest', state=state, input=inputs))
+                        self.assertIn('You are interrupted!', native['messages'])
+                        self.assertEqual(bytes.fromhex(native['state']['data'])[0x4eb7] & 0x40, 0)
+                        self.assertTrue(native['entryContract']['wholeCallerCompleted'])
+
     def test_rest_search_timed_selectors_preserve_outer_loop(self):
         # Predeclared36 inputs: no seed rotation or native result filtering.
         for action in (59, 80, 42):

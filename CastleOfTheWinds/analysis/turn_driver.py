@@ -469,7 +469,7 @@ def merchant_identification_context(state, inputs):
 
 def step(request):
     rest_input = request.get('input', {}).get('pendingRestInput')
-    if rest_input is not None and (request.get('operation') not in ('health-rest', 'mana-rest') or
+    if rest_input is not None and (request.get('operation') not in ('health-rest', 'mana-rest', 'player-rest') or
             not isinstance(rest_input, dict) or set(rest_input) != {'kind', 'afterAdvances'} or
             rest_input['kind'] not in ('keyboard', 'mouse') or type(rest_input['afterAdvances']) is not int or
             rest_input['afterAdvances'] < 1):
@@ -3049,7 +3049,7 @@ def step(request):
             raise ValueError('Player search input must use action 42')
         call_observing_spell_choice(8, 0x4a4, [42])
     elif operation == 'player-rest':
-        if set(request['input'])-{'action','animationClockCentiseconds','localDateTime','identifySelections','removeCurseSelections','spellChoices'} or request['input'].get('action') not in (59,80):
+        if set(request['input'])-{'action','animationClockCentiseconds','localDateTime','identifySelections','removeCurseSelections','spellChoices','pendingRestInput'} or request['input'].get('action') not in (59,80):
             raise ValueError('Player rest takes action59/80 and optional pinned clock inputs')
         call_observing_spell_choice(8,0x04a4,[request['input']['action']])
     elif operation == 'health-rest':
