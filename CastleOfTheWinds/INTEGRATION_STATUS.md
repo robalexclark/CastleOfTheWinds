@@ -11,7 +11,7 @@ an ending. Its original character, all failed phases, native comparisons and
 budget reset is authorized. The final unhandled reload refusal required an
 explicit postmortem report seal from the retained journal and terminal log;
 that recovery is recorded separately. This is failed campaign acceptance,
-not an engine mismatch or completed campaign. Canonical gameplay is verified at7e5c4c8c; Episode I and the full port remain incomplete.
+not an engine mismatch or completed campaign. Canonical gameplay is verified ata3d2de0a; Episode I and the full port remain incomplete.
 
 ## Verified recovery — scheduled Sleep and public persistence
 

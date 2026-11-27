@@ -2978,3 +2978,8 @@ Recover1080:0618 ->070a120 using original0618/2470 instructions: removal searche
 Managed core exposed three obsolete negative sentinels using the newly recovered120 callback (WorldSchedulerBoundarySelfTest, FountainDrinkSelfTest and DungeonEntrySelfTest). Preserve120 as a positive/preflight or retention control and use unresolved timed124 for negative atomic-refusal assertions. The first rebuild after ledger notes stopped on stale generated summary; regenerate the existing summary, not gameplay evidence. Final scoped results and canonical source follow; no general-entry or campaign-completion promotion.
 
 Final scoped verification: Release12.45s, zero warnings/errors; all248 managed non-evidence groups61.789s;20 initial timed-cure comparisons plus20 subsequent calendar comparisons2.358s; three fountain retained-callback inputs0.581s; recovery/admission enforcement6.695s. Full canonical is not yet evidence for this packet. No new source fixture or runtime save artifact.
+
+
+## 2026-11-27 — timed Cure Poison canonical checkpoint
+
+Clean isolated sourcea3d2de0a61fe03624cdb25d773c81aba648bfc3f passes canonical all1139.078/1800s, total1184.557s; managed248.480/native1386.390 summed worker-seconds. Source clean at both endpoints, source/assemblies unchanged, zero integrity errors, all HTTP/save/distribution phases pass. Full report archived externally by source SHA. No status promotion, campaign execution or reservation replay. The B proposal remains pending explicit approval; its candidate now meets the canonical prerequisite, not campaign completion.
