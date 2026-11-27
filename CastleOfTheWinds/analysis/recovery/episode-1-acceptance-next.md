@@ -11,3 +11,7 @@ Candidate source and exact controller/DLL hashes must be frozen in the execution
 ## Registered subsequent attempt: planned retreat correction
 
 After the above attempt failed, commit 203df118 corrects the controller's substitution of Phase Door for a planned area-2 townward step. Register a separate attempt using this correction, the same profile, fixed clock, budgets, deadline and stage order above. The prior attempts remain failures; no seed selection, hidden continuation or counter reset is represented as their success. Freeze the new candidate source and exact helper/DLL hashes after the isolated canonical gate. This is a test of the changed controller and game integration, not a claim that the route is safe or the campaign will succeed.
+
+## Registered subsequent attempt: refreshed training route
+
+After the planned-retreat attempt and its sealed harness continuation stopped at area 17, commit ebd60cf5 corrects the controller fall-through when a previously unreachable training target becomes reachable. Register one separate difficulty-0 attempt under the same profile, fixed clock, budgets, deadline and sequential difficulty gate above. This correction does not establish that the target can be defeated or the campaign completed. Preserve both earlier reports and their outcomes; do not represent this attempt as a continuation or erase the earlier failure. Freeze the source and controller/DLL hashes only after an isolated canonical gate passes. Do not replay the consumed reservation.
