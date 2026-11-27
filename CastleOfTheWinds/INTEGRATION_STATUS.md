@@ -30,6 +30,11 @@ Prepared world105/25 therefore restores as105/24. Its separate alias control is
 not executed or counted as restored Teleport. Producer reachability remains unproven;
 the save-format behavior is preserved, not replaced by a captured admission.
 
+Pending canonical verification: shared delayed recovery100/120 and105 recovery
+indices now execute across owned player/timed callers with original animation RNG,
+poison removal and tile invalidation. Focused native, managed core and enforcement
+checks pass. No coverage-count promotion or campaign completion is claimed.
+
 ## Campaign acceptance boundary
 
 The frozen v3 A/D0 case failed at its original40/40 cumulative loads without an

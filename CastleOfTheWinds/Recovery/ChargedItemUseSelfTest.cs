@@ -485,6 +485,11 @@ public static class ChargedItemUseSelfTest
             throw new InvalidDataException("Former charged sleep refusal did not complete with one charge debit and ordinary time.");
         ItemStore.Put(guarded.ItemRecords[unsupportedHandle], 22, 0x9069);
         ItemStore.Put(guarded.ItemRecords[unsupportedHandle], 24, 120);
+        ushort healingCharge=ItemStore.Word(guarded.ItemRecords[unsupportedHandle],14);
+        if(guarded.UseBagComposition(unsupportedHandle).Casting is not null||ItemStore.Word(guarded.ItemRecords[unsupportedHandle],14)!=healingCharge-4||
+            ItemStore.Word(guarded.Data,0x4e20)!=105||ItemStore.Word(guarded.Data,0x4e22)!=0)
+            throw new InvalidDataException("Charged delayed healing did not debit once and retain its pending callback.");
+        ItemStore.Put(guarded.ItemRecords[unsupportedHandle],26,32);
         byte[] guardedData = guarded.Data.ToArray();
         var guardedRecords = guarded.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
         bool refusedUnsupported = false;

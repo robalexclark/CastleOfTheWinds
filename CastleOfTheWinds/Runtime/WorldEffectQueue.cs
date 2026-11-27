@@ -49,6 +49,7 @@ internal static class WorldEffectQueue
             throw new NotSupportedException("Native1080:070a/10a8:01e0 item selection requires its owning expiry continuation."); // recovery-guard: e1-effect-105
     }
     internal static bool IsTeleport(TimedEffect effect) => effect.Type == 105 && effect.Parameter == 25;
+    internal static bool IsRecovery(TimedEffect effect) => effect.Type is 100 or 120 || TryMapRecoveryProducer(effect,out _);
     internal static bool IsItemSelector(TimedEffect effect) => effect.Type == 0x69 && effect.Parameter is 10 or 17;
 
     // Native 1080:0000 uses the same delta ordering and capacity growth for both queues.
@@ -233,17 +234,7 @@ internal static class WorldEffectQueue
         int previousCount = pending.Count; List<string> messages = [];
         byte[] definitions = image.Data(image.Segments[20]);
         Func<int> readAnimationClock = animationClock ?? (() => ClockCentiseconds(DateTime.Now));
-        void AnimateRecovery()
-        {
-            if (ItemStore.Word(data, 0xb6) == 0 || data[0x4eb6] != 1) return;
-            int start = readAnimationClock();
-            uint random = ItemStore.Read32(data, 0x4eb2);
-            do
-            {
-                _ = SpellAnimationRules.Batch(true, data[0x4d1d], data[0x4d1c], ref random);
-            } while (SpellAnimationRules.Continue(start, readAnimationClock()));
-            ItemStore.Put32(data, 0x4eb2, random);
-        }
+        void AnimateRecovery() => WorldEffectQueue.AnimateRecovery(data,readAnimationClock,invalidateTile);
         bool suspended; ushort remainingElapsed; bool resumeAfterCallbackRequired;
         ExpiringEffectRules.Advance(ref current, pending, elapsed, effect =>
         {
@@ -377,26 +368,16 @@ internal static class WorldEffectQueue
                 revealObjects!(); messages.Add(OriginalTextRecovery.Read(image, 0x379));
                 return;
             }
-            if (effect.Type == 0x78)
+            if (effect.Type is 100 or 120)
             {
-                messages.Add(CurePoison(data, items, image, readAnimationClock, invalidateTile));
+                ItemStore.Put(data,0x4cfc,unchecked((ushort)health));
+                messages.Add(ApplyRecovery(data,items,image,effect,readAnimationClock,invalidateTile));
+                health=unchecked((short)ItemStore.Word(data,0x4cfc));
                 return;
             }
             if (effect.Type is 0x3c or 0x40)
             {
                 messages.Add(PlayerExpiryQueue.ApplySpeedChange(data, image, effect, fastness: effect.Type == 0x40));
-                return;
-            }
-            if (effect.Type == 0x64)
-            {
-                AnimateRecovery();
-                ushort maximum = ItemStore.Word(data, 0x4cfe);
-                ushort percent = unchecked((ushort)((uint)maximum * effect.Parameter)); percent /= 100;
-                ushort amount = Math.Max(effect.Arg0, percent);
-                ushort recovered = unchecked((ushort)(unchecked((ushort)health) + amount));
-                health = unchecked((short)Math.Min(maximum, recovered));
-                ItemStore.Put(data, 0x4cfc, unchecked((ushort)health));
-                messages.Add("You feel " + OriginalTextRecovery.Read(image, 0x383) + "!");
                 return;
             }
             if (effect.Type == 0x73)
@@ -535,13 +516,29 @@ internal static class WorldEffectQueue
         return (messages.ToArray(), health, suspended, remainingElapsed, resumeAfterCallbackRequired);
     }
 
-    internal static string CurePoison(byte[] data, ItemStore items, NeImage image, Func<int> readClock, Action<MapPosition>? invalidateTile = null)
+    internal static string ApplyRecovery(byte[] data, ItemStore items, NeImage image, TimedEffect effect,
+        Func<int>? animationClock = null, Action<MapPosition>? invalidateTile = null)
+    {
+        if (TryMapRecoveryProducer(effect,out var callback)) effect=callback;
+        Func<int> clock=animationClock ?? (()=>ClockCentiseconds(DateTime.Now));
+        if (effect.Type==120) return CurePoison(data,items,image,clock,invalidateTile);
+        AnimateRecovery(data,clock,invalidateTile);
+        ItemStore.Put(data,0x4cfc,HealingItemRules.Heal(ItemStore.Word(data,0x4cfc),ItemStore.Word(data,0x4cfe),effect.Parameter,effect.Arg0));
+        return "You feel "+OriginalTextRecovery.Read(image,0x383)+"!";
+    }
+
+    static void AnimateRecovery(byte[] data, Func<int> readClock, Action<MapPosition>? invalidateTile)
     {
         if (ItemStore.Word(data, 0xb6) != 0 && data[0x4eb6] == 1)
         {
             ItemStore.Put32(data, 0x4eb2, HealingItemAnimationRules.AdvanceRandom(ItemStore.Read32(data, 0x4eb2), readClock));
             invalidateTile?.Invoke(new(data[0x4d1d], data[0x4d1c]));
         }
+    }
+
+    internal static string CurePoison(byte[] data, ItemStore items, NeImage image, Func<int> readClock, Action<MapPosition>? invalidateTile = null)
+    {
+        AnimateRecovery(data,readClock,invalidateTile);
         TimedDamageQueue.RemoveType(data, items, TimedDamageQueue.SlowPointer, TimedDamageQueue.Damage32);
         TimedDamageQueue.RemoveType(data, items, TimedDamageQueue.FastPointer, TimedDamageQueue.Damage32);
         return OriginalTextRecovery.Read(image, 900);

@@ -437,16 +437,18 @@ public static class HealingItemUseSelfTest
             CheckSupportedPropertyVariant(games[0], malformedMonster); // Preserve the former sleep refusal as a positive.
             ItemStore.Put(malformedMonster,12,0x1090);
             CheckSupportedPropertyVariant(games[0], malformedMonster); // The native144 callback is an unconditional no-op.
-            ItemStore.Put(malformedMonster,12,0x9069);ItemStore.Put(malformedMonster,14,120); // Scheduled105 remains unintegrated.
+            ItemStore.Put(malformedMonster,12,0x9069);ItemStore.Put(malformedMonster,14,120);
+            CheckSupportedPropertyVariant(games[0],malformedMonster);
+            ItemStore.Put(malformedMonster,16,32); // Review History still lacks its scheduled caller.
             ushort malformedMonsterHandle = AttachItem(session, games[0], malformedMonster);
             if (session.SnapshotBagComposition().Bag.Single(item => item.Handle == malformedMonsterHandle).CanUse)
-                throw new InvalidDataException("A modified Detect Monsters item record was admitted for use.");
+                throw new InvalidDataException("Unrecovered scheduled Review History was admitted for use.");
             guardedData = session.Data.ToArray(); guardedRecords = session.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray()); refused = false;
             try { UseComponentItem(session, malformedMonsterHandle); }
             catch (NotSupportedException error) when (error.Message == "This item-use effect is still being reconstructed.") { refused = true; }
             if (!refused || !session.Data.SequenceEqual(guardedData) || session.ItemRecords.Count != guardedRecords.Count ||
                 guardedRecords.Any(pair => !session.ItemRecords.TryGetValue(pair.Key, out var raw) || !raw.SequenceEqual(pair.Value)))
-                throw new InvalidDataException("Modified Detect Monsters use did not refuse before changing game state.");
+                throw new InvalidDataException("Scheduled Review History did not refuse before changing game state.");
         }
         foreach (var (levitationKind, levitationSubtype) in new[] { ((byte)1, (ushort)1), ((byte)2, (ushort)11) })
         {
@@ -720,6 +722,14 @@ public static class HealingItemUseSelfTest
             reset();emitted=0;
             items.Resize(handle,42);item=items.Record(handle);item[10]=0x33;
             ItemStore.Put(item,32,0x9069);ItemStore.Put(item,34,120);ItemStore.Put(item,36,0);
+            failedStart=session.UseSelection(7);clock.Advance(TimeSpan.FromSeconds(1));
+            failedChoice=session.AdvanceCast(failedStart.Casting!.Id,failedStart.Casting.Sequence);
+            var delayedHealing=session.SelectIdentifyItem(failedChoice.Casting!.Id,handle);
+            if(delayedHealing.Casting is not null||session.ItemRecords.ContainsKey(handle)||ItemStore.Word(session.Data,0x4e20)!=105||ItemStore.Word(session.Data,0x4e22)!=0)
+                throw new InvalidDataException("Rendered Identify did not consume its source and queue delayed healing.");
+            reset();emitted=0;
+            items.Resize(handle,42);item=items.Record(handle);item[10]=0x33;
+            ItemStore.Put(item,32,0x9069);ItemStore.Put(item,34,120);ItemStore.Put(item,36,32);
             before=JsonSerializer.Serialize(TurnStepDriver.ExportState(session));
             references=session.ItemRecords.ToDictionary(pair=>pair.Key,pair=>pair.Value);
             failedStart=session.UseSelection(7);clock.Advance(TimeSpan.FromSeconds(1));

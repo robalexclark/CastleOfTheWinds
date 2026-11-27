@@ -2037,7 +2037,7 @@ internal sealed partial class LevelWorld
                 {
                     combatMessages.AddRange(precedingMessages);
                     AwardExperienceToNextLevel(() => { });
-                }, invalidateMap, ApplyWorldTeleport);
+                }, invalidateMap, ApplyWorldTeleport, AnimationClock, invalidateTile);
             combatMessages.AddRange(result.Messages);
             if (result.Suspended)
             {
@@ -2078,8 +2078,12 @@ internal sealed partial class LevelWorld
         {
             if (WorldEffectQueue.IsItemSelector(effect)) BeginEffectItemSelection(effect.Parameter);
             else if (WorldEffectQueue.IsTeleport(effect)) ApplyWorldTeleport();
-            else if (effect.Type == 120)
-                combatMessages.Add(WorldEffectQueue.CurePoison(Data, items, image, AnimationClock, invalidateTile));
+            else if (WorldEffectQueue.IsRecovery(effect))
+            {
+                ItemStore.Put(Data,0x4cfc,unchecked((ushort)health));
+                combatMessages.Add(WorldEffectQueue.ApplyRecovery(Data,items,image,effect,AnimationClock,invalidateTile));
+                health=unchecked((short)Word(0x4cfc));
+            }
             else if (TimedDamageQueue.IsResistanceCallback(effect.Type))
             {
                 string? notice = PlayerExpiryQueue.ApplyResistanceChange(Data, image, effect,

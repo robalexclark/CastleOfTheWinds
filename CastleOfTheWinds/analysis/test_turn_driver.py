@@ -3750,6 +3750,9 @@ class TurnDriverTest(unittest.TestCase):
         no_op=dict(candidate,records=dict(candidate['records'],**{str(handle):unknown_raw.hex()}))
         self.compare(dict(operation='item-use-command',state=no_op,input=dict(selectionIndex=7)))
         struct.pack_into('<HH',unknown_raw,22,0x9069,120)
+        recovered=dict(candidate,records=dict(candidate['records'],**{str(handle):unknown_raw.hex()}))
+        self.compare(dict(operation='item-use-command',state=recovered,input=dict(selectionIndex=7)))
+        struct.pack_into('<H',unknown_raw,26,32)
         unknown=dict(candidate,records=dict(candidate['records'],**{str(handle):unknown_raw.hex()}))
         refused=self.managed_step(dict(operation='item-use-selection',state=unknown,input=dict(selectionIndex=7)))
         self.assertIn('1080:0332',refused['unsupported'])
@@ -4372,6 +4375,9 @@ class TurnDriverTest(unittest.TestCase):
             state=dict(state,records=dict(state['records'],**{str(handle):raw.hex()}))
             self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
             struct.pack_into('<HH',raw,32,0x9069,120)
+            recovered=dict(state,records=dict(state['records'],**{str(handle):raw.hex()}))
+            self.compare(dict(operation='item-use-command',state=recovered,input=dict(selectionIndex=7)))
+            struct.pack_into('<H',raw,36,32)
             state=dict(state,records=dict(state['records'],**{str(handle):raw.hex()}))
             refused=self.managed_step(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
             self.assertIn('1080:0332',refused['unsupported'])
@@ -13912,6 +13918,82 @@ class TurnDriverTest(unittest.TestCase):
                 state,_=self.declared_command_paint_host(state)
                 native,managed=self.compare(dict(operation='turn',state=state,input=dict(elapsed=case['elapsed'],stop=False),paintContext=dict(clientRect=[0,0,192,384],dirtyRects=[])))
                 self.assertEqual(managed['evidenceReads'],[])
+
+    @staticmethod
+    def delayed_recovery_cases():
+        return [(100,20,8,0x1357,7,100),(100,65535,65535,0x2468,32760,32767),(120,0,0,0,7,100)]+[
+            (105,index,0x1357,0x2468,7,100) for index in (0,12,14,27,30)]
+
+    def test_player_delayed_recovery_callbacks_match_native(self):
+        for effect,index,arg0,arg1,health,maximum in self.delayed_recovery_cases():
+            for animation in (False,True):
+                for pending in (False,True):
+                    with self.subTest(effect=effect,index=index,animation=animation,pending=pending):
+                        state,current,head,_=self.timed_selector_state(0,'player',pending)
+                        data=bytearray.fromhex(state['data'])
+                        if pending:
+                            queue_handle=struct.unpack_from('<H',data,head)[0]
+                            raw=bytearray.fromhex(state['records'][str(queue_handle)])
+                            struct.pack_into('<5H',raw,4,0,effect,index,arg0,arg1);state['records'][str(queue_handle)]=raw.hex()
+                        else:struct.pack_into('<5H',data,current,1,effect,index,arg0,arg1)
+                        struct.pack_into('<HH',data,0x4cfc,health,maximum);struct.pack_into('<H',data,0xb6,int(animation))
+                        for pointer in (0x504,0x506):
+                            handle=state['nextHandle'];state['nextHandle']+=2
+                            state['records'][str(handle)]=struct.pack('<HH5H',1,1,2,32,1,0,0).hex()
+                            struct.pack_into('<H',data,pointer,handle)
+                        state['data']=data.hex();state,context=self.declared_command_paint_host(state);context=dict(context,dirtyRects=[])
+                        self.compare(dict(operation='player-wait',state=state,paintContext=context,
+                            input=dict(action=40,animationClockCentiseconds=list(range(0,6400,100)))))
+
+    def test_timed_delayed_recovery_callbacks_match_native(self):
+        for pointer in (0x504,0x506):
+            for effect,index,arg0,arg1,health,maximum in self.delayed_recovery_cases():
+                for animation in (False,True):
+                    with self.subTest(pointer=pointer,effect=effect,index=index,animation=animation):
+                        rows=((2,32,1,0,0),(2,effect,index,arg0,arg1),(3,32,1,0,0),(1,8,0,0,0))
+                        state,_,_=self.timed_list_selector_state(pointer,rows=rows)
+                        data=bytearray.fromhex(state['data']);struct.pack_into('<HH',data,0x4cfc,health,maximum)
+                        struct.pack_into('<H',data,0xb6,int(animation));state['data']=data.hex()
+                        state,context=self.declared_command_paint_host(state);context=dict(context,dirtyRects=[])
+                        native,_=self.compare(dict(operation='player-wait',state=state,paintContext=context,
+                            input=dict(action=40,animationClockCentiseconds=list(range(0,6400,100)))))
+                        self.compare(dict(operation='turn',state=native['state'],
+                            paintContext=dict(context,dirtyRects=native['paintContract']['afterHost']['dirtyRects']),
+                            input=dict(elapsed=600,stop=False,animationClockCentiseconds=list(range(0,6400,100)))))
+
+    def test_delayed_recovery_item_producers_reach_expiry_after_consumption(self):
+        for effect,index,arg0,arg1,health,maximum in self.delayed_recovery_cases():
+            with self.subTest(effect=effect,index=index):
+                state,handle=self.inventory_transfer_state(1,2)
+                state=step(dict(operation='inventory-transfer',state=state,input=dict(handle=handle,destination='hand')))['state']
+                state=dict(state,records=dict(state['records']))
+                data=bytearray.fromhex(state['data']);raw=bytearray.fromhex(state['records'][str(handle)])[:22]
+                raw[10]=0x11;struct.pack_into('<5H',raw,12,0x9000|effect,8,index,arg0,arg1)
+                data[0x4c56:0x4c59]=bytes((11,4,9));struct.pack_into('<HH',data,0x4cfc,health,maximum)
+                struct.pack_into('<H',data,0xb6,1);state['data']=data.hex();state['records'][str(handle)]=raw.hex()
+                state,context=self.declared_command_paint_host(state)
+                native,_=self.compare(dict(operation='item-use-command',state=state,paintContext=context,
+                    input=dict(selectionIndex=7,animationClockCentiseconds=list(range(0,6400,100)))))
+                self.assertNotIn(str(handle),native['state']['records'])
+                self.assertNotEqual(struct.unpack_from('<H',bytes.fromhex(native['state']['data']),0x4e1e)[0],0)
+                for _ in range(30):
+                    before=native
+                    native,_=self.compare(dict(operation='player-wait',state=before['state'],
+                        paintContext=dict(context,dirtyRects=before['paintContract']['afterHost']['dirtyRects']),
+                        input=dict(action=40,animationClockCentiseconds=list(range(0,6400,100)))))
+                    if struct.unpack_from('<H',bytes.fromhex(native['state']['data']),0x4e1e)[0]==0:break
+                else:self.fail('Scheduled recovery did not expire within its declared calendar bound')
+
+    def test_world_delayed_recovery_callbacks_preserve_healing_animation(self):
+        for effect,index,arg0,arg1,health,maximum in self.delayed_recovery_cases()[:2]:
+            for animation in (False,True):
+                with self.subTest(index=index,animation=animation):
+                    state,current,_,_=self.timed_selector_state(0,'world')
+                    data=bytearray.fromhex(state['data']);struct.pack_into('<5H',data,current,1,effect,index,arg0,arg1)
+                    struct.pack_into('<HH',data,0x4cfc,health,maximum);struct.pack_into('<H',data,0xb6,int(animation))
+                    state['data']=data.hex();state,context=self.declared_command_paint_host(state);context=dict(context,dirtyRects=[])
+                    self.compare(dict(operation='player-wait',state=state,paintContext=context,
+                        input=dict(action=40,animationClockCentiseconds=[0,100])))
 
     def test_player_teleport_expiry_owns_current_and_pending_callbacks(self):
         for pending in (False,True):

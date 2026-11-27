@@ -475,7 +475,8 @@
       "notes": [
         "Native1080:0618/070a120 now invokes the shared Cure Poison callback while retaining its original locked row/end cursor. Native10a8:2470 animation consumes the shared300-draw batches and invalidates the player tile through10a0:1326 only in active animation mode; both timed lists remove type32 records in place. Twenty development inputs first hit the managed refusal; the first integration exposed ten strict animated paint-region mismatches, fixed by the native tile invalidation without comparison exclusions. Final strict development comparisons cover both pointers, poison before/after cure, immediate expiry, trailing rows, animation and later scheduler continuation. These prepared records establish callback mechanics, not a shipped producer or campaign claim; other unknown callbacks remain guarded, Episode II arbitrary-pointer contract unchanged. Clean isolated canonical all at a3d2de0a passes1139.078/1800s, unchanged source/assemblies and clean endpoints; no status promotion.",
         "Native0332 invokes070a105/index25 at player expiry;0618 invokes the same callback before decrement on both timed lists. Active LevelWorld now supplies the existing1f96/2006/1040:0780 Teleport callback for all three owners. Twelve new development cases first produced managed refusals, then matched full state/heap/messages/RNG/paint: current/pending player expiry and both timed pointers with durations1/2, animation0/1 and later scheduler execution/freeing. Existing world/Run controls also pass. Player expiry without a handler refuses before mutation; explicit Episode II32/90 contract still rejects timed105/25. No shipped scheduled-producer reachability, full105 or campaign claim. Canonical verification of the combined Teleport packet is pending; last full green remainsa3d2de0a.",
-        "Combined Teleport runtime source702327aec6c8c258328dcbc42a10866fd68a866a passes clean isolated canonical all1160.748/1800s (total1206.285s), managed251.363/native1402.110 summed worker-seconds, clean endpoints, unchanged source/assemblies, zero integrity errors. Subsequent test-only addition verifies pending player/slow/fast Teleport through disk save and fresh-process HTTP load, native-matched ordinary Wait, then another disk save/process restart (5.427s). These are three prepared callback cases, not shipped producers, held-out or campaign evidence. Separate world25 input restores as24 by original10b0:2e8c low-bit masking; it is explicitly not executed/countable as restored Teleport. No runtime change, new native fixture, status promotion or acceptance run in this persistence addition."
+        "Combined Teleport runtime source702327aec6c8c258328dcbc42a10866fd68a866a passes clean isolated canonical all1160.748/1800s (total1206.285s), managed251.363/native1402.110 summed worker-seconds, clean endpoints, unchanged source/assemblies, zero integrity errors. Subsequent test-only addition verifies pending player/slow/fast Teleport through disk save and fresh-process HTTP load, native-matched ordinary Wait, then another disk save/process restart (5.427s). These are three prepared callback cases, not shipped producers, held-out or campaign evidence. Separate world25 input restores as24 by original10b0:2e8c low-bit masking; it is explicitly not executed/countable as restored Teleport. No runtime change, new native fixture, status promotion or acceptance run in this persistence addition.",
+        "2026-11-27: Native1080:070a recovery100/120 and10a8:01e0 producer indices0/12/14/27/30 now share recovered arithmetic,2470 animation RNG/tile invalidation and poison removal across owned current/pending player expiry and both0618 timed lists. Development comparisons cover unsigned limits, animation off/on, repeated callbacks, live-list compaction and consumed scheduled items. These are development inputs, not held-out or proof of every supplied producer; statuses unchanged. Unowned callbacks and Episode II restrictions remain."
       ]
     },
     {
@@ -511,7 +512,7 @@
         "analysis/check_public_chapters.py"
       ],
       "missingOperations": [
-        "1080:0618/070a callbacks beyond recovered type32/type120, resistance70/71/72/73/93, type90/native epilogues and owned105/10/17 selectors and105/25 Teleport, including provenance of supplied-content selector rows. Other queue-mutating or floor-changing callbacks need their specific outer ownership. Unowned selectors remain refused."
+        "1080:0618/070a callbacks beyond recovered type32/recovery100/120 and105 indices0/12/14/27/30, resistance70/71/72/73/93, type90/native epilogues and owned105/10/17 selectors and105/25 Teleport, including provenance of supplied-content selector rows. Other queue-mutating or floor-changing callbacks need their specific outer ownership. Unowned selectors remain refused."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "702327aec6c8c258328dcbc42a10866fd68a866a",
@@ -525,7 +526,8 @@
         "0618 resistance callbacks70/71/72/73/93 now use the shared146c counter rule in mode0 before decrement/compaction. Independent development callback/selector cases pass; sealed60 first-run held-out inputs match with zero mismatches and unchanged source. Other callbacks, self-mutating120 and producer operations remain separate; no full timed-list generality claim.",
         "Native1080:0618/070a120 now invokes the shared Cure Poison callback while retaining its original locked row/end cursor. Native10a8:2470 animation consumes the shared300-draw batches and invalidates the player tile through10a0:1326 only in active animation mode; both timed lists remove type32 records in place. Twenty development inputs first hit the managed refusal; the first integration exposed ten strict animated paint-region mismatches, fixed by the native tile invalidation without comparison exclusions. Final strict development comparisons cover both pointers, poison before/after cure, immediate expiry, trailing rows, animation and later scheduler continuation. These prepared records establish callback mechanics, not a shipped producer or campaign claim; other unknown callbacks remain guarded, Episode II arbitrary-pointer contract unchanged. Clean isolated canonical all at a3d2de0a passes1139.078/1800s, unchanged source/assemblies and clean endpoints; no status promotion.",
         "Native0332 invokes070a105/index25 at player expiry;0618 invokes the same callback before decrement on both timed lists. Active LevelWorld now supplies the existing1f96/2006/1040:0780 Teleport callback for all three owners. Twelve new development cases first produced managed refusals, then matched full state/heap/messages/RNG/paint: current/pending player expiry and both timed pointers with durations1/2, animation0/1 and later scheduler execution/freeing. Existing world/Run controls also pass. Player expiry without a handler refuses before mutation; explicit Episode II32/90 contract still rejects timed105/25. No shipped scheduled-producer reachability, full105 or campaign claim. Canonical verification of the combined Teleport packet is pending; last full green remainsa3d2de0a.",
-        "Combined Teleport runtime source702327aec6c8c258328dcbc42a10866fd68a866a passes clean isolated canonical all1160.748/1800s (total1206.285s), managed251.363/native1402.110 summed worker-seconds, clean endpoints, unchanged source/assemblies, zero integrity errors. Subsequent test-only addition verifies pending player/slow/fast Teleport through disk save and fresh-process HTTP load, native-matched ordinary Wait, then another disk save/process restart (5.427s). These are three prepared callback cases, not shipped producers, held-out or campaign evidence. Separate world25 input restores as24 by original10b0:2e8c low-bit masking; it is explicitly not executed/countable as restored Teleport. No runtime change, new native fixture, status promotion or acceptance run in this persistence addition."
+        "Combined Teleport runtime source702327aec6c8c258328dcbc42a10866fd68a866a passes clean isolated canonical all1160.748/1800s (total1206.285s), managed251.363/native1402.110 summed worker-seconds, clean endpoints, unchanged source/assemblies, zero integrity errors. Subsequent test-only addition verifies pending player/slow/fast Teleport through disk save and fresh-process HTTP load, native-matched ordinary Wait, then another disk save/process restart (5.427s). These are three prepared callback cases, not shipped producers, held-out or campaign evidence. Separate world25 input restores as24 by original10b0:2e8c low-bit masking; it is explicitly not executed/countable as restored Teleport. No runtime change, new native fixture, status promotion or acceptance run in this persistence addition.",
+        "2026-11-27: Native1080:070a recovery100/120 and10a8:01e0 producer indices0/12/14/27/30 now share recovered arithmetic,2470 animation RNG/tile invalidation and poison removal across owned current/pending player expiry and both0618 timed lists. Development comparisons cover unsigned limits, animation off/on, repeated callbacks, live-list compaction and consumed scheduled items. These are development inputs, not held-out or proof of every supplied producer; statuses unchanged. Unowned callbacks and Episode II restrictions remain."
       ]
     },
     {
@@ -631,7 +633,8 @@
         "Native1080:070a case0x8f at1010 publishes message33c and queued0039/duration; reuse WorldEffectQueue.QueueSleep for scheduled player expiry and item producer143. Eleven retained development operands compare direct publication, following callbacks, parent-calendar then child execution and consumed-item removal; durations0/1/77/65535 include zero/wrap boundaries. Focused native comparisons pass0.754s after explicit prior refusals; canonical verification pending. Nonmovement inherited0330 repeat guard remains; no status promotion.",
         "Scheduled Sleep canonical sourcec3861e4346612850237acbe2d0dd5154e8fd69df passes all1040.055/1800s (see archived report for exact timing). Follow-up component-only public HTTP check compares every ordinary Wait across pending disk save/fresh-process load and queued600 Sleep;6.455s pass. Initial bounded test incorrectly treated queue delay as action-time ticks; native parity showed calendar units, so raw development timer was corrected from2000 to8 without changing payload600. No runtime correction, held-out claim, new fixture or status promotion.",
         "Native0332 invokes070a105/index25 at player expiry;0618 invokes the same callback before decrement on both timed lists. Active LevelWorld now supplies the existing1f96/2006/1040:0780 Teleport callback for all three owners. Twelve new development cases first produced managed refusals, then matched full state/heap/messages/RNG/paint: current/pending player expiry and both timed pointers with durations1/2, animation0/1 and later scheduler execution/freeing. Existing world/Run controls also pass. Player expiry without a handler refuses before mutation; explicit Episode II32/90 contract still rejects timed105/25. No shipped scheduled-producer reachability, full105 or campaign claim. Canonical verification of the combined Teleport packet is pending; last full green remainsa3d2de0a.",
-        "Combined Teleport runtime source702327aec6c8c258328dcbc42a10866fd68a866a passes clean isolated canonical all1160.748/1800s (total1206.285s), managed251.363/native1402.110 summed worker-seconds, clean endpoints, unchanged source/assemblies, zero integrity errors. Subsequent test-only addition verifies pending player/slow/fast Teleport through disk save and fresh-process HTTP load, native-matched ordinary Wait, then another disk save/process restart (5.427s). These are three prepared callback cases, not shipped producers, held-out or campaign evidence. Separate world25 input restores as24 by original10b0:2e8c low-bit masking; it is explicitly not executed/countable as restored Teleport. No runtime change, new native fixture, status promotion or acceptance run in this persistence addition."
+        "Combined Teleport runtime source702327aec6c8c258328dcbc42a10866fd68a866a passes clean isolated canonical all1160.748/1800s (total1206.285s), managed251.363/native1402.110 summed worker-seconds, clean endpoints, unchanged source/assemblies, zero integrity errors. Subsequent test-only addition verifies pending player/slow/fast Teleport through disk save and fresh-process HTTP load, native-matched ordinary Wait, then another disk save/process restart (5.427s). These are three prepared callback cases, not shipped producers, held-out or campaign evidence. Separate world25 input restores as24 by original10b0:2e8c low-bit masking; it is explicitly not executed/countable as restored Teleport. No runtime change, new native fixture, status promotion or acceptance run in this persistence addition.",
+        "2026-11-27: Native1080:070a recovery100/120 and10a8:01e0 producer indices0/12/14/27/30 now share recovered arithmetic,2470 animation RNG/tile invalidation and poison removal across owned current/pending player expiry and both0618 timed lists. Development comparisons cover unsigned limits, animation off/on, repeated callbacks, live-list compaction and consumed scheduled items. These are development inputs, not held-out or proof of every supplied producer; statuses unchanged. Unowned callbacks and Episode II restrictions remain."
       ]
     },
     {
@@ -3388,10 +3391,10 @@
       "sourceBindings": {
         "Game/ResistanceEffectRules.cs": "2be01761eea4cd3bd61537844a18aa1f94563c935deba96e71c54de52fddda6a",
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
-        "Runtime/OpeningGameSession.cs": "f673f3d971ce20aab48b6e16580848a488317480a09da507b5b631e2c4567166",
-        "Runtime/PlayerExpiryQueue.cs": "a333d379fbf33cbdaae023b23e18afccf6d041ea86eb8f9cf1c48317ef7691e4",
-        "Runtime/LevelWorld.cs": "1b8f598d0e5bcc33207d7e5ddacb75f496d7b7b302732f7045dcb21ccabcde30",
-        "Runtime/TimedDamageQueue.cs": "1d17cab6753ce4e6f670cee1eac26ecc07d2a628e18c655a35c847dece4e0858"
+        "Runtime/OpeningGameSession.cs": "6875ca9654cc4863e1acbe0d79f37be85c026dd54e2b750edd3ba03389533b69",
+        "Runtime/PlayerExpiryQueue.cs": "e533aedf7335244a55487ae474d95b7011a062b370de395299a1f5c362ee8aa4",
+        "Runtime/LevelWorld.cs": "914eef706a0d3802abb397bded8245984732cca01fd4e304028d0757e209c3fa",
+        "Runtime/TimedDamageQueue.cs": "ebd7dc0c73fdcb70175751bf07c8b52e73426d4fce72eed6ab2e567e8cc827fe"
       }
     },
     {
@@ -3437,10 +3440,10 @@
       "sourceBindings": {
         "Game/ResistanceEffectRules.cs": "2be01761eea4cd3bd61537844a18aa1f94563c935deba96e71c54de52fddda6a",
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
-        "Runtime/OpeningGameSession.cs": "f673f3d971ce20aab48b6e16580848a488317480a09da507b5b631e2c4567166",
-        "Runtime/PlayerExpiryQueue.cs": "a333d379fbf33cbdaae023b23e18afccf6d041ea86eb8f9cf1c48317ef7691e4",
-        "Runtime/LevelWorld.cs": "1b8f598d0e5bcc33207d7e5ddacb75f496d7b7b302732f7045dcb21ccabcde30",
-        "Runtime/TimedDamageQueue.cs": "1d17cab6753ce4e6f670cee1eac26ecc07d2a628e18c655a35c847dece4e0858"
+        "Runtime/OpeningGameSession.cs": "6875ca9654cc4863e1acbe0d79f37be85c026dd54e2b750edd3ba03389533b69",
+        "Runtime/PlayerExpiryQueue.cs": "e533aedf7335244a55487ae474d95b7011a062b370de395299a1f5c362ee8aa4",
+        "Runtime/LevelWorld.cs": "914eef706a0d3802abb397bded8245984732cca01fd4e304028d0757e209c3fa",
+        "Runtime/TimedDamageQueue.cs": "ebd7dc0c73fdcb70175751bf07c8b52e73426d4fce72eed6ab2e567e8cc827fe"
       }
     },
     {
@@ -3486,10 +3489,10 @@
       "sourceBindings": {
         "Game/ResistanceEffectRules.cs": "2be01761eea4cd3bd61537844a18aa1f94563c935deba96e71c54de52fddda6a",
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
-        "Runtime/OpeningGameSession.cs": "f673f3d971ce20aab48b6e16580848a488317480a09da507b5b631e2c4567166",
-        "Runtime/PlayerExpiryQueue.cs": "a333d379fbf33cbdaae023b23e18afccf6d041ea86eb8f9cf1c48317ef7691e4",
-        "Runtime/LevelWorld.cs": "1b8f598d0e5bcc33207d7e5ddacb75f496d7b7b302732f7045dcb21ccabcde30",
-        "Runtime/TimedDamageQueue.cs": "1d17cab6753ce4e6f670cee1eac26ecc07d2a628e18c655a35c847dece4e0858"
+        "Runtime/OpeningGameSession.cs": "6875ca9654cc4863e1acbe0d79f37be85c026dd54e2b750edd3ba03389533b69",
+        "Runtime/PlayerExpiryQueue.cs": "e533aedf7335244a55487ae474d95b7011a062b370de395299a1f5c362ee8aa4",
+        "Runtime/LevelWorld.cs": "914eef706a0d3802abb397bded8245984732cca01fd4e304028d0757e209c3fa",
+        "Runtime/TimedDamageQueue.cs": "ebd7dc0c73fdcb70175751bf07c8b52e73426d4fce72eed6ab2e567e8cc827fe"
       }
     },
     {
@@ -3537,10 +3540,10 @@
       "sourceBindings": {
         "Game/ResistanceEffectRules.cs": "2be01761eea4cd3bd61537844a18aa1f94563c935deba96e71c54de52fddda6a",
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
-        "Runtime/OpeningGameSession.cs": "f673f3d971ce20aab48b6e16580848a488317480a09da507b5b631e2c4567166",
-        "Runtime/PlayerExpiryQueue.cs": "a333d379fbf33cbdaae023b23e18afccf6d041ea86eb8f9cf1c48317ef7691e4",
-        "Runtime/LevelWorld.cs": "1b8f598d0e5bcc33207d7e5ddacb75f496d7b7b302732f7045dcb21ccabcde30",
-        "Runtime/TimedDamageQueue.cs": "1d17cab6753ce4e6f670cee1eac26ecc07d2a628e18c655a35c847dece4e0858"
+        "Runtime/OpeningGameSession.cs": "6875ca9654cc4863e1acbe0d79f37be85c026dd54e2b750edd3ba03389533b69",
+        "Runtime/PlayerExpiryQueue.cs": "e533aedf7335244a55487ae474d95b7011a062b370de395299a1f5c362ee8aa4",
+        "Runtime/LevelWorld.cs": "914eef706a0d3802abb397bded8245984732cca01fd4e304028d0757e209c3fa",
+        "Runtime/TimedDamageQueue.cs": "ebd7dc0c73fdcb70175751bf07c8b52e73426d4fce72eed6ab2e567e8cc827fe"
       }
     },
     {
@@ -4147,10 +4150,10 @@
       "sourceBindings": {
         "Game/ResistanceEffectRules.cs": "2be01761eea4cd3bd61537844a18aa1f94563c935deba96e71c54de52fddda6a",
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
-        "Runtime/OpeningGameSession.cs": "f673f3d971ce20aab48b6e16580848a488317480a09da507b5b631e2c4567166",
-        "Runtime/PlayerExpiryQueue.cs": "a333d379fbf33cbdaae023b23e18afccf6d041ea86eb8f9cf1c48317ef7691e4",
-        "Runtime/LevelWorld.cs": "1b8f598d0e5bcc33207d7e5ddacb75f496d7b7b302732f7045dcb21ccabcde30",
-        "Runtime/TimedDamageQueue.cs": "1d17cab6753ce4e6f670cee1eac26ecc07d2a628e18c655a35c847dece4e0858"
+        "Runtime/OpeningGameSession.cs": "6875ca9654cc4863e1acbe0d79f37be85c026dd54e2b750edd3ba03389533b69",
+        "Runtime/PlayerExpiryQueue.cs": "e533aedf7335244a55487ae474d95b7011a062b370de395299a1f5c362ee8aa4",
+        "Runtime/LevelWorld.cs": "914eef706a0d3802abb397bded8245984732cca01fd4e304028d0757e209c3fa",
+        "Runtime/TimedDamageQueue.cs": "ebd7dc0c73fdcb70175751bf07c8b52e73426d4fce72eed6ab2e567e8cc827fe"
       }
     },
     {
@@ -4362,6 +4365,9 @@
       "lastVerifiedCommit": "194a154",
       "knownDivergences": [
         "The visible-window path consumes the same ordered three RNG draws per pixel until the shared DOS centisecond clock reaches its native one-centisecond deadline; native and managed held clock streams match across one-batch, multi-batch and midnight rollover cases. The browser maps an active session window to an available virtual drawing surface; native GetDC allocation failure is not represented, and GDI handle identity and pixels remain presentation details."
+      ],
+      "notes": [
+        "2026-11-27: Native1080:070a recovery100/120 and10a8:01e0 producer indices0/12/14/27/30 now share recovered arithmetic,2470 animation RNG/tile invalidation and poison removal across owned current/pending player expiry and both0618 timed lists. Development comparisons cover unsigned limits, animation off/on, repeated callbacks, live-list compaction and consumed scheduled items. These are development inputs, not held-out or proof of every supplied producer; statuses unchanged. Unowned callbacks and Episode II restrictions remain."
       ]
     },
     {
@@ -4657,7 +4663,7 @@
         "DungeonResumeWorldSelfTest"
       ],
       "missingOperations": [
-        "Remaining timed/player-world10a8:01e0 producer continuations (other than recovered owned25 across world/player/timed queues), unowned/reentrant USER modal contexts, and additional property compositions. Identify/Remove Curse10/17 player/world expiry selectors are connected for Wait, movement, Run, health/mana rest, search, attack1040:021d/022f and Disarm1040:0d12; owned1050:0714 cached entry now retains acknowledgement, selector, actor catch-up and caller completion. No full general105 claim.",
+        "Remaining timed/player-world10a8:01e0 producer continuations (other than recovered owned25 and recovery indices0/12/14/27/30 across world/player/timed queues), unowned/reentrant USER modal contexts, and additional property compositions. Identify/Remove Curse10/17 player/world expiry selectors are connected for Wait, movement, Run, health/mana rest, search, attack1040:021d/022f and Disarm1040:0d12; owned1050:0714 cached entry now retains acknowledgement, selector, actor catch-up and caller completion. No full general105 claim.",
         "Owned1080:0618 timed-list selectors are connected; other0618 callback integrations and unowned nested1050:0714 scheduler contexts remain refused before mutation. Additional1000:1e96 phase0/unresolved merchant/window contexts remain unproven.",
         "Supplied-content scheduled Identify/Remove Curse producer reachability is unproven; the bounded existing4105-item factory corpus contains38 immediate1069 descriptors and no scheduled selector descriptors."
       ],
@@ -4712,7 +4718,8 @@
         "Native070a105 ->10a8:01e0 index25 ->1f96 world expiry now calls the existing2006/1040:0780 relocation with the original UpdateWindow-before/after and display-bit sequence. Eight development comparisons cover current/queued callbacks, animation0/1, ignored descriptor operands and two RNG states; full DS/heap/messages/RNG/paint match. First test setup used an allocator-incomplete casting snapshot and a duplicate method shadowed the corrected source; repair the harness to one existing scheduler-source method, retain all eight operands, then establish the actual eight managed refusals before runtime implementation. Detached dungeon resume still refuses before mutation unless an active teleport owner is supplied. No shipped scheduled producer, player/timed-queue25, general105 status or campaign claim. Full canonical verification of this runtime packet remains pending.",
         "Additional Run integration uses the existing parameterized corridor source and confirms the105/25 row is consumed in four native/managed whole Run comparisons. The initial Run assertion correctly failed because the original turn source had no enterable east neighbor and executed no expiry; retain that source for turn cases and use the established corridor only for this distinct caller test. Native total12 comparisons3.541s, managed non-evidence core67.188s, enforcement6.581s and Release12.55s pass. RunningSelfTest retains whole-command rollback with unresolved105/32 Review History as its negative control. Detached dungeon-resume25 refusal is separately tested before any catch-up. No general105 or campaign claim; remaining player/timed25 ownership is not established by world-queue evidence.",
         "Native0332 invokes070a105/index25 at player expiry;0618 invokes the same callback before decrement on both timed lists. Active LevelWorld now supplies the existing1f96/2006/1040:0780 Teleport callback for all three owners. Twelve new development cases first produced managed refusals, then matched full state/heap/messages/RNG/paint: current/pending player expiry and both timed pointers with durations1/2, animation0/1 and later scheduler execution/freeing. Existing world/Run controls also pass. Player expiry without a handler refuses before mutation; explicit Episode II32/90 contract still rejects timed105/25. No shipped scheduled-producer reachability, full105 or campaign claim. Canonical verification of the combined Teleport packet is pending; last full green remainsa3d2de0a.",
-        "Combined Teleport runtime source702327aec6c8c258328dcbc42a10866fd68a866a passes clean isolated canonical all1160.748/1800s (total1206.285s), managed251.363/native1402.110 summed worker-seconds, clean endpoints, unchanged source/assemblies, zero integrity errors. Subsequent test-only addition verifies pending player/slow/fast Teleport through disk save and fresh-process HTTP load, native-matched ordinary Wait, then another disk save/process restart (5.427s). These are three prepared callback cases, not shipped producers, held-out or campaign evidence. Separate world25 input restores as24 by original10b0:2e8c low-bit masking; it is explicitly not executed/countable as restored Teleport. No runtime change, new native fixture, status promotion or acceptance run in this persistence addition."
+        "Combined Teleport runtime source702327aec6c8c258328dcbc42a10866fd68a866a passes clean isolated canonical all1160.748/1800s (total1206.285s), managed251.363/native1402.110 summed worker-seconds, clean endpoints, unchanged source/assemblies, zero integrity errors. Subsequent test-only addition verifies pending player/slow/fast Teleport through disk save and fresh-process HTTP load, native-matched ordinary Wait, then another disk save/process restart (5.427s). These are three prepared callback cases, not shipped producers, held-out or campaign evidence. Separate world25 input restores as24 by original10b0:2e8c low-bit masking; it is explicitly not executed/countable as restored Teleport. No runtime change, new native fixture, status promotion or acceptance run in this persistence addition.",
+        "2026-11-27: Native1080:070a recovery100/120 and10a8:01e0 producer indices0/12/14/27/30 now share recovered arithmetic,2470 animation RNG/tile invalidation and poison removal across owned current/pending player expiry and both0618 timed lists. Development comparisons cover unsigned limits, animation off/on, repeated callbacks, live-list compaction and consumed scheduled items. These are development inputs, not held-out or proof of every supplied producer; statuses unchanged. Unowned callbacks and Episode II restrictions remain."
       ]
     },
     {
@@ -5191,7 +5198,8 @@
         "World queue expiry is wired through the general callback; native differential covers hidden animation mode and both timed lists. Declared animation-clock inputs now verify visible animation RNG and pending player-tile paint regions through the timed caller; process-local GDI identities remain outside the comparison."
       ],
       "notes": [
-        "Native1080:0618/070a120 now invokes the shared Cure Poison callback while retaining its original locked row/end cursor. Native10a8:2470 animation consumes the shared300-draw batches and invalidates the player tile through10a0:1326 only in active animation mode; both timed lists remove type32 records in place. Twenty development inputs first hit the managed refusal; the first integration exposed ten strict animated paint-region mismatches, fixed by the native tile invalidation without comparison exclusions. Final strict development comparisons cover both pointers, poison before/after cure, immediate expiry, trailing rows, animation and later scheduler continuation. These prepared records establish callback mechanics, not a shipped producer or campaign claim; other unknown callbacks remain guarded, Episode II arbitrary-pointer contract unchanged. Clean isolated canonical all at a3d2de0a passes1139.078/1800s, unchanged source/assemblies and clean endpoints; no status promotion."
+        "Native1080:0618/070a120 now invokes the shared Cure Poison callback while retaining its original locked row/end cursor. Native10a8:2470 animation consumes the shared300-draw batches and invalidates the player tile through10a0:1326 only in active animation mode; both timed lists remove type32 records in place. Twenty development inputs first hit the managed refusal; the first integration exposed ten strict animated paint-region mismatches, fixed by the native tile invalidation without comparison exclusions. Final strict development comparisons cover both pointers, poison before/after cure, immediate expiry, trailing rows, animation and later scheduler continuation. These prepared records establish callback mechanics, not a shipped producer or campaign claim; other unknown callbacks remain guarded, Episode II arbitrary-pointer contract unchanged. Clean isolated canonical all at a3d2de0a passes1139.078/1800s, unchanged source/assemblies and clean endpoints; no status promotion.",
+        "2026-11-27: Native1080:070a recovery100/120 and10a8:01e0 producer indices0/12/14/27/30 now share recovered arithmetic,2470 animation RNG/tile invalidation and poison removal across owned current/pending player expiry and both0618 timed lists. Development comparisons cover unsigned limits, animation off/on, repeated callbacks, live-list compaction and consumed scheduled items. These are development inputs, not held-out or proof of every supplied producer; statuses unchanged. Unowned callbacks and Episode II restrictions remain."
       ]
     },
     {
@@ -9712,8 +9720,8 @@
       ],
       "sourceBindings": {
         "Game/FountainDrinkRules.cs": "4d6ec8cc3eab61c72862796f51e9ca92fc1e548560d024e18e40db576d573ce9",
-        "Runtime/LevelWorld.cs": "1b8f598d0e5bcc33207d7e5ddacb75f496d7b7b302732f7045dcb21ccabcde30",
-        "Runtime/OpeningGameSession.cs": "f673f3d971ce20aab48b6e16580848a488317480a09da507b5b631e2c4567166"
+        "Runtime/LevelWorld.cs": "914eef706a0d3802abb397bded8245984732cca01fd4e304028d0757e209c3fa",
+        "Runtime/OpeningGameSession.cs": "6875ca9654cc4863e1acbe0d79f37be85c026dd54e2b750edd3ba03389533b69"
       },
       "tableCases": [
         {

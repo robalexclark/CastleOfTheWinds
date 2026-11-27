@@ -2253,7 +2253,7 @@ public sealed partial class OpeningGameSession
             { recovered = true; continue; }
             if ((word & 0x9000) == 0x9000)
             {
-                if (PlayerExpiryQueue.SupportsItemProducer(new TimedEffect(0,(ushort)(word&0x3ff),0,0,0))) recovered = true;
+                if (PlayerExpiryQueue.SupportsItemProducer(new TimedEffect(0,(ushort)(word&0x3ff),ItemStore.Word(item,offset+4),ItemStore.Word(item,offset+6),ItemStore.Word(item,offset+8)))) recovered = true;
                 continue;
             }
             if ((word & 0x3ff) == 105 && (WorldEffectQueue.IsTargetSpell(ItemStore.Word(item, offset+4)) || ItemStore.Word(item, offset+4) is 1 or 4 or 5 or 8 or 9 or 10 or 11 or 17 or 25 or 26 or 32 or >= 18 and <= 22 ||

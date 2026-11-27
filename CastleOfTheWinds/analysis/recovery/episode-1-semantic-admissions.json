@@ -1479,7 +1479,7 @@
     },
     {
       "path": "Runtime/LevelWorld.cs",
-      "sha256": "1b8f598d0e5bcc33207d7e5ddacb75f496d7b7b302732f7045dcb21ccabcde30",
+      "sha256": "914eef706a0d3802abb397bded8245984732cca01fd4e304028d0757e209c3fa",
       "review": "reviewed",
       "notes": [
         "Read end-to-end (1-3092): constructors, map/object allocation, fountains/traps, melee/loot, spell dispatch, scheduler/XP continuations, cursor/door queue, Thief/custom AI, cache save/load and campaign story transitions.",
@@ -1504,7 +1504,8 @@
         "Reviewed scheduled Cure Poison integration: operation120 shares native animation/type32 removal/message and tile invalidation.0618 retains its original live cursor/end; unknown callbacks and E2 contract remain guarded. No hash/seed/move/position admission or evidence lookup added.",
         "Reviewed0618 Cure Poison caller integration and shared070a120 callback: declared animation/RNG, native player-tile invalidation and in-place type32 removal; existing live cursor retained. Admission is by recovered operation type only, with E2 contract and unknown callback guards preserved. No evidence lookup, captured operand restriction or comparison exclusion.",
         "Reviewed world105/25 operation integration against01e0/1f96/2006/1040:0780: parameter25 names the recovered spell dispatch, not a state/profile admission. Active level owns relocation and paint updates; missing-owner refusal remains explicit before detached catch-up. No fixture/seed/hash/position check or comparison exclusion added.",
-        "Reviewed owned105/25 integration for0332 player expiry and0618 timed lists. Shared type/index predicate names native dispatch, not captured state. Existing level owns relocation; missing-owner guard remains atomic, Episode II contract unchanged, no evidence/seed/hash/move/position admission or comparison exclusion."
+        "Reviewed owned105/25 integration for0332 player expiry and0618 timed lists. Shared type/index predicate names native dispatch, not captured state. Existing level owns relocation; missing-owner guard remains atomic, Episode II contract unchanged, no evidence/seed/hash/move/position admission or comparison exclusion.",
+        "Delayed-recovery caller review: admissions classify native effect type and actual descriptor operands; shared100/120 and105 recovery mapping replaces missing-operation restrictions only for recovered callbacks. E2 restrictions and atomic unknown-operation refusal remain; no state fingerprint or fixture lookup added."
       ],
       "previousSha256": "7962f8a36243f49fab2ba915a6d7c12f3118d123ca59608bb1f1ba7116b3c72c"
     },
@@ -1647,9 +1648,9 @@
     },
     {
       "path": "Runtime/OpeningGameSession.cs",
-      "sha256": "f673f3d971ce20aab48b6e16580848a488317480a09da507b5b631e2c4567166",
+      "sha256": "6875ca9654cc4863e1acbe0d79f37be85c026dd54e2b750edd3ba03389533b69",
       "review": "reviewed",
-      "notes": "All2966lines read. Constructor seed/clock assignments generate state and never select admitted seed profiles. Position predicates resolve current stairs/connections, adjacency, map bounds and native slot/container ownership. Native content constants cover effect IDs, text IDs, shop service costs, table sizes and learned spell availability. Fixed You-feel template equality checks original supplied resource content, not captured gameplay bytes. No world fingerprint/hash/seed/move-count/captured-coordinate/fixture/evidence-path admission found in this file. Named operation gaps remain recorded in findings; no claim of complete behavior. Merchant identification source/known-item recovery in progress; focused validation passed; canonical pending. Shop casting caller/phase recovery in progress; validation pending. Trapdoor cached-XP continuation reviewed: original0494 return owns233; public area-change movement retains entry messages and caller scheduling. Strict prepared native/managed/HTTP checks pass; semantic full review remains incomplete. Saved Disarm ownership initialization factored unchanged from native-file restore into a shared helper; development confirm-only stage uses that helper without replaying Begin. No new gameplay admission. Native/managed/HTTP actual target completion passes; bounded Firefox160 saved Open/Close/Disarm map-click confirmations also pass. Canonical all green on3a5c5b70, unchanged source/assemblies; no new runtime admission. Reviewed timed69/index10/17 selector ownership: native case IDs select recovered operations, shared resource131 UI replaces missing continuation; no hash/seed/move/position/fixture admission. Unowned presenter/reentrant modal refusals name1030:019c and ledger105. Validation pending. Timed item-selector changes reviewed including retained running/rollback ownership and callback-only no-mana/no-cast-time path; regression preparation emits temporary native-format saves only. Validation in progress. Reviewed native1038:0f62/10ce and1040:1686 outer continuation changes: shared scheduler caller owner, deferred queued input, mana40 through modal, operation-based rest/search transaction marker for XP-first rollback, unsigned search threshold and original1326/UpdateWindow painting. No hash/seed/move/position admission or fixture lookup. Development comparisons and managed/HTTP checks pass; no shipped-producer or whole-general claim. Clean isolated canonical all passes onb7bc62cc; source and assemblies unchanged. Reviewed attack/Disarm continuation and warning changes: native post-scheduler/XP object cleanup, deferred queued input, active Run ownership, explicit command checkpoints, target-view clear after Disarm mode clear, and actual failed-container warning context. Public one-id Append/Insert behavior and purse partial transfer preserved; no world hash/seed/move/position/fixture admission added. Temporary prepared saves are development-only inputs. Strict development/native/HTTP checks pass; clean isolated canonical all passes on c2950f03, source/assemblies unchanged; no general-status promotion. Cached-entry acknowledgement/selector retains whole ordinary-movement transaction checkpoint; unchanged native operation guards. Failing same-input late-caller rollback test established missing ownership; validation pending. Owned cached-entry selector preflight and transaction retention reviewed; no hash/seed/move/position admissions or runtime evidence reads. Prepared native/managed/HTTP checks and same-input late-caller rollback pass; full canonical pending. Nested public nonzero-RNG trace transport remains unverified. Reviewed owned cached-entry selector and original transaction retention; focused native/managed/HTTP and clean isolated canonical all pass onfee0ae08, source/assemblies unchanged. No new fingerprint/seed/position admission, runtime fixture lookup or general-status promotion; nonzero nested public RNG trace transport remains unverified. Removed redundant nested AtomicCommand in ordinary MovePlayerInput by calling existing MoveCore under the unchanged outer command checkpoint; original RequireInput/route preflight, world/presentation rollback and continuation behavior retained. Focused same-input nonzero RNG publication regression passes; no gameplay draw, guard or admission changed. Canonical validation pending. Clean isolated canonical all passes on4be82e05: ordinary movement RNG observer regression, existing native/HTTP state comparisons and retained rollback checks; source/assemblies unchanged, no integrity errors. Broader transaction contexts remain outside the bounded observer proof. Reviewed native0ba6 live option/view/RNG inheritance and138a..139b forced-disk reconstruction; session GUID identifies current host, not captured gameplay. Fresh loads retain defaults; no hash/seed/position admission. Validation pending. Reviewed startup learning replacement: shared native070a104/10a8:0000 rule now owns shortcut count/slots and learned notice; parameter range still validated before construction. No new guard or state admission. Reviewed native10b0:1682/10a8:1e5c load completion: rebuild only shortcut count from last nonFFFF slot; share existing CloseSpellMenu calculation, preserving gaps/duplicates. No learning replay, new refusal or state admission. Reviewed native10b0:1682/1e5c load-time shortcut-count rebuild, preserving holes/duplicates; shared startup learning owns slots/count/notice. Startup notice is consumed at the next successful atomic command and its flag participates in presentation rollback. No state-identity admission or guard removed.",
+      "notes": "All2966lines read. Constructor seed/clock assignments generate state and never select admitted seed profiles. Position predicates resolve current stairs/connections, adjacency, map bounds and native slot/container ownership. Native content constants cover effect IDs, text IDs, shop service costs, table sizes and learned spell availability. Fixed You-feel template equality checks original supplied resource content, not captured gameplay bytes. No world fingerprint/hash/seed/move-count/captured-coordinate/fixture/evidence-path admission found in this file. Named operation gaps remain recorded in findings; no claim of complete behavior. Merchant identification source/known-item recovery in progress; focused validation passed; canonical pending. Shop casting caller/phase recovery in progress; validation pending. Trapdoor cached-XP continuation reviewed: original0494 return owns233; public area-change movement retains entry messages and caller scheduling. Strict prepared native/managed/HTTP checks pass; semantic full review remains incomplete. Saved Disarm ownership initialization factored unchanged from native-file restore into a shared helper; development confirm-only stage uses that helper without replaying Begin. No new gameplay admission. Native/managed/HTTP actual target completion passes; bounded Firefox160 saved Open/Close/Disarm map-click confirmations also pass. Canonical all green on3a5c5b70, unchanged source/assemblies; no new runtime admission. Reviewed timed69/index10/17 selector ownership: native case IDs select recovered operations, shared resource131 UI replaces missing continuation; no hash/seed/move/position/fixture admission. Unowned presenter/reentrant modal refusals name1030:019c and ledger105. Validation pending. Timed item-selector changes reviewed including retained running/rollback ownership and callback-only no-mana/no-cast-time path; regression preparation emits temporary native-format saves only. Validation in progress. Reviewed native1038:0f62/10ce and1040:1686 outer continuation changes: shared scheduler caller owner, deferred queued input, mana40 through modal, operation-based rest/search transaction marker for XP-first rollback, unsigned search threshold and original1326/UpdateWindow painting. No hash/seed/move/position admission or fixture lookup. Development comparisons and managed/HTTP checks pass; no shipped-producer or whole-general claim. Clean isolated canonical all passes onb7bc62cc; source and assemblies unchanged. Reviewed attack/Disarm continuation and warning changes: native post-scheduler/XP object cleanup, deferred queued input, active Run ownership, explicit command checkpoints, target-view clear after Disarm mode clear, and actual failed-container warning context. Public one-id Append/Insert behavior and purse partial transfer preserved; no world hash/seed/move/position/fixture admission added. Temporary prepared saves are development-only inputs. Strict development/native/HTTP checks pass; clean isolated canonical all passes on c2950f03, source/assemblies unchanged; no general-status promotion. Cached-entry acknowledgement/selector retains whole ordinary-movement transaction checkpoint; unchanged native operation guards. Failing same-input late-caller rollback test established missing ownership; validation pending. Owned cached-entry selector preflight and transaction retention reviewed; no hash/seed/move/position admissions or runtime evidence reads. Prepared native/managed/HTTP checks and same-input late-caller rollback pass; full canonical pending. Nested public nonzero-RNG trace transport remains unverified. Reviewed owned cached-entry selector and original transaction retention; focused native/managed/HTTP and clean isolated canonical all pass onfee0ae08, source/assemblies unchanged. No new fingerprint/seed/position admission, runtime fixture lookup or general-status promotion; nonzero nested public RNG trace transport remains unverified. Removed redundant nested AtomicCommand in ordinary MovePlayerInput by calling existing MoveCore under the unchanged outer command checkpoint; original RequireInput/route preflight, world/presentation rollback and continuation behavior retained. Focused same-input nonzero RNG publication regression passes; no gameplay draw, guard or admission changed. Canonical validation pending. Clean isolated canonical all passes on4be82e05: ordinary movement RNG observer regression, existing native/HTTP state comparisons and retained rollback checks; source/assemblies unchanged, no integrity errors. Broader transaction contexts remain outside the bounded observer proof. Reviewed native0ba6 live option/view/RNG inheritance and138a..139b forced-disk reconstruction; session GUID identifies current host, not captured gameplay. Fresh loads retain defaults; no hash/seed/position admission. Validation pending. Reviewed startup learning replacement: shared native070a104/10a8:0000 rule now owns shortcut count/slots and learned notice; parameter range still validated before construction. No new guard or state admission. Reviewed native10b0:1682/10a8:1e5c load completion: rebuild only shortcut count from last nonFFFF slot; share existing CloseSpellMenu calculation, preserving gaps/duplicates. No learning replay, new refusal or state admission. Reviewed native10b0:1682/1e5c load-time shortcut-count rebuild, preserving holes/duplicates; shared startup learning owns slots/count/notice. Startup notice is consumed at the next successful atomic command and its flag participates in presentation rollback. No state-identity admission or guard removed. Delayed-recovery caller review: admissions classify native effect type and actual descriptor operands; shared100/120 and105 recovery mapping replaces missing-operation restrictions only for recovered callbacks. E2 restrictions and atomic unknown-operation refusal remain; no state fingerprint or fixture lookup added.",
       "previousSha256": "91950286bbbd32f127f4d50fb143585b6de1045c980d3f3676f5f62018b9435a"
     },
     {
@@ -1662,7 +1663,7 @@
     },
     {
       "path": "Runtime/PlayerExpiryQueue.cs",
-      "sha256": "a333d379fbf33cbdaae023b23e18afccf6d041ea86eb8f9cf1c48317ef7691e4",
+      "sha256": "e533aedf7335244a55487ae474d95b7011a062b370de395299a1f5c362ee8aa4",
       "review": "reviewed",
       "notes": [
         "Read end-to-end including shared Episode Two branches. E1 entry methods pass episodeTwo=false; explicit E2 wrappers and AdvanceEpisodeTwo are called by EpisodeTwoStartSession/equipment/trap paths, not OpeningGameSession/LevelWorld.",
@@ -1672,7 +1673,8 @@
         "Rune continuation changes reviewed; scoped comparisons and canonical validation pass on59bf3d0c. No fingerprint/seed/position/fixture admission added. Whole semantic review remains incomplete.",
         "Timed69/index10/17 changes reviewed: native operation IDs, expiry-owned resource131 selection, retained scheduler/Run/rollback and deferred inventory-host exit; unowned rest/search/attack/cache/presenter paths retain named refusals. No hash/seed/move/position admission or runtime fixture lookup. Temporary composed saves validate HTTP and fresh-process persistence; saved world17 aliases16 under original10b0:2e8c normalization. Focused checks and clean isolated canonical pass on6318954a; source/assemblies unchanged. Ordinary XP trace publication remains distinct from item-continuation buffering.",
         "Reviewed scheduled143 callback: shared QueueSleep publishes action57/duration; owning calendar dispatch remains later. E2 capability unchanged; no identity admission. Native comparison pending.",
-        "Reviewed owned105/25 integration for0332 player expiry and0618 timed lists. Shared type/index predicate names native dispatch, not captured state. Existing level owns relocation; missing-owner guard remains atomic, Episode II contract unchanged, no evidence/seed/hash/move/position admission or comparison exclusion."
+        "Reviewed owned105/25 integration for0332 player expiry and0618 timed lists. Shared type/index predicate names native dispatch, not captured state. Existing level owns relocation; missing-owner guard remains atomic, Episode II contract unchanged, no evidence/seed/hash/move/position admission or comparison exclusion.",
+        "Delayed-recovery caller review: admissions classify native effect type and actual descriptor operands; shared100/120 and105 recovery mapping replaces missing-operation restrictions only for recovered callbacks. E2 restrictions and atomic unknown-operation refusal remain; no state fingerprint or fixture lookup added."
       ],
       "previousSha256": "0b017f96fbe1c576e4a449bc426859874d9720783a0ee201316acbe5b388a4f1"
     },
@@ -1731,7 +1733,7 @@
     },
     {
       "path": "Runtime/TimedDamageQueue.cs",
-      "sha256": "1d17cab6753ce4e6f670cee1eac26ecc07d2a628e18c655a35c847dece4e0858",
+      "sha256": "ebd7dc0c73fdcb70175751bf07c8b52e73426d4fce72eed6ab2e567e8cc827fe",
       "review": "reviewed",
       "notes": [
         "Read end-to-end, including explicit E2 wrappers. Type32/0x90 queue dispatch and count/capacity validation; no hash/seed/position admission or fixture lookup.",
@@ -1739,7 +1741,8 @@
         "Clean isolated canonical all passes on079458d2: exact source, clean endpoints, unchanged source/assemblies and no integrity errors. Native/HTTP timed selectors, live row tails, calendar phases, E2 preservation and rollback checks pass. Other callbacks/producers retain named limitations; no general-status promotion.",
         "Reviewed scheduled Cure Poison integration: operation120 shares native animation/type32 removal/message and tile invalidation.0618 retains its original live cursor/end; unknown callbacks and E2 contract remain guarded. No hash/seed/move/position admission or evidence lookup added.",
         "Reviewed0618 Cure Poison caller integration and shared070a120 callback: declared animation/RNG, native player-tile invalidation and in-place type32 removal; existing live cursor retained. Admission is by recovered operation type only, with E2 contract and unknown callback guards preserved. No evidence lookup, captured operand restriction or comparison exclusion.",
-        "Reviewed owned105/25 integration for0332 player expiry and0618 timed lists. Shared type/index predicate names native dispatch, not captured state. Existing level owns relocation; missing-owner guard remains atomic, Episode II contract unchanged, no evidence/seed/hash/move/position admission or comparison exclusion."
+        "Reviewed owned105/25 integration for0332 player expiry and0618 timed lists. Shared type/index predicate names native dispatch, not captured state. Existing level owns relocation; missing-owner guard remains atomic, Episode II contract unchanged, no evidence/seed/hash/move/position admission or comparison exclusion.",
+        "Delayed-recovery caller review: admissions classify native effect type and actual descriptor operands; shared100/120 and105 recovery mapping replaces missing-operation restrictions only for recovered callbacks. E2 restrictions and atomic unknown-operation refusal remain; no state fingerprint or fixture lookup added."
       ]
     },
     {
@@ -1752,7 +1755,7 @@
     },
     {
       "path": "Runtime/WorldEffectQueue.cs",
-      "sha256": "693cf0f68b55d76a3ea82ac66fdc5156f4337fe30423fd269ca88fa1458e71fb",
+      "sha256": "e9d025bcf5645d1887da8f401d679fd80d90bb5e8308fbfeaf66e263be7dc2cb",
       "review": "reviewed",
       "notes": [
         "Read end-to-end: queue layout, per-effect/producer dispatch, host callback requirements, XP pause, RNG-consuming animation, and entity effect expiry.",
@@ -1761,7 +1764,8 @@
         "Reviewed scheduled Cure Poison integration: operation120 shares native animation/type32 removal/message and tile invalidation.0618 retains its original live cursor/end; unknown callbacks and E2 contract remain guarded. No hash/seed/move/position admission or evidence lookup added.",
         "Reviewed0618 Cure Poison caller integration and shared070a120 callback: declared animation/RNG, native player-tile invalidation and in-place type32 removal; existing live cursor retained. Admission is by recovered operation type only, with E2 contract and unknown callback guards preserved. No evidence lookup, captured operand restriction or comparison exclusion.",
         "Reviewed world105/25 operation integration against01e0/1f96/2006/1040:0780: parameter25 names the recovered spell dispatch, not a state/profile admission. Active level owns relocation and paint updates; missing-owner refusal remains explicit before detached catch-up. No fixture/seed/hash/position check or comparison exclusion added.",
-        "Reviewed owned105/25 integration for0332 player expiry and0618 timed lists. Shared type/index predicate names native dispatch, not captured state. Existing level owns relocation; missing-owner guard remains atomic, Episode II contract unchanged, no evidence/seed/hash/move/position admission or comparison exclusion."
+        "Reviewed owned105/25 integration for0332 player expiry and0618 timed lists. Shared type/index predicate names native dispatch, not captured state. Existing level owns relocation; missing-owner guard remains atomic, Episode II contract unchanged, no evidence/seed/hash/move/position admission or comparison exclusion.",
+        "Delayed-recovery caller review: admissions classify native effect type and actual descriptor operands; shared100/120 and105 recovery mapping replaces missing-operation restrictions only for recovered callbacks. E2 restrictions and atomic unknown-operation refusal remain; no state fingerprint or fixture lookup added."
       ],
       "previousSha256": "cc68d06c03fc528b484722695a96b296146ebec21482a98c860fdbc83838bd91"
     },
@@ -2008,7 +2012,7 @@
       "resolution": {
         "nativeEntry": "1080:070a case127,0d66..0e64",
         "sourcePath": "Runtime/PlayerExpiryQueue.cs",
-        "sourceSha256": "a25948f93eb82dbd5633ccfa9205cbeb73c88c446b7ab2474c090aa1d96fed00",
+        "sourceSha256": "e533aedf7335244a55487ae474d95b7011a062b370de395299a1f5c362ee8aa4",
         "scope": "Ignored arguments in Episode I player expiry; Episode II retains its old tuple contract",
         "verification": "21 native/managed vectors, existing cached-return regression, and HTTP pending-save/fresh-process Helm-blocked expiry",
         "verifiedSourceCommit": "25d42e4346deb3b7dddb3e2edc721fc06118614b",
@@ -2060,7 +2064,7 @@
       "why": "Native content coordinates and current-cache validity are distinct from admitting recorded positions. Does not establish all transition continuations general.",
       "open": false,
       "isAdmission": false,
-      "sha256": "1b8f598d0e5bcc33207d7e5ddacb75f496d7b7b302732f7045dcb21ccabcde30"
+      "sha256": "914eef706a0d3802abb397bded8245984732cca01fd4e304028d0757e209c3fa"
     },
     {
       "id": "runtime-hash-helper-e2-boundary",
@@ -2147,9 +2151,9 @@
       "resolution": {
         "scope": "Removed obsolete fixed-species/six-spell shortcut comments; no executable change or generality promotion.",
         "sourcePath": "Runtime/LevelWorld.cs",
-        "sourceSha256": "7962f8a36243f49fab2ba915a6d7c12f3118d123ca59608bb1f1ba7116b3c72c"
+        "sourceSha256": "914eef706a0d3802abb397bded8245984732cca01fd4e304028d0757e209c3fa"
       },
-      "sha256": "1b8f598d0e5bcc33207d7e5ddacb75f496d7b7b302732f7045dcb21ccabcde30"
+      "sha256": "914eef706a0d3802abb397bded8245984732cca01fd4e304028d0757e209c3fa"
     },
     {
       "id": "recovery-binary-identity",
@@ -2280,7 +2284,7 @@
       "why": "Keep the native phase1 writer precondition and named remaining modal/animation/running Save, unbound USER and physical file-failure continuations. Declared owned nonmodal point-target Load is now recovered; browser cancels/fails without publishing a replacement, and successful attachment replaces local target ownership. No universal Load-host or arbitrary error-lifetime equivalence claim.",
       "open": true,
       "isAdmission": false,
-      "sha256": "f673f3d971ce20aab48b6e16580848a488317480a09da507b5b631e2c4567166",
+      "sha256": "6875ca9654cc4863e1acbe0d79f37be85c026dd54e2b750edd3ba03389533b69",
       "notes": " Reviewed startup learning replacement: shared native070a104/10a8:0000 rule now owns shortcut count/slots and learned notice; parameter range still validated before construction. No new guard or state admission. Reviewed native10b0:1682/10a8:1e5c load completion: rebuild only shortcut count from last nonFFFF slot; share existing CloseSpellMenu calculation, preserving gaps/duplicates. No learning replay, new refusal or state admission. Reviewed native10b0:1682/1e5c load-time shortcut-count rebuild, preserving holes/duplicates; shared startup learning owns slots/count/notice. Startup notice is consumed at the next successful atomic command and its flag participates in presentation rollback. No state-identity admission or guard removed."
     },
     {
@@ -2306,7 +2310,7 @@
       "why": "0330 is live native repeat state, not fixture move-number gating. The refusal identifies a missing operation and remains an operation-completeness limitation.",
       "open": true,
       "isAdmission": false,
-      "sha256": "f673f3d971ce20aab48b6e16580848a488317480a09da507b5b631e2c4567166",
+      "sha256": "6875ca9654cc4863e1acbe0d79f37be85c026dd54e2b750edd3ba03389533b69",
       "notes": " Reviewed startup learning replacement: shared native070a104/10a8:0000 rule now owns shortcut count/slots and learned notice; parameter range still validated before construction. No new guard or state admission. Reviewed native10b0:1682/10a8:1e5c load completion: rebuild only shortcut count from last nonFFFF slot; share existing CloseSpellMenu calculation, preserving gaps/duplicates. No learning replay, new refusal or state admission. Reviewed native10b0:1682/1e5c load-time shortcut-count rebuild, preserving holes/duplicates; shared startup learning owns slots/count/notice. Startup notice is consumed at the next successful atomic command and its flag participates in presentation rollback. No state-identity admission or guard removed."
     },
     {
@@ -2342,7 +2346,7 @@
         "verifiedSourceCommit": "bbbfb202c50e424fb5b09d1c4c4acbade5e198b5",
         "canonicalVerification": "All phases green 857.139/1800s; managed247.516/native1235.996 worker-seconds. Source/assemblies unchanged; isolated tree clean at both endpoints."
       },
-      "sha256": "f673f3d971ce20aab48b6e16580848a488317480a09da507b5b631e2c4567166",
+      "sha256": "6875ca9654cc4863e1acbe0d79f37be85c026dd54e2b750edd3ba03389533b69",
       "notes": " Reviewed startup learning replacement: shared native070a104/10a8:0000 rule now owns shortcut count/slots and learned notice; parameter range still validated before construction. No new guard or state admission. Reviewed native10b0:1682/10a8:1e5c load completion: rebuild only shortcut count from last nonFFFF slot; share existing CloseSpellMenu calculation, preserving gaps/duplicates. No learning replay, new refusal or state admission. Reviewed native10b0:1682/1e5c load-time shortcut-count rebuild, preserving holes/duplicates; shared startup learning owns slots/count/notice. Startup notice is consumed at the next successful atomic command and its flag participates in presentation rollback. No state-identity admission or guard removed."
     },
     {
@@ -2372,7 +2376,7 @@
         "verifiedCommit": "e6b78fbde825bb8528f1172946711a0525969a25",
         "canonicalVerification": "Every phase green862.327/1800s; managed249.986/native1243.589 worker-seconds; source/assemblies unchanged and isolated tree clean at both endpoints. Pending saved-command/cursor ownership remains separate."
       },
-      "sha256": "f673f3d971ce20aab48b6e16580848a488317480a09da507b5b631e2c4567166",
+      "sha256": "6875ca9654cc4863e1acbe0d79f37be85c026dd54e2b750edd3ba03389533b69",
       "notes": " Reviewed startup learning replacement: shared native070a104/10a8:0000 rule now owns shortcut count/slots and learned notice; parameter range still validated before construction. No new guard or state admission. Reviewed native10b0:1682/10a8:1e5c load completion: rebuild only shortcut count from last nonFFFF slot; share existing CloseSpellMenu calculation, preserving gaps/duplicates. No learning replay, new refusal or state admission. Reviewed native10b0:1682/1e5c load-time shortcut-count rebuild, preserving holes/duplicates; shared startup learning owns slots/count/notice. Startup notice is consumed at the next successful atomic command and its flag participates in presentation rollback. No state-identity admission or guard removed."
     },
     {
@@ -2396,7 +2400,7 @@
       "why": "Literal effect/spell dispatch cases are operation IDs, not captured record whitelists. Custom-name/storage/layout checks identify trust/DS-alias boundaries; new character initial-state checks are constructor contracts.",
       "open": false,
       "isAdmission": false,
-      "sha256": "f673f3d971ce20aab48b6e16580848a488317480a09da507b5b631e2c4567166",
+      "sha256": "6875ca9654cc4863e1acbe0d79f37be85c026dd54e2b750edd3ba03389533b69",
       "notes": " Reviewed startup learning replacement: shared native070a104/10a8:0000 rule now owns shortcut count/slots and learned notice; parameter range still validated before construction. No new guard or state admission. Reviewed native10b0:1682/10a8:1e5c load completion: rebuild only shortcut count from last nonFFFF slot; share existing CloseSpellMenu calculation, preserving gaps/duplicates. No learning replay, new refusal or state admission. Reviewed native10b0:1682/1e5c load-time shortcut-count rebuild, preserving holes/duplicates; shared startup learning owns slots/count/notice. Startup notice is consumed at the next successful atomic command and its flag participates in presentation rollback. No state-identity admission or guard removed."
     },
     {
