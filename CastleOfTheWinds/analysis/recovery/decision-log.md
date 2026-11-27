@@ -3308,3 +3308,5 @@ Prepared in-memory transition checks now cover the shared-name coin inside an or
 ## 2026-11-27 — thief cleanup and shared names
 
 The existing native cooldown-expiry input, with a loot item and the player purse coin sharing one name, frees the name while the coin retains its handle. Managed1090:1140/1068:0066 cleanup now preflights nested discarded loot and refuses atomically; the original unshared cleanup and other thief behavior remain covered. The name scan is conservative, and real local-heap reuse remains unrecovered. This is a prepared native regression, not a campaign or held-out input.
+
+The thief cooldown comparison also retains the same discarded named item with its player-side alias removed: original and managed cleanup complete and free its unique name. This verifies the shared-name refusal does not reject that named-item case.

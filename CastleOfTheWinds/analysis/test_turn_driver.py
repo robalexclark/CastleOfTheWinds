@@ -11942,6 +11942,11 @@ class TurnDriverTest(unittest.TestCase):
         self.assertIn('1090:1140', managed['unsupported'])
         for field in ('data', 'records', 'nextHandle'): self.assertEqual(managed['state'][field], state[field])
         self.assertEqual(managed['randomDraws'], [])
+        unique = dict(state, records=dict(state['records']))
+        coin_record = bytearray.fromhex(unique['records'][str(coin)]); struct.pack_into('<H', coin_record, 6, 0)
+        unique['records'][str(coin)] = coin_record.hex()
+        cleaned, _ = self.compare(dict(request, state=unique), logical_heap_handles=True)
+        self.assertNotIn(str(name), cleaned['state']['records'])
 
     def test_thief_escape_redraws_previously_seen_origin(self):
         for scenario in ('escape-and-arm-cooldown','escape-fallback-to-player'):
