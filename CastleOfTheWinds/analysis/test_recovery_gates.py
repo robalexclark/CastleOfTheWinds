@@ -2560,6 +2560,16 @@ class ValidationBudgetTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 validate_recovery.make_jobs([dict(id='a', category='contract')], ['a', 'a'], 'all', Path(directory), {}, 'python')
 
+    def test_longer_native_shard_starts_first_without_changing_membership(self):
+        with tempfile.TemporaryDirectory() as directory:
+            ids = ['native.a', 'native.b', 'native.c', 'native.d', 'native.e']
+            jobs = validate_recovery.make_jobs([dict(id='core', category='contract')], ids,
+                                               'all', Path(directory), {}, 'python')
+            native = [job for job in jobs if job['kind'] == 'native']
+            self.assertEqual([job['name'] for job in native], ['native-2', 'native-1'])
+            self.assertEqual(native[0]['ids'], ids[1::2])
+            self.assertEqual(native[1]['ids'], ids[0::2])
+
     def test_pool_has_two_slots_shared_by_native_and_evidence_jobs(self):
         import threading
         import time

@@ -238,7 +238,8 @@ def make_jobs(groups, native_ids, suite, directory, env, native_python):
             managed_job('managed-' + group['id'], [group['id']])
     require_exact_ids(group_ids, [name for job in jobs for name in job['ids']], 'managed job plan')
     if native_ids:
-        for index in range(2):
+        # The second shard measured longer in consecutive full runs; start it first.
+        for index in (1, 0):
             ids = native_ids[index::2]
             if not ids:
                 continue
