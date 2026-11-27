@@ -929,6 +929,56 @@ def named_purse_alias_refusal(base):
     else:raise AssertionError('Shared-name floor release left an unresolved purse name')
     assert request(base, debug)['state'] == before_exit
     assert request(base, prefix + '/save', binary_response=True)
+    # Compose an original container around the same floor coin; this is not a captured save.
+    data = bytes.fromhex(before_get['data'])
+    cell = 0xce4 + (data[0x4d1c] * 64 + data[0x4d1d]) * 3
+    obj = struct.unpack_from('<H', data, 0x4960 + data[cell] * 2)[0]
+    root = struct.unpack_from('<H', bytes.fromhex(before_get['records'][str(obj)]), 2)[0]
+    made = turn_driver.step(dict(operation='item-factory', state=before_exit,
+        input=dict(kind=16, subtype=1, mode=64, depth=3)))
+    nested_state = made['state']; nested = made['result']; records = nested_state['records']
+    container = bytearray.fromhex(records[str(nested)]); floor = bytearray.fromhex(records[str(root)])
+    struct.pack_into('<H', container, 10, root)
+    struct.pack_into('<HH', container, 36, 1, 1)
+    struct.pack_into('<H', container, 43, ground)
+    for offset in (12, 16):
+        struct.pack_into('<I', container, offset, struct.unpack_from('<I', container, offset)[0] + 5)
+        struct.pack_into('<I', floor, offset, struct.unpack_from('<I', floor, offset)[0] + 1000)
+    struct.pack_into('<H', floor, 43, nested)
+    records[str(nested)] = container.hex(); records[str(root)] = floor.hex()
+    command = dict(operation='queued-movement', state=nested_state, input=dict(action=1))
+    native = turn_driver.step(command)
+    assert str(name) not in native['state']['records']
+    result = subprocess.run(['dotnet', str(DLL), '--turn-driver'], cwd=ROOT, input=json.dumps(command)+'\n',
+                            text=True, capture_output=True, check=True)
+    managed = json.loads(result.stdout)
+    assert '1050:1b22' in managed['unsupported'] and managed['state'] == nested_state
+    # Reuse an existing original actor record, with the same nested inventory as its loot.
+    actor_state = json.loads(json.dumps(nested_state)); actor_records = actor_state['records']
+    with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
+        arena = json.load(stream)['state']
+    arena_data = bytes.fromhex(arena['data'])
+    registry = struct.unpack_from('<H', arena_data, 0x4eba)[0]
+    original_actor = struct.unpack_from('<H', bytes.fromhex(arena['records'][str(registry)]), 4)[0]
+    actor = bytearray.fromhex(arena['records'][str(original_actor)])
+    actor_handle = actor_state['nextHandle']; actor_registry = actor_handle + 2; actor_state['nextHandle'] += 4
+    struct.pack_into('<H', actor, 8, root); struct.pack_into('<H', actor, 28, actor_handle)
+    actor[22], actor[23] = data[0x4d1c], data[0x4d1d]
+    current_data = bytearray.fromhex(actor_state['data'])
+    struct.pack_into('<I', actor, 14, struct.unpack_from('<I', current_data, 0x3cfa)[0] + 10000)
+    struct.pack_into('<H', current_data, 0x4eba, actor_registry)
+    actor_state['data'] = current_data.hex()
+    actor_records[str(actor_handle)] = actor.hex()
+    actor_records[str(actor_registry)] = struct.pack('<3H', 1, 1, actor_handle).hex()
+    object_record = bytearray.fromhex(actor_records[str(obj)])
+    struct.pack_into('<HH', object_record, 0, actor_handle, 0); actor_records[str(obj)] = object_record.hex()
+    command = dict(operation='queued-movement', state=actor_state, input=dict(action=1))
+    native = turn_driver.step(command)
+    assert str(name) not in native['state']['records']
+    result = subprocess.run(['dotnet', str(DLL), '--turn-driver'], cwd=ROOT, input=json.dumps(command)+'\n',
+                            text=True, capture_output=True, check=True)
+    managed = json.loads(result.stdout)
+    assert '1050:1b22' in managed['unsupported'] and managed['state'] == actor_state
     fresh = request(base, '/api/games', dict(attributes=[45] * 4, female=False, difficulty=0, startingSpell=0))
     prefix = '/api/games/' + fresh['id']
     opened = request(base, prefix + '/items/container/open', {'handle': fresh['state']['purse']['handle']})
@@ -948,7 +998,8 @@ def named_purse_alias_refusal(base):
     finally:stop_server(process)
     return {'publicEndpoints': True, 'walletHandleFromPublicState': True,
             'sharedNameRefusedAtomically': True, 'sharedRenameRefusedAtomically': True, 'sharedPickupRefusedAtomically': True,
-            'sharedFloorReleaseRefusedAtomically': True,
+            'sharedFloorReleaseRefusedAtomically': True, 'nestedFloorReleaseRefusedAtomically': True,
+            'actorLootReleaseRefusedAtomically': True,
             'uniqueWholeStackMerged': True, 'saveStillAvailable': True}
 
 
