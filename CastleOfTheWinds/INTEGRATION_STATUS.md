@@ -11,7 +11,7 @@ an ending. Its original character, all failed phases, native comparisons and
 budget reset is authorized. The final unhandled reload refusal required an
 explicit postmortem report seal from the retained journal and terminal log;
 that recovery is recorded separately. This is failed campaign acceptance,
-not an engine mismatch or completed campaign. Canonical gameplay is verified at530dc0cb; Episode I and the full port remain incomplete.
+not an engine mismatch or completed campaign. Canonical gameplay is verified at7e5c4c8c; Episode I and the full port remain incomplete.
 
 ## Verified recovery — scheduled Sleep and public persistence
 
@@ -299,6 +299,6 @@ validation provenance are in [RECOVERY_DECISIONS.md](analysis/RECOVERY_DECISIONS
 Native1058:0724 skips category11 filtering when object index is zero. The managed
 Thief escape now follows that condition; nine development branches and existing
 handler/redraw controls match native. Release and admission enforcement pass.
-The both-scans-fail guard remains, no general entry is promoted and canonical
-verification of this one-predicate runtime change is pending. Last full green
-source remains530dc0cb. Campaign acceptance remains closed.
+The both-scans-fail guard remains, no general entry is promoted. Clean isolated canonical all at7e5c4c8c passes
+1173.073/1800s, managed252.989/native1386.227 summed worker-seconds, clean
+endpoints, unchanged source/assemblies and zero integrity errors. Campaign acceptance remains closed.
