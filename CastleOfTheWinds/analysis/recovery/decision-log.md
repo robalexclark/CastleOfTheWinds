@@ -3191,3 +3191,8 @@ The same1068:0162 purse merge is reachable when a purse is held in the free hand
 
 Move the named-currency refusal to the selected-quantity continuation: Cancel remains available and a refused confirmation rolls back the staged split and preserves the pending dialog. Public comparison checks both full state and visible state, then cancels and saves. This does not relax the unresolved heap guard.
  The guard also follows native capacity preflight, so a failed insertion retains its normal refusal and restoration rather than invoking the unresolved name-free operation.
+
+
+## 2026-11-27 — expose the player purse
+
+The starting purse already occupied native player slot14 and the public container endpoint accepted its handle, but neither the snapshot nor browser exposed that handle. Publish the actual slot14 item as an optional purse view and add an Open purse control using the existing container endpoint; no purse, currency or allocation rule changes. Firefox160 on a new character opened all four denomination slots without spending time, using only the public snapshot; the named-currency refusal test likewise no longer needs a development-only handle. This is functional browser coverage, not a full campaign or pixel-exact window claim. The new snapshot field is additive.

@@ -790,7 +790,9 @@ def named_purse_alias_refusal(base):
     initial = request(base, debug)['state']
     data = bytes.fromhex(initial['data'])
     player = struct.unpack_from('<H', data, 0x4dea)[0]
-    purse = struct.unpack_from('<H', bytes.fromhex(initial['records'][str(player)]), 113)[0]
+    purse = created['state']['purse']['handle']
+    assert created['state']['purse']['canOpen']
+    assert purse == struct.unpack_from('<H', bytes.fromhex(initial['records'][str(player)]), 113)[0]
     opened = request(base, prefix + '/items/container/open', {'handle': purse})
     coin = opened['container']['items'][0]['handle']
     request(base, prefix + '/items/name', {'handle': coin})
@@ -819,7 +821,7 @@ def named_purse_alias_refusal(base):
     assert request(base, prefix)['state'] == before_public
     request(base, prefix + '/items/quantity/resolve', {'text': None})
     assert request(base, prefix + '/save', binary_response=True)
-    return {'publicEndpoints': True, 'walletHandleFromDevelopmentState': True,
+    return {'publicEndpoints': True, 'walletHandleFromPublicState': True,
             'sharedNameRefusedAtomically': True, 'saveStillAvailable': True}
 
 
