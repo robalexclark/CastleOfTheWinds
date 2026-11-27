@@ -2175,10 +2175,22 @@ class TurnDriverTest(unittest.TestCase):
                         self.assertEqual(native['pendingSpellChoice'],managed['pendingSpellChoice'])
                         self.assertEqual([(text['page'],text['remaining']) for text in native['itemStoryWindowHost']['texts']],[(12,1)])
                         self.assertEqual(managed['storyPage'],12)
-                    # A genuinely unrecovered scheduled105 still restores the
-                    # SAME whole-command boundary after every modal has returned.
+                    # Retain scheduled recovery after every modal has returned;
+                    # the negative control below changes only its callback index.
                     state,handle=self.ordered_gain_level_state(1,42,[*effects,(0x8069,0,0,0)])
                     request=dict(operation='item-use-command',state=state,input=dict(selectionIndex=7,spellChoices=[0,1] if len(effects)==3 else [0]))
+                # Retain the original scheduled recovery input as a native positive.
+                if effects[-1]==(105,25,0,0):
+                    self.compare(request)
+                else:
+                    self.compare(dict(request,input=dict(request['input'],storyWindowHost=True)),
+                        allowed_data_differences=range(0x4c5c,0x4c60))
+                # Review History/index32 still lacks a scheduled owning continuation.
+                state=dict(state,records=dict(state['records']))
+                raw=bytearray.fromhex(state['records'][str(handle)])
+                struct.pack_into('<H',raw,16+10*((raw[10]&15)-1),32)
+                state['records'][str(handle)]=raw.hex()
+                request=dict(request,state=state)
                 refused=self.managed_step(request)
                 self.assertIsNotNone(refused['unsupported'])
                 for key in ('data','records','nextHandle'):
@@ -3160,6 +3172,9 @@ class TurnDriverTest(unittest.TestCase):
         raw[8]|=4;raw[10]=0x22
         data=bytearray.fromhex(state['data']);struct.pack_into('<H',data,0xb6,0)
         state=dict(state,data=data.hex(),records=dict(state['records'],**{str(handle):raw.hex()}))
+        self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
+        struct.pack_into('<H',raw,26,32) # Scheduled Review History still has no owned continuation.
+        state=dict(state,records=dict(state['records'],**{str(handle):raw.hex()}))
         result=self.managed_step(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
         self.assertIn('1080:0332',result['unsupported'])
         for field in ('data','records','nextHandle'):self.assertEqual(result['state'][field],state[field],field)
@@ -5377,6 +5392,9 @@ class TurnDriverTest(unittest.TestCase):
         state=dict(state,records=dict(state['records'],**{str(handle):raw.hex()}))
         self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
         struct.pack_into('<HH',raw,22,0x9069,120)
+        state=dict(state,records=dict(state['records'],**{str(handle):raw.hex()}))
+        self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
+        struct.pack_into('<H',raw,26,32) # Scheduled Review History still has no owned continuation.
         state=dict(state,records=dict(state['records'],**{str(handle):raw.hex()}))
         result=self.managed_step(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
         self.assertIn('1080:0332',result['unsupported'])

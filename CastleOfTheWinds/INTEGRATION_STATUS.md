@@ -33,7 +33,11 @@ the save-format behavior is preserved, not replaced by a captured admission.
 Pending canonical verification: shared delayed recovery100/120 and105 recovery
 indices now execute across owned player/timed callers with original animation RNG,
 poison removal and tile invalidation. Focused native, managed core and enforcement
-checks pass. No coverage-count promotion or campaign completion is claimed.
+checks pass. Canonical93df65b6 was red on three stale native test methods that
+still expected now-recovered scheduled healing to refuse. Their original inputs
+are retained as native positives; Review History remains the atomic-refusal
+control. Corrected methods pass2.789s; canonical rerun is pending. No coverage-count
+promotion or campaign completion is claimed.
 
 ## Campaign acceptance boundary
 
