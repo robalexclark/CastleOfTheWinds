@@ -3256,3 +3256,7 @@ A temporary composed item save now exercises item use, save, fresh-process reloa
 Scheduled105/index10 and17 item properties now use the existing player-expiry selector. Native and managed item commands agree on queue insertion; a managed item-use/save/reload/Wait flow opens and cancels each selector. Existing native selector comparisons cover the scheduler separately. The combined native lifecycle and supplied producer reachability remain unverified; no captured input or status promotion.
 
 A temporary composed item save now also drives the public item command, each Wait to expiry and selector cancellation for indices10/17. The native driver compares the same initial state and each public step, including the resumed Wait after cancellation. These remain constructed item properties; actual supplied producer reachability and selection outcomes are not established.
+
+## 2026-11-27 — empty-neighbor regeneration clock provenance
+
+A read-only watch from the start of the existing native queued-movement driver, with all eight neighboring object indices zeroed, found no write to the later1050:0494 clock high word; it was already zero in the freshly initialized emulator stack. The scan wrote the low word. This excludes earlier USER message history and is not evidence that zero is a native rule. The inherited-host-clock guard remains; no production behavior, fixture or campaign changed.
