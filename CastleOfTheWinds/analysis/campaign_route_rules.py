@@ -201,7 +201,7 @@ def inventory_transfer_context(state, inputs):
         owners.extend((kind,index) for index,item in enumerate(contents(parent)) if item==handle and item)
     if len(owners)!=1:raise ValueError('Transfer context requires unique direct bag, fixed inventory or actual belt ownership')
     source,index=owners[0];destination=inputs['destination']
-    if destination not in ('hand','bag','belt','equipment'):raise ValueError('Unknown transfer destination')
+    if destination not in ('hand','bag','belt','equipment','container'):raise ValueError('Unknown transfer destination')
     # The API chooses a real fixed slot; the native caller still enforces applicability.
     if destination=='equipment' and (type(inputs.get('slot')) is not int or not 0<=inputs['slot']<15):
         raise ValueError('Equipment driver context requires an original fixed slot')
@@ -210,13 +210,24 @@ def inventory_transfer_context(state, inputs):
     if use_belt and not actual_belt:raise ValueError('Transfer context requires an actual belt')
     if destination=='belt' and (type(inputs.get('slot')) is not int or not 0<=inputs['slot']<len(contents(actual_belt))):
         raise ValueError('Transfer context requires an actual belt destination slot')
-    rows=bytearray(34)
-    for row,window,parent,kind in ((0,2,bag,'bag'),(1,3,actual_belt,'belt')):
-        if row and not use_belt:continue
+    parents=[(bag,'bag')]+([(actual_belt,'belt')] if use_belt else [])
+    if destination=='container':
+        target=inputs.get('targetHandle')
+        if type(target) is not int or not 0<target<=0xffff:raise ValueError('Opened target requires a container handle')
+        target_items=contents(target)
+        target_raw=record(target)
+        if target_raw[9]&64 and (type(inputs.get('slot')) is not int or not 0<=inputs['slot']<len(target_items)):
+            raise ValueError('Fixed opened target requires a valid slot')
+        if target not in [parent for parent,_ in parents]:parents.append((target,'container'))
+    else:target=actual_belt if destination=='belt' else 0
+    target_row=next((i for i,(parent,_) in enumerate(parents) if parent==target),None) if target else None
+    rows=bytearray(17*len(parents))
+    for row,(parent,kind) in enumerate(parents):
+        window=row+2
         start=row*17
         struct.pack_into('<H',rows,start,window);rows[start+10]=2
         struct.pack_into('<HH',rows,start+13,index if source==kind else 0xffff,parent)
-    before={0x4b60:bytes(rows),0x4cbc:struct.pack('<H',2 if use_belt else 1),
+    before={0x4b60:bytes(rows),0x4cbc:struct.pack('<H',len(parents)),
             0x4d88:struct.pack('<H',1),0x4914:struct.pack('<H',0xffff if source in ('hand','equipment') else 0 if source=='bag' else 1),
             0x4156:struct.pack('<H',index if source in ('hand','equipment') else 7 if destination=='hand' else inputs['slot'] if destination=='equipment' else 13),
             0x1c6:struct.pack('<H',index),0x1c8:struct.pack('<H',index),
@@ -226,7 +237,9 @@ def inventory_transfer_context(state, inputs):
     # 0098/4d8c/4ebc remain strict public/native outputs, never projected here.
     after.update({0x1c6:struct.pack('<H',0xffff),0x1c8:struct.pack('<H',index if source in ('hand','equipment') else 0xffff)})
     return dict(before=before,after=after,sourceKind=source,sourceIndex=index,
-                bagHandle=bag,beltHandle=actual_belt,playerHandle=player,handle=handle,destination=destination,targetFixedSlot=inputs.get('slot') if destination=='equipment' else 7)
+                bagHandle=bag,beltHandle=actual_belt,playerHandle=player,handle=handle,destination=destination,
+                targetRow=target_row,targetWindow=target_row+2 if target_row is not None else 1,
+                targetFixedSlot=inputs.get('slot') if destination=='equipment' else 7)
 
 
 def inventory_transfer_after_context(context, outcome):
@@ -250,10 +263,11 @@ def inventory_transfer_after_context(context, outcome):
     tail=outcome['reachedUiTail'];source=context['sourceKind']
     if tail:
         if not outcome['targetIsIcon']:
-            is_list=context['destination']=='belt'
-            after[0x4914]=struct.pack('<H',1 if is_list else 0xffff)
+            is_list=context['destination'] in ('belt','container')
+            target_row=context['targetRow'] if is_list else None
+            after[0x4914]=struct.pack('<H',target_row if is_list else 0xffff)
             if not is_list:after[0x4156]=struct.pack('<H',context['targetFixedSlot'])
-            elif struct.unpack_from('<H',rows,30)[0]==0xffff:struct.pack_into('<H',rows,30,0)
+            elif struct.unpack_from('<H',rows,target_row*17+13)[0]==0xffff:struct.pack_into('<H',rows,target_row*17+13,0)
         if source not in ('hand','equipment'):
             row=0 if source=='bag' else 17
             selected=struct.unpack_from('<h',rows,row+13)[0]

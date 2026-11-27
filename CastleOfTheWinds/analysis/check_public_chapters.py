@@ -807,6 +807,25 @@ def container_inventory(base, prepared_save):
         raise AssertionError('Extraction did not charge100 or empty its source')
     if not any(item['handle'] == weapon['handle'] for item in taken['bag']):
         raise AssertionError('Extracted item did not enter the ordinary bag')
+    transfer = {'handle': weapon['handle'], 'destination': 'container'}
+    if taken['container']['fixedSlots']:
+        transfer['slot'] = 0
+    placed = request(base, prefix + '/items/transfer', transfer)
+    if placed['clock'] != initial['clock'] + 200 or not any(item['handle'] == weapon['handle'] for item in placed['container']['items']):
+        raise AssertionError('Putting the item into the open container did not move it with the native time cost')
+    if any(item['handle'] == weapon['handle'] for item in placed['bag']):
+        raise AssertionError('Putting the item into the open container left it in the bag')
+    placed_save = request(base, prefix + '/save', binary_response=True)
+    check_process, check_base = start_server()
+    try:
+        restored = request(check_base, '/api/games/load', placed_save, 'application/octet-stream')['state']
+        if restored['container'] is None or not any(item['name'] == weapon['name'] for item in restored['container']['items']):
+            raise AssertionError('Fresh-process load lost the item placed in the open container')
+    finally:
+        stop_server(check_process)
+    taken = request(base, prefix + '/items/container/take', {'handle': weapon['handle']})
+    if taken['clock'] != initial['clock'] + 300 or taken['container']['items']:
+        raise AssertionError('Taking the item back did not restore its former ownership')
     closed = request(base, prefix + '/items/container/close', {})
     if closed['container'] is not None:
         raise AssertionError('Container contents did not close')
@@ -848,7 +867,7 @@ def container_inventory(base, prepared_save):
             raise AssertionError('Fresh-process save duplicated the extracted item in its old container')
     finally:
         stop_server(process)
-    return {'nestedNavigation': True, 'ordinaryExtraction': True, 'transferTime': 100,
+    return {'nestedNavigation': True, 'ordinaryExtraction': True, 'openContainerInsertion': True, 'transferTime': 100,
             'existingEquipmentFlow': True, 'freshProcessOwnershipPreserved': True}
 
 

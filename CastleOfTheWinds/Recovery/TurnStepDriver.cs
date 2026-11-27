@@ -938,13 +938,16 @@ internal static class TurnStepDriver
                 bool fromBelt = !fixedSource && selected < 0;
                 if(fromBelt) selected=Array.IndexOf(Children(belt),handle);
                 int rows=fromBelt||destination=="belt"?2:1;
-                for(int rowIndex=0;rowIndex<2;rowIndex++)
+                ushort openedTarget = destination == "container" ? input.GetProperty("targetHandle").GetUInt16() : (ushort)0;
+                int openedRow = openedTarget == bag ? 0 : rows == 2 && openedTarget == belt ? 1 : rows;
+                if (destination == "container" && openedRow == rows) rows++;
+                for(int rowIndex=0;rowIndex<Math.Max(2,rows);rowIndex++)
                 {
                     int row=0x4b60+rowIndex*17;data.AsSpan(row,17).Clear();
                     if(rowIndex>=rows)continue;
                     ItemStore.Put(data,row,(ushort)(rowIndex+2));data[row+10]=2;
                     ItemStore.Put(data,row+13,!fixedSource && rowIndex==(fromBelt?1:0)?(ushort)selected:(ushort)65535);
-                    ItemStore.Put(data,row+15,rowIndex==0?bag:belt);
+                    ItemStore.Put(data,row+15,rowIndex==0?bag:rowIndex==openedRow && destination=="container"?openedTarget:belt);
                 }
                 ItemStore.Put(data,0x4cbc,(ushort)rows);ItemStore.Put(data,0x4d88,1);ItemStore.Put(data,0x4914,fixedSource?(ushort)65535:fromBelt?(ushort)1:(ushort)0);
                 ItemStore.Put(data,0x4156,fixedSource?(ushort)selected:destination=="hand"?(ushort)7:destination=="equipment"?input.GetProperty("slot").GetUInt16():(ushort)13);
@@ -1078,7 +1081,20 @@ internal static class TurnStepDriver
                         bool fixedSource = fixedSlot >= 0;
                         string destination = input.GetProperty("destination").GetString()!;
                         ushort targetFixedSlot = destination == "equipment" ? input.GetProperty("slot").GetUInt16() : (ushort)7;
-                        session.TransferTailObserver = tail => InventoryTransferSelectionRules.Apply(data, tail.ReachedUiTail, tail.FromHand,
+                        if (destination == "container")
+                        {
+                            ushort target = input.GetProperty("targetHandle").GetUInt16();
+                            session.BindContainerComponent(target, false);
+                            ushort targetRow = Enumerable.Range(0, ItemStore.Word(data, 0x4cbc))
+                                .Select(row => (ushort)row).Single(row => ItemStore.Word(data, 0x4b60 + row * 17 + 15) == target);
+                            session.TransferTailObserver = tail =>
+                            {
+                                if (tail.ReachedUiTail)
+                                    InventoryTransferSelectionRules.ApplyPhysicalRows(data, tail.FromHand ? null : ItemStore.Word(data, 0x4914),
+                                        targetRow, tail.TargetIsIcon, tail.SourceCount, targetFixedSlot);
+                            };
+                        }
+                        else session.TransferTailObserver = tail => InventoryTransferSelectionRules.Apply(data, tail.ReachedUiTail, tail.FromHand,
                             tail.TargetIsIcon, tail.Destination == "belt", tail.SourceCount, targetFixedSlot);
                         snapshot = session.TransferItem(incoming,destination,input.TryGetProperty("slot",out var transferSlot)?transferSlot.GetUInt16():null);
                         snapshot = ResolveQuantity(snapshot);

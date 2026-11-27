@@ -1660,7 +1660,7 @@ public sealed partial class OpeningGameSession
         LastTransferTail = tail;
         if (tail.ReachedUiTail)
         {
-            ushort target = tail.Destination switch { "bag" => items.PlayerSlot(13), "belt" => items.PlayerSlot(4), "ground" => CurrentGroundContainer(), _ => (ushort)0 };
+            ushort target = tail.Destination switch { "bag" => items.PlayerSlot(13), "belt" => items.PlayerSlot(4), "container" when openContainers.Count != 0 => openContainers[^1], "ground" => CurrentGroundContainer(), _ => (ushort)0 };
             ApplyInventoryTransferTail(tail.SourceOwner, tail.SourceCount, tail.FromHand, tail.TargetIsIcon, target,
                 tail.Destination == "belt" ? (ushort)4 : tail.Destination == "bag" ? (ushort)13 : fixedSlot, groundTarget: tail.Destination == "ground");
         }
@@ -1724,8 +1724,20 @@ public sealed partial class OpeningGameSession
                 if (slot is null || slot >= items.Contents(belt).Length) throw new ArgumentException("Select an actual belt slot.", nameof(slot));
                 target = belt; targetSlot = slot.Value;
             }
-            else throw new ArgumentException("Select hand, bag, belt or equipment.", nameof(destination));
-            if (source == target && (targetSlot < 0 || targetSlot == sourceSlot)) return Early("");
+            else if (destination == "container")
+            {
+                if (openContainers.Count == 0 || !AccessibleContainer(openContainers[^1]))
+                    throw new ArgumentException("Open an accessible container first.", nameof(destination)); // recovery-guard: e1-container-transfer
+                target = openContainers[^1];
+                if ((items.Record(target)[9] & 64) != 0)
+                {
+                    if (slot is null || slot >= items.Contents(target).Length) throw new ArgumentException("Select a container slot.", nameof(slot)); // recovery-guard: e1-container-transfer
+                    targetSlot = slot.Value;
+                }
+            }
+            else throw new ArgumentException("Select hand, bag, belt, equipment or an open container.", nameof(destination));
+            if (source == target && (targetSlot == sourceSlot || destination != "container" && targetSlot < 0 ||
+                destination == "container" && targetSlot < 0 && slot == sourceSlot)) return Early("");
             bool removeEquipment = fromHand && sourceSlot != 7;
             if (removeEquipment && EquipmentRules.CannotRemove((ushort)sourceSlot, item))
                 return Early(OriginalTextRecovery.Read(image, 0x28d));
@@ -1772,7 +1784,7 @@ public sealed partial class OpeningGameSession
                 PublishTransferTail(new(selected, destination, true, source, ItemStore.Word(items.Record(source), 36), fromHand,
                     destination == "bag" || (destination is "hand" or "equipment") && target != items.PlayerHandle),
                     destination == "equipment" ? slot!.Value : (ushort)7);
-                Advance(ActionCostRules.ScaleRatio(fromHand && destination != "belt" ? 50u : 100u, Word(0x4d16), Word(0x4d14)));
+                Advance(ActionCostRules.ScaleRatio(fromHand && destination is not ("belt" or "container") ? 50u : 100u, Word(0x4d16), Word(0x4d14)));
                 if (levels.HasNearbyInterruptEntity()) levels.AppendMessage(0x3f8);
                 return SnapshotCore(string.Join("\r\n", notices));
             });

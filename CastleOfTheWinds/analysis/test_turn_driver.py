@@ -7801,6 +7801,7 @@ class TurnDriverTest(unittest.TestCase):
             before[0x4b60] = bytes(rows)
             before[0x4cbc] = struct.pack('<H', 2)
             context['before'] = before
+            context['targetRow'], context['targetWindow'] = 1, 3
             return context
 
         with patch.object(turn_driver, 'inventory_transfer_context', opened_container_context):
@@ -7811,6 +7812,111 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual([struct.unpack_from('<H', contents, 43 + 5 * i)[0] for i in range(count)], [item])
         self.assertEqual(native['messages'], [])
         self.assertEqual(native['randomDraws'], [])
+
+    def test_open_container_list_transfer_matches_native(self):
+        for source in ('bag', 'hand'):
+            for kind, subtype in ((16, 1), (15, 3)):
+                with self.subTest(source=source, kind=kind):
+                    state, item = self.inventory_transfer_state(1, 3)
+                    made = step(dict(operation='item-factory', state=state,
+                        input=dict(kind=kind, subtype=subtype, mode=64, depth=3, attachToBag=True)))
+                    state, target = made['state'], made['result']
+                    if source == 'hand':
+                        state = step(dict(operation='inventory-transfer', state=state,
+                            input=dict(handle=item, destination='hand')))['state']
+                    inputs = dict(handle=item, destination='container', targetHandle=target)
+                    if kind == 15: inputs['slot'] = 0
+                    native, _ = self.compare(dict(operation='inventory-transfer', state=state, input=inputs),
+                        logical_heap_handles=True)
+                    contents = bytes.fromhex(native['state']['records'][str(target)])
+                    self.assertEqual(struct.unpack_from('<H', contents, 43)[0], item)
+                    self.assertEqual(native['randomDraws'], [])
+
+        state, item = self.inventory_transfer_state(18, 2)
+        made = step(dict(operation='item-factory', state=state,
+            input=dict(kind=16, subtype=1, mode=64, depth=3, attachToBag=True)))
+        for text in (None, '0', '5', '67', '999'):
+            native, _ = self.compare(dict(operation='inventory-transfer', state=made['state'],
+                input=dict(handle=item, destination='container', targetHandle=made['result'], quantityText=text)),
+                logical_heap_handles=True, split_multiline_messages=True)
+            if text == '5': self.assertFalse(native['quantityDialog']['removeOriginal'])
+
+        state, item = self.inventory_transfer_state(1, 3, with_belt=True)
+        state = step(dict(operation='inventory-transfer', state=state,
+            input=dict(handle=item, destination='belt', slot=0)))['state']
+        made = step(dict(operation='item-factory', state=state,
+            input=dict(kind=16, subtype=1, mode=64, depth=3, attachToBag=True)))
+        self.compare(dict(operation='inventory-transfer', state=made['state'],
+            input=dict(handle=item, destination='container', targetHandle=made['result'])), logical_heap_handles=True)
+
+        data = bytes.fromhex(state['data'])
+        player = struct.unpack_from('<H', data, 0x4dea)[0]
+        belt = struct.unpack_from('<H', bytes.fromhex(state['records'][str(player)]), 63)[0]
+        for slot in (0, 1):
+            self.compare(dict(operation='inventory-transfer', state=state,
+                input=dict(handle=item, destination='container', targetHandle=belt, slot=slot)), logical_heap_handles=True)
+
+        state, item = self.inventory_transfer_state(1, 3)
+        made = step(dict(operation='item-factory', state=state,
+            input=dict(kind=15, subtype=3, mode=64, depth=3, attachToBag=True)))
+        target = made['result']
+        occupied = step(dict(operation='item-factory', state=made['state'],
+            input=dict(kind=1, subtype=0, mode=64, depth=3, attachToContainer=target, containerSlot=0)))
+        native, _ = self.compare(dict(operation='inventory-transfer', state=occupied['state'],
+            input=dict(handle=item, destination='container', targetHandle=target, slot=0)),
+            logical_heap_handles=True, split_multiline_messages=True)
+        self.assertTrue(native['messages'])
+        self.assertEqual(struct.unpack_from('<H', bytes.fromhex(native['state']['records'][str(target)]), 43)[0], occupied['result'])
+
+        state, item = self.inventory_transfer_state(18, 2)
+        made = step(dict(operation='item-factory', state=state,
+            input=dict(kind=15, subtype=3, mode=64, depth=3, attachToBag=True)))
+        native, _ = self.compare(dict(operation='inventory-transfer', state=made['state'],
+            input=dict(handle=item, destination='container', targetHandle=made['result'], slot=0, quantityText='5')),
+            logical_heap_handles=True, split_multiline_messages=True)
+        self.assertEqual(struct.unpack_from('<H', bytes.fromhex(native['state']['records'][str(made['result'])]), 43)[0],
+            native['quantityDialog']['selectedHandle'])
+
+        state, item = self.inventory_transfer_state(18, 2)
+        data = bytes.fromhex(state['data'])
+        player = struct.unpack_from('<H', data, 0x4dea)[0]
+        purse = struct.unpack_from('<H', bytes.fromhex(state['records'][str(player)]), 113)[0]
+        self.compare(dict(operation='inventory-transfer', state=state,
+            input=dict(handle=item, destination='container', targetHandle=purse, slot=0, quantityText='5')),
+            logical_heap_handles=True, split_multiline_messages=True)
+
+        state, item = self.inventory_transfer_state(1, 3)
+        added = step(dict(operation='item-factory', state=state,
+            input=dict(kind=1, subtype=2, mode=64, depth=3, attachToBag=True)))
+        state = added['state']
+        data = bytes.fromhex(state['data'])
+        player = struct.unpack_from('<H', data, 0x4dea)[0]
+        bag = struct.unpack_from('<H', bytes.fromhex(state['records'][str(player)]), 108)[0]
+        for slot in (0, 2, None):
+            inputs = dict(handle=item, destination='container', targetHandle=bag)
+            if slot is not None: inputs['slot'] = slot
+            self.compare(dict(operation='inventory-transfer', state=state,
+                input=inputs), logical_heap_handles=True)
+
+        state, parent = self.inventory_transfer_state(16, 1)
+        nested = step(dict(operation='item-factory', state=state,
+            input=dict(kind=16, subtype=1, mode=64, depth=3, attachToContainer=parent)))
+        native, _ = self.compare(dict(operation='inventory-transfer', state=nested['state'],
+            input=dict(handle=parent, destination='container', targetHandle=nested['result'])), logical_heap_handles=True)
+        self.assertTrue(native['messages'])
+
+        state, item, _ = self.equipped_inventory_transfer_state(6, 1, 2)
+        made = step(dict(operation='item-factory', state=state,
+            input=dict(kind=16, subtype=1, mode=64, depth=3, attachToBag=True)))
+        self.compare(dict(operation='inventory-transfer', state=made['state'],
+            input=dict(handle=item, destination='container', targetHandle=made['result'])), logical_heap_handles=True)
+        cursed = dict(made['state'], records=dict(made['state']['records']))
+        raw = bytearray.fromhex(cursed['records'][str(item)])
+        raw[9] = (raw[9] & ~6) | 4
+        cursed['records'][str(item)] = raw.hex()
+        native, _ = self.compare(dict(operation='inventory-transfer', state=cursed,
+            input=dict(handle=item, destination='container', targetHandle=made['result'])), logical_heap_handles=True)
+        self.assertTrue(native['messages'])
 
     def test_frozen_supplied_equipment_producer_matrix(self):
         protocol=json.loads((ROOT/'analysis/recovery/episode-1-equipment-producer-validation.json').read_text())

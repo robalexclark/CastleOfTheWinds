@@ -2764,9 +2764,15 @@ def step(request):
         origin=transfer_context['sourceKind']
         raw=bytes(cpu.mem_read(0xd0000+heap[handle][0],heap[handle][1]))
 
-        object_list_target_window=3 if destination=='belt' else 1
+        object_list_target_window=transfer_context['targetWindow'] if destination in ('belt','container') else 1
+        if destination in ('belt','container'):
+            sale_window_words[(object_list_target_window,0)]=transfer_context['targetRow']
         inventory_target_slot=7 if destination=='hand' else 13 if destination=='bag' else inputs['slot'] if destination=='equipment' else None
-        x,y=(inputs['slot']%2*80+40,inputs['slot']//2*80+40) if destination=='belt' else (0,0)
+        slot=inputs.get('slot',0)
+        if destination=='container' and 'slot' not in inputs:
+            target=inputs['targetHandle'];target_raw=bytes(cpu.mem_read(0xd0000+heap[target][0],heap[target][1]))
+            slot=struct.unpack_from('<H',target_raw,36)[0]
+        x,y=(slot%2*80+40,slot//2*80+40) if destination in ('belt','container') else (0,0)
         source_window=1 if origin in ('hand','equipment') else 2 if origin=='bag' else 3
         env['call'](5,0x0ed0,[x,y,source_window])
     elif operation=='merchant-identify':
