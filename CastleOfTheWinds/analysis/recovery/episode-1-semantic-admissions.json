@@ -1484,9 +1484,10 @@
     },
     {
       "path": "Runtime/LevelWorld.cs",
-      "sha256": "852a747cdff16be83a365b837573b784dee7af6b5aefb455b7dbd53bb73db3b9",
+      "sha256": "4ed4f971037f21256d2c88d9334871f7e3e396ba3e27a4d06cdc935c9e78f240",
       "review": "reviewed",
       "notes": [
+        "Reviewed Transmogrify shared-inventory-name refusal at10a8:3266/1068:0066; no identity or fixture admission.",
         "Reviewed thief shared-name cleanup refusal at1090:1140/1068:0066; ownership based, no fingerprint or fixture lookup.",
         "Reviewed source-floor shared-name disposal preflight: live inventory ownership and named missing operation only, no fingerprint or fixture admission.",
         "Read end-to-end (1-3092): constructors, map/object allocation, fountains/traps, melee/loot, spell dispatch, scheduler/XP continuations, cursor/door queue, Thief/custom AI, cache save/load and campaign story transitions.",

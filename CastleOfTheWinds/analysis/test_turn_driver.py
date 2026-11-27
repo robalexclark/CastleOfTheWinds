@@ -15902,6 +15902,39 @@ class TurnDriverTest(unittest.TestCase):
                 self.compare(dict(operation='spell-transmogrify', state=state, input=dict(target=trace['target'])),
                     logical_heap_handles=True, allowed_data_differences=range(0x4140, 0x4144))
 
+    def test_transmogrify_shared_name_refuses_before_disposal(self):
+        with gzip.open(ROOT / 'evidence/ghidra/sleep-monster-cast-episode-1.json.gz', 'rt') as stream:
+            trace = next(case for case in json.load(stream)['traces'] if any('fall asleep' in text for text in case['texts']))
+        state = dict(trace['before'], records=dict(trace['before']['records']))
+        data = bytearray.fromhex(state['data']); data[0x63e + 31 * 12] = 3
+        struct.pack_into('<HHH', data, 0x4cfc, 1000, 100, 100)
+        x, y = trace['target']; index = data[0xce4 + (y * 64 + x) * 3]
+        obj = struct.unpack_from('<H', data, 0x4960 + index * 2)[0]
+        actor = struct.unpack_from('<H', bytes.fromhex(state['records'][str(obj)]))[0]
+        entity = bytearray.fromhex(state['records'][str(actor)])
+        player = struct.unpack_from('<H', data, 0x4dea)[0]
+        purse = struct.unpack_from('<H', bytes.fromhex(state['records'][str(player)]), 113)[0]
+        coin = struct.unpack_from('<H', bytes.fromhex(state['records'][str(purse)]), 43)[0]
+        name = max(map(int, state['records'])) + 2; child, loot = name + 2, name + 4; state['nextHandle'] = loot + 2
+        state['records'][str(name)] = b'Shared\0'.hex()
+        coin_record = bytearray.fromhex(state['records'][str(coin)]); struct.pack_into('<H', coin_record, 6, name)
+        state['records'][str(coin)] = coin_record.hex()
+        child_record = bytearray(38); child_record[0] = 1; struct.pack_into('<H', child_record, 6, name)
+        state['records'][str(child)] = child_record.hex()
+        loot_record = bytearray(45); loot_record[9] = 128
+        struct.pack_into('<HH', loot_record, 36, 1, 1); struct.pack_into('<H', loot_record, 43, child)
+        state['records'][str(loot)] = loot_record.hex(); struct.pack_into('<H', entity, 8, loot)
+        state['records'][str(actor)] = entity.hex(); state['data'] = data.hex()
+        request = dict(operation='spell-transmogrify', state=state, input=dict(target=trace['target'], proceed=True))
+        native = step(request)
+        self.assertNotIn(str(name), native['state']['records'])
+        self.assertEqual(struct.unpack_from('<H', bytes.fromhex(native['state']['records'][str(coin)]), 6)[0], name)
+        managed = self.managed_step(request)
+        self.assertIn('10a8:3266', managed['unsupported'])
+        self.assertEqual(managed['state']['records'], state['records'])
+        self.assertEqual(managed['state']['nextHandle'], state['nextHandle'])
+        self.assertEqual(managed['randomDraws'], [])
+
     def test_transmogrify_health_cleanup_immunity_and_overdraw_match_native(self):
         with gzip.open(ROOT / 'evidence/ghidra/sleep-monster-cast-episode-1.json.gz', 'rt') as stream:
             trace = next(case for case in json.load(stream)['traces'] if any('fall asleep' in text for text in case['texts']))

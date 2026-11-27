@@ -3310,3 +3310,7 @@ Prepared in-memory transition checks now cover the shared-name coin inside an or
 The existing native cooldown-expiry input, with a loot item and the player purse coin sharing one name, frees the name while the coin retains its handle. Managed1090:1140/1068:0066 cleanup now preflights nested discarded loot and refuses atomically; the original unshared cleanup and other thief behavior remain covered. The name scan is conservative, and real local-heap reuse remains unrecovered. This is a prepared native regression, not a campaign or held-out input.
 
 The thief cooldown comparison also retains the same discarded named item with its player-side alias removed: original and managed cleanup complete and free its unique name. This verifies the shared-name refusal does not reject that named-item case.
+
+## 2026-11-27 — Transmogrify shared-name cleanup
+
+Original10a8:3266 frees a target creature inventory even when a loot name is shared with a player purse coin; the native prepared input leaves the coin referring to the freed handle. Managed target resolution now checks the existing ownership predicate and refuses before replacement. The existing driver verifies that the target action restores gameplay and RNG; cast startup occurred earlier and remains pending. The existing unique-name, arithmetic and immunity comparisons pass. Full native heap ownership and whole-cast rollback remain unrecovered; no new fixture or campaign attempt.

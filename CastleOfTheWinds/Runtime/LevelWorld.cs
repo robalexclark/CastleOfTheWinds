@@ -1791,6 +1791,9 @@ internal sealed partial class LevelWorld
                 else if (spellIndex == 31)
                 {
                     EntityEffectCleanup.RequireSupported(Data, items, actor);
+                    ushort loot = ItemStore.Word(entity, 8);
+                    if (items.HasSharedInventoryName(loot))
+                        throw new NotSupportedException("Native10a8:3266/1068:0066 shared name-handle disposal and 10b0:2286 subsequent save require native heap ownership recovery."); // recovery-guard: e1-spell-dispatch
                     uint replacementRandom = ItemStore.Read32(Data, 0x4eb2);
                     ushort depth = Word(0x3d88 + Word(0x96) * 36);
                     var selection = EntitySpeciesSelectionRules.Select(depth, EntityDataRecovery.ReadSelectionSegment(image), ref replacementRandom);
@@ -1807,7 +1810,6 @@ internal sealed partial class LevelWorld
                     created[26] = unchecked((byte)(created[26] - 10));
                     created[24] = Data[0x4d1c]; created[25] = Data[0x4d1d];
                     items.RegisterEntity(replacement);
-                    ushort loot = ItemStore.Word(entity, 8);
                     if (loot != 0) items.FreeInventory(loot);
                     EntityEffectCleanup.RemoveForActor(Data, items, actor);
                     items.UnregisterEntity(actor); items.Free(actor);
