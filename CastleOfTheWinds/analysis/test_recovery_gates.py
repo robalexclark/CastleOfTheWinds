@@ -259,6 +259,7 @@ state.casting={phase:'animation',spellIndex:0};context.renderInventory();
 assert.equal(context.game.inert,false);assert.equal(nodes.get('load-save').disabled,true);assert.equal(nodes.get('church').hidden,true);assert.equal(nodes.get('viewport').hidden,false);assert.equal(nodes.get('resume-cast').hidden,false);assert.equal(nodes.get('close-church').disabled,true);assert.equal(nodes.get('church-services').children[0].disabled,true);
 state.casting=null;const church=state.church;state.church=null;context.renderInventory();assert.equal(nodes.get('load-save').disabled,false);state.church=church;state.church.selectingRemoveCurseTarget=true;state.church.removeCurseTargets=[];context.renderInventory();assert.equal(nodes.get('close-church').disabled,true);
 let resumed=0;context.id='game';context.request=async()=>({area:7,church:{},casting:{phase:'animation'}});context.resumeCasting=async()=>{resumed++};context.draw=()=>{};context.focusGame=()=>{};context.message={};
+vm.runInContext(source.split('\n').find(line=>line.startsWith('function finishRestRequest(')),context);
 vm.runInContext(source.slice(source.indexOf('async function trade('),source.indexOf('function paintSpellFrame(')),context);
 state.church.selectingRemoveCurseTarget=false;context.trade('service',{id:204},'church').then(()=>assert.equal(resumed,1)).catch(error=>{console.error(error);process.exitCode=1});
 '''

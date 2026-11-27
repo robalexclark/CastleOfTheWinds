@@ -7776,6 +7776,7 @@
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "working-tree",
       "knownDivergences": [
+        "2026-11-27: The isolated church-control gate now loads the actual finishRestRequest helper required by trade after the rest-interruption change. The first recovery-gate rerun exposed a test-context ReferenceError, not a gameplay mismatch; the full recovery-gate unit checks now pass.",
         "Native 1030:0a38 is a modal DialogBox loop. Public HTTP regression now verifies temple entry, service availability, atomic input/save refusal while open, payment and Rune callback, close, and save/load after close; it does not compare native control/window presentation.",
         "Native HWND, control focus and in-dialog window selection are process-local presentation state, outside the faithfulness target. Native Save As cannot run while the modal DialogBox is active, so the save guard is expected; whole-modal held-out validation remains unverified.",
         "2026-11-16: original1088:059c entry suspends at resource136 DialogBox; original1030:0a38 INIT initializesDS0cc2 and sticky enabled controls. Exit resumes05fb\u21921040:113e/032c, then original entry-time and queued-return scheduler. Public stores unscaled entry cost and defers it until Atomic CloseChurch, matching the original ordering. Native bounded MakeProcInstance/FreeProcInstance identity and pure control adapter do not return success for an unexecuted dialog.",
