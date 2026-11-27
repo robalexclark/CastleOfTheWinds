@@ -5,7 +5,7 @@ const paint=[];
 class Element{
  constructor(id=''){this.id=id;this.children=[];this.listeners={};this.hidden=false;this.disabled=false;this.value='45';this.textContent='';this.dataset={};this.style={};this.clientHeight=256;this.clientWidth=256;}
  addEventListener(name,fn){this.listeners[name]=fn;}
- dispatchEvent(event){this.lastEvent=event;return true;}
+ dispatchEvent(event){this.lastEvent=event;(this.dispatched??=[]).push(event);return true;}
  append(...children){this.children.push(...children);}
  replaceChildren(...children){this.children=children;}
  setAttribute(name,value){this[name]=value;}
@@ -30,23 +30,33 @@ const entered={...base,x:10,merchant:{name:'Merchant',stock:[{handle:1,name:'Nor
 (async()=>{
  vm.runInContext(`id='test';state=${JSON.stringify(base)};background={};backgroundArea=0;avatar={};game.hidden=false;form.hidden=true;draw();`,context);
  responses.push({accepted:true});
- vm.runInContext(`restRequest={id:'00000000-0000-4000-8000-000000000001',pending:null}`,context);
+ vm.runInContext(`restRequest={id:'00000000-0000-4000-8000-000000000001',pending:[]}`,context);
  let prevented=false,stopped=false;
  documentListeners.keydown({key:'Escape',code:'Escape',preventDefault(){prevented=true;},stopImmediatePropagation(){stopped=true;}});
  await new Promise(resolve=>setImmediate(resolve));
- assert(prevented&&stopped&&vm.runInContext('typeof restRequest.pending',context)==='function');
+ assert(prevented&&stopped&&vm.runInContext('restRequest.pending.length',context)===1);
  assert.equal(lastAction().url,'/api/games/test/rest/interrupt');
  assert.equal(JSON.parse(lastAction().options.body).requestId,'00000000-0000-4000-8000-000000000001');
- vm.runInContext('const pendingKey=restRequest.pending;restRequest=null;pendingKey()',context);
- assert.equal(elements.get('scene').lastEvent.key,'Escape');
+ const interruptCalls=calls.length;
+ documentListeners.keydown({key:'x',code:'KeyX',preventDefault(){},stopImmediatePropagation(){}});
+ assert.equal(calls.length,interruptCalls);assert.equal(vm.runInContext('restRequest.pending.length',context),2);
+
+ vm.runInContext('const pendingKey=restRequest.pending;restRequest=null;replayRestInputs(pendingKey)',context);
+ assert.deepEqual(elements.get('scene').dispatched.slice(-2).map(event=>event.key),['Escape','x']);
+ vm.runInContext(`globalThis.savedRestTimer=setTimeout;globalThis.replayOrder=[];globalThis.replayTimer=null;setTimeout=fn=>{replayTimer=fn;};moving=false;globalThis.replayCheck=replayRestInputs([()=>{replayOrder.push(1);moving=true;},()=>replayOrder.push(2)])`,context);
+ assert.equal(vm.runInContext('replayOrder.join()',context),'1');
+ vm.runInContext('moving=false;replayTimer()',context);await context.replayCheck;
+ assert.equal(vm.runInContext('replayOrder.join()',context),'1,2');
+ vm.runInContext('setTimeout=savedRestTimer',context);
+
  responses.push({accepted:true});
- vm.runInContext(`restRequest={id:'00000000-0000-4000-8000-000000000001',pending:null}`,context);
+ vm.runInContext(`restRequest={id:'00000000-0000-4000-8000-000000000001',pending:[]}`,context);
  const mouseTarget=new Element();mouseTarget.isConnected=true;let mousePrevented=false;
  documentListeners.pointerdown({target:mouseTarget,clientX:20,clientY:30,button:0,preventDefault(){mousePrevented=true;},stopImmediatePropagation(){}});
  await new Promise(resolve=>setImmediate(resolve));
- vm.runInContext('const pendingMouse=restRequest.pending;restRequest=null;pendingMouse()',context);
+ vm.runInContext('const pendingMouse=restRequest.pending;restRequest=null;replayRestInputs(pendingMouse)',context);
  assert(mousePrevented);assert.equal(mouseTarget.lastEvent.type,'click');assert.equal(mouseTarget.lastEvent.clientX,20);
- vm.runInContext(`state={...state,casting:{phase:'item-selection'}};restRequest={id:'modal-rest',pending:null};finishRestRequest(restRequest)`,context);
+ vm.runInContext(`state={...state,casting:{phase:'item-selection'}};restRequest={id:'modal-rest',pending:[]};finishRestRequest(restRequest)`,context);
  assert.equal(vm.runInContext('suspendedRest.id',context),'modal-rest');
  vm.runInContext(`restRequest=suspendedRest;state={...state,casting:null};finishRestRequest(restRequest)`,context);
  assert.equal(vm.runInContext('suspendedRest',context),null);
