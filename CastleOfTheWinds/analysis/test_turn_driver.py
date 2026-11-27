@@ -9330,6 +9330,17 @@ class TurnDriverTest(unittest.TestCase):
                     named, _ = self.compare(dict(operation='item-name', state=native['state'], input=dict(handle=handle)),
                         logical_heap_handles=True)
                     self.assertEqual(named['itemName'], '240 pieces of Copper')
+                    for restore, expected in ((False, b'\x0bNamed coins'), (True, b'\0')):
+                        serialized = step(dict(operation='quantity-select', state=state, quantityNameSerialization=name,
+                            input=dict(handle=handle, sourceContainer=source, quantityText='5', restoreToSource=restore)))
+                        probe = serialized['quantityNameSerialization']
+                        self.assertEqual(probe['nativeEntry'], '10b0:2286')
+                        self.assertEqual(bytes.fromhex(probe['bytes']), expected)
+                        self.assertEqual(probe['pointer'] == 0, restore)
+                        unprobed = step(dict(operation='quantity-select', state=state,
+                            input=dict(handle=handle, sourceContainer=source, quantityText='5', restoreToSource=restore)))
+                        self.assertEqual(serialized['state'], unprobed['state'])
+                        self.assertEqual(serialized['randomDraws'], unprobed['randomDraws'])
 
     def test_named_currency_into_held_purse_refuses_atomically(self):
         state, coin = self.inventory_transfer_state(18, 2)

@@ -3686,6 +3686,27 @@ def step(request):
         if address != actual or pending_random:
             raise RuntimeError('Incomplete native RNG call trace')
         append_random_draw(before, bound, address)
+    name_serialization = None
+    name_probe = request.get('quantityNameSerialization')
+    if name_probe is not None:
+        if operation != 'quantity-select' or type(name_probe) is not int or not 0 < name_probe < 0xffff:
+            raise ValueError('Quantity name serialization requires a nonzero native handle')
+        pointer = struct.unpack('<H', cpu.mem_read(0xd0000 + name_probe, 2))[0]
+        if 0 not in cpu.mem_read(0xd0000 + pointer, min(256, 0x10000 - pointer)):
+            raise ValueError('Name probe requires a NUL within the original 255-byte input limit')
+        context = cpu.context_save()
+        saved_data = bytes(cpu.mem_read(0xd0000, 0x10000))
+        try:
+            cpu.mem_write(0xd0cc6, struct.pack('<HH', 0, 256))
+            cpu.mem_write(0xe0100, bytes(256))
+            env['call'](23, 0x2286, [0x100, 0xe000, name_probe])
+            length = word(0x0cc6)
+            name_serialization = dict(handle=name_probe, pointer=pointer,
+                bytes=bytes(cpu.mem_read(0xe0100, length)).hex(), nativeEntry='10b0:2286',
+                scope='same-emulator quantity result; existing Win16 allocation shims')
+        finally:
+            cpu.mem_write(0xd0000, saved_data)
+            cpu.context_restore(context)
     inventory_selection_checks=[]
     if inventory_windows is not None:
         for check in request['inventoryWindowContext'].get('selectionChecks',[]):
@@ -3750,6 +3771,7 @@ def step(request):
                 eligibleHandles=selector_dialog['eligibleHandles'] if pending else [],mode=mode if pending else 0,
                 selectionConfirmation={k:selector_dialog['confirmation'][k] for k in ('title','text')} if pending and selector_dialog['confirmation'] else None,
                 completedSelectors=len(completed),selectorResults=completed,wholeCallerCompleted=selector_dialog is None and pending_spell_choice is None)
+    if name_serialization is not None:result_data['quantityNameSerialization']=name_serialization
     if operation=='queued-door':result_data['oracleContract']='original-1038:04a4-door-with-map-coordinate-0066-boundary'
     if operation == 'fixed-room-populate':
         result_data['fixedRoomPopulation'] = dict(placementCalls=fixed_room_context['placementCalls'],
