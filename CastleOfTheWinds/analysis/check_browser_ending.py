@@ -108,10 +108,12 @@ class Firefox:
 
     def load(self, base, path):
         self.command('WebDriver:Navigate', {'url': base + '/play.html'})
+        previous = self.script('return sessionStorage.getItem("castle-opening-session")')
         self.command('WebDriver:ElementSendKeys', {
             'id': self.element('css selector', '#load-save'), 'text': str(path)})
         wait_for(lambda: self.script('return !document.getElementById("game").hidden && '
-                                    '!document.getElementById("load-save").disabled'), 'Browser save load')
+                                    '!document.getElementById("load-save").disabled && '
+                                    'sessionStorage.getItem("castle-opening-session") !== ' + json.dumps(previous)), 'Browser save load')
         return self.script('return sessionStorage.getItem("castle-opening-session")')
 
     def click(self, using, value):
