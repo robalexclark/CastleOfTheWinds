@@ -7782,6 +7782,36 @@ class TurnDriverTest(unittest.TestCase):
         made=step(dict(operation='item-factory',state=state,input=dict(kind=kind,subtype=subtype,mode=mode,depth=depth,attachToBag=True)))
         return made['state'],made['result']
 
+    def test_native_open_container_list_accepts_carried_item(self):
+        # Native-only: window3 is an ordinary opened container, not a belt.
+        state, item = self.inventory_transfer_state(1, 3)
+        made = step(dict(operation='item-factory', state=state,
+            input=dict(kind=16, subtype=1, mode=64, depth=3, attachToBag=True)))
+        state, target = made['state'], made['result']
+        original = turn_driver.inventory_transfer_context
+
+        def opened_container_context(source, inputs):
+            context = original(source, dict(handle=inputs['handle'], destination='hand'))
+            before = dict(context['before'])
+            rows = bytearray(34)
+            rows[:17] = before[0x4b60][:17]
+            struct.pack_into('<H', rows, 17, 3)
+            rows[27] = 2
+            struct.pack_into('<HH', rows, 30, 0xffff, target)
+            before[0x4b60] = bytes(rows)
+            before[0x4cbc] = struct.pack('<H', 2)
+            context['before'] = before
+            return context
+
+        with patch.object(turn_driver, 'inventory_transfer_context', opened_container_context):
+            native = step(dict(operation='inventory-transfer', state=state,
+                input=dict(handle=item, destination='belt', slot=0)))
+        contents = bytes.fromhex(native['state']['records'][str(target)])
+        count = struct.unpack_from('<H', contents, 36)[0]
+        self.assertEqual([struct.unpack_from('<H', contents, 43 + 5 * i)[0] for i in range(count)], [item])
+        self.assertEqual(native['messages'], [])
+        self.assertEqual(native['randomDraws'], [])
+
     def test_frozen_supplied_equipment_producer_matrix(self):
         protocol=json.loads((ROOT/'analysis/recovery/episode-1-equipment-producer-validation.json').read_text())
         observed=set();cursed_removals=0
