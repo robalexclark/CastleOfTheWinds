@@ -8928,13 +8928,31 @@ class TurnDriverTest(unittest.TestCase):
     def test_named_quantity_restore_preserves_native_name_ownership(self):
         for purse in (False, True):
             with self.subTest(purse=purse):
-                state, source, handle = self.quantity_selection_state(purse=purse, price=0, whole=not purse)
-                name = state.get('nextHandle', max(map(int, state['records'])) + 2)
-                state['nextHandle'] = name + 2
-                state['records'][str(name)] = b'Named coins\0'.hex()
-                item = bytearray.fromhex(state['records'][str(handle)])
-                struct.pack_into('<H', item, 6, name)
-                state['records'][str(handle)] = item.hex()
+                state, source, handle = self.quantity_selection_state(price=0, whole=True)
+                if purse:
+                    data = bytearray.fromhex(state['data'])
+                    player = struct.unpack_from('<H', data, 0x4dea)[0]
+                    source = struct.unpack_from('<H', bytes.fromhex(state['records'][str(player)]), 113)[0]
+                    handle = struct.unpack_from('<H', bytes.fromhex(state['records'][str(source)]), 43)[0]
+                    struct.pack_into('<H', data, 0x4cbc, 1)
+                    struct.pack_into('<H', data, 0x4b60 + 13, 0)
+                    struct.pack_into('<H', data, 0x4b60 + 15, source)
+                    data[0x4b60 + 11] = 0
+                    struct.pack_into('<H', data, 0x5ae, 65535)
+                    state['data'] = data.hex()
+                    named = step(dict(operation='item-name-command', state=state,
+                        input=dict(handle=handle, text='Named coins', selectionContext=dict(activeRow=0))))
+                    self.assertTrue(named['nameObjectDialog']['opened'])
+                    state = named['state']
+                    name = struct.unpack_from('<H', bytes.fromhex(state['records'][str(handle)]), 6)[0]
+                    self.assertIn(str(name), state['records'])
+                else:
+                    name = state.get('nextHandle', max(map(int, state['records'])) + 2)
+                    state['nextHandle'] = name + 2
+                    state['records'][str(name)] = b'Named coins\0'.hex()
+                    item = bytearray.fromhex(state['records'][str(handle)])
+                    struct.pack_into('<H', item, 6, name)
+                    state['records'][str(handle)] = item.hex()
                 native, _ = self.compare(dict(operation='quantity-select', state=state,
                     input=dict(handle=handle, sourceContainer=source, quantityText='5', restoreToSource=True)),
                     logical_heap_handles=True)
