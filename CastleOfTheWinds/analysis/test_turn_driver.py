@@ -7813,6 +7813,69 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(native['messages'], [])
         self.assertEqual(native['randomDraws'], [])
 
+    def test_native_purse_withdrawal_whole_caller(self):
+        # Declare the two real object-list windows used by the original caller.
+        state, bag_item = self.inventory_transfer_state(18, 2)
+        data = bytes.fromhex(state['data'])
+        player = struct.unpack_from('<H', data, 0x4dea)[0]
+        inventory = bytes.fromhex(state['records'][str(player)])
+        bag = struct.unpack_from('<H', inventory, 43 + 13 * 5)[0]
+        purse = struct.unpack_from('<H', inventory, 43 + 14 * 5)[0]
+        coins = bytes.fromhex(state['records'][str(purse)])
+        coin = struct.unpack_from('<H', coins, 43)[0]
+        original_context = turn_driver.inventory_transfer_context
+
+        def purse_context(source, inputs):
+            context = original_context(source, dict(handle=bag_item, destination='hand'))
+            before = dict(context['before'])
+            rows = bytearray(34)
+            rows[:17] = before[0x4b60][:17]
+            struct.pack_into('<H', rows, 13, 0xffff)
+            struct.pack_into('<H', rows, 17, 3)
+            rows[27] = 2
+            struct.pack_into('<HH', rows, 30, 0, purse)
+            before.update({0x4b60: bytes(rows), 0x4cbc: struct.pack('<H', 2),
+                           0x4914: struct.pack('<H', 1), 0x1c6: bytes(2),
+                           0x1c8: bytes(2), 0x4d8c: struct.pack('<H', coin)})
+            context.update(before=before, sourceKind='container', sourceIndex=0,
+                           targetRow=0, targetWindow=2)
+            return context
+
+        total = struct.unpack_from('<I', bytes.fromhex(state['records'][str(coin)]), 18)[0]
+        for quantity in ('pending', None, '0', '5', str(total), '999'):
+            with self.subTest(quantity=quantity):
+                decision = {} if quantity == 'pending' else dict(quantityText=quantity)
+                with patch.object(turn_driver, 'inventory_transfer_context', purse_context):
+                    native = step(dict(operation='inventory-transfer', state=state,
+                        input=dict(handle=coin, destination='container', targetHandle=bag, **decision)))
+                managed = self.managed_step(dict(operation='container-take', state=state,
+                    input=dict(container=purse, handle=coin, **decision)))
+                self.assertIsNone(managed['unsupported'])
+                self.assertEqual(native['state']['records'], managed['state']['records'])
+                self.assertEqual(native['state']['nextHandle'], managed['state']['nextHandle'])
+                self.assertEqual(native['randomDraws'], managed['randomDraws'])
+                self.assertEqual(native['messages'], managed['messages'])
+                self.assertEqual(bytes.fromhex(native['state']['data'])[0x3cfa:0x3cfe],
+                                 bytes.fromhex(managed['state']['data'])[0x3cfa:0x3cfe])
+                dialog = native['quantityDialog']
+                self.assertTrue(dialog['purseSource'])
+                self.assertEqual(dialog['pending'], quantity == 'pending')
+                if quantity == '5':
+                    selected = dialog['selectedHandle']
+                    self.assertNotEqual(selected, 0)
+                    self.assertEqual(struct.unpack_from('<I', bytes.fromhex(native['state']['records'][str(selected)]), 18)[0], 5)
+                    original = struct.unpack_from('<I', bytes.fromhex(state['records'][str(coin)]), 18)[0]
+                    remaining = struct.unpack_from('<I', bytes.fromhex(native['state']['records'][str(coin)]), 18)[0]
+                    self.assertEqual(remaining, original - 5)
+                elif quantity == str(total):
+                    selected = dialog['selectedHandle']
+                    self.assertNotEqual(selected, coin)
+                    self.assertEqual(struct.unpack_from('<I', bytes.fromhex(native['state']['records'][str(selected)]), 18)[0], total)
+                    self.assertEqual(struct.unpack_from('<I', bytes.fromhex(native['state']['records'][str(coin)]), 18)[0], 0)
+                    self.assertFalse(dialog['removeOriginal'])
+                else:
+                    self.assertEqual(dialog['selectedHandle'], 0)
+
     def test_open_container_list_transfer_matches_native(self):
         for source in ('bag', 'hand'):
             for kind, subtype in ((16, 1), (15, 3)):

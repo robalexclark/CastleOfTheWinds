@@ -941,10 +941,9 @@ internal static class TurnStepDriver
                 ushort openedTarget = destination == "container" ? input.GetProperty("targetHandle").GetUInt16() : (ushort)0;
                 int openedRow = openedTarget == bag ? 0 : rows == 2 && openedTarget == belt ? 1 : rows;
                 if (destination == "container" && openedRow == rows) rows++;
-                for(int rowIndex=0;rowIndex<Math.Max(2,rows);rowIndex++)
+                for(int rowIndex=0;rowIndex<rows;rowIndex++)
                 {
                     int row=0x4b60+rowIndex*17;data.AsSpan(row,17).Clear();
-                    if(rowIndex>=rows)continue;
                     ItemStore.Put(data,row,(ushort)(rowIndex+2));data[row+10]=2;
                     ItemStore.Put(data,row+13,!fixedSource && rowIndex==(fromBelt?1:0)?(ushort)selected:(ushort)65535);
                     ItemStore.Put(data,row+15,rowIndex==0?bag:rowIndex==openedRow && destination=="container"?openedTarget:belt);
