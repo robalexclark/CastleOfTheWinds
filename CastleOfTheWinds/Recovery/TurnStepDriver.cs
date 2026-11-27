@@ -1608,6 +1608,7 @@ internal static class TurnStepDriver
                     return exported;
                 }
                 ItemView[]? churchRemoveCurseTargets = null;
+                Guid? ownedRestId = request.TryGetProperty("observeRestOwnership", out var observeRestOwnership) && observeRestOwnership.GetBoolean() ? Guid.NewGuid() : null;
                 try
                 {
                     if (fountainCommand) queueSnapshot=session.DrinkFromFountain();
@@ -1615,9 +1616,18 @@ internal static class TurnStepDriver
                     else if (doorCommand) queueSnapshot = session.InteractDoor(action,input.GetProperty("x").GetInt16(),input.GetProperty("y").GetInt16());
                     else if (queueOperation.GetString() == "queued-movement" && input.TryGetProperty("publicInput", out var publicInput) && publicInput.GetBoolean())
                         queueSnapshot = session.MovePlayerInput(action, input.TryGetProperty("regenerate", out var regenerate) && regenerate.GetBoolean());
+                    else if (ownedRestId is Guid restId) queueSnapshot = session.MoveWithInterruptibleRest(action, restId);
                     else queueSnapshot = queueOperation.GetString() == "player-run" ? session.Run(action) : closeMerchant ? session.CloseMerchant() : queueOperation.GetString() is "player-search" or "player-wait" or "player-rest" or "mana-rest"
                         ? session.MovePlayerInput(action, restInput: restInput)
                         : session.RunQueuedMovement(action);
+                    if (ownedRestId is Guid waitingRest)
+                    {
+                        bool rejected = false;
+                        try { session.MoveWithInterruptibleRest(action, Guid.NewGuid()); }
+                        catch (NotSupportedException) { rejected = true; }
+                        if (!rejected || queueSnapshot.Casting is not { Phase: "item-selection" } || session.InterruptRest(Guid.NewGuid()) || !session.InterruptRest(waitingRest))
+                            throw new InvalidOperationException("Rest interruption identity was not retained across its selector.");
+                    }
                     if (queueOperation.GetString() == "queued-movement" && queueSnapshot.Story is { Id: 0x36a } acknowledgement)
                     {
                         if (queueEntryAcknowledgement && !input.GetProperty("acknowledge").GetBoolean())
@@ -1714,6 +1724,8 @@ internal static class TurnStepDriver
                 else if (queueUnsupported is null && input.TryGetProperty("spellChoices", out var queuedChoices))
                     foreach (var choice in queuedChoices.EnumerateArray()) queueSnapshot = session.ChooseSpell(choice.GetInt32());
                 queueSnapshot ??= session.Snapshot();
+                if (ownedRestId is Guid completedRest && session.InterruptRest(completedRest))
+                    throw new InvalidOperationException("Finished rest retained its interruption identity.");
                 List<string> ReadQueueMessages(OpeningSnapshot snapshot)
                 {
                     var emitted = session.Messages.ToList();

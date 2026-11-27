@@ -46,6 +46,11 @@ const entered={...base,x:10,merchant:{name:'Merchant',stock:[{handle:1,name:'Nor
  await new Promise(resolve=>setImmediate(resolve));
  vm.runInContext('const pendingMouse=restRequest.pending;restRequest=null;pendingMouse()',context);
  assert(mousePrevented);assert.equal(mouseTarget.lastEvent.type,'click');assert.equal(mouseTarget.lastEvent.clientX,20);
+ vm.runInContext(`state={...state,casting:{phase:'item-selection'}};restRequest={id:'modal-rest',pending:null};finishRestRequest(restRequest)`,context);
+ assert.equal(vm.runInContext('suspendedRest.id',context),'modal-rest');
+ vm.runInContext(`restRequest=suspendedRest;state={...state,casting:null};finishRestRequest(restRequest)`,context);
+ assert.equal(vm.runInContext('suspendedRest',context),null);
+
 
 
  const worn={...base,equipment:[{slot:8,label:'Ring',handle:501,name:'Ring of Protection',canRemove:true}]};

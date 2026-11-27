@@ -459,7 +459,11 @@ public sealed partial class OpeningGameSession
         {
             rollbackPresentation();
             // An invalid modal answer preserves the pending command; an unrecovered operation aborts it.
-            if (error is NotSupportedException) rollbackCommand?.Invoke();
+            if (error is NotSupportedException && rollbackCommand is not null)
+            {
+                rollbackCommand();
+                Volatile.Write(ref activeRest, null);
+            }
             throw;
         }
         finally { OriginalRandomRules.Trace = trace; }
@@ -529,7 +533,7 @@ public sealed partial class OpeningGameSession
         return SnapshotCore("");
     }
 
-    internal OpeningSnapshot MovePlayerInput(ushort action, bool regenerate = false, Func<bool>? restInput = null)
+    internal OpeningSnapshot MovePlayerInput(ushort action, bool regenerate = false, Func<bool>? restInput = null, Action? restFinished = null)
     {
         lock (gate)
         {
@@ -557,13 +561,13 @@ public sealed partial class OpeningGameSession
             if (action == 59)
             {
                 if (HasOpenMerchant) throw new NotSupportedException("Close the merchant before resting."); // recovery-guard: e1-calendar
-                levels.ClearMessages(); levels.RestUntilHealed(finishInput: true, hasPendingInput: restInput);
+                levels.ClearMessages(); levels.RestUntilHealed(finishInput: true, hasPendingInput: restInput, onFinished: restFinished);
                 return SnapshotCore("");
             }
             if (action == 80)
             {
                 if (HasOpenMerchant) throw new NotSupportedException("Close the merchant before resting."); // recovery-guard: e1-calendar
-                levels.ClearMessages(); levels.RestUntilMana(finishInput: true, hasPendingInput: restInput);
+                levels.ClearMessages(); levels.RestUntilMana(finishInput: true, hasPendingInput: restInput, onFinished: restFinished);
                 return SnapshotCore("");
             }
             if (action == 42)
@@ -581,10 +585,12 @@ public sealed partial class OpeningGameSession
     {
         lock (gate)
         {
+            RequireInput();
             var rest = new RestRequest(requestId);
             Volatile.Write(ref activeRest, rest);
-            try { return MovePlayerInput(action, restInput: () => Volatile.Read(ref rest.Interrupted) != 0); }
-            finally { Volatile.Write(ref activeRest, null); }
+            try { return MovePlayerInput(action, restInput: () => Volatile.Read(ref rest.Interrupted) != 0,
+                restFinished: () => Interlocked.CompareExchange(ref activeRest, null, rest)); }
+            catch { Interlocked.CompareExchange(ref activeRest, null, rest); throw; }
         }
     }
 

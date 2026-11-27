@@ -14952,7 +14952,7 @@ class TurnDriverTest(unittest.TestCase):
                         state, _, _, _ = self.rest_search_selector_state(index, 'player')
                         inputs = {'action': action, field: [None],
                                   'pendingRestInput': {'kind': kind, 'afterAdvances': 1}}
-                        native, managed = self.compare(dict(operation='player-rest', state=state, input=inputs))
+                        native, managed = self.compare(dict(operation='player-rest', state=state, input=inputs, observeRestOwnership=True))
                         self.assertIn('You are interrupted!', native['messages'])
                         self.assertEqual(bytes.fromhex(native['state']['data'])[0x4eb7] & 0x40, 0)
                         self.assertTrue(native['entryContract']['wholeCallerCompleted'])
