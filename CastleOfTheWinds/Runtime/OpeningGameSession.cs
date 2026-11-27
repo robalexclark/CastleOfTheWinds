@@ -1559,6 +1559,9 @@ public sealed partial class OpeningGameSession
                 bool inserted = items.Append(bag, selected, message: Notice);
                 if (!inserted)
                 {
+                    byte[] selectedItem = items.Record(selected);
+                    if (sourceRecord[0] == 16 && sourceRecord[1] == 13 && selectedItem[0] == 18 && ItemStore.Word(selectedItem, 6) != 0)
+                        throw new NotSupportedException("Native1058:1fac shared name-handle disposal and 10b0:2286 subsequent save require native heap ownership recovery."); // recovery-guard: e1-container-transfer
                     bool restored = (sourceRecord[9] & 64) != 0 ? items.Insert(source, slot, selected, check: false, message: Notice) : items.Append(source, selected, false, Notice);
                     if (!restored && removeOriginal) throw new InvalidDataException("Container transfer could not restore its source item.");
                 }

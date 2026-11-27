@@ -7876,6 +7876,46 @@ class TurnDriverTest(unittest.TestCase):
                 else:
                     self.assertEqual(dialog['selectedHandle'], 0)
 
+        # Failed bag insertion restores the split into its source purse. Native
+        # frees the shared custom-name handle, leaving the source coin dangling.
+        limited = dict(state, records=dict(state['records']))
+        name = limited['nextHandle']
+        limited['nextHandle'] = name + 2
+        limited['records'][str(name)] = b'Named coins\0'.hex()
+        named = bytearray.fromhex(limited['records'][str(coin)])
+        struct.pack_into('<H', named, 6, name)
+        limited['records'][str(coin)] = named.hex()
+        bag_record = bytearray.fromhex(limited['records'][str(bag)])
+        struct.pack_into('<II', bag_record, 20, 0, 0)
+        limited['records'][str(bag)] = bag_record.hex()
+        with patch.object(turn_driver, 'inventory_transfer_context', purse_context):
+            native = step(dict(operation='inventory-transfer', state=limited,
+                input=dict(handle=coin, destination='container', targetHandle=bag, quantityText='5')))
+        self.assertNotIn(str(name), native['state']['records'])
+        self.assertEqual(struct.unpack_from('<H', bytes.fromhex(native['state']['records'][str(coin)]), 6)[0], name)
+        pending = self.managed_step(dict(operation='container-take', state=limited,
+            input=dict(container=purse, handle=coin)))
+        managed = self.managed_step(dict(operation='container-take', state=limited,
+            input=dict(container=purse, handle=coin, quantityText='5')))
+        self.assertIn('1058:1fac', managed['unsupported'])
+        self.assertEqual(managed['state'], pending['state'])
+        self.assertEqual(managed['state']['records'], limited['records'])
+        self.assertEqual(managed['randomDraws'], [])
+        cancelled = self.managed_step(dict(operation='container-take', state=limited,
+            input=dict(container=purse, handle=coin, quantityText=None)))
+        self.assertIsNone(cancelled['unsupported'])
+        self.assertEqual(cancelled['state']['records'], limited['records'])
+        available = dict(limited, records=dict(limited['records']))
+        available['records'][str(bag)] = state['records'][str(bag)]
+        with patch.object(turn_driver, 'inventory_transfer_context', purse_context):
+            native = step(dict(operation='inventory-transfer', state=available,
+                input=dict(handle=coin, destination='container', targetHandle=bag, quantityText='5')))
+        managed = self.managed_step(dict(operation='container-take', state=available,
+            input=dict(container=purse, handle=coin, quantityText='5')))
+        self.assertIsNone(managed['unsupported'])
+        self.assertEqual(native['state']['records'], managed['state']['records'])
+        self.assertIn(str(name), managed['state']['records'])
+
     def test_open_container_list_transfer_matches_native(self):
         for source in ('bag', 'hand'):
             for kind, subtype in ((16, 1), (15, 3)):
