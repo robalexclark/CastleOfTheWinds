@@ -6,38 +6,31 @@ coverage; its counts are not a percentage completion estimate for the game.
 
 ## Verified source and validation scope
 
-Clean isolated runtime source `702327aec6c8c258328dcbc42a10866fd68a866a` passes
-canonical `--suite all`:1160.748/1800s, total1206.285s. Managed251.363/native1402.110
+Clean isolated source `93ad85581e0f1b8d3f46a3223a93e5ddf3157361` passes
+canonical `--suite all`:1084.832/1800s, total1133.077s. Managed250.086/native1407.194
 are summed worker-seconds, not separate wall times. Source is clean at both
 endpoints, source/assemblies unchanged, zero integrity errors. Public HTTP,
-persistence and clean-distribution phases pass. The full source-bound report is
-archived outside the repo under `/home/robin/.local/state/cotw/validation-reports/`.
+persistence, temple and clean-distribution phases pass. The complete source-bound
+report is archived outside the repo under
+`/home/robin/.local/state/cotw/validation-reports/`.
 
-Owned world/player expiry and fast/slow timed lists now share the original1f96
-Teleport callback, preserving relocation, queue order and paint/display flags.
-Unowned callers still refuse explicitly; this does not establish every105 caller
-or scheduled producer. Episode II's narrower timed-list contract is unchanged.
+Owned world/player expiry and fast/slow timed lists share recovered Teleport and
+delayed recovery callbacks, retaining original RNG, healing arithmetic, poison
+removal, queue compaction and paint invalidation. Episode II's narrower timed-list
+contract and unowned-caller guards remain. No generality-count promotion follows
+from this caller packet; supplied producer reachability remains separately scoped.
 
-The subsequent test-only persistence addition passes Release12.58s, focused managed
-continuation checks0.372s, enforcement7.182s and HTTP/native restart checks5.427s.
-Three prepared player/slow/fast callbacks survive disk save and fresh-process load,
-execute ordinary HTTP Wait with native/managed/public parity, then survive another
-save/process restart after consumption. These tests are integrated into the public
-check harness but postdate the canonical source above. No runtime save is committed.
+Prepared player/slow/fast Teleport callbacks survive disk save and fresh-process
+load, execute ordinary HTTP Wait with native/managed/public parity, and survive
+another save/restart after consumption. These checks are included in this canonical
+run. Original10b0:2e8c clears the world-queue parameter low bit except for type144;
+world105/25 restores as105/24. Its separate alias control is not executed or counted
+as restored Teleport. No runtime save artifact is committed.
 
-Original10b0:2e8c clears the world-queue parameter low bit except for type144.
-Prepared world105/25 therefore restores as105/24. Its separate alias control is
-not executed or counted as restored Teleport. Producer reachability remains unproven;
-the save-format behavior is preserved, not replaced by a captured admission.
-
-Pending canonical verification: shared delayed recovery100/120 and105 recovery
-indices now execute across owned player/timed callers with original animation RNG,
-poison removal and tile invalidation. Focused native, managed core and enforcement
-checks pass. Canonical93df65b6 was red on three stale native test methods that
-still expected now-recovered scheduled healing to refuse. Their original inputs
-are retained as native positives; Review History remains the atomic-refusal
-control. Corrected methods pass2.789s; canonical rerun is pending. No coverage-count
-promotion or campaign completion is claimed.
+The first delayed-recovery canonical93df65b6 was red on three stale native tests
+that expected recovered scheduled healing to refuse. Their exact inputs remain
+native positives; unowned Review History remains the strict rollback control.
+Both the failed report and corrected green report are retained by source commit.
 
 ## Campaign acceptance boundary
 

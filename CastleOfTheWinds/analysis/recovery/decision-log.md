@@ -3019,3 +3019,13 @@ Development matrix covers76 initial inputs plus follow-up actions, not held-out 
 ## 2026-11-27 — canonical exposes remaining stale recovery refusals
 
 Canonical93df65b6 finishes red856.367/1800s (total902.136s), managed253.362/native1410.042 summed worker-seconds. Clean source endpoints, unchanged assemblies/source, no integrity errors. Three native methods retained scheduled105/0 as their supposed unknown operation: ordered gain-level/modal composition, equipment use, and kind20 use. Their original inputs now succeed. Preserve each as an actual native positive; replace only the negative tail parameter with unowned scheduled Review History105/32. All original rollback assertions remain, no new comparison mask, fixture or runtime change. Focused three-method verification passes2.789s. Full failed report archived by source commit; public/persistence/distribution phases were not reached, so no green canonical claim. Commit these remaining test corrections and rerun canonical.
+
+
+## 2026-11-27 — reconcile live acceptance blockers without changing verdicts
+
+The live acceptance obligations retained obsolete missing-operation wording: successful quantity selection/null-slot sale valuation, modeless story publication/count-zero handling and specific nested cache-entry callers had since been recovered in the ledger. Refresh only the town/story/persistence blocker lists from their named ledger entries at93ad8558; retain all actual unresolved operations, acceptance statuses and evidence arrays. Distribution wording now distinguishes completed source-bound Episode I semantic review from the still-unproved whole-port audit. Original frozen protocol, cases and outcomes are byte-value unchanged. This is evidence-scope reconciliation, not an acceptance promotion or campaign release; canonical runtime validation remains isolated and pending.
+
+
+## 2026-11-27 — delayed recovery canonical green
+
+Corrected immutable source93ad85581e0f1b8d3f46a3223a93e5ddf3157361 passes canonical all1084.832/1800s, total1133.077s. Managed250.086/native1407.194 are summed worker-seconds. Both native workers have no failures/errors/unexpected skips. Public save/restart, chapters, temple and clean distribution all pass; clean source endpoints, source/assemblies unchanged, no integrity errors. Full source-bound report archived outside the repo by full commit SHA, alongside the earlier failed93df65b6 report. Pending Teleport fresh-process checks are included here. The subsequent acceptance-board reconciliation and verification metadata do not change runtime/tests or release campaigns. General counts, campaign outcomes and whole-port incompleteness remain unchanged.

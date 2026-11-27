@@ -460,7 +460,7 @@
         "Complete differential coverage for every native-generated Episode I timed-effect producer and mixed queue combination; owned0618 selectors and native epilogues are integrated, while other unresolved070a callbacks and supplied scheduled-selector provenance remain separate missing operations."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "702327aec6c8c258328dcbc42a10866fd68a866a",
+      "lastVerifiedCommit": "93ad85581e0f1b8d3f46a3223a93e5ddf3157361",
       "knownDivergences": [
         "Native type32 damage matches managed fast and slow tick behavior at health and damage boundaries and positive/negative class-5 resistance; type0x90 callback matches a no-op on both lists. All observed Episode I producers for ordinary turns insert these covered types, but this does not account for externally authored or other saved queue entries.",
         "Held-out level20 kind13 trap continuation verifies the 1088:0b70 -> 1080:03e0 slow type32 producer through 1058:0bb0/1080:0618 minute tick; native and managed clock, health, RNG and logical queue records match. Other valid producers and timed-effect combinations remain open.",
@@ -515,7 +515,7 @@
         "1080:0618/070a callbacks beyond recovered type32/recovery100/120 and105 indices0/12/14/27/30, resistance70/71/72/73/93, type90/native epilogues and owned105/10/17 selectors and105/25 Teleport, including provenance of supplied-content selector rows. Other queue-mutating or floor-changing callbacks need their specific outer ownership. Unowned selectors remain refused."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "702327aec6c8c258328dcbc42a10866fd68a866a",
+      "lastVerifiedCommit": "93ad85581e0f1b8d3f46a3223a93e5ddf3157361",
       "knownDivergences": [
         "Native-generated ordinary-turn producers observed at 1090:224c and 1088:0b70 insert supported type32 records; unknown record callbacks remain atomically refused.",
         "Native1080:0618 now retains the locked live row/end/remaining-tick cursor across owned105/10 and105/17 selectors, decrements only after modal return, preserves compaction/trailing bytes and frees the final list. Scheduler fast0506 pauses before FiveSeconds carry; slow0504 pauses before regeneration. Forty-two prepared native/managed rows match strict DS/heap/messages/RNG; additional fountain31/33 and fast/slow/world-XP handoffs are checked separately. Timed-list17 survives original10b0:0ba6 save loading unchanged; eight HTTP selector/cancel outcomes match and reload in a fresh process. This is not a shipped producer or campaign claim. Other unresolved070a operations, unowned/reentrant callers and animation integration remain missing. EpisodeII arbitrary-pointer preflight retains its original32/90 contract."
@@ -588,7 +588,7 @@
         "10b0:1efc dangling nonzero memory handle has no recovered safe null-GLOBALLOCK fallback. Present malformed disk payload/read-failure cleanup at10b0:2b25..2b3f remains separate from the recovered OPENFILE=-1 constructor fallback; invalid storage still refuses atomically."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "702327aec6c8c258328dcbc42a10866fd68a866a",
+      "lastVerifiedCommit": "93ad85581e0f1b8d3f46a3223a93e5ddf3157361",
       "knownDivergences": [
         "DS:4ce6 pending list and DS:4e1e current entry; native type0x38 now applies its parameter to DS:4d0e across 16-bit wrap boundaries, but remaining callbacks and held-out producer coverage are unresolved.",
         "Shared C# class also contains Episode II checks; those checks are not covered by this Episode I entry.",
@@ -4363,7 +4363,7 @@
       ],
       "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "194a154",
+      "lastVerifiedCommit": "93ad85581e0f1b8d3f46a3223a93e5ddf3157361",
       "knownDivergences": [
         "The visible-window path consumes the same ordered three RNG draws per pixel until the shared DOS centisecond clock reaches its native one-centisecond deadline; native and managed held clock streams match across one-batch, multi-batch and midnight rollover cases. The browser maps an active session window to an available virtual drawing surface; native GetDC allocation failure is not represented, and GDI handle identity and pixels remain presentation details."
       ],
@@ -4669,7 +4669,7 @@
         "Supplied-content scheduled Identify/Remove Curse producer reachability is unproven; the bounded existing4105-item factory corpus contains38 immediate1069 descriptors and no scheduled selector descriptors."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "702327aec6c8c258328dcbc42a10866fd68a866a",
+      "lastVerifiedCommit": "93ad85581e0f1b8d3f46a3223a93e5ddf3157361",
       "knownDivergences": [
         "Native 1090:27de case0 dispatches 10a8:01e0 with effect index0, which calls 1080:070a type0x64 using a 20-percent heal and minimum8. Four reserved health/animation strata match native full state, logical records, messages and RNG (792 ordered draws). Indices1 through0x23 remain guarded and unrecovered.",
         "Native 10a8:01e0 case0x0e calls 1080:070a type0x64 with a 40-percent heal and minimum16. Four reserved health/animation strata match native full state, logical records, messages and RNG (792 ordered draws). Other indices remain guarded and unrecovered.",
@@ -5194,7 +5194,7 @@
       ],
       "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "a3d2de0a61fe03624cdb25d773c81aba648bfc3f",
+      "lastVerifiedCommit": "93ad85581e0f1b8d3f46a3223a93e5ddf3157361",
       "knownDivergences": [
         "Native case 0x78 animates at the player position, removes every type32 entry from both timed lists, releases empty lists, and emits the purge message. Forty native spell casts cover queue combinations and mana/animation branches; unknown timed-list entries remain guarded under e1-timed-effects.",
         "World queue expiry is wired through the general callback; native differential covers hidden animation mode and both timed lists. Declared animation-clock inputs now verify visible animation RNG and pending player-tile paint regions through the timed caller; process-local GDI identities remain outside the comparison."

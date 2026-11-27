@@ -438,7 +438,7 @@
         "E1-AC-07"
       ],
       "evidenceScope": "Original transactions and bounded public controls; held-out caller combinations remain incomplete.",
-      "sourceCommit": "d3518991f641ea13f638490f517bd049714aeccc",
+      "sourceCommit": "93ad85581e0f1b8d3f46a3223a93e5ddf3157361",
       "owningTests": [
         "MerchantSessionSelfTest",
         "OpeningSessionSelfTest",
@@ -449,9 +449,11 @@
         "e1-church-modal-flow"
       ],
       "missingNativeOperations": [
-        "Native1030:23b0 quantity selection and1058:1700 null-denomination purse/caller invariants remain unrecovered for item sales; see e1-container-transfer.",
+        "1030:23b0 allocation-pressure and wider transfer caller continuations remain partial; see e1-container-transfer. Native1058:1700 null-slot sale valuation is now compared directly and through whole1020:0ed0. Active-wallet deposit/transfer purse invariants remain separate.",
         "1018:0f06 unresolved container ancestry/window-table storage; broader oldphase2\u2192phase4 caller composition remains unintegrated (known logical destruction is recovered).",
         "Development sale-view adapter: native1020:1890\u201318d4 source selection precedes191c\u21921058:0bb0. General inventory-changing due-callback contexts need a pre-time selection seam; current post-response-count adapter is not proof for those contexts. Active phase2 is a caller-envelope qualification, not a scheduler-pause guarantee; all DS remains strict, with no selection/load mask.",
+        "1088:0ab6 merchant contents alias requires adjacent-segment storage for a word beginning at DS:ffff, or unresolved logical handle storage. These cases refuse atomically; no native adjacent-segment heap model is claimed.",
+        "1020:0bb4 ->1088:0250 default identification fee for kinds outside1..18 with a restored nonempty merchant2 target: recover the caller DX highword from native target columns/scroll/drop hit-testing. Normal empty merchant2 owner yields DX0 after the bounded descriptor-index IMUL; nonempty restored stock is accepted by10b0:0ba6 and remains explicitly guarded.",
         "1030:0a38 -> 1030:019c/0210 whole modal caller remains without independently reserved held-out validation across service-enable state, prior selector mode and queued-return combinations. The0274-029f question branch is recovered; current development/regression comparisons do not meet the plan's held-out criterion for general status. No runtime admission is introduced by this validation limitation."
       ],
       "evidence": [],
@@ -465,7 +467,7 @@
         "E1-AC-08"
       ],
       "evidenceScope": "Prepared HTTP ending and historical campaign evidence do not satisfy the new eight-case protocol.",
-      "sourceCommit": "d3518991f641ea13f638490f517bd049714aeccc",
+      "sourceCommit": "93ad85581e0f1b8d3f46a3223a93e5ddf3157361",
       "owningTests": [
         "BurnedTownEntryStorySelfTest",
         "analysis/check_public_save_restart.py"
@@ -476,11 +478,10 @@
         "e1-level7-town-return"
       ],
       "missingNativeOperations": [
-        "1068:1522 ordered item source phases other than1/2 require another1000:1e96 continuation; multi-window page15 ending with later queued pages or pages beyond15;1088:1aee zero-count/page0 resource-window lifecycle.",
-        "1038:04a4 repeat-control continuation with0330nonzero requires1058:0ff6 after the queued item-command action.",
+        "1068:1522 ordered item source phases other than1/2 require another1000:1e96 continuation.1088:1aee failed-resource/page0 or unavailable later-page repaint and Win16 resource/window allocation failure lifetimes remain missing; successful count0 word-wrap and independent text-window destruction are recovered.",
+        "1038:04a4 nonmovement repeat producer/stop ownership remains unobserved. Synthetic repeat39 with no nearby actor retains SI indefinitely in the original; do not admit it by merely clearing0330. A standalone LevelWorld without its opening-session dispatcher still refuses the unresolved repeat caller.",
         "1018:0f06 unresolved container ancestry/window-table storage; broader oldphase2\u2192phase4 caller composition remains unintegrated (known logical destruction is recovered).",
-        "1088:1aee modeless story window followed by blocking1030:019c selector requires publication/input ownership for the stacked windows before the item loop finishes. The shared loop still buffers modeless pages until finalization and explicitly refuses that composition before publication.",
-        "Unknown native Level7 town-return activation and cache transition operation; the named activation routine is a hypothesis, not an observed native operation, and its address/caller are unidentified. The observed native behavior at terrain03 (22,10)/(22,11) is refusal; under tested flags 0, 0x10 and 0x18 no transition occurs. 1088:0b70 on adjacent object18/19 is message-only. Five independent read-only Ghidra scans found no activator. Do not implement an activation without native evidence."
+        "Supplied-content command/event reachability of the two town metadata connections is not established. No native activator was observed; do not invent one. Generic1050:0494 cached town entries2/3 are now separately compared and do not require activation. Native terrain03 stair refusal and adjacent1088:0b70 message-only behavior remain unchanged."
       ],
       "evidence": [],
       "acceptanceVerdict": "Not yet accepted against the fixed obligation; component regressions are not complete-campaign evidence."
@@ -493,7 +494,7 @@
         "E1-AC-09"
       ],
       "evidenceScope": "Original-save and prepared-component round trips; each accepted campaign must retain its own ending persistence proof.",
-      "sourceCommit": "d3518991f641ea13f638490f517bd049714aeccc",
+      "sourceCommit": "93ad85581e0f1b8d3f46a3223a93e5ddf3157361",
       "owningTests": [
         "ApplicationSaveSelfTest",
         "CachedEntryChoiceSelfTest",
@@ -503,10 +504,15 @@
         "e1-level-cache-transition"
       ],
       "missingNativeOperations": [
-        "1050:0494 DS0486 procedural regeneration must discard memory/disk caches and construct; saved-clock stack locals are uninitialized on this branch, so caller/provenance evidence is still required before implementing its0714 continuation.",
-        "1050:0714 ->1080:02e4/0332 interactive entry nested inside a Rune/PlayerExpiry callback, trapdoor1088:0b70 case11 or an already suspended scheduler still requires the owning outer native callback continuation; these compositions retain the existing experience-pause refusal before publication.",
+        "1050:0494 DS0486 regeneration must discard caches and reconstruct. The normal WM_CHAR stair caller demonstrably leaves saved-clock highword BP-4 from historical USER stack, which0714 uses for gameplay catch-up. Recover or explicitly model that native host input and full construction/catch-up before connecting regeneration; zero/current-time substitution is not established.",
+        "1050:0714 ->1080:02e4/0332 interactive entry nested inside other unowned suspended scheduler contexts still requires the owning outer native callback continuation; these compositions retain the existing experience-pause refusal before publication.",
         "Fixed descriptor1088:0000 exhaustion returns0x1000 without a defined output pointer; recover caller stack provenance before admitting fewer free slots than constructor descriptors/items. Original heap/OS allocation failure return0 in10d8:010e/0131 and underlying factories is not modelled by the successful managed allocator; DS0486 regeneration remains separate.",
-        "1050:0494 fixed-area/story transition classes still have source/destination restrictions. Normal explicit procedural entries0..5 and random entryFFFF share recovered loader capabilities; remaining fixed story/input conditions require separate operation recovery."
+        "1050:224c general descriptor population outside supplied caller contexts remains separate from the recovered data-driven1f42/206c successful path. Temporary-copy/shape allocation failure and1088:0000 event/corridor allocation exhaustion remain unrecovered; retained guards are operation coverage limits, not native callee floor-validity rules.",
+        "10b0:2776 successful-open truncated/read-failure cleanup2b25..2b3f and partial allocation ownership remain unrecovered. Present malformed storage refuses before loading; this is separate from recovered OPENFILE=-1 absent-file fallback.",
+        "10b0:2776 successful-open read/truncation failure cleanup at2b25..2b3f and partially allocated restoration remain unrecovered. Present malformed payloads and dangling memory handles refuse before publication; missing-file OPENFILE=-1 is the recovered constructor path, not this branch.",
+        "1050:0494 ignores1058:04f4 failed random-arrival return on fixed maps without terrain1/2 and forwards output locals. Recover their native caller-stack provenance before connecting this failure continuation; fixed-map random entry refuses atomically, while explicit entries are recovered.",
+        "1050:16ea no-existing-floor path reads an uninitialized caller-stack coordinate at17eb/BP-0a and forwards it through0eb2 to1136. Prior-word0/7/32767 probes with unchanged gameplay input produce distinct forwarded carve arguments; recover caller-stack/host provenance before admitting this path. Managed preflight refuses before map/object/RNG publication;48 original blank inputs remain explicit limitations, not parity.",
+        "1050:224c factory-zero/append-failure cleanup at266c..2684 returns from the whole descriptor table, not just one item; managed successful allocator does not expose these provider outcomes. Multirow table output-local/1ef8 ownership, descriptor24 connection metadata and failed actor allocation/placement provenance remain unrecovered. All six supplied tables have one row and descriptor24=0; prepared item ownership comparison is not proof of these branches."
       ],
       "evidence": [],
       "acceptanceVerdict": "Not yet accepted against the fixed obligation; component regressions are not complete-campaign evidence."
@@ -553,8 +559,8 @@
       "scenarioIds": [
         "E1-AC-12"
       ],
-      "evidenceScope": "Clean-distribution components exist, but the semantic admission audit is incomplete and zero dependencies is not established.",
-      "sourceCommit": "d3518991f641ea13f638490f517bd049714aeccc",
+      "evidenceScope": "Source-bound Episode I semantic admission review is complete; Episode II-only source and the development driver are explicitly excluded. Clean-distribution phases passed at93ad8558. Whole-port zero-admission/runtime-fixture completion is not established. Canonical93ad8558 passes within budget with clean immutable source and assemblies; this does not clear campaign or whole-port audit obligations.",
+      "sourceCommit": "93ad85581e0f1b8d3f46a3223a93e5ddf3157361",
       "owningTests": [
         "analysis/check_distribution.py",
         "analysis/check_recovery_admissions.py"
