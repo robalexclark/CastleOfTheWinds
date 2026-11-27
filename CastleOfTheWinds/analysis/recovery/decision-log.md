@@ -2945,3 +2945,8 @@ Broader core first caught ninth-window warning contamination by the new startup 
 
 Final non-evidence managed core passes68.037s; native-window warning equality and first-command refusal notice rollback stay strict. No broader managed failures remain. Canonical all must verify the committed runtime packet; the previous full green a2512c21 predates these new startup/load assertions.
 Final recovery/admission enforcement passes6.405s; source-bound reviews and generated ledger summary are current.
+
+
+## 2026-11-27 — startup and restored shortcuts canonical checkpoint
+
+Clean isolated source530dc0cbe3968660be13d5268d2bbf7fd98d574c passes canonical all1136.379/1800s, total1181.672s; managed249.585/native1386.208 summed worker-seconds. All public/save/distribution phases pass, source is clean at both endpoints and source/assemblies unchanged, zero integrity errors. Full source-bound report archived externally by SHA. No campaign retry, reservation replay or general-status promotion; fixed A/D0 remains failed at its original40-load cap.

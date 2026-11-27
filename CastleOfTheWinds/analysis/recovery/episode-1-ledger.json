@@ -4539,7 +4539,7 @@
       ],
       "missingOperations": [],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "a2512c211f6c48e98e446725a81592fdea661bad",
+      "lastVerifiedCommit": "530dc0cbe3968660be13d5268d2bbf7fd98d574c",
       "knownDivergences": [
         "All Episode I consumable, effect, charged and weapon factory subtypes were scanned for type0x68 producers; the only producer is Scroll of Spell Learning, kind2/subtype1. Its spell index is selected from the live available spell table. Native direct dispatch is compared for every index0..35, auto-select0xffff, known/non-learnable spells, empty/full shortcut slots, and the held-out scheduled callback. Public item use compares learning, shortcut insertion, message, knowledge, consumption, action time and RNG. Native dialog drawing and menu refresh remain presentation shims; gameplay shortcut state is compared."
       ],
@@ -6809,7 +6809,8 @@
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "d14c80b4efe3b7879c721ad907665886389b209b",
       "notes": [
-        "First validation of seven frozen original-selection inputs on449fddcf matched native/managed state, records, messages and341 ordered RNG draws; all outcomes/digests are preserved in episode-1-original-item-selection-held-out-reservation.json and no case was rerun as held-out. Separately, unreserved awake thief trace2 + fixed amulet completed native1522 and stole an actual belt child, while managed failed SnapshotCore\u2192ItemStore.Contents(0) because player bag slot13 was absent. This valid native state is now a consumed regression: SnapshotCore exposes an empty bag list only for handle0, retaining strict unresolved nonzero-handle errors and all purse rules. The exact failed input now matches three ordered draws (2,1),(2,0),(3,1) and actual belt theft; no bag is inserted or parent aliased. No new admission or full WNDPROC/menu lifecycle claim."
+        "First validation of seven frozen original-selection inputs on449fddcf matched native/managed state, records, messages and341 ordered RNG draws; all outcomes/digests are preserved in episode-1-original-item-selection-held-out-reservation.json and no case was rerun as held-out. Separately, unreserved awake thief trace2 + fixed amulet completed native1522 and stole an actual belt child, while managed failed SnapshotCore\u2192ItemStore.Contents(0) because player bag slot13 was absent. This valid native state is now a consumed regression: SnapshotCore exposes an empty bag list only for handle0, retaining strict unresolved nonzero-handle errors and all purse rules. The exact failed input now matches three ordered draws (2,1),(2,0),(3,1) and actual belt theft; no bag is inserted or parent aliased. No new admission or full WNDPROC/menu lifecycle claim.",
+        "Bounded static guard review: ordinary escape dispatch uses1090:27de case8 ->10a8:2006, not case3/122c. Native2006 samples1058:0724(mode13) up to9 times, retaining the ninth valid short-distance point; if sampling fails it calls mode0 once and returns. The remaining no-initialized-candidate guard is specifically the both-scans-fail branch, where original output locals are undefined. It is not a missing ninth-attempt/fallback-collision operation: those paths already have separate regression evidence. No ordinary producer reaching a map with no mode0-passable candidate is established by this read. Preserve the guard; do not infer valid-state unreachable proof, general status or request another capture."
       ]
     },
     {
@@ -8967,7 +8968,7 @@
         "1000:019c ->1038:04a4 File Save/Save As3d/3e with pending non-target cast/selector or1058:1398 spell-choice ownership remains unverified. Native01fe/0ba6 serializes032a/0830/queued actions, but the public pending-interaction Save guard is a port limitation until the complete input/continuation is compared, not an established native prohibition."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "a759f5ef737eabaa082873ec6bda1406d91c4702",
+      "lastVerifiedCommit": "530dc0cbe3968660be13d5268d2bbf7fd98d574c",
       "knownDivergences": [
         "10b0:06dd writes a fixed198-byte block: count, host width/height, eight24-byte rows. Each active row has four signed rectangle words and a path of at most seven inventory slot indices followed byFFFF. The writer first right-aligns the path then memmoves it left; initialized duplicate suffix words are retained and compared. COTWCS01 remains in the separate256-byte skipped block.",
         "Nine development-native cases execute original1008:0d4c,1018:0000 and1020:0000 WM_CREATE/WM_SIZE, then whole10b0:01fe/0ba6. Zero/ground/empty bag, siblings, duplicate owner, native-factory nested containers, eight views, size mismatch and unseen page6 all match the codec on every initialized descriptor byte, count and owner/path. These inputs were developed with the rule, not independently reserved held-out evidence.",
@@ -10683,7 +10684,7 @@
         "10a8:0580 existing shortcut values outside -1/0..35 require original DS alias storage beyond the shipped table and refuse explicitly."
       ],
       "owner": "recovery-maintainer",
-      "lastVerifiedCommit": "51e76aafbac27c6a1c334457fe363ecf6313dea0",
+      "lastVerifiedCommit": "530dc0cbe3968660be13d5268d2bbf7fd98d574c",
       "knownDivergences": [
         "Browser uses accessible selects and buttons instead of Win16 pixels. Native allocation/error and USER ownership are not inferred from successful callbacks."
       ],

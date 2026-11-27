@@ -11,7 +11,7 @@ an ending. Its original character, all failed phases, native comparisons and
 budget reset is authorized. The final unhandled reload refusal required an
 explicit postmortem report seal from the retained journal and terminal log;
 that recovery is recorded separately. This is failed campaign acceptance,
-not an engine mismatch or completed campaign. Canonical gameplay is verified ata2512c21; Episode I and the full port remain incomplete.
+not an engine mismatch or completed campaign. Canonical gameplay is verified at530dc0cb; Episode I and the full port remain incomplete.
 
 ## Verified recovery — scheduled Sleep and public persistence
 
@@ -29,8 +29,9 @@ promotion, acceptance retry or frozen clean-start replay.
 
 New assertions exposed missing startup shortcut count/learned notice and a load-time
 count rebuild. Shared learning and menu-count rules now own these fields; six-choice
-HTTP/fresh-process checks and four-difficulty gap/duplicate checks pass. Canonical
-verification of this runtime change is pending; a2512c21 is the last full green source.
+HTTP/fresh-process checks and four-difficulty gap/duplicate checks pass. Clean isolated canonical all at530dc0cb passes1136.379/1800s, with
+managed249.585/native1386.208 summed worker-seconds. Clean endpoints and unchanged
+source/assemblies establish this runtime checkpoint.
 Campaign acceptance remains closed.
 
 ## Verified recovery — general timed resistance callbacks
