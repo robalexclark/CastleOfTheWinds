@@ -18696,6 +18696,37 @@ class TurnDriverTest(unittest.TestCase):
         self.assertIn('regeneration', refused['unsupported'])
         self.assertEqual(refused['state'], state)
 
+    def test_regeneration_discards_native_memory_and_disk_caches(self):
+        with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
+            original = json.load(stream)['state']
+        expected_draws = None
+        for memory, disk in ((False, False), (True, False), (False, True), (True, True)):
+            with self.subTest(memory=memory, disk=disk):
+                data = bytearray.fromhex(original['data'])
+                caches = dict(original['levelCaches'], memory=dict(original['levelCaches']['memory']),
+                              disk=dict(original['levelCaches']['disk']))
+                payload = caches['memory']['6']
+                if not memory:
+                    struct.pack_into('<H', data, 0x3d8c + 6 * 36, 0)
+                    caches['memory'].pop('6')
+                if disk:
+                    struct.pack_into('<H', data, 0x3d8e + 6 * 36, 77)
+                    caches['disk']['77'] = payload
+                    caches['nextDiskCacheToken'] = 78
+                struct.pack_into('<H', data, 0x486, 1)
+                struct.pack_into('<I', data, 0x3cfa, 1)
+                state = dict(original, data=data.hex(), levelCaches=caches)
+                result = step(dict(operation='level-enter', state=state,
+                    input=dict(level=6, entry=0, localDateTime='1993-08-07T14:22:09+00:00')))
+                after = bytes.fromhex(result['state']['data'])
+                self.assertEqual(struct.unpack_from('<H', after, 0x486)[0], 0)
+                self.assertEqual(struct.unpack_from('<HH', after, 0x3d8c + 6 * 36), (0, 0))
+                self.assertNotIn('6', result['state']['levelCaches']['memory'])
+                self.assertNotIn('77', result['state']['levelCaches']['disk'])
+                if expected_draws is None:
+                    expected_draws = result['randomDraws']
+                self.assertEqual(result['randomDraws'], expected_draws)
+
     def test_zero_timestamp_loaded_cache_rune_continues_native_0494_0694(self):
         with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
             state = json.load(stream)['state']
