@@ -35,6 +35,28 @@ def scene():
     return result
 
 class TownRecoveryIntegrationTest(unittest.TestCase):
+    def test_area2_retreat_keeps_planned_move_after_clearance_fallback(self):
+        state = {'x': 0, 'y': 0, 'area': 2, 'health': 4, 'maximumHealth': 11,
+                 'mana': 1, 'spells': [], 'deathReason': None, 'story': None}
+        calls = []
+        def request(path, body=None, **kwargs):
+            if path.endswith('/scene'): return {'scene': {}}
+            if path.endswith('/move'):
+                calls.append(kwargs)
+                self.assertTrue(kwargs['planned_retreat'])
+                state['x'] = 1
+                return dict(state)
+            return {'state': dict(state)}
+        def route(prefix, target, width, height, **kwargs):
+            if state['x'] == 1: return []
+            return [3] if kwargs['avoid_actor_distance'] <= 1 else None
+        approach = actual('approach_target', request=request, route_to=route,
+                          actor_within=lambda *args: False, directions=DIRECTIONS,
+                          should_cast_campaign_phase_door=lambda *args: False)
+        result = approach('/api/games/a', (1, 0), 2, 1, 2, planned_retreat=True)
+        self.assertEqual((result[0]['x'], result[0]['y']), (1, 0))
+        self.assertEqual(len(calls), 1)
+
     def test_route_uses_actual_scene_dimensions_when_omitted(self):
         for width,height,origin,target in ((64,64,(45,24),(57,41)),(24,24,(0,0),(23,23))):
             with self.subTest(width=width,height=height):

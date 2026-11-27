@@ -710,7 +710,7 @@ def stop_campaign_readiness(reason, state, **details):
     raise SystemExit('Campaign readiness: '+reason)
 
 
-def request(path,body=None,expected=200,allow_close_combat=False,training_target_positions=None):
+def request(path,body=None,expected=200,allow_close_combat=False,training_target_positions=None,planned_retreat=False):
     global last_stair_comparison
     last_stair_comparison=None
     if path in ('/api/games','/api/games/load'):
@@ -769,7 +769,7 @@ def request(path,body=None,expected=200,allow_close_combat=False,training_target
         on_requested_stair=(body['action']==9 and scene['cells'][player['y']*scene['width']+player['x']]['terrain']==18 or
                             body['action']==10 and scene['cells'][player['y']*scene['width']+player['x']]['terrain']==19)
         heal_first=should_cast_campaign_heal(player['health'],player['maximumHealth'],player['spells'],player['mana'])
-        if not on_requested_stair and phase_door is not None and should_cast_campaign_phase_door(player['health'],player['maximumHealth'],player['spells'],
+        if not planned_retreat and not on_requested_stair and phase_door is not None and should_cast_campaign_phase_door(player['health'],player['maximumHealth'],player['spells'],
                                                 player['mana'],actor_within('/api/games/'+game_id,player,4)):
             print('PUBLIC_PHASE_DOOR_TRIGGER',player['area'],(player['x'],player['y']),
                   player['health'],player['maximumHealth'],player['mana'],flush=True)
@@ -1700,7 +1700,7 @@ def search_secret_route(prefix,target,width,height,level,searched,scene,phase_do
     return attempted
 
 def approach_target(prefix,target,width,height,level,allow_close_combat=False,avoid_actor_distance=4,
-                    allow_route_combat=True,phase_door_health_limit=(1,2)):
+                    allow_route_combat=True,phase_door_health_limit=(1,2),planned_retreat=False):
     searched=set()
     phase_door_attempted=False
     no_path=secret_progress=blocker_progress=0
@@ -1749,7 +1749,7 @@ def approach_target(prefix,target,width,height,level,allow_close_combat=False,av
             print('PUBLIC_ROUTE_PROGRESS',level,target,(state['x'],state['y']),len(path),steps,flush=True)
         origin=(state['x'],state['y'])
         dx,dy=directions[path[0]-1]
-        state=request(prefix+'/move',{'action':path[0]},allow_close_combat=allow_close_combat)
+        state=request(prefix+'/move',{'action':path[0]},allow_close_combat=allow_close_combat,planned_retreat=planned_retreat)
         if state['deathReason'] or state['area']!=level:return None
         if not allow_close_combat and state['health']*2<=state['maximumHealth'] and \
                 (state['x'],state['y'])!=(origin[0]+dx,origin[1]+dy) and actor_within(prefix,state,4):
@@ -1927,7 +1927,7 @@ def return_to_town_from_area2(prefix):
     if not exits:return None
     state=request(prefix)['state']
     for target in exits:
-        approached=approach_target(prefix,target,48,40,2)
+        approached=approach_target(prefix,target,48,40,2,planned_retreat=True)
         if approached is not None:
             state=approached[0]
             if state['area']!=2 or (state['x'],state['y'])==target:return state
