@@ -304,12 +304,14 @@ public static class WorldEffectContinuationSelfTest
             ItemStore.Put(session.Data, 0x4de0, 1); ItemStore.Put(session.Data, 0x4de2, 103);
             ItemStore.Put(session.Data, 0x32c, 40); ItemStore.Put(session.Data, 0x330, 1);
             string before = System.Text.Json.JsonSerializer.Serialize(TurnStepDriver.ExportState(session));
-            var pending = session.MovePlayerInput(action);
+            Guid restId = Guid.NewGuid();
+            var pending = action == 42 ? session.MovePlayerInput(action) : session.MoveWithInterruptibleRest(action, restId);
             if (pending.SpellChoice is not { } choice) throw new InvalidDataException("Rest/search did not suspend in its first XP callback.");
+            if (action != 42 && !session.InterruptRest(restId)) throw new InvalidDataException("Suspended rest lost its interruption identity.");
             bool refused = false;
             try { session.ChooseSpell(choice.Choices[0].Index); }
             catch (NotSupportedException error) { refused = error.Message.Contains("nonmovement repeat", StringComparison.Ordinal); }
-            if (!refused || System.Text.Json.JsonSerializer.Serialize(TurnStepDriver.ExportState(session)) != before)
+            if (!refused || session.InterruptRest(restId) || System.Text.Json.JsonSerializer.Serialize(TurnStepDriver.ExportState(session)) != before)
                 throw new InvalidDataException("Late queued repeat refusal failed whole rest/search rollback across XP selection.");
         }
     }
