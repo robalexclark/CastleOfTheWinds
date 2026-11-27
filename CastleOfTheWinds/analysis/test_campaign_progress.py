@@ -286,6 +286,28 @@ class CampaignProgressTest(unittest.TestCase):
         with self.assertRaisesRegex(SystemExit,'training-budget-exhausted'):
             n['train_current_floor']('/api/games/g',20)
 
+    def test_hunter_replans_when_target_becomes_reachable(self):
+        state=dict(area=17,level=2,health=19,maximumHealth=19,mana=0,maximumMana=9,
+                   x=8,y=32,deathReason=None,story=None,spells=[])
+        actor=dict(index=1,state=[1,0],position=dict(x=8,y=39))
+        scene=dict(width=64,height=64,objects=[actor])
+        data=bytes(65536)
+        def request(path,*args,**kwargs):
+            return dict(scene=scene) if path.endswith('/scene') else dict(state=state)
+        def now_reachable(*args):
+            state['level']=3
+            return True
+        n=vars(rules).copy()
+        n.update(request=request,directions=rules.DIRECTIONS,training_actor_state=lambda *a:(data,{},False),
+                 eligible_training_actor_profiles=lambda *a:[((8,39),1,1)],
+                 safer_training_target_order=lambda *a:[(8,39)],
+                 has_player_shield=lambda *a:False,actor_within=lambda *a:False,
+                 can_rest_for_health=lambda *a:False,should_rest_for_mana=lambda *a:False,route_to=lambda *a,**k:None,
+                 search_secret_route=lambda *a,**k:False,fight_route_blocker=lambda *a,**k:False,
+                 has_reachable_training_target=now_reachable,json=json)
+        exec(self.functions('hunt_until_level'),n)
+        self.assertEqual(n['hunt_until_level']('/api/games/g',17,3)[1],1)
+
     def test_hunter_stops_before_reengaging_actor_whose_damage_was_erased(self):
         import struct
         state=dict(area=9,level=2,health=25,mana=3,deathReason=None,story=None)

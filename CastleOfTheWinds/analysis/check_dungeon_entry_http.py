@@ -1292,6 +1292,7 @@ def hunt_until_level(prefix,level,target_level):
                       'eligibleTargets':sorted([list(point) for point in training_positions]),
                       'position':[state['x'],state['y']]},separators=(',',':')),flush=True)
                 return state,actions
+            continue
         if path:
             state=request(prefix+'/move',{'action':path[0]},training_target_positions=set(training_positions))
             if state['deathReason']:return state,actions+1
