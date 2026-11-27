@@ -793,6 +793,16 @@ def purse_currency_roundtrip(base):
     assert request(base, prefix + '/items/container/take', {'handle': coin})['quantitySelection'] is not None
     taken = request(base, prefix + '/items/quantity/resolve', {'text': '5'})
     split = next(item for item in taken['bag'] if item['name'].startswith('5 pieces of Copper'))
+    request(base, prefix + '/items/name', {'handle': split['handle']})
+    before_rename = request(base, debug)['state']
+    try:
+        request(base, prefix + '/items/name/resolve', {'text': 'Changed'})
+    except RuntimeError as error:
+        assert 'HTTP 409' in str(error) and '1060:51d4' in str(error)
+    else:raise AssertionError('Shared-name replacement left an unresolved purse name')
+    assert request(base, debug)['state'] == before_rename
+    request(base, prefix + '/items/name/resolve', {'text': None})
+    assert request(base, prefix + '/save', binary_response=True)
     assert request(base, prefix + '/items/transfer', {'handle': split['handle'], 'destination': 'container', 'slot': 0})['quantitySelection'] is not None
     returned = request(base, prefix + '/items/quantity/resolve', {'text': '5'})
     assert returned['wallet'] == initial['wallet'] and returned['clock'] == initial['clock'] + 200
@@ -863,7 +873,8 @@ def named_purse_alias_refusal(base):
         assert restored['wallet'] == merged['wallet']
     finally:stop_server(process)
     return {'publicEndpoints': True, 'walletHandleFromPublicState': True,
-            'sharedNameRefusedAtomically': True, 'uniqueWholeStackMerged': True, 'saveStillAvailable': True}
+            'sharedNameRefusedAtomically': True, 'sharedRenameRefusedAtomically': True,
+            'uniqueWholeStackMerged': True, 'saveStillAvailable': True}
 
 
 def container_inventory(base, prepared_save):

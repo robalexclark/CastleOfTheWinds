@@ -1522,6 +1522,27 @@ class TurnDriverTest(unittest.TestCase):
                 self.assertEqual(native['nameObjectDialog'],managed['nameObjectDialog'])
                 self.assertEqual(native['nameObjectDialog']['opened'],not stock or merchant==65535)
 
+    def test_name_object_shared_name_refuses_before_native_dangling_handle(self):
+        state, alias = self.inventory_transfer_state(1, 3)
+        data = bytes.fromhex(state['data']); player = struct.unpack_from('<H', data, 0x4dea)[0]
+        inventory = bytes.fromhex(state['records'][str(player)])
+        slot, handle = next((slot, struct.unpack_from('<H', inventory, 43 + slot * 5)[0])
+            for slot in range(13) if struct.unpack_from('<H', inventory, 43 + slot * 5)[0])
+        name = state['nextHandle']; state['nextHandle'] += 2
+        state['records'][str(name)] = b'Shared name\0'.hex()
+        for item_handle in (handle, alias):
+            raw = bytearray.fromhex(state['records'][str(item_handle)])
+            struct.pack_into('<H', raw, 6, name); state['records'][str(item_handle)] = raw.hex()
+        request = dict(operation='item-name-command', state=state,
+            input=dict(handle=handle, text='Changed', selectionContext=dict(fixedSlot=slot)))
+        native = step(request)
+        self.assertNotIn(str(name), native['state']['records'])
+        self.assertEqual(struct.unpack_from('<H', bytes.fromhex(native['state']['records'][str(alias)]), 6)[0], name)
+        self.managed.stdin.write(json.dumps(request, separators=(',', ':')) + '\n'); self.managed.stdin.flush()
+        managed = json.loads(self.managed.stdout.readline())
+        self.assertEqual(managed['errorType'], 'NotSupportedException')
+        self.assertIn('1060:51d4', managed['error'])
+
     def test_mode_zero_item_names_custom_quality_and_charge_knowledge(self):
         # Development matrix, original factory sources; no capture or corpus replay.
         cases = 0
@@ -2880,7 +2901,8 @@ class TurnDriverTest(unittest.TestCase):
         cases=(('target-then-scalar',1,[(105,2),(3,1)],False),('ordinary-client',1,[(105,2),(3,1)],False),('last-target-wins',1,[(105,2),(105,6)],True),
             ('scheduled-after-target',1,[(105,2),(0x8023,65535),(3,1)],True),
             ('cooldown-skipped-target',1,[(0x4069,3),(105,2)],True),('kind5-cost50',5,[(105,2),(3,1)],True),
-            ('blocking-identify',1,[(105,2),(105,10)],None),('scheduled105',1,[(105,2),(0x8069,2)],None))
+            ('blocking-identify',1,[(105,2),(105,10)],None),('scheduled105',1,[(105,2),(0x8069,2)],True),
+            ('scheduled-unknown',1,[(105,2),(0x8069,36)],None))
         for label,kind,effects,cancel in cases:
             with self.subTest(case=label):
                 state,handle=self.inventory_transfer_state(kind,10 if kind==5 else 2)

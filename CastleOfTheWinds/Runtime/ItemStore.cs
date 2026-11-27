@@ -217,6 +217,11 @@ internal sealed class ItemStore
         if (!records.Remove(handle)) throw new InvalidDataException("Cannot release an unresolved item.");
         FreeObserver?.Invoke(handle);
     }
+    internal bool HasSharedName(ushort handle)
+    {
+        ushort name = Word(Record(handle), 6);
+        return name != 0 && records.Any(pair => pair.Key != handle && pair.Value.Length >= 8 && Word(pair.Value, 6) == name);
+    }
     // Native1030:1236 ->1060:51d4; unchanged OK still replaces the allocation.
     internal void Rename(ushort handle, string text)
     {
@@ -226,6 +231,8 @@ internal sealed class ItemStore
         if (text.Length != 0 && next > ushort.MaxValue - 2)
             throw new NotSupportedException("Native1060:51d4 naming allocation-pressure failure requires1058:1f58 recovery."); // recovery-guard: e1-name-object
         byte[] item = Record(handle); ushort old = Word(item, 6);
+        if (old != 0 && HasSharedName(handle))
+            throw new NotSupportedException("Native1060:51d4 shared name-handle disposal and 10b0:2286 subsequent save require native heap ownership recovery."); // recovery-guard: e1-name-object
         if (old != 0) Free(old);
         ushort name = text.Length == 0 ? (ushort)0 : Allocate(System.Text.Encoding.Latin1.GetBytes(text + '\0'));
         Put(item, 6, name);

@@ -3282,3 +3282,9 @@ Real headless Firefox subsequently exercised the whole uniquely named currency f
 The whole unique named-stack transfer also matches original1020:0ed0 when the destination is the open player purse, the browser workflow destination. The held-purse comparison and shared/partial refusals remain. No new fixture or campaign input.
 
 Original1020:0ed0 and managed behavior also match for a whole uniquely named stack moved from the free hand into the open player purse; source and name are freed. A partial transfer from the same hand remains an atomic refusal. This complements the existing bag-source and held-purse cases.
+
+## 2026-11-27 — shared-name rename preserves saves
+
+An ordinary HTTP sequence exposed a separate shared-name corruption: name the purse coin, withdraw part, then rename the split. Original1060:51d4 frees the shared allocation while the purse coin still refers to it; the port previously did likewise and Save failed with an unresolved item handle. The existing shared-name ownership check now refuses replacement atomically with the named native operation. HTTP verifies unchanged dialog/inventory and successful Save after cancellation; native verifies the freed-handle behavior. The conservative record scan may refuse coincidental non-item words. This is a refusal for unrecovered heap behavior, not a claim of native rename/save equivalence.
+
+The isolated6ac2 aggregate failed on a stale expected refusal for the previously recovered scheduled105/index2 target in an ordered producer mixture. The exact input is retained as a positive native/managed comparison; index36 is a separate unrecovered atomic-refusal control. Focused comparison passes. The failure is not treated as a green aggregate.
