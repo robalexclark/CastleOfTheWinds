@@ -3066,3 +3066,8 @@ User approved the refreshed proposal. Run B/D0 once on de8e5b648e9b8c905d9c454df
 ## 2026-11-27 — retain latest controller scene
 
 B/D0 journal has680 successful scene observations, each only a hash and length; the last317133-byte response is unavailable, so neither route reachability nor a game defect can be inferred retrospectively. Future controller transport retains the latest successful scene bytes atomically beside the journal, linked by the existing response SHA-256. Earlier scene files are deliberately overwritten; only the last scene is recoverable and its digest must match its corresponding observation. This is diagnostic infrastructure, not a new fixture, B retry or native fidelity claim. Changing the recorder invalidates the earlier frozen helper hash; any future campaign protocol must explicitly bind the revised controller before execution.
+
+
+## 2026-11-27 — checkpoint route diagnosis and next acceptance registration
+
+User approved the revised fidelity/playability procedure. Read-only load of the preserved B/D0 checkpoint (not its missing final state) yields area2 at23,15 with4 health/4 mana and connector24,39. The actual existing BFS finds a24-step route at every actor-clearance setting0..4. This neither reproduces the final16,19 state nor establishes its route; no native defect or controller fix is claimed. The earlier failed B/D0 remains unchanged. Register a separate same-profile/same-clock attempt in episode-1-acceptance-next.md, with original limits, latest-scene recording, explicit failure classification and stage gate. Freeze candidate after canonical validation; no seed rotation or frozen reservation replay.
