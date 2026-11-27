@@ -47,6 +47,8 @@ public sealed partial class OpeningGameSession
     readonly byte[] spellDefinitions;
     readonly ushort[] titleIds;
     readonly object gate = new();
+    sealed class RestRequest(Guid id) { internal readonly Guid Id = id; internal int Interrupted; }
+    RestRequest? activeRest;
     bool startingNotice;
     OpeningSnapshot? queuedMovementSnapshot;
     Action? finishStory;
@@ -573,6 +575,25 @@ public sealed partial class OpeningGameSession
             return MoveCore(action, true);
             }, itemCommand: true);
         }
+    }
+
+    internal OpeningSnapshot MoveWithInterruptibleRest(ushort action, Guid requestId)
+    {
+        lock (gate)
+        {
+            var rest = new RestRequest(requestId);
+            Volatile.Write(ref activeRest, rest);
+            try { return MovePlayerInput(action, restInput: () => Volatile.Read(ref rest.Interrupted) != 0); }
+            finally { Volatile.Write(ref activeRest, null); }
+        }
+    }
+
+    public bool InterruptRest(Guid requestId)
+    {
+        var rest = Volatile.Read(ref activeRest);
+        if (rest is null || rest.Id != requestId) return false;
+        Interlocked.Exchange(ref rest.Interrupted, 1);
+        return ReferenceEquals(rest, Volatile.Read(ref activeRest));
     }
 
     internal OpeningSnapshot RunQueuedMovement(ushort action)

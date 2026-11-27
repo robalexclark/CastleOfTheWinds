@@ -69,6 +69,21 @@ public static class OpeningManaRestSelfTest
                 nativeHeapBefore.EnumerateObject().Any(pair => nativeHeapAfter.GetProperty(pair.Name).GetString() != pair.Value.GetString()))
                 throw new InvalidDataException("Episode I native rest-for-mana modified its logical heap.");
         }
-        Console.WriteLine("PASS Episode I rest for mana: native 0→5, already-full and 4→5 sessions match data, clock and heap.");
+        var interruptSession = new OpeningGameSession(games[0], [45, 45, 45, 45]);
+        ItemStore.Put(interruptSession.Data, 0x4d00, 0); ItemStore.Put(interruptSession.Data, 0x4d02, 32767);
+        Guid restId = Guid.NewGuid();
+        if (interruptSession.InterruptRest(restId)) throw new InvalidDataException("An idle session accepted a rest interruption.");
+        var rest = Task.Run(() => interruptSession.MoveWithInterruptibleRest(80, restId));
+        if (!SpinWait.SpinUntil(() =>
+            {
+                if (interruptSession.InterruptRest(Guid.NewGuid())) throw new InvalidDataException("Another request interrupted active rest.");
+                return interruptSession.InterruptRest(restId);
+            }, TimeSpan.FromSeconds(5)))
+            throw new InvalidDataException("Active rest did not accept its interruption.");
+        var stopped = rest.GetAwaiter().GetResult();
+        if (!stopped.Message.Contains("You are interrupted!") || stopped.Mana >= stopped.MaximumMana || interruptSession.InterruptRest(restId))
+            throw new InvalidDataException("Interrupted rest did not finish or left its request active.");
+        if (interruptSession.InterruptRest(Guid.NewGuid())) throw new InvalidDataException("A stale rest interrupted a later request.");
+        Console.WriteLine("PASS Episode I rest for mana: native 0→5, already-full and 4→5 sessions match data, clock and heap; active rest interruption is scoped to its request.");
     }
 }

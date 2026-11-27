@@ -5,6 +5,7 @@ const paint=[];
 class Element{
  constructor(id=''){this.id=id;this.children=[];this.listeners={};this.hidden=false;this.disabled=false;this.value='45';this.textContent='';this.dataset={};this.style={};this.clientHeight=256;this.clientWidth=256;}
  addEventListener(name,fn){this.listeners[name]=fn;}
+ dispatchEvent(event){this.lastEvent=event;return true;}
  append(...children){this.children.push(...children);}
  replaceChildren(...children){this.children=children;}
  setAttribute(name,value){this[name]=value;}
@@ -19,15 +20,34 @@ class Element{
 const elements=new Map([...html.matchAll(/id="([^"]+)"/g)].map(match=>[match[1],new Element(match[1])]));
 const fields=Array.from({length:4},()=>new Element()),directions=Array.from({length:8},(_,i)=>{const e=new Element();e.dataset.action=String(i+1);return e;});
 elements.get('creation').querySelectorAll=()=>fields;elements.get('game').hidden=true;
-const dynamicElements=[],calls=[],responses=[],downloads=[],saveFile={kind:'save-file'},saveFailure={kind:'save-failure'};
+const documentListeners={},dynamicElements=[],calls=[],responses=[],downloads=[],saveFile={kind:'save-file'},saveFailure={kind:'save-failure'};
 // Scene transport defaults to a neutral frame; rendering regressions queue explicit frames and assert every request.
-const context=vm.createContext({requestAnimationFrame:callback=>callback(),setTimeout(){},URL:{createObjectURL:()=> 'blob:native-save',revokeObjectURL(){}},document:{getElementById(id){const element=elements.get(id)||dynamicElements.findLast(element=>element.id===id);assert(element,`Missing actual HTML element ${id}`);return element;},querySelectorAll:()=>directions,createElement:()=>{const element=new Element();dynamicElements.push(element);return element;}},sessionStorage:{getItem:()=>null,setItem(){},removeItem(){}},Image:class{async decode(){}},fetch:async(url,options)=>{if(url==='/api/1/starting-spells')return{ok:true,status:200,json:async()=>[{index:0,name:'Heal Minor Wounds'}]};calls.push({url,options});if(url.endsWith('/scene')&&!(responses[0] instanceof Error)&&!responses[0]?.scene)return{ok:true,status:200,json:async()=>({scene:{width:27,height:28},assets:[],brushes:[],operations:[]})};assert(responses.length,'Unexpected fetch');const result=responses.shift();if(result instanceof Error)throw result;if(result===saveFailure)return{ok:false,status:409,json:async()=>({message:'Save unavailable'})};return{ok:true,status:200,json:async()=>result,blob:async()=>({})};}});
+const context=vm.createContext({KeyboardEvent:class{constructor(type,options){this.type=type;Object.assign(this,options);}},MouseEvent:class{constructor(type,options){this.type=type;Object.assign(this,options);}},crypto:{getRandomValues:bytes=>bytes},requestAnimationFrame:callback=>callback(),setTimeout(){},URL:{createObjectURL:()=> 'blob:native-save',revokeObjectURL(){}},document:{addEventListener(name,handler){documentListeners[name]=handler;},getElementById(id){const element=elements.get(id)||dynamicElements.findLast(element=>element.id===id);assert(element,`Missing actual HTML element ${id}`);return element;},querySelectorAll:()=>directions,createElement:()=>{const element=new Element();dynamicElements.push(element);return element;}},sessionStorage:{getItem:()=>null,setItem(){},removeItem(){}},Image:class{async decode(){}},fetch:async(url,options)=>{if(url==='/api/1/starting-spells')return{ok:true,status:200,json:async()=>[{index:0,name:'Heal Minor Wounds'}]};calls.push({url,options});if(url.endsWith('/scene')&&!(responses[0] instanceof Error)&&!responses[0]?.scene)return{ok:true,status:200,json:async()=>({scene:{width:27,height:28},assets:[],brushes:[],operations:[]})};assert(responses.length,'Unexpected fetch');const result=responses.shift();if(result instanceof Error)throw result;if(result===saveFailure)return{ok:false,status:409,json:async()=>({message:'Save unavailable'})};return{ok:true,status:200,json:async()=>result,blob:async()=>({})};}});
 vm.runInContext(fs.readFileSync(path.join(root,'play.js'),'utf8'),context);
 const lastAction=()=>calls.findLast(call=>!call.url.endsWith('/scene'));
 const base={x:11,y:18,health:20,maximumHealth:20,mana:10,maximumMana:10,level:1,calendar:[0,0,0,0,0,0,0],wallet:1500,bank:0,merchant:null,bag:[],ground:[],message:''};
 const entered={...base,x:10,merchant:{name:'Merchant',stock:[{handle:1,name:'Normal Armor',price:1000},{handle:2,name:'Normal Sword',price:2000}]}};
 (async()=>{
  vm.runInContext(`id='test';state=${JSON.stringify(base)};background={};backgroundArea=0;avatar={};game.hidden=false;form.hidden=true;draw();`,context);
+ responses.push({accepted:true});
+ vm.runInContext(`restRequest={id:'00000000-0000-4000-8000-000000000001',pending:null}`,context);
+ let prevented=false,stopped=false;
+ documentListeners.keydown({key:'Escape',code:'Escape',preventDefault(){prevented=true;},stopImmediatePropagation(){stopped=true;}});
+ await new Promise(resolve=>setImmediate(resolve));
+ assert(prevented&&stopped&&vm.runInContext('typeof restRequest.pending',context)==='function');
+ assert.equal(lastAction().url,'/api/games/test/rest/interrupt');
+ assert.equal(JSON.parse(lastAction().options.body).requestId,'00000000-0000-4000-8000-000000000001');
+ vm.runInContext('const pendingKey=restRequest.pending;restRequest=null;pendingKey()',context);
+ assert.equal(elements.get('scene').lastEvent.key,'Escape');
+ responses.push({accepted:true});
+ vm.runInContext(`restRequest={id:'00000000-0000-4000-8000-000000000001',pending:null}`,context);
+ const mouseTarget=new Element();mouseTarget.isConnected=true;let mousePrevented=false;
+ documentListeners.pointerdown({target:mouseTarget,clientX:20,clientY:30,button:0,preventDefault(){mousePrevented=true;},stopImmediatePropagation(){}});
+ await new Promise(resolve=>setImmediate(resolve));
+ vm.runInContext('const pendingMouse=restRequest.pending;restRequest=null;pendingMouse()',context);
+ assert(mousePrevented);assert.equal(mouseTarget.lastEvent.type,'click');assert.equal(mouseTarget.lastEvent.clientX,20);
+
+
  const worn={...base,equipment:[{slot:8,label:'Ring',handle:501,name:'Ring of Protection',canRemove:true}]};
  vm.runInContext(`state=${JSON.stringify(worn)};draw();`,context);
  const holdWorn=elements.get('equipment-list').children[0].children.find(child=>child.textContent==='Hold');
