@@ -8945,6 +8945,10 @@ class TurnDriverTest(unittest.TestCase):
                 self.assertEqual(str(selected) in native['state']['records'], not purse)
                 if not purse:
                     self.assertEqual(struct.unpack_from('<H', bytes.fromhex(native['state']['records'][str(selected)]), 6)[0], name)
+                else:
+                    named, _ = self.compare(dict(operation='item-name', state=native['state'], input=dict(handle=handle)),
+                        logical_heap_handles=True)
+                    self.assertEqual(named['itemName'], '240 pieces of Copper')
 
     def test_quantity_whole_inventory_transfer_and_failed_insertion_tail(self):
         absent=object()
