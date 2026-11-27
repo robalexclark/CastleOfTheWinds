@@ -144,18 +144,21 @@ class Firefox:
 def check_rest_interrupt(browser, base, prepared, request):
     """Exercise the real browser event handlers with a prepared timed selector."""
     game = browser.load(base, prepared)
-    browser.script('const c=document.getElementById("scene");c.focus();'
-                   'c.dispatchEvent(new KeyboardEvent("keydown",{key:"r",code:"KeyR",bubbles:true}));')
+    browser.command('WebDriver:ElementSendKeys', {'id':browser.element('css selector', '#scene'), 'text':'r'})
     wait_for(lambda: browser.script('return !![...document.querySelectorAll("button")].find('
              'b=>b.textContent==="Cancel Identify"&&!b.disabled)'), 'Rest selector UI')
-    browser.script('const b=[...document.querySelectorAll("button")].find(b=>b.textContent==="Cancel Identify");'
-                   'b.click();document.getElementById("scene").dispatchEvent('
-                   'new KeyboardEvent("keydown",{key:"Escape",code:"Escape",bubbles:true}));')
+    # Delay only the selector HTTP request so WebDriver can deliver a real key while it is in flight.
+    browser.script('window.originalRestFetch=window.fetch;window.fetch=(url,opts)=>'
+                   'String(url).includes("/spells/identify")?new Promise(resolve=>setTimeout(resolve,300))'
+                   '.then(()=>window.originalRestFetch(url,opts)):window.originalRestFetch(url,opts);')
+    browser.click('xpath', '//button[normalize-space()="Cancel Identify"]')
+    browser.command('WebDriver:PerformActions', {'actions':[{'type':'key', 'id':'keyboard', 'actions':[
+        {'type':'keyDown', 'value':'\ue00c'}, {'type':'keyUp', 'value':'\ue00c'}]}]})
     wait_for(lambda: browser.script('return document.getElementById("message").textContent.includes('
              '"You are interrupted!")'), 'Interrupted rest UI')
     state = request(base, '/api/games/' + game)['state']
     assert state['health'] < state['maximumHealth'] and 'You are interrupted!' in state['message']
-    return dict(preparedState=True, syntheticKeyboard=True, selector='Identify',
+    return dict(preparedState=True, webdriverKeyboard=True, selectorRequestDelayMs=300, selector='Identify',
                 health=state['health'], maximumHealth=state['maximumHealth'])
 
 
