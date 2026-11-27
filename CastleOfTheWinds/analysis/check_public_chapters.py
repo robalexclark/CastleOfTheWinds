@@ -1646,6 +1646,35 @@ def delayed_item_target(base, prepared_save):
     return dict(preparedComponent=True,publicTargetCompleted=True,freshProcessPreserved=True)
 
 
+def delayed_item_selectors(base, prepared_saves):
+    """Native and public item command, expiry and selector cancellation."""
+    import campaign_route_rules as rules
+    compare=public_step_comparator()['_compare_public_step']
+    outcomes=[]
+    for index, prepared_save in prepared_saves.items():
+        loaded=request(base,'/api/games/load',prepared_save,'application/octet-stream')
+        game=loaded['id'];prefix='/api/games/'+game
+        def probe():
+            exported=request(base,'/__dev/games/'+game+'/step-state')
+            return rules.AnimationClockState(exported['state'],exported['animationClockTrace'],game,exported['paintHost'])
+        before=probe()
+        used=request(base,prefix+'/items/use',{'selectionIndex':7})
+        compare('item-use-command',dict(selectionIndex=7),before,expected_state=probe(),expected_messages=used['message'].splitlines())
+        for _ in range(30):
+            before=probe();pending=request(base,prefix+'/move',{'action':40});paused=probe()
+            compare('player-wait',dict(action=40),before,expected_state=paused,expected_messages=pending['message'].splitlines())
+            if pending['casting'] is not None:break
+        else:raise AssertionError('Scheduled item selector did not open')
+        assert pending['casting']['phase']=='item-selection' and pending['casting']['spellIndex']==index
+        route='/spells/identify' if index==10 else '/spells/remove-curse'
+        completed=request(base,prefix+route,{'castId':pending['casting']['id'],'handle':None})
+        field='identifySelections' if index==10 else 'removeCurseSelections'
+        compare('player-wait',dict(action=40,**{field:[None]}),before,expected_state=probe(),expected_messages=completed['message'].splitlines())
+        assert completed['casting'] is None
+        outcomes.append(index)
+    return dict(preparedComponent=True,nativeManagedPublicMatched=True,cancelled=outcomes)
+
+
 def pending_teleport_restart(base, prepared_saves):
     """Prepared player/timed callbacks and a separate native world-format alias control."""
     import campaign_route_rules as rules
@@ -3316,6 +3345,7 @@ def main():
         saved_point_target = pending_point_target_save(base)
         delayed_spell = delayed_learning(base, args.prepared_save.with_name('delayed-learning.sav').read_bytes())
         delayed_target = delayed_item_target(base, args.prepared_save.with_name('scheduled-target-item.sav').read_bytes())
+        delayed_selectors = delayed_item_selectors(base, {index:args.prepared_save.with_name(f'scheduled-selector-{index}.sav').read_bytes() for index in (10,17)})
         item_requests = original_item_requests(base, args.prepared_save.read_bytes())
         ending = open_ending_flow(base, args.prepared_save.read_bytes())
         if ending['phase'] != 'save' or ending['page']['id'] != 15:
@@ -3354,6 +3384,7 @@ def main():
             'quantitySelection': quantities,
             'delayedLearning': delayed_spell,
             'delayedItemTarget': delayed_target,
+            'delayedItemSelectors': delayed_selectors,
             'runeIgnoredArguments': rune_arguments,
             'carriedMerchantIdentification': merchant_identification,
             'restoredSageDefaultFee': restored_sage,

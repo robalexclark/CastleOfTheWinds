@@ -310,6 +310,8 @@ public static class OriginalItemFlowSelfTest
             var sourceItems = (ItemStore)typeof(OpeningGameSession).GetField("items", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(source)!;
             byte[] selectorItem = targetItem.ToArray(); ItemStore.Put(selectorItem,16,index);
             ushort sourceHandle = sourceItems.Allocate(selectorItem); Require(sourceItems.InsertPlayer(7,sourceHandle), "Scheduled selector source setup failed.");
+            if (Environment.GetEnvironmentVariable("COTW_PREPARED_ENDING_SAVE_PATH") is { Length: > 0 } selectorOutput)
+                File.WriteAllBytes(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(selectorOutput))!, $"scheduled-selector-{index}.sav"), source.EncodeApplicationSave());
             source.UseSelection(7);
             var restored = OpeningGameSession.RestoreApplicationSave(image, source.EncodeApplicationSave(), timeProvider: new Clock());
             OpeningSnapshot selection = restored.Snapshot();
