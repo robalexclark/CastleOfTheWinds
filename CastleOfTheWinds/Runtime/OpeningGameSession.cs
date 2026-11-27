@@ -1739,7 +1739,7 @@ public sealed partial class OpeningGameSession
             if (source == target && (targetSlot == sourceSlot || destination != "container" && targetSlot < 0 ||
                 destination == "container" && targetSlot < 0 && slot == sourceSlot)) return Early("");
             ushort customName = ItemStore.Word(item, 6);
-            if (destination == "container" && item[0] == 18 && customName != 0 &&
+            if (item[0] == 18 && customName != 0 &&
                 items.Record(target)[0] == 16 && items.Record(target)[1] == 13)
                 throw new NotSupportedException("Native1058:1fac shared name-handle disposal and 10b0:2286 subsequent save require native heap ownership recovery."); // recovery-guard: e1-container-transfer
             bool removeEquipment = fromHand && sourceSlot != 7;

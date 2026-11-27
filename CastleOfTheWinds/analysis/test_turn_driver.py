@@ -9104,6 +9104,28 @@ class TurnDriverTest(unittest.TestCase):
                         logical_heap_handles=True)
                     self.assertEqual(named['itemName'], '240 pieces of Copper')
 
+    def test_named_currency_into_held_purse_refuses_atomically(self):
+        state, coin = self.inventory_transfer_state(18, 2)
+        made = step(dict(operation='item-factory', state=state,
+            input=dict(kind=16, subtype=13, mode=64, depth=3, attachToBag=True)))
+        state = step(dict(operation='inventory-transfer', state=made['state'],
+            input=dict(handle=made['result'], destination='hand')))['state']
+        name = state.get('nextHandle', max(map(int, state['records'])) + 2)
+        state['nextHandle'] = name + 2
+        state['records'][str(name)] = b'Named coins\0'.hex()
+        item = bytearray.fromhex(state['records'][str(coin)])
+        struct.pack_into('<H', item, 6, name)
+        state['records'][str(coin)] = item.hex()
+        request = dict(operation='inventory-transfer', state=state,
+            input=dict(handle=coin, destination='hand', quantityText='5'))
+        native = step(request)
+        self.assertNotIn(str(name), native['state']['records'])
+        self.assertEqual(struct.unpack_from('<H', bytes.fromhex(native['state']['records'][str(coin)]), 6)[0], name)
+        managed = self.managed_step(request)
+        self.assertIn('1058:1fac', managed['unsupported'])
+        self.assertEqual(managed['state']['records'], state['records'])
+        self.assertEqual(managed['randomDraws'], [])
+
     def test_quantity_whole_inventory_transfer_and_failed_insertion_tail(self):
         absent=object()
         for branch in ('pending','cancel','zero','tooLarge','all','partial'):
