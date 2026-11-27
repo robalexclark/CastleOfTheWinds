@@ -1509,7 +1509,8 @@ internal static class TurnStepDriver
                 if (fountainCommand && input.EnumerateObject().Any(p => p.Name is not ("animationClockCentiseconds" or "localDateTime" or "spellChoices"))) throw new ArgumentException("Fountain drink accepts clock and spell-choice inputs.");
                 bool doorCommand = queueOperation.GetString() == "queued-door";
                 bool sceneCommand = queueOperation.GetString() == "scene";
-                if (sceneCommand && (input.EnumerateObject().Any() || !request.TryGetProperty("paintContext",out _)))
+                bool exportSceneSave = sceneCommand && input.TryGetProperty("exportSave", out var exportSave) && exportSave.ValueKind == JsonValueKind.True && input.EnumerateObject().Count() == 1;
+                if (sceneCommand && !exportSceneSave && (input.EnumerateObject().Any() || !request.TryGetProperty("paintContext",out _)))
                     throw new ArgumentException("Scene requires empty input and explicit paint context.");
                 if (sceneCommand && data[0x4eb6] != 1) throw new ArgumentException("Scene comparison component requires native normal phase1.");
                 ushort action = queueOperation.GetString() == "mana-rest" ? (ushort)80 : closeMerchant || sceneCommand || fountainCommand ? (ushort)0 : input.GetProperty("action").GetUInt16();
@@ -1528,6 +1529,8 @@ internal static class TurnStepDriver
                 ItemStore.Put(data, 0x495e, viewportWidth); ItemStore.Put(data, 0x4d68, viewportHeight);
                 session.RestoreStepCachePayloads(memoryCaches, diskCaches, nextCacheHandle, nextDiskCacheToken);
                 session.RestoreFreeObjectRecord(freeRecord!);
+                if (exportSceneSave)
+                    return new { save = Convert.ToBase64String(session.EncodeApplicationSave()) };
                 string? queueUnsupported = null;
                 OpeningSnapshot? queueSnapshot = null;
                 List<string> modalMessages = [];

@@ -7,6 +7,8 @@ in memory; no campaign save or fixture is rewritten.
 
 import argparse
 import ast
+import base64
+import gzip
 import hashlib
 import json
 import os
@@ -18,7 +20,7 @@ from collections import deque
 import urllib.error
 from pathlib import Path
 
-from check_public_save_restart import open_ending_flow, request, start_server, stop_server
+from check_public_save_restart import ROOT, DLL, cache_levels, open_ending_flow, request, start_server, stop_server
 
 
 def regeneration_keys(base):
@@ -41,7 +43,43 @@ def regeneration_keys(base):
             except RuntimeError as error: assert 'HTTP 400' in str(error)
             else: raise AssertionError('Regeneration accepted an invalid move')
             assert request(base, '/__dev/games/' + game['id'] + '/step-state')['state'] == after
-    return dict(nativeTranslatorMatched=True, invalidActionAtomic=True, ordinaryStartOnly=True)
+    from campaign_route_rules import AnimationClockState
+    with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
+        state = json.load(stream)['state']
+    data = bytearray.fromhex(state['data'])
+    struct.pack_into('<H', data, 0x486, 0); struct.pack_into('<I', data, 0x3cfa, 1)
+    metadata = 0x3d92 + 16 * 36 + 3 * 4
+    data[metadata + 2:metadata + 4] = bytes((6, 0))
+    prepare = dict(operation='scene', state=dict(state, data=data.hex()), input=dict(exportSave=True))
+    completed = subprocess.run(['dotnet', str(DLL), '--turn-driver'], cwd=ROOT, input=json.dumps(prepare) + '\n',
+                               text=True, capture_output=True, check=True)
+    save = base64.b64decode(json.loads(completed.stdout)['save'], validate=True)
+    loaded = request(base, '/api/games/load', save, 'application/octet-stream')
+    assert loaded['state']['area'] == 16
+    game = loaded['id']; prefix = '/api/games/' + game
+    def probe():
+        exported = request(base, '/__dev/games/' + game + '/step-state')
+        return AnimationClockState(exported['state'], exported['animationClockTrace'], game, exported['paintHost'])
+    before = probe()
+    moved = request(base, prefix + '/move', dict(action=10, regenerate=True))
+    assert moved['area'] == 6
+    after = probe()
+    comparison = public_step_comparator()['_compare_public_step']('queued-movement',
+        dict(action=10, publicInput=True, regenerate=True), before, expected_state=after,
+        expected_messages=moved['message'].splitlines())
+    saved = request(base, prefix + '/save', binary_response=True)
+    process, fresh = start_server()
+    try:
+        restored = request(fresh, '/api/games/load', saved, 'application/octet-stream')
+        for field in ('area', 'clock', 'health', 'mana', 'level', 'x', 'y', 'bag', 'equipment'):
+            assert restored['state'][field] == moved[field], field
+        saved_again = request(fresh, '/api/games/' + restored['id'] + '/save', binary_response=True)
+        assert cache_levels(saved) == cache_levels(saved_again)
+    finally:
+        stop_server(process)
+    return dict(nativeTranslatorMatched=True, invalidActionAtomic=True, preparedHttpTransition=True,
+                nativeManagedPublic=comparison['status'], orderedRngDraws=comparison['randomDraws'],
+                freshProcessSaveLoad=True, campaignComplete=False)
 
 
 def starting_spell_shortcuts(base):
