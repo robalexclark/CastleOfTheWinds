@@ -18621,6 +18621,81 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(managed['randomDraws'],[])
         self.assertEqual(managed['evidenceReads'],[])
 
+    def test_regeneration_entry_clock_depends_on_caller_stack_history(self):
+        with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
+            original = json.load(stream)['state']
+        data = bytearray.fromhex(original['data'])
+        struct.pack_into('<H', data, 0x486, 1)
+        struct.pack_into('<I', data, 0x3cfa, 1)
+        # The existing floor-16 down-stair entry leads to the cached procedural floor 6.
+        metadata = 0x3d92 + 16 * 36 + 3 * 4
+        data[metadata + 2:metadata + 4] = bytes((6, 0))
+        state = dict(original, data=data.hex())
+        common = dict(state=state, traceLevelEntryClock=True)
+        direct = step(dict(common, operation='level-enter', input=dict(level=6, entry=0,
+            localDateTime='1993-08-07T14:22:09+00:00')))
+        queued = step(dict(common, operation='queued-movement', input=dict(action=10,
+            localDateTime='1993-08-07T14:22:09+00:00')))
+        self.assertEqual(len(direct['nativeLevelEntryClockTrace']), 1)
+        self.assertEqual(len(queued['nativeLevelEntryClockTrace']), 1)
+        self.assertNotEqual(direct['nativeLevelEntryClockTrace'], queued['nativeLevelEntryClockTrace'])
+        stack = queued['nativeLevelEntryStackTrace']
+        self.assertEqual([event['routine'] for event in stack], ['1058:1dba', '1058:1dba-return', '1050:0494'])
+        self.assertEqual(len({event['localOffset'] for event in stack}), 1)
+        self.assertEqual(stack[1]['high'], stack[2]['high'])
+        self.assertNotEqual(stack[1]['low'], stack[2]['low'])
+        self.assertEqual(queued['nativeLevelEntryClockTrace'][0],
+                         {key: stack[2][key] for key in ('low', 'high')})
+        writes = queued['nativeLevelEntryStackWrites']
+        low = next(event for event in reversed(writes) if event['offset'] == 0)
+        high = next(event for event in reversed(writes) if event['offset'] == 2)
+        self.assertEqual((low['ip'], low['value']), (0x000d, stack[2]['low']))
+        self.assertEqual((high['ip'], high['value']), (0x1e0a, stack[2]['high']))
+        inherited = step(dict(common, operation='level-enter',
+            levelEntryStackWords=[stack[2]['low'], stack[2]['high']],
+            input=dict(level=6, entry=0, localDateTime='1993-08-07T14:22:09+00:00')))
+        self.assertIn('synthetic caller-stack', inherited['nativeLevelEntryStackOverride']['scope'])
+        self.assertEqual(inherited['nativeLevelEntryClockTrace'], queued['nativeLevelEntryClockTrace'])
+        self.assertEqual(inherited['randomDraws'], direct['randomDraws'])
+        self.assertTrue(any(
+            bytes.fromhex(record)[14:18] != bytes.fromhex(inherited['state']['records'][handle])[14:18]
+            for handle, record in direct['state']['records'].items()
+            if handle in inherited['state']['records'] and len(bytes.fromhex(record)) >= 18))
+        normal_data = bytearray(data)
+        struct.pack_into('<H', normal_data, 0x486, 0)
+        saved_clock = struct.unpack_from('<I', bytes.fromhex(state['levelCaches']['memory']['6']))[0]
+        struct.pack_into('<I', normal_data, 0x3cfa, saved_clock)
+        normal = step(dict(operation='level-enter', traceLevelEntryClock=True,
+            input=dict(level=6, entry=0, localDateTime='1993-08-07T14:22:09+00:00'),
+            state=dict(state, data=normal_data.hex())))
+        self.assertEqual(normal['nativeLevelEntryClockTrace'],
+                         [{'low': saved_clock & 0xffff, 'high': saved_clock >> 16}])
+        with self.assertRaisesRegex(ValueError, 'only to procedural regeneration'):
+            step(dict(operation='level-enter', levelEntryStackWords=[0, 0],
+                input=dict(level=6, entry=0), state=dict(state, data=normal_data.hex())))
+        records = dict(state['records'])
+        registry = bytes.fromhex(records[str(struct.unpack_from('<H', data, 0x4eba)[0])])
+        for index in range(struct.unpack_from('<H', registry)[0]):
+            handle = struct.unpack_from('<H', registry, 4 + index * 2)[0]
+            actor = bytearray.fromhex(records[str(handle)])
+            actor[11] |= 2
+            records[str(handle)] = actor.hex()
+        without_companion = step(dict(common, state=dict(state, records=records), operation='queued-movement',
+            input=dict(action=10, localDateTime='1993-08-07T14:22:09+00:00')))
+        no_companion_stack = without_companion['nativeLevelEntryStackTrace']
+        self.assertEqual(no_companion_stack[-2]['routine'], '1058:1dba-return')
+        self.assertEqual(no_companion_stack[-1]['routine'], '1050:0494')
+        self.assertEqual((no_companion_stack[-2]['low'], no_companion_stack[-2]['high']),
+                         (no_companion_stack[-1]['low'], no_companion_stack[-1]['high']))
+        for result in (direct, queued):
+            after = bytes.fromhex(result['state']['data'])
+            self.assertEqual(struct.unpack_from('<H', after, 0x96)[0], 6)
+            self.assertEqual(struct.unpack_from('<H', after, 0x486)[0], 0)
+            self.assertEqual(struct.unpack_from('<HH', after, 0x3d8c + 6 * 36), (0, 0))
+        refused = self.managed_step(dict(operation='level-enter', state=state, input=dict(level=6, entry=0)))
+        self.assertIn('regeneration', refused['unsupported'])
+        self.assertEqual(refused['state'], state)
+
     def test_zero_timestamp_loaded_cache_rune_continues_native_0494_0694(self):
         with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
             state = json.load(stream)['state']

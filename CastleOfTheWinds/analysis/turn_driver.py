@@ -17,7 +17,7 @@ import struct
 import sys
 from pathlib import Path
 from campaign_route_rules import MERCHANT_SALE_ADAPTER_LIMITATION, merchant_sale_context, item_drop_context, inventory_transfer_context, apply_inventory_transfer_context
-from unicorn import UC_HOOK_CODE, UC_HOOK_INTR
+from unicorn import UC_HOOK_CODE, UC_HOOK_INTR, UC_HOOK_MEM_WRITE
 from unicorn.x86_const import UC_X86_REG_AX, UC_X86_REG_BP, UC_X86_REG_BX, UC_X86_REG_CS, UC_X86_REG_DS, UC_X86_REG_CX, UC_X86_REG_DX, UC_X86_REG_EFLAGS, UC_X86_REG_IP, UC_X86_REG_SP, UC_X86_REG_SS
 
 
@@ -670,6 +670,25 @@ def step(request):
         if raw:
             cpu.mem_write(0xd0000 + pointer, raw)
     draws, messages, story_pages = [], [], []
+    trace_level_entry_clock = request.get('traceLevelEntryClock', False)
+    if type(trace_level_entry_clock) is not bool:
+        raise ValueError('Level-entry clock tracing must be boolean')
+    level_entry_stack_words = request.get('levelEntryStackWords')
+    if level_entry_stack_words is not None and (request.get('operation') != 'level-enter' or
+            not isinstance(level_entry_stack_words, list) or len(level_entry_stack_words) != 2 or
+            any(type(word) is not int or not 0 <= word <= 0xffff for word in level_entry_stack_words)):
+        raise ValueError('Level-entry stack words require two unsigned words on the direct level-enter oracle')
+    if level_entry_stack_words is not None:
+        initial = bytes.fromhex(request['state']['data'])
+        destination = request['input'].get('level')
+        if (type(destination) is not int or not 0 <= destination <= 21 or
+                struct.unpack_from('<H', initial, 0x486)[0] == 0 or
+                struct.unpack_from('<H', initial, 0x3d86 + destination * 36)[0] != 2):
+            raise ValueError('Synthetic level-entry stack words apply only to procedural regeneration')
+    level_entry_clocks = []
+    level_entry_stack = []
+    level_entry_stack_writes = []
+    level_entry_stack_target = None
     special_modals = []
     observe_special_modal = request.get('observeSpecialModal', False)
     if type(observe_special_modal) is not bool or observe_special_modal and request.get('operation','turn') != 'queued-movement':
@@ -953,6 +972,28 @@ def step(request):
                       nextHandle=machine['next_handle'], levelCaches=cache_output)
 
     def hook(cpu, address, size, user):
+        nonlocal level_entry_stack_target
+        if trace_level_entry_clock and address in (segments[11]['address'] + 0x1dba, segments[10]['address'] + 0x0494):
+            sp = cpu.reg_read(UC_X86_REG_SP)
+            stack = cpu.reg_read(UC_X86_REG_SS) << 4
+            local = (sp - 8) & 0xffff
+            low, high = struct.unpack('<HH', cpu.mem_read(stack + local, 4))
+            level_entry_stack.append({'routine': '1058:1dba' if address == segments[11]['address'] + 0x1dba else '1050:0494',
+                                      'localOffset': local, 'low': low, 'high': high})
+            level_entry_stack_target = stack + local if address == segments[11]['address'] + 0x1dba else None
+        if trace_level_entry_clock and address == segments[11]['address'] + 0x1e86:
+            stack = cpu.reg_read(UC_X86_REG_SS) << 4
+            local = (cpu.reg_read(UC_X86_REG_BP) - 6) & 0xffff
+            low, high = struct.unpack('<HH', cpu.mem_read(stack + local, 4))
+            level_entry_stack.append({'routine': '1058:1dba-return', 'localOffset': local, 'low': low, 'high': high})
+        if (trace_level_entry_clock or level_entry_stack_words is not None) and address == segments[10]['address'] + 0x0601:
+            bp = cpu.reg_read(UC_X86_REG_BP)
+            stack = cpu.reg_read(UC_X86_REG_SS) << 4
+            if level_entry_stack_words is not None:
+                cpu.mem_write(stack + ((bp - 6) & 0xffff), struct.pack('<HH', *level_entry_stack_words))
+            low, high = struct.unpack('<HH', cpu.mem_read(stack + ((bp - 6) & 0xffff), 4))
+            if trace_level_entry_clock:
+                level_entry_clocks.append({'low': low, 'high': high})
         if fixed_room_context is not None and address == fixed_room_context.get('codeBase', -0x1f42) + 0x1f42:
             # Declared component boundary only: the already-tested placement
             # supplies geometry; every224c population instruction/callee runs.
@@ -2488,6 +2529,12 @@ def step(request):
                     b'\xc7\x06\x66\x3d\x00\x00\xca\x02\x00')
             cpu.mem_write(segments[6]['address']+0x019c,selector)
     cpu.hook_add(UC_HOOK_CODE, hook)
+    if trace_level_entry_clock:
+        def trace_entry_stack_write(cpu, access, address, size, value, user):
+            if level_entry_stack_target is not None and address < level_entry_stack_target + 4 and address + size > level_entry_stack_target:
+                level_entry_stack_writes.append({'cs': cpu.reg_read(UC_X86_REG_CS), 'ip': cpu.reg_read(UC_X86_REG_IP),
+                                                 'offset': address - level_entry_stack_target, 'size': size, 'value': value})
+        cpu.hook_add(UC_HOOK_MEM_WRITE, trace_entry_stack_write)
     def selector_callback(message,command=0,notification=0):
         sentinel=segments[1]['address']+0xf000
         cpu.mem_write(0xdf800,struct.pack('<7H',0xf000,segments[1]['address']>>4,0,notification,command,message,0x7002))
@@ -3787,6 +3834,13 @@ def step(request):
         result_data['entryContract']=dict(nativeEntry='1080:02e4 ->0332 ->070a and reached original effect callees',
             wholeCallerCompleted=pending_spell_choice is None and selector_dialog is None,
             pendingBoundary='original1030:01e6 resource131 or1058:1398 resource133 DialogBox before presentation INIT; outer player expiry CPU context retained; enclosing1058:0bb0 scheduler excluded')
+    if trace_level_entry_clock:
+        result_data['nativeLevelEntryClockTrace'] = level_entry_clocks
+        result_data['nativeLevelEntryStackTrace'] = level_entry_stack
+        result_data['nativeLevelEntryStackWrites'] = level_entry_stack_writes
+    if level_entry_stack_words is not None:
+        result_data['nativeLevelEntryStackOverride'] = {'words': level_entry_stack_words,
+            'scope': 'synthetic caller-stack words at 1050:0601; not an observed host history'}
     if operation=='level-enter':
         result_data['nativeEntrySuspended']=pending_spell_choice is not None or selector_dialog is not None or pending_entry_ack is not None
         result_data['pendingEntryAcknowledgement']=pending_entry_ack
