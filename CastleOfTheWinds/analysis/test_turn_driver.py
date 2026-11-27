@@ -18767,6 +18767,43 @@ class TurnDriverTest(unittest.TestCase):
                     input=dict(action=10, localDateTime='1993-08-07T14:22:09+00:00')),
                     logical_heap_handles=True, allowed_data_differences=range(0x4140, 0x4144))
 
+    def test_regeneration_scan_with_multiple_adjacent_objects(self):
+        with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
+            original = json.load(stream)['state']
+        source = bytearray.fromhex(original['data'])
+        x, y = source[0x4d1d], source[0x4d1c]
+        for companion, actor_offset, object_offset in (
+                (False, (0, -1), (1, 1)),
+                (False, (1, 1), (0, -1)),
+                (True, (1, 1), (0, -1))):
+            with self.subTest(companion=companion, actor=actor_offset, object=object_offset):
+                data = bytearray(source); records = dict(original['records'])
+                for cell in range(64 * 64):
+                    offset = 0xce4 + cell * 3
+                    if data[offset] in (4, 18): data[offset] = 0
+                for index, (dx, dy) in ((18, actor_offset), (4, object_offset)):
+                    cell = 0xce2 + ((y + dy) * 64 + x + dx) * 3
+                    data[cell] = 1; data[cell + 2] = index
+                object_handle = struct.unpack_from('<H', data, 0x4960 + 18 * 2)[0]
+                actor_handle = struct.unpack_from('<H', bytes.fromhex(records[str(object_handle)]))[0]
+                actor = bytearray.fromhex(records[str(actor_handle)])
+                if not companion: actor[11] |= 2
+                actor[22] = y + actor_offset[1]; actor[23] = x + actor_offset[0]
+                records[str(actor_handle)] = actor.hex()
+                struct.pack_into('<H', data, 0x486, 1)
+                struct.pack_into('<I', data, 0x3cfa, 1)
+                metadata = 0x3d92 + 16 * 36 + 3 * 4
+                data[metadata + 2:metadata + 4] = bytes((6, 0))
+                native, _ = self.compare(dict(operation='queued-movement', traceLevelEntryClock=True,
+                    state=dict(original, data=data.hex(), records=records),
+                    input=dict(action=10, localDateTime='1993-08-07T14:22:09+00:00')),
+                    logical_heap_handles=True, allowed_data_differences=range(0x4140, 0x4144))
+                stack = native['nativeLevelEntryStackTrace']
+                writes = native['nativeLevelEntryStackWrites']
+                last_high = next(event['value'] for event in reversed(writes) if event['offset'] == 2)
+                self.assertEqual(stack[-1]['high'], last_high)
+                self.assertEqual(stack[-1]['low'], actor_handle if companion else stack[-2]['low'])
+
     def test_direct_regeneration_with_explicit_stack_context_matches_native(self):
         with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
             original = json.load(stream)['state']
