@@ -641,7 +641,8 @@
         "2026-11-27: Native1080:070a recovery100/120 and10a8:01e0 producer indices0/12/14/27/30 now share recovered arithmetic,2470 animation RNG/tile invalidation and poison removal across owned current/pending player expiry and both0618 timed lists. Development comparisons cover unsigned limits, animation off/on, repeated callbacks, live-list compaction and consumed scheduled items. These are development inputs, not held-out or proof of every supplied producer; statuses unchanged. Unowned callbacks and Episode II restrictions remain.",
         "Canonical93df65b6 exposed three additional legacy atomicity methods still expecting scheduled105/0 refusal. Retain their exact inputs as native positives, then change only the final scheduled operation to unrecovered105/32 for rollback checks. All three methods pass2.789s; no runtime change or new comparison exclusion.",
         "2026-11-27: player expiry and both0618 timed lists now route105/index32 to native10a8:368c through the live LevelWorld. Current/queued player expiry and fast/slow timed development inputs match native town/dungeon state, logical heap, messages and ordered RNG, including repeated timed callbacks. A standalone player-expiry helper without a level owner still refuses atomically. Producer reachability and allocation/stack failure remain open; no held-out input, fixture or general-status promotion.",
-        "2026-11-27: scheduled item descriptor105/index32 may insert the recovered Create Traps player-expiry callback. Original item command and subsequent player expiry match across development durations; the former index32 ordered/modal refusal is retained as a native-positive input. Other105 scheduled target/selector continuations, original producer reachability and allocation failure remain open; no held-out input, fixture or general-status promotion."
+        "2026-11-27: scheduled item descriptor105/index32 may insert the recovered Create Traps player-expiry callback. Original item command and subsequent player expiry match across development durations; the former index32 ordered/modal refusal is retained as a native-positive input. Other105 scheduled target/selector continuations, original producer reachability and allocation failure remain open; no held-out input, fixture or general-status promotion.",
+        "2026-11-27: fixed dungeon Create Traps message publication to respect the owning expiry queue: recovery followed by Create Traps now matches native ordered messages in world and player queues. The supplied scroll factory kind2/subtype13 invokes immediate105/index32 and matches native dungeon item use and ordered RNG. The fixed43 potion and39 scroll definitions contain no scheduled105/index32 producer; other factories and random properties are not covered. No held-out input, new capture or general-status promotion."
       ]
     },
     {
@@ -797,7 +798,8 @@
         "2026-11-26: native1080:070a case49 epilogue and case5d both invalidate the main view after146c. Whole1068:134c/1422 transfer comparisons expose missing pending paint regions for73/93; shared resistance arithmetic already matched. Connect the existing invalidation result through EquipmentRules and the configured paint host, including93. Auditing every shared helper caller exposes the same omission in1068:1522 Use and direct player/world expiry; pass the owned invalidation callback through those existing paths too. Exact failing inputs now compare; no paint assertion or guard is removed. Equipment controls cover70/71/72/73/93, identify mode0/1, signed wrapping, equip/remove and animation off/on. Prepared development comparisons, not campaign or held-out qualification; no new fixture or general-entry promotion."
       ],
       "notes": [
-        "2026-11-27: world expiry105/index32 dispatches the shared original10a8:368c Create Traps rule through the active LevelWorld. Current and queued development states match native in town, open dungeon terrain and blocked terrain, including compared gameplay state, logical heap, messages and ordered RNG. A builder without an active level handler still refuses atomically; other queues, producer reachability and allocation/stack failure remain unresolved. No held-out input or fixture was added and no general status is claimed."
+        "2026-11-27: world expiry105/index32 dispatches the shared original10a8:368c Create Traps rule through the active LevelWorld. Current and queued development states match native in town, open dungeon terrain and blocked terrain, including compared gameplay state, logical heap, messages and ordered RNG. A builder without an active level handler still refuses atomically; other queues, producer reachability and allocation/stack failure remain unresolved. No held-out input or fixture was added and no general status is claimed.",
+        "2026-11-27: fixed dungeon Create Traps message publication to respect the owning expiry queue: recovery followed by Create Traps now matches native ordered messages in world and player queues. The supplied scroll factory kind2/subtype13 invokes immediate105/index32 and matches native dungeon item use and ordered RNG. The fixed43 potion and39 scroll definitions contain no scheduled105/index32 producer; other factories and random properties are not covered. No held-out input, new capture or general-status promotion."
       ]
     },
     {
@@ -1053,7 +1055,8 @@
         "Clean0736e7a1 canonical all exits0 in599.147s/1100s (643.198s wall), managed264.288/native658.331 worker-seconds. Source/assemblies unchanged; all prerequisite, public ending/chapters/temple and clean-distribution phases exit0. Prepared compound charged HTTP confirms pre-animation debit, completed native/managed/public parity and fresh-process descriptor persistence. This validates the stated partial recovery, not full dispatcher generality, campaign completion or zero global admissions.",
         "2026-11-25 shared item loop now publishes A6/91 text at each native callback, before any later modal descriptor, superseding the old buffered-publication limitation. Native host ABI CreateWindow30-byte fix preserves original caller registers; no new gameplay exclusion. Full133 callback/Win16 failure lifecycle remains unclaimed.",
         "2026-11-25: native1078:0808 kind18 body ignores known/container bits; status prefix still depends on known/custom-mode. Currency naming now follows that branch, with98 strict development comparisons across original subtypes1..4, qualities, quantity boundaries and container variants. No fixture or parent status promotion.",
-        "2026-11-27: scheduled item descriptor105/index32 may insert the recovered Create Traps player-expiry callback. Original item command and subsequent player expiry match across development durations; the former index32 ordered/modal refusal is retained as a native-positive input. Other105 scheduled target/selector continuations, original producer reachability and allocation failure remain open; no held-out input, fixture or general-status promotion."
+        "2026-11-27: scheduled item descriptor105/index32 may insert the recovered Create Traps player-expiry callback. Original item command and subsequent player expiry match across development durations; the former index32 ordered/modal refusal is retained as a native-positive input. Other105 scheduled target/selector continuations, original producer reachability and allocation failure remain open; no held-out input, fixture or general-status promotion.",
+        "2026-11-27: fixed dungeon Create Traps message publication to respect the owning expiry queue: recovery followed by Create Traps now matches native ordered messages in world and player queues. The supplied scroll factory kind2/subtype13 invokes immediate105/index32 and matches native dungeon item use and ordered RNG. The fixed43 potion and39 scroll definitions contain no scheduled105/index32 producer; other factories and random properties are not covered. No held-out input, new capture or general-status promotion."
       ]
     },
     {
@@ -3404,7 +3407,7 @@
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
         "Runtime/OpeningGameSession.cs": "4e8554719bf6467c225e07d95685d9b692ea6b27b1ec8a7b0e50d05b9b1d2506",
         "Runtime/PlayerExpiryQueue.cs": "25ae7c92254c935549ee6bc326db2987982d307f635dfda650be42cefe56f6e3",
-        "Runtime/LevelWorld.cs": "d4e819bf74f8acbea3456b50e6cc12c3b1a015839b83e387c5d691e9e82ed7b0",
+        "Runtime/LevelWorld.cs": "6ba443efaa5e4f0ef9d6b4132b4b00b4749a184fa6bb7dfd2d8b9aedefcce507",
         "Runtime/TimedDamageQueue.cs": "8d80153b8bf57d3b6f21c3c24fd4c8c0dd1df1d1594a811a021e878d482655d2"
       }
     },
@@ -3453,7 +3456,7 @@
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
         "Runtime/OpeningGameSession.cs": "4e8554719bf6467c225e07d95685d9b692ea6b27b1ec8a7b0e50d05b9b1d2506",
         "Runtime/PlayerExpiryQueue.cs": "25ae7c92254c935549ee6bc326db2987982d307f635dfda650be42cefe56f6e3",
-        "Runtime/LevelWorld.cs": "d4e819bf74f8acbea3456b50e6cc12c3b1a015839b83e387c5d691e9e82ed7b0",
+        "Runtime/LevelWorld.cs": "6ba443efaa5e4f0ef9d6b4132b4b00b4749a184fa6bb7dfd2d8b9aedefcce507",
         "Runtime/TimedDamageQueue.cs": "8d80153b8bf57d3b6f21c3c24fd4c8c0dd1df1d1594a811a021e878d482655d2"
       }
     },
@@ -3502,7 +3505,7 @@
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
         "Runtime/OpeningGameSession.cs": "4e8554719bf6467c225e07d95685d9b692ea6b27b1ec8a7b0e50d05b9b1d2506",
         "Runtime/PlayerExpiryQueue.cs": "25ae7c92254c935549ee6bc326db2987982d307f635dfda650be42cefe56f6e3",
-        "Runtime/LevelWorld.cs": "d4e819bf74f8acbea3456b50e6cc12c3b1a015839b83e387c5d691e9e82ed7b0",
+        "Runtime/LevelWorld.cs": "6ba443efaa5e4f0ef9d6b4132b4b00b4749a184fa6bb7dfd2d8b9aedefcce507",
         "Runtime/TimedDamageQueue.cs": "8d80153b8bf57d3b6f21c3c24fd4c8c0dd1df1d1594a811a021e878d482655d2"
       }
     },
@@ -3553,7 +3556,7 @@
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
         "Runtime/OpeningGameSession.cs": "4e8554719bf6467c225e07d95685d9b692ea6b27b1ec8a7b0e50d05b9b1d2506",
         "Runtime/PlayerExpiryQueue.cs": "25ae7c92254c935549ee6bc326db2987982d307f635dfda650be42cefe56f6e3",
-        "Runtime/LevelWorld.cs": "d4e819bf74f8acbea3456b50e6cc12c3b1a015839b83e387c5d691e9e82ed7b0",
+        "Runtime/LevelWorld.cs": "6ba443efaa5e4f0ef9d6b4132b4b00b4749a184fa6bb7dfd2d8b9aedefcce507",
         "Runtime/TimedDamageQueue.cs": "8d80153b8bf57d3b6f21c3c24fd4c8c0dd1df1d1594a811a021e878d482655d2"
       }
     },
@@ -4163,7 +4166,7 @@
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
         "Runtime/OpeningGameSession.cs": "4e8554719bf6467c225e07d95685d9b692ea6b27b1ec8a7b0e50d05b9b1d2506",
         "Runtime/PlayerExpiryQueue.cs": "25ae7c92254c935549ee6bc326db2987982d307f635dfda650be42cefe56f6e3",
-        "Runtime/LevelWorld.cs": "d4e819bf74f8acbea3456b50e6cc12c3b1a015839b83e387c5d691e9e82ed7b0",
+        "Runtime/LevelWorld.cs": "6ba443efaa5e4f0ef9d6b4132b4b00b4749a184fa6bb7dfd2d8b9aedefcce507",
         "Runtime/TimedDamageQueue.cs": "8d80153b8bf57d3b6f21c3c24fd4c8c0dd1df1d1594a811a021e878d482655d2"
       }
     },
@@ -4734,7 +4737,8 @@
         "Canonical93df65b6 exposed three additional legacy atomicity methods still expecting scheduled105/0 refusal. Retain their exact inputs as native positives, then change only the final scheduled operation to unrecovered105/32 for rollback checks. All three methods pass2.789s; no runtime change or new comparison exclusion.",
         "2026-11-27: world expiry105/index32 dispatches the shared original10a8:368c Create Traps rule through the active LevelWorld. Current and queued development states match native in town, open dungeon terrain and blocked terrain, including compared gameplay state, logical heap, messages and ordered RNG. A builder without an active level handler still refuses atomically; other queues, producer reachability and allocation/stack failure remain unresolved. No held-out input or fixture was added and no general status is claimed.",
         "2026-11-27: player expiry and both0618 timed lists now route105/index32 to native10a8:368c through the live LevelWorld. Current/queued player expiry and fast/slow timed development inputs match native town/dungeon state, logical heap, messages and ordered RNG, including repeated timed callbacks. A standalone player-expiry helper without a level owner still refuses atomically. Producer reachability and allocation/stack failure remain open; no held-out input, fixture or general-status promotion.",
-        "2026-11-27: scheduled item descriptor105/index32 may insert the recovered Create Traps player-expiry callback. Original item command and subsequent player expiry match across development durations; the former index32 ordered/modal refusal is retained as a native-positive input. Other105 scheduled target/selector continuations, original producer reachability and allocation failure remain open; no held-out input, fixture or general-status promotion."
+        "2026-11-27: scheduled item descriptor105/index32 may insert the recovered Create Traps player-expiry callback. Original item command and subsequent player expiry match across development durations; the former index32 ordered/modal refusal is retained as a native-positive input. Other105 scheduled target/selector continuations, original producer reachability and allocation failure remain open; no held-out input, fixture or general-status promotion.",
+        "2026-11-27: fixed dungeon Create Traps message publication to respect the owning expiry queue: recovery followed by Create Traps now matches native ordered messages in world and player queues. The supplied scroll factory kind2/subtype13 invokes immediate105/index32 and matches native dungeon item use and ordered RNG. The fixed43 potion and39 scroll definitions contain no scheduled105/index32 producer; other factories and random properties are not covered. No held-out input, new capture or general-status promotion."
       ]
     },
     {
@@ -7875,7 +7879,8 @@
         "2026-11-25: recovered phase2 merchant learned casting from enabled native Spells popup and WNDPROC95..9e. Immediate callees retain merchant; target group closes it and drains queued return. Original1058:0252/01c2 under a declared outside-menu USER host prepares old-player client position before return; public callback preserves it. Inside host point is retained natively, not claimed as browser menu behavior. Real learned Identify1030:019c/resource131 replaces the old suppressed controller. Seven focused native methods8.152s and managed/public/fresh-process/browser checks pass; canonical pending. No general/campaign promotion.",
         "Clean isolated canonical all on e6b78fbd passes: aggregate862.327/1800s,total wall907.696s,managed249.986/native1243.589 worker-seconds. Every phase exits0, source/assemblies unchanged and tree clean at both endpoints; expected consumed12-case skip only. Merchant learned casting packet verified, not broader saved command/target ownership or campaign completion.",
         "Clean isolated canonical all on0afe72f0 passes: aggregate935.727/1800s,total wall977.958s; managed256.473/native1237.359 worker-seconds. All phases exit0; source/assemblies unchanged and tree clean at both endpoints. Expected consumed12-case skip only. Restored queue/target ownership correction verified in its documented host/loader scope; active-target Save remains separate. No general/campaign promotion.",
-        "2026-11-27: world expiry105/index32 dispatches the shared original10a8:368c Create Traps rule through the active LevelWorld. Current and queued development states match native in town, open dungeon terrain and blocked terrain, including compared gameplay state, logical heap, messages and ordered RNG. A builder without an active level handler still refuses atomically; other queues, producer reachability and allocation/stack failure remain unresolved. No held-out input or fixture was added and no general status is claimed."
+        "2026-11-27: world expiry105/index32 dispatches the shared original10a8:368c Create Traps rule through the active LevelWorld. Current and queued development states match native in town, open dungeon terrain and blocked terrain, including compared gameplay state, logical heap, messages and ordered RNG. A builder without an active level handler still refuses atomically; other queues, producer reachability and allocation/stack failure remain unresolved. No held-out input or fixture was added and no general status is claimed.",
+        "2026-11-27: fixed dungeon Create Traps message publication to respect the owning expiry queue: recovery followed by Create Traps now matches native ordered messages in world and player queues. The supplied scroll factory kind2/subtype13 invokes immediate105/index32 and matches native dungeon item use and ordered RNG. The fixed43 potion and39 scroll definitions contain no scheduled105/index32 producer; other factories and random properties are not covered. No held-out input, new capture or general-status promotion."
       ]
     },
     {
@@ -9761,7 +9766,7 @@
       ],
       "sourceBindings": {
         "Game/FountainDrinkRules.cs": "4d6ec8cc3eab61c72862796f51e9ca92fc1e548560d024e18e40db576d573ce9",
-        "Runtime/LevelWorld.cs": "d4e819bf74f8acbea3456b50e6cc12c3b1a015839b83e387c5d691e9e82ed7b0",
+        "Runtime/LevelWorld.cs": "6ba443efaa5e4f0ef9d6b4132b4b00b4749a184fa6bb7dfd2d8b9aedefcce507",
         "Runtime/OpeningGameSession.cs": "4e8554719bf6467c225e07d95685d9b692ea6b27b1ec8a7b0e50d05b9b1d2506"
       },
       "tableCases": [

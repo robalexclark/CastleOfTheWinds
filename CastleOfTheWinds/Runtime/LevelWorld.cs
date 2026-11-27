@@ -1225,7 +1225,7 @@ internal sealed partial class LevelWorld
             record[4] = (byte)((record[4] & 128) | kind);
         }
         World = World with { MapObjects = objects }; ItemStore.Put32(Data, 0x4eb2, random);
-        combatMessages.Add("You feel " + OriginalTextRecovery.Read(image, 0x38a) + "!");
+        (emit ?? combatMessages.Add)("You feel " + OriginalTextRecovery.Read(image, 0x38a) + "!");
     }
 
     internal bool BeginRuneOfReturnSpell(bool continueOverdraw) => BeginImmediateSpell(26, continueOverdraw, null);

@@ -17330,6 +17330,66 @@ class TurnDriverTest(unittest.TestCase):
                     if terrain is None: self.assertIn('You feel lucky for some reason!', native['messages'])
                     if terrain == 1: self.assertGreater(len(native['randomDraws']), 0)
 
+    def test_supplied_create_traps_scroll_in_dungeon_matches_native(self):
+        with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
+            source = json.load(stream)['state']
+        state = dict(source, records=dict(source['records']))
+        data = bytearray.fromhex(state['data'])
+        struct.pack_into('<hh', data, 0x4cfc, 1000, 1000)
+        clock = struct.unpack_from('<I', data, 0x3cfa)[0]
+        registry = bytes.fromhex(state['records'][str(struct.unpack_from('<H', data, 0x4eba)[0])])
+        for i in range(struct.unpack_from('<H', registry)[0]):
+            actor = struct.unpack_from('<H', registry, 4 + 2 * i)[0]
+            raw = bytearray.fromhex(state['records'][str(actor)])
+            struct.pack_into('<I', raw, 14, clock + 100000)
+            state['records'][str(actor)] = raw.hex()
+        x, y = data[0x4d1d], data[0x4d1c]
+        for dx, dy in ((0,-1),(1,-1),(1,0),(1,1),(0,1),(-1,1),(-1,0),(-1,-1)):
+            cell = 0xce2 + ((y + dy) * 64 + x + dx) * 3
+            if data[cell + 2] == 0: data[cell] = 1
+        state['data'] = data.hex()
+        scroll = step(dict(operation='item-factory', state=state,
+            input=dict(kind=2, subtype=13, mode=64, depth=16, attachToBag=True)))
+        held = step(dict(operation='inventory-transfer', state=scroll['state'],
+            input=dict(handle=scroll['result'], destination='hand')))
+        native, managed = self.compare(dict(operation='item-use-command', state=held['state'],
+            input=dict(selectionIndex=7)), logical_heap_handles=True)
+        self.assertIn('You feel endangered!!', native['messages'])
+        self.assertGreater(len(native['randomDraws']), 0)
+        self.assertEqual(native['randomDraws'], managed['randomDraws'])
+        self.assertNotIn(str(scroll['result']), native['state']['records'])
+
+    def test_create_traps_preserves_expiry_message_order(self):
+        with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
+            source = json.load(stream)['state']
+        for queue, current, pointer in (('world', 0x4de0, 0x4154), ('player', 0x4e1e, 0x4ce6)):
+            with self.subTest(queue=queue):
+                state = dict(source, records=dict(source['records']))
+                data = bytearray.fromhex(state['data'])
+                struct.pack_into('<hh', data, 0x4cfc, 500, 1000)
+                struct.pack_into('<H', data, 0xb6, 0)
+                clock = struct.unpack_from('<I', data, 0x3cfa)[0]
+                registry = bytes.fromhex(state['records'][str(struct.unpack_from('<H', data, 0x4eba)[0])])
+                for i in range(struct.unpack_from('<H', registry)[0]):
+                    actor = struct.unpack_from('<H', registry, 4 + 2 * i)[0]
+                    raw = bytearray.fromhex(state['records'][str(actor)])
+                    struct.pack_into('<I', raw, 14, clock + 100000)
+                    state['records'][str(actor)] = raw.hex()
+                handle = state.get('nextHandle', max(map(int, state['records'])) + 2)
+                state['nextHandle'] = handle + 2
+                state['records'][str(handle)] = struct.pack('<7H', 1, 1, 1, 105, 32, 0, 0).hex()
+                struct.pack_into('<H', data, pointer, handle)
+                struct.pack_into('<5H', data, current, 1, 100, 20, 8, 0)
+                x, y = data[0x4d1d], data[0x4d1c]
+                for dx, dy in ((0,-1),(1,-1),(1,0),(1,1),(0,1),(-1,1),(-1,0),(-1,-1)):
+                    cell = 0xce2 + ((y + dy) * 64 + x + dx) * 3
+                    if data[cell + 2] == 0: data[cell] = 1
+                state['data'] = data.hex()
+                request = (dict(operation='turn', state=state, input=dict(elapsed=1200, stop=False)) if queue == 'world'
+                           else dict(operation='player-expiry', state=state, input=dict(elapsed=2)))
+                native, _ = self.compare(request, logical_heap_handles=True)
+                self.assertEqual(native['messages'], ['You feel healthier!', 'You feel endangered!!'])
+
     def test_world_effect_create_traps_uses_native_dispatch(self):
         with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
             dungeon = json.load(stream)['state']
