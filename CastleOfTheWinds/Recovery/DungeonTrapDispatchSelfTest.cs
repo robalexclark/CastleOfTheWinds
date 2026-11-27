@@ -124,13 +124,22 @@ public static class DungeonTrapDispatchSelfTest
             {
                 byte[] trap = levels.World.MapObjects[data[cell + 2]]; trap[4] = (byte)((trap[4] & 0x80) | 127);
                 byte[] savedData = data.ToArray(); var savedRecords = actualRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
-                string? refusal = null; try { levels.TriggerTrap(data[cell + 2]); } catch (NotSupportedException error) { refusal = error.Message; }
-                var currentRecords = items.Records.Concat(levels.ObjectHandles.Select(pair => new KeyValuePair<ushort, byte[]>(pair.Value, levels.World.MapObjects[pair.Key])))
-                    .ToDictionary(pair => pair.Key, pair => pair.Value);
-                if (levels.FreeObjectHandle != 0) currentRecords.Add(levels.FreeObjectHandle, new byte[8]);
-                if (refusal != "Trap dispatch 1088:0b70 needs its effect, storage or destination operation recovered." || !data.SequenceEqual(savedData) || items.NextHandle != after.GetProperty("nextHandle").GetUInt16() ||
-                    savedRecords.Count != currentRecords.Count || savedRecords.Any(pair => !currentRecords.TryGetValue(pair.Key, out var value) || !pair.Value.SequenceEqual(value)))
-                    throw new InvalidDataException("Unknown dungeon trap did not refuse before mutation.");
+                string[] defaultMessages = levels.TriggerTrap(data[cell + 2]);
+                if (defaultMessages.Length != 0 || !data.SequenceEqual(savedData) || savedRecords.Any(pair =>
+                    !actualRecords.TryGetValue(pair.Key, out var value) || !pair.Value.SequenceEqual(value)))
+                    throw new InvalidDataException("Default kind127 changed its already-cleared trap state.");
+                foreach (byte missingKind in new byte[] {22,23})
+                {
+                    trap[4] = (byte)((trap[4] & 0x80) | missingKind);
+                    savedData = data.ToArray(); savedRecords = actualRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
+                    string? refusal = null; try { levels.TriggerTrap(data[cell + 2]); } catch (NotSupportedException error) { refusal = error.Message; }
+                    var currentRecords = items.Records.Concat(levels.ObjectHandles.Select(pair => new KeyValuePair<ushort, byte[]>(pair.Value, levels.World.MapObjects[pair.Key])))
+                        .ToDictionary(pair => pair.Key, pair => pair.Value);
+                    if (levels.FreeObjectHandle != 0) currentRecords.Add(levels.FreeObjectHandle, new byte[8]);
+                    if (refusal != "Trap dispatch 1088:0b70 needs its effect, storage or destination operation recovered." || !data.SequenceEqual(savedData) || items.NextHandle != after.GetProperty("nextHandle").GetUInt16() ||
+                        savedRecords.Count != currentRecords.Count || savedRecords.Any(pair => !currentRecords.TryGetValue(pair.Key, out var value) || !pair.Value.SequenceEqual(value)))
+                        throw new InvalidDataException("Unrecovered dungeon trap did not refuse before mutation.");
+                }
             }
             count++;
         }

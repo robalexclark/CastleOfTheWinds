@@ -9798,6 +9798,35 @@ class TurnDriverTest(unittest.TestCase):
         state['data'] = data.hex()
         return state, cell, handle
 
+    def test_default_trap_kinds_follow_native_common_return(self):
+        for kind in (0,*range(24,128)):
+            for known in (False,True):
+                for levitation in (0,1):
+                    with self.subTest(kind=kind,known=known,levitation=levitation):
+                        state,cell,handle=self.trap_trigger_state(kind|(128 if known else 0),levitation=levitation)
+                        data=bytearray.fromhex(state['data']);struct.pack_into('<H',data,0x330,7)
+                        state['data']=data.hex()
+                        native,_=self.compare(dict(operation='trap-trigger',state=state,input={}))
+                        self.assertEqual(native['state']['records'],state['records'])
+                        self.assertEqual(native['randomDraws'],[])
+                        self.assertEqual(native['messages'],[])
+
+    def test_default_trap_kinds_through_queued_movement_caller(self):
+        for kind in (0,24,63,127):
+            for levitation in (0,1):
+                with self.subTest(kind=kind,levitation=levitation):
+                    state,cell,handle=self.trap_trigger_state(kind,levitation=levitation)
+                    data=bytearray.fromhex(state['data']);data[0x4d1d],data[0x4d1c]=11,10
+                    data[0x4eb6]=1;state['data']=data.hex()
+                    self.compare(dict(operation='queued-movement',state=state,input=dict(action=5)),split_multiline_messages=True)
+        for kind in (22,23):
+            state,_,_=self.trap_trigger_state(kind)
+            result=self.managed_step(dict(operation='trap-trigger',state=state,input={}))
+            self.assertIsNotNone(result['unsupported'])
+            self.assertEqual(result['state']['data'],state['data'])
+            self.assertEqual(result['state']['records'],state['records'])
+            self.assertEqual(result['randomDraws'],[])
+
     def missing_ordinary_trap_state(self,kind,caller='trap-trigger',difficulty=1,terrain=34,retain_loot=False):
         state,cell,handle=self.trap_trigger_state(kind,17)
         data=bytearray.fromhex(state['data']);records=dict(state['records'])

@@ -39,6 +39,11 @@ inventory, current effect/story fields and16 inactive-floor payloads. The option
 [repeatable browser check](analysis/check_browser_ending.py) takes5.390s; it is
 component evidence and does not complete a new-character browser campaign.
 
+Pending canonical verification: native category11 default kinds0/24..127 now
+follow the recovered common prelude/return through direct and queued movement
+callers.22/23 remain guarded. This is prepared native differential evidence,
+not supplied-producer reachability, an HTTP campaign or a status promotion.
+
 ## Campaign acceptance boundary
 
 The frozen v3 A/D0 case failed at its original40/40 cumulative loads without an

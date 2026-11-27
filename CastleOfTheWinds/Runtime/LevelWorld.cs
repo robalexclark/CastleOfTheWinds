@@ -617,7 +617,8 @@ internal sealed partial class LevelWorld
         // Native1088:0b70 dispatches category11 events; the committed tile byte can differ from34 by this recheck.
         if (image.Data(image.Segments[20])[0x10f + Data[cell] * 4] != 11) return false;
         if (LevitationAvoidsTrap(kind)) return true;
-        if (kind is < 1 or > 21) return false;
+        // Native0c66..0c6c uses the common return for0 and24..127;22/23 own transition/summon callees.
+        if (kind is 22 or 23) return false; // recovery-guard: e1-calendar
         if (kind is 14 or 18)
         {
             try { PlayerExpiryQueue.RequireSupported(Data, items, canSelectItems: CanSelectEffectItems, canPauseExperience: true); }
@@ -663,6 +664,9 @@ internal sealed partial class LevelWorld
         var messages = new List<string>(4);
         switch (kind)
         {
+            default:
+                // Native1088:0c6c ->18d5 skips damage/message/removal epilogues after the common prelude.
+                return [];
             case 1:
                 if (hidden) { messageId = 0x227; damage = Roll(6) + 1; trap[4] |= 0x80; }
                 else if (unchecked((uint)(120 - Data[0x4cef])) < (uint)Roll(400)) messageId = 0x2c8;

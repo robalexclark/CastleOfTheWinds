@@ -1479,7 +1479,7 @@
     },
     {
       "path": "Runtime/LevelWorld.cs",
-      "sha256": "914eef706a0d3802abb397bded8245984732cca01fd4e304028d0757e209c3fa",
+      "sha256": "77855632380bc89abc85891ad6b64d1f9e7e35bbe3381b019a4a01031935b957",
       "review": "reviewed",
       "notes": [
         "Read end-to-end (1-3092): constructors, map/object allocation, fountains/traps, melee/loot, spell dispatch, scheduler/XP continuations, cursor/door queue, Thief/custom AI, cache save/load and campaign story transitions.",
@@ -1505,7 +1505,8 @@
         "Reviewed0618 Cure Poison caller integration and shared070a120 callback: declared animation/RNG, native player-tile invalidation and in-place type32 removal; existing live cursor retained. Admission is by recovered operation type only, with E2 contract and unknown callback guards preserved. No evidence lookup, captured operand restriction or comparison exclusion.",
         "Reviewed world105/25 operation integration against01e0/1f96/2006/1040:0780: parameter25 names the recovered spell dispatch, not a state/profile admission. Active level owns relocation and paint updates; missing-owner refusal remains explicit before detached catch-up. No fixture/seed/hash/position check or comparison exclusion added.",
         "Reviewed owned105/25 integration for0332 player expiry and0618 timed lists. Shared type/index predicate names native dispatch, not captured state. Existing level owns relocation; missing-owner guard remains atomic, Episode II contract unchanged, no evidence/seed/hash/move/position admission or comparison exclusion.",
-        "Delayed-recovery caller review: admissions classify native effect type and actual descriptor operands; shared100/120 and105 recovery mapping replaces missing-operation restrictions only for recovered callbacks. E2 restrictions and atomic unknown-operation refusal remain; no state fingerprint or fixture lookup added."
+        "Delayed-recovery caller review: admissions classify native effect type and actual descriptor operands; shared100/120 and105 recovery mapping replaces missing-operation restrictions only for recovered callbacks. E2 restrictions and atomic unknown-operation refusal remain; no state fingerprint or fixture lookup added.",
+        "Native1088:0c66..0c6c default trap kinds0/24..127 use the existing common prelude and return, with no fixture or captured admission; transition/summon22/23 retain their operation guard."
       ],
       "previousSha256": "7962f8a36243f49fab2ba915a6d7c12f3118d123ca59608bb1f1ba7116b3c72c"
     },
@@ -2064,7 +2065,7 @@
       "why": "Native content coordinates and current-cache validity are distinct from admitting recorded positions. Does not establish all transition continuations general.",
       "open": false,
       "isAdmission": false,
-      "sha256": "914eef706a0d3802abb397bded8245984732cca01fd4e304028d0757e209c3fa"
+      "sha256": "77855632380bc89abc85891ad6b64d1f9e7e35bbe3381b019a4a01031935b957"
     },
     {
       "id": "runtime-hash-helper-e2-boundary",
@@ -2151,9 +2152,9 @@
       "resolution": {
         "scope": "Removed obsolete fixed-species/six-spell shortcut comments; no executable change or generality promotion.",
         "sourcePath": "Runtime/LevelWorld.cs",
-        "sourceSha256": "914eef706a0d3802abb397bded8245984732cca01fd4e304028d0757e209c3fa"
+        "sourceSha256": "77855632380bc89abc85891ad6b64d1f9e7e35bbe3381b019a4a01031935b957"
       },
-      "sha256": "914eef706a0d3802abb397bded8245984732cca01fd4e304028d0757e209c3fa"
+      "sha256": "77855632380bc89abc85891ad6b64d1f9e7e35bbe3381b019a4a01031935b957"
     },
     {
       "id": "recovery-binary-identity",
