@@ -419,6 +419,7 @@ public sealed partial class OpeningGameSession
     {
         Action rollbackPresentation = CapturePresentationRollback();
         Action? rollbackCommand = itemContinuation ? itemCommandRollback : null;
+        bool abortsSuspendedCommand = rollbackCommand is not null;
         if ((itemCommand || levels.CanSelectEffectItems) && rollbackCommand is null)
         {
             Action rollbackWorld = levels.CaptureRollback();
@@ -462,7 +463,7 @@ public sealed partial class OpeningGameSession
             if (error is NotSupportedException && rollbackCommand is not null)
             {
                 rollbackCommand();
-                Volatile.Write(ref activeRest, null);
+                if (abortsSuspendedCommand) Volatile.Write(ref activeRest, null);
             }
             throw;
         }

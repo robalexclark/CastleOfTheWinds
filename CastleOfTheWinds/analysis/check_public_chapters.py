@@ -1495,6 +1495,9 @@ def timed_rest_interrupt(base, prepared_saves):
             before = probe()
             pending = request(base, prefix + '/move', {'action':action, 'restRequestId':token})
             assert pending['casting']['phase'] == 'item-selection' and pending['casting']['spellIndex'] == index
+            try:request(base, prefix + '/items/use', {'selectionIndex':2})
+            except RuntimeError as error:assert 'HTTP 409:' in str(error)
+            else:raise AssertionError('Suspended rest admitted an unrelated item command')
             assert not request(base, prefix + '/rest/interrupt', {'requestId':str(uuid.uuid4())})['accepted']
             assert request(base, prefix + '/rest/interrupt', {'requestId':token})['accepted']
             route = '/spells/identify' if index == 10 else '/spells/remove-curse'

@@ -3412,7 +3412,7 @@
       "sourceBindings": {
         "Game/ResistanceEffectRules.cs": "2be01761eea4cd3bd61537844a18aa1f94563c935deba96e71c54de52fddda6a",
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
-        "Runtime/OpeningGameSession.cs": "fd2a8eab209e18f274b6dea63f41431eb0ce004641cb3e70bd8bf48b1b911387",
+        "Runtime/OpeningGameSession.cs": "b43bb7a84ad98e545eab8ba98e224e78d65ef5b8006cb082b6b2bda5c34951fb",
         "Runtime/PlayerExpiryQueue.cs": "64230dfe19cf714615e61f0e84bdb42c3c55ddb30c55a63c9c5687a469296afa",
         "Runtime/LevelWorld.cs": "5952c517396a0478bf4dfa50a7e34bcaa708a73c6c4d9c2f23648c35bf163eeb",
         "Runtime/TimedDamageQueue.cs": "8d80153b8bf57d3b6f21c3c24fd4c8c0dd1df1d1594a811a021e878d482655d2"
@@ -3461,7 +3461,7 @@
       "sourceBindings": {
         "Game/ResistanceEffectRules.cs": "2be01761eea4cd3bd61537844a18aa1f94563c935deba96e71c54de52fddda6a",
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
-        "Runtime/OpeningGameSession.cs": "fd2a8eab209e18f274b6dea63f41431eb0ce004641cb3e70bd8bf48b1b911387",
+        "Runtime/OpeningGameSession.cs": "b43bb7a84ad98e545eab8ba98e224e78d65ef5b8006cb082b6b2bda5c34951fb",
         "Runtime/PlayerExpiryQueue.cs": "64230dfe19cf714615e61f0e84bdb42c3c55ddb30c55a63c9c5687a469296afa",
         "Runtime/LevelWorld.cs": "5952c517396a0478bf4dfa50a7e34bcaa708a73c6c4d9c2f23648c35bf163eeb",
         "Runtime/TimedDamageQueue.cs": "8d80153b8bf57d3b6f21c3c24fd4c8c0dd1df1d1594a811a021e878d482655d2"
@@ -3510,7 +3510,7 @@
       "sourceBindings": {
         "Game/ResistanceEffectRules.cs": "2be01761eea4cd3bd61537844a18aa1f94563c935deba96e71c54de52fddda6a",
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
-        "Runtime/OpeningGameSession.cs": "fd2a8eab209e18f274b6dea63f41431eb0ce004641cb3e70bd8bf48b1b911387",
+        "Runtime/OpeningGameSession.cs": "b43bb7a84ad98e545eab8ba98e224e78d65ef5b8006cb082b6b2bda5c34951fb",
         "Runtime/PlayerExpiryQueue.cs": "64230dfe19cf714615e61f0e84bdb42c3c55ddb30c55a63c9c5687a469296afa",
         "Runtime/LevelWorld.cs": "5952c517396a0478bf4dfa50a7e34bcaa708a73c6c4d9c2f23648c35bf163eeb",
         "Runtime/TimedDamageQueue.cs": "8d80153b8bf57d3b6f21c3c24fd4c8c0dd1df1d1594a811a021e878d482655d2"
@@ -3561,7 +3561,7 @@
       "sourceBindings": {
         "Game/ResistanceEffectRules.cs": "2be01761eea4cd3bd61537844a18aa1f94563c935deba96e71c54de52fddda6a",
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
-        "Runtime/OpeningGameSession.cs": "fd2a8eab209e18f274b6dea63f41431eb0ce004641cb3e70bd8bf48b1b911387",
+        "Runtime/OpeningGameSession.cs": "b43bb7a84ad98e545eab8ba98e224e78d65ef5b8006cb082b6b2bda5c34951fb",
         "Runtime/PlayerExpiryQueue.cs": "64230dfe19cf714615e61f0e84bdb42c3c55ddb30c55a63c9c5687a469296afa",
         "Runtime/LevelWorld.cs": "5952c517396a0478bf4dfa50a7e34bcaa708a73c6c4d9c2f23648c35bf163eeb",
         "Runtime/TimedDamageQueue.cs": "8d80153b8bf57d3b6f21c3c24fd4c8c0dd1df1d1594a811a021e878d482655d2"
@@ -4171,7 +4171,7 @@
       "sourceBindings": {
         "Game/ResistanceEffectRules.cs": "2be01761eea4cd3bd61537844a18aa1f94563c935deba96e71c54de52fddda6a",
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
-        "Runtime/OpeningGameSession.cs": "fd2a8eab209e18f274b6dea63f41431eb0ce004641cb3e70bd8bf48b1b911387",
+        "Runtime/OpeningGameSession.cs": "b43bb7a84ad98e545eab8ba98e224e78d65ef5b8006cb082b6b2bda5c34951fb",
         "Runtime/PlayerExpiryQueue.cs": "64230dfe19cf714615e61f0e84bdb42c3c55ddb30c55a63c9c5687a469296afa",
         "Runtime/LevelWorld.cs": "5952c517396a0478bf4dfa50a7e34bcaa708a73c6c4d9c2f23648c35bf163eeb",
         "Runtime/TimedDamageQueue.cs": "8d80153b8bf57d3b6f21c3c24fd4c8c0dd1df1d1594a811a021e878d482655d2"
@@ -7368,6 +7368,7 @@
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "b7bc62cc2406139fe576374d62125709aff8061a",
       "knownDivergences": [
+        "2026-11-27: A rejected unrelated item command during a timed selector previously cleared the suspended rest identity. Preserve that identity when only the rejected command rolls back; clear it when the owning continuation aborts. The exact HTTP inputs now match original and managed after both selectors, and the existing late-repeat rollback test still passes.",
         "2026-11-27: Browser rest now queues multiple captured key/pointer events and replays them in arrival order, waiting for intervening commands; a second rest can itself be interrupted by the next queued input. Control tests verify two queued keys and one interrupt request. Mouse replay remains a semantic click, and actual Win16 message ordering and live browser behavior remain unverified.",
         "2026-11-27: Existing late1038:04a4 nonmovement-repeat refusal after an XP selector now runs with an owned, signalled rest. Complete pre-command state is restored and the interrupted request identity is cleared; Search remains the non-rest control. This checks rollback of the retained ownership, not recovery of the refused native repeat.",
         "2026-11-27: Existing prepared player-timed selector saves now exercise HTTP rest, a matching interruption during the modal pause, selector cancellation and completion against native and managed gameplay/heap/messages/RNG. Both Identify and Remove Curse match with zero draws; unrelated and completed request identities are rejected. This is prepared component evidence; live browser input and whole campaigns remain unverified.",
@@ -7423,6 +7424,7 @@
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "b7bc62cc2406139fe576374d62125709aff8061a",
       "knownDivergences": [
+        "2026-11-27: A rejected unrelated item command during a timed selector previously cleared the suspended rest identity. Preserve that identity when only the rejected command rolls back; clear it when the owning continuation aborts. The exact HTTP inputs now match original and managed after both selectors, and the existing late-repeat rollback test still passes.",
         "2026-11-27: Browser rest now queues multiple captured key/pointer events and replays them in arrival order, waiting for intervening commands; a second rest can itself be interrupted by the next queued input. Control tests verify two queued keys and one interrupt request. Mouse replay remains a semantic click, and actual Win16 message ordering and live browser behavior remain unverified.",
         "2026-11-27: Existing late1038:04a4 nonmovement-repeat refusal after an XP selector now runs with an owned, signalled rest. Complete pre-command state is restored and the interrupted request identity is cleared; Search remains the non-rest control. This checks rollback of the retained ownership, not recovery of the refused native repeat.",
         "2026-11-27: Existing prepared player-timed selector saves now exercise HTTP rest, a matching interruption during the modal pause, selector cancellation and completion against native and managed gameplay/heap/messages/RNG. Both Identify and Remove Curse match with zero draws; unrelated and completed request identities are rejected. This is prepared component evidence; live browser input and whole campaigns remain unverified.",
@@ -9828,7 +9830,7 @@
       "sourceBindings": {
         "Game/FountainDrinkRules.cs": "4d6ec8cc3eab61c72862796f51e9ca92fc1e548560d024e18e40db576d573ce9",
         "Runtime/LevelWorld.cs": "5952c517396a0478bf4dfa50a7e34bcaa708a73c6c4d9c2f23648c35bf163eeb",
-        "Runtime/OpeningGameSession.cs": "fd2a8eab209e18f274b6dea63f41431eb0ce004641cb3e70bd8bf48b1b911387"
+        "Runtime/OpeningGameSession.cs": "b43bb7a84ad98e545eab8ba98e224e78d65ef5b8006cb082b6b2bda5c34951fb"
       },
       "tableCases": [
         {
