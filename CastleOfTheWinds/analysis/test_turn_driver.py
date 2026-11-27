@@ -18767,6 +18767,36 @@ class TurnDriverTest(unittest.TestCase):
                     input=dict(action=10, localDateTime='1993-08-07T14:22:09+00:00')),
                     logical_heap_handles=True, allowed_data_differences=range(0x4140, 0x4144))
 
+    def test_queued_regeneration_with_rebased_high_clock(self):
+        with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
+            original = json.load(stream)['state']
+        source = bytearray.fromhex(original['data'])
+        x, y = source[0x4d1d], source[0x4d1c]
+        index = source[0xce4 + ((y - 1) * 64 + x) * 3]
+        object_handle = struct.unpack_from('<H', source, 0x4960 + index * 2)[0]
+        actor_handle = struct.unpack_from('<H', bytes.fromhex(original['records'][str(object_handle)]))[0]
+        saved_clock = (object_handle << 16) | actor_handle
+        for elapsed in (0, 600, 1200):
+            with self.subTest(elapsed=elapsed):
+                data = bytearray(source); records = dict(original['records'])
+                now = saved_clock + elapsed
+                struct.pack_into('<I', data, 0x3cfa, now)
+                struct.pack_into('<H', data, 0x486, 1)
+                metadata = 0x3d92 + 16 * 36 + 3 * 4
+                data[metadata + 2:metadata + 4] = bytes((6, 0))
+                registry = bytes.fromhex(records[str(struct.unpack_from('<H', data, 0x4eba)[0])])
+                for index in range(struct.unpack_from('<H', registry)[0]):
+                    handle = struct.unpack_from('<H', registry, 4 + index * 2)[0]
+                    actor = bytearray.fromhex(records[str(handle)])
+                    struct.pack_into('<I', actor, 14, now + 10000)
+                    records[str(handle)] = actor.hex()
+                native, _ = self.compare(dict(operation='queued-movement', traceLevelEntryClock=True,
+                    state=dict(original, data=data.hex(), records=records),
+                    input=dict(action=10, localDateTime='1993-08-07T14:22:09+00:00')),
+                    logical_heap_handles=True, allowed_data_differences=range(0x4140, 0x4144))
+                self.assertEqual(native['nativeLevelEntryClockTrace'],
+                    [{'low': actor_handle, 'high': object_handle}])
+
     def test_regeneration_scan_with_multiple_adjacent_objects(self):
         with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
             original = json.load(stream)['state']
