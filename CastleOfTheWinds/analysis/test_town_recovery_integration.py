@@ -57,6 +57,10 @@ class TownRecoveryIntegrationTest(unittest.TestCase):
         self.assertEqual((result[0]['x'], result[0]['y']), (1, 0))
         self.assertEqual(len(calls), 1)
 
+    def test_resume_reports_game_id_before_area2_entry_can_stop(self):
+        startup = SOURCE.split("continue_game_id=os.environ.get('COTW_CONTINUE_GAME_ID')", 1)[1]
+        self.assertLess(startup.index("print('PUBLIC_GAME_ID '+prefix"), startup.index('enter_area3_from_area2(prefix,state)'))
+
     def test_route_uses_actual_scene_dimensions_when_omitted(self):
         for width,height,origin,target in ((64,64,(45,24),(57,41)),(24,24,(0,0),(23,23))):
             with self.subTest(width=width,height=height):

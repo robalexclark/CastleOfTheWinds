@@ -3085,3 +3085,7 @@ The preserved final scene yields a20-step route at actor clearance1; the attempt
 ## 2026-11-27 — register planned-retreat acceptance attempt
 
 Register a separate difficulty0 run after controller commit203df118, preserving both prior failed B/D0 outcomes. Same profile/clock, original per-attempt limits and cutoff, stop-on-failure and sequential difficulty gate. The sole declared policy amendment is the tested planned-retreat correction; freeze source and helper/DLL hashes after canonical validation. This is not evidence of survival or ending completion.
+
+## 2026-11-27 — resumed town handoff harness failure
+
+The registered planned-retreat attempt reached recovery town1 at full11/11 health, mana3, after a native-matched Giant Rat death and one reload; it then stopped `town-return-missing-public-game-id`,297 intents, no ending. Preserve the original report SHA256 3d4fdf06599dd3f7b5742eab225da442b3b73afc35b288e9debe009471d724d7 under /home/robin/.local/state/cotw/acceptance-retreat/B/D0/. Resumed area2 entry can exit while returning to town before the old PUBLIC_GAME_ID print. Move the print before that call; do not change tactics or runtime. Focused town integration and recovery enforcement pass; the frozen attempt is not restarted and no ending is claimed.

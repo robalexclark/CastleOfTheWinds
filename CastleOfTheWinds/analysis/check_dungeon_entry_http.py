@@ -2686,12 +2686,12 @@ continue_game_id=os.environ.get('COTW_CONTINUE_GAME_ID')
 continue_after_parchment_return=continue_game_id is not None and os.environ.get('COTW_CONTINUE_AFTER_PARCHMENT_RETURN')=='1'
 if continue_game_id:
     prefix='/api/games/'+continue_game_id
+    if os.environ.get('COTW_REPORT_GAME_ID')=='1':print('PUBLIC_GAME_ID '+prefix,flush=True)
     state=request(prefix)['state']
     if state['area']==2:
         prefix,state=enter_area3_from_area2(prefix,state)
     elif state['area'] not in (1,3,4,5,6,*range(7,21)):
         raise ValueError('COTW_CONTINUE_GAME_ID must refer to a campaign floor or parchment-return checkpoint.')
-    if os.environ.get('COTW_REPORT_GAME_ID')=='1':print('PUBLIC_GAME_ID '+prefix,flush=True)
 else:
     prefix,state=enter_area3()
 if continue_game_id and state['area']==6 and any('parchment' in item['name'].casefold() for item in state['bag']):
