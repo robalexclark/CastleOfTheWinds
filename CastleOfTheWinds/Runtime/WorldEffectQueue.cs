@@ -188,7 +188,7 @@ internal static class WorldEffectQueue
         ItemStore items, NeImage image, ushort elapsed, short health, Func<int>? animationClock = null,
         Action<Action, IReadOnlyList<string>>? awardNextLevel = null, Func<bool>? hasPendingSpellChoice = null, bool resumeAfterCallback = false,
         Func<bool, string>? revealMap = null, Action? revealObjects = null, Action? phaseDoor = null,
-        Func<TimedEffect, string?>? summonCreature = null, Action<ushort>? beginTargetSpell = null, Action<ushort>? beginItemSelection = null, Action? invalidateMap = null)
+        Func<TimedEffect, string?>? summonCreature = null, Action<ushort>? beginTargetSpell = null, Action<ushort>? beginItemSelection = null, Action? invalidateMap = null, Action<MapPosition>? invalidateTile = null)
     {
         var (current, pending) = Read(data, items, image, awardNextLevel is not null);
         if ((beginItemSelection is null || hasPendingSpellChoice is null) &&
@@ -363,10 +363,7 @@ internal static class WorldEffectQueue
             }
             if (effect.Type == 0x78)
             {
-                AnimateRecovery();
-                TimedDamageQueue.RemoveType(data, items, TimedDamageQueue.SlowPointer, TimedDamageQueue.Damage32);
-                TimedDamageQueue.RemoveType(data, items, TimedDamageQueue.FastPointer, TimedDamageQueue.Damage32);
-                messages.Add(OriginalTextRecovery.Read(image, 900));
+                messages.Add(CurePoison(data, items, image, readAnimationClock, invalidateTile));
                 return;
             }
             if (effect.Type is 0x3c or 0x40)
@@ -520,6 +517,18 @@ internal static class WorldEffectQueue
         }
         Put(data, LocalEffect, current);
         return (messages.ToArray(), health, suspended, remainingElapsed, resumeAfterCallbackRequired);
+    }
+
+    internal static string CurePoison(byte[] data, ItemStore items, NeImage image, Func<int> readClock, Action<MapPosition>? invalidateTile = null)
+    {
+        if (ItemStore.Word(data, 0xb6) != 0 && data[0x4eb6] == 1)
+        {
+            ItemStore.Put32(data, 0x4eb2, HealingItemAnimationRules.AdvanceRandom(ItemStore.Read32(data, 0x4eb2), readClock));
+            invalidateTile?.Invoke(new(data[0x4d1d], data[0x4d1c]));
+        }
+        TimedDamageQueue.RemoveType(data, items, TimedDamageQueue.SlowPointer, TimedDamageQueue.Damage32);
+        TimedDamageQueue.RemoveType(data, items, TimedDamageQueue.FastPointer, TimedDamageQueue.Damage32);
+        return OriginalTextRecovery.Read(image, 900);
     }
 
     internal static bool IsTargetSpell(ushort index) => index is 2 or 3 or 6 or 7 or 13 or 15 or 16 or 23 or 24 or 28 or 29 or 31 or 33 or 34 or 35;

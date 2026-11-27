@@ -1478,7 +1478,7 @@
     },
     {
       "path": "Runtime/LevelWorld.cs",
-      "sha256": "850be6de574cfdaf2ac793fc8a631133551ebaa162428ff5ab64a105b448d407",
+      "sha256": "de153dd41665275f3b8a5632de57b8b17ac0b7962ea7655b0a0c023a2d5961b0",
       "review": "reviewed",
       "notes": [
         "Read end-to-end (1-3092): constructors, map/object allocation, fountains/traps, melee/loot, spell dispatch, scheduler/XP continuations, cursor/door queue, Thief/custom AI, cache save/load and campaign story transitions.",
@@ -1499,7 +1499,9 @@
         "Clean isolated canonical all passes on079458d2: exact source, clean endpoints, unchanged source/assemblies and no integrity errors. Native/HTTP timed selectors, live row tails, calendar phases, E2 preservation and rollback checks pass. Other callbacks/producers retain named limitations; no general-status promotion.",
         "Ordinary trap16/17/19/20/21 branches recovered from1134..13c6: native operation dispatch, shared scalar effects, orderedRNG and common signed16 damage/consumption; no state hash, seed, move/position admission or evidence read. Validation pending.",
         "2026-11-26: native1098:12a6 tile invalidation after creature registration; live scheduler supplies its existing paint callback. No captured-state admission; constructor-only callers retain no live host.",
-        "Reviewed one-predicate Thief escape correction against1058:07b8..081a: category11 exclusion requires a nonzero object index. Existing missing-candidate guard retained; no admission, evidence lookup or comparison exclusion added."
+        "Reviewed one-predicate Thief escape correction against1058:07b8..081a: category11 exclusion requires a nonzero object index. Existing missing-candidate guard retained; no admission, evidence lookup or comparison exclusion added.",
+        "Reviewed scheduled Cure Poison integration: operation120 shares native animation/type32 removal/message and tile invalidation.0618 retains its original live cursor/end; unknown callbacks and E2 contract remain guarded. No hash/seed/move/position admission or evidence lookup added.",
+        "Reviewed0618 Cure Poison caller integration and shared070a120 callback: declared animation/RNG, native player-tile invalidation and in-place type32 removal; existing live cursor retained. Admission is by recovered operation type only, with E2 contract and unknown callback guards preserved. No evidence lookup, captured operand restriction or comparison exclusion."
       ],
       "previousSha256": "7962f8a36243f49fab2ba915a6d7c12f3118d123ca59608bb1f1ba7116b3c72c"
     },
@@ -1725,12 +1727,14 @@
     },
     {
       "path": "Runtime/TimedDamageQueue.cs",
-      "sha256": "ed21c69eeac5d9576839db54c037187ae57707de3298129e16d0919971a8f74c",
+      "sha256": "8ba1d28e3bf1e3a3f1dd01c949d8341d5b68f4b852ef8d41658fc0b547e44825",
       "review": "reviewed",
       "notes": [
         "Read end-to-end, including explicit E2 wrappers. Type32/0x90 queue dispatch and count/capacity validation; no hash/seed/position admission or fixture lookup.",
         "Timed0618 selector ownership work: native row cursor retained before decrement, fast/slow calendar pause points, existing selector presenter and rollback captured. Admission remains native-operation based; unowned selector/self-editing callbacks remain refused; EpisodeII APIs unchanged. Validation pending.",
-        "Clean isolated canonical all passes on079458d2: exact source, clean endpoints, unchanged source/assemblies and no integrity errors. Native/HTTP timed selectors, live row tails, calendar phases, E2 preservation and rollback checks pass. Other callbacks/producers retain named limitations; no general-status promotion."
+        "Clean isolated canonical all passes on079458d2: exact source, clean endpoints, unchanged source/assemblies and no integrity errors. Native/HTTP timed selectors, live row tails, calendar phases, E2 preservation and rollback checks pass. Other callbacks/producers retain named limitations; no general-status promotion.",
+        "Reviewed scheduled Cure Poison integration: operation120 shares native animation/type32 removal/message and tile invalidation.0618 retains its original live cursor/end; unknown callbacks and E2 contract remain guarded. No hash/seed/move/position admission or evidence lookup added.",
+        "Reviewed0618 Cure Poison caller integration and shared070a120 callback: declared animation/RNG, native player-tile invalidation and in-place type32 removal; existing live cursor retained. Admission is by recovered operation type only, with E2 contract and unknown callback guards preserved. No evidence lookup, captured operand restriction or comparison exclusion."
       ]
     },
     {
@@ -1743,12 +1747,14 @@
     },
     {
       "path": "Runtime/WorldEffectQueue.cs",
-      "sha256": "bc6a4d13695c56056bf384bd9d1fb1feef03a1d850bd28b85da56530b4d1b620",
+      "sha256": "8fb693f940c95b6b3bc457fb2634bb762f2b65014a372d950afb894356279a50",
       "review": "reviewed",
       "notes": [
         "Read end-to-end: queue layout, per-effect/producer dispatch, host callback requirements, XP pause, RNG-consuming animation, and entity effect expiry.",
         "Effect and species index allowlists describe missing operations/table bounds, not captured world identities. Animation-clock sampling affects RNG by native design; this is not a clock/seed admission.",
-        "Timed69/index10/17 changes reviewed: native operation IDs, expiry-owned resource131 selection, retained scheduler/Run/rollback and deferred inventory-host exit; unowned rest/search/attack/cache/presenter paths retain named refusals. No hash/seed/move/position admission or runtime fixture lookup. Temporary composed saves validate HTTP and fresh-process persistence; saved world17 aliases16 under original10b0:2e8c normalization. Focused checks and clean isolated canonical pass on6318954a; source/assemblies unchanged. Ordinary XP trace publication remains distinct from item-continuation buffering."
+        "Timed69/index10/17 changes reviewed: native operation IDs, expiry-owned resource131 selection, retained scheduler/Run/rollback and deferred inventory-host exit; unowned rest/search/attack/cache/presenter paths retain named refusals. No hash/seed/move/position admission or runtime fixture lookup. Temporary composed saves validate HTTP and fresh-process persistence; saved world17 aliases16 under original10b0:2e8c normalization. Focused checks and clean isolated canonical pass on6318954a; source/assemblies unchanged. Ordinary XP trace publication remains distinct from item-continuation buffering.",
+        "Reviewed scheduled Cure Poison integration: operation120 shares native animation/type32 removal/message and tile invalidation.0618 retains its original live cursor/end; unknown callbacks and E2 contract remain guarded. No hash/seed/move/position admission or evidence lookup added.",
+        "Reviewed0618 Cure Poison caller integration and shared070a120 callback: declared animation/RNG, native player-tile invalidation and in-place type32 removal; existing live cursor retained. Admission is by recovered operation type only, with E2 contract and unknown callback guards preserved. No evidence lookup, captured operand restriction or comparison exclusion."
       ],
       "previousSha256": "cc68d06c03fc528b484722695a96b296146ebec21482a98c860fdbc83838bd91"
     },
@@ -2047,7 +2053,7 @@
       "why": "Native content coordinates and current-cache validity are distinct from admitting recorded positions. Does not establish all transition continuations general.",
       "open": false,
       "isAdmission": false,
-      "sha256": "850be6de574cfdaf2ac793fc8a631133551ebaa162428ff5ab64a105b448d407"
+      "sha256": "de153dd41665275f3b8a5632de57b8b17ac0b7962ea7655b0a0c023a2d5961b0"
     },
     {
       "id": "runtime-hash-helper-e2-boundary",
@@ -2136,7 +2142,7 @@
         "sourcePath": "Runtime/LevelWorld.cs",
         "sourceSha256": "7962f8a36243f49fab2ba915a6d7c12f3118d123ca59608bb1f1ba7116b3c72c"
       },
-      "sha256": "850be6de574cfdaf2ac793fc8a631133551ebaa162428ff5ab64a105b448d407"
+      "sha256": "de153dd41665275f3b8a5632de57b8b17ac0b7962ea7655b0a0c023a2d5961b0"
     },
     {
       "id": "recovery-binary-identity",

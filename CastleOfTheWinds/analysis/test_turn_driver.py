@@ -149,17 +149,16 @@ class TurnDriverTest(unittest.TestCase):
                         animationClockCentiseconds=list(range(0,102400,100)),localDateTime='1993-08-07T14:22:09+00:00')))
                     self.assertEqual(native['oracleContract'],'original-1088:2134-command-body')
 
-    def test_fountain_poison_cure_preserves_native_noop_timed_rows(self):
+    def test_fountain_poison_cure_preserves_other_timed_rows(self):
         with gzip.open(ROOT/'evidence/ghidra/fountain-drink-episode-1.json.gz','rt') as stream:
             source=next(trace['before'] for trace in json.load(stream)['traces'] if trace['name']=='category5-poison-cure-remains')
-        for callback in (31,33):
+        for callback in (31,33,120):
             with self.subTest(callback=callback):
                 state=dict(source,records=dict(source['records']))
                 data=bytes.fromhex(state['data']);handle=struct.unpack_from('<H',data,0x504)[0]
                 row=bytearray.fromhex(state['records'][str(handle)])
                 self.assertEqual(struct.unpack_from('<H',row,6)[0],32)
-                # Preserve the exact former negative31 input;33 covers the
-                # neighboring native default epilogue through this same caller.
+                # Cure removes type32 only; it does not invoke retained callbacks.
                 struct.pack_into('<H',row,6,callback);state['records'][str(handle)]=row.hex()
                 native,managed=self.compare(dict(operation='fountain-drink',state=state,input=dict(
                     animationClockCentiseconds=list(range(0,102400,100)),localDateTime='1993-08-07T14:22:09+00:00')))
@@ -13913,6 +13912,31 @@ class TurnDriverTest(unittest.TestCase):
                 state,_=self.declared_command_paint_host(state)
                 native,managed=self.compare(dict(operation='turn',state=state,input=dict(elapsed=case['elapsed'],stop=False),paintContext=dict(clientRect=[0,0,192,384],dirtyRects=[])))
                 self.assertEqual(managed['evidenceReads'],[])
+
+    def test_timed_cure_poison_preserves_native_live_cursor_after_removal(self):
+        layouts=(
+            ((2,120,0,0,0),),
+            ((1,120,0,0,0),(2,32,1,0,0)),
+            ((2,120,0,0,0),(2,32,1,0,0)),
+            ((2,32,1,0,0),(2,120,0,0,0)),
+            ((2,32,1,0,0),(2,120,0,0,0),(3,32,1,0,0),(2,144,0,0,0)))
+        for pointer in (0x506,0x504):
+            for layout,rows in enumerate(layouts):
+                for animation in (False,True):
+                    with self.subTest(pointer=pointer,layout=layout,animation=animation):
+                        state,handle,_=self.timed_list_selector_state(pointer,rows=rows)
+                        data=bytearray.fromhex(state['data'])
+                        struct.pack_into('<H',data,0xb6,int(animation))
+                        state['data']=data.hex()
+                        state,context=self.declared_command_paint_host(state)
+                        native,managed=self.compare(dict(operation='player-wait',state=state,
+                            input=dict(action=40,animationClockCentiseconds=list(range(0,1600,100))),
+                            paintContext=dict(context,dirtyRects=[])))
+                        self.assertIn('Your body feels purged of toxins',native['messages'])
+                        self.assertEqual(managed['evidenceReads'],[])
+                        self.compare(dict(operation='turn',state=native['state'],
+                            input=dict(elapsed=600,stop=False,animationClockCentiseconds=list(range(0,6400,100))),
+                            paintContext=dict(context,dirtyRects=native['paintContract']['afterHost']['dirtyRects'])))
 
     def test_timed_resistance_development_callbacks_precede_decrement_and_compaction(self):
         indexes={70:15,71:18,72:17,73:20,93:21}

@@ -261,7 +261,7 @@
         "Saved point-target action integration: original composed floor20 plus documented adjacent-floor player-position preparation, then HTTP Begin Open/Close ->native-format disk save ->fresh server load ->real door confirmation ->disk save ->another fresh load. Two native/managed cursor-command comparisons match gameplay data, logical heap, messages and ordered RNG (Open2draws/Close3draws); original0066 host projection executes. Disarm uses original fixed-floor8 prepared trap, HTTP Begin ->disk save/restart ->confirm original1038:04a4(35) without replaying36. Confirmation-only native/managed drivers match HTTP gameplay data/logical heap/messages and each other one ordered RNG draw; clearing and XP survive another process. Shared saved Disarm view hydration is extracted unchanged from the loader. No runtime fixture, campaign or held-out proof; Firefox160 file import and actual canvas clicks verify saved Open/Close/Disarm; no hidden application-state injection. Examine/spell confirmations and broader states remain unverified. Canonical all green on3a5c5b70:933.233/1800s, unchanged clean source/assemblies.",
         "2026-11-26 outer rest/search continuation recovery: native1038:0f62/10ce and1040:1686 retain the scheduler return through resource131/133; managed reuses the scheduler caller continuation, defers queued input until outer completion, retains mana40 during modal and XP-first whole-command rollback. Search uses live post-return position/Intelligence, unsigned threshold and per-found1326 tile invalidation plus one UpdateWindow. Development native/managed87 inputs pass (not a held-out corpus); remaining mixed-queue, USER input and producer-reachability scope is unchanged. Clean isolated canonical all passes onb7bc62cc: aggregate1060.382/1800s, managed255.984/native1282.311 worker-seconds; source/assemblies unchanged. Public HTTP covers18 true rest/search selector completions with fresh-process persistence plus6 expected native-load aliases, not24 selector completions.",
         "2026-11-26 attack/Disarm caller recovery supersedes the prior post-attack refusal/Disarm queued-child risk. Native1040:021d attack and022f scheduler precede0234..026f empty-object cleanup;1040:1653 death invalidation follows kill XP/loot and precedes actor removal. Disarm0d92 scheduler precedes0db3 roll,0e31 invalidation and0e59 XP;0e90 clears mode before04a4:0800 queued input. Shared caller continuations retain these boundaries, active Run ownership and whole-command rollback. Ordinary1068:0326 merge warnings now preserve actual failed ancestor and full name; unchanged public Append/Insert adapters and purse partial-transfer behavior remain verified. Native/managed113 development inputs, declared paint contexts and HTTP/fresh-process comparisons pass; no held-out, producer-reachability or general-status claim. Clean isolated canonical all passes on c2950f03: aggregate1012.571/1800s, managed257.149/native1284.192 worker-seconds; source and assemblies unchanged. HTTP validates18 true combat/Disarm selector completions with fresh-process persistence and6 retained native-load aliases; Disarm aliases additionally permit the following native-matched Wait.",
-        "Native1080:0618 now retains the locked live row/end/remaining-tick cursor across owned105/10 and105/17 selectors, decrements only after modal return, preserves compaction/trailing bytes and frees the final list. Scheduler fast0506 pauses before FiveSeconds carry; slow0504 pauses before regeneration. Forty-two prepared native/managed rows match strict DS/heap/messages/RNG; additional fountain31/33 and fast/slow/world-XP handoffs are checked separately. Timed-list17 survives original10b0:0ba6 save loading unchanged; eight HTTP selector/cancel outcomes match and reload in a fresh process. This is not a shipped producer or campaign claim. Self-editing120 callbacks, other unresolved070a operations, unowned/reentrant callers and animation integration remain missing. EpisodeII arbitrary-pointer preflight retains its original32/90 contract.",
+        "Native1080:0618 now retains the locked live row/end/remaining-tick cursor across owned105/10 and105/17 selectors, decrements only after modal return, preserves compaction/trailing bytes and frees the final list. Scheduler fast0506 pauses before FiveSeconds carry; slow0504 pauses before regeneration. Forty-two prepared native/managed rows match strict DS/heap/messages/RNG; additional fountain31/33 and fast/slow/world-XP handoffs are checked separately. Timed-list17 survives original10b0:0ba6 save loading unchanged; eight HTTP selector/cancel outcomes match and reload in a fresh process. This is not a shipped producer or campaign claim. Other unresolved070a operations, unowned/reentrant callers and animation integration remain missing. EpisodeII arbitrary-pointer preflight retains its original32/90 contract.",
         "Recovered ordinary trap16/17/19/20/21 at1088:1134/11a8/128e/12d6/1338. Native DS050a and callers1050:1e02,1050:1136,10a8:368c establish selectable kinds1..21; fixed16-constructor development batch produces all five and first-produced per-kind queued movement matches, including valid kind19 death. Strict prepared native/managed108 inputs cover four difficulties, resistance/mana/signed-stat limits, each attribute death, retained loot and actual paint. Eight HTTP trap outcomes match and survive fresh-process saves. These are component/development inputs, not held-out or campaign proof. Raw cached effective attributes use native signed-byte reads in both E1(1080:15b2/15b6) and E2(1068:14b8/14bc); existing9216-case attribute hash remains unchanged. Ordinary death footer follows signed16 subtraction1090:268a. Phase2 inventory-host cleanup remains separately unverified. Traps22/23 have zero ordinary producer weights; authored22 definition20 reachability is not established and no23 producer was found in inspected tables. No global unreachability claim."
       ],
       "notes": [
@@ -457,7 +457,7 @@
         "analysis/check_public_chapters.py"
       ],
       "missingOperations": [
-        "Complete differential coverage for every native-generated Episode I timed-effect producer and mixed queue combination; owned0618 selectors and native epilogues are integrated, while self-editing120, other unresolved070a callbacks and supplied scheduled-selector provenance remain separate missing operations."
+        "Complete differential coverage for every native-generated Episode I timed-effect producer and mixed queue combination; owned0618 selectors and native epilogues are integrated, while other unresolved070a callbacks and supplied scheduled-selector provenance remain separate missing operations."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "079458d2484df1dd4f81d2a659996bab21bf7bf6",
@@ -470,7 +470,10 @@
         "A 12-case reserved native/managed matrix passes for fast, slow and overlapping lists, both supported callback types, compaction/expiry, retained entries, signed damage limits, four difficulty values and varied seeds. It does not assert that every fixture reaches the death transition. It uses level-two actor scaffolding and synthetic valid queue entries; other producer and floor combinations remain open.",
         "Compacted native timed queues retain stale bytes beyond the live count. Differential comparison excludes only that capacity tail while requiring matching count, capacity, live entries and record length.",
         "A newly exposed public Heal Minor Wounds final-animation branch is retained in analysis/recovery/episode-1-public-heal-animation-huge-ogre-death.json.gz: after applying the native heal amount, the 50-centisecond completion turn runs due Kobold and Huge Ogre callbacks, kills the player, and matches the public post-state, all7 ordered RNG draws, messages, logical records, allocator, and level-cache payloads. This verifies one composite scheduler state, not every cast/queue combination.",
-        "Native1080:0618 now retains the locked live row/end/remaining-tick cursor across owned105/10 and105/17 selectors, decrements only after modal return, preserves compaction/trailing bytes and frees the final list. Scheduler fast0506 pauses before FiveSeconds carry; slow0504 pauses before regeneration. Forty-two prepared native/managed rows match strict DS/heap/messages/RNG; additional fountain31/33 and fast/slow/world-XP handoffs are checked separately. Timed-list17 survives original10b0:0ba6 save loading unchanged; eight HTTP selector/cancel outcomes match and reload in a fresh process. This is not a shipped producer or campaign claim. Self-editing120 callbacks, other unresolved070a operations, unowned/reentrant callers and animation integration remain missing. EpisodeII arbitrary-pointer preflight retains its original32/90 contract."
+        "Native1080:0618 now retains the locked live row/end/remaining-tick cursor across owned105/10 and105/17 selectors, decrements only after modal return, preserves compaction/trailing bytes and frees the final list. Scheduler fast0506 pauses before FiveSeconds carry; slow0504 pauses before regeneration. Forty-two prepared native/managed rows match strict DS/heap/messages/RNG; additional fountain31/33 and fast/slow/world-XP handoffs are checked separately. Timed-list17 survives original10b0:0ba6 save loading unchanged; eight HTTP selector/cancel outcomes match and reload in a fresh process. This is not a shipped producer or campaign claim. Other unresolved070a operations, unowned/reentrant callers and animation integration remain missing. EpisodeII arbitrary-pointer preflight retains its original32/90 contract."
+      ],
+      "notes": [
+        "Native1080:0618/070a120 now invokes the shared Cure Poison callback while retaining its original locked row/end cursor. Native10a8:2470 animation consumes the shared300-draw batches and invalidates the player tile through10a0:1326 only in active animation mode; both timed lists remove type32 records in place. Twenty development inputs first hit the managed refusal; the first integration exposed ten strict animated paint-region mismatches, fixed by the native tile invalidation without comparison exclusions. Final strict development comparisons cover both pointers, poison before/after cure, immediate expiry, trailing rows, animation and later scheduler continuation. These prepared records establish callback mechanics, not a shipped producer or campaign claim; other unknown callbacks remain guarded, Episode II arbitrary-pointer contract unchanged. Canonical validation of this packet remains pending; no status promotion."
       ]
     },
     {
@@ -506,18 +509,19 @@
         "analysis/check_public_chapters.py"
       ],
       "missingOperations": [
-        "1080:0618/070a callbacks beyond recovered type32, type90/native epilogues and owned105/10/17 selectors, including provenance of supplied-content selector rows. Type120 Cure Poison mutates the executing list while0618 retains its old end/cursor; native diagnostic behavior is known but its shared animation/callback integration remains unrecovered. Other queue-mutating or floor-changing callbacks need their specific outer ownership. Unowned selectors remain refused."
+        "1080:0618/070a callbacks beyond recovered type32/type120, resistance70/71/72/73/93, type90/native epilogues and owned105/10/17 selectors, including provenance of supplied-content selector rows. Other queue-mutating or floor-changing callbacks need their specific outer ownership. Unowned selectors remain refused."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "47a7f7cc6374c9e9d188e205196ee07deb4f3a5e",
       "knownDivergences": [
         "Native-generated ordinary-turn producers observed at 1090:224c and 1088:0b70 insert supported type32 records; unknown record callbacks remain atomically refused.",
-        "Native1080:0618 now retains the locked live row/end/remaining-tick cursor across owned105/10 and105/17 selectors, decrements only after modal return, preserves compaction/trailing bytes and frees the final list. Scheduler fast0506 pauses before FiveSeconds carry; slow0504 pauses before regeneration. Forty-two prepared native/managed rows match strict DS/heap/messages/RNG; additional fountain31/33 and fast/slow/world-XP handoffs are checked separately. Timed-list17 survives original10b0:0ba6 save loading unchanged; eight HTTP selector/cancel outcomes match and reload in a fresh process. This is not a shipped producer or campaign claim. Self-editing120 callbacks, other unresolved070a operations, unowned/reentrant callers and animation integration remain missing. EpisodeII arbitrary-pointer preflight retains its original32/90 contract."
+        "Native1080:0618 now retains the locked live row/end/remaining-tick cursor across owned105/10 and105/17 selectors, decrements only after modal return, preserves compaction/trailing bytes and frees the final list. Scheduler fast0506 pauses before FiveSeconds carry; slow0504 pauses before regeneration. Forty-two prepared native/managed rows match strict DS/heap/messages/RNG; additional fountain31/33 and fast/slow/world-XP handoffs are checked separately. Timed-list17 survives original10b0:0ba6 save loading unchanged; eight HTTP selector/cancel outcomes match and reload in a fresh process. This is not a shipped producer or campaign claim. Other unresolved070a operations, unowned/reentrant callers and animation integration remain missing. EpisodeII arbitrary-pointer preflight retains its original32/90 contract."
       ],
       "notes": [
         "Canonical40c26573 stopped82.444s at an obsolete scheduler-test expectation: Remaining1/type0 is native070a default no-op, newly accepted correctly. The exact duration1/type0 scheduler input is retained as positive; its negative control now sets actual unintegrated105 at4e20, keeping all other rejection/data/ownership checks. Native whole turn25 then original player-expiry1 compare strict state/heap/messages/RNG for zero-type. Targeted audit found no additional E1 expiry unsupported sentinels using MaxValue/ffff/3fe; existing3fe positive conversions and skipped cases remain. No runtime behavior change/status promotion.",
         "Reserved60 independent input operands before implementing1080:0618 resistance callbacks. Both queues and six lifecycle strata; source/case digests sealed. Status reserved-not-run; no native comparison, general promotion or campaign claim. analysis/recovery/episode-1-timed-resistance-held-out-reservation.json",
-        "0618 resistance callbacks70/71/72/73/93 now use the shared146c counter rule in mode0 before decrement/compaction. Independent development callback/selector cases pass; sealed60 first-run held-out inputs match with zero mismatches and unchanged source. Other callbacks, self-mutating120 and producer operations remain separate; no full timed-list generality claim."
+        "0618 resistance callbacks70/71/72/73/93 now use the shared146c counter rule in mode0 before decrement/compaction. Independent development callback/selector cases pass; sealed60 first-run held-out inputs match with zero mismatches and unchanged source. Other callbacks, self-mutating120 and producer operations remain separate; no full timed-list generality claim.",
+        "Native1080:0618/070a120 now invokes the shared Cure Poison callback while retaining its original locked row/end cursor. Native10a8:2470 animation consumes the shared300-draw batches and invalidates the player tile through10a0:1326 only in active animation mode; both timed lists remove type32 records in place. Twenty development inputs first hit the managed refusal; the first integration exposed ten strict animated paint-region mismatches, fixed by the native tile invalidation without comparison exclusions. Final strict development comparisons cover both pointers, poison before/after cure, immediate expiry, trailing rows, animation and later scheduler continuation. These prepared records establish callback mechanics, not a shipped producer or campaign claim; other unknown callbacks remain guarded, Episode II arbitrary-pointer contract unchanged. Canonical validation of this packet remains pending; no status promotion."
       ]
     },
     {
@@ -3380,8 +3384,8 @@
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
         "Runtime/OpeningGameSession.cs": "f673f3d971ce20aab48b6e16580848a488317480a09da507b5b631e2c4567166",
         "Runtime/PlayerExpiryQueue.cs": "a3b775e98dfa7a9a05d94ea0f7ada65af9dcec4f261b7d309a24d1a4a2f9f2b0",
-        "Runtime/LevelWorld.cs": "850be6de574cfdaf2ac793fc8a631133551ebaa162428ff5ab64a105b448d407",
-        "Runtime/TimedDamageQueue.cs": "ed21c69eeac5d9576839db54c037187ae57707de3298129e16d0919971a8f74c"
+        "Runtime/LevelWorld.cs": "de153dd41665275f3b8a5632de57b8b17ac0b7962ea7655b0a0c023a2d5961b0",
+        "Runtime/TimedDamageQueue.cs": "8ba1d28e3bf1e3a3f1dd01c949d8341d5b68f4b852ef8d41658fc0b547e44825"
       }
     },
     {
@@ -3429,8 +3433,8 @@
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
         "Runtime/OpeningGameSession.cs": "f673f3d971ce20aab48b6e16580848a488317480a09da507b5b631e2c4567166",
         "Runtime/PlayerExpiryQueue.cs": "a3b775e98dfa7a9a05d94ea0f7ada65af9dcec4f261b7d309a24d1a4a2f9f2b0",
-        "Runtime/LevelWorld.cs": "850be6de574cfdaf2ac793fc8a631133551ebaa162428ff5ab64a105b448d407",
-        "Runtime/TimedDamageQueue.cs": "ed21c69eeac5d9576839db54c037187ae57707de3298129e16d0919971a8f74c"
+        "Runtime/LevelWorld.cs": "de153dd41665275f3b8a5632de57b8b17ac0b7962ea7655b0a0c023a2d5961b0",
+        "Runtime/TimedDamageQueue.cs": "8ba1d28e3bf1e3a3f1dd01c949d8341d5b68f4b852ef8d41658fc0b547e44825"
       }
     },
     {
@@ -3478,8 +3482,8 @@
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
         "Runtime/OpeningGameSession.cs": "f673f3d971ce20aab48b6e16580848a488317480a09da507b5b631e2c4567166",
         "Runtime/PlayerExpiryQueue.cs": "a3b775e98dfa7a9a05d94ea0f7ada65af9dcec4f261b7d309a24d1a4a2f9f2b0",
-        "Runtime/LevelWorld.cs": "850be6de574cfdaf2ac793fc8a631133551ebaa162428ff5ab64a105b448d407",
-        "Runtime/TimedDamageQueue.cs": "ed21c69eeac5d9576839db54c037187ae57707de3298129e16d0919971a8f74c"
+        "Runtime/LevelWorld.cs": "de153dd41665275f3b8a5632de57b8b17ac0b7962ea7655b0a0c023a2d5961b0",
+        "Runtime/TimedDamageQueue.cs": "8ba1d28e3bf1e3a3f1dd01c949d8341d5b68f4b852ef8d41658fc0b547e44825"
       }
     },
     {
@@ -3529,8 +3533,8 @@
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
         "Runtime/OpeningGameSession.cs": "f673f3d971ce20aab48b6e16580848a488317480a09da507b5b631e2c4567166",
         "Runtime/PlayerExpiryQueue.cs": "a3b775e98dfa7a9a05d94ea0f7ada65af9dcec4f261b7d309a24d1a4a2f9f2b0",
-        "Runtime/LevelWorld.cs": "850be6de574cfdaf2ac793fc8a631133551ebaa162428ff5ab64a105b448d407",
-        "Runtime/TimedDamageQueue.cs": "ed21c69eeac5d9576839db54c037187ae57707de3298129e16d0919971a8f74c"
+        "Runtime/LevelWorld.cs": "de153dd41665275f3b8a5632de57b8b17ac0b7962ea7655b0a0c023a2d5961b0",
+        "Runtime/TimedDamageQueue.cs": "8ba1d28e3bf1e3a3f1dd01c949d8341d5b68f4b852ef8d41658fc0b547e44825"
       }
     },
     {
@@ -4139,8 +4143,8 @@
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
         "Runtime/OpeningGameSession.cs": "f673f3d971ce20aab48b6e16580848a488317480a09da507b5b631e2c4567166",
         "Runtime/PlayerExpiryQueue.cs": "a3b775e98dfa7a9a05d94ea0f7ada65af9dcec4f261b7d309a24d1a4a2f9f2b0",
-        "Runtime/LevelWorld.cs": "850be6de574cfdaf2ac793fc8a631133551ebaa162428ff5ab64a105b448d407",
-        "Runtime/TimedDamageQueue.cs": "ed21c69eeac5d9576839db54c037187ae57707de3298129e16d0919971a8f74c"
+        "Runtime/LevelWorld.cs": "de153dd41665275f3b8a5632de57b8b17ac0b7962ea7655b0a0c023a2d5961b0",
+        "Runtime/TimedDamageQueue.cs": "8ba1d28e3bf1e3a3f1dd01c949d8341d5b68f4b852ef8d41658fc0b547e44825"
       }
     },
     {
@@ -4682,7 +4686,7 @@
         "2026-11-26 attack/Disarm caller recovery supersedes the prior post-attack refusal/Disarm queued-child risk. Native1040:021d attack and022f scheduler precede0234..026f empty-object cleanup;1040:1653 death invalidation follows kill XP/loot and precedes actor removal. Disarm0d92 scheduler precedes0db3 roll,0e31 invalidation and0e59 XP;0e90 clears mode before04a4:0800 queued input. Shared caller continuations retain these boundaries, active Run ownership and whole-command rollback. Ordinary1068:0326 merge warnings now preserve actual failed ancestor and full name; unchanged public Append/Insert adapters and purse partial-transfer behavior remain verified. Native/managed113 development inputs, declared paint contexts and HTTP/fresh-process comparisons pass; no held-out, producer-reachability or general-status claim. Clean isolated canonical all passes on c2950f03: aggregate1012.571/1800s, managed257.149/native1284.192 worker-seconds; source and assemblies unchanged. HTTP validates18 true combat/Disarm selector completions with fresh-process persistence and6 retained native-load aliases; Disarm aliases additionally permit the following native-matched Wait.",
         "Owned cached-entry selector composition: native1050:0784 acknowledgement precedes079a page2, then08e5 world expiry, actor catch-up,0962 flags and0494/caller return. Twenty prepared native/managed comparisons cover memory/disk, zero/elapsed clocks, pending/cancel/select and retained17->16 load aliases. Four HTTP rows match declared native/managed gameplay, heap, messages and zero ordered RNG, then fresh-process area/clock/level/health/mana; this is not full persistence/campaign or supplied-selector-producer evidence. Original late injected caller refusal exposed ordinary Move losing its pre-acknowledgement transaction; HasCachedEntryContinuation now retains it, and the same input restores source floor/heap/caches/story. Unowned/reentrant contexts remain refused. Ordinary public Move now invokes MoveCore under its existing outer transaction, avoiding a redundant nested Move transaction that captured a temporary tracing delegate and lost buffered RNG publication. The same prepared attack input reproduces zero published versus three buffered draws before the fix. Four managed ordinary/queued and XP/no-XP comparisons now verify deferred publication of the exact ordered tuple sequence. No RNG rule, state transition or native comparison mask changed. Broader nested transaction contexts remain outside this bounded observer proof.",
         "Clean isolated canonical all passes onfee0ae08: aggregate1030.333/1800s, managed256.865/native1312.373 summed worker-seconds; public chapters179.620s includes all four cached-selector outcomes. Source/assemblies unchanged, clean endpoints and no integrity errors. No new campaign, held-out or generality claim.",
-        "Native1080:0618 now retains the locked live row/end/remaining-tick cursor across owned105/10 and105/17 selectors, decrements only after modal return, preserves compaction/trailing bytes and frees the final list. Scheduler fast0506 pauses before FiveSeconds carry; slow0504 pauses before regeneration. Forty-two prepared native/managed rows match strict DS/heap/messages/RNG; additional fountain31/33 and fast/slow/world-XP handoffs are checked separately. Timed-list17 survives original10b0:0ba6 save loading unchanged; eight HTTP selector/cancel outcomes match and reload in a fresh process. This is not a shipped producer or campaign claim. Self-editing120 callbacks, other unresolved070a operations, unowned/reentrant callers and animation integration remain missing. EpisodeII arbitrary-pointer preflight retains its original32/90 contract."
+        "Native1080:0618 now retains the locked live row/end/remaining-tick cursor across owned105/10 and105/17 selectors, decrements only after modal return, preserves compaction/trailing bytes and frees the final list. Scheduler fast0506 pauses before FiveSeconds carry; slow0504 pauses before regeneration. Forty-two prepared native/managed rows match strict DS/heap/messages/RNG; additional fountain31/33 and fast/slow/world-XP handoffs are checked separately. Timed-list17 survives original10b0:0ba6 save loading unchanged; eight HTTP selector/cancel outcomes match and reload in a fresh process. This is not a shipped producer or campaign claim. Other unresolved070a operations, unowned/reentrant callers and animation integration remain missing. EpisodeII arbitrary-pointer preflight retains its original32/90 contract."
       ],
       "notes": [
         "Architecture correction: nonmodal105 target producers do NOT suspend1068:1522 or retain an item descriptor cursor.070a:0b7e..0b89 passes only(0,Parameter) into01e0, ignoringArg0/Arg1; target arms07b4 set032a29/0830index/0098=6 and RETURN.1522:16cf clears4c28,16d5..16de continues captured/live descriptors; later target wins.16f3..175a identifies/consumes/refreshes immediately,175f branches on FINAL032a and178a stores scaled032e. Target0332 uses032e/0830, not sourceitem/parent. Generic ordered kind1/2/kind5 target15set shares existinghandlers; removed only superseded ConsumedTargetScrollRules productionbranch/CanUse term, retained recognizer/legacycomponenttests. Native070a/01e0 target initialcommand compares zeroMP/arbitrarynames/value/capacity14sparestorage/ignoredtupleargs, later scalar/scheduled/target/cooldownskip and realphase2Close+queuedreturn; kind5deferredcost50 vs potion100. ExplicitWholeInitialCommand=true/WholeTargetLifecycle=false remains for headless direct target/cancel composites. No browser workflow/general105 claim.",
@@ -5152,19 +5156,26 @@
         "analysis/check_shield_scheduler.py",
         "analysis/recovery/episode-1-effect-dispatch.json",
         "evidence/ghidra/episode-1-effect-expiry/1080_070a-FUN_1080_070a.asm",
-        "evidence/ghidra/shield-scheduler-episode-1.json.gz"
+        "evidence/ghidra/shield-scheduler-episode-1.json.gz",
+        "evidence/ghidra/episode-1-timed-effects/1080_0618-FUN_1080_0618.asm",
+        "evidence/ghidra/episode-1-timed-effects/10a8_2470-FUN_10a8_2470.asm",
+        "analysis/test_turn_driver.py"
       ],
       "owningTests": [
         "NeutralizePoisonCastSelfTest",
         "ShieldSchedulerSelfTest",
-        "analysis/test_recovery_gates.py"
+        "analysis/test_recovery_gates.py",
+        "analysis/test_turn_driver.py"
       ],
       "missingOperations": [],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "d635a77",
       "knownDivergences": [
         "Native case 0x78 animates at the player position, removes every type32 entry from both timed lists, releases empty lists, and emits the purge message. Forty native spell casts cover queue combinations and mana/animation branches; unknown timed-list entries remain guarded under e1-timed-effects.",
-        "World queue expiry is wired through the general callback; native differential covers hidden animation mode and both timed lists. Visible GDI animation/RNG timing remains outside this case."
+        "World queue expiry is wired through the general callback; native differential covers hidden animation mode and both timed lists. Declared animation-clock inputs now verify visible animation RNG and pending player-tile paint regions through the timed caller; process-local GDI identities remain outside the comparison."
+      ],
+      "notes": [
+        "Native1080:0618/070a120 now invokes the shared Cure Poison callback while retaining its original locked row/end cursor. Native10a8:2470 animation consumes the shared300-draw batches and invalidates the player tile through10a0:1326 only in active animation mode; both timed lists remove type32 records in place. Twenty development inputs first hit the managed refusal; the first integration exposed ten strict animated paint-region mismatches, fixed by the native tile invalidation without comparison exclusions. Final strict development comparisons cover both pointers, poison before/after cure, immediate expiry, trailing rows, animation and later scheduler continuation. These prepared records establish callback mechanics, not a shipped producer or campaign claim; other unknown callbacks remain guarded, Episode II arbitrary-pointer contract unchanged. Canonical validation of this packet remains pending; no status promotion."
       ]
     },
     {
@@ -9685,7 +9696,7 @@
       ],
       "sourceBindings": {
         "Game/FountainDrinkRules.cs": "4d6ec8cc3eab61c72862796f51e9ca92fc1e548560d024e18e40db576d573ce9",
-        "Runtime/LevelWorld.cs": "850be6de574cfdaf2ac793fc8a631133551ebaa162428ff5ab64a105b448d407",
+        "Runtime/LevelWorld.cs": "de153dd41665275f3b8a5632de57b8b17ac0b7962ea7655b0a0c023a2d5961b0",
         "Runtime/OpeningGameSession.cs": "f673f3d971ce20aab48b6e16580848a488317480a09da507b5b631e2c4567166"
       },
       "tableCases": [

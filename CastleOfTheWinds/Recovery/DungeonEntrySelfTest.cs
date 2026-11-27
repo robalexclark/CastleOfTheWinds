@@ -73,18 +73,21 @@ public static class DungeonEntrySelfTest
         ushort slowHandle = ItemStore.Word(data, TimedDamageQueue.SlowPointer), fastHandle = ItemStore.Word(data, TimedDamageQueue.FastPointer);
         byte[] slowRecord = store.Record(slowHandle), fastRecord = store.Record(fastHandle);
         byte[] slowBefore = slowRecord.ToArray(), fastBefore = fastRecord.ToArray();
-        ItemStore.Put(slowRecord, TimedEffectRules.HeaderBytes + 2, 31);
         byte[] unsupportedBefore = slowRecord.ToArray(), dataBefore = data.ToArray(); ushort nextHandle = store.NextHandle;
         string cacheBefore = System.Text.Json.JsonSerializer.Serialize(levels.StepCachePayloads);
-        foreach (var (destination, entry) in new (ushort, ushort)[] { (2, 2), (4, 0) })
+        foreach (ushort callback in new ushort[] { 31, 120 })
         {
-            levels.RequireCanEnter(destination, entry);
-            if (!data.SequenceEqual(dataBefore) || !slowRecord.SequenceEqual(unsupportedBefore) || store.NextHandle != nextHandle ||
-                System.Text.Json.JsonSerializer.Serialize(levels.StepCachePayloads) != cacheBefore)
-                throw new InvalidDataException("Native type31 epilogue preflight changed source/cache transition state.");
+            ItemStore.Put(slowRecord, TimedEffectRules.HeaderBytes + 2, callback);
+            unsupportedBefore = slowRecord.ToArray();
+            foreach (var (destination, entry) in new (ushort, ushort)[] { (2, 2), (4, 0) })
+            {
+                levels.RequireCanEnter(destination, entry);
+                if (!data.SequenceEqual(dataBefore) || !slowRecord.SequenceEqual(unsupportedBefore) || store.NextHandle != nextHandle ||
+                    System.Text.Json.JsonSerializer.Serialize(levels.StepCachePayloads) != cacheBefore)
+                    throw new InvalidDataException($"Native type{callback} preflight changed source/cache transition state.");
+            }
         }
-        // Retain both original31 preflights above; the self-editing120 caller is still missing.
-        ItemStore.Put(slowRecord, TimedEffectRules.HeaderBytes + 2, 120);
+        ItemStore.Put(slowRecord, TimedEffectRules.HeaderBytes + 2, 124);
         unsupportedBefore = slowRecord.ToArray();
         foreach (var (destination, entry) in new (ushort, ushort)[] { (2, 2), (4, 0) })
         {

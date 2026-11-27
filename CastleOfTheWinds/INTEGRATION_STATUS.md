@@ -302,3 +302,14 @@ handler/redraw controls match native. Release and admission enforcement pass.
 The both-scans-fail guard remains, no general entry is promoted. Clean isolated canonical all at7e5c4c8c passes
 1173.073/1800s, managed252.989/native1386.227 summed worker-seconds, clean
 endpoints, unchanged source/assemblies and zero integrity errors. Campaign acceptance remains closed.
+
+
+## Current recovery packet — timed Cure Poison caller
+
+Original1080:0618 now invokes shared070a120, preserving its live cursor across
+in-place poison removal. Active animation preserves RNG and invalidates the
+player tile. Development comparisons cover both queues, shifted/trailing rows,
+expiry and a later scheduler pass. Unknown callbacks remain guarded and E2
+contract unchanged. Release, managed non-evidence core61.789s and strict native development checks pass;
+canonical validation is pending;
+last full green remains7e5c4c8c. No general-entry or campaign promotion.

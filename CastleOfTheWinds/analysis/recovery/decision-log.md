@@ -2969,3 +2969,12 @@ A/D0 remains failed at40/40, without new creation, reload, cap extension, profil
 ## 2026-11-27 — Thief category filter canonical checkpoint
 
 Clean isolated source7e5c4c8cac78bcd3a857dfd05e316047202663fa passes canonical all1173.073/1800s, total1218.189s; managed252.989/native1386.227 summed worker-seconds. Both source endpoints are clean, source and assemblies unchanged, zero integrity errors; all public/save/distribution phases pass. Source-bound full report archived externally by SHA. This closes the empty-cell category-filter regression only, preserving the both-scans-fail guard and existing stub status. No campaign retry, frozen reservation access or general-status promotion.
+
+
+## 2026-11-27 — Cure Poison through the native timed caller
+
+Recover1080:0618 ->070a120 using original0618/2470 instructions: removal searches type32 from0504 then0506, while the outer locked row/end cursor remains unchanged. Reuse shared CurePoison for world/timed callers and existing HealingItemAnimationRules; active animation ends with10a0:1326 player-tile invalidation. Do not rebuild the list or clear trailing bytes. The first20 development comparisons reached native but managed refused. Initial integration passed hidden-animation cases and exposed10 animated pending-region mismatches; fix the missing native invalidation, retaining strict comparison. Follow-on calendar comparisons exercise the shifted/trailing rows after callback return. No new fixture, guard deletion, captured operand admission, reservation replay or campaign execution. E2 arbitrary-pointer32/90 preflight stays unchanged.
+
+Managed core exposed three obsolete negative sentinels using the newly recovered120 callback (WorldSchedulerBoundarySelfTest, FountainDrinkSelfTest and DungeonEntrySelfTest). Preserve120 as a positive/preflight or retention control and use unresolved timed124 for negative atomic-refusal assertions. The first rebuild after ledger notes stopped on stale generated summary; regenerate the existing summary, not gameplay evidence. Final scoped results and canonical source follow; no general-entry or campaign-completion promotion.
+
+Final scoped verification: Release12.45s, zero warnings/errors; all248 managed non-evidence groups61.789s;20 initial timed-cure comparisons plus20 subsequent calendar comparisons2.358s; three fountain retained-callback inputs0.581s; recovery/admission enforcement6.695s. Full canonical is not yet evidence for this packet. No new source fixture or runtime save artifact.

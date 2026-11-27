@@ -46,8 +46,10 @@ public static class WorldSchedulerBoundarySelfTest
         try { TimedDamageQueue.RequireSupported(data, items, 0x504, 0x506); }
         catch (NotSupportedException) { legacyRefused = true; }
         if (!legacyRefused) throw new InvalidDataException("The Episode II arbitrary-pointer timed-list contract was widened.");
-        // Preserve the old0x21 input above; self-editing Cure Poison is a separate missing operation.
+        // Preserve both recovered callbacks as positive controls; unknown callbacks still refuse atomically.
         ItemStore.Put(items.Record(unsupportedHandle), 6, 120);
+        TimedDamageQueue.RequireSupported(data, items);
+        ItemStore.Put(items.Record(unsupportedHandle), 6, 124);
         unsupportedQueue = items.Record(unsupportedHandle).ToArray();
         bool rejectedTimedQueue = false;
         try { TimedDamageQueue.RequireSupported(data, items); }

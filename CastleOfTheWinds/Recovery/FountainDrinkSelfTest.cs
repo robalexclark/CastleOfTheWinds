@@ -74,15 +74,17 @@ public static class FountainDrinkSelfTest
             if (traceName == "category5-poison-cure-remains")
             {
                 ushort listHandle = ItemStore.Word(data, TimedDamageQueue.SlowPointer);
-                byte[] list = items.Record(listHandle); ItemStore.Put(list, TimedEffectRules.HeaderBytes + 2, 31);
-                Action restore = levels.CaptureRollback();
-                levels.DrinkFromFountain();
-                if (ItemStore.Word(items.Record(listHandle), TimedEffectRules.HeaderBytes + 2) != 31)
-                    throw new InvalidDataException("Fountain poison cure consumed the retained native type31 epilogue row.");
-                restore();
-                list = items.Record(listHandle);
-                // Keep the old31 input above; a live self-editing120 callback remains a separate missing operation.
-                ItemStore.Put(list, TimedEffectRules.HeaderBytes + 2, 120);
+                foreach (ushort callback in new ushort[] { 31, 120 })
+                {
+                    ItemStore.Put(items.Record(listHandle), TimedEffectRules.HeaderBytes + 2, callback);
+                    Action restore = levels.CaptureRollback();
+                    levels.DrinkFromFountain();
+                    if (ItemStore.Word(items.Record(listHandle), TimedEffectRules.HeaderBytes + 2) != callback)
+                        throw new InvalidDataException($"Fountain poison cure consumed retained native type{callback} row.");
+                    restore();
+                }
+                byte[] list = items.Record(listHandle);
+                ItemStore.Put(list, TimedEffectRules.HeaderBytes + 2, 124);
                 byte[] savedData = data.ToArray(); var savedRecords = items.Records.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
                 bool refused = false;
                 try { levels.DrinkFromFountain(); }
