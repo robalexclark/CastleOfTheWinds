@@ -9369,9 +9369,15 @@ class TurnDriverTest(unittest.TestCase):
         merged, _ = self.compare(whole, logical_heap_handles=True, split_multiline_messages=True)
         self.assertNotIn(str(coin), merged['state']['records'])
         self.assertNotIn(str(name), merged['state']['records'])
+        player = struct.unpack_from('<H', bytes.fromhex(state['data']), 0x4dea)[0]
+        purse = struct.unpack_from('<H', bytes.fromhex(state['records'][str(player)]), 113)[0]
+        opened = dict(operation='inventory-transfer', state=state,
+            input=dict(handle=coin, destination='container', targetHandle=purse, slot=0, quantityText=str(quantity)))
+        merged, _ = self.compare(opened, logical_heap_handles=True, split_multiline_messages=True)
+        self.assertNotIn(str(coin), merged['state']['records'])
+        self.assertNotIn(str(name), merged['state']['records'])
         aliased = dict(state, records=dict(state['records']))
         data = bytes.fromhex(state['data'])
-        player = struct.unpack_from('<H', data, 0x4dea)[0]
         weapon = struct.unpack_from('<H', bytes.fromhex(state['records'][str(player)]), 53)[0]
         weapon_record = bytearray.fromhex(state['records'][str(weapon)])
         struct.pack_into('<H', weapon_record, 6, name)
