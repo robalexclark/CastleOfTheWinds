@@ -1406,9 +1406,10 @@
     },
     {
       "path": "Runtime/FloorPickupActions.cs",
-      "sha256": "2fd145cfd4defd44d9d258f8025cca6e1d6cbfc6c046f6de16e32555a4028b0e",
+      "sha256": "1423a411f1310726833c0a3f13eeb2c0d47bc06d7d2bb62290383dfcb1118ddf",
       "review": "reviewed",
       "notes": [
+        "Reviewed shared-name pickup refusal and native purse-admission preflight; no captured-state restriction.",
         "Read end-to-end: item-kind/layout guards, current floor ownership, purse/bag capacity and free-hand transfer. Checks inspect properties/current ownership rather than captured bytes."
       ]
     },

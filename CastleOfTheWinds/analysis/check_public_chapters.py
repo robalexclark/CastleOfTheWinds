@@ -855,6 +855,20 @@ def named_purse_alias_refusal(base):
     assert request(base, prefix)['state'] == before_public
     request(base, prefix + '/items/quantity/resolve', {'text': None})
     assert request(base, prefix + '/save', binary_response=True)
+    request(base, prefix + '/items/drop', {'handle': split['handle']})
+    dropped = request(base, prefix + '/items/quantity/resolve', {'text': '5'})
+    ground = dropped['ground'][0]['handle']
+    before_get = request(base, debug)['state']
+    import turn_driver
+    name = struct.unpack_from('<H', bytes.fromhex(before_get['records'][str(ground)]), 6)[0]
+    native = turn_driver.step(dict(operation='floor-pickup', state=before_get, input={}))
+    assert str(name) not in native['state']['records']
+    assert struct.unpack_from('<H', bytes.fromhex(native['state']['records'][str(coin)]), 6)[0] == name
+    try:request(base, prefix + '/items/get', {})
+    except RuntimeError as error:assert 'HTTP 409' in str(error) and '1058:1fac' in str(error)
+    else:raise AssertionError('Shared-name floor pickup left an unresolved purse name')
+    assert request(base, debug)['state'] == before_get
+    assert request(base, prefix + '/save', binary_response=True)
     fresh = request(base, '/api/games', dict(attributes=[45] * 4, female=False, difficulty=0, startingSpell=0))
     prefix = '/api/games/' + fresh['id']
     opened = request(base, prefix + '/items/container/open', {'handle': fresh['state']['purse']['handle']})
@@ -873,7 +887,7 @@ def named_purse_alias_refusal(base):
         assert restored['wallet'] == merged['wallet']
     finally:stop_server(process)
     return {'publicEndpoints': True, 'walletHandleFromPublicState': True,
-            'sharedNameRefusedAtomically': True, 'sharedRenameRefusedAtomically': True,
+            'sharedNameRefusedAtomically': True, 'sharedRenameRefusedAtomically': True, 'sharedPickupRefusedAtomically': True,
             'uniqueWholeStackMerged': True, 'saveStillAvailable': True}
 
 
