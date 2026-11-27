@@ -35,6 +35,11 @@ const entered={...base,x:10,merchant:{name:'Merchant',stock:[{handle:1,name:'Nor
  responses.push({...base,equipment:[{slot:7,label:'Free hand',handle:501,name:'Ring of Protection',canRemove:true}]});
  await holdWorn.listeners.click();assert.equal(lastAction().url,'/api/games/test/items/transfer');
  assert.deepEqual(JSON.parse(lastAction().options.body),{handle:501,destination:'hand'});
+ const nestedGear={...base,equipment:[{slot:3,label:'Ring 1',handle:0},{slot:8,label:'Ring 2',handle:0}],container:{handle:400,name:'Chest',parentHandle:null,items:[{handle:401,name:'Ring of Strength',canEquip:true,equipmentSlots:[3,8]}]}};
+ vm.runInContext(`state=${JSON.stringify(nestedGear)};draw();`,context);
+ const nestedRow=elements.get('container-items').children[0],nestedPosition=nestedRow.children.find(child=>child['aria-label']==='Equipment position for Ring of Strength');
+ assert(nestedPosition);nestedPosition.value='8';responses.push(nestedGear);await nestedRow.children.find(child=>child.textContent==='Equip').listeners.click();
+ assert.equal(lastAction().url,'/api/games/test/items/transfer');assert.deepEqual(JSON.parse(lastAction().options.body),{handle:401,destination:'equipment',slot:8});
  assert(!elements.get('equipment-list').children[0].children.some(child=>child.textContent==='Hold'));
  vm.runInContext(`state=${JSON.stringify({...worn,door:{action:11,x:11,y:18}})};draw();`,context);
  assert(elements.get('equipment-list').children[0].children.find(child=>child.textContent==='Hold').disabled);

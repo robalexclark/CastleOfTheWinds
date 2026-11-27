@@ -3016,7 +3016,13 @@ public sealed partial class OpeningGameSession
         if (openContainers.Count != 0 && !AccessibleContainer(openContainers[^1])) openContainers.Clear();
         ContainerInventoryView? container = openContainers.Count == 0 ? null : new(openContainers[^1], ItemName(openContainers[^1]),
             openContainers.Count > 1 ? openContainers[^2] : null, items.Contents(openContainers[^1]).Select((handle, index) => (handle, index)).Where(entry => entry.handle != 0)
-                .Select(entry => new ItemView(entry.handle, ItemName(entry.handle), 0, CanOpen: (items.Record(entry.handle)[9] & 128) != 0, InventorySlot: (ushort)entry.index, CanName: CanName(entry.handle), CanIdentify: CanIdentify(entry.handle), IdentificationFee: CanIdentify(entry.handle) ? IdentificationFee(entry.handle) : 0)).ToArray(),
+                .Select(entry =>
+                {
+                    ushort[] slots = AvailableEquipmentSlots(entry.handle);
+                    return new ItemView(entry.handle, ItemName(entry.handle), 0, CanEquip: slots.Length != 0, EquipmentSlots: slots,
+                        CanOpen: (items.Record(entry.handle)[9] & 128) != 0, InventorySlot: (ushort)entry.index,
+                        CanName: CanName(entry.handle), CanIdentify: CanIdentify(entry.handle), IdentificationFee: CanIdentify(entry.handle) ? IdentificationFee(entry.handle) : 0);
+                }).ToArray(),
             (ushort)items.Contents(openContainers[^1]).Length, (items.Record(openContainers[^1])[9] & 64) != 0);
         ushort merchantType = Data[0x4eb6] == 2 ? Word(0x5ae) : ushort.MaxValue;
         ushort stockHandle = merchantType <= 7 ? Word(0x52e + merchantType * 14) : (ushort)0;

@@ -948,6 +948,17 @@ def container_inventory(base, prepared_save):
     assert held['clock'] == opened['clock'] + 100
     assert next(item for item in held['equipment'] if item['slot'] == 7)['handle'] == weapon['handle']
     assert all(item['handle'] != weapon['handle'] for item in held['container']['items'])
+    equipped_session = request(base, '/api/games/load', prepared_save, 'application/octet-stream')
+    equipped_prefix = '/api/games/' + equipped_session['id']
+    chest = next(item for item in equipped_session['state']['bag'] if item['canOpen'])
+    view = request(base, equipped_prefix + '/items/container/open', {'handle': chest['handle']})
+    nested = next(item for item in view['container']['items'] if item['canOpen'])
+    view = request(base, equipped_prefix + '/items/container/open', {'handle': nested['handle']})
+    item = next(item for item in view['container']['items'] if item['canEquip'])
+    slot = item['equipmentSlots'][0]
+    equipped = request(base, equipped_prefix + '/items/transfer', {'handle': item['handle'], 'destination': 'equipment', 'slot': slot})
+    assert equipped['clock'] == view['clock'] + 100
+    assert next(entry for entry in equipped['equipment'] if entry['slot'] == slot)['handle'] == item['handle']
     held_save = request(base, direct_prefix + '/save', binary_response=True)
     process, fresh_base = start_server()
     try:
