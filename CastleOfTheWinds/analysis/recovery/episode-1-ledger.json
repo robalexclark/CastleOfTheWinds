@@ -7362,7 +7362,7 @@
         "analysis/check_public_chapters.py"
       ],
       "missingOperations": [
-        "1038:0f62/10ce original PEEKMESSAGE input interruption and an owned resumable HTTP/browser rest continuation.",
+        "1038:0f62/10ce PEEKMESSAGE behavior beyond the recovered request-scoped keyboard/mouse interruption: Win16 message ordering, physical input and other host/modal reentrancy remain unverified; browser mouse replay is semantic.",
         "1058:0bb0 complete scheduler callback ordering across reachable mixed world/player/timed-effect queues during rest; current direct comparisons cover empty rosters, species54 visibility/range cases, the new interrupt-after-full-heal branch and selected live floor states."
       ],
       "owner": "recovery-maintainer",
@@ -7420,7 +7420,7 @@
         "analysis/check_public_chapters.py"
       ],
       "missingOperations": [
-        "1038:10ce original PEEKMESSAGE input interruption and an owned resumable HTTP/browser rest continuation.",
+        "1038:10ce PEEKMESSAGE behavior beyond the recovered request-scoped keyboard/mouse interruption: Win16 message ordering, physical input and other host/modal reentrancy remain unverified; browser mouse replay is semantic.",
         "1058:0bb0 complete scheduler callback ordering for mixed creature, player and timed-effect queues during long mana rest; direct comparisons currently cover three existing rest-oracle states."
       ],
       "owner": "recovery-maintainer",
