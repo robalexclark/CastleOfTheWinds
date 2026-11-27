@@ -32,6 +32,13 @@ that expected recovered scheduled healing to refuse. Their exact inputs remain
 native positives; unowned Review History remains the strict rollback control.
 Both the failed report and corrected green report are retained by source commit.
 
+Real Firefox160 prepared-ending verification also passes: file picker -> visible
+Use -> page15 -> Done -> downloaded50816-byte save -> A Total Winner. A fresh
+application process loads that download through the browser and preserves player,
+inventory, current effect/story fields and16 inactive-floor payloads. The optional
+[repeatable browser check](analysis/check_browser_ending.py) takes5.390s; it is
+component evidence and does not complete a new-character browser campaign.
+
 ## Campaign acceptance boundary
 
 The frozen v3 A/D0 case failed at its original40/40 cumulative loads without an

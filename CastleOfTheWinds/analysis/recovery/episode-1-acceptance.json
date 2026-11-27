@@ -542,10 +542,11 @@
       "scenarioIds": [
         "E1-AC-11"
       ],
-      "evidenceScope": "DOM checks are component evidence, not a visual browser campaign. Browser campaign has not been accepted.",
+      "evidenceScope": "DOM controls and real Firefox160 prepared-ending/file-picker/fresh-process save checks are component evidence. No full new-character browser campaign has been accepted.",
       "sourceCommit": "d3518991f641ea13f638490f517bd049714aeccc",
       "owningTests": [
-        "analysis/check_play_controls.cjs"
+        "analysis/check_play_controls.cjs",
+        "analysis/check_browser_ending.py"
       ],
       "ledgerIds": [],
       "missingNativeOperations": [],
