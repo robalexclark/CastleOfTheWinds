@@ -1738,6 +1738,10 @@ public sealed partial class OpeningGameSession
             else throw new ArgumentException("Select hand, bag, belt, equipment or an open container.", nameof(destination));
             if (source == target && (targetSlot == sourceSlot || destination != "container" && targetSlot < 0 ||
                 destination == "container" && targetSlot < 0 && slot == sourceSlot)) return Early("");
+            ushort customName = ItemStore.Word(item, 6);
+            if (destination == "container" && item[0] == 18 && customName != 0 &&
+                items.Record(target)[0] == 16 && items.Record(target)[1] == 13)
+                throw new NotSupportedException("Native1058:1fac shared name-handle disposal and 10b0:2286 subsequent save require native heap ownership recovery."); // recovery-guard: e1-container-transfer
             bool removeEquipment = fromHand && sourceSlot != 7;
             if (removeEquipment && EquipmentRules.CannotRemove((ushort)sourceSlot, item))
                 return Early(OriginalTextRecovery.Read(image, 0x28d));

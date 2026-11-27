@@ -783,6 +783,37 @@ def junk_store(base, prepared_save):
             'fixedQuote':price,'saleTime':completed['clock']-money_time[2],'freshProcessFundsAndKnowledgePreserved':True}
 
 
+def named_purse_alias_refusal(base):
+    created = request(base, '/api/games', dict(attributes=[45] * 4, female=False, difficulty=0, startingSpell=0))
+    prefix = '/api/games/' + created['id']
+    debug = '/__dev/games/' + created['id'] + '/step-state'
+    initial = request(base, debug)['state']
+    data = bytes.fromhex(initial['data'])
+    player = struct.unpack_from('<H', data, 0x4dea)[0]
+    purse = struct.unpack_from('<H', bytes.fromhex(initial['records'][str(player)]), 113)[0]
+    opened = request(base, prefix + '/items/container/open', {'handle': purse})
+    coin = opened['container']['items'][0]['handle']
+    request(base, prefix + '/items/name', {'handle': coin})
+    request(base, prefix + '/items/name/resolve', {'text': 'Named coins'})
+    pending = request(base, prefix + '/items/container/take', {'handle': coin})
+    assert pending['quantitySelection'] is not None
+    taken = request(base, prefix + '/items/quantity/resolve', {'text': '5'})
+    split = next(item for item in taken['bag'] if item['name'].startswith('5 pieces of Copper'))
+    before = request(base, debug)['state']
+    before_public = request(base, prefix)['state']
+    try:
+        request(base, prefix + '/items/transfer', {'handle': split['handle'], 'destination': 'container', 'slot': 0})
+    except RuntimeError as error:
+        assert 'HTTP 409' in str(error) and '1058:1fac' in str(error)
+    else:
+        raise AssertionError('Shared-name purse merge did not refuse its unresolved native heap operation')
+    assert request(base, debug)['state'] == before
+    assert request(base, prefix)['state'] == before_public
+    assert request(base, prefix + '/save', binary_response=True)
+    return {'publicEndpoints': True, 'walletHandleFromDevelopmentState': True,
+            'sharedNameRefusedAtomically': True, 'saveStillAvailable': True}
+
+
 def container_inventory(base, prepared_save):
     loaded = request(base, '/api/games/load', prepared_save, 'application/octet-stream')
     prefix = '/api/games/' + loaded['id']
@@ -3133,6 +3164,7 @@ def main():
         purchase = merchant_purchase(base, args.prepared_save.with_name('merchant-purchase.sav').read_bytes(), args.prepared_save.with_name('merchant-purchase-insufficient.sav').read_bytes())
         junk = junk_store(base, args.prepared_save.with_name('junk-store.sav').read_bytes())
         containers = container_inventory(base, args.prepared_save.with_name('container-inventory.sav').read_bytes())
+        named_purse_alias = named_purse_alias_refusal(base)
         inventory_windows = inventory_window_save(base, args.prepared_save.with_name('container-windows.sav').read_bytes(), args.prepared_save.with_name('container-window-transfers.sav').read_bytes())
         ground_windows = ground_inventory_window_save(base, args.prepared_save.with_name('container-ground-windows.sav').read_bytes())
         timed_list = timed_item_selectors(base, {(queue, index): args.prepared_save.with_name(f'timed-list-{pointer:x}-{index}.sav').read_bytes() for queue, pointer in (('fast',0x506),('slow',0x504)) for index in (10,17)}, timed_lists=True)
@@ -3191,6 +3223,7 @@ def main():
             'emptyPlayerExpiryRestart': empty_expiry,
             'examine':examined,
             'containers': containers,
+            'namedPurseAlias': named_purse_alias,
             'inventoryWindows': inventory_windows,
             'groundInventoryWindows': ground_windows,
             'quantitySelection': quantities,
