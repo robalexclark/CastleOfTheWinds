@@ -735,9 +735,33 @@ def bank_deposit(base, prepared_save):
     assert request(base, debug)['state'] == before and request(base, shared_prefix)['state'] == question
     request(base, shared_prefix + '/bank/resolve', {'proceed':False})
     assert request(base, shared_prefix + '/save', binary_response=True)
+    unique = request(base, '/api/games/load', prepared_save, 'application/octet-stream')
+    unique_prefix = '/api/games/' + unique['id']
+    opened = request(base, unique_prefix + '/items/container/open', {'handle':unique['state']['purse']['handle']})
+    request(base, unique_prefix + '/items/container/take', {'handle':opened['container']['items'][0]['handle']})
+    taken = request(base, unique_prefix + '/items/quantity/resolve', {'text':'5'})
+    split = next(item['handle'] for item in taken['bag'] if item['name'].startswith('5 pieces of Copper'))
+    request(base, unique_prefix + '/items/name', {'handle':split})
+    request(base, unique_prefix + '/items/name/resolve', {'text':'Unique bank coins'})
+    request(base, unique_prefix + '/items/container/close', {})
+    question = request(base, unique_prefix + '/move', {'action':action})
+    assert question['bankDeposit'] is not None
+    before = request(base, '/__dev/games/' + unique['id'] + '/step-state')['state']
+    name = struct.unpack_from('<H', bytes.fromhex(before['records'][str(split)]), 6)[0]
+    native = turn_driver.step(dict(operation='bank-deposit', state=before, input={}))
+    assert str(name) not in native['state']['records'] and str(split) not in native['state']['records']
+    receipt = request(base, unique_prefix + '/bank/resolve', {'proceed':True})
+    assert receipt['bankDeposit']['deposited'] and receipt['bank'] == initial['bank'] + initial['wallet']
+    completed = request(base, unique_prefix + '/bank/close', {})
+    stream = request(base, unique_prefix + '/save', binary_response=True)
+    process, fresh_base = start_server()
+    try:
+        restored = request(fresh_base, '/api/games/load', stream, 'application/octet-stream')['state']
+        assert restored['bank'] == completed['bank'] and restored['wallet'] == completed['wallet']
+    finally:stop_server(process)
     return {'confirmationDeclined': True, 'receiptBeforeTimeAdvance': True,
             'modalCommandsAtomic': True, 'bankCredit': completed['bank'],
-            'freshProcessCreditPreserved': True, 'sharedNameRefusedAtomically': True}
+            'freshProcessCreditPreserved': True, 'sharedNameRefusedAtomically': True, 'uniqueNameDeposited': True}
 
 
 

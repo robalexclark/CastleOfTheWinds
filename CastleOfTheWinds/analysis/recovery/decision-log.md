@@ -3300,3 +3300,5 @@ A normal split of a named purse coin followed by bank deposit also freed the sha
 ## 2026-11-27 — shared names during floor release
 
 Naming purse coins, withdrawing and dropping a part, then walking from the opening floor into town caused source-floor1050:1b22/1088:0196 to free the name shared with the purse; the port then could not save. The original queued movement on the same in-memory state also frees that handle. Active-floor transitions now preflight ground and actor inventories and refuse atomically when a name is shared. HTTP verifies the transition leaves state unchanged and Save works; ordinary transition and companion regressions pass. The predicate is conservative for coincidental record words and full native heap history remains unrecovered. No fixture or campaign attempt.
+
+A separate prepared-bank check confirms the shared-name guard does not block an ordinary uniquely named loose stack: native1088:035c frees its source/name, and the public deposit credits all currency and survives fresh-process save/load. The shared-name refusal remains separately tested.
