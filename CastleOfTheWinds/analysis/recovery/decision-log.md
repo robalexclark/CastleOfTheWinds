@@ -3280,3 +3280,5 @@ The supplied WINDOWS/SYSTEM/KRNL386.EXE (SHA-256 b2686eb8882e251e00471a9c7a43b36
 Real headless Firefox subsequently exercised the whole uniquely named currency flow through browser controls on a fresh character: open purse, take five copper, name the stack, return it, download a4213-byte save, restart the server and load the file. The purse returned to1500 copper. The first check incorrectly expected the custom currency name in the bag label; the game displays denomination there, so the corrected dialog/quantity check was rerun. This is bounded inventory coverage, not a campaign attempt or ending claim.
 
 The whole unique named-stack transfer also matches original1020:0ed0 when the destination is the open player purse, the browser workflow destination. The held-purse comparison and shared/partial refusals remain. No new fixture or campaign input.
+
+Original1020:0ed0 and managed behavior also match for a whole uniquely named stack moved from the free hand into the open player purse; source and name are freed. A partial transfer from the same hand remains an atomic refusal. This complements the existing bag-source and held-purse cases.

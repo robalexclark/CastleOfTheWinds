@@ -9392,6 +9392,27 @@ class TurnDriverTest(unittest.TestCase):
         native, _ = self.compare(dict(request, state=limited), logical_heap_handles=True, split_multiline_messages=True)
         self.assertTrue(native['messages'])
 
+    def test_named_currency_from_hand_into_open_purse(self):
+        state, coin = self.inventory_transfer_state(18, 2)
+        quantity = struct.unpack_from('<I', bytes.fromhex(state['records'][str(coin)]), 18)[0]
+        state = step(dict(operation='inventory-transfer', state=state,
+            input=dict(handle=coin, destination='hand', quantityText=str(quantity))))['state']
+        name = state['nextHandle']; state['nextHandle'] += 2
+        state['records'][str(name)] = b'Named coins\0'.hex()
+        item = bytearray.fromhex(state['records'][str(coin)]); struct.pack_into('<H', item, 6, name)
+        state['records'][str(coin)] = item.hex()
+        player = struct.unpack_from('<H', bytes.fromhex(state['data']), 0x4dea)[0]
+        purse = struct.unpack_from('<H', bytes.fromhex(state['records'][str(player)]), 113)[0]
+        inputs = dict(handle=coin, destination='container', targetHandle=purse, slot=0)
+        native, _ = self.compare(dict(operation='inventory-transfer', state=state,
+            input=dict(inputs, quantityText=str(quantity))), logical_heap_handles=True, split_multiline_messages=True)
+        self.assertNotIn(str(coin), native['state']['records'])
+        self.assertNotIn(str(name), native['state']['records'])
+        partial = self.managed_step(dict(operation='inventory-transfer', state=state,
+            input=dict(inputs, quantityText='5')))
+        self.assertIn('1058:1fac', partial['unsupported'])
+        self.assertEqual(partial['state']['records'], state['records'])
+
     def test_quantity_whole_inventory_transfer_and_failed_insertion_tail(self):
         absent=object()
         for branch in ('pending','cancel','zero','tooLarge','all','partial'):
