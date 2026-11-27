@@ -3384,7 +3384,7 @@
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
         "Runtime/OpeningGameSession.cs": "f673f3d971ce20aab48b6e16580848a488317480a09da507b5b631e2c4567166",
         "Runtime/PlayerExpiryQueue.cs": "a3b775e98dfa7a9a05d94ea0f7ada65af9dcec4f261b7d309a24d1a4a2f9f2b0",
-        "Runtime/LevelWorld.cs": "de153dd41665275f3b8a5632de57b8b17ac0b7962ea7655b0a0c023a2d5961b0",
+        "Runtime/LevelWorld.cs": "8add821b18ada7e11ae3d32494164d6c69683bd7660efd008e9135782b6cb691",
         "Runtime/TimedDamageQueue.cs": "8ba1d28e3bf1e3a3f1dd01c949d8341d5b68f4b852ef8d41658fc0b547e44825"
       }
     },
@@ -3433,7 +3433,7 @@
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
         "Runtime/OpeningGameSession.cs": "f673f3d971ce20aab48b6e16580848a488317480a09da507b5b631e2c4567166",
         "Runtime/PlayerExpiryQueue.cs": "a3b775e98dfa7a9a05d94ea0f7ada65af9dcec4f261b7d309a24d1a4a2f9f2b0",
-        "Runtime/LevelWorld.cs": "de153dd41665275f3b8a5632de57b8b17ac0b7962ea7655b0a0c023a2d5961b0",
+        "Runtime/LevelWorld.cs": "8add821b18ada7e11ae3d32494164d6c69683bd7660efd008e9135782b6cb691",
         "Runtime/TimedDamageQueue.cs": "8ba1d28e3bf1e3a3f1dd01c949d8341d5b68f4b852ef8d41658fc0b547e44825"
       }
     },
@@ -3482,7 +3482,7 @@
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
         "Runtime/OpeningGameSession.cs": "f673f3d971ce20aab48b6e16580848a488317480a09da507b5b631e2c4567166",
         "Runtime/PlayerExpiryQueue.cs": "a3b775e98dfa7a9a05d94ea0f7ada65af9dcec4f261b7d309a24d1a4a2f9f2b0",
-        "Runtime/LevelWorld.cs": "de153dd41665275f3b8a5632de57b8b17ac0b7962ea7655b0a0c023a2d5961b0",
+        "Runtime/LevelWorld.cs": "8add821b18ada7e11ae3d32494164d6c69683bd7660efd008e9135782b6cb691",
         "Runtime/TimedDamageQueue.cs": "8ba1d28e3bf1e3a3f1dd01c949d8341d5b68f4b852ef8d41658fc0b547e44825"
       }
     },
@@ -3533,7 +3533,7 @@
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
         "Runtime/OpeningGameSession.cs": "f673f3d971ce20aab48b6e16580848a488317480a09da507b5b631e2c4567166",
         "Runtime/PlayerExpiryQueue.cs": "a3b775e98dfa7a9a05d94ea0f7ada65af9dcec4f261b7d309a24d1a4a2f9f2b0",
-        "Runtime/LevelWorld.cs": "de153dd41665275f3b8a5632de57b8b17ac0b7962ea7655b0a0c023a2d5961b0",
+        "Runtime/LevelWorld.cs": "8add821b18ada7e11ae3d32494164d6c69683bd7660efd008e9135782b6cb691",
         "Runtime/TimedDamageQueue.cs": "8ba1d28e3bf1e3a3f1dd01c949d8341d5b68f4b852ef8d41658fc0b547e44825"
       }
     },
@@ -4143,7 +4143,7 @@
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
         "Runtime/OpeningGameSession.cs": "f673f3d971ce20aab48b6e16580848a488317480a09da507b5b631e2c4567166",
         "Runtime/PlayerExpiryQueue.cs": "a3b775e98dfa7a9a05d94ea0f7ada65af9dcec4f261b7d309a24d1a4a2f9f2b0",
-        "Runtime/LevelWorld.cs": "de153dd41665275f3b8a5632de57b8b17ac0b7962ea7655b0a0c023a2d5961b0",
+        "Runtime/LevelWorld.cs": "8add821b18ada7e11ae3d32494164d6c69683bd7660efd008e9135782b6cb691",
         "Runtime/TimedDamageQueue.cs": "8ba1d28e3bf1e3a3f1dd01c949d8341d5b68f4b852ef8d41658fc0b547e44825"
       }
     },
@@ -4627,7 +4627,10 @@
         "evidence/ghidra/episode-1-pickup/1040_0d12-FUN_1040_0d12.c",
         "Runtime/ItemStore.cs",
         "Runtime/OpeningGameSession.Disarm.cs",
-        "evidence/ghidra/episode-1-timed-effects/1080_0618-FUN_1080_0618.asm"
+        "evidence/ghidra/episode-1-timed-effects/1080_0618-FUN_1080_0618.asm",
+        "evidence/ghidra/episode-1-starter-casting/10a8_1f96-FUN_10a8_1f96.asm",
+        "evidence/ghidra/episode-1-timed-effects/10a8_01e0-FUN_10a8_01e0.asm",
+        "Recovery/DungeonResumeWorldSelfTest.cs"
       ],
       "owningTests": [
         "analysis/test_effect_dispatch.py",
@@ -4642,10 +4645,11 @@
         "analysis/check_public_chapters.py",
         "DisarmSelfTest",
         "CachedEntryChoiceSelfTest",
-        "SchedulerSelfTest"
+        "SchedulerSelfTest",
+        "DungeonResumeWorldSelfTest"
       ],
       "missingOperations": [
-        "Remaining timed/player-world10a8:01e0 producer continuations (including queued25), unowned/reentrant USER modal contexts, and additional property compositions. Identify/Remove Curse10/17 player/world expiry selectors are connected for Wait, movement, Run, health/mana rest, search, attack1040:021d/022f and Disarm1040:0d12; owned1050:0714 cached entry now retains acknowledgement, selector, actor catch-up and caller completion. No full general105 claim.",
+        "Remaining timed/player-world10a8:01e0 producer continuations (excluding recovered world-queue25), unowned/reentrant USER modal contexts, and additional property compositions. Identify/Remove Curse10/17 player/world expiry selectors are connected for Wait, movement, Run, health/mana rest, search, attack1040:021d/022f and Disarm1040:0d12; owned1050:0714 cached entry now retains acknowledgement, selector, actor catch-up and caller completion. No full general105 claim.",
         "Owned1080:0618 timed-list selectors are connected; other0618 callback integrations and unowned nested1050:0714 scheduler contexts remain refused before mutation. Additional1000:1e96 phase0/unresolved merchant/window contexts remain unproven.",
         "Supplied-content scheduled Identify/Remove Curse producer reachability is unproven; the bounded existing4105-item factory corpus contains38 immediate1069 descriptors and no scheduled selector descriptors."
       ],
@@ -4696,7 +4700,9 @@
         "2026-11-18: ordered1068:1522 now recovers105/index5 through10a8:0e90 and indices18..22 through13a4, sharing player counter/reverse-expiry helpers with world callbacks. Shield counts current/nonzero and pending type3/parameterFFFA independently of callback arguments, caps at five before animation, applies+6 after228a, then inserts duration10. Resistance uses2470 for all five slots, wrapping level+10 even mode0,146c messageMode0 and counter-before-queue order. Whole native Use compares arbitrary kind1/2 properties, signed/wrapped limits, animation/cap, mixtures, cooldown, Identify continuation, phase2 and due-expiry notices; no new masks or fixtures. Existing former Shield/resistance profile negatives remain identical positive inputs; missing105/index4 controls retain atomic rollback coverage. EpisodeII shield qualification remains separate. Modeless A6/91 page-to-particle presentation timing and arbitrary charged-item composition remain partial; no general status promotion or held-out claim.",
         "Clean5cf66d34 canonical all validation passed448.172s/900s, source/assemblies unchanged, including public Disarm/Free Hand/Wait persistence and prepared ending. This validates the stated partial implementation and its owning tests; no generality promotion or new campaign/held-out claim.",
         "2026-11-23: ordered105/26 Rune and105/32 CreateTraps connected through the existing shared rules for charged/property items; native original factory/compound comparisons cover integration. Rune cache limitations remain at actual expiry.105/25, scheduled modal ownership and unresolved window phases remain partial.",
-        "Clean0736e7a1 canonical all exits0 in599.147s/1100s (643.198s wall), managed264.288/native658.331 worker-seconds. Source/assemblies unchanged; all prerequisite, public ending/chapters/temple and clean-distribution phases exit0. Prepared compound charged HTTP confirms pre-animation debit, completed native/managed/public parity and fresh-process descriptor persistence. This validates the stated partial recovery, not full dispatcher generality, campaign completion or zero global admissions."
+        "Clean0736e7a1 canonical all exits0 in599.147s/1100s (643.198s wall), managed264.288/native658.331 worker-seconds. Source/assemblies unchanged; all prerequisite, public ending/chapters/temple and clean-distribution phases exit0. Prepared compound charged HTTP confirms pre-animation debit, completed native/managed/public parity and fresh-process descriptor persistence. This validates the stated partial recovery, not full dispatcher generality, campaign completion or zero global admissions.",
+        "Native070a105 ->10a8:01e0 index25 ->1f96 world expiry now calls the existing2006/1040:0780 relocation with the original UpdateWindow-before/after and display-bit sequence. Eight development comparisons cover current/queued callbacks, animation0/1, ignored descriptor operands and two RNG states; full DS/heap/messages/RNG/paint match. First test setup used an allocator-incomplete casting snapshot and a duplicate method shadowed the corrected source; repair the harness to one existing scheduler-source method, retain all eight operands, then establish the actual eight managed refusals before runtime implementation. Detached dungeon resume still refuses before mutation unless an active teleport owner is supplied. No shipped scheduled producer, player/timed-queue25, general105 status or campaign claim. Full canonical verification of this runtime packet remains pending.",
+        "Additional Run integration uses the existing parameterized corridor source and confirms the105/25 row is consumed in four native/managed whole Run comparisons. The initial Run assertion correctly failed because the original turn source had no enterable east neighbor and executed no expiry; retain that source for turn cases and use the established corridor only for this distinct caller test. Native total12 comparisons3.541s, managed non-evidence core67.188s, enforcement6.581s and Release12.55s pass. RunningSelfTest retains whole-command rollback with unresolved105/32 Review History as its negative control. Detached dungeon-resume25 refusal is separately tested before any catch-up. No general105 or campaign claim; remaining player/timed25 ownership is not established by world-queue evidence."
       ]
     },
     {
@@ -9696,7 +9702,7 @@
       ],
       "sourceBindings": {
         "Game/FountainDrinkRules.cs": "4d6ec8cc3eab61c72862796f51e9ca92fc1e548560d024e18e40db576d573ce9",
-        "Runtime/LevelWorld.cs": "de153dd41665275f3b8a5632de57b8b17ac0b7962ea7655b0a0c023a2d5961b0",
+        "Runtime/LevelWorld.cs": "8add821b18ada7e11ae3d32494164d6c69683bd7660efd008e9135782b6cb691",
         "Runtime/OpeningGameSession.cs": "f673f3d971ce20aab48b6e16580848a488317480a09da507b5b631e2c4567166"
       },
       "tableCases": [

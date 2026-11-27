@@ -313,3 +313,14 @@ expiry and a later scheduler pass. Unknown callbacks remain guarded and E2
 contract unchanged. Release, managed non-evidence core61.789s and strict native development checks pass;
 canonical validation is pending;
 last full green remains7e5c4c8c. No general-entry or campaign promotion.
+
+
+## Current recovery packet — world-expiry Teleport
+
+Original070a105/index25 now reaches the existing2006/1040:0780 relocation through
+its1f96 paint/display-bit wrapper. Eight native development comparisons match
+current/queued execution, animation, full state and ordered RNG. Detached callers
+still refuse atomically without a level handler. Managed core67.188s and admission enforcement6.581s pass, with four additional
+whole Run comparisons confirming actual expiry. Canonical verification of this
+packet is pending; other queue owners are still unproven. Last full green
+remainsa3d2de0a. No general promotion or campaign execution.

@@ -25,10 +25,10 @@ public static class RunningSelfTest
                 File.WriteAllBytes(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(endingPath))!, experience ? "running-experience.sav" : "running-corridor.sav"),session.EncodeApplicationSave());
             if (!experience)
             {
-                // Teleport still requires its unrecovered world-callback operation; Identify now has an owned selector.
-                ItemStore.Put(session.Data,0x4de0,1); ItemStore.Put(session.Data,0x4de2,105); ItemStore.Put(session.Data,0x4de4,25);
+                // World Teleport is covered by native differential; Review History's caller remains unrecovered.
+                ItemStore.Put(session.Data,0x4de0,1); ItemStore.Put(session.Data,0x4de2,105); ItemStore.Put(session.Data,0x4de4,32);
                 string before=System.Text.Json.JsonSerializer.Serialize(TurnStepDriver.ExportState(session));
-                try { session.Run(3);throw new InvalidDataException("Run admitted unrecovered world Teleport continuation."); } catch(NotSupportedException) { }
+                try { session.Run(3);throw new InvalidDataException("Run admitted unrecovered world Review History continuation."); } catch(NotSupportedException) { }
                 Require(System.Text.Json.JsonSerializer.Serialize(TurnStepDriver.ExportState(session))==before,"Run refusal failed whole-command rollback.");
                 session.Data.Slice(0x4de0,10).Clear();
             }

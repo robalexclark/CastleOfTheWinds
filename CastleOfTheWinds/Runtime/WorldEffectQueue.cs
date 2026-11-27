@@ -82,6 +82,13 @@ internal static class WorldEffectQueue
             pending.Any(effect => effect.Type == 0x69 && effect.Parameter == 4);
     }
 
+    internal static bool RequiresTeleport(byte[] data, ItemStore items, NeImage image)
+    {
+        var (current, pending) = Read(data, items, image);
+        return current.Remaining != 0 && current.Type == 105 && current.Parameter == 25 ||
+            pending.Any(effect => effect.Type == 105 && effect.Parameter == 25);
+    }
+
     static (TimedEffect Current, List<TimedEffect> Pending) Read(byte[] data, ItemStore items, NeImage image, bool canPauseExperience = false)
     {
         if (data.Length < LocalEffect + 10) throw new ArgumentException("Expected the original world-effect state region.", nameof(data));
@@ -109,8 +116,8 @@ internal static class WorldEffectQueue
             throw new NotSupportedException("World effect 0x67 requires a spell-choice scheduler continuation."); // recovery-guard: e1-effect-103
         if ((current.Remaining != 0 && !Supported(current)) || pending.Any(effect => !Supported(effect)))
             throw new NotSupportedException("This world-effect callback needs additional integration."); // recovery-guard: e1-world-expiry
-        if ((current.Remaining != 0 && current.Type == 0x69 && current.Parameter is not (0 or 1 or 2 or 3 or 4 or 5 or 6 or 7 or 8 or 9 or 10 or 0x0b or 0x0c or 0x0d or 0x0e or 0x0f or 0x10 or 17 or >= 0x12 and <= 0x16 or 0x17 or 0x18 or 0x1a or 0x1b or 0x1c or 0x1d or 0x1e or 0x1f or 0x21 or 0x22 or 0x23)) ||
-            pending.Any(effect => effect.Type == 0x69 && effect.Parameter is not (0 or 1 or 2 or 3 or 4 or 5 or 6 or 7 or 8 or 9 or 10 or 0x0b or 0x0c or 0x0d or 0x0e or 0x0f or 0x10 or 17 or >= 0x12 and <= 0x16 or 0x17 or 0x18 or 0x1a or 0x1b or 0x1c or 0x1d or 0x1e or 0x1f or 0x21 or 0x22 or 0x23)))
+        if ((current.Remaining != 0 && current.Type == 0x69 && current.Parameter is not (0 or 1 or 2 or 3 or 4 or 5 or 6 or 7 or 8 or 9 or 10 or 0x0b or 0x0c or 0x0d or 0x0e or 0x0f or 0x10 or 17 or >= 0x12 and <= 0x16 or 0x17 or 0x18 or 0x19 or 0x1a or 0x1b or 0x1c or 0x1d or 0x1e or 0x1f or 0x21 or 0x22 or 0x23)) ||
+            pending.Any(effect => effect.Type == 0x69 && effect.Parameter is not (0 or 1 or 2 or 3 or 4 or 5 or 6 or 7 or 8 or 9 or 10 or 0x0b or 0x0c or 0x0d or 0x0e or 0x0f or 0x10 or 17 or >= 0x12 and <= 0x16 or 0x17 or 0x18 or 0x19 or 0x1a or 0x1b or 0x1c or 0x1d or 0x1e or 0x1f or 0x21 or 0x22 or 0x23)))
             throw new NotSupportedException("World-effect callback 0x69 index needs additional integration."); // recovery-guard: e1-effect-105
         if (data[0x4eb6] is not (1 or 3) && !(data[0x4eb6] == 2 && ItemStore.Word(data, 0x5ae) <= 7) &&
             ((current.Remaining != 0 && current.Type == 0x69 && IsTargetSpell(current.Parameter)) || pending.Any(effect => effect.Type == 0x69 && IsTargetSpell(effect.Parameter))))
@@ -188,13 +195,13 @@ internal static class WorldEffectQueue
         ItemStore items, NeImage image, ushort elapsed, short health, Func<int>? animationClock = null,
         Action<Action, IReadOnlyList<string>>? awardNextLevel = null, Func<bool>? hasPendingSpellChoice = null, bool resumeAfterCallback = false,
         Func<bool, string>? revealMap = null, Action? revealObjects = null, Action? phaseDoor = null,
-        Func<TimedEffect, string?>? summonCreature = null, Action<ushort>? beginTargetSpell = null, Action<ushort>? beginItemSelection = null, Action? invalidateMap = null, Action<MapPosition>? invalidateTile = null)
+        Func<TimedEffect, string?>? summonCreature = null, Action<ushort>? beginTargetSpell = null, Action<ushort>? beginItemSelection = null, Action? invalidateMap = null, Action<MapPosition>? invalidateTile = null, Action? teleport = null)
     {
         var (current, pending) = Read(data, items, image, awardNextLevel is not null);
         if ((beginItemSelection is null || hasPendingSpellChoice is null) &&
             (current.Remaining != 0 && IsItemSelector(current) || pending.Any(IsItemSelector)))
             throw new NotSupportedException("Native1080:070a/10a8:01e0 item selection requires its owning expiry continuation."); // recovery-guard: e1-effect-105
-        if (resumeAfterCallback && current.Type == 0x69 && current.Parameter is not (0 or 1 or 2 or 3 or 4 or 5 or 6 or 7 or 8 or 9 or 10 or 0x0b or 0x0c or 0x0d or 0x0e or 0x0f or 0x10 or 17 or >= 0x12 and <= 0x16 or 0x17 or 0x18 or 0x1a or 0x1b or 0x1c or 0x1d or 0x1e or 0x1f or 0x21 or 0x22 or 0x23))
+        if (resumeAfterCallback && current.Type == 0x69 && current.Parameter is not (0 or 1 or 2 or 3 or 4 or 5 or 6 or 7 or 8 or 9 or 10 or 0x0b or 0x0c or 0x0d or 0x0e or 0x0f or 0x10 or 17 or >= 0x12 and <= 0x16 or 0x17 or 0x18 or 0x19 or 0x1a or 0x1b or 0x1c or 0x1d or 0x1e or 0x1f or 0x21 or 0x22 or 0x23))
             throw new NotSupportedException("World-effect callback 0x69 index needs additional integration."); // recovery-guard: e1-effect-105
         if ((current.Remaining != 0 && current.Type == 0x69 && IsTargetSpell(current.Parameter) || pending.Any(effect => effect.Type == 0x69 && IsTargetSpell(effect.Parameter))) && beginTargetSpell is null)
             throw new NotSupportedException("World-effect Light targeting requires an active input handler."); // recovery-guard: e1-effect-105
@@ -202,6 +209,9 @@ internal static class WorldEffectQueue
             throw new NotSupportedException("World effect 0x7c has an unrecovered species/group selector."); // recovery-guard: e1-effect-124
         if ((current.Remaining != 0 && current.Type == 0x69 && current.Parameter == 4 || pending.Any(effect => effect.Type == 0x69 && effect.Parameter == 4)) && phaseDoor is null)
             throw new NotSupportedException("World-effect Phase Door requires an active level handler."); // recovery-guard: e1-world-expiry
+        if ((current.Remaining != 0 && current.Type == 105 && current.Parameter == 25 ||
+             pending.Any(effect => effect.Type == 105 && effect.Parameter == 25)) && teleport is null)
+            throw new NotSupportedException("World-effect Teleport requires an active level handler."); // recovery-guard: e1-effect-105
         if (revealMap is null && (current.Remaining != 0 && current.Type == 0x3a || pending.Any(effect => effect.Type == 0x3a)))
             throw new NotSupportedException("World map reveal requires an active level handler."); // recovery-guard: e1-world-expiry
         if (revealObjects is null && (current.Remaining != 0 && (current.Type == 0x5c || current.Type == 0x69 && current.Parameter == 1) ||
@@ -272,6 +282,11 @@ internal static class WorldEffectQueue
             if (effect.Type == 0x69 && effect.Parameter == 4)
             {
                 phaseDoor!();
+                return;
+            }
+            if (effect.Type == 105 && effect.Parameter == 25)
+            {
+                teleport!();
                 return;
             }
             if (effect.Type == 0x69 && effect.Parameter == 5)

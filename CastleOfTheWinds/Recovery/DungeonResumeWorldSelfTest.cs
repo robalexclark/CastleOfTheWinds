@@ -87,6 +87,13 @@ public static class DungeonResumeWorldSelfTest
         if (!refused || !guardedData.SequenceEqual(guardedBefore) || guardedRecordsBefore.Count != guardedStore.Records.Count ||
             guardedRecordsBefore.Any(pair => !pair.Value.AsSpan().SequenceEqual(guardedStore.Record(pair.Key))))
             throw new InvalidDataException("Unsupported dungeon-return callback mutated state before refusing.");
+        ItemStore.Put(guardedData, 0x4de2, 105); ItemStore.Put(guardedData, 0x4de4, 25);
+        guardedBefore = guardedData.ToArray(); refused = false;
+        try { DungeonLevelResumeBuilder.Resume(image, guardedData, guardedStore, guardedObjects, guardedHandles, 1, []); }
+        catch (NotSupportedException error) when (error.Message.Contains("Teleport requires an active level handler", StringComparison.Ordinal)) { refused = true; }
+        if (!refused || !guardedData.SequenceEqual(guardedBefore) || guardedRecordsBefore.Count != guardedStore.Records.Count ||
+            guardedRecordsBefore.Any(pair => !pair.Value.AsSpan().SequenceEqual(guardedStore.Record(pair.Key))))
+            throw new InvalidDataException("Unowned dungeon-return Teleport mutated state before refusing.");
         if (cases != 564 || effectCases != 4 || spawned != 712 || deepLevelCases.Any(count => count != 40)) throw new InvalidDataException("Dungeon resume cases missing.");
         Console.WriteLine($"PASS complete dungeon resume: {cases} native generated-world returns, including active local-effect expiry/countdown and quadrant/whole-map reveal, 40 cases each for levels10–20, and {spawned} replenished creatures match actor healing/clocks, flags, exact globals/map, every retained heap and RNG/allocation order.");
     }

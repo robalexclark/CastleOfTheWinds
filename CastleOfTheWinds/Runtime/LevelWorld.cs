@@ -1641,6 +1641,17 @@ internal sealed partial class LevelWorld
         CommitTrapTeleport(new(Data[0x4d1d], Data[0x4d1c]), target);
     }
 
+    void ApplyWorldTeleport()
+    {
+        // Native1f96 updates before relocation and paints the destination with its display bit set.
+        if (paintHost?.IsConfigured == true) paintHost.Paint();
+        ApplyTeleportEffect();
+        paintHost?.Invalidate(null);
+        if (Word(0xb6) != 0) Data[0x4d1a] |= 1;
+        if (paintHost?.IsConfigured == true) paintHost.Paint();
+        if (Word(0xb6) != 0) Data[0x4d1a] &= 254;
+    }
+
     void ApplyPhaseDoorEffect() => ApplyPhaseDoorPlan(PlanPhaseDoor(ItemStore.Read32(Data, 0x4eb2)));
 
     void ApplyPhaseDoorPlan((uint Random, PositionUpdate Position, byte[] Map) plan)
@@ -2093,7 +2104,7 @@ internal sealed partial class LevelWorld
                     throw new NotSupportedException("Native1050:0714 interactive entry inside an unowned suspended scheduler requires its outer callback continuation."); // recovery-guard: e1-level-cache-transition
             }, () => HasSpellChoice || HasEffectSelector, resumeAfterCallback, RevealMap, RevealObjects, ApplyPhaseDoorEffect,
             SummonCreatureEffect, beginTargetSpell is null ? null : BeginWorldEffectTarget,
-            canPauseExperience && CanSelectEffectItems ? BeginEffectItemSelection : null, invalidateMap, invalidateTile);
+            canPauseExperience && CanSelectEffectItems ? BeginEffectItemSelection : null, invalidateMap, invalidateTile, ApplyWorldTeleport);
         combatMessages.AddRange(result.Messages);
         return result;
     }

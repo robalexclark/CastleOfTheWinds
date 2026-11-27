@@ -16978,6 +16978,51 @@ class TurnDriverTest(unittest.TestCase):
                 self.assertTrue(native['messages'])
         print(f"PASS held-out world-effect 0x69/index0b: {len(reservation['cases'])} levitation strata, {draws} ordered RNG draws.")
 
+    def test_world_teleport_expiry_preserves_native_wrapper_and_queue_order(self):
+        source=self.traces[0]['before']
+        for queued in (False,True):
+            for animation in (False,True):
+                for seed in (1,0xffffffff):
+                    with self.subTest(queued=queued,animation=animation,seed=seed):
+                        state=dict(source,records=dict(source['records']))
+                        data=bytearray.fromhex(source['data'])
+                        for pointer in (0x504,0x506,0x4154,0x4ce6):struct.pack_into('<H',data,pointer,0)
+                        for pointer in (0x4de0,0x4e1e):data[pointer:pointer+10]=bytes(10)
+                        struct.pack_into('<H',data,0xb6,int(animation))
+                        struct.pack_into('<I',data,0x4eb2,seed)
+                        struct.pack_into('<5H',data,0x4de0,1,144 if queued else 105,25,0x1357,0x2468)
+                        if queued:
+                            handle=state['nextHandle'];state['nextHandle']+=2
+                            struct.pack_into('<H',data,0x4154,handle)
+                            state['records'][str(handle)]=struct.pack('<HH5H',1,1,1,105,25,0x1357,0x2468).hex()
+                        state['data']=data.hex()
+                        state,context=self.declared_command_paint_host(state)
+                        native,managed=self.compare(dict(operation='turn',state=state,paintContext=context,
+                            input=dict(elapsed=1200 if queued else 600,stop=False,
+                                       animationClockCentiseconds=list(range(0,6400,100)))))
+                        self.assertGreaterEqual(len(native['randomDraws']),2)
+                        self.assertEqual(managed['evidenceReads'],[])
+
+                        if not queued:
+                            with gzip.open(ROOT/'analysis/recovery/episode-1-global-cache-arena-regression.json.gz','rt') as stream:
+                                run_source=json.load(stream)['state']
+                            run_state=dict(run_source,records=dict(run_source['records']))
+                            run_data=bytearray.fromhex(run_source['data'])
+                            run_data[0xce2:0xce2+64*64*3]=bytes(64*64*3)
+                            run_data[0x4d1c:0x4d1e]=bytes((5,5));struct.pack_into('<HH',run_data,0x480,12,12)
+                            for y in range(1,11):
+                                for x in range(1,11):
+                                    cell=0xce2+(y*64+x)*3;run_data[cell:cell+3]=bytes((2,6,0))
+                            run_data[0x4c56:0x4c59]=bytes((11,4,9))
+                            struct.pack_into('<H',run_data,0x5ae,65535)
+                            struct.pack_into('<H',run_data,0xb6,int(animation));struct.pack_into('<I',run_data,0x4eb2,seed)
+                            struct.pack_into('<5H',run_data,0x4de0,1,105,25,0x1357,0x2468)
+                            run_state['data']=run_data.hex()
+                            run_native,_=self.compare_movement_with_declared_paint_host(dict(operation='player-run',state=run_state,
+                                input=dict(action=3,animationClockCentiseconds=list(range(0,6400,100)))),logical_heap_handles=True)
+                            self.assertEqual(struct.unpack_from('<H',bytes.fromhex(run_native['state']['data']),0x4de0)[0],0)
+
+
     def test_world_effect_69_index_04_uses_phase_door(self):
         reservation = json.loads((ROOT / 'analysis/recovery/episode-1-effect-69-index-04-held-out-reservation.json').read_text())
         self.assertEqual(reservation['status'], 'validated')

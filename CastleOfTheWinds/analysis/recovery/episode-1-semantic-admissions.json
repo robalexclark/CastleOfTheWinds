@@ -1235,11 +1235,12 @@
     },
     {
       "path": "Runtime/DungeonLevelResumeBuilder.cs",
-      "sha256": "11fcc69620f97b7fdd5adaef01959a6eed622d27aaad7122b75f659ee31ed203",
+      "sha256": "7ecd65c643fe041180802a2160082fe04eaf87f7455edcd4b468c7ce5cd1ced7",
       "review": "reviewed",
       "notes": [
         "Full source read for admission/evidence semantics and current Episode I callers. Runtime guards select native data/dispatch, live ownership or named missing operations; no captured world identity or runtime evidence lookup found in this file.",
-        "This source review does not substitute for native differential validation."
+        "This source review does not substitute for native differential validation.",
+        "Reviewed world105/25 operation integration against01e0/1f96/2006/1040:0780: parameter25 names the recovered spell dispatch, not a state/profile admission. Active level owns relocation and paint updates; missing-owner refusal remains explicit before detached catch-up. No fixture/seed/hash/position check or comparison exclusion added."
       ]
     },
     {
@@ -1478,7 +1479,7 @@
     },
     {
       "path": "Runtime/LevelWorld.cs",
-      "sha256": "de153dd41665275f3b8a5632de57b8b17ac0b7962ea7655b0a0c023a2d5961b0",
+      "sha256": "8add821b18ada7e11ae3d32494164d6c69683bd7660efd008e9135782b6cb691",
       "review": "reviewed",
       "notes": [
         "Read end-to-end (1-3092): constructors, map/object allocation, fountains/traps, melee/loot, spell dispatch, scheduler/XP continuations, cursor/door queue, Thief/custom AI, cache save/load and campaign story transitions.",
@@ -1501,7 +1502,8 @@
         "2026-11-26: native1098:12a6 tile invalidation after creature registration; live scheduler supplies its existing paint callback. No captured-state admission; constructor-only callers retain no live host.",
         "Reviewed one-predicate Thief escape correction against1058:07b8..081a: category11 exclusion requires a nonzero object index. Existing missing-candidate guard retained; no admission, evidence lookup or comparison exclusion added.",
         "Reviewed scheduled Cure Poison integration: operation120 shares native animation/type32 removal/message and tile invalidation.0618 retains its original live cursor/end; unknown callbacks and E2 contract remain guarded. No hash/seed/move/position admission or evidence lookup added.",
-        "Reviewed0618 Cure Poison caller integration and shared070a120 callback: declared animation/RNG, native player-tile invalidation and in-place type32 removal; existing live cursor retained. Admission is by recovered operation type only, with E2 contract and unknown callback guards preserved. No evidence lookup, captured operand restriction or comparison exclusion."
+        "Reviewed0618 Cure Poison caller integration and shared070a120 callback: declared animation/RNG, native player-tile invalidation and in-place type32 removal; existing live cursor retained. Admission is by recovered operation type only, with E2 contract and unknown callback guards preserved. No evidence lookup, captured operand restriction or comparison exclusion.",
+        "Reviewed world105/25 operation integration against01e0/1f96/2006/1040:0780: parameter25 names the recovered spell dispatch, not a state/profile admission. Active level owns relocation and paint updates; missing-owner refusal remains explicit before detached catch-up. No fixture/seed/hash/position check or comparison exclusion added."
       ],
       "previousSha256": "7962f8a36243f49fab2ba915a6d7c12f3118d123ca59608bb1f1ba7116b3c72c"
     },
@@ -1747,14 +1749,15 @@
     },
     {
       "path": "Runtime/WorldEffectQueue.cs",
-      "sha256": "8fb693f940c95b6b3bc457fb2634bb762f2b65014a372d950afb894356279a50",
+      "sha256": "7cd0fde05639890de28a590c17dd079c51c63177b5ca99a704dea22e549a85f9",
       "review": "reviewed",
       "notes": [
         "Read end-to-end: queue layout, per-effect/producer dispatch, host callback requirements, XP pause, RNG-consuming animation, and entity effect expiry.",
         "Effect and species index allowlists describe missing operations/table bounds, not captured world identities. Animation-clock sampling affects RNG by native design; this is not a clock/seed admission.",
         "Timed69/index10/17 changes reviewed: native operation IDs, expiry-owned resource131 selection, retained scheduler/Run/rollback and deferred inventory-host exit; unowned rest/search/attack/cache/presenter paths retain named refusals. No hash/seed/move/position admission or runtime fixture lookup. Temporary composed saves validate HTTP and fresh-process persistence; saved world17 aliases16 under original10b0:2e8c normalization. Focused checks and clean isolated canonical pass on6318954a; source/assemblies unchanged. Ordinary XP trace publication remains distinct from item-continuation buffering.",
         "Reviewed scheduled Cure Poison integration: operation120 shares native animation/type32 removal/message and tile invalidation.0618 retains its original live cursor/end; unknown callbacks and E2 contract remain guarded. No hash/seed/move/position admission or evidence lookup added.",
-        "Reviewed0618 Cure Poison caller integration and shared070a120 callback: declared animation/RNG, native player-tile invalidation and in-place type32 removal; existing live cursor retained. Admission is by recovered operation type only, with E2 contract and unknown callback guards preserved. No evidence lookup, captured operand restriction or comparison exclusion."
+        "Reviewed0618 Cure Poison caller integration and shared070a120 callback: declared animation/RNG, native player-tile invalidation and in-place type32 removal; existing live cursor retained. Admission is by recovered operation type only, with E2 contract and unknown callback guards preserved. No evidence lookup, captured operand restriction or comparison exclusion.",
+        "Reviewed world105/25 operation integration against01e0/1f96/2006/1040:0780: parameter25 names the recovered spell dispatch, not a state/profile admission. Active level owns relocation and paint updates; missing-owner refusal remains explicit before detached catch-up. No fixture/seed/hash/position check or comparison exclusion added."
       ],
       "previousSha256": "cc68d06c03fc528b484722695a96b296146ebec21482a98c860fdbc83838bd91"
     },
@@ -2053,7 +2056,7 @@
       "why": "Native content coordinates and current-cache validity are distinct from admitting recorded positions. Does not establish all transition continuations general.",
       "open": false,
       "isAdmission": false,
-      "sha256": "de153dd41665275f3b8a5632de57b8b17ac0b7962ea7655b0a0c023a2d5961b0"
+      "sha256": "8add821b18ada7e11ae3d32494164d6c69683bd7660efd008e9135782b6cb691"
     },
     {
       "id": "runtime-hash-helper-e2-boundary",
@@ -2142,7 +2145,7 @@
         "sourcePath": "Runtime/LevelWorld.cs",
         "sourceSha256": "7962f8a36243f49fab2ba915a6d7c12f3118d123ca59608bb1f1ba7116b3c72c"
       },
-      "sha256": "de153dd41665275f3b8a5632de57b8b17ac0b7962ea7655b0a0c023a2d5961b0"
+      "sha256": "8add821b18ada7e11ae3d32494164d6c69683bd7660efd008e9135782b6cb691"
     },
     {
       "id": "recovery-binary-identity",

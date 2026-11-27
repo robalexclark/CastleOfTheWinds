@@ -7,11 +7,13 @@ internal static class DungeonLevelResumeBuilder
 {
     public static void Resume(NeImage image, byte[] data, ItemStore items, IDictionary<byte, byte[]> objects,
         IDictionary<byte, ushort> handles, uint savedClock, List<string> messages, Func<int>? animationClock = null,
-        Func<bool, string>? revealMap = null, Action? phaseDoor = null)
+        Func<bool, string>? revealMap = null, Action? phaseDoor = null, Action? teleport = null)
     {
         WorldEffectQueue.RequireSupported(data, items, image);
         if (WorldEffectQueue.RequiresPhaseDoor(data, items, image) && phaseDoor is null)
             throw new NotSupportedException("World-effect Phase Door requires an active level handler."); // recovery-guard: e1-world-expiry
+        if (WorldEffectQueue.RequiresTeleport(data, items, image) && teleport is null)
+            throw new NotSupportedException("World-effect Teleport requires an active level handler."); // recovery-guard: e1-effect-105
         var resume = Begin(image, data, items, objects, handles, savedClock, messages.Add);
         if (resume.EffectTicks != 0)
         {
@@ -19,7 +21,7 @@ internal static class DungeonLevelResumeBuilder
                 ItemStore.Word(data, 0x482), ItemStore.Word(data, 0x480), objects);
             messages.AddRange(WorldEffectQueue.Advance(data, items, image, resume.EffectTicks,
                 unchecked((short)ItemStore.Word(data, 0x4cfc)), animationClock, revealMap: revealMap,
-                revealObjects: RevealObjects, phaseDoor: phaseDoor).Messages);
+                revealObjects: RevealObjects, phaseDoor: phaseDoor, teleport: teleport).Messages);
         }
         resume.Complete();
     }
