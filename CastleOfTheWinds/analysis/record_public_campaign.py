@@ -229,7 +229,7 @@ class CampaignRecorder:
     def execution_seconds(self):
         total = self.manifest.get('lineage', {}).get('previousExecutionSeconds', 0)
         start = None
-        for event in self.events():
+        for event in self._checked_events():
             if event['kind'] == 'execution-start': start = event['at']
             elif event['kind'] == 'execution-stop':
                 if start is None or event['at'] < start:
@@ -664,20 +664,44 @@ class CampaignRecorder:
             return []
         return [json.loads(line) for line in self.journal_path.read_text().splitlines() if line]
 
+    def _journal_signature(self):
+        try:
+            stat = self.journal_path.stat()
+        except FileNotFoundError:
+            return None
+        return (stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns)
+
+    def _checked_events(self):
+        signature = self._journal_signature()
+        if getattr(self, '_checked_signature', object()) != signature:
+            events = self.events()
+            self._checked_signature = signature if signature == self._journal_signature() else object()
+            self._checked_journal = events
+        return self._checked_journal
+
     def append(self, event):
         event = {'at': time.time(), **event}
+        before = self._journal_signature()
+        cached = hasattr(self, '_checked_journal') and self._checked_signature == before
+        encoded = canonical(event) + b'\n'
         descriptor = os.open(self.journal_path, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600)
         with os.fdopen(descriptor, 'ab') as file:
-            file.write(canonical(event) + b'\n')
+            file.write(encoded)
             file.flush()
             os.fsync(file.fileno())
+        after = self._journal_signature()
+        if cached and before is not None and after is not None and after[:2] == before[:2] and after[2] == before[2] + len(encoded):
+            self._checked_journal.append(json.loads(encoded))
+            self._checked_signature = after
+        else:
+            self._checked_signature = object()
         return event
 
     def pointer(self):
         pointer = json.loads(self.pointer_path.read_text()) if self.pointer_path.exists() else None
         # A completed HTTP create/load can precede an interrupted atomic rename.
         # The journal contains the new ID, so recovery must not repeat the POST.
-        for event in reversed(self.events()):
+        for event in reversed(self._checked_events()):
             if event['kind'] in ('create-result', 'reload-result') and event['status'] == 200:
                 if pointer is None or pointer['sessionId'] != event['sessionId']:
                     pointer = {'sessionId': event['sessionId'], 'save': event.get('save'),
@@ -688,7 +712,7 @@ class CampaignRecorder:
 
     def budget(self, reload=False):
         profile = self.manifest['profile']
-        events = self.events()
+        events = self._checked_events()
         now = time.time()
         original = self.manifest['startedAt'] <= now <= self.manifest['startedAt'] + profile['maxSeconds']
         continuation = any(event['kind'] in ('continuation-window', 'revised-procedure-window') and

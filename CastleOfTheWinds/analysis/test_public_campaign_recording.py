@@ -306,6 +306,35 @@ class RecorderTest(unittest.TestCase):
     def read_recorded(self, recorder, request):
         with recorder.recorded_urlopen(request) as response:return response.read()
 
+    def test_budget_cache_tracks_own_and_external_journal_changes(self):
+        recorder = self.recorder
+        recorder.append({'kind': 'observe-result'})
+        with patch.object(recorder, 'events', wraps=recorder.events) as read:
+            recorder.budget()
+            recorder.append({'kind': 'command-intent', 'body': {}})
+            recorder.budget()
+            self.assertEqual(read.call_count, 1)
+            self.assertEqual(recorder._checked_events(), recorder.events())
+            recorder.manifest['profile']['maxCommands'] = 1
+            with self.assertRaisesRegex(RuntimeError, 'command budget'):
+                recorder.budget()
+            recorder.manifest['profile']['maxCommands'] = PROFILE['maxCommands']
+            with recorder.journal_path.open('ab') as stream:
+                stream.write(b'{"at":0,"kind":"reload-intent"}\n')
+            self.assertEqual(recorder._checked_events()[-1]['kind'], 'reload-intent')
+            recorder.journal_path.write_text('{invalid json}\n')
+            with self.assertRaises(json.JSONDecodeError):
+                recorder.budget()
+
+    def test_cached_event_is_not_changed_by_append_caller(self):
+        recorder = self.recorder
+        recorder.append({'kind': 'observe-result', 'response': {'value': 1}})
+        recorder.budget()
+        event = recorder.append({'kind': 'observe-result', 'response': {'value': 2}})
+        event['response']['value'] = 3
+        self.assertEqual(recorder._checked_events()[-1]['response']['value'], 2)
+        self.assertEqual(recorder._checked_events(), recorder.events())
+
     def test_startup_clock_get_then_exact_profile_http_create_once(self):
         import urllib.request
         self.read_recorded(self.recorder,self.recorder.base+'/__dev/step-config')
