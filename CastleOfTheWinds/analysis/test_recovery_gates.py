@@ -2571,6 +2571,19 @@ class ValidationBudgetTest(unittest.TestCase):
             self.assertEqual(native[0]['ids'], ids[1::2])
             self.assertEqual(native[1]['ids'], ids[0::2])
 
+    def test_standalone_native_enforces_complete_inventory_and_worker_failures(self):
+        ids = ['native.a', 'native.b', 'native.c']
+        def finished(jobs, deadline, directory):
+            self.assertIsNone(deadline)
+            self.assertTrue(all(job['env']['COTW_SKIP_FROZEN_CLEAN_START'] == '1' for job in jobs))
+            return [dict(executedIds=job['ids'], exitCode=0) for job in jobs]
+        with patch.object(validate_recovery, 'run_jobs', side_effect=finished):
+            self.assertEqual(validate_recovery.native_standalone(ids), 0)
+        with patch.object(validate_recovery, 'run_jobs', return_value=[dict(executedIds=ids, exitCode=1)]):
+            self.assertEqual(validate_recovery.native_standalone(ids), 1)
+        with patch.object(validate_recovery, 'run_jobs', return_value=[dict(executedIds=ids[:-1], exitCode=0)]):
+            with self.assertRaises(ValueError): validate_recovery.native_standalone(ids)
+
     def test_pool_has_two_slots_shared_by_native_and_evidence_jobs(self):
         import threading
         import time

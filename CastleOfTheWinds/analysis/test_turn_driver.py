@@ -20365,4 +20365,7 @@ class TurnDriverTest(unittest.TestCase):
             DENY_EVIDENCE_WRITES = False
 
 if __name__ == '__main__':
+    if len(sys.argv) == 1:
+        from validate_recovery import native_standalone
+        sys.exit(native_standalone())
     unittest.main()

@@ -212,6 +212,23 @@ def run_command(command, *, env=None, timeout=None, log):
                 timedOut=timed_out, log=str(log), memory=memory)
 
 
+def make_native_jobs(native_ids, directory, env, native_python):
+    jobs = []
+    for index in (1, 0):
+        ids = native_ids[index::2]
+        if not ids:
+            continue
+        name = f'native-{index + 1}'
+        selection, report = directory / (name + '-ids.json'), directory / (name + '-result.json')
+        selection.write_text(json.dumps(ids))
+        jobs.append(dict(name=name, kind='native', ids=ids, report=report,
+                         env=dict(env, COTW_SKIP_FROZEN_CLEAN_START='1'),
+                         command=[str(native_python), str(ROOT / 'analysis/validate_recovery.py'),
+                                  '--native-worker', str(selection), '--worker-report', str(report)]))
+    require_exact_ids(native_ids, [name for job in jobs for name in job['ids']], 'native job plan')
+    return jobs
+
+
 def make_jobs(groups, native_ids, suite, directory, env, native_python):
     group_ids = [group['id'] for group in groups]
     require_exact_ids(group_ids, group_ids, 'managed discovery')
@@ -237,28 +254,15 @@ def make_jobs(groups, native_ids, suite, directory, env, native_python):
         if group['category'] == 'evidence':
             managed_job('managed-' + group['id'], [group['id']])
     require_exact_ids(group_ids, [name for job in jobs for name in job['ids']], 'managed job plan')
-    if native_ids:
-        # The second shard measured longer in consecutive full runs; start it first.
-        for index in (1, 0):
-            ids = native_ids[index::2]
-            if not ids:
-                continue
-            name = f'native-{index + 1}'
-            selection, report = directory / (name + '-ids.json'), directory / (name + '-result.json')
-            selection.write_text(json.dumps(ids))
-            jobs.append(dict(name=name, kind='native', ids=ids, report=report,
-                             env=dict(env, COTW_SKIP_FROZEN_CLEAN_START='1'),
-                             command=[str(native_python), str(ROOT / 'analysis/validate_recovery.py'),
-                                      '--native-worker', str(selection), '--worker-report', str(report)]))
-        require_exact_ids(native_ids, [name for job in jobs if job['kind'] == 'native' for name in job['ids']],
-                          'native job plan')
+    # The second shard measured longer in consecutive full runs; start it first.
+    jobs.extend(make_native_jobs(native_ids, directory, env, native_python))
     return jobs
 
 
 def run_jobs(jobs, deadline, directory):
     def execute(job):
-        remaining = deadline - time.monotonic()
-        if remaining <= 0:
+        remaining = None if deadline is None else deadline - time.monotonic()
+        if remaining is not None and remaining <= 0:
             return dict(name=job['name'], kind=job['kind'], exitCode=1, timedOut=True,
                         elapsedSeconds=0, log=None, executedIds=[], error='budget expired before worker start')
         try:
@@ -301,6 +305,19 @@ def run_jobs(jobs, deadline, directory):
             print(json.dumps(dict(worker=result['name'], exitCode=result['exitCode'],
                                   elapsedSeconds=result['elapsedSeconds'], error=result.get('error'))))
     return results
+
+
+def native_standalone(ids=None):
+    native_ids = [case.id() for case in native_cases()] if ids is None else list(ids)
+    if not native_ids:
+        raise ValueError('Native discovery returned no tests')
+    with tempfile.TemporaryDirectory(prefix='cotw-native-standalone-') as temporary:
+        directory = Path(temporary)
+        jobs = make_native_jobs(native_ids, directory, os.environ.copy(), sys.executable)
+        results = run_jobs(jobs, None, directory)
+        require_exact_ids(native_ids, [name for result in results for name in result['executedIds']],
+                          'standalone native completion')
+        return 0 if all(result['exitCode'] == 0 for result in results) else 1
 
 
 def main():
