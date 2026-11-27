@@ -9125,6 +9125,12 @@ class TurnDriverTest(unittest.TestCase):
         self.assertIn('1058:1fac', managed['unsupported'])
         self.assertEqual(managed['state']['records'], state['records'])
         self.assertEqual(managed['randomDraws'], [])
+        limited = dict(state, records=dict(state['records']))
+        purse = bytearray.fromhex(limited['records'][str(made['result'])])
+        struct.pack_into('<I', purse, 20, 0)
+        limited['records'][str(made['result'])] = purse.hex()
+        native, _ = self.compare(dict(request, state=limited), logical_heap_handles=True, split_multiline_messages=True)
+        self.assertTrue(native['messages'])
 
     def test_quantity_whole_inventory_transfer_and_failed_insertion_tail(self):
         absent=object()

@@ -973,6 +973,8 @@ internal static class TurnStepDriver
                 object? quantityDialog = null;
                 object? purchaseDialog = null;
                 object? identificationDialog = null;
+                string? beforeQuantity = null;
+                int drawsBeforeQuantity = 0;
                 OpeningSnapshot ResolveQuantity(OpeningSnapshot current)
                 {
                     bool supplied = input.TryGetProperty("quantityText", out var text);
@@ -987,6 +989,8 @@ internal static class TurnStepDriver
                     {
                         if (text.ValueKind is not (JsonValueKind.String or JsonValueKind.Null))
                             throw new ArgumentException("Quantity text must be a string or null Cancel.");
+                        beforeQuantity = JsonSerializer.Serialize(ExportState(session));
+                        drawsBeforeQuantity = draws.Count;
                         current = session.ResolveQuantitySelection(text.GetString());
                     }
                     var selected = session.LastQuantitySelection;
@@ -1145,7 +1149,8 @@ internal static class TurnStepDriver
                 catch (NotSupportedException error)
                 {
                     containerUnsupported = error.Message;
-                    if (JsonSerializer.Serialize(ExportState(session)) != before || draws.Count != 0)
+                    if (JsonSerializer.Serialize(ExportState(session)) != (beforeQuantity ?? before) ||
+                        draws.Count != (beforeQuantity is null ? 0 : drawsBeforeQuantity))
                         throw new InvalidDataException("Container refusal changed gameplay state or RNG.");
                 }
                 var exported = session.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value);

@@ -3188,3 +3188,6 @@ A real public-endpoint sequence then exposed a save hazard: name a wallet coin, 
 
 The same1068:0162 purse merge is reachable when a purse is held in the free hand, so the name-ownership preflight applies to every resolved purse destination, not only the new open-container command. This deliberately retains the same conservative unique-name limitation.
  A focused original1020:0ed0 held-purse comparison reproduces the freed name and retained reference; managed preflight refuses with unchanged records and zero RNG draws.
+
+Move the named-currency refusal to the selected-quantity continuation: Cancel remains available and a refused confirmation rolls back the staged split and preserves the pending dialog. Public comparison checks both full state and visible state, then cancels and saves. This does not relax the unresolved heap guard.
+ The guard also follows native capacity preflight, so a failed insertion retains its normal refusal and restoration rather than invoking the unresolved name-free operation.

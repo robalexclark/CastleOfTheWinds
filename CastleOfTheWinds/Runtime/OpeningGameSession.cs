@@ -1738,10 +1738,6 @@ public sealed partial class OpeningGameSession
             else throw new ArgumentException("Select hand, bag, belt, equipment or an open container.", nameof(destination));
             if (source == target && (targetSlot == sourceSlot || destination != "container" && targetSlot < 0 ||
                 destination == "container" && targetSlot < 0 && slot == sourceSlot)) return Early("");
-            ushort customName = ItemStore.Word(item, 6);
-            if (item[0] == 18 && customName != 0 &&
-                items.Record(target)[0] == 16 && items.Record(target)[1] == 13)
-                throw new NotSupportedException("Native1058:1fac shared name-handle disposal and 10b0:2286 subsequent save require native heap ownership recovery."); // recovery-guard: e1-container-transfer
             bool removeEquipment = fromHand && sourceSlot != 7;
             if (removeEquipment && EquipmentRules.CannotRemove((ushort)sourceSlot, item))
                 return Early(OriginalTextRecovery.Read(image, 0x28d));
@@ -1759,8 +1755,13 @@ public sealed partial class OpeningGameSession
             return BeginQuantitySelection(source, handle, (selected, removeOriginal) =>
             {
                 List<string> notices = [];
+                byte[] selectedItem = items.Record(selected);
                 if (removeOriginal) items.Remove(source, selected);
                 var admission = items.Admission(target, selected);
+                if (selectedItem[0] == 18 && ItemStore.Word(selectedItem, 6) != 0 &&
+                    items.Record(target)[0] == 16 && items.Record(target)[1] == 13 &&
+                    (selectedItem[1] == 0 || admission.Result.Allowed))
+                    throw new NotSupportedException("Native1058:1fac shared name-handle disposal and 10b0:2286 subsequent save require native heap ownership recovery."); // recovery-guard: e1-container-transfer
                 void Notice(ushort id) => notices.Add(OriginalTextRecovery.Read(image, id) +
                     (id is 0x2bd or 0x2be ? ItemName(admission.FailedContainer) : ""));
                 bool moved = targetSlot >= 0 ? items.Insert(target, targetSlot, selected, check: source != target, message: Notice) : items.Append(target, selected, check: source != target, message: Notice);
