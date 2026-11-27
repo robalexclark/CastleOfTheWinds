@@ -3061,3 +3061,8 @@ Refresh only the pending B proposal from a3d2de0a to this verified source/DLL; a
 ## 2026-11-27 — approved B/D0 acceptance result
 
 User approved the refreshed proposal. Run B/D0 once on de8e5b648e9b8c905d9c454df77249dff48ddeaa with frozen profile, fixed clock, controller hashes and original limits. Result campaign-blocked after33.188s,346 intents and one reload: area2, health4, mana1, controller could not route to an up stair. No ending or persistence proof; this is a controller route outcome, not a demonstrated native mismatch. Preserve report SHA-256 2715239248c9c17e1a0e12f38100f336e4259c3cb640f1bd416c7c62e7dcad0a, journal, manifest and approved protocol under /home/robin/.local/state/cotw/readiness-v3-terminal-death/B/D0/. The approved sequence stops here; B/D1–D3 unexecuted. No retries, seed changes, or reservation replay.
+
+
+## 2026-11-27 — retain latest controller scene
+
+B/D0 journal has680 successful scene observations, each only a hash and length; the last317133-byte response is unavailable, so neither route reachability nor a game defect can be inferred retrospectively. Future controller transport retains the latest successful scene bytes atomically beside the journal, linked by the existing response SHA-256. Earlier scene files are deliberately overwritten; only the last scene is recoverable and its digest must match its corresponding observation. This is diagnostic infrastructure, not a new fixture, B retry or native fidelity claim. Changing the recorder invalidates the earlier frozen helper hash; any future campaign protocol must explicitly bind the revised controller before execution.

@@ -1079,6 +1079,18 @@ class RecorderTest(unittest.TestCase):
             self.assertEqual(response.status,200)
         self.assertEqual(Handler.calls[-1][0],'GET')
 
+    def test_controller_scene_observation_retains_exact_latest_response(self):
+        self.recorder.create_game()
+        url = self.recorder.base + '/api/games/game-1/scene'
+        with self.recorder.recorded_urlopen(url) as response:
+            raw = response.read()
+        retained = (self.recorder.folder / 'latest-scene.json').read_bytes()
+        event = self.recorder.events()[-1]
+        self.assertEqual(retained, raw)
+        self.assertEqual(event['latestScene'], 'latest-scene.json')
+        self.assertEqual(event['sha256'], hashlib.sha256(retained).hexdigest())
+        self.assertEqual(list(self.recorder.folder.glob('.latest-scene.*.tmp')), [])
+
     def test_save_query_cannot_bypass_save_budget_and_final_observation_is_readonly(self):
         self.recorder.create_game()
         for suffix in ('/save','/save?ignored=1'):

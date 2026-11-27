@@ -644,7 +644,17 @@ class CampaignRecorder:
         elif method=='GET':
             self.append(dict(kind='observe-intent',method=method,path=path))
             status,raw=self.request(method,path,body,'application/octet-stream') if body is not None else self.request(method,path)
-            self.append(dict(kind='observe-result',status=status,bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest()))
+            observation = dict(kind='observe-result',status=status,bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
+            if status == 200 and parsed.path.endswith('/scene'):
+                scene_path = self.folder / 'latest-scene.json'
+                temporary = self.folder / f'.latest-scene.{os.getpid()}.tmp'
+                try:
+                    durable_write(temporary, raw, exclusive=True)
+                    os.replace(temporary, scene_path)
+                finally:
+                    temporary.unlink(missing_ok=True)
+                observation['latestScene'] = scene_path.name
+            self.append(observation)
             if status!=200:raise urllib.error.HTTPError(url,status,'Recorded observation failed',{},io.BytesIO(raw))
         else:raise ValueError('Unsupported recorded HTTP method')
         return urllib.response.addinfourl(io.BytesIO(raw),{},url,200)
