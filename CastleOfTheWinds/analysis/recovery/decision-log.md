@@ -3081,3 +3081,7 @@ Canonical83eb0ff4 passed1529.801/1800s with clean unchanged source/assemblies. T
 ## 2026-11-27 — area2 planned-retreat controller correction
 
 The preserved final scene yields a20-step route at actor clearance1; the attempt log shows two generic automatic Phase Door casts substituted for planned steps. approach_target interprets a substituted move as a failed step and returns. During area2 town return, explicitly mark planned retreat steps so the generic request wrapper does not silently substitute Phase Door; approach_target retains its own explicit emergency Phase Door decision. This changes the controller policy, not game/native rules, and does not prove the character survives. The prior failed attempt is unchanged. Focused controller suite passes, including a clearance4-to1 fallback and the intended move. Any future attempt requires a newly frozen controller and documented policy amendment, not an unlogged retry.
+
+## 2026-11-27 — register planned-retreat acceptance attempt
+
+Register a separate difficulty0 run after controller commit203df118, preserving both prior failed B/D0 outcomes. Same profile/clock, original per-attempt limits and cutoff, stop-on-failure and sequential difficulty gate. The sole declared policy amendment is the tested planned-retreat correction; freeze source and helper/DLL hashes after canonical validation. This is not evidence of survival or ending completion.
