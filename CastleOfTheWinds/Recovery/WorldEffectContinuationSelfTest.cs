@@ -9,6 +9,7 @@ public static class WorldEffectContinuationSelfTest
     {
         CheckUnownedCreateTraps(games[0]);
         CheckPlayerTargetExpiry(games[0]);
+        CheckMerchantPlayerTargetExpiry(games[0]);
         CheckTimedListSelectors(games[0]);
         CheckPendingTeleportPersistence(games[0]);
         CheckItemSelectors(games[0]);
@@ -33,6 +34,30 @@ public static class WorldEffectContinuationSelfTest
             throw new InvalidDataException("Choosing a level-up spell did not resume and finish the calendar phases.");
         Console.WriteLine("PASS world-effect progression continuation: spell choice resumes world expiry and the remaining calendar phases.");
     }
+    static void CheckMerchantPlayerTargetExpiry(NeImage image)
+    {
+        var session = new OpeningGameSession(image, [45,45,45,45], timeProvider:new OpeningCastingSelfTest.CastingClock());
+        if (Environment.GetEnvironmentVariable("COTW_PREPARED_ENDING_SAVE_PATH") is { Length: > 0 } output)
+        {
+            var prepared = new OpeningGameSession(image, [45,45,45,45], timeProvider:new OpeningCastingSelfTest.CastingClock());
+            ItemStore.Put(prepared.Data, 0x4e1e, 1); ItemStore.Put(prepared.Data, 0x4e20, 105); ItemStore.Put(prepared.Data, 0x4e22, 3);
+            prepared.Data[0x4c56] = 10; prepared.Data[0x4c57] = 0; prepared.Data[0x4c58] = 0;
+            File.WriteAllBytes(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(output))!, "merchant-player-target.sav"), prepared.EncodeApplicationSave());
+        }
+        foreach (ushort action in new ushort[] { 6, 7, 7 }) session.MovePlayerInput(action);
+        var shop = session.Snapshot();
+        var purchase = shop.Merchant?.Stock.FirstOrDefault(item => item.Price > 0 && item.Price <= shop.Wallet)
+            ?? throw new InvalidDataException("Prepared merchant has no affordable item.");
+        ItemStore.Put(session.Data, 0x4e1e, 1); ItemStore.Put(session.Data, 0x4e20, 105); ItemStore.Put(session.Data, 0x4e22, 3);
+        session.Data[0x4c56] = 11; session.Data[0x4c57] = 4; session.Data[0x4c58] = 0;
+        session.Buy(purchase.Handle);
+        var result = session.ResolvePurchase(true);
+        if (result.Merchant is not null || result.Casting is not { Phase: "target", SpellIndex: 3 } target)
+            throw new InvalidDataException("Player-expiry target did not close the merchant and publish Magic Arrow.");
+        if (session.CancelTarget(target.Id).Casting is not null)
+            throw new InvalidDataException("Merchant player-expiry target could not be cancelled.");
+    }
+
     static void CheckPlayerTargetExpiry(NeImage image)
     {
         var session = new OpeningGameSession(image, [45,45,45,45], timeProvider:new OpeningCastingSelfTest.CastingClock());

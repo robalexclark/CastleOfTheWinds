@@ -17327,6 +17327,31 @@ class TurnDriverTest(unittest.TestCase):
                         self.assertIn('Command Pending: Magic Spell...', native['messages'])
                         self.assertEqual(native['randomDraws'], [])
 
+    def test_player_expiry_target_closes_native_merchant(self):
+        for index in (2, 3, 6, 7, 13, 15, 16, 23, 24, 28, 29, 31, 33, 34, 35):
+            for pending in (False, True):
+                with self.subTest(index=index, pending=pending):
+                    state = self.merchant_spell_state(index)
+                    data = bytearray.fromhex(state['data'])
+                    stock = struct.unpack_from('<H', data, 0x52e)[0]
+                    struct.pack_into('<H', data, 0x4ce6, 0)
+                    struct.pack_into('<5H', data, 0x4e1e, 1, 105, index, 0, 0)
+                    if pending:
+                        handle = state.get('nextHandle', max(map(int, state['records'])) + 2)
+                        state['nextHandle'] = handle + 2
+                        state['records'][str(handle)] = struct.pack('<7H', 1, 1, 1, 105, index, 0, 0).hex()
+                        struct.pack_into('<H', data, 0x4ce6, handle)
+                        struct.pack_into('<5H', data, 0x4e1e, 1, 144, 0, 0, 0)
+                    state['data'] = data.hex()
+                    native, _ = self.compare(dict(operation='player-expiry', state=state,
+                        input=dict(elapsed=2 if pending else 1)), logical_heap_handles=True)
+                    after = bytes.fromhex(native['state']['data'])
+                    self.assertEqual(after[0x4eb6], 1)
+                    self.assertEqual(struct.unpack_from('<H', after, 0x5ae)[0], 65535)
+                    self.assertEqual(struct.unpack_from('<H', after, 0x52e)[0], stock)
+                    self.assertEqual(struct.unpack_from('<H', after, 0x830)[0], index)
+                    self.assertIn('Command Pending: Magic Spell...', native['messages'])
+
     def test_player_expiry_target_preserves_prior_message_order(self):
         state, _ = self.inventory_transfer_state()
         data = bytearray.fromhex(state['data'])

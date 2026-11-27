@@ -3234,3 +3234,7 @@ The initial dungeon Create Traps callback wrote its message directly to the oute
 ## 2026-11-27 — target spells during player expiry
 
 Original 1080:0332/070a calls 10a8:01e0 for targeted spells. Player expiry now invokes the existing owned target-selection path and retains prior message order. Development comparisons cover all targeted indices, current and queued callbacks, and phases1/3; a managed save/load and ordinary Wait exposes Magic Arrow targeting and cancellation. Unowned handlers and unsupported phase transitions refuse atomically. Phase2 merchant/window composition, a full public target lifecycle from expiry, shipped-producer reachability and held-out validation remain open; no general-status promotion.
+
+Player-expiry target selection now also has native comparisons for the original merchant0 state: current and queued callbacks close the shop, retain stock and publish each target. A managed session separately reaches the shop and performs a purchase that triggers and cancels the expiry target. This is bounded merchant/session evidence, not an HTTP campaign or coverage of other merchant/window hosts.
+
+A temporary composed pre-expiry save additionally exercises the public HTTP route: movement into merchant0, purchase, expiry-owned Magic Arrow target, cancellation and fresh-process save/reload. This uses ordinary endpoints after preparation; it is separate from the native merchant comparisons and is not a full campaign or a committed fixture.

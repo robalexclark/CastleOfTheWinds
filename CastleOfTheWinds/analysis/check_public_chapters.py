@@ -1052,6 +1052,34 @@ def quantity_selection(base, prepared_save):
             'dropGroundOwnerBeforeQuantity':True,'dropCancelRetainsOwner':True,'dropFreshProcessOwnershipPreserved':True}
 
 
+def merchant_player_target_expiry(base, prepared_save):
+    """Prepared player expiry, ordinary HTTP movement and shop purchase."""
+    loaded = request(base, '/api/games/load', prepared_save, 'application/octet-stream')
+    prefix = '/api/games/' + loaded['id']
+    state = loaded['state']
+    for action in (6, 7, 7):
+        state = request(base, prefix + '/move', {'action': action})
+        assert state['casting'] is None
+    assert state['merchant']['type'] == 0
+    item = next(item for item in state['merchant']['stock'] if 0 < item['price'] <= state['wallet'])
+    purchase = request(base, prefix + '/merchant/buy', {'handle': item['handle']})
+    assert purchase['purchase'] is not None
+    target = request(base, prefix + '/merchant/buy/resolve', {'proceed': True})
+    assert target['merchant'] is None and target['casting']['phase'] == 'target' and target['casting']['spellIndex'] == 3
+    assert any(entry['handle'] == item['handle'] for entry in target['bag'])
+    cancelled = request(base, prefix + '/spells/cancel', {'castId': target['casting']['id']})
+    assert cancelled['casting'] is None
+    saved = request(base, prefix + '/save', binary_response=True)
+    process, fresh_base = start_server()
+    try:
+        restored = request(fresh_base, '/api/games/load', saved, 'application/octet-stream')['state']
+        assert restored['clock'] == cancelled['clock']
+        assert any(entry['name'] == item['name'] for entry in restored['bag'])
+    finally:
+        stop_server(process)
+    return {'preparedPlayerExpiry': True, 'merchantPurchase': True, 'targetCancelled': True, 'freshProcessLoad': True}
+
+
 def merchant_learned_casting(base):
     """Normal HTTP town commands; no generated floors or campaign retries."""
     outcomes=[]
@@ -3257,6 +3285,7 @@ def main():
         merchant_identification = carried_merchant_identification(base)
         restored_sage = restored_sage_default_fee(base)
         merchant_casting = merchant_learned_casting(base)
+        merchant_player_expiry = merchant_player_target_expiry(base, args.prepared_save.with_name('merchant-player-target.sav').read_bytes())
         loaded_target = loaded_target_command(base)
         saved_target = pending_target_save(base)
         saved_point_target = pending_point_target_save(base)
@@ -3302,6 +3331,7 @@ def main():
             'carriedMerchantIdentification': merchant_identification,
             'restoredSageDefaultFee': restored_sage,
             'merchantLearnedCasting': merchant_casting,
+            'merchantPlayerExpiry': merchant_player_expiry,
             'loadedTargetCommand': loaded_target,
             'pendingTargetSave': saved_target,
             'pendingPointTargetSave': saved_point_target,
