@@ -139,6 +139,24 @@ class Firefox:
         self.log.close()
 
 
+def check_rest_interrupt(browser, base, prepared, request):
+    """Exercise the real browser event handlers with a prepared timed selector."""
+    game = browser.load(base, prepared)
+    browser.script('const c=document.getElementById("scene");c.focus();'
+                   'c.dispatchEvent(new KeyboardEvent("keydown",{key:"r",code:"KeyR",bubbles:true}));')
+    wait_for(lambda: browser.script('return !![...document.querySelectorAll("button")].find('
+             'b=>b.textContent==="Cancel Identify"&&!b.disabled)'), 'Rest selector UI')
+    browser.script('const b=[...document.querySelectorAll("button")].find(b=>b.textContent==="Cancel Identify");'
+                   'b.click();document.getElementById("scene").dispatchEvent('
+                   'new KeyboardEvent("keydown",{key:"Escape",code:"Escape",bubbles:true}));')
+    wait_for(lambda: browser.script('return document.getElementById("message").textContent.includes('
+             '"You are interrupted!")'), 'Interrupted rest UI')
+    state = request(base, '/api/games/' + game)['state']
+    assert state['health'] < state['maximumHealth'] and 'You are interrupted!' in state['message']
+    return dict(preparedState=True, syntheticKeyboard=True, selector='Identify',
+                health=state['health'], maximumHealth=state['maximumHealth'])
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--project', type=Path, default=Path(__file__).resolve().parents[1])
@@ -159,7 +177,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix='cotw-browser-ending-') as temporary:
         directory = Path(temporary)
         groups, prepared = directory / 'groups.json', directory / 'pre-ending.sav'
-        groups.write_text(json.dumps(['BurnedTownEntryStorySelfTest']))
+        groups.write_text(json.dumps(['BurnedTownEntryStorySelfTest', 'WorldEffectContinuationSelfTest']))
         import os
         with (directory / 'prepare.log').open('w') as output:
             subprocess.run(['dotnet', str(assembly), '--self-test', '--suite', 'all',
@@ -213,6 +231,7 @@ def main():
             assert effect(roundtrip) == effect(stream)
             assert story_flags(roundtrip) == story_flags(stream)
             floors = require_inactive_caches_preserved(stream, roundtrip, 20)
+            rest = check_rest_interrupt(browser, base, directory / 'timed-rest-player-10.sav', request)
             assert digest(assembly) == assembly_hash
             assert subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=project, text=True).strip() == source
             assert not subprocess.check_output(['git', 'status', '--porcelain', '--untracked-files=no'], cwd=project)
@@ -222,7 +241,7 @@ def main():
                 preparedState=True, fullNewCharacterCampaign=False, page=15, endingPhase='save',
                 winnerText='A Total Winner', saveStreamBytes=len(stream),
                 saveStreamSha256=hashlib.sha256(stream).hexdigest(), freshProcessBrowserLoad=True,
-                inactiveFloorPayloadsMatched=floors, endingResponses=responses)
+                inactiveFloorPayloadsMatched=floors, endingResponses=responses, restInterrupt=rest)
             args.report.parent.mkdir(parents=True, exist_ok=True)
             args.report.write_text(json.dumps(report, indent=2) + '\n')
             print(json.dumps(report))
