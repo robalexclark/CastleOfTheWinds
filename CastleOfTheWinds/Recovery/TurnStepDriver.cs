@@ -792,6 +792,7 @@ internal static class TurnStepDriver
                     throw new ArgumentException("Name Object accepts handle, explicit text/null Cancel and optional selectionContext.");
                 ushort requestedHandle = input.GetProperty("handle").GetUInt16();
                 ushort selectedHandle;
+                ushort selectedOwner = 0;
                 bool selectedStock = false;
                 JsonElement text = input.GetProperty("text");
                 if (text.ValueKind is not (JsonValueKind.String or JsonValueKind.Null))
@@ -814,6 +815,7 @@ internal static class TurnStepDriver
                         ItemStore.Put(data, 0x4914, row);
                         int entry = 0x4b60 + row * 17;
                         ushort owner = ItemStore.Word(data, entry + 15);
+                        selectedOwner = owner;
                         ushort slot = ItemStore.Word(data, entry + 13);
                         selectedStock = (data[entry + 11] & 1) != 0;
                         selectedHandle = slot == ushort.MaxValue ? (ushort)0 : ItemStore.Word(records[owner], 43 + slot * 5);
@@ -831,6 +833,8 @@ internal static class TurnStepDriver
                 var session = new OpeningGameSession(image, world, data[0x4d22] != 0, new DriverClock(), null, handles, next);
                 session.RestoreStepCachePayloads(memoryCaches, diskCaches, nextCacheHandle, nextDiskCacheToken);
                 session.RestoreFreeObjectRecord(freeRecord!);
+                if (selectedOwner != 0 && selectedOwner != ItemStore.Word(data, 0x4dea) && !selectedStock)
+                    session.BindContainerComponent(selectedOwner, false);
                 var opened = session.BeginNameObject(selectedHandle, selectedStock);
                 var prompt = opened.NameObject;
                 var finished = prompt is null ? opened : session.ResolveNameObject(text.GetString());

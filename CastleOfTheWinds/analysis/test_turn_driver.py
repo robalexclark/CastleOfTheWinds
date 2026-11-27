@@ -8940,7 +8940,7 @@ class TurnDriverTest(unittest.TestCase):
                     data[0x4b60 + 11] = 0
                     struct.pack_into('<H', data, 0x5ae, 65535)
                     state['data'] = data.hex()
-                    named = step(dict(operation='item-name-command', state=state,
+                    named, _ = self.compare(dict(operation='item-name-command', state=state,
                         input=dict(handle=handle, text='Named coins', selectionContext=dict(activeRow=0))))
                     self.assertTrue(named['nameObjectDialog']['opened'])
                     state = named['state']
