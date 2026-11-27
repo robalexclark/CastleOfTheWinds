@@ -2148,6 +2148,23 @@ class TurnDriverTest(unittest.TestCase):
                 self.assertEqual(native['oracleContract']['initialCommandCompleted'],bool(choices))
                 self.assertEqual(str(handle) in native['state']['records'],not choices)
 
+    def test_scheduled_create_traps_item_runs_at_player_expiry(self):
+        for duration in (1, 2, 30):
+            with self.subTest(duration=duration):
+                state, handle = self.ordered_gain_level_state(1, 42, [(0x8069, 32, 0x1234, 0x5678)])
+                raw = bytearray.fromhex(state['records'][str(handle)])
+                struct.pack_into('<H', raw, 14, duration * 4)
+                state['records'][str(handle)] = raw.hex()
+                native, _ = self.compare(dict(operation='item-use-command', state=state,
+                    input=dict(selectionIndex=7)), logical_heap_handles=True)
+                after = bytes.fromhex(native['state']['data'])
+                self.assertEqual(struct.unpack_from('<HH', after, 0x4e20), (105, 32))
+                remaining = struct.unpack_from('<H', after, 0x4e1e)[0]
+                self.assertGreater(remaining, 0)
+                expired, _ = self.compare(dict(operation='player-expiry', state=native['state'],
+                    input=dict(elapsed=remaining)), logical_heap_handles=True)
+                self.assertIn('You feel lucky for some reason!', expired['messages'])
+
     def test_ordered_gain_level_late_unknown_after_choice_restores_command_start(self):
         cases=([(103,65535,17,19),(105,25,0,0)],[0]), ([(103,1,0,0),(103,2,0,0),(105,25,0,0)],[0,1]), ([(103,1,0,0),(0x91,12,1,0),(103,2,0,0)],[0]), ([(0x91,12,1,0),(103,2,0,0)],[])
         for effects,choices in cases:
@@ -2185,10 +2202,21 @@ class TurnDriverTest(unittest.TestCase):
                 else:
                     self.compare(dict(request,input=dict(request['input'],storyWindowHost=True)),
                         allowed_data_differences=range(0x4c5c,0x4c60))
-                # Review History/index32 still lacks a scheduled owning continuation.
+                # Preserve the former index32 refusal as a native-positive input.
                 state=dict(state,records=dict(state['records']))
                 raw=bytearray.fromhex(state['records'][str(handle)])
                 struct.pack_into('<H',raw,16+10*((raw[10]&15)-1),32)
+                state['records'][str(handle)]=raw.hex()
+                request=dict(request,state=state)
+                if effects[-1] == (105,25,0,0):
+                    self.compare(request)
+                else:
+                    self.compare(dict(request,input=dict(request['input'],storyWindowHost=True)),
+                        allowed_data_differences=range(0x4c5c,0x4c60))
+                # Target spell31 still needs the owning scheduled continuation.
+                state=dict(state,records=dict(state['records']))
+                raw=bytearray.fromhex(state['records'][str(handle)])
+                struct.pack_into('<H',raw,16+10*((raw[10]&15)-1),31)
                 state['records'][str(handle)]=raw.hex()
                 request=dict(request,state=state)
                 refused=self.managed_step(request)
@@ -3173,7 +3201,10 @@ class TurnDriverTest(unittest.TestCase):
         data=bytearray.fromhex(state['data']);struct.pack_into('<H',data,0xb6,0)
         state=dict(state,data=data.hex(),records=dict(state['records'],**{str(handle):raw.hex()}))
         self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
-        struct.pack_into('<H',raw,26,32) # Scheduled Review History still has no owned continuation.
+        struct.pack_into('<H',raw,26,32)
+        state=dict(state,records=dict(state['records'],**{str(handle):raw.hex()}))
+        self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
+        struct.pack_into('<H',raw,26,31) # Scheduled target selection still needs its owner.
         state=dict(state,records=dict(state['records'],**{str(handle):raw.hex()}))
         result=self.managed_step(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
         self.assertIn('1080:0332',result['unsupported'])
@@ -5394,7 +5425,10 @@ class TurnDriverTest(unittest.TestCase):
         struct.pack_into('<HH',raw,22,0x9069,120)
         state=dict(state,records=dict(state['records'],**{str(handle):raw.hex()}))
         self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
-        struct.pack_into('<H',raw,26,32) # Scheduled Review History still has no owned continuation.
+        struct.pack_into('<H',raw,26,32)
+        state=dict(state,records=dict(state['records'],**{str(handle):raw.hex()}))
+        self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
+        struct.pack_into('<H',raw,26,31) # Scheduled target selection still needs its owner.
         state=dict(state,records=dict(state['records'],**{str(handle):raw.hex()}))
         result=self.managed_step(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
         self.assertIn('1080:0332',result['unsupported'])

@@ -292,8 +292,9 @@ public static class OriginalItemFlowSelfTest
         foreach (ushort callback in new ushort[] { 104, 126 })
         foreach (byte kind in new byte[] { 1, 2 })
         foreach (ushort followingProducer in new ushort[] { 0, 1, 5, 4, 25, 143, 144, 0x8069, 0x9069 })
+        foreach (ushort scheduledIndex in followingProducer == 0x9069 ? new ushort[] { 32, 31 } : new ushort[] { 0 })
         {
-            bool lateUnsupported=followingProducer==0x9069;
+            bool lateUnsupported=followingProducer==0x9069 && scheduledIndex==31;
             bool scheduled=followingProducer is 0x8069 or 0x9069;
             var session = new OpeningGameSession(image, [45,45,45,45], timeProvider: new Clock());
             var items = (ItemStore)typeof(OpeningGameSession).GetField("items", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(session)!;
@@ -305,7 +306,7 @@ public static class OriginalItemFlowSelfTest
             ItemStore.Put(item,6,items.Allocate(System.Text.Encoding.Latin1.GetBytes("Uncatalogued learning item\0")));
             ItemStore.Put(item,12,(ushort)(0x1000|callback));ItemStore.Put(item,14,0);ItemStore.Put(item,16,17);ItemStore.Put(item,18,0x9876);ItemStore.Put(item,20,0xabcd);
             ItemStore.Put(item,22,followingProducer is 143 or 144 or 0x8069 or 0x9069 ? (ushort)(0x1000|followingProducer) : followingProducer!=0 ? (ushort)0x1069 : (ushort)0x1065);
-            ItemStore.Put(item,24,scheduled?(ushort)120:(ushort)0);ItemStore.Put(item,26,lateUnsupported?(ushort)32:followingProducer is 143 or 144 or 0x8069 or 0x9069 ? (ushort)0 : followingProducer==0 ? (ushort)1 : followingProducer);ItemStore.Put(item,28,0);ItemStore.Put(item,30,0);
+            ItemStore.Put(item,24,scheduled?(ushort)120:(ushort)0);ItemStore.Put(item,26,followingProducer==0x9069?scheduledIndex:followingProducer is 143 or 144 or 0x8069 ? (ushort)0 : followingProducer==0 ? (ushort)1 : followingProducer);ItemStore.Put(item,28,0);ItemStore.Put(item,30,0);
             ushort handle=items.Allocate(item);Require(items.InsertPlayer(7,handle),"Learning source setup failed.");
             ItemStore.Put(session.Data,0xb6,0);session.Data[0x63a+17*12+4]=255;
             _=session.EncodeApplicationSave();
@@ -340,15 +341,16 @@ public static class OriginalItemFlowSelfTest
     static void CheckOrderedPhaseDoorFrames(NeImage image)
     {
         foreach(ushort tail in new ushort[]{0,25,143,144,0x8069,0x9069})
+        foreach(ushort scheduledIndex in tail == 0x9069 ? new ushort[]{32,31} : new ushort[]{0})
         {
-            bool fail=tail==0x9069;
+            bool fail=tail==0x9069 && scheduledIndex==31;
             bool scheduled=tail is 0x8069 or 0x9069;
             var session=new OpeningGameSession(image,[45,45,45,45],timeProvider:new Clock());
             var items=(ItemStore)typeof(OpeningGameSession).GetField("items",BindingFlags.Instance|BindingFlags.NonPublic)!.GetValue(session)!;
             uint random=0;byte[] item=ConsumableItemFactoryRules.Create(new(64,2,1,0),ItemDataRecovery.ReadBuilderSegment(image),session.Data.Slice(0x63a,432),ref random);
             Array.Resize(ref item,32);item[10]=0x22;
             ItemStore.Put(item,12,0x1069);ItemStore.Put(item,16,4);ItemStore.Put(item,18,0xffff);ItemStore.Put(item,20,0xabcd);
-            ItemStore.Put(item,24,scheduled?(ushort)120:(ushort)0);ItemStore.Put(item,22,tail is 143 or 144 or 0x8069 or 0x9069?(ushort)(0x1000|tail):tail==25?(ushort)0x1069:(ushort)0x1003);ItemStore.Put(item,26,fail?(ushort)32:tail is 143 or 144 or 0x8069 or 0x9069?(ushort)0:tail==25?(ushort)25:(ushort)1);
+            ItemStore.Put(item,24,scheduled?(ushort)120:(ushort)0);ItemStore.Put(item,22,tail is 143 or 144 or 0x8069 or 0x9069?(ushort)(0x1000|tail):tail==25?(ushort)0x1069:(ushort)0x1003);ItemStore.Put(item,26,tail==0x9069?scheduledIndex:tail is 143 or 144 or 0x8069?(ushort)0:tail==25?(ushort)25:(ushort)1);
             ushort handle=items.Allocate(item);Require(items.InsertPlayer(7,handle),"Phase Door hand preparation failed.");
             ItemStore.Put(session.Data,0xb6,1);_=session.EncodeApplicationSave();
             byte[] before=session.Data.ToArray();var refs=items.Records.ToDictionary(p=>p.Key,p=>p.Value);var bytes=refs.ToDictionary(p=>p.Key,p=>p.Value.ToArray());
@@ -393,15 +395,16 @@ public static class OriginalItemFlowSelfTest
     {
         foreach(ushort producer in new ushort[]{9,8,11,5,18,19,20,21,22})
         foreach(ushort tail in new ushort[]{0,5,4,25,143,144,0x8069,0x9069})
+        foreach(ushort scheduledIndex in tail == 0x9069 ? new ushort[]{32,31} : new ushort[]{0})
         {
-            bool fail=tail==0x9069;
+            bool fail=tail==0x9069 && scheduledIndex==31;
             bool scheduled=tail is 0x8069 or 0x9069;
             var session=new OpeningGameSession(image,[45,45,45,45],timeProvider:new Clock(),animationTimeProvider:new FrameClock());
             var items=(ItemStore)typeof(OpeningGameSession).GetField("items",BindingFlags.Instance|BindingFlags.NonPublic)!.GetValue(session)!;
             uint random=0;byte[] item=ConsumableItemFactoryRules.Create(new(64,2,1,0),ItemDataRecovery.ReadBuilderSegment(image),session.Data.Slice(0x63a,432),ref random);
             Array.Resize(ref item,32);item[10]=0x22;
             ItemStore.Put(item,12,0x1069);ItemStore.Put(item,16,producer);ItemStore.Put(item,18,0xffff);ItemStore.Put(item,20,0x9876);
-            ItemStore.Put(item,24,scheduled?(ushort)120:(ushort)0);ItemStore.Put(item,22,tail is 143 or 144 or 0x8069 or 0x9069?(ushort)(0x1000|tail):tail!=0?(ushort)0x1069:(ushort)0x1065);ItemStore.Put(item,26,fail?(ushort)32:tail is 143 or 144 or 0x8069 or 0x9069?(ushort)0:tail);
+            ItemStore.Put(item,24,scheduled?(ushort)120:(ushort)0);ItemStore.Put(item,22,tail is 143 or 144 or 0x8069 or 0x9069?(ushort)(0x1000|tail):tail!=0?(ushort)0x1069:(ushort)0x1065);ItemStore.Put(item,26,tail==0x9069?scheduledIndex:tail is 143 or 144 or 0x8069?(ushort)0:tail);
             ushort handle=items.Allocate(item);Require(items.InsertPlayer(7,handle),"Detection hand setup failed.");
             byte[] definitions=image.Data(image.Segments[20]);byte trap=(byte)Enumerable.Range(0,256).First(i=>definitions[0x10f+i*4]==11);
             int width=ItemStore.Word(session.Data,0x480),height=ItemStore.Word(session.Data,0x482);
@@ -654,7 +657,13 @@ public static class OriginalItemFlowSelfTest
         session.Data.CopyTo(healing.Data);
         Require(UseRendered(healing,7).Story?.Id==12&&ItemStore.Word(healing.Data,0x4e20)==105&&ItemStore.Word(healing.Data,0x4e22)==0&&
             ItemStore.Word(healingItems.Record(healingHandle),14)==3,"Kind5 delayed healing lost its source/queue completion.");
-        ItemStore.Put(item,26,32); // Scheduled Review History still needs its owning continuation.
+        ItemStore.Put(item,26,32);
+        var traps=new OpeningGameSession(image,[45,45,45,45],timeProvider:new Clock());
+        var trapItems=(ItemStore)typeof(OpeningGameSession).GetField("items",BindingFlags.Instance|BindingFlags.NonPublic)!.GetValue(traps)!;
+        ushort trapHandle=trapItems.Allocate(item.ToArray());Require(trapHandle==handle&&trapItems.InsertPlayer(7,trapHandle),"Equivalent kind5 delayed-trap setup changed handles.");
+        session.Data.CopyTo(traps.Data);
+        Require(UseRendered(traps,7).Story?.Id==12&&ItemStore.Word(trapItems.Record(trapHandle),14)==3,"Kind5 delayed traps lost its source/queue completion.");
+        ItemStore.Put(item,26,31); // Target selection still needs its owning scheduled continuation.
         before=session.Data.ToArray();original=item.ToArray();
         try {session.UseSelection(7);throw new InvalidDataException("Late kind5 operation was admitted.");}catch(NotSupportedException error)
         {Require(error.Message.Contains("1080:0332",StringComparison.Ordinal),"Late refusal did not name its operation.");}

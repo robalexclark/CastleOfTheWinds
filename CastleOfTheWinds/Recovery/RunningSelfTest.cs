@@ -25,10 +25,18 @@ public static class RunningSelfTest
                 File.WriteAllBytes(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(endingPath))!, experience ? "running-experience.sav" : "running-corridor.sav"),session.EncodeApplicationSave());
             if (!experience)
             {
-                // World Teleport is covered by native differential; Review History's caller remains unrecovered.
+                // Preserve the former Create Traps refusal as a supported Run input.
                 ItemStore.Put(session.Data,0x4de0,1); ItemStore.Put(session.Data,0x4de2,105); ItemStore.Put(session.Data,0x4de4,32);
+                uint runClock = ItemStore.Read32(session.Data, 0x3cfa);
+                _ = session.Run(3);
+                Require(ItemStore.Read32(session.Data, 0x3cfa) > runClock && session.Data[0x4d1d] > 5,
+                    "Run with Create Traps did not make progress through the corridor.");
+                session = new OpeningGameSession(image, [45,45,45,45], timeProvider:new Clock());
+                session.Data.Slice(0xce2,64*64*3).Clear(); session.Data[0x4d1c]=5; session.Data[0x4d1d]=5;
+                for (int x=1;x<=10;x++) { session.Data[0xce2+(5*64+x)*3]=2; session.Data[0xce3+(5*64+x)*3]=6; }
+                ItemStore.Put(session.Data,0x4de0,1); ItemStore.Put(session.Data,0x4de2,105); ItemStore.Put(session.Data,0x4de4,36);
                 string before=System.Text.Json.JsonSerializer.Serialize(TurnStepDriver.ExportState(session));
-                try { session.Run(3);throw new InvalidDataException("Run admitted unrecovered world Review History continuation."); } catch(NotSupportedException) { }
+                try { session.Run(3);throw new InvalidDataException("Run admitted an unrecovered world spell callback."); } catch(NotSupportedException) { }
                 Require(System.Text.Json.JsonSerializer.Serialize(TurnStepDriver.ExportState(session))==before,"Run refusal failed whole-command rollback.");
                 session.Data.Slice(0x4de0,10).Clear();
             }

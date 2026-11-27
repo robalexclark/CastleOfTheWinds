@@ -490,6 +490,11 @@ public static class ChargedItemUseSelfTest
             ItemStore.Word(guarded.Data,0x4e20)!=105||ItemStore.Word(guarded.Data,0x4e22)!=0)
             throw new InvalidDataException("Charged delayed healing did not debit once and retain its pending callback.");
         ItemStore.Put(guarded.ItemRecords[unsupportedHandle],26,32);
+        var trapSession = OpeningGameSession.RestoreApplicationSave(image, guarded.EncodeApplicationSave(), timeProvider: new OpeningCastingSelfTest.CastingClock());
+        ushort trapHandle = trapSession.SnapshotBagComposition().Bag.Single(entry => entry.CanUse).Handle;
+        if (trapSession.UseBagComposition(trapHandle).Casting is not null)
+            throw new InvalidDataException("Charged delayed Create Traps did not complete its item command.");
+        ItemStore.Put(guarded.ItemRecords[unsupportedHandle],26,31);
         byte[] guardedData = guarded.Data.ToArray();
         var guardedRecords = guarded.ItemRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
         bool refusedUnsupported = false;
