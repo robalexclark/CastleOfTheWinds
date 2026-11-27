@@ -845,8 +845,25 @@ def named_purse_alias_refusal(base):
     assert request(base, prefix)['state'] == before_public
     request(base, prefix + '/items/quantity/resolve', {'text': None})
     assert request(base, prefix + '/save', binary_response=True)
+    fresh = request(base, '/api/games', dict(attributes=[45] * 4, female=False, difficulty=0, startingSpell=0))
+    prefix = '/api/games/' + fresh['id']
+    opened = request(base, prefix + '/items/container/open', {'handle': fresh['state']['purse']['handle']})
+    request(base, prefix + '/items/container/take', {'handle': opened['container']['items'][0]['handle']})
+    taken = request(base, prefix + '/items/quantity/resolve', {'text': '5'})
+    coin = next(item for item in taken['bag'] if item['name'].startswith('5 pieces of Copper'))
+    request(base, prefix + '/items/name', {'handle': coin['handle']})
+    request(base, prefix + '/items/name/resolve', {'text': 'Unique coins'})
+    request(base, prefix + '/items/transfer', {'handle': coin['handle'], 'destination': 'container', 'slot': 0})
+    merged = request(base, prefix + '/items/quantity/resolve', {'text': '5'})
+    assert merged['wallet'] == fresh['state']['wallet'] and all(item['handle'] != coin['handle'] for item in merged['bag'])
+    stream = request(base, prefix + '/save', binary_response=True)
+    process, fresh_base = start_server()
+    try:
+        restored = request(fresh_base, '/api/games/load', stream, 'application/octet-stream')['state']
+        assert restored['wallet'] == merged['wallet']
+    finally:stop_server(process)
     return {'publicEndpoints': True, 'walletHandleFromPublicState': True,
-            'sharedNameRefusedAtomically': True, 'saveStillAvailable': True}
+            'sharedNameRefusedAtomically': True, 'uniqueWholeStackMerged': True, 'saveStillAvailable': True}
 
 
 def container_inventory(base, prepared_save):

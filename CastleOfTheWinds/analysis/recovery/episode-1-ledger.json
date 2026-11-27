@@ -3412,7 +3412,7 @@
       "sourceBindings": {
         "Game/ResistanceEffectRules.cs": "2be01761eea4cd3bd61537844a18aa1f94563c935deba96e71c54de52fddda6a",
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
-        "Runtime/OpeningGameSession.cs": "4e8554719bf6467c225e07d95685d9b692ea6b27b1ec8a7b0e50d05b9b1d2506",
+        "Runtime/OpeningGameSession.cs": "43524d9f62fddc148003b2bd1296040dbbc42f935ca757745830c1da5a059b1f",
         "Runtime/PlayerExpiryQueue.cs": "64230dfe19cf714615e61f0e84bdb42c3c55ddb30c55a63c9c5687a469296afa",
         "Runtime/LevelWorld.cs": "837cd9aabdf01854f678c15ef0f981f82917e655323c780edd2458a7f7c9e0ba",
         "Runtime/TimedDamageQueue.cs": "8d80153b8bf57d3b6f21c3c24fd4c8c0dd1df1d1594a811a021e878d482655d2"
@@ -3461,7 +3461,7 @@
       "sourceBindings": {
         "Game/ResistanceEffectRules.cs": "2be01761eea4cd3bd61537844a18aa1f94563c935deba96e71c54de52fddda6a",
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
-        "Runtime/OpeningGameSession.cs": "4e8554719bf6467c225e07d95685d9b692ea6b27b1ec8a7b0e50d05b9b1d2506",
+        "Runtime/OpeningGameSession.cs": "43524d9f62fddc148003b2bd1296040dbbc42f935ca757745830c1da5a059b1f",
         "Runtime/PlayerExpiryQueue.cs": "64230dfe19cf714615e61f0e84bdb42c3c55ddb30c55a63c9c5687a469296afa",
         "Runtime/LevelWorld.cs": "837cd9aabdf01854f678c15ef0f981f82917e655323c780edd2458a7f7c9e0ba",
         "Runtime/TimedDamageQueue.cs": "8d80153b8bf57d3b6f21c3c24fd4c8c0dd1df1d1594a811a021e878d482655d2"
@@ -3510,7 +3510,7 @@
       "sourceBindings": {
         "Game/ResistanceEffectRules.cs": "2be01761eea4cd3bd61537844a18aa1f94563c935deba96e71c54de52fddda6a",
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
-        "Runtime/OpeningGameSession.cs": "4e8554719bf6467c225e07d95685d9b692ea6b27b1ec8a7b0e50d05b9b1d2506",
+        "Runtime/OpeningGameSession.cs": "43524d9f62fddc148003b2bd1296040dbbc42f935ca757745830c1da5a059b1f",
         "Runtime/PlayerExpiryQueue.cs": "64230dfe19cf714615e61f0e84bdb42c3c55ddb30c55a63c9c5687a469296afa",
         "Runtime/LevelWorld.cs": "837cd9aabdf01854f678c15ef0f981f82917e655323c780edd2458a7f7c9e0ba",
         "Runtime/TimedDamageQueue.cs": "8d80153b8bf57d3b6f21c3c24fd4c8c0dd1df1d1594a811a021e878d482655d2"
@@ -3561,7 +3561,7 @@
       "sourceBindings": {
         "Game/ResistanceEffectRules.cs": "2be01761eea4cd3bd61537844a18aa1f94563c935deba96e71c54de52fddda6a",
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
-        "Runtime/OpeningGameSession.cs": "4e8554719bf6467c225e07d95685d9b692ea6b27b1ec8a7b0e50d05b9b1d2506",
+        "Runtime/OpeningGameSession.cs": "43524d9f62fddc148003b2bd1296040dbbc42f935ca757745830c1da5a059b1f",
         "Runtime/PlayerExpiryQueue.cs": "64230dfe19cf714615e61f0e84bdb42c3c55ddb30c55a63c9c5687a469296afa",
         "Runtime/LevelWorld.cs": "837cd9aabdf01854f678c15ef0f981f82917e655323c780edd2458a7f7c9e0ba",
         "Runtime/TimedDamageQueue.cs": "8d80153b8bf57d3b6f21c3c24fd4c8c0dd1df1d1594a811a021e878d482655d2"
@@ -4171,7 +4171,7 @@
       "sourceBindings": {
         "Game/ResistanceEffectRules.cs": "2be01761eea4cd3bd61537844a18aa1f94563c935deba96e71c54de52fddda6a",
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
-        "Runtime/OpeningGameSession.cs": "4e8554719bf6467c225e07d95685d9b692ea6b27b1ec8a7b0e50d05b9b1d2506",
+        "Runtime/OpeningGameSession.cs": "43524d9f62fddc148003b2bd1296040dbbc42f935ca757745830c1da5a059b1f",
         "Runtime/PlayerExpiryQueue.cs": "64230dfe19cf714615e61f0e84bdb42c3c55ddb30c55a63c9c5687a469296afa",
         "Runtime/LevelWorld.cs": "837cd9aabdf01854f678c15ef0f981f82917e655323c780edd2458a7f7c9e0ba",
         "Runtime/TimedDamageQueue.cs": "8d80153b8bf57d3b6f21c3c24fd4c8c0dd1df1d1594a811a021e878d482655d2"
@@ -8722,7 +8722,7 @@
         "DisarmSelfTest"
       ],
       "missingOperations": [
-        "1030:23b0 ->1058:1f58 allocation-pressure/history-cleanup retry and null-allocation aliasing; 1058:1fac shared custom-name-handle ownership and10b0:2286 subsequent serialization remain unverified. Transfers conservatively refuse named currency merges into a purse, including failed-withdrawal restoration, before publication, including a purse held in the free hand; quantity cancellation and native capacity-rejected transfers remain available. Original1020:0ed0 into a held purse confirms that splitting frees the shared name while the original record retains it; the managed refusal preserves records and RNG because the live model does not track all aliases; native purse merge can free a name still referenced by its original item. Successful allocation, explicit text/Cancel and caller source-removal distinction now have original callback/whole-transfer comparisons. Ground Drop1028:07d0/0ed0 now has bounded whole-caller ordinary bag-to-ground and quantity comparisons; actor occupancy, allocation failure and checked-insertion rollback remain unestablished. Quantity Buy has bounded prepared-state whole-caller coverage, not naturally generated stock/public-route proof; container-take currently combines the independently compared quantity core with the existing transfer composition.",
+        "1030:23b0 ->1058:1f58 allocation-pressure/history-cleanup retry and null-allocation aliasing; 1058:1fac shared custom-name-handle ownership and10b0:2286 subsequent serialization remain unverified. Transfers conservatively refuse named currency merges into a purse when another live record may share the name, and failed-withdrawal restoration, before publication, including a purse held in the free hand. A whole source stack with no other record referencing its name at offset6 now merges; quantity cancellation and native capacity-rejected transfers remain available. Original1020:0ed0 into a held purse confirms that splitting frees the shared name while the original record retains it; the managed refusal preserves records and RNG because the live model does not track all aliases; native purse merge can free a name still referenced by its original item. Successful allocation, explicit text/Cancel and caller source-removal distinction now have original callback/whole-transfer comparisons. Ground Drop1028:07d0/0ed0 now has bounded whole-caller ordinary bag-to-ground and quantity comparisons; actor occupancy, allocation failure and checked-insertion rollback remain unestablished. Quantity Buy has bounded prepared-state whole-caller coverage, not naturally generated stock/public-route proof; container-take currently combines the independently compared quantity core with the existing transfer composition.",
         "Native item-drop harness coverage does not yet recover1020:0ed0 actor-occupied destination handling,1028:07d0 allocation failure, or checked1068:0162 insertion failure/rollback; these fail explicitly in the development driver rather than claiming successful parity.",
         "1058:1700 null-slot valuation and1068:1d74 sale predicate now have direct and whole-sale comparisons. Full-purse1068:1834 now follows live logical/DS aliases within represented storage; adjacent words/heap aliases remain unresolved.1088:0534 deposit alias ordering is recovered within represented storage. Selected1068:179a coin stacking no longer requires unrelated nonnull slots. Frozen junk case07 remains historically unvalidated and was not replayed or replaced.",
         "Native1020:0ed0 post-action1038:1000/1058:1d72 warning is recovered for shared junk and ordinary retail sale completion; non-sale caller-tail integration beyond ordinary stock\u2192bag Buy and the separately validated direct bag/freehand7/actual-belt transfer remains unestablished by older direct-core harnesses.",
@@ -8736,6 +8736,7 @@
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "c2950f03a65797b107aa8c68e8b7a7912d894f91",
       "knownDivergences": [
+        "2026-11-27: whole named currency transferred into a held purse now merges when no other live record has its name handle at offset6. Original1020:0ed0 native/managed comparison consumes the source and name; normal HTTP withdrawal, naming, whole return, save and fresh-process reload pass. Partial or aliased merges still refuse atomically. The conservative scan can also reject a non-item record with the same word; unknown host aliases and native handle reuse remain unresolved. No general-status promotion or fixture.",
         "2026-11-27: the parameterized native quantity driver now invokes original10b0:2286 immediately after quantity selection in the same emulator, restoring the inspection scratch state. It writes length11 and Named coins before restoration, then length0 after the purse merge frees the shared name. This uses existing allocator shims and does not prove full Save As or behavior after handle reuse. The atomic named-currency guard remains.",
         "2026-11-27: original10b0:2190 forwards nonzero item name handles to2286, which dereferences the handle and scans DS for NUL. In the existing native quantity-selection emulator, a named purse split/restoration zeroed the freed handle word while the original coin retained the handle; DS:0000 began with NUL. This is a bounded shim-backed observation, not proof of Win16 allocator reuse or native save behavior across later allocations. The named-currency guard remains.",
         "2026-11-27: the public snapshot now exposes the actual slot14 purse as an openable item, and the browser opens it through the existing container endpoint. A fresh character in Firefox160 sees four denominations without advancing time and can take and return five copper through quantity dialogs, preserving wallet value at a 200-unit cost. A public endpoint regression repeats the round trip and fresh-process save/load; the named-currency guard test no longer needs a development-only handle. This is UI access to the existing container rule, not a claim of pixel-exact native inventory windows or a completed campaign.",
@@ -9785,7 +9786,7 @@
       "sourceBindings": {
         "Game/FountainDrinkRules.cs": "4d6ec8cc3eab61c72862796f51e9ca92fc1e548560d024e18e40db576d573ce9",
         "Runtime/LevelWorld.cs": "837cd9aabdf01854f678c15ef0f981f82917e655323c780edd2458a7f7c9e0ba",
-        "Runtime/OpeningGameSession.cs": "4e8554719bf6467c225e07d95685d9b692ea6b27b1ec8a7b0e50d05b9b1d2506"
+        "Runtime/OpeningGameSession.cs": "43524d9f62fddc148003b2bd1296040dbbc42f935ca757745830c1da5a059b1f"
       },
       "tableCases": [
         {

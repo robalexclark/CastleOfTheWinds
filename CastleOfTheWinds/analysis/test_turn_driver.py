@@ -9363,6 +9363,22 @@ class TurnDriverTest(unittest.TestCase):
         self.assertIn('1058:1fac', managed['unsupported'])
         self.assertEqual(managed['state']['records'], state['records'])
         self.assertEqual(managed['randomDraws'], [])
+        quantity = struct.unpack_from('<I', item, 18)[0]
+        whole = dict(operation='inventory-transfer', state=state,
+            input=dict(handle=coin, destination='hand', quantityText=str(quantity)))
+        merged, _ = self.compare(whole, logical_heap_handles=True, split_multiline_messages=True)
+        self.assertNotIn(str(coin), merged['state']['records'])
+        self.assertNotIn(str(name), merged['state']['records'])
+        aliased = dict(state, records=dict(state['records']))
+        data = bytes.fromhex(state['data'])
+        player = struct.unpack_from('<H', data, 0x4dea)[0]
+        weapon = struct.unpack_from('<H', bytes.fromhex(state['records'][str(player)]), 53)[0]
+        weapon_record = bytearray.fromhex(state['records'][str(weapon)])
+        struct.pack_into('<H', weapon_record, 6, name)
+        aliased['records'][str(weapon)] = weapon_record.hex()
+        refused = self.managed_step(dict(whole, state=aliased))
+        self.assertIn('1058:1fac', refused['unsupported'])
+        self.assertEqual(refused['state']['records'], aliased['records'])
         limited = dict(state, records=dict(state['records']))
         purse = bytearray.fromhex(limited['records'][str(made['result'])])
         struct.pack_into('<I', purse, 20, 0)
