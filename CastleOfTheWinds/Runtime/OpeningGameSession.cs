@@ -857,9 +857,11 @@ public sealed partial class OpeningGameSession
             return SnapshotCore("");
         }
         if (!TryConnection(Position, out ushort destination, out ushort entry)) throw new InvalidDataException("Unresolved stair connection.");
-        levels.RequireCanEnter(destination, entry);
+        uint? regenerationClock = Word(0x486) != 0 && Word(0x3d86 + destination * 36) == 2
+            ? levels.PreviewStairRegenerationClock(action == 9) : null;
+        levels.RequireCanEnter(destination, entry, regenerationClock);
         ushort companion = levels.DetachStairCompanion(action == 9);
-        levels.Enter(destination, entry, companion);
+        levels.EnterStair(destination, entry, companion, regenerationClock);
         levels.AfterEntry(() =>
         {
             ushort stairElapsed = ActionCostRules.ScalePercent(50, Word(0x4d18));

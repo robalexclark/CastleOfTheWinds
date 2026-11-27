@@ -18696,6 +18696,103 @@ class TurnDriverTest(unittest.TestCase):
         self.assertIn('regeneration', refused['unsupported'])
         self.assertEqual(refused['state'], state)
 
+    def test_queued_stair_regeneration_matches_native(self):
+        with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
+            original = json.load(stream)['state']
+        for destination, cache_kind, companion, difficulty in ((6, 'memory', True, 0),
+                (10, 'disk', False, 1), (14, 'both', True, 2), (6, 'none', False, 3),
+                (6, 'missing-disk', True, 0)):
+            with self.subTest(destination=destination, cache=cache_kind, companion=companion, difficulty=difficulty):
+                data = bytearray.fromhex(original['data'])
+                caches = dict(original['levelCaches'], memory=dict(original['levelCaches']['memory']),
+                              disk=dict(original['levelCaches']['disk']))
+                records = dict(original['records'])
+                payload = caches['memory'][str(destination)]
+                if cache_kind in ('none', 'disk', 'missing-disk'):
+                    struct.pack_into('<H', data, 0x3d8c + destination * 36, 0)
+                    caches['memory'].pop(str(destination))
+                if cache_kind in ('disk', 'both', 'missing-disk'):
+                    struct.pack_into('<H', data, 0x3d8e + destination * 36, 77)
+                    if cache_kind != 'missing-disk': caches['disk']['77'] = payload
+                    caches['nextDiskCacheToken'] = 78
+                if cache_kind == 'missing-disk':
+                    struct.pack_into('<H', data, 0x896, 0xffff)
+                    struct.pack_into('<H', data, 0x8a4, 0xffff)
+                if not companion:
+                    registry = bytes.fromhex(records[str(struct.unpack_from('<H', data, 0x4eba)[0])])
+                    for index in range(struct.unpack_from('<H', registry)[0]):
+                        handle = struct.unpack_from('<H', registry, 4 + index * 2)[0]
+                        actor = bytearray.fromhex(records[str(handle)]); actor[11] |= 2
+                        records[str(handle)] = actor.hex()
+                struct.pack_into('<H', data, 0x486, 1)
+                struct.pack_into('<H', data, 0x4c60, difficulty)
+                struct.pack_into('<I', data, 0x3cfa, 1)
+                metadata = 0x3d92 + 16 * 36 + 3 * 4
+                data[metadata + 2:metadata + 4] = bytes((destination, 0))
+                state = dict(original, data=data.hex(), records=records, levelCaches=caches)
+                native, managed = self.compare(dict(operation='queued-movement', state=state,
+                    input=dict(action=10, localDateTime='1993-08-07T14:22:09+00:00')),
+                    logical_heap_handles=True, allowed_data_differences=range(0x4140, 0x4144))
+                self.assertEqual(struct.unpack_from('<H', bytes.fromhex(native['state']['data']), 0x486)[0], 0)
+                self.assertEqual(native['randomDraws'], managed['randomDraws'])
+
+    def test_regeneration_scan_clock_matches_each_neighbor(self):
+        with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
+            original = json.load(stream)['state']
+        source = bytearray.fromhex(original['data'])
+        x, y = source[0x4d1d], source[0x4d1c]
+        origin_cell = 0xce2 + ((y - 1) * 64 + x) * 3
+        index = source[origin_cell + 2]
+        object_handle = struct.unpack_from('<H', source, 0x4960 + index * 2)[0]
+        actor_handle = struct.unpack_from('<H', bytes.fromhex(original['records'][str(object_handle)]))[0]
+        self.assertNotEqual(actor_handle, 0)
+        cases = ((dx, dy, companion) for dy in (-1, 0, 1) for dx in (-1, 0, 1)
+                 if dx or dy for companion in (False, True))
+        for dx, dy, companion in cases:
+            with self.subTest(dx=dx, dy=dy, companion=companion):
+                data = bytearray(source); records = dict(original['records'])
+                data[origin_cell + 2] = 0
+                target = 0xce2 + ((y + dy) * 64 + x + dx) * 3
+                data[target] = 1; data[target + 2] = index
+                actor = bytearray.fromhex(records[str(actor_handle)])
+                if not companion: actor[11] |= 2
+                actor[22] = y + dy; actor[23] = x + dx
+                records[str(actor_handle)] = actor.hex()
+                struct.pack_into('<H', data, 0x486, 1)
+                struct.pack_into('<I', data, 0x3cfa, 1)
+                metadata = 0x3d92 + 16 * 36 + 3 * 4
+                data[metadata + 2:metadata + 4] = bytes((6, 0))
+                self.compare(dict(operation='queued-movement',
+                    state=dict(original, data=data.hex(), records=records),
+                    input=dict(action=10, localDateTime='1993-08-07T14:22:09+00:00')),
+                    logical_heap_handles=True, allowed_data_differences=range(0x4140, 0x4144))
+
+    def test_direct_regeneration_with_explicit_stack_context_matches_native(self):
+        with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
+            original = json.load(stream)['state']
+        for words, clock, cache_kind, difficulty in (([0, 0], 1, 'none', 0),
+                ([1, 0], 1, 'memory', 1), ([0x1200, 0x1300], 1, 'disk', 2),
+                ([0x1200, 0x1300], 0x13001200 + 600, 'both', 3)):
+            with self.subTest(words=words, clock=clock, cache=cache_kind, difficulty=difficulty):
+                data = bytearray.fromhex(original['data'])
+                caches = dict(original['levelCaches'], memory=dict(original['levelCaches']['memory']),
+                              disk=dict(original['levelCaches']['disk']))
+                payload = caches['memory']['6']
+                if cache_kind in ('none', 'disk'):
+                    struct.pack_into('<H', data, 0x3d8c + 6 * 36, 0)
+                    caches['memory'].pop('6')
+                if cache_kind in ('disk', 'both'):
+                    struct.pack_into('<H', data, 0x3d8e + 6 * 36, 77)
+                    caches['disk']['77'] = payload
+                    caches['nextDiskCacheToken'] = 78
+                struct.pack_into('<H', data, 0x486, 1)
+                struct.pack_into('<H', data, 0x4c60, difficulty)
+                struct.pack_into('<I', data, 0x3cfa, clock)
+                state = dict(original, data=data.hex(), levelCaches=caches)
+                self.compare(dict(operation='level-enter', state=state, levelEntryStackWords=words,
+                    input=dict(level=6, entry=0, localDateTime='1993-08-07T14:22:09+00:00')),
+                    logical_heap_handles=True, allowed_data_differences=range(0x4140, 0x4144))
+
     def test_regeneration_discards_native_memory_and_disk_caches(self):
         with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
             original = json.load(stream)['state']
@@ -18726,6 +18823,41 @@ class TurnDriverTest(unittest.TestCase):
                 if expected_draws is None:
                     expected_draws = result['randomDraws']
                 self.assertEqual(result['randomDraws'], expected_draws)
+
+    def test_queued_regeneration_refuses_unknown_host_stack_atomically(self):
+        with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
+            original = json.load(stream)['state']
+        data = bytearray.fromhex(original['data'])
+        struct.pack_into('<H', data, 0x486, 1)
+        metadata = 0x3d92 + 16 * 36 + 3 * 4
+        data[metadata + 2:metadata + 4] = bytes((6, 0))
+        x, y = data[0x4d1d], data[0x4d1c]
+        for dy in (-1, 0, 1):
+            for dx in (-1, 0, 1):
+                if dx or dy:
+                    data[0xce4 + ((y + dy) * 64 + x + dx) * 3] = 0
+        state = dict(original, data=data.hex())
+        result = self.managed_step(dict(operation='queued-movement', state=state, input=dict(action=10)))
+        self.assertIn('inherited USER stack clock', result['unsupported'])
+        self.assertEqual(result['state'], state)
+        self.assertEqual(result['randomDraws'], [])
+        self.assertEqual(result['messages'], [])
+
+    def test_queued_regeneration_refuses_unowned_memory_cache_atomically(self):
+        with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
+            original = json.load(stream)['state']
+        data = bytearray.fromhex(original['data'])
+        struct.pack_into('<H', data, 0x486, 1)
+        metadata = 0x3d92 + 16 * 36 + 3 * 4
+        data[metadata + 2:metadata + 4] = bytes((6, 0))
+        caches = dict(original['levelCaches'], memory=dict(original['levelCaches']['memory']))
+        caches['memory'].pop('6')
+        state = dict(original, data=data.hex(), levelCaches=caches)
+        result = self.managed_step(dict(operation='queued-movement', state=state, input=dict(action=10)))
+        self.assertIn('cache ownership', result['unsupported'])
+        self.assertEqual(result['state'], state)
+        self.assertEqual(result['randomDraws'], [])
+        self.assertEqual(result['messages'], [])
 
     def test_zero_timestamp_loaded_cache_rune_continues_native_0494_0694(self):
         with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:

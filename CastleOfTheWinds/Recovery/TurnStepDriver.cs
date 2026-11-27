@@ -1968,7 +1968,16 @@ internal static class TurnStepDriver
                     if (input.TryGetProperty("acknowledge", out var acknowledgementDecision) &&
                         acknowledgementDecision.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
                         throw new ArgumentException("Level-entry acknowledgement decision must be boolean.");
-                    levels.RunAtomically(() => { levels.RequireCanEnter(destination, entry); levels.Enter(destination, entry); return 0; });
+                    uint? syntheticStackClock = null;
+                    if (request.TryGetProperty("levelEntryStackWords", out var stackWords))
+                    {
+                        ushort[] words = stackWords.EnumerateArray().Select(word => word.GetUInt16()).ToArray();
+                        if (words.Length != 2 || destination > 21 || ItemStore.Word(data, 0x486) == 0 ||
+                            ItemStore.Word(data, 0x3d86 + destination * 36) != 2)
+                            throw new ArgumentException("Synthetic level-entry stack words apply only to procedural regeneration.");
+                        syntheticStackClock = (uint)words[0] | ((uint)words[1] << 16);
+                    }
+                    levels.RunAtomically(() => { levels.RequireCanEnter(destination, entry, syntheticStackClock); levels.EnterStair(destination, entry, 0, syntheticStackClock); return 0; });
                     if (input.TryGetProperty("acknowledge", out acknowledgementDecision) && acknowledgementDecision.GetBoolean() && entryAcknowledge is not null)
                     {
                         entryAcknowledgementMessages.Add(OriginalTextRecovery.Read(image, 0x36a));

@@ -921,6 +921,20 @@ def step(request):
         if number != 0x21:
             raise NotImplementedError(f'Unrecovered native interrupt {number:#04x} at runtime {cpu.reg_read(UC_X86_REG_CS):04x}:{cpu.reg_read(UC_X86_REG_IP):04x}')
         ax = cpu.reg_read(UC_X86_REG_AX)
+        if ax >> 8 == 0x41:
+            address = (cpu.reg_read(UC_X86_REG_DS) << 4) + cpu.reg_read(UC_X86_REG_DX)
+            path = bytes(cpu.mem_read(address, 32)).split(b'\0')[0].decode('ascii').upper()
+            if len(path) != 10 or not path.startswith('CW') or not path.endswith('.TMP') or any(c not in '0123456789ABCDEF' for c in path[2:6]):
+                raise NotImplementedError('DOS delete outside the virtual level cache')
+            flags = cpu.reg_read(UC_X86_REG_EFLAGS)
+            if path in disk_files:
+                cache_file_operations.append(dict(operation='delete', path=path, bytes=len(disk_files[path])))
+                del disk_files[path]
+                cpu.reg_write(UC_X86_REG_AX, 0); cpu.reg_write(UC_X86_REG_EFLAGS, flags & ~1)
+            else:
+                cache_file_operations.append(dict(operation='delete-missing', path=path))
+                cpu.reg_write(UC_X86_REG_AX, 2); cpu.reg_write(UC_X86_REG_EFLAGS, flags | 1)
+            return
         if ax >> 8 == 0x42:
             fd = cpu.reg_read(UC_X86_REG_BX)
             if fd not in disk_fds: raise NotImplementedError('DOS seek outside the virtual level cache')

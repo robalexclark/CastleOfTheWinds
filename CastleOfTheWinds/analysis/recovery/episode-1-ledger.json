@@ -3394,9 +3394,9 @@
       "sourceBindings": {
         "Game/ResistanceEffectRules.cs": "2be01761eea4cd3bd61537844a18aa1f94563c935deba96e71c54de52fddda6a",
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
-        "Runtime/OpeningGameSession.cs": "6875ca9654cc4863e1acbe0d79f37be85c026dd54e2b750edd3ba03389533b69",
+        "Runtime/OpeningGameSession.cs": "4c2c4bef98ed251b95dd642d3466f29a0143fcddeccc03961b055c3a1235f338",
         "Runtime/PlayerExpiryQueue.cs": "e533aedf7335244a55487ae474d95b7011a062b370de395299a1f5c362ee8aa4",
-        "Runtime/LevelWorld.cs": "77855632380bc89abc85891ad6b64d1f9e7e35bbe3381b019a4a01031935b957",
+        "Runtime/LevelWorld.cs": "3db8a20260491add19af004413971b81fc51b8daf397e644263d3a77b9225d97",
         "Runtime/TimedDamageQueue.cs": "ebd7dc0c73fdcb70175751bf07c8b52e73426d4fce72eed6ab2e567e8cc827fe"
       }
     },
@@ -3443,9 +3443,9 @@
       "sourceBindings": {
         "Game/ResistanceEffectRules.cs": "2be01761eea4cd3bd61537844a18aa1f94563c935deba96e71c54de52fddda6a",
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
-        "Runtime/OpeningGameSession.cs": "6875ca9654cc4863e1acbe0d79f37be85c026dd54e2b750edd3ba03389533b69",
+        "Runtime/OpeningGameSession.cs": "4c2c4bef98ed251b95dd642d3466f29a0143fcddeccc03961b055c3a1235f338",
         "Runtime/PlayerExpiryQueue.cs": "e533aedf7335244a55487ae474d95b7011a062b370de395299a1f5c362ee8aa4",
-        "Runtime/LevelWorld.cs": "77855632380bc89abc85891ad6b64d1f9e7e35bbe3381b019a4a01031935b957",
+        "Runtime/LevelWorld.cs": "3db8a20260491add19af004413971b81fc51b8daf397e644263d3a77b9225d97",
         "Runtime/TimedDamageQueue.cs": "ebd7dc0c73fdcb70175751bf07c8b52e73426d4fce72eed6ab2e567e8cc827fe"
       }
     },
@@ -3492,9 +3492,9 @@
       "sourceBindings": {
         "Game/ResistanceEffectRules.cs": "2be01761eea4cd3bd61537844a18aa1f94563c935deba96e71c54de52fddda6a",
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
-        "Runtime/OpeningGameSession.cs": "6875ca9654cc4863e1acbe0d79f37be85c026dd54e2b750edd3ba03389533b69",
+        "Runtime/OpeningGameSession.cs": "4c2c4bef98ed251b95dd642d3466f29a0143fcddeccc03961b055c3a1235f338",
         "Runtime/PlayerExpiryQueue.cs": "e533aedf7335244a55487ae474d95b7011a062b370de395299a1f5c362ee8aa4",
-        "Runtime/LevelWorld.cs": "77855632380bc89abc85891ad6b64d1f9e7e35bbe3381b019a4a01031935b957",
+        "Runtime/LevelWorld.cs": "3db8a20260491add19af004413971b81fc51b8daf397e644263d3a77b9225d97",
         "Runtime/TimedDamageQueue.cs": "ebd7dc0c73fdcb70175751bf07c8b52e73426d4fce72eed6ab2e567e8cc827fe"
       }
     },
@@ -3543,9 +3543,9 @@
       "sourceBindings": {
         "Game/ResistanceEffectRules.cs": "2be01761eea4cd3bd61537844a18aa1f94563c935deba96e71c54de52fddda6a",
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
-        "Runtime/OpeningGameSession.cs": "6875ca9654cc4863e1acbe0d79f37be85c026dd54e2b750edd3ba03389533b69",
+        "Runtime/OpeningGameSession.cs": "4c2c4bef98ed251b95dd642d3466f29a0143fcddeccc03961b055c3a1235f338",
         "Runtime/PlayerExpiryQueue.cs": "e533aedf7335244a55487ae474d95b7011a062b370de395299a1f5c362ee8aa4",
-        "Runtime/LevelWorld.cs": "77855632380bc89abc85891ad6b64d1f9e7e35bbe3381b019a4a01031935b957",
+        "Runtime/LevelWorld.cs": "3db8a20260491add19af004413971b81fc51b8daf397e644263d3a77b9225d97",
         "Runtime/TimedDamageQueue.cs": "ebd7dc0c73fdcb70175751bf07c8b52e73426d4fce72eed6ab2e567e8cc827fe"
       }
     },
@@ -4153,9 +4153,9 @@
       "sourceBindings": {
         "Game/ResistanceEffectRules.cs": "2be01761eea4cd3bd61537844a18aa1f94563c935deba96e71c54de52fddda6a",
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
-        "Runtime/OpeningGameSession.cs": "6875ca9654cc4863e1acbe0d79f37be85c026dd54e2b750edd3ba03389533b69",
+        "Runtime/OpeningGameSession.cs": "4c2c4bef98ed251b95dd642d3466f29a0143fcddeccc03961b055c3a1235f338",
         "Runtime/PlayerExpiryQueue.cs": "e533aedf7335244a55487ae474d95b7011a062b370de395299a1f5c362ee8aa4",
-        "Runtime/LevelWorld.cs": "77855632380bc89abc85891ad6b64d1f9e7e35bbe3381b019a4a01031935b957",
+        "Runtime/LevelWorld.cs": "3db8a20260491add19af004413971b81fc51b8daf397e644263d3a77b9225d97",
         "Runtime/TimedDamageQueue.cs": "ebd7dc0c73fdcb70175751bf07c8b52e73426d4fce72eed6ab2e567e8cc827fe"
       }
     },
@@ -8064,7 +8064,7 @@
         "DungeonCorridorSelfTest"
       ],
       "missingOperations": [
-        "1050:0494 DS0486 regeneration must discard caches and reconstruct. Native queued-stair traces establish reused BP-4/BP-6 words from companion-scan and creature-removal callers, with older host stack still relevant when a slot is not overwritten. Recover or explicitly model their native host provenance and full construction/catch-up before connecting regeneration; zero/current-time substitution is not established.",
+        "1050:0494 procedural regeneration is connected for queued stairs when the companion scan writes the inherited high word; when all scanned object indices are zero, older USER stack provenance is still required. Direct and Rune callers without an explicit host clock retain an atomic refusal. Full WM_CHAR host history, wider inputs and held-out validation remain incomplete.",
         "1050:0714 ->1080:02e4/0332 interactive entry nested inside other unowned suspended scheduler contexts still requires the owning outer native callback continuation; these compositions retain the existing experience-pause refusal before publication.",
         "Fixed descriptor1088:0000 exhaustion returns0x1000 without a defined output pointer; recover caller stack provenance before admitting fewer free slots than constructor descriptors/items. Original heap/OS allocation failure return0 in10d8:010e/0131 and underlying factories is not modelled by the successful managed allocator; DS0486 regeneration remains separate.",
         "1050:224c general descriptor population outside supplied caller contexts remains separate from the recovered data-driven1f42/206c successful path. Temporary-copy/shape allocation failure and1088:0000 event/corridor allocation exhaustion remain unrecovered; retained guards are operation coverage limits, not native callee floor-validity rules.",
@@ -8077,7 +8077,7 @@
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "4be82e0591d4590b14c4e0bc690ec31121363990",
       "knownDivergences": [
-        "Normal explicit0494 loader comparisons cover cached and constructed6/10/14/20 under two clocks and difficulty0/3, disk14, and every entry0..5 in retained and constructed14, including unused metadata0,0 behavior. Full map, logical heap/cache payload, messages and ordered RNG match without new exclusions, captures or reservation replay. Regeneration, unresolved descriptors and orphan memory payloads refuse with unchanged complete state/RNG; DungeonEntrySelfTest verifies unsupported global callbacks leave source data/queue/allocator/cache untouched. Described procedural cache timestamp0 is now rejected by pure capability/preflight before source release; direct LevelWorld.Enter tests cover memory/disk zero-clock payloads and invalid entry6 without relying on a step-driver rollback. The defensive post-load zero-clock guard remains for other transition classes. Companion placement is unchanged and not newly parameterized by this packet.",
+        "Normal explicit0494 loader comparisons cover cached and constructed6/10/14/20 under two clocks and difficulty0/3, disk14, and every entry0..5 in retained and constructed14, including unused metadata0,0 behavior. Full map, logical heap/cache payload, messages and ordered RNG match without new exclusions, captures or reservation replay. Regeneration without a recovered caller clock, unresolved descriptors and orphan memory payloads refuse with unchanged complete state/RNG; DungeonEntrySelfTest verifies unsupported global callbacks leave source data/queue/allocator/cache untouched. Described procedural cache timestamp0 is now rejected by pure capability/preflight before source release; direct LevelWorld.Enter tests cover memory/disk zero-clock payloads and invalid entry6 without relying on a step-driver rollback. The defensive post-load zero-clock guard remains for other transition classes. Companion placement is unchanged and not newly parameterized by this packet.",
         "Native0494 entryFFFF dispatches1058:04f4(mode1). Cached procedural random arrivals now use metadata, resolved cache payload, regeneration state and supported callback conditions rather than the old floor-origin route restrictions. Native/managed comparisons cover memory cached6/10/14, disk cached14 and19\u2192construct20\u219219\u2192cached random20, including full gameplay, logical heap/cache payloads and ordered RNG. The level-enter driver pins its constructor clock to the existing fixed native instant; no admission depends on that clock.",
         "Native disk14 reached DOS INT21/AH42 seek, previously absent from the virtual cache harness. Seek now shares the fread descriptor cursor, supports native origins0/1/2 and signed32-bit offsets, and returns native offset/carry state. Existing disk Rune9 remains a regression. No extra comparison exclusions, fixtures or reservation changes.",
         "These are development regressions, not held-out or complete-campaign evidence. Regeneration, fixed-area callback catch-up, interactive resume continuation and other unproven route operations remain named limitations.",
@@ -8545,7 +8545,9 @@
         "2026-11-27 native queued-stair regeneration trace on a transformed existing area16 state reaches a cached procedural destination, clears0486 and discards its cache.1058:1dba and1050:0494 reuse the same stack slots; native1058:1e0a writes the high word and1090:000d PUSH DI overwrites the low word when a companion is selected. With companion selection disabled, both words survive the scan. An explicitly synthetic direct-entry stack override shows zero versus the observed nonzero words changes generated actor clock fields even when RNG draws match. The normal cached-load control forwards its stored clock. Four direct-entry storage variants verify neither, memory-only, disk-only and both caches are discarded with matching constructor RNG. This uses1038:04a4 queued input, not a complete USER/WM_CHAR history; empty-neighbor inherited high-word provenance and generalized host representation remain unresolved. Existing managed regeneration refusal is retained atomically; no capture fixture or campaign run was added.",
         "Native probe independently repeated by primary agent at the actual keyboard caller with stack patterns0/1/a55a. The companion scan and loader have equal BPdf70; eight lowword writes and no highword write establish historical stack dependence before source-world changes. Prototype assertion /tmp/cotw-regeneration-stack-probe.py SHA2561de9241a41c093df3407d0e7e7b89f325baef1490666def278b9ff8e64e155a9 is temporary, not a retained test/fixture. Source instructions plus the bounded ledger observations are evidence; future whole regeneration must supply a new proper host contract, not read this metadata.",
         "Semantic audit found captured-only cache suffix validation (<=four zero bytes). Original10b0:1efc parses structured memory records and frees the global buffer without checking its unused suffix. LevelStorage now validates consumed-body bounds without inspecting unused bytes; six native/managed memory-cache loads with empty/zero/nonzero/31/256-byte suffixes match, while a truncated body still refuses. Original UI save re-encoding with257-byte cache suffixes is covered by ApplicationSaveSelfTest. Disk2776 is not separately claimed.",
-        "Recovered1050:236c/23de always replaces map-object container word2, retaining the earlier heap container. Prepared one-descriptor population component compares new object, empty object, existing inventory and two items sharing a cell. Original placement1f42 is a declared geometry boundary; all population instructions/callees remain native. Same four declared inputs fail before the fix in two existing-container cases and pass afterward in0.430s with exact gameplay data/logical heap/messages/ordered RNG, no new masks. Release12.06s zero warnings/errors; adjacent managed groups0.208s. Canonical all green on19793064:1031.710/1800s, clean isolated source/assemblies; no whitelist removed or general status promotion."
+        "Recovered1050:236c/23de always replaces map-object container word2, retaining the earlier heap container. Prepared one-descriptor population component compares new object, empty object, existing inventory and two items sharing a cell. Original placement1f42 is a declared geometry boundary; all population instructions/callees remain native. Same four declared inputs fail before the fix in two existing-container cases and pass afterward in0.430s with exact gameplay data/logical heap/messages/ordered RNG, no new masks. Release12.06s zero warnings/errors; adjacent managed groups0.208s. Canonical all green on19793064:1031.710/1800s, clean isolated source/assemblies; no whitelist removed or general status promotion.",
+        "2026-11-27 queued stair regeneration uses the recovered1058:1dba scan and1090:0000 saved-DI stack words when the scan writes a high word; otherwise the named inherited-USER-stack guard remains atomic. Strict native/managed comparisons cover5 queued cases across destination6/10/14, all difficulties, companion/no-companion and none/memory/disk/both/missing-disk caches; four direct-entry synthetic stack-clock cases cover current and catch-up clock boundaries. Native missing-file DOS21h/41h returns file-not-found; CRT1010:115e writes the word at0896 and low byte at08a4, now preserved by the managed path. Ordered RNG, gameplay data, records and logical caches match under existing comparison contracts. A queued large-clock native experiment exceeded the100-million-instruction harness limit at native1060:4e5e (runtime27c0:4e5e); no native parity claim covers that outer-scheduler case. Source-based development coverage only; no held-out/general promotion, fixture, campaign run or reservation replay.",
+        "Sixteen additional native/managed queued stairs place the candidate object in each of the eight neighboring directions, with and without a selectable companion. Full gameplay, logical heap/cache, messages and ordered RNG match under the existing comparison contract. This validates the scan-derived clock for those development inputs; it does not establish empty-neighbor USER history or queued high-clock scheduler completion."
       ],
       "regenerationStackProvenance": {
         "sourceCommit": "c44415f0",
@@ -9729,8 +9731,8 @@
       ],
       "sourceBindings": {
         "Game/FountainDrinkRules.cs": "4d6ec8cc3eab61c72862796f51e9ca92fc1e548560d024e18e40db576d573ce9",
-        "Runtime/LevelWorld.cs": "77855632380bc89abc85891ad6b64d1f9e7e35bbe3381b019a4a01031935b957",
-        "Runtime/OpeningGameSession.cs": "6875ca9654cc4863e1acbe0d79f37be85c026dd54e2b750edd3ba03389533b69"
+        "Runtime/LevelWorld.cs": "3db8a20260491add19af004413971b81fc51b8daf397e644263d3a77b9225d97",
+        "Runtime/OpeningGameSession.cs": "4c2c4bef98ed251b95dd642d3466f29a0143fcddeccc03961b055c3a1235f338"
       },
       "tableCases": [
         {

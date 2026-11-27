@@ -328,7 +328,9 @@ internal sealed partial class LevelWorld
         byte[] record = freeObjectRecord; freeObjectRecord = new byte[8]; return record;
     }
     // Native1050:09c4 through companion detachment, before0494 owns the destination transition.
-    internal ushort DetachStairCompanion(bool up)
+    internal ushort DetachStairCompanion(bool up) => ScanStairCompanion(up, detach: true).Actor;
+    internal uint? PreviewStairRegenerationClock(bool up) => ScanStairCompanion(up, detach: false).Clock;
+    (ushort Actor, uint? Clock) ScanStairCompanion(bool up, bool detach)
     {
         byte[] species = image.Data(image.Segments[18]);
         bool HasLocalEffect(ushort actor)
@@ -343,23 +345,30 @@ internal sealed partial class LevelWorld
             return false;
         }
         var origin = new MapPosition(Data[0x4d1d], Data[0x4d1c]);
+        ushort? high = null;
+        ushort lastIndex = 0;
         for (ushort direction = 1; direction <= 8; direction++)
         {
             var point = MovementRules.GetDestination(direction, origin)!.Value;
             int cell = unchecked((ushort)(0xce4 + (point.Y * 64 + point.X) * 3));
             byte index = Data[cell];
+            lastIndex = index;
             if (index == 0) continue;
+            high = Word(0x4960 + index * 2);
             byte[] obj = World.MapObjects[index]; ushort actor = ItemStore.Word(obj, 0);
             if (actor == 0) continue;
             byte[] entity = items.Record(actor);
             if ((entity[11] & 2) != 0 || HasLocalEffect(actor) ||
                 (ItemStore.Word(species, 0xc9 + entity[1] * 18) & (up ? 8 : 16)) == 0) continue;
-            ItemStore.Put(obj, 0, 0);
-            if (RemoveIfEmpty(index)) Data[cell] = 0;
-            items.UnregisterEntity(actor);
-            return actor;
+            if (detach)
+            {
+                ItemStore.Put(obj, 0, 0);
+                if (RemoveIfEmpty(index)) Data[cell] = 0;
+                items.UnregisterEntity(actor);
+            }
+            return (actor, high is ushort known ? ((uint)known << 16) | actor : null);
         }
-        return 0;
+        return (0, high is ushort last ? ((uint)last << 16) | lastIndex : null);
     }
     internal void SpawnCreature()
     {
@@ -3044,12 +3053,14 @@ internal sealed partial class LevelWorld
     }
     bool HasRecoveredLevelConstructor(ushort level) => IsProcedural(level) || IsFixedCampaignDungeon(level) || IsBurnedTown(level) ||
         level <= 1 && Word(0x3d86 + level * 36) == level || level == 2 && Word(0x3d86 + level * 36) == 3;
-    public bool CanEnter(ushort level, ushort entry)
+    public bool CanEnter(ushort level, ushort entry) => CanEnter(level, entry, null);
+    bool CanEnter(ushort level, ushort entry, uint? regenerationClock)
     {
         if (level > 21 || entry > 5 && entry != ushort.MaxValue) return false;
         if (entry == ushort.MaxValue && !IsProcedural(level)) return false; // recovery-guard: e1-level-cache-transition
-        if (!HasRecoveredLevelConstructor(level) || !HasSupportedLevelCache(level)) return false; // recovery-guard: e1-level-cache-transition
-        if (IsProcedural(level) && !IsNormalProceduralEntry(level, entry)) return false; // recovery-guard: e1-level-cache-transition
+        bool regenerate = IsProcedural(level) && Word(0x486) != 0;
+        if (!HasRecoveredLevelConstructor(level) || (regenerate ? !HasDiscardableLevelCache(level) : !HasSupportedLevelCache(level))) return false; // recovery-guard: e1-level-cache-transition
+        if (IsProcedural(level) && (regenerate ? regenerationClock is null : !IsNormalProceduralEntry(level, entry))) return false; // recovery-guard: e1-level-cache-transition
         byte storyFlags = Data[0x4eb7];
         bool parchmentPromptUnavailable = level == 1 && Word(0x3d86 + 36) == 1 && (storyFlags & 8) == 0 &&
             PlayerCarries(20, 1) && (presentAcknowledgement is null || presentStory is null);
@@ -3060,14 +3071,20 @@ internal sealed partial class LevelWorld
         catch (Exception error) when (error is NotSupportedException or InvalidDataException) { return false; }
     }
 
-    internal void RequireCanEnter(ushort level, ushort entry)
+    bool HasDiscardableLevelCache(ushort level)
+    {
+        ushort memory = Word(0x3d8c + level * 36);
+        return memory != 0 ? cache.ContainsKey(level) : !cache.ContainsKey(level);
+    }
+
+    internal void RequireCanEnter(ushort level, ushort entry, uint? regenerationClock = null)
     {
         if (IsProcedural(level))
         {
             if (entry > 5 && entry != ushort.MaxValue) throw new ArgumentOutOfRangeException(nameof(entry));
-            if (Word(0x486) != 0) throw new NotSupportedException("Native1050:0494 procedural regeneration requires its cache invalidation and reconstruction continuation."); // recovery-guard: e1-level-cache-transition
-            if (!IsNormalProceduralEntry(level, entry)) throw new NotSupportedException("Native1050:0494 procedural entry requires the described level-cache payload before loading."); // recovery-guard: e1-level-cache-transition
-            if (!CanEnter(level, entry)) throw new NotSupportedException("Procedural entry requires additional effect or scheduler integration."); // recovery-guard: e1-level-cache-transition
+            if (Word(0x486) != 0 && regenerationClock is null) throw new NotSupportedException("Native1050:0494 regeneration requires the inherited USER stack clock."); // recovery-guard: e1-level-cache-transition
+            if (Word(0x486) == 0 && !IsNormalProceduralEntry(level, entry)) throw new NotSupportedException("Native1050:0494 procedural entry requires the described level-cache payload before loading."); // recovery-guard: e1-level-cache-transition
+            if (!CanEnter(level, entry, regenerationClock)) throw new NotSupportedException("Procedural entry requires described cache ownership and additional effect or scheduler integration."); // recovery-guard: e1-level-cache-transition
             return;
         }
         if (level > 21) throw new NotSupportedException("Other campaign areas remain outside the connected route.");
@@ -3084,15 +3101,17 @@ internal sealed partial class LevelWorld
     }
 
     public void Enter(ushort level, ushort entry, ushort companion = 0) => Enter(level, entry, companion, runeReturn: false);
-    void Enter(ushort level, ushort entry, ushort companion, bool runeReturn, bool allowInteractiveEntry = true)
-        => RunAtomically(() => { EnterCore(level, entry, companion, runeReturn, allowInteractiveEntry); return 0; });
-    void EnterCore(ushort level, ushort entry, ushort companion, bool runeReturn, bool allowInteractiveEntry)
+    internal void EnterStair(ushort level, ushort entry, ushort companion, uint? regenerationClock)
+        => Enter(level, entry, companion, runeReturn: false, regenerationClock: regenerationClock);
+    void Enter(ushort level, ushort entry, ushort companion, bool runeReturn, bool allowInteractiveEntry = true, uint? regenerationClock = null)
+        => RunAtomically(() => { EnterCore(level, entry, companion, runeReturn, allowInteractiveEntry, regenerationClock); return 0; });
+    void EnterCore(ushort level, ushort entry, ushort companion, bool runeReturn, bool allowInteractiveEntry, uint? regenerationClock)
     {
         if (runeReturn)
         {
             if (!CanEnter(level, entry)) throw new NotSupportedException("Rune of Return cached-floor transition requires additional world-state integration."); // recovery-guard: e1-player-expiry
         }
-        else RequireCanEnter(level, entry);
+        else RequireCanEnter(level, entry, regenerationClock);
         Action? completeTransition = LevelTransitionRules.Enter(Data, level, entry, request =>
         {
             switch (request.Kind)
@@ -3143,6 +3162,16 @@ internal sealed partial class LevelWorld
                     uint diskClock = RestoreCachedLevel(diskStored);
                     diskCache.Remove(token); ItemStore.Put(Data, cacheOffset, 0); return diskClock;
                 }
+                case LevelTransitionCall.DiscardMemory:
+                    if (!cache.Remove(level)) throw new InvalidDataException("Regeneration memory cache handle has no session payload.");
+                    break;
+                case LevelTransitionCall.DiscardDisk:
+                    if (!diskCache.Remove(request.B))
+                    {
+                        // Native1010:09dc/115e records DOS file-not-found in CRT error state.
+                        ItemStore.Put(Data, 0x896, 2); Data[0x8a4] = 2;
+                    }
+                    break;
                 case LevelTransitionCall.Construct:
                     if (IsProcedural(level))
                     {
@@ -3229,7 +3258,7 @@ internal sealed partial class LevelWorld
                     return ((uint)(ushort)entry.Value.X) | ((uint)(ushort)entry.Value.Y << 16);
             }
             return 0;
-        }, companion, () => HasCachedEntryContinuation);
+        }, companion, () => HasCachedEntryContinuation, regenerationClock);
         if (completeTransition is not null)
         {
             if (entryAcknowledgement is { } acknowledgement)
