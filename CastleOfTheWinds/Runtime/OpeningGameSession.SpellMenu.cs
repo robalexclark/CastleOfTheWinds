@@ -50,13 +50,14 @@ public sealed partial class OpeningGameSession
             return SnapshotCore("");
         });
     }
+    void RebuildSpellShortcutCount() => ItemStore.Put(Data,0x81a,(ushort)(Array.FindLastIndex(SpellShortcutSlots(),index => index != -1)+1));
+
     public OpeningSnapshot CloseSpellMenu()
     {
         lock (gate) return AtomicCommand(() =>
         {
             if (!spellMenuOpen) throw new ArgumentException("No spell menu dialog is pending.");
-            int[] slots = SpellShortcutSlots();
-            ItemStore.Put(Data,0x81a,(ushort)(Array.FindLastIndex(slots,index => index != -1)+1)); //10a8:1e5c retains interior holes and duplicate spells.
+            RebuildSpellShortcutCount(); //10a8:1e5c retains interior holes and duplicate spells.
             spellMenuOpen = false;
             ContinueQueuedInput();
             return SnapshotCore("");

@@ -21,6 +21,35 @@ from pathlib import Path
 from check_public_save_restart import open_ending_flow, request, start_server, stop_server
 
 
+def starting_spell_shortcuts(base):
+    """Native10a8:1e5c count/slots, including a new-process save load."""
+    def check(address,game,choice):
+        data=bytes.fromhex(request(address,'/__dev/games/'+game+'/step-state')['state']['data'])
+        assert struct.unpack_from('<HH',data,0x81a)==(1,choice)
+        assert struct.unpack_from('<9H',data,0x81e)==(65535,)*9
+    from turn_driver import step
+    context=dict(parent=dict(handle=0x7400,clientRect=[0,0,432,448],
+        windowRect=[0,0,432,448],clientOrigin=[0,0]),windows=[])
+    saves=[]
+    for choice in range(6):
+        native=step(dict(operation='construct-fixed-state',inventoryWindowContext=context,
+            input=dict(attributes=[45]*4,difficulty=0,seed=0,area=0,entry=0,
+                localDateTime='1993-08-07T14:22:09+00:00',startupInventory=True,startingSpell=choice,activateInput=True)))
+        created=request(base,'/api/games',dict(attributes=[45]*4,female=False,startingSpell=choice,difficulty=0))
+        assert created['state']['message']=='\r\n'.join(native['messages'])
+        check(base,created['id'],choice)
+        saves.append(request(base,'/api/games/'+created['id']+'/save',binary_response=True))
+    process,fresh=start_server()
+    try:
+        with tempfile.TemporaryDirectory(prefix='cotw-starting-shortcuts-') as directory:
+            for choice,stream in enumerate(saves):
+                path=Path(directory)/f'starting-{choice}.sav';path.write_bytes(stream)
+                loaded=request(fresh,'/api/games/load',path.read_bytes(),'application/octet-stream')
+                check(fresh,loaded['id'],choice)
+    finally:stop_server(process)
+    return dict(startingChoices=6,shortcutCount=1,freshProcessDiskLoad=True,campaignComplete=False)
+
+
 def story_owned_experience(base, save):
     import campaign_route_rules as rules
     compare = public_step_comparator()['_compare_public_step']
@@ -281,6 +310,8 @@ def spell_menu_restart():
                 stop_server(process);process=None
                 process,base=start_server()
                 restored=request(base,'/api/games/load',path.read_bytes(),content_type='application/octet-stream')
+                restored_data=bytes.fromhex(request(base,'/__dev/games/'+restored['id']+'/step-state')['state']['data'])
+                assert struct.unpack_from('<H',restored_data,0x81a)[0]==10
                 assert restored['state']['spellShortcuts']==final['spellShortcuts']
                 reopened=request(base,'/api/games/'+restored['id']+'/spells/menu',{})
                 assert reopened['spellMenu']['slotTexts']==request_spell_slot_texts(view,spell)
@@ -2850,6 +2881,7 @@ def main():
 
     process, base = start_server()
     try:
+        starting_shortcuts = starting_spell_shortcuts(base)
         sleep = sleep_scroll(base,args.prepared_save.with_name('sleep-scroll.sav').read_bytes())
         scheduled_sleep = delayed_sleep(base,args.prepared_save.with_name('delayed-sleep.sav').read_bytes())
         weapons = [active_weapon(base,args.prepared_save.with_name(f'active-weapon-{seed:x}.sav').read_bytes()) for seed in (0x9e3779b9,0x3c6ef372)]
@@ -2946,6 +2978,7 @@ def main():
             'storyDescriptorModals': descriptor_modals,
             'nameObjectRestart': name_object_restart(),
             'highwayModal': highway,
+            'startingSpellShortcuts': starting_shortcuts,
             'sleepScroll': sleep,
             'scheduledSleep': scheduled_sleep,
             'activeWeapons': weapons,

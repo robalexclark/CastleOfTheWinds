@@ -3378,7 +3378,7 @@
       "sourceBindings": {
         "Game/ResistanceEffectRules.cs": "2be01761eea4cd3bd61537844a18aa1f94563c935deba96e71c54de52fddda6a",
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
-        "Runtime/OpeningGameSession.cs": "5e6d95729b4e33fe7848e4f31d1fc72dfd44618821d5fb4929b185637b82a772",
+        "Runtime/OpeningGameSession.cs": "f673f3d971ce20aab48b6e16580848a488317480a09da507b5b631e2c4567166",
         "Runtime/PlayerExpiryQueue.cs": "a3b775e98dfa7a9a05d94ea0f7ada65af9dcec4f261b7d309a24d1a4a2f9f2b0",
         "Runtime/LevelWorld.cs": "480fcc7d2c3be603ad284fce1aae3f7ea3fb9d26c256dfb07046e560a766ea8e",
         "Runtime/TimedDamageQueue.cs": "ed21c69eeac5d9576839db54c037187ae57707de3298129e16d0919971a8f74c"
@@ -3427,7 +3427,7 @@
       "sourceBindings": {
         "Game/ResistanceEffectRules.cs": "2be01761eea4cd3bd61537844a18aa1f94563c935deba96e71c54de52fddda6a",
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
-        "Runtime/OpeningGameSession.cs": "5e6d95729b4e33fe7848e4f31d1fc72dfd44618821d5fb4929b185637b82a772",
+        "Runtime/OpeningGameSession.cs": "f673f3d971ce20aab48b6e16580848a488317480a09da507b5b631e2c4567166",
         "Runtime/PlayerExpiryQueue.cs": "a3b775e98dfa7a9a05d94ea0f7ada65af9dcec4f261b7d309a24d1a4a2f9f2b0",
         "Runtime/LevelWorld.cs": "480fcc7d2c3be603ad284fce1aae3f7ea3fb9d26c256dfb07046e560a766ea8e",
         "Runtime/TimedDamageQueue.cs": "ed21c69eeac5d9576839db54c037187ae57707de3298129e16d0919971a8f74c"
@@ -3476,7 +3476,7 @@
       "sourceBindings": {
         "Game/ResistanceEffectRules.cs": "2be01761eea4cd3bd61537844a18aa1f94563c935deba96e71c54de52fddda6a",
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
-        "Runtime/OpeningGameSession.cs": "5e6d95729b4e33fe7848e4f31d1fc72dfd44618821d5fb4929b185637b82a772",
+        "Runtime/OpeningGameSession.cs": "f673f3d971ce20aab48b6e16580848a488317480a09da507b5b631e2c4567166",
         "Runtime/PlayerExpiryQueue.cs": "a3b775e98dfa7a9a05d94ea0f7ada65af9dcec4f261b7d309a24d1a4a2f9f2b0",
         "Runtime/LevelWorld.cs": "480fcc7d2c3be603ad284fce1aae3f7ea3fb9d26c256dfb07046e560a766ea8e",
         "Runtime/TimedDamageQueue.cs": "ed21c69eeac5d9576839db54c037187ae57707de3298129e16d0919971a8f74c"
@@ -3527,7 +3527,7 @@
       "sourceBindings": {
         "Game/ResistanceEffectRules.cs": "2be01761eea4cd3bd61537844a18aa1f94563c935deba96e71c54de52fddda6a",
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
-        "Runtime/OpeningGameSession.cs": "5e6d95729b4e33fe7848e4f31d1fc72dfd44618821d5fb4929b185637b82a772",
+        "Runtime/OpeningGameSession.cs": "f673f3d971ce20aab48b6e16580848a488317480a09da507b5b631e2c4567166",
         "Runtime/PlayerExpiryQueue.cs": "a3b775e98dfa7a9a05d94ea0f7ada65af9dcec4f261b7d309a24d1a4a2f9f2b0",
         "Runtime/LevelWorld.cs": "480fcc7d2c3be603ad284fce1aae3f7ea3fb9d26c256dfb07046e560a766ea8e",
         "Runtime/TimedDamageQueue.cs": "ed21c69eeac5d9576839db54c037187ae57707de3298129e16d0919971a8f74c"
@@ -4137,7 +4137,7 @@
       "sourceBindings": {
         "Game/ResistanceEffectRules.cs": "2be01761eea4cd3bd61537844a18aa1f94563c935deba96e71c54de52fddda6a",
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
-        "Runtime/OpeningGameSession.cs": "5e6d95729b4e33fe7848e4f31d1fc72dfd44618821d5fb4929b185637b82a772",
+        "Runtime/OpeningGameSession.cs": "f673f3d971ce20aab48b6e16580848a488317480a09da507b5b631e2c4567166",
         "Runtime/PlayerExpiryQueue.cs": "a3b775e98dfa7a9a05d94ea0f7ada65af9dcec4f261b7d309a24d1a4a2f9f2b0",
         "Runtime/LevelWorld.cs": "480fcc7d2c3be603ad284fce1aae3f7ea3fb9d26c256dfb07046e560a766ea8e",
         "Runtime/TimedDamageQueue.cs": "ed21c69eeac5d9576839db54c037187ae57707de3298129e16d0919971a8f74c"
@@ -4533,7 +4533,9 @@
         "SpellLearningSelfTest",
         "ConsumableItemFactorySelfTest",
         "HealingItemUseSelfTest",
-        "OriginalItemFlowSelfTest"
+        "OriginalItemFlowSelfTest",
+        "analysis/check_public_chapters.py",
+        "OpeningSessionSelfTest"
       ],
       "missingOperations": [],
       "owner": "recovery-maintainer",
@@ -4543,7 +4545,8 @@
       ],
       "notes": [
         "Shared operation scope is the shipped36-record spell table (indices0..35) and FFFF automatic scan of first32. Native explicit indices outside that table would address aliasedDS storage; item-record integration owns the named unresolved alias operation, not a factory/profile restriction. Existing callback status is not promoted by new whole-item comparisons.",
-        "Player expiry0332\u2192070a case68 now shares LearnSpell with immediate/world callers. Native modifier is descriptor+4; Arg0/Arg1 are preserved but ignored. Scheduled item descriptor9068 uses packed duration>>2 in calendar-minute expiry units. Development comparisons cover every explicit0..35 index new/known and FFFF first32 search boundaries (75 vectors), plus five whole1522\u2192queue\u2192expiry pairs; zero learning RNG. Prepared public Use consumes the source before learning, saves the pending callback, then fresh-process ordinary Wait matches native through learning. This does not claim an original factory emits scheduled104: the scanned shipped Scroll of Spell Learning remains immediate. Out-of-table DS aliases remain owned by e1-item-record-admission; no status promotion."
+        "Player expiry0332\u2192070a case68 now shares LearnSpell with immediate/world callers. Native modifier is descriptor+4; Arg0/Arg1 are preserved but ignored. Scheduled item descriptor9068 uses packed duration>>2 in calendar-minute expiry units. Development comparisons cover every explicit0..35 index new/known and FFFF first32 search boundaries (75 vectors), plus five whole1522\u2192queue\u2192expiry pairs; zero learning RNG. Prepared public Use consumes the source before learning, saves the pending callback, then fresh-process ordinary Wait matches native through learning. This does not claim an original factory emits scheduled104: the scanned shipped Scroll of Spell Learning remains immediate. Out-of-table DS aliases remain owned by e1-item-record-admission; no status promotion.",
+        "Native startup1030:2308 ->10a8:0000/1e5c emits learned notice and publishes shortcut slots/count. Public constructor previously copied slots only, leaving count0 and discarding notice; now reuses shared LearnSpell. Native load10b0:1682 calls1e5c after restoring081c slots; C# load now shares the existing Customize Spell Menu count rebuild, retaining interior holes and duplicates. New regressions exposed startup count/notice omissions and then the independent post-load count omission. Six starting choices compare exact native notices and count/slots through HTTP and fresh-process disk loads; existing four-difficulty Customize flow additionally asserts restored count10. Startup notice survives rejected input and is consumed only by a successful atomic command; its ownership flag participates in rollback. No new fixture, state admission or status promotion; canonical verification pending."
       ]
     },
     {
@@ -8952,7 +8955,8 @@
         "RuneOfReturnSelfTest",
         "OriginalItemFlowSelfTest",
         "analysis/check_play_controls.cjs",
-        "analysis/test_recovery_gates.py"
+        "analysis/test_recovery_gates.py",
+        "OpeningSessionSelfTest"
       ],
       "missingOperations": [
         "Independently reserved valid-state validation of the complete1018:007a restore and10b0:06dd writer across nested inventory capacities and nonempty ground owners is not established by the development matrix.",
@@ -9015,7 +9019,8 @@
         "2026-11-26: native10b0:0ba6 retains live options, RNG and viewport; saved offset23 still overrides Run b2. Contextual HTTP/browser Load snapshots only that live host context and restores a fresh session atomically. Context-free fresh-process Load retains own-save RNG extension semantics. Six native comparisons cover memory/dual cache descriptors, old tokens1/ffff, both storage modes, retained view origin, non-tile-aligned client357x291 and ordered RNG. Forced-disk1329..139b calls2c26 for every present payload; temporary-file host compares exact bytes. Logical tokens are unique fresh ordinals, justified host-local identity replacement, not byte masking. Failed file/context loads leave source unchanged. Allocation/file failure and independent held-out whole-host proof remain open; no promotion.",
         "2026-11-26 follow-through: recorded campaign controller and acceptance death reload now request currentGameId explicitly; initial fresh-server imports remain context-free. Journals distinguish live-application/fresh-process and source session. Contract tests check exact request bytes, source preservation and no fallback on missing live context. No new native-validity or campaign-completion claim; original expired protocol remains frozen.",
         "2026-11-26 rendered follow-up: Firefox160/BiDi pointer Options/Phase Door plus actual file-input import retains live context, saved Run precedence and864x927 client; contextual Load network URL, unchanged source and two ordered native/managed/public RNG draws checked. Temporary4213-byte stream only; no new fixture, campaign or general promotion. OS picker/Save As download not newly exercised.",
-        "2026-11-26: acceptance ancestry reader separates exact archived candidate validation from current live file hashes. Real original same-character checkpoint lineage validates without mutating old artifacts; active Load uses the exact fully validated a759f5ef assembly. Development provenance/controller contracts only; no new native-save/general/campaign promotion."
+        "2026-11-26: acceptance ancestry reader separates exact archived candidate validation from current live file hashes. Real original same-character checkpoint lineage validates without mutating old artifacts; active Load uses the exact fully validated a759f5ef assembly. Development provenance/controller contracts only; no new native-save/general/campaign promotion.",
+        "Native startup1030:2308 ->10a8:0000/1e5c emits learned notice and publishes shortcut slots/count. Public constructor previously copied slots only, leaving count0 and discarding notice; now reuses shared LearnSpell. Native load10b0:1682 calls1e5c after restoring081c slots; C# load now shares the existing Customize Spell Menu count rebuild, retaining interior holes and duplicates. New regressions exposed startup count/notice omissions and then the independent post-load count omission. Six starting choices compare exact native notices and count/slots through HTTP and fresh-process disk loads; existing four-difficulty Customize flow additionally asserts restored count10. Startup notice survives rejected input and is consumed only by a successful atomic command; its ownership flag participates in rollback. No new fixture, state admission or status promotion; canonical verification pending."
       ]
     },
     {
@@ -9679,7 +9684,7 @@
       "sourceBindings": {
         "Game/FountainDrinkRules.cs": "4d6ec8cc3eab61c72862796f51e9ca92fc1e548560d024e18e40db576d573ce9",
         "Runtime/LevelWorld.cs": "480fcc7d2c3be603ad284fce1aae3f7ea3fb9d26c256dfb07046e560a766ea8e",
-        "Runtime/OpeningGameSession.cs": "5e6d95729b4e33fe7848e4f31d1fc72dfd44618821d5fb4929b185637b82a772"
+        "Runtime/OpeningGameSession.cs": "f673f3d971ce20aab48b6e16580848a488317480a09da507b5b631e2c4567166"
       },
       "tableCases": [
         {
@@ -10669,7 +10674,8 @@
         "SpellMenuSelfTest",
         "analysis/test_turn_driver.py",
         "analysis/check_public_chapters.py",
-        "analysis/check_play_controls.cjs"
+        "analysis/check_play_controls.cjs",
+        "OpeningSessionSelfTest"
       ],
       "missingOperations": [
         "1038:04a4 nonmovement repeat and unresolved queued host-pointer continuations retain their owning operation guards. Dialog Done executes the connected shared queued dispatcher, not every native command history.",
@@ -10709,7 +10715,8 @@
       ],
       "notes": [
         "Original0580 scans32 spell records excluding costfe/ff. Assign writes one slot immediately; Done1e5c trims trailing -1 entries only, preserving holes/duplicates. Slot labels are original Alt0..9. No blanket generality promotion or campaign attempt.",
-        "Clean isolated canonical all on51e76aaf passes: aggregate837.026/1800s,total wall879.254s,managed254.643/native1158.984 worker-seconds; all phases0, source/assemblies unchanged. Public spell-menu four-difficulty fresh-process persistence passes. No campaign or rendered-browser evidence; status remains partial."
+        "Clean isolated canonical all on51e76aaf passes: aggregate837.026/1800s,total wall879.254s,managed254.643/native1158.984 worker-seconds; all phases0, source/assemblies unchanged. Public spell-menu four-difficulty fresh-process persistence passes. No campaign or rendered-browser evidence; status remains partial.",
+        "Native startup1030:2308 ->10a8:0000/1e5c emits learned notice and publishes shortcut slots/count. Public constructor previously copied slots only, leaving count0 and discarding notice; now reuses shared LearnSpell. Native load10b0:1682 calls1e5c after restoring081c slots; C# load now shares the existing Customize Spell Menu count rebuild, retaining interior holes and duplicates. New regressions exposed startup count/notice omissions and then the independent post-load count omission. Six starting choices compare exact native notices and count/slots through HTTP and fresh-process disk loads; existing four-difficulty Customize flow additionally asserts restored count10. Startup notice survives rejected input and is consumed only by a successful atomic command; its ownership flag participates in rollback. No new fixture, state admission or status promotion; canonical verification pending."
       ]
     }
   ]

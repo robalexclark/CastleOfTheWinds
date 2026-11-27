@@ -17,6 +17,7 @@ public static class OpeningSessionSelfTest
         var pages = new OpeningGameSession(games[0], [45, 45, 45, 45]); pages.PresentStoryPage(7); pages.PresentStoryPage(10);
         if (pages.Snapshot().Story?.Id != 7 || pages.CloseStory().Story?.Id != 10 || pages.CloseStory().Story is not null)
             throw new InvalidDataException("Queued native story pages were lost or reordered.");
+        CheckStartingShortcut(games[0]);
         CheckPartOneEnding(games[0]);
         CheckCleanStartClockDeterminism(games[0]);
         CheckLiveOpeningShopScene(games[0]);
@@ -651,6 +652,29 @@ public static class OpeningSessionSelfTest
         ItemStore.Put(session.Data, 0x4e1e, 0);
         Require(session.CloseChurch().Church is null && session.EncodeApplicationSave().Length != 0,
             "Temple Exit retry did not retain its deferred continuation and save flow.");
+    }
+
+    static void CheckStartingShortcut(NeImage image)
+    {
+        for (int choice = 0; choice < 6; choice++)
+        {
+            var session = new OpeningGameSession(image, [45,45,45,45], startingSpell: choice, timeProvider: CleanStartClock());
+            Require(ItemStore.Word(session.Data, 0x81a) == 1 && ItemStore.Word(session.Data, 0x81c) == choice,
+                "Native10a8:0000/1e5c starting spell must publish its first shortcut and count together.");
+            ushort name = StartingSpellRecovery.ReadChoices(image)[choice].NameId;
+            Require(session.Snapshot().Message == ProgressionTextRecovery.Read(image, new(ExperienceCall.LearnMessage, name)),
+                "Original starting spell choice must retain its learned-spell notice.");
+            for (int slot = 1; slot < 10; slot++)
+                Require(ItemStore.Word(session.Data, 0x81c + slot * 2) == ushort.MaxValue, "Starting shortcut left an extra menu entry.");
+            string notice = session.Snapshot().Message;
+            try { session.OpenContainer(ushort.MaxValue); throw new InvalidDataException("Invalid first container command was accepted."); }
+            catch (ArgumentException) { }
+            Require(session.Snapshot().Message == notice, "Rejected first command lost the pending starting notice.");
+            Require(session.OpenSpellMenu().Message.Length == 0, "First successful command retained the startup notice.");
+            session.CloseSpellMenu();
+            var loaded = OpeningGameSession.RestoreApplicationSave(image, session.EncodeApplicationSave(), timeProvider: CleanStartClock());
+            Require(ItemStore.Word(loaded.Data, 0x81a) == 1 && ItemStore.Word(loaded.Data, 0x81c) == choice, "Native load must rebuild the saved shortcut count.");
+        }
     }
 
     static TimeProvider CleanStartClock() => new FixedClock(new DateTimeOffset(1993, 8, 7, 14, 22, 9, TimeSpan.Zero));

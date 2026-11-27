@@ -47,6 +47,7 @@ public sealed partial class OpeningGameSession
     readonly byte[] spellDefinitions;
     readonly ushort[] titleIds;
     readonly object gate = new();
+    bool startingNotice;
     OpeningSnapshot? queuedMovementSnapshot;
     Action? finishStory;
     readonly TimeProvider timeProvider;
@@ -189,9 +190,8 @@ public sealed partial class OpeningGameSession
         InitializePaintHost();
         items.CreditAdmittedQuantity(0, 1500);
         ItemStore.Put32(world.Player.Data, 0x4eb2, randomSeed);
-        var learned = StartingSpellRecovery.ReadLearnedSlots(image);
-        StartingSpellRules.Learn(world.Player.Data.AsSpan(0x63a, 432), learned, startingSpell, Word(0x4d04));
-        for (int i = 0; i < learned.Length; i++) BinaryPrimitives.WriteInt16LittleEndian(world.Player.Data.AsSpan(0x81c + i * 2), learned[i]);
+        WorldEffectQueue.LearnSpell(world.Player.Data, image, (ushort)startingSpell, levels.AppendMessage);
+        startingNotice = true;
         world.Player.Data[0x4d22] = female ? (byte)1 : (byte)0;
         world.Player.Data[0x4eb6] = 1;
         if (Word(0x3d88) != 0 || Word(0x4eba) != 0 || Word(0x504) != 0 || Word(0x506) != 0)
@@ -258,6 +258,7 @@ public sealed partial class OpeningGameSession
         session.levels.RestoreApplicationSave((byte)level, restored.CachePayloads[(byte)level], restored.MemoryCaches, restored.DiskCaches);
         session.PaintHost.Initialize(loadContext is { } client ? (client.ClientWidth, client.ClientHeight) : null);
         session.RestoreInventoryWindows(restored.Windows);
+        session.RebuildSpellShortcutCount(); // Native10b0:1682 calls1e5c before queued input resumes.
         // Browser file selection leaves the host pointer outside the map; native0066 rejects it without recasting.
         session.levels.SetExamineClientInput(new(-1, -1));
         ushort targetSpell = Word(session.Data, 0x830);
@@ -330,6 +331,7 @@ public sealed partial class OpeningGameSession
 
     Action CapturePresentationRollback()
     {
+        bool previousStartingNotice = startingNotice;
         var previousScoreWindow=scoreWindow; var restoreScoreWindow=scoreWindow?.CaptureRollback();
         var previousScores=pendingScores; var previousScoreLines=scoreLines; var previousTerminal=terminalView;
         StoryView? previousStory = modalStory;
@@ -395,6 +397,7 @@ public sealed partial class OpeningGameSession
             junkSale = previousJunkSale;
             purchase = previousPurchase;
             nameObject = previousNameObject;
+            startingNotice = previousStartingNotice;
             optionsOpen = previousOptionsOpen; spellMenuOpen = previousSpellMenuOpen;
             characterDetailsOpen = previousCharacterDetailsOpen; characterAttributesOpen = previousCharacterAttributesOpen;
             storyReview = previousStoryReview;
@@ -426,6 +429,7 @@ public sealed partial class OpeningGameSession
         {
             var result = levels.RunAtomically(() =>
             {
+                if (startingNotice) { levels.ClearMessages(); startingNotice = false; }
                 var snapshot=operation();
                 if (!HasPendingCommand()) CommitScores();
                 return snapshot;

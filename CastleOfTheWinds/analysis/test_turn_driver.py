@@ -6946,6 +6946,7 @@ class TurnDriverTest(unittest.TestCase):
                         self.assertEqual(struct.unpack_from('<H',data,0x81c)[0],choice)
                         self.assertEqual(data[0x4eb6],0)
                         self.assertEqual(result['startingSpellDialog']['parent'],0x1234)
+                        self.assertEqual(struct.unpack_from('<HH',data,0x81a),(1,choice))
                         self.assertEqual(step(dict(operation='currency-wallet',state=state,input={}))['result'],1500)
                         if attributes==[45]*4 and difficulty==0:self.assertEqual(result,step(request))
                         if choice==4:

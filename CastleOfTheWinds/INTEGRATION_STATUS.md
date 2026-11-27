@@ -11,7 +11,7 @@ an ending. Its original character, all failed phases, native comparisons and
 budget reset is authorized. The final unhandled reload refusal required an
 explicit postmortem report seal from the retained journal and terminal log;
 that recovery is recorded separately. This is failed campaign acceptance,
-not an engine mismatch or completed campaign. Canonical gameplay is verified atc3861e43; Episode I and the full port remain incomplete.
+not an engine mismatch or completed campaign. Canonical gameplay is verified ata2512c21; Episode I and the full port remain incomplete.
 
 ## Verified recovery — scheduled Sleep and public persistence
 
@@ -25,7 +25,15 @@ that harness assumption was corrected without changing the runtime rule.
 Inherited0330 nonmovement repeat remains guarded. No general-status or campaign
 promotion, acceptance retry or frozen clean-start replay.
 
-## Current recovery packet — general timed resistance callbacks
+## Current recovery packet — startup and restored spell shortcuts
+
+New assertions exposed missing startup shortcut count/learned notice and a load-time
+count rebuild. Shared learning and menu-count rules now own these fields; six-choice
+HTTP/fresh-process checks and four-difficulty gap/duplicate checks pass. Canonical
+verification of this runtime change is pending; a2512c21 is the last full green source.
+Campaign acceptance remains closed.
+
+## Verified recovery — general timed resistance callbacks
 
 Native1080:0618 now runs types70/71/72/73/93 through the shared146c rule before
 live decrement/compaction, preserving following selector continuation ownership.
