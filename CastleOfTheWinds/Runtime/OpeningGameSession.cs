@@ -527,7 +527,7 @@ public sealed partial class OpeningGameSession
         return SnapshotCore("");
     }
 
-    internal OpeningSnapshot MovePlayerInput(ushort action, bool regenerate = false)
+    internal OpeningSnapshot MovePlayerInput(ushort action, bool regenerate = false, Func<bool>? restInput = null)
     {
         lock (gate)
         {
@@ -555,13 +555,13 @@ public sealed partial class OpeningGameSession
             if (action == 59)
             {
                 if (HasOpenMerchant) throw new NotSupportedException("Close the merchant before resting."); // recovery-guard: e1-calendar
-                levels.ClearMessages(); levels.RestUntilHealed(finishInput: true);
+                levels.ClearMessages(); levels.RestUntilHealed(finishInput: true, hasPendingInput: restInput);
                 return SnapshotCore("");
             }
             if (action == 80)
             {
                 if (HasOpenMerchant) throw new NotSupportedException("Close the merchant before resting."); // recovery-guard: e1-calendar
-                levels.ClearMessages(); levels.RestUntilMana(finishInput: true);
+                levels.ClearMessages(); levels.RestUntilMana(finishInput: true, hasPendingInput: restInput);
                 return SnapshotCore("");
             }
             if (action == 42)

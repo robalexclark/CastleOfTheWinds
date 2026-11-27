@@ -123,6 +123,16 @@ internal static class TurnStepDriver
         {
             string operation = request.TryGetProperty("operation", out var value) ? value.GetString()! : "turn";
             var input = request.GetProperty("input");
+            Func<bool>? restInput = null;
+            if (input.TryGetProperty("pendingRestInput", out var pendingRest))
+            {
+                if (operation is not ("health-rest" or "mana-rest") || pendingRest.ValueKind != JsonValueKind.Object ||
+                    pendingRest.EnumerateObject().Count() != 2 || !pendingRest.TryGetProperty("kind", out var kind) ||
+                    kind.GetString() is not ("keyboard" or "mouse") || !pendingRest.TryGetProperty("afterAdvances", out var advances) ||
+                    !advances.TryGetInt32(out int target) || target < 1)
+                    throw new ArgumentException("Pending rest input requires keyboard/mouse and a positive advance count.");
+                int count = 0; restInput = () => ++count >= target;
+            }
             (OpeningSnapshot Snapshot, int Identify, int RemoveCurse) CompleteTimedDialogs(
                 OpeningGameSession session, OpeningSnapshot snapshot, string? unsupported = null)
             {
@@ -1542,7 +1552,7 @@ internal static class TurnStepDriver
             {
                 if (queueOperation.GetString() is "player-rest" or "mana-rest" && input.EnumerateObject().Any(property =>
                     property.Name is not ("animationClockCentiseconds" or "localDateTime" or "spellChoices" or "identifySelections" or
-                        "identifyIndex" or "cancelIdentify" or "removeCurseSelections" or "removeCurseIndex" or "cancelRemoveCurse") &&
+                        "identifyIndex" or "cancelIdentify" or "removeCurseSelections" or "removeCurseIndex" or "cancelRemoveCurse" or "pendingRestInput") &&
                     !(queueOperation.GetString() == "player-rest" && property.Name == "action")))
                     throw new ArgumentException("Rest accepts pinned clocks, modal decisions and its public action.");
                 bool queueEntryAcknowledgement = queueOperation.GetString() == "queued-movement" && input.TryGetProperty("acknowledge", out _);
@@ -1606,7 +1616,7 @@ internal static class TurnStepDriver
                     else if (queueOperation.GetString() == "queued-movement" && input.TryGetProperty("publicInput", out var publicInput) && publicInput.GetBoolean())
                         queueSnapshot = session.MovePlayerInput(action, input.TryGetProperty("regenerate", out var regenerate) && regenerate.GetBoolean());
                     else queueSnapshot = queueOperation.GetString() == "player-run" ? session.Run(action) : closeMerchant ? session.CloseMerchant() : queueOperation.GetString() is "player-search" or "player-wait" or "player-rest" or "mana-rest"
-                        ? session.MovePlayerInput(action)
+                        ? session.MovePlayerInput(action, restInput: restInput)
                         : session.RunQueuedMovement(action);
                     if (queueOperation.GetString() == "queued-movement" && queueSnapshot.Story is { Id: 0x36a } acknowledgement)
                     {
@@ -2067,9 +2077,9 @@ internal static class TurnStepDriver
                 }
                 else if (operation == "health-rest")
                 {
-                    if (input.EnumerateObject().Any(property => property.Name is not ("animationClockCentiseconds" or "localDateTime")))
+                    if (input.EnumerateObject().Any(property => property.Name is not ("animationClockCentiseconds" or "localDateTime" or "pendingRestInput")))
                         throw new ArgumentException("Health rest takes only optional pinned clock fields.");
-                    levels.RestUntilHealed();
+                    levels.RestUntilHealed(hasPendingInput: restInput);
                 }
                 else if (operation == "creature-effect-cleanup")
                     EntityEffectCleanup.RemoveForActor(data, items, input.GetProperty("actor").GetUInt16());

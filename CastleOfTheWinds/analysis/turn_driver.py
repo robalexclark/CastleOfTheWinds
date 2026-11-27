@@ -468,6 +468,13 @@ def merchant_identification_context(state, inputs):
 
 
 def step(request):
+    rest_input = request.get('input', {}).get('pendingRestInput')
+    if rest_input is not None and (request.get('operation') not in ('health-rest', 'mana-rest') or
+            not isinstance(rest_input, dict) or set(rest_input) != {'kind', 'afterAdvances'} or
+            rest_input['kind'] not in ('keyboard', 'mouse') or type(rest_input['afterAdvances']) is not int or
+            rest_input['afterAdvances'] < 1):
+        raise ValueError('Pending rest input requires keyboard/mouse and a positive advance count')
+    rest_polls = [0]
     if 'paintContext' in request and request.get('operation','turn') not in PAINT_CONTEXT_OPERATIONS:
         raise ValueError('paintContext is supported only by declared Session/LevelWorld command operations')
     if request.get('operation') == 'construct-dungeon':
@@ -2396,8 +2403,14 @@ def step(request):
             if module == 3 and ordinal in (18, 19):  # SETCAPTURE / RELEASECAPTURE: cursor presentation boundary.
                 ret(2 if ordinal == 18 else 0, 0 if ordinal == 18 else 1)
                 return
-            if module == 3 and ordinal == 109:  # PEEKMESSAGE: the step interface has no queued window input.
-                ret(12, 0)
+            if module == 3 and ordinal == 109:  # Peek without removing the declared input.
+                sp = cpu.reg_read(UC_X86_REG_SP)
+                _, maximum, minimum, _, _, _ = struct.unpack('<6H', cpu.mem_read(0xd0000 + sp + 4, 12))
+                if rest_input is not None and (minimum, maximum) == (0x100, 0x100): rest_polls[0] += 1
+                match = rest_input is not None and rest_polls[0] >= rest_input['afterAdvances'] and (
+                    rest_input['kind'] == 'keyboard' and (minimum, maximum) == (0x100, 0x100) or
+                    rest_input['kind'] == 'mouse' and (minimum, maximum) == (0x201, 0x209))
+                ret(12, int(match))
                 return
             if module == 3 and ordinal == 107:  # DEFWINDOWPROC: window-chain fallback has no gameplay result here.
                 ret(10, 0)
@@ -3040,11 +3053,11 @@ def step(request):
             raise ValueError('Player rest takes action59/80 and optional pinned clock inputs')
         call_observing_spell_choice(8,0x04a4,[request['input']['action']])
     elif operation == 'health-rest':
-        if set(request['input']) - {'animationClockCentiseconds', 'localDateTime'}:
+        if set(request['input']) - {'animationClockCentiseconds', 'localDateTime', 'pendingRestInput'}:
             raise ValueError('Health rest takes only optional pinned clock fields')
         env['call'](8, 0x0f62, [], instruction_budget=100_000_000)
     elif operation == 'mana-rest':
-        if set(request['input']) - {'animationClockCentiseconds', 'localDateTime', 'identifySelections', 'removeCurseSelections', 'spellChoices'}:
+        if set(request['input']) - {'animationClockCentiseconds', 'localDateTime', 'identifySelections', 'removeCurseSelections', 'spellChoices', 'pendingRestInput'}:
             raise ValueError('Mana rest takes only optional pinned clock fields')
         call_observing_spell_choice(8, 0x10ce, [])
     elif operation in ('spell-magic-arrow', 'spell-sleep-monster', 'spell-slow-monster', 'spell-haste-monster', 'spell-fireball', 'spell-ball-lightning', 'spell-cold-ball', 'spell-teleport-away', 'spell-clone-monster', 'spell-transmogrify'):

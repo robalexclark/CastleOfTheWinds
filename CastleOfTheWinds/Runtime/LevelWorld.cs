@@ -2385,10 +2385,10 @@ internal sealed partial class LevelWorld
         DispatchQueuedTime();
     }
 
-    internal void RestUntilHealed(bool finishInput = false) => RestUntilRecovered(mana: false, finishInput);
-    internal void RestUntilMana(bool finishInput = false) => RestUntilRecovered(mana: true, finishInput);
+    internal void RestUntilHealed(bool finishInput = false, Func<bool>? hasPendingInput = null) => RestUntilRecovered(mana: false, finishInput, hasPendingInput);
+    internal void RestUntilMana(bool finishInput = false, Func<bool>? hasPendingInput = null) => RestUntilRecovered(mana: true, finishInput, hasPendingInput);
 
-    void RestUntilRecovered(bool mana, bool finishInput)
+    void RestUntilRecovered(bool mana, bool finishInput, Func<bool>? hasPendingInput)
     {
         if (mana) Data[0x4eb7] |= 0x40;
         bool interrupted = false;
@@ -2396,8 +2396,9 @@ internal sealed partial class LevelWorld
         bool Continue(bool completed)
         {
             if (!completed) return false;
-            if (mana || !HasNearbyInterruptEntity()) return true;
-            interrupted = true; return false;
+            if ((!mana && HasNearbyInterruptEntity()) || hasPendingInput?.Invoke() == true)
+            { interrupted = true; return false; }
+            return true;
         }
         void Finish()
         {

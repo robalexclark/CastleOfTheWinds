@@ -7690,6 +7690,28 @@ class TurnDriverTest(unittest.TestCase):
         self.assertTrue(native['oracleContract']['wholeInitialCommand'])
         self.assertNotIn(str(handle),native['state']['records'])
 
+    def test_native_rest_observes_pending_keyboard_and_mouse_after_each_advance(self):
+        with gzip.open(ROOT / 'evidence/ghidra/episode-1-health-rest-oracle.json.gz', 'rt') as stream:
+            traces = json.load(stream)['traces']
+        for operation, name, interval in (('health-rest', 'recover-two-to-three', 50),
+                                          ('mana-rest', 'recover-zero-to-three', 600)):
+            trace = next(item for item in traces if item['name'] == name)
+            records = trace['recordsBefore']
+            state = {'data': trace['before'], 'records': records,
+                     'nextHandle': max(map(int, records), default=0x5ffe) + 2}
+            before = bytes.fromhex(state['data'])
+            for kind in ('keyboard', 'mouse'):
+                for advances in (1, 2):
+                    with self.subTest(operation=operation, kind=kind, advances=advances):
+                        native, managed = self.compare({'operation': operation, 'state': state,
+                                       'input': {'pendingRestInput': {'kind': kind, 'afterAdvances': advances}}})
+                        after = bytes.fromhex(native['state']['data'])
+                        self.assertEqual(struct.unpack_from('<I', after, 0x3cfa)[0] -
+                                         struct.unpack_from('<I', before, 0x3cfa)[0], interval * advances)
+                        self.assertEqual(native['messages'], ['You are interrupted!'])
+                        self.assertEqual(native['randomDraws'], [])
+                        self.assertEqual(after[0x4eb7] & 0x40, 0)
+
     def test_health_rest_matches_native_from_existing_oracle_state(self):
         with gzip.open(ROOT / 'evidence/ghidra/episode-1-health-rest-oracle.json.gz', 'rt') as stream:
             traces = json.load(stream)['traces']
