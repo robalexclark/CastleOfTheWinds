@@ -1480,7 +1480,7 @@
     },
     {
       "path": "Runtime/LevelWorld.cs",
-      "sha256": "062faa11a2601738ac78b73292311b729766455a0b330228c33644f054d3e2cd",
+      "sha256": "d4e819bf74f8acbea3456b50e6cc12c3b1a015839b83e387c5d691e9e82ed7b0",
       "review": "reviewed",
       "notes": [
         "Read end-to-end (1-3092): constructors, map/object allocation, fountains/traps, melee/loot, spell dispatch, scheduler/XP continuations, cursor/door queue, Thief/custom AI, cache save/load and campaign story transitions.",
@@ -1510,7 +1510,8 @@
         "Native1088:0c66..0c6c default trap kinds0/24..127 use the existing common prelude and return, with no fixture or captured admission; transition/summon22/23 retain their operation guard.",
         "Reviewed regeneration change: only native operation and caller-stack availability govern refusal; no seed, hash, move, position or evidence admission. Focused native differential validation passed; wider caller and host-stack paths remain guarded.",
         "Public original-stair translation and operation-specific preflight reviewed; unknown-host/cache guards remain. No seed, hash, position, move-count or fixture admission.",
-        "Reviewed original Create Traps world-expiry callback and explicit inactive-host refusal; no captured-state admission."
+        "Reviewed original Create Traps world-expiry callback and explicit inactive-host refusal; no captured-state admission.",
+        "Reviewed Create Traps player/timed callback and unowned-host refusal; no captured-state admission."
       ],
       "previousSha256": "7962f8a36243f49fab2ba915a6d7c12f3118d123ca59608bb1f1ba7116b3c72c"
     },
@@ -1668,7 +1669,7 @@
     },
     {
       "path": "Runtime/PlayerExpiryQueue.cs",
-      "sha256": "e533aedf7335244a55487ae474d95b7011a062b370de395299a1f5c362ee8aa4",
+      "sha256": "9072d36261aa9178fea126d2db6c9e8293c2a02abb41bda80354b76b35471a02",
       "review": "reviewed",
       "notes": [
         "Read end-to-end including shared Episode Two branches. E1 entry methods pass episodeTwo=false; explicit E2 wrappers and AdvanceEpisodeTwo are called by EpisodeTwoStartSession/equipment/trap paths, not OpeningGameSession/LevelWorld.",
@@ -1679,7 +1680,8 @@
         "Timed69/index10/17 changes reviewed: native operation IDs, expiry-owned resource131 selection, retained scheduler/Run/rollback and deferred inventory-host exit; unowned rest/search/attack/cache/presenter paths retain named refusals. No hash/seed/move/position admission or runtime fixture lookup. Temporary composed saves validate HTTP and fresh-process persistence; saved world17 aliases16 under original10b0:2e8c normalization. Focused checks and clean isolated canonical pass on6318954a; source/assemblies unchanged. Ordinary XP trace publication remains distinct from item-continuation buffering.",
         "Reviewed scheduled143 callback: shared QueueSleep publishes action57/duration; owning calendar dispatch remains later. E2 capability unchanged; no identity admission. Native comparison pending.",
         "Reviewed owned105/25 integration for0332 player expiry and0618 timed lists. Shared type/index predicate names native dispatch, not captured state. Existing level owns relocation; missing-owner guard remains atomic, Episode II contract unchanged, no evidence/seed/hash/move/position admission or comparison exclusion.",
-        "Delayed-recovery caller review: admissions classify native effect type and actual descriptor operands; shared100/120 and105 recovery mapping replaces missing-operation restrictions only for recovered callbacks. E2 restrictions and atomic unknown-operation refusal remain; no state fingerprint or fixture lookup added."
+        "Delayed-recovery caller review: admissions classify native effect type and actual descriptor operands; shared100/120 and105 recovery mapping replaces missing-operation restrictions only for recovered callbacks. E2 restrictions and atomic unknown-operation refusal remain; no state fingerprint or fixture lookup added.",
+        "Reviewed Create Traps player/timed callback and unowned-host refusal; no captured-state admission."
       ],
       "previousSha256": "0b017f96fbe1c576e4a449bc426859874d9720783a0ee201316acbe5b388a4f1"
     },
@@ -1738,7 +1740,7 @@
     },
     {
       "path": "Runtime/TimedDamageQueue.cs",
-      "sha256": "ebd7dc0c73fdcb70175751bf07c8b52e73426d4fce72eed6ab2e567e8cc827fe",
+      "sha256": "8d80153b8bf57d3b6f21c3c24fd4c8c0dd1df1d1594a811a021e878d482655d2",
       "review": "reviewed",
       "notes": [
         "Read end-to-end, including explicit E2 wrappers. Type32/0x90 queue dispatch and count/capacity validation; no hash/seed/position admission or fixture lookup.",
@@ -1747,7 +1749,8 @@
         "Reviewed scheduled Cure Poison integration: operation120 shares native animation/type32 removal/message and tile invalidation.0618 retains its original live cursor/end; unknown callbacks and E2 contract remain guarded. No hash/seed/move/position admission or evidence lookup added.",
         "Reviewed0618 Cure Poison caller integration and shared070a120 callback: declared animation/RNG, native player-tile invalidation and in-place type32 removal; existing live cursor retained. Admission is by recovered operation type only, with E2 contract and unknown callback guards preserved. No evidence lookup, captured operand restriction or comparison exclusion.",
         "Reviewed owned105/25 integration for0332 player expiry and0618 timed lists. Shared type/index predicate names native dispatch, not captured state. Existing level owns relocation; missing-owner guard remains atomic, Episode II contract unchanged, no evidence/seed/hash/move/position admission or comparison exclusion.",
-        "Delayed-recovery caller review: admissions classify native effect type and actual descriptor operands; shared100/120 and105 recovery mapping replaces missing-operation restrictions only for recovered callbacks. E2 restrictions and atomic unknown-operation refusal remain; no state fingerprint or fixture lookup added."
+        "Delayed-recovery caller review: admissions classify native effect type and actual descriptor operands; shared100/120 and105 recovery mapping replaces missing-operation restrictions only for recovered callbacks. E2 restrictions and atomic unknown-operation refusal remain; no state fingerprint or fixture lookup added.",
+        "Reviewed Create Traps player/timed callback and unowned-host refusal; no captured-state admission."
       ]
     },
     {
@@ -1760,7 +1763,7 @@
     },
     {
       "path": "Runtime/WorldEffectQueue.cs",
-      "sha256": "8c0945e83670a5db17465215ae685fcf6f7dae0094396bd29012c3117ce5fc5a",
+      "sha256": "cf43960a900d3a7dcd0a68625a2c54ea36d12a19cd734bb84bb09a37fcf13a53",
       "review": "reviewed",
       "notes": [
         "Read end-to-end: queue layout, per-effect/producer dispatch, host callback requirements, XP pause, RNG-consuming animation, and entity effect expiry.",
@@ -1771,7 +1774,8 @@
         "Reviewed world105/25 operation integration against01e0/1f96/2006/1040:0780: parameter25 names the recovered spell dispatch, not a state/profile admission. Active level owns relocation and paint updates; missing-owner refusal remains explicit before detached catch-up. No fixture/seed/hash/position check or comparison exclusion added.",
         "Reviewed owned105/25 integration for0332 player expiry and0618 timed lists. Shared type/index predicate names native dispatch, not captured state. Existing level owns relocation; missing-owner guard remains atomic, Episode II contract unchanged, no evidence/seed/hash/move/position admission or comparison exclusion.",
         "Delayed-recovery caller review: admissions classify native effect type and actual descriptor operands; shared100/120 and105 recovery mapping replaces missing-operation restrictions only for recovered callbacks. E2 restrictions and atomic unknown-operation refusal remain; no state fingerprint or fixture lookup added.",
-        "Reviewed original Create Traps world-expiry callback and explicit inactive-host refusal; no captured-state admission."
+        "Reviewed original Create Traps world-expiry callback and explicit inactive-host refusal; no captured-state admission.",
+        "Reviewed Create Traps player/timed callback and unowned-host refusal; no captured-state admission."
       ],
       "previousSha256": "cc68d06c03fc528b484722695a96b296146ebec21482a98c860fdbc83838bd91"
     },

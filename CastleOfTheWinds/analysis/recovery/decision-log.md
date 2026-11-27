@@ -3218,3 +3218,7 @@ The open-container view also exposes native-eligible equipment slots, and its Eq
 ## 2026-11-27 — Create Traps during world-effect expiry
 
 Original 1080:070a dispatches type105/index32 through 10a8:01e0 to 10a8:368c, the Create Traps routine already used by casting and item use. The live world-effect scheduler now supplies that rule and retains message order; a helper without an active level handler still refuses before mutation. Native/managed development comparisons cover current and queued expiry in town, open dungeon terrain and blocked terrain, with logical heap and ordered RNG. These are constructed inputs, not a held-out corpus or proof of a shipped producer; timed/player queues and allocation-failure ownership remain open.
+
+## 2026-11-27 — Create Traps in player and timed queues
+
+Original 1080:070a reaches 10a8:368c from player expiry and from both 0618 timed lists as well as the world queue. Connect those owned LevelWorld callbacks to the existing Create Traps rule. Native comparisons cover current and queued player expiry, both fast and slow timed lists, repeat-before-decrement behavior and town/dungeon states, including gameplay state, logical heap, messages and ordered RNG. Unowned player-expiry calls still refuse atomically. The former scheduler refusal input for index32 remains as an unexpired positive regression; a separate still-unsupported target callback checks refusal. These constructed inputs do not establish a shipped producer, complete queue coverage or held-out validation.

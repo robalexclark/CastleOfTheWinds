@@ -2050,7 +2050,8 @@ internal sealed partial class LevelWorld
                 {
                     combatMessages.AddRange(precedingMessages);
                     AwardExperienceToNextLevel(() => { });
-                }, invalidateMap, ApplyWorldTeleport, AnimationClock, invalidateTile);
+                }, invalidateMap, ApplyWorldTeleport, AnimationClock, invalidateTile,
+                emit => { RequireCreateTraps(); CreateAdjacentTraps(emit); });
             combatMessages.AddRange(result.Messages);
             if (result.Suspended)
             {
@@ -2091,6 +2092,7 @@ internal sealed partial class LevelWorld
         {
             if (WorldEffectQueue.IsItemSelector(effect)) BeginEffectItemSelection(effect.Parameter);
             else if (WorldEffectQueue.IsTeleport(effect)) ApplyWorldTeleport();
+            else if (WorldEffectQueue.IsCreateTraps(effect)) { RequireCreateTraps(); CreateAdjacentTraps(); }
             else if (WorldEffectQueue.IsRecovery(effect))
             {
                 ItemStore.Put(Data,0x4cfc,unchecked((ushort)health));

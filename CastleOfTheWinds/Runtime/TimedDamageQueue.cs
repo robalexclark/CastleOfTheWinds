@@ -78,7 +78,7 @@ internal static class TimedDamageQueue
             if (count > capacity || record.Length < TimedEffectRules.HeaderBytes + capacity * TimedEffectRules.EntryBytes)
                 throw new InvalidDataException("Truncated timed effect record.");
             foreach (var effect in TimedEffectRules.Read(record))
-                if (effect.Type is not (Damage32 or 0x90) && (episodeTwo || !WorldEffectQueue.IsEpisodeOneNoOp(effect.Type) && !IsResistanceCallback(effect.Type) && !WorldEffectQueue.IsRecovery(effect) && !WorldEffectQueue.IsTeleport(effect)) && !(canSelectItems && WorldEffectQueue.IsItemSelector(effect)))
+                if (effect.Type is not (Damage32 or 0x90) && (episodeTwo || !WorldEffectQueue.IsEpisodeOneNoOp(effect.Type) && !IsResistanceCallback(effect.Type) && !WorldEffectQueue.IsRecovery(effect) && !WorldEffectQueue.IsTeleport(effect) && !WorldEffectQueue.IsCreateTraps(effect)) && !(canSelectItems && WorldEffectQueue.IsItemSelector(effect)))
                 {
                     if (episodeTwo) throw new NotSupportedException("This timed effect needs additional effect integration."); // recovery-guard: e2-timed-effects
                     throw new NotSupportedException("This timed effect needs additional effect integration."); // recovery-guard: e1-timed-effect-record-validation

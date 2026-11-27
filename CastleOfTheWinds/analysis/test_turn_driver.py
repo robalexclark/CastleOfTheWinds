@@ -17226,6 +17226,76 @@ class TurnDriverTest(unittest.TestCase):
         state['data'] = data.hex()
         self.compare(dict(state=state, input=dict(elapsed=1, stop=False)))
 
+    def test_timed_lists_create_traps_use_native_dispatch(self):
+        for pointer, elapsed in ((0x506, 1200), (0x504, 12000)):
+            for duration in (1, 2):
+                with self.subTest(pointer=pointer, duration=duration):
+                    state, _, _ = self.timed_list_selector_state(pointer, index=32, remaining=duration)
+                    native, managed = self.compare(dict(operation='turn', state=state,
+                        input=dict(elapsed=elapsed, stop=False)), logical_heap_handles=True)
+                    self.assertEqual(struct.unpack_from('<H', bytes.fromhex(native['state']['data']), pointer)[0], 0)
+                    self.assertEqual(native['messages'].count('You feel lucky for some reason!'), duration)
+                    self.assertEqual(native['randomDraws'], managed['randomDraws'])
+        with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
+            dungeon = json.load(stream)['state']
+        for pointer, elapsed in ((0x506, 600), (0x504, 6000)):
+            with self.subTest(pointer=pointer, location='dungeon'):
+                state = dict(dungeon, records=dict(dungeon['records']))
+                data = bytearray.fromhex(state['data'])
+                struct.pack_into('<hh', data, 0x4cfc, 1000, 1000)
+                clock = struct.unpack_from('<I', data, 0x3cfa)[0]
+                registry = bytes.fromhex(state['records'][str(struct.unpack_from('<H', data, 0x4eba)[0])])
+                for i in range(struct.unpack_from('<H', registry)[0]):
+                    actor = struct.unpack_from('<H', registry, 4 + 2 * i)[0]
+                    raw = bytearray.fromhex(state['records'][str(actor)])
+                    struct.pack_into('<I', raw, 14, clock + 100000)
+                    state['records'][str(actor)] = raw.hex()
+                for at in (0x504, 0x506): struct.pack_into('<H', data, at, 0)
+                handle = state.get('nextHandle', max(map(int, state['records'])) + 2)
+                state['nextHandle'] = handle + 2
+                state['records'][str(handle)] = struct.pack('<7H', 1, 1, 1, 105, 32, 0, 0).hex()
+                struct.pack_into('<H', data, pointer, handle)
+                x, y = data[0x4d1d], data[0x4d1c]
+                for dx, dy in ((0,-1),(1,-1),(1,0),(1,1),(0,1),(-1,1),(-1,0),(-1,-1)):
+                    cell = 0xce2 + ((y + dy) * 64 + x + dx) * 3
+                    if data[cell + 2] == 0: data[cell] = 1
+                state['data'] = data.hex()
+                native, managed = self.compare(dict(operation='turn', state=state,
+                    input=dict(elapsed=elapsed, stop=False)), logical_heap_handles=True)
+                self.assertEqual(struct.unpack_from('<H', bytes.fromhex(native['state']['data']), pointer)[0], 0)
+                self.assertGreater(len(native['randomDraws']), 0)
+                self.assertEqual(native['randomDraws'], managed['randomDraws'])
+
+    def test_player_expiry_create_traps_uses_native_dispatch(self):
+        with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
+            dungeon = json.load(stream)['state']
+        town, _ = self.inventory_transfer_state()
+        for label, original, terrain in (('town', town, None), ('dungeon floor', dungeon, 1), ('dungeon blocked', dungeon, 0)):
+            for pending in (False, True):
+                with self.subTest(location=label, pending=pending):
+                    state = dict(original, records=dict(original['records']))
+                    data = bytearray.fromhex(state['data'])
+                    struct.pack_into('<H', data, 0x4ce6, 0)
+                    struct.pack_into('<5H', data, 0x4e1e, 1, 105, 32, 0, 0)
+                    if pending:
+                        handle = state.get('nextHandle', max(map(int, state['records'])) + 2)
+                        state['nextHandle'] = handle + 2
+                        state['records'][str(handle)] = struct.pack('<7H', 1, 1, 1, 105, 32, 0, 0).hex()
+                        struct.pack_into('<H', data, 0x4ce6, handle)
+                        struct.pack_into('<5H', data, 0x4e1e, 1, 144, 0, 0, 0)
+                    if terrain is not None:
+                        x, y = data[0x4d1d], data[0x4d1c]
+                        for dx, dy in ((0,-1),(1,-1),(1,0),(1,1),(0,1),(-1,1),(-1,0),(-1,-1)):
+                            cell = 0xce2 + ((y + dy) * 64 + x + dx) * 3
+                            if data[cell + 2] == 0: data[cell] = terrain
+                    state['data'] = data.hex()
+                    native, managed = self.compare(dict(operation='player-expiry', state=state,
+                        input=dict(elapsed=2 if pending else 1)), logical_heap_handles=True)
+                    self.assertEqual(struct.unpack_from('<H', bytes.fromhex(native['state']['data']), 0x4e1e)[0], 0)
+                    self.assertEqual(native['randomDraws'], managed['randomDraws'])
+                    if terrain is None: self.assertIn('You feel lucky for some reason!', native['messages'])
+                    if terrain == 1: self.assertGreater(len(native['randomDraws']), 0)
+
     def test_world_effect_create_traps_uses_native_dispatch(self):
         with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
             dungeon = json.load(stream)['state']

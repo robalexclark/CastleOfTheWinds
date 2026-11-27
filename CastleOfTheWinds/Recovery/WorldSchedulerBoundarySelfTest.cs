@@ -15,7 +15,7 @@ public static class WorldSchedulerBoundarySelfTest
             initial.CopyTo(data, 0);
             if (offset == 0x4c53) data[offset] = 255; else ItemStore.Put(data, offset, 1);
             // Type0 is a native no-op in both queues; unresolved callbacks remain the refusal controls.
-            if (offset == 0x4e1e) { ItemStore.Put(data, 0x4e20, 105); ItemStore.Put(data, 0x4e22, 32); }
+            if (offset == 0x4e1e) { ItemStore.Put(data, 0x4e20, 105); ItemStore.Put(data, 0x4e22, 31); }
             if (offset == 0x4de0) ItemStore.Put(data, 0x4de2, 0x7f);
             byte[] before = data.ToArray(); bool rejected = false;
             try { levels.AdvanceTurns(25); } catch (NotSupportedException) { rejected = true; } catch (ArgumentOutOfRangeException) { rejected = true; } catch (InvalidDataException) when (offset == 0x4ce6) { rejected = true; }
@@ -34,6 +34,11 @@ public static class WorldSchedulerBoundarySelfTest
         if(ItemStore.Read32(data,0x3cfa)!=clock+25||ItemStore.Word(data,0x4e1e)!=1||ItemStore.Word(data,0x4e22)!=0||
             records.Count!=items.Records.Count||records.Any(p=>!p.Value.SequenceEqual(items.Record(p.Key))))
             throw new InvalidDataException("Recovered105/0 scheduler preflight changed its unexpired queue or ownership.");
+        initial.CopyTo(data, 0); ItemStore.Put(data, 0x4e1e, 1); ItemStore.Put(data, 0x4e20, 105); ItemStore.Put(data, 0x4e22, 32);
+        clock = ItemStore.Read32(data, 0x3cfa); levels.AdvanceTurns(25);
+        if (ItemStore.Read32(data, 0x3cfa) != clock + 25 || ItemStore.Word(data, 0x4e1e) != 1 || ItemStore.Word(data, 0x4e22) != 32 ||
+            records.Count != items.Records.Count || records.Any(p => !p.Value.SequenceEqual(items.Record(p.Key))))
+            throw new InvalidDataException("Unexpired Create Traps callback changed its queue or ownership.");
         initial.CopyTo(data, 0); ItemStore.Put(data, 0x4de0, 10); ItemStore.Put(data, 0x4de2, 0xa6); ItemStore.Put(data, 0x4de4, 0x1234); ItemStore.Put(data, 0x4de6, 1);
         byte[] malformed = data.ToArray(); bool rejectedTuple = false;
         try { levels.AdvanceTurns(6000); } catch (NotSupportedException error) when (error.Message.Contains("world-effect callback", StringComparison.Ordinal)) { rejectedTuple = true; }

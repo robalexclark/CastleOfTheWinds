@@ -7,6 +7,7 @@ public static class WorldEffectContinuationSelfTest
 {
     public static void Run(NeImage[] games)
     {
+        CheckUnownedCreateTraps(games[0]);
         CheckTimedListSelectors(games[0]);
         CheckPendingTeleportPersistence(games[0]);
         CheckItemSelectors(games[0]);
@@ -31,6 +32,22 @@ public static class WorldEffectContinuationSelfTest
             throw new InvalidDataException("Choosing a level-up spell did not resume and finish the calendar phases.");
         Console.WriteLine("PASS world-effect progression continuation: spell choice resumes world expiry and the remaining calendar phases.");
     }
+    static void CheckUnownedCreateTraps(NeImage image)
+    {
+        var world = OpeningGameRecovery.Create(image, [45, 45, 45, 45]);
+        var items = new ItemStore(world, image);
+        byte[] data = world.Player.Data;
+        ItemStore.Put(data, 0x4e1e, 1); ItemStore.Put(data, 0x4e20, 105); ItemStore.Put(data, 0x4e22, 32);
+        byte[] before = data.ToArray();
+        var records = items.Records.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
+        bool refused = false;
+        try { PlayerExpiryQueue.Advance(data, items, image, 1); }
+        catch (NotSupportedException error) when (error.Message.Contains("Create Traps requires an active level handler", StringComparison.Ordinal)) { refused = true; }
+        if (!refused || !before.SequenceEqual(data) || records.Count != items.Records.Count ||
+            records.Any(pair => !pair.Value.AsSpan().SequenceEqual(items.Record(pair.Key))))
+            throw new InvalidDataException("Unowned player-expiry Create Traps changed state before refusing.");
+    }
+
     static void CheckPendingTeleportPersistence(NeImage image)
     {
         foreach (ushort pointer in new ushort[] { 0x4de0, 0x4e1e, 0x504, 0x506 })
