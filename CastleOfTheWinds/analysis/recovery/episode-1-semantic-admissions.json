@@ -1483,9 +1483,10 @@
     },
     {
       "path": "Runtime/LevelWorld.cs",
-      "sha256": "837cd9aabdf01854f678c15ef0f981f82917e655323c780edd2458a7f7c9e0ba",
+      "sha256": "0c2c21d0944321b67b66c8da291f83d867513c373da481d6bcb1e254453f4757",
       "review": "reviewed",
       "notes": [
+        "Reviewed source-floor shared-name disposal preflight: live inventory ownership and named missing operation only, no fingerprint or fixture admission.",
         "Read end-to-end (1-3092): constructors, map/object allocation, fountains/traps, melee/loot, spell dispatch, scheduler/XP continuations, cursor/door queue, Thief/custom AI, cache save/load and campaign story transitions.",
         "HasPlayerConnection reads the current six connection records; target coordinates and source/destination metadata are native content checks, not captured-position/source-floor whitelists. Rune selector ranges follow native1080:070a.",
         "Live restrictions remain operation-specific: regeneration; alias/adjacent-segment storage; missing interactive outer callbacks; initial full object-table stack provenance; unsupported category11 traps and queued actions. Static review does not prove native equivalence of those operations.",

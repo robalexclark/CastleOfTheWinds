@@ -3296,3 +3296,7 @@ A normal HTTP name-purse-coin, withdraw-part, drop and Get sequence exposed anot
 ## 2026-11-27 — shared-name bank deposit preserves saves
 
 A normal split of a named purse coin followed by bank deposit also freed the shared name while the purse coin retained it. Original1088:0436/1058:1fac confirms the same operation under the existing allocator shim. Deposit now refuses atomically when loose currency has a shared name; the bank question remains open, declining preserves the inventory, and Save succeeds. Native normal-deposit and HTTP fresh-process regressions pass. This does not recover native heap reuse and can conservatively reject a coincidental non-item word; no fixture or campaign attempt.
+
+## 2026-11-27 — shared names during floor release
+
+Naming purse coins, withdrawing and dropping a part, then walking from the opening floor into town caused source-floor1050:1b22/1088:0196 to free the name shared with the purse; the port then could not save. The original queued movement on the same in-memory state also frees that handle. Active-floor transitions now preflight ground and actor inventories and refuse atomically when a name is shared. HTTP verifies the transition leaves state unchanged and Save works; ordinary transition and companion regressions pass. The predicate is conservative for coincidental record words and full native heap history remains unrecovered. No fixture or campaign attempt.

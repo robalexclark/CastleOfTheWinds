@@ -893,6 +893,18 @@ def named_purse_alias_refusal(base):
     else:raise AssertionError('Shared-name floor pickup left an unresolved purse name')
     assert request(base, debug)['state'] == before_get
     assert request(base, prefix + '/save', binary_response=True)
+    for _ in range(16):
+        current = request(base, prefix + '/move', {'action':1})
+        assert current['area'] == 0
+    before_exit = request(base, debug)['state']
+    native = turn_driver.step(dict(operation='queued-movement', state=before_exit, input=dict(action=1)))
+    assert str(name) not in native['state']['records']
+    assert struct.unpack_from('<H', bytes.fromhex(native['state']['records'][str(coin)]), 6)[0] == name
+    try:request(base, prefix + '/move', {'action':1})
+    except RuntimeError as error:assert 'HTTP 409' in str(error) and '1050:1b22' in str(error)
+    else:raise AssertionError('Shared-name floor release left an unresolved purse name')
+    assert request(base, debug)['state'] == before_exit
+    assert request(base, prefix + '/save', binary_response=True)
     fresh = request(base, '/api/games', dict(attributes=[45] * 4, female=False, difficulty=0, startingSpell=0))
     prefix = '/api/games/' + fresh['id']
     opened = request(base, prefix + '/items/container/open', {'handle': fresh['state']['purse']['handle']})
@@ -912,6 +924,7 @@ def named_purse_alias_refusal(base):
     finally:stop_server(process)
     return {'publicEndpoints': True, 'walletHandleFromPublicState': True,
             'sharedNameRefusedAtomically': True, 'sharedRenameRefusedAtomically': True, 'sharedPickupRefusedAtomically': True,
+            'sharedFloorReleaseRefusedAtomically': True,
             'uniqueWholeStackMerged': True, 'saveStillAvailable': True}
 
 

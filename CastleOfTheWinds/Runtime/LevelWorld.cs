@@ -3126,6 +3126,22 @@ internal sealed partial class LevelWorld
             if (!CanEnter(level, entry)) throw new NotSupportedException("Rune of Return cached-floor transition requires additional world-state integration."); // recovery-guard: e1-player-expiry
         }
         else RequireCanEnter(level, entry, regenerationClock);
+        if (Data[0x4eb6] == 1)
+        {
+            bool HasSharedInventoryName(ushort root)
+            {
+                if (root == 0) return false;
+                if (items.HasSharedName(root)) return true;
+                return (items.Record(root)[9] & 128) != 0 && items.Contents(root).Any(HasSharedInventoryName);
+            }
+            foreach (byte[] mapObject in World.MapObjects.Values)
+            {
+                ushort actor = ItemStore.Word(mapObject, 0);
+                if (HasSharedInventoryName(ItemStore.Word(mapObject, 2)) ||
+                    actor != 0 && HasSharedInventoryName(ItemStore.Word(items.Record(actor), 8)))
+                    throw new NotSupportedException("Native1050:1b22/1088:0196 shared name-handle disposal and 10b0:2286 subsequent save require native heap ownership recovery."); // recovery-guard: e1-level-cache-transition
+            }
+        }
         Action? completeTransition = LevelTransitionRules.Enter(Data, level, entry, request =>
         {
             switch (request.Kind)
