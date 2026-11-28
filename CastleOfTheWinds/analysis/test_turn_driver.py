@@ -7841,6 +7841,14 @@ class TurnDriverTest(unittest.TestCase):
                     for level in (destination, source):
                         state = step(dict(operation='level-enter', state=state,
                             input=dict(level=level, entry=0, localDateTime='1993-08-07T14:22:09+00:00')))['state']
+                    if (destination, source) == (3, 2):
+                        created = step(dict(operation='item-factory', state=state,
+                            input=dict(kind=2, subtype=10, depth=1, attachToBag=True)))
+                        used, _ = self.compare(dict(operation='item-use', state=created['state'], input=dict(handle=created['result'])),
+                            logical_heap_handles=True, normalize_bitmap_handles=True, allowed_data_differences=range(0x4140, 0x4144))
+                        returned, _ = self.compare(dict(operation='player-expiry', state=used['state'], input=dict(elapsed=10)),
+                            logical_heap_handles=True, normalize_bitmap_handles=True, allowed_data_differences=range(0x4140, 0x4144))
+                        self.assertEqual(struct.unpack_from('<H', bytes.fromhex(returned['state']['data']), 0x96)[0], destination)
                     data = bytearray.fromhex(state['data'])
                     struct.pack_into('<5H', data, 0x4e1e, 1, 127, 0, 0, 0); data[0x508] = 1
                     native, _ = self.compare(dict(operation='player-expiry', state=dict(state, data=data.hex()), input=dict(elapsed=10)),

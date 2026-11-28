@@ -3560,3 +3560,7 @@ The previous prepared local heap had only a 256-byte free block before item/name
 ## 2026-11-28 — shallow cached-floor rune expiry
 
 Native constructs floors3 and6, then enters opening areas0 and2 so the floor is cached; original `1080:02e4/070a` expiry and managed behavior match for all four prepared source/destination pairs. Gameplay state, logical records, cache, messages and RNG compare under the existing scoped bitmap-handle and GDI-latch normalization. The first setup left phase/clock at constructor defaults, so no floor cache existed; the active-phase and nonzero-clock preparation fixes the test setup. These are component states, not public routes or held-out validation; no guard, fixture or frozen reservation changed.
+
+## 2026-11-28 — shallow rune scroll producer
+
+The prepared area2/cached floor3 comparison now creates a Rune scroll through original factory kind2/subtype10 and compares complete item Use followed by effect expiry and cache return. Native and managed gameplay state, logical records, messages and RNG match under the existing bitmap/latch comparison. This is a prepared component chain, not a public campaign, independently held-out case or evidence for other missing producer ranges. No guard, fixture or reservation changed.
