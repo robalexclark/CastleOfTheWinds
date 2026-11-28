@@ -3660,3 +3660,9 @@ The carried-source split-currency test reaches the original refusal, not a succe
 ## 2026-11-28 — carried-sale browser controls
 
 The existing client DOM regression now verifies that free-hand and open-container Sell buttons post the selected item handle and remain disabled during quantity selection. This checks client routing and modal blocking, not native behavior or a complete browser campaign.
+
+## 2026-11-28 — carried-sale aggregate and interrupted browser attempt
+
+Clean isolated c7645e069a1edd19c3ca038965fe0f15dbcc40b9 passed canonical all in 1249.938/2400 seconds (1298.653 seconds total); managed and native worker sums were 269.996 and 1632.231 seconds. Both native shards, public chapter, save/restart, temple and clean distribution checks passed with unchanged source and assemblies. The report is /home/robin/.local/state/cotw/validation-reports/c7645e069a1edd19c3ca038965fe0f15dbcc40b9.json, SHA-256 6201797533b034ef722bdb8fe8d8a1ffea5ab4af47ed3635150d561de7a722a7. This predates the 6e31ec9c runtime correction and later client test.
+
+The existing registered browser-B/D0 session was reconnected after being idle. A browser readiness selector error stopped a movement sequence; after a further completed movement, the next action did not generate a recorded command. Interrupting the long wait delivered SIGINT to the process group, terminating Firefox and the application server. This was an agent-caused harness failure, not a native mismatch or completed campaign; the original live session cannot continue. Corrections are recorded in its journal, and its original counters, journal and checkpoints remain preserved. No alternate seed, replacement case, unrecorded reload or reservation replay was used.
