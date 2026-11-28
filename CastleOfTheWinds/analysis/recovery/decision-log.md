@@ -3422,3 +3422,7 @@ Execute supplied KRNL386 segment1:9291 allocation and9355 free against synthetic
 ## 2026-11-28 — bound native two-block heap search
 
 Extend the existing native driver with prepared two-free-block heaps of unequal sizes. Supplied KRNL386 segment1:9291 scans upward for fixed blocks and downward for movable blocks, skipping an undersized candidate; after freeing, 9355 restores both extents in these cases. The existing single-block test remains unchanged. This is a native-only oracle on synthetic heap states, not a managed allocator or proof for arbitrary fragmentation, growth, compaction or allocation failure. No fixture, reservation or gameplay guard changed.
+
+## 2026-11-28 — verify movable handle free-list operations
+
+The existing native driver now executes supplied KRNL386 segment1:370c/373b on a prepared nonempty movable-handle list. Allocation pops the head; release marks metadata ffff and pushes the handle, so reuse is last-freed-first. Releasing the same handle twice leaves the list unchanged and returns ffff. The native block split/coalescing checks also pass. These prepared primitive checks do not cover handle-table growth, original process initialization, compaction, allocation failure or a managed heap model; the shared-name guard remains. No fixture or reserved input changed.

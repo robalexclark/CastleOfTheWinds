@@ -1680,6 +1680,42 @@ class TurnDriverTest(unittest.TestCase):
                         self.assertEqual((word(first+2), word(first+4), word(second+2), word(second+4)),
                                          (gap, first_size, end, second_size))
 
+    def test_original_kernel_movable_handle_free_list(self):
+        from unicorn import Uc, UC_ARCH_X86, UC_MODE_16
+        from unicorn.x86_const import (UC_X86_REG_CS, UC_X86_REG_DS, UC_X86_REG_SS,
+            UC_X86_REG_DI, UC_X86_REG_SI, UC_X86_REG_AX, UC_X86_REG_SP, UC_X86_REG_IP)
+        binary = (ROOT.parent / 'WINDOWS/SYSTEM/KRNL386.EXE').read_bytes()
+        ne = struct.unpack_from('<I', binary, 60)[0]
+        table = ne + struct.unpack_from('<H', binary, ne + 34)[0]
+        alignment = struct.unpack_from('<H', binary, ne + 50)[0]
+        sector, length = struct.unpack_from('<HH', binary, table)
+        cpu = Uc(UC_ARCH_X86, UC_MODE_16); cpu.mem_map(0, 0x60000)
+        cpu.mem_write(0x10000, binary[sector << alignment:(sector << alignment) + length])
+        for register, value in ((UC_X86_REG_CS, 0x1000), (UC_X86_REG_DS, 0x3000),
+                (UC_X86_REG_SS, 0x4000), (UC_X86_REG_DI, 0x200)):
+            cpu.reg_write(register, value)
+        def put(offset, value): cpu.mem_write(0x30000 + offset, struct.pack('<H', value))
+        def word(offset): return struct.unpack('<H', cpu.mem_read(0x30000 + offset, 2))[0]
+        def call(offset):
+            cpu.reg_write(UC_X86_REG_SP, 0x8000); cpu.mem_write(0x48000, struct.pack('<H', 0x100))
+            cpu.emu_start(0x10000 + offset, 0x10100, count=1000)
+            self.assertEqual(cpu.reg_read(UC_X86_REG_IP), 0x100)
+        put(0x216, 0x3002); put(0x3002, 0x3006); put(0x3004, 0xffff)
+        put(0x3006, 0); put(0x3008, 0xffff)
+        for expected in (0x3002, 0x3006):
+            cpu.reg_write(UC_X86_REG_AX, 0); call(0x370c)
+            self.assertEqual(cpu.reg_read(UC_X86_REG_AX), expected)
+            self.assertEqual(word(expected + 2), 0)
+        for handle in (0x3002, 0x3006):
+            cpu.reg_write(UC_X86_REG_SI, handle); call(0x373b)
+            self.assertEqual(word(handle + 2), 0xffff)
+        self.assertEqual((word(0x216), word(0x3006), word(0x3002)), (0x3006, 0x3002, 0))
+        call(0x373b)  # Releasing an already free handle does not change the list.
+        self.assertEqual((cpu.reg_read(UC_X86_REG_AX), word(0x216)), (0xffff, 0x3006))
+        for expected in (0x3006, 0x3002):
+            cpu.reg_write(UC_X86_REG_AX, 0); call(0x370c)
+            self.assertEqual(cpu.reg_read(UC_X86_REG_AX), expected)
+
     def test_name_object_shared_name_refuses_before_native_dangling_handle(self):
         state, alias = self.inventory_transfer_state(1, 3)
         data = bytes.fromhex(state['data']); player = struct.unpack_from('<H', data, 0x4dea)[0]
