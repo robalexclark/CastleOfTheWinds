@@ -1442,9 +1442,10 @@
     },
     {
       "path": "Runtime/ItemStore.cs",
-      "sha256": "0c5c84f57fc12e7db523f213afb8e2690aa4eed997bd4afacc53521bd83941a7",
+      "sha256": "0789fc0e49c2e91bb7f28b19f5192ef83caa454d761db5941faa96e0b018a21e",
       "review": "reviewed",
       "notes": [
+        "Reviewed retained-map-object provenance and rollback: only allocations explicitly retained from the world are excluded from item-name alias scans; unknown records remain conservative.",
         "Reviewed name-allocation provenance on save and floor restoration; untyped records remain conservative.",
         "Reviewed created-name allocation provenance and checkpoint restoration; classification follows actual allocation, never captured identity. Unknown imported allocations remain conservatively scanned.",
         "Reviewed exclusion of the name allocation from its own alias scan; this follows allocation ownership, not a captured handle.",

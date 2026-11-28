@@ -24,6 +24,12 @@ public static class NameObjectSelfTest
         items.Rename(other, "Prefix" + (char)(firstName & 255) + (char)(firstName >> 8));
         var checkpoint = items.Checkpoint();
         items.Rename(other, "Temporary"); items.Restore(checkpoint);
+        ushort mapHandle = items.ReserveHandle(); var mapObject = new byte[8];
+        ItemStore.Put(mapObject, 6, firstName); items.RetainMapObject(mapHandle, mapObject);
+        checkpoint = items.Checkpoint(); items.Free(mapHandle); items.Restore(checkpoint);
+        items.Resize(mapHandle, 22);
+        Require(items.HasSharedName(handle), "Resizing must discard the retained map-object provenance.");
+        items.Restore(checkpoint);
         items.Rename(handle, "New");
         ushort sharedName = ItemStore.Word(items.Record(handle), 6);
         ushort alias = items.Allocate(new byte[22]); ItemStore.Put(items.Record(alias), 6, sharedName);

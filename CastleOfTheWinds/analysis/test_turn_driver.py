@@ -1496,6 +1496,17 @@ class TurnDriverTest(unittest.TestCase):
                     self.assertEqual(trace[-1]['length'],len(text.encode('latin1').split(b'\0',1)[0][:255])+1)
                 else:self.assertFalse(any(entry['operation']=='alloc' for entry in trace))
 
+        # Retired map objects can remain allocated after a floor reload. The
+        # original caller does not interpret their final word as a name alias.
+        state=source('Old'); old_handle=struct.unpack_from('<H',bytes.fromhex(state['records'][str(handle)]),6)[0]
+        map_handle=state['nextHandle']; state['nextHandle']+=2
+        map_object=bytearray(8); struct.pack_into('<H',map_object,6,old_handle)
+        state['records'][str(map_handle)]=map_object.hex()
+        native=step(dict(operation='item-name-command',state=state,
+                         input=dict(handle=handle,text='New',selectionContext=dict(fixedSlot=slot))))
+        self.assertNotIn(str(old_handle),native['state']['records'])
+        self.assertEqual(native['state']['records'][str(map_handle)],map_object.hex())
+
         for label,state,context in (
             ('missing-fixed-slot',source(),dict(fixedSlot=0)),
             ('unnameable',source(unnameable=True),dict(fixedSlot=slot))):

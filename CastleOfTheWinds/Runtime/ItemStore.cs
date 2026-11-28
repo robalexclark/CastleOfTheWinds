@@ -10,6 +10,7 @@ internal sealed class ItemStore
 {
     readonly Dictionary<ushort, byte[]> records;
     readonly HashSet<ushort> createdNames = [];
+    readonly HashSet<ushort> retainedMapObjects = [];
     readonly byte[] data, tables;
     readonly ushort player;
     readonly int entityListOffset;
@@ -78,10 +79,10 @@ internal sealed class ItemStore
     }
     // The next logical handle the native heap would hand out, pinned by fixtures that allocate during a turn.
     internal ushort NextHandle => next;
-    internal (Dictionary<ushort, (byte[] Original, byte[] Contents)> Records, ushort Next, HashSet<ushort> CreatedNames) Checkpoint() =>
-        (records.ToDictionary(pair => pair.Key, pair => (pair.Value, pair.Value.ToArray())), next, [.. createdNames]);
+    internal (Dictionary<ushort, (byte[] Original, byte[] Contents)> Records, ushort Next, HashSet<ushort> CreatedNames, HashSet<ushort> RetainedMapObjects) Checkpoint() =>
+        (records.ToDictionary(pair => pair.Key, pair => (pair.Value, pair.Value.ToArray())), next, [.. createdNames], [.. retainedMapObjects]);
 
-    internal void Restore((Dictionary<ushort, (byte[] Original, byte[] Contents)> Records, ushort Next, HashSet<ushort> CreatedNames) checkpoint)
+    internal void Restore((Dictionary<ushort, (byte[] Original, byte[] Contents)> Records, ushort Next, HashSet<ushort> CreatedNames, HashSet<ushort> RetainedMapObjects) checkpoint)
     {
         records.Clear();
         foreach (var (handle, saved) in checkpoint.Records)
@@ -91,6 +92,7 @@ internal sealed class ItemStore
         }
         next = checkpoint.Next;
         createdNames.Clear(); createdNames.UnionWith(checkpoint.CreatedNames);
+        retainedMapObjects.Clear(); retainedMapObjects.UnionWith(checkpoint.RetainedMapObjects);
     }
     public byte[] Record(ushort handle) => records.TryGetValue(handle, out var record) ? record : throw new InvalidDataException("Unresolved item handle.");
     public ushort ReserveHandle()
@@ -207,23 +209,25 @@ internal sealed class ItemStore
     public void Resize(ushort handle, int size)
     {
         if (size is < 1 or > ushort.MaxValue) throw new ArgumentOutOfRangeException(nameof(size));
-        var record = Record(handle); Array.Resize(ref record, size); records[handle] = record; createdNames.Remove(handle);
+        var record = Record(handle); Array.Resize(ref record, size); records[handle] = record; createdNames.Remove(handle); retainedMapObjects.Remove(handle);
     }
     internal void RetainMapObject(ushort handle, byte[] record)
     {
         if (handle == 0 || record.Length != 8 || !records.TryAdd(handle, record))
             throw new InvalidDataException("Cannot retain an invalid or already-owned map object.");
+        retainedMapObjects.Add(handle);
     }
     public void Free(ushort handle)
     {
         if (!records.Remove(handle)) throw new InvalidDataException("Cannot release an unresolved item.");
         createdNames.Remove(handle);
+        retainedMapObjects.Remove(handle);
         FreeObserver?.Invoke(handle);
     }
     internal bool HasSharedName(ushort handle)
     {
         ushort name = Word(Record(handle), 6);
-        return name != 0 && records.Any(pair => pair.Key != handle && pair.Key != name && !createdNames.Contains(pair.Key) && pair.Value.Length >= 8 && Word(pair.Value, 6) == name);
+        return name != 0 && records.Any(pair => pair.Key != handle && pair.Key != name && !createdNames.Contains(pair.Key) && !retainedMapObjects.Contains(pair.Key) && pair.Value.Length >= 8 && Word(pair.Value, 6) == name);
     }
     internal void ObserveNameAllocation(ushort handle)
     {
