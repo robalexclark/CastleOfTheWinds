@@ -328,6 +328,18 @@ class CampaignProtocolTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'differs'):recorder.verify_protocol(dict(self.binding(),caseId='A/D1'))
         self.controller.write_text('changed')
         with self.assertRaisesRegex(ValueError,'changed'):CampaignRecorder(recorder.folder)
+
+    def test_frozen_external_executable_is_checked_on_bind_and_resume(self):
+        with tempfile.TemporaryDirectory() as directory:
+            executable=Path(directory)/'CASTLE1.EXE';executable.write_bytes(b'original executable')
+            self.protocol['controller']['externalFiles']={str(executable):hashlib.sha256(executable.read_bytes()).hexdigest()}
+            self.write_board();recorder=self.recorder()
+            self.assertIn(str(executable),recorder.manifest['campaignProtocol']['files'])
+            executable.write_bytes(b'changed executable')
+            with self.assertRaisesRegex(ValueError,'external file changed'):self.binding()
+            with self.assertRaisesRegex(ValueError,'Frozen campaign file changed'):CampaignRecorder(recorder.folder)
+            self.protocol['controller']['externalFiles']={'relative.exe':'0'*64};self.write_board()
+            with self.assertRaisesRegex(ValueError,'canonical'):self.binding()
     def test_active_intervals_exclude_downtime_and_preserve_total(self):
         with patch('analysis.record_public_campaign.time.time',return_value=100):
             recorder=self.recorder();recorder.begin_execution()

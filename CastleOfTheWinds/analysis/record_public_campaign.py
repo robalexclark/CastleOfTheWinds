@@ -154,6 +154,17 @@ def campaign_protocol_binding(board_path, case_id, files):
         if expected_files[name] != file_digest:
             raise ValueError('Protocol-wide frozen candidate changed: ' + name)
         hashes[str(path)] = file_digest
+    external = protocol['controller'].get('externalFiles', {})
+    if not isinstance(external, dict):
+        raise ValueError('External candidate files must be a path-to-hash mapping')
+    for name, expected_digest in external.items():
+        path = Path(name)
+        if not path.is_absolute() or str(path.resolve()) != name or name in hashes:
+            raise ValueError('External candidate path must be unique and canonical')
+        file_digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        if file_digest != expected_digest:
+            raise ValueError('Protocol-wide frozen external file changed: ' + name)
+        hashes[name] = file_digest
     controller = project / protocol['controller']['path']
     expected = protocol['controller'].get('sha256')
     if not expected or hashlib.sha256(controller.read_bytes()).hexdigest() != expected:

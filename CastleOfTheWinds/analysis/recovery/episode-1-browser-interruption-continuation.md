@@ -24,7 +24,10 @@ classify a death against native before a death reload. Stop on an unsupported
 operation, mismatch, unclassified death or exhausted limit.
 
 Before any game request, freeze an isolated clean candidate commit, its
-Release DLL and helper hashes against a passing canonical aggregate. Use a
+Release DLL and helper hashes against a passing canonical aggregate. Bind the
+supplied original executable as a canonical external file and retain the actual
+server command and source path; the file hash alone does not identify what a
+server opened. Use a
 fresh child run directory and the existing sealed-parent verifier. The existing
 `analysis/browser_campaign_bridge.py` accepts `--protocol-board`, `--case-id`
 and `--base` for that import; it never creates a replacement character. Test browser
