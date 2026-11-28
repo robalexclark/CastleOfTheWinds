@@ -17,6 +17,47 @@ from analysis.check_public_save_restart import prepare_original_item_use
 from analysis.campaign_route_rules import inventory_transfer_context, inventory_transfer_after_context, apply_inventory_transfer_context, pending_item_target_public_messages
 
 
+class ControllerProcessSignalTests(unittest.TestCase):
+    def test_interrupt_does_not_kill_browser_or_server(self):
+        import subprocess, sys
+        script = r"""
+import os, signal, subprocess, sys, tempfile
+from pathlib import Path
+from unittest.mock import Mock, patch
+from analysis import accept_episode_one_ending as ending
+from analysis.check_browser_ending import Firefox
+real_popen = subprocess.Popen
+children = []
+def sleeper(_args, **kwargs):
+    process = real_popen([sys.executable, '-c', 'import time; time.sleep(60)'], **kwargs)
+    children.append(process)
+    return process
+try:
+    with tempfile.TemporaryDirectory() as directory, \
+         patch.object(subprocess, 'Popen', side_effect=sleeper), \
+         patch.object(ending.urllib.request, 'urlopen'), \
+         patch('socket.create_connection', return_value=Mock()), \
+         patch.object(Firefox, 'receive', return_value={'marionetteProtocol': 3}), \
+         patch.object(Firefox, 'command', return_value={'capabilities': {'browserVersion': 'test'}}):
+        server, _ = ending.start_server(os.environ.copy())
+        browser = Firefox(Path(directory))
+        try:
+            os.killpg(os.getpgrp(), signal.SIGINT)
+        except KeyboardInterrupt:
+            pass
+        assert server.poll() is None and browser.process.poll() is None
+        browser.close()
+finally:
+    for process in children:
+        if process.poll() is None:
+            process.terminate()
+        process.wait(timeout=5)
+"""
+        result = subprocess.run([sys.executable, '-c', script], start_new_session=True,
+                                capture_output=True, text=True, timeout=15)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+
 class AnimationClockInputTests(unittest.TestCase):
     def test_death_details_distinguish_cast_and_item_deaths_and_require_bound_match(self):
         from analysis import accept_episode_one_ending as ending
