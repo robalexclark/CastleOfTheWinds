@@ -3640,3 +3640,7 @@ Clean isolated d7dbf18f5ed19558418d53bd28d4a379f2bbc633 passed canonical all in 
 ## 2026-11-28 — atomic forced-drop shared-name refusal
 
 A prepared full map-object table makes original1040:17f8 discard the free-hand item during a two-handed attack. A unique-name input matches native; with the dropped item and a purse coin sharing a name, native1068:0066 frees the name and leaves the coin's handle dangling. The previous managed action accepted the same state and a subsequent save failed on that unresolved handle. Until local-heap lifetime and10b0:2286 serialization are recovered, the failed-drop branch now refuses atomically when its discarded item tree has a shared name. This is a prepared component, not proof of ordinary campaign reachability. No fixture or reservation changed.
+
+## 2026-11-28 — browser open-container sale
+
+Firefox160 on tracked source dbd8983435a6564e82b0d0b557e7f190da75dd40 (Release DLL SHA-256 5247c81715558c7e2e933f4e0a70f9f73a504756b64bdbb303659217be72bc60) loaded the temporary native-factory empty-container save used in the public component check. Real browser controls opened the bag and container, entered the junk store, sold the container and observed its pane close. The browser downloaded a 50,918-byte save, which the same server loaded at area7. This prepared browser component is not a new-character campaign or a fresh-process load; the separate HTTP check covers the latter. No fixture or reservation changed.
