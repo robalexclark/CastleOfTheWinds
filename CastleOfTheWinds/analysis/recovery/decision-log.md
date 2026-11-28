@@ -3704,3 +3704,7 @@ The continuation host check now requires the exact candidate Release assembly pa
 ## 2026-11-28 — real-browser continuation component check
 
 On tracked source a96ab17b with the current Release build, a temporary synthetic sealed parent bound the candidate files, the supplied original executables and an already-existing temporary save. A real Firefox session opened the continuation bridge and loaded the imported save using the browser file control. The recorder recorded exactly one fresh-process reload and no new character; the parent creation count and save hash remained bound. This checks continuation startup and browser transport, not the interrupted campaign, any native gameplay action or an ending. The temporary board and test directory were removed; the existing save and frozen campaign were untouched.
+
+## 2026-11-28 — recovery tooling aggregate checkpoint
+
+Clean isolated 017af8855388cbfca051e1f0e0ab37d9ad7e8aa9 passed canonical all in 1234.829/2400 seconds (1283.680 seconds total); managed and native worker sums were 254.003 and 1615.148 seconds. Both native shards, public chapter, save/restart, temple and clean distribution checks passed with unchanged source and assemblies. The report is /home/robin/.local/state/cotw/validation-reports/017af8855388cbfca051e1f0e0ab37d9ad7e8aa9.json, SHA-256 eb8d454931f4773ba4f1d67d6d9c5c735c7ca7c9678476e92a2cc60b7554dc64. The later browser-continuation entry, external game binding and server identity checks are not included. No campaign completion or frozen reservation replay is claimed.
