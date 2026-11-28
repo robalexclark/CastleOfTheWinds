@@ -2683,6 +2683,30 @@ def continue_public_campaign_from_floor(prefix,state):
           state['health'],state['mana']],'deathReason':state['deathReason']},separators=(',',':')),flush=True)
     return None
 
+if len(sys.argv) == 3 and sys.argv[1] == '--compare-recorded-death':
+    evidence = json.loads(Path(sys.argv[2]).read_text())
+    before, after = evidence['before'], evidence['after']
+    if after is None:
+        raise ValueError('The fatal action has no public after-state')
+    if not evidence['path'].endswith('/move'):
+        raise NotImplementedError('Native death comparison requires an operation-specific adapter for ' + evidence['path'])
+    action = evidence['input'].get('action')
+    if action in (59, 80):
+        operation, inputs = ('health-rest' if action == 59 else 'mana-rest'), {}
+    elif type(action) is int and (1 <= action <= 10 or 43 <= action <= 50):
+        operation, inputs = 'queued-movement', movement_input(action, [])
+    else:
+        raise NotImplementedError('Native death comparison adapter is missing for move action ' + str(action))
+    def snapshot(value):
+        return AnimationClockState(value['state'], value['animationClockTrace'],
+                                   evidence['path'].split('/')[3], value['paintHost'])
+    messages = evidence['publicResponse'].get('message', '')
+    comparison = compare_public_step(operation, inputs, snapshot(before),
+                                     expected_state=snapshot(after),
+                                     expected_messages=messages.split('\r\n') if messages else [])
+    print(json.dumps(comparison, separators=(',', ':')))
+    sys.exit(0)
+
 continue_game_id=os.environ.get('COTW_CONTINUE_GAME_ID')
 continue_after_parchment_return=continue_game_id is not None and os.environ.get('COTW_CONTINUE_AFTER_PARCHMENT_RETURN')=='1'
 if continue_game_id:
