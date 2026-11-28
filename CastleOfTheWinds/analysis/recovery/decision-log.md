@@ -3656,3 +3656,7 @@ Original 1020:0ed0 accepts carried free-hand, belt, fixed-equipment and open-con
 ## 2026-11-28 — correct sale evidence and failed-slot notice
 
 The carried-source split-currency test reaches the original refusal, not a successful partial sale; the earlier entry now says so and the test asserts it. A separate synthetic quantity-flagged dagger in the free hand exercises partial sale with full merchant stock: original 1020:0ed0 reports the failed attempt to restore the split into the occupied slot, retains the split allocation, and advances the turn. Managed now forwards that insertion message. Full original/managed state, records, messages and RNG match for this prepared case. No shipped factory producer, held-out state or campaign reachability is claimed.
+
+## 2026-11-28 — carried-sale browser controls
+
+The existing client DOM regression now verifies that free-hand and open-container Sell buttons post the selected item handle and remain disabled during quantity selection. This checks client routing and modal blocking, not native behavior or a complete browser campaign.

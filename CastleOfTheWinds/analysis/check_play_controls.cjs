@@ -250,6 +250,16 @@ const entered={...base,x:10,merchant:{name:'Merchant',stock:[{handle:1,name:'Nor
  const sold={...purchased,wallet:1100,bag:[{handle:3,name:'6 pieces of Gold',price:0,canEquip:false,canSell:false}]};
  responses.push(sold);await elements.get('bag-list').children[0].children.find(button=>button.textContent.startsWith('Sell for')).listeners.click();
  assert.equal(lastAction().url,'/api/games/test/merchant/sell');assert(!elements.get('bag-list').children[0].children.some(button=>button.textContent==='Equip'||button.textContent.startsWith('Sell for')),'Loose coins gained equipment/sale controls');
+ const carriedSale={...entered,equipment:[{slot:7,label:'Free hand',handle:11,name:'Dagger',canRemove:true,canSell:true,price:40}],container:{handle:20,name:'Pouch',items:[{handle:12,name:'Potion',canSell:true,price:25}]}};
+ vm.runInContext(`state=${JSON.stringify(carriedSale)};draw();`,context);
+ for(const [list,handle] of [['equipment-list',11],['container-items',12]]){
+  const button=elements.get(list).children[0].children.find(child=>child.textContent.startsWith('Sell for'));
+  assert(button&&!button.disabled,`${list} did not offer a carried sale`);
+  responses.push(carriedSale);await button.listeners.click();
+  assert.equal(lastAction().url,'/api/games/test/merchant/sell');assert.equal(JSON.parse(lastAction().options.body).handle,handle);
+ }
+ vm.runInContext(`state={...state,quantitySelection:{}};draw();`,context);
+ for(const list of ['equipment-list','container-items'])assert(elements.get(list).children[0].children.find(child=>child.textContent.startsWith('Sell for')).disabled);
  const service={...base,merchant:{type:2,name:'Identify An Item',stock:[]},bag:[{handle:4,name:'Unknown armor',canIdentify:true,identificationFee:100}]};
  vm.runInContext(`state=${JSON.stringify(service)};draw();`,context);let identifyButton=elements.get('bag-list').children[0].children.find(button=>button.textContent.startsWith('Identify for'));
  const identifyPrompt={...service,identification:{handle:4,title:'Identify An Item',text:"It'll cost you 100 C.P. to identify that. Okay?",fee:100}};
