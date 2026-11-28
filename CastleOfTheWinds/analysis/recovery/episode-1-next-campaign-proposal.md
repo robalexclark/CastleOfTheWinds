@@ -1,6 +1,6 @@
 # Proposed next campaign case — approval required
 
-Status: proposed; no case is released or executed by this document.
+Status: historical; the proposed B/D0 case was approved and executed, and did not reach the ending. Later separately registered B/D0 attempts also failed, including the run that exhausted its active-time budget. Do not execute this proposal or reuse its candidate as a new attempt. See the 2026-11-27 outcomes in [decision-log.md](decision-log.md).
 
 The original [v3 protocol](episode-1-acceptance-v3.json) already registered profile B before A/D0 failed. Its stage gate says: “The other six cases remain unexecuted pending review.” A/D0 is permanently failed at40/40, historical D1 remains failed, and neither is resumed, replaced, reset or relabelled.
 
@@ -36,4 +36,4 @@ above remain unchanged and are checked against the proposed source.
 
 Profile B and its clock were registered before A’s result, so this does not invent a favorable seed after failure. Choosing to release it now still amends sequencing after observing A’s failure; preserve that fact. A success proves a complete campaign for this known profile/difficulty, not held-out generality, native correctness of every dispatch case, or a full browser campaign. B’s higher Intelligence is a plausible progression benefit, not a prediction of success. The unchanged controller can still exhaust its limit; no further automated profile or budget amendment follows automatically.
 
-Authorization requested: release this exact B sequence and cutoff, conditional on a clean candidate canonical gate. Until approved, no B game creation/load or protocol state change is permitted.
+Historical authorization was used for the recorded B/D0 case. This document does not authorize another attempt or a reset of any existing counters.
