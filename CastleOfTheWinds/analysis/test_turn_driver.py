@@ -8054,30 +8054,29 @@ class TurnDriverTest(unittest.TestCase):
                 for result in (native, managed):
                     self.assertEqual(struct.unpack_from('<H', bytes.fromhex(result['state']['data']), 0x96)[0], 9)
 
-    def test_rune_expiry_returns_to_native_constructed_shallow_floor(self):
-        for destination in (3, 6):
-            for source in (0, 2):
-                with self.subTest(destination=destination, source=source):
-                    state = step(dict(operation='construct-fixed-state', input=dict(attributes=[45]*4, difficulty=1,
-                        seed=0x12345678, area=2, entry=0, localDateTime='1993-08-07T14:22:09+00:00')))['state']
-                    data = bytearray.fromhex(state['data']); data[0x4eb6] = 1
-                    struct.pack_into('<I', data, 0x3cfa, 36000); state = dict(state, data=data.hex())
-                    for level in (destination, source):
-                        state = step(dict(operation='level-enter', state=state,
-                            input=dict(level=level, entry=0, localDateTime='1993-08-07T14:22:09+00:00')))['state']
-                    if (destination, source) == (3, 2):
-                        created = step(dict(operation='item-factory', state=state,
-                            input=dict(kind=2, subtype=10, depth=1, attachToBag=True)))
-                        used, _ = self.compare(dict(operation='item-use', state=created['state'], input=dict(handle=created['result'])),
-                            logical_heap_handles=True, normalize_bitmap_handles=True, allowed_data_differences=range(0x4140, 0x4144))
-                        returned, _ = self.compare(dict(operation='player-expiry', state=used['state'], input=dict(elapsed=10)),
-                            logical_heap_handles=True, normalize_bitmap_handles=True, allowed_data_differences=range(0x4140, 0x4144))
-                        self.assertEqual(struct.unpack_from('<H', bytes.fromhex(returned['state']['data']), 0x96)[0], destination)
-                    data = bytearray.fromhex(state['data'])
-                    struct.pack_into('<5H', data, 0x4e1e, 1, 127, 0, 0, 0); data[0x508] = 1
-                    native, _ = self.compare(dict(operation='player-expiry', state=dict(state, data=data.hex()), input=dict(elapsed=10)),
+    def test_rune_expiry_returns_to_native_constructed_floors(self):
+        for destination, source in ((3, 0), (3, 2), (6, 0), (6, 2), (10, 7), (20, 8)):
+            with self.subTest(destination=destination, source=source):
+                state = step(dict(operation='construct-fixed-state', input=dict(attributes=[45]*4, difficulty=1,
+                    seed=0x12345678, area=2, entry=0, localDateTime='1993-08-07T14:22:09+00:00')))['state']
+                data = bytearray.fromhex(state['data']); data[0x4eb6] = 1
+                struct.pack_into('<I', data, 0x3cfa, 36000); state = dict(state, data=data.hex())
+                for level in (destination, source):
+                    state = step(dict(operation='level-enter', state=state,
+                        input=dict(level=level, entry=0, localDateTime='1993-08-07T14:22:09+00:00')))['state']
+                if (destination, source) in ((3, 2), (10, 7), (20, 8)):
+                    created = step(dict(operation='item-factory', state=state,
+                        input=dict(kind=2, subtype=10, depth=1, attachToBag=True)))
+                    used, _ = self.compare(dict(operation='item-use', state=created['state'], input=dict(handle=created['result'])),
                         logical_heap_handles=True, normalize_bitmap_handles=True, allowed_data_differences=range(0x4140, 0x4144))
-                    self.assertEqual(struct.unpack_from('<H', bytes.fromhex(native['state']['data']), 0x96)[0], destination)
+                    returned, _ = self.compare(dict(operation='player-expiry', state=used['state'], input=dict(elapsed=10)),
+                        logical_heap_handles=True, normalize_bitmap_handles=True, allowed_data_differences=range(0x4140, 0x4144))
+                    self.assertEqual(struct.unpack_from('<H', bytes.fromhex(returned['state']['data']), 0x96)[0], destination)
+                data = bytearray.fromhex(state['data'])
+                struct.pack_into('<5H', data, 0x4e1e, 1, 127, 0, 0, 0); data[0x508] = 1
+                native, _ = self.compare(dict(operation='player-expiry', state=dict(state, data=data.hex()), input=dict(elapsed=10)),
+                    logical_heap_handles=True, normalize_bitmap_handles=True, allowed_data_differences=range(0x4140, 0x4144))
+                self.assertEqual(struct.unpack_from('<H', bytes.fromhex(native['state']['data']), 0x96)[0], destination)
 
     def test_learned_teleport_near_candidate_and_fallback_match_native(self):
         for near_candidate, category_object in ((False, None), (True, None), (True, False), (True, True)):

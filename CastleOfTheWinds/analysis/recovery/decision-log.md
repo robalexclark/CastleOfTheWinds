@@ -3628,3 +3628,7 @@ A prepared native junk-store sale confirmed 1020:0ed0 ->1028:09dc closes an open
 ## 2026-11-28 — close the dropped free-hand container window
 
 Original1040:125a invokes1028:09dc after a two-handed weapon forces the free-hand item onto the floor. A prepared native/managed attack with a factory-created container reproduced an open window left by managed movement while native destroyed it. The shared closure now runs after the drop; native/managed state, logical records, messages and ordered RNG compare, and a prepared public attack closes the pane, drops the container onto the floor and preserves that floor item after a fresh-process save/reload. This is component evidence, not an earned campaign or complete combat claim. No fixture or reserved input changed.
+
+## 2026-11-28 — late-floor Rune return component comparisons
+
+Extend the existing parameterized Rune-return differential with prepared fixed-area7 -> cached generated floor10 and area8 -> cached generated floor20. Original and managed factory-scroll Use, player expiry, state, logical records, messages and ordered RNG match under the existing declared bitmap/GDI latch contract; direct expiry also matches. These two development cases exercise late selector ranges but do not establish all areas, independent held-out inputs, an earned campaign or native disk-spill coverage. No fixture or reservation changed.
