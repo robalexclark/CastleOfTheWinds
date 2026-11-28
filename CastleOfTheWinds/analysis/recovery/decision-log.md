@@ -3592,3 +3592,7 @@ Original `1088:0196` retains the first empty map object in DS:4960 and calls `10
 ## 2026-11-28 — preserve observer identity across continuations
 
 Follow-up review found that the previous staged-free implementation could deliver continuation frees to an observer from an earlier request, and a throwing RNG observer could suppress committed free notifications. Staged frees now retain the observer active at each event. Both committed notification streams are delivered after transaction state is settled; the first callback error is rethrown after the remaining observations are attempted. Focused tests change observers during a selector continuation and exercise throwing RNG observers at world and session boundaries. These are diagnostic observation semantics, not native heap recovery. No guard, fixture or reservation changed.
+
+## 2026-11-28 — rename guidance aggregate validation
+
+Clean isolated `4a2c98e6e00ce00a60296d6fc8bb727c53fb9ee3` passed canonical all in 1,253.669/1,800 seconds (1,302.636 seconds total wall); managed and native worker sums were 258.934 and 1,627.405 seconds. Public checks and clean distribution passed; source and assemblies remained unchanged. The report is `/home/robin/.local/state/cotw/validation-reports/4a2c98e6e00ce00a60296d6fc8bb727c53fb9ee3.json`, SHA-256 `5203f33eb646bc35f652937bdad5c1f12c9dbb12f15f3b2ce8a61a1fcc15cbca`. Later map-ownership, browser and observer changes were not included. No campaign completion is established.
