@@ -856,6 +856,43 @@ def purse_currency_roundtrip(base):
     return {'publicPurse': True, 'partialTakeAndReturn': True, 'transferTime': 200, 'freshProcessLoad': True}
 
 
+def sale_open_container(base, prepared_save):
+    from turn_driver import step
+    loaded = request(base, '/api/games/load', prepared_save, 'application/octet-stream')
+    state = request(base, '/__dev/games/' + loaded['id'] + '/step-state')['state']
+    made = step(dict(operation='item-factory', state=state,
+        input=dict(kind=16, subtype=1, mode=64, depth=3, attachToBag=True)))
+    exported = subprocess.run(['dotnet', str(DLL), '--turn-driver'], cwd=ROOT,
+        input=json.dumps(dict(operation='scene', state=made['state'], input=dict(exportSave=True))) + '\n',
+        text=True, capture_output=True, check=True)
+    saved = base64.b64decode(json.loads(exported.stdout)['save'], validate=True)
+    game = request(base, '/api/games/load', saved, 'application/octet-stream')
+    prefix = '/api/games/' + game['id']; debug = '/__dev/games/' + game['id'] + '/step-state'
+    pouch = next(item for item in game['state']['bag'] if item['canOpen'])
+    request(base, prefix + '/items/container/open', {'handle': pouch['handle']})
+    scene = request(base, prefix + '/scene')['scene']
+    store = next(obj['position'] for obj in scene['objects'] if obj['state'][5] >> 2 == 6)
+    directions = ((0,-1),(1,-1),(1,0),(1,1),(0,1),(-1,1),(-1,0),(-1,-1))
+    action = directions.index((store['x'] - game['state']['x'], store['y'] - game['state']['y'])) + 1
+    request(base, prefix + '/move', {'action': action})
+    def rows(): return struct.unpack_from('<H', bytes.fromhex(request(base, debug)['state']['data']), 0x4cbc)[0]
+    before = rows()
+    request(base, prefix + '/merchant/sell', {'handle': pouch['handle']})
+    request(base, prefix + '/merchant/sale/resolve', {'proceed': False})
+    assert rows() == before
+    request(base, prefix + '/merchant/sell', {'handle': pouch['handle']})
+    sold = request(base, prefix + '/merchant/sale/resolve', {'proceed': True})
+    assert sold['container'] is None and rows() == before - 1
+    closed = request(base, prefix + '/merchant/close', {})
+    saved = request(base, prefix + '/save', binary_response=True)
+    process, fresh = start_server()
+    try:
+        restored = request(fresh, '/api/games/load', saved, 'application/octet-stream')['state']
+        assert [item['name'] for item in restored['bag']] == [item['name'] for item in closed['bag']]
+    finally: stop_server(process)
+    return dict(cancelRetainsWindow=True, saleClosesWindow=True, freshProcessLoad=True)
+
+
 def thief_stolen_open_container(base):
     """Prepared native-created belt/pouch state; public input owns the open windows."""
     from turn_driver import step
@@ -3702,7 +3739,9 @@ def main():
         paint_transport = public_paint_transport(base,args.prepared_save)
         equipment = equipment_ring_boots(base, args.prepared_save.with_name('equipment-ring-boots.sav').read_bytes())
         purchase = merchant_purchase(base, args.prepared_save.with_name('merchant-purchase.sav').read_bytes(), args.prepared_save.with_name('merchant-purchase-insufficient.sav').read_bytes())
-        junk = junk_store(base, args.prepared_save.with_name('junk-store.sav').read_bytes())
+        junk_save = args.prepared_save.with_name('junk-store.sav').read_bytes()
+        junk = junk_store(base, junk_save)
+        sale_window = sale_open_container(base, junk_save)
         containers = container_inventory(base, args.prepared_save.with_name('container-inventory.sav').read_bytes())
         purse_roundtrip = purse_currency_roundtrip(base)
         named_purse_alias = named_purse_alias_refusal(base)
@@ -3772,6 +3811,7 @@ def main():
             'purseRoundtrip': purse_roundtrip,
             'namedPurseAlias': named_purse_alias,
             'thiefStolenWindow': thief_window,
+            'saleOpenContainer': sale_window,
             'nameAllocationRoundtrips': name_roundtrips,
             'inventoryWindows': inventory_windows,
             'groundInventoryWindows': ground_windows,

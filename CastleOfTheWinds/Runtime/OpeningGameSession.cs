@@ -1233,6 +1233,7 @@ public sealed partial class OpeningGameSession
                 notices.Add(OriginalTextRecovery.Read(image, 0x38f));
             }
         }
+        if ((item[9] & 0x80) != 0) ShopEntryRules.CloseContainerWindows(Data, items.Records, handle);
         int view = openContainers.IndexOf(handle);
         if (view >= 0) openContainers.RemoveRange(view, openContainers.Count - view);
         if (removeOriginal) items.Remove(bag, handle);

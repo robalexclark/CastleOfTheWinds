@@ -50,6 +50,22 @@ public static class ShopEntryRules
         RemoveRow(data[0x4b60..],index,ref count,ref active);
         Put(data,0x4cbc,(ushort)count); Put(data,0x4914,active);
     }
+    // Native1028:09dc closes a container's windows and their descendants.
+    public static void CloseContainerWindows(Span<byte> data, IReadOnlyDictionary<ushort, byte[]> records, ushort container)
+    {
+        for (int index = Word(data, 0x4cbc) - 1; index >= 0; index--)
+        {
+            ushort owner = Word(data, 0x4b6f + index * 17);
+            var visited = new HashSet<ushort>();
+            while (owner != 0)
+            {
+                if (owner == container) { RemoveWindowRow(data, index); break; }
+                if (!visited.Add(owner) || !records.TryGetValue(owner, out byte[]? record) || record.Length < 12)
+                    throw new NotSupportedException("Native1028:09dc inventory-window owner ancestry is unresolved."); // recovery-guard: e1-container-transfer
+                owner = Word(record, 10);
+            }
+        }
+    }
     static void RemoveRow(Span<byte> rows, int index, ref int count, ref ushort active)
     {
         if (index <= unchecked((short)active)) active=unchecked((ushort)(active-1));

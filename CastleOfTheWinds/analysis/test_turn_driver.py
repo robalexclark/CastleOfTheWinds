@@ -9928,6 +9928,29 @@ class TurnDriverTest(unittest.TestCase):
                     self.assertEqual(native['randomDraws'],[])
                     self.assertEqual(after[0x5ae:0x5b0],b'\x03\0')
 
+    def test_junk_sale_open_container_closes_native_window(self):
+        state, handle = self.junk_sale_state(16, 1, True)
+        original = turn_driver.merchant_sale_context
+        def with_open_container(source, inputs):
+            context = original(source, inputs)
+            rows = bytearray(context['before'][0x4b60]) + bytearray(17)
+            struct.pack_into('<H', rows, 34, 4); rows[44] = 2
+            struct.pack_into('<HH', rows, 47, 65535, handle)
+            context['before'][0x4b60] = bytes(rows)
+            context['before'][0x4cbc] = struct.pack('<H', 3)
+            return context
+        box = dict(clientRect=[0, 0, 160, 400], windowRect=[0, 0, 160, 400], clientOrigin=[0, 0])
+        host = dict(parent=dict(handle=1, **box), windows=[dict(handle=i, **box) for i in (2, 3, 4)])
+        for proceed in (False, True):
+            inputs = dict(handle=handle, proceed=proceed)
+            prepared = turn_driver.apply_inventory_transfer_context(state, with_open_container(state, inputs)['before'])
+            with patch.object(turn_driver, 'merchant_sale_context', with_open_container):
+                native = step(dict(operation='merchant-sale', state=prepared, input=inputs, inventoryWindowContext=host))
+            data = bytes.fromhex(native['state']['data'])
+            self.assertEqual(struct.unpack_from('<H', data, 0x4cbc)[0], 2 if proceed else 3)
+            self.assertEqual(native['inventoryWindowState']['destroyed'], [4] if proceed else [])
+            self.assertEqual(str(handle) not in native['state']['records'], proceed)
+
     def test_junk_sale_null_denomination_purse_uses_native_value(self):
         for alias in (0,1):
             for proceed in (False,True):

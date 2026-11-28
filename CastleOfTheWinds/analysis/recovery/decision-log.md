@@ -3620,3 +3620,7 @@ Clean isolated f6e7b8c2 timed out at 1,800.020/1,800 seconds (1,848.941 seconds 
 ## 2026-11-28 — thief-window aggregate validation
 
 Clean isolated f8fbe43b9c3b2eb2115c76d66e2880e115b44c30 passed canonical all in 1,751.800/2,400 seconds (1,812.707 seconds total). Managed and native worker sums were 297.979 and 2,087.635 seconds; both native shards, public chapters including the prepared thief-window case, public save/restart and clean distribution passed. Source and assemblies remained unchanged. The source-bound report is /home/robin/.local/state/cotw/validation-reports/f8fbe43b9c3b2eb2115c76d66e2880e115b44c30.json, SHA-256 11a693258354d685c4f3657077353598c5a966a4eb459172de1f73a7e952ccbc. This is not a full campaign or native heap completion claim. The frozen reservation was not replayed.
+
+## 2026-11-28 — close container windows on sale
+
+A prepared native junk-store sale confirmed 1020:0ed0 ->1028:09dc closes an open empty container window on Yes and leaves it open on No. The same prepared public flow previously left the sold container's row behind. Sale now shares the thief's recovered container and descendant window closure; unresolved cyclic or missing ancestry still refuses atomically. Native Yes/No and public open, cancel, sell, close-merchant and fresh-process save/load are component checks, not campaign coverage. No fixture or reserved input changed.

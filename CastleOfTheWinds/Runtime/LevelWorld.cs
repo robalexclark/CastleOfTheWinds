@@ -2701,21 +2701,7 @@ internal sealed partial class LevelWorld
             else items.Remove(items.PlayerHandle, item);
             combatMessages.Add(OriginalTextRecovery.Read(image, 0x2d3));
             if ((items.Record(item)[9] & 0x80) != 0)
-            {
-                // Native1028:09dc closes the stolen container and any open descendant windows.
-                for (int index = Word(0x4cbc) - 1; index >= 0; index--)
-                {
-                    ushort owner = Word(0x4b6f + index * 17);
-                    var visited = new HashSet<ushort>();
-                    while (owner != 0)
-                    {
-                        if (owner == item) { ShopEntryRules.RemoveWindowRow(Data, index); break; }
-                        if (!visited.Add(owner) || !items.Records.TryGetValue(owner, out byte[]? ownerRecord) || ownerRecord.Length < 12)
-                            throw new NotSupportedException("Native1028:09dc inventory-window owner ancestry is unresolved."); // recovery-guard: e1-thief
-                        owner = ItemStore.Word(ownerRecord, 10);
-                    }
-                }
-            }
+                ShopEntryRules.CloseContainerWindows(Data, items.Records, item);
             return item;
         }
 
