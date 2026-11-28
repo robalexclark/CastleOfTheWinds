@@ -15,7 +15,7 @@ public sealed record CastingView(Guid Id, string Phase, int Sequence, short X, s
 public sealed record ItemView(ushort Handle, string Name, uint Price, bool CanEquip = false, bool CanSell = false,
     bool CanUse = false, ushort[]? EquipmentSlots = null, bool CanIdentify = false, uint IdentificationFee = 0, bool CanOpen = false, ushort? InventorySlot = null, bool CanName = false);
 public sealed record ContainerInventoryView(ushort Handle, string Name, ushort? ParentHandle, ItemView[] Items, ushort SlotCount = 0, bool FixedSlots = false);
-public sealed record GearView(ushort Slot, string Label, ushort Handle, string Name, bool CanRemove, bool CanOpen = false, bool CanName = false, ushort[]? EquipmentSlots = null, bool CanIdentify = false, uint IdentificationFee = 0);
+public sealed record GearView(ushort Slot, string Label, ushort Handle, string Name, bool CanRemove, bool CanOpen = false, bool CanName = false, ushort[]? EquipmentSlots = null, bool CanIdentify = false, uint IdentificationFee = 0, bool CanSell = false, uint Price = 0);
 public sealed record MerchantView(ushort Type, string Name, ItemView[] Stock);
 public sealed record MerchantIdentificationView(ushort Handle, string Title, string Text, uint Fee);
 public sealed record PartOneEndingView(string Phase, string Title, string Text);
@@ -76,7 +76,7 @@ public sealed partial class OpeningGameSession
     ushort churchCursePreviousMode;
     (ushort ServiceId, Func<OpeningSnapshot> Complete)? churchConfirmation;
     (ushort BaseCost, bool Deposited)? bankDeposit;
-    (ushort Handle, uint Price, bool IdentificationNotice, bool RemoveOriginal)? junkSale;
+    (ushort Handle, uint Price, bool IdentificationNotice, bool RemoveOriginal, ushort Source, ushort SourceSlot)? junkSale;
     (ushort Stock, ushort Handle, uint Price, bool RemoveOriginal)? purchase;
     (QuantitySelectionView View, Func<ushort, bool, OpeningSnapshot> Complete, Func<OpeningSnapshot>? Cancel)? quantitySelection;
     internal (ushort Handle, bool RemoveOriginal)? LastQuantitySelection { get; private set; }
@@ -1191,10 +1191,10 @@ public sealed partial class OpeningGameSession
             if ((item[9] & 1) == 0 && !(familyCanSkip && MerchantIdentificationRules.IsKnown(item, Data)))
             {
                 MerchantIdentificationRules.Apply(item, Data);
-                junkSale = (pending.Handle, pending.Price, true, pending.RemoveOriginal);
+                junkSale = (pending.Handle, pending.Price, true, pending.RemoveOriginal, pending.Source, pending.SourceSlot);
                 return SnapshotCore("");
             }
-            return CompleteJunkSale(pending.Handle, pending.Price, pending.RemoveOriginal);
+            return CompleteJunkSale(pending.Handle, pending.Price, pending.RemoveOriginal, pending.Source, pending.SourceSlot);
         });
     }
     public OpeningSnapshot AcknowledgeJunkSale()
@@ -1203,14 +1203,13 @@ public sealed partial class OpeningGameSession
         {
             if (junkSale is not { IdentificationNotice: true } pending)
                 throw new ArgumentException("No sale identification notice is pending.");
-            return CompleteJunkSale(pending.Handle, pending.Price, pending.RemoveOriginal);
+            return CompleteJunkSale(pending.Handle, pending.Price, pending.RemoveOriginal, pending.Source, pending.SourceSlot);
         });
     }
-    OpeningSnapshot CompleteJunkSale(ushort handle, uint price, bool removeOriginal)
+    OpeningSnapshot CompleteJunkSale(ushort handle, uint price, bool removeOriginal, ushort source, ushort sourceSlot)
     {
-        ushort bag = items.PlayerSlot(13);
-        if (Word(0x5ae) > 7 || removeOriginal && !items.Contents(bag).Contains(handle))
-            throw new ArgumentException("The pending sale item is no longer in your bag.");
+        if (Word(0x5ae) > 7 || removeOriginal && !items.Contents(source).Contains(handle))
+            throw new ArgumentException("The pending sale item is no longer in its source inventory.");
         ushort shop = Word(0x5ae);
         byte[] item = items.Record(handle);
         bool discard = shop == 3 || item[1] == 0 || (item[9] & 6) == 4 || ItemStore.Read32(item, 2) == 0;
@@ -1236,9 +1235,14 @@ public sealed partial class OpeningGameSession
         if ((item[9] & 0x80) != 0) ShopEntryRules.CloseContainerWindows(Data, items.Records, handle);
         int view = openContainers.IndexOf(handle);
         if (view >= 0) openContainers.RemoveRange(view, openContainers.Count - view);
-        if (removeOriginal) items.Remove(bag, handle);
+        if (removeOriginal) items.Remove(source, handle);
         bool sold = discard || items.Append(Word(0x52e + shop * 14), handle, message: id => notices.Add(OriginalTextRecovery.Read(image, id)));
-        if (!sold && !items.Append(bag, handle, false)) throw new InvalidDataException("Original sale restoration failed.");
+        if (!sold)
+        {
+            bool fixedSource = (items.Record(source)[9] & 64) != 0;
+            bool restored = fixedSource ? items.Insert(source, sourceSlot, handle, false) : items.Append(source, handle, false);
+            if (!restored && removeOriginal) throw new InvalidDataException("Original sale restoration failed.");
+        }
         if (sold) foreach (var credit in CurrencyRules.PlanSaleCredit(price))
         {
             ushort[] ids = items.CreditQuantity(credit.DenominationIndex, credit.Quantity);
@@ -1250,9 +1254,19 @@ public sealed partial class OpeningGameSession
                 notices.Add(text);
             }
         }
+        if (sold && source == items.PlayerHandle)
+        {
+            ushort[] effects = EquipmentRules.ApplyPlain(sourceSlot, item, world.Player.Data, items.Record(items.PlayerHandle), false,
+                PlayerExpiryQueue.SupportsEquipmentEffect, effect => PlayerExpiryQueue.InsertEquipmentEffect(world.Player.Data, items, effect),
+                notice => notices.Add(PlayerExpiryQueue.FormatNotice(image, notice)), CombatDataRecovery.ReadResistanceMessages(image),
+                PlayerExpiryQueue.SupportsEquipmentImmediate, effect => PlayerExpiryQueue.ApplyEquipmentImmediate(world.Player.Data, image, items, effect, notices.Add),
+                () => InvalidatePaint(null));
+            notices.AddRange(effects.Select(id => OriginalTextRecovery.Read(image, id)));
+        }
         // Native1020:0ed0 keeps the sold allocation alive through1058:19e0 credit/fallback allocation.
         if (discard) items.FreeInventory(handle);
         junkSale = null;
+        if (source == items.PlayerHandle) ItemStore.Put(Data, 0x1c8, sourceSlot);
         Advance(ActionCostRules.ScaleRatio(100, Word(0x4d16), Word(0x4d14)));
         if (levels.HasNearbyInterruptEntity()) levels.AppendMessage(0x3f8);
         return SnapshotCore(string.Join("\r\n", notices));
@@ -1264,10 +1278,23 @@ public sealed partial class OpeningGameSession
             return AtomicCommand(() =>
             {
             RequireInput();
-            ushort bag = items.PlayerSlot(13);
-            if (Word(0x5ae) > 7 || !items.Contents(bag).Contains(handle)) throw new ArgumentException("Select an item in your bag while this merchant is open.", nameof(handle));
+            ushort source = 0; int slot = -1;
+            for (int index = 0; index < 15; index++)
+                if (items.PlayerSlot(index) == handle && handle != 0) { source = items.PlayerHandle; slot = index; break; }
+            ushort bag = items.PlayerSlot(13), belt = items.PlayerSlot(4);
+            if (source == 0 && bag != 0 && (slot = Array.IndexOf(items.Contents(bag), handle)) >= 0) source = bag;
+            if (source == 0 && belt != 0 && items.Record(belt)[0] == 15 && (slot = Array.IndexOf(items.Contents(belt), handle)) >= 0) source = belt;
+            if (source == 0 && openContainers.Count != 0 && AccessibleContainer(openContainers[^1]) &&
+                (slot = Array.IndexOf(items.Contents(openContainers[^1]), handle)) >= 0) source = openContainers[^1];
+            if (Word(0x5ae) > 7 || source == 0) throw new ArgumentException("Select a carried item while this merchant is open.", nameof(handle));
             ushort shop = Word(0x5ae);
-            return BeginQuantitySelection(bag, handle, (selected, removeOriginal) =>
+            byte[] sourceItem = items.Record(handle);
+            if (source == items.PlayerHandle && EquipmentRules.CannotRemove((ushort)slot, sourceItem))
+                return SnapshotCore(OriginalTextRecovery.Read(image, 0x28d));
+            if (source == items.PlayerHandle && !EquipmentRules.SupportsPlain((ushort)slot, sourceItem, false,
+                    PlayerExpiryQueue.SupportsEquipmentEffect, PlayerExpiryQueue.SupportsEquipmentImmediate))
+                throw new NotSupportedException("Native1068:1422 sale removal requires its recovered equipment effects."); // recovery-guard: e1-equipment
+            return BeginQuantitySelection(source, handle, (selected, removeOriginal) =>
             {
                 byte[] item = items.Record(selected);
                 if (shop == 2 || MerchantPricingRules.AcceptanceWeight(shop, item[0], shopDefinitions) == 0)
@@ -1283,7 +1310,7 @@ public sealed partial class OpeningGameSession
                     else if ((item[9] & 6) == 4 || ItemStore.Read32(item, 2) == 0)
                         return SnapshotCore(OriginalTextRecovery.Read(image, 0x277));
                 }
-                junkSale = (selected, SellPrice(selected), false, removeOriginal);
+                junkSale = (selected, SellPrice(selected), false, removeOriginal, source, checked((ushort)slot));
                 return SnapshotCore("");
             });
             });
@@ -3074,7 +3101,8 @@ public sealed partial class OpeningGameSession
                 .Select(entry =>
                 {
                     ushort[] slots = AvailableEquipmentSlots(entry.handle);
-                    return new ItemView(entry.handle, ItemName(entry.handle), 0, CanEquip: slots.Length != 0, EquipmentSlots: slots,
+                    bool canSell = CanSell(entry.handle);
+                    return new ItemView(entry.handle, ItemName(entry.handle), canSell ? SellPrice(entry.handle) : 0, CanEquip: slots.Length != 0, CanSell: canSell, EquipmentSlots: slots,
                         CanOpen: (items.Record(entry.handle)[9] & 128) != 0, InventorySlot: (ushort)entry.index,
                         CanName: CanName(entry.handle), CanIdentify: CanIdentify(entry.handle), IdentificationFee: CanIdentify(entry.handle) ? IdentificationFee(entry.handle) : 0);
                 }).ToArray(),
@@ -3125,8 +3153,10 @@ public sealed partial class OpeningGameSession
             GearSlots.Select(entry =>
             {
                 ushort handle = items.PlayerSlot(entry.Slot);
+                bool canRemove = handle != 0 && (entry.Slot == 7 || !EquipmentRules.CannotRemove(entry.Slot, items.Record(handle)) && EquipmentRules.SupportsPlain(entry.Slot, items.Record(handle), false, PlayerExpiryQueue.SupportsEquipmentEffect, PlayerExpiryQueue.SupportsEquipmentImmediate));
+                bool canSell = canRemove && CanSell(handle);
                 return new GearView(entry.Slot, entry.Label, handle, handle == 0 ? "Empty" : ItemName(handle),
-                    handle != 0 && (entry.Slot == 7 || !EquipmentRules.CannotRemove(entry.Slot, items.Record(handle)) && EquipmentRules.SupportsPlain(entry.Slot, items.Record(handle), false, PlayerExpiryQueue.SupportsEquipmentEffect, PlayerExpiryQueue.SupportsEquipmentImmediate)), handle != 0 && (items.Record(handle)[9] & 128) != 0, CanName(handle), handle == 0 ? [] : AvailableEquipmentSlots(handle), handle != 0 && CanIdentify(handle), handle != 0 && CanIdentify(handle) ? IdentificationFee(handle) : 0);
+                    canRemove, handle != 0 && (items.Record(handle)[9] & 128) != 0, CanName(handle), handle == 0 ? [] : AvailableEquipmentSlots(handle), handle != 0 && CanIdentify(handle), handle != 0 && CanIdentify(handle) ? IdentificationFee(handle) : 0, canSell, canSell ? SellPrice(handle) : 0);
             }).ToArray(), Word(0x96), story, levels.HasSpellChoice ? new(levels.PendingSpellLevel,
                 levels.PendingSpellChoices.Select(index => new SpellOptionView(index, OriginalTextRecovery.Read(image, Word(0x63a + index * 12)))).ToArray()) : null, deathReason, ground, casting,
             partOneEndingPhase is null ? null : new(partOneEndingPhase, OriginalTextRecovery.Read(image, 0x157), OriginalTextRecovery.Read(image, 0x34a)), identification, identifyTargets, removeCurseTargets, church, container,

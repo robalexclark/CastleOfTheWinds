@@ -2833,14 +2833,15 @@ def step(request):
         stock = 0 if shop == 3 else word(0x52e + shop * 14)
         if shop != 3 and stock not in heap:
             raise ValueError('Retail sale requires the merchant stock record')
-        player_pointer, bag, selected = item_selection_index(handle)
-        item = bytes(cpu.mem_read(0xd0000 + heap[handle][0], heap[handle][1]))
-
         # This state is normally supplied by the original object-list windows and
         # mouse-down selection. Execute the WHOLE original drag-release operation.
         context=merchant_sale_context(request['state'],request['input'])
+        object_list_target_window=context['targetWindow']
+        sale_window_words[(context['targetWindow'],0)]=context['targetRow']
+        if context['sourceRow'] is not None:
+            sale_window_words[(context['sourceWindow'],0)]=context['sourceRow']
         for offset,value in context['before'].items():cpu.mem_write(0xd0000+offset,value)
-        env['call'](5, 0x0ed0, [0, 0, 2])
+        env['call'](5, 0x0ed0, [0, 0, context['sourceWindow']])
     elif operation == 'item-name-command':
         inputs=request['input'];handle=inputs.get('handle');text=inputs.get('text')
         if type(handle) is not int or not 0<=handle<=65535 or text is not None and type(text) is not str or set(inputs)-{'handle','text','selectionContext'}:

@@ -3413,7 +3413,7 @@
       "sourceBindings": {
         "Game/ResistanceEffectRules.cs": "2be01761eea4cd3bd61537844a18aa1f94563c935deba96e71c54de52fddda6a",
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
-        "Runtime/OpeningGameSession.cs": "5041267df366080bc70597e1f5642556ca8dac90b93f657872076387d3509a99",
+        "Runtime/OpeningGameSession.cs": "f31a79ea16feeda7c78bb060235b83863e50b34f06c920d7dd58ab9d2ab20381",
         "Runtime/PlayerExpiryQueue.cs": "64230dfe19cf714615e61f0e84bdb42c3c55ddb30c55a63c9c5687a469296afa",
         "Runtime/LevelWorld.cs": "04d5c2fde2fba35401c7a7e1772b5fbea8319f0fca25953d927750e17c051a69",
         "Runtime/TimedDamageQueue.cs": "8d80153b8bf57d3b6f21c3c24fd4c8c0dd1df1d1594a811a021e878d482655d2"
@@ -3462,7 +3462,7 @@
       "sourceBindings": {
         "Game/ResistanceEffectRules.cs": "2be01761eea4cd3bd61537844a18aa1f94563c935deba96e71c54de52fddda6a",
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
-        "Runtime/OpeningGameSession.cs": "5041267df366080bc70597e1f5642556ca8dac90b93f657872076387d3509a99",
+        "Runtime/OpeningGameSession.cs": "f31a79ea16feeda7c78bb060235b83863e50b34f06c920d7dd58ab9d2ab20381",
         "Runtime/PlayerExpiryQueue.cs": "64230dfe19cf714615e61f0e84bdb42c3c55ddb30c55a63c9c5687a469296afa",
         "Runtime/LevelWorld.cs": "04d5c2fde2fba35401c7a7e1772b5fbea8319f0fca25953d927750e17c051a69",
         "Runtime/TimedDamageQueue.cs": "8d80153b8bf57d3b6f21c3c24fd4c8c0dd1df1d1594a811a021e878d482655d2"
@@ -3511,7 +3511,7 @@
       "sourceBindings": {
         "Game/ResistanceEffectRules.cs": "2be01761eea4cd3bd61537844a18aa1f94563c935deba96e71c54de52fddda6a",
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
-        "Runtime/OpeningGameSession.cs": "5041267df366080bc70597e1f5642556ca8dac90b93f657872076387d3509a99",
+        "Runtime/OpeningGameSession.cs": "f31a79ea16feeda7c78bb060235b83863e50b34f06c920d7dd58ab9d2ab20381",
         "Runtime/PlayerExpiryQueue.cs": "64230dfe19cf714615e61f0e84bdb42c3c55ddb30c55a63c9c5687a469296afa",
         "Runtime/LevelWorld.cs": "04d5c2fde2fba35401c7a7e1772b5fbea8319f0fca25953d927750e17c051a69",
         "Runtime/TimedDamageQueue.cs": "8d80153b8bf57d3b6f21c3c24fd4c8c0dd1df1d1594a811a021e878d482655d2"
@@ -3562,7 +3562,7 @@
       "sourceBindings": {
         "Game/ResistanceEffectRules.cs": "2be01761eea4cd3bd61537844a18aa1f94563c935deba96e71c54de52fddda6a",
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
-        "Runtime/OpeningGameSession.cs": "5041267df366080bc70597e1f5642556ca8dac90b93f657872076387d3509a99",
+        "Runtime/OpeningGameSession.cs": "f31a79ea16feeda7c78bb060235b83863e50b34f06c920d7dd58ab9d2ab20381",
         "Runtime/PlayerExpiryQueue.cs": "64230dfe19cf714615e61f0e84bdb42c3c55ddb30c55a63c9c5687a469296afa",
         "Runtime/LevelWorld.cs": "04d5c2fde2fba35401c7a7e1772b5fbea8319f0fca25953d927750e17c051a69",
         "Runtime/TimedDamageQueue.cs": "8d80153b8bf57d3b6f21c3c24fd4c8c0dd1df1d1594a811a021e878d482655d2"
@@ -4172,7 +4172,7 @@
       "sourceBindings": {
         "Game/ResistanceEffectRules.cs": "2be01761eea4cd3bd61537844a18aa1f94563c935deba96e71c54de52fddda6a",
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
-        "Runtime/OpeningGameSession.cs": "5041267df366080bc70597e1f5642556ca8dac90b93f657872076387d3509a99",
+        "Runtime/OpeningGameSession.cs": "f31a79ea16feeda7c78bb060235b83863e50b34f06c920d7dd58ab9d2ab20381",
         "Runtime/PlayerExpiryQueue.cs": "64230dfe19cf714615e61f0e84bdb42c3c55ddb30c55a63c9c5687a469296afa",
         "Runtime/LevelWorld.cs": "04d5c2fde2fba35401c7a7e1772b5fbea8319f0fca25953d927750e17c051a69",
         "Runtime/TimedDamageQueue.cs": "8d80153b8bf57d3b6f21c3c24fd4c8c0dd1df1d1594a811a021e878d482655d2"
@@ -7013,7 +7013,8 @@
       "notes": [
         "2026-11-25: shared1422 removal effects are also connected to direct fixed-equipment source hand/held-container/belt transfers, after successful insertion only. Original-factory ring/boot/weapon whole0ed0 comparisons and public transfer/save checks cover this caller without promoting compound/scheduled/general equipment scope.",
         "2026-11-25: whole0ed0 fixed-slot destinations now activate only after successful insertion and after original-source1422 removal. EquipmentRules validates a native header before14de applicability and validates property bytes only when the native loop reads them; wildcard2/4 non-equipment records are not misparsed as equipment. Original ring3/8 moves, hand/belt sources, curses, two-hand conflicts and same-owner over-capacity have native comparisons. Browser/API target choices now derive from the original live slot metadata; the legacy no-slot Equip convenience retains intended-kind defaults, while ordinary-object targets are explicit. General compound/scheduled/storage scope remains unpromoted.",
-        "Clean isolated canonical all ondfac35ee passes1081.721/1800s, managed275.038/native1345.167 summed worker-seconds; unchanged source/assemblies and clean endpoints. Supplied helmet9/5 and9/6 equip/remove match native/managed/public and equipped saves reload in a fresh process. Frozen128 original-factory component matrix passes, including34 valid cursed-removal refusals. This is not strict held-out or campaign completion; broader entry limitations unchanged."
+        "Clean isolated canonical all ondfac35ee passes1081.721/1800s, managed275.038/native1345.167 summed worker-seconds; unchanged source/assemblies and clean endpoints. Supplied helmet9/5 and9/6 equip/remove match native/managed/public and equipped saves reload in a fresh process. Frozen128 original-factory component matrix passes, including34 valid cursed-removal refusals. This is not strict held-out or campaign completion; broader entry limitations unchanged.",
+        "2026-11-28: successful sale from a fixed equipment slot uses the shared 1068:1422 removal effects. Prepared native/managed equipment and cursed-item comparisons cover selected records only; compound and scheduled properties remain guarded."
       ]
     },
     {
@@ -8859,7 +8860,8 @@
         "2026-11-27: shared1020:0ed0 transfer accepts an item in the currently open accessible container as source. Native whole-command development inputs cover carried and floor containers, ordinary and partial-quantity items, and hand/equipment/bag/belt destinations, with full logical state, records, messages and ordered RNG. Public HTTP moves an item directly from a nested container to the free hand; browser adds the corresponding Hold control. Other arbitrary window/allocator/modal compositions and independent held-out validation remain open; no general-status promotion.",
         "Open-container item views expose the existing native slot eligibility and browser Equip uses the same shared direct-transfer path; prepared nested-container HTTP and client-control tests verify the selection. This is not an actual browser campaign or a general-status promotion.",
         "2026-11-28: on a prepared heap using the supplied KRNL386 allocator and original item cleanup, original 10b0:2286 serializes the original name before cleanup and replacement text after the shared handle is freed and reused. This is not a full save, startup heap, managed differential, or proof of general allocator behavior; the guard remains.",
-        "2026-11-28: original 1058:1f58 runs with a KRNL386 LocalInit-created heap and a declared no-growth host. After the first LocalAlloc failure it emits the original warning, clears message history and retries; the retry reuses the freed history handle when space permits, and returns zero for an oversized request. Real Win16 heap growth, Windows startup and managed heap parity remain open."
+        "2026-11-28: original 1058:1f58 runs with a KRNL386 LocalInit-created heap and a declared no-growth host. After the first LocalAlloc failure it emits the original warning, clears message history and retries; the retry reuses the freed history handle when space permits, and returns zero for an oversized request. Real Win16 heap growth, Windows startup and managed heap parity remain open.",
+        "2026-11-28: merchant sale preserves the actual carried source and fixed slot through quantity and confirmation, restoring that slot when stock insertion fails. Prepared hand, belt, equipment and open-container comparisons cover representative original 1020:0ed0 paths; arbitrary window and allocator compositions remain open."
       ]
     },
     {
@@ -8994,7 +8996,8 @@
         "2026-11-27: native1020:0bb4 with browser Identify button mapped to the top-left unscrolled merchant cell initially yields DX0 even for a distinct nonempty restored merchant inventory; a later cursed fixed-slot check can overwrite DX. For non-stackable/non-container ordinary factory kinds19/20, shared eligibility and Identify use that fee while retaining the unresolved quantity/other-kind guard. The same factory-produced bag/hand, pending/no/yes, separate-stock development inputs first refused and are retained for native/managed comparison; earlier alias diagnostic remains a regression. Arbitrary original drag coordinates/scroll and uncommon malformed records are not claimed.",
         "A wider same-input probe exposed a native cursed-hand exception:1020:116a calls1068:14de, which leaves the fixed-slot index in DX; default1088:0250 retains it as the fee high word. The managed displayed and pending prices now use the same slot-dependent high word. This also corrects the earlier empty-stock assumption; non-cursed and carried-bag paths still use the declared top-left host. Native drag/scroll and quantity continuations remain qualified.",
         "HTTP prepared-save checks retain distinct nonempty sage stock and factory kinds19/20, including cursed items moved to the hand through ordinary input. Fee text, item record and purse records match native for No/Yes; player, inventory and wallet survive save/reload in a fresh process. Native inventory-window bookkeeping differs from the browser host and is not claimed equal. Default-kind quantity/container paths refuse atomically for both empty and nonempty merchant stock; no whole host or campaign claim.",
-        "2026-11-28: 1088:0704 newly allocated shop-title text is tracked as non-item ownership for shared-name checks; supplied text content is exercised in a synthetic handle-collision regression."
+        "2026-11-28: 1088:0704 newly allocated shop-title text is tracked as non-item ownership for shared-name checks; supplied text content is exercised in a synthetic handle-collision regression.",
+        "2026-11-28: original 1020:0ed0 sales are connected to carried free-hand, belt, fixed equipment and currently open accessible container sources as well as the bag. Prepared native/managed Yes/No comparisons cover junk and retail merchants, partial stacks, cursed equipment and full-stock restoration; public HTTP and a prepared Firefox free-hand sale exercise the integration. Arbitrary Win16 window hosts, heap aliases and campaign reachability remain unproven."
       ]
     },
     {
@@ -9867,7 +9870,7 @@
       "sourceBindings": {
         "Game/FountainDrinkRules.cs": "4d6ec8cc3eab61c72862796f51e9ca92fc1e548560d024e18e40db576d573ce9",
         "Runtime/LevelWorld.cs": "04d5c2fde2fba35401c7a7e1772b5fbea8319f0fca25953d927750e17c051a69",
-        "Runtime/OpeningGameSession.cs": "5041267df366080bc70597e1f5642556ca8dac90b93f657872076387d3509a99"
+        "Runtime/OpeningGameSession.cs": "f31a79ea16feeda7c78bb060235b83863e50b34f06c920d7dd58ab9d2ab20381"
       },
       "tableCases": [
         {

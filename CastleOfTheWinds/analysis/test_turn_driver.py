@@ -9992,6 +9992,78 @@ class TurnDriverTest(unittest.TestCase):
                     self.assertEqual(native['randomDraws'],[])
                     self.assertEqual(after[0x5ae:0x5b0],b'\x03\0')
 
+    def test_merchant_sale_from_carried_sources_matches_native(self):
+        def prepare(origin, shop, kind=6, subtype=1):
+            state, handle = self.junk_sale_state(kind, subtype, True, shop=shop)
+            extra = {}
+            if origin == 'hand':
+                state = step(dict(operation='inventory-transfer', state=state, input=dict(handle=handle, destination='hand', **({'quantityText':'10'} if kind == 18 else {}))))['state']
+            elif origin == 'equipment':
+                state = step(dict(operation='inventory-transfer', state=state, input=dict(handle=handle, destination='equipment', slot=12 if kind == 9 else 3)))['state']
+            elif origin == 'belt':
+                belt = step(dict(operation='item-factory', state=state, input=dict(kind=15, subtype=3, mode=64, depth=3, attachToBag=True)))
+                state = step(dict(operation='inventory-transfer', state=belt['state'], input=dict(handle=belt['result'], destination='equipment', slot=4)))['state']
+                state = step(dict(operation='inventory-transfer', state=state, input=dict(handle=handle, destination='belt', slot=0, **({'quantityText':'10'} if kind == 18 else {}))))['state']
+            elif origin == 'container':
+                container = step(dict(operation='item-factory', state=state, input=dict(kind=16, subtype=1, mode=64, depth=3, attachToBag=True)))
+                extra['sourceContainer'] = container['result']
+                state = step(dict(operation='inventory-transfer', state=container['state'], input=dict(handle=handle, destination='container', targetHandle=container['result'])))['state']
+            if kind == 18 and origin in ('hand', 'belt'):
+                data = bytes.fromhex(state['data']); player = struct.unpack_from('<H', data, 0x4dea)[0]
+                inventory = bytes.fromhex(state['records'][str(player)])
+                owner = player if origin == 'hand' else struct.unpack_from('<H', inventory, 63)[0]
+                raw = bytes.fromhex(state['records'][str(owner)])
+                handle = struct.unpack_from('<H', raw, 78 if origin == 'hand' else 43)[0]
+            return state, handle, extra
+
+        for shop in (0, 3):
+            for origin in ('hand', 'belt', 'equipment', 'container'):
+                state, handle, extra = prepare(origin, shop, 9 if origin == 'equipment' else 6, 0 if origin == 'equipment' else 1)
+                for proceed in (False, True):
+                    with self.subTest(shop=shop, origin=origin, proceed=proceed):
+                        self.compare(dict(operation='merchant-sale', state=state, input=dict(handle=handle, proceed=proceed, **extra)),
+                            logical_heap_handles=True, split_multiline_messages=True)
+        state, handle, extra = prepare('equipment', 3, 13, 3)
+        self.compare(dict(operation='merchant-sale', state=state, input=dict(handle=handle, proceed=True, **extra)),
+            logical_heap_handles=True, split_multiline_messages=True)
+        state = dict(state, records=dict(state['records']))
+        cursed = bytearray.fromhex(state['records'][str(handle)]); cursed[9] = (cursed[9] & ~6) | 4
+        state['records'][str(handle)] = cursed.hex()
+        native, _ = self.compare(dict(operation='merchant-sale', state=state, input=dict(handle=handle, proceed=True)),
+            logical_heap_handles=True, split_multiline_messages=True)
+        self.assertTrue(any("cursed" in message.lower() for message in native['messages']))
+
+        state, handle, _ = prepare('hand', 3)
+        state = dict(state, records=dict(state['records'])); data = bytes.fromhex(state['data'])
+        player = struct.unpack_from('<H', data, 0x4dea)[0]
+        inventory = bytearray.fromhex(state['records'][str(player)]); struct.pack_into('<H', inventory, 108, 0)
+        state['records'][str(player)] = inventory.hex()
+        for proceed in (False, True):
+            self.compare(dict(operation='merchant-sale', state=state, input=dict(handle=handle, proceed=proceed)),
+                logical_heap_handles=True, split_multiline_messages=True)
+
+        for origin in ('hand', 'belt'):
+            state, original, extra = prepare(origin, 3, 18, 2)
+            data = bytes.fromhex(state['data']); player = struct.unpack_from('<H', data, 0x4dea)[0]
+            inventory = bytes.fromhex(state['records'][str(player)])
+            owner = player if origin == 'hand' else struct.unpack_from('<H', inventory, 63)[0]
+            raw = bytes.fromhex(state['records'][str(owner)])
+            handle = struct.unpack_from('<H', raw, 78 if origin == 'hand' else 43)[0]
+            self.assertEqual(handle, original)
+            for proceed in (False, True):
+                self.compare(dict(operation='merchant-sale', state=state, input=dict(handle=handle, proceed=proceed, quantityText='3')),
+                    logical_heap_handles=True, split_multiline_messages=True)
+
+        for origin in ('hand', 'belt'):
+            state, handle, extra = prepare(origin, 5)
+            state = dict(state, records=dict(state['records'])); data = bytes.fromhex(state['data'])
+            stock = struct.unpack_from('<H', data, 0x52e + 5 * 14)[0]
+            full = bytearray.fromhex(state['records'][str(stock)]); full[20:28] = full[12:20]
+            state['records'][str(stock)] = full.hex()
+            native, _ = self.compare(dict(operation='merchant-sale', state=state, input=dict(handle=handle, proceed=True)),
+                logical_heap_handles=True, split_multiline_messages=True)
+            self.assertIn(str(handle), native['state']['records'])
+
     def test_junk_sale_open_container_closes_native_window(self):
         state, handle = self.junk_sale_state(16, 1, True)
         original = turn_driver.merchant_sale_context

@@ -856,6 +856,71 @@ def purse_currency_roundtrip(base):
     return {'publicPurse': True, 'partialTakeAndReturn': True, 'transferTime': 200, 'freshProcessLoad': True}
 
 
+def merchant_carried_sales(base, prepared_save):
+    from turn_driver import step
+    results = {}
+    for origin in ('hand', 'belt', 'equipment', 'container'):
+        loaded = request(base, '/api/games/load', prepared_save, 'application/octet-stream')
+        if origin in ('belt', 'container'):
+            state = request(base, '/__dev/games/' + loaded['id'] + '/step-state')['state']
+            made = step(dict(operation='item-factory', state=state,
+                input=dict(kind=15 if origin == 'belt' else 16, subtype=3 if origin == 'belt' else 1,
+                           mode=64, depth=3, attachToBag=True)))
+            exported = subprocess.run(['dotnet', str(DLL), '--turn-driver'], cwd=ROOT,
+                input=json.dumps(dict(operation='scene', state=made['state'], input=dict(exportSave=True))) + '\n',
+                text=True, capture_output=True, check=True)
+            loaded = request(base, '/api/games/load', base64.b64decode(json.loads(exported.stdout)['save'], validate=True), 'application/octet-stream')
+        prefix = '/api/games/' + loaded['id']; state = loaded['state']
+        if origin == 'equipment':
+            item = next(value for value in state['equipment'] if value['slot'] == 2)
+        else:
+            item = next(value for value in state['bag'] if not value['canOpen'])
+            if origin == 'hand':
+                state = request(base, prefix + '/items/transfer', dict(handle=item['handle'], destination='hand'))
+            elif origin == 'belt':
+                belt = next(value for value in state['bag'] if value['canOpen'] and value['canEquip'] and 4 in value['equipmentSlots'])
+                state = request(base, prefix + '/items/transfer', dict(handle=belt['handle'], destination='equipment', slot=4))
+                state = request(base, prefix + '/items/transfer', dict(handle=item['handle'], destination='belt', slot=0))
+            else:
+                pouch = next(value for value in state['bag'] if value['canOpen'])
+                request(base, prefix + '/items/container/open', dict(handle=pouch['handle']))
+                state = request(base, prefix + '/items/transfer', dict(handle=item['handle'], destination='container'))
+        scene = request(base, prefix + '/scene')['scene']
+        store = next(obj['position'] for obj in scene['objects'] if obj['state'][5] >> 2 == 6)
+        directions = ((0,-1),(1,-1),(1,0),(1,1),(0,1),(-1,1),(-1,0),(-1,-1))
+        action = directions.index((store['x'] - state['x'], store['y'] - state['y'])) + 1
+        state = request(base, prefix + '/move', dict(action=action))
+        if origin == 'belt':
+            belt = next(value for value in state['equipment'] if value['slot'] == 4)
+            state = request(base, prefix + '/items/container/open', dict(handle=belt['handle']))
+        visible = (next(value for value in state['equipment'] if value['handle'] == item['handle'])
+                   if origin in ('hand', 'equipment') else next(value for value in state['container']['items'] if value['handle'] == item['handle']))
+        assert visible['canSell'] and visible['price'] > 0
+        before = (state['wallet'], state['bank'], state['clock'])
+        request(base, prefix + '/merchant/sell', dict(handle=item['handle']))
+        declined = request(base, prefix + '/merchant/sale/resolve', dict(proceed=False))
+        assert (declined['wallet'], declined['bank'], declined['clock']) == before
+        request(base, prefix + '/merchant/sell', dict(handle=item['handle']))
+        sold = request(base, prefix + '/merchant/sale/resolve', dict(proceed=True))
+        if sold['junkSale'] and sold['junkSale']['identificationNotice']:
+            sold = request(base, prefix + '/merchant/sale/acknowledge', {})
+        assert sold['wallet'] + sold['bank'] > before[0] + before[1]
+        if origin in ('hand', 'equipment'):
+            assert all(value['handle'] != item['handle'] for value in sold['equipment'])
+        else:
+            assert all(value['handle'] != item['handle'] for value in sold['container']['items'])
+        closed = request(base, prefix + '/merchant/close', {})
+        stream = request(base, prefix + '/save', binary_response=True)
+        process, fresh = start_server()
+        try:
+            restored = request(fresh, '/api/games/load', stream, 'application/octet-stream')['state']
+            assert (restored['wallet'], restored['bank'], restored['clock']) == (closed['wallet'], closed['bank'], closed['clock'])
+            assert [(value['slot'], value['name']) for value in restored['equipment']] == [(value['slot'], value['name']) for value in closed['equipment']]
+        finally: stop_server(process)
+        results[origin] = dict(cancelPreserved=True, saleCredited=True, freshProcessLoad=True)
+    return results
+
+
 def two_handed_attack_window(base):
     from turn_driver import step
     with gzip.open(ROOT / 'evidence/ghidra/player-two-handed-sword-episode-1.json.gz', 'rt') as stream:
@@ -3779,6 +3844,7 @@ def main():
         junk_save = args.prepared_save.with_name('junk-store.sav').read_bytes()
         junk = junk_store(base, junk_save)
         sale_window = sale_open_container(base, junk_save)
+        carried_sales = merchant_carried_sales(base, junk_save)
         containers = container_inventory(base, args.prepared_save.with_name('container-inventory.sav').read_bytes())
         purse_roundtrip = purse_currency_roundtrip(base)
         named_purse_alias = named_purse_alias_refusal(base)
@@ -3851,6 +3917,7 @@ def main():
             'thiefStolenWindow': thief_window,
             'twoHandedWindow': two_handed_window,
             'saleOpenContainer': sale_window,
+            'merchantCarriedSales': carried_sales,
             'nameAllocationRoundtrips': name_roundtrips,
             'inventoryWindows': inventory_windows,
             'groundInventoryWindows': ground_windows,

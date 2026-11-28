@@ -103,20 +103,34 @@ def merchant_sale_context(state, inputs):
         raise ValueError('Sale context requires an item handle and explicit yes/no decision')
     if shop not in (0,1,3,4,5,6,7):raise ValueError('Sale context requires an actual retail or junk merchant')
     if data[0x4eb6]!=2:raise ValueError('Original sale comparison context requires an active phase2 merchant')
-    player=bytes.fromhex(records[str(word(data,0x4dea))]);bag=word(player,108)
-    if not bag or str(bag) not in records:raise ValueError('Sale context requires an actual bag')
-    raw=bytes.fromhex(records[str(bag)]);count=word(raw,36)
-    slots=[word(raw,43+i*5) for i in range(count)]
-    if slots.count(handle)!=1:raise ValueError('Sale context requires unique direct bag ownership')
-    index=slots.index(handle);stock=0 if shop==3 else word(data,0x52e+shop*14)
+    player_handle=word(data,0x4dea);player=bytes.fromhex(records[str(player_handle)]);bag=word(player,108)
+    if bag and str(bag) not in records:raise ValueError('Sale context requires a retained bag')
+    belt=word(player,63)
+    owners=[player_handle]+([bag] if bag else [])
+    if belt and records.get(str(belt)) and bytes.fromhex(records[str(belt)])[0]==15:owners.append(belt)
+    opened=inputs.get('sourceContainer')
+    if opened and opened not in owners:owners.append(opened)
+    matches=[]
+    for owner in owners:
+        if str(owner) not in records:continue
+        raw=bytes.fromhex(records[str(owner)]);count=word(raw,36)
+        matches.extend((owner,index) for index in range(count) if word(raw,43+index*5)==handle)
+    if len(matches)!=1:raise ValueError('Sale context requires unique source ownership')
+    source,index=matches[0];stock=0 if shop==3 else word(data,0x52e+shop*14)
     if shop!=3 and (not stock or str(stock) not in records):raise ValueError('Sale context requires actual merchant stock')
-    rows=bytearray(34)
-    for row,owner in ((0,bag),(1,stock)):
+    parents=([bag] if bag else [])+[stock]
+    target_row=len(parents)-1
+    if source not in (player_handle,bag):parents.append(source)
+    source_row=None if source==player_handle else parents.index(source)
+    rows=bytearray(17*len(parents))
+    for row,owner in enumerate(parents):
         start=row*17;struct.pack_into('<H',rows,start,row+2);rows[start+10]=2;rows[start+11]=row
-        struct.pack_into('<HH',rows,start+13,index if row==0 else 65535,owner)
-    before={0x4b60:bytes(rows),0x4cbc:struct.pack('<H',2),0x4d88:struct.pack('<H',1),0x4914:bytes(2),
+        rows[start+11]=1 if row==target_row else 0
+        struct.pack_into('<HH',rows,start+13,index if row==source_row else 65535,owner)
+    before={0x4b60:bytes(rows),0x4cbc:struct.pack('<H',len(parents)),0x4d88:struct.pack('<H',1),0x4914:struct.pack('<H',65535 if source_row is None else source_row),
             0x1c6:struct.pack('<H',index),0x1c8:struct.pack('<H',index),0x4d8c:struct.pack('<H',handle),0x4ebc:struct.pack('<H',1)}
-    return dict(before=before,bagHandle=bag,stockHandle=stock,sourceIndex=index)
+    return dict(before=before,bagHandle=bag,stockHandle=stock,sourceIndex=index,sourceHandle=source,
+                sourceRow=source_row,sourceWindow=1 if source_row is None else source_row+2,targetRow=target_row,targetWindow=target_row+2)
 
 
 def merchant_sale_after_context(context, state, entered_yes_tail):
@@ -131,11 +145,13 @@ def merchant_sale_after_context(context, state, entered_yes_tail):
     if type(entered_yes_tail) is not bool:raise ValueError('Sale completion requires explicit entered-Yes-tail classification')
     before=context['before'];rows=bytearray(before[0x4b60]);index=context['sourceIndex']
     if entered_yes_tail:
-        raw=bytes.fromhex(state['records'][str(context['bagHandle'])]);count=struct.unpack_from('<H',raw,36)[0]
-        selected=65535 if count==0 else index-1 if index>=count else index
-        struct.pack_into('<H',rows,13,selected);struct.pack_into('<H',rows,30,0)
-    after={0x4b60:bytes(rows),0x4cbc:before[0x4cbc],0x4d88:before[0x4d88],0x4914:struct.pack('<H',1 if entered_yes_tail else 0),
-           0x1c6:struct.pack('<H',65535),0x1c8:struct.pack('<H',65535)}
+        if context['sourceRow'] is not None:
+            raw=bytes.fromhex(state['records'][str(context['sourceHandle'])]);count=struct.unpack_from('<H',raw,36)[0]
+            selected=65535 if count==0 else index-1 if index>=count else index
+            struct.pack_into('<H',rows,context['sourceRow']*17+13,selected)
+        struct.pack_into('<H',rows,context['targetRow']*17+13,0)
+    after={0x4b60:bytes(rows),0x4cbc:before[0x4cbc],0x4d88:before[0x4d88],0x4914:struct.pack('<H',context['targetRow'] if entered_yes_tail else (65535 if context['sourceRow'] is None else context['sourceRow'])),
+           0x1c6:struct.pack('<H',65535),0x1c8:struct.pack('<H',index if entered_yes_tail and context['sourceRow'] is None else 65535)}
     return after
 
 

@@ -863,24 +863,42 @@ internal static class TurnStepDriver
                     oracleContract: new { name = "original-name-object-command", nativeEntry = "1028:143a ->1030:1236",
                         wholeNativeCommand = true, scope = "original selected-item gating, resource132 INIT/OK/Cancel, name lifetime and caller refresh; declared modal Win16 edit host" });
             }
+            int saleSourceRow = -1;
+            int saleTargetRow = 0;
+            ushort saleSourceSlot = 0;
+            ushort saleSourceOwner = 0;
             if (operation == "merchant-sale")
             {
                 if (data[0x4eb6] != 2) throw new ArgumentException("Native1020:0ed0 sale view context requires the active merchant phase.");
                 ushort handle = input.GetProperty("handle").GetUInt16();
-                byte[] inventory = records[ItemStore.Word(data, 0x4dea)];
+                ushort salePlayer = ItemStore.Word(data, 0x4dea);
+                byte[] inventory = records[salePlayer];
                 ushort bag = ItemStore.Word(inventory, 108);
-                byte[] contents = records[bag];
-                int selected = Enumerable.Range(0, ItemStore.Word(contents, 36))
-                    .Single(index => ItemStore.Word(contents, 43 + index * 5) == handle);
-                for (int rowIndex = 0; rowIndex < 2; rowIndex++)
+                ushort belt = ItemStore.Word(inventory, 63);
+                var owners = new List<ushort> { salePlayer };
+                if (bag != 0) owners.Add(bag);
+                if (belt != 0 && records[belt][0] == 15) owners.Add(belt);
+                if (input.TryGetProperty("sourceContainer", out var saleSource) && !owners.Contains(saleSource.GetUInt16())) owners.Add(saleSource.GetUInt16());
+                var selectedSource = owners.Where(records.ContainsKey).SelectMany(owner =>
+                    Enumerable.Range(0, ItemStore.Word(records[owner], 36))
+                        .Where(index => ItemStore.Word(records[owner], 43 + index * 5) == handle)
+                        .Select(index => (Owner: owner, Index: index))).Single();
+                saleSourceOwner = selectedSource.Owner; int selected = selectedSource.Index; saleSourceSlot = (ushort)selected;
+                ushort stock = ItemStore.Word(data, 0x5ae) == 3 ? (ushort)0 : ItemStore.Word(data, 0x52e + ItemStore.Word(data, 0x5ae) * 14);
+                var parents = new List<ushort>();
+                if (bag != 0) parents.Add(bag);
+                saleTargetRow = parents.Count; parents.Add(stock);
+                if (saleSourceOwner != salePlayer && saleSourceOwner != bag) parents.Add(saleSourceOwner);
+                saleSourceRow = saleSourceOwner == salePlayer ? -1 : parents.IndexOf(saleSourceOwner);
+                for (int rowIndex = 0; rowIndex < parents.Count; rowIndex++)
                 {
                     int row = 0x4b60 + rowIndex * 17;
                     data.AsSpan(row, 17).Clear(); ItemStore.Put(data, row, (ushort)(rowIndex + 2));
-                    data[row + 10] = 2; data[row + 11] = (byte)rowIndex;
-                    ItemStore.Put(data, row + 13, rowIndex == 0 ? (ushort)selected : (ushort)65535);
-                    ItemStore.Put(data, row + 15, rowIndex == 0 ? bag : ItemStore.Word(data, 0x5ae) == 3 ? (ushort)0 : ItemStore.Word(data, 0x52e + ItemStore.Word(data, 0x5ae) * 14));
+                    data[row + 10] = 2; data[row + 11] = rowIndex == saleTargetRow ? (byte)1 : (byte)0;
+                    ItemStore.Put(data, row + 13, rowIndex == saleSourceRow ? (ushort)selected : (ushort)65535);
+                    ItemStore.Put(data, row + 15, parents[rowIndex]);
                 }
-                ItemStore.Put(data, 0x4cbc, 2); ItemStore.Put(data, 0x4d88, 1); ItemStore.Put(data, 0x4914, 0);
+                ItemStore.Put(data, 0x4cbc, (ushort)parents.Count); ItemStore.Put(data, 0x4d88, 1); ItemStore.Put(data, 0x4914, saleSourceRow < 0 ? ushort.MaxValue : (ushort)saleSourceRow);
                 ItemStore.Put(data, 0x1c6, (ushort)selected); ItemStore.Put(data, 0x1c8, (ushort)selected);
                 ItemStore.Put(data, 0x4d8c, handle); ItemStore.Put(data, 0x4ebc, 1);
             }
@@ -1063,6 +1081,11 @@ internal static class TurnStepDriver
                     }
                     else if (operation == "merchant-sale")
                     {
+                        byte[] saleInventory = session.ItemRecords[ItemStore.Word(data, 0x4dea)];
+                        ushort saleBag = ItemStore.Word(saleInventory, 108);
+                        ushort saleBelt = ItemStore.Word(saleInventory, 63);
+                        if (saleSourceOwner != ItemStore.Word(data, 0x4dea) && saleSourceOwner != saleBag && saleSourceOwner != saleBelt)
+                            session.BindContainerComponent(saleSourceOwner, false);
                         snapshot = ResolveQuantity(session.Sell(input.GetProperty("handle").GetUInt16()));
                         bool acceptedSale = false;
                         if (snapshot.JunkSale is { } confirmation)
@@ -1078,18 +1101,24 @@ internal static class TurnStepDriver
                         }
                         if (acceptedSale)
                         {
-                            // Original0ed0:182f/185d selects destination row1/slot0;
+                            // Original0ed0:182f/185d selects the merchant row/slot0;
                             //18bd clamps the source selection once after removal/restoration.
-                            ItemStore.Put(data, 0x4914, 1);
-                            if (ItemStore.Word(data, 0x4b7e) == 65535) ItemStore.Put(data, 0x4b7e, 0);
-                            ushort owner = ItemStore.Word(data, 0x4b6f), selected = ItemStore.Word(data, 0x4b6d);
-                            int count = owner == 0 ? 0 : ItemStore.Word(session.ItemRecords[owner], 36);
-                            ItemStore.Put(data, 0x4b6d, owner == 0 || count == 0 ? (ushort)65535 : selected >= count ? unchecked((ushort)(selected - 1)) : selected);
+                            ItemStore.Put(data, 0x4914, (ushort)saleTargetRow);
+                            int targetSelection = 0x4b6d + saleTargetRow * 17;
+                            if (ItemStore.Word(data, targetSelection) == 65535) ItemStore.Put(data, targetSelection, 0);
+                            if (saleSourceRow >= 0)
+                            {
+                                int sourceRow = 0x4b60 + saleSourceRow * 17;
+                                ushort owner = ItemStore.Word(data, sourceRow + 15), selected = ItemStore.Word(data, sourceRow + 13);
+                                int count = owner == 0 ? 0 : ItemStore.Word(session.ItemRecords[owner], 36);
+                                ItemStore.Put(data, sourceRow + 13, owner == 0 || count == 0 ? (ushort)65535 : selected >= count ? unchecked((ushort)(selected - 1)) : selected);
+                            }
                         }
                         // Original0ed0 retains drag state until its number dialog returns.
                         if (snapshot.QuantitySelection is null)
                         {
-                            ItemStore.Put(data, 0x98, 0); ItemStore.Put(data, 0x1c6, 65535); ItemStore.Put(data, 0x1c8, 65535);
+                            ItemStore.Put(data, 0x98, 0); ItemStore.Put(data, 0x1c6, 65535);
+                            ItemStore.Put(data, 0x1c8, acceptedSale && saleSourceRow < 0 ? saleSourceSlot : ushort.MaxValue);
                             ItemStore.Put(data, 0x4d8c, 0); ItemStore.Put(data, 0x4ebc, 0);
                         }
                     }

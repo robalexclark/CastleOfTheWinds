@@ -3648,3 +3648,7 @@ Firefox160 on tracked source dbd8983435a6564e82b0d0b557e7f190da75dd40 (Release D
 ## 2026-11-28 — browser forced-drop and restart
 
 Firefox160 on tracked source 77015568 (same Release DLL SHA-256 5247c81715558c7e2e933f4e0a70f9f73a504756b64bdbb303659217be72bc60 as dbd89834) loaded the temporary prepared two-handed attack state. Browser controls opened the free-hand container, attacked west, observed the window close and downloaded a 6,600-byte save. After starting a fresh application process, the browser loaded that download and the dropped container remained on the ground. This is a prepared browser component, not a new-character campaign; no fixture or reservation changed.
+
+## 2026-11-28 — sell from carried inventory sources
+
+Original 1020:0ed0 accepts carried free-hand, belt, fixed-equipment and open-container sources. The public sale flow now retains the source through quantity and confirmation, applies recovered 1068:1422 removal effects to successfully sold equipment, and restores the original slot if merchant stock is full. Prepared original/managed comparisons cover Yes/No, partial stacks, cursed equipment and capacity failure; HTTP checks cover the four source types and fresh-process saves, and a prepared Firefox free-hand sale exercised the browser control. These are scoped component checks, not arbitrary Win16 window/heap equivalence or campaign completion. No fixture, frozen reservation or campaign input changed.
