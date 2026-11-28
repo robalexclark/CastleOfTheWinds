@@ -2299,21 +2299,25 @@ internal sealed partial class LevelWorld
         Action rollback = CaptureRollback();
         var trace = OriginalRandomRules.Trace;
         List<(uint Before, ushort Bound, RandomStep Result)>? draws = trace is null ? null : [];
+        var freeObserver = items.FreeObserver;
+        List<ushort>? frees = freeObserver is null ? null : [];
         if (draws is not null) OriginalRandomRules.Trace = (before, bound, result) => draws.Add((before, bound, result));
+        if (frees is not null) items.FreeObserver = frees.Add;
         atomicDepth++;
+        T result;
         try
         {
-            var result = operation();
-            OriginalRandomRules.Trace = trace;
-            if (draws is not null) foreach (var draw in draws) trace!(draw.Before, draw.Bound, draw.Result);
-            return result;
+            result = operation();
         }
         catch
         {
             rollback();
             throw;
         }
-        finally { OriginalRandomRules.Trace = trace; atomicDepth--; }
+        finally { OriginalRandomRules.Trace = trace; items.FreeObserver = freeObserver; atomicDepth--; }
+        if (draws is not null) foreach (var draw in draws) trace!(draw.Before, draw.Bound, draw.Result);
+        if (frees is not null) foreach (ushort handle in frees) freeObserver!(handle);
+        return result;
     }
 
     internal SchedulerAdvance AdvanceTurns(ushort elapsed, bool stopOnActivity = false) => RunAtomically(() =>

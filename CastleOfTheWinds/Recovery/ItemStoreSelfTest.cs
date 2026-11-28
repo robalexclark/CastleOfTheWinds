@@ -31,6 +31,36 @@ public static class ItemStoreSelfTest
         if (!levels.RemoveIfEmpty(indices[0]) || ItemStore.Word(world.Player.Data, 0x4960) != retained || freed.Count != 0 ||
             !levels.RemoveIfEmpty(indices[1]) || !freed.SequenceEqual([released]))
             throw new InvalidOperationException("Map removal must retain the first free object and release the next.");
+        ushort rollbackHandle = store.Allocate(new byte[22]); freed.Clear();
+        try
+        {
+            levels.RunAtomically<int>(() => { store.Free(rollbackHandle); throw new InvalidOperationException("rollback probe"); });
+            throw new InvalidOperationException("Expected rollback probe to fail.");
+        }
+        catch (InvalidOperationException error) when (error.Message == "rollback probe") { }
+        if (freed.Count != 0 || !store.Records.ContainsKey(rollbackHandle))
+            throw new InvalidOperationException("Rolled-back frees must not notify observers.");
+        levels.RunAtomically(() => { store.Free(rollbackHandle); return 0; });
+        if (!freed.SequenceEqual([rollbackHandle])) throw new InvalidOperationException("Committed frees must notify observers once.");
+        byte third = levels.World.MapObjects.Keys.First(); ushort thirdHandle = levels.ObjectHandles[third];
+        Array.Clear(levels.World.MapObjects[third]); freed.Clear();
+        try
+        {
+            levels.RunAtomically<int>(() => { levels.RemoveIfEmpty(third); throw new InvalidOperationException("rollback probe"); });
+            throw new InvalidOperationException("Expected rollback probe to fail.");
+        }
+        catch (InvalidOperationException error) when (error.Message == "rollback probe") { }
+        if (freed.Count != 0 || levels.ObjectHandles[third] != thirdHandle)
+            throw new InvalidOperationException("Rolled-back map releases must remain owned and unreported.");
+        ushort observed = store.Allocate(new byte[22]);
+        store.FreeObserver = _ => throw new InvalidOperationException("observer probe");
+        try
+        {
+            levels.RunAtomically(() => { store.Free(observed); return 0; });
+            throw new InvalidOperationException("Expected observer probe to fail.");
+        }
+        catch (InvalidOperationException error) when (error.Message == "observer probe") { }
+        if (store.Records.ContainsKey(observed)) throw new InvalidOperationException("Observer failure must not undo a committed free.");
     }
     static void Run(NeImage[] games, bool occupiedTransitions, bool shieldTransitions = false, bool stairTransitions = false)
     {

@@ -3584,3 +3584,7 @@ The Name Object modal now presents its error in an alert region inside the dialo
 ## 2026-11-28 — report actual map-object releases
 
 Original `1088:0196` retains the first empty map object in DS:4960 and calls `1058:1fac` for subsequent objects when that slot is occupied. Managed empty-object removal and `1090:18fe` actor relocation now notify the item-store free observer on the latter path. An original-instruction test observes the retain/free sequence and a managed ownership test checks the same distinction. This corrects release observation for a future heap model; it does not implement handle reuse, establish all map-object paths, or recover rollback of external observers. No guard, fixture or reservation changed.
+
+## 2026-11-28 — stage free observations across rollback
+
+`LevelWorld.RunAtomically` buffers item and world-object free observations until success. Opening-session commands also retain the observations through suspended spell/item continuations and discard them if the whole command rolls back. Successful completion publishes the ordered frees after restoring the observer; observer exceptions cannot roll back a committed world after partial notification. Focused ownership, cached-floor and selector-continuation regressions cover commit and rollback. This stages diagnostic notifications only; it is not native heap allocation or contiguous DS memory. No guard, fixture or reservation changed.

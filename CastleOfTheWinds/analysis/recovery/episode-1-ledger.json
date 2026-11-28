@@ -3412,9 +3412,9 @@
       "sourceBindings": {
         "Game/ResistanceEffectRules.cs": "2be01761eea4cd3bd61537844a18aa1f94563c935deba96e71c54de52fddda6a",
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
-        "Runtime/OpeningGameSession.cs": "ed3faa35bedb5446c64493ca7dfa0b2f07932a09410c6cba09bb2f1ded9b8095",
+        "Runtime/OpeningGameSession.cs": "8ac80bea4368024e8a59df638c82262f7f04196328c21bbc20df3f2ea8c1c194",
         "Runtime/PlayerExpiryQueue.cs": "64230dfe19cf714615e61f0e84bdb42c3c55ddb30c55a63c9c5687a469296afa",
-        "Runtime/LevelWorld.cs": "dea880753df6145e9c64c61150ab0e7d40b331342dec8a0124df330807c15437",
+        "Runtime/LevelWorld.cs": "04cf68af6a6fe832716f9718799fc0652802f06b148245fd4a9d71e028a3d943",
         "Runtime/TimedDamageQueue.cs": "8d80153b8bf57d3b6f21c3c24fd4c8c0dd1df1d1594a811a021e878d482655d2"
       }
     },
@@ -3461,9 +3461,9 @@
       "sourceBindings": {
         "Game/ResistanceEffectRules.cs": "2be01761eea4cd3bd61537844a18aa1f94563c935deba96e71c54de52fddda6a",
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
-        "Runtime/OpeningGameSession.cs": "ed3faa35bedb5446c64493ca7dfa0b2f07932a09410c6cba09bb2f1ded9b8095",
+        "Runtime/OpeningGameSession.cs": "8ac80bea4368024e8a59df638c82262f7f04196328c21bbc20df3f2ea8c1c194",
         "Runtime/PlayerExpiryQueue.cs": "64230dfe19cf714615e61f0e84bdb42c3c55ddb30c55a63c9c5687a469296afa",
-        "Runtime/LevelWorld.cs": "dea880753df6145e9c64c61150ab0e7d40b331342dec8a0124df330807c15437",
+        "Runtime/LevelWorld.cs": "04cf68af6a6fe832716f9718799fc0652802f06b148245fd4a9d71e028a3d943",
         "Runtime/TimedDamageQueue.cs": "8d80153b8bf57d3b6f21c3c24fd4c8c0dd1df1d1594a811a021e878d482655d2"
       }
     },
@@ -3510,9 +3510,9 @@
       "sourceBindings": {
         "Game/ResistanceEffectRules.cs": "2be01761eea4cd3bd61537844a18aa1f94563c935deba96e71c54de52fddda6a",
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
-        "Runtime/OpeningGameSession.cs": "ed3faa35bedb5446c64493ca7dfa0b2f07932a09410c6cba09bb2f1ded9b8095",
+        "Runtime/OpeningGameSession.cs": "8ac80bea4368024e8a59df638c82262f7f04196328c21bbc20df3f2ea8c1c194",
         "Runtime/PlayerExpiryQueue.cs": "64230dfe19cf714615e61f0e84bdb42c3c55ddb30c55a63c9c5687a469296afa",
-        "Runtime/LevelWorld.cs": "dea880753df6145e9c64c61150ab0e7d40b331342dec8a0124df330807c15437",
+        "Runtime/LevelWorld.cs": "04cf68af6a6fe832716f9718799fc0652802f06b148245fd4a9d71e028a3d943",
         "Runtime/TimedDamageQueue.cs": "8d80153b8bf57d3b6f21c3c24fd4c8c0dd1df1d1594a811a021e878d482655d2"
       }
     },
@@ -3561,9 +3561,9 @@
       "sourceBindings": {
         "Game/ResistanceEffectRules.cs": "2be01761eea4cd3bd61537844a18aa1f94563c935deba96e71c54de52fddda6a",
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
-        "Runtime/OpeningGameSession.cs": "ed3faa35bedb5446c64493ca7dfa0b2f07932a09410c6cba09bb2f1ded9b8095",
+        "Runtime/OpeningGameSession.cs": "8ac80bea4368024e8a59df638c82262f7f04196328c21bbc20df3f2ea8c1c194",
         "Runtime/PlayerExpiryQueue.cs": "64230dfe19cf714615e61f0e84bdb42c3c55ddb30c55a63c9c5687a469296afa",
-        "Runtime/LevelWorld.cs": "dea880753df6145e9c64c61150ab0e7d40b331342dec8a0124df330807c15437",
+        "Runtime/LevelWorld.cs": "04cf68af6a6fe832716f9718799fc0652802f06b148245fd4a9d71e028a3d943",
         "Runtime/TimedDamageQueue.cs": "8d80153b8bf57d3b6f21c3c24fd4c8c0dd1df1d1594a811a021e878d482655d2"
       }
     },
@@ -4171,9 +4171,9 @@
       "sourceBindings": {
         "Game/ResistanceEffectRules.cs": "2be01761eea4cd3bd61537844a18aa1f94563c935deba96e71c54de52fddda6a",
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
-        "Runtime/OpeningGameSession.cs": "ed3faa35bedb5446c64493ca7dfa0b2f07932a09410c6cba09bb2f1ded9b8095",
+        "Runtime/OpeningGameSession.cs": "8ac80bea4368024e8a59df638c82262f7f04196328c21bbc20df3f2ea8c1c194",
         "Runtime/PlayerExpiryQueue.cs": "64230dfe19cf714615e61f0e84bdb42c3c55ddb30c55a63c9c5687a469296afa",
-        "Runtime/LevelWorld.cs": "dea880753df6145e9c64c61150ab0e7d40b331342dec8a0124df330807c15437",
+        "Runtime/LevelWorld.cs": "04cf68af6a6fe832716f9718799fc0652802f06b148245fd4a9d71e028a3d943",
         "Runtime/TimedDamageQueue.cs": "8d80153b8bf57d3b6f21c3c24fd4c8c0dd1df1d1594a811a021e878d482655d2"
       }
     },
@@ -8625,7 +8625,8 @@
         "Public movement preflight now uses the same recovered scan context as queued stairs, while retaining current-connection, unknown-USER-stack and cache-ownership preflights. Original1038:00f0/00fc translator sets0486 for ( and ); browser and existing HTTP move endpoint now supply that command. Prepared native/managed public-input comparisons cover both stair directions and cache modes; public HTTP on a new character checks native translator behavior away from stairs and invalid-input rollback. Arbitrary USER history and campaign completion remain unverified.",
         "Existing arena state is composed in memory into a native-format save by the development step driver, loaded over HTTP and descended using the original regeneration key. The resulting area6 state, logical heap, caches, messages and 563 ordered RNG draws match native and managed through the existing comparator; HTTP save, fresh-process load and another save preserve player fields, inventory and floor set. This is a prepared component, not a new-character campaign or held-out proof.",
         "2026-11-28: restored map-object ownership transfer no longer calls ItemStore.Free or notifies the free observer. The original 10b0:1efc allocations remain live under World ownership. This separates detachment from release; native allocator reuse, DS backing, pressure and full ownership audit remain open.",
-        "2026-11-28: 1088:0196 preserves one empty map allocation in DS:4960 and calls 1058:1fac for subsequent released objects. RemoveIfEmpty and actor relocation now notify the external-free observer on that latter path; direct original instructions and managed ownership test cover the release distinction. This is not native allocator reuse or full free-event/rollback coverage."
+        "2026-11-28: 1088:0196 preserves one empty map allocation in DS:4960 and calls 1058:1fac for subsequent released objects. RemoveIfEmpty and actor relocation now notify the external-free observer on that latter path; direct original instructions and managed ownership test cover the release distinction. This is not native allocator reuse or full free-event/rollback coverage.",
+        "2026-11-28: free-observer notifications are staged across LevelWorld atomic rollback and opening-session suspended commands; rollback discards staged notifications and successful continuation publishes them. These are observer notifications only, not a native heap or handle-reuse implementation."
       ],
       "regenerationStackProvenance": {
         "sourceCommit": "c44415f0",
@@ -9854,8 +9855,8 @@
       ],
       "sourceBindings": {
         "Game/FountainDrinkRules.cs": "4d6ec8cc3eab61c72862796f51e9ca92fc1e548560d024e18e40db576d573ce9",
-        "Runtime/LevelWorld.cs": "dea880753df6145e9c64c61150ab0e7d40b331342dec8a0124df330807c15437",
-        "Runtime/OpeningGameSession.cs": "ed3faa35bedb5446c64493ca7dfa0b2f07932a09410c6cba09bb2f1ded9b8095"
+        "Runtime/LevelWorld.cs": "04cf68af6a6fe832716f9718799fc0652802f06b148245fd4a9d71e028a3d943",
+        "Runtime/OpeningGameSession.cs": "8ac80bea4368024e8a59df638c82262f7f04196328c21bbc20df3f2ea8c1c194"
       },
       "tableCases": [
         {
