@@ -3600,3 +3600,7 @@ Clean isolated `4a2c98e6e00ce00a60296d6fc8bb727c53fb9ee3` passed canonical all i
 ## 2026-11-28 — rename with fragmented and locked native heaps
 
 On prepared heaps using the supplied KRNL386 allocator, original `1030:1236` reused the old shared-name handle with zero, one or five pre-existing free handles, free-block holes produced by native allocation/free, and the name locked once before the callback. Original `10b0:2286` then serialized the replacement text; the replacement handle was unlocked. These layouts had sufficient free memory and do not establish native startup, allocation-failure/retry or managed parity. The shared-name and pressure guards remain. No fixture or reservation changed.
+
+## 2026-11-28 — correct the local-heap initialization evidence
+
+The earlier small prepared heap looped at KRNL386 `92f5` because its free-list links formed a malformed cycle, so it is not evidence of native allocation pressure or failure. Original KRNL386 ordinal4 `LocalInit` at `2:28b7` now initializes the test heap using real segment relocations and explicit bounds; the resulting sentinel links and one successful movable allocation are checked. The real-mode harness explicitly shims the ignored post-init `1:0f9d` LAR-based selector validation. Windows startup, selector semantics, heap exhaustion and the game retry path remain unverified. No runtime guard, fixture or reservation changed.

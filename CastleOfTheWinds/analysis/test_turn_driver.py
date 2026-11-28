@@ -1625,6 +1625,60 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(struct.unpack('<H', cpu.mem_read(0xd4960, 2))[0], 0x6000)
         self.assertEqual(freed, [0x6002])
 
+    def test_original_kernel_local_init_and_movable_allocation(self):
+        from unicorn import Uc, UC_ARCH_X86, UC_MODE_16, UC_HOOK_CODE
+        from unicorn.x86_const import (UC_X86_REG_CS, UC_X86_REG_DS, UC_X86_REG_ES, UC_X86_REG_SS,
+            UC_X86_REG_AX, UC_X86_REG_SP, UC_X86_REG_IP)
+        binary = (ROOT.parent / 'WINDOWS/SYSTEM/KRNL386.EXE').read_bytes()
+        ne = struct.unpack_from('<I', binary, 60)[0]
+        table = ne + struct.unpack_from('<H', binary, ne + 34)[0]
+        shift = struct.unpack_from('<H', binary, ne + 50)[0]
+        selectors = (0x1000, 0x2000, 0x5000, 0x6000)
+        cpu = Uc(UC_ARCH_X86, UC_MODE_16); cpu.mem_map(0, 0x80000)
+        for index in range(2):
+            sector, length, flags, _ = struct.unpack_from('<4H', binary, table + 8 * index)
+            segment = bytearray(binary[sector << shift:(sector << shift) + length])
+            relocation = (sector << shift) + length
+            count = struct.unpack_from('<H', binary, relocation)[0] if flags & 0x100 else 0
+            for entry in range(count):
+                kind, target_type, offset, target, _ = struct.unpack_from('<BBHHH', binary, relocation + 2 + 8 * entry)
+                self.assertEqual((kind, target_type), (2, 0))
+                while offset != 0xffff:
+                    following = struct.unpack_from('<H', segment, offset)[0]
+                    struct.pack_into('<H', segment, offset, selectors[target - 1]); offset = following
+            cpu.mem_write(selectors[index] << 4, bytes(segment))
+        for register, value in ((UC_X86_REG_DS, 0x3000), (UC_X86_REG_ES, 0x3000), (UC_X86_REG_SS, 0x4000)):
+            cpu.reg_write(register, value)
+        selector_checks = []
+        def hook(cpu, address, size, user):
+            if address != 0x10f9d: return
+            # LocalInit ignores this post-init LAR-based selector validation result.
+            selector_checks.append(address)
+            sp = cpu.reg_read(UC_X86_REG_SP)
+            ip, cs = struct.unpack('<HH', cpu.mem_read(0x40000 + sp, 4))
+            cpu.reg_write(UC_X86_REG_SP, sp + 6); cpu.reg_write(UC_X86_REG_CS, cs); cpu.reg_write(UC_X86_REG_IP, ip)
+        cpu.hook_add(UC_HOOK_CODE, hook)
+        def call(selector, entry, *arguments):
+            cpu.reg_write(UC_X86_REG_CS, selector); cpu.reg_write(UC_X86_REG_SP, 0x8000)
+            cpu.mem_write(0x48000, struct.pack('<HH' + 'H' * len(arguments), 0x100, 0x1000, *arguments))
+            cpu.emu_start((selector << 4) + entry, 0x10100, count=100_000)
+            self.assertEqual((cpu.reg_read(UC_X86_REG_CS), cpu.reg_read(UC_X86_REG_IP)), (0x1000, 0x100))
+            return cpu.reg_read(UC_X86_REG_AX)
+        def word(offset): return struct.unpack('<H', cpu.mem_read(0x30000 + offset, 2))[0]
+        self.assertEqual(call(0x2000, 0x28b7, 0x1400, 0x1000, 0) & 0xff, 1)
+        self.assertEqual(selector_checks, [0x10f9d])
+        header = word(6); first, last = word(header + 6), word(header + 10)
+        self.assertEqual((header, first, last, word(header + 0x18)), (0x1010, 0x1000, 0x13f4, 32))
+        free = word(first + 8)
+        self.assertEqual((word(first + 6), word(free + 6), word(free + 8), word(last + 6), word(last + 8)),
+                         (first, first, last, free, last))
+        handle = call(0x1000, 0x8ac4, 8, 0x42)
+        self.assertNotEqual(handle, 0)
+        self.assertEqual(handle & 2, 2)
+        pointer = word(handle)
+        self.assertTrue(0x1000 <= pointer <= 0x1400 - 8)
+        self.assertEqual(bytes(cpu.mem_read(0x30000 + pointer, 8)), bytes(8))
+
     def test_original_kernel_single_free_block_split_and_coalesce(self):
         # The supplied kernel runs directly; the heap and its sentinel are synthetic.
         from unicorn import Uc, UC_ARCH_X86, UC_MODE_16
