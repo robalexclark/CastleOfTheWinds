@@ -3552,3 +3552,7 @@ On the existing prepared shared-name heap, execute original `1030:1236` OK callb
 ## 2026-11-28 — rename callback sizes and pressure limit
 
 Restore the same prepared real-kernel heap before each original `1030:1236` OK callback. Replacement lengths 1, 7 and 23 reuse the shared handle and original `10b0:2286` writes the replacement text. A 255-byte replacement exceeds the emulator instruction budget inside KRNL386 `92f5` on this prepared heap; neither native failure nor real-Windows termination is established. The input is retained as an explicit harness limitation and does not justify broadening the guard. No fixture or reservation changed.
+
+## 2026-11-28 — rerun maximum-length rename with enough prepared heap
+
+The previous prepared local heap had only a 256-byte free block before item/name allocations, so it could not fit the 256-byte name allocation in the 255-character case. Expand the prepared free block to 768 bytes and rerun the identical replacement; original `1030:1236` completes, reuses the shared handle, and `10b0:2286` serializes all 255 characters. The earlier small-heap `92f5` instruction-budget exhaustion remains recorded as an unresolved pressure or heap-setup condition; this is not proof of native allocation-failure behavior, arbitrary heaps, or managed parity. Guards and frozen reservation are unchanged.

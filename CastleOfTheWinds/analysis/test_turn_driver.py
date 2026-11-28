@@ -1801,11 +1801,11 @@ class TurnDriverTest(unittest.TestCase):
             machine['hook'](cpu, address, size, user)
         cpu.hook_add(UC_HOOK_CODE, hook)
         def put(offset, value): cpu.mem_write(0xd0000 + offset, struct.pack('<H', value))
-        for offset, value in ((6,0x5200), (0x5206,0x7100), (0x520a,0x7100), (0x5214,0x6800),
+        for offset, value in ((6,0x5200), (0x5206,0x7300), (0x520a,0x7300), (0x5214,0x6800),
                 (0x5216,0x6802), (0x5218,0), (0x521a,0x8a4f), (0x5222,0),
-                (0x7106,0x7000), (0x7108,0x7000), (0x6900,0x6801), (0x6902,0x7000),
-                (0x7000,0x6900), (0x7002,0x7100), (0x7004,0x100), (0x7006,0x7100),
-                (0x7008,0x7100), (0x7100,0x7001), (0x6802,0x6806), (0x6804,0xffff),
+                (0x7306,0x7000), (0x7308,0x7000), (0x6900,0x6801), (0x6902,0x7000),
+                (0x7000,0x6900), (0x7002,0x7300), (0x7004,0x300), (0x7006,0x7300),
+                (0x7008,0x7300), (0x7300,0x7001), (0x6802,0x6806), (0x6804,0xffff),
                 (0x6806,0x680a), (0x6808,0xffff), (0x680a,0x680e), (0x680c,0xffff),
                 (0x680e,0), (0x6810,0xffff)):
             put(offset, value)
@@ -1829,19 +1829,13 @@ class TurnDriverTest(unittest.TestCase):
         # Run the original dialog's OK callback against the real local allocator.
         put(0x3d66, items[0])
         context, data = cpu.context_save(), bytes(cpu.mem_read(0xd0000, 0x10000))
-        for replacement in (b'X', b'Changed', b'Much longer replacement'):
+        for replacement in (b'X', b'Changed', b'Much longer replacement', b'X' * 255):
             with self.subTest(length=len(replacement)):
                 cpu.context_restore(context); cpu.mem_write(0xd0000, data)
                 machine['call'](7, 0x1236, [0, 0, 1, 0x111, 0x7004])
                 pointer = struct.unpack('<H', cpu.mem_read(0xd0000 + items[0], 2))[0]
                 self.assertEqual(struct.unpack('<H', cpu.mem_read(0xd0000 + pointer + 6, 2))[0], stale)
                 self.assertEqual(serialized_name(stale), bytes([len(replacement)]) + replacement)
-        # This prepared heap cannot establish the allocation-pressure continuation.
-        successful_context, successful_data = cpu.context_save(), bytes(cpu.mem_read(0xd0000, 0x10000))
-        cpu.context_restore(context); cpu.mem_write(0xd0000, data); replacement = b'X' * 255
-        with self.assertRaisesRegex(RuntimeError, 'instruction budget'):
-            machine['call'](7, 0x1236, [0, 0, 1, 0x111, 0x7004])
-        cpu.context_restore(successful_context); cpu.mem_write(0xd0000, successful_data)
         machine['call'](14, 0x0066, [items[0]])
         cpu.mem_write(0xda000, b'Renamed\0')
         machine['call'](13, 0x51d4, [0xa000])
