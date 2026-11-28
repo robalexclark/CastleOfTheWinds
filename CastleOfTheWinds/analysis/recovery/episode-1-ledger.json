@@ -10684,7 +10684,8 @@
         "Original 1030:1236 with supplied KRNL386 reused the shared name handle for replacement lengths 1, 7 and 23 on the same restored prepared heap. A length-255 case exceeded the emulator instruction budget inside KRNL386:92f5; this is a named harness/heap-pressure limitation, not an observed native rejection. Guard and allocator limitation remain.",
         "2026-11-28: expanding the prepared native heap free block from 256 to 768 bytes allows the same length-255 1030:1236 replacement to finish and reuse the shared name handle; original serialization matches. The earlier small-heap 92f5 instruction-budget exhaustion is still an unresolved pressure/harness condition, not proof of native failure. Full heap initialization, allocation pressure and managed parity remain open.",
         "2026-11-28: shared-name rename refusal now tells the player to save and reload; public HTTP confirms a named split stack can be saved, loaded with independent name allocations, renamed and saved again. The guard and underlying native heap limitation remain.",
-        "2026-11-28: browser shows rename refusal inside the active modal live region and clears it for a retry. Firefox160 reproduced a real public shared-name refusal and cancellation. The native heap operation remains guarded."
+        "2026-11-28: browser shows rename refusal inside the active modal live region and clears it for a retry. Firefox160 reproduced a real public shared-name refusal and cancellation. The native heap operation remains guarded.",
+        "2026-11-28: original 1030:1236 with supplied KRNL386 reused the freed shared-name handle with zero, one or five pre-existing free handles, several fragmented free-block layouts and an initially locked-once name; serialization saw the new text. All are prepared heaps with adequate space. Native startup, allocation failure/retry and managed parity remain open; guards are unchanged."
       ]
     },
     {

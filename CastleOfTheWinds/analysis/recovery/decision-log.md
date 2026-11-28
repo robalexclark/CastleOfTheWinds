@@ -3596,3 +3596,7 @@ Follow-up review found that the previous staged-free implementation could delive
 ## 2026-11-28 — rename guidance aggregate validation
 
 Clean isolated `4a2c98e6e00ce00a60296d6fc8bb727c53fb9ee3` passed canonical all in 1,253.669/1,800 seconds (1,302.636 seconds total wall); managed and native worker sums were 258.934 and 1,627.405 seconds. Public checks and clean distribution passed; source and assemblies remained unchanged. The report is `/home/robin/.local/state/cotw/validation-reports/4a2c98e6e00ce00a60296d6fc8bb727c53fb9ee3.json`, SHA-256 `5203f33eb646bc35f652937bdad5c1f12c9dbb12f15f3b2ce8a61a1fcc15cbca`. Later map-ownership, browser and observer changes were not included. No campaign completion is established.
+
+## 2026-11-28 — rename with fragmented and locked native heaps
+
+On prepared heaps using the supplied KRNL386 allocator, original `1030:1236` reused the old shared-name handle with zero, one or five pre-existing free handles, free-block holes produced by native allocation/free, and the name locked once before the callback. Original `10b0:2286` then serialized the replacement text; the replacement handle was unlocked. These layouts had sufficient free memory and do not establish native startup, allocation-failure/retry or managed parity. The shared-name and pressure guards remain. No fixture or reservation changed.

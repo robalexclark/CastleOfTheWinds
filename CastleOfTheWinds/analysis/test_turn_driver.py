@@ -1833,7 +1833,9 @@ class TurnDriverTest(unittest.TestCase):
                 (0x7000,0x6900), (0x7002,0x7300), (0x7004,0x300), (0x7006,0x7300),
                 (0x7008,0x7300), (0x7300,0x7001), (0x6802,0x6806), (0x6804,0xffff),
                 (0x6806,0x680a), (0x6808,0xffff), (0x680a,0x680e), (0x680c,0xffff),
-                (0x680e,0), (0x6810,0xffff)):
+                (0x680e,0x6812), (0x6810,0xffff), (0x6812,0x6816), (0x6814,0xffff),
+                (0x6816,0x681a), (0x6818,0xffff), (0x681a,0x681e), (0x681c,0xffff),
+                (0x681e,0), (0x6820,0xffff)):
             put(offset, value)
         cpu.mem_write(0xda000, b'Original\0')
         machine['call'](13, 0x51d4, [0xa000])
@@ -1862,6 +1864,40 @@ class TurnDriverTest(unittest.TestCase):
                 pointer = struct.unpack('<H', cpu.mem_read(0xd0000 + items[0], 2))[0]
                 self.assertEqual(struct.unpack('<H', cpu.mem_read(0xd0000 + pointer + 6, 2))[0], stale)
                 self.assertEqual(serialized_name(stale), bytes([len(replacement)]) + replacement)
+        successful_context, successful_data = cpu.context_save(), bytes(cpu.mem_read(0xd0000, 0x10000))
+        def kernel_lock(handle):
+            sentinel = machine['segments'][1]['address'] + 0xf000
+            cpu.mem_write(0xde000, struct.pack('<3H', 0xf000, machine['segments'][1]['address'] >> 4, handle))
+            cpu.reg_write(UC_X86_REG_SP, 0xe000); cpu.reg_write(UC_X86_REG_CS, 0x6000)
+            cpu.emu_start(0x68d2d, sentinel, count=1_000_000)
+            self.assertEqual(cpu.reg_read(UC_X86_REG_IP), 0xf000)
+            return cpu.reg_read(UC_X86_REG_AX)
+        for count, freed_indices, locked in ((0, (), False), (4, (), False), (5, (), False),
+                                             (3, (1,), False), (4, (0, 2), False),
+                                             (0, (), True), (3, (1,), True)):
+            with self.subTest(extraAllocations=count, freedIndices=freed_indices, locked=locked):
+                cpu.context_restore(context); cpu.mem_write(0xd0000, data)
+                allocated = []
+                for size in (31, 64, 23, 79, 17)[:count]:
+                    machine['call'](12, 0x1f58, [size, 0x42]); allocated.append(cpu.reg_read(UC_X86_REG_AX))
+                    self.assertNotEqual(allocated[-1], 0)
+                pointers = [struct.unpack('<H', cpu.mem_read(0xd0000 + handle, 2))[0] for handle in allocated]
+                self.assertEqual(pointers, sorted(pointers, reverse=True))
+                for index in freed_indices:
+                    machine['call'](12, 0x1fac, [allocated[index]])
+                head = struct.unpack('<H', cpu.mem_read(0xd5216, 2))[0]
+                self.assertEqual(head, allocated[freed_indices[-1]] if freed_indices else 0 if count == 5 else 0x680e + count * 4)
+                if locked:
+                    self.assertEqual(cpu.mem_read(0xd0000 + stale + 3, 1)[0], 0)
+                    self.assertNotEqual(kernel_lock(stale), 0)
+                    self.assertEqual(cpu.mem_read(0xd0000 + stale + 3, 1)[0], 1)
+                replacement = b'Changed'
+                machine['call'](7, 0x1236, [0, 0, 1, 0x111, 0x7004])
+                pointer = struct.unpack('<H', cpu.mem_read(0xd0000 + items[0], 2))[0]
+                self.assertEqual(struct.unpack('<H', cpu.mem_read(0xd0000 + pointer + 6, 2))[0], stale)
+                if locked: self.assertEqual(cpu.mem_read(0xd0000 + stale + 3, 1)[0], 0)
+                self.assertEqual(serialized_name(stale), bytes([len(replacement)]) + replacement)
+        cpu.context_restore(successful_context); cpu.mem_write(0xd0000, successful_data)
         machine['call'](14, 0x0066, [items[0]])
         cpu.mem_write(0xda000, b'Renamed\0')
         machine['call'](13, 0x51d4, [0xa000])
