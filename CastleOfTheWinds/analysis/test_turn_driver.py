@@ -2252,6 +2252,49 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(managed['messages'], [])
         self.assertEqual(managed['evidenceReads'], [])
 
+    def test_fixed_level_constructor_dispatches_live_metadata_type(self):
+        for source_area in (7, 9):
+            baseline = self.fixed_entry_development_state(area=source_area)
+            for destination in (0, 8, 21):
+                for descriptor in (0, 1, 7, 8, 9, 21):
+                    for extra in (0, 2):
+                        with self.subTest(source=source_area, destination=destination,
+                                          descriptor=descriptor, extra=extra):
+                            data = bytearray.fromhex(baseline['data'])
+                            target = 0x3d86 + destination * 36
+                            original = 0x3d86 + descriptor * 36
+                            data[target:target + 36] = data[original:original + 36]
+                            data[target + 10] += extra; data[target + 11] += extra
+                            request = dict(operation='level-enter', state=dict(baseline, data=data.hex()),
+                                           input=dict(level=destination, entry=0, acknowledge=True))
+                            native, managed = self.compare(request, logical_heap_handles=True,
+                                normalize_bitmap_handles=True, allowed_data_differences=range(0x4140, 0x4144))
+                            self.assertEqual(native['entryStoryPages'], managed['entryStoryPages'])
+        baseline = self.fixed_entry_development_state(area=7)
+        for descriptor in (1, 21):
+            data = bytearray.fromhex(baseline['data']); target = 0x3d86 + 8 * 36
+            original = 0x3d86 + descriptor * 36
+            data[target:target + 36] = data[original:original + 36]
+            data[0x4eb7] &= ~24
+            native, managed = self.compare(dict(operation='level-enter', state=dict(baseline, data=data.hex()),
+                input=dict(level=8, entry=0, acknowledge=True)), logical_heap_handles=True,
+                normalize_bitmap_handles=True, allowed_data_differences=range(0x4140, 0x4144))
+            self.assertEqual(native['entryStoryPages'], managed['entryStoryPages'])
+            self.assertEqual(bool(native['entryStoryPages']), descriptor == 21)
+        made = step(dict(operation='item-factory', state=baseline,
+                         input=dict(kind=20, subtype=1, mode=0, depth=1, attachToBag=True)))
+        data = bytearray.fromhex(made['state']['data']); target = 0x3d86 + 8 * 36
+        original = 0x3d86 + 36
+        data[target:target + 36] = data[original:original + 36]; data[0x4eb7] &= ~24
+        for acknowledge in (False, True):
+            native, managed = self.compare(dict(operation='level-enter',
+                state=dict(made['state'], data=data.hex()), input=dict(level=8, entry=0, acknowledge=acknowledge)),
+                logical_heap_handles=True, normalize_bitmap_handles=True,
+                allowed_data_differences=range(0x4140, 0x4144))
+            self.assertEqual(native['pendingEntryAcknowledgement'], managed['pendingEntryAcknowledgement'])
+            self.assertEqual(native['entryStoryPages'], managed['entryStoryPages'])
+            self.assertEqual(native['nativeEntrySuspended'], not acknowledge)
+
     def test_fixed_level_loader_follows_destination_metadata_without_source_pair_profile(self):
         source = self.fixed_entry_development_state()
         for destination in (0, 1, 7, 9, 21):

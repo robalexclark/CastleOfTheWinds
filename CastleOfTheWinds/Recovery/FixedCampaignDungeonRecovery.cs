@@ -3,49 +3,46 @@ using CastleOfTheWinds.Game;
 namespace CastleOfTheWinds.Recovery;
 
 public sealed record RecoveredFixedDungeonLevel(short Width, short Height, byte[] Map, SceneObject[] Objects,
-    byte[] CreatureDescriptors);
+    byte[] CreatureDescriptors, int WrittenCells);
 
 public static class FixedCampaignDungeonRecovery
 {
-    public static RecoveredFixedDungeonLevel Read(NeImage image, ushort level)
+    public static RecoveredFixedDungeonLevel Read(NeImage image, ushort level, byte[]? liveData = null)
     {
         if (image.Sha256 != "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0")
             throw new InvalidDataException("Fixed dungeon offsets require the supplied episode-one executable.");
-        int metadataOffset = 0x63 + level * 36;
-        byte[] metadata = image.Data(image.Segments[10]);
+        int metadataOffset = (liveData is null ? 0x63 : 0x3d86) + level * 36;
+        byte[] metadata = liveData ?? image.Data(image.Segments[10]);
         ushort type = BinaryWord(metadata, metadataOffset);
-        bool openingTown = level <= 1 && type == level;
-        bool fixedDungeon = level is >= 7 and <= 9 && type == level - 3;
-        bool burnedTown = level == 21 && type == 7;
-        if (!openingTown && !fixedDungeon && !burnedTown)
+        if (type is not (0 or 1 or 4 or 5 or 6 or 7))
             throw new NotSupportedException("Native1050:0694 construction for this fixed area is not recovered."); // recovery-guard: e1-level-cache-transition
         short height = metadata[metadataOffset + 10], width = metadata[metadataOffset + 11];
-        var segment = image.Segments[level switch { 0 => 24, 1 => 26, 21 => 25, _ => level + 21 }];
+        var segment = image.Segments[type switch { 0 => 24, 1 => 26, 4 => 28, 5 => 29, 6 => 30, 7 => 25, _ => throw new InvalidOperationException() }];
         byte[] source = image.Data(segment);
         if (source.Length < segment.MinimumAllocation) Array.Resize(ref source, segment.MinimumAllocation);
         var map = new byte[0x3000];
-        int cells = height * 64;
+        int cells = (type switch { 0 or 7 => 28, 1 or 5 => 40, 4 => 22, 6 => 24, _ => throw new InvalidOperationException() }) * 64;
         var objects = new List<SceneObject>();
         byte[] creatures = [];
-        if (openingTown)
+        if (type is 0 or 1)
         {
-            CopyTerrain(source, level == 0 ? 0x15a : 0x119, cells, map);
-            ReadObjects(source, 0xb1, level == 0 ? 13 : 8, map, objects);
-            if (level == 0) MapMappingRules.Reveal(map, width, height, new(0, 0), image.Data(image.Segments[20]), true);
+            CopyTerrain(source, type == 0 ? 0x15a : 0x119, cells, map);
+            ReadObjects(source, 0xb1, type == 0 ? 13 : 8, map, objects);
+            if (type == 0 && liveData is null) MapMappingRules.Reveal(map, width, height, new(0, 0), image.Data(image.Segments[20]), true);
         }
-        else if (level == 21)
+        else if (type == 7)
         {
             CopyTerrain(source, 0xb1, cells, map);
             ReadObjects(source, 0x7b1, 6, map, objects);
-            MapMappingRules.Reveal(map, width, height, new(0, 0), image.Data(image.Segments[20]), true);
+            if (liveData is null) MapMappingRules.Reveal(map, width, height, new(0, 0), image.Data(image.Segments[20]), true);
         }
-        else if (level == 7)
+        else if (type == 4)
         {
             CopyTerrain(source, 0xb1, cells, map);
             ReadObjects(source, 0x631, 19, map, objects);
-            MapMappingRules.Reveal(map, width, height, new(0, 0), image.Data(image.Segments[20]), true);
+            if (liveData is null) MapMappingRules.Reveal(map, width, height, new(0, 0), image.Data(image.Segments[20]), true);
         }
-        else if (level == 8)
+        else if (type == 5)
         {
             CopyTerrain(source, 0xf2, cells, map);
             ReadObjects(source, 0xb1, 5, map, objects);
@@ -60,7 +57,7 @@ public static class FixedCampaignDungeonRecovery
             if (0x201 + count * 4 > source.Length) throw new InvalidDataException("Level 9 creature descriptors exceed their original code segment.");
             creatures = source.AsSpan(0x201, count * 4).ToArray();
         }
-        return new(width, height, map, objects.ToArray(), creatures);
+        return new(width, height, map, objects.ToArray(), creatures, cells);
     }
 
     static void CopyTerrain(byte[] source, int offset, int cells, byte[] map)

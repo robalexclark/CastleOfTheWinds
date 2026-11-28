@@ -1054,7 +1054,7 @@
     },
     {
       "path": "Recovery/FixedCampaignDungeonRecovery.cs",
-      "sha256": "22f0ed34b3c6cea1d975b1e06741483aaf084e26c35c4d0572ab4726c6a7e53e",
+      "sha256": "e4a2aa7049246500c8a6e30eb21a4c007a9d28e0e28b55bbd5b5b09fc18f337e",
       "review": "reviewed",
       "notes": "CASTLE1 binary SHA; accepts only recovered fixed level constructors and checks original metadata type, naming 1050:0694 for others; no state hash/seed/position admission."
     },
@@ -1210,6 +1210,7 @@
       "sha256": "c08a19aec919db938185a305b695643f95d06f5c779580d37943886c664e038c",
       "review": "reviewed",
       "notes": [
+        "Reviewed 1050:0694 fixed-constructor metadata dispatch and 1050:0714 story/reveal changes; input is live native level metadata, not a fingerprint or evidence lookup. Existing unsupported operation and allocator guards remain.",
         "Full source read for admission/evidence semantics and current Episode I callers. Runtime guards select native data/dispatch, live ownership or named missing operations; no captured world identity or runtime evidence lookup found in this file.",
         "This source review does not substitute for native differential validation.",
         "2026-11-26: native1098:12a6 tile invalidation after creature registration; live scheduler supplies its existing paint callback. No captured-state admission; constructor-only callers retain no live host."
@@ -1387,9 +1388,10 @@
     },
     {
       "path": "Runtime/FixedCampaignDungeonBuilder.cs",
-      "sha256": "3552e445c4d85b6766033487f7f1b640e3285e9e2f9d37755a72f39d8e4cbc58",
+      "sha256": "3a8e999dc8d8612899c79d927b8182e1f8c364555e371a66e768d0625a32e993",
       "review": "reviewed",
       "notes": [
+        "Reviewed 1050:0694 fixed-constructor metadata dispatch and 1050:0714 story/reveal changes; input is live native level metadata, not a fingerprint or evidence lookup. Existing unsupported operation and allocator guards remain.",
         "Full source read for admission/evidence semantics and current Episode I callers. Runtime guards select native data/dispatch, live ownership or named missing operations; no captured world identity or runtime evidence lookup found in this file.",
         "This source review does not substitute for native differential validation."
       ]
@@ -1489,9 +1491,10 @@
     },
     {
       "path": "Runtime/LevelWorld.cs",
-      "sha256": "5952c517396a0478bf4dfa50a7e34bcaa708a73c6c4d9c2f23648c35bf163eeb",
+      "sha256": "cf319976c39e5947c9709e3cd86a1f4235b24e7cffc7f31819ce564b6b79455f",
       "review": "reviewed",
       "notes": [
+        "Reviewed 1050:0694 fixed-constructor metadata dispatch and 1050:0714 story/reveal changes; input is live native level metadata, not a fingerprint or evidence lookup. Existing unsupported operation and allocator guards remain.",
         "Reviewed rest interruption ownership through modal selector and completion; identity scopes concurrent input, not gameplay-state admission.",
         "Reviewed optional rest input poll at the native scheduler boundary; no state-identity admission or fixture lookup.",
         "Reviewed name-allocation provenance on save and floor restoration; untyped records remain conservative.",
@@ -2233,7 +2236,7 @@
       "path": "Recovery/FixedCampaignDungeonRecovery.cs",
       "line": 22,
       "classification": "named-operation-refusal",
-      "statement": "Read refuses a fixed-area metadata/type combination outside its recovered opening/fixed/burned-town constructors.",
+      "statement": "Read dispatches fixed constructors by live native metadata type and refuses other constructor families.",
       "nativeEntry": "1050:0694",
       "ledgerId": "e1-level-cache-transition",
       "callers": [
@@ -2242,7 +2245,7 @@
       "evidence": [
         "Recovery/FixedCampaignDungeonRecovery.cs:16-24"
       ],
-      "why": "This is a module coverage boundary, not a native level-validity rule or captured state admission. Native0694 dispatches metadata types0..7; LevelWorld.Construct routes level2/type3 to SecondAreaBuilder and procedural type2 separately. No missing ordinary level2 constructor is inferred. General cross-context construction and failure ownership remain ledger limitations.",
+      "why": "This is a constructor-family boundary, not a captured state admission. Native0694 dispatches metadata types0..7; fixed types0/1/4/5/6/7 use live metadata while LevelWorld routes procedural type2 and type3 separately. Allocator failure and unrecovered procedural/type3 contexts remain ledger limitations.",
       "open": true,
       "isAdmission": false
     },
