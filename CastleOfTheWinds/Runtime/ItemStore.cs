@@ -104,6 +104,12 @@ internal sealed class ItemStore
     {
         ushort handle = ReserveHandle(); records.Add(handle, record); return handle;
     }
+    internal ushort AllocateText(string text)
+    {
+        ushort handle = Allocate(System.Text.Encoding.Latin1.GetBytes(text + '\0'));
+        ObserveNameAllocation(handle);
+        return handle;
+    }
     internal byte[] AllocateMapObject(out ushort handle)
     {
         handle = Word(data, 0x4a66);
@@ -252,8 +258,7 @@ internal sealed class ItemStore
         if (old != 0 && HasSharedName(handle))
             throw new NotSupportedException("Native1060:51d4 shared name-handle disposal and 10b0:2286 subsequent save require native heap ownership recovery."); // recovery-guard: e1-name-object
         if (old != 0) Free(old);
-        ushort name = text.Length == 0 ? (ushort)0 : Allocate(System.Text.Encoding.Latin1.GetBytes(text + '\0'));
-        if (name != 0) createdNames.Add(name);
+        ushort name = text.Length == 0 ? (ushort)0 : AllocateText(text);
         Put(item, 6, name);
     }
     public ushort CreateContainer()

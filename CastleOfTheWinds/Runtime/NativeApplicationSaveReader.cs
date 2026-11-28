@@ -83,7 +83,7 @@ internal static class NativeApplicationSaveReader
                 int length = file[cursor++];
                 if (shopsEnd - cursor < length) throw new InvalidDataException("Truncated native merchant title bytes."); // recovery-guard: e1-inventory-window-save
                 var text = new byte[length + 1]; file.AsSpan(cursor, length).CopyTo(text); cursor += length;
-                Put(data, offset + 10, Allocate(text));
+                ushort restoredTitle = Allocate(text); names.Add(restoredTitle); Put(data, offset + 10, restoredTitle);
             }
             ushort stock = Word(data, offset + 12);
             if (stock != 0)

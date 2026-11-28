@@ -1576,6 +1576,26 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(managed['errorType'], 'NotSupportedException')
         self.assertIn('1060:51d4', managed['error'])
 
+    def test_original_name_object_ignores_merchant_title_bytes(self):
+        source = self.traces[5]['before']
+        state = dict(source, records=dict(source['records']))
+        data = bytearray.fromhex(state['data']); player = struct.unpack_from('<H', data, 0x4dea)[0]
+        inventory = bytes.fromhex(state['records'][str(player)])
+        slot, handle = next((slot, struct.unpack_from('<H', inventory, 43 + slot * 5)[0])
+            for slot in range(13) if struct.unpack_from('<H', inventory, 43 + slot * 5)[0])
+        title = b'Merchant probe\0'; name = struct.unpack_from('<H', title, 6)[0]
+        self.assertGreater(name, max(map(int, state['records'])))
+        title_handle = name + 2; state['nextHandle'] = title_handle + 2
+        state['records'][str(name)] = b'Old\0'.hex()
+        state['records'][str(title_handle)] = title.hex()
+        struct.pack_into('<H', data, 0x52c, title_handle); state['data'] = data.hex()
+        item = bytearray.fromhex(state['records'][str(handle)]); struct.pack_into('<H', item, 6, name)
+        state['records'][str(handle)] = item.hex()
+        native = step(dict(operation='item-name-command', state=state,
+            input=dict(handle=handle, text='New', selectionContext=dict(fixedSlot=slot))))
+        self.assertNotIn(str(name), native['state']['records'])
+        self.assertEqual(native['state']['records'][str(title_handle)], title.hex())
+
     def test_name_object_shared_name_refuses_before_native_dangling_handle(self):
         state, alias = self.inventory_transfer_state(1, 3)
         data = bytes.fromhex(state['data']); player = struct.unpack_from('<H', data, 0x4dea)[0]

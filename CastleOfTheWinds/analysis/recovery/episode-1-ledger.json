@@ -3412,7 +3412,7 @@
       "sourceBindings": {
         "Game/ResistanceEffectRules.cs": "2be01761eea4cd3bd61537844a18aa1f94563c935deba96e71c54de52fddda6a",
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
-        "Runtime/OpeningGameSession.cs": "b43bb7a84ad98e545eab8ba98e224e78d65ef5b8006cb082b6b2bda5c34951fb",
+        "Runtime/OpeningGameSession.cs": "ed3faa35bedb5446c64493ca7dfa0b2f07932a09410c6cba09bb2f1ded9b8095",
         "Runtime/PlayerExpiryQueue.cs": "64230dfe19cf714615e61f0e84bdb42c3c55ddb30c55a63c9c5687a469296afa",
         "Runtime/LevelWorld.cs": "5952c517396a0478bf4dfa50a7e34bcaa708a73c6c4d9c2f23648c35bf163eeb",
         "Runtime/TimedDamageQueue.cs": "8d80153b8bf57d3b6f21c3c24fd4c8c0dd1df1d1594a811a021e878d482655d2"
@@ -3461,7 +3461,7 @@
       "sourceBindings": {
         "Game/ResistanceEffectRules.cs": "2be01761eea4cd3bd61537844a18aa1f94563c935deba96e71c54de52fddda6a",
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
-        "Runtime/OpeningGameSession.cs": "b43bb7a84ad98e545eab8ba98e224e78d65ef5b8006cb082b6b2bda5c34951fb",
+        "Runtime/OpeningGameSession.cs": "ed3faa35bedb5446c64493ca7dfa0b2f07932a09410c6cba09bb2f1ded9b8095",
         "Runtime/PlayerExpiryQueue.cs": "64230dfe19cf714615e61f0e84bdb42c3c55ddb30c55a63c9c5687a469296afa",
         "Runtime/LevelWorld.cs": "5952c517396a0478bf4dfa50a7e34bcaa708a73c6c4d9c2f23648c35bf163eeb",
         "Runtime/TimedDamageQueue.cs": "8d80153b8bf57d3b6f21c3c24fd4c8c0dd1df1d1594a811a021e878d482655d2"
@@ -3510,7 +3510,7 @@
       "sourceBindings": {
         "Game/ResistanceEffectRules.cs": "2be01761eea4cd3bd61537844a18aa1f94563c935deba96e71c54de52fddda6a",
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
-        "Runtime/OpeningGameSession.cs": "b43bb7a84ad98e545eab8ba98e224e78d65ef5b8006cb082b6b2bda5c34951fb",
+        "Runtime/OpeningGameSession.cs": "ed3faa35bedb5446c64493ca7dfa0b2f07932a09410c6cba09bb2f1ded9b8095",
         "Runtime/PlayerExpiryQueue.cs": "64230dfe19cf714615e61f0e84bdb42c3c55ddb30c55a63c9c5687a469296afa",
         "Runtime/LevelWorld.cs": "5952c517396a0478bf4dfa50a7e34bcaa708a73c6c4d9c2f23648c35bf163eeb",
         "Runtime/TimedDamageQueue.cs": "8d80153b8bf57d3b6f21c3c24fd4c8c0dd1df1d1594a811a021e878d482655d2"
@@ -3561,7 +3561,7 @@
       "sourceBindings": {
         "Game/ResistanceEffectRules.cs": "2be01761eea4cd3bd61537844a18aa1f94563c935deba96e71c54de52fddda6a",
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
-        "Runtime/OpeningGameSession.cs": "b43bb7a84ad98e545eab8ba98e224e78d65ef5b8006cb082b6b2bda5c34951fb",
+        "Runtime/OpeningGameSession.cs": "ed3faa35bedb5446c64493ca7dfa0b2f07932a09410c6cba09bb2f1ded9b8095",
         "Runtime/PlayerExpiryQueue.cs": "64230dfe19cf714615e61f0e84bdb42c3c55ddb30c55a63c9c5687a469296afa",
         "Runtime/LevelWorld.cs": "5952c517396a0478bf4dfa50a7e34bcaa708a73c6c4d9c2f23648c35bf163eeb",
         "Runtime/TimedDamageQueue.cs": "8d80153b8bf57d3b6f21c3c24fd4c8c0dd1df1d1594a811a021e878d482655d2"
@@ -4171,7 +4171,7 @@
       "sourceBindings": {
         "Game/ResistanceEffectRules.cs": "2be01761eea4cd3bd61537844a18aa1f94563c935deba96e71c54de52fddda6a",
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
-        "Runtime/OpeningGameSession.cs": "b43bb7a84ad98e545eab8ba98e224e78d65ef5b8006cb082b6b2bda5c34951fb",
+        "Runtime/OpeningGameSession.cs": "ed3faa35bedb5446c64493ca7dfa0b2f07932a09410c6cba09bb2f1ded9b8095",
         "Runtime/PlayerExpiryQueue.cs": "64230dfe19cf714615e61f0e84bdb42c3c55ddb30c55a63c9c5687a469296afa",
         "Runtime/LevelWorld.cs": "5952c517396a0478bf4dfa50a7e34bcaa708a73c6c4d9c2f23648c35bf163eeb",
         "Runtime/TimedDamageQueue.cs": "8d80153b8bf57d3b6f21c3c24fd4c8c0dd1df1d1594a811a021e878d482655d2"
@@ -8971,7 +8971,8 @@
         "2026-11-25: whole1020:0ed0 identification now accepts fixed inventory/bag/belt/opened list sources, charges known items, applies fixed-curse refusal before quantity/fee, and preserves native partial-clone retention. 36 development vectors compare pending/No/Yes/insufficient/cursed source, quantity Cancel/zero/excess/full/partial and factory19/20 fees. HTTP equipment/hand/bag fresh-process checks and Firefox160 new-character sage No/Yes pass. Empty merchant2 target proves default fee DX0; restored nonempty target caller highword remains guarded. No held-out, arbitrary-opened-list differential, parent general-status or campaign promotion. Canonical pending. Final six-method focus2.717s also retains a nonempty-restored-target refusal beside its ordinary native diagnostic; that case is a named limitation, not parity.",
         "2026-11-27: native1020:0bb4 with browser Identify button mapped to the top-left unscrolled merchant cell initially yields DX0 even for a distinct nonempty restored merchant inventory; a later cursed fixed-slot check can overwrite DX. For non-stackable/non-container ordinary factory kinds19/20, shared eligibility and Identify use that fee while retaining the unresolved quantity/other-kind guard. The same factory-produced bag/hand, pending/no/yes, separate-stock development inputs first refused and are retained for native/managed comparison; earlier alias diagnostic remains a regression. Arbitrary original drag coordinates/scroll and uncommon malformed records are not claimed.",
         "A wider same-input probe exposed a native cursed-hand exception:1020:116a calls1068:14de, which leaves the fixed-slot index in DX; default1088:0250 retains it as the fee high word. The managed displayed and pending prices now use the same slot-dependent high word. This also corrects the earlier empty-stock assumption; non-cursed and carried-bag paths still use the declared top-left host. Native drag/scroll and quantity continuations remain qualified.",
-        "HTTP prepared-save checks retain distinct nonempty sage stock and factory kinds19/20, including cursed items moved to the hand through ordinary input. Fee text, item record and purse records match native for No/Yes; player, inventory and wallet survive save/reload in a fresh process. Native inventory-window bookkeeping differs from the browser host and is not claimed equal. Default-kind quantity/container paths refuse atomically for both empty and nonempty merchant stock; no whole host or campaign claim."
+        "HTTP prepared-save checks retain distinct nonempty sage stock and factory kinds19/20, including cursed items moved to the hand through ordinary input. Fee text, item record and purse records match native for No/Yes; player, inventory and wallet survive save/reload in a fresh process. Native inventory-window bookkeeping differs from the browser host and is not claimed equal. Default-kind quantity/container paths refuse atomically for both empty and nonempty merchant stock; no whole host or campaign claim.",
+        "2026-11-28: 1088:0704 newly allocated shop-title text is tracked as non-item ownership for shared-name checks; supplied text content is exercised in a synthetic handle-collision regression."
       ]
     },
     {
@@ -9155,7 +9156,7 @@
         "Saved point-target action integration: original composed floor20 plus documented adjacent-floor player-position preparation, then HTTP Begin Open/Close ->native-format disk save ->fresh server load ->real door confirmation ->disk save ->another fresh load. Two native/managed cursor-command comparisons match gameplay data, logical heap, messages and ordered RNG (Open2draws/Close3draws); original0066 host projection executes. Disarm uses original fixed-floor8 prepared trap, HTTP Begin ->disk save/restart ->confirm original1038:04a4(35) without replaying36. Confirmation-only native/managed drivers match HTTP gameplay data/logical heap/messages and each other one ordered RNG draw; clearing and XP survive another process. Shared saved Disarm view hydration is extracted unchanged from the loader. No runtime fixture, campaign or held-out proof; Firefox160 file import and actual canvas clicks verify saved Open/Close/Disarm; no hidden application-state injection. Examine/spell confirmations and broader states remain unverified. Canonical all green on3a5c5b70:933.233/1800s, unchanged clean source/assemblies."
       ],
       "sourceBindings": {
-        "Runtime/NativeApplicationSaveReader.cs": "71993c3e7e22aa2d435c7b0df477669c18dc22def76b925c0b3d3d76ffeb567f",
+        "Runtime/NativeApplicationSaveReader.cs": "cc90ac10c3712fe367306cd58b8ead9150c5a7445f81bae8f7929e12330f5c1b",
         "Runtime/NativeApplicationSavePrefix.cs": "67c7daf3873f42e1e1906a2f13e3e934809d8c48a807c6126edb1bc0b7ff71ce",
         "Runtime/NativeInventoryWindows.cs": "7f10810634659a9f6865714a78b35385e15d7159f55222b44e05abdd1b837585",
         "Game/InventoryStorage.cs": "29248597ceeb622e8ce4251f3ff830d1f2a4aa1e6a3d4c1cf94f1146f9c13f0f"
@@ -9173,7 +9174,8 @@
         "2026-11-26 rendered follow-up: Firefox160/BiDi pointer Options/Phase Door plus actual file-input import retains live context, saved Run precedence and864x927 client; contextual Load network URL, unchanged source and two ordered native/managed/public RNG draws checked. Temporary4213-byte stream only; no new fixture, campaign or general promotion. OS picker/Save As download not newly exercised.",
         "2026-11-26: acceptance ancestry reader separates exact archived candidate validation from current live file hashes. Real original same-character checkpoint lineage validates without mutating old artifacts; active Load uses the exact fully validated a759f5ef assembly. Development provenance/controller contracts only; no new native-save/general/campaign promotion.",
         "Native startup1030:2308 ->10a8:0000/1e5c emits learned notice and publishes shortcut slots/count. Public constructor previously copied slots only, leaving count0 and discarding notice; now reuses shared LearnSpell. Native load10b0:1682 calls1e5c after restoring081c slots; C# load now shares the existing Customize Spell Menu count rebuild, retaining interior holes and duplicates. New regressions exposed startup count/notice omissions and then the independent post-load count omission. Six starting choices compare exact native notices and count/slots through HTTP and fresh-process disk loads; existing four-difficulty Customize flow additionally asserts restored count10. Startup notice survives rejected input and is consumed only by a successful atomic command; its ownership flag participates in rollback. No new fixture, state admission or status promotion; canonical verification pending.",
-        "2026-11-27: Optional analysis/check_browser_ending.py validates prepared ending in real isolated Firefox160, using the file picker and visible Use/Done/Save buttons only for game mutations. Source93ad8558/DLLb35afe04: page15 -> save phase -> A Total Winner; actual50816-byte download SHA2564651a85572a11dec08c0a677e3de981225547fd55260217db97342cc71ecaca3. Download loads via file picker after a fresh application server process; player/bag/equipment, current effect/story fields and16 inactive-floor payloads survive. This is prepared-state component evidence, not a new-character campaign, held-out proof or status promotion. Report/helper hash retained outside repo; runtime saves/profile remain temporary."
+        "2026-11-27: Optional analysis/check_browser_ending.py validates prepared ending in real isolated Firefox160, using the file picker and visible Use/Done/Save buttons only for game mutations. Source93ad8558/DLLb35afe04: page15 -> save phase -> A Total Winner; actual50816-byte download SHA2564651a85572a11dec08c0a677e3de981225547fd55260217db97342cc71ecaca3. Download loads via file picker after a fresh application server process; player/bag/equipment, current effect/story fields and16 inactive-floor payloads survive. This is prepared-state component evidence, not a new-character campaign, held-out proof or status promotion. Report/helper hash retained outside repo; runtime saves/profile remain temporary.",
+        "2026-11-28: 10b0:0ba6 restored merchant-title text is registered with item-name provenance; existing synthetic merchant-title save exercises the load. This does not establish arbitrary heap recovery."
       ]
     },
     {
@@ -9837,7 +9839,7 @@
       "sourceBindings": {
         "Game/FountainDrinkRules.cs": "4d6ec8cc3eab61c72862796f51e9ca92fc1e548560d024e18e40db576d573ce9",
         "Runtime/LevelWorld.cs": "5952c517396a0478bf4dfa50a7e34bcaa708a73c6c4d9c2f23648c35bf163eeb",
-        "Runtime/OpeningGameSession.cs": "b43bb7a84ad98e545eab8ba98e224e78d65ef5b8006cb082b6b2bda5c34951fb"
+        "Runtime/OpeningGameSession.cs": "ed3faa35bedb5446c64493ca7dfa0b2f07932a09410c6cba09bb2f1ded9b8095"
       },
       "tableCases": [
         {
@@ -10635,6 +10637,7 @@
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "e84fff4c6228392e328b04ff35048a8135538845",
       "knownDivergences": [
+        "2026-11-28: Live shop titles and restored merchant-title allocations are now tracked as text, so coincidental bytes6-7 no longer trigger the shared-item-name refusal. A managed regression uses a supplied shop title and a synthetic coincident handle; a separate original1028:143a/1030:1236 test uses a synthetic saved merchant title. Actual shared names remain guarded, and complete Win16 heap ownership remains unrecovered.",
         "2026-11-28: Explicitly retained prior-floor map objects carry non-item provenance through checkpoints; their bytes6-7 no longer create a false shared-name refusal. Unclassified records remain conservative, and genuinely shared item-name handles retain the existing atomic guard. The coincident word is synthetic; reviewed special-room and burned-town writers use values below logical name handles. No ordinary reachable collision or native heap-lifetime recovery is claimed.",
         "2026-11-27: Supplied DOSBox0.74 under Wine11.21 launched a disposable copy of supplied Windows3.1 and the original CASTLE1.EXE through its startup dialog, with matching executable and KRNL386 hashes. This establishes a potential real-kernel observation environment, not shared-name, LocalFree reuse, save behavior or campaign parity; the operation guard remains.",
         "2026-11-27: native save inventory and merchant names, and restored floor/actor inventory names, now retain proven name-allocation identity. Fresh-process save/load and floor revisit exercise coincidental name bytes alongside real shared-name refusals. Other raw or non-item allocations remain conservative; no generality claim.",

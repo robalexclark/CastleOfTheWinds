@@ -960,7 +960,7 @@ public sealed partial class OpeningGameSession
                 handle => { items.Remove(container, handle); items.Free(handle); });
         }
         ShopEntryRules.Enter(shop, world.Player.Data, mapObject, titleIds, CreateStock, Restock,
-            id => items.Allocate(System.Text.Encoding.Latin1.GetBytes(OriginalTextRecovery.Read(image, id) + "\0")),
+            id => items.AllocateText(OriginalTextRecovery.Read(image, id)),
             levels.AppendMessage, (_, _, _, _) => { });
         ItemStore.Put32(world.Player.Data, 0x4eb2, random);
     }

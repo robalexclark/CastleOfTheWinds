@@ -2094,6 +2094,9 @@ public static class ApplicationSaveSelfTest
         catch (InvalidDataException ex) when (ex.Message.Contains("Unresolved application-save handle", StringComparison.Ordinal)) { }
         if (label == "merchant title and stock")
         {
+            ushort decodedTitle = Word(decodedSave.Data, 0x52c);
+            if (!decodedSave.NameHandles.Contains(decodedTitle))
+                throw new InvalidDataException("Restored merchant title is not tracked as text ownership.");
             ushort title = Word(data, 0x52c); byte[] savedTitle = records[title];
             records[title] = Enumerable.Repeat((byte)'x', 256).ToArray();
             try { _ = NativeApplicationSavePrefix.Encode(data, handle => records[handle], cachePayloads); throw new InvalidDataException("Unterminated merchant title was emitted."); }

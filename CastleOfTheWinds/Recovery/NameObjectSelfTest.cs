@@ -37,6 +37,20 @@ public static class NameObjectSelfTest
         catch (NotSupportedException) { }
         Require(ItemStore.Word(items.Record(handle), 6) == sharedName && items.Records.ContainsKey(sharedName),
             "Shared name refusal changed the original allocation.");
+        var title = ShopDataRecovery.ReadTitleIds(games[0]).Select(id => OriginalTextRecovery.Read(games[0], id))
+            .Select(text => (Text: text, Bytes: System.Text.Encoding.Latin1.GetBytes(text)))
+            .First(value => value.Bytes.Length >= 8 && (value.Bytes[6] & 1) == 0 &&
+                (value.Bytes[6] | value.Bytes[7] << 8) > world.Player.Items.Keys.Max());
+        ushort coincident = (ushort)(title.Bytes[6] | title.Bytes[7] << 8);
+        var titled = new ItemStore(OpeningGameRecovery.Create(games[0], [45, 45, 45, 45]), games[0], coincident);
+        ushort namedItem = Enumerable.Range(0, 15).Select(slot => titled.PlayerSlot(slot)).First(value => value != 0);
+        ushort coincidentName = titled.AllocateText("Old");
+        ItemStore.Put(titled.Record(namedItem), 6, coincidentName);
+        ushort titleHandle = titled.AllocateText(title.Text);
+        Require(ItemStore.Word(titled.Record(titleHandle), 6) == coincidentName, "Shop title did not exercise the alias collision.");
+        titled.Rename(namedItem, "New");
+        Require(!titled.Records.ContainsKey(coincidentName) && titled.Records.ContainsKey(titleHandle),
+            "An unrelated shop title prevented an item rename.");
         var session = new OpeningGameSession(games[0], [45, 45, 45, 45], timeProvider: new OpeningCastingSelfTest.CastingClock());
         var before = session.Snapshot();
         ushort selected = before.Equipment.First(item => item.CanName).Handle;
