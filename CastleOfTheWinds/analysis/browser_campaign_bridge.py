@@ -116,7 +116,7 @@ class BrowserCampaignHandler(BaseHTTPRequestHandler):
                         raise RuntimeError('Native comparison state is unavailable before this action')
                     before = json.loads(snapshot)
                 status, raw = recorder.command(suffix, action, raw_response=True)
-                if status == 200 and suffix != '/rest/interrupt' and json.loads(raw).get('deathReason') not in (None, '', 'A Total Winner'):
+                if status == 200 and suffix not in ('/rest/interrupt', '/scores') and json.loads(raw).get('deathReason') not in (None, '', 'A Total Winner'):
                     after_status, after = recorder.request('GET', f"/__dev/games/{pointer['sessionId']}/step-state")
                     evidence = {'path': path, 'input': action, 'before': before,
                                 'after': json.loads(after) if after_status == 200 else None,

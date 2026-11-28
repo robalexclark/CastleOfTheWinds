@@ -109,6 +109,26 @@ class BrowserCampaignBridgeTest(unittest.TestCase):
                 thread.join()
                 server.server_close()
 
+    def test_dismissing_scores_does_not_record_a_second_death(self):
+        with tempfile.TemporaryDirectory() as directory:
+            recorder = Mock()
+            recorder.folder = Path(directory)
+            recorder.pointer.return_value = {'sessionId': 'game'}
+            recorder.request.return_value = (200, b'{"state":{}}')
+            recorder.command.return_value = (200, b'{"deathReason":"Killed"}')
+            server = BrowserCampaignBridge(recorder)
+            thread = threading.Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            try:
+                url = f'http://127.0.0.1:{server.server_port}/api/games/game/scores'
+                with urllib.request.urlopen(urllib.request.Request(url, data=b'{"action":"done"}')) as response:
+                    self.assertEqual(response.status, 200)
+                self.assertFalse((recorder.folder / 'unclassified-death.json').exists())
+            finally:
+                server.shutdown()
+                thread.join()
+                server.server_close()
+
     def test_classification_endpoint_returns_comparison_without_fallthrough(self):
         with tempfile.TemporaryDirectory() as directory:
             recorder = Mock()
