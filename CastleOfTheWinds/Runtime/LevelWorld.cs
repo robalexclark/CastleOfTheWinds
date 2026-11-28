@@ -183,7 +183,7 @@ internal sealed partial class LevelWorld
         restored.Map.CopyTo(Data, 0xce2); restored.LocalState.CopyTo(Data, 0x4de0);
         ItemStore.Put(Data, 0x4154, restored.EffectQueueHandle);
         handles = restored.ObjectHandles.ToDictionary(pair => pair.Key, pair => pair.Value);
-        foreach (ushort handle in handles.Values) items.Free(handle); // Object records now belong to World, not ItemStore.
+        foreach (ushort handle in handles.Values) items.DetachMapObject(handle);
         World = World with { Width = (short)Word(0x482), Height = (short)Word(0x480), MapObjects = restored.Objects };
         WriteObjectTable();
         return restored.SavedClock;

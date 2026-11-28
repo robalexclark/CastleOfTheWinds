@@ -223,6 +223,14 @@ internal sealed class ItemStore
             throw new InvalidDataException("Cannot retain an invalid or already-owned map object.");
         retainedMapObjects.Add(handle);
     }
+    internal void DetachMapObject(ushort handle)
+    {
+        if (!records.TryGetValue(handle, out var record) || record.Length != 8)
+            throw new InvalidDataException("Cannot transfer an unresolved map object.");
+        records.Remove(handle);
+        createdNames.Remove(handle);
+        retainedMapObjects.Remove(handle);
+    }
     public void Free(ushort handle)
     {
         if (!records.Remove(handle)) throw new InvalidDataException("Cannot release an unresolved item.");

@@ -1449,7 +1449,7 @@
     },
     {
       "path": "Runtime/ItemStore.cs",
-      "sha256": "e8d23a8766846f5e8ef6c51b080cdd839e6df6e84d210c5438a820317fba50aa",
+      "sha256": "c2892f03b0de6c0c64cb1154cab752b64ecf466d613ba0261895e8d4f29dae93",
       "review": "reviewed",
       "notes": [
         "Reviewed exclusion of the Episode I creature registry from item-name alias checks; the live DS pointer identifies a non-item allocation, not a captured handle. Genuine shared-item names remain guarded.",
@@ -1496,7 +1496,7 @@
     },
     {
       "path": "Runtime/LevelWorld.cs",
-      "sha256": "147a42a6d430383947047dae763cb1f27044f146e760d950f25ac496bf31b7f3",
+      "sha256": "534e79a0cac21abc533b7d28e2d2e67c7f73f8594a58574dad7d9a079a5af330",
       "review": "reviewed",
       "notes": [
         "Reviewed native type2 metadata dispatch and level bounds across construction and cached resume; no fingerprint or fixture lookup was added. Unrepresented1098:0000 template aliases and other operation guards remain.",

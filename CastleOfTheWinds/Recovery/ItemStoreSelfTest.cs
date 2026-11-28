@@ -8,7 +8,21 @@ namespace CastleOfTheWinds.Recovery;
 
 public static class ItemStoreSelfTest
 {
-    public static void Run(NeImage[] games) { Run(games, false); Run(games, true); Run(games, true, true); Run(games, true, false, true); CheckWorldEffectTransition(games); VerifyEpisodeTwoLevelCache(games); }
+    public static void Run(NeImage[] games) { CheckMapObjectTransfer(games); Run(games, false); Run(games, true); Run(games, true, true); Run(games, true, false, true); CheckWorldEffectTransition(games); VerifyEpisodeTwoLevelCache(games); }
+    static void CheckMapObjectTransfer(NeImage[] games)
+    {
+        var world = OpeningGameRecovery.Create(games[0], [45, 45, 45, 45]);
+        var store = new ItemStore(world, games[0]);
+        byte[] record = new byte[8]; ushort handle = store.Allocate(record);
+        var freed = new List<ushort>(); store.FreeObserver = freed.Add;
+        store.DetachMapObject(handle);
+        if (freed.Count != 0 || store.Records.ContainsKey(handle))
+            throw new InvalidOperationException("Map ownership transfer must not free its native handle.");
+        store.RetainMapObject(handle, record);
+        if (!ReferenceEquals(store.Record(handle), record)) throw new InvalidOperationException("Map record ownership was not preserved.");
+        store.Free(handle);
+        if (!freed.SequenceEqual([handle])) throw new InvalidOperationException("Map object release must notify the allocator.");
+    }
     static void Run(NeImage[] games, bool occupiedTransitions, bool shieldTransitions = false, bool stairTransitions = false)
     {
         var world = OpeningGameRecovery.Create(games[0], [45, 45, 45, 45]); var store = new ItemStore(world, games[0]);
@@ -438,7 +452,11 @@ public static class ItemStoreSelfTest
         CheckWorldQueue(items.Record(ItemStore.Word(data, 0x4154)), ItemStore.Word(objects[targetIndex], 0), "transition source");
         CheckLocalEffect(data.AsSpan(0x4de0, 10), ItemStore.Word(objects[targetIndex], 0), "transition source");
         if (!levels.CanEnter(1, 0)) throw new InvalidDataException("A supported native world-effect queue still blocks a level transition.");
-        levels.Enter(1, 0); levels.Enter(2, 0);
+        levels.Enter(1, 0);
+        var freed = new List<ushort>(); items.FreeObserver = freed.Add;
+        levels.Enter(2, 0); items.FreeObserver = null;
+        if (levels.ObjectHandles.Values.Any(freed.Contains))
+            throw new InvalidDataException("Cached floor restore reported a live map object as freed.");
         ushort restoredActor = ItemStore.Word(levels.World.MapObjects[targetIndex], 0);
         CheckWorldQueue(items.Record(ItemStore.Word(data, 0x4154)), restoredActor, "LevelWorld return");
         CheckLocalEffect(data.AsSpan(0x4de0, 10), restoredActor, "LevelWorld return");

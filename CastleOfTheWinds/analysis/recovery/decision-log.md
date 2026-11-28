@@ -3572,3 +3572,7 @@ The shared-name rename refusal now tells the player to save and reload before re
 ## 2026-11-28 — metadata constructors aggregate validation
 
 Clean isolated `0d845a3ce186dda06b8fae436a7fa793bc90b4e4` passed canonical all in 1,269.438/1,800 seconds (1,317.412 seconds total wall); managed and native worker sums were 249.271 and 1,604.492 seconds. Source and assemblies remained unchanged. The report is `/home/robin/.local/state/cotw/validation-reports/0d845a3ce186dda06b8fae436a7fa793bc90b4e4.json`, SHA-256 `86d18e7d2c907d9dcdd209cdecc3bc9427ffccc5d5cc3167aa01607d9911e46c`. Subsequent rename and Rune changes are not included in this aggregate, and no campaign completion is established.
+
+## 2026-11-28 — retain native map allocations across ownership transfer
+
+`10b0:1efc` allocates restored map records that remain live under world ownership. Managed cached-floor restore previously used `ItemStore.Free` merely to transfer those records, incorrectly notifying the free observer. It now detaches the validated eight-byte record without a free notification; a later actual release still notifies. A focused item-store check covers ownership and release. This is a prerequisite for correct handle lifetime, not native heap reuse: KRNL386 `370c/373b`, `9291/9355`, contiguous DS name scans, initialization, compaction and allocation failure remain open. No guard, fixture, reservation or campaign changed.
