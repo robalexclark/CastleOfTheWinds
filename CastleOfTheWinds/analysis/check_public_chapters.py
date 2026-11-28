@@ -881,10 +881,14 @@ def two_handed_attack_window(base):
     attacked = request(base, prefix + '/move', {'action': 7})
     assert 'You drop something to wield your sword with both hands' in attacked['message']
     assert attacked['container'] is None
+    assert any(item['name'] == hand['name'] for item in attacked['ground'])
     assert struct.unpack_from('<H', bytes.fromhex(request(base, debug)['state']['data']), 0x4cbc)[0] == 0
     saved = request(base, prefix + '/save', binary_response=True)
     process, fresh = start_server()
-    try: assert request(fresh, '/api/games/load', saved, 'application/octet-stream')['state']['area'] == attacked['area']
+    try:
+        restored = request(fresh, '/api/games/load', saved, 'application/octet-stream')['state']
+        assert restored['area'] == attacked['area']
+        assert [item['name'] for item in restored['ground']] == [item['name'] for item in attacked['ground']]
     finally: stop_server(process)
     return dict(openWindowClosed=True, freshProcessLoad=True)
 
