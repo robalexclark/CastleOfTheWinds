@@ -48,7 +48,8 @@ class Firefox:
         self.log = (directory / 'firefox.log').open('w')
         try:
             self.process = subprocess.Popen(['firefox', '--headless', '--no-remote', '--profile',
-                                             str(profile), '--marionette'], stdout=self.log, stderr=self.log)
+                                             str(profile), '--marionette'], stdout=self.log, stderr=self.log,
+                                            start_new_session=True)
             def connect():
                 if self.process.poll() is not None:
                     raise RuntimeError('Firefox exited before connecting')

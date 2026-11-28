@@ -24,7 +24,7 @@ def start_server(env):
     process = subprocess.Popen(['dotnet', str(DLL), '--source', str(SOURCE)], cwd=ROOT,
                                env=env | {'CASTLE_HTTP_URL': address, 'COTW_DEV_STEP_STATE': '1',
                                           'DOTNET_USE_POLLING_FILE_WATCHER': '1'},
-                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
     for _ in range(100):
         if process.poll() is not None:
             raise RuntimeError(f'HTTP server exited with status {process.returncode}')
