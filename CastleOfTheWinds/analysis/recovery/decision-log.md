@@ -3612,3 +3612,7 @@ Original `1058:1f58` now runs against a supplied-KRNL386 `LocalInit` heap in the
 ## 2026-11-28 — thief closes stolen-container windows
 
 Original 1090:2d98 calls 1028:09dc when it steals a container. A prepared native/managed turn exposed the managed window row remaining open; the native call closes it and descendants in reverse row order. Managed theft now removes the corresponding rows, preserving unrelated windows; unresolved or cyclic owner ancestry refuses atomically under e1-thief. The focused differential exercises one pouch and nested descendants, including rollback and ordered RNG. A prepared HTTP component opens the belt and pouch, waits for theft, then saves and reloads in a fresh process. This is not an exhaustive thief implementation or a campaign run. No fixture or reservation changed.
+
+## 2026-11-28 — retain the aggregate timeout and rerun
+
+Clean isolated f6e7b8c2 timed out at 1,800.020/1,800 seconds (1,848.941 seconds total) under heavy system load. Managed and native workers passed; public chapters was interrupted and remaining public/publish phases did not run. The unchanged-source report is archived at /home/robin/.local/state/cotw/validation-reports/f6e7b8c2dc826654f93b5399d6d97f99136a0f26.json, SHA-256 b2b769a6b6985e98319fc89ba7a90fda7ed6ad21e5d092f619f5518b46d10cc4. Raise the all-suite deadline provisionally to 2,400 seconds, retaining every test and the worker limit; this incomplete run is not a green result. Measure a complete clean run before drawing conclusions about the needed budget.
