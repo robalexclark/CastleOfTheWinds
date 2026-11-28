@@ -1712,9 +1712,23 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual((word(0x216), word(0x3006), word(0x3002)), (0x3006, 0x3002, 0))
         call(0x373b)  # Releasing an already free handle does not change the list.
         self.assertEqual((cpu.reg_read(UC_X86_REG_AX), word(0x216)), (0xffff, 0x3006))
+        # Original LocalLock on a freed movable handle follows its free-list link.
+        for handle, expected in ((0x3006, 0x3002), (0x3002, 0)):
+            cpu.reg_write(UC_X86_REG_SP, 0x8000)
+            cpu.mem_write(0x48000, struct.pack('<HHH', 0x100, 0x1000, handle))
+            cpu.emu_start(0x18d2d, 0x10100, count=1000)
+            self.assertEqual(cpu.reg_read(UC_X86_REG_IP), 0x100)
+            self.assertEqual(cpu.reg_read(UC_X86_REG_AX), expected)
         for expected in (0x3006, 0x3002):
             cpu.reg_write(UC_X86_REG_AX, 0); call(0x370c)
             self.assertEqual(cpu.reg_read(UC_X86_REG_AX), expected)
+        # After handle reuse, the same stale reference resolves to the new block.
+        put(0x3006, 0x4444); put(0x3008, 0)
+        cpu.reg_write(UC_X86_REG_SP, 0x8000)
+        cpu.mem_write(0x48000, struct.pack('<HHH', 0x100, 0x1000, 0x3006))
+        cpu.emu_start(0x18d2d, 0x10100, count=1000)
+        self.assertEqual(cpu.reg_read(UC_X86_REG_IP), 0x100)
+        self.assertEqual((cpu.reg_read(UC_X86_REG_AX), word(0x3008)), (0x4444, 0x100))
 
     def test_original_kernel_grows_movable_handle_table(self):
         from unicorn import Uc, UC_ARCH_X86, UC_MODE_16
