@@ -856,6 +856,39 @@ def purse_currency_roundtrip(base):
     return {'publicPurse': True, 'partialTakeAndReturn': True, 'transferTime': 200, 'freshProcessLoad': True}
 
 
+def two_handed_attack_window(base):
+    from turn_driver import step
+    with gzip.open(ROOT / 'evidence/ghidra/player-two-handed-sword-episode-1.json.gz', 'rt') as stream:
+        trace = json.load(stream)['traces'][0]
+    source = trace['before']; secondary = trace['secondary']
+    made = step(dict(operation='item-factory', state=source,
+        input=dict(kind=16, subtype=1, mode=64, depth=3)))
+    container = bytearray.fromhex(made['state']['records'][str(made['result'])])
+    container[10:12] = bytes.fromhex(source['records'][str(secondary)])[10:12]
+    state = dict(source, records=dict(source['records'])); state['records'][str(secondary)] = container.hex()
+    data = bytearray.fromhex(state['data']); struct.pack_into('<H', data, 0x5ae, 65535)
+    for level in range(22): struct.pack_into('<HH', data, 0x3d8c + level * 36, 0, 0)
+    struct.pack_into('<H', data, 0x4cbc, 0); struct.pack_into('<H', data, 0x4d88, 0)
+    state.update(data=data.hex(), levelCaches=dict(memory={}, disk={}, nextMemoryHandle=0x4000, nextDiskCacheToken=1))
+    exported = subprocess.run(['dotnet', str(DLL), '--turn-driver'], cwd=ROOT,
+        input=json.dumps(dict(operation='scene', state=state, input=dict(exportSave=True))) + '\n',
+        text=True, capture_output=True, check=True)
+    saved = base64.b64decode(json.loads(exported.stdout)['save'], validate=True)
+    game = request(base, '/api/games/load', saved, 'application/octet-stream')
+    prefix = '/api/games/' + game['id']; debug = '/__dev/games/' + game['id'] + '/step-state'
+    hand = next(item for item in game['state']['equipment'] if item['slot'] == 7)
+    request(base, prefix + '/items/container/open', {'handle': hand['handle']})
+    attacked = request(base, prefix + '/move', {'action': 7})
+    assert 'You drop something to wield your sword with both hands' in attacked['message']
+    assert attacked['container'] is None
+    assert struct.unpack_from('<H', bytes.fromhex(request(base, debug)['state']['data']), 0x4cbc)[0] == 0
+    saved = request(base, prefix + '/save', binary_response=True)
+    process, fresh = start_server()
+    try: assert request(fresh, '/api/games/load', saved, 'application/octet-stream')['state']['area'] == attacked['area']
+    finally: stop_server(process)
+    return dict(openWindowClosed=True, freshProcessLoad=True)
+
+
 def sale_open_container(base, prepared_save):
     from turn_driver import step
     loaded = request(base, '/api/games/load', prepared_save, 'application/octet-stream')
@@ -3746,6 +3779,7 @@ def main():
         purse_roundtrip = purse_currency_roundtrip(base)
         named_purse_alias = named_purse_alias_refusal(base)
         thief_window = thief_stolen_open_container(base)
+        two_handed_window = two_handed_attack_window(base)
         name_roundtrips = name_allocation_roundtrips(base)
         inventory_windows = inventory_window_save(base, args.prepared_save.with_name('container-windows.sav').read_bytes(), args.prepared_save.with_name('container-window-transfers.sav').read_bytes())
         ground_windows = ground_inventory_window_save(base, args.prepared_save.with_name('container-ground-windows.sav').read_bytes())
@@ -3811,6 +3845,7 @@ def main():
             'purseRoundtrip': purse_roundtrip,
             'namedPurseAlias': named_purse_alias,
             'thiefStolenWindow': thief_window,
+            'twoHandedWindow': two_handed_window,
             'saleOpenContainer': sale_window,
             'nameAllocationRoundtrips': name_roundtrips,
             'inventoryWindows': inventory_windows,

@@ -42,6 +42,7 @@ internal static class PlayerMeleeActions
         if (secondary != 0)
         {
             items.Remove(items.PlayerHandle, secondary); dropAtPlayer(secondary);
+            ShopEntryRules.CloseContainerWindows(data, items.Records, secondary);
             messages.Add(OriginalTextRecovery.Read(image, 0x2dd));
         }
         SetRandom(hit.RandomState);

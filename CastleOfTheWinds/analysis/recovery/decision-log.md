@@ -3624,3 +3624,7 @@ Clean isolated f8fbe43b9c3b2eb2115c76d66e2880e115b44c30 passed canonical all in 
 ## 2026-11-28 — close container windows on sale
 
 A prepared native junk-store sale confirmed 1020:0ed0 ->1028:09dc closes an open empty container window on Yes and leaves it open on No. The same prepared public flow previously left the sold container's row behind. Sale now shares the thief's recovered container and descendant window closure; unresolved cyclic or missing ancestry still refuses atomically. Native Yes/No and public open, cancel, sell, close-merchant and fresh-process save/load are component checks, not campaign coverage. No fixture or reserved input changed.
+
+## 2026-11-28 — close the dropped free-hand container window
+
+Original1040:125a invokes1028:09dc after a two-handed weapon forces the free-hand item onto the floor. A prepared native/managed attack with a factory-created container reproduced an open window left by managed movement while native destroyed it. The shared closure now runs after the drop; native/managed state, logical records, messages and ordered RNG compare, and a prepared public attack closes the pane and saves/reloads in a fresh process. This is component evidence, not an earned campaign or complete combat claim. No fixture or reserved input changed.

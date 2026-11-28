@@ -7259,6 +7259,37 @@ class TurnDriverTest(unittest.TestCase):
                         self.assertEqual(native['pendingSpellChoice']['level'],2);self.assertTrue(native['pendingSpellChoice']['choices'])
                     else:self.assertIsNone(native['pendingSpellChoice'])
 
+    def test_two_handed_attack_closes_dropped_container_window(self):
+        with gzip.open(ROOT / 'evidence/ghidra/player-two-handed-sword-episode-1.json.gz', 'rt') as stream:
+            trace = json.load(stream)['traces'][0]
+        source = trace['before']; secondary = trace['secondary']
+        made = step(dict(operation='item-factory', state=source,
+            input=dict(kind=16, subtype=1, mode=64, depth=3)))
+        container = bytearray.fromhex(made['state']['records'][str(made['result'])])
+        container[10:12] = bytes.fromhex(source['records'][str(secondary)])[10:12]
+        state = dict(source, records=dict(source['records']))
+        state['records'][str(secondary)] = container.hex()
+        data = bytearray.fromhex(state['data'])
+        struct.pack_into('<H', data, 0x5ae, 65535); struct.pack_into('<H', data, 0x4d88, 0x7000)
+        struct.pack_into('<H', data, 0x4cbc, 1); struct.pack_into('<H', data, 0x4914, 0)
+        struct.pack_into('<H', data, 0x4b60, 0x7100); data[0x4b6a] = 2
+        struct.pack_into('<HH', data, 0x4b6d, 65535, secondary); state['data'] = data.hex()
+        box = dict(clientRect=[0, 0, 160, 400], windowRect=[0, 0, 160, 400], clientOrigin=[0, 0])
+        context = dict(parent=dict(handle=0x7000, **box), windows=[dict(handle=0x7100, **box)])
+        native, _ = self.compare(dict(operation='queued-movement', state=state, input=dict(action=7),
+            inventoryWindowContext=context), logical_heap_handles=True, project_inventory_view=True)
+        self.assertEqual(native['inventoryWindowState']['destroyed'], [0x7100])
+        self.assertEqual(struct.unpack_from('<H', bytes.fromhex(native['state']['data']), 0x4cbc)[0], 0)
+        self.assertIn('You drop something to wield your sword with both hands', native['messages'])
+        bad = dict(state, records=dict(state['records'])); invalid = bad['nextHandle']
+        cycle = bytearray(12); struct.pack_into('<H', cycle, 10, invalid)
+        bad['records'][str(invalid)] = cycle.hex(); bad['nextHandle'] += 2
+        data = bytearray.fromhex(bad['data']); struct.pack_into('<H', data, 0x4b6f, invalid); bad['data'] = data.hex()
+        refused = self.managed_step(dict(operation='queued-movement', state=bad, input=dict(action=7)))
+        self.assertIn('Native1028:09dc', refused['unsupported'])
+        for field in ('data', 'records', 'nextHandle'): self.assertEqual(refused['state'][field], bad[field])
+        self.assertEqual(refused['randomDraws'], [])
+
     def test_whole_run_original_actor_floors_and_death(self):
         with gzip.open(ROOT/'evidence/ghidra/player-two-handed-sword-episode-1.json.gz','rt') as stream:traces=json.load(stream)['itemDrops']
         deaths=0

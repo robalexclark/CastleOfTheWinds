@@ -1720,7 +1720,7 @@
     },
     {
       "path": "Runtime/PlayerMeleeActions.cs",
-      "sha256": "439d4cba0fb9c58a5e452b254656ea457a67c443357a8c6fdef6e280a925fcd9",
+      "sha256": "b6fa90870b48bf7b59405f9dd34078b4f780e7ab06342660dcf3826694d6cf13",
       "review": "reviewed",
       "notes": [
         "Read end-to-end: shared hit/damage/narration/loot/XP rules and native species74 story special case. Species dispatch is original gameplay content, not a captured actor whitelist."
