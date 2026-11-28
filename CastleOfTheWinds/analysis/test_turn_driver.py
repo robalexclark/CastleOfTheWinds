@@ -1599,6 +1599,32 @@ class TurnDriverTest(unittest.TestCase):
                 self.assertNotIn(str(name), native['state']['records'])
                 self.assertEqual(native['state']['records'][str(title_handle)], title.hex())
 
+    def test_original_map_object_release_retains_one_and_frees_next(self):
+        from unicorn import UC_HOOK_CODE
+        from unicorn.x86_const import UC_X86_REG_SP
+        machine = turn_driver.runpy.run_path(str(ROOT / 'analysis/native_episode_one.py'))
+        cpu = machine['cpu']; freed = []
+        cpu.hook_del(machine['hook_handle'])
+        def hook(cpu, address, size, user):
+            if machine['stubs'].get(address) == (1, 7):
+                sp = cpu.reg_read(UC_X86_REG_SP)
+                freed.append(struct.unpack('<H', cpu.mem_read(0xd0000 + sp + 4, 2))[0])
+                machine['ret'](2, 0); return
+            machine['hook'](cpu, address, size, user)
+        cpu.hook_add(UC_HOOK_CODE, hook)
+        for index, handle, pointer in ((1, 0x6000, 0x7000), (2, 0x6002, 0x7010)):
+            machine['heap'][handle] = (pointer, 8)
+            cpu.mem_write(0xd0000 + handle, struct.pack('<H', pointer))
+            cpu.mem_write(0xd0000 + pointer, bytes(8))
+            cpu.mem_write(0xd4960 + index * 2, struct.pack('<H', handle))
+        cpu.mem_write(0xd4960, bytes(2))
+        machine['call'](18, 0x0196, [1])
+        self.assertEqual(struct.unpack('<H', cpu.mem_read(0xd4960, 2))[0], 0x6000)
+        self.assertEqual(freed, [])
+        machine['call'](18, 0x0196, [2])
+        self.assertEqual(struct.unpack('<H', cpu.mem_read(0xd4960, 2))[0], 0x6000)
+        self.assertEqual(freed, [0x6002])
+
     def test_original_kernel_single_free_block_split_and_coalesce(self):
         # The supplied kernel runs directly; the heap and its sentinel are synthetic.
         from unicorn import Uc, UC_ARCH_X86, UC_MODE_16

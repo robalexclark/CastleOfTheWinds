@@ -22,6 +22,15 @@ public static class ItemStoreSelfTest
         if (!ReferenceEquals(store.Record(handle), record)) throw new InvalidOperationException("Map record ownership was not preserved.");
         store.Free(handle);
         if (!freed.SequenceEqual([handle])) throw new InvalidOperationException("Map object release must notify the allocator.");
+        var levels = new LevelWorld(world, store, games[0]);
+        byte[] indices = levels.World.MapObjects.Keys.Take(2).ToArray();
+        if (indices.Length != 2) throw new InvalidOperationException("Expected two map objects for release check.");
+        ushort retained = levels.ObjectHandles[indices[0]], released = levels.ObjectHandles[indices[1]];
+        foreach (byte index in indices) Array.Clear(levels.World.MapObjects[index]);
+        ItemStore.Put(world.Player.Data, 0x4960, 0); freed.Clear();
+        if (!levels.RemoveIfEmpty(indices[0]) || ItemStore.Word(world.Player.Data, 0x4960) != retained || freed.Count != 0 ||
+            !levels.RemoveIfEmpty(indices[1]) || !freed.SequenceEqual([released]))
+            throw new InvalidOperationException("Map removal must retain the first free object and release the next.");
     }
     static void Run(NeImage[] games, bool occupiedTransitions, bool shieldTransitions = false, bool stairTransitions = false)
     {

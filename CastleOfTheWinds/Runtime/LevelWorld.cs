@@ -395,6 +395,7 @@ internal sealed partial class LevelWorld
         if (contents != 0) items.FreeInventory(contents);
         ushort handle = handles[index]; handles.Remove(index); ItemStore.Put(Data, 0x4960 + index * 2, 0);
         if (Word(0x4960) == 0) { ItemStore.Put(Data, 0x4960, handle); freeObjectRecord = new byte[8]; }
+        else items.ObserveExternalFree(handle);
         World = World with { MapObjects = World.MapObjects.Where(pair => pair.Key != index).ToDictionary(pair => pair.Key, pair => pair.Value) };
         return true;
     }
@@ -2926,6 +2927,7 @@ internal sealed partial class LevelWorld
                         ItemStore.Put(Data, 0x4960, freed); freeObjectRecord = removed;
                         if (origin == targetPosition) ItemStore.Put(freeObjectRecord, 0, actor);
                     }
+                    else items.ObserveExternalFree(freed);
                 }
                 continue;
             }

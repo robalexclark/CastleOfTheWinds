@@ -3580,3 +3580,7 @@ Clean isolated `0d845a3ce186dda06b8fae436a7fa793bc90b4e4` passed canonical all i
 ## 2026-11-28 — show rename refusal inside the dialog
 
 The Name Object modal now presents its error in an alert region inside the dialog, clears it on retry and retains the entered text and focus. Firefox160 attached to a real public session with a named split coin, received the shared-name refusal and displayed its cancel/save/reload instruction inside the open dialog; Cancel closed it. The browser-control regression also covers failed and successful retries. This is a usability fix, not recovery of native shared-name lifetime or a campaign check. No guard or reservation changed.
+
+## 2026-11-28 — report actual map-object releases
+
+Original `1088:0196` retains the first empty map object in DS:4960 and calls `1058:1fac` for subsequent objects when that slot is occupied. Managed empty-object removal and `1090:18fe` actor relocation now notify the item-store free observer on the latter path. An original-instruction test observes the retain/free sequence and a managed ownership test checks the same distinction. This corrects release observation for a future heap model; it does not implement handle reuse, establish all map-object paths, or recover rollback of external observers. No guard, fixture or reservation changed.
