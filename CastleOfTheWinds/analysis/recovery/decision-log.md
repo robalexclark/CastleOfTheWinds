@@ -3466,3 +3466,7 @@ The development-only loopback bridge connects browser actions, recorded saves an
 ## 2026-11-28 — recorded Wait comparison adapter
 
 The recorded-action comparator now maps browser Wait40 to the existing original1038:04a4 `player-wait` driver. One live, nonfatal new-character Wait matched native, managed and public state with the actual animation-clock and paint-host observations. This tests adapter wiring only. A fatal Wait and other spell/action continuations remain unverified, and no campaign or fixture was created. The earlier c1f24284 aggregate remains in progress and does not include this later harness change.
+
+## 2026-11-28 — bound generated-floor stream length difference
+
+An independent byte walk of the retained original and managed generated-floor streams finds identical map-plane encoded lengths and the same end of the structured active-level objects and inventories at file offset9289. The original active-level cache then contains24 zero bytes at offsets9289–9312; the managed cache ends at9289. Both files have four zero timed-list pointer bytes after their declared active-cache ends. This accounts for the24-byte total length difference in this pair. The extra bytes are an unused native cache suffix under the recovered10b0:1efc structured-read boundary; this observation does not establish the origin of the suffix, general whole-stream equality, or other save-state parity. The independent walk used the supplied cache record layout and did not modify either file or add a fixture.
