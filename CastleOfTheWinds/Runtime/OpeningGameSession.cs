@@ -1240,7 +1240,9 @@ public sealed partial class OpeningGameSession
         if (!sold)
         {
             bool fixedSource = (items.Record(source)[9] & 64) != 0;
-            bool restored = fixedSource ? items.Insert(source, sourceSlot, handle, false) : items.Append(source, handle, false);
+            bool restored = fixedSource
+                ? items.Insert(source, sourceSlot, handle, false, id => notices.Add(OriginalTextRecovery.Read(image, id)))
+                : items.Append(source, handle, false, id => notices.Add(OriginalTextRecovery.Read(image, id)));
             if (!restored && removeOriginal) throw new InvalidDataException("Original sale restoration failed.");
         }
         if (sold) foreach (var credit in CurrencyRules.PlanSaleCredit(price))

@@ -10051,8 +10051,9 @@ class TurnDriverTest(unittest.TestCase):
             handle = struct.unpack_from('<H', raw, 78 if origin == 'hand' else 43)[0]
             self.assertEqual(handle, original)
             for proceed in (False, True):
-                self.compare(dict(operation='merchant-sale', state=state, input=dict(handle=handle, proceed=proceed, quantityText='3')),
+                native, _ = self.compare(dict(operation='merchant-sale', state=state, input=dict(handle=handle, proceed=proceed, quantityText='3')),
                     logical_heap_handles=True, split_multiline_messages=True)
+                self.assertIn("We don't buy those...", native['messages'])
 
         for origin in ('hand', 'belt'):
             state, handle, extra = prepare(origin, 5)
@@ -10063,6 +10064,27 @@ class TurnDriverTest(unittest.TestCase):
             native, _ = self.compare(dict(operation='merchant-sale', state=state, input=dict(handle=handle, proceed=True)),
                 logical_heap_handles=True, split_multiline_messages=True)
             self.assertIn(str(handle), native['state']['records'])
+
+    def test_partial_fixed_slot_sale_full_stock_reports_failed_restore(self):
+        state, handle = self.junk_sale_state(6, 1, True, shop=5)
+        state = step(dict(operation='inventory-transfer', state=state,
+            input=dict(handle=handle, destination='hand')))['state']
+        state = dict(state, records=dict(state['records']))
+        # Mechanical quantity header; not a claim that the item factory produces it.
+        raw = bytearray.fromhex(state['records'][str(handle)]); raw[9] |= 8
+        struct.pack_into('<I', raw, 18, 23); struct.pack_into('<I', raw, 2, 23000)
+        state['records'][str(handle)] = raw.hex()
+        data = bytes.fromhex(state['data'])
+        stock = struct.unpack_from('<H', data, 0x52e + 5 * 14)[0]
+        full = bytearray.fromhex(state['records'][str(stock)]); full[20:28] = full[12:20]
+        state['records'][str(stock)] = full.hex()
+        native, _ = self.compare(dict(operation='merchant-sale', state=state,
+            input=dict(handle=handle, proceed=True, quantityText='3')),
+            logical_heap_handles=True, split_multiline_messages=True)
+        self.assertTrue(any('slot is full' in message for message in native['messages']))
+        selected = native['quantityDialog']['selectedHandle']
+        self.assertNotEqual(selected, handle)
+        self.assertIn(str(selected), native['state']['records'])
 
     def test_junk_sale_open_container_closes_native_window(self):
         state, handle = self.junk_sale_state(16, 1, True)
