@@ -3540,3 +3540,7 @@ Clean isolated `9d944e1408c0bb12a4ee5b1a67325554334043de` passed canonical all i
 ## 2026-11-28 — serialize a reused shared name with the original kernel
 
 The existing prepared real-KRNL386 item-cleanup test now calls original `10b0:2286` before cleanup and after the freed shared-name handle is reused. It serializes `Original` first and `Renamed` after reuse, confirming that a surviving item can save the replacement name. This is a component check on a prepared heap, not a complete Save As, startup heap, managed differential or proof of general allocator behavior. Shared-name guards remain; no fixture or reservation changed.
+
+## 2026-11-28 — immediate shared-name replacement component
+
+On the existing prepared real-KRNL386 heap, original `1058:1fac` followed immediately by `1060:51d4` reuses the freed shared-name handle; original `10b0:2286` then serializes the replacement text. The original dialog `1030:1236` contains this free-then-allocate sequence. This is one prepared heap and text size, not whole-dialog execution, allocation-pressure coverage, managed parity or a reason to remove the guard. No fixture or reservation changed.

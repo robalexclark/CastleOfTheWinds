@@ -1817,6 +1817,12 @@ class TurnDriverTest(unittest.TestCase):
             item = cpu.reg_read(UC_X86_REG_AX); items.append(item)
             pointer = struct.unpack('<H', cpu.mem_read(0xd0000 + item, 2))[0]
             put(pointer + 6, stale)
+        # Native1030:1236 frees the old name immediately before 1060:51d4.
+        machine['call'](12, 0x1fac, [stale])
+        cpu.mem_write(0xda000, b'Changed\0')
+        machine['call'](13, 0x51d4, [0xa000])
+        self.assertEqual(cpu.reg_read(UC_X86_REG_AX), stale)
+        self.assertEqual(serialized_name(stale), b'\x07Changed')
         machine['call'](14, 0x0066, [items[0]])
         cpu.mem_write(0xda000, b'Renamed\0')
         machine['call'](13, 0x51d4, [0xa000])
