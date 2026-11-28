@@ -175,7 +175,7 @@ function drawCharacterDetails(){
 function drawNameObject(){
  const view=state.nameObject,dialog=document.getElementById('name-object');
  const opening=dialog.hidden||dialog.dataset.handle!==String(view?.handle);dialog.hidden=!view;dialog.dataset.handle=view?String(view.handle):'';dialog.setAttribute('aria-busy',String(moving));
- if(view){document.getElementById('name-object-title').textContent=view.title;if(opening)document.getElementById('name-object-text').value=view.defaultText;}
+ if(view){document.getElementById('name-object-title').textContent=view.title;if(opening){document.getElementById('name-object-text').value=view.defaultText;document.getElementById('name-object-error').textContent='';}}
  for(const id of ['name-object-text','name-object-ok','name-object-cancel'])document.getElementById(id).disabled=moving;
 }
 function drawQuantitySelection(){
@@ -193,8 +193,9 @@ function drawJunkSale(){
 async function trade(action,body,area='merchant'){
  if(state?.spellMenu&&area!=='spells/menu')return;
  if(moving||!id||(state?.disarm||state?.examine||state?.door)||(state?.storyReview&&!(area==='story'&&(action.startsWith('review/')||state.ending&&action==='ending')))||(state?.characterDetails?.descriptions&&!(area==='character'&&action==='attributes/close'))||(state?.characterDetails&&!(area==='character'&&['resolve','attributes','attributes/close'].includes(action)))||(state?.gameplayOptions&&!(area==='options'&&action==='resolve'))||(state?.nameObject&&!(area==='items'&&action==='name/resolve'))||(state?.quantitySelection&&!(area==='items'&&action==='quantity/resolve'))||state?.casting||(state?.deathReason&&!(area==='story'&&(state?.storyReview&&action.startsWith('review/')||state?.storyWindows?.length&&['text/next','text/close'].includes(action))))||(state?.purchase&&!(area==='merchant'&&action==='buy/resolve'))||(state?.junkSale&&!(area==='merchant'&&['sale/resolve','sale/acknowledge'].includes(action)))||(state?.church&&area!=='church')||(state?.bankDeposit&&area!=='bank')||(state?.identification&&!(area==='merchant'&&action==='identify/resolve'))||(state?.ending&&!(area==='story'&&action==='ending'))||(state?.spellChoice&&area!=='spells')||(storyBlocksMain()&&!(area==='spells'&&state.spellChoice||area==='story'&&(['close','text/next','text/close'].includes(action)||state.ending&&action==='ending'))))return;moving=true;const rest=area==='spells'&&action==='learn'?suspendedRest:null;if(rest)restRequest=rest;draw();
+ if(area==='items'&&action==='name/resolve')document.getElementById('name-object-error').textContent='';
  try{state=await request(`/api/games/${id}/${area}${action?'/'+action:''}`,{method:'POST',headers:{'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});if(area==='fountain'){background=null;backgroundArea=null;await loadScene(state.area||0);}else if(!state.casting)await loadScene(state.area||0);message.textContent=state.deathReason||state.message||' ';}
- catch(error){message.textContent=backgroundArea!==(state.area||0)?`${error.message} Reload to retry loading this area.`:error.message;}
+ catch(error){message.textContent=backgroundArea!==(state.area||0)?`${error.message} Reload to retry loading this area.`:error.message;if(area==='items'&&action==='name/resolve'&&state?.nameObject)document.getElementById('name-object-error').textContent=error.message;}
  finally{moving=false;draw();focusGame();finishRestRequest(rest);}
  if(state?.ending?.phase==='save')return saveEnding();
  if(state?.casting?.phase==='animation')return resumeCasting();

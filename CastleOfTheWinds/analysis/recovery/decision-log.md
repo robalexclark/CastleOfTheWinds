@@ -3576,3 +3576,7 @@ Clean isolated `0d845a3ce186dda06b8fae436a7fa793bc90b4e4` passed canonical all i
 ## 2026-11-28 — retain native map allocations across ownership transfer
 
 `10b0:1efc` allocates restored map records that remain live under world ownership. Managed cached-floor restore previously used `ItemStore.Free` merely to transfer those records, incorrectly notifying the free observer. It now detaches the validated eight-byte record without a free notification; a later actual release still notifies. A focused item-store check covers ownership and release. This is a prerequisite for correct handle lifetime, not native heap reuse: KRNL386 `370c/373b`, `9291/9355`, contiguous DS name scans, initialization, compaction and allocation failure remain open. No guard, fixture, reservation or campaign changed.
+
+## 2026-11-28 — show rename refusal inside the dialog
+
+The Name Object modal now presents its error in an alert region inside the dialog, clears it on retry and retains the entered text and focus. Firefox160 attached to a real public session with a named split coin, received the shared-name refusal and displayed its cancel/save/reload instruction inside the open dialog; Cancel closed it. The browser-control regression also covers failed and successful retries. This is a usability fix, not recovery of native shared-name lifetime or a campaign check. No guard or reservation changed.

@@ -1852,13 +1852,13 @@
     },
     {
       "path": "wwwroot/play.html",
-      "sha256": "a0d5d8b0a24ddaa38c837d501b9b8ef7539be85c5abe9e1e07e011483637b1c5",
+      "sha256": "5c49b58d829b659c7b382651f75d28f18105209bae2cafd074cb3e4dcea28e98",
       "review": "reviewed",
       "notes": "Reviewed all 95 lines. Static controls, original command ids and creation attribute/difficulty domains; no captured route, fixture or oracle call. Reviewed request-scoped rest interruption and deferred input; request identity is session coordination, not gameplay-state admission."
     },
     {
       "path": "wwwroot/play.js",
-      "sha256": "7c0bdaa637859060e701cb8e4862368bdf935affd2c60c367744611c953c58e7",
+      "sha256": "9f1d897b82527415cac3ccca1a85102cac6d70ca6c45f3f8de9b2cd6ae482070",
       "review": "reviewed",
       "notes": "Reviewed all 347 dense lines. Browser sends public HTTP commands based on current snapshot/modal ownership and native command ids; area is a display-cache key, spell indices are command routing, and sessionStorage stores session id only. No state hash, seed, move-count, captured coordinate or oracle lookup. Merchant identification source/known-item recovery in progress; focused validation passed; canonical pending. Shop casting caller/phase recovery in progress; validation pending. Load preflight/current-session handoff reviewed: nativeMENU74 cancellation retains five targets; successful owned inventory teardown replaces four point targets with saved plain state. Shared loadBlocked keeps modal/busy ownership explicit because file input is outside inert game; invalid/oversized load preserves old target. Scoped native, Node and Firefox pointer/file/modal checks pass; canonical validation passes on408d7993. Reviewed native0ba6 live option/view/RNG inheritance and138a..139b forced-disk reconstruction; session GUID identifies current host, not captured gameplay. Fresh loads retain defaults; no hash/seed/position admission. Validation pending. Same-session Load carries only the existing session GUID; binary file, modal preflight and staged attachment remain unchanged. Public original-stair translation and operation-specific preflight reviewed; unknown-host/cache guards remain. No seed, hash, position, move-count or fixture admission. Reviewed open-container Hold control; it calls the existing state-derived transfer endpoint. Open-container equipment choices use native slot eligibility and the existing transfer endpoint. Reviewed request-scoped rest interruption and deferred input; request identity is session coordination, not gameplay-state admission. Reviewed rest interruption ownership through modal selector and completion; identity scopes concurrent input, not gameplay-state admission. Reviewed ordered browser input replay after rest; no gameplay-state admission.",
       "previousSha256": "d01e3ce43cd6a8a914460aa69ab99e5d0f2019b3e091828145551df46bf34a5b"
