@@ -12687,6 +12687,69 @@ class TurnDriverTest(unittest.TestCase):
                 self.assertEqual(bytes.fromhex(native['state']['data'])[cell], expected)
                 self.assertEqual(bytes.fromhex(managed['state']['data'])[cell], expected)
 
+    def test_thief_stealing_open_container_closes_its_windows(self):
+        trace = next(t for t in self.thief_traces if t['scenario']['name'] == 'steal-nested-item')
+        state = dict(trace['before'], records=dict(trace['before']['records']))
+        actor = trace['actor']; original = bytes.fromhex(state['records'][str(actor)]); belt = 0x6002
+        def postpone(state):
+            data = bytes.fromhex(state['data']); raw = bytearray(original)
+            struct.pack_into('<I', raw, 14, struct.unpack_from('<I', data, 0x3cfa)[0] + 100000)
+            state['records'][str(actor)] = raw.hex()
+        postpone(state)
+        state = step(dict(operation='item-factory', state=state,
+            input=dict(kind=16, subtype=9, mode=64, depth=3, replacePack=True)))['state']
+        for _ in range(3):
+            postpone(state)
+            handle = struct.unpack_from('<H', bytes.fromhex(state['records'][str(belt)]), 43)[0]
+            state = step(dict(operation='inventory-transfer', state=state, input=dict(handle=handle, destination='bag')))['state']
+        made = step(dict(operation='item-factory', state=state,
+            input=dict(kind=16, subtype=1, mode=64, depth=3, attachToContainer=belt)))
+        state, pouch = made['state'], made['result']
+        data = bytearray.fromhex(state['data']); raw = bytearray(original)
+        struct.pack_into('<I', raw, 14, struct.unpack_from('<I', data, 0x3cfa)[0] - 1)
+        state['records'][str(actor)] = raw.hex()
+        struct.pack_into('<I', data, 0x4eb2, struct.unpack_from('<I', bytes.fromhex(trace['before']['data']), 0x4eb2)[0])
+        struct.pack_into('<H', data, 0x4d88, 0x7000)
+        struct.pack_into('<H', data, 0x4cbc, 1); struct.pack_into('<H', data, 0x4914, 0)
+        struct.pack_into('<H', data, 0x4b60, 0x7100); data[0x4b6a] = 2
+        struct.pack_into('<HH', data, 0x4b6d, 0xffff, pouch); state['data'] = data.hex()
+        context = dict(parent=dict(handle=0x7000, clientRect=[0,0,320,400], windowRect=[0,0,320,400], clientOrigin=[0,0]),
+            windows=[dict(handle=0x7100, clientRect=[0,0,160,400], windowRect=[0,0,160,400], clientOrigin=[0,0])])
+        native, _ = self.compare(dict(operation='turn', state=state, input=dict(elapsed=1, stop=False),
+            inventoryWindowContext=context), project_inventory_view=True)
+        self.assertEqual(native['inventoryWindowState']['destroyed'], [0x7100])
+        self.assertEqual(struct.unpack_from('<H', bytes.fromhex(native['state']['data']), 0x4cbc)[0], 0)
+        child = step(dict(operation='item-factory', state=state,
+            input=dict(kind=16, subtype=1, mode=64, depth=3, attachToContainer=pouch)))
+        state, child_handle = child['state'], child['result']
+        data = bytearray.fromhex(state['data']); player = struct.unpack_from('<H', data, 0x4dea)[0]
+        bag = struct.unpack_from('<H', bytes.fromhex(state['records'][str(player)]), 108)[0]
+        struct.pack_into('<I', data, 0x4eb2, struct.unpack_from('<I', bytes.fromhex(trace['before']['data']), 0x4eb2)[0])
+        struct.pack_into('<H', data, 0x4cbc, 3); struct.pack_into('<H', data, 0x4914, 2)
+        for index, owner in enumerate((bag, pouch, child_handle)):
+            row = 0x4b60 + index * 17
+            struct.pack_into('<H', data, row, 0x7100 + index); data[row + 10] = 2
+            struct.pack_into('<HH', data, row + 13, 0xffff, owner)
+        state['data'] = data.hex()
+        context['windows'] = [dict(handle=0x7100 + index, clientRect=[0,0,160,400],
+            windowRect=[0,0,160,400], clientOrigin=[0,0]) for index in range(3)]
+        native, _ = self.compare(dict(operation='turn', state=state, input=dict(elapsed=1, stop=False),
+            inventoryWindowContext=context), project_inventory_view=True)
+        self.assertEqual(native['inventoryWindowState']['destroyed'], [0x7102, 0x7101])
+        self.assertEqual(struct.unpack_from('<H', bytes.fromhex(native['state']['data']), 0x4cbc)[0], 1)
+        for cyclic in (False, True):
+            with self.subTest(unresolvedWindowAncestry=True, cyclic=cyclic):
+                bad = dict(state, records=dict(state['records'])); bad_data = bytearray.fromhex(bad['data'])
+                invalid = bad['nextHandle']
+                if cyclic:
+                    record = bytearray(12); struct.pack_into('<H', record, 10, invalid)
+                    bad['records'][str(invalid)] = record.hex(); bad['nextHandle'] += 2
+                struct.pack_into('<H', bad_data, 0x4b6f, invalid); bad['data'] = bad_data.hex()
+                refused = self.managed_step(dict(operation='turn', state=bad, input=dict(elapsed=1, stop=False)))
+                self.assertIn('Native1028:09dc', refused['unsupported'])
+                for field in ('data', 'records', 'nextHandle'): self.assertEqual(refused['state'][field], bad[field])
+                self.assertEqual(refused['randomDraws'], [])
+
     def test_thief_handler_states_run_through_native_and_managed_scheduler(self):
         for trace in self.thief_traces:
             with self.subTest(scenario=trace['scenario']['name']):

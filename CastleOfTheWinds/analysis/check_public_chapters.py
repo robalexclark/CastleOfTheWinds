@@ -856,6 +856,66 @@ def purse_currency_roundtrip(base):
     return {'publicPurse': True, 'partialTakeAndReturn': True, 'transferTime': 200, 'freshProcessLoad': True}
 
 
+def thief_stolen_open_container(base):
+    """Prepared native-created belt/pouch state; public input owns the open windows."""
+    from turn_driver import step
+    with gzip.open(ROOT / 'evidence/ghidra/entity-thief-handler-episode-1.json.gz', 'rt') as stream:
+        trace = next(t for t in json.load(stream)['traces'] if t['scenario']['name'] == 'steal-nested-item')
+    state = dict(trace['before'], records=dict(trace['before']['records']))
+    actor = trace['actor']; original = bytes.fromhex(state['records'][str(actor)])
+    data = bytes.fromhex(state['data']); player = struct.unpack_from('<H', data, 0x4dea)[0]
+    belt = struct.unpack_from('<H', bytes.fromhex(state['records'][str(player)]), 63)[0]
+    def postpone():
+        data = bytes.fromhex(state['data']); raw = bytearray(original)
+        struct.pack_into('<I', raw, 14, struct.unpack_from('<I', data, 0x3cfa)[0] + 100000)
+        state['records'][str(actor)] = raw.hex()
+    postpone()
+    state = step(dict(operation='item-factory', state=state,
+        input=dict(kind=16, subtype=9, mode=64, depth=3, replacePack=True)))['state']
+    for _ in range(3):
+        postpone()
+        handle = struct.unpack_from('<H', bytes.fromhex(state['records'][str(belt)]), 43)[0]
+        state = step(dict(operation='inventory-transfer', state=state, input=dict(handle=handle, destination='bag')))['state']
+    made = step(dict(operation='item-factory', state=state,
+        input=dict(kind=16, subtype=1, mode=64, depth=3, attachToContainer=belt)))
+    state = made['state']; data = bytearray.fromhex(state['data']); raw = bytearray(original)
+    struct.pack_into('<I', raw, 14, struct.unpack_from('<I', data, 0x3cfa)[0] - 1)
+    state['records'][str(actor)] = raw.hex()
+    struct.pack_into('<I', data, 0x4eb2, struct.unpack_from('<I', bytes.fromhex(trace['before']['data']), 0x4eb2)[0])
+    # The source trace did not retain cache payloads; begin this component with none.
+    for level in range(22): struct.pack_into('<HH', data, 0x3d8c + level * 36, 0, 0)
+    # The synthetic transfer host has no live windows; public Open creates them.
+    struct.pack_into('<H', data, 0x4cbc, 0); struct.pack_into('<H', data, 0x4d88, 0)
+    struct.pack_into('<H', data, 0x4914, 0xffff); data[0x4b60:0x4be8] = bytes(136)
+    state.update(data=data.hex(), levelCaches=dict(memory={}, disk={}, nextMemoryHandle=0x4000, nextDiskCacheToken=1))
+    prepared = subprocess.run(['dotnet', str(DLL), '--turn-driver'], cwd=ROOT,
+        input=json.dumps(dict(operation='scene', state=state, input=dict(exportSave=True))) + '\n',
+        text=True, capture_output=True, check=True)
+    output = json.loads(prepared.stdout)
+    if 'save' not in output: raise RuntimeError('Thief setup save failed: ' + str(output))
+    saved = base64.b64decode(output['save'], validate=True)
+    game = request(base, '/api/games/load', saved, 'application/octet-stream')
+    prefix = '/api/games/' + game['id']; debug = '/__dev/games/' + game['id'] + '/step-state'
+    belt = next(item['handle'] for item in game['state']['equipment'] if item['slot'] == 4)
+    opened = request(base, prefix + '/items/container/open', {'handle': belt})
+    pouch_item = next(item for item in opened['container']['items'] if item['canOpen'])
+    pouch = pouch_item['handle']
+    assert request(base, prefix + '/items/container/open', {'handle': pouch})['container']['handle'] == pouch
+    before = bytes.fromhex(request(base, debug)['state']['data'])
+    result = request(base, prefix + '/move', {'action': 40})
+    after = bytes.fromhex(request(base, debug)['state']['data'])
+    assert result['message'] == 'Something seems missing...' and result['container'] is None
+    assert struct.unpack_from('<H', after, 0x4cbc)[0] == struct.unpack_from('<H', before, 0x4cbc)[0] - 1
+    saved = request(base, prefix + '/save', binary_response=True)
+    fresh, address = start_server()
+    try:
+        restored = request(address, '/api/games/load', saved, 'application/octet-stream')
+        container = restored['state']['container']
+        assert container is None or container['name'] != pouch_item['name']
+    finally: stop_server(fresh)
+    return dict(preparedComponent=True, stolenWindowClosed=True, freshProcessLoad=True, campaignComplete=False)
+
+
 def named_purse_alias_refusal(base):
     created = request(base, '/api/games', dict(attributes=[45] * 4, female=False, difficulty=0, startingSpell=0))
     prefix = '/api/games/' + created['id']
@@ -3646,6 +3706,7 @@ def main():
         containers = container_inventory(base, args.prepared_save.with_name('container-inventory.sav').read_bytes())
         purse_roundtrip = purse_currency_roundtrip(base)
         named_purse_alias = named_purse_alias_refusal(base)
+        thief_window = thief_stolen_open_container(base)
         name_roundtrips = name_allocation_roundtrips(base)
         inventory_windows = inventory_window_save(base, args.prepared_save.with_name('container-windows.sav').read_bytes(), args.prepared_save.with_name('container-window-transfers.sav').read_bytes())
         ground_windows = ground_inventory_window_save(base, args.prepared_save.with_name('container-ground-windows.sav').read_bytes())
@@ -3710,6 +3771,7 @@ def main():
             'containers': containers,
             'purseRoundtrip': purse_roundtrip,
             'namedPurseAlias': named_purse_alias,
+            'thiefStolenWindow': thief_window,
             'nameAllocationRoundtrips': name_roundtrips,
             'inventoryWindows': inventory_windows,
             'groundInventoryWindows': ground_windows,

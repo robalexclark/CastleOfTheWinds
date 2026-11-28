@@ -3608,3 +3608,7 @@ The earlier small prepared heap looped at KRNL386 `92f5` because its free-list l
 ## 2026-11-28 — allocation retry with initialized fixed heap
 
 Original `1058:1f58` now runs against a supplied-KRNL386 `LocalInit` heap in the native test. With an explicitly declared no-growth host and acknowledged warning, a 300-byte request fails, clears an existing message-history allocation, then succeeds and reuses its freed handle; an oversized request fails twice and returns zero. Both cases issue the original warning and execute two LocalAlloc calls. The harness shims protected-mode selector validation and denies OS heap growth; this is component evidence, not real Windows growth, startup or managed parity. No fixture, reservation or gameplay guard changed.
+
+## 2026-11-28 — thief closes stolen-container windows
+
+Original 1090:2d98 calls 1028:09dc when it steals a container. A prepared native/managed turn exposed the managed window row remaining open; the native call closes it and descendants in reverse row order. Managed theft now removes the corresponding rows, preserving unrelated windows; unresolved or cyclic owner ancestry refuses atomically under e1-thief. The focused differential exercises one pouch and nested descendants, including rollback and ordered RNG. A prepared HTTP component opens the belt and pouch, waits for theft, then saves and reloads in a fresh process. This is not an exhaustive thief implementation or a campaign run. No fixture or reservation changed.
