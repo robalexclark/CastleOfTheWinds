@@ -169,8 +169,10 @@ class CampaignProtocolTests(unittest.TestCase):
         self.assertEqual({p:p.read_bytes() for p in before},before)
 
     def test_browser_continuation_checks_clock_before_importing_parent(self):
-        from analysis.browser_campaign_bridge import create_browser_continuation
+        from analysis.browser_campaign_bridge import BrowserCampaignBridge, create_browser_continuation
         from io import BytesIO
+        import threading, urllib.error, urllib.request
+        real_urlopen=urllib.request.urlopen
         parent,_=self.archived_parent()
         with patch('analysis.record_public_campaign.__file__',str(self.root/'analysis/record_public_campaign.py')), \
              patch('analysis.browser_campaign_bridge.urllib.request.urlopen',side_effect=lambda *a,**k:BytesIO(b'{}')), \
@@ -187,6 +189,27 @@ class CampaignProtocolTests(unittest.TestCase):
             self.assertEqual(child.manifest['lineage']['previousReloads'],0)
             self.assertEqual([event['kind'] for event in child.events()],['parent-import'])
             self.assertEqual((child.folder/'saves'/child.pointer()['save']).read_bytes(),b'unit-test-native-save')
+            server=BrowserCampaignBridge(child)
+            thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
+            base='http://127.0.0.1:'+str(server.server_port)
+            try:
+                response=json.dumps(dict(id='loaded-character',state=dict(area=2))).encode()
+                with patch.object(child,'request',return_value=(200,response)) as request:
+                    load=urllib.request.Request(base+'/api/games/load',data=b'unit-test-native-save',
+                                                headers={'Content-Type':'application/octet-stream'})
+                    with real_urlopen(load) as result:self.assertEqual(json.load(result)['id'],'loaded-character')
+                    self.assertEqual(request.call_args.args[:2],('POST','/api/games/load'))
+                kinds=[event['kind'] for event in child.events()]
+                self.assertEqual(kinds.count('reload-intent'),1)
+                self.assertEqual(child.manifest['lineage']['previousReloads']+kinds.count('reload-intent'),1)
+                create=urllib.request.Request(base+'/api/games',data=json.dumps({k:PROFILE[k] for k in
+                    ('attributes','female','startingSpell','difficulty')}).encode())
+                with self.assertRaises(urllib.error.HTTPError) as error:real_urlopen(create)
+                self.assertEqual(error.exception.code,409)
+                error.exception.close()
+                self.assertNotIn('create-intent',[event['kind'] for event in child.events()])
+            finally:
+                server.shutdown();thread.join();server.server_close()
 
     def test_archived_continuation_requires_bound_amendment_and_preserves_limits_case_and_profile(self):
         parent,seal=self.archived_parent()
