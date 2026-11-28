@@ -2252,6 +2252,29 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(managed['messages'], [])
         self.assertEqual(managed['evidenceReads'], [])
 
+    def test_supplied_procedural_species_pointers_are_represented(self):
+        machine = turn_driver.runpy.run_path(str(ROOT / 'analysis/native_episode_one.py'))
+        metadata = machine['segments'][10]['original']
+        definitions = machine['segments'][19]['original']
+        word = lambda raw, offset: struct.unpack_from('<H', raw, offset)[0]
+        count = word(definitions, 0x99c + 32) + word(definitions, 0x276 + 32)
+        depths = {word(metadata, 0x63 + level * 36 + 2) for level in range(22)
+                  if word(metadata, 0x63 + level * 36) == 2}
+        self.assertEqual(depths, set(range(1, 9)))
+        for depth in depths:
+            for tier_roll in range(20):
+                tier = definitions[0x720 + depth * 20 + tier_roll]
+                if tier == 0: continue
+                table = word(definitions, 0x5dc + (tier - 1) * 2)
+                for roll in range(100):
+                    offset = table
+                    while definitions[offset] < roll: offset += 2
+                    species = definitions[offset + 1]
+                    self.assertLess(species, count)
+                    pointer = word(definitions, 0xa96 + species * 2)
+                    self.assertNotIn(pointer, (0, 0xffff))
+                    self.assertEqual(definitions[pointer + 1], species)
+
     def test_procedural_missing_template_refuses_atomically(self):
         from unicorn import UC_HOOK_CODE
         from unicorn.x86_const import UC_X86_REG_SP

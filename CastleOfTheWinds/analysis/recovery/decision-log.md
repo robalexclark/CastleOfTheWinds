@@ -3528,3 +3528,7 @@ One distinct prepared depth10 case exposes an unrecovered operation: native `109
 ## 2026-11-28 — correct huge-pointer oracle limitation
 
 The preceding claim of original behavior after crossing the template segment boundary is withdrawn. The driver correctly reaches original `1098:0000` with species88 and pointer `ffff`, then original `1010:0c82` requests a huge-pointer selector increment. The development loader incorrectly substitutes its KERNEL ordinal114 import-stub address for `__AHINCR`; its subsequent bytes and 65,300-draw result are therefore not evidence of the original Windows process. The driver now refuses at the source or destination boundary until the Win16 constant and selector ownership are modeled. The regression verifies the original pre-boundary branch, explicit harness limitation and atomic managed refusal. No production guard, fixture or reservation changed.
+
+## 2026-11-28 — bound supplied procedural template reachability
+
+Enumerate every tier roll0..19 and weighted roll0..99 for each depth in the supplied, unmodified type2 level metadata. Those depths are1..8; every selectable species is in the recovered template set, has a nonzero/non-FFFF pointer and names the expected species in the template. The earlier FFFF case used synthetic depth10. This bounds that example against the static supplied tables only; imported/modified metadata, other creature producers and runtime depth changes remain outside the check. No fixture, reservation, runtime rule or guard changed.
