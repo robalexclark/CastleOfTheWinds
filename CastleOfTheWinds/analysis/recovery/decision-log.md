@@ -3446,3 +3446,7 @@ Clean isolated `71d57009` passed Release build, the standalone native driver and
 ## 2026-11-28 — serialize browser session replacement
 
 Editing attributes during an in-flight creation request previously re-enabled Begin, allowing a second request to compete for the active session. The browser now serializes creation, save loading and initial session restoration, and releases the controls after failure. The existing DOM check reproduced the creation race before the fix and checks all three paths afterward. Headless Firefox exercised real form and file controls with artificial request delays; creation, loading and failed creation behaved as expected. The first browser attempt served stale built assets and was discarded; the successful check followed a Release rebuild. This does not establish a full browser campaign or native gameplay parity. No fixture or reserved input changed.
+
+## 2026-11-28 — session handoff aggregate validation
+
+Clean isolated `20675e6abb44031448f0084e8454fb66ba8933ca` passed canonical all in 1,212.669/1,800 seconds (1,263.150 seconds total wall). Managed and native worker sums were 257.794 and 1,494.832 seconds. Source and assemblies remained unchanged, with no source integrity errors. The report is `/home/robin/.local/state/cotw/validation-reports/20675e6abb44031448f0084e8454fb66ba8933ca.json`, SHA-256 `0f15826f731e391293be704c14feba8df125152f316aa6396e0ccca41a50ccf0`. The prepared public ending passed; this is not a full browser campaign, and the consumed reservation was not replayed.
