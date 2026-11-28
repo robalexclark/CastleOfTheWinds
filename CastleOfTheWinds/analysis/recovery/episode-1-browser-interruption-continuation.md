@@ -41,3 +41,9 @@ The completion requirement remains page 15, the ending save flow, winner text,
 save length and SHA-256, and a fresh-process reload. Report the interruption
 and this recovery alongside any completion; it is not an uninterrupted run.
 Difficulties 1–3 remain gated on the difficulty-0 ending and persistence proof.
+
+A later, separately validated candidate may use the development bridge to import a
+verified save from the immutable ancestor chain without loading it. After a
+classified death, load that imported deepest save using the browser file control;
+the load consumes the original cumulative budget. The import itself neither
+changes the active checkpoint nor performs a game request.

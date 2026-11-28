@@ -89,6 +89,10 @@ class BrowserCampaignHandler(BaseHTTPRequestHandler):
                 raw, status, content_type = canonical(classify_death(recorder)), 200, 'application/json'
             elif self.command == 'POST' and (recorder.folder / 'unclassified-death.json').exists():
                 raise RuntimeError('A recorded death requires native comparison before gameplay continues')
+            elif self.command == 'POST' and path == '/__bridge/import-ancestor':
+                selection = json.loads(body)
+                result = recorder.import_ancestor(selection['report'], selection['save'], selection['reason'])
+                raw, status, content_type = canonical(result), 200, 'application/json'
             elif self.command == 'POST' and path == '/api/games':
                 expected = {key: recorder.manifest['profile'][key] for key in
                             ('attributes', 'female', 'startingSpell', 'difficulty')}

@@ -974,6 +974,21 @@ class RecorderTest(unittest.TestCase):
         (child.folder/'saves'/imported['save']).write_bytes(b'tampered import')
         with self.assertRaises(ValueError):CampaignRecorder.linked_parent(frozen)
 
+    def test_browser_load_of_verified_ancestor_preserves_pointer_until_reload(self):
+        report,name,child=self.ancestor_setup();pointer=child.pointer();before=len(Handler.calls)
+        imported=child.import_ancestor(report,name,'Prepare the earned deepest save')
+        self.assertEqual(child.pointer(),pointer)
+        self.assertEqual(len(Handler.calls),before)
+        raw=(child.folder/'saves'/imported['save']).read_bytes()
+        child.reload_recorded_bytes(raw,'Browser load of earned deepest save')
+        self.assertEqual(len(Handler.calls),before+1)
+        self.assertEqual(child.pointer()['sha256'],imported['sha256'])
+        self.assertEqual(sum(e['kind']=='reload-intent' for e in child.events()),1)
+        events=child.events();pointer=child.pointer();report.write_bytes(report.read_bytes()+b' ')
+        with self.assertRaises(ValueError):child.reload_recorded_bytes(raw,'Tampered ancestor')
+        self.assertEqual(child.events(),events);self.assertEqual(child.pointer(),pointer)
+        self.assertEqual(len(Handler.calls),before+1)
+
     def test_bound_selected_ancestor_allows_verified_older_legacy_report(self):
         legacy=self.frozen_parent(historical=True)
         self.assertNotIn('manifestSha256',json.loads(legacy.read_text()))

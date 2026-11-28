@@ -13,6 +13,20 @@ else:
 
 
 class BrowserCampaignBridgeTest(unittest.TestCase):
+    def test_verified_ancestor_import_routes_without_loading(self):
+        with tempfile.TemporaryDirectory() as directory:
+            recorder=Mock();recorder.folder=Path(directory);recorder.pointer.return_value={'sessionId':'game'}
+            recorder.import_ancestor.return_value={'save':'ancestor.sav','sha256':'digest'}
+            server=BrowserCampaignBridge(recorder);thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
+            try:
+                body=dict(report='/sealed/report.json',save='deepest.sav',reason='Classified death')
+                request=urllib.request.Request('http://127.0.0.1:'+str(server.server_port)+'/__bridge/import-ancestor',
+                                               data=json.dumps(body).encode())
+                with urllib.request.urlopen(request) as response:self.assertEqual(json.load(response)['save'],'ancestor.sav')
+                recorder.import_ancestor.assert_called_once_with(body['report'],body['save'],body['reason'])
+                recorder.reload_recorded_bytes.assert_not_called()
+            finally:server.shutdown();thread.join();server.server_close()
+
     def test_creation_command_save_and_reload_are_forwarded_once(self):
         with tempfile.TemporaryDirectory() as directory:
             folder = Path(directory)

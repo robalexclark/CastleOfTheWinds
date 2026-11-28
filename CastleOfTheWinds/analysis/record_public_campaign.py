@@ -593,7 +593,7 @@ class CampaignRecorder:
             raise ValueError('Ancestor save hash changed')
         return source, raw, digest
 
-    def reload_ancestor(self, report_path, save_name, reason):
+    def import_ancestor(self, report_path, save_name, reason):
         if not isinstance(reason, str) or not reason.strip():
             raise ValueError('Ancestor reload requires a reason')
         source, raw, digest = self._verified_ancestor(report_path, save_name)
@@ -610,16 +610,27 @@ class CampaignRecorder:
                          sourceReport=str(wanted), sourceSave=save_name,
                          sourceReportSha256=source['lineage']['parentReportSha256'],
                          reason=reason))
+        return dict(save=name, sha256=digest)
+
+    def reload_ancestor(self, report_path, save_name, reason):
+        imported = self.import_ancestor(report_path, save_name, reason)
+        name, digest = imported['save'], imported['sha256']
         atomic_pointer(self.pointer_path, dict(self.pointer(), save=name, sha256=digest))
         return self.reload()
 
     def reload_recorded_bytes(self, raw, reason, *, retain_live_context=False):
         digest=hashlib.sha256(raw).hexdigest()
-        event=next((e for e in reversed(self.events()) if e['kind'] in ('save-snapshot','parent-import')
+        event=next((e for e in reversed(self.events()) if e['kind'] in ('save-snapshot','parent-import','ancestor-import')
                     and e['sha256']==digest),None)
         if event is None:raise ValueError('Refusing to load bytes outside this recorded same-character lineage')
+        if event['kind']=='ancestor-import':
+            source, verified, ancestor_digest = self._verified_ancestor(event['sourceReport'], event['sourceSave'])
+            if (ancestor_digest != digest or verified != raw or
+                    source['lineage']['parentReportSha256'] != event['sourceReportSha256']):
+                raise ValueError('Imported ancestor provenance changed')
         name=event.get('name',event.get('save'))
         if (self.folder/'saves'/name).read_bytes()!=raw:raise ValueError('Recorded checkpoint bytes changed')
+        self.budget(reload=True)
         self.append(dict(kind='checkpoint-selection',save=name,sha256=digest,reason=reason))
         atomic_pointer(self.pointer_path,dict(self.pointer(),save=name,sha256=digest))
         return self.reload(retain_live_context=retain_live_context)
