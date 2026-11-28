@@ -639,6 +639,52 @@ const entered={...base,x:10,merchant:{name:'Merchant',stock:[{handle:1,name:'Nor
  assert.equal(responses.length,0,'Unused campaign text responses can hide a missing request');
  console.log('PASS campaign text controls: independent modeless windows, native main latch, Next/Done/Escape, surviving siblings during movement/save/ending, true modal acknowledgement and legacy fallback are covered.');
  console.log('PASS Review Story controls: native selection, repeated independent text windows, Next/Done counts, Escape close, focus, failed-page retry, retained modal blocking and resumed owned windows are covered.');
+ const originalFetch=context.fetch;let finishCreation;
+ const creationGate=new Promise(resolve=>{finishCreation=resolve;});
+ context.fetch=async(url,options)=>{
+  if(url==='/api/games'){calls.push({url,options});await creationGate;return{ok:true,status:200,json:async()=>({id:'created',state:base,avatarResourceIndex:1})};}
+  return originalFetch(url,options);
+ };
+ vm.runInContext('id=null;state=null;form.hidden=false;game.hidden=true;spellsReady=true;',context);
+ const creationCalls=calls.length,creating=elements.get('creation').listeners.submit({preventDefault(){}});
+ fields[0].listeners.input();
+ assert(elements.get('begin').disabled,'Editing attributes re-enabled Begin during creation');
+ await elements.get('creation').listeners.submit({preventDefault(){}});
+ assert.equal(calls.length,creationCalls+1,'A second character was created while the first was pending');
+ assert(vm.runInContext('loadBlocked()',context),'Loading remained available during character creation');
+ finishCreation();await creating;
+ let finishLoad;const loadGate=new Promise(resolve=>{finishLoad=resolve;});
+ context.fetch=async(url,options)=>{
+  if(url==='/api/games/load'){calls.push({url,options});await loadGate;return{ok:true,status:200,json:async()=>({id:'loaded',state:base,avatarResourceIndex:1})};}
+  return originalFetch(url,options);
+ };
+ vm.runInContext('id=null;state=null;form.hidden=false;game.hidden=true;',context);
+ const input=elements.get('load-save');input.files=[{size:10}];
+ const loadCalls=calls.length,loading=input.listeners.change({currentTarget:input});
+ fields[0].listeners.input();assert(elements.get('begin').disabled,'Editing attributes re-enabled Begin during loading');
+ await elements.get('creation').listeners.submit({preventDefault(){}});
+ assert.equal(calls.length,loadCalls+1,'Character creation raced an in-flight save load');
+ finishLoad();await loading;
+ vm.runInContext('id=null;state=null;form.hidden=false;game.hidden=true;',context);
+ context.fetch=async()=>{throw Error('Create failed');};
+ await elements.get('creation').listeners.submit({preventDefault(){}});
+ assert(!elements.get('begin').disabled&&!input.disabled,'Failed creation did not restore creation and load controls');
+ context.fetch=originalFetch;
+ let finishRestore;const restoreGate=new Promise(resolve=>{finishRestore=resolve;});
+ const restoredContext=vm.createContext({...context,
+  sessionStorage:{getItem:()=> 'prior',setItem(){},removeItem(){}},
+  fetch:async(url,options)=>{
+   if(url==='/api/games/prior'){calls.push({url,options});await restoreGate;return{ok:true,status:200,json:async()=>({id:'prior',state:base,avatarResourceIndex:1})};}
+   return originalFetch(url,options);
+  }});
+ elements.get('game').hidden=true;elements.get('creation').hidden=false;
+ vm.runInContext(fs.readFileSync(path.join(root,'play.js'),'utf8'),restoredContext);
+ await new Promise(resolve=>setImmediate(resolve));
+ assert(elements.get('begin').disabled&&input.disabled,'Session restoration left creation or loading enabled');
+ const restoreCalls=calls.length;await elements.get('creation').listeners.submit({preventDefault(){}});
+ assert.equal(calls.length,restoreCalls,'Character creation raced session restoration');
+ finishRestore();await new Promise(resolve=>setImmediate(resolve));await new Promise(resolve=>setImmediate(resolve));
+ assert(!input.disabled,'Session restoration did not release the load control');
  console.log('PASS Gameplay Options controls: seven native labels/check states, OK-only commit, Escape retained, focus trap, pending command blocking, edit preservation, failure/retry and resumed prompt are covered.');
  console.log('PASS Name Object controls: bag, ground, open container and gear route native naming; modal title/default text, 255-character input, spaces/empty text, cancellation, focus, command blocking, failed-request retry and resumed prompts are covered.');
  console.log('PASS play controls: shop entry enables affordable purchases, blocks movement, updates bag/funds, routes sale/equip/remove buttons, excludes loose-coin sale actions and hides Drop in the merchant; type2 identification renders the native confirmation, routes Yes and No, restores the prompt after No, and removes the Identify control after Yes; close restores movement/focus, and area changes reload the correct scene/size and scroll to the player; story text/resume/Done preserve modal input rules; failed scene loading hides the stale map and keeps the session recoverable. Level-up choices preserve selection and pending state on failure/resume, block gameplay, trap keyboard focus and route OK/Enter to the spell API. Mirrored original icons use a saved canvas transform and restore it before the next draw. Live scenes refresh after movement/equipment and on resume; death blocks actions while allowing a new character; failed same-area refreshes hide stale maps and recover on reload. Get/G routes pile pickup, updates floor/bag without changing time, preserves failed pickups and remains hidden for older sessions; Drop sends the selected handle to the items API and refreshes the live scene. Healing/Shield/detection route cast/confirmation/frame requests, traps modal focus, clips native colored pixels and Shield inversion pixels, and draw Detect Objects/Detect Traps expansion/erasure arcs without the character clip; detection casts and Detect Objects item use refresh revealed scenes, while concurrent actions stay blocked and failed/reloaded animations resume. Light uses mouse/keyboard targets, preserves failed choices, cancels on Escape without a time charge, resumes pending targets and refreshes current fixed terrain. Phase Door stages original pixel copies, refreshes terrain at relocation and recovers failed reappearance scenes. Magic Arrow routes targets into original-icon animation and resumes failed frames. Browser appearance remains unverified.');

@@ -52,7 +52,7 @@ class RecoveryGatesTest(unittest.TestCase):
         script = r"""
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const source=fs.readFileSync(process.argv[1],'utf8');
-const c={moving:false,state:null,id:'old',message:{textContent:''},calls:0};
+const c={moving:false,sessionStarting:false,state:null,id:'old',message:{textContent:''},calls:0,budget(){}};
 c.storyBlocksMain=()=>!!c.state?.storyBlocking;c.draw=()=>{};c.focusGame=()=>{};
 c.attach=async data=>{assert.equal(c.moving,true);c.id=data.id;c.state=data.state;};
 vm.createContext(c);vm.runInContext(source.split('\n').filter(line=>line.startsWith('function loadBlocked(')||line.startsWith('async function loadSave(')).join('\n'),c);
@@ -252,7 +252,7 @@ const source=fs.readFileSync(process.argv[1],'utf8'),nodes=new Map();
 function element(){return {children:[],style:{},dataset:{},append(x){this.children.push(x)},replaceChildren(){this.children=[]},setAttribute(){},addEventListener(){}};}
 const document={getElementById(id){if(!nodes.has(id))nodes.set(id,element());return nodes.get(id)},createElement:element};
 const state={wallet:0,bank:0,bag:[],equipment:[],spells:[],church:{name:'Temple',services:[{id:204,name:'Heal',price:500,enabled:true}]}};
-const context={document,state,moving:false,game:{},canvas:{style:{}},targetCell:null,controls(){},drawContainerInventory(){},drawJunkSale(){},inventoryBlocked(){return true}};
+const context={document,state,moving:false,sessionStarting:false,game:{},canvas:{style:{}},targetCell:null,controls(){},drawContainerInventory(){},drawJunkSale(){},inventoryBlocked(){return true}};
 vm.createContext(context);vm.runInContext(source.slice(source.indexOf('function modalStory()'),source.indexOf('function inventoryBlocked()')),context);vm.runInContext(source.split('\n').find(line=>line.startsWith('function loadBlocked(')),context);vm.runInContext(source.slice(source.indexOf('function renderInventory()'),source.indexOf('function drawJunkSale()')),context);
 context.renderInventory();assert.equal(context.game.inert,true);assert.equal(nodes.get('load-save').disabled,true);assert.equal(nodes.get('close-church').disabled,false);assert.equal(nodes.get('church-services').children[0].disabled,false);
 state.casting={phase:'animation',spellIndex:0};context.renderInventory();
