@@ -2691,7 +2691,9 @@ if len(sys.argv) == 3 and sys.argv[1] == '--compare-recorded-death':
     if not evidence['path'].endswith('/move'):
         raise NotImplementedError('Native death comparison requires an operation-specific adapter for ' + evidence['path'])
     action = evidence['input'].get('action')
-    if action in (59, 80):
+    if action == 40:
+        operation, inputs = 'player-wait', {'action': action}
+    elif action in (59, 80):
         operation, inputs = ('health-rest' if action == 59 else 'mana-rest'), {}
     elif type(action) is int and (1 <= action <= 10 or 43 <= action <= 50):
         operation, inputs = 'queued-movement', movement_input(action, [])
