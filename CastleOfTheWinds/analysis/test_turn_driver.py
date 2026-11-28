@@ -4595,6 +4595,30 @@ class TurnDriverTest(unittest.TestCase):
                 self.assertEqual(native['nativeAnimationPixelCalls'],0)
                 self.assertGreaterEqual(len(native['randomDraws']),2000)
 
+    def test_shield_cast_animation_then_due_creature_matches_native(self):
+        for duration in (50, 100):
+            with self.subTest(duration=duration):
+                source = self.traces[0]['before']
+                state = dict(source, records=dict(source['records']))
+                data = bytearray.fromhex(state['data'])
+                data[0x4eb6] = 1; data[0x63e + 5 * 12] = 1
+                struct.pack_into('<H', data, 0x640 + 5 * 12, duration)
+                struct.pack_into('<H', data, 0xb6, 1)
+                struct.pack_into('<H', data, 0x5ae, 65535)
+                struct.pack_into('<H', data, 0x81c, 5)
+                registry = struct.unpack_from('<H', data, 0x4eba)[0]
+                actor_handle = struct.unpack_from('<H', bytes.fromhex(state['records'][str(registry)]), 4)[0]
+                actor = bytearray.fromhex(state['records'][str(actor_handle)])
+                struct.pack_into('<I', actor, 14, struct.unpack_from('<I', data, 0x3cfa)[0])
+                state['records'][str(actor_handle)] = actor.hex(); state['data'] = data.hex()
+                native, managed = self.compare(dict(operation='spell-immediate', state=state,
+                    input=dict(index=5, wholeInput=True, animationClockCentiseconds=list(range(0, 10000, 10)))))
+                self.assertEqual(native['nativeAnimationClockCalls'], 11)
+                self.assertGreater(len(native['randomDraws']), 2000)
+                self.assertEqual(native['randomDraws'], managed['randomDraws'])
+                self.assertEqual(native['messages'][0], 'You feel protected!')
+                self.assertTrue(any('Evil Warrior' in message for message in native['messages'][1:]))
+
     def test_rendered_item_animation_preserves_descriptor_and_target_order(self):
         source,handle=self.inventory_transfer_state(1,2)
         source=step(dict(operation='inventory-transfer',state=source,input=dict(handle=handle,destination='hand')))['state']
