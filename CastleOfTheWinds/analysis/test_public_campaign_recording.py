@@ -18,6 +18,17 @@ from analysis.campaign_route_rules import inventory_transfer_context, inventory_
 
 
 class ControllerProcessSignalTests(unittest.TestCase):
+    def test_browser_load_waits_for_session_restoration(self):
+        from unittest.mock import Mock
+        from analysis.check_browser_ending import Firefox
+        browser=Firefox.__new__(Firefox)
+        browser.command=Mock();browser.element=Mock(return_value='file-input')
+        browser.script=Mock(side_effect=[False,True,'old-session',True,'new-session'])
+        with patch('analysis.check_browser_ending.time.sleep'):
+            self.assertEqual(browser.load('http://127.0.0.1:1',Path('/tmp/input.sav')),'new-session')
+        self.assertEqual(browser.script.call_args_list[0],browser.script.call_args_list[1])
+        browser.command.assert_any_call('WebDriver:ElementSendKeys',{'id':'file-input','text':'/tmp/input.sav'})
+
     def test_interrupt_does_not_kill_browser_or_server(self):
         import subprocess, sys
         script = r"""

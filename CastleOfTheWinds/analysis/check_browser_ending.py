@@ -109,6 +109,7 @@ class Firefox:
 
     def load(self, base, path):
         self.command('WebDriver:Navigate', {'url': base + '/play.html'})
+        wait_for(lambda: self.script('return !document.getElementById("load-save").disabled'), 'Browser load control')
         previous = self.script('return sessionStorage.getItem("castle-opening-session")')
         self.command('WebDriver:ElementSendKeys', {
             'id': self.element('css selector', '#load-save'), 'text': str(path)})
