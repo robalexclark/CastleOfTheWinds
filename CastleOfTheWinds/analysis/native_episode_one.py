@@ -38,6 +38,8 @@ def ret(n,ax=0):
  sp=cpu.reg_read(UC_X86_REG_SP);ip,cs=struct.unpack('<HH',cpu.mem_read(0xd0000+sp,4));cpu.reg_write(UC_X86_REG_AX,ax);cpu.reg_write(UC_X86_REG_SP,sp+4+n);cpu.reg_write(UC_X86_REG_CS,cs);cpu.reg_write(UC_X86_REG_IP,ip)
 def hook(cpu,address,size,user):
  global next_handle,user_exports
+ if address in (segments[2]['address']+0x0cc6,segments[2]['address']+0x0cd1):
+  raise NotImplementedError('Native1010:0c82 segment-boundary copy requires Win16 __AHINCR and selector ownership; the import stub is not the constant')
  if address==segments[9]['address']+0x57e:
   sp=cpu.reg_read(UC_X86_REG_SP);refresh.append(struct.unpack('<H',cpu.mem_read(0xd0000+sp+4,2))[0]);ret(2);return
  if address==segments[11]['address']+0x252:

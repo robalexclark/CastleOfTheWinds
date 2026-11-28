@@ -2274,9 +2274,10 @@ class TurnDriverTest(unittest.TestCase):
                     pointers.append((species, pointer))
                 env['cpu'].hook_add(UC_HOOK_CODE, observe)
             return env
-        with patch.object(turn_driver.runpy, 'run_path', observe_machine): native = step(request)
+        with patch.object(turn_driver.runpy, 'run_path', observe_machine):
+            with self.assertRaisesRegex(RuntimeError, '1010:0c82 segment-boundary copy requires Win16 __AHINCR'):
+                step(request)
         self.assertIn((88, 0xffff), pointers)
-        self.assertGreater(len(native['randomDraws']), 60000)
         managed = self.managed_step(request)
         self.assertIn('1098:0000', managed['unsupported'])
         self.assertEqual(managed['state']['data'], state['data'])
