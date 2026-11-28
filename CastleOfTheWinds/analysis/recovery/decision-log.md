@@ -3418,3 +3418,7 @@ Clean isolated `9a071246d924f23e2e4b49552219e85fdc6168d3` passed canonical all i
 ## 2026-11-28 — bound native local-heap block splitting
 
 Execute supplied KRNL386 segment1:9291 allocation and9355 free against synthetic, valid single-free-block heaps without writing a fixture. For requested sizes1..250, fixed allocations use the low end, movable allocations the high end; block size is four-byte aligned after fixed4/movable6 overhead and a ten-byte minimum, with a remainder under16 consumed whole. Free coalesces the block back to its original extent for these cases. Retain this parameterized native check in the existing turn driver; it does not compare a managed allocator. This isolates only the normal single-block split/coalesce behavior. Multi-block search, movable handle-table expansion, heap initialization, compaction, failure/retry and integration with existing logical records remain open; no gameplay admission or shared-name guard changed.
+
+## 2026-11-28 — bound native two-block heap search
+
+Extend the existing native driver with prepared two-free-block heaps of unequal sizes. Supplied KRNL386 segment1:9291 scans upward for fixed blocks and downward for movable blocks, skipping an undersized candidate; after freeing, 9355 restores both extents in these cases. The existing single-block test remains unchanged. This is a native-only oracle on synthetic heap states, not a managed allocator or proof for arbitrary fragmentation, growth, compaction or allocation failure. No fixture, reservation or gameplay guard changed.

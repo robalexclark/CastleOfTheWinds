@@ -1638,6 +1638,48 @@ class TurnDriverTest(unittest.TestCase):
                     cpu.reg_write(UC_X86_REG_BX, pointer - overhead); call(0x9355)
                     self.assertEqual((word(0x1002), word(0x1004), word(0x204)), (0x1100, 0x100, 0))
 
+    def test_original_kernel_two_free_block_search(self):
+        from unicorn import Uc, UC_ARCH_X86, UC_MODE_16
+        from unicorn.x86_const import (UC_X86_REG_CS, UC_X86_REG_DS, UC_X86_REG_SS,
+            UC_X86_REG_DI, UC_X86_REG_AX, UC_X86_REG_BX, UC_X86_REG_SP, UC_X86_REG_IP)
+        binary = (ROOT.parent / 'WINDOWS/SYSTEM/KRNL386.EXE').read_bytes()
+        ne = struct.unpack_from('<I', binary, 60)[0]
+        table = ne + struct.unpack_from('<H', binary, ne + 34)[0]
+        alignment = struct.unpack_from('<H', binary, ne + 50)[0]
+        sector, length = struct.unpack_from('<HH', binary, table)
+        segment = binary[sector << alignment:(sector << alignment) + length]
+        for first_size, second_size in ((64, 256), (256, 64)):
+            for flags in (0, 2):
+                for size in (16, 80):
+                    with self.subTest(extents=(first_size, second_size), flags=flags, size=size):
+                        first = 0x1000; gap = first + first_size; second = gap + 0x40; end = second + second_size
+                        cpu = Uc(UC_ARCH_X86, UC_MODE_16); cpu.mem_map(0, 0x60000); cpu.mem_write(0x10000, segment)
+                        for register, value in ((UC_X86_REG_CS, 0x1000), (UC_X86_REG_DS, 0x3000),
+                                (UC_X86_REG_SS, 0x4000), (UC_X86_REG_DI, 0x200),
+                                (UC_X86_REG_AX, flags), (UC_X86_REG_BX, size)):
+                            cpu.reg_write(register, value)
+                        def put(offset, value): cpu.mem_write(0x30000 + offset, struct.pack('<H', value))
+                        def word(offset): return struct.unpack('<H', cpu.mem_read(0x30000 + offset, 2))[0]
+                        for offset, value in ((6,0x200), (0x206,end), (0x20a,end), (0xf00,0xe01),
+                                (0xf02,first), (first,0xf00), (first+2,gap), (first+4,first_size),
+                                (first+6,end), (first+8,second), (gap,first|1), (gap+2,second),
+                                (second,gap), (second+2,end), (second+4,second_size),
+                                (second+6,first), (second+8,end), (end,second|1), (end+6,second), (end+8,first)):
+                            put(offset, value)
+                        def call(offset):
+                            cpu.reg_write(UC_X86_REG_SP, 0x8000); cpu.mem_write(0x48000, struct.pack('<H', 0x100))
+                            cpu.emu_start(0x10000 + offset, 0x10100, count=1000)
+                            self.assertEqual(cpu.reg_read(UC_X86_REG_IP), 0x100)
+                        call(0x9291); pointer = cpu.reg_read(UC_X86_REG_AX)
+                        overhead = 6 if flags else 4; needed = (max(10, size + overhead) + 3) & ~3
+                        blocks = [(first, first_size), (second, second_size)]
+                        if flags: blocks.reverse()
+                        start, extent = next(block for block in blocks if block[1] >= needed)
+                        self.assertEqual(pointer, (start if not flags or extent - needed < 16 else start + extent - needed) + overhead)
+                        cpu.reg_write(UC_X86_REG_BX, pointer - overhead); call(0x9355)
+                        self.assertEqual((word(first+2), word(first+4), word(second+2), word(second+4)),
+                                         (gap, first_size, end, second_size))
+
     def test_name_object_shared_name_refuses_before_native_dangling_handle(self):
         state, alias = self.inventory_transfer_state(1, 3)
         data = bytes.fromhex(state['data']); player = struct.unpack_from('<H', data, 0x4dea)[0]
