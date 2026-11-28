@@ -23,7 +23,7 @@ internal static class DungeonTerrainBuilder
         if (image.Sha256 != "e90d202717882449196cc087bc2231d2c94a17a553c4b5dfa4c91ed4c718c3b0") throw new NotSupportedException("Dungeon generation requires the supplied episode-one image."); // recovery-guard: e1-level-cache-transition
         if (data.Length != 65536) throw new ArgumentException("Expected original data segment."); // recovery-guard: e1-level-cache-transition
         ushort level = ItemStore.Word(data, 0x96); int metadata = 0x3d86 + level * 36;
-        if (level is < 3 or > 20 || ItemStore.Word(data, metadata) != 2) throw new NotSupportedException("This level does not use procedural dungeon construction."); // recovery-guard: e1-level-cache-transition
+        if (level > 21 || ItemStore.Word(data, metadata) != 2) throw new NotSupportedException("This level does not use procedural dungeon construction."); // recovery-guard: e1-level-cache-transition
         byte[] code = image.Data(image.Segments[10]), graphics = image.Data(image.Segments[20]);
         ushort fixedRoomPointer = ItemStore.Word(code, 0x67 + level * 36);
         if (fixedRoomPointer != 0 && level is not (6 or 10 or 13 or 15 or 17 or 20)) throw new NotSupportedException("Fixed quest rooms outside levels6,10,13,15,17 and20 need additional construction."); // recovery-guard: e1-level-cache-transition

@@ -2252,6 +2252,69 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(managed['messages'], [])
         self.assertEqual(managed['evidenceReads'], [])
 
+    def test_procedural_missing_template_refuses_atomically(self):
+        from unicorn import UC_HOOK_CODE
+        from unicorn.x86_const import UC_X86_REG_SP
+        baseline = self.fixed_entry_development_state(area=7)
+        data = bytearray.fromhex(baseline['data']); target = 0x3d86 + 21 * 36
+        source = 0x3d86 + 3 * 36; data[target:target + 36] = data[source:source + 36]
+        struct.pack_into('<H', data, target + 2, 10); struct.pack_into('<H', data, 0x4c60, 2)
+        state = dict(baseline, data=data.hex())
+        request = dict(operation='level-enter', state=state,
+            input=dict(level=21, entry=0, acknowledge=True, localDateTime='1997-01-05T23:55:01+00:00'))
+        pointers = []; original_run_path = turn_driver.runpy.run_path
+        def observe_machine(path, *args, **kwargs):
+            env = original_run_path(path, *args, **kwargs)
+            if Path(path).name == 'native_episode_one.py':
+                def observe(cpu, address, size, user):
+                    if address != env['segments'][19]['address']: return
+                    sp = cpu.reg_read(UC_X86_REG_SP)
+                    species = struct.unpack('<H', cpu.mem_read(0xd0000 + sp + 4, 2))[0]
+                    pointer = struct.unpack('<H', cpu.mem_read(env['segments'][19]['address'] + 0xa96 + species * 2, 2))[0]
+                    pointers.append((species, pointer))
+                env['cpu'].hook_add(UC_HOOK_CODE, observe)
+            return env
+        with patch.object(turn_driver.runpy, 'run_path', observe_machine): native = step(request)
+        self.assertIn((88, 0xffff), pointers)
+        self.assertGreater(len(native['randomDraws']), 60000)
+        managed = self.managed_step(request)
+        self.assertIn('1098:0000', managed['unsupported'])
+        self.assertEqual(managed['state']['data'], state['data'])
+        self.assertEqual(managed['state']['records'], state['records'])
+        self.assertEqual(managed['randomDraws'], [])
+
+    def test_procedural_constructor_dispatches_live_metadata_type(self):
+        baseline = self.fixed_entry_development_state(area=7)
+        options = dict(logical_heap_handles=True, normalize_bitmap_handles=True,
+                       allowed_data_differences=range(0x4140, 0x4144))
+        clock = '1993-08-07T14:22:09+00:00'
+        for destination in (0, 1, 2, 8, 9, 21):
+            with self.subTest(destination=destination):
+                data = bytearray.fromhex(baseline['data']); target = 0x3d86 + destination * 36
+                source = 0x3d86 + 3 * 36; data[target:target + 36] = data[source:source + 36]
+                native, _ = self.compare(dict(operation='level-enter', state=dict(baseline, data=data.hex()),
+                    input=dict(level=destination, entry=0, acknowledge=True, localDateTime=clock)), **options)
+                self.assertGreater(len(native['randomDraws']), 0)
+        for source_area in (7, 9):
+            baseline = self.fixed_entry_development_state(area=source_area)
+            data = bytearray.fromhex(baseline['data']); target = 0x3d86 + 8 * 36
+            source = 0x3d86 + 3 * 36; data[target:target + 36] = data[source:source + 36]
+            struct.pack_into('<H', data, target + 2, 5); struct.pack_into('<H', data, 0x4c60, 3)
+            native, _ = self.compare(dict(operation='level-enter', state=dict(baseline, data=data.hex()),
+                input=dict(level=8, entry=0, acknowledge=True, localDateTime='1994-02-11T04:15:22+00:00')), **options)
+            self.assertGreater(len(native['randomDraws']), 0)
+        baseline = self.fixed_entry_development_state(area=7)
+        data = bytearray.fromhex(baseline['data']); target = 0x3d86 + 8 * 36
+        source = 0x3d86 + 3 * 36; data[target:target + 36] = data[source:source + 36]
+        inputs = dict(level=8, entry=0, acknowledge=True, localDateTime=clock)
+        entered, _ = self.compare(dict(operation='level-enter', state=dict(baseline, data=data.hex()), input=inputs), **options)
+        left, _ = self.compare(dict(operation='level-enter', state=entered['state'],
+                                    input=dict(level=7, entry=0, acknowledge=True)), **options)
+        data = bytearray.fromhex(left['state']['data'])
+        struct.pack_into('<I', data, 0x3cfa, struct.unpack_from('<I', data, 0x3cfa)[0] + 36000)
+        resumed, _ = self.compare(dict(operation='level-enter', state=dict(left['state'], data=data.hex()), input=inputs), **options)
+        self.assertGreater(len(resumed['randomDraws']), 0)
+
     def test_second_area_constructor_dispatches_live_metadata_type(self):
         for source_area in (7, 9):
             baseline = self.fixed_entry_development_state(area=source_area)

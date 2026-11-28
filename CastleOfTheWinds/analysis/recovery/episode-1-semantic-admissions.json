@@ -1207,9 +1207,10 @@
     },
     {
       "path": "Runtime/DungeonCreaturePopulationBuilder.cs",
-      "sha256": "c08a19aec919db938185a305b695643f95d06f5c779580d37943886c664e038c",
+      "sha256": "2e62df5fd1d7e74397484ceb255fcad687c1eb73e11afbced6c11d5914b23707",
       "review": "reviewed",
       "notes": [
+        "Reviewed native type2 metadata dispatch and level bounds across construction and cached resume; no fingerprint or fixture lookup was added. Unrepresented1098:0000 template aliases and other operation guards remain.",
         "Reviewed 1050:0694 fixed-constructor metadata dispatch and 1050:0714 story/reveal changes; input is live native level metadata, not a fingerprint or evidence lookup. Existing unsupported operation and allocator guards remain.",
         "Full source read for admission/evidence semantics and current Episode I callers. Runtime guards select native data/dispatch, live ownership or named missing operations; no captured world identity or runtime evidence lookup found in this file.",
         "This source review does not substitute for native differential validation.",
@@ -1218,9 +1219,10 @@
     },
     {
       "path": "Runtime/DungeonItemPopulationBuilder.cs",
-      "sha256": "1e32e980f8326481a33aa4de305b943a88359526abbb0e3b39bebab81e0ce3c5",
+      "sha256": "2794197d563fc4962bd98b3e47645a707257e5926e2bfaa5fb50c716f023f1d7",
       "review": "reviewed",
       "notes": [
+        "Reviewed native type2 metadata dispatch and level bounds across construction and cached resume; no fingerprint or fixture lookup was added. Unrepresented1098:0000 template aliases and other operation guards remain.",
         "Full source read for admission/evidence semantics and current Episode I callers. Runtime guards select native data/dispatch, live ownership or named missing operations; no captured world identity or runtime evidence lookup found in this file.",
         "This source review does not substitute for native differential validation."
       ]
@@ -1236,9 +1238,10 @@
     },
     {
       "path": "Runtime/DungeonLevelResumeBuilder.cs",
-      "sha256": "67536e4675ebd3a88c1417d799b54e886e281df6f59ba6381a61c4a77460a628",
+      "sha256": "ed9a3f9f586092144fa4852565f3443b8506a9e25af655b0f936ad253372f9dc",
       "review": "reviewed",
       "notes": [
+        "Reviewed native type2 metadata dispatch and level bounds across construction and cached resume; no fingerprint or fixture lookup was added. Unrepresented1098:0000 template aliases and other operation guards remain.",
         "Full source read for admission/evidence semantics and current Episode I callers. Runtime guards select native data/dispatch, live ownership or named missing operations; no captured world identity or runtime evidence lookup found in this file.",
         "This source review does not substitute for native differential validation.",
         "Reviewed world105/25 operation integration against01e0/1f96/2006/1040:0780: parameter25 names the recovered spell dispatch, not a state/profile admission. Active level owns relocation and paint updates; missing-owner refusal remains explicit before detached catch-up. No fixture/seed/hash/position check or comparison exclusion added.",
@@ -1247,18 +1250,20 @@
     },
     {
       "path": "Runtime/DungeonTerrainBuilder.cs",
-      "sha256": "fdd681426462b032948500cfde44d940d8446b73e15384c162cf93d01f7edeaa",
+      "sha256": "14cd4161163e9b65fad001a363f2a0c452a4788769082dd7527d2c488b053a70",
       "review": "reviewed",
       "notes": [
+        "Reviewed native type2 metadata dispatch and level bounds across construction and cached resume; no fingerprint or fixture lookup was added. Unrepresented1098:0000 template aliases and other operation guards remain.",
         "Read end-to-end: supplied executable identity, original metadata/fixed-room pointers, RNG/clock sample generation and original floor placement. Original image SHA is data identity, not gameplay state admission. Six-level fixed-room guard is named coverage debt.",
         "Reviewed1f42 data-driven placement and explicit logical-capacity argument: old fixed-definition/floor coverage guard replaced by named1088:0000 event exhaustion and1050:16ea no-floor caller-stack preflight.96 strict pairs/48 preserved limitations; no world fingerprint, seed, position, move-count or fixture admission. Temporary native copy allocations and later failures remain qualified; canonical pending."
       ]
     },
     {
       "path": "Runtime/DungeonTrapPopulationBuilder.cs",
-      "sha256": "b3de3a9ad69a16df62a0dcd28e836344d5075e52736906722508d154d1b78cf1",
+      "sha256": "b5bf72a5bc906cf84e7c1ee8a49054697b1b2c7cb586ecc373db94c21322a23b",
       "review": "reviewed",
       "notes": [
+        "Reviewed native type2 metadata dispatch and level bounds across construction and cached resume; no fingerprint or fixture lookup was added. Unrepresented1098:0000 template aliases and other operation guards remain.",
         "Full source read for admission/evidence semantics and current Episode I callers. Runtime guards select native data/dispatch, live ownership or named missing operations; no captured world identity or runtime evidence lookup found in this file.",
         "This source review does not substitute for native differential validation."
       ]
@@ -1491,9 +1496,10 @@
     },
     {
       "path": "Runtime/LevelWorld.cs",
-      "sha256": "66d9494a270547648808464ac672db357323be69d00b4d40020380fcc9d0d5c4",
+      "sha256": "147a42a6d430383947047dae763cb1f27044f146e760d950f25ac496bf31b7f3",
       "review": "reviewed",
       "notes": [
+        "Reviewed native type2 metadata dispatch and level bounds across construction and cached resume; no fingerprint or fixture lookup was added. Unrepresented1098:0000 template aliases and other operation guards remain.",
         "Reviewed metadata type3 dispatch and native fixed extent/current depth; selection uses live native metadata, not a captured state. Allocation and unrelated constructor guards remain.",
         "Reviewed 1050:0694 fixed-constructor metadata dispatch and 1050:0714 story/reveal changes; input is live native level metadata, not a fingerprint or evidence lookup. Existing unsupported operation and allocator guards remain.",
         "Reviewed rest interruption ownership through modal selector and completion; identity scopes concurrent input, not gameplay-state admission.",

@@ -13,7 +13,7 @@ internal static class DungeonCreaturePopulationBuilder
     {
         if (data.Length != 65536) throw new ArgumentException("Expected original data segment.", nameof(data));
         ushort level = ItemStore.Word(data, 0x96);
-        if (level > 20) throw new InvalidDataException("Population level is outside the original species table.");
+        if (level > 21) throw new InvalidDataException("Population level is outside the original species table.");
         short width = (short)ItemStore.Word(data, 0x482), height = (short)ItemStore.Word(data, 0x480);
         if (width is < 1 or > 64 || height is < 1 or > 64) throw new ArgumentException("Invalid dungeon map dimensions.");
         ushort depth = ItemStore.Word(data, 0x3d88 + level * 36);
@@ -34,7 +34,8 @@ internal static class DungeonCreaturePopulationBuilder
                 while (point is not null && Visible(point.Value));
                 if (point is null) continue;
                 var choice = EntitySpeciesSelectionRules.Select(depth, definitions, ref random);
-                if (!templates.TryGetValue((byte)choice.Species, out var template)) throw new NotSupportedException("Selected creature template is not recovered.");
+                if (!templates.TryGetValue((byte)choice.Species, out var template))
+                    throw new NotSupportedException("Native1098:0000 selected creature template pointer and segment-boundary alias are not recovered."); // recovery-guard: e1-effect-124
                 ushort actor = EntityCreationRules.Create(template, choice.Group, depth, ItemStore.Word(data, 0x4c60), ItemStore.Word(data, 0xa8), ItemStore.Read32(data, 0x3cfa),
                     itemDefinitions, ref random, items.Allocate, items.CreateContainer, (container, child) => items.Append(container, child, false), items.Free, itemFactory.Create,
                     (ref uint state) => ThiefInventoryFactory.Create(items, itemDefinitions, ref state));

@@ -286,7 +286,7 @@ internal sealed partial class LevelWorld
         ItemStore.Put(Data, 0x4960, freeObject);
     }
     // Native1050:0694 dispatches metadata type2 to0a3a; 0a3a selects the fixed room table on level20.
-    internal bool IsProcedural(ushort level) => (level is >= 3 and <= 6 or >= 10 and <= 20) && Word(0x3d86 + level * 36) == 2;
+    internal bool IsProcedural(ushort level) => Word(0x3d86 + level * 36) == 2;
     internal bool IsFixedCampaignDungeon(ushort level) => Word(0x3d86 + level * 36) is 0 or 1 or 4 or 5 or 6 or 7;
     internal bool IsBurnedTown(ushort level) => Word(0x3d86 + level * 36) == 7;
     internal bool IsSupportedDungeon(ushort level) => IsProcedural(level);

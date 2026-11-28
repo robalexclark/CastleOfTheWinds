@@ -32,7 +32,7 @@ internal static class DungeonLevelResumeBuilder
     {
         if (data.Length != 65536) throw new ArgumentException("Expected original data segment.", nameof(data));
         ushort level = ItemStore.Word(data, 0x96);
-        if (level is < 3 or > 20 || ItemStore.Word(data, 0x3d86 + level * 36) != 2)
+        if (level > 21 || ItemStore.Word(data, 0x3d86 + level * 36) != 2)
             throw new NotSupportedException("Expected a procedural dungeon return.");
         uint now = ItemStore.Read32(data, 0x3cfa);
         ushort registry = ItemStore.Word(data, 0x4eba);

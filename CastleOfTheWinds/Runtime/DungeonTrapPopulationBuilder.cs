@@ -10,7 +10,7 @@ internal static class DungeonTrapPopulationBuilder
     {
         if (data.Length != 65536) throw new ArgumentException("Expected original data segment.", nameof(data));
         ushort level = ItemStore.Word(data, 0x96);
-        if (level is < 3 or > 20) throw new NotSupportedException("Expected a dungeon population level.");
+        if (level > 21) throw new NotSupportedException("Native1050:1e02 requires a represented level metadata record."); // recovery-guard: e1-level-cache-transition
         short width = (short)ItemStore.Word(data, 0x482), height = (short)ItemStore.Word(data, 0x480);
         if (width is < 1 or > 64 || height is < 1 or > 64) throw new ArgumentException("Invalid dungeon map dimensions.");
         ushort depth = ItemStore.Word(data, 0x3d88 + level * 36);
