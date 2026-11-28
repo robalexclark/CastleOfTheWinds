@@ -3071,8 +3071,8 @@ internal sealed partial class LevelWorld
         }
         catch (Exception error) when (error is InvalidDataException or NotSupportedException or ArgumentException or KeyNotFoundException) { return false; } // recovery-guard: e1-level-cache-transition
     }
-    bool HasRecoveredLevelConstructor(ushort level) => IsProcedural(level) || IsFixedCampaignDungeon(level) || IsBurnedTown(level) ||
-        level <= 1 && Word(0x3d86 + level * 36) == level || level == 2 && Word(0x3d86 + level * 36) == 3;
+    bool HasRecoveredLevelConstructor(ushort level) => IsProcedural(level) || IsFixedCampaignDungeon(level) ||
+        Word(0x3d86 + level * 36) == 3;
     public bool CanEnter(ushort level, ushort entry) => CanEnter(level, entry, null);
     bool CanEnter(ushort level, ushort entry, uint? regenerationClock)
     {
@@ -3208,12 +3208,12 @@ internal sealed partial class LevelWorld
                         var dungeon = DungeonLevelBuilder.Create(image, World, items, readLocalClock, startupTimeZone, AppendMessage);
                         World = dungeon.World; handles = dungeon.Handles.ToDictionary(pair => pair.Key, pair => pair.Value); break;
                     }
-                    if (level <= 1 || IsFixedCampaignDungeon(level) || IsBurnedTown(level))
+                    if (IsFixedCampaignDungeon(level))
                     {
                         var dungeon = FixedCampaignDungeonBuilder.Create(image, World, items, AppendMessage);
                         World = dungeon.World; handles = dungeon.Handles.ToDictionary(pair => pair.Key, pair => pair.Value); break;
                     }
-                    if (level == 2)
+                    if (Word(0x3d86 + level * 36) == 3)
                     {
                         uint random = ItemStore.Read32(Data, 0x4eb2);
                         var encounter = SecondAreaBuilder.Create(image, World, items, ref random);

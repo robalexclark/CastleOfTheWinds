@@ -2252,6 +2252,32 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(managed['messages'], [])
         self.assertEqual(managed['evidenceReads'], [])
 
+    def test_second_area_constructor_dispatches_live_metadata_type(self):
+        for source_area in (7, 9):
+            baseline = self.fixed_entry_development_state(area=source_area)
+            for destination in (0, 8, 21):
+                for extra in (0, 2):
+                    with self.subTest(source=source_area, destination=destination, extra=extra):
+                        data = bytearray.fromhex(baseline['data']); target = 0x3d86 + destination * 36
+                        original = 0x3d86 + 2 * 36
+                        data[target:target + 36] = data[original:original + 36]
+                        data[target + 10] += extra; data[target + 11] += extra
+                        self.compare(dict(operation='level-enter', state=dict(baseline, data=data.hex()),
+                            input=dict(level=destination, entry=0, acknowledge=True)), logical_heap_handles=True,
+                            normalize_bitmap_handles=True, allowed_data_differences=range(0x4140, 0x4144))
+        baseline = self.fixed_entry_development_state(area=7)
+        for depth in (0, 1, 10, 20):
+            for difficulty in (0, 3):
+                with self.subTest(depth=depth, difficulty=difficulty):
+                    data = bytearray.fromhex(baseline['data']); target = 0x3d86 + 8 * 36
+                    original = 0x3d86 + 2 * 36
+                    data[target:target + 36] = data[original:original + 36]
+                    struct.pack_into('<H', data, target + 2, depth)
+                    struct.pack_into('<H', data, 0x4c60, difficulty)
+                    self.compare(dict(operation='level-enter', state=dict(baseline, data=data.hex()),
+                        input=dict(level=8, entry=0, acknowledge=True)), logical_heap_handles=True,
+                        normalize_bitmap_handles=True, allowed_data_differences=range(0x4140, 0x4144))
+
     def test_fixed_level_constructor_dispatches_live_metadata_type(self):
         for source_area in (7, 9):
             baseline = self.fixed_entry_development_state(area=source_area)
