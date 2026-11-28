@@ -3644,3 +3644,7 @@ A prepared full map-object table makes original1040:17f8 discard the free-hand i
 ## 2026-11-28 — browser open-container sale
 
 Firefox160 on tracked source dbd8983435a6564e82b0d0b557e7f190da75dd40 (Release DLL SHA-256 5247c81715558c7e2e933f4e0a70f9f73a504756b64bdbb303659217be72bc60) loaded the temporary native-factory empty-container save used in the public component check. Real browser controls opened the bag and container, entered the junk store, sold the container and observed its pane close. The browser downloaded a 50,918-byte save, which the same server loaded at area7. This prepared browser component is not a new-character campaign or a fresh-process load; the separate HTTP check covers the latter. No fixture or reservation changed.
+
+## 2026-11-28 — browser forced-drop and restart
+
+Firefox160 on tracked source 77015568 (same Release DLL SHA-256 5247c81715558c7e2e933f4e0a70f9f73a504756b64bdbb303659217be72bc60 as dbd89834) loaded the temporary prepared two-handed attack state. Browser controls opened the free-hand container, attacked west, observed the window close and downloaded a 6,600-byte save. After starting a fresh application process, the browser loaded that download and the dropped container remained on the ground. This is a prepared browser component, not a new-character campaign; no fixture or reservation changed.
