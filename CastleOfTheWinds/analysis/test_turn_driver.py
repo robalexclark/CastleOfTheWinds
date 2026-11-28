@@ -1730,6 +1730,46 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(cpu.reg_read(UC_X86_REG_IP), 0x100)
         self.assertEqual((cpu.reg_read(UC_X86_REG_AX), word(0x3008)), (0x4444, 0x100))
 
+    def test_original_kernel_stale_name_handle_follows_real_reallocation(self):
+        from unicorn import Uc, UC_ARCH_X86, UC_MODE_16
+        from unicorn.x86_const import (UC_X86_REG_CS, UC_X86_REG_DS, UC_X86_REG_SS,
+            UC_X86_REG_AX, UC_X86_REG_SP, UC_X86_REG_IP)
+        binary = (ROOT.parent / 'WINDOWS/SYSTEM/KRNL386.EXE').read_bytes()
+        ne = struct.unpack_from('<I', binary, 60)[0]
+        table = ne + struct.unpack_from('<H', binary, ne + 34)[0]
+        alignment = struct.unpack_from('<H', binary, ne + 50)[0]
+        sector, length = struct.unpack_from('<HH', binary, table)
+        cpu = Uc(UC_ARCH_X86, UC_MODE_16); cpu.mem_map(0, 0x60000)
+        cpu.mem_write(0x10000, binary[sector << alignment:(sector << alignment) + length])
+        for register, value in ((UC_X86_REG_CS, 0x1000), (UC_X86_REG_DS, 0x3000), (UC_X86_REG_SS, 0x4000)):
+            cpu.reg_write(register, value)
+        def put(offset, value): cpu.mem_write(0x30000 + offset, struct.pack('<H', value))
+        for offset, value in ((6,0x200), (0x206,0x1100), (0x20a,0x1100), (0x214,0x800),
+                (0x216,0x3002), (0x218,0), (0x21a,0x8a4f), (0x1106,0x1000), (0x1108,0x1000),
+                (0x900,0x801), (0x902,0x1000), (0x1000,0x900), (0x1002,0x1100),
+                (0x1004,0x100), (0x1006,0x1100), (0x1008,0x1100), (0x1100,0x1001),
+                (0x3002,0x3006), (0x3004,0xffff), (0x3006,0), (0x3008,0xffff)):
+            put(offset, value)
+        def call(offset, *args):
+            cpu.reg_write(UC_X86_REG_SP, 0x8000)
+            cpu.mem_write(0x48000, struct.pack('<HH' + 'H' * len(args), 0x100, 0x1000, *args))
+            cpu.emu_start(0x10000 + offset, 0x10100, count=100000)
+            self.assertEqual(cpu.reg_read(UC_X86_REG_IP), 0x100)
+            return cpu.reg_read(UC_X86_REG_AX)
+        stale = call(0x8ac4, 8, 0x42)
+        other = call(0x8ac4, 8, 0x42)
+        self.assertNotEqual(stale, other)
+        old_pointer = call(0x8d2d, stale)
+        cpu.mem_write(0x30000 + old_pointer, b'old\0')
+        call(0x8d51, stale)
+        self.assertEqual(call(0x8cd5, stale), 0)
+        self.assertEqual(call(0x8d2d, stale), 0)
+        self.assertEqual(call(0x8ac4, 8, 0x42), stale)
+        new_pointer = call(0x8d2d, stale)
+        cpu.mem_write(0x30000 + new_pointer, b'new\0')
+        call(0x8d51, stale)
+        self.assertEqual(bytes(cpu.mem_read(0x30000 + call(0x8d2d, stale), 4)), b'new\0')
+
     def test_original_kernel_grows_movable_handle_table(self):
         from unicorn import Uc, UC_ARCH_X86, UC_MODE_16
         from unicorn.x86_const import (UC_X86_REG_CS, UC_X86_REG_DS, UC_X86_REG_SS,

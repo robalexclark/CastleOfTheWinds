@@ -3494,3 +3494,7 @@ Episode I `1090:0000` removal leaves unused creature-list slots unchanged. A pre
 ## 2026-11-28 — lock a freed and reused movable handle
 
 Extend the existing supplied KRNL386 free-list test to call native segment1:8d2d `LocalLock` on two freed movable handles. It returns their free-list link words, including zero at the tail. After native370c pops those handles, explicitly assigning a new block pointer and locking the reused handle returns that pointer and increments its lock count. This is a synthetic kernel-primitive test with manual block assignment, not the complete8ac4 allocator, a managed differential, a native gameplay save or general heap parity. It explains why the driver's monotonic handle shim cannot validate the observed dangling-name history. The real shared-name guards stay in place; no fixture or reservation changed.
+
+## 2026-11-28 — compose original movable allocation and reuse
+
+On a prepared valid local heap, call supplied KRNL386 segment1 `8ac4` (LocalAlloc), `8cd5` (LocalFree), `8d2d` (LocalLock), and `8d51` (LocalUnlock). Two movable blocks are allocated; after freeing the first, the next allocation reuses its handle, and a stale reference reads the replacement text. The original allocator assigns the block pointer, unlike the previous primitive test. This is still a synthetic heap with a prepared free-list, not startup initialization, fragmented-heap or pressure coverage, a managed allocator, or a whole-game comparison. No guard, fixture or reservation changed.
