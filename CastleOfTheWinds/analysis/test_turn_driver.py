@@ -1583,18 +1583,21 @@ class TurnDriverTest(unittest.TestCase):
         inventory = bytes.fromhex(state['records'][str(player)])
         slot, handle = next((slot, struct.unpack_from('<H', inventory, 43 + slot * 5)[0])
             for slot in range(13) if struct.unpack_from('<H', inventory, 43 + slot * 5)[0])
-        title = b'Merchant probe\0'; name = struct.unpack_from('<H', title, 6)[0]
-        self.assertGreater(name, max(map(int, state['records'])))
-        title_handle = name + 2; state['nextHandle'] = title_handle + 2
-        state['records'][str(name)] = b'Old\0'.hex()
-        state['records'][str(title_handle)] = title.hex()
-        struct.pack_into('<H', data, 0x52c, title_handle); state['data'] = data.hex()
-        item = bytearray.fromhex(state['records'][str(handle)]); struct.pack_into('<H', item, 6, name)
-        state['records'][str(handle)] = item.hex()
-        native = step(dict(operation='item-name-command', state=state,
-            input=dict(handle=handle, text='New', selectionContext=dict(fixedSlot=slot))))
-        self.assertNotIn(str(name), native['state']['records'])
-        self.assertEqual(native['state']['records'][str(title_handle)], title.hex())
+        for title in (b'Merchant probe\0', b'Bjorn the Blacksmith\0'):
+            with self.subTest(title=title):
+                current = dict(state, records=dict(state['records']))
+                current_data = bytearray(data); name = struct.unpack_from('<H', title, 6)[0]
+                self.assertGreater(name, max(map(int, current['records'])))
+                title_handle = name + 2; current['nextHandle'] = title_handle + 2
+                current['records'][str(name)] = b'Old\0'.hex()
+                current['records'][str(title_handle)] = title.hex()
+                struct.pack_into('<H', current_data, 0x52c, title_handle); current['data'] = current_data.hex()
+                item = bytearray.fromhex(current['records'][str(handle)]); struct.pack_into('<H', item, 6, name)
+                current['records'][str(handle)] = item.hex()
+                native = step(dict(operation='item-name-command', state=current,
+                    input=dict(handle=handle, text='New', selectionContext=dict(fixedSlot=slot))))
+                self.assertNotIn(str(name), native['state']['records'])
+                self.assertEqual(native['state']['records'][str(title_handle)], title.hex())
 
     def test_name_object_shared_name_refuses_before_native_dangling_handle(self):
         state, alias = self.inventory_transfer_state(1, 3)

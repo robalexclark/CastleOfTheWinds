@@ -3398,3 +3398,7 @@ Extend the existing public chapter regression with a prepared, in-memory modific
 ## 2026-11-28 — reproduce the shop-title collision in an ordinary session
 
 With the existing fixed-clock HTTP host, a new character entered and left the starting-town blacksmith and renamed one equipped item 1,034 times. The supplied title's bytes6–7 then equaled the managed name handle. The prior 950fc5d2 build returned a false shared-name 409 on the next rename; the d2c7ad5a build accepted the same ordinary HTTP sequence, saved, and loaded the new name in a fresh process. No prepared state, new fixture, reserved input or campaign run was used. This establishes reachability in a long managed session, not general native allocator equivalence; the native component comparison and actual shared-name guard remain as recorded.
+
+## 2026-11-28 — compare actual shop title against native naming
+
+The existing original 1028:143a/1030:1236 naming test now includes both its prior synthetic title and the supplied starting-town blacksmith title. With a prepared logical name handle equal to bytes6–7, native renaming frees the item name and leaves the unrelated title intact in both cases. The allocator remains shimmed, so the prepared handle is not evidence that the real Win16 heap would assign that value; the separate public run establishes the managed long-session reproduction. The native shared-name refusal control still passes. No fixture or reservation changed.
