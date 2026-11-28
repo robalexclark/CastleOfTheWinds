@@ -3426,3 +3426,7 @@ Extend the existing native driver with prepared two-free-block heaps of unequal 
 ## 2026-11-28 — verify movable handle free-list operations
 
 The existing native driver now executes supplied KRNL386 segment1:370c/373b on a prepared nonempty movable-handle list. Allocation pops the head; release marks metadata ffff and pushes the handle, so reuse is last-freed-first. Releasing the same handle twice leaves the list unchanged and returns ffff. The native block split/coalescing checks also pass. These prepared primitive checks do not cover handle-table growth, original process initialization, compaction, allocation failure or a managed heap model; the shared-name guard remains. No fixture or reserved input changed.
+
+## 2026-11-28 — native movable-handle table growth
+
+Supplied KRNL386 segment2:28b7 installs segment1:8a4f as the empty-list callback and initializes its growth count to32. The existing native driver now runs segment1:370c ->8a4f ->9291/461e over synthetic heaps: a nonzero configured count allocates a fixed `(count+1)*4`-byte table, links the prior table and returns its first handle; zero count returns zero without allocating. Existing native free-list and block checks still pass. This bounds successful fresh-table allocation only: full initialization, compaction, allocation pressure/failure, callback integration and a managed heap remain open. No fixture, reservation or gameplay guard changed.

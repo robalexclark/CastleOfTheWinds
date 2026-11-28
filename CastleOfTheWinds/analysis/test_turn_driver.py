@@ -1716,6 +1716,42 @@ class TurnDriverTest(unittest.TestCase):
             cpu.reg_write(UC_X86_REG_AX, 0); call(0x370c)
             self.assertEqual(cpu.reg_read(UC_X86_REG_AX), expected)
 
+    def test_original_kernel_grows_movable_handle_table(self):
+        from unicorn import Uc, UC_ARCH_X86, UC_MODE_16
+        from unicorn.x86_const import (UC_X86_REG_CS, UC_X86_REG_DS, UC_X86_REG_SS,
+            UC_X86_REG_DI, UC_X86_REG_AX, UC_X86_REG_SP, UC_X86_REG_IP)
+        binary = (ROOT.parent / 'WINDOWS/SYSTEM/KRNL386.EXE').read_bytes()
+        ne = struct.unpack_from('<I', binary, 60)[0]
+        table = ne + struct.unpack_from('<H', binary, ne + 34)[0]
+        alignment = struct.unpack_from('<H', binary, ne + 50)[0]
+        sector, length = struct.unpack_from('<HH', binary, table)
+        segment = binary[sector << alignment:(sector << alignment) + length]
+        for count in (0, 1, 2, 32):
+            with self.subTest(count=count):
+                cpu = Uc(UC_ARCH_X86, UC_MODE_16); cpu.mem_map(0, 0x60000); cpu.mem_write(0x10000, segment)
+                for register, value in ((UC_X86_REG_CS, 0x1000), (UC_X86_REG_DS, 0x3000),
+                        (UC_X86_REG_SS, 0x4000), (UC_X86_REG_DI, 0x200), (UC_X86_REG_AX, 0),
+                        (UC_X86_REG_SP, 0x8000)):
+                    cpu.reg_write(register, value)
+                def put(offset, value): cpu.mem_write(0x30000 + offset, struct.pack('<H', value))
+                def word(offset): return struct.unpack('<H', cpu.mem_read(0x30000 + offset, 2))[0]
+                for offset, value in ((6,0x200), (0x206,0x1100), (0x20a,0x1100), (0x214,0x800),
+                        (0x218,count), (0x21a,0x8a4f), (0x1106,0x1000), (0x1108,0x1000),
+                        (0x900,0x801), (0x902,0x1000), (0x1000,0x900), (0x1002,0x1100),
+                        (0x1004,0x100), (0x1006,0x1100), (0x1008,0x1100), (0x1100,0x1001)):
+                    put(offset, value)
+                cpu.mem_write(0x48000, struct.pack('<H', 0x100))
+                cpu.emu_start(0x1370c, 0x10100, count=10000)
+                self.assertEqual(cpu.reg_read(UC_X86_REG_IP), 0x100)
+                self.assertEqual(cpu.reg_read(UC_X86_REG_AX), 0x1006 if count else 0)
+                self.assertEqual(word(0x214), 0x1004 if count else 0x800)
+                self.assertEqual(word(0x216), 0x100a if count > 1 else 0)
+                if count:
+                    self.assertEqual((word(0x1004), word(0x1008), word(0x1006 + count * 4)),
+                                     (count, 0, 0x800))
+                else:
+                    self.assertEqual((word(0x1002), word(0x1004)), (0x1100, 0x100))
+
     def test_name_object_shared_name_refuses_before_native_dangling_handle(self):
         state, alias = self.inventory_transfer_state(1, 3)
         data = bytes.fromhex(state['data']); player = struct.unpack_from('<H', data, 0x4dea)[0]
