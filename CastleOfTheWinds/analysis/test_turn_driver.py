@@ -1804,6 +1804,13 @@ class TurnDriverTest(unittest.TestCase):
         machine['call'](13, 0x51d4, [0xa000])
         stale = cpu.reg_read(UC_X86_REG_AX)
         self.assertEqual(stale, 0x6802)
+        def serialized_name(handle):
+            put(0x0cc6, 0); put(0x0cc8, 256)
+            cpu.mem_write(0xe0100, bytes(256))
+            machine['call'](23, 0x2286, [0x100, 0xe000, handle])
+            length = struct.unpack('<H', cpu.mem_read(0xd0cc6, 2))[0]
+            return bytes(cpu.mem_read(0xe0100, length))
+        self.assertEqual(serialized_name(stale), b'\x08Original')
         items = []
         for _ in range(2):
             machine['call'](12, 0x1f58, [22, 0x42])
@@ -1820,6 +1827,7 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(struct.unpack('<H', cpu.mem_read(0xd0000 + survivor + 6, 2))[0], stale)
         pointer = struct.unpack('<H', cpu.mem_read(0xd0000 + stale, 2))[0]
         self.assertEqual(bytes(cpu.mem_read(0xd0000 + pointer, 8)), b'Renamed\0')
+        self.assertEqual(serialized_name(stale), b'\x07Renamed')
 
     def test_original_kernel_grows_movable_handle_table(self):
         from unicorn import Uc, UC_ARCH_X86, UC_MODE_16

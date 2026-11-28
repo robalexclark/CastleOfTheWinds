@@ -3536,3 +3536,7 @@ Enumerate every tier roll0..19 and weighted roll0..99 for each depth in the supp
 ## 2026-11-28 — fixed-constructor aggregate validation
 
 Clean isolated `9d944e1408c0bb12a4ee5b1a67325554334043de` passed canonical all in 1,209.364/1,800 seconds (1,260.781 seconds total wall); managed and native worker sums were 272.377 and 1,542.722 seconds. Both native workers, public HTTP checks and clean distribution passed; source and assemblies remained unchanged with no integrity errors. The report is `/home/robin/.local/state/cotw/validation-reports/9d944e1408c0bb12a4ee5b1a67325554334043de.json`, SHA-256 `e303e6f878ee3dcda8f4a3d435b3d7140edafa455b33af8764bd4aa385e3c93d`. Later type3/type2 and huge-pointer harness changes are not part of this run. No campaign completion is established.
+
+## 2026-11-28 — serialize a reused shared name with the original kernel
+
+The existing prepared real-KRNL386 item-cleanup test now calls original `10b0:2286` before cleanup and after the freed shared-name handle is reused. It serializes `Original` first and `Renamed` after reuse, confirming that a surviving item can save the replacement name. This is a component check on a prepared heap, not a complete Save As, startup heap, managed differential or proof of general allocator behavior. Shared-name guards remain; no fixture or reservation changed.
