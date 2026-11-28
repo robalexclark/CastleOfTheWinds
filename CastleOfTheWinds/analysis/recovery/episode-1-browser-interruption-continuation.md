@@ -3,7 +3,8 @@
 Registration before execution, 2026-11-28. This is a proposed recovery of the
 existing `browser-B/D0` character after the agent terminated its server and
 browser. The original phase remains `harness-interrupted`; this document does
-not turn it into a pass or erase its journal. No recovery has run.
+not turn it into a pass or erase its journal. The first recovery phase ran and
+was paused for the ancestor-load harness limitation described below.
 
 Use the sealed parent at
 `/home/robin/.local/state/cotw/browser-acceptance-b0/sealed-parent.json`
@@ -47,3 +48,17 @@ verified save from the immutable ancestor chain without loading it. After a
 classified death, load that imported deepest save using the browser file control;
 the load consumes the original cumulative budget. The import itself neither
 changes the active checkpoint nor performs a game request.
+
+## Registered next continuation
+
+Continue the same character from the sealed paused recovery phase at
+`/home/robin/.local/state/cotw/browser-recovery-9559/sealed-parent.json`
+(SHA-256 `b8a2512a9ae39a3c9cbe44f60f40141d2ec993f91b8d8483eb491c0e12172396`).
+Its checkpoint has SHA-256
+`3ab0a3a241ad4c3781c728dabb2757bd02298eec9b315f7aaf49174cb3596fcb`.
+Carry forward one creation, 5,949 intents, five loads and 6,205.924 active
+seconds; the original cumulative limits and fixed profile remain unchanged.
+Load the checkpoint through Firefox after the receiving candidate passes its
+full aggregate. Import the verified original deepest ancestor for use only
+after a native-classified death; importing does not itself load or change play.
+The first interruption and this paused recovery remain incomplete outcomes.
