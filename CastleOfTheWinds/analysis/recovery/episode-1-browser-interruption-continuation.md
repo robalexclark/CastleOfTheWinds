@@ -26,8 +26,10 @@ operation, mismatch, unclassified death or exhausted limit.
 Before any game request, freeze an isolated clean candidate commit, its
 Release DLL and helper hashes against a passing canonical aggregate. Bind the
 supplied original executable as a canonical external file and retain the actual
-server command and source path; the file hash alone does not identify what a
-server opened. Use a
+server command and source path. The development step-config endpoint reports
+the loaded game-byte hash and assembly path; the bridge checks those against the
+frozen files before import. The assembly disk hash and path do not independently
+prove its in-memory bytes. Use a
 fresh child run directory and the existing sealed-parent verifier. The existing
 `analysis/browser_campaign_bridge.py` accepts `--protocol-board`, `--case-id`
 and `--base` for that import; it never creates a replacement character. Test browser

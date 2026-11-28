@@ -928,7 +928,7 @@
     },
     {
       "path": "Program.cs",
-      "sha256": "4b193dcbde4124419ba42b81ff5a117c0549d0528a6313efd3a4e504083442bf",
+      "sha256": "37a700920fc4d40107bbe7ab06c8831b0eaa049bea3fb057a8937e22acd18a64",
       "review": "reviewed",
       "notes": "E1 HTTP endpoints dispatch session commands; new/load RNG seed samples configured clock, no seed equality admission. Development step/export routes are preprocessor excluded from distribution. Reviewed native0ba6 live option/view/RNG inheritance and138a..139b forced-disk reconstruction; session GUID identifies current host, not captured gameplay. Fresh loads retain defaults; no hash/seed/position admission. Validation pending. Public original-stair translation and operation-specific preflight reviewed; unknown-host/cache guards remain. No seed, hash, position, move-count or fixture admission. Reviewed request-scoped rest interruption and deferred input; request identity is session coordination, not gameplay-state admission."
     },

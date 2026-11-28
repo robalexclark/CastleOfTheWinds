@@ -909,9 +909,12 @@ app.MapGet("/api/{episode:int}/resource/{index:int}", (int episode, int index) =
 #if !GAME_DISTRIBUTION
 if (Environment.GetEnvironmentVariable("COTW_DEV_STEP_STATE") == "1")
 {
+    string assemblyPath = Path.GetFullPath(typeof(OpeningGameSession).Assembly.Location);
+    string episode1Path = Path.GetFullPath(paths[0]);
     app.MapGet("/__dev/step-config", (HttpContext context) =>
         context.Connection.RemoteIpAddress is { } address && System.Net.IPAddress.IsLoopback(address)
-            ? Results.Json(new { utcNow = timeProvider.GetUtcNow(), startupTimeZone.OffsetSeconds, startupTimeZone.HasDaylight })
+            ? Results.Json(new { utcNow = timeProvider.GetUtcNow(), startupTimeZone.OffsetSeconds, startupTimeZone.HasDaylight,
+                assemblyPath, episode1Path, episode1Sha256 = games[0].Sha256 })
             : Results.NotFound());
     app.MapGet("/__dev/games/{id:guid}/step-state", (HttpContext context, Guid id) =>
     {

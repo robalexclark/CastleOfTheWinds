@@ -178,6 +178,13 @@ def create_browser_continuation(run, base, board, case):
         host = json.load(response)
     if not native_comparison_clock_matches(host, profile['fixedClock']):
         raise RuntimeError('The server clock does not match the registered native comparison clock')
+    assembly, episode = host.get('assemblyPath'), host.get('episode1Path')
+    if (not isinstance(assembly, str) or not Path(assembly).is_absolute() or
+            str(Path(assembly).resolve()) not in binding['files'] or
+            not isinstance(episode, str) or not Path(episode).is_absolute() or
+            binding['files'].get(str(Path(episode).resolve())) != host.get('episode1Sha256') or
+            not host.get('episode1Sha256') or assembly == episode):
+        raise RuntimeError('The server executable identities do not match the frozen campaign candidate')
     return CampaignRecorder.create_protocol_continuation(Path(run), profile, base, binding)
 
 
