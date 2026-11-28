@@ -9117,6 +9117,7 @@
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "530dc0cbe3968660be13d5268d2bbf7fd98d574c",
       "knownDivergences": [
+        "2026-11-28: A synthetic non-ASCII, nonzero item name now has a managed application-save, load, re-save and second-load regression. This covers byte preservation motivated by a real original freed-handle save; the captured save is not a fixture, and allocator/reuse behavior remains unrecovered.",
         "2026-11-27: Supplied DOSBox0.74 under Wine11.21 launched a disposable copy of supplied Windows3.1 and the original CASTLE1.EXE through its startup dialog, with matching executable and KRNL386 hashes. This establishes a potential real-kernel observation environment, not shared-name, LocalFree reuse, save behavior or campaign parity; the operation guard remains.",
         "2026-11-27: native save inventory and merchant names, and restored floor/actor inventory names, now retain proven name-allocation identity. Fresh-process save/load and floor revisit exercise coincidental name bytes alongside real shared-name refusals. Other raw or non-item allocations remain conservative; no generality claim.",
         "10b0:06dd writes a fixed198-byte block: count, host width/height, eight24-byte rows. Each active row has four signed rectangle words and a path of at most seven inventory slot indices followed byFFFF. The writer first right-aligns the path then memmoves it left; initialized duplicate suffix words are retained and compared. COTWCS01 remains in the separate256-byte skipped block.",

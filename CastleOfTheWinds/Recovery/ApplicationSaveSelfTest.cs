@@ -64,11 +64,33 @@ public static class ApplicationSaveSelfTest
         foreach (int level in Enumerable.Range(15, 6))
             VerifyEpisodeTwoActiveGeneratedLevelSaveLoad(games[1], root, level);
         VerifyLiveSession(games[0]);
+        VerifyBinaryNameRoundTrip(games[0]);
         VerifyPendingPointTargets(games[0]);
         VerifyInventoryWindows(games[0]);
         VerifyOutOfRangeLevelSave(games[0], Path.Combine(root, "application-save-generated-level-episode-1.bin"));
         VerifyManagedLoad(games[0], root);
         VerifyIgnoredRuneArguments(games[0]);
+    }
+
+    static void VerifyBinaryNameRoundTrip(NeImage image)
+    {
+        var clock = new OpeningCastingSelfTest.CastingClock();
+        var session = new OpeningGameSession(image, [45, 45, 45, 45], timeProvider: clock);
+        var items = (ItemStore)typeof(OpeningGameSession).GetField("items", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(session)!;
+        byte[] bytes = [0x80, 0xfe, 0x81, 0xff, 0];
+        ushort coin = items.Contents(items.PlayerSlot(14))[0];
+        ItemStore.Put(items.Record(coin), 6, items.Allocate(bytes.ToArray()));
+        var restored = OpeningGameSession.RestoreApplicationSave(image, session.EncodeApplicationSave(), timeProvider: clock);
+        var loaded = (ItemStore)typeof(OpeningGameSession).GetField("items", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(restored)!;
+        ushort restoredCoin = loaded.Contents(loaded.PlayerSlot(14))[0];
+        ushort name = ItemStore.Word(loaded.Record(restoredCoin), 6);
+        if (name == 0 || !loaded.Record(name).AsSpan().SequenceEqual(bytes))
+            throw new InvalidDataException("Application save changed non-ASCII item-name bytes.");
+        var reloaded = OpeningGameSession.RestoreApplicationSave(image, restored.EncodeApplicationSave(), timeProvider: clock);
+        var again = (ItemStore)typeof(OpeningGameSession).GetField("items", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(reloaded)!;
+        ushort reloadedCoin = again.Contents(again.PlayerSlot(14))[0];
+        if (!again.Record(ItemStore.Word(again.Record(reloadedCoin), 6)).AsSpan().SequenceEqual(bytes))
+            throw new InvalidDataException("Application re-save changed non-ASCII item-name bytes.");
     }
 
     static void VerifyIgnoredRuneArguments(NeImage image)
