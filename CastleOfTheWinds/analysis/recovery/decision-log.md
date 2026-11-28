@@ -3588,3 +3588,7 @@ Original `1088:0196` retains the first empty map object in DS:4960 and calls `10
 ## 2026-11-28 — stage free observations across rollback
 
 `LevelWorld.RunAtomically` buffers item and world-object free observations until success. Opening-session commands also retain the observations through suspended spell/item continuations and discard them if the whole command rolls back. Successful completion publishes the ordered frees after restoring the observer; observer exceptions cannot roll back a committed world after partial notification. Focused ownership, cached-floor and selector-continuation regressions cover commit and rollback. This stages diagnostic notifications only; it is not native heap allocation or contiguous DS memory. No guard, fixture or reservation changed.
+
+## 2026-11-28 — preserve observer identity across continuations
+
+Follow-up review found that the previous staged-free implementation could deliver continuation frees to an observer from an earlier request, and a throwing RNG observer could suppress committed free notifications. Staged frees now retain the observer active at each event. Both committed notification streams are delivered after transaction state is settled; the first callback error is rethrown after the remaining observations are attempted. Focused tests change observers during a selector continuation and exercise throwing RNG observers at world and session boundaries. These are diagnostic observation semantics, not native heap recovery. No guard, fixture or reservation changed.

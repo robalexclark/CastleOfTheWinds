@@ -61,6 +61,18 @@ public static class ItemStoreSelfTest
         }
         catch (InvalidOperationException error) when (error.Message == "observer probe") { }
         if (store.Records.ContainsKey(observed)) throw new InvalidOperationException("Observer failure must not undo a committed free.");
+        ushort traced = store.Allocate(new byte[22]); freed.Clear(); store.FreeObserver = freed.Add;
+        var priorTrace = OriginalRandomRules.Trace;
+        OriginalRandomRules.Trace = (_, _, _) => throw new InvalidOperationException("trace probe");
+        bool traceThrew = false;
+        try
+        {
+            try { levels.RunAtomically(() => { _ = OriginalRandomRules.Next(1, 2); store.Free(traced); return 0; }); }
+            catch (InvalidOperationException error) when (error.Message == "trace probe") { traceThrew = true; }
+        }
+        finally { OriginalRandomRules.Trace = priorTrace; }
+        if (!traceThrew || store.Records.ContainsKey(traced) || !freed.SequenceEqual([traced]))
+            throw new InvalidOperationException("A throwing RNG observer must not suppress a committed free notification.");
     }
     static void Run(NeImage[] games, bool occupiedTransitions, bool shieldTransitions = false, bool stairTransitions = false)
     {

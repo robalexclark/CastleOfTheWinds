@@ -96,8 +96,7 @@ public sealed partial class OpeningGameSession
     Action? itemCommandRollback;
     List<(uint Before, ushort Bound, RandomStep Result)>? itemCommandDraws;
     Action<uint, ushort, RandomStep>? itemCommandTrace;
-    List<ushort>? itemCommandFrees;
-    Action<ushort>? itemCommandFreeObserver;
+    List<(Action<ushort> Observer, ushort Handle)>? itemCommandFrees;
     sealed record ItemUseProgress(int NextIndex, int Count, byte[] Planned,
         string[] Messages, bool ImmediateExecuted, bool TargetProduced,
         CastingView? PendingTarget, bool KeepMessages = false);
@@ -378,7 +377,6 @@ public sealed partial class OpeningGameSession
         var previousItemDraws = itemCommandDraws;
         var previousItemTrace = itemCommandTrace;
         var previousItemFrees = itemCommandFrees;
-        var previousItemFreeObserver = itemCommandFreeObserver;
         return () =>
         {
             scoreWindow=previousScoreWindow; restoreScoreWindow?.Invoke(); pendingScores=previousScores; scoreLines=previousScoreLines; terminalView=previousTerminal;
@@ -417,7 +415,7 @@ public sealed partial class OpeningGameSession
             completedTargetPosition = previousCompletedTargetPosition;
             orderedItemPending = previousOrderedAnimation; itemAnimationResult = previousItemAnimationResult;
             itemCommandRollback = previousItemRollback; itemCommandDraws = previousItemDraws; itemCommandTrace = previousItemTrace;
-            itemCommandFrees = previousItemFrees; itemCommandFreeObserver = previousItemFreeObserver;
+            itemCommandFrees = previousItemFrees;
         };
     }
 
@@ -435,12 +433,13 @@ public sealed partial class OpeningGameSession
         var trace = OriginalRandomRules.Trace;
         List<(uint Before, ushort Bound, RandomStep Result)>? draws = trace is null ? null : [];
         var freeObserver = items.FreeObserver;
-        List<ushort>? frees = (itemCommandFreeObserver ?? freeObserver) is null ? null : [];
+        List<ushort>? frees = freeObserver is null ? null : [];
         if (draws is not null) OriginalRandomRules.Trace = (before, bound, result) => draws.Add((before, bound, result));
         if (frees is not null) items.FreeObserver = frees.Add;
         OpeningSnapshot result;
-        List<ushort>? publishedFrees = null;
-        Action<ushort>? publishedFreeObserver = null;
+        List<(Action<ushort> Observer, ushort Handle)>? publishedFrees = null;
+        List<(uint Before, ushort Bound, RandomStep Result)>? publishedDraws = null;
+        Action<uint, ushort, RandomStep>? publishedTrace = null;
         try
         {
             result = levels.RunAtomically(() =>
@@ -460,20 +459,18 @@ public sealed partial class OpeningGameSession
                 }
                 if (frees is not null)
                 {
-                    itemCommandFreeObserver ??= freeObserver;
-                    itemCommandFrees = [.. itemCommandFrees ?? [], .. frees];
+                    itemCommandFrees = [.. itemCommandFrees ?? [], .. frees.Select(handle => (freeObserver!, handle))];
                 }
             }
             else
             {
-                var listener = itemCommandTrace ?? trace;
-                if (itemCommandDraws is not null) foreach (var draw in itemCommandDraws) listener!(draw.Before, draw.Bound, draw.Result);
-                if (draws is not null) foreach (var draw in draws) listener!(draw.Before, draw.Bound, draw.Result);
-                publishedFreeObserver = itemCommandFreeObserver ?? freeObserver;
+                publishedTrace = itemCommandTrace ?? trace;
+                if (itemCommandDraws is not null || draws is not null)
+                    publishedDraws = [.. itemCommandDraws ?? [], .. draws ?? []];
                 if (itemCommandFrees is not null || frees is not null)
-                    publishedFrees = [.. itemCommandFrees ?? [], .. frees ?? []];
+                    publishedFrees = [.. itemCommandFrees ?? [], .. (frees ?? []).Select(handle => (freeObserver!, handle))];
                 itemCommandRollback = null; itemCommandDraws = null; itemCommandTrace = null;
-                itemCommandFrees = null; itemCommandFreeObserver = null;
+                itemCommandFrees = null;
             }
         }
         catch (Exception error)
@@ -488,7 +485,12 @@ public sealed partial class OpeningGameSession
             throw;
         }
         finally { OriginalRandomRules.Trace = trace; items.FreeObserver = freeObserver; }
-        if (publishedFrees is not null) foreach (ushort handle in publishedFrees) publishedFreeObserver!(handle);
+        Exception? observationError = null;
+        if (publishedDraws is not null) foreach (var draw in publishedDraws)
+            try { publishedTrace!(draw.Before, draw.Bound, draw.Result); } catch (Exception error) { observationError ??= error; }
+        if (publishedFrees is not null) foreach (var free in publishedFrees)
+            try { free.Observer(free.Handle); } catch (Exception error) { observationError ??= error; }
+        if (observationError is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(observationError).Throw();
         return result;
     }
 

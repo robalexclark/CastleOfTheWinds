@@ -269,6 +269,8 @@ public static class WorldEffectContinuationSelfTest
             foreach (bool queued in new[] { true, false })
             {
                 var session = OpeningGameSession.RestoreApplicationSave(image, save, timeProvider: new OpeningCastingSelfTest.CastingClock());
+                // Keep the native free-object slot occupied so post-selector cleanup releases its map object.
+                ItemStore.Put(session.Data, 0x4960, 0x5ffe); session.RestoreFreeObjectRecord(new byte[8]);
                 if (experience)
                 {
                     ItemStore.Put(session.Data, 0x4d04, 1);
@@ -285,8 +287,10 @@ public static class WorldEffectContinuationSelfTest
                     if (pending.Casting is not { Phase: "item-selection" } selector || emitted.Count != 0 || freed.Count != 0 || session.PendingCommandDraws.Count == 0)
                         throw new InvalidDataException("Attack must buffer nonzero RNG until its modal command completes.");
                     var buffered = session.PendingCommandDraws.ToArray();
+                    var laterFrees = new List<ushort>(); session.FreeObserver = laterFrees.Add;
                     session.SelectIdentifyItem(selector.Id, null);
                     if (freed.Count == 0) throw new InvalidDataException("Completed attack did not publish its buffered frees.");
+                    if (laterFrees.Count == 0) throw new InvalidDataException("Continuation frees did not reach the current observer.");
                     if (!emitted.SequenceEqual(buffered) || expected is not null && !emitted.SequenceEqual(expected))
                         throw new InvalidDataException($"Public attack RNG publication differs from its buffered/native-driver order (queued={queued}, experience={experience}, emitted={emitted.Count}, buffered={buffered.Length}).");
                     expected = emitted;
@@ -294,6 +298,22 @@ public static class WorldEffectContinuationSelfTest
                 finally { OriginalRandomRules.Trace = previous; }
             }
         }
+        var throwing = OpeningGameSession.RestoreApplicationSave(image, save, timeProvider: new OpeningCastingSelfTest.CastingClock());
+        ItemStore.Put(throwing.Data, 0x4960, 0x5ffe); throwing.RestoreFreeObjectRecord(new byte[8]);
+        var published = new List<ushort>(); throwing.FreeObserver = published.Add;
+        var prior = OriginalRandomRules.Trace;
+        OriginalRandomRules.Trace = (_, _, _) => throw new InvalidOperationException("trace probe");
+        bool threw = false;
+        try
+        {
+            var pending = throwing.MovePlayerInput(7);
+            if (pending.Casting is not { Phase: "item-selection" } selector) throw new InvalidDataException("Expected selector.");
+            try { throwing.SelectIdentifyItem(selector.Id, null); }
+            catch (InvalidOperationException error) when (error.Message == "trace probe") { threw = true; }
+        }
+        finally { OriginalRandomRules.Trace = prior; }
+        if (!threw || published.Count == 0 || throwing.Snapshot().Casting is not null)
+            throw new InvalidDataException("A throwing RNG observer suppressed committed session frees or rolled back the command.");
     }
 
     static void CheckRestSearchRollback(NeImage image)

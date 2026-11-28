@@ -2315,8 +2315,12 @@ internal sealed partial class LevelWorld
             throw;
         }
         finally { OriginalRandomRules.Trace = trace; items.FreeObserver = freeObserver; atomicDepth--; }
-        if (draws is not null) foreach (var draw in draws) trace!(draw.Before, draw.Bound, draw.Result);
-        if (frees is not null) foreach (ushort handle in frees) freeObserver!(handle);
+        Exception? observationError = null;
+        if (draws is not null) foreach (var draw in draws)
+            try { trace!(draw.Before, draw.Bound, draw.Result); } catch (Exception error) { observationError ??= error; }
+        if (frees is not null) foreach (ushort handle in frees)
+            try { freeObserver!(handle); } catch (Exception error) { observationError ??= error; }
+        if (observationError is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(observationError).Throw();
         return result;
     }
 
