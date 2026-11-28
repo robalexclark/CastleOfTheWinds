@@ -3438,3 +3438,7 @@ The existing `application-save-generated-level-episode-1.bin` was produced by th
 ## 2026-11-28 — original executable loads the generated-floor C# round trip
 
 A fresh original Windows3.1/CASTLE1 process loaded the 9,293-byte C# round trip from the preceding generated-floor save check and displayed Mine Level1 with health10/10 and mana5/5. The input world originated from the existing native harness, not a fresh original Windows journey. This is one additional original-loads-C#-save stretch case, not proof of post-load actor behavior, inventory/effects/story parity or a completed campaign. The save and screenshot remain outside the repository under `/home/robin/.local/state/cotw/native-save-generated/`; no fixture or passing-test input was added.
+
+## 2026-11-28 — standalone validation after the shop-title fix
+
+Clean isolated `71d57009` passed Release build, the standalone native driver and managed `--self-test --suite all` in sequence. Native worker elapsed times were 729.743 and 758.589 seconds; the already-consumed reservation was skipped. Managed all elapsed 206.786 seconds. Logs are retained under `/home/robin/.local/state/cotw/validation-reports/71d57009/`; native log SHA-256 `7d24339bb0643195d2fc1218e0096c199bf9a9cd430523ab50448a8358d3ef6b`, managed log SHA-256 `453de1ecf3d93b927c0c12729f0ed288a5647c58d4046fafff02601e0f3565`. The subsequent native KRNL386 primitive tests passed individually but were not in this run. The separate 9a071246 aggregate is recorded above. Neither result establishes a managed heap model or campaign completion.
