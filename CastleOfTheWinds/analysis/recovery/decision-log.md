@@ -3632,3 +3632,7 @@ Original1040:125a invokes1028:09dc after a two-handed weapon forces the free-han
 ## 2026-11-28 — late-floor Rune return component comparisons
 
 Extend the existing parameterized Rune-return differential with prepared fixed-area7 -> cached generated floor10 and area8 -> cached generated floor20. Original and managed factory-scroll Use, player expiry, state, logical records, messages and ordered RNG match under the existing declared bitmap/GDI latch contract; direct expiry also matches. These two development cases exercise late selector ranges but do not establish all areas, independent held-out inputs, an earned campaign or native disk-spill coverage. No fixture or reservation changed.
+
+## 2026-11-28 — container-sale aggregate validation
+
+Clean isolated d7dbf18f5ed19558418d53bd28d4a379f2bbc633 passed canonical all in 1,389.442/2,400 seconds (1,439.356 seconds total). Managed and native worker sums were 288.898 and 1,690.606 seconds; both native shards, public chapters including the sale-window regression, public save/restart and clean distribution passed. Source and assemblies remained unchanged. The source-bound report is /home/robin/.local/state/cotw/validation-reports/d7dbf18f5ed19558418d53bd28d4a379f2bbc633.json, SHA-256 0bc7b82f3f7327b7c0d7234df338203918861e713ea321992187fc500d676d6b. Later melee and Rune changes are not included; this is not campaign completion.
