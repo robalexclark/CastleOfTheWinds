@@ -1772,7 +1772,7 @@ class TurnDriverTest(unittest.TestCase):
 
     def test_original_shared_item_name_cleanup_with_original_kernel_reuse(self):
         from unicorn import UC_HOOK_CODE
-        from unicorn.x86_const import UC_X86_REG_AX, UC_X86_REG_CS, UC_X86_REG_IP
+        from unicorn.x86_const import UC_X86_REG_AX, UC_X86_REG_CS, UC_X86_REG_IP, UC_X86_REG_SP
         machine = turn_driver.runpy.run_path(str(ROOT / 'analysis/native_episode_one.py'))
         cpu = machine['cpu']
         binary = (ROOT.parent / 'WINDOWS/SYSTEM/KRNL386.EXE').read_bytes()
@@ -1789,6 +1789,14 @@ class TurnDriverTest(unittest.TestCase):
                 cpu.reg_write(UC_X86_REG_CS, 0x6000)
                 cpu.reg_write(UC_X86_REG_IP, kernel[imported[1]])
                 return
+            if imported == (3, 93):
+                sp = cpu.reg_read(UC_X86_REG_SP)
+                count, offset, selector, control, window = struct.unpack('<5H', cpu.mem_read(0xd0000 + sp + 4, 10))
+                self.assertEqual((count, control, window), (256, 0xe2, 0x7004))
+                cpu.mem_write((selector << 4) + offset, b'Changed\0')
+                machine['ret'](10, 7); return
+            if imported == (3, 88):
+                machine['ret'](4, 1); return
             machine['hook'](cpu, address, size, user)
         cpu.hook_add(UC_HOOK_CODE, hook)
         def put(offset, value): cpu.mem_write(0xd0000 + offset, struct.pack('<H', value))
@@ -1817,11 +1825,11 @@ class TurnDriverTest(unittest.TestCase):
             item = cpu.reg_read(UC_X86_REG_AX); items.append(item)
             pointer = struct.unpack('<H', cpu.mem_read(0xd0000 + item, 2))[0]
             put(pointer + 6, stale)
-        # Native1030:1236 frees the old name immediately before 1060:51d4.
-        machine['call'](12, 0x1fac, [stale])
-        cpu.mem_write(0xda000, b'Changed\0')
-        machine['call'](13, 0x51d4, [0xa000])
-        self.assertEqual(cpu.reg_read(UC_X86_REG_AX), stale)
+        # Run the original dialog's OK callback against the real local allocator.
+        put(0x3d66, items[0])
+        machine['call'](7, 0x1236, [0, 0, 1, 0x111, 0x7004])
+        pointer = struct.unpack('<H', cpu.mem_read(0xd0000 + items[0], 2))[0]
+        self.assertEqual(struct.unpack('<H', cpu.mem_read(0xd0000 + pointer + 6, 2))[0], stale)
         self.assertEqual(serialized_name(stale), b'\x07Changed')
         machine['call'](14, 0x0066, [items[0]])
         cpu.mem_write(0xda000, b'Renamed\0')

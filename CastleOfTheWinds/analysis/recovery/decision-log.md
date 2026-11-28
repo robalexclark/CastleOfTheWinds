@@ -3544,3 +3544,7 @@ The existing prepared real-KRNL386 item-cleanup test now calls original `10b0:22
 ## 2026-11-28 — immediate shared-name replacement component
 
 On the existing prepared real-KRNL386 heap, original `1058:1fac` followed immediately by `1060:51d4` reuses the freed shared-name handle; original `10b0:2286` then serializes the replacement text. The original dialog `1030:1236` contains this free-then-allocate sequence. This is one prepared heap and text size, not whole-dialog execution, allocation-pressure coverage, managed parity or a reason to remove the guard. No fixture or reservation changed.
+
+## 2026-11-28 — original rename callback with real allocator
+
+On the existing prepared shared-name heap, execute original `1030:1236` OK callback with supplied KRNL386 allocation/free/lock and shimmed dialog text/EndDialog. The callback frees and immediately reuses the shared name handle; original `10b0:2286` serializes the replacement text. This improves the earlier separate-call component check to the original callback but remains one heap and size, not allocation-pressure coverage, the full `1028:143a` host, public flow or managed parity. The guard remains; no fixture or reservation changed.

@@ -10673,7 +10673,8 @@
         "Native1030:1236 initializes from1078:0808 mode0; OK reads at most255bytes plus NUL, frees prior name before1060:51d4 duplication even when unchanged; Cancel does not mutate. Native1028:143a errors30e/30f/310; no callback clock/RNG. Browser presentation differs; original byte-oriented text and source ownership remain required.",
         "Focused original caller/dialog comparisons cover9 text/cancel outcomes,2 selection errors and3 row-stock contexts with strict gameplay/records/messages/ordered RNG. Public HTTP rename preserves spaces and survives disk save plus fresh-process load; browser controls tested without live rendering. This bounded evidence does not establish a general whole-window implementation.",
         "Prepared real-kernel cleanup/reuse plus original 10b0:2286 serialization shows a stale name handle writes replacement text after reuse; managed lifetime remains unrecovered and guarded.",
-        "Prepared original-kernel component sequence 1058:1fac followed immediately by 1060:51d4 reused the shared name handle and original 10b0:2286 serialized the new text. This is a single heap and size, not the whole dialog, allocation-pressure coverage, or managed parity; the shared-name guard remains."
+        "Prepared original-kernel component sequence 1058:1fac followed immediately by 1060:51d4 reused the shared name handle and original 10b0:2286 serialized the new text. This is a single heap and size, not the whole dialog, allocation-pressure coverage, or managed parity; the shared-name guard remains.",
+        "Prepared shared-name heap now runs original 1030:1236 OK callback with real KRNL386 local allocation, shimmed edit text and EndDialog; the freed name handle is reused and 10b0:2286 serializes Changed. One heap/size only; allocation pressure, full 1028:143a host, public flow and managed parity remain open."
       ]
     },
     {
