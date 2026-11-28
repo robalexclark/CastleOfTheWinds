@@ -3394,3 +3394,7 @@ The casting acceptance entry still described a blanket edge-target refusal, alth
 ## 2026-11-28 — verify restored shop-title ownership through HTTP
 
 Extend the existing public chapter regression with a prepared, in-memory modification of the existing original-format merchant-title save: title bytes6–7 equal the restored equipment name handle. The prior 950fc5d2 executable returns the false shared-name HTTP409; d2c7ad5a accepts the same sequence, saves it, and a second fresh server reloads the renamed item. This exercises the public load/name/save path and both fresh-process transitions; it does not establish that this exact collision arose in a campaign. No fixture, reservation, admission or production code changed.
+
+## 2026-11-28 — reproduce the shop-title collision in an ordinary session
+
+With the existing fixed-clock HTTP host, a new character entered and left the starting-town blacksmith and renamed one equipped item 1,034 times. The supplied title's bytes6–7 then equaled the managed name handle. The prior 950fc5d2 build returned a false shared-name 409 on the next rename; the d2c7ad5a build accepted the same ordinary HTTP sequence, saved, and loaded the new name in a fresh process. No prepared state, new fixture, reserved input or campaign run was used. This establishes reachability in a long managed session, not general native allocator equivalence; the native component comparison and actual shared-name guard remain as recorded.
