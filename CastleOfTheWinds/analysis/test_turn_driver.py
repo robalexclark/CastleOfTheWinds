@@ -1782,6 +1782,7 @@ class TurnDriverTest(unittest.TestCase):
         sector, length = struct.unpack_from('<HH', binary, table)
         cpu.mem_write(0x60000, binary[sector << alignment:(sector << alignment) + length])
         cpu.hook_del(machine['hook_handle'])
+        replacement = b''
         def hook(cpu, address, size, user):
             imported = machine['stubs'].get(address)
             kernel = {5:0x8ac4, 7:0x8cd5, 8:0x8d2d, 9:0x8d51}
@@ -1793,8 +1794,8 @@ class TurnDriverTest(unittest.TestCase):
                 sp = cpu.reg_read(UC_X86_REG_SP)
                 count, offset, selector, control, window = struct.unpack('<5H', cpu.mem_read(0xd0000 + sp + 4, 10))
                 self.assertEqual((count, control, window), (256, 0xe2, 0x7004))
-                cpu.mem_write((selector << 4) + offset, b'Changed\0')
-                machine['ret'](10, 7); return
+                cpu.mem_write((selector << 4) + offset, replacement + b'\0')
+                machine['ret'](10, len(replacement)); return
             if imported == (3, 88):
                 machine['ret'](4, 1); return
             machine['hook'](cpu, address, size, user)
@@ -1827,10 +1828,20 @@ class TurnDriverTest(unittest.TestCase):
             put(pointer + 6, stale)
         # Run the original dialog's OK callback against the real local allocator.
         put(0x3d66, items[0])
-        machine['call'](7, 0x1236, [0, 0, 1, 0x111, 0x7004])
-        pointer = struct.unpack('<H', cpu.mem_read(0xd0000 + items[0], 2))[0]
-        self.assertEqual(struct.unpack('<H', cpu.mem_read(0xd0000 + pointer + 6, 2))[0], stale)
-        self.assertEqual(serialized_name(stale), b'\x07Changed')
+        context, data = cpu.context_save(), bytes(cpu.mem_read(0xd0000, 0x10000))
+        for replacement in (b'X', b'Changed', b'Much longer replacement'):
+            with self.subTest(length=len(replacement)):
+                cpu.context_restore(context); cpu.mem_write(0xd0000, data)
+                machine['call'](7, 0x1236, [0, 0, 1, 0x111, 0x7004])
+                pointer = struct.unpack('<H', cpu.mem_read(0xd0000 + items[0], 2))[0]
+                self.assertEqual(struct.unpack('<H', cpu.mem_read(0xd0000 + pointer + 6, 2))[0], stale)
+                self.assertEqual(serialized_name(stale), bytes([len(replacement)]) + replacement)
+        # This prepared heap cannot establish the allocation-pressure continuation.
+        successful_context, successful_data = cpu.context_save(), bytes(cpu.mem_read(0xd0000, 0x10000))
+        cpu.context_restore(context); cpu.mem_write(0xd0000, data); replacement = b'X' * 255
+        with self.assertRaisesRegex(RuntimeError, 'instruction budget'):
+            machine['call'](7, 0x1236, [0, 0, 1, 0x111, 0x7004])
+        cpu.context_restore(successful_context); cpu.mem_write(0xd0000, successful_data)
         machine['call'](14, 0x0066, [items[0]])
         cpu.mem_write(0xda000, b'Renamed\0')
         machine['call'](13, 0x51d4, [0xa000])

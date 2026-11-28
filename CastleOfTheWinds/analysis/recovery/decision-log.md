@@ -3548,3 +3548,7 @@ On the existing prepared real-KRNL386 heap, original `1058:1fac` followed immedi
 ## 2026-11-28 — original rename callback with real allocator
 
 On the existing prepared shared-name heap, execute original `1030:1236` OK callback with supplied KRNL386 allocation/free/lock and shimmed dialog text/EndDialog. The callback frees and immediately reuses the shared name handle; original `10b0:2286` serializes the replacement text. This improves the earlier separate-call component check to the original callback but remains one heap and size, not allocation-pressure coverage, the full `1028:143a` host, public flow or managed parity. The guard remains; no fixture or reservation changed.
+
+## 2026-11-28 — rename callback sizes and pressure limit
+
+Restore the same prepared real-kernel heap before each original `1030:1236` OK callback. Replacement lengths 1, 7 and 23 reuse the shared handle and original `10b0:2286` writes the replacement text. A 255-byte replacement exceeds the emulator instruction budget inside KRNL386 `92f5` on this prepared heap; neither native failure nor real-Windows termination is established. The input is retained as an explicit harness limitation and does not justify broadening the guard. No fixture or reservation changed.
