@@ -3498,3 +3498,7 @@ Extend the existing supplied KRNL386 free-list test to call native segment1:8d2d
 ## 2026-11-28 — compose original movable allocation and reuse
 
 On a prepared valid local heap, call supplied KRNL386 segment1 `8ac4` (LocalAlloc), `8cd5` (LocalFree), `8d2d` (LocalLock), and `8d51` (LocalUnlock). Two movable blocks are allocated; after freeing the first, the next allocation reuses its handle, and a stale reference reads the replacement text. The original allocator assigns the block pointer, unlike the previous primitive test. This is still a synthetic heap with a prepared free-list, not startup initialization, fragmented-heap or pressure coverage, a managed allocator, or a whole-game comparison. No guard, fixture or reservation changed.
+
+## 2026-11-28 — original item cleanup with the real kernel
+
+Run original game `1060:51d4` name allocation and `1068:0066` item cleanup with supplied KRNL386 `8ac4/8cd5/8d2d/8d51` instead of the monotonic allocation shim. Two prepared item records share the first name; cleaning up one frees both its name and item allocation. Two later original name allocations reuse those handles, and the surviving item's unchanged name handle now resolves to the replacement text. This connects real gameplay cleanup to real kernel allocation and does not use a fixture. The local heap and item records were prepared in memory; startup, allocation pressure, user input, save behavior and managed parity remain unproven. No guard or reservation changed.

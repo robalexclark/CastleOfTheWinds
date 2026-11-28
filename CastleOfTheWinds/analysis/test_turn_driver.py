@@ -1770,6 +1770,57 @@ class TurnDriverTest(unittest.TestCase):
         call(0x8d51, stale)
         self.assertEqual(bytes(cpu.mem_read(0x30000 + call(0x8d2d, stale), 4)), b'new\0')
 
+    def test_original_shared_item_name_cleanup_with_original_kernel_reuse(self):
+        from unicorn import UC_HOOK_CODE
+        from unicorn.x86_const import UC_X86_REG_AX, UC_X86_REG_CS, UC_X86_REG_IP
+        machine = turn_driver.runpy.run_path(str(ROOT / 'analysis/native_episode_one.py'))
+        cpu = machine['cpu']
+        binary = (ROOT.parent / 'WINDOWS/SYSTEM/KRNL386.EXE').read_bytes()
+        ne = struct.unpack_from('<I', binary, 60)[0]
+        table = ne + struct.unpack_from('<H', binary, ne + 34)[0]
+        alignment = struct.unpack_from('<H', binary, ne + 50)[0]
+        sector, length = struct.unpack_from('<HH', binary, table)
+        cpu.mem_write(0x60000, binary[sector << alignment:(sector << alignment) + length])
+        cpu.hook_del(machine['hook_handle'])
+        def hook(cpu, address, size, user):
+            imported = machine['stubs'].get(address)
+            kernel = {5:0x8ac4, 7:0x8cd5, 8:0x8d2d, 9:0x8d51}
+            if imported and imported[0] == 1 and imported[1] in kernel:
+                cpu.reg_write(UC_X86_REG_CS, 0x6000)
+                cpu.reg_write(UC_X86_REG_IP, kernel[imported[1]])
+                return
+            machine['hook'](cpu, address, size, user)
+        cpu.hook_add(UC_HOOK_CODE, hook)
+        def put(offset, value): cpu.mem_write(0xd0000 + offset, struct.pack('<H', value))
+        for offset, value in ((6,0x5200), (0x5206,0x7100), (0x520a,0x7100), (0x5214,0x6800),
+                (0x5216,0x6802), (0x5218,0), (0x521a,0x8a4f), (0x5222,0),
+                (0x7106,0x7000), (0x7108,0x7000), (0x6900,0x6801), (0x6902,0x7000),
+                (0x7000,0x6900), (0x7002,0x7100), (0x7004,0x100), (0x7006,0x7100),
+                (0x7008,0x7100), (0x7100,0x7001), (0x6802,0x6806), (0x6804,0xffff),
+                (0x6806,0x680a), (0x6808,0xffff), (0x680a,0x680e), (0x680c,0xffff),
+                (0x680e,0), (0x6810,0xffff)):
+            put(offset, value)
+        cpu.mem_write(0xda000, b'Original\0')
+        machine['call'](13, 0x51d4, [0xa000])
+        stale = cpu.reg_read(UC_X86_REG_AX)
+        self.assertEqual(stale, 0x6802)
+        items = []
+        for _ in range(2):
+            machine['call'](12, 0x1f58, [22, 0x42])
+            item = cpu.reg_read(UC_X86_REG_AX); items.append(item)
+            pointer = struct.unpack('<H', cpu.mem_read(0xd0000 + item, 2))[0]
+            put(pointer + 6, stale)
+        machine['call'](14, 0x0066, [items[0]])
+        cpu.mem_write(0xda000, b'Renamed\0')
+        machine['call'](13, 0x51d4, [0xa000])
+        self.assertEqual(cpu.reg_read(UC_X86_REG_AX), items[0])
+        machine['call'](13, 0x51d4, [0xa000])
+        self.assertEqual(cpu.reg_read(UC_X86_REG_AX), stale)
+        survivor = struct.unpack('<H', cpu.mem_read(0xd0000 + items[1], 2))[0]
+        self.assertEqual(struct.unpack('<H', cpu.mem_read(0xd0000 + survivor + 6, 2))[0], stale)
+        pointer = struct.unpack('<H', cpu.mem_read(0xd0000 + stale, 2))[0]
+        self.assertEqual(bytes(cpu.mem_read(0xd0000 + pointer, 8)), b'Renamed\0')
+
     def test_original_kernel_grows_movable_handle_table(self):
         from unicorn import Uc, UC_ARCH_X86, UC_MODE_16
         from unicorn.x86_const import (UC_X86_REG_CS, UC_X86_REG_DS, UC_X86_REG_SS,
