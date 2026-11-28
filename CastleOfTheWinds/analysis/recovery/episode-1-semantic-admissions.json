@@ -1442,9 +1442,10 @@
     },
     {
       "path": "Runtime/ItemStore.cs",
-      "sha256": "f76c5e217056b611abfda3b3550ddf57ffa0ec83b187b3a09683e99d9f053175",
+      "sha256": "c92d32f1e278355e17e23e44b2fc54eb9880f0cbc78e580e17b68b9db9e63c19",
       "review": "reviewed",
       "notes": [
+        "Reviewed exclusion of the Episode I creature registry from item-name alias checks; the live DS pointer identifies a non-item allocation, not a captured handle. Genuine shared-item names remain guarded.",
         "Reviewed retained-map-object provenance and rollback: only allocations explicitly retained from the world are excluded from item-name alias scans; unknown records remain conservative.",
         "Reviewed name-allocation provenance on save and floor restoration; untyped records remain conservative.",
         "Reviewed created-name allocation provenance and checkpoint restoration; classification follows actual allocation, never captured identity. Unknown imported allocations remain conservatively scanned.",

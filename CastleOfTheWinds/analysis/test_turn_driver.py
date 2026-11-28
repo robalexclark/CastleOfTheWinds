@@ -1752,6 +1752,27 @@ class TurnDriverTest(unittest.TestCase):
                 else:
                     self.assertEqual((word(0x1002), word(0x1004)), (0x1100, 0x100))
 
+    def test_name_object_ignores_stale_creature_registry_entry(self):
+        state, _ = self.inventory_transfer_state(1, 3)
+        state = dict(state, records=dict(state['records']))
+        data = bytearray.fromhex(state['data'])
+        player = struct.unpack_from('<H', data, 0x4dea)[0]
+        inventory = bytes.fromhex(state['records'][str(player)])
+        slot, handle = next((slot, struct.unpack_from('<H', inventory, 43 + slot * 5)[0])
+            for slot in range(13) if struct.unpack_from('<H', inventory, 43 + slot * 5)[0])
+        name = state['nextHandle']; registry = name + 2; state['nextHandle'] += 4
+        state['records'][str(name)] = b'Old name\0'.hex()
+        raw = bytearray.fromhex(state['records'][str(handle)])
+        struct.pack_into('<H', raw, 6, name); state['records'][str(handle)] = raw.hex()
+        # UnregisterEntity leaves unused entries intact after reducing count.
+        state['records'][str(registry)] = struct.pack('<HHHH', 0, 2, 0, name).hex()
+        struct.pack_into('<H', data, 0x4eba, registry); state['data'] = data.hex()
+        request = dict(operation='item-name-command', state=state,
+            input=dict(handle=handle, text='Changed', selectionContext=dict(fixedSlot=slot)))
+        native, managed = self.compare(request)
+        self.assertNotIn(str(name), native['state']['records'])
+        self.assertEqual(native['state']['records'][str(registry)], managed['state']['records'][str(registry)])
+
     def test_name_object_shared_name_refuses_before_native_dangling_handle(self):
         state, alias = self.inventory_transfer_state(1, 3)
         data = bytes.fromhex(state['data']); player = struct.unpack_from('<H', data, 0x4dea)[0]

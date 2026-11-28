@@ -3486,3 +3486,7 @@ The live B/D0 browser run's fatal movement was classified native/managed/public 
 ## 2026-11-28 — prioritize reachable Episode I gaps
 
 Reverted an uncommitted `1050:0694` fixed-constructor experiment: native accepted a prepared metadata alias, but the managed attempt raised a position error and the prepared entry coordinates and supplied-content reachability were not established. The existing guard remains. Release build and the existing fixed-loader destination-metadata native comparison pass on the restored source. The ranked `episode-1-next-blockers.md` distinguishes the observed shared-name lifetime problem from transition and callback branches whose specific reachability still needs proof. No ledger status, fixture, reservation or frozen campaign candidate changed; canonical validation for current HEAD was not rerun.
+
+## 2026-11-28 — distinguish creature registry from item names
+
+Episode I `1090:0000` removal leaves unused creature-list slots unchanged. A prepared list at DS:4eba with a stale unused entry equal to a named item's handle caused the all-record shared-name check to refuse `1060:51d4` even though the list is not an item. The original `1028:143a/1030:1236` component and managed naming now agree on that input; a separate genuine shared-item name retains its atomic refusal. The name handle coincidence is synthetic and the native allocator is shimmed: neither real-heap occurrence nor dangling-name lifetime is established. Episode II behavior is unchanged. No fixture, reservation, gameplay fingerprint or guard was removed.

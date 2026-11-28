@@ -233,7 +233,8 @@ internal sealed class ItemStore
     internal bool HasSharedName(ushort handle)
     {
         ushort name = Word(Record(handle), 6);
-        return name != 0 && records.Any(pair => pair.Key != handle && pair.Key != name && !createdNames.Contains(pair.Key) && !retainedMapObjects.Contains(pair.Key) && pair.Value.Length >= 8 && Word(pair.Value, 6) == name);
+        ushort creatureList = entityListOffset == 0x4eba ? Word(data, entityListOffset) : (ushort)0;
+        return name != 0 && records.Any(pair => pair.Key != handle && pair.Key != name && pair.Key != creatureList && !createdNames.Contains(pair.Key) && !retainedMapObjects.Contains(pair.Key) && pair.Value.Length >= 8 && Word(pair.Value, 6) == name);
     }
     internal void ObserveNameAllocation(ushort handle)
     {
