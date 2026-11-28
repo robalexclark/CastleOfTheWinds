@@ -174,10 +174,13 @@ class CampaignProtocolTests(unittest.TestCase):
         import threading, urllib.error, urllib.request
         real_urlopen=urllib.request.urlopen
         parent,_=self.archived_parent()
-        executable=self.root/'original.exe';executable.write_bytes(b'original executable')
+        executable=self.root/'CASTLE1.EXE';executable.write_bytes(b'original executable')
+        assembly=self.root/'bin/Release/net10.0/CastleOfTheWinds.dll'
+        assembly.parent.mkdir(parents=True);assembly.write_bytes(b'managed executable')
         digest=lambda path:hashlib.sha256(path.read_bytes()).hexdigest()
+        self.protocol['controller']['files'][str(assembly.relative_to(self.root))]=digest(assembly)
         self.protocol['controller']['externalFiles']={str(executable):digest(executable)};self.write_board()
-        host=dict(assemblyPath=str(self.controller),episode1Path=str(executable),episode1Sha256=digest(executable))
+        host=dict(assemblyPath=str(assembly),episode1Path=str(executable),episode1Sha256=digest(executable))
         def clock_response(value):return BytesIO(json.dumps(value).encode())
         with patch('analysis.record_public_campaign.__file__',str(self.root/'analysis/record_public_campaign.py')), \
              patch('analysis.browser_campaign_bridge.urllib.request.urlopen',side_effect=lambda *a,**k:clock_response(host)), \

@@ -179,9 +179,12 @@ def create_browser_continuation(run, base, board, case):
     if not native_comparison_clock_matches(host, profile['fixedClock']):
         raise RuntimeError('The server clock does not match the registered native comparison clock')
     assembly, episode = host.get('assemblyPath'), host.get('episode1Path')
+    expected_assembly = (project / 'bin/Release/net10.0/CastleOfTheWinds.dll').resolve()
     if (not isinstance(assembly, str) or not Path(assembly).is_absolute() or
+            Path(assembly).resolve() != expected_assembly or
             str(Path(assembly).resolve()) not in binding['files'] or
             not isinstance(episode, str) or not Path(episode).is_absolute() or
+            Path(episode).name.upper() != 'CASTLE1.EXE' or
             binding['files'].get(str(Path(episode).resolve())) != host.get('episode1Sha256') or
             not host.get('episode1Sha256') or assembly == episode):
         raise RuntimeError('The server executable identities do not match the frozen campaign candidate')
