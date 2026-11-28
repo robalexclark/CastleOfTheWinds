@@ -7290,6 +7290,40 @@ class TurnDriverTest(unittest.TestCase):
         for field in ('data', 'records', 'nextHandle'): self.assertEqual(refused['state'][field], bad[field])
         self.assertEqual(refused['randomDraws'], [])
 
+    def test_two_handed_drop_failure_refuses_shared_name_atomically(self):
+        with gzip.open(ROOT / 'evidence/ghidra/player-two-handed-sword-episode-1.json.gz', 'rt') as stream:
+            trace = json.load(stream)['traces'][0]
+        state = dict(trace['before'], records=dict(trace['before']['records']))
+        data = bytearray.fromhex(state['data']); struct.pack_into('<H', data, 0x5ae, 65535)
+        player_cell = data[0x4d1c] * 64 + data[0x4d1d]; handle = state['nextHandle']
+        cells = (cell for cell in range(4096) if cell != player_cell and data[0xce4 + cell * 3] == 0)
+        for index in range(1, 256):
+            if struct.unpack_from('<H', data, 0x4960 + index * 2)[0]: continue
+            cell = next(cells); record = bytearray(8); record[6:8] = bytes((cell // 64, cell % 64))
+            state['records'][str(handle)] = record.hex(); struct.pack_into('<H', data, 0x4960 + index * 2, handle)
+            data[0xce4 + cell * 3] = index; handle += 2
+        player = struct.unpack_from('<H', data, 0x4dea)[0]
+        purse = struct.unpack_from('<H', bytes.fromhex(state['records'][str(player)]), 113)[0]
+        coin = struct.unpack_from('<H', bytes.fromhex(state['records'][str(purse)]), 43)[0]
+        state['records'][str(handle)] = b'Named\0'.hex(); state.update(data=data.hex(), nextHandle=handle + 2)
+        for shared in (False, True):
+            candidate = dict(state, records=dict(state['records']))
+            for item in (trace['secondary'], coin) if shared else (trace['secondary'],):
+                record = bytearray.fromhex(candidate['records'][str(item)])
+                struct.pack_into('<H', record, 6, handle); candidate['records'][str(item)] = record.hex()
+            request = dict(operation='queued-movement', state=candidate, input=dict(action=7))
+            if not shared:
+                native, _ = self.compare(request, logical_heap_handles=True)
+                self.assertNotIn(str(handle), native['state']['records'])
+                continue
+            native = step(request)
+            self.assertNotIn(str(handle), native['state']['records'])
+            self.assertEqual(struct.unpack_from('<H', bytes.fromhex(native['state']['records'][str(coin)]), 6)[0], handle)
+            refused = self.managed_step(request)
+            self.assertIn('Native1040:17f8/1068:0066', refused['unsupported'])
+            for field in ('data', 'records', 'nextHandle'): self.assertEqual(refused['state'][field], candidate[field])
+            self.assertEqual(refused['randomDraws'], [])
+
     def test_whole_run_original_actor_floors_and_death(self):
         with gzip.open(ROOT/'evidence/ghidra/player-two-handed-sword-episode-1.json.gz','rt') as stream:traces=json.load(stream)['itemDrops']
         deaths=0

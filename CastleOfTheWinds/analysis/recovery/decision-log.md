@@ -3636,3 +3636,7 @@ Extend the existing parameterized Rune-return differential with prepared fixed-a
 ## 2026-11-28 — container-sale aggregate validation
 
 Clean isolated d7dbf18f5ed19558418d53bd28d4a379f2bbc633 passed canonical all in 1,389.442/2,400 seconds (1,439.356 seconds total). Managed and native worker sums were 288.898 and 1,690.606 seconds; both native shards, public chapters including the sale-window regression, public save/restart and clean distribution passed. Source and assemblies remained unchanged. The source-bound report is /home/robin/.local/state/cotw/validation-reports/d7dbf18f5ed19558418d53bd28d4a379f2bbc633.json, SHA-256 0bc7b82f3f7327b7c0d7234df338203918861e713ea321992187fc500d676d6b. Later melee and Rune changes are not included; this is not campaign completion.
+
+## 2026-11-28 — atomic forced-drop shared-name refusal
+
+A prepared full map-object table makes original1040:17f8 discard the free-hand item during a two-handed attack. A unique-name input matches native; with the dropped item and a purse coin sharing a name, native1068:0066 frees the name and leaves the coin's handle dangling. The previous managed action accepted the same state and a subsequent save failed on that unresolved handle. Until local-heap lifetime and10b0:2286 serialization are recovered, the failed-drop branch now refuses atomically when its discarded item tree has a shared name. This is a prepared component, not proof of ordinary campaign reachability. No fixture or reservation changed.

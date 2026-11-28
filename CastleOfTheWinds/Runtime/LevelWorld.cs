@@ -1045,11 +1045,17 @@ internal sealed partial class LevelWorld
 
     bool PlaceItemAtPlayer(ushort item, bool discardOnFailure)
     {
+        void Discard()
+        {
+            if (items.HasSharedInventoryName(item))
+                throw new NotSupportedException("Native1040:17f8/1068:0066 shared name-handle disposal and 10b0:2286 subsequent save require native heap ownership recovery."); // recovery-guard: e1-container-transfer
+            items.FreeInventory(item);
+        }
         ushort floor = PrepareFloorAtPlayer(out byte index, out bool createdObject, out bool createdFloor);
-        if (floor == 0) { if (discardOnFailure) items.FreeInventory(item); return false; }
+        if (floor == 0) { if (discardOnFailure) Discard(); return false; }
         if (!items.Append(floor, item, !discardOnFailure))
         {
-            if (discardOnFailure) items.FreeInventory(item);
+            if (discardOnFailure) Discard();
             else
             {
                 if (createdFloor) { items.Free(floor); ItemStore.Put(World.MapObjects[index], 2, 0); }
