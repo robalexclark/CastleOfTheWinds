@@ -1599,6 +1599,45 @@ class TurnDriverTest(unittest.TestCase):
                 self.assertNotIn(str(name), native['state']['records'])
                 self.assertEqual(native['state']['records'][str(title_handle)], title.hex())
 
+    def test_original_kernel_single_free_block_split_and_coalesce(self):
+        # The supplied kernel runs directly; the heap and its sentinel are synthetic.
+        from unicorn import Uc, UC_ARCH_X86, UC_MODE_16
+        from unicorn.x86_const import (UC_X86_REG_CS, UC_X86_REG_DS, UC_X86_REG_SS,
+            UC_X86_REG_DI, UC_X86_REG_AX, UC_X86_REG_BX, UC_X86_REG_SP, UC_X86_REG_IP)
+        binary = (ROOT.parent / 'WINDOWS/SYSTEM/KRNL386.EXE').read_bytes()
+        ne = struct.unpack_from('<I', binary, 60)[0]
+        table = ne + struct.unpack_from('<H', binary, ne + 34)[0]
+        alignment = struct.unpack_from('<H', binary, ne + 50)[0]
+        sector, length = struct.unpack_from('<HH', binary, table)
+        segment = binary[sector << alignment:(sector << alignment) + length]
+        for flags in (0, 2):
+            for size in range(1, 251):
+                with self.subTest(flags=flags, size=size):
+                    cpu = Uc(UC_ARCH_X86, UC_MODE_16); cpu.mem_map(0, 0x60000); cpu.mem_write(0x10000, segment)
+                    for register, value in ((UC_X86_REG_CS, 0x1000), (UC_X86_REG_DS, 0x3000),
+                            (UC_X86_REG_SS, 0x4000), (UC_X86_REG_DI, 0x200), (UC_X86_REG_AX, flags),
+                            (UC_X86_REG_BX, size)):
+                        cpu.reg_write(register, value)
+                    def put(offset, value): cpu.mem_write(0x30000 + offset, struct.pack('<H', value))
+                    def word(offset): return struct.unpack('<H', cpu.mem_read(0x30000 + offset, 2))[0]
+                    for offset, value in ((6,0x200), (0x206,0x1100), (0x20a,0x1100),
+                            (0x1106,0x1000), (0x1108,0x1000), (0x900,0x801), (0x902,0x1000),
+                            (0x1000,0x900), (0x1002,0x1100), (0x1004,0x100),
+                            (0x1006,0x1100), (0x1008,0x1100), (0x1100,0x1001)):
+                        put(offset, value)
+                    def call(offset):
+                        cpu.reg_write(UC_X86_REG_SP, 0x8000); cpu.mem_write(0x48000, struct.pack('<H', 0x100))
+                        cpu.emu_start(0x10000 + offset, 0x10100, count=1000)
+                        self.assertEqual(cpu.reg_read(UC_X86_REG_IP), 0x100)
+                    call(0x9291)
+                    pointer = cpu.reg_read(UC_X86_REG_AX)
+                    overhead = 6 if flags else 4
+                    needed = (max(10, size + overhead) + 3) & ~3
+                    block = 0x1000 if not flags or 0x100 - needed < 16 else 0x1100 - needed
+                    self.assertEqual(pointer, block + overhead)
+                    cpu.reg_write(UC_X86_REG_BX, pointer - overhead); call(0x9355)
+                    self.assertEqual((word(0x1002), word(0x1004), word(0x204)), (0x1100, 0x100, 0))
+
     def test_name_object_shared_name_refuses_before_native_dangling_handle(self):
         state, alias = self.inventory_transfer_state(1, 3)
         data = bytes.fromhex(state['data']); player = struct.unpack_from('<H', data, 0x4dea)[0]
