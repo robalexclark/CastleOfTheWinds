@@ -1,0 +1,36 @@
+# Episode I browser interruption recovery
+
+Registration before execution, 2026-11-28. This is a proposed recovery of the
+existing `browser-B/D0` character after the agent terminated its server and
+browser. The original phase remains `harness-interrupted`; this document does
+not turn it into a pass or erase its journal. No recovery has run.
+
+Use the sealed parent at
+`/home/robin/.local/state/cotw/browser-acceptance-b0/sealed-parent.json`
+(SHA-256 `fb458ed84d355d878a80d44d9cc49d0d2f412f30029a0f8090a0c65e3b1c7f65`).
+Import its last recorded save, SHA-256
+`b2e4f75fa7558e7e38f80fae44a189ad85e2b17d2c56bc9507c1dec5b96f456d`,
+through the browser's normal Load control and record that load against the
+original cumulative limits. This is crash recovery, not a death reload; the
+recorded movement after that save is lost and remains in the failed journal.
+The original deepest save remains preserved for the registered death rule.
+
+Keep the original profile, fixed clock, difficulty 0, policy and limits:
+20,000 recorded intents, 40 loads and 14,400 active seconds, including the
+parent's 5,934 intents, four loads and 5,966.947 seconds. Do not create a new
+character, change profile or clock, select another seed, reset a counter,
+replay the frozen reservation or discard failures. Record every action and
+classify a death against native before a death reload. Stop on an unsupported
+operation, mismatch, unclassified death or exhausted limit.
+
+Before any game request, freeze an isolated clean candidate commit, its
+Release DLL and helper hashes against a passing canonical aggregate. Use a
+fresh child run directory and the existing sealed-parent verifier. Test browser
+startup, checkpoint import, cumulative budget accounting and interruption
+cleanup without issuing gameplay commands. Record any harness failure as a
+failure; never silently retry it. Do not treat an offline import as a campaign.
+
+The completion requirement remains page 15, the ending save flow, winner text,
+save length and SHA-256, and a fresh-process reload. Report the interruption
+and this recovery alongside any completion; it is not an uninterrupted run.
+Difficulties 1–3 remain gated on the difficulty-0 ending and persistence proof.
