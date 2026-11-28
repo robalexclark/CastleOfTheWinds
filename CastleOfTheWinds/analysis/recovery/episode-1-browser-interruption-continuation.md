@@ -25,7 +25,9 @@ operation, mismatch, unclassified death or exhausted limit.
 
 Before any game request, freeze an isolated clean candidate commit, its
 Release DLL and helper hashes against a passing canonical aggregate. Use a
-fresh child run directory and the existing sealed-parent verifier. Test browser
+fresh child run directory and the existing sealed-parent verifier. The existing
+`analysis/browser_campaign_bridge.py` accepts `--protocol-board`, `--case-id`
+and `--base` for that import; it never creates a replacement character. Test browser
 startup, checkpoint import, cumulative budget accounting and interruption
 cleanup without issuing gameplay commands. Record any harness failure as a
 failure; never silently retry it. Do not treat an offline import as a campaign.

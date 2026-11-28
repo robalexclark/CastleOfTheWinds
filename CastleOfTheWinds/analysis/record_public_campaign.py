@@ -71,7 +71,7 @@ def verify_protocol_source(project, source_commit, board_path=None):
     if not source_commit:
         raise ValueError('Protocol source commit must be frozen')
     board = Path(board_path or project/'analysis/recovery/episode-1-acceptance.json').resolve()
-    if board.parent != (project/'analysis/recovery').resolve() or board.name not in ('episode-1-acceptance.json','episode-1-acceptance-v2.json','episode-1-acceptance-v2-harness-repair.json','episode-1-acceptance-v3.json'):
+    if board.parent != (project/'analysis/recovery').resolve() or board.name not in ('episode-1-acceptance.json','episode-1-acceptance-v2.json','episode-1-acceptance-v2-harness-repair.json','episode-1-acceptance-v3.json','episode-1-browser-continuation.json'):
         raise ValueError('Unexpected protocol board source exclusion')
     checked = subprocess.run(['git','diff','--quiet',source_commit,'--','.',
         ':(exclude)'+str(board.relative_to(project.resolve()))],cwd=project)

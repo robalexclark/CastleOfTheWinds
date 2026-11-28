@@ -12,10 +12,10 @@ from pathlib import Path
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 if __package__:
-    from .record_public_campaign import CampaignRecorder, RecordedRequestError, canonical, durable_write
+    from .record_public_campaign import CampaignRecorder, RecordedRequestError, campaign_protocol_binding, canonical, durable_write
     from .campaign_route_rules import native_comparison_clock_matches
 else:
-    from record_public_campaign import CampaignRecorder, RecordedRequestError, canonical, durable_write
+    from record_public_campaign import CampaignRecorder, RecordedRequestError, campaign_protocol_binding, canonical, durable_write
     from campaign_route_rules import native_comparison_clock_matches
 
 
@@ -164,11 +164,34 @@ class BrowserCampaignHandler(BaseHTTPRequestHandler):
         self.wfile.write(raw)
 
 
+def create_browser_continuation(run, base, board, case):
+    project = Path(board).resolve().parents[2]
+    document = json.loads(Path(board).read_text())['protocol']
+    files = [project / name for name in document['controller']['files']]
+    binding = campaign_protocol_binding(board, case, files)
+    if Path(run).resolve() != Path(binding['runDirectory']).resolve():
+        raise ValueError('Run directory differs from frozen campaign case')
+    parent = CampaignRecorder.sealed_protocol_parent(binding['continuationParent'])
+    profile = parent['parent'].manifest['profile']
+    CampaignRecorder.validate_base(base)
+    with urllib.request.urlopen(base.rstrip('/') + '/__dev/step-config', timeout=5) as response:
+        host = json.load(response)
+    if not native_comparison_clock_matches(host, profile['fixedClock']):
+        raise RuntimeError('The server clock does not match the registered native comparison clock')
+    return CampaignRecorder.create_protocol_continuation(Path(run), profile, base, binding)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('run', help='Existing registered campaign recorder directory')
+    parser.add_argument('--protocol-board', type=Path, help='Frozen board for a sealed browser continuation')
+    parser.add_argument('--case-id', help='Case in the frozen board')
+    parser.add_argument('--base', help='Loopback game server for the continuation')
     args = parser.parse_args()
-    recorder = CampaignRecorder(args.run)
+    if any((args.protocol_board, args.case_id, args.base)) and not all((args.protocol_board, args.case_id, args.base)):
+        parser.error('--protocol-board, --case-id and --base are required together')
+    recorder = (create_browser_continuation(args.run, args.base, args.protocol_board, args.case_id)
+                if args.protocol_board else CampaignRecorder(args.run))
     status, raw = recorder.request('GET', '/__dev/step-config')
     if status != 200 or not native_comparison_clock_matches(json.loads(raw), recorder.manifest['profile']['fixedClock']):
         raise RuntimeError('The server clock does not match the registered native comparison clock')

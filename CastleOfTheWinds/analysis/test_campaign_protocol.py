@@ -129,6 +129,8 @@ class CampaignProtocolTests(unittest.TestCase):
             self.assertEqual(run.call_args.args[0][-1],':(exclude)analysis/recovery/episode-1-acceptance-v2.json')
             verify_protocol_source(self.root,'commit',self.root/'analysis/recovery/episode-1-acceptance-v3.json')
             self.assertEqual(run.call_args.args[0][-1],':(exclude)analysis/recovery/episode-1-acceptance-v3.json')
+            verify_protocol_source(self.root,'commit',self.root/'analysis/recovery/episode-1-browser-continuation.json')
+            self.assertEqual(run.call_args.args[0][-1],':(exclude)analysis/recovery/episode-1-browser-continuation.json')
             verify_protocol_source(self.root,'commit',self.root/'analysis/recovery/episode-1-acceptance-v3.json')
             self.assertEqual(run.call_args.args[0][-1],':(exclude)analysis/recovery/episode-1-acceptance-v3.json')
             for path in (self.root/'other/episode-1-acceptance-v2.json',self.root/'analysis/recovery/anything.json'):
@@ -165,6 +167,26 @@ class CampaignProtocolTests(unittest.TestCase):
             CampaignRecorder.sealed_protocol_parent(seal)
             with self.assertRaisesRegex(ValueError,'Frozen campaign file changed'):CampaignRecorder(child.folder)
         self.assertEqual({p:p.read_bytes() for p in before},before)
+
+    def test_browser_continuation_checks_clock_before_importing_parent(self):
+        from analysis.browser_campaign_bridge import create_browser_continuation
+        from io import BytesIO
+        parent,_=self.archived_parent()
+        with patch('analysis.record_public_campaign.__file__',str(self.root/'analysis/record_public_campaign.py')), \
+             patch('analysis.browser_campaign_bridge.urllib.request.urlopen',side_effect=lambda *a,**k:BytesIO(b'{}')), \
+             patch('analysis.browser_campaign_bridge.native_comparison_clock_matches',return_value=False):
+            with self.assertRaisesRegex(RuntimeError,'server clock'):
+                create_browser_continuation(self.root/'v2/run',parent.base,self.board,'A/D0')
+            self.assertFalse((self.root/'v2/run').exists())
+        with patch('analysis.record_public_campaign.__file__',str(self.root/'analysis/record_public_campaign.py')), \
+             patch('analysis.browser_campaign_bridge.urllib.request.urlopen',side_effect=lambda *a,**k:BytesIO(b'{}')), \
+             patch('analysis.browser_campaign_bridge.native_comparison_clock_matches',return_value=True):
+            child=create_browser_continuation(self.root/'v2/run',parent.base,self.board,'A/D0')
+            self.assertEqual(child.manifest['lineage']['creations'],1)
+            self.assertEqual(child.manifest['lineage']['previousBudgetIntents'],2)
+            self.assertEqual(child.manifest['lineage']['previousReloads'],0)
+            self.assertEqual([event['kind'] for event in child.events()],['parent-import'])
+            self.assertEqual((child.folder/'saves'/child.pointer()['save']).read_bytes(),b'unit-test-native-save')
 
     def test_archived_continuation_requires_bound_amendment_and_preserves_limits_case_and_profile(self):
         parent,seal=self.archived_parent()
