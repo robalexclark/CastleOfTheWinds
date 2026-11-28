@@ -1019,6 +1019,46 @@ def named_purse_alias_refusal(base):
             'uniqueWholeStackMerged': True, 'createdNamesDistinguished': True, 'saveStillAvailable': True}
 
 
+def merchant_title_name_roundtrip(base):
+    """A restored shop title is text even when its bytes coincide with a name handle."""
+    source = (ROOT / 'evidence/ghidra/application-save-merchant-tail-episode-1.bin').read_bytes()
+    loaded = request(base, '/api/games/load', source, 'application/octet-stream')
+    prefix = '/api/games/' + loaded['id']
+    gear = next(item['handle'] for item in loaded['state']['equipment'] if item['canName'])
+    request(base, prefix + '/items/name', {'handle': gear})
+    request(base, prefix + '/items/name/resolve', {'text': 'Old'})
+    stream = request(base, prefix + '/save', binary_response=True)
+
+    loaded = request(base, '/api/games/load', stream, 'application/octet-stream')
+    gear = next(item['handle'] for item in loaded['state']['equipment'] if item['canName'])
+    state = request(base, '/__dev/games/' + loaded['id'] + '/step-state')['state']
+    name = struct.unpack_from('<H', bytes.fromhex(state['records'][str(gear)]), 6)[0]
+    title = struct.unpack_from('<H', stream, 20)[0] + 140
+    assert stream[title] >= 8 and name & 255 and name >> 8
+    modified = bytearray(stream)
+    modified[title + 7:title + 9] = struct.pack('<H', name)
+
+    process, fresh = start_server()
+    try:
+        loaded = request(fresh, '/api/games/load', bytes(modified), 'application/octet-stream')
+        prefix = '/api/games/' + loaded['id']
+        gear = next(item['handle'] for item in loaded['state']['equipment'] if item['canName'])
+        state = request(fresh, '/__dev/games/' + loaded['id'] + '/step-state')['state']
+        assert struct.unpack_from('<H', bytes.fromhex(state['records'][str(gear)]), 6)[0] == name
+        request(fresh, prefix + '/items/name', {'handle': gear})
+        assert request(fresh, prefix + '/items/name/resolve', {'text': 'New'})['nameObject'] is None
+        renamed = request(fresh, prefix + '/save', binary_response=True)
+    finally:
+        stop_server(process)
+    process, fresh = start_server()
+    try:
+        loaded = request(fresh, '/api/games/load', renamed, 'application/octet-stream')
+        assert any('New' in item['name'] for item in loaded['state']['equipment'])
+    finally:
+        stop_server(process)
+    return True
+
+
 def name_allocation_roundtrips(base):
     """Name allocation identity across native saves and floor-cache loads."""
     created = request(base, '/api/games', dict(attributes=[45] * 4, female=False, difficulty=0, startingSpell=0))
@@ -1087,7 +1127,8 @@ def name_allocation_roundtrips(base):
     request(base, prefix + '/items/name', {'handle':coin})
     assert request(base, prefix + '/items/name/resolve', {'text':'New'})['nameObject'] is None
     assert request(base, prefix + '/save', binary_response=True)
-    return dict(freshProcessNames=True, restoredFloorNames=True)
+    return dict(freshProcessNames=True, restoredFloorNames=True,
+                restoredMerchantTitle=merchant_title_name_roundtrip(base))
 
 
 def container_inventory(base, prepared_save):

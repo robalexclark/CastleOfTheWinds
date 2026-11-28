@@ -3390,3 +3390,7 @@ Shop entry 1088:0704 allocates a title string, and application-load 10b0:0ba6 re
 ## 2026-11-28 — correct area-spell acceptance scope
 
 The casting acceptance entry still described a blanket edge-target refusal, although the current 10a8:0808 implementation and `test_area_ball_storage_edges_follow_native_linear_ds_neighbors` already cover ordinary linear-DS edge and corner neighbors. Align its missing-operation wording with e1-spell-dispatch: nonzero unrepresented object-table handles, zero-table aliases containing actors, 0xffff word crossings and independent level-up continuations remain open. The prepared comparisons do not establish arbitrary native heap aliases or campaign completion. No implementation, status, fixture or reservation changed.
+
+## 2026-11-28 — verify restored shop-title ownership through HTTP
+
+Extend the existing public chapter regression with a prepared, in-memory modification of the existing original-format merchant-title save: title bytes6–7 equal the restored equipment name handle. The prior 950fc5d2 executable returns the false shared-name HTTP409; d2c7ad5a accepts the same sequence, saves it, and a second fresh server reloads the renamed item. This exercises the public load/name/save path and both fresh-process transitions; it does not establish that this exact collision arose in a campaign. No fixture, reservation, admission or production code changed.
