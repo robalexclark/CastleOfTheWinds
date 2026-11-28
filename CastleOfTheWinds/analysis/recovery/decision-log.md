@@ -3564,3 +3564,11 @@ Native constructs floors3 and6, then enters opening areas0 and2 so the floor is 
 ## 2026-11-28 — shallow rune scroll producer
 
 The prepared area2/cached floor3 comparison now creates a Rune scroll through original factory kind2/subtype10 and compares complete item Use followed by effect expiry and cache return. Native and managed gameplay state, logical records, messages and RNG match under the existing bitmap/latch comparison. This is a prepared component chain, not a public campaign, independently held-out case or evidence for other missing producer ranges. No guard, fixture or reservation changed.
+
+## 2026-11-28 — actionable shared-name rename refusal
+
+The shared-name rename refusal now tells the player to save and reload before retrying. A public HTTP sequence names purse coins, withdraws a split, saves, reloads, renames the reloaded split and saves again. Save decoding allocates the separately serialized names independently. This gives a player a recovery path; it does not recover shared-name native heap behavior or remove the guard. No fixture or reservation changed.
+
+## 2026-11-28 — metadata constructors aggregate validation
+
+Clean isolated `0d845a3ce186dda06b8fae436a7fa793bc90b4e4` passed canonical all in 1,269.438/1,800 seconds (1,317.412 seconds total wall); managed and native worker sums were 249.271 and 1,604.492 seconds. Source and assemblies remained unchanged. The report is `/home/robin/.local/state/cotw/validation-reports/0d845a3ce186dda06b8fae436a7fa793bc90b4e4.json`, SHA-256 `86d18e7d2c907d9dcdd209cdecc3bc9427ffccc5d5cc3167aa01607d9911e46c`. Subsequent rename and Rune changes are not included in this aggregate, and no campaign completion is established.

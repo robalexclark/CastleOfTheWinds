@@ -879,11 +879,17 @@ def named_purse_alias_refusal(base):
     try:
         request(base, prefix + '/items/name/resolve', {'text': 'Changed'})
     except RuntimeError as error:
-        assert 'HTTP 409' in str(error) and '1060:51d4' in str(error)
+        assert 'HTTP 409' in str(error) and '1060:51d4' in str(error) and 'Cancel this dialog, save and reload' in str(error)
     else:raise AssertionError('Shared-name replacement left an unresolved purse name')
     assert request(base, debug)['state'] == before_rename
     request(base, prefix + '/items/name/resolve', {'text': None})
-    assert request(base, prefix + '/save', binary_response=True)
+    saved = request(base, prefix + '/save', binary_response=True)
+    loaded = request(base, '/api/games/load', saved, 'application/octet-stream')
+    reloaded_prefix = '/api/games/' + loaded['id']
+    reloaded_split = next(item for item in loaded['state']['bag'] if item['name'].startswith('5 pieces of Copper'))
+    request(base, reloaded_prefix + '/items/name', {'handle': reloaded_split['handle']})
+    assert request(base, reloaded_prefix + '/items/name/resolve', {'text': 'Changed'})['nameObject'] is None
+    assert request(base, reloaded_prefix + '/save', binary_response=True)
     before_cancel = request(base, debug)['state']
     pending = request(base, prefix + '/items/transfer', {'handle': split['handle'], 'destination': 'container', 'slot': 0})
     assert pending['quantitySelection'] is not None

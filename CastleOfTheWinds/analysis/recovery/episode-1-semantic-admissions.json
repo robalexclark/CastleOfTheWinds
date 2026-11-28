@@ -1449,7 +1449,7 @@
     },
     {
       "path": "Runtime/ItemStore.cs",
-      "sha256": "c92d32f1e278355e17e23e44b2fc54eb9880f0cbc78e580e17b68b9db9e63c19",
+      "sha256": "e8d23a8766846f5e8ef6c51b080cdd839e6df6e84d210c5438a820317fba50aa",
       "review": "reviewed",
       "notes": [
         "Reviewed exclusion of the Episode I creature registry from item-name alias checks; the live DS pointer identifies a non-item allocation, not a captured handle. Genuine shared-item names remain guarded.",

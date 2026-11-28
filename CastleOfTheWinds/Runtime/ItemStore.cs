@@ -257,7 +257,7 @@ internal sealed class ItemStore
             throw new NotSupportedException("Native1060:51d4 naming allocation-pressure failure requires1058:1f58 recovery."); // recovery-guard: e1-name-object
         byte[] item = Record(handle); ushort old = Word(item, 6);
         if (old != 0 && HasSharedName(handle))
-            throw new NotSupportedException("Native1060:51d4 shared name-handle disposal and 10b0:2286 subsequent save require native heap ownership recovery."); // recovery-guard: e1-name-object
+            throw new NotSupportedException("Native1060:51d4 shared name-handle disposal and 10b0:2286 subsequent save require native heap ownership recovery. Cancel this dialog, save and reload the game, then retry this rename."); // recovery-guard: e1-name-object
         if (old != 0) Free(old);
         ushort name = text.Length == 0 ? (ushort)0 : AllocateText(text);
         Put(item, 6, name);
