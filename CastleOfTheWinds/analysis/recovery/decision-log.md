@@ -3616,3 +3616,7 @@ Original 1090:2d98 calls 1028:09dc when it steals a container. A prepared native
 ## 2026-11-28 — retain the aggregate timeout and rerun
 
 Clean isolated f6e7b8c2 timed out at 1,800.020/1,800 seconds (1,848.941 seconds total) under heavy system load. Managed and native workers passed; public chapters was interrupted and remaining public/publish phases did not run. The unchanged-source report is archived at /home/robin/.local/state/cotw/validation-reports/f6e7b8c2dc826654f93b5399d6d97f99136a0f26.json, SHA-256 b2b769a6b6985e98319fc89ba7a90fda7ed6ad21e5d092f619f5518b46d10cc4. Raise the all-suite deadline provisionally to 2,400 seconds, retaining every test and the worker limit; this incomplete run is not a green result. Measure a complete clean run before drawing conclusions about the needed budget.
+
+## 2026-11-28 — thief-window aggregate validation
+
+Clean isolated f8fbe43b9c3b2eb2115c76d66e2880e115b44c30 passed canonical all in 1,751.800/2,400 seconds (1,812.707 seconds total). Managed and native worker sums were 297.979 and 2,087.635 seconds; both native shards, public chapters including the prepared thief-window case, public save/restart and clean distribution passed. Source and assemblies remained unchanged. The source-bound report is /home/robin/.local/state/cotw/validation-reports/f8fbe43b9c3b2eb2115c76d66e2880e115b44c30.json, SHA-256 11a693258354d685c4f3657077353598c5a966a4eb459172de1f73a7e952ccbc. This is not a full campaign or native heap completion claim. The frozen reservation was not replayed.
