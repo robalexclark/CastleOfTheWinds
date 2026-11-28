@@ -8849,7 +8849,8 @@
         "2026-11-27: original1020:0ed0 failed bag insertion restores a named partial purse withdrawal by merging the split into its source. Native1058:1fac frees the shared name while the original coin retains it; the port now refuses this unrecovered lifetime atomically at confirmation, preserving cancellation and successful bag withdrawals. The source purse and bag capacity are state-derived; no route or fixture admission.",
         "2026-11-27: shared1020:0ed0 transfer accepts an item in the currently open accessible container as source. Native whole-command development inputs cover carried and floor containers, ordinary and partial-quantity items, and hand/equipment/bag/belt destinations, with full logical state, records, messages and ordered RNG. Public HTTP moves an item directly from a nested container to the free hand; browser adds the corresponding Hold control. Other arbitrary window/allocator/modal compositions and independent held-out validation remain open; no general-status promotion.",
         "Open-container item views expose the existing native slot eligibility and browser Equip uses the same shared direct-transfer path; prepared nested-container HTTP and client-control tests verify the selection. This is not an actual browser campaign or a general-status promotion.",
-        "2026-11-28: on a prepared heap using the supplied KRNL386 allocator and original item cleanup, original 10b0:2286 serializes the original name before cleanup and replacement text after the shared handle is freed and reused. This is not a full save, startup heap, managed differential, or proof of general allocator behavior; the guard remains."
+        "2026-11-28: on a prepared heap using the supplied KRNL386 allocator and original item cleanup, original 10b0:2286 serializes the original name before cleanup and replacement text after the shared handle is freed and reused. This is not a full save, startup heap, managed differential, or proof of general allocator behavior; the guard remains.",
+        "2026-11-28: original 1058:1f58 runs with a KRNL386 LocalInit-created heap and a declared no-growth host. After the first LocalAlloc failure it emits the original warning, clears message history and retries; the retry reuses the freed history handle when space permits, and returns zero for an oversized request. Real Win16 heap growth, Windows startup and managed heap parity remain open."
       ]
     },
     {
@@ -10687,6 +10688,9 @@
         "2026-11-28: browser shows rename refusal inside the active modal live region and clears it for a retry. Firefox160 reproduced a real public shared-name refusal and cancellation. The native heap operation remains guarded.",
         "2026-11-28: original 1030:1236 with supplied KRNL386 reused the freed shared-name handle with zero, one or five pre-existing free handles, several fragmented free-block layouts and an initially locked-once name; serialization saw the new text. All are prepared heaps with adequate space. Native startup, allocation failure/retry and managed parity remain open; guards are unchanged.",
         "2026-11-28 correction: the earlier small synthetic heap loop at KRNL386:92f5 came from a malformed circular free list, not established allocation pressure. Original KRNL386 LocalInit 2:28b7 initializes a valid free-list structure and an 8-byte movable allocation succeeds in the real-mode test with a declared ignored LAR selector-validation shim. Windows startup, exhaustion/retry and managed parity remain open."
+      ],
+      "notes": [
+        "2026-11-28: original 1058:1f58 runs with a KRNL386 LocalInit-created heap and a declared no-growth host. After the first LocalAlloc failure it emits the original warning, clears message history and retries; the retry reuses the freed history handle when space permits, and returns zero for an oversized request. Real Win16 heap growth, Windows startup and managed heap parity remain open."
       ]
     },
     {

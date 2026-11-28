@@ -3604,3 +3604,7 @@ On prepared heaps using the supplied KRNL386 allocator, original `1030:1236` reu
 ## 2026-11-28 — correct the local-heap initialization evidence
 
 The earlier small prepared heap looped at KRNL386 `92f5` because its free-list links formed a malformed cycle, so it is not evidence of native allocation pressure or failure. Original KRNL386 ordinal4 `LocalInit` at `2:28b7` now initializes the test heap using real segment relocations and explicit bounds; the resulting sentinel links and one successful movable allocation are checked. The real-mode harness explicitly shims the ignored post-init `1:0f9d` LAR-based selector validation. Windows startup, selector semantics, heap exhaustion and the game retry path remain unverified. No runtime guard, fixture or reservation changed.
+
+## 2026-11-28 — allocation retry with initialized fixed heap
+
+Original `1058:1f58` now runs against a supplied-KRNL386 `LocalInit` heap in the native test. With an explicitly declared no-growth host and acknowledged warning, a 300-byte request fails, clears an existing message-history allocation, then succeeds and reuses its freed handle; an oversized request fails twice and returns zero. Both cases issue the original warning and execute two LocalAlloc calls. The harness shims protected-mode selector validation and denies OS heap growth; this is component evidence, not real Windows growth, startup or managed parity. No fixture, reservation or gameplay guard changed.

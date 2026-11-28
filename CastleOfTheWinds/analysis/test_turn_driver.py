@@ -1679,6 +1679,83 @@ class TurnDriverTest(unittest.TestCase):
         self.assertTrue(0x1000 <= pointer <= 0x1400 - 8)
         self.assertEqual(bytes(cpu.mem_read(0x30000 + pointer, 8)), bytes(8))
 
+    def test_original_game_local_allocation_failure_and_retry_with_initialized_heap(self):
+        from unicorn import UC_HOOK_CODE
+        from unicorn.x86_const import UC_X86_REG_AX, UC_X86_REG_CS, UC_X86_REG_IP, UC_X86_REG_SP
+        machine = turn_driver.runpy.run_path(str(ROOT / 'analysis/native_episode_one.py'))
+        cpu = machine['cpu']
+        binary = (ROOT.parent / 'WINDOWS/SYSTEM/KRNL386.EXE').read_bytes()
+        ne = struct.unpack_from('<I', binary, 60)[0]
+        table = ne + struct.unpack_from('<H', binary, ne + 34)[0]
+        shift = struct.unpack_from('<H', binary, ne + 50)[0]
+        selectors = (0x6000, 0x8000, 0x9000, 0xa000)
+        for index in range(2):
+            sector, length, flags, _ = struct.unpack_from('<4H', binary, table + index * 8)
+            segment = bytearray(binary[sector << shift:(sector << shift) + length])
+            relocation = (sector << shift) + length
+            count = struct.unpack_from('<H', binary, relocation)[0] if flags & 0x100 else 0
+            for entry in range(count):
+                kind, target_type, offset, target, _ = struct.unpack_from('<BBHHH', binary, relocation + 2 + 8 * entry)
+                self.assertEqual((kind, target_type), (2, 0))
+                while offset != 0xffff:
+                    following = struct.unpack_from('<H', segment, offset)[0]
+                    struct.pack_into('<H', segment, offset, selectors[target - 1]); offset = following
+            cpu.mem_write(selectors[index] << 4, bytes(segment))
+        cpu.hook_del(machine['hook_handle'])
+        calls, warnings, growth = [], [], []
+        def hook(cpu, address, size, user):
+            imported = machine['stubs'].get(address)
+            if address == 0x60f9d:  # LocalInit's ignored protected-mode selector validation.
+                machine['ret'](2, 0); return
+            if address == 0x90100:  # Declared fixed-segment host: deny heap growth.
+                sp = cpu.reg_read(UC_X86_REG_SP)
+                growth.append(struct.unpack('<3H', cpu.mem_read(0xd0000 + sp + 4, 6)))
+                machine['ret'](6, 0); return
+            if imported == (3, 1):  # Acknowledge the original allocation warning.
+                sp = cpu.reg_read(UC_X86_REG_SP)
+                warnings.append(struct.unpack('<6H', cpu.mem_read(0xd0000 + sp + 4, 12)))
+                machine['ret'](12, 1); return
+            kernel = {5:0x8ac4, 7:0x8cd5, 8:0x8d2d, 9:0x8d51}
+            if imported and imported[0] == 1 and imported[1] in kernel:
+                if imported[1] == 5:
+                    sp = cpu.reg_read(UC_X86_REG_SP)
+                    calls.append(struct.unpack('<2H', cpu.mem_read(0xd0000 + sp + 4, 4)))
+                cpu.reg_write(UC_X86_REG_CS, selectors[0]); cpu.reg_write(UC_X86_REG_IP, kernel[imported[1]]); return
+            machine['hook'](cpu, address, size, user)
+        cpu.hook_add(UC_HOOK_CODE, hook)
+        sentinel = machine['segments'][1]['address'] + 0xf000
+        cpu.mem_write(0xde000, struct.pack('<5H', 0xf000, machine['segments'][1]['address'] >> 4, 0x6400, 0x6000, 0))
+        cpu.reg_write(UC_X86_REG_SP, 0xe000); cpu.reg_write(UC_X86_REG_CS, selectors[1])
+        cpu.emu_start((selectors[1] << 4) + 0x28b7, sentinel, count=1_000_000)
+        self.assertEqual(cpu.reg_read(UC_X86_REG_IP), 0xf000)
+        self.assertEqual(cpu.reg_read(UC_X86_REG_AX) & 0xff, 1)
+        def word(offset): return struct.unpack('<H', cpu.mem_read(0xd0000 + offset, 2))[0]
+        def put(offset, value): cpu.mem_write(0xd0000 + offset, struct.pack('<H', value))
+        header = word(6)
+        put(header + 0x1e, 0x100); put(header + 0x20, 0x9000)
+        put(0x4cc0, 0x2222)
+        cpu.mem_write(0xd3d2a, bytes(60))
+        initialized_context, initialized_data = cpu.context_save(), bytes(cpu.mem_read(0xd0000, 0x10000))
+        for recoverable in (True, False):
+            with self.subTest(recoverable=recoverable):
+                cpu.context_restore(initialized_context); cpu.mem_write(0xd0000, initialized_data)
+                calls.clear(); warnings.clear(); growth.clear()
+                if recoverable:
+                    machine['call'](12, 0x1f58, [400, 0x42]); filler = cpu.reg_read(UC_X86_REG_AX)
+                    machine['call'](12, 0x1f58, [240, 0x42]); history = cpu.reg_read(UC_X86_REG_AX)
+                    self.assertNotEqual(filler, 0); self.assertNotEqual(history, 0)
+                    put(0x3d2a, history)
+                calls.clear(); warnings.clear(); growth.clear()
+                requested = 300 if recoverable else 0x500
+                machine['call'](12, 0x1f58, [requested, 0x42], instruction_budget=5_000_000)
+                result = cpu.reg_read(UC_X86_REG_AX)
+                self.assertEqual(calls, [(requested, 0x42), (requested, 0x42)])
+                self.assertEqual(warnings, [(0x10, 0xb8, 0xd000, 0x4b6, 0xd000, 0x2222)])
+                self.assertGreaterEqual(len(growth), 1)
+                self.assertEqual(word(0x3d2a), 0)
+                self.assertEqual(result != 0, recoverable)
+                if recoverable: self.assertEqual(result, history)
+
     def test_original_kernel_single_free_block_split_and_coalesce(self):
         # The supplied kernel runs directly; the heap and its sentinel are synthetic.
         from unicorn import Uc, UC_ARCH_X86, UC_MODE_16
