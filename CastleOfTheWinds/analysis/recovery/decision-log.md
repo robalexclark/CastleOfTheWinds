@@ -3556,3 +3556,7 @@ Restore the same prepared real-kernel heap before each original `1030:1236` OK c
 ## 2026-11-28 — rerun maximum-length rename with enough prepared heap
 
 The previous prepared local heap had only a 256-byte free block before item/name allocations, so it could not fit the 256-byte name allocation in the 255-character case. Expand the prepared free block to 768 bytes and rerun the identical replacement; original `1030:1236` completes, reuses the shared handle, and `10b0:2286` serializes all 255 characters. The earlier small-heap `92f5` instruction-budget exhaustion remains recorded as an unresolved pressure or heap-setup condition; this is not proof of native allocation-failure behavior, arbitrary heaps, or managed parity. Guards and frozen reservation are unchanged.
+
+## 2026-11-28 — shallow cached-floor rune expiry
+
+Native constructs floors3 and6, then enters opening areas0 and2 so the floor is cached; original `1080:02e4/070a` expiry and managed behavior match for all four prepared source/destination pairs. Gameplay state, logical records, cache, messages and RNG compare under the existing scoped bitmap-handle and GDI-latch normalization. The first setup left phase/clock at constructor defaults, so no floor cache existed; the active-phase and nonzero-clock preparation fixes the test setup. These are component states, not public routes or held-out validation; no guard, fixture or frozen reservation changed.
