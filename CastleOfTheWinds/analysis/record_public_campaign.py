@@ -381,8 +381,14 @@ class CampaignRecorder:
             if archived and (report.get('campaignProtocol')!=frozen or not frozen.get('files')):
                 raise ValueError('Archived report candidate binding differs')
             if not repair:
+                mapped = sealed.get('archiveFiles') if archived else None
+                if mapped is not None and (not isinstance(mapped, dict) or set(mapped) != set(frozen['files'])):
+                    raise ValueError('Archived candidate file mapping differs from frozen inventory')
                 for original,digest in frozen['files'].items():
-                    archived_path=(archive/Path(original).resolve().relative_to(project)).resolve()
+                    relative = Path(mapped[original]) if mapped is not None else Path(original).resolve().relative_to(project)
+                    if relative.is_absolute():
+                        raise ValueError('Archived candidate path must be relative to archive root')
+                    archived_path=(archive/relative).resolve()
                     if not archived_path.is_relative_to(archive) or hashlib.sha256(archived_path.read_bytes()).hexdigest()!=digest:
                         raise ValueError('Archived frozen parent candidate changed')
                 return

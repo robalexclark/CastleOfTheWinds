@@ -188,6 +188,28 @@ class CampaignProtocolTests(unittest.TestCase):
             (Path(seal['archiveRoot'])/'analysis/controller.py').write_text('tampered archive')
             with self.assertRaisesRegex(ValueError,'Archived'):CampaignRecorder.sealed_protocol_parent(seal)
 
+    def test_archived_parent_maps_external_frozen_files_without_weakening_hashes(self):
+        parent,seal=self.archived_parent()
+        manifest_path=parent.folder/'manifest.json';manifest=json.loads(manifest_path.read_text())
+        frozen=manifest['campaignProtocol'];original=next(iter(frozen['files']))
+        external='/other-worktree/original.exe';payload=b'original game executable'
+        frozen['files'][external]=hashlib.sha256(payload).hexdigest()
+        manifest_path.write_text(json.dumps(manifest));seal['manifestSha256']=hashlib.sha256(manifest_path.read_bytes()).hexdigest()
+        report=Path(seal['report']);doc=json.loads(report.read_text())
+        doc.update(campaignProtocol=frozen,manifestSha256=seal['manifestSha256'])
+        report.write_text(json.dumps(doc));seal['sha256']=hashlib.sha256(report.read_bytes()).hexdigest()
+        archive=Path(seal['archiveRoot']);(archive/'external.exe').write_bytes(payload)
+        seal['archiveFiles']={original:'analysis/controller.py',external:'external.exe'}
+        with patch('analysis.record_public_campaign.__file__',str(self.root/'analysis/record_public_campaign.py')):
+            self.assertEqual(CampaignRecorder.sealed_protocol_parent(seal)['lineage']['creations'],1)
+            for mapping in ({original:'analysis/controller.py'},dict(seal['archiveFiles'],**{external:'../outside'}),
+                            dict(seal['archiveFiles'],**{external:str(archive/'external.exe')})):
+                with self.subTest(mapping=mapping),self.assertRaises(ValueError):
+                    CampaignRecorder.sealed_protocol_parent(dict(seal,archiveFiles=mapping))
+            (archive/'external.exe').write_bytes(b'tampered')
+            with self.assertRaisesRegex(ValueError,'Archived'):
+                CampaignRecorder.sealed_protocol_parent(seal)
+
     def test_exact_null_registry_repair_preserves_both_sealed_ancestors(self):
         original,v1seal=self.sealed_parent()
         self.protocol['id']='episode-1-five-day-acceptance-v2'
