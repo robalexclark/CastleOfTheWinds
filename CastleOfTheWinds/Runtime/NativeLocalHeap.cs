@@ -348,6 +348,33 @@ internal sealed class NativeLocalHeap
         return true;
     }
 
+    // KRNL386 1:8ef0 selects the largest unlocked movable block that fits a free block.
+    internal ushort FindMoveCandidate(ushort freeBlock, ushort blocksToInspect)
+    {
+        if (blocksToInspect == 0 || (Get(freeBlock) & 1) != 0)
+            throw new InvalidDataException("Expected a free block and a nonzero scan length.");
+        int capacity = Get(freeBlock + 2) - freeBlock;
+        if (capacity <= 0) throw new InvalidDataException("Invalid free-block extent.");
+        int block = freeBlock, best = 0, bestSize = 0;
+        for (int index = 0; index < blocksToInspect; index++)
+        {
+            int previousAndFlags = Get(block);
+            if ((previousAndFlags & 3) == 3)
+            {
+                int handle = Get(block + 4);
+                int size = Get(block + 2) - block;
+                if (handle > 65532 || size <= 0) throw new InvalidDataException("Invalid movable block.");
+                if (data[handle + 3] == 0 && size <= capacity && size > bestSize)
+                {
+                    best = block;
+                    bestSize = size;
+                }
+            }
+            block = previousAndFlags & 0xfffc;
+        }
+        return (ushort)best;
+    }
+
     internal object[] Reallocate(ushort handle, ushort size, ushort flags, string? callback)
         => Atomic(() => ReallocateCore(handle, size, flags, callback));
 

@@ -4030,3 +4030,7 @@ The original kernel startup callers at 2:26b2..26bc and 2:2797..27a2 pass an imp
 ## 2026-11-29 — combine bounded heap growth operations
 
 Connect the recovered request arithmetic and post-resize free-list update through an explicit host callback. The existing native test compares the combined managed operation to 1:8df0 with simulated success, failure, overflow, and a host returning a larger actual segment; independent heap histories continue through a later allocation. The host is not Windows: GlobalHandle/Flags, real resizing, compaction, allocator retry and ItemStore integration remain open. No gameplay admission, guard or fixture changed.
+
+## 2026-11-29 — heap compaction candidate selection
+
+Recover KRNL386 1:8ef0: scan preceding blocks and choose the largest unlocked movable block that fits the selected free block. The original and managed implementations agree on independently initialized fragmented heaps with a fitting block, a locked larger candidate and no fit; selected offsets and the entire data segment are compared. This does not implement block movement, the complete 1:8f33 compactor, discarded handles, allocation retry or live ItemStore integration.
