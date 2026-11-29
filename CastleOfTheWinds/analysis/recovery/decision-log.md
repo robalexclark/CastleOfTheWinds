@@ -4050,3 +4050,7 @@ Connect the 1:8f33 scan to the adjacent and non-adjacent move operations. Origin
 ## 2026-11-29 — allocator retry after compaction
 
 Connect 1:9291 allocation to the bounded compactor when the caller declares the callback host. The native and managed allocators agree on returned handles and full DS after fixed and movable requests that cannot fit until fragmented heaps are compacted. Undeclared callbacks, discard, growth and failed-allocation continuation still refuse atomically, and the live ItemStore does not yet use this heap. No gameplay guard or fixture was removed.
+
+## 2026-11-29 — bounded allocation retry through growth
+
+Connect allocation retry through compaction and an explicitly declared, side-effect-free resize proposal. Original-kernel and managed independent heap histories match complete DS, returned fixed/movable handles and simulated segment size after growth. A managed test verifies rollback when the proposal refuses. This does not recover real GlobalHandle/Flags/GlobalReAlloc, native failure continuation, discardable handles or live ItemStore integration. No gameplay guard was removed.

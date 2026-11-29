@@ -1954,6 +1954,33 @@ class TurnDriverTest(unittest.TestCase):
                 self.assertEqual(model['ax'], call(0x1000, 0x8ac4, 300, flags))
                 self.assertNotEqual(model['ax'], 0)
                 self.assertEqual(bytes.fromhex(model['data']), bytes(cpu.mem_read(0x30000, 65536)))
+        resize_hook_handle = cpu.hook_add(UC_HOOK_CODE, resize_hook)
+        try:
+            for flags in (0x40, 0x42):
+                with self.subTest(allocation_after_growth_flags=flags):
+                    cpu.reg_write(UC_X86_REG_DS, 0x3000); cpu.mem_write(0x30000, bytes(65536))
+                    model = self.managed_step(dict(operation='local-heap-init-experiment', input=dict(
+                        data=bytes(65536).hex(), start=0x1000, end=0x1500, callbackSelector=0x1000)))
+                    call(0x2000, 0x28b7, 0x1500, 0x1000, 0)
+                    header = word(6); handles = []
+                    for _ in range(6):
+                        model = self.managed_step(dict(operation='local-heap-lifecycle-experiment', input=dict(
+                            data=model['data'], header=header, action='allocate', size=150, flags=2)))
+                        handles.append(call(0x1000, 0x8ac4, 150, 2)); self.assertEqual(model['ax'], handles[-1])
+                    for index in (1, 3):
+                        model = self.managed_step(dict(operation='local-heap-lifecycle-experiment', input=dict(
+                            data=model['data'], header=header, action='free', handle=handles[index])))
+                        self.assertEqual(model['ax'], call(0x1000, 0x8cd5, handles[index]))
+                    model = self.managed_step(dict(operation='local-heap-lifecycle-experiment', input=dict(
+                        data=model['data'], header=header, action='allocate', size=600, flags=flags,
+                        callback='native-default-code1', segmentSize=0x1500, success=True)))
+                    host.update(size=0x1500, request=None, success=True, extra=0)
+                    self.assertEqual(model['ax'], call(0x1000, 0x8ac4, 600, flags))
+                    self.assertIsNotNone(host['request']); self.assertNotEqual(model['ax'], 0)
+                    self.assertEqual(model['segmentSize'], host['size'])
+                    self.assertEqual(bytes.fromhex(model['data']), bytes(cpu.mem_read(0x30000, 65536)))
+        finally:
+            cpu.hook_del(resize_hook_handle)
         cpu.reg_write(UC_X86_REG_DS, 0x3000); cpu.reg_write(UC_X86_REG_ES, 0x3000)
         cpu.mem_write(0x30000,bytes(65536));selector_checks.clear()
         initialized = self.managed_step(dict(operation='local-heap-init-experiment', input=dict(

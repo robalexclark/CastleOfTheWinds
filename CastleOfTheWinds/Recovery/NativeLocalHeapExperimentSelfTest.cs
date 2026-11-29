@@ -52,10 +52,13 @@ internal static class NativeLocalHeapExperimentSelfTest
     internal static object LifecycleStep(JsonElement input)
     {
         if (input.ValueKind != JsonValueKind.Object || input.EnumerateObject().Any(p =>
-                p.Name is not ("data" or "header" or "action" or "size" or "flags" or "handle" or "reserve" or "success" or "actualSize" or "callback")))
+                p.Name is not ("data" or "header" or "action" or "size" or "flags" or "handle" or "reserve" or "success" or "actualSize" or "callback" or "segmentSize")))
             throw new ArgumentException("Expected explicit heap lifecycle fields.");
+        bool hasHost = input.TryGetProperty("segmentSize", out var segmentSize);
         var heap = new NativeLocalHeap(Convert.FromHexString(input.GetProperty("data").GetString()!),
-            input.GetProperty("header").GetUInt16(), input.TryGetProperty("callback", out var callback) ? callback.GetString() : null);
+            input.GetProperty("header").GetUInt16(), input.TryGetProperty("callback", out var callback) ? callback.GetString() : null,
+            hasHost ? segmentSize.GetUInt16() : null,
+            hasHost ? amount => input.GetProperty("success").GetBoolean() ? amount : null : null);
         if (heap.Get(heap.header + 0x22) != 0) throw new NotSupportedException("Reentrant heap entry is not modelled.");
         string? action = input.GetProperty("action").GetString();
         if (action == "compact")
@@ -105,7 +108,7 @@ internal static class NativeLocalHeapExperimentSelfTest
             "public-free" => heap.PublicFreeHandle(input.GetProperty("handle").GetUInt16()),
             _ => throw new ArgumentException("Expected allocate, free or public-free action.")
         };
-        return new { ax = result, data = Convert.ToHexStringLower(heap.data) };
+        return new { ax = result, segmentSize = heap.SegmentSize, data = Convert.ToHexStringLower(heap.data) };
     }
 
     internal static object LockStep(JsonElement input)

@@ -25,9 +25,9 @@
   "files": [
     {
       "path": "Runtime/NativeLocalHeap.cs",
-      "sha256": "9d5d23a8db1f0ba85f9363e9f1e5c3dfe3d9d11d5f952424d1e7c0830a85eef8",
+      "sha256": "9353cfb26e05a657c546ed620e8e0158740691a69c279b1c59efc50ff8a58a5f",
       "review": "reviewed",
-      "notes": ["Moved bounded allocator operations from the development model; unsupported paths cite e1-name-object. The bounded compaction retry and post-resize free-list operations have no captured-state admission or evidence lookup. The live ItemStore does not yet use this component."]
+      "notes": ["Moved bounded allocator operations from the development model; unsupported paths cite e1-name-object. The bounded compaction and declared resize retry have no captured-state admission or evidence lookup. The live ItemStore does not yet use this component."]
     },
     {
       "path": "CastleOfTheWinds.csproj",

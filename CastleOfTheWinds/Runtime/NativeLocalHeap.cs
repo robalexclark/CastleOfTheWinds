@@ -8,6 +8,9 @@ internal sealed class NativeLocalHeap
     internal readonly byte[] data;
     internal readonly ushort header;
     readonly string? compactionCallback;
+    // Resize proposals must be side-effect free so an unsupported operation can roll back.
+    readonly Func<ushort, ushort?>? resizeProposal;
+    internal ushort? SegmentSize { get; private set; }
 
     // KRNL386 2:28cb derives implicit bounds from GlobalSize and the requested heap size.
     internal static ushort InitializeImplicit(byte[] data, ushort segmentSize, ushort heapSize, ushort callbackSelector)
@@ -42,12 +45,15 @@ internal sealed class NativeLocalHeap
         return (ushort)(((last + 10 - first) & 0xff00) | 1);
     }
 
-    internal NativeLocalHeap(byte[] data, ushort header, string? compactionCallback = null)
+    internal NativeLocalHeap(byte[] data, ushort header, string? compactionCallback = null,
+        ushort? segmentSize = null, Func<ushort, ushort?>? resizeProposal = null)
     {
         if (data.Length != 65536) throw new ArgumentException("Expected a complete 64K data segment.");
         this.data = data;
         this.header = header;
         this.compactionCallback = compactionCallback;
+        SegmentSize = segmentSize;
+        this.resizeProposal = resizeProposal;
         if (Get(6) != header) throw new ArgumentException("Heap header does not match DS:0006.");
     }
 
@@ -133,8 +139,9 @@ internal sealed class NativeLocalHeap
     T Atomic<T>(Func<T> operation)
     {
         byte[] before = data.ToArray();
+        ushort? sizeBefore = SegmentSize;
         try { return operation(); }
-        catch { before.CopyTo(data, 0); throw; }
+        catch { before.CopyTo(data, 0); SegmentSize = sizeBefore; throw; }
     }
 
     internal ushort AllocateHandle(ushort size, ushort flags) => Atomic(() => AllocateHandleCore(size, flags));
@@ -276,7 +283,21 @@ internal sealed class NativeLocalHeap
                     throw new NotSupportedException("Native heap compaction callback is not declared."); // recovery-guard: e1-name-object
                 var compacted = Compact((ushort)needed, compactionCallback);
                 if (compacted.size < needed)
-                    throw new NotSupportedException("Native heap growth and allocation failure are not modelled."); // recovery-guard: e1-name-object
+                {
+                    if (SegmentSize is null || resizeProposal is null)
+                        throw new NotSupportedException("Native heap resize host is not declared."); // recovery-guard: e1-name-object
+                    ushort? actualSize = null;
+                    bool grew = Grow(SegmentSize.Value, compacted.size, (ushort)needed, amount =>
+                    {
+                        actualSize = resizeProposal(amount);
+                        return actualSize;
+                    });
+                    if (!grew) throw new NotSupportedException("Native allocation failure continuation is not modelled."); // recovery-guard: e1-name-object
+                    SegmentSize = actualSize;
+                    block = Get(header + (movable ? 10 : 6));
+                    visited.Clear(); visited.Add(block);
+                    continue;
+                }
                 block = compacted.block;
                 break;
             }
