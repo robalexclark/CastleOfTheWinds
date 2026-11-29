@@ -3926,3 +3926,7 @@ Inspected the existing128-case non-held-out equipment producer matrix without ch
 ## 2026-11-29 — public fatal-equipment paint boundary
 
 A temporary composed town save, an unmodified original Strength glove and prepared low player attributes exercise equipment-to-hand removal in the junk merchant via HTTP. Native1000:2080 invalidates the dungeon window after fatal phase2 closure; the shared managed transition had omitted that pending paint region. Connect the existing map invalidation callback. The unchanged public input now compares native, managed and HTTP state, messages, ordered RNG and actual paint-host regions. The first comparison found the paint mismatch; a later harness-only attempt omitted the public transfer-tail observation and was corrected. This is prepared-state integration, not a completed campaign or proof of all death hosts. No new fixture, reservation or campaign attempt changed.
+
+## 2026-11-29 — browser fatal-equipment flow
+
+Extend the existing Firefox prepared-ending check with a temporary low-Strength town save containing original factory gloves. Through the visible browser load, movement and Hold controls, entering the junk merchant and removing the gloves closes the merchant and shows the expected fatal Strength text. The previous HTTP/native comparison covers underlying state and paint; this browser check uses prepared attributes and is not a complete campaign. No new fixture, reservation or campaign attempt changed.

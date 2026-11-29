@@ -856,9 +856,8 @@ def purse_currency_roundtrip(base):
     return {'publicPurse': True, 'partialTakeAndReturn': True, 'transferTime': 200, 'freshProcessLoad': True}
 
 
-def merchant_fatal_equipment(base, prepared_save):
+def prepare_fatal_merchant_equipment(base, prepared_save):
     from turn_driver import step
-    from campaign_route_rules import AnimationClockState
     loaded = request(base, '/api/games/load', prepared_save, 'application/octet-stream')
     source = request(base, '/__dev/games/' + loaded['id'] + '/step-state')['state']
     original = bytes.fromhex(source['data'])
@@ -875,7 +874,12 @@ def merchant_fatal_equipment(base, prepared_save):
     exported = subprocess.run(['dotnet',str(DLL),'--turn-driver'], cwd=ROOT,
         input=json.dumps(dict(operation='scene',state=prepared,input=dict(exportSave=True)))+'\n',
         text=True,capture_output=True,check=True)
-    save=base64.b64decode(json.loads(exported.stdout)['save'],validate=True)
+    return base64.b64decode(json.loads(exported.stdout)['save'],validate=True)
+
+
+def merchant_fatal_equipment(base, prepared_save):
+    from campaign_route_rules import AnimationClockState
+    save=prepare_fatal_merchant_equipment(base, prepared_save)
     loaded=request(base,'/api/games/load',save,'application/octet-stream')
     game=loaded['id']; prefix='/api/games/'+game; state=loaded['state']
     scene=request(base,prefix+'/scene')['scene']

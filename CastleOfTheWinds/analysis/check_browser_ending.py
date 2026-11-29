@@ -171,6 +171,28 @@ def check_rest_interrupt(browser, base, prepared, request):
                 health=state['health'], maximumHealth=state['maximumHealth'])
 
 
+def check_fatal_merchant_equipment(browser, base, directory, request):
+    from check_public_chapters import prepare_fatal_merchant_equipment
+    save=prepare_fatal_merchant_equipment(base,(directory / 'junk-store.sav').read_bytes())
+    path=directory / 'fatal-merchant-equipment.sav';path.write_bytes(save)
+    game=browser.load(base,path);prefix='/api/games/'+game
+    state=request(base,prefix)['state'];scene=request(base,prefix+'/scene')['scene']
+    shop=next(obj['position'] for obj in scene['objects'] if obj['state'][5]>>2==6)
+    directions=((0,-1),(1,-1),(1,0),(1,1),(0,1),(-1,1),(-1,0),(-1,-1))
+    action=directions.index((shop['x']-state['x'],shop['y']-state['y']))+1
+    browser.click('css selector',f'#movement-controls button[data-action="{action}"]')
+    wait_for(lambda:request(base,prefix)['state']['merchant'] is not None,'Fatal-equipment merchant entry')
+    item=next(item for item in request(base,prefix)['state']['equipment'] if item['slot']==6)
+    browser.click('xpath',f'//ul[@id="equipment-list"]//button[@aria-label="Hold {item["name"]} in your free hand"]')
+    wait_for(lambda:request(base,prefix)['state']['deathReason'],'Fatal-equipment death')
+    reason='Killed by a fatally low Strength'
+    wait_for(lambda:browser.script('return document.getElementById("message").innerText')==reason,'Fatal-equipment death text')
+    state=request(base,prefix)['state']
+    assert state['deathReason']==reason and state['merchant'] is None
+    return dict(preparedPlayerAttributes=True,originalFactoryItem=True,visibleDeathReason=reason,
+                publicBrowserActions=True,fullCampaign=False)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--project', type=Path, default=Path(__file__).resolve().parents[1])
@@ -246,6 +268,7 @@ def main():
             assert story_flags(roundtrip) == story_flags(stream)
             floors = require_inactive_caches_preserved(stream, roundtrip, 20)
             rest = check_rest_interrupt(browser, base, directory / 'timed-rest-player-10.sav', request)
+            fatal_equipment = check_fatal_merchant_equipment(browser, base, directory, request)
             assert digest(assembly) == assembly_hash
             assert subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=project, text=True).strip() == source
             assert not subprocess.check_output(['git', 'status', '--porcelain', '--untracked-files=no'], cwd=project)
@@ -255,7 +278,8 @@ def main():
                 preparedState=True, fullNewCharacterCampaign=False, page=15, endingPhase='save',
                 winnerText='A Total Winner', saveStreamBytes=len(stream),
                 saveStreamSha256=hashlib.sha256(stream).hexdigest(), freshProcessBrowserLoad=True,
-                inactiveFloorPayloadsMatched=floors, endingResponses=responses, restInterrupt=rest)
+                inactiveFloorPayloadsMatched=floors, endingResponses=responses, restInterrupt=rest,
+                fatalMerchantEquipment=fatal_equipment)
             args.report.parent.mkdir(parents=True, exist_ok=True)
             args.report.write_text(json.dumps(report, indent=2) + '\n')
             print(json.dumps(report))
