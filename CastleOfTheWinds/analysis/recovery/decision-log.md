@@ -3922,3 +3922,7 @@ The existing fatal/surviving shop3 equipment-sale states now also execute origin
 ## 2026-11-29 — supplied equipment attribute producers
 
 Inspected the existing128-case non-held-out equipment producer matrix without changing its inputs; original kind11/subtype4 and subtype3 gloves produce removable +5 Strength and Dexterity respectively. Their unmodified native factory records now compare through fatal merchant sale and equipment-to-hand paths. Player attributes were prepared to exercise death, so ordinary production of those low-attribute combinations and a campaign route remain unverified. No seed was replaced; no fixture, reservation or runtime rule changed.
+
+## 2026-11-29 — public fatal-equipment paint boundary
+
+A temporary composed town save, an unmodified original Strength glove and prepared low player attributes exercise equipment-to-hand removal in the junk merchant via HTTP. Native1000:2080 invalidates the dungeon window after fatal phase2 closure; the shared managed transition had omitted that pending paint region. Connect the existing map invalidation callback. The unchanged public input now compares native, managed and HTTP state, messages, ordered RNG and actual paint-host regions. The first comparison found the paint mismatch; a later harness-only attempt omitted the public transfer-tail observation and was corrected. This is prepared-state integration, not a completed campaign or proof of all death hosts. No new fixture, reservation or campaign attempt changed.

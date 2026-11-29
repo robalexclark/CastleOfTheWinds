@@ -856,6 +856,50 @@ def purse_currency_roundtrip(base):
     return {'publicPurse': True, 'partialTakeAndReturn': True, 'transferTime': 200, 'freshProcessLoad': True}
 
 
+def merchant_fatal_equipment(base, prepared_save):
+    from turn_driver import step
+    from campaign_route_rules import AnimationClockState
+    loaded = request(base, '/api/games/load', prepared_save, 'application/octet-stream')
+    source = request(base, '/__dev/games/' + loaded['id'] + '/step-state')['state']
+    original = bytes.fromhex(source['data'])
+    made = step(dict(operation='item-factory', state=source,
+        input=dict(kind=11, subtype=4, mode=64, depth=3, attachToBag=True)))
+    state = step(dict(operation='inventory-transfer', state=made['state'],
+        input=dict(handle=made['result'], destination='equipment', slot=6)))['state']
+    data = bytearray.fromhex(state['data'])
+    data[0x4ce8]=3; data[0x4cf0]=251; data[0x4cf4]=0; data[0x4cf8]=5; data[0x4cec]=3
+    # Discard the native comparison's synthetic window rows, restoring the real host state.
+    for start,end in ((0x4b60,0x4be8),(0x4cbc,0x4cbe),(0x4d88,0x4d8a)):
+        data[start:end]=original[start:end]
+    prepared = dict(state,data=data.hex())
+    exported = subprocess.run(['dotnet',str(DLL),'--turn-driver'], cwd=ROOT,
+        input=json.dumps(dict(operation='scene',state=prepared,input=dict(exportSave=True)))+'\n',
+        text=True,capture_output=True,check=True)
+    save=base64.b64decode(json.loads(exported.stdout)['save'],validate=True)
+    loaded=request(base,'/api/games/load',save,'application/octet-stream')
+    game=loaded['id']; prefix='/api/games/'+game; state=loaded['state']
+    scene=request(base,prefix+'/scene')['scene']
+    target=next(obj['position'] for obj in scene['objects'] if obj['state'][5]>>2==6)
+    directions=((0,-1),(1,-1),(1,0),(1,1),(0,1),(-1,1),(-1,0),(-1,-1))
+    action=directions.index((target['x']-state['x'],target['y']-state['y']))+1
+    state=request(base,prefix+'/move',dict(action=action))
+    assert state['merchant'] is not None
+    handle=next(item['handle'] for item in state['equipment'] if item['slot']==6)
+    def probe():
+        exported=request(base,'/__dev/games/'+game+'/step-state')
+        state=AnimationClockState(exported['state'],exported['animationClockTrace'],game,exported['paintHost'])
+        state.inventory_transfer_tail=exported.get('inventoryTransferTail')
+        return state
+    before=probe()
+    result=request(base,prefix+'/items/transfer',dict(handle=handle,destination='hand'))
+    after=probe()
+    comparison=public_step_comparator()['_compare_public_step']('inventory-transfer',dict(handle=handle,destination='hand'),before,
+        expected_state=after,expected_messages=result['message'].splitlines())
+    assert result['deathReason'] and result['merchant'] is None
+    return dict(nativeManagedPublic=True,preparedPlayerAttributes=True,originalFactoryItem=True,
+                nativePaintRegionMatched=True,campaignComplete=False)
+
+
 def merchant_carried_sales(base, prepared_save):
     from turn_driver import step
     results = {}
@@ -3873,6 +3917,7 @@ def main():
         junk = junk_store(base, junk_save)
         sale_window = sale_open_container(base, junk_save)
         carried_sales = merchant_carried_sales(base, junk_save)
+        fatal_equipment = merchant_fatal_equipment(base, junk_save)
         containers = container_inventory(base, args.prepared_save.with_name('container-inventory.sav').read_bytes())
         purse_roundtrip = purse_currency_roundtrip(base)
         named_purse_alias = named_purse_alias_refusal(base)
@@ -3946,6 +3991,7 @@ def main():
             'twoHandedWindow': two_handed_window,
             'saleOpenContainer': sale_window,
             'merchantCarriedSales': carried_sales,
+            'merchantFatalEquipment': fatal_equipment,
             'nameAllocationRoundtrips': name_roundtrips,
             'inventoryWindows': inventory_windows,
             'groundInventoryWindows': ground_windows,

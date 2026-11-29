@@ -1729,6 +1729,7 @@ internal sealed partial class LevelWorld
         ShopEntryRules.ApplyWindowClose(Data, windowClose);
         if (merchantDestination is { } target) ShopEntryRules.Close(Data, target.Storage, target.Offset);
         finishInventoryHost?.Invoke();
+        invalidateMap?.Invoke(); // Native1000:2080 invalidates the dungeon window after phase2 death.
     }
     void BeginWorldEffectTarget(ushort index)
     {
