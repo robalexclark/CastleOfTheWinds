@@ -1677,7 +1677,11 @@ class TurnDriverTest(unittest.TestCase):
                 self.assertEqual(managed['ax'],native)
                 self.assertEqual(bytes.fromhex(managed['data']),bytes(cpu.mem_read(0x30000,65536)))
         cpu.mem_write(0x30000,bytes(65536));selector_checks.clear()
+        initialized = self.managed_step(dict(operation='local-heap-init-experiment', input=dict(
+            data=bytes(65536).hex(), start=0x1000, end=0x1400, callbackSelector=0x1000)))
+        model_data = bytearray.fromhex(initialized['data'])
         self.assertEqual(call(0x2000, 0x28b7, 0x1400, 0x1000, 0) & 0xff, 1)
+        self.assertEqual(model_data, bytes(cpu.mem_read(0x30000, 65536)))
         self.assertEqual(selector_checks, [0x10f9d])
         header = word(6); first, last = word(header + 6), word(header + 10)
         self.assertEqual((header, first, last, word(header + 0x18)), (0x1010, 0x1000, 0x13f4, 32))
@@ -1685,15 +1689,17 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual((word(first + 6), word(free + 6), word(free + 8), word(last + 6), word(last + 8)),
                          (first, first, last, free, last))
         cpu.mem_write(0x30000 + header + 0x18, struct.pack('<H', 2))  # Exercise another table in this small heap.
+        struct.pack_into('<H', model_data, header + 0x18, 2)
         def compare_lifecycle(action, size=0, flags=0, handle=0):
-            initial = bytes(cpu.mem_read(0x30000, 65536))
-            args = dict(data=initial.hex(), header=header, action=action)
+            nonlocal model_data
+            args = dict(data=model_data.hex(), header=header, action=action)
             if action == 'allocate': args.update(size=size, flags=flags)
             else: args.update(handle=handle)
             managed = self.managed_step(dict(operation='local-heap-lifecycle-experiment', input=args))
             native = call(0x1000, 0x8ac4, size, flags) if action == 'allocate' else call(0x1000, 0x8cd5, handle)
             self.assertEqual(managed['ax'], native)
-            self.assertEqual(bytes.fromhex(managed['data']), bytes(cpu.mem_read(0x30000, 65536)))
+            model_data = bytearray.fromhex(managed['data'])
+            self.assertEqual(model_data, bytes(cpu.mem_read(0x30000, 65536)))
             return native
         handle = compare_lifecycle('allocate', size=8, flags=0x42)
         self.assertNotEqual(handle, 0)
@@ -1713,11 +1719,30 @@ class TurnDriverTest(unittest.TestCase):
         compare_lifecycle('free', handle=second)
         compare_lifecycle('free', handle=third)
         compare_lifecycle('free', handle=replacement)
+        stale = compare_lifecycle('allocate', size=8, flags=0x42)
+        old_pointer = word(stale)
+        cpu.mem_write(0x30000 + old_pointer, b'Old\0')
+        model_data[old_pointer:old_pointer+4] = b'Old\0'
+        compare_lifecycle('free', handle=stale)
+        reused = compare_lifecycle('allocate', size=8, flags=0x42)
+        self.assertEqual(reused, stale)
+        new_pointer = word(reused)
+        cpu.mem_write(0x30000 + new_pointer, b'New\0')
+        model_data[new_pointer:new_pointer+4] = b'New\0'
+        self.assertEqual(bytes(cpu.mem_read(0x30000 + word(stale), 4)), b'New\0')
+        self.assertEqual(model_data[struct.unpack_from('<H', model_data, stale)[0]:][:4], b'New\0')
+        compare_lifecycle('free', handle=reused)
         for lock_count in (1, 3):
             with self.subTest(lockCount=lock_count):
                 locked = compare_lifecycle('allocate', size=22, flags=0x42)
                 for _ in range(lock_count):
-                    self.assertEqual(call(0x1000, 0x8d2d, locked), word(locked))
+                    managed = self.managed_step(dict(operation='local-heap-lock-experiment', input=dict(
+                        data=model_data.hex(), header=header, handle=locked, action='lock')))
+                    native = call(0x1000, 0x8d2d, locked)
+                    self.assertEqual(managed['ax'], native)
+                    self.assertEqual(native, word(locked))
+                    model_data = bytearray.fromhex(managed['data'])
+                    self.assertEqual(model_data, bytes(cpu.mem_read(0x30000, 65536)))
                 compare_lifecycle('free', handle=locked)
 
     def test_original_game_local_allocation_failure_and_retry_with_initialized_heap(self):

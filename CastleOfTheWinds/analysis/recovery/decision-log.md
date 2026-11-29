@@ -3970,3 +3970,7 @@ The shared-name Get and floor-release refusals retain their native-operation ide
 ## 2026-11-29 — initialize the development heap from bounds
 
 Model supplied KRNL386 LocalInit2:28b7 for explicit, non-wrapping heap bounds and a declared callback selector. The existing original-kernel test compares returned AX and complete DS across aligned and unaligned bounds with zero and nonzero initial data, using the existing ignored selector-validation host. This can initialize the development allocator without copying a native heap; implicit segment sizing, failure paths, real Windows startup and ItemStore integration remain open. The shared-name guards remain, and no fixture or reservation changed.
+
+## 2026-11-29 — independent managed heap history
+
+The existing LocalInit lifecycle comparison now feeds each managed result into the next managed operation, beginning with its own initializer. It compares AX and complete DS after fixed/movable allocations, table growth, frees, locks and handle reuse. Equivalent caller text writes are applied independently to both heaps; a stale handle resolves to the replacement text in both. Unlike the earlier withdrawn startup experiment, no native heap bytes are copied into the managed history. This is still a bounded component heap with declared no-growth hosting, not managed game startup, ItemStore integration or save parity. No guard, fixture or reservation changed.
