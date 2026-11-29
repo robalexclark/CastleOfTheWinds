@@ -4110,3 +4110,7 @@ Recover the 1:8b6f heap-lock option for discarded-handle reallocation. Native an
 ## 2026-11-29 — zero-size reallocation discards a live block
 
 Recover 1:8bb5 zero-size movable reallocation for declared native-default and no-callback hosts. Native/managed comparisons match full DS, retained handle, code-2 notifications and later public free. Locked or rejected-callback failure at 1:8b9f remains an atomic refusal; real error hosting and live ItemStore remain open.
+
+## 2026-11-29 — original data-segment descriptor
+
+A disposable supplied Windows 3.1 session exposed a CASTLE1 data-segment descriptor with limit 8ebf (8ec0 bytes), heap header 6ed0, first block 6ec0 and last sentinel 8eb4. The native/managed implicit LocalInit comparison includes declared segment size 8ec0 and the starting-player comparison exercises both adjacent candidate sizes. The descriptor is not a direct observation of GlobalSize and one session does not establish general loader policy. No runtime address, admission, save or fixture was added.

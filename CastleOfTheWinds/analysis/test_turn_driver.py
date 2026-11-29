@@ -1683,7 +1683,7 @@ class TurnDriverTest(unittest.TestCase):
                 native=call(0x2000,0x28b7,end,start,0)
                 self.assertEqual(managed['ax'],native)
                 self.assertEqual(bytes.fromhex(managed['data']),bytes(cpu.mem_read(0x30000,65536)))
-        for segment_size, heap_size in ((0x8ec1, 0x2000), (0x1600, 0x400), (0x1501, 0x501)):
+        for segment_size, heap_size in ((0x8ec0, 0x2000), (0x8ec1, 0x2000), (0x1600, 0x400), (0x1501, 0x501)):
             with self.subTest(segment_size=segment_size, heap_size=heap_size):
                 implicit_size[0] = segment_size
                 initial = bytes((0x5a,)) * 65536
@@ -3280,6 +3280,11 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(bytes.fromhex(heap_managed['heapData'])[heap_start:heap_end], native_data[heap_start:heap_end])
         implicit_managed = self.managed_step(dict(operation='starting-player-state', input=dict(
             attributes=[45]*4, nativeHeap=dict(segmentSize=heap_end + 1,
+                heapSize=heap_end - heap_start, callbackSelector=selectors[0]))))
+        self.assertEqual(implicit_managed['player'], native_player)
+        self.assertEqual(bytes.fromhex(implicit_managed['heapData'])[heap_start:heap_end], native_data[heap_start:heap_end])
+        implicit_managed = self.managed_step(dict(operation='starting-player-state', input=dict(
+            attributes=[45]*4, nativeHeap=dict(segmentSize=heap_end,
                 heapSize=heap_end - heap_start, callbackSelector=selectors[0]))))
         self.assertEqual(implicit_managed['player'], native_player)
         self.assertEqual(bytes.fromhex(implicit_managed['heapData'])[heap_start:heap_end], native_data[heap_start:heap_end])
