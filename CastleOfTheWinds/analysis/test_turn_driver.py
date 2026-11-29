@@ -6066,6 +6066,28 @@ class TurnDriverTest(unittest.TestCase):
                     self.assertEqual(struct.unpack_from('<H',after,0x4ce6)[0],0)
                     self.assertEqual(struct.unpack_from('<H',after,0x4e1e)[0],next_delay)
 
+    def test_merchant_player_expiry_life_drain_matches_native(self):
+        for shop in (0,3):
+            for level,experience in ((1,1),(2,100)):
+                for next_delay in (0,2):
+                    with self.subTest(shop=shop,level=level,nextDelay=next_delay):
+                        state=self.merchant_spell_state(0,shop=shop);data=bytearray.fromhex(state['data'])
+                        struct.pack_into('<HII',data,0x4d04,level,experience,experience)
+                        struct.pack_into('<5H',data,0x4e1e,1,106,65535,0x1234,0xabcd)
+                        state=dict(state,data=data.hex())
+                        state=step(dict(operation='queue-effect-insert',state=state,input=dict(
+                            queue='player',duration=1+next_delay,type=11,parameter=2,arg0=0,arg1=0)))['state']
+                        native,_=self.compare(dict(operation='player-expiry',state=state,input=dict(elapsed=1)))
+                        after=bytes.fromhex(native['state']['data'])
+                        self.assertEqual(after[0x4eb6],4 if level==1 else 2)
+                        self.assertEqual(struct.unpack_from('<H',after,0x4d04)[0],level+(2 if next_delay==0 else 0))
+        state=self.merchant_spell_state(0);data=bytearray.fromhex(state['data'])
+        data[0x4c52:0x4c59]=bytes((0,0,0,0,11,4,9))
+        struct.pack_into('<HII',data,0x4d04,1,1,1)
+        struct.pack_into('<5H',data,0x4e1e,1,106,65535,0x1234,0xabcd)
+        with self.assertRaisesRegex(NotImplementedError,'queued action 0x0007'):
+            step(dict(operation='turn',state=dict(state,data=data.hex()),input=dict(elapsed=1,stop=False)))
+
     def test_life_drain_player_expiry_runs_through_calendar_rollover(self):
         for level,experience in ((1,1),(2,100)):
             state=dict(self.traces[0]['before']);data=bytearray.fromhex(state['data'])

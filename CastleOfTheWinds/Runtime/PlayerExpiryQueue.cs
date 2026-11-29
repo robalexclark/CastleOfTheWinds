@@ -333,7 +333,7 @@ internal static class PlayerExpiryQueue
 
     internal static (string[] Messages, bool Suspended, ushort RemainingElapsed, bool ResumeAfterCallback) AdvanceResumable(
         byte[] data, ItemStore items, NeImage image, ushort elapsed, Action<IReadOnlyList<string>>? expireRuneOfReturn = null,
-        Func<bool, string>? revealMap = null, Action? revealObjects = null, Func<bool>? suspendAfterCallback = null, bool resumeAfterCallback = false, Action<ushort>? beginItemSelection = null, Action<IReadOnlyList<string>>? awardNextLevel = null, Action? invalidateMap = null, Action? teleport = null, Func<int>? animationClock = null, Action<MapPosition>? invalidateTile = null, Action<Action<string>>? createTraps = null, Action<ushort>? beginTargetSpell = null)
+        Func<bool, string>? revealMap = null, Action? revealObjects = null, Func<bool>? suspendAfterCallback = null, bool resumeAfterCallback = false, Action<ushort>? beginItemSelection = null, Action<IReadOnlyList<string>>? awardNextLevel = null, Action? invalidateMap = null, Action? teleport = null, Func<int>? animationClock = null, Action<MapPosition>? invalidateTile = null, Action<Action<string>>? createTraps = null, Action<ushort>? beginTargetSpell = null, Action<byte>? completeFatalTransition = null)
     {
         var (current, pending) = Read(data, items); int previousCount = pending.Count;
         RequireExperienceOwner(data, current, pending, awardNextLevel is not null && suspendAfterCallback is not null);
@@ -373,8 +373,10 @@ internal static class PlayerExpiryQueue
             }
             else if (effect.Type == 106)
             {
+                byte previousPhase = data[0x4eb6];
                 foreach (ushort level in ExperienceRules.DrainLifeExperienceToThreshold(data))
                     messages.Add(ProgressionTextRecovery.ReadLifeDrainLevelLoss(image, level));
+                completeFatalTransition?.Invoke(previousPhase);
             }
             else if (effect.Type == 143)
                 WorldEffectQueue.QueueSleep(data, image, effect.Parameter, messages.Add);

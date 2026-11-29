@@ -3876,3 +3876,9 @@ Prepared original1000:019c learned-spell overdraw from merchant phase2 exposed a
 ## 2026-11-29 — fatal item life drain in a merchant
 
 A prepared item106 callback exposed the same phase2 death mismatch as overdraw, including the queued return movement. Extract the recovered original1000:1e96(4) window/merchant close into one shared operation and call it after immediate life drain. Whole native/managed item commands now match at fatal level1 and surviving levels2/5 in two shops; existing spell death controls remain green. The descriptor was changed on a factory item, and no supplied ordinary106 producer is established. Other callback owners and real USER window lifetimes remain open. No fixture, reservation or campaign attempt changed.
+
+## 2026-11-29 — fatal player-expiry life drain in a merchant
+
+Native1080:0332 ->070a/106 invokes1000:1e96(4) before it promotes the next player-effect callback. A prepared phase2 comparison exposed missing merchant closure and queued return on fatal life drain. Connect the existing shared fatal-transition operation at that callback boundary. Native/managed comparisons cover two shops, fatal and surviving levels and same-time/later successors; no new exclusion. The scheduled106 producer and other death callers remain separate unknowns. No fixture, reservation or campaign attempt changed.
+
+The enclosing1058:0bb0 comparison on the same prepared fatal merchant state reaches queued movement07, which the current turn-driver adapter refuses because it only drains queued39. The input is retained as a named harness limitation; direct expiry comparisons do not prove the scheduler caller. No movement admission or invented after-state was added.

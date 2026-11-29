@@ -1500,10 +1500,10 @@
     },
     {
       "path": "Runtime/LevelWorld.cs",
-      "sha256": "967d5ce5dfba997670ecb2fb28643b81f41c6d196badae9ad4fc1fc4294a4491",
+      "sha256": "361de85be988042a9c65053467da65e61eaaf65a8dddc20b4c16e426ffa41257",
       "review": "reviewed",
       "notes": [
-        "Reviewed shared phase-two fatal transition for spell overdraw and immediate item life drain using original window and merchant closure; other death callers and unowned hosts remain open.",
+        "Reviewed shared phase-two fatal transition for spell overdraw, immediate item life drain and owned player-expiry life drain using original window and merchant closure; other death callers and unowned hosts remain open.",
         "Reviewed native trap22 next-area entry4 and delayed fall message using the existing transition capability checks; trap23 remains guarded. No state fingerprint or captured-position admission.",
         "Reviewed native type2 metadata dispatch and level bounds across construction and cached resume; no fingerprint or fixture lookup was added. Unrepresented1098:0000 template aliases and other operation guards remain.",
         "Reviewed metadata type3 dispatch and native fixed extent/current depth; selection uses live native metadata, not a captured state. Allocation and unrelated constructor guards remain.",
@@ -1703,9 +1703,10 @@
     },
     {
       "path": "Runtime/PlayerExpiryQueue.cs",
-      "sha256": "076f154d3256301c8105d1470eae39bdb2d615d6da34506df34e8242317ef4fe",
+      "sha256": "274748ee0b3f08dea73b61bd3c53842743a95823c4f6c8b23bcee01555f4480f",
       "review": "reviewed",
       "notes": [
+        "Reviewed owned phase-two fatal transition after player-expiry life drain; dispatch remains effect-based and other death callers are unchanged.",
         "Read end-to-end including shared Episode Two branches. E1 entry methods pass episodeTwo=false; explicit E2 wrappers and AdvanceEpisodeTwo are called by EpisodeTwoStartSession/equipment/trap paths, not OpeningGameSession/LevelWorld.",
         "E1 scalar, resistance, speed and no-op checks generally dispatch by type; strict RuneOfReturn zero-argument tuple remains an open semantic admission documented in findings.",
         "Native allocated-empty14-byte queue exception and ordinary count/capacity storage checks are format handling; no world hash/seed/move/position or evidence lookup.",

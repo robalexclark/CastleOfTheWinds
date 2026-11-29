@@ -598,6 +598,7 @@
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "93ad85581e0f1b8d3f46a3223a93e5ddf3157361",
       "knownDivergences": [
+        "2026-11-29: owned player-expiry106 now invokes the shared fatal phase2 merchant transition before queue promotion. Prepared direct native/managed expiry comparisons cover death/survival, two shops and same-time/later successor callbacks; DS, logical records, messages and RNG match. An ordinary supplied scheduled106 producer is not established; an enclosing1058:0bb0 comparison reaches queued movement07, which the turn-driver adapter does not yet execute. World/timed queues and other death callbacks remain separate.",
         "DS:4ce6 pending list and DS:4e1e current entry; native type0x38 now applies its parameter to DS:4d0e across 16-bit wrap boundaries, but remaining callbacks and held-out producer coverage are unresolved.",
         "Shared C# class also contains Episode II checks; those checks are not covered by this Episode I entry.",
         "Full native branch, producer and held-out validation pending.",
@@ -3422,7 +3423,7 @@
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
         "Runtime/OpeningGameSession.cs": "84252c43d2028a8a1e3109a1f1dd47dfe423db25331235c9819cfb3aaeed8fff",
         "Runtime/PlayerExpiryQueue.cs": "64230dfe19cf714615e61f0e84bdb42c3c55ddb30c55a63c9c5687a469296afa",
-        "Runtime/LevelWorld.cs": "967d5ce5dfba997670ecb2fb28643b81f41c6d196badae9ad4fc1fc4294a4491",
+        "Runtime/LevelWorld.cs": "361de85be988042a9c65053467da65e61eaaf65a8dddc20b4c16e426ffa41257",
         "Runtime/TimedDamageQueue.cs": "8d80153b8bf57d3b6f21c3c24fd4c8c0dd1df1d1594a811a021e878d482655d2"
       }
     },
@@ -3471,7 +3472,7 @@
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
         "Runtime/OpeningGameSession.cs": "84252c43d2028a8a1e3109a1f1dd47dfe423db25331235c9819cfb3aaeed8fff",
         "Runtime/PlayerExpiryQueue.cs": "64230dfe19cf714615e61f0e84bdb42c3c55ddb30c55a63c9c5687a469296afa",
-        "Runtime/LevelWorld.cs": "967d5ce5dfba997670ecb2fb28643b81f41c6d196badae9ad4fc1fc4294a4491",
+        "Runtime/LevelWorld.cs": "361de85be988042a9c65053467da65e61eaaf65a8dddc20b4c16e426ffa41257",
         "Runtime/TimedDamageQueue.cs": "8d80153b8bf57d3b6f21c3c24fd4c8c0dd1df1d1594a811a021e878d482655d2"
       }
     },
@@ -3520,7 +3521,7 @@
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
         "Runtime/OpeningGameSession.cs": "84252c43d2028a8a1e3109a1f1dd47dfe423db25331235c9819cfb3aaeed8fff",
         "Runtime/PlayerExpiryQueue.cs": "64230dfe19cf714615e61f0e84bdb42c3c55ddb30c55a63c9c5687a469296afa",
-        "Runtime/LevelWorld.cs": "967d5ce5dfba997670ecb2fb28643b81f41c6d196badae9ad4fc1fc4294a4491",
+        "Runtime/LevelWorld.cs": "361de85be988042a9c65053467da65e61eaaf65a8dddc20b4c16e426ffa41257",
         "Runtime/TimedDamageQueue.cs": "8d80153b8bf57d3b6f21c3c24fd4c8c0dd1df1d1594a811a021e878d482655d2"
       }
     },
@@ -3571,7 +3572,7 @@
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
         "Runtime/OpeningGameSession.cs": "84252c43d2028a8a1e3109a1f1dd47dfe423db25331235c9819cfb3aaeed8fff",
         "Runtime/PlayerExpiryQueue.cs": "64230dfe19cf714615e61f0e84bdb42c3c55ddb30c55a63c9c5687a469296afa",
-        "Runtime/LevelWorld.cs": "967d5ce5dfba997670ecb2fb28643b81f41c6d196badae9ad4fc1fc4294a4491",
+        "Runtime/LevelWorld.cs": "361de85be988042a9c65053467da65e61eaaf65a8dddc20b4c16e426ffa41257",
         "Runtime/TimedDamageQueue.cs": "8d80153b8bf57d3b6f21c3c24fd4c8c0dd1df1d1594a811a021e878d482655d2"
       }
     },
@@ -4181,7 +4182,7 @@
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
         "Runtime/OpeningGameSession.cs": "84252c43d2028a8a1e3109a1f1dd47dfe423db25331235c9819cfb3aaeed8fff",
         "Runtime/PlayerExpiryQueue.cs": "64230dfe19cf714615e61f0e84bdb42c3c55ddb30c55a63c9c5687a469296afa",
-        "Runtime/LevelWorld.cs": "967d5ce5dfba997670ecb2fb28643b81f41c6d196badae9ad4fc1fc4294a4491",
+        "Runtime/LevelWorld.cs": "361de85be988042a9c65053467da65e61eaaf65a8dddc20b4c16e426ffa41257",
         "Runtime/TimedDamageQueue.cs": "8d80153b8bf57d3b6f21c3c24fd4c8c0dd1df1d1594a811a021e878d482655d2"
       }
     },
@@ -4793,6 +4794,7 @@
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "301623924936ff785957df80827a138552c7c77c",
       "knownDivergences": [
+        "2026-11-29: owned player-expiry106 now invokes the shared fatal phase2 merchant transition before queue promotion. Prepared direct native/managed expiry comparisons cover death/survival, two shops and same-time/later successor callbacks; DS, logical records, messages and RNG match. An ordinary supplied scheduled106 producer is not established; an enclosing1058:0bb0 comparison reaches queued movement07, which the turn-driver adapter does not yet execute. World/timed queues and other death callbacks remain separate.",
         "2026-11-29: immediate item106 life drain now shares the recovered fatal phase2 window/merchant transition with spell overdraw. Whole native item commands compare death and surviving level-loss cases in two shops, including returned movement, state, records, messages and RNG. The item uses a modified factory record; an ordinary supplied106 producer is not established. Other death callbacks and real USER hosts remain unproven.",
         "Native 1080:070a case0x6a computes the life-loss threshold, subtracts the experience delta to threshold+1 using 32-bit arithmetic, and calls native death handling when the signed result is nonpositive. The callback ignores all descriptor arguments.",
         "Four reserved level/experience strata with zero/extreme descriptor arguments match native gameplay state, logical records, messages and RNG; a separate level1 death regression also matches. Other producer routes into 0x6a remain unenumerated.",
@@ -9000,6 +9002,7 @@
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "bbbfb202c50e424fb5b09d1c4c4acbade5e198b5",
       "knownDivergences": [
+        "2026-11-29: owned player-expiry106 now invokes the shared fatal phase2 merchant transition before queue promotion. Prepared direct native/managed expiry comparisons cover death/survival, two shops and same-time/later successor callbacks; DS, logical records, messages and RNG match. An ordinary supplied scheduled106 producer is not established; an enclosing1058:0bb0 comparison reaches queued movement07, which the turn-driver adapter does not yet execute. World/timed queues and other death callbacks remain separate.",
         "2026-11-29: immediate item106 life drain now shares the recovered fatal phase2 window/merchant transition with spell overdraw. Whole native item commands compare death and surviving level-loss cases in two shops, including returned movement, state, records, messages and RNG. The item uses a modified factory record; an ordinary supplied106 producer is not established. Other death callbacks and real USER hosts remain unproven.",
         "2026-11-29: fatal learned-spell mana overdraw from merchant phase2 follows original1000:1e96(4): stage1018:0f06 window closure, restore merchant map contents and stamp/close through1088:0ab6 before queued input. Prepared whole-menu original/managed comparisons cover six spells and two shop kinds; other death producers, real USER hosts and broader window ownership remain unproven. No campaign or general-status claim.",
         "Retail and event6 junk-store entry/close are implemented through0704/0ab6. Junk sales preserve quote, identification notice, credit-before-free and post-action warning. This entry remains partial for unresolved inventory-transfer dependencies.",
@@ -9914,7 +9917,7 @@
       ],
       "sourceBindings": {
         "Game/FountainDrinkRules.cs": "4d6ec8cc3eab61c72862796f51e9ca92fc1e548560d024e18e40db576d573ce9",
-        "Runtime/LevelWorld.cs": "967d5ce5dfba997670ecb2fb28643b81f41c6d196badae9ad4fc1fc4294a4491",
+        "Runtime/LevelWorld.cs": "361de85be988042a9c65053467da65e61eaaf65a8dddc20b4c16e426ffa41257",
         "Runtime/OpeningGameSession.cs": "84252c43d2028a8a1e3109a1f1dd47dfe423db25331235c9819cfb3aaeed8fff"
       },
       "tableCases": [
