@@ -3,7 +3,7 @@ using System.Text.Json;
 
 namespace CastleOfTheWinds.Recovery;
 
-// Development-only bounded model of KRNL386 1:9291/9355; not a gameplay allocator.
+// Development-only bounded model of KRNL386 1:370c/373b and 1:9291/9355; not a gameplay allocator.
 internal sealed class NativeLocalHeapExperimentSelfTest
 {
     readonly byte[] data;
@@ -32,6 +32,71 @@ internal sealed class NativeLocalHeapExperimentSelfTest
         string allocated = Convert.ToHexStringLower(heap.data);
         heap.Free(checked((ushort)(pointer - (movable ? 6 : 4))));
         return new { pointer, allocated, freed = Convert.ToHexStringLower(heap.data) };
+    }
+
+    internal static object HandleStep(JsonElement input)
+    {
+        if (input.ValueKind != JsonValueKind.Object || input.EnumerateObject().Any(p =>
+                p.Name is not ("data" or "header" or "action" or "value" or "cx")))
+            throw new ArgumentException("Expected explicit data, header, action, value and cx fields.");
+        var heap = new NativeLocalHeapExperimentSelfTest(Convert.FromHexString(input.GetProperty("data").GetString()!),
+            input.GetProperty("header").GetUInt16());
+        string? action = input.GetProperty("action").GetString();
+        ushort value = input.GetProperty("value").GetUInt16(), cx = input.GetProperty("cx").GetUInt16();
+        ushort ax;
+        if (action == "acquire")
+        {
+            ushort handle = heap.Get(heap.header + 0x16);
+            if (handle == 0)
+            {
+                if (heap.Get(heap.header + 0x18) != 0)
+                    throw new NotSupportedException("Native handle-table growth is not modelled.");
+                ax = cx = 0;
+            }
+            else
+            {
+                ValidateHandle(handle);
+                if (heap.Get(handle + 2) != 0xffff) throw new InvalidDataException("Free-list head is not a free handle.");
+                ushort next = heap.Get(handle);
+                if (next != 0)
+                {
+                    ValidateHandle(next);
+                    if (next == handle || heap.Get(next + 2) != 0xffff)
+                        throw new InvalidDataException("Invalid next free handle.");
+                }
+                heap.Put(handle + 2, 0); heap.Put(handle, value); heap.Put(heap.header + 0x16, next);
+                ax = cx = handle;
+            }
+        }
+        else if (action == "release")
+        {
+            ax = 0;
+            if (value != 0)
+            {
+                ValidateHandle(value);
+                ushort old = heap.Get(value + 2);
+                if (old == 0xffff) ax = 0xffff;
+                else
+                {
+                    ushort previous = heap.Get(heap.header + 0x16);
+                    if (previous != 0)
+                    {
+                        ValidateHandle(previous);
+                        if (previous == value || heap.Get(previous + 2) != 0xffff)
+                            throw new InvalidDataException("Invalid current free-list head.");
+                    }
+                    heap.Put(value + 2, 0xffff); heap.Put(heap.header + 0x16, value); heap.Put(value, previous);
+                }
+            }
+        }
+        else throw new ArgumentException("Expected acquire or release action.");
+        return new { ax, cx, data = Convert.ToHexStringLower(heap.data) };
+
+        static void ValidateHandle(ushort handle)
+        {
+            if ((handle & 3) != 2 || handle > 65530)
+                throw new InvalidDataException("Expected an aligned movable-handle entry.");
+        }
     }
 
     ushort Get(int offset)

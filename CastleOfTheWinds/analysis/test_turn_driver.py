@@ -1784,21 +1784,35 @@ class TurnDriverTest(unittest.TestCase):
         cpu.hook_del(machine['hook_handle'])
         operations = []
         reallocations = []
+        realloc_moves = []
+        heap_notifications = []
         validations = []
         transfer_host = {'active': False}
         def hook(cpu, address, size, user):
             imported = machine['stubs'].get(address)
+            if reallocations and 'result' not in reallocations[-1] and address in {
+                    (selectors[0] << 4) + offset for offset in (0x8c49, 0x8c8c, 0x8ca8, 0x8cb1, 0x8cb6)}:
+                realloc_moves[-1]['path'].append(address - (selectors[0] << 4))
             if address == (selectors[0] << 4) + 0x07d7:
                 validations.append(cpu.reg_read(UC_X86_REG_AX))
             if reallocations and 'result' not in reallocations[-1] and address == reallocations[-1]['returnAddress']:
                 reallocations[-1]['result'] = cpu.reg_read(UC_X86_REG_AX)
+                realloc_moves[-1]['newPointer'] = struct.unpack('<H', cpu.mem_read(0xd0000 + reallocations[-1]['handle'], 2))[0]
             if transfer_host['active'] and address == machine['segments'][9]['address'] + 0xca:
                 sp = cpu.reg_read(UC_X86_REG_SP)
                 mode, pointer = struct.unpack('<2H', cpu.mem_read(0xd0000 + sp + 4, 4))
                 transfer_host.setdefault('messages', []).append((mode, bytes(cpu.mem_read(0xd0000 + pointer, min(4096, 65536 - pointer))).split(b'\0')[0]))
             if address == 0x60f9d:  # LocalInit's ignored selector validation.
                 machine['ret'](2, 0); return
-            if address == 0x90100:  # The declared host cannot grow the local heap.
+            if address == 0x90100:
+                sp = cpu.reg_read(UC_X86_REG_SP)
+                notification = struct.unpack('<5H', cpu.mem_read(0xd0000 + sp, 10))
+                ip, cs, pointer, handle, code = notification
+                if (not reallocations or 'result' in reallocations[-1] or
+                        (ip, cs, handle, code) != (0x8ac1, selectors[0], reallocations[-1]['handle'], 1)):
+                    raise NotImplementedError('Native heap callback other than the observed move notification is not modelled')
+                # The native move path ignores this result; real callback and heap growth are not modelled.
+                heap_notifications.append(notification)
                 machine['ret'](6, 0); return
             if transfer_host['active'] and imported:
                 sp = cpu.reg_read(UC_X86_REG_SP)
@@ -1889,6 +1903,7 @@ class TurnDriverTest(unittest.TestCase):
                     flags, size, handle = struct.unpack('<3H', cpu.mem_read(0xd0000 + sp + 4, 6))
                     ip, cs = struct.unpack('<2H', cpu.mem_read(0xd0000 + sp, 4))
                     reallocations.append(dict(flags=flags, size=size, handle=handle, returnAddress=(cs << 4) + ip))
+                    realloc_moves.append(dict(oldPointer=struct.unpack('<H', cpu.mem_read(0xd0000 + handle, 2))[0], path=[]))
                 if imported[1] in (5, 7):
                     count = 2 if imported[1] == 5 else 1
                     args = struct.unpack('<' + 'H' * count, cpu.mem_read(0xd0000 + sp + 4, count * 2))
@@ -2052,6 +2067,8 @@ class TurnDriverTest(unittest.TestCase):
 
         # A normal factory allocation reuses the split handle, then the dangling name.
         reallocations.clear()
+        realloc_moves.clear()
+        heap_notifications.clear()
         machine['call'](14, 0x07c2, [64, 3, 1, 3])
         self.assertEqual(cpu.reg_read(UC_X86_REG_AX), split)
         self.assertEqual(word(named + 2), 0xffff)
@@ -2066,6 +2083,13 @@ class TurnDriverTest(unittest.TestCase):
         self.assertNotEqual(word(named + 2), 0xffff)
         self.assertEqual(word(word(coin) + 6), named)
         self.assertEqual(serialized(named), b'\x04\x01\x03\x90\x01')
+        self.assertEqual(heap_notifications, [
+            (0x8ac1, selectors[0], realloc_moves[0]['newPointer'], split, 1),
+            (0x8ac1, selectors[0], realloc_moves[1]['newPointer'], named, 1)])
+        self.assertEqual([(move['oldPointer'], move['newPointer']) for move in realloc_moves],
+                         [(0x6656, 0x6626), (0x6656, 0x65f6)])
+        for move in realloc_moves:
+            self.assertEqual(move['path'], [0x8c49, 0x8c8c, 0x8ca8, 0x8cb1, 0x8cb6])
 
     def test_original_kernel_single_free_block_split_and_coalesce(self):
         # The supplied kernel runs directly; the heap and its sentinel are synthetic.
@@ -2073,6 +2097,7 @@ class TurnDriverTest(unittest.TestCase):
         from unicorn.x86_const import (UC_X86_REG_CS, UC_X86_REG_DS, UC_X86_REG_SS,
             UC_X86_REG_DI, UC_X86_REG_AX, UC_X86_REG_BX, UC_X86_REG_SP, UC_X86_REG_IP)
         binary = (ROOT.parent / 'WINDOWS/SYSTEM/KRNL386.EXE').read_bytes()
+        self.assertEqual(hashlib.sha256(binary).hexdigest(), 'b2686eb8882e251e00471a9c7a43b365390800c8ccffda9fd7e7eb1141cfea2e')
         ne = struct.unpack_from('<I', binary, 60)[0]
         table = ne + struct.unpack_from('<H', binary, ne + 34)[0]
         alignment = struct.unpack_from('<H', binary, ne + 50)[0]
@@ -2117,6 +2142,7 @@ class TurnDriverTest(unittest.TestCase):
         from unicorn.x86_const import (UC_X86_REG_CS, UC_X86_REG_DS, UC_X86_REG_SS,
             UC_X86_REG_DI, UC_X86_REG_AX, UC_X86_REG_BX, UC_X86_REG_SP, UC_X86_REG_IP)
         binary = (ROOT.parent / 'WINDOWS/SYSTEM/KRNL386.EXE').read_bytes()
+        self.assertEqual(hashlib.sha256(binary).hexdigest(), 'b2686eb8882e251e00471a9c7a43b365390800c8ccffda9fd7e7eb1141cfea2e')
         ne = struct.unpack_from('<I', binary, 60)[0]
         table = ne + struct.unpack_from('<H', binary, ne + 34)[0]
         alignment = struct.unpack_from('<H', binary, ne + 50)[0]
@@ -2175,12 +2201,19 @@ class TurnDriverTest(unittest.TestCase):
                 self.managed.stdin.write(json.dumps(request, separators=(',', ':')) + '\n')
                 self.managed.stdin.flush()
                 self.assertEqual(json.loads(self.managed.stdout.readline())['errorType'], expected)
+        struct.pack_into('<H', data, 0x218, 1)  # Empty handle list requiring table growth.
+        request = dict(operation='local-heap-handle-experiment', input=dict(
+            data=data.hex(), header=0x200, action='acquire', value=0, cx=0))
+        self.managed.stdin.write(json.dumps(request, separators=(',', ':')) + '\n')
+        self.managed.stdin.flush()
+        self.assertEqual(json.loads(self.managed.stdout.readline())['errorType'], 'NotSupportedException')
 
     def test_original_kernel_movable_handle_free_list(self):
         from unicorn import Uc, UC_ARCH_X86, UC_MODE_16
         from unicorn.x86_const import (UC_X86_REG_CS, UC_X86_REG_DS, UC_X86_REG_SS,
-            UC_X86_REG_DI, UC_X86_REG_SI, UC_X86_REG_AX, UC_X86_REG_SP, UC_X86_REG_IP)
+            UC_X86_REG_DI, UC_X86_REG_SI, UC_X86_REG_AX, UC_X86_REG_CX, UC_X86_REG_SP, UC_X86_REG_IP)
         binary = (ROOT.parent / 'WINDOWS/SYSTEM/KRNL386.EXE').read_bytes()
+        self.assertEqual(hashlib.sha256(binary).hexdigest(), 'b2686eb8882e251e00471a9c7a43b365390800c8ccffda9fd7e7eb1141cfea2e')
         ne = struct.unpack_from('<I', binary, 60)[0]
         table = ne + struct.unpack_from('<H', binary, ne + 34)[0]
         alignment = struct.unpack_from('<H', binary, ne + 50)[0]
@@ -2196,19 +2229,34 @@ class TurnDriverTest(unittest.TestCase):
             cpu.reg_write(UC_X86_REG_SP, 0x8000); cpu.mem_write(0x48000, struct.pack('<H', 0x100))
             cpu.emu_start(0x10000 + offset, 0x10100, count=1000)
             self.assertEqual(cpu.reg_read(UC_X86_REG_IP), 0x100)
-        put(0x216, 0x3002); put(0x3002, 0x3006); put(0x3004, 0xffff)
+        put(6, 0x200); put(0x216, 0x3002); put(0x3002, 0x3006); put(0x3004, 0xffff)
         put(0x3006, 0); put(0x3008, 0xffff)
-        for expected in (0x3002, 0x3006):
-            cpu.reg_write(UC_X86_REG_AX, 0); call(0x370c)
+        def compare_handle(action, value, offset):
+            managed = self.managed_step(dict(operation='local-heap-handle-experiment', input=dict(
+                data=bytes(cpu.mem_read(0x30000, 65536)).hex(), header=0x200,
+                action=action, value=value, cx=cpu.reg_read(UC_X86_REG_CX))))
+            cpu.reg_write(UC_X86_REG_AX if action == 'acquire' else UC_X86_REG_SI, value)
+            call(offset)
+            self.assertEqual((managed['ax'], managed['cx']),
+                             (cpu.reg_read(UC_X86_REG_AX), cpu.reg_read(UC_X86_REG_CX)))
+            self.assertEqual(managed['data'], bytes(cpu.mem_read(0x30000, 65536)).hex())
+        for expected, value in ((0x3002, 0x1234), (0x3006, 0)):
+            compare_handle('acquire', value, 0x370c)
             self.assertEqual(cpu.reg_read(UC_X86_REG_AX), expected)
+            self.assertEqual(word(expected), value)
             self.assertEqual(word(expected + 2), 0)
+        compare_handle('acquire', 0, 0x370c)  # Empty, non-growing handle table.
+        cpu.reg_write(UC_X86_REG_CX, 0xbeef)
+        compare_handle('release', 0, 0x373b)  # Null release retains native CX.
         for handle in (0x3002, 0x3006):
-            cpu.reg_write(UC_X86_REG_SI, handle); call(0x373b)
+            cpu.reg_write(UC_X86_REG_CX, 0xbeef)
+            compare_handle('release', handle, 0x373b)
             self.assertEqual(word(handle + 2), 0xffff)
         self.assertEqual((word(0x216), word(0x3006), word(0x3002)), (0x3006, 0x3002, 0))
-        call(0x373b)  # Releasing an already free handle does not change the list.
+        cpu.reg_write(UC_X86_REG_CX, 0xbeef)
+        compare_handle('release', 0x3006, 0x373b)  # Releasing an already free handle does not change the list.
         self.assertEqual((cpu.reg_read(UC_X86_REG_AX), word(0x216)), (0xffff, 0x3006))
-        # Original LocalLock on a freed movable handle follows its free-list link.
+        # Internal 1:8d2d on a freed movable handle follows its free-list link.
         for handle, expected in ((0x3006, 0x3002), (0x3002, 0)):
             cpu.reg_write(UC_X86_REG_SP, 0x8000)
             cpu.mem_write(0x48000, struct.pack('<HHH', 0x100, 0x1000, handle))
@@ -2216,7 +2264,7 @@ class TurnDriverTest(unittest.TestCase):
             self.assertEqual(cpu.reg_read(UC_X86_REG_IP), 0x100)
             self.assertEqual(cpu.reg_read(UC_X86_REG_AX), expected)
         for expected in (0x3006, 0x3002):
-            cpu.reg_write(UC_X86_REG_AX, 0); call(0x370c)
+            compare_handle('acquire', 0, 0x370c)
             self.assertEqual(cpu.reg_read(UC_X86_REG_AX), expected)
         # After handle reuse, the same stale reference resolves to the new block.
         put(0x3006, 0x4444); put(0x3008, 0)
