@@ -2375,6 +2375,26 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(struct.unpack_from('<H', bytes.fromhex(native['state']['data']), 0x96)[0], 15)
         self.assertEqual(native['randomDraws'], managed['randomDraws'])
 
+    def test_original_review_owner_close_cached_stair_matches_done_composition(self):
+        with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
+            base = json.load(stream)['state']
+        data = bytearray.fromhex(base['data'])
+        data[0x4d2f:0x4d3e] = bytes(15)
+        data[0x4d3d] = 1
+        data[0x4eb7] &= ~1
+        struct.pack_into('<H', data, 0x32c, 10)
+        connection = 0x3d92 + 16 * 36 + 3 * 4
+        data[connection + 2:connection + 4] = bytes((15, 1))
+        select = [dict(command='select', index=0), dict(command='view')]
+        request = dict(operation='review-story-command', state=dict(base, data=data.hex()),
+            input=dict(actions=select + [dict(command='close-review')], saveResult=1, wholeCaller=True))
+        managed_request = dict(request, input=dict(actions=select + [dict(command='done'),
+            dict(command='close-review')], saveResult=1, wholeCaller=True))
+        native, managed = self.compare(request, managed_request=managed_request, logical_heap_handles=True,
+            allowed_data_differences=(*range(0x4c5c, 0x4c60), *range(0x4140, 0x4144)))
+        self.assertEqual(struct.unpack_from('<H', bytes.fromhex(native['state']['data']), 0x96)[0], 15)
+        self.assertEqual(native['randomDraws'], managed['randomDraws'])
+
     def test_original_review_story_callback_and_owned_text_lifecycle(self):
         base=self.traces[5]['before']
         variants=(([],[]),([1],[]),([1,12],[]),([1,12,15],[]),
