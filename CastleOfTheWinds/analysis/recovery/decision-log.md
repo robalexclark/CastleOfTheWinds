@@ -4066,3 +4066,7 @@ Correct the bounded allocator so a null or unrecovered growth callback cannot in
 ## 2026-11-29 — mixed compaction and reallocation growth comparisons
 
 Extend the existing original-kernel comparison across mixed fixed and movable records with nonzero payloads and locked entries. Also compare reallocation when compaction moves its source and a declared simulated resize then expands the segment; handles, payload, segment size and complete DS agree. This improves the bounded model's evidence, not live ItemStore integration or coverage of native discard and error-host behavior. No fixture or reservation changed.
+
+## 2026-11-29 — discardable handles during compaction
+
+Implement the 1:8f70..8fb1 discard scan for declared no-callback or native-default notification hosts. Independent native and managed heaps agree on priority, locked-handle exclusion, early stopping, returned largest-free block, complete DS and an allocation satisfied by a discard. Unknown callback effects still refuse atomically; freeing or reallocating discarded handles, real host failure behavior and live ItemStore remain open.

@@ -36,6 +36,8 @@ public static class ItemStoreSelfTest
         var noCallback = new NativeLocalHeap(data, ItemStore.Word(data, 6), "none", 0x1400, size => { proposed = true; return size; });
         RefusesWithoutMutation(() => noCallback.AllocateHandle(0x2000, 0x42));
         if (proposed) throw new InvalidOperationException("Heap without a growth callback requested a resize.");
+        data[handle + 2] = 15;
+        RefusesWithoutMutation(() => { heap.Compact(0x2000, "unknown"); });
     }
     static void CheckMapObjectTransfer(NeImage[] games)
     {

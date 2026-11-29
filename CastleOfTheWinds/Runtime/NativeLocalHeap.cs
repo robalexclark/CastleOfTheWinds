@@ -467,66 +467,99 @@ internal sealed class NativeLocalHeap
 
     internal (ushort size, ushort block) Compact(ushort needed, string? callback) => Atomic(() =>
     {
-        var tables = new HashSet<int>();
-        for (int table = Get(header + 0x14); table != 0;)
+        int FindDiscard(int priority)
         {
-            if (!tables.Add(table)) throw new InvalidDataException("Cyclic local handle tables.");
-            int count = Get(table);
-            int end = table + 2 + count * 4;
-            if (end > 65534) throw new InvalidDataException("Invalid local handle table.");
-            for (int entry = table + 2; entry < end; entry += 4)
+            var tables = new HashSet<int>();
+            for (int table = Get(header + 0x14); table != 0;)
             {
-                int state = Get(entry + 2);
-                if (state != 0xffff && (state & 0x40) == 0 && (state & 0x0f) != 0 && (state & 0xff00) == 0)
-                    throw new NotSupportedException("Compaction discard callbacks are not modelled."); // recovery-guard: e1-name-object
+                if (!tables.Add(table)) throw new InvalidDataException("Cyclic local handle tables.");
+                int end = table + 2 + Get(table) * 4;
+                if (end > 65534) throw new InvalidDataException("Invalid local handle table.");
+                for (int entry = table + 2; entry < end; entry += 4)
+                {
+                    int state = Get(entry + 2);
+                    if (state != 0xffff && (state & 0x40) == 0 && (state & 0x0f) == priority && (state & 0xff00) == 0)
+                        return entry;
+                }
+                table = Get(end);
             }
-            table = Get(end);
+            return 0;
         }
         bool locked = Get(header + 2) != 0;
-        Put(header + 0x0e, locked ? 0x1000 : 0x1001);
-        int block = Get(header + 10), remaining = Get(header + 4), largest = 0;
-        while (remaining > 0)
+        int priority = 16;
+        while (true)
         {
-            int previous = Get(block);
-            if ((previous & 1) != 0)
+            Put(header + 0x0e, (priority << 8) | (locked ? 0 : 1));
+            int block = Get(header + 10), remaining = Get(header + 4), largest = 0;
+            while (remaining > 0)
             {
+                int previous = Get(block);
+                if ((previous & 1) != 0)
+                {
+                    block = previous & 0xfffc;
+                    remaining--;
+                    continue;
+                }
+                if (!locked)
+                {
+                    int source = previous;
+                    if ((Get(source) & 3) == 3 && data[Get(source + 4) + 3] == 0)
+                    {
+                        int before = Get(source) & 0xfffc;
+                        bool joins = (Get(before) & 1) == 0;
+                        int destination = Get(block + 2) - (block - source);
+                        MoveIntoAdjacentFree((ushort)block, callback);
+                        block = joins ? destination : source;
+                        remaining--;
+                        continue;
+                    }
+                    ushort candidate = FindMoveCandidate((ushort)block, checked((ushort)remaining));
+                    if (candidate != 0)
+                    {
+                        int oldCount = Get(header + 4);
+                        int end = Get(block + 2), size = Get(candidate + 2) - candidate;
+                        int destination = end - size - 16 >= block ? end - size : block;
+                        MoveIntoFree((ushort)block, candidate, callback);
+                        remaining += Get(header + 4) - oldCount;
+                        block = Get(destination) & 0xfffc;
+                        remaining--;
+                        continue;
+                    }
+                }
+                if (largest == 0 || Get(block + 2) - block > Get(largest + 2) - largest) largest = block;
                 block = previous & 0xfffc;
                 remaining--;
-                continue;
             }
-            if (!locked)
+            int result = largest == 0 ? 0 : Get(largest + 2) - largest;
+            if (locked || result >= needed)
             {
-                int source = previous;
-                if ((Get(source) & 3) == 3 && data[Get(source + 4) + 3] == 0)
+                Put(header + 0x0e, (priority << 8) | (locked ? 0xff : 0));
+                return ((ushort)result, (ushort)largest);
+            }
+            bool discarded = false;
+            while (!discarded && --priority > 0)
+            {
+                int handle;
+                while ((handle = FindDiscard(priority)) != 0)
                 {
-                    int before = Get(source) & 0xfffc;
-                    bool joins = (Get(before) & 1) == 0;
-                    int destination = Get(block + 2) - (block - source);
-                    MoveIntoAdjacentFree((ushort)block, callback);
-                    block = joins ? destination : source;
-                    remaining--;
-                    continue;
-                }
-                ushort candidate = FindMoveCandidate((ushort)block, checked((ushort)remaining));
-                if (candidate != 0)
-                {
-                    int oldCount = Get(header + 4);
-                    int end = Get(block + 2), size = Get(candidate + 2) - candidate;
-                    int destination = end - size - 16 >= block ? end - size : block;
-                    MoveIntoFree((ushort)block, candidate, callback);
-                    remaining += Get(header + 4) - oldCount;
-                    block = Get(destination) & 0xfffc;
-                    remaining--;
-                    continue;
+                    if (Get(header + 0x20) == 0 ? callback != "none" :
+                        callback != "native-default-code1" || Get(header + 0x1e) != 0x8df0)
+                        throw new NotSupportedException("Compaction discard notification callback is not modelled."); // recovery-guard: e1-name-object
+                    int pointer = Get(handle);
+                    if (pointer < 6 || Get(pointer - 2) != handle || (Get(pointer - 6) & 3) != 3)
+                        throw new InvalidDataException("Discardable handle does not reference a movable block.");
+                    Free((ushort)(pointer - 6));
+                    Put(handle, 0);
+                    data[handle + 2] |= 0x40;
+                    discarded = true;
                 }
             }
-            if (largest == 0 || Get(block + 2) - block > Get(largest + 2) - largest) largest = block;
-            block = previous & 0xfffc;
-            remaining--;
+            if (!discarded)
+            {
+                Put(header + 0x0e, 0x00ff);
+                return ((ushort)result, (ushort)largest);
+            }
         }
-        int result = largest == 0 ? 0 : Get(largest + 2) - largest;
-        Put(header + 0x0e, locked ? 0x10ff : result >= needed ? 0x1000 : 0x00ff);
-        return ((ushort)result, (ushort)largest);
     });
 
     internal object[] Reallocate(ushort handle, ushort size, ushort flags, string? callback)

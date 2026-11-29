@@ -1964,6 +1964,50 @@ class TurnDriverTest(unittest.TestCase):
                     cpu.emu_start(0x18f33, 0x10100, count=1_000_000)
                     self.assertEqual((cpu.reg_read(UC_X86_REG_AX), cpu.reg_read(UC_X86_REG_BX)), (model['ax'], model['bx']))
                     self.assertEqual(bytes.fromhex(model['data']), bytes(cpu.mem_read(0x30000, 65536)))
+        for priorities, locked, needed, expected, callback in (((15, 5, 15, 0), (2,), 0x7000, (0, 1), 'native-default-code1'),
+                                                                ((3, 3, 1, 0), (), 0x7000, (0, 1, 2), 'none'),
+                                                                ((15, 5, 0, 0), (), 450, (0,), 'native-default-code1'),
+                                                                ((15, 5, 0, 0), (), 0, (), 'native-default-code1')):
+            with self.subTest(discard_priorities=priorities, locked=locked, needed=needed):
+                cpu.reg_write(UC_X86_REG_DS, 0x3000); cpu.mem_write(0x30000, bytes(65536))
+                model = self.managed_step(dict(operation='local-heap-init-experiment', input=dict(
+                    data=bytes(65536).hex(), start=0x1000, end=0x1400, callbackSelector=0x1000)))
+                call(0x2000, 0x28b7, 0x1400, 0x1000, 0)
+                header = word(6); handles = []
+                if callback == 'none':
+                    model_bytes = bytearray.fromhex(model['data']); struct.pack_into('<H', model_bytes, header + 0x20, 0)
+                    cpu.mem_write(0x30000 + header + 0x20, bytes(2)); model['data'] = model_bytes.hex()
+                for index, priority in enumerate(priorities):
+                    model = self.managed_step(dict(operation='local-heap-lifecycle-experiment', input=dict(
+                        data=model['data'], header=header, action='allocate', size=100, flags=2)))
+                    handle = call(0x1000, 0x8ac4, 100, 2); handles.append(handle)
+                    self.assertEqual(model['ax'], handle)
+                    model_bytes = bytearray.fromhex(model['data']); model_bytes[handle + 2] = priority
+                    cpu.mem_write(0x30000 + handle + 2, bytes((priority,))); model['data'] = model_bytes.hex()
+                for index in locked:
+                    model = self.managed_step(dict(operation='local-heap-lock-experiment', input=dict(
+                        data=model['data'], header=header, action='lock', handle=handles[index])))
+                    self.assertEqual(model['ax'], call(0x1000, 0x8d2d, handles[index]))
+                before_discard = model['data']
+                model = self.managed_step(dict(operation='local-heap-lifecycle-experiment', input=dict(
+                    data=model['data'], header=header, action='compact', size=needed, callback=callback)))
+                cpu.reg_write(UC_X86_REG_CS, 0x1000); cpu.reg_write(UC_X86_REG_SP, 0x8000)
+                cpu.reg_write(UC_X86_REG_DI, header); cpu.reg_write(UC_X86_REG_DX, needed)
+                cpu.mem_write(0x48000, struct.pack('<H', 0x100))
+                cpu.emu_start(0x18f33, 0x10100, count=1_000_000)
+                self.assertEqual(cpu.reg_read(UC_X86_REG_IP), 0x100)
+                self.assertEqual((cpu.reg_read(UC_X86_REG_AX), cpu.reg_read(UC_X86_REG_BX)), (model['ax'], model['bx']))
+                self.assertEqual(bytes.fromhex(model['data']), bytes(cpu.mem_read(0x30000, 65536)))
+                for index, priority in enumerate(priorities):
+                    self.assertEqual(bool(word(handles[index] + 2) & 0x40), index in expected)
+                if needed == 450:
+                    cpu.mem_write(0x30000, bytes.fromhex(before_discard))
+                    model = self.managed_step(dict(operation='local-heap-lifecycle-experiment', input=dict(
+                        data=before_discard, header=header, action='allocate', size=440, flags=2, callback=callback)))
+                    self.assertEqual(model['ax'], call(0x1000, 0x8ac4, 440, 2))
+                    self.assertNotEqual(model['ax'], 0)
+                    self.assertTrue(word(handles[0] + 2) & 0x40)
+                    self.assertEqual(bytes.fromhex(model['data']), bytes(cpu.mem_read(0x30000, 65536)))
         for flags in (0x40, 0x42):
             with self.subTest(allocation_after_compaction_flags=flags):
                 cpu.reg_write(UC_X86_REG_DS, 0x3000); cpu.mem_write(0x30000, bytes(65536))
