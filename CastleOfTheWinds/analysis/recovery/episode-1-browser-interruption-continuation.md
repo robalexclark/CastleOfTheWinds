@@ -62,3 +62,16 @@ Load the checkpoint through Firefox after the receiving candidate passes its
 full aggregate. Import the verified original deepest ancestor for use only
 after a native-classified death; importing does not itself load or change play.
 The first interruption and this paused recovery remain incomplete outcomes.
+
+## Progression checkpoint amendment
+
+After the classified Manticore death, use the same character's recorded
+`001454-84a5753d2d878997.sav` checkpoint (SHA-256
+`84a5753d2d8789979042505a0be735e3dba180224272e7fbb111ab82aa5ec531`)
+from area9 at character level2, retaining its explored area10. The previous
+deepest save led back to area20 at character level1 and is not the progression
+checkpoint for this continuation. Keep all prior deaths, one creation, 7,033
+intents, seven loads, 8,324.021 active seconds, the fixed clock and original
+limits. The restart itself consumes another load. Train toward the existing
+depth-scaled target and choose future deepest safe saves with progression,
+not merely the greatest dungeon depth. No seed or character is replaced.
