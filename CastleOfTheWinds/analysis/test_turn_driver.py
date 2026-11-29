@@ -4923,6 +4923,33 @@ class TurnDriverTest(unittest.TestCase):
         state.update(data=data.hex());state['records'][str(handle)]=raw.hex()
         return state,handle
 
+    def test_ordered_weight_item_callbacks_match_native(self):
+        for scheduled in (False,True):
+            for weight in (0,1234,0xffffffff,0xffffb1df):
+                with self.subTest(scheduled=scheduled,weight=weight):
+                    state,handle=self.ordered_gain_level_state(1,42,[(0x8039 if scheduled else 57,0xffff,0x1234,0xabcd)])
+                    data=bytearray.fromhex(state['data']);inventory=struct.unpack_from('<H',data,0x4dea)[0]
+                    records=dict(state['records']);bag=bytearray.fromhex(records[str(inventory)])
+                    struct.pack_into('<I',bag,12,weight);records[str(inventory)]=bag.hex()
+                    if scheduled:
+                        raw=bytearray.fromhex(records[str(handle)]);struct.pack_into('<H',raw,14,8);records[str(handle)]=raw.hex()
+                    state=dict(state,records=records)
+                    used,_=self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
+                    if scheduled:
+                        self.compare(dict(operation='player-expiry',state=used['state'],input=dict(elapsed=2)))
+        for effects in ([(57,0,1,2),(32,3,3,4)],[(32,3,1,2),(57,0,3,4)],
+                        [(0x8039,0,1,2),(0x8020,3,3,4)]):
+            with self.subTest(effects=effects):
+                state,handle=self.ordered_gain_level_state(1,42,effects)
+                records=dict(state['records']);raw=bytearray.fromhex(records[str(handle)])
+                if effects[0][0]&0x8000:
+                    struct.pack_into('<H',raw,14,8);struct.pack_into('<H',raw,24,12);records[str(handle)]=raw.hex()
+                data=bytearray.fromhex(state['data']);struct.pack_into('<H',data,0x4cfc,100)
+                state=dict(state,data=data.hex(),records=records)
+                used,_=self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
+                if effects[0][0]&0x8000:
+                    self.compare(dict(operation='player-expiry',state=used['state'],input=dict(elapsed=3)))
+
     def test_ordered_poison_damage_item_whole_command_matches_native(self):
         for health,damage,resistance in ((100,0,0),(100,1,0),(100,20,0),(5,8,0),(100,20,100),
                                          (100,0xffff,0),(1,0x8000,0)):
