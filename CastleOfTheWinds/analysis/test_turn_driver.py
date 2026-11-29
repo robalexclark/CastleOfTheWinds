@@ -109,15 +109,15 @@ sys.addaudithook(evidence_write_guard)
 
 
 class TurnDriverTest(unittest.TestCase):
-    def test_native_inventory_writer_exceeds_managed_depth_limit(self):
+    def test_native_inventory_writer_and_loader_exceed_managed_depth_limit(self):
         from unicorn import UC_HOOK_CODE
         from unicorn.x86_const import UC_X86_REG_AX, UC_X86_REG_DX, UC_X86_REG_SP
-        for count in (260,300):
+        for count,handle_base,record_base in ((260,0x5000,0x6000),(300,0x5000,0x6000),(700,0x1000,0x1700)):
             with self.subTest(containers=count):
                 machine=runpy.run_path(str(ROOT/'analysis/native_episode_one.py'))
                 cpu=machine['cpu'];expected=[]
                 for index in range(count):
-                    handle=0x5000+index*2;pointer=0x6000+index*45
+                    handle=handle_base+index*2;pointer=record_base+index*45
                     raw=bytearray(45);raw[0]=16;raw[1]=3;raw[9]=0x80
                     struct.pack_into('<HH',raw,36,1,1)
                     if index+1<count:struct.pack_into('<H',raw,43,handle+2)
@@ -129,7 +129,7 @@ class TurnDriverTest(unittest.TestCase):
                 def trace(cpu,address,size,user):
                     if address==entry:stacks.append(cpu.reg_read(UC_X86_REG_SP))
                 hook=cpu.hook_add(UC_HOOK_CODE,trace)
-                try:machine['call'](23,0x2190,[0,0xe000,0x5000],instruction_budget=10_000_000)
+                try:machine['call'](23,0x2190,[0,0xe000,handle_base],instruction_budget=10_000_000)
                 finally:cpu.hook_del(hook)
                 written=struct.unpack('<H',cpu.mem_read(0xd0cc6,2))[0]
                 self.assertEqual((written,cpu.reg_read(UC_X86_REG_AX),cpu.reg_read(UC_X86_REG_DX)),
@@ -137,7 +137,38 @@ class TurnDriverTest(unittest.TestCase):
                 self.assertEqual(bytes(cpu.mem_read(0xe0000,written)),b''.join(expected))
                 self.assertEqual(len(stacks),count)
                 self.assertTrue(all(previous-current==28 for previous,current in zip(stacks,stacks[1:])))
-                self.assertGreater(min(stacks),0x6000+count*45)
+                self.assertGreater(min(stacks),record_base+count*45)
+                encoded=bytes(cpu.mem_read(0xe0000,written))
+                machine=runpy.run_path(str(ROOT/'analysis/native_episode_one.py'))
+                cpu=machine['cpu'];cpu.hook_del(machine['hook_handle'])
+                heap={};allocations=[];next_handle=handle_base;next_pointer=record_base;stacks=[]
+                def loader_host(cpu,address,size,user):
+                    nonlocal next_handle,next_pointer
+                    if address==machine['segments'][22]['address']+0x22e6:stacks.append(cpu.reg_read(UC_X86_REG_SP))
+                    imported=machine['stubs'].get(address)
+                    if imported and imported[0]==1 and imported[1] in (5,8,9):
+                        args=0xd0000+cpu.reg_read(UC_X86_REG_SP)+4
+                        if imported[1]==5:
+                            size,flags=struct.unpack('<HH',cpu.mem_read(args,4));self.assertEqual(flags,0x42)
+                            handle,pointer=next_handle,next_pointer;next_handle+=2;next_pointer+=size
+                            heap[handle]=(pointer,size);allocations.append((handle,pointer,size))
+                            cpu.mem_write(0xd0000+handle,struct.pack('<H',pointer));cpu.mem_write(0xd0000+pointer,bytes(size))
+                            machine['ret'](4,handle);return
+                        handle=struct.unpack('<H',cpu.mem_read(args,2))[0]
+                        machine['ret'](2,heap[handle][0] if imported[1]==8 else 0);return
+                    machine['hook'](cpu,address,size,user)
+                cpu.hook_add(UC_HOOK_CODE,loader_host)
+                cpu.mem_write(0xe0000,encoded);cpu.mem_write(0xd0a00,struct.pack('<HH',0,0xe000))
+                machine['call'](23,0x22e6,[0,0x0a00],instruction_budget=10_000_000)
+                self.assertEqual(cpu.reg_read(UC_X86_REG_AX),handle_base)
+                self.assertEqual(struct.unpack('<HH',cpu.mem_read(0xd0a00,4)),(written,0xe000))
+                self.assertEqual(len(allocations),count)
+                self.assertTrue(all(previous-current==28 for previous,current in zip(stacks,stacks[1:])))
+                self.assertGreater(min(stacks),next_pointer)
+                for index,(handle,pointer,size) in enumerate(allocations):
+                    raw=bytes(cpu.mem_read(0xd0000+pointer,size))
+                    self.assertEqual(struct.unpack_from('<H',raw,10)[0],0 if index==0 else handle-2)
+                    self.assertEqual(struct.unpack_from('<H',raw,43)[0],handle+2 if index+1<count else 0)
 
     @classmethod
     def setUpClass(cls):
