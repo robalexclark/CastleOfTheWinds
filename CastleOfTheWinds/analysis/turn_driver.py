@@ -1560,13 +1560,23 @@ def step(request):
                         procedureTargets={window:(0xfd0,0)},messageArgs={window:(width,height,0)}))
                     return
                 if window!=0 and window==word(0x4958):
+                    options_dialog['descriptionClient']=(width,height)
                     start_window_callbacks(dict(purge=12,result=1,callbacks=[(window,5)],
                         procedureTargets={window:(0x1788,0)},messageArgs={window:(width,height,0)}))
                     return
                 ret(12,1);return
             if imported==(3,64): ret(10,1);return  # SetScrollRange
             if imported==(3,62): ret(8,0);return  # SetScrollPos
-            if imported==(3,66): ret(2,0);return  # Explicit GetDC failure
+            if imported==(3,66): ret(2,0x7777);return  # Declared description-window DC
+            if imported==(3,33):
+                offset,selector,window=option_args(3)
+                if window!=word(0x4958):raise ValueError('Undeclared description-window client rectangle')
+                width,height=options_dialog['descriptionClient']
+                cpu.mem_write((selector<<4)+offset,struct.pack('<4H',0,0,width,height));ret(6,1);return
+            if imported==(3,68):
+                dc,window=option_args(2)
+                if (window,dc)!=(word(0x4958),0x7777):raise ValueError('Undeclared description-window ReleaseDC')
+                ret(4,1);return
             if imported==(3,88):
                 result,window=option_args(2)
                 if (result,window)!=(0,0x7005):raise ValueError('Undeclared Options EndDialog')
