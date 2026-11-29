@@ -14,6 +14,8 @@ import sys
 import unittest
 from pathlib import Path
 from unittest.mock import patch
+if os.environ.get('COTW_NO_RESERVATION_REPLAY') == '1':
+    raise RuntimeError('Native driver inventory is unavailable while reservation replay is prohibited')
 import turn_driver
 from turn_driver import step
 from campaign_route_rules import canonicalize_record_handles, is_container_record, is_cure_poison_item, is_synchronous_healing_item, normalize_native_bitmap_handles, normalize_actor_refresh_latch, exact_rectangle_union, require_same_paint_host

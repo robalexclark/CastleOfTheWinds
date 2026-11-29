@@ -2415,6 +2415,38 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
 
 
 class ValidationBudgetTest(unittest.TestCase):
+    def test_no_replay_mode_refuses_native_suites_before_launch(self):
+        for arguments in (['--suite', 'all', '--no-reservation-replay'],
+                          ['--suite', 'evidence', '--no-reservation-replay'],
+                          ['--native-worker', 'unused', '--worker-report', 'unused', '--no-reservation-replay']):
+            with self.subTest(arguments=arguments), patch('sys.argv', ['validate_recovery.py', *arguments]), \
+                 patch.object(validate_recovery.subprocess, 'check_output') as launch, \
+                 patch.object(validate_recovery, 'native_worker') as worker, \
+                 patch('sys.stderr', new_callable=io.StringIO) as error:
+                self.assertEqual(validate_recovery.main(), 2)
+                self.assertIn('INCOMPLETE native validation', error.getvalue())
+                launch.assert_not_called()
+                worker.assert_not_called()
+
+    def test_no_replay_environment_refuses_standalone_native_inventory(self):
+        with patch.dict(os.environ, {'COTW_NO_RESERVATION_REPLAY': '1'}), \
+             patch.object(validate_recovery, 'native_cases') as discover, \
+             patch('sys.stderr', new_callable=io.StringIO) as error:
+            self.assertEqual(validate_recovery.native_standalone(), 2)
+            self.assertEqual(validate_recovery.native_worker('missing-selection', 'unused'), 2)
+            with patch('sys.argv', ['validate_recovery.py', '--native-list']):
+                self.assertEqual(validate_recovery.main(), 2)
+            self.assertIn('INCOMPLETE native validation', error.getvalue())
+            discover.assert_not_called()
+
+    def test_no_replay_environment_refuses_direct_native_test_selection(self):
+        env = dict(os.environ, COTW_NO_RESERVATION_REPLAY='1', PYTHONPATH=str(ROOT / 'analysis'))
+        result = subprocess.run([sys.executable, '-m', 'unittest',
+            'test_turn_driver.TurnDriverTest.test_original_queued_movement_after_part_one_winner'],
+            cwd=ROOT, env=env, capture_output=True, text=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('Native driver inventory is unavailable', result.stderr)
+
     def exercise(self, suite='all', branch='stable', native_code=0):
         """Run the real orchestrator with inert process bodies, including its bounded worker pool."""
         with tempfile.TemporaryDirectory() as directory:
@@ -2471,7 +2503,8 @@ class ValidationBudgetTest(unittest.TestCase):
                 Path(log).write_text(output)
                 return dict(command=command, exitCode=code, elapsedSeconds=0.01, timedOut=expired, log=str(log))
 
-            with patch.object(validate_recovery, 'ROOT', root), \
+            with patch.dict(os.environ, {'COTW_NO_RESERVATION_REPLAY': '0'}), \
+                 patch.object(validate_recovery, 'ROOT', root), \
                  patch('sys.argv', ['validate_recovery.py', '--suite', suite]), \
                  patch.object(validate_recovery.subprocess, 'check_output', side_effect=git), \
                  patch.object(validate_recovery, 'run_command', side_effect=command), \
@@ -2571,6 +2604,7 @@ class ValidationBudgetTest(unittest.TestCase):
             self.assertEqual(native[0]['ids'], ids[1::2])
             self.assertEqual(native[1]['ids'], ids[0::2])
 
+    @patch.dict(os.environ, {'COTW_NO_RESERVATION_REPLAY': '0'})
     def test_standalone_native_enforces_complete_inventory_and_worker_failures(self):
         ids = ['native.a', 'native.b', 'native.c']
         def finished(jobs, deadline, directory, processes):
@@ -2653,6 +2687,7 @@ except KeyboardInterrupt: sys.exit(130)
             self.assertEqual(len(results), 4)
             self.assertTrue(all(result['exitCode'] == 0 for result in results))
 
+    @patch.dict(os.environ, {'COTW_NO_RESERVATION_REPLAY': '0'})
     def test_native_worker_keeps_class_lifecycle_and_skip(self):
         events = []
         class Cases(unittest.TestCase):
@@ -2679,6 +2714,7 @@ except KeyboardInterrupt: sys.exit(130)
             self.assertEqual(result['outcomes'][-1]['reason'], validate_recovery.FROZEN_RESERVATION_SKIP_REASON)
         self.assertEqual(events, ['start-private-driver', 'a', 'join-private-driver'])
 
+    @patch.dict(os.environ, {'COTW_NO_RESERVATION_REPLAY': '0'})
     def test_native_failures_and_subtest_errors_survive_aggregate_reporting(self):
         import time
         class Cases(unittest.TestCase):
@@ -2710,6 +2746,7 @@ except KeyboardInterrupt: sys.exit(130)
             for field in ('outcomes', 'failures', 'errors'):
                 self.assertEqual(aggregate[field], recorded[field])
 
+    @patch.dict(os.environ, {'COTW_NO_RESERVATION_REPLAY': '0'})
     def test_unexpected_native_skip_fails_and_preserves_worker_report(self):
         class Skipped(unittest.TestCase):
             @unittest.skip('unavailable dependency')

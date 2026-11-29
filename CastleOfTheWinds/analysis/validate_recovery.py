@@ -20,6 +20,7 @@ CAMPAIGN_RECORDING_TEST = Path('analysis/test_public_campaign_recording.py')
 RSS_SAMPLE_INTERVAL_SECONDS = 1.0
 FROZEN_RESERVATION_TEST_ID = 'test_turn_driver.TurnDriverTest.test_reserved_clean_start_floor_turns_match_native'
 FROZEN_RESERVATION_SKIP_REASON = 'Frozen 12-case reservation has already run; ordinary driver gates do not replay it'
+NO_REPLAY_INCOMPLETE = 'INCOMPLETE native validation: reservation replay is prohibited; native inventory is not safely separable.'
 
 
 def ensure_original_resource_manifests(run):
@@ -67,6 +68,9 @@ def native_cases():
 
 
 def native_worker(selection, report_path):
+    if os.environ.get('COTW_NO_RESERVATION_REPLAY') == '1':
+        print(NO_REPLAY_INCOMPLETE, file=sys.stderr)
+        return 2
     requested = json.loads(Path(selection).read_text())
     cases = {case.id(): case for case in native_cases()}
     require_exact_ids(requested, requested, 'native selection')
@@ -342,6 +346,9 @@ def run_jobs(jobs, deadline, directory, processes=None):
 
 
 def native_standalone(ids=None):
+    if os.environ.get('COTW_NO_RESERVATION_REPLAY') == '1':
+        print(NO_REPLAY_INCOMPLETE, file=sys.stderr)
+        return 2
     native_ids = [case.id() for case in native_cases()] if ids is None else list(ids)
     if not native_ids:
         raise ValueError('Native discovery returned no tests')
@@ -357,13 +364,22 @@ def native_standalone(ids=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--suite', choices=('default', 'contract', 'regression', 'evidence', 'all'), default='default')
+    parser.add_argument('--no-reservation-replay', action='store_true',
+                        help='Refuse native validation while reservation replay is prohibited')
     parser.add_argument('--native-list', action='store_true', help=argparse.SUPPRESS)
     parser.add_argument('--native-worker', help=argparse.SUPPRESS)
     parser.add_argument('--worker-report', help=argparse.SUPPRESS)
     args = parser.parse_args()
+    if args.native_list and os.environ.get('COTW_NO_RESERVATION_REPLAY') == '1':
+        print(NO_REPLAY_INCOMPLETE, file=sys.stderr)
+        return 2
     if args.native_list:
         print(json.dumps([case.id() for case in native_cases()]))
         return 0
+    if (args.no_reservation_replay or os.environ.get('COTW_NO_RESERVATION_REPLAY') == '1') and (
+            args.native_worker or args.suite in ('evidence', 'all')):
+        print(NO_REPLAY_INCOMPLETE, file=sys.stderr)
+        return 2
     if args.native_worker:
         if not args.worker_report:
             parser.error('--native-worker requires --worker-report')
