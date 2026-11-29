@@ -2626,6 +2626,7 @@ class TurnDriverTest(unittest.TestCase):
             attributes=[45]*4, nativeHeap=dict(start=0x6000,end=0x8000,callbackSelector=selectors[0]))))
         self.assertEqual(heap_managed['player'], native_player)
         self.assertEqual(set(map(int, heap_managed['records'])), set(native_handles))
+        self.assertEqual(bytes.fromhex(heap_managed['heapData'])[0x6000:0x8000], native_data[0x6000:0x8000])
         for native_handle, size in zip(native_handles, (115,22,45,65,22,22,22,22)):
             self.assertEqual(bytes.fromhex(heap_managed['records'][str(native_handle)]), native_record(native_handle,size))
         self.assertEqual(len(set(native_handles)), 8)

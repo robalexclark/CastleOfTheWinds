@@ -3998,3 +3998,7 @@ Stage typed NativeLocalHeap allocation, free and realloc changes so exceptions r
 ## 2026-11-29 — allocate starting records through the recovered heap
 
 StartingPlayerRecovery now accepts typed allocation and resize callbacks; its existing live caller retains the same logical allocation. A development comparison independently initializes the recovered heap with explicit synthetic bounds, constructs the player through those callbacks and matches original1008:3194..32f7 item handles and all eight record bytes directly, without translating handles. The record bytes are still stored separately from the heap, and original Windows startup, allocation failure, later allocations, ItemStore and save integration remain open. Existing guards, fixtures and reservations are unchanged.
+
+## 2026-11-29 — starting records in the independent heap
+
+The managed starting-player builder now publishes each constructed record to the development heap at the corresponding construction stage, including the purse before and after its resize. For one prepared character with explicitly synthetic bounds, the entire heap DS:6000–7fff matches original1008:3194..32f7 byte-for-byte without copying original writes. The normal live path still uses logical handles and separate mutable arrays; later ItemStore changes are not synchronized with this heap. Real Windows startup, allocation failures and save integration remain unverified. No gameplay guard, fixture or reservation changed.
