@@ -580,7 +580,8 @@ internal sealed class NativeLocalHeap
             Put(header + 0x22, 0);
             return Array.Empty<object>();
         }
-        if (status != 0) throw new NotSupportedException("Locked, freed or flagged handles are not modelled."); // recovery-guard: e1-name-object
+        if (status == 0xffff || (status & 0xff00) != 0)
+            throw new NotSupportedException("Locked or freed handle reallocation is not modelled."); // recovery-guard: e1-name-object
         ushort source = Get(handle);
         if (source < 6) throw new InvalidDataException("Movable handle has no valid block pointer.");
         int block = source - 6;
@@ -614,6 +615,8 @@ internal sealed class NativeLocalHeap
         ushort destination = Allocate(size, movable: true, zero: (flags & 0x40) != 0);
         object[] notifications = callbackSelector == 0 ? [] :
             [new { offset = callbackOffset, selector = callbackSelector, pointer = destination, handle, code = 1 }];
+        if ((Get(handle + 2) & 0x40) != 0)
+            throw new NotSupportedException("Native 1:8c9e reallocation after its source is discarded is not modelled."); // recovery-guard: e1-name-object
         source = Get(handle);
         block = source - 6;
         if (source < 6 || (Get(block) & 3) != 3 || Get(source - 2) != handle)

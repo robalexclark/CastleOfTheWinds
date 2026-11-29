@@ -4074,3 +4074,7 @@ Implement the 1:8f70..8fb1 discard scan for declared no-callback or native-defau
 ## 2026-11-29 — discarded-handle release and restoration
 
 Recover KRNL386 1:055f/8cd5 release and 1:8be5 reallocation of compaction-discarded handles. Independent native and managed histories match returned handles and complete DS for restoration with and without zeroing, internal/public release and subsequent handle reuse. Other flagged and locked reallocation, native failure hosts and live ItemStore remain open; no gameplay guard was bypassed.
+
+## 2026-11-29 — flagged-handle reallocation
+
+Recover unlocked non-discarded priority-flag reallocation for 1:8b59; tested shrink and move cases match native handle flags and complete DS. Compaction can discard the source of an in-progress reallocation; the unverified 1:8c9e continuation now refuses atomically, with a focused rollback check. Locked handles, real error-host behavior and live ItemStore remain open.

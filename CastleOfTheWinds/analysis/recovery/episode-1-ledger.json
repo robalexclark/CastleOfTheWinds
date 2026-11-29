@@ -10748,6 +10748,7 @@
       ],
       "missingOperations": [
         "Supplied KRNL386 segment1:8ac4/370c movable-handle allocation and segment1:8cd5/373b free-list operations depend on segment1:9291 block allocation, heap initialization, compaction and allocation-failure/retry behavior; recover and validate the complete live heap before admitting dangling shared-name continuations.",
+        "KRNL386 1:8c9e continuation when compaction discards the source of an in-progress reallocation remains unrecovered and refuses atomically.",
         "1060:51d4 ->1058:1f58 allocation-pressure/retry and zero-result continuation, unresolved/shared custom-name heap lifetime across clones, and independent held-out whole-window validation remain missing."
       ],
       "owner": "recovery-maintainer",
@@ -10791,6 +10792,7 @@
         "2026-11-29: a prepared carried gear/weapon alias verifies the existing player recovery guidance: rename refuses atomically, cancellation permits save, reload creates distinct equal name records, and renaming one leaves the other intact. The existing public named-purse split/rename-refusal case now also saves to disk and checks the two names after rename through two fresh server processes; coin custom-name bytes are inspected through the development state because coin display omits them. These managed round trips do not recover native heap reuse, prove native save parity or remove the guard."
       ],
       "notes": [
+        "2026-11-29: recovered unlocked 1:8b59 reallocation with non-discarded priority flags for tested shrink and move cases. Native/managed histories agree on full DS and retained flags. If compaction discards the source during reallocation, 1:8c9e continuation is still unrecovered and refuses atomically; live ItemStore integration remains open.",
         "2026-11-29: recovered 1:055f/8cd5 release and 1:8be5 discarded-handle reallocation. Native/managed histories compare complete DS and returned handles after compaction-generated discard, restoration with and without zeroing, internal/public release and handle reuse. Other flagged/locked reallocation cases, error hosts and live ItemStore remain open.",
         "2026-11-29: implemented 1:8f70..8fb1 discard selection by priority for declared no-callback or native-default notification hosts. Native/managed independent heaps agree on full DS, largest-free result, locked-handle exclusion, priority ordering, early stopping, and an allocation satisfied by discard. Unknown callback effects still refuse atomically; freeing or reallocating already-discarded handles, real host allocation failure and live ItemStore remain open.",
         "2026-11-29: broadened the existing original-kernel compaction comparison to mixed fixed/movable records, nonzero payloads, locked entries and varied free-space demands. The source-relocation reallocation comparison now also executes simulated heap growth after compaction, checking full DS, preserved payload and segment size. The resize host is simulated and live ItemStore, discard, native error-host behavior and exhaustive compactor coverage remain open.",

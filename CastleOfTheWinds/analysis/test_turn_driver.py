@@ -2029,6 +2029,28 @@ class TurnDriverTest(unittest.TestCase):
                     self.assertNotEqual(model['ax'], 0)
                     self.assertTrue(word(handles[0] + 2) & 0x40)
                     self.assertEqual(bytes.fromhex(model['data']), bytes(cpu.mem_read(0x30000, 65536)))
+        for priority in (1, 15, 0x80):
+            for new_size in (12, 160):
+                with self.subTest(reallocation_priority=priority, new_size=new_size):
+                    cpu.reg_write(UC_X86_REG_DS, 0x3000); cpu.mem_write(0x30000, bytes(65536))
+                    model = self.managed_step(dict(operation='local-heap-init-experiment', input=dict(
+                        data=bytes(65536).hex(), start=0x1000, end=0x2000, callbackSelector=0x1000)))
+                    call(0x2000, 0x28b7, 0x2000, 0x1000, 0)
+                    header = word(6); handles = []
+                    for size in (96, 100):
+                        model = self.managed_step(dict(operation='local-heap-lifecycle-experiment', input=dict(
+                            data=model['data'], header=header, action='allocate', size=size, flags=2)))
+                        handles.append(call(0x1000, 0x8ac4, size, 2)); self.assertEqual(model['ax'], handles[-1])
+                    handle = handles[-1]; pointer = word(handle); payload = bytes((0x71,)) * 100
+                    model_bytes = bytearray.fromhex(model['data']); model_bytes[handle + 2] = priority
+                    model_bytes[pointer:pointer+100] = payload; model['data'] = model_bytes.hex()
+                    cpu.mem_write(0x30000 + handle + 2, bytes((priority,))); cpu.mem_write(0x30000 + pointer, payload)
+                    model = self.managed_step(dict(operation='local-heap-realloc-experiment', input=dict(
+                        data=model['data'], header=header, handle=handle, size=new_size, flags=0x42,
+                        callback='native-default-code1')))
+                    self.assertEqual(model['ax'], call(0x1000, 0x8b59, 0x42, new_size, handle))
+                    self.assertEqual(word(handle + 2), priority)
+                    self.assertEqual(bytes.fromhex(model['data']), bytes(cpu.mem_read(0x30000, 65536)))
         for flags in (0x40, 0x42):
             with self.subTest(allocation_after_compaction_flags=flags):
                 cpu.reg_write(UC_X86_REG_DS, 0x3000); cpu.mem_write(0x30000, bytes(65536))
