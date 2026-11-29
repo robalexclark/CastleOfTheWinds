@@ -1759,10 +1759,12 @@ class TurnDriverTest(unittest.TestCase):
 
     def test_initialized_native_heap_shared_name_cleanup_and_serialization(self):
         from unicorn import UC_HOOK_CODE
-        from unicorn.x86_const import UC_X86_REG_AX, UC_X86_REG_CS, UC_X86_REG_IP, UC_X86_REG_SP
+        from unicorn.x86_const import UC_X86_REG_AX, UC_X86_REG_BP, UC_X86_REG_CS, UC_X86_REG_DX, UC_X86_REG_IP, UC_X86_REG_SP
+        from campaign_route_rules import inventory_transfer_context
         machine = turn_driver.runpy.run_path(str(ROOT / 'analysis/native_episode_one.py'))
         cpu = machine['cpu']
         binary = (ROOT.parent / 'WINDOWS/SYSTEM/KRNL386.EXE').read_bytes()
+        self.assertEqual(hashlib.sha256(binary).hexdigest(), 'b2686eb8882e251e00471a9c7a43b365390800c8ccffda9fd7e7eb1141cfea2e')
         ne = struct.unpack_from('<I', binary, 60)[0]
         table = ne + struct.unpack_from('<H', binary, ne + 34)[0]
         shift = struct.unpack_from('<H', binary, ne + 50)[0]
@@ -1781,13 +1783,100 @@ class TurnDriverTest(unittest.TestCase):
             cpu.mem_write(selectors[index] << 4, bytes(segment))
         cpu.hook_del(machine['hook_handle'])
         operations = []
+        transfer_host = {'active': False}
         def hook(cpu, address, size, user):
             imported = machine['stubs'].get(address)
+            if transfer_host['active'] and address == machine['segments'][9]['address'] + 0xca:
+                sp = cpu.reg_read(UC_X86_REG_SP)
+                mode, pointer = struct.unpack('<2H', cpu.mem_read(0xd0000 + sp + 4, 4))
+                transfer_host.setdefault('messages', []).append((mode, bytes(cpu.mem_read(0xd0000 + pointer, min(4096, 65536 - pointer))).split(b'\0')[0]))
             if address == 0x60f9d:  # LocalInit's ignored selector validation.
                 machine['ret'](2, 0); return
             if address == 0x90100:  # The declared host cannot grow the local heap.
                 machine['ret'](6, 0); return
-            kernel = {5: 0x8ac4, 7: 0x8cd5, 8: 0x8d2d, 9: 0x8d51}
+            if transfer_host['active'] and imported:
+                sp = cpu.reg_read(UC_X86_REG_SP)
+                args = 0xd0000 + sp + 4
+                def arguments(n): return struct.unpack('<' + 'H' * n, cpu.mem_read(args, n * 2))
+                caller = struct.unpack('<2H', cpu.mem_read(0xd0000 + sp, 4))
+                if imported == (1, 51) and caller == (0x11d5, machine['segments'][4]['address'] >> 4):
+                    instance, offset, selector = arguments(3)
+                    if (instance, offset, selector) != (word(0x3d28), 0x23b0, machine['segments'][6]['address'] >> 4):
+                        raise NotImplementedError('Unexpected quantity procedure')
+                    cpu.reg_write(UC_X86_REG_DX, selector); machine['ret'](6, offset); return
+                if imported == (1, 52) and caller == (0x1236, machine['segments'][4]['address'] >> 4):
+                    if arguments(2) != (0x23b0, machine['segments'][6]['address'] >> 4):
+                        raise NotImplementedError('Unexpected quantity procedure release')
+                    machine['ret'](4); return
+                if imported[0] == 3:
+                    ordinal = imported[1]
+                    if ordinal == 191: machine['ret'](6, transfer_host['targetWindow']); return
+                    if ordinal == 76:
+                        x, y, rectangle, selector = arguments(4)
+                        machine['ret'](8, int(transfer_host['targetSlot'] is not None and selector == 0xd000 and
+                                              rectangle == 0x1d4 + transfer_host['targetSlot'] * 10)); return
+                    if ordinal == 133:
+                        index, window = arguments(2)
+                        machine['ret'](4, transfer_host['windowWords'].get((window, index), 0)); return
+                    if ordinal == 134:
+                        value, index, window = arguments(3)
+                        old = transfer_host['windowWords'].get((window, index), 0)
+                        transfer_host['windowWords'][window, index] = value
+                        machine['ret'](6, old); return
+                    if ordinal == 33:
+                        offset, selector, window = arguments(3)
+                        cpu.mem_write((selector << 4) + offset, struct.pack('<4H', 0, 0, 160, 80 if window == 0x7003 else 400))
+                        machine['ret'](6, 1); return
+                    if ordinal == 71: machine['ret'](2, 0); return
+                    if ordinal == 229: machine['ret'](2, transfer_host['targetWindow']); return
+                    if ordinal == 60: machine['ret'](0, 1); return
+                    if machine['user_exports'] is None:
+                        import xml.etree.ElementTree as ET
+                        exports = ET.parse('/home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/Base/data/symbols/win16/user.exports').getroot()
+                        machine['user_exports'] = {int(e.attrib['ORDINAL']): e.attrib['NAME'] for e in exports}
+                    api = machine['user_exports'][ordinal]
+                    if api == 'DIALOGBOX' and caller == (0x122c, machine['segments'][4]['address'] >> 4):
+                        if arguments(6) != (0x23b0, machine['segments'][6]['address'] >> 4, 1,
+                                            0x137, 0, word(0x3d28)):
+                            raise NotImplementedError('Unexpected quantity dialog boundary')
+                        transfer_host['dialogContext'] = cpu.context_save()
+                        cpu.reg_write(UC_X86_REG_CS, machine['segments'][1]['address'] >> 4)
+                        cpu.reg_write(UC_X86_REG_IP, 0xf000); return
+                    if transfer_host.get('callback') and api == 'SETDLGITEMTEXT':
+                        offset, selector, control, window = arguments(4)
+                        if (control, window) != (105, 0x7003):
+                            raise NotImplementedError('Unexpected quantity output control')
+                        machine['ret'](8, 1); return
+                    if transfer_host.get('callback') and api == 'GETDLGITEMTEXT':
+                        count, offset, selector, control, window = arguments(5)
+                        if (count, control, window) != (256, 105, 0x7003):
+                            raise NotImplementedError('Unexpected quantity input control')
+                        cpu.mem_write((selector << 4) + offset, transfer_host['text'] + b'\0')
+                        machine['ret'](10, len(transfer_host['text'])); return
+                    if transfer_host.get('callback') and api == 'GETCURSORPOS':
+                        offset, selector = arguments(2)
+                        cpu.mem_write((selector << 4) + offset, struct.pack('<2h', 0, 0))
+                        machine['ret'](4); return
+                    if transfer_host.get('callback') and api == 'SETWINDOWPOS':
+                        flags, height, width, y, x, after, window = arguments(7)
+                        if (flags, window) != (5, 0x7003):
+                            raise NotImplementedError('Unexpected quantity dialog positioning')
+                        machine['ret'](14, 1); return
+                    if transfer_host.get('callback') and api == 'ENDDIALOG':
+                        result, window = arguments(2)
+                        if window != 0x7003: raise NotImplementedError('Unexpected quantity dialog owner')
+                        transfer_host['result'] = result; machine['ret'](4, 1); return
+                    known = {'RELEASECAPTURE': 0, 'SETCURSOR': 2, 'CLIENTTOSCREEN': 6,
+                             'SCREENTOCLIENT': 6, 'INVALIDATERECT': 8, 'UPDATEWINDOW': 2}
+                    if api in known: machine['ret'](known[api], 1); return
+                    if api in ('GETMENU', 'GETSUBMENU', 'CREATEMENU', 'ENABLEMENUITEM', 'REMOVEMENU',
+                               'INSERTMENU', 'CHECKMENUITEM', 'SETMENU', 'DRAWMENUBAR', 'SETRECT',
+                               'SETSCROLLRANGE', 'SETSCROLLPOS', 'SETWINDOWTEXT'):
+                        machine['hook'](cpu, address, size, user); return
+                    raise NotImplementedError(f"Unimplemented USER transfer host: {api}, caller={caller}, messages={transfer_host.get('messages')}")
+                if imported[0] == 1 and imported[1] not in (5, 7, 8, 9, 10):
+                    raise NotImplementedError(f'Unimplemented KERNEL transfer host ordinal {imported[1]}')
+            kernel = {5: 0x8ac4, 7: 0x8cd5, 8: 0x8d2d, 9: 0x8d51, 10: 0x05a9}
             if imported and imported[0] == 1 and imported[1] in kernel:
                 sp = cpu.reg_read(UC_X86_REG_SP)
                 if imported[1] in (5, 7):
@@ -1827,13 +1916,125 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(operations, [(7, (stale,)), (7, (items[0],))])
         self.assertEqual(word(word(items[1]) + 6), stale)
         self.assertNotEqual(word(stale), 0)
+        self.assertEqual(word(header + 0x16), items[0])
+        self.assertEqual(word(items[0]), stale)
+        self.assertEqual(word(stale + 2), 0xffff)
         stale_bytes = serialized(stale)
         self.assertGreater(stale_bytes[0], 0)
+        self.assertNotEqual(stale_bytes, b'\x08Original')
         self.assertEqual(stale_bytes[0], len(stale_bytes) - 1)
         self.assertEqual(stale_bytes[1:], bytes(cpu.mem_read(0xd0000 + word(stale), stale_bytes[0])))
         self.assertEqual(name(b'Renamed'), items[0])
         self.assertEqual(name(b'Renamed'), stale)
         self.assertEqual(serialized(stale), b'\x07Renamed')
+
+        # Construct the drag context from original record shapes, with every
+        # item and name allocated by this initialized native local heap.
+        original = self.traces[5]['before']
+        original_data = bytes.fromhex(original['data'])
+        original_records = {int(k): bytes.fromhex(v) for k, v in original['records'].items()}
+        original_player = struct.unpack_from('<H', original_data, 0x4dea)[0]
+        player_template = original_records[original_player]
+        original_bag = struct.unpack_from('<H', player_template, 108)[0]
+        original_purse = struct.unpack_from('<H', player_template, 113)[0]
+        purse_template = original_records[original_purse]
+        original_coin = struct.unpack_from('<H', purse_template, 43)[0]
+        heap_header = word(6)
+        cpu.mem_write(0xd0000, original_data[:0x6000]); put(6, heap_header)
+        def allocate(raw):
+            machine['call'](12, 0x1f58, [len(raw), 0x42])
+            handle = cpu.reg_read(UC_X86_REG_AX)
+            if not handle: raise RuntimeError('Native local heap exhausted building transfer tree')
+            cpu.mem_write(0xd0000 + word(handle), bytes(raw)); return handle
+        named = name(b'Named coins')
+        coin_raw = bytearray(original_records[original_coin]); struct.pack_into('<H', coin_raw, 6, named)
+        coin = allocate(coin_raw)
+        bag_raw = bytearray(original_records[original_bag]); struct.pack_into('<H', bag_raw, 36, 0)
+        for i in range(3): struct.pack_into('<H', bag_raw, 43 + i * 5, 0)
+        bag = allocate(bag_raw)
+        purse_raw = bytearray(purse_template)
+        for i in range(4): struct.pack_into('<H', purse_raw, 43 + i * 5, coin if i == 0 else 0)
+        purse = allocate(purse_raw)
+        player_raw = bytearray(player_template)
+        for i in range(15): struct.pack_into('<H', player_raw, 43 + i * 5, 0)
+        struct.pack_into('<HH', player_raw, 108, bag, 0)
+        struct.pack_into('<H', player_raw, 113, purse)
+        player = allocate(player_raw)
+        put(word(bag) + 10, player); put(word(purse) + 10, player)
+        registry = allocate(bytes(4)); put(0x4dea, player); put(0x4eba, registry); put(0x5ae, 0xffff)
+        put(0x4eb6, 1)
+        def current_records(handles):
+            return {str(h): bytes(cpu.mem_read(0xd0000 + word(h), size)).hex() for h, size in handles}
+        state = dict(data=bytes(cpu.mem_read(0xd0000, 0x10000)).hex(),
+                     records=current_records(((player, len(player_raw)), (bag, len(bag_raw)),
+                                              (purse, len(purse_raw)), (coin, len(coin_raw)))))
+        inputs = dict(handle=coin, sourceContainer=purse, destination='hand')
+        context = inventory_transfer_context(state, inputs)
+        for offset, raw in context['before'].items(): cpu.mem_write(0xd0000 + offset, raw)
+        transfer_host.update(active=True, targetWindow=1, targetSlot=7,
+                             windowWords={(context['sourceRow'] + 2, 0): context['sourceRow']},
+                             text=b'5', callback=False)
+        machine['call'](5, 0x0ed0, [0, 0, context['sourceRow'] + 2], instruction_budget=10_000_000)
+        self.assertIn('dialogContext', transfer_host)
+        def quantity_callback(message, command=0):
+            cpu.mem_write(0xdf800, struct.pack('<7H', 0xf000, machine['segments'][1]['address'] >> 4,
+                                                0, 0, command, message, 0x7003))
+            cpu.reg_write(UC_X86_REG_SP, 0xf800); cpu.reg_write(UC_X86_REG_BP, 0xfc00)
+            cpu.reg_write(UC_X86_REG_CS, machine['segments'][6]['address'] >> 4)
+            transfer_host['callback'] = True
+            try:
+                cpu.emu_start(machine['segments'][6]['address'] + 0x23b0, sentinel, count=10_000_000)
+            finally:
+                transfer_host['callback'] = False
+            self.assertEqual(cpu.reg_read(UC_X86_REG_IP), 0xf000)
+        quantity_callback(0x110)
+        quantity_callback(0x111, 1)
+        self.assertIn('result', transfer_host)
+        cpu.context_restore(transfer_host['dialogContext'])
+        machine['ret'](12, transfer_host['result'])
+        cpu.emu_start((cpu.reg_read(UC_X86_REG_CS) << 4) + cpu.reg_read(UC_X86_REG_IP), sentinel, count=10_000_000)
+        self.assertEqual(cpu.reg_read(UC_X86_REG_IP), 0xf000)
+        split = transfer_host['result']
+        self.assertNotEqual(split, coin)
+        self.assertEqual(word(word(player) + 43 + 7 * 5), split)
+        self.assertEqual(word(word(split) + 6), named)
+        self.assertEqual(word(word(coin) + 6), named)
+        self.assertEqual(struct.unpack('<I', cpu.mem_read(0xd0000 + word(split) + 18, 4))[0], 5)
+        self.assertEqual(struct.unpack('<I', cpu.mem_read(0xd0000 + word(coin) + 18, 4))[0], 235)
+        self.assertEqual(serialized(named), b'\x0bNamed coins')
+        state = dict(data=bytes(cpu.mem_read(0xd0000, 0x10000)).hex(),
+                     records=current_records(((player, len(player_raw)), (bag, len(bag_raw)),
+                                              (purse, len(purse_raw)), (coin, len(coin_raw)),
+                                              (split, len(coin_raw)))))
+        context = inventory_transfer_context(state, dict(handle=split, destination='container',
+                                                          targetHandle=purse, slot=0))
+        for offset, raw in context['before'].items(): cpu.mem_write(0xd0000 + offset, raw)
+        transfer_host.update(targetWindow=context['targetWindow'], targetSlot=None,
+                             windowWords={(context['targetWindow'], 0): context['targetRow']}, text=b'5')
+        transfer_host.pop('dialogContext', None); transfer_host.pop('result', None)
+        machine['call'](5, 0x0ed0, [40, 40, 1], instruction_budget=10_000_000)
+        self.assertIn('dialogContext', transfer_host)
+        quantity_callback(0x110); quantity_callback(0x111, 1)
+        self.assertEqual(transfer_host.get('result'), split)
+        operations.clear()
+        cpu.context_restore(transfer_host['dialogContext'])
+        machine['ret'](12, transfer_host['result'])
+        cpu.emu_start((cpu.reg_read(UC_X86_REG_CS) << 4) + cpu.reg_read(UC_X86_REG_IP), sentinel, count=10_000_000)
+        self.assertEqual(cpu.reg_read(UC_X86_REG_IP), 0xf000)
+        self.assertEqual(word(word(player) + 43 + 7 * 5), 0)
+        self.assertEqual(word(word(coin) + 6), named)
+        self.assertEqual(struct.unpack('<I', cpu.mem_read(0xd0000 + word(coin) + 18, 4))[0], 240)
+        self.assertEqual(operations, [(7, (named,)), (7, (split,))])
+        self.assertEqual(word(named + 2), 0xffff)
+        self.assertEqual(word(word(6) + 0x16), split)
+        self.assertEqual(word(split), named)
+        self.assertNotEqual(word(named), 0)
+        self.assertEqual(word(word(named) + 2), 0xffff)
+        stale_bytes = serialized(named)
+        self.assertGreater(stale_bytes[0], 0)
+        self.assertNotEqual(stale_bytes, b'\x0bNamed coins')
+        self.assertEqual(stale_bytes[0], len(stale_bytes) - 1)
+        self.assertEqual(stale_bytes[1:], bytes(cpu.mem_read(0xd0000 + word(named), stale_bytes[0])))
 
     def test_original_kernel_single_free_block_split_and_coalesce(self):
         # The supplied kernel runs directly; the heap and its sentinel are synthetic.
