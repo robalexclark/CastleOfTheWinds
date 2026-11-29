@@ -1784,9 +1784,12 @@ class TurnDriverTest(unittest.TestCase):
         cpu.hook_del(machine['hook_handle'])
         operations = []
         reallocations = []
+        validations = []
         transfer_host = {'active': False}
         def hook(cpu, address, size, user):
             imported = machine['stubs'].get(address)
+            if address == (selectors[0] << 4) + 0x07d7:
+                validations.append(cpu.reg_read(UC_X86_REG_AX))
             if reallocations and 'result' not in reallocations[-1] and address == reallocations[-1]['returnAddress']:
                 reallocations[-1]['result'] = cpu.reg_read(UC_X86_REG_AX)
             if transfer_host['active'] and address == machine['segments'][9]['address'] + 0xca:
@@ -1879,7 +1882,7 @@ class TurnDriverTest(unittest.TestCase):
                     raise NotImplementedError(f"Unimplemented USER transfer host: {api}, caller={caller}, messages={transfer_host.get('messages')}")
                 if imported[0] == 1 and imported[1] not in (5, 6, 7, 8, 9, 10):
                     raise NotImplementedError(f'Unimplemented KERNEL transfer host ordinal {imported[1]}')
-            kernel = {5: 0x8ac4, 6: 0x0587, 7: 0x8cd5, 8: 0x8d2d, 9: 0x8d51, 10: 0x05a9}
+            kernel = {5: 0x0543, 6: 0x0587, 7: 0x055f, 8: 0x0573, 9: 0x05bd, 10: 0x05a9}
             if imported and imported[0] == 1 and imported[1] in kernel:
                 sp = cpu.reg_read(UC_X86_REG_SP)
                 if imported[1] == 6:
@@ -1919,7 +1922,9 @@ class TurnDriverTest(unittest.TestCase):
             put(word(item) + 6, stale); items.append(item)
         self.assertEqual(serialized(stale), b'\x08Original')
         operations.clear()
+        validation_count = len(validations)
         machine['call'](14, 0x0066, [items[0]])
+        self.assertGreater(len(validations), validation_count)
         self.assertEqual(operations, [(7, (stale,)), (7, (items[0],))])
         self.assertEqual(word(word(items[1]) + 6), stale)
         self.assertNotEqual(word(stale), 0)
@@ -2037,7 +2042,9 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(word(split), named)
         self.assertNotEqual(word(named), 0)
         self.assertEqual(word(word(named) + 2), 0xffff)
+        validation_count = len(validations)
         stale_bytes = serialized(named)
+        self.assertEqual(len(validations), validation_count)
         self.assertGreater(stale_bytes[0], 0)
         self.assertNotEqual(stale_bytes, b'\x0bNamed coins')
         self.assertEqual(stale_bytes[0], len(stale_bytes) - 1)
