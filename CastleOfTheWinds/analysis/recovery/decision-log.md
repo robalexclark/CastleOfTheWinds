@@ -4126,3 +4126,7 @@ The development starting-player constructor can use the same initialized executa
 ## 2026-11-29 — unify item-store container resize
 
 Route container append capacity changes through ItemStore.Resize instead of directly resizing its backing array. Existing nested inventory, item-flow and focused original-native transfer checks pass. The shared resize still uses logical records; this prepares a single native reallocation seam and does not remove the naming guard or establish native heap integration.
+
+## 2026-11-29 — generated item allocation staging
+
+The existing initialized-heap regression now asserts that the observed kind-3 1068:07c2 factory allocates a 22-byte base before its 42-byte reallocation, while reusing freed handles. GeneratedItemFactory currently publishes the completed array through one logical allocation. Recover staged writes and reallocation across the factory branches before connecting this path to the native heap; the one observed charged case does not establish every branch. No fixture or reservation changed.

@@ -2869,17 +2869,20 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(stale_bytes, bytes([len(stale_text)]) + stale_text)
 
         # A normal factory allocation reuses the split handle, then the dangling name.
+        operations.clear()
         reallocations.clear()
         realloc_moves.clear()
         heap_notifications.clear()
         machine['call'](14, 0x07c2, [64, 3, 1, 3])
         self.assertEqual(cpu.reg_read(UC_X86_REG_AX), split)
+        self.assertEqual(operations, [(5, (22, 0x42))])
         self.assertEqual(word(named + 2), 0xffff)
         self.assertEqual(serialized(named), stale_bytes)
         self.assertEqual(reallocations, [dict(flags=0x42, size=42, handle=split, result=split,
                                              returnAddress=machine['segments'][13]['address'] + 0xbd2)])
         machine['call'](14, 0x07c2, [64, 3, 1, 3])
         self.assertEqual(cpu.reg_read(UC_X86_REG_AX), named)
+        self.assertEqual(operations, [(5, (22, 0x42)), (5, (22, 0x42))])
         self.assertEqual(len(reallocations), 2)
         self.assertEqual(reallocations[-1], dict(flags=0x42, size=42, handle=named, result=named,
                                                 returnAddress=machine['segments'][13]['address'] + 0xbd2))
