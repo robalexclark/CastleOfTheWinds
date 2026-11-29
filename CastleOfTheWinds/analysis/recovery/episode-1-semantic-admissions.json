@@ -24,6 +24,12 @@
   ],
   "files": [
     {
+      "path": "Runtime/NativeLocalHeap.cs",
+      "sha256": "691380cf28069ef565c724e541355aa0642c82a71e2d9bd8be2505115ea32726",
+      "review": "reviewed",
+      "notes": ["Moved bounded allocator operations from the development model; unsupported paths cite e1-name-object. No captured-state admission or evidence lookup. The live ItemStore does not yet use this component."]
+    },
+    {
       "path": "CastleOfTheWinds.csproj",
       "sha256": "e32a066267e7d2468878eb0e00dce7d7c6aeed2c547a59ced9e6d9e12cea44df",
       "review": "reviewed",

@@ -3986,3 +3986,7 @@ Original internal KRNL386 1:8cd5 returns FFFF without changing DS for already-fr
 ## 2026-11-29 — public LocalFree handle validation
 
 Connect the recovered1:07d7 structural handle checks to a public-free operation in the development heap model. The independent initialized-heap history compares the supplied1:055f entry for valid fixed and movable allocations and already-freed handles, including return AX and complete DS. These selected cases do not establish discarded handles, arbitrary invalid/wrapped inputs, error-host effects or real Windows heap growth; the model is not integrated into ItemStore and gameplay guards remain. No fixture or reservation changed.
+
+## 2026-11-29 — separate heap logic from driver
+
+Move the bounded LocalInit, allocation, free, lock and realloc implementation into Runtime/NativeLocalHeap.cs; keep JSON parsing in the existing Recovery driver. The original-kernel heap history, startup, allocation, lock, realloc and refusal comparisons remain passing, and the source admission audit covers the new file and its named operation guards. This changes no live gameplay: ItemStore still owns logical records, and native startup, growth, allocation failure, rollback and save integration remain unresolved. No gameplay guard, fixture or reservation changed.
