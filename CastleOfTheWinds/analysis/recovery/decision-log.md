@@ -4018,3 +4018,7 @@ Model the successful KRNL386 1:8e74..8eae post-resize operation: relocate the la
 ## 2026-11-29 — local heap resize-request arithmetic
 
 Model KRNL386 1:8e18..8e4b calculation of the requested segment size, including intermediate word overflow and saturation at fff0. Focused comparisons execute the original callback with declared GlobalHandle, GlobalFlags and GlobalSize results, and intercept the resize request as a failure; normal, saturation, overflow and wrapped-subtraction inputs agree. This does not recover real Windows allocation, success/failure side effects, compaction or connect the heap to gameplay.
+
+## 2026-11-29 — connected growth comparison and host stack correction
+
+Correct the simulated GlobalReAlloc cleanup to its original retf 8; the earlier request-arithmetic test mistakenly popped ten argument bytes. Recheck the request branches with preserved DS and SP. With an explicitly simulated successful host, independently initialized native and managed heaps also agree through the complete 1:8df0 callback, heap expansion and a subsequent allocation, for free and allocated last neighbors. This does not establish real Windows allocation or connect the allocator to ItemStore; compaction and pressure handling remain open.

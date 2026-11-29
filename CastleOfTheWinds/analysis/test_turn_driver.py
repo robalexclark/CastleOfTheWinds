@@ -1696,7 +1696,7 @@ class TurnDriverTest(unittest.TestCase):
                     self.assertEqual(continued['ax'], call(0x1000, 0x8ac4, 24, 0x42))
                     self.assertEqual(bytes.fromhex(continued['data']), bytes(cpu.mem_read(0x30000, 65536)))
         # Exercise the original callback's arithmetic while the declared host refuses resizing.
-        host = {'size': 0, 'request': None}
+        host = {'size': 0, 'request': None, 'success': False}
         def resize_hook(cpu, address, size, user):
             if address not in (0x10ece, 0x10f85, 0x10f50, 0x10d68): return
             sp = cpu.reg_read(UC_X86_REG_SP)
@@ -1707,8 +1707,10 @@ class TurnDriverTest(unittest.TestCase):
                 cpu.reg_write(UC_X86_REG_AX, host['size']); cpu.reg_write(UC_X86_REG_DX, 0)
             else:
                 host['request'] = struct.unpack('<H', cpu.mem_read(0x40000 + sp + 6, 2))[0]
-                cpu.reg_write(UC_X86_REG_CX, 0); cpu.reg_write(UC_X86_REG_AX, 0)
-            cpu.reg_write(UC_X86_REG_SP, sp + (14 if address == 0x10d68 else 6))
+                if host['success']: host['size'] = host['request']
+                cpu.reg_write(UC_X86_REG_CX, int(host['success']))
+                cpu.reg_write(UC_X86_REG_AX, 0x1235 if host['success'] else 0)
+            cpu.reg_write(UC_X86_REG_SP, sp + (12 if address == 0x10d68 else 6))
             cpu.reg_write(UC_X86_REG_CS, cs); cpu.reg_write(UC_X86_REG_IP, ip)
         resize_hook_handle = cpu.hook_add(UC_HOOK_CODE, resize_hook)
         try:
@@ -1727,6 +1729,35 @@ class TurnDriverTest(unittest.TestCase):
                         flags=available, handle=needed, reserve=reserve)))
                     self.assertEqual(call(0x1000, 0x8df0, needed, available, 0), 0)
                     self.assertEqual(managed['request'], host['request'])
+                    self.assertEqual((cpu.reg_read(UC_X86_REG_DS), cpu.reg_read(UC_X86_REG_SP)), (0x3000, 0x800a))
+            for flags in (None, 0, 2):
+                with self.subTest(successful_growth_flags=flags):
+                    cpu.reg_write(UC_X86_REG_DS, 0x3000)
+                    cpu.mem_write(0x30000, bytes(65536))
+                    model = self.managed_step(dict(operation='local-heap-init-experiment', input=dict(
+                        data=bytes(65536).hex(), start=0x1000, end=0x1400, callbackSelector=0x1000)))
+                    call(0x2000, 0x28b7, 0x1400, 0x1000, 0)
+                    header = word(6)
+                    self.assertEqual(bytes.fromhex(model['data']), bytes(cpu.mem_read(0x30000, 65536)))
+                    if flags is not None:
+                        model = self.managed_step(dict(operation='local-heap-lifecycle-experiment', input=dict(
+                            data=model['data'], header=header, action='allocate', size=40, flags=flags)))
+                        self.assertEqual(model['ax'], call(0x1000, 0x8ac4, 40, flags))
+                    request = self.managed_step(dict(operation='local-heap-lifecycle-experiment', input=dict(
+                        data=model['data'], header=header, action='growth-request', size=0x1400,
+                        flags=0x100, handle=0x500, reserve=0x200)))['request']
+                    host.update(size=0x1400, request=None, success=True)
+                    cpu.reg_write(UC_X86_REG_DI, header)
+                    self.assertEqual(call(0x1000, 0x8df0, 0x500, 0x100, 0), 1)
+                    self.assertEqual(host['request'], request)
+                    self.assertEqual((cpu.reg_read(UC_X86_REG_DS), cpu.reg_read(UC_X86_REG_SP)), (0x3000, 0x800a))
+                    model = self.managed_step(dict(operation='local-heap-lifecycle-experiment', input=dict(
+                        data=model['data'], header=header, action='extend', size=host['size'])))
+                    self.assertEqual(bytes.fromhex(model['data']), bytes(cpu.mem_read(0x30000, 65536)))
+                    model = self.managed_step(dict(operation='local-heap-lifecycle-experiment', input=dict(
+                        data=model['data'], header=header, action='allocate', size=24, flags=0x42)))
+                    self.assertEqual(model['ax'], call(0x1000, 0x8ac4, 24, 0x42))
+                    self.assertEqual(bytes.fromhex(model['data']), bytes(cpu.mem_read(0x30000, 65536)))
         finally:
             cpu.hook_del(resize_hook_handle)
         cpu.reg_write(UC_X86_REG_DS, 0x3000); cpu.reg_write(UC_X86_REG_ES, 0x3000)
