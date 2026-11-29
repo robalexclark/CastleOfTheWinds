@@ -397,10 +397,16 @@ def _compare_public_step(operation,inputs,state,expected_state=None,expected_mes
     step_comparison_diagnostic.clear()
     step_comparison_diagnostic['effectiveRequest']=effective_request
     request_line=json.dumps(effective_request,separators=(',',':'))+'\n'
-    native_process=subprocess.run([str(ANALYSIS/'venv/bin/python'),str(ANALYSIS/'turn_driver.py'),],input=request_line,
-                                  text=True,capture_output=True,check=True)
-    managed_process=subprocess.run(['dotnet',str(ANALYSIS.parent/'bin/Release/net10.0/CastleOfTheWinds.dll'),'--turn-driver'],
-                                   input=request_line,text=True,capture_output=True,check=True)
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=2) as workers:
+        native_future=workers.submit(subprocess.run,
+            [str(ANALYSIS/'venv/bin/python'),str(ANALYSIS/'turn_driver.py')],input=request_line,
+            text=True,capture_output=True,check=True)
+        managed_future=workers.submit(subprocess.run,
+            ['dotnet',str(ANALYSIS.parent/'bin/Release/net10.0/CastleOfTheWinds.dll'),'--turn-driver'],
+            input=request_line,text=True,capture_output=True,check=True)
+        native_process=native_future.result()
+        managed_process=managed_future.result()
     native=json.loads(native_process.stdout);managed=json.loads(managed_process.stdout)
     step_comparison_diagnostic.update(native=native,managed=managed)
     if 'error' in native or 'error' in managed:raise AssertionError(('Step-driver error',native,managed))

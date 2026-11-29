@@ -17,6 +17,10 @@ from analysis.check_public_save_restart import prepare_original_item_use
 from analysis.campaign_route_rules import inventory_transfer_context, inventory_transfer_after_context, apply_inventory_transfer_context, pending_item_target_public_messages
 
 
+def driver_outputs(outputs):
+    return lambda command, *args, **kwargs: outputs[1 if command[0] == 'dotnet' else 0]
+
+
 class ControllerProcessSignalTests(unittest.TestCase):
     def test_browser_click_waits_for_visible_enabled_control(self):
         from unittest.mock import Mock
@@ -124,6 +128,31 @@ class AnimationClockInputTests(unittest.TestCase):
         self.assertEqual(struct.unpack_from('<HH',bytes.fromhex(request['state']['data']),0x412c),(2048,1024))
         self.assertEqual(struct.unpack_from('<HH',bytes.fromhex(before['data']),0x412c),(0,0))
 
+    def test_native_and_managed_drivers_overlap_and_fail_closed(self):
+        import subprocess
+        source=Path(__file__).with_name('check_dungeon_entry_http.py').read_text()
+        function=next(n for n in ast.parse(source).body if isinstance(n,ast.FunctionDef) and n.name=='_compare_public_step')
+        namespace=dict(json=json,subprocess=subprocess,ANALYSIS=Path('/tmp'),test_now='fixed',
+                       step_comparison_diagnostic={},prepare_target_comparison_state=lambda op,inputs,state:state)
+        exec(compile(ast.Module(body=[function],type_ignores=[]),'<parallel-comparator>','exec'),namespace)
+        state=dict(data=bytes(65536).hex(),records={},nextHandle=0x6000)
+        for failing in ('native','managed'):
+            with self.subTest(failing=failing):
+                barrier=threading.Barrier(2,timeout=5); supplied=[]
+                def run(command,**kwargs):
+                    supplied.append(kwargs['input'])
+                    barrier.wait()
+                    name='managed' if command[0]=='dotnet' else 'native'
+                    if name==failing: raise OSError(name+' failed')
+                    return subprocess.CompletedProcess(command,0,stdout='{}')
+                with patch.object(subprocess,'run',side_effect=run):
+                    with self.assertRaisesRegex(OSError,failing+' failed'):
+                        namespace['_compare_public_step']('turn',dict(elapsed=1,stop=False),state)
+                self.assertFalse(barrier.broken)
+                self.assertEqual(len(supplied),2)
+                self.assertEqual(supplied[0],supplied[1])
+                self.assertEqual(set(namespace['step_comparison_diagnostic']),{'effectiveRequest'})
+
     def test_actual_clock_suffix_is_separate_from_game_state(self):
         from analysis.campaign_route_rules import AnimationClockState
         before=AnimationClockState({'data':'unchanged'},dict(start=0,end=2,samples=[100,110]),'same')
@@ -151,7 +180,7 @@ class AnimationClockInputTests(unittest.TestCase):
         after=AnimationClockState({},dict(start=0,end=2,samples=[100,200]),'same')
         outputs=[subprocess.CompletedProcess([],0,stdout=json.dumps(v)) for v in
                  (dict(nativeAnimationClockCalls=1),dict(animationClockReads=2))]
-        with patch.object(subprocess,'run',side_effect=outputs) as run:
+        with patch.object(subprocess,'run',side_effect=driver_outputs(outputs)) as run:
             with self.assertRaisesRegex(AssertionError,'not consumed exactly'):
                 namespace['_compare_public_step']('item-use-command',dict(selectionIndex=7,animationClockCentiseconds=[0,100]),before,expected_state=after)
             actual=json.loads(run.call_args_list[0].kwargs['input'])
@@ -216,7 +245,7 @@ class PendingItemHistoryTests(unittest.TestCase):
         exec(compile(ast.Module(body=[function],type_ignores=[]),'<actual-pending-history>','exec'),namespace)
         for name,public in [('exact',full),('wrong-old',full[:-1]+['different']),('wrong-prompt',['different']+full[1:]),('extra',full+['extra event'])]:
             outputs=[subprocess.CompletedProcess([],0,stdout=json.dumps(v)) for v in (native,result)]
-            with self.subTest(name=name),patch.object(subprocess,'run',side_effect=outputs):
+            with self.subTest(name=name),patch.object(subprocess,'run',side_effect=driver_outputs(outputs)):
                 if name=='exact':namespace['_compare_public_step']('item-use-command',{'selectionIndex':7},before,expected_state=state,expected_messages=public,pending_item_history=old)
                 else:
                     with self.assertRaisesRegex(AssertionError,'Native/public message mismatch'):namespace['_compare_public_step']('item-use-command',{'selectionIndex':7},before,expected_state=state,expected_messages=public,pending_item_history=old)
@@ -225,10 +254,10 @@ class PendingItemHistoryTests(unittest.TestCase):
         active=dict(result,state=active_state,messages=['new combat event'],randomDraws=[{'bound':2}])
         active_native=dict(native,**active)
         outputs=[subprocess.CompletedProcess([],0,stdout=json.dumps(v)) for v in (active_native,active)]
-        with patch.object(subprocess,'run',side_effect=outputs):
+        with patch.object(subprocess,'run',side_effect=driver_outputs(outputs)):
             namespace['_compare_public_step']('item-use-command',{'selectionIndex':7},before,expected_state=active_state,expected_messages=active['messages'],pending_item_history=old)
         outputs=[subprocess.CompletedProcess([],0,stdout=json.dumps(v)) for v in (native,result)]
-        with patch.object(subprocess,'run',side_effect=outputs),self.assertRaisesRegex(AssertionError,'Native/public message mismatch'):
+        with patch.object(subprocess,'run',side_effect=driver_outputs(outputs)),self.assertRaisesRegex(AssertionError,'Native/public message mismatch'):
             namespace['_compare_public_step']('item-use-command',{'selectionIndex':7},before,expected_state=state,expected_messages=full)
 
 class MerchantSaleContextTests(unittest.TestCase):
@@ -260,7 +289,7 @@ class MerchantSaleContextTests(unittest.TestCase):
                 if wrong:altered[0x4b7e]^=1
                 driver=dict(response,state=dict(expected,data=altered.hex()));native_driver=dict(native,state=driver['state'])
                 outputs=[subprocess.CompletedProcess([],0,stdout=json.dumps(v)) for v in (native_driver,driver)]
-                with self.subTest(yes=yes,count=remaining,wrong=wrong),patch.object(subprocess,'run',side_effect=outputs):
+                with self.subTest(yes=yes,count=remaining,wrong=wrong),patch.object(subprocess,'run',side_effect=driver_outputs(outputs)):
                     if wrong:
                         with self.assertRaisesRegex(AssertionError,'Managed step/public gameplay-data mismatch'):namespace['_compare_public_step']('merchant-sale',inputs,before,expected_state=public,expected_messages=['quote'] if yes else ['quote','old'],sale_entered_yes_tail=yes,sale_before_message='old')
                     else:namespace['_compare_public_step']('merchant-sale',inputs,before,expected_state=public,expected_messages=['quote'] if yes else ['quote','old'],sale_entered_yes_tail=yes,sale_before_message='old')
@@ -269,7 +298,7 @@ class MerchantSaleContextTests(unittest.TestCase):
         driver=dict(state=expected,result=0,messages=['quote'],randomDraws=[],unsupported=None,evidenceReads=[])
         native=dict(driver,oracleContract='whole-native-1020:0ed0')
         outputs=[subprocess.CompletedProcess([],0,stdout=json.dumps(v)) for v in (native,driver)]
-        with patch.object(subprocess,'run',side_effect=outputs),self.assertRaisesRegex(AssertionError,'Native/public message mismatch'):
+        with patch.object(subprocess,'run',side_effect=driver_outputs(outputs)),self.assertRaisesRegex(AssertionError,'Native/public message mismatch'):
             namespace['_compare_public_step']('merchant-sale',inputs,before,expected_state=before,expected_messages=['quote','wrong old line'],sale_entered_yes_tail=False,sale_before_message='old')
         self.assertEqual(bytes.fromhex(before['data'])[0x4cbc:0x4cbe],bytes(2))
 
@@ -1381,7 +1410,7 @@ class OriginalItemFlowTest(unittest.TestCase):
             if change=='public-owner':
                 altered=bytearray(player);struct.pack_into('<H',altered,108,0);public['records']['100']=altered.hex()
             outputs=[subprocess.CompletedProcess([],0,stdout=json.dumps(v)) for v in (native,response)]
-            with self.subTest(change=change),patch.object(subprocess,'run',side_effect=outputs):
+            with self.subTest(change=change),patch.object(subprocess,'run',side_effect=driver_outputs(outputs)):
                 if error:
                     with self.assertRaisesRegex(AssertionError,error):
                         namespace['_compare_public_step']('inventory-transfer',inputs,state,expected_state=public)
@@ -1410,7 +1439,7 @@ class OriginalItemFlowTest(unittest.TestCase):
             outputs=[subprocess.CompletedProcess([],0,stdout=json.dumps(v)) for v in (native,response)]
             inputs=dict(selectionIndex=7)
             if target:inputs['target']=[1,1]
-            with self.subTest(contract=contract,target=target),patch.object(subprocess,'run',side_effect=outputs):
+            with self.subTest(contract=contract,target=target),patch.object(subprocess,'run',side_effect=driver_outputs(outputs)):
                 if error:
                     with self.assertRaisesRegex(AssertionError,error):namespace['_compare_public_step']('item-use-command',inputs,state)
                 else:self.assertEqual(namespace['_compare_public_step']('item-use-command',inputs,state)['oracleContract'],contract)

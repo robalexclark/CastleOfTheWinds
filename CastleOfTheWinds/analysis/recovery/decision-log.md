@@ -3930,3 +3930,7 @@ A temporary composed town save, an unmodified original Strength glove and prepar
 ## 2026-11-29 — browser fatal-equipment flow
 
 Extend the existing Firefox prepared-ending check with a temporary low-Strength town save containing original factory gloves. Through the visible browser load, movement and Hold controls, entering the junk merchant and removing the gloves closes the merchant and shows the expected fatal Strength text. The previous HTTP/native comparison covers underlying state and paint; this browser check uses prepared attributes and is not a complete campaign. No new fixture, reservation or campaign attempt changed.
+
+## 2026-11-29 — concurrent public-step comparison
+
+The native and managed step drivers receive the identical serialized input and now run concurrently in separate processes; both must finish successfully before the existing state, heap, message, RNG and paint comparisons proceed. Tests force overlap and independently fail each driver; mocked responses are selected by driver identity to avoid scheduling-dependent test results. Four local fatal-equipment component comparisons measured approximately0.48–0.53 seconds for sequential calls versus0.27–0.36 seconds elapsed concurrently. This small sample is not a campaign benchmark and does not change policy, frozen protocols or existing results. No fixture, reservation or campaign attempt changed.
