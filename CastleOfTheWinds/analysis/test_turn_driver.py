@@ -6140,6 +6140,17 @@ class TurnDriverTest(unittest.TestCase):
                     native,_=self.compare(request)
                     self.assertEqual(bytes.fromhex(native['state']['data'])[0x4eb6],4)
 
+    def test_merchant_item_command_with_world_scalar_effect(self):
+        for shop in (0,3):
+            for effect in (1,2,3,10,12):
+                with self.subTest(shop=shop,effect=effect):
+                    state,handle=self.junk_sale_state(1,3,True,shop=shop)
+                    state=step(dict(operation='inventory-transfer',state=state,input=dict(handle=handle,destination='hand')))['state']
+                    data=bytearray.fromhex(state['data']);data[0x4c52:0x4c59]=bytes((0,0,0,0,11,4,9))
+                    state=step(dict(operation='queue-effect-insert',state=dict(state,data=data.hex()),input=dict(
+                        queue='world',duration=1,type=effect,parameter=0xfffb,arg0=1,arg1=0)))['state']
+                    self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
+
     def test_merchant_item_command_survives_attribute_loss(self):
         for queued in ('immediate','player','world'):
             for effect in (4,5,6,7):
@@ -15509,8 +15520,8 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(native['nativeAnimationClockCalls'], 3)
         self.assertIn('You feel full of mystic power!', native['messages'])
 
-    def test_world_attribute_effects_match_native_scheduler(self):
-        for effect in range(4,8):
+    def test_world_scalar_effects_match_native_scheduler(self):
+        for effect in (1,2,3,4,5,6,7,10,12):
             for parameter,flags,pending in ((0,0,False),(1,1,False),(0xffff,2,False),
                                              (0xfffb,4,False),(0x7fff,8,False),(0x8000,4,True)):
                 with self.subTest(effect=effect,parameter=parameter,flags=flags,pending=pending):
@@ -15525,6 +15536,18 @@ class TurnDriverTest(unittest.TestCase):
                     else:
                         struct.pack_into('<5H',data,0x4de0,1,effect,parameter,flags,0x1234)
                     self.compare(dict(state=dict(state,data=data.hex()),input=dict(elapsed=600,stop=False)))
+
+    def test_world_health_effect_precedes_same_tick_poison(self):
+        for parameter,flags in ((10,0),(0xfffb,1),(0x7fff,4)):
+            with self.subTest(parameter=parameter,flags=flags):
+                state=dict(self.traces[0]['before'],records=dict(self.traces[0]['before']['records']))
+                data=bytearray.fromhex(state['data']);data[0x4c57:0x4c59]=bytes((4,9))
+                struct.pack_into('<hh',data,0x4cfc,100,100)
+                struct.pack_into('<5H',data,0x4de0,1,10,parameter,flags,0)
+                handle=state['nextHandle'];state['nextHandle']+=2
+                struct.pack_into('<H',data,0x4154,handle)
+                state['records'][str(handle)]=struct.pack('<HH5H',1,1,0,32,3,0,0).hex()
+                self.compare(dict(state=dict(state,data=data.hex()),input=dict(elapsed=600,stop=False)))
 
     def test_world_effects_6e_through_71_restore_negative_attribute_modifiers(self):
         for effect_type in range(0x6e, 0x72):
@@ -21204,7 +21227,7 @@ class TurnDriverTest(unittest.TestCase):
         state = dict(self.traces[0]['before'])
         data = bytearray.fromhex(state['data'])
         struct.pack_into('<HH', data, 0x32c, 0x39, 25)
-        struct.pack_into('<5H', data, 0x4de0, 1, 1, 1, 0, 0)
+        struct.pack_into('<5H', data, 0x4de0, 1, 0x7f, 1, 0, 0)
         state['data'] = data.hex()
         response = self.managed_step(dict(state=state, input=dict(elapsed=25, stop=False)))
         self.assertIn('world-effect callback', response['unsupported'])

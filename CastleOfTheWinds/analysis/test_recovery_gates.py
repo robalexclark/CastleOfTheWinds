@@ -1200,6 +1200,8 @@ context.state.container=null;context.drawContainerInventory();assert.equal(nodes
     def test_effect_ledger_must_account_for_all_native_dispatch_slots(self):
         bad = copy.deepcopy(self.ledger)
         bad['entries'] = [entry for entry in bad['entries'] if entry['id'] != 'e1-effect-1']
+        for entry in bad['entries']:
+            entry['dependencies'] = [dependency for dependency in entry['dependencies'] if dependency != 'e1-effect-1']
         with self.assertRaisesRegex(ValueError, 'Every native effect dispatch case'):
             validate(bad)
 

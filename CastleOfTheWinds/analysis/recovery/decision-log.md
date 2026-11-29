@@ -3942,3 +3942,9 @@ Using the existing prepared cache-arena state, original level entry followed by 
 ## 2026-11-29 — world-queue attribute callbacks
 
 Original1080:070a effects4–7 modify the corresponding attribute through the same scalar operation used by player expiry. World expiry now calls that shared rule and publishes the existing fatal merchant transition. Prepared native/managed scheduler comparisons cover four attributes, signed parameter limits, several flags and a queued successor; whole merchant item commands cover fatal and surviving callbacks. Gameplay state, logical records, messages and ordered RNG match. These constructed descriptors do not establish a supplied scheduled producer, full mixed-queue coverage or a campaign outcome. No fixture, reservation, captured-state admission or unrelated guard changed.
+
+## 2026-11-29 — remaining simple world scalar callbacks
+
+World-expiry effects1–3,10 and12 now use the same recovered1080:070a scalar handler as player expiry. Prepared native/managed scheduler comparisons cover signed values, flags and queued successors; an effect10 followed by poison checks health synchronization and order. Whole merchant item commands compare in shops0/3. The old unsupported-effect1 rollback test now uses the still-unrecovered effect127 and retains unchanged-state assertions. These constructed tuples do not establish supplied scheduled producers, all queue combinations or a campaign outcome. No fixture or reservation changed.
+
+The recovery gate's missing-dispatch test now removes references to the deliberately omitted effect before checking the separate dispatch-inventory invariant; the new explicit dependencies had correctly triggered the dependency check first. The managed default suite and recovery gate pass.

@@ -708,7 +708,12 @@
         "e1-effect-4",
         "e1-effect-5",
         "e1-effect-6",
-        "e1-effect-7"
+        "e1-effect-7",
+        "e1-effect-1",
+        "e1-effect-2",
+        "e1-effect-3",
+        "e1-effect-10",
+        "e1-effect-12"
       ],
       "evidenceReferences": [
         "analysis/check_dungeon_resume_world.py",
@@ -820,7 +825,8 @@
       "notes": [
         "2026-11-27: world expiry105/index32 dispatches the shared original10a8:368c Create Traps rule through the active LevelWorld. Current and queued development states match native in town, open dungeon terrain and blocked terrain, including compared gameplay state, logical heap, messages and ordered RNG. A builder without an active level handler still refuses atomically; other queues, producer reachability and allocation/stack failure remain unresolved. No held-out input or fixture was added and no general status is claimed.",
         "2026-11-27: fixed dungeon Create Traps message publication to respect the owning expiry queue: recovery followed by Create Traps now matches native ordered messages in world and player queues. The supplied scroll factory kind2/subtype13 invokes immediate105/index32 and matches native dungeon item use and ordered RNG. The fixed43 potion and39 scroll definitions contain no scheduled105/index32 producer; other factories and random properties are not covered. No held-out input, new capture or general-status promotion.",
-        "2026-11-29: world-queue 1080:070a attribute callbacks 4-7 now reuse the existing scalar rule and fatal phase transition. Prepared native/managed scheduler comparisons cover each attribute, signed parameter limits, multiple flags and a queued successor; whole merchant item commands cover fatal and surviving callbacks. Gameplay state, logical records, messages and ordered RNG match. The scheduled producer is not established; other callbacks and whole-queue coverage remain open. No fixture or reservation changed."
+        "2026-11-29: world-queue 1080:070a attribute callbacks 4-7 now reuse the existing scalar rule and fatal phase transition. Prepared native/managed scheduler comparisons cover each attribute, signed parameter limits, multiple flags and a queued successor; whole merchant item commands cover fatal and surviving callbacks. Gameplay state, logical records, messages and ordered RNG match. The scheduled producer is not established; other callbacks and whole-queue coverage remain open. No fixture or reservation changed.",
+        "2026-11-29: world callbacks 1-3, 10 and 12 also reuse 1080:070a scalar handling. Prepared native/managed scheduler inputs cover signed parameter limits, flags and queued successors; health changes followed by poison preserve same-tick ordering. Whole merchant item commands cover shops 0 and 3. Supplied scheduled producers and arbitrary queue combinations remain unverified; no fixture or reservation changed."
       ]
     },
     {
