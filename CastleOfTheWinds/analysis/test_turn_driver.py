@@ -40,6 +40,7 @@ def normalize_level_cache_spare_slots(encoded):
             offset += 2
     table = offset
     offset += 512
+    if offset > len(data): raise AssertionError('Truncated cached object table')
 
     def read_inventory():
         nonlocal offset
@@ -81,8 +82,6 @@ def normalize_level_cache_spare_slots(encoded):
             offset += size
             if int.from_bytes(actor_record[8:10], 'little'): read_inventory()
         if int.from_bytes(obj[2:4], 'little'): read_inventory()
-    if len(data) - offset > 4 or any(data[offset:]):
-        raise AssertionError('Unexpected cached level tail while normalizing inactive item slots')
     return data.hex()
 
 
@@ -6775,6 +6774,10 @@ class TurnDriverTest(unittest.TestCase):
         active_start = empty_start + 45 + 8
         self.assertEqual(normalized[empty_start + 40:empty_start + 45], bytes(5))
         self.assertEqual(normalized[active_start + 43:active_start + 45], b'\x04\x60')
+        for suffix in (b'\xa5', bytes(range(31))):
+            self.assertEqual(bytes.fromhex(normalize_level_cache_spare_slots(cache + suffix)), normalized + suffix)
+        with self.assertRaisesRegex(AssertionError, 'Truncated cached object table'):
+            normalize_level_cache_spare_slots(cache[:table + 511])
 
     def compare(self, request, managed_request=None, allowed_data_differences=(), allowed_freed_records=(), allowed_timed_tail_records=(), logical_heap_handles=False, split_multiline_messages=False, normalize_bitmap_handles=False, normalize_actor_refresh=False, project_inventory_view=False):
         global DENY_EVIDENCE_WRITES
