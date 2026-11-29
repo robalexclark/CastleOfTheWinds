@@ -375,6 +375,30 @@ internal sealed class NativeLocalHeap
         return (ushort)best;
     }
 
+    // KRNL386 1:8fc9 slides an unlocked movable block across its adjacent free block.
+    internal void MoveIntoAdjacentFree(ushort freeBlock, string? callback) => Atomic(() =>
+    {
+        int source = Get(freeBlock) & 0xfffc;
+        if ((Get(freeBlock) & 1) != 0 || (Get(source) & 3) != 3 || Get(source + 2) != freeBlock)
+            throw new InvalidDataException("Expected adjacent movable and free blocks.");
+        int handle = Get(source + 4), end = Get(freeBlock + 2), size = freeBlock - source;
+        if (handle > 65532 || data[handle + 3] != 0 || end <= freeBlock || size <= 0)
+            throw new InvalidDataException("Invalid or locked movable block.");
+        if (Get(header + 0x20) == 0 ? callback != "none" :
+            callback != "native-default-code1" || Get(header + 0x1e) != 0x8df0)
+            throw new NotSupportedException("Compaction move notification callback is not modelled."); // recovery-guard: e1-name-object
+        Remove(freeBlock);
+        int destination = end - size;
+        Array.Copy(data, source, data, destination, size);
+        Put(destination, source | 3); Put(destination + 2, end);
+        Put(end, (Get(end) & 3) | destination); Put(source + 2, destination);
+        Put(source, Get(source) & 0xfffc); Insert(source, 0);
+        Put(handle, destination + 6);
+        int previous = Get(source);
+        if ((Get(previous) & 1) == 0) Join(source, previous);
+        return 0;
+    });
+
     internal object[] Reallocate(ushort handle, ushort size, ushort flags, string? callback)
         => Atomic(() => ReallocateCore(handle, size, flags, callback));
 

@@ -4034,3 +4034,7 @@ Connect the recovered request arithmetic and post-resize free-list update throug
 ## 2026-11-29 — heap compaction candidate selection
 
 Recover KRNL386 1:8ef0: scan preceding blocks and choose the largest unlocked movable block that fits the selected free block. The original and managed implementations agree on independently initialized fragmented heaps with a fitting block, a locked larger candidate and no fit; selected offsets and the entire data segment are compared. This does not implement block movement, the complete 1:8f33 compactor, discarded handles, allocation retry or live ItemStore integration.
+
+## 2026-11-29 — adjacent heap compaction move
+
+Implement the adjacent unlocked movable-block path at KRNL386 1:8fc9..9011 using declared no-callback or native default code-1 callback behavior. Independent initialized heaps agree with the original over all DS bytes for overlapping and non-overlapping moves, including nonzero payload and handle relocation. This is one branch: non-adjacent compaction, callback side effects, discard, allocation retry and live ItemStore remain open.

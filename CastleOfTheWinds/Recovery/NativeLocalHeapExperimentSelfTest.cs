@@ -52,12 +52,17 @@ internal static class NativeLocalHeapExperimentSelfTest
     internal static object LifecycleStep(JsonElement input)
     {
         if (input.ValueKind != JsonValueKind.Object || input.EnumerateObject().Any(p =>
-                p.Name is not ("data" or "header" or "action" or "size" or "flags" or "handle" or "reserve" or "success" or "actualSize")))
+                p.Name is not ("data" or "header" or "action" or "size" or "flags" or "handle" or "reserve" or "success" or "actualSize" or "callback")))
             throw new ArgumentException("Expected explicit heap lifecycle fields.");
         var heap = new NativeLocalHeap(Convert.FromHexString(input.GetProperty("data").GetString()!),
             input.GetProperty("header").GetUInt16());
         if (heap.Get(heap.header + 0x22) != 0) throw new NotSupportedException("Reentrant heap entry is not modelled.");
         string? action = input.GetProperty("action").GetString();
+        if (action == "move-adjacent")
+        {
+            heap.MoveIntoAdjacentFree(input.GetProperty("size").GetUInt16(), input.GetProperty("callback").GetString());
+            return new { data = Convert.ToHexStringLower(heap.data) };
+        }
         if (action == "find-move")
             return new { candidate = heap.FindMoveCandidate(input.GetProperty("size").GetUInt16(), input.GetProperty("flags").GetUInt16()),
                 data = Convert.ToHexStringLower(heap.data) };
