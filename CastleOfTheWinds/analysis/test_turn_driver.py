@@ -2110,6 +2110,7 @@ class TurnDriverTest(unittest.TestCase):
                     self.assertEqual(resolved, [(0, 0x4f)])
                     self.assertEqual(cpu.reg_read(UC_X86_REG_BX), handles[0])
                     self.assertEqual(bytes(cpu.mem_read(0x30000 + cpu.reg_read(UC_X86_REG_AX), copy_size)), read_zero)
+                    discarded_before = bytes(cpu.mem_read(0x30000, 65536))
                     snapshots = []
                     def trace_compaction(cpu, address, size, user):
                         if address != 0x18f4c: return
@@ -2125,6 +2126,45 @@ class TurnDriverTest(unittest.TestCase):
                     for current in snapshots[1:]:
                         self.assertEqual(current[0][:2] + current[0][3:], snapshots[0][0][:2] + snapshots[0][0][3:])
                         self.assertEqual(current[1:], snapshots[0][1:])
+                    def stop_inner(cpu, address, size, user):
+                        if address == 0x18efb: cpu.emu_stop()
+                    hook_inner = cpu.hook_add(UC_HOOK_CODE, stop_inner)
+                    try: cpu.emu_start(0x18f4c, 0x10100, count=10000)
+                    finally: cpu.hook_del(hook_inner)
+                    self.assertEqual(cpu.reg_read(UC_X86_REG_IP), 0x8efb)
+                    self.assertEqual((cpu.reg_read(UC_X86_REG_BX), word(0)), (0, 2))
+                    context = cpu.context_save(); ds = bytes(cpu.mem_read(0x30000, 65536)); ss = bytes(cpu.mem_read(0x40000, 65536))
+                    registers = (UC_X86_REG_AX, UC_X86_REG_BX, UC_X86_REG_CX, UC_X86_REG_DX,
+                                 UC_X86_REG_DI, UC_X86_REG_SI, UC_X86_REG_SP, UC_X86_REG_BP, UC_X86_REG_EFLAGS)
+                    def stop_inner_end(cpu, address, size, user):
+                        if address == 0x18f2e: cpu.emu_stop()
+                    stop = cpu.hook_add(UC_HOOK_CODE, stop_inner_end)
+                    try: cpu.emu_start(0x18efb, 0x10100, count=1_000_000)
+                    finally: cpu.hook_del(stop)
+                    expected = (tuple(cpu.reg_read(reg) for reg in registers), bytes(cpu.mem_read(0x30000, 65536)), bytes(cpu.mem_read(0x40000, 65536)))
+                    self.assertEqual(cpu.reg_read(UC_X86_REG_IP), 0x8f2e)
+                    cpu.context_restore(context); cpu.mem_write(0x30000, ds); cpu.mem_write(0x40000, ss)
+                    skips = [0]
+                    # With BX=0 and DS:0000=2, 8efb..8f2c only decrements CX and returns BX=0.
+                    def fast_scan(cpu, address, size, user):
+                        if address == 0x18efb and cpu.reg_read(UC_X86_REG_BX) == 0 and word(0) == 2:
+                            skips[0] += 1
+                            cpu.reg_write(UC_X86_REG_CX, 1)
+                    fast = cpu.hook_add(UC_HOOK_CODE, fast_scan)
+                    stop = cpu.hook_add(UC_HOOK_CODE, stop_inner_end)
+                    try: cpu.emu_start(0x18efb, 0x10100, count=1_000_000)
+                    finally: cpu.hook_del(fast); cpu.hook_del(stop)
+                    actual = (tuple(cpu.reg_read(reg) for reg in registers), bytes(cpu.mem_read(0x30000, 65536)), bytes(cpu.mem_read(0x40000, 65536)))
+                    self.assertEqual(actual, expected)
+                    fast = cpu.hook_add(UC_HOOK_CODE, fast_scan)
+                    try: cpu.emu_start(0x18f2e, 0x10100, count=100_000_000)
+                    finally: cpu.hook_del(fast)
+                    after = bytes(cpu.mem_read(0x30000, 65536))
+                    self.assertGreater(skips[0], 1)
+                    self.assertEqual((cpu.reg_read(UC_X86_REG_IP), cpu.reg_read(UC_X86_REG_AX)), (0x100, 0))
+                    self.assertEqual(struct.unpack_from('<H', discarded_before, 6)[0], header)
+                    self.assertEqual(struct.unpack_from('<H', after, 6)[0], 0)
+                    self.assertEqual(after[handles[0]:handles[0]+4], bytes(4))
 
         for flags, size, locks in ((0x0080, 0, 0), (0x0580, 100, 0), (0x1f80, 0, 1),
                                     (0xff80, 200, 1), (0x0590, 100, 0)):
