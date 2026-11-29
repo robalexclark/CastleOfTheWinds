@@ -2415,6 +2415,16 @@ class TurnDriverTest(unittest.TestCase):
             dict(command='close-review')], saveResult=1, wholeCaller=True))
         native, managed = self.compare(request, managed_request=managed_request, logical_heap_handles=True,
             allowed_data_differences=(*range(0x4c5c, 0x4c60), *range(0x4140, 0x4144)))
+        native_done = step(managed_request)
+        # Different dialog call stacks write DS:f79e..f7af and f808..f80d.
+        first = bytearray.fromhex(native['state']['data'])
+        second = bytearray.fromhex(native_done['state']['data'])
+        for start, end in ((0xf79e, 0xf7b0), (0xf808, 0xf80e)):
+            first[start:end] = second[start:end]
+        self.assertEqual(first, second)
+        self.assertEqual(native['state']['records'], native_done['state']['records'])
+        self.assertEqual(native['messages'], native_done['messages'])
+        self.assertEqual(native['randomDraws'], native_done['randomDraws'])
         self.assertEqual(struct.unpack_from('<H', bytes.fromhex(native['state']['data']), 0x96)[0], 15)
         self.assertEqual(native['randomDraws'], managed['randomDraws'])
 
