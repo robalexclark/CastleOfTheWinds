@@ -6112,6 +6112,67 @@ class TurnDriverTest(unittest.TestCase):
                     input=dict(selectionIndex=7)))
                 self.assertEqual(bytes.fromhex(native['state']['data'])[0x4eb6],4)
 
+    def test_merchant_item_command_with_fatal_world_poison(self):
+        for shop in (0,3):
+            with self.subTest(shop=shop):
+                state,handle=self.junk_sale_state(1,3,True,shop=shop)
+                state=step(dict(operation='inventory-transfer',state=state,
+                    input=dict(handle=handle,destination='hand')))['state']
+                data=bytearray.fromhex(state['data']);data[0x4c52:0x4c59]=bytes((0,0,0,0,11,4,9))
+                struct.pack_into('<HH',data,0x4cfc,1,10)
+                state=step(dict(operation='queue-effect-insert',state=dict(state,data=data.hex()),input=dict(
+                    queue='world',duration=1,type=32,parameter=50,arg0=0,arg1=0)))['state']
+                native,_=self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
+                self.assertEqual(bytes.fromhex(native['state']['data'])[0x4eb6],4)
+
+    def test_merchant_item_command_with_fatal_world_life_drain(self):
+        for shop in (0,3):
+            with self.subTest(shop=shop):
+                state,handle=self.junk_sale_state(1,3,True,shop=shop)
+                state=step(dict(operation='inventory-transfer',state=state,
+                    input=dict(handle=handle,destination='hand')))['state']
+                data=bytearray.fromhex(state['data']);data[0x4c52:0x4c59]=bytes((0,0,0,0,11,4,9))
+                struct.pack_into('<HII',data,0x4d04,1,1,1)
+                state=step(dict(operation='queue-effect-insert',state=dict(state,data=data.hex()),input=dict(
+                    queue='world',duration=1,type=106,parameter=65535,arg0=0,arg1=0)))['state']
+                native,_=self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
+                self.assertEqual(bytes.fromhex(native['state']['data'])[0x4eb6],4)
+
+    def test_merchant_item_command_with_fatal_timed_poison(self):
+        for shop in (0,3):
+            for pointer in (0x504,0x506):
+                for damage in (1,50):
+                    with self.subTest(shop=shop,pointer=pointer,damage=damage):
+                        state,handle=self.junk_sale_state(1,3,True,shop=shop)
+                        state=step(dict(operation='inventory-transfer',state=state,
+                            input=dict(handle=handle,destination='hand')))['state']
+                        state=dict(state,records=dict(state['records']));data=bytearray.fromhex(state['data'])
+                        data[0x4c52:0x4c59]=bytes((0,0,0,0,11,4,9));struct.pack_into('<HH',data,0x4cfc,1,10)
+                        timed=state['nextHandle'];state['nextHandle']+=2
+                        state['records'][str(timed)]=struct.pack('<7H',1,1,1,32,damage,0,0).hex()
+                        struct.pack_into('<H',data,pointer,timed);state['data']=data.hex()
+                        native,_=self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
+                        self.assertEqual(bytes.fromhex(native['state']['data'])[0x4eb6],4)
+
+    def test_merchant_item_command_survives_world_and_timed_damage(self):
+        for queue,effect in (('world',32),('world',106),('timed',32)):
+            with self.subTest(queue=queue,effect=effect):
+                state,handle=self.junk_sale_state(1,3,True,shop=0)
+                state=step(dict(operation='inventory-transfer',state=state,
+                    input=dict(handle=handle,destination='hand')))['state']
+                state=dict(state,records=dict(state['records']));data=bytearray.fromhex(state['data'])
+                data[0x4c52:0x4c59]=bytes((0,0,0,0,11,4,9))
+                struct.pack_into('<HH',data,0x4cfc,1000,1000);struct.pack_into('<HII',data,0x4d04,2,100,100)
+                if queue=='world':
+                    state=step(dict(operation='queue-effect-insert',state=dict(state,data=data.hex()),input=dict(
+                        queue='world',duration=1,type=effect,parameter=50,arg0=0,arg1=0)))['state']
+                else:
+                    timed=state['nextHandle'];state['nextHandle']+=2
+                    state['records'][str(timed)]=struct.pack('<7H',1,1,1,32,50,0,0).hex()
+                    struct.pack_into('<H',data,0x506,timed);state['data']=data.hex()
+                native,_=self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
+                self.assertEqual(bytes.fromhex(native['state']['data'])[0x4eb6],2)
+
     def test_life_drain_player_expiry_runs_through_calendar_rollover(self):
         for level,experience in ((1,1),(2,100)):
             state=dict(self.traces[0]['before']);data=bytearray.fromhex(state['data'])

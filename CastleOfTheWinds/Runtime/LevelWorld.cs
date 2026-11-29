@@ -2145,7 +2145,11 @@ internal sealed partial class LevelWorld
                 if (notice is not null) combatMessages.Add(notice);
             }
             else if (effect.Type == TimedDamageQueue.Damage32)
+            {
+                byte previousPhase = Data[0x4eb6];
                 health = TimedPoisonDamage.Apply(Data, image, effect.Parameter, health);
+                CompleteFatalPhaseTransition(previousPhase);
+            }
         }, () => HasEffectSelector, timedEffectContinuation);
         ItemStore.Put(Data, 0x4cfc, unchecked((ushort)health));
         if (timedEffectContinuation is not null) AfterEffectSelector(ResumeSchedulerContinuation);
@@ -2164,7 +2168,7 @@ internal sealed partial class LevelWorld
             }, () => HasSpellChoice || HasEffectSelector, resumeAfterCallback, RevealMap, RevealObjects, ApplyPhaseDoorEffect,
             SummonCreatureEffect, beginTargetSpell is null ? null : BeginWorldEffectTarget,
             canPauseExperience && CanSelectEffectItems ? BeginEffectItemSelection : null, invalidateMap, invalidateTile, ApplyWorldTeleport,
-            emit => { RequireCreateTraps(); CreateAdjacentTraps(emit); });
+            emit => { RequireCreateTraps(); CreateAdjacentTraps(emit); }, CompleteFatalPhaseTransition);
         combatMessages.AddRange(result.Messages);
         return result;
     }

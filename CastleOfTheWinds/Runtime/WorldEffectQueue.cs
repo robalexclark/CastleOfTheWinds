@@ -205,7 +205,7 @@ internal static class WorldEffectQueue
         ItemStore items, NeImage image, ushort elapsed, short health, Func<int>? animationClock = null,
         Action<Action, IReadOnlyList<string>>? awardNextLevel = null, Func<bool>? hasPendingSpellChoice = null, bool resumeAfterCallback = false,
         Func<bool, string>? revealMap = null, Action? revealObjects = null, Action? phaseDoor = null,
-        Func<TimedEffect, string?>? summonCreature = null, Action<ushort>? beginTargetSpell = null, Action<ushort>? beginItemSelection = null, Action? invalidateMap = null, Action<MapPosition>? invalidateTile = null, Action? teleport = null, Action<Action<string>>? createTraps = null)
+        Func<TimedEffect, string?>? summonCreature = null, Action<ushort>? beginTargetSpell = null, Action<ushort>? beginItemSelection = null, Action? invalidateMap = null, Action<MapPosition>? invalidateTile = null, Action? teleport = null, Action<Action<string>>? createTraps = null, Action<byte>? completeFatalTransition = null)
     {
         var (current, pending) = Read(data, items, image, awardNextLevel is not null);
         if (createTraps is null && (current.Remaining != 0 && current.Type == 105 && current.Parameter == 32 ||
@@ -353,8 +353,10 @@ internal static class WorldEffectQueue
             }
             if (effect.Type == 0x6a)
             {
+                byte previousPhase = data[0x4eb6];
                 foreach (ushort level in ExperienceRules.DrainLifeExperienceToThreshold(data))
                     messages.Add(ProgressionTextRecovery.ReadLifeDrainLevelLoss(image, level));
+                completeFatalTransition?.Invoke(previousPhase);
                 health = unchecked((short)ItemStore.Word(data, 0x4cfc));
                 return;
             }
@@ -365,7 +367,9 @@ internal static class WorldEffectQueue
             }
             if (effect.Type == TimedDamageQueue.Damage32)
             {
+                byte previousPhase = data[0x4eb6];
                 health = TimedPoisonDamage.Apply(data, image, effect.Parameter, health);
+                completeFatalTransition?.Invoke(previousPhase);
                 ItemStore.Put(data, 0x4cfc, unchecked((ushort)health));
                 return;
             }

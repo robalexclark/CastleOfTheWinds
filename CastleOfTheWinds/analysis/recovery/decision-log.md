@@ -3902,3 +3902,7 @@ The next-blockers note incorrectly said the frozen Firefox campaign was still ru
 ## 2026-11-29 — shared-name public fresh-process recovery
 
 Extend the existing public named-purse split and atomic rename-refusal check: cancel, save to a temporary disk file, load in a fresh server, rename the split coins, save and load in another fresh server. The name records retain Changed and Named coins independently; the development state supplies those bytes because ordinary coin display omits custom names. This validates the public managed recovery path, not native heap reuse or native save parity. The guard remains; no fixture, reservation or campaign attempt changed.
+
+## 2026-11-29 — fatal world and timed effects in a merchant
+
+Prepared whole1000:019c item-use commands exposed native/managed mismatches when a due world32 poison, world106 life drain or timed32 poison callback killed the player in phase2. Original1000:1e96(4) closes the merchant and dispatches the return movement; the shared callback now runs from both world and timed owners. Two shop kinds and surviving controls compare strictly for data, records, messages and ordered RNG; timed poison covers both timer lists and the one-point poison parameter used by the recovered trap. The combined trap-to-shop route, other death callbacks and real USER window lifetimes remain separate; no guard, fixture, reservation or campaign attempt changed.
