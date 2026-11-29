@@ -3952,3 +3952,7 @@ The recovery gate's missing-dispatch test now removes references to the delibera
 ## 2026-11-29 — correct world-scalar priority
 
 The recent world-scalar comparisons use prepared descriptors; ordinary production was not established. A bounded source check found that the existing native creature-spell callers10a8:2ffe/313e/33d2 enqueue world effects8c/8d/8e, and the corresponding managed LevelWorld producers do the same. This does not inventory all native queue writers or prove the scalar tuples unreachable. Stop treating additional synthetic scalar cases as the next priority; the observed shared-name lifetime and ending/save integration are more directly connected to playable completion. No runtime behavior, fixture or reservation changed.
+
+## 2026-11-29 — carry allocator state during startup comparison
+
+The existing LocalInit startup test now carries the development allocator's output through all nine original1008:3194..32f7 allocation/reallocation calls, applying observed original between-call DS writes and restoring the declared caller-stack scratch. Returned handles and DS outside scratch match after each call. The original game still supplies all between-call writes, and the heap is synthetic with a declared no-growth host; this is not independent managed startup, ItemStore integration, native save parity or a reason to remove shared-name guards. No fixture or reservation changed.

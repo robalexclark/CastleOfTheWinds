@@ -2406,6 +2406,7 @@ class TurnDriverTest(unittest.TestCase):
             cpu.mem_write(selectors[index] << 4, bytes(segment))
         cpu.hook_del(machine['hook_handle'])
         calls, pending, notifications, random_calls = [], [], [], []
+        chained_heap = {'native': None, 'managed': None, 'calls': 0}
         window_host = {'windows': None, 'slots': 0, 'menus': turn_driver.Win16MenuRegistry(), 'callbacks': []}
         kernel = {5: 0x0543, 6: 0x0587, 7: 0x055f, 8: 0x0573, 9: 0x05bd, 10: 0x05a9}
         def word(offset): return struct.unpack('<H', cpu.mem_read(0xd0000 + offset, 2))[0]
@@ -2422,6 +2423,9 @@ class TurnDriverTest(unittest.TestCase):
                         low, high = event['stackScratch']
                         self.assertEqual(actual[:low], expected[:low], 'Startup allocator DS below caller stack')
                         self.assertEqual(actual[high:], expected[high:], 'Startup allocator DS above caller stack')
+                        carried = bytearray(expected)
+                        carried[low:high] = actual[low:high]
+                        chained_heap.update(native=actual, managed=carried, calls=chained_heap['calls'] + 1)
                     pending.remove(event); break
             imported = machine['stubs'].get(address)
             if address == 0x60f9d:  # LocalInit ignores this protected-mode selector check.
@@ -2442,7 +2446,14 @@ class TurnDriverTest(unittest.TestCase):
                 if window_host['windows'] is None and imported[1] in (5, 6, 7):
                     self.assertEqual(cpu.reg_read(UC_X86_REG_SS), 0xd000)
                     self.assertTrue(0xe100 <= sp <= 0xf000)
-                    fields = dict(data=bytes(cpu.mem_read(0xd0000, 65536)).hex(), header=word(6))
+                    current = bytes(cpu.mem_read(0xd0000, 65536))
+                    if chained_heap['native'] is None:
+                        carried = bytearray(current)
+                    else:
+                        carried = chained_heap['managed'][:]
+                        for index, (before, after) in enumerate(zip(chained_heap['native'], current)):
+                            if before != after: carried[index] = after
+                    fields = dict(data=carried.hex(), header=word(6))
                     operation = 'local-heap-lifecycle-experiment'
                     if imported[1] == 5:
                         fields.update(action='allocate', size=arguments[0], flags=arguments[1])
@@ -2554,6 +2565,7 @@ class TurnDriverTest(unittest.TestCase):
         ])
         self.assertEqual(notifications, [dict(pointer=0x7eb2, handle=0x604e, code=1, result=1)])
         self.assertEqual(sum('managed' in event for event in calls), 9)
+        self.assertEqual(chained_heap['calls'], 9)
         native_data = bytes(cpu.mem_read(0xd0000, 65536))
         managed = self.managed_step(dict(operation='starting-player-state', input=dict(attributes=[45] * 4)))
         managed_data = bytes.fromhex(managed['data'])
