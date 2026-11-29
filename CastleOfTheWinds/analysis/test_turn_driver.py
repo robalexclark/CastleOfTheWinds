@@ -1926,6 +1926,33 @@ class TurnDriverTest(unittest.TestCase):
                 cpu.emu_start(0x18f33, 0x10100, count=1_000_000)
                 self.assertEqual(cpu.reg_read(UC_X86_REG_IP), 0x100)
                 self.assertEqual(cpu.reg_read(UC_X86_REG_AX), model['ax'])
+                self.assertEqual(cpu.reg_read(UC_X86_REG_BX), model['bx'])
+                self.assertEqual(bytes.fromhex(model['data']), bytes(cpu.mem_read(0x30000, 65536)))
+        for flags in (0x40, 0x42):
+            with self.subTest(allocation_after_compaction_flags=flags):
+                cpu.reg_write(UC_X86_REG_DS, 0x3000); cpu.mem_write(0x30000, bytes(65536))
+                model = self.managed_step(dict(operation='local-heap-init-experiment', input=dict(
+                    data=bytes(65536).hex(), start=0x1000, end=0x1500, callbackSelector=0x1000)))
+                call(0x2000, 0x28b7, 0x1500, 0x1000, 0)
+                header = word(6); handles = []
+                for _ in range(6):
+                    model = self.managed_step(dict(operation='local-heap-lifecycle-experiment', input=dict(
+                        data=model['data'], header=header, action='allocate', size=150, flags=2)))
+                    handles.append(call(0x1000, 0x8ac4, 150, 2)); self.assertEqual(model['ax'], handles[-1])
+                for index in (1, 3):
+                    model = self.managed_step(dict(operation='local-heap-lifecycle-experiment', input=dict(
+                        data=model['data'], header=header, action='free', handle=handles[index])))
+                    self.assertEqual(model['ax'], call(0x1000, 0x8cd5, handles[index]))
+                first = word(header + 6); block = word(first + 8); extents = []
+                while block != word(header + 10):
+                    extents.append(word(block + 4)); block = word(block + 8)
+                    self.assertLess(len(extents), 100)
+                self.assertLess(max(extents), (300 + (6 if flags & 2 else 4) + 3) & ~3)
+                model = self.managed_step(dict(operation='local-heap-lifecycle-experiment', input=dict(
+                    data=model['data'], header=header, action='allocate', size=300, flags=flags,
+                    callback='native-default-code1')))
+                self.assertEqual(model['ax'], call(0x1000, 0x8ac4, 300, flags))
+                self.assertNotEqual(model['ax'], 0)
                 self.assertEqual(bytes.fromhex(model['data']), bytes(cpu.mem_read(0x30000, 65536)))
         cpu.reg_write(UC_X86_REG_DS, 0x3000); cpu.reg_write(UC_X86_REG_ES, 0x3000)
         cpu.mem_write(0x30000,bytes(65536));selector_checks.clear()

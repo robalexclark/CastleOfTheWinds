@@ -4046,3 +4046,7 @@ Implement KRNL386 1:9040..9098 to move a selected unlocked movable block into a 
 ## 2026-11-29 — bounded heap compaction scan
 
 Connect the 1:8f33 scan to the adjacent and non-adjacent move operations. Original and managed independent heap histories agree on return AX and all DS bytes for the tested fragmented, locked-block, locked-heap and insufficient-space cases. Discardable-handle callbacks still refuse atomically; broader states, actual Windows callbacks, allocation retry and live ItemStore remain open. No gameplay guard was removed.
+
+## 2026-11-29 — allocator retry after compaction
+
+Connect 1:9291 allocation to the bounded compactor when the caller declares the callback host. The native and managed allocators agree on returned handles and full DS after fixed and movable requests that cannot fit until fragmented heaps are compacted. Undeclared callbacks, discard, growth and failed-allocation continuation still refuse atomically, and the live ItemStore does not yet use this heap. No gameplay guard or fixture was removed.

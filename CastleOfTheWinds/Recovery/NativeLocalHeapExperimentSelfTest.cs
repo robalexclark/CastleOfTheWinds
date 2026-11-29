@@ -55,13 +55,13 @@ internal static class NativeLocalHeapExperimentSelfTest
                 p.Name is not ("data" or "header" or "action" or "size" or "flags" or "handle" or "reserve" or "success" or "actualSize" or "callback")))
             throw new ArgumentException("Expected explicit heap lifecycle fields.");
         var heap = new NativeLocalHeap(Convert.FromHexString(input.GetProperty("data").GetString()!),
-            input.GetProperty("header").GetUInt16());
+            input.GetProperty("header").GetUInt16(), input.TryGetProperty("callback", out var callback) ? callback.GetString() : null);
         if (heap.Get(heap.header + 0x22) != 0) throw new NotSupportedException("Reentrant heap entry is not modelled.");
         string? action = input.GetProperty("action").GetString();
         if (action == "compact")
         {
-            ushort compacted = heap.Compact(input.GetProperty("size").GetUInt16(), input.GetProperty("callback").GetString());
-            return new { ax = compacted, data = Convert.ToHexStringLower(heap.data) };
+            var compacted = heap.Compact(input.GetProperty("size").GetUInt16(), input.GetProperty("callback").GetString());
+            return new { ax = compacted.size, bx = compacted.block, data = Convert.ToHexStringLower(heap.data) };
         }
         if (action == "move-adjacent")
         {

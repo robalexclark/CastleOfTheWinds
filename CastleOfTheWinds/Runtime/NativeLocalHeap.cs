@@ -7,6 +7,7 @@ internal sealed class NativeLocalHeap
 {
     internal readonly byte[] data;
     internal readonly ushort header;
+    readonly string? compactionCallback;
 
     // KRNL386 2:28cb derives implicit bounds from GlobalSize and the requested heap size.
     internal static ushort InitializeImplicit(byte[] data, ushort segmentSize, ushort heapSize, ushort callbackSelector)
@@ -41,11 +42,12 @@ internal sealed class NativeLocalHeap
         return (ushort)(((last + 10 - first) & 0xff00) | 1);
     }
 
-    internal NativeLocalHeap(byte[] data, ushort header)
+    internal NativeLocalHeap(byte[] data, ushort header, string? compactionCallback = null)
     {
         if (data.Length != 65536) throw new ArgumentException("Expected a complete 64K data segment.");
         this.data = data;
         this.header = header;
+        this.compactionCallback = compactionCallback;
         if (Get(6) != header) throw new ArgumentException("Heap header does not match DS:0006.");
     }
 
@@ -269,7 +271,15 @@ internal sealed class NativeLocalHeap
         {
             int candidate = Get(block + (movable ? 6 : 8));
             if (!visited.Add(candidate))
-                throw new NotSupportedException("Native heap compaction or growth is not modelled."); // recovery-guard: e1-name-object
+            {
+                if (compactionCallback is null)
+                    throw new NotSupportedException("Native heap compaction callback is not declared."); // recovery-guard: e1-name-object
+                var compacted = Compact((ushort)needed, compactionCallback);
+                if (compacted.size < needed)
+                    throw new NotSupportedException("Native heap growth and allocation failure are not modelled."); // recovery-guard: e1-name-object
+                block = compacted.block;
+                break;
+            }
             block = candidate;
             if ((Get(block) & 1) != 0) continue;
             int next = Get(block + 2), extent = Get(block + 4);
@@ -432,7 +442,7 @@ internal sealed class NativeLocalHeap
         return 0;
     });
 
-    internal ushort Compact(ushort needed, string? callback) => Atomic(() =>
+    internal (ushort size, ushort block) Compact(ushort needed, string? callback) => Atomic(() =>
     {
         var tables = new HashSet<int>();
         for (int table = Get(header + 0x14); table != 0;)
@@ -493,7 +503,7 @@ internal sealed class NativeLocalHeap
         }
         int result = largest == 0 ? 0 : Get(largest + 2) - largest;
         Put(header + 0x0e, locked ? 0x10ff : result >= needed ? 0x1000 : 0x00ff);
-        return (ushort)result;
+        return ((ushort)result, (ushort)largest);
     });
 
     internal object[] Reallocate(ushort handle, ushort size, ushort flags, string? callback)
