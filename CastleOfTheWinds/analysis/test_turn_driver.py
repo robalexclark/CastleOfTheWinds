@@ -2423,6 +2423,11 @@ class TurnDriverTest(unittest.TestCase):
                 self.assertEqual(struct.unpack('<H', cpu.mem_read(0xd05b4, 2))[0], 1)
 
     def test_original_starting_player_on_initialized_native_heap(self):
+        for start, end in ((0x6000, 0x8000), (0x6ec0, 0x8ec0)):
+            with self.subTest(start=hex(start), end=hex(end)):
+                self.check_starting_player_on_initialized_native_heap(start, end)
+
+    def check_starting_player_on_initialized_native_heap(self, heap_start, heap_end):
         from unicorn import UC_HOOK_CODE
         from unicorn.x86_const import (UC_X86_REG_AX, UC_X86_REG_BP, UC_X86_REG_CS, UC_X86_REG_DS, UC_X86_REG_DX,
             UC_X86_REG_ES, UC_X86_REG_IP, UC_X86_REG_SP, UC_X86_REG_SS)
@@ -2566,7 +2571,7 @@ class TurnDriverTest(unittest.TestCase):
             machine['hook'](cpu, address, size, user)
         cpu.hook_add(UC_HOOK_CODE, hook)
         sentinel = segments[1]['address'] + 0xf000
-        cpu.mem_write(0xde000, struct.pack('<5H', 0xf000, segments[1]['address'] >> 4, 0x8000, 0x6000, 0))
+        cpu.mem_write(0xde000, struct.pack('<5H', 0xf000, segments[1]['address'] >> 4, heap_end, heap_start, 0))
         cpu.reg_write(UC_X86_REG_SP, 0xe000); cpu.reg_write(UC_X86_REG_CS, selectors[1])
         cpu.emu_start((selectors[1] << 4) + 0x28b7, sentinel, count=1_000_000)
         self.assertEqual(cpu.reg_read(UC_X86_REG_IP), 0xf000)
@@ -2587,14 +2592,15 @@ class TurnDriverTest(unittest.TestCase):
         self.assertFalse(pending)
         allocations = [(event['ordinal'], event['arguments'], event['result'])
                        for event in calls if event['ordinal'] in (5, 6, 7)]
+        delta = heap_start - 0x6000
         self.assertEqual(allocations, [
-            (5, (115, 0x42), 0x6042), (5, (45, 0x42), 0x6046),
-            (5, (22, 0x42), 0x604a), (5, (45, 0x42), 0x604e),
-            (6, (0x42, 65, 0x604e), 0x604e), (5, (22, 0x42), 0x6052),
-            (5, (22, 0x42), 0x6056), (5, (22, 0x42), 0x605a),
-            (5, (22, 0x42), 0x605e),
+            (5, (115, 0x42), 0x6042 + delta), (5, (45, 0x42), 0x6046 + delta),
+            (5, (22, 0x42), 0x604a + delta), (5, (45, 0x42), 0x604e + delta),
+            (6, (0x42, 65, 0x604e + delta), 0x604e + delta), (5, (22, 0x42), 0x6052 + delta),
+            (5, (22, 0x42), 0x6056 + delta), (5, (22, 0x42), 0x605a + delta),
+            (5, (22, 0x42), 0x605e + delta),
         ])
-        self.assertEqual(notifications, [dict(pointer=0x7eb2, handle=0x604e, code=1, result=1)])
+        self.assertEqual(notifications, [dict(pointer=0x7eb2 + delta, handle=0x604e + delta, code=1, result=1)])
         self.assertEqual(sum('managed' in event for event in calls), 9)
         native_data = bytes(cpu.mem_read(0xd0000, 65536))
         managed = self.managed_step(dict(operation='starting-player-state', input=dict(attributes=[45] * 4)))
@@ -2623,10 +2629,10 @@ class TurnDriverTest(unittest.TestCase):
         native_handles = [native_player, *native_slots, *native_coins]
         managed_handles = [managed_player, *managed_slots, *managed_coins]
         heap_managed = self.managed_step(dict(operation='starting-player-state', input=dict(
-            attributes=[45]*4, nativeHeap=dict(start=0x6000,end=0x8000,callbackSelector=selectors[0]))))
+            attributes=[45]*4, nativeHeap=dict(start=heap_start,end=heap_end,callbackSelector=selectors[0]))))
         self.assertEqual(heap_managed['player'], native_player)
         self.assertEqual(set(map(int, heap_managed['records'])), set(native_handles))
-        self.assertEqual(bytes.fromhex(heap_managed['heapData'])[0x6000:0x8000], native_data[0x6000:0x8000])
+        self.assertEqual(bytes.fromhex(heap_managed['heapData'])[heap_start:heap_end], native_data[heap_start:heap_end])
         for native_handle, size in zip(native_handles, (115,22,45,65,22,22,22,22)):
             self.assertEqual(bytes.fromhex(heap_managed['records'][str(native_handle)]), native_record(native_handle,size))
         self.assertEqual(len(set(native_handles)), 8)

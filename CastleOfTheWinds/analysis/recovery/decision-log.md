@@ -4006,3 +4006,7 @@ The managed starting-player builder now publishes each constructed record to the
 ## 2026-11-29 — observe original local-heap bounds
 
 In a disposable copy of the supplied Windows3.1/DOSBox environment, locate the loaded CASTLE1 data segment and its local-heap header through guest page-table translation. One live observation shows DS:0006=6ed0, first block6ec0, last sentinel8eb4, span1ffe and handle-table growth count32. The executable's NE header declares auto-data segment32 with minimum allocation4ebe and initial stack/heap2000 each. The apparent relationship between those declarations and the observed bounds is an inference, not a recovered Windows loader rule; the exact startup/dialog phase was not independently confirmed. No runtime address, admission or fixture was added, and the disposable copy was removed. Further loader and heap-growth verification is required before using these values in the game.
+
+## 2026-11-29 — compare startup at observed heap geometry
+
+The existing independent native/managed starting-player comparison now also uses explicit bounds 6ec0..8ec0: the first block was observed in the original Windows session, and the end is inferred from its last sentinel. The prepared native caller and managed model agree on the complete heap and starting records at both geometries. The Windows loader, subsequent startup, heap growth and live ItemStore remain unverified; no runtime address or admission was added.
