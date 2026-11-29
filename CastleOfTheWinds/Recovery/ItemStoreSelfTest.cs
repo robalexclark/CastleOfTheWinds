@@ -41,9 +41,8 @@ public static class ItemStoreSelfTest
         byte[] pressure = new byte[65536];
         NativeLocalHeap.Initialize(pressure, 0x1000, 0x1400, 0x1000);
         var pressureHeap = new NativeLocalHeap(pressure, ItemStore.Word(pressure, 6), "native-default-code1");
-        ushort source = pressureHeap.AllocateHandle(100, 2);
+        ushort source = pressureHeap.AllocateHandle(100, 0x0f02);
         for (int i = 0; i < 3; i++) pressureHeap.AllocateHandle(100, 2);
-        pressure[source + 2] = 15;
         byte[] beforePressure = pressure.ToArray();
         try { pressureHeap.Reallocate(source, 440, 0x42, "native-default-code1"); }
         catch (NotSupportedException error) when (error.Message.Contains("source is discarded"))

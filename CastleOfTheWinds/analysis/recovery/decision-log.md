@@ -4082,3 +4082,7 @@ Recover unlocked non-discarded priority-flag reallocation for 1:8b59; tested shr
 ## 2026-11-29 — reallocation after its source is discarded
 
 A prepared native heap confirms that 1:8c9e resolves the discarded source to zero, copies from DS:0000, and reaches 1:8cb1 with the handle in BX for 1:9355. The focused regression stops before that free. A separate bounded probe did not return within one million instructions; that is not proof of universal nontermination. The 1:9355 continuation and downstream host behavior remain unresolved, and managed refusal stays atomic. No fixture or reservation changed.
+
+## 2026-11-29 — allocation priority producer
+
+Recover the high-byte priority used by 1:8ac4 movable allocation. The native comparison now creates discardable handles through original and managed allocation rather than editing their status, and checks selected priorities, ignored upper bits, fixed allocation and zeroing over complete DS. Unsupported low flags, real allocation-failure behavior and live ItemStore remain open; no fixture or reservation changed.

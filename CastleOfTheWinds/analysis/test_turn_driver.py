@@ -1964,6 +1964,18 @@ class TurnDriverTest(unittest.TestCase):
                     cpu.emu_start(0x18f33, 0x10100, count=1_000_000)
                     self.assertEqual((cpu.reg_read(UC_X86_REG_AX), cpu.reg_read(UC_X86_REG_BX)), (model['ax'], model['bx']))
                     self.assertEqual(bytes.fromhex(model['data']), bytes(cpu.mem_read(0x30000, 65536)))
+        for flags in (0x0102, 0x0f42, 0xf202, 0x0f40):
+            with self.subTest(allocation_priority_flags=flags):
+                cpu.reg_write(UC_X86_REG_DS, 0x3000); cpu.mem_write(0x30000, bytes(65536))
+                model = self.managed_step(dict(operation='local-heap-init-experiment', input=dict(
+                    data=bytes(65536).hex(), start=0x1000, end=0x1400, callbackSelector=0x1000)))
+                call(0x2000, 0x28b7, 0x1400, 0x1000, 0); header = word(6)
+                model = self.managed_step(dict(operation='local-heap-lifecycle-experiment', input=dict(
+                    data=model['data'], header=header, action='allocate', size=100, flags=flags)))
+                handle = call(0x1000, 0x8ac4, 100, flags)
+                self.assertEqual(model['ax'], handle)
+                if flags & 2: self.assertEqual(word(handle + 2), (flags >> 8) & 0x0f)
+                self.assertEqual(bytes.fromhex(model['data']), bytes(cpu.mem_read(0x30000, 65536)))
         for priorities, locked, needed, expected, callback in (((15, 5, 15, 0), (2,), 0x7000, (0, 1), 'native-default-code1'),
                                                                 ((3, 3, 1, 0), (), 0x7000, (0, 1, 2), 'none'),
                                                                 ((15, 5, 0, 0), (), 450, (0,), 'native-default-code1'),
@@ -1978,12 +1990,13 @@ class TurnDriverTest(unittest.TestCase):
                     model_bytes = bytearray.fromhex(model['data']); struct.pack_into('<H', model_bytes, header + 0x20, 0)
                     cpu.mem_write(0x30000 + header + 0x20, bytes(2)); model['data'] = model_bytes.hex()
                 for index, priority in enumerate(priorities):
+                    alloc_flags = 2 | (priority << 8)
                     model = self.managed_step(dict(operation='local-heap-lifecycle-experiment', input=dict(
-                        data=model['data'], header=header, action='allocate', size=100, flags=2)))
-                    handle = call(0x1000, 0x8ac4, 100, 2); handles.append(handle)
+                        data=model['data'], header=header, action='allocate', size=100, flags=alloc_flags)))
+                    handle = call(0x1000, 0x8ac4, 100, alloc_flags); handles.append(handle)
                     self.assertEqual(model['ax'], handle)
-                    model_bytes = bytearray.fromhex(model['data']); model_bytes[handle + 2] = priority
-                    cpu.mem_write(0x30000 + handle + 2, bytes((priority,))); model['data'] = model_bytes.hex()
+                    self.assertEqual(word(handle + 2), priority)
+                    self.assertEqual(bytes.fromhex(model['data']), bytes(cpu.mem_read(0x30000, 65536)))
                 for index in locked:
                     model = self.managed_step(dict(operation='local-heap-lock-experiment', input=dict(
                         data=model['data'], header=header, action='lock', handle=handles[index])))
