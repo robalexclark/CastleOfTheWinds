@@ -933,9 +933,19 @@ public sealed partial class OpeningGameSession
         return SnapshotCore("");
     }
 
-    void Advance(ushort elapsed)
+    void ApplyOwnedEquipmentImmediate(EquipmentEffect effect, List<string> notices)
     {
-        levels.ClearMessages(); levels.AdvanceTurns(elapsed);
+        byte previousPhase = Data[0x4eb6];
+        PlayerExpiryQueue.ApplyEquipmentImmediate(world.Player.Data, image, items, effect, notices.Add);
+        levels.CompleteFatalPhaseTransition(previousPhase);
+    }
+
+    void Advance(ushort elapsed, bool inventoryTransfer = false)
+    {
+        levels.ClearMessages();
+        // Native1020:0ed0 returns the fatal merchant-close movement to its window caller.
+        if (inventoryTransfer && Data[0x4eb6] == 4 && Word(0x32c) != 0) levels.AdvanceItemCommand(elapsed, finishInput: false);
+        else levels.AdvanceTurns(elapsed);
         // Native0ed0 selection precedes191c/0bb0; normal host exit follows return.
         void Finish() { if (!levels.HasSpellChoice && Data[0x4eb6] == 1) FinishInventoryHost(); }
         if (levels.HasEffectSelector) levels.AfterEffectSelector(Finish); else Finish();
@@ -1266,7 +1276,7 @@ public sealed partial class OpeningGameSession
             ushort[] effects = EquipmentRules.ApplyPlain(sourceSlot, item, world.Player.Data, items.Record(items.PlayerHandle), false,
                 PlayerExpiryQueue.SupportsEquipmentEffect, effect => PlayerExpiryQueue.InsertEquipmentEffect(world.Player.Data, items, effect),
                 notice => notices.Add(PlayerExpiryQueue.FormatNotice(image, notice)), CombatDataRecovery.ReadResistanceMessages(image),
-                PlayerExpiryQueue.SupportsEquipmentImmediate, effect => PlayerExpiryQueue.ApplyEquipmentImmediate(world.Player.Data, image, items, effect, notices.Add),
+                PlayerExpiryQueue.SupportsEquipmentImmediate, effect => ApplyOwnedEquipmentImmediate(effect, notices),
                 () => InvalidatePaint(null));
             notices.AddRange(effects.Select(id => OriginalTextRecovery.Read(image, id)));
         }
@@ -1274,7 +1284,7 @@ public sealed partial class OpeningGameSession
         if (discard) items.FreeInventory(handle);
         junkSale = null;
         if (source == items.PlayerHandle) ItemStore.Put(Data, 0x1c8, sourceSlot);
-        Advance(ActionCostRules.ScaleRatio(100, Word(0x4d16), Word(0x4d14)));
+        Advance(ActionCostRules.ScaleRatio(100, Word(0x4d16), Word(0x4d14)), inventoryTransfer: true);
         if (levels.HasNearbyInterruptEntity()) levels.AppendMessage(0x3f8);
         return SnapshotCore(string.Join("\r\n", notices));
     }
@@ -1877,7 +1887,7 @@ public sealed partial class OpeningGameSession
                         effect => PlayerExpiryQueue.InsertEquipmentEffect(world.Player.Data, items, effect),
                         notice => notices.Add(PlayerExpiryQueue.FormatNotice(image, notice)), CombatDataRecovery.ReadResistanceMessages(image),
                         PlayerExpiryQueue.SupportsEquipmentImmediate,
-                        effect => PlayerExpiryQueue.ApplyEquipmentImmediate(world.Player.Data, image, items, effect, notices.Add),
+                        effect => ApplyOwnedEquipmentImmediate(effect, notices),
                         () => InvalidatePaint(null));
                     notices.AddRange(effects.Select(id => OriginalTextRecovery.Read(image, id)));
                 }
@@ -1887,7 +1897,7 @@ public sealed partial class OpeningGameSession
                 PublishTransferTail(new(selected, destination, true, source, ItemStore.Word(items.Record(source), 36), fromHand,
                     destination == "bag" || (destination is "hand" or "equipment") && target != items.PlayerHandle),
                     destination == "equipment" ? slot!.Value : (ushort)7);
-                Advance(ActionCostRules.ScaleRatio(fromHand && destination is not ("belt" or "container") ? 50u : 100u, Word(0x4d16), Word(0x4d14)));
+                Advance(ActionCostRules.ScaleRatio(fromHand && destination is not ("belt" or "container") ? 50u : 100u, Word(0x4d16), Word(0x4d14)), inventoryTransfer: true);
                 if (levels.HasNearbyInterruptEntity()) levels.AppendMessage(0x3f8);
                 return SnapshotCore(string.Join("\r\n", notices));
             });

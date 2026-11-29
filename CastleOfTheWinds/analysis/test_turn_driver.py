@@ -11470,6 +11470,26 @@ class TurnDriverTest(unittest.TestCase):
                     self.assertEqual(native['randomDraws'],[])
                     self.assertEqual(after[0x5ae:0x5b0],b'\x03\0')
 
+    def test_merchant_equipment_attribute_removal_matches_native(self):
+        for effect in (4,5,6,7):
+            for fatal in (False,True):
+                with self.subTest(effect=effect,fatal=fatal):
+                    state,handle=self.junk_sale_state(9,0,True,shop=3)
+                    state=step(dict(operation='inventory-transfer',state=state,input=dict(handle=handle,destination='equipment',slot=12)))['state']
+                    records=dict(state['records']);raw=bytearray.fromhex(records[str(handle)])[:12]+bytearray(10)
+                    raw[9]&=~6;raw[10]=0x11;struct.pack_into('<5H',raw,12,0xc00|effect,0,50,4,0)
+                    records[str(handle)]=raw.hex();data=bytearray.fromhex(state['data']);attribute=effect-4
+                    data[0x4ce8+attribute]=20;data[0x4cf0+attribute]=50
+                    data[0x4cf4+attribute]=226 if fatal else 251;data[0x4cf8+attribute]=0
+                    data[0x4cec+attribute]=40 if fatal else 65
+                    prepared=dict(state,data=data.hex(),records=records)
+                    for operation,inputs in (('merchant-sale',dict(handle=handle,proceed=True)),
+                                             ('inventory-transfer',dict(handle=handle,destination='hand'))):
+                        with self.subTest(operation=operation):
+                            native,_=self.compare(dict(operation=operation,state=prepared,input=inputs),
+                                logical_heap_handles=True,split_multiline_messages=True)
+                            self.assertEqual(bytes.fromhex(native['state']['data'])[0x4eb6],4 if fatal else 2)
+
     def test_merchant_sale_from_carried_sources_matches_native(self):
         def prepare(origin, shop, kind=6, subtype=1):
             state, handle = self.junk_sale_state(kind, subtype, True, shop=shop)

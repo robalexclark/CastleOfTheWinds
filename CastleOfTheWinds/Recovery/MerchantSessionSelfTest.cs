@@ -457,7 +457,7 @@ public static class MerchantSessionSelfTest
             foreach (var credit in CurrencyRules.PlanSaleCredit(salePrice))
                 items.CreditQuantity(credit.DenominationIndex, credit.Quantity);
             typeof(OpeningGameSession).GetMethod("Advance", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
-                .Invoke(session, [ActionCostRules.ScaleRatio(100, ItemStore.Word(session.Data, 0x4d16), ItemStore.Word(session.Data, 0x4d14))]);
+                .Invoke(session, [ActionCostRules.ScaleRatio(100, ItemStore.Word(session.Data, 0x4d16), ItemStore.Word(session.Data, 0x4d14)), false]);
             var sold = session.Snapshot();
             if (sold.Wallet != test.GetProperty("walletAfter").GetUInt32() || sold.Wallet - before.Wallet != salePrice ||
                 sold.Clock != test.GetProperty("clockAfter").GetUInt32() || ItemStore.Read32(session.Data, 0x4eb2) != test.GetProperty("rngAfter").GetUInt32() ||
