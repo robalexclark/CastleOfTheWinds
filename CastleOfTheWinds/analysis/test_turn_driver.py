@@ -2823,18 +2823,18 @@ class TurnDriverTest(unittest.TestCase):
     def test_original_kernel_grows_movable_handle_table(self):
         from unicorn import Uc, UC_ARCH_X86, UC_MODE_16
         from unicorn.x86_const import (UC_X86_REG_CS, UC_X86_REG_DS, UC_X86_REG_SS,
-            UC_X86_REG_DI, UC_X86_REG_AX, UC_X86_REG_SP, UC_X86_REG_IP)
+            UC_X86_REG_DI, UC_X86_REG_AX, UC_X86_REG_CX, UC_X86_REG_SP, UC_X86_REG_IP)
         binary = (ROOT.parent / 'WINDOWS/SYSTEM/KRNL386.EXE').read_bytes()
         ne = struct.unpack_from('<I', binary, 60)[0]
         table = ne + struct.unpack_from('<H', binary, ne + 34)[0]
         alignment = struct.unpack_from('<H', binary, ne + 50)[0]
         sector, length = struct.unpack_from('<HH', binary, table)
         segment = binary[sector << alignment:(sector << alignment) + length]
-        for count in (0, 1, 2, 32):
-            with self.subTest(count=count):
+        for count, initial_value in ((count, value) for count in (0, 1, 2, 32) for value in (0, 0x1234)):
+            with self.subTest(count=count, initialValue=initial_value):
                 cpu = Uc(UC_ARCH_X86, UC_MODE_16); cpu.mem_map(0, 0x60000); cpu.mem_write(0x10000, segment)
                 for register, value in ((UC_X86_REG_CS, 0x1000), (UC_X86_REG_DS, 0x3000),
-                        (UC_X86_REG_SS, 0x4000), (UC_X86_REG_DI, 0x200), (UC_X86_REG_AX, 0),
+                        (UC_X86_REG_SS, 0x4000), (UC_X86_REG_DI, 0x200), (UC_X86_REG_AX, initial_value),
                         (UC_X86_REG_SP, 0x8000)):
                     cpu.reg_write(register, value)
                 def put(offset, value): cpu.mem_write(0x30000 + offset, struct.pack('<H', value))
@@ -2845,7 +2845,13 @@ class TurnDriverTest(unittest.TestCase):
                         (0x1004,0x100), (0x1006,0x1100), (0x1008,0x1100), (0x1100,0x1001)):
                     put(offset, value)
                 cpu.mem_write(0x48000, struct.pack('<H', 0x100))
+                initial = bytes(cpu.mem_read(0x30000, 65536))
                 cpu.emu_start(0x1370c, 0x10100, count=10000)
+                managed = self.managed_step(dict(operation='local-heap-handle-experiment',
+                    input=dict(data=initial.hex(), header=0x200, action='acquire', value=initial_value, cx=0)))
+                self.assertEqual(managed['ax'], cpu.reg_read(UC_X86_REG_AX))
+                self.assertEqual(managed['cx'], cpu.reg_read(UC_X86_REG_CX))
+                self.assertEqual(bytes.fromhex(managed['data']), bytes(cpu.mem_read(0x30000, 65536)))
                 self.assertEqual(cpu.reg_read(UC_X86_REG_IP), 0x100)
                 self.assertEqual(cpu.reg_read(UC_X86_REG_AX), 0x1006 if count else 0)
                 self.assertEqual(word(0x214), 0x1004 if count else 0x800)

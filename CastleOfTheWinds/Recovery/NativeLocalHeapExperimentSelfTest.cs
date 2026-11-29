@@ -49,9 +49,30 @@ internal sealed class NativeLocalHeapExperimentSelfTest
             ushort handle = heap.Get(heap.header + 0x16);
             if (handle == 0)
             {
-                if (heap.Get(heap.header + 0x18) != 0)
-                    throw new NotSupportedException("Native handle-table growth is not modelled.");
-                ax = cx = 0;
+                ushort count = heap.Get(heap.header + 0x18);
+                if (count == 0) ax = cx = 0;
+                else
+                {
+                    if (heap.Get(heap.header + 0x1a) != 0x8a4f || count > 0x3ffe)
+                        throw new NotSupportedException("Native handle-table growth callback or wrapped table size is not modelled.");
+                    ushort table = heap.Allocate(checked((ushort)((count + 1) * 4)), movable: false, zero: false);
+                    ushort previous = heap.Get(heap.header + 0x14);
+                    heap.Put(heap.header + 0x14, table);
+                    heap.Put(table, count);
+                    handle = checked((ushort)(table + 2));
+                    for (int index = 0; index < count; index++)
+                    {
+                        int entry = handle + index * 4;
+                        heap.Put(entry, index + 1 == count ? 0 : entry + 4);
+                        heap.Put(entry + 2, 0xffff);
+                    }
+                    heap.Put(handle + count * 4, previous);
+                    heap.Put(handle + 2, 0);
+                    ushort following = heap.Get(handle);
+                    heap.Put(handle, value);
+                    heap.Put(heap.header + 0x16, following);
+                    ax = cx = handle;
+                }
             }
             else
             {
