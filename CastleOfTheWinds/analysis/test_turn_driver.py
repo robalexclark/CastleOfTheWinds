@@ -4353,6 +4353,22 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(managed['terminalCleanup']['destroyedWindows'],[])
         self.assertEqual(managed['randomDraws'],[])
 
+    def test_terminal_cleanup_shared_name_refuses_atomically(self):
+        source=self.terminal_cleanup_state(); data=bytes.fromhex(source['data']); records=dict(source['records'])
+        player=struct.unpack_from('<H',data,0x4dea)[0]
+        purse=struct.unpack_from('<H',bytes.fromhex(records[str(player)]),113)[0]
+        wallet=bytes.fromhex(records[str(purse)])
+        coins=[struct.unpack_from('<H',wallet,43+i*5)[0] for i in range(2)]
+        name=source['nextHandle'];records[str(name)]=b'Shared\0'.hex()
+        for coin in coins:
+            raw=bytearray.fromhex(records[str(coin)]);struct.pack_into('<H',raw,6,name);records[str(coin)]=raw.hex()
+        state=dict(source,records=records,nextHandle=name+2)
+        managed=self.managed_step(dict(operation='terminal-cleanup',state=state,input={}))
+        self.assertIn('shared name-handle',managed['unsupported'])
+        for field in ('data','records','nextHandle'):self.assertEqual(managed['state'][field],state[field])
+        self.assertEqual(managed['terminalCleanup']['freeOrder'],[])
+        self.assertEqual(managed['randomDraws'],[])
+
     def test_terminal_cleanup_native_custom_icon_flag_and_opaque_handle(self):
         baseline=None
         for flag in (0,1):

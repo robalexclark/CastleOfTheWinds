@@ -9370,6 +9370,7 @@
         "HighScoreStoreSelfTest"
       ],
       "missingOperations": [
+        "1068:0066 terminal cleanup of shared custom-name allocations requires original local-heap ownership and handle reuse; preflight refuses before releasing world, player or merchant inventories.",
         "1000:0d30 phase2 default-window and phase7 painter; failed/uninitialized native1058:1e92 compatible-DC acquisition remain unrecovered contexts.",
         "1018:0000/1020:0000 terminal parent/child WM_DESTROY dispatch for unbound/imported inventory hosts without declared owned callbacks; known software/public host callbacks are connected.",
         "1008:260c/26ec physical score-file partial-transfer and publication-failure continuation; the staged store explicitly refuses post-open I/O failure.",

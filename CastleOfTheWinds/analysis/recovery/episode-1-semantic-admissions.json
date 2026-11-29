@@ -1490,9 +1490,10 @@
     },
     {
       "path": "Runtime/LevelWorld.Terminal.cs",
-      "sha256": "3abd2950d824e7a838427952dbb0983899ba74f95ed7adbbd1bb5242d4d2bf16",
+      "sha256": "7f219d987058f12a5c2d6c405324a7c2f28d5ad3f0ee3acad30a50b30d84fa24",
       "review": "reviewed",
       "notes": [
+        "Terminal cleanup preflights existing shared-name heap ownership for inventories it frees; refusal names the unresolved native operation and adds no state fingerprint.",
         "Full source read for admission/evidence semantics and current Episode I callers. Runtime guards select native data/dispatch, live ownership or named missing operations; no captured world identity or runtime evidence lookup found in this file.",
         "This source review does not substitute for native differential validation."
       ]

@@ -95,6 +95,17 @@ internal sealed partial class LevelWorld
     {
         if (Word(0x4d88) != 0 && destroyInventoryHost is null)
             throw new NotSupportedException("Native1018:0000 parent destruction requires its owned inventory-window host callbacks."); // recovery-guard: e1-run-scroll-paint
+        if (items.HasSharedInventoryName(Word(0x4dea)))
+            throw new NotSupportedException("Native1068:0066 terminal cleanup of shared name-handle allocations requires original local-heap ownership."); // recovery-guard: e1-run-scroll-paint
+        foreach (var obj in World.MapObjects.Values)
+        {
+            ushort actor=ItemStore.Word(obj,0), contents=ItemStore.Word(obj,2);
+            if (items.HasSharedInventoryName(contents) || actor != 0 && items.HasSharedInventoryName(ItemStore.Word(items.Record(actor),8)))
+                throw new NotSupportedException("Native1068:0066 terminal cleanup of shared name-handle allocations requires original local-heap ownership."); // recovery-guard: e1-run-scroll-paint
+        }
+        for (int row=0x522;row<0x522+10*14;row+=14)
+            if (items.HasSharedInventoryName(Word(row+12)))
+                throw new NotSupportedException("Native1068:0066 terminal cleanup of shared name-handle allocations requires original local-heap ownership."); // recovery-guard: e1-run-scroll-paint
     }
     //1008:336c only; caller1000:1e96 owns phase changes, and35b8 owns scores/wealth/acknowledgement.
     internal void ReleaseGameResources()

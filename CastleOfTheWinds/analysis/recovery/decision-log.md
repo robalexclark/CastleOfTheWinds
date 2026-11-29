@@ -3852,3 +3852,7 @@ Replace prototype-era play instructions that listed only six spells and exposed 
 ## 2026-11-29 — browser guidance binding and clean publish
 
 The clean distribution check caught a stale semantic source-review hash for the browser guidance changed in f693b160. Reviewed and refreshed the HTML binding, then repeated the same check: the published build starts from a clean temporary directory with the supplied executables, creates an Episode I session and excludes the development endpoint. Episode II scene creation still refuses at native1088:03e0; this smoke result does not establish Episode II playability or campaign completion. No reservation was replayed.
+
+## 2026-11-29 — terminal cleanup shared-name preflight
+
+A prepared player purse with two coins sharing a custom-name handle reached terminal cleanup and produced an unresolved-handle exception while freeing the second reference. Preflight the same unrecovered1068:0066 local-heap ownership in player, world-object/actor and merchant inventories before cleanup; refuse atomically under e1-run-scroll-paint. The prepared player case preserves data, records, allocator and RNG; existing owned-window and native terminal controls pass. This is a protective refusal, not recovered native heap semantics or a completed campaign. No fixture or reservation changed.
