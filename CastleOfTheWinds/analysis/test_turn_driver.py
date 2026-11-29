@@ -2132,6 +2132,38 @@ class TurnDriverTest(unittest.TestCase):
                 self.assertEqual(word(handle), pointer)
                 self.assertEqual(word(handle + 2), ((flags >> 8) & 0x1f) | (locks << 8))
                 self.assertEqual(bytes.fromhex(model['data']), bytes(cpu.mem_read(0x30000, 65536)))
+        for flags, callback in ((2, 'none'), (0x42, 'native-default-code1')):
+            with self.subTest(zero_reallocation_flags=flags, callback=callback):
+                cpu.reg_write(UC_X86_REG_DS, 0x3000); cpu.mem_write(0x30000, bytes(65536))
+                model = self.managed_step(dict(operation='local-heap-init-experiment', input=dict(
+                    data=bytes(65536).hex(), start=0x1000, end=0x1400, callbackSelector=0x1000)))
+                call(0x2000, 0x28b7, 0x1400, 0x1000, 0); header = word(6)
+                if callback == 'none':
+                    model_bytes = bytearray.fromhex(model['data']); struct.pack_into('<H', model_bytes, header + 0x20, 0)
+                    cpu.mem_write(0x30000 + header + 0x20, bytes(2)); model['data'] = model_bytes.hex()
+                model = self.managed_step(dict(operation='local-heap-lifecycle-experiment', input=dict(
+                    data=model['data'], header=header, action='allocate', size=100, flags=0x0f02)))
+                handle = call(0x1000, 0x8ac4, 100, 0x0f02); self.assertEqual(model['ax'], handle)
+                notifications = []
+                def observe_zero_discard(cpu, address, size, user):
+                    if address == 0x18df0:
+                        sp = cpu.reg_read(UC_X86_REG_SP)
+                        pointer, notified_handle, code = struct.unpack('<3H', cpu.mem_read(0x40000 + sp + 4, 6))
+                        notifications.append(dict(offset=0x8df0, selector=0x1000, pointer=pointer, handle=notified_handle, code=code))
+                notify_hook = cpu.hook_add(UC_HOOK_CODE, observe_zero_discard)
+                try:
+                    model = self.managed_step(dict(operation='local-heap-realloc-experiment', input=dict(
+                        data=model['data'], header=header, handle=handle, size=0, flags=flags, callback=callback)))
+                    self.assertEqual(model['ax'], call(0x1000, 0x8b59, flags, 0, handle))
+                finally:
+                    cpu.hook_del(notify_hook)
+                self.assertEqual(model['notifications'], notifications)
+                self.assertEqual((word(handle), word(handle + 2)), (0, 0x4f))
+                self.assertEqual(bytes.fromhex(model['data']), bytes(cpu.mem_read(0x30000, 65536)))
+                model = self.managed_step(dict(operation='local-heap-lifecycle-experiment', input=dict(
+                    data=model['data'], header=header, action='public-free', handle=handle)))
+                self.assertEqual(model['ax'], call(0x1000, 0x055f, handle))
+                self.assertEqual(bytes.fromhex(model['data']), bytes(cpu.mem_read(0x30000, 65536)))
         for priority in (1, 15, 0x80):
             for new_size, lock_count in ((12, 0), (160, 0), (12, 1), (160, 1), (160, 3)):
                 with self.subTest(reallocation_priority=priority, new_size=new_size, locks=lock_count):

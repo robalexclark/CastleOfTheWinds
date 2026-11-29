@@ -38,6 +38,11 @@ public static class ItemStoreSelfTest
         if (proposed) throw new InvalidOperationException("Heap without a growth callback requested a resize.");
         data[handle + 2] = 15;
         RefusesWithoutMutation(() => { heap.Compact(0x2000, "unknown"); });
+        heap.Lock(handle, "lock");
+        RefusesWithoutMutation(() => heap.Reallocate(handle, 0, 2, "none"));
+        heap.Lock(handle, "unlock");
+        ItemStore.Put(data, ItemStore.Word(data, 6) + 0x20, (ushort)0x1000);
+        RefusesWithoutMutation(() => heap.Reallocate(handle, 0, 2, "return-zero-no-mutation"));
         byte[] pressure = new byte[65536];
         NativeLocalHeap.Initialize(pressure, 0x1000, 0x1400, 0x1000);
         var pressureHeap = new NativeLocalHeap(pressure, ItemStore.Word(pressure, 6), "native-default-code1");

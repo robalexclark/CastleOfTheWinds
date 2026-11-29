@@ -4106,3 +4106,7 @@ Recover 1:8be5 for freed handles and the tested discarded-handle flag set, inclu
 ## 2026-11-29 — heap-locked discarded-handle reallocation
 
 Recover the 1:8b6f heap-lock option for discarded-handle reallocation. Native and managed tests match complete DS and return values for the tested flags, including an allocation requiring a declared simulated resize while compaction is locked. Other low flags, real host failures and live ItemStore remain open.
+
+## 2026-11-29 — zero-size reallocation discards a live block
+
+Recover 1:8bb5 zero-size movable reallocation for declared native-default and no-callback hosts. Native/managed comparisons match full DS, retained handle, code-2 notifications and later public free. Locked or rejected-callback failure at 1:8b9f remains an atomic refusal; real error hosting and live ItemStore remain open.

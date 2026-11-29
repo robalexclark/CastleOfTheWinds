@@ -602,7 +602,6 @@ internal sealed class NativeLocalHeap
             return Array.Empty<object>();
         }
         if (flags is not (2 or 0x42)) throw new NotSupportedException("Only movable 0x02/0x42 reallocation flags are modelled."); // recovery-guard: e1-name-object
-        if (size == 0) throw new NotSupportedException("Zero-size reallocation is not modelled."); // recovery-guard: e1-name-object
         ushort source = Get(handle);
         if (source < 6) throw new InvalidDataException("Movable handle has no valid block pointer.");
         int block = source - 6;
@@ -610,6 +609,19 @@ internal sealed class NativeLocalHeap
             throw new InvalidDataException("Movable block and handle back-pointer do not agree.");
         int next = Get(block + 2);
         if (next <= source) throw new InvalidDataException("Invalid allocated-block extent.");
+        if (size == 0)
+        {
+            ushort selector = Get(header + 0x20), offset = Get(header + 0x1e);
+            if ((status & 0xff00) != 0)
+                throw new NotSupportedException("Native 1:8b9f zero-size locked reallocation failure is not modelled."); // recovery-guard: e1-name-object
+            if (selector == 0 ? callback != "none" : callback != "native-default-code1" || offset != 0x8df0)
+                throw new NotSupportedException("Native 1:8b9f zero-size discard callback failure is not modelled."); // recovery-guard: e1-name-object
+            Put(header + 0x22, 1);
+            Free((ushort)block);
+            Put(handle, 0); data[handle + 2] |= 0x40;
+            Put(header + 0x22, 0);
+            return selector == 0 ? [] : [new { offset, selector, pointer = 0, handle, code = 2 }];
+        }
         int desired = source + Math.Max(10, (int)size);
         if (desired > 0xfffc) throw new NotSupportedException("Wrapped desired block end is not modelled."); // recovery-guard: e1-name-object
         desired = (desired + 3) & ~3;
