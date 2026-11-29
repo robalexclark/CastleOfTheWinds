@@ -16,9 +16,15 @@ internal sealed class NativeLocalHeapExperimentSelfTest
                 p.Name is not ("data" or "start" or "end" or "callbackSelector")))
             throw new ArgumentException("Expected data, start, end and callbackSelector.");
         byte[] data = Convert.FromHexString(input.GetProperty("data").GetString()!);
+        ushort ax = Initialize(data, input.GetProperty("start").GetUInt16(), input.GetProperty("end").GetUInt16(),
+            input.GetProperty("callbackSelector").GetUInt16());
+        return new { ax, data = Convert.ToHexStringLower(data) };
+    }
+
+    internal static ushort Initialize(byte[] data, ushort start, ushort end, ushort callbackSelector)
+    {
         if (data.Length != 65536) throw new ArgumentException("Expected a complete 64K data segment.");
-        int start = input.GetProperty("start").GetUInt16(), end = input.GetProperty("end").GetUInt16();
-        int first = (Math.Max(start, 10) + 3) & ~3;
+        int first = (Math.Max((int)start, 10) + 3) & ~3;
         int header = ((first + 10 + 3) & ~3) + 4;
         int free = (Math.Max(header + 0x2a, 10) + 3) & ~3;
         int last = (end - 10) & ~3;
@@ -29,17 +35,17 @@ internal sealed class NativeLocalHeapExperimentSelfTest
         Put(6, header);
         Put(header + 4, 4); Put(header + 6, first); Put(header + 0xa, last);
         Put(header + 0x18, 32); Put(header + 0x1a, 0x8a4f);
-        Put(header + 0x1e, 0x8df0); Put(header + 0x20, input.GetProperty("callbackSelector").GetUInt16());
+        Put(header + 0x1e, 0x8df0); Put(header + 0x20, callbackSelector);
         Put(header + 0x24, 0x200); Put(header + 0x26, last + 10 - first); Put(header + 0x28, 0x484c);
         int metadata = header - 4;
         Put(first, first + 1); Put(first + 2, metadata); Put(first + 4, 10); Put(first + 6, first); Put(first + 8, free);
         Put(metadata, first + 1); Put(metadata + 2, free);
         Put(free, metadata); Put(free + 2, last); Put(free + 4, last - free); Put(free + 6, first); Put(free + 8, last);
         Put(last, free + 1); Put(last + 2, last); Put(last + 4, 10); Put(last + 6, free); Put(last + 8, last);
-        return new { ax = ((last + 10 - first) & 0xff00) | 1, data = Convert.ToHexStringLower(data) };
+        return (ushort)(((last + 10 - first) & 0xff00) | 1);
     }
 
-    NativeLocalHeapExperimentSelfTest(byte[] data, ushort header)
+    internal NativeLocalHeapExperimentSelfTest(byte[] data, ushort header)
     {
         if (data.Length != 65536) throw new ArgumentException("Expected a complete 64K data segment.");
         this.data = data;
@@ -165,49 +171,51 @@ internal sealed class NativeLocalHeapExperimentSelfTest
             input.GetProperty("header").GetUInt16());
         if (heap.Get(heap.header + 0x22) != 0) throw new NotSupportedException("Reentrant heap entry is not modelled.");
         string? action = input.GetProperty("action").GetString();
-        ushort result;
-        if (action == "allocate")
+        ushort result = action switch
         {
-            ushort size = input.GetProperty("size").GetUInt16();
-            ushort flags = input.GetProperty("flags").GetUInt16();
-            if (size == 0 || flags is not (0 or 2 or 0x40 or 0x42))
-                throw new NotSupportedException("Zero-size allocation or these flags are not modelled.");
-            bool movable = (flags & 2) != 0;
-            ushort handle = movable ? heap.Handle("acquire", flags, 0).ax : (ushort)0;
-            if (movable && handle == 0) throw new NotSupportedException("Native allocation failure is not modelled.");
-            ushort pointer = heap.Allocate(size, movable, (flags & 0x40) != 0);
-            if (movable)
-            {
-                heap.Put(handle, pointer);
-                heap.Put(pointer - 2, handle);
-                heap.Put(pointer - 6, heap.Get(pointer - 6) | 2);
-            }
-            result = movable ? handle : pointer;
-        }
-        else if (action == "free")
-        {
-            ushort handle = input.GetProperty("handle").GetUInt16();
-            if (handle == 0) result = 0;
-            else if ((handle & 3) == 2)
-            {
-                ushort status = heap.Get(handle + 2);
-                if (status == 0xffff || (status & 0x40) != 0) throw new NotSupportedException("Freed or discarded handles are not modelled.");
-                ushort pointer = heap.Get(handle);
-                if (pointer < 6 || heap.Get(pointer - 2) != handle || (heap.Get(pointer - 6) & 3) != 3)
-                    throw new InvalidDataException("Movable allocation and handle do not agree.");
-                heap.Free((ushort)(pointer - 6));
-                result = heap.Handle("release", handle, 0).ax;
-            }
-            else
-            {
-                if ((handle & 3) != 0 || handle < 4 || (heap.Get(handle - 4) & 3) != 1)
-                    throw new InvalidDataException("Invalid fixed allocation.");
-                heap.Free((ushort)(handle - 4));
-                result = 0;
-            }
-        }
-        else throw new ArgumentException("Expected allocate or free action.");
+            "allocate" => heap.AllocateHandle(input.GetProperty("size").GetUInt16(), input.GetProperty("flags").GetUInt16()),
+            "free" => heap.FreeHandle(input.GetProperty("handle").GetUInt16()),
+            _ => throw new ArgumentException("Expected allocate or free action.")
+        };
         return new { ax = result, data = Convert.ToHexStringLower(heap.data) };
+    }
+
+    internal ushort AllocateHandle(ushort size, ushort flags)
+    {
+        if (Get(header + 0x22) != 0) throw new NotSupportedException("Reentrant heap entry is not modelled.");
+        if (size == 0 || flags is not (0 or 2 or 0x40 or 0x42))
+            throw new NotSupportedException("Zero-size allocation or these flags are not modelled.");
+        bool movable = (flags & 2) != 0;
+        ushort handle = movable ? Handle("acquire", flags, 0).ax : (ushort)0;
+        if (movable && handle == 0) throw new NotSupportedException("Native allocation failure is not modelled.");
+        ushort pointer = Allocate(size, movable, (flags & 0x40) != 0);
+        if (movable)
+        {
+            Put(handle, pointer);
+            Put(pointer - 2, handle);
+            Put(pointer - 6, Get(pointer - 6) | 2);
+        }
+        return movable ? handle : pointer;
+    }
+
+    internal ushort FreeHandle(ushort handle)
+    {
+        if (Get(header + 0x22) != 0) throw new NotSupportedException("Reentrant heap entry is not modelled.");
+        if (handle == 0) return 0;
+        if ((handle & 3) == 2)
+        {
+            ushort status = Get(handle + 2);
+            if (status == 0xffff || (status & 0x40) != 0) throw new NotSupportedException("Freed or discarded handles are not modelled.");
+            ushort pointer = Get(handle);
+            if (pointer < 6 || Get(pointer - 2) != handle || (Get(pointer - 6) & 3) != 3)
+                throw new InvalidDataException("Movable allocation and handle do not agree.");
+            Free((ushort)(pointer - 6));
+            return Handle("release", handle, 0).ax;
+        }
+        if ((handle & 3) != 0 || handle < 4 || (Get(handle - 4) & 3) != 1)
+            throw new InvalidDataException("Invalid fixed allocation.");
+        Free((ushort)(handle - 4));
+        return 0;
     }
 
     internal static object LockStep(JsonElement input)

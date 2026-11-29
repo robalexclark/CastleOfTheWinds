@@ -3974,3 +3974,7 @@ Model supplied KRNL386 LocalInit2:28b7 for explicit, non-wrapping heap bounds an
 ## 2026-11-29 — independent managed heap history
 
 The existing LocalInit lifecycle comparison now feeds each managed result into the next managed operation, beginning with its own initializer. It compares AX and complete DS after fixed/movable allocations, table growth, frees, locks and handle reuse. Equivalent caller text writes are applied independently to both heaps; a stale handle resolves to the replacement text in both. Unlike the earlier withdrawn startup experiment, no native heap bytes are copied into the managed history. This is still a bounded component heap with declared no-growth hosting, not managed game startup, ItemStore integration or save parity. No guard, fixture or reservation changed.
+
+## 2026-11-29 — typed development heap operations
+
+Separate LocalInit, handle allocation and handle free from the development driver's JSON argument parsing into typed operations. The existing independent heap history, original startup allocation comparison, unsupported-path control and stale-handle realloc comparison pass. This is a refactor within Recovery, not a runtime allocator or ItemStore integration; reallocation and real startup/failure paths still require work. No gameplay guard, fixture or reservation changed.
