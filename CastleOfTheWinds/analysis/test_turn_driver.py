@@ -2954,6 +2954,27 @@ class TurnDriverTest(unittest.TestCase):
         self.assertNotIn(str(name), native['state']['records'])
         self.assertEqual(native['state']['records'][str(actor)], managed['state']['records'][str(actor)])
 
+    def test_name_object_ignores_empty_player_expiry_allocation(self):
+        state, _ = self.inventory_transfer_state(1, 3)
+        state = dict(state, records=dict(state['records']))
+        data = bytearray.fromhex(state['data'])
+        self.assertEqual(struct.unpack_from('<H', data, 0x4ce6)[0], 0)
+        player = struct.unpack_from('<H', data, 0x4dea)[0]
+        inventory = bytes.fromhex(state['records'][str(player)])
+        slot, item = next((slot, struct.unpack_from('<H', inventory, 43 + slot * 5)[0])
+            for slot in range(13) if struct.unpack_from('<H', inventory, 43 + slot * 5)[0])
+        name, queue = state['nextHandle'], state['nextHandle'] + 2; state['nextHandle'] += 4
+        state['records'][str(name)] = b'Old name\0'.hex()
+        raw = bytearray.fromhex(state['records'][str(item)])
+        struct.pack_into('<H', raw, 6, name); state['records'][str(item)] = raw.hex()
+        empty = bytearray(14); struct.pack_into('<H', empty, 6, name)
+        state['records'][str(queue)] = empty.hex()
+        struct.pack_into('<H', data, 0x4ce6, queue); state['data'] = data.hex()
+        native, managed = self.compare(dict(operation='item-name-command', state=state,
+            input=dict(handle=item, text='Changed', selectionContext=dict(fixedSlot=slot))))
+        self.assertNotIn(str(name), native['state']['records'])
+        self.assertEqual(native['state']['records'][str(queue)], managed['state']['records'][str(queue)])
+
     def test_name_object_shared_name_refuses_before_native_dangling_handle(self):
         state, alias = self.inventory_transfer_state(1, 3)
         data = bytes.fromhex(state['data']); player = struct.unpack_from('<H', data, 0x4dea)[0]

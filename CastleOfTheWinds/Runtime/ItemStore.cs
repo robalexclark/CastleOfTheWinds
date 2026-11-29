@@ -250,7 +250,14 @@ internal sealed class ItemStore
             if (count <= capacity && registry.Length >= 4 + count * 2)
                 for (int i = 0; i < count; i++) creatures.Add(Word(registry, 4 + i * 2));
         }
-        return records.Any(pair => pair.Key != handle && pair.Key != name && pair.Key != creatureList && !creatures.Contains(pair.Key) && !createdNames.Contains(pair.Key) && !retainedMapObjects.Contains(pair.Key) && pair.Value.Length >= 8 && Word(pair.Value, 6) == name);
+        ushort expiryQueue = entityListOffset == 0x4eba ? Word(data, 0x4ce6) : (ushort)0;
+        if (expiryQueue != 0 && records.TryGetValue(expiryQueue, out var expiry) && expiry.Length >= 4)
+        {
+            ushort count = Word(expiry, 0), capacity = Word(expiry, 2);
+            if (count > capacity || expiry.Length != 4 + capacity * 10 && !(capacity == 0 && expiry.Length == 14)) expiryQueue = 0;
+        }
+        else expiryQueue = 0;
+        return records.Any(pair => pair.Key != handle && pair.Key != name && pair.Key != creatureList && pair.Key != expiryQueue && !creatures.Contains(pair.Key) && !createdNames.Contains(pair.Key) && !retainedMapObjects.Contains(pair.Key) && pair.Value.Length >= 8 && Word(pair.Value, 6) == name);
     }
     internal void ObserveNameAllocation(ushort handle)
     {
