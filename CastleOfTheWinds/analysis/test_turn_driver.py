@@ -1981,6 +1981,38 @@ class TurnDriverTest(unittest.TestCase):
                     self.assertEqual(bytes.fromhex(model['data']), bytes(cpu.mem_read(0x30000, 65536)))
         finally:
             cpu.hook_del(resize_hook_handle)
+        # Reallocation must resolve its source handle again if compaction moves it.
+        cpu.reg_write(UC_X86_REG_DS, 0x3000); cpu.mem_write(0x30000, bytes(65536))
+        model = self.managed_step(dict(operation='local-heap-init-experiment', input=dict(
+            data=bytes(65536).hex(), start=0x1000, end=0x1500, callbackSelector=0x1000)))
+        call(0x2000, 0x28b7, 0x1500, 0x1000, 0)
+        header = word(6); handles = []
+        for index in range(6):
+            model = self.managed_step(dict(operation='local-heap-lifecycle-experiment', input=dict(
+                data=model['data'], header=header, action='allocate', size=150, flags=2)))
+            handle = call(0x1000, 0x8ac4, 150, 2); handles.append(handle)
+            self.assertEqual(model['ax'], handle)
+            pointer = word(handle); payload = bytes((0x51 + index,)) * 150
+            model_bytes = bytearray.fromhex(model['data']); model_bytes[pointer:pointer+150] = payload
+            cpu.mem_write(0x30000 + pointer, payload); model['data'] = model_bytes.hex()
+        for index in (1, 3):
+            model = self.managed_step(dict(operation='local-heap-lifecycle-experiment', input=dict(
+                data=model['data'], header=header, action='free', handle=handles[index])))
+            self.assertEqual(model['ax'], call(0x1000, 0x8cd5, handles[index]))
+        old_pointer = word(handles[5]); pointers = []
+        def observe_compacted_source(cpu, address, size, user):
+            if address == 0x18c9e: pointers.append(word(handles[5]))
+        source_hook = cpu.hook_add(UC_HOOK_CODE, observe_compacted_source)
+        try:
+            model = self.managed_step(dict(operation='local-heap-realloc-experiment', input=dict(
+                data=model['data'], header=header, handle=handles[5], size=300, flags=0x42,
+                callback='native-default-code1')))
+            self.assertEqual(model['ax'], call(0x1000, 0x8b59, 0x42, 300, handles[5]))
+        finally:
+            cpu.hook_del(source_hook)
+        self.assertEqual(len(pointers), 1); self.assertNotEqual(pointers[0], old_pointer)
+        self.assertEqual(bytes(cpu.mem_read(0x30000 + word(handles[5]), 150)), bytes((0x56,)) * 150)
+        self.assertEqual(bytes.fromhex(model['data']), bytes(cpu.mem_read(0x30000, 65536)))
         cpu.reg_write(UC_X86_REG_DS, 0x3000); cpu.reg_write(UC_X86_REG_ES, 0x3000)
         cpu.mem_write(0x30000,bytes(65536));selector_checks.clear()
         initialized = self.managed_step(dict(operation='local-heap-init-experiment', input=dict(
@@ -2654,7 +2686,7 @@ class TurnDriverTest(unittest.TestCase):
                         request = dict(operation='local-heap-realloc-experiment', input=dict(
                             data=before.hex(), header=header, handle=handle, size=new_size, flags=flags, callback=host))
                         if (old_size, new_size, flags, callback) == (8, 42, 2, 'none'):
-                            for unsupported_size, message in ((0x2000, 'compaction or growth'),):
+                            for unsupported_size, message in ((0x2000, 'resize host'),):
                                 unsupported = dict(request, input=dict(request['input'], size=unsupported_size))
                                 self.managed.stdin.write(json.dumps(unsupported, separators=(',', ':')) + '\n')
                                 self.managed.stdin.flush()

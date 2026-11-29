@@ -4054,3 +4054,7 @@ Connect 1:9291 allocation to the bounded compactor when the caller declares the 
 ## 2026-11-29 — bounded allocation retry through growth
 
 Connect allocation retry through compaction and an explicitly declared, side-effect-free resize proposal. Original-kernel and managed independent heap histories match complete DS, returned fixed/movable handles and simulated segment size after growth. A managed test verifies rollback when the proposal refuses. This does not recover real GlobalHandle/Flags/GlobalReAlloc, native failure continuation, discardable handles or live ItemStore integration. No gameplay guard was removed.
+
+## 2026-11-29 — reallocation after compaction moves its source
+
+Correct the bounded 1:8b59 implementation to resolve the source handle again after allocation, matching original 1:8c9e. The native comparison forces compaction to move the reallocation source, verifies that movement, then matches the final handle, payload and complete DS. An existing unsupported-size regression now checks the named missing resize host rather than the superseded generic compaction message. Real host failure, discard and live ItemStore remain open.

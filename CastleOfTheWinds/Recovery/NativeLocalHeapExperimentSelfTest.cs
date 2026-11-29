@@ -127,15 +127,18 @@ internal static class NativeLocalHeapExperimentSelfTest
     internal static object ReallocStep(JsonElement input)
     {
         if (input.ValueKind != JsonValueKind.Object || input.EnumerateObject().Any(p =>
-                p.Name is not ("data" or "header" or "handle" or "size" or "flags" or "callback")))
+                p.Name is not ("data" or "header" or "handle" or "size" or "flags" or "callback" or "segmentSize" or "success")))
             throw new ArgumentException("Expected explicit data, header, handle, size, flags and callback fields.");
+        bool hasHost = input.TryGetProperty("segmentSize", out var segmentSize);
         var heap = new NativeLocalHeap(Convert.FromHexString(input.GetProperty("data").GetString()!),
-            input.GetProperty("header").GetUInt16());
+            input.GetProperty("header").GetUInt16(), input.GetProperty("callback").GetString(),
+            hasHost ? segmentSize.GetUInt16() : null,
+            hasHost ? amount => input.GetProperty("success").GetBoolean() ? amount : null : null);
         ushort handle = input.GetProperty("handle").GetUInt16();
         ushort size = input.GetProperty("size").GetUInt16();
         ushort flags = input.GetProperty("flags").GetUInt16();
         string? callback = input.GetProperty("callback").GetString();
         object[] notifications = heap.Reallocate(handle, size, flags, callback);
-        return new { ax = handle, cx = handle, data = Convert.ToHexStringLower(heap.data), notifications };
+        return new { ax = handle, cx = handle, segmentSize = heap.SegmentSize, data = Convert.ToHexStringLower(heap.data), notifications };
     }
 }

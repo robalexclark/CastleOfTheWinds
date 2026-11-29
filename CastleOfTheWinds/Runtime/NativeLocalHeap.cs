@@ -566,10 +566,14 @@ internal sealed class NativeLocalHeap
             Put(header + 0x22, 0);
             return Array.Empty<object>();
         }
+        int count = next - source;
         ushort destination = Allocate(size, movable: true, zero: (flags & 0x40) != 0);
         object[] notifications = callbackSelector == 0 ? [] :
             [new { offset = callbackOffset, selector = callbackSelector, pointer = destination, handle, code = 1 }];
-        int count = next - source;
+        source = Get(handle);
+        block = source - 6;
+        if (source < 6 || (Get(block) & 3) != 3 || Get(source - 2) != handle)
+            throw new InvalidDataException("Compacted movable block and handle no longer agree.");
         if ((count & 1) != 0) throw new InvalidDataException("Movable payload extent is not word aligned.");
         Array.Copy(data, source, data, destination, count);
         Free(checked((ushort)block));
