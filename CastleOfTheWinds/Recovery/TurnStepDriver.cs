@@ -50,8 +50,19 @@ internal static class TurnStepDriver
         }
         if (request.TryGetProperty("operation", out heapOperation) && heapOperation.GetString() == "starting-player-state")
         {
-            byte[] attributes = request.GetProperty("input").GetProperty("attributes").EnumerateArray().Select(value => value.GetByte()).ToArray();
-            var player = StartingPlayerRecovery.Create(image, attributes);
+            var input = request.GetProperty("input");
+            byte[] attributes = input.GetProperty("attributes").EnumerateArray().Select(value => value.GetByte()).ToArray();
+            RecoveredStartingPlayer player;
+            if (input.TryGetProperty("nativeHeap", out var geometry))
+            {
+                byte[] heapData = new byte[65536];
+                NativeLocalHeap.Initialize(heapData, geometry.GetProperty("start").GetUInt16(), geometry.GetProperty("end").GetUInt16(),
+                    geometry.GetProperty("callbackSelector").GetUInt16());
+                var heap = new NativeLocalHeap(heapData, ItemStore.Word(heapData, 6));
+                player = StartingPlayerRecovery.Create(image, attributes, size => heap.AllocateHandle(size, 0x42),
+                    (handle, size) => heap.Reallocate(handle, size, 0x42, "native-default-code1"));
+            }
+            else player = StartingPlayerRecovery.Create(image, attributes);
             return new { data = Convert.ToHexStringLower(player.Data), player = player.InventoryHandle,
                 records = player.Items.ToDictionary(pair => pair.Key.ToString(), pair => Convert.ToHexStringLower(pair.Value)) };
         }

@@ -3994,3 +3994,7 @@ Move the bounded LocalInit, allocation, free, lock and realloc implementation in
 ## 2026-11-29 — atomic heap-operation refusal
 
 Stage typed NativeLocalHeap allocation, free and realloc changes so exceptions restore the original data segment. The managed ItemStore self-test forces allocation failure after handle acquisition and reallocation failure after entering the heap; both preserve all bytes. Existing original-kernel success comparisons still pass. This is atomic refusal, not recovered native failure/retry behavior or live ItemStore integration. The current implementation copies64 KiB per operation; measure and revisit that cost during integration. No gameplay guard, fixture or reservation changed.
+
+## 2026-11-29 — allocate starting records through the recovered heap
+
+StartingPlayerRecovery now accepts typed allocation and resize callbacks; its existing live caller retains the same logical allocation. A development comparison independently initializes the recovered heap with explicit synthetic bounds, constructs the player through those callbacks and matches original1008:3194..32f7 item handles and all eight record bytes directly, without translating handles. The record bytes are still stored separately from the heap, and original Windows startup, allocation failure, later allocations, ItemStore and save integration remain open. Existing guards, fixtures and reservations are unchanged.

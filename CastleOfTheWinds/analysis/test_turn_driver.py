@@ -2622,6 +2622,12 @@ class TurnDriverTest(unittest.TestCase):
         managed_coins = [record_word(mpurse, offset) for offset in coin_offsets]
         native_handles = [native_player, *native_slots, *native_coins]
         managed_handles = [managed_player, *managed_slots, *managed_coins]
+        heap_managed = self.managed_step(dict(operation='starting-player-state', input=dict(
+            attributes=[45]*4, nativeHeap=dict(start=0x6000,end=0x8000,callbackSelector=selectors[0]))))
+        self.assertEqual(heap_managed['player'], native_player)
+        self.assertEqual(set(map(int, heap_managed['records'])), set(native_handles))
+        for native_handle, size in zip(native_handles, (115,22,45,65,22,22,22,22)):
+            self.assertEqual(bytes.fromhex(heap_managed['records'][str(native_handle)]), native_record(native_handle,size))
         self.assertEqual(len(set(native_handles)), 8)
         self.assertNotIn(0, native_handles)
         self.assertEqual(len(set(managed_handles)), 8)
