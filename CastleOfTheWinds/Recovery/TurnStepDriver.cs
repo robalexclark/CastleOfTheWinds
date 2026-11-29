@@ -34,6 +34,8 @@ internal static class TurnStepDriver
             return NativeLocalHeapExperimentSelfTest.Step(request.GetProperty("input"));
         if (request.TryGetProperty("operation", out heapOperation) && heapOperation.GetString() == "local-heap-handle-experiment")
             return NativeLocalHeapExperimentSelfTest.HandleStep(request.GetProperty("input"));
+        if (request.TryGetProperty("operation", out heapOperation) && heapOperation.GetString() == "local-heap-lifecycle-experiment")
+            return NativeLocalHeapExperimentSelfTest.LifecycleStep(request.GetProperty("input"));
         if (request.TryGetProperty("operation", out heapOperation) && heapOperation.GetString() == "local-heap-lock-experiment")
             return NativeLocalHeapExperimentSelfTest.LockStep(request.GetProperty("input"));
         if (request.TryGetProperty("operation", out heapOperation) && heapOperation.GetString() == "local-heap-realloc-experiment")

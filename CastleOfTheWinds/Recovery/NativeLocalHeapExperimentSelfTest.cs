@@ -43,49 +43,55 @@ internal sealed class NativeLocalHeapExperimentSelfTest
             input.GetProperty("header").GetUInt16());
         string? action = input.GetProperty("action").GetString();
         ushort value = input.GetProperty("value").GetUInt16(), cx = input.GetProperty("cx").GetUInt16();
+        var (ax, resultCx) = heap.Handle(action, value, cx);
+        return new { ax, cx = resultCx, data = Convert.ToHexStringLower(heap.data) };
+    }
+
+    (ushort ax, ushort cx) Handle(string? action, ushort value, ushort cx)
+    {
         ushort ax;
         if (action == "acquire")
         {
-            ushort handle = heap.Get(heap.header + 0x16);
+            ushort handle = Get(header + 0x16);
             if (handle == 0)
             {
-                ushort count = heap.Get(heap.header + 0x18);
+                ushort count = Get(header + 0x18);
                 if (count == 0) ax = cx = 0;
                 else
                 {
-                    if (heap.Get(heap.header + 0x1a) != 0x8a4f || count > 0x3ffe)
+                    if (Get(header + 0x1a) != 0x8a4f || count > 0x3ffe)
                         throw new NotSupportedException("Native handle-table growth callback or wrapped table size is not modelled.");
-                    ushort table = heap.Allocate(checked((ushort)((count + 1) * 4)), movable: false, zero: false);
-                    ushort previous = heap.Get(heap.header + 0x14);
-                    heap.Put(heap.header + 0x14, table);
-                    heap.Put(table, count);
+                    ushort table = Allocate(checked((ushort)((count + 1) * 4)), movable: false, zero: false);
+                    ushort previous = Get(header + 0x14);
+                    Put(header + 0x14, table);
+                    Put(table, count);
                     handle = checked((ushort)(table + 2));
                     for (int index = 0; index < count; index++)
                     {
                         int entry = handle + index * 4;
-                        heap.Put(entry, index + 1 == count ? 0 : entry + 4);
-                        heap.Put(entry + 2, 0xffff);
+                        Put(entry, index + 1 == count ? 0 : entry + 4);
+                        Put(entry + 2, 0xffff);
                     }
-                    heap.Put(handle + count * 4, previous);
-                    heap.Put(handle + 2, 0);
-                    ushort following = heap.Get(handle);
-                    heap.Put(handle, value);
-                    heap.Put(heap.header + 0x16, following);
+                    Put(handle + count * 4, previous);
+                    Put(handle + 2, 0);
+                    ushort following = Get(handle);
+                    Put(handle, value);
+                    Put(header + 0x16, following);
                     ax = cx = handle;
                 }
             }
             else
             {
                 ValidateHandle(handle);
-                if (heap.Get(handle + 2) != 0xffff) throw new InvalidDataException("Free-list head is not a free handle.");
-                ushort next = heap.Get(handle);
+                if (Get(handle + 2) != 0xffff) throw new InvalidDataException("Free-list head is not a free handle.");
+                ushort next = Get(handle);
                 if (next != 0)
                 {
                     ValidateHandle(next);
-                    if (next == handle || heap.Get(next + 2) != 0xffff)
+                    if (next == handle || Get(next + 2) != 0xffff)
                         throw new InvalidDataException("Invalid next free handle.");
                 }
-                heap.Put(handle + 2, 0); heap.Put(handle, value); heap.Put(heap.header + 0x16, next);
+                Put(handle + 2, 0); Put(handle, value); Put(header + 0x16, next);
                 ax = cx = handle;
             }
         }
@@ -95,29 +101,82 @@ internal sealed class NativeLocalHeapExperimentSelfTest
             if (value != 0)
             {
                 ValidateHandle(value);
-                ushort old = heap.Get(value + 2);
+                ushort old = Get(value + 2);
                 if (old == 0xffff) ax = 0xffff;
                 else
                 {
-                    ushort previous = heap.Get(heap.header + 0x16);
+                    ushort previous = Get(header + 0x16);
                     if (previous != 0)
                     {
                         ValidateHandle(previous);
-                        if (previous == value || heap.Get(previous + 2) != 0xffff)
+                        if (previous == value || Get(previous + 2) != 0xffff)
                             throw new InvalidDataException("Invalid current free-list head.");
                     }
-                    heap.Put(value + 2, 0xffff); heap.Put(heap.header + 0x16, value); heap.Put(value, previous);
+                    Put(value + 2, 0xffff); Put(header + 0x16, value); Put(value, previous);
                 }
             }
         }
         else throw new ArgumentException("Expected acquire or release action.");
-        return new { ax, cx, data = Convert.ToHexStringLower(heap.data) };
+        return (ax, cx);
 
         static void ValidateHandle(ushort handle)
         {
             if ((handle & 3) != 2 || handle > 65530)
                 throw new InvalidDataException("Expected an aligned movable-handle entry.");
         }
+    }
+
+    internal static object LifecycleStep(JsonElement input)
+    {
+        if (input.ValueKind != JsonValueKind.Object || input.EnumerateObject().Any(p =>
+                p.Name is not ("data" or "header" or "action" or "size" or "flags" or "handle")))
+            throw new ArgumentException("Expected explicit heap lifecycle fields.");
+        var heap = new NativeLocalHeapExperimentSelfTest(Convert.FromHexString(input.GetProperty("data").GetString()!),
+            input.GetProperty("header").GetUInt16());
+        if (heap.Get(heap.header + 0x22) != 0) throw new NotSupportedException("Reentrant heap entry is not modelled.");
+        string? action = input.GetProperty("action").GetString();
+        ushort result;
+        if (action == "allocate")
+        {
+            ushort size = input.GetProperty("size").GetUInt16();
+            ushort flags = input.GetProperty("flags").GetUInt16();
+            if (size == 0 || flags is not (0 or 2 or 0x40 or 0x42))
+                throw new NotSupportedException("Zero-size allocation or these flags are not modelled.");
+            bool movable = (flags & 2) != 0;
+            ushort handle = movable ? heap.Handle("acquire", flags, 0).ax : (ushort)0;
+            if (movable && handle == 0) throw new NotSupportedException("Native allocation failure is not modelled.");
+            ushort pointer = heap.Allocate(size, movable, (flags & 0x40) != 0);
+            if (movable)
+            {
+                heap.Put(handle, pointer);
+                heap.Put(pointer - 2, handle);
+                heap.Put(pointer - 6, heap.Get(pointer - 6) | 2);
+            }
+            result = movable ? handle : pointer;
+        }
+        else if (action == "free")
+        {
+            ushort handle = input.GetProperty("handle").GetUInt16();
+            if (handle == 0) result = 0;
+            else if ((handle & 3) == 2)
+            {
+                if (heap.Get(handle + 2) != 0) throw new NotSupportedException("Locked or discarded handles are not modelled.");
+                ushort pointer = heap.Get(handle);
+                if (pointer < 6 || heap.Get(pointer - 2) != handle || (heap.Get(pointer - 6) & 3) != 3)
+                    throw new InvalidDataException("Movable allocation and handle do not agree.");
+                heap.Free((ushort)(pointer - 6));
+                result = heap.Handle("release", handle, 0).ax;
+            }
+            else
+            {
+                if ((handle & 3) != 0 || handle < 4 || (heap.Get(handle - 4) & 3) != 1)
+                    throw new InvalidDataException("Invalid fixed allocation.");
+                heap.Free((ushort)(handle - 4));
+                result = 0;
+            }
+        }
+        else throw new ArgumentException("Expected allocate or free action.");
+        return new { ax = result, data = Convert.ToHexStringLower(heap.data) };
     }
 
     internal static object LockStep(JsonElement input)

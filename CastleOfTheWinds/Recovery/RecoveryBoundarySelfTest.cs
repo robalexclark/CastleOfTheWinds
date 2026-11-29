@@ -84,7 +84,7 @@ public static class RecoveryBoundarySelfTest
                 (target.DeclaringType == typeof(OpeningSessionSelfTest) &&
                  target.Name == nameof(OpeningSessionSelfTest.CreateCleanStartFloorSession) ||
                  target.DeclaringType == typeof(NativeLocalHeapExperimentSelfTest) &&
-                 target.Name is nameof(NativeLocalHeapExperimentSelfTest.Step) or nameof(NativeLocalHeapExperimentSelfTest.HandleStep) or nameof(NativeLocalHeapExperimentSelfTest.LockStep) or nameof(NativeLocalHeapExperimentSelfTest.ReallocStep)),
+                 target.Name is nameof(NativeLocalHeapExperimentSelfTest.Step) or nameof(NativeLocalHeapExperimentSelfTest.HandleStep) or nameof(NativeLocalHeapExperimentSelfTest.LifecycleStep) or nameof(NativeLocalHeapExperimentSelfTest.LockStep) or nameof(NativeLocalHeapExperimentSelfTest.ReallocStep)),
             _ => false
         };
     }

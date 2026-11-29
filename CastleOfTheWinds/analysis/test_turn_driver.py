@@ -1673,12 +1673,35 @@ class TurnDriverTest(unittest.TestCase):
         free = word(first + 8)
         self.assertEqual((word(first + 6), word(free + 6), word(free + 8), word(last + 6), word(last + 8)),
                          (first, first, last, free, last))
-        handle = call(0x1000, 0x8ac4, 8, 0x42)
+        cpu.mem_write(0x30000 + header + 0x18, struct.pack('<H', 2))  # Exercise another table in this small heap.
+        def compare_lifecycle(action, size=0, flags=0, handle=0):
+            initial = bytes(cpu.mem_read(0x30000, 65536))
+            args = dict(data=initial.hex(), header=header, action=action)
+            if action == 'allocate': args.update(size=size, flags=flags)
+            else: args.update(handle=handle)
+            managed = self.managed_step(dict(operation='local-heap-lifecycle-experiment', input=args))
+            native = call(0x1000, 0x8ac4, size, flags) if action == 'allocate' else call(0x1000, 0x8cd5, handle)
+            self.assertEqual(managed['ax'], native)
+            self.assertEqual(bytes.fromhex(managed['data']), bytes(cpu.mem_read(0x30000, 65536)))
+            return native
+        handle = compare_lifecycle('allocate', size=8, flags=0x42)
         self.assertNotEqual(handle, 0)
         self.assertEqual(handle & 2, 2)
         pointer = word(handle)
         self.assertTrue(0x1000 <= pointer <= 0x1400 - 8)
         self.assertEqual(bytes(cpu.mem_read(0x30000 + pointer, 8)), bytes(8))
+        first_table = word(header + 0x14)
+        fixed = compare_lifecycle('allocate', size=21, flags=0)
+        second = compare_lifecycle('allocate', size=17, flags=2)
+        third = compare_lifecycle('allocate', size=13, flags=0x42)
+        self.assertNotEqual(word(header + 0x14), first_table)
+        compare_lifecycle('free', handle=handle)
+        replacement = compare_lifecycle('allocate', size=11, flags=0x42)
+        self.assertEqual(replacement, handle)
+        compare_lifecycle('free', handle=fixed)
+        compare_lifecycle('free', handle=second)
+        compare_lifecycle('free', handle=third)
+        compare_lifecycle('free', handle=replacement)
 
     def test_original_game_local_allocation_failure_and_retry_with_initialized_heap(self):
         from unicorn import UC_HOOK_CODE
