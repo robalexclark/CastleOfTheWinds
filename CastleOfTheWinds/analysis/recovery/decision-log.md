@@ -3890,3 +3890,7 @@ For two prepared merchant states, compare original player expiry followed by que
 ## 2026-11-29 — native turn adapter queued movement
 
 The native1058:0bb0 turn adapter now clears a queued movement word and executes the original1038:04a4 dispatcher before resuming its adapter loop. The previously refused prepared fatal merchant state now completes natively. The standalone managed turn adapter lacks an opening-session movement owner and explicitly refuses the same synthetic state; this is not a managed/native parity claim. The complete item-command comparison remains passing with an actual owner. Other queued actions remain refused. No production guard, fixture, reservation or campaign attempt changed.
+
+## 2026-11-29 — shared-name player recovery guidance
+
+A prepared carried gear/weapon state verifies the existing rename refusal advice: cancel, save and reload creates independent equal name records, then renaming one leaves the other intact. This is a managed in-process save round trip and a usable recovery path for this prepared state, not native local-heap parity, a fresh-process proof or general support for shared-name disposal. The guard remains. No fixture, reservation or campaign attempt changed.

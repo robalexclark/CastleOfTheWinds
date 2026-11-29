@@ -67,7 +67,30 @@ public static class NameObjectSelfTest
         var cancelled = session.ResolveNameObject(null);
         Require(cancelled.NameObject is null && cancelled.Clock == before.Clock,
             "Cancellation failed to close without spending time.");
-        Console.WriteLine("PASS naming: free-before-allocation and atomic modal refusals.");
+        var gear = session.Snapshot().Equipment.First(item => item.CanName);
+        var store = (ItemStore)typeof(OpeningGameSession).GetField("items", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(session)!;
+        uint random = 123;
+        ushort weapon = store.Allocate(CastleOfTheWinds.Game.WeaponFactoryRules.Create(new(64, 1, 6, 1), ItemDataRecovery.ReadBuilderSegment(games[0]), ref random));
+        Require(store.Append(store.PlayerSlot(13), weapon, false), "Shared-name save test could not add a carried weapon.");
+        session.BeginNameObject(gear.Handle);
+        session.ResolveNameObject("Shared");
+        ushort shared = ItemStore.Word(session.ItemRecords[gear.Handle], 6);
+        ItemStore.Put(session.ItemRecords[weapon], 6, shared);
+        session.BeginNameObject(gear.Handle);
+        try { session.ResolveNameObject("Changed"); throw new InvalidOperationException("Shared rename was admitted."); }
+        catch (NotSupportedException) { }
+        session.ResolveNameObject(null);
+        var reloaded = OpeningGameSession.RestoreApplicationSave(games[0], session.EncodeApplicationSave(), timeProvider: new OpeningCastingSelfTest.CastingClock());
+        ushort first = reloaded.Snapshot().Equipment.Single(item => item.Slot == gear.Slot).Handle;
+        ushort second = reloaded.Snapshot().Bag.Single(item => item.CanName).Handle;
+        ushort firstShared = ItemStore.Word(reloaded.ItemRecords[first], 6), secondShared = ItemStore.Word(reloaded.ItemRecords[second], 6);
+        Require(firstShared != 0 && secondShared != 0 && firstShared != secondShared &&
+            reloaded.ItemRecords[firstShared].SequenceEqual(reloaded.ItemRecords[secondShared]), "Save reload did not restore independent copies of shared names.");
+        reloaded.BeginNameObject(first);
+        reloaded.ResolveNameObject("Changed");
+        Require(ItemStore.Word(reloaded.ItemRecords[second], 6) == secondShared && reloaded.ItemRecords.ContainsKey(secondShared),
+            "Renaming after save reload changed the other item name.");
+        Console.WriteLine("PASS naming: free-before-allocation, atomic modal refusals and shared-name save recovery.");
     }
     static void Require(bool condition, string message) { if (!condition) throw new InvalidOperationException(message); }
 }
