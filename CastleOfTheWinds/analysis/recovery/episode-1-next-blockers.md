@@ -25,6 +25,14 @@ named native operations are recovered and compared.
    particular, ordinary reachability of the nonmovement sleep repeat remains
    unproven; do not remove its guard on that assumption.
 
+The recent world-queue scalar additions cover prepared descriptors, not a
+demonstrated ordinary producer. In the inspected native spell sources,
+`10a8:2ffe`, `10a8:313e` and `10a8:33d2` enqueue creature callbacks
+`0x8c`, `0x8d` and `0x8e`; the managed `LevelWorld` has corresponding
+producers. This is a bounded source review, not an exhaustive producer audit.
+Do not prioritize further synthetic scalar callbacks over the reachable
+shared-name lifetime problem or the ending and save integration above.
+
 `1050:0694` selects fixed constructors by metadata type. A prepared metadata
 alias ran natively, but an experimental managed change threw a position error;
 the setup has not established valid entry coordinates or supplied-content
