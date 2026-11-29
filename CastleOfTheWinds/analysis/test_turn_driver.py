@@ -1890,6 +1890,43 @@ class TurnDriverTest(unittest.TestCase):
                 self.assertNotEqual(word(handles[3]), old_pointer)
                 self.assertEqual(bytes(cpu.mem_read(0x30000 + word(handles[3]), sizes[3])), bytes((0x44,)) * sizes[3])
                 self.assertEqual(bytes.fromhex(model['data']), bytes(cpu.mem_read(0x30000, 65536)))
+        for sizes, free_indices, locked, needed, heap_locked in (
+                ((40, 120, 160, 80, 24), (2,), (), 0, False),
+                ((40, 160, 20, 80), (1,), (2,), 0x7000, False),
+                ((120, 80, 40), (1,), (), 0x7000, False),
+                ((64, 32, 80, 40, 120, 16), (1, 3), (2,), 0x100, False),
+                ((64, 32, 80, 40, 120, 16), (1, 3), (), 0x7000, True)):
+            with self.subTest(compact_sizes=sizes, needed=needed):
+                cpu.reg_write(UC_X86_REG_DS, 0x3000); cpu.mem_write(0x30000, bytes(65536))
+                model = self.managed_step(dict(operation='local-heap-init-experiment', input=dict(
+                    data=bytes(65536).hex(), start=0x1000, end=0x2000, callbackSelector=0x1000)))
+                call(0x2000, 0x28b7, 0x2000, 0x1000, 0)
+                header = word(6); handles = []
+                for size in sizes:
+                    model = self.managed_step(dict(operation='local-heap-lifecycle-experiment', input=dict(
+                        data=model['data'], header=header, action='allocate', size=size, flags=2)))
+                    handles.append(call(0x1000, 0x8ac4, size, 2))
+                    self.assertEqual(model['ax'], handles[-1])
+                for index in free_indices:
+                    model = self.managed_step(dict(operation='local-heap-lifecycle-experiment', input=dict(
+                        data=model['data'], header=header, action='free', handle=handles[index])))
+                    self.assertEqual(model['ax'], call(0x1000, 0x8cd5, handles[index]))
+                for index in locked:
+                    model = self.managed_step(dict(operation='local-heap-lock-experiment', input=dict(
+                        data=model['data'], header=header, action='lock', handle=handles[index])))
+                    self.assertEqual(model['ax'], call(0x1000, 0x8d2d, handles[index]))
+                if heap_locked:
+                    model_bytes = bytearray.fromhex(model['data']); struct.pack_into('<H', model_bytes, header + 2, 1)
+                    cpu.mem_write(0x30000 + header + 2, struct.pack('<H', 1)); model['data'] = model_bytes.hex()
+                model = self.managed_step(dict(operation='local-heap-lifecycle-experiment', input=dict(
+                    data=model['data'], header=header, action='compact', size=needed, callback='native-default-code1')))
+                cpu.reg_write(UC_X86_REG_CS, 0x1000); cpu.reg_write(UC_X86_REG_SP, 0x8000)
+                cpu.reg_write(UC_X86_REG_DI, header); cpu.reg_write(UC_X86_REG_DX, needed)
+                cpu.mem_write(0x48000, struct.pack('<H', 0x100))
+                cpu.emu_start(0x18f33, 0x10100, count=1_000_000)
+                self.assertEqual(cpu.reg_read(UC_X86_REG_IP), 0x100)
+                self.assertEqual(cpu.reg_read(UC_X86_REG_AX), model['ax'])
+                self.assertEqual(bytes.fromhex(model['data']), bytes(cpu.mem_read(0x30000, 65536)))
         cpu.reg_write(UC_X86_REG_DS, 0x3000); cpu.reg_write(UC_X86_REG_ES, 0x3000)
         cpu.mem_write(0x30000,bytes(65536));selector_checks.clear()
         initialized = self.managed_step(dict(operation='local-heap-init-experiment', input=dict(

@@ -4042,3 +4042,7 @@ Implement the adjacent unlocked movable-block path at KRNL386 1:8fc9..9011 using
 ## 2026-11-29 — non-adjacent heap compaction move
 
 Implement KRNL386 1:9040..9098 to move a selected unlocked movable block into a separate free block, with declared no-callback or default code-1 hosting. Independently initialized native and managed heaps match the whole data segment, moved handle and payload for both split and whole-block outcomes. The outer 1:8f33 scheduler, discard and callback side effects, allocation retry and ItemStore integration remain open.
+
+## 2026-11-29 — bounded heap compaction scan
+
+Connect the 1:8f33 scan to the adjacent and non-adjacent move operations. Original and managed independent heap histories agree on return AX and all DS bytes for the tested fragmented, locked-block, locked-heap and insufficient-space cases. Discardable-handle callbacks still refuse atomically; broader states, actual Windows callbacks, allocation retry and live ItemStore remain open. No gameplay guard was removed.

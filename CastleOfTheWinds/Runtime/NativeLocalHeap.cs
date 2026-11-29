@@ -432,6 +432,70 @@ internal sealed class NativeLocalHeap
         return 0;
     });
 
+    internal ushort Compact(ushort needed, string? callback) => Atomic(() =>
+    {
+        var tables = new HashSet<int>();
+        for (int table = Get(header + 0x14); table != 0;)
+        {
+            if (!tables.Add(table)) throw new InvalidDataException("Cyclic local handle tables.");
+            int count = Get(table);
+            int end = table + 2 + count * 4;
+            if (end > 65534) throw new InvalidDataException("Invalid local handle table.");
+            for (int entry = table + 2; entry < end; entry += 4)
+            {
+                int state = Get(entry + 2);
+                if (state != 0xffff && (state & 0x40) == 0 && (state & 0x0f) != 0 && (state & 0xff00) == 0)
+                    throw new NotSupportedException("Compaction discard callbacks are not modelled."); // recovery-guard: e1-name-object
+            }
+            table = Get(end);
+        }
+        bool locked = Get(header + 2) != 0;
+        Put(header + 0x0e, locked ? 0x1000 : 0x1001);
+        int block = Get(header + 10), remaining = Get(header + 4), largest = 0;
+        while (remaining > 0)
+        {
+            int previous = Get(block);
+            if ((previous & 1) != 0)
+            {
+                block = previous & 0xfffc;
+                remaining--;
+                continue;
+            }
+            if (!locked)
+            {
+                int source = previous;
+                if ((Get(source) & 3) == 3 && data[Get(source + 4) + 3] == 0)
+                {
+                    int before = Get(source) & 0xfffc;
+                    bool joins = (Get(before) & 1) == 0;
+                    int destination = Get(block + 2) - (block - source);
+                    MoveIntoAdjacentFree((ushort)block, callback);
+                    block = joins ? destination : source;
+                    remaining--;
+                    continue;
+                }
+                ushort candidate = FindMoveCandidate((ushort)block, checked((ushort)remaining));
+                if (candidate != 0)
+                {
+                    int oldCount = Get(header + 4);
+                    int end = Get(block + 2), size = Get(candidate + 2) - candidate;
+                    int destination = end - size - 16 >= block ? end - size : block;
+                    MoveIntoFree((ushort)block, candidate, callback);
+                    remaining += Get(header + 4) - oldCount;
+                    block = Get(destination) & 0xfffc;
+                    remaining--;
+                    continue;
+                }
+            }
+            if (largest == 0 || Get(block + 2) - block > Get(largest + 2) - largest) largest = block;
+            block = previous & 0xfffc;
+            remaining--;
+        }
+        int result = largest == 0 ? 0 : Get(largest + 2) - largest;
+        Put(header + 0x0e, locked ? 0x10ff : result >= needed ? 0x1000 : 0x00ff);
+        return (ushort)result;
+    });
+
     internal object[] Reallocate(ushort handle, ushort size, ushort flags, string? callback)
         => Atomic(() => ReallocateCore(handle, size, flags, callback));
 

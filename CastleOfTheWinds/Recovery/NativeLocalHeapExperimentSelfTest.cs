@@ -58,6 +58,11 @@ internal static class NativeLocalHeapExperimentSelfTest
             input.GetProperty("header").GetUInt16());
         if (heap.Get(heap.header + 0x22) != 0) throw new NotSupportedException("Reentrant heap entry is not modelled.");
         string? action = input.GetProperty("action").GetString();
+        if (action == "compact")
+        {
+            ushort compacted = heap.Compact(input.GetProperty("size").GetUInt16(), input.GetProperty("callback").GetString());
+            return new { ax = compacted, data = Convert.ToHexStringLower(heap.data) };
+        }
         if (action == "move-adjacent")
         {
             heap.MoveIntoAdjacentFree(input.GetProperty("size").GetUInt16(), input.GetProperty("callback").GetString());
