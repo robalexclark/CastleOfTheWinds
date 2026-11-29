@@ -2311,6 +2311,29 @@ class TurnDriverTest(unittest.TestCase):
                 self.assertEqual(native['messages'], ['No stairs up here' if action == 9 else 'No stairs down here'])
                 self.assertEqual(native['reviewStoryDialog'], managed['reviewStoryDialog'])
 
+    def test_original_review_owner_close_drains_queued_wait(self):
+        actions = [dict(command='select', index=0), dict(command='view'), dict(command='close-review')]
+        for trace in (0, 5, 40, 100, 239):
+            base = self.traces[trace]['before']
+            data = bytearray.fromhex(base['data'])
+            data[0x4d2f:0x4d3e] = bytes(15)
+            data[0x4d3d] = 1
+            data[0x4eb7] &= ~1
+            struct.pack_into('<H', data, 0x32c, 40)
+            struct.pack_into('<H', data, 0x330, 0)
+            for difficulty in (0, 3):
+                with self.subTest(trace=trace, difficulty=difficulty):
+                    prepared = bytearray(data)
+                    struct.pack_into('<H', prepared, 0x4c60, difficulty)
+                    native, managed = self.compare(dict(operation='review-story-command',
+                        state=dict(base, data=prepared.hex()), input=dict(actions=actions, saveResult=1, wholeCaller=True)),
+                        allowed_data_differences=range(0x4c5c, 0x4c60))
+                    result = bytes.fromhex(native['state']['data'])
+                    self.assertEqual(struct.unpack_from('<H', result, 0x32c)[0], 0)
+                    self.assertEqual(struct.unpack_from('<I', result, 0x3cfa)[0],
+                                     (struct.unpack_from('<I', prepared, 0x3cfa)[0] + 50) & 0xffffffff)
+                    self.assertEqual(native['randomDraws'], managed['randomDraws'])
+
     def test_queued_stair_without_stairs_reports_original_message(self):
         state = self.traces[5]['before']
         for action in (9, 10):

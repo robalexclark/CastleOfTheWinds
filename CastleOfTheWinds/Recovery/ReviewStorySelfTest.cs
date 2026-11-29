@@ -63,6 +63,13 @@ public static class ReviewStorySelfTest
         catch (NotSupportedException) { }
         Require(queued.Data.SequenceEqual(beforeRefusal) && queued.Snapshot().StoryReview is not null,
             "Queued nonmovement refusal changed the review state.");
+        queued.Data[0x32c] = 40; queued.Data[0x330] = 1;
+        beforeRefusal = queued.Data.ToArray();
+        try { queued.CloseStoryReview(); throw new InvalidOperationException("Unrecovered repeated Wait accepted."); }
+        catch (NotSupportedException) { }
+        Require(queued.Data.SequenceEqual(beforeRefusal) && queued.Snapshot().StoryReview is not null,
+            "Repeated Wait refusal changed the review state.");
+        queued.Data[0x330] = 0;
         int cell = 0xce2 + (queued.Data[0x4d1c] * 64 + queued.Data[0x4d1d]) * 3;
         byte[] previousCell = queued.Data.Slice(cell, 3).ToArray();
         queued.Data[cell] = 19; queued.Data[cell + 2] = 0; queued.Data[0x32c] = 10;

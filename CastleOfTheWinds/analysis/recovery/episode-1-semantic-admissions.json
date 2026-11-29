@@ -1644,7 +1644,7 @@
     },
     {
       "path": "Runtime/OpeningGameSession.ReviewStory.cs",
-      "sha256": "8fdaf04b73135ed34ff2c4a8fb3d2ca056fd1a4aa099c63f55ce14b8c8e263bd",
+      "sha256": "38eb2ff06d8749326b62cd58755ff4bf8da3163f9b47d45b0bc35c873990b553",
       "review": "reviewed",
       "notes": [
         "Full source read for admission/evidence semantics and current Episode I callers. Runtime guards select native data/dispatch, live ownership or named missing operations; no captured world identity or runtime evidence lookup found in this file.",
