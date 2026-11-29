@@ -3828,3 +3828,7 @@ The amended Firefox run loaded that recorded save in a fresh process, reached ar
 ## 2026-11-29 — world queue name-alias false refusal
 
 A prepared empty world-expiry allocation at DS:4154 retains a non-item word equal to an item name handle. Original 1028:143a/1030:1236 renames successfully while the managed alias scan refused. Exclude only structurally valid world queues using the existing WorldEffectQueue layout; genuine shared-name ownership remains guarded. No fixture, reservation or campaign change.
+
+## 2026-11-29 — fixed-drop trap and driver clock
+
+Native1088:13c6 trap22 calls1050:0494 for the next area at entry4 and emits233 after the transition; connect the existing entry and suspended-message continuation. Prepared cached and uncached floors and a queued movement match native, including XP-choice suspension. The direct trap driver previously ignored its declared fixed local clock during new-floor generation; connect the existing driver clock and retain the formerly failing input. The prior producer audit did not establish natural access to authored definition20; this packet is synthetic coverage and does not demonstrate campaign progress. Trap23 remains unrecovered. No fixture or frozen reservation changed.

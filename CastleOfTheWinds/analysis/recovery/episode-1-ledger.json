@@ -164,11 +164,12 @@
         "A reserved sleeping default actor wakes on the first wrapped tick and continues through its due action with native/managed state and five ordered RNG draws matching. A second reserved case verifies the0x0200 wake-suppression flag, final next-action synchronization and roster ordering before a due Goblin attack at clock102; managed self-check verifies synchronization at the distant target. Native no-activity full-loop validation exceeds the harness instruction budget; wake-roll branches and custom sleeping handlers remain guarded.",
         "10a8:01e0 case5 ->10a8:0e90 Shield animation with 1058:0bb0 creature callbacks: a prepared whole-input Evil Warrior case matches the complete animation, subsequent due attack, gameplay state, heap and ordered RNG at durations50 and100. Other creature, interrupt, prepayment and animation-clock combinations remain unverified.",
         "1038:04a4 nonmovement repeat at07e1 still requires its potentially unbounded caller continuation around1058:0ff6. Successful declared-host queued0d..14/1b pointer movement,1a examination and15 cancellation are integrated; failed1058:0066 residual-pointer provenance,1058:01c2 clipping and reentrant USER/modal ownership remain separate missing operations.",
-        "1088:0b70 category11 dispatch: recover kind22 at13c6 and kind23 at13f0; unknown map-index/LocalLock aliases remain explicit. Ordinary generated kinds1..21 are implemented. Kind11 destination/cache transitions retain their own preflight. Phase2 death inventory-host teardown at1000:1e96 is not established by the phase1 trap comparisons. Do not replace these operations with floor admissions."
+        "1088:0b70 category11 dispatch: recover kind23 at13f0; kind22 at13c6 now uses the shared destination transition; unknown map-index/LocalLock aliases remain explicit. Ordinary generated kinds1..21 are implemented. Kind11 destination/cache transitions retain their own preflight. Phase2 death inventory-host teardown at1000:1e96 is not established by the phase1 trap comparisons. Do not replace these operations with floor admissions."
       ],
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "de8e5b648e9b8c905d9c454df77249dff48ddeaa",
       "knownDivergences": [
+        "2026-11-29: trap22 calls native1050:0494 with next area and entry4, then emits233 after return. Prepared cached, uncached and queued-movement inputs match native state, RNG and messages; cached XP selection suspends the notice correctly. Direct trap-driver floor generation now pins its declared local clock. Supplied definition20 contains this trap, but natural reachability was not established; trap23 remains refused and this is not campaign proof.",
         "Browser integration branch browser-e1-floor6-occupied-upstair-2026-11-09: a public UI session reached area6 with a Kobold on the player's arrival stair. Three action9 inputs followed native 1040:125a encounter handling through 1058:10b8 and 1058:0bb0; the managed character died before transition. This is not classified as valid native death or a gameplay mismatch because no same-state native comparison was made. No fixture or reservation was added. Recover and compare the occupied-arrival stair combat branch before treating it as a campaign result.",
         "Full native branch and held-out validation pending.",
         "The native step driver verifies mixed type0x20/type0x90 entries in fast and slow lists; remaining queue ordering and producer cases are unverified.",
@@ -3420,7 +3421,7 @@
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
         "Runtime/OpeningGameSession.cs": "a03664ab6ec91cd8c80420e83011ce5b4110a62526f28f779ca4a737c3fc53dc",
         "Runtime/PlayerExpiryQueue.cs": "64230dfe19cf714615e61f0e84bdb42c3c55ddb30c55a63c9c5687a469296afa",
-        "Runtime/LevelWorld.cs": "f9d39fb2f6b8e390e44f66a08aea6a1118c76257d4769a3ac4b02cd82d320107",
+        "Runtime/LevelWorld.cs": "713060c29e168ad4c7e45f262f6388c31e169aed2f254cabec2980553fb12b2b",
         "Runtime/TimedDamageQueue.cs": "8d80153b8bf57d3b6f21c3c24fd4c8c0dd1df1d1594a811a021e878d482655d2"
       }
     },
@@ -3469,7 +3470,7 @@
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
         "Runtime/OpeningGameSession.cs": "a03664ab6ec91cd8c80420e83011ce5b4110a62526f28f779ca4a737c3fc53dc",
         "Runtime/PlayerExpiryQueue.cs": "64230dfe19cf714615e61f0e84bdb42c3c55ddb30c55a63c9c5687a469296afa",
-        "Runtime/LevelWorld.cs": "f9d39fb2f6b8e390e44f66a08aea6a1118c76257d4769a3ac4b02cd82d320107",
+        "Runtime/LevelWorld.cs": "713060c29e168ad4c7e45f262f6388c31e169aed2f254cabec2980553fb12b2b",
         "Runtime/TimedDamageQueue.cs": "8d80153b8bf57d3b6f21c3c24fd4c8c0dd1df1d1594a811a021e878d482655d2"
       }
     },
@@ -3518,7 +3519,7 @@
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
         "Runtime/OpeningGameSession.cs": "a03664ab6ec91cd8c80420e83011ce5b4110a62526f28f779ca4a737c3fc53dc",
         "Runtime/PlayerExpiryQueue.cs": "64230dfe19cf714615e61f0e84bdb42c3c55ddb30c55a63c9c5687a469296afa",
-        "Runtime/LevelWorld.cs": "f9d39fb2f6b8e390e44f66a08aea6a1118c76257d4769a3ac4b02cd82d320107",
+        "Runtime/LevelWorld.cs": "713060c29e168ad4c7e45f262f6388c31e169aed2f254cabec2980553fb12b2b",
         "Runtime/TimedDamageQueue.cs": "8d80153b8bf57d3b6f21c3c24fd4c8c0dd1df1d1594a811a021e878d482655d2"
       }
     },
@@ -3569,7 +3570,7 @@
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
         "Runtime/OpeningGameSession.cs": "a03664ab6ec91cd8c80420e83011ce5b4110a62526f28f779ca4a737c3fc53dc",
         "Runtime/PlayerExpiryQueue.cs": "64230dfe19cf714615e61f0e84bdb42c3c55ddb30c55a63c9c5687a469296afa",
-        "Runtime/LevelWorld.cs": "f9d39fb2f6b8e390e44f66a08aea6a1118c76257d4769a3ac4b02cd82d320107",
+        "Runtime/LevelWorld.cs": "713060c29e168ad4c7e45f262f6388c31e169aed2f254cabec2980553fb12b2b",
         "Runtime/TimedDamageQueue.cs": "8d80153b8bf57d3b6f21c3c24fd4c8c0dd1df1d1594a811a021e878d482655d2"
       }
     },
@@ -4179,7 +4180,7 @@
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
         "Runtime/OpeningGameSession.cs": "a03664ab6ec91cd8c80420e83011ce5b4110a62526f28f779ca4a737c3fc53dc",
         "Runtime/PlayerExpiryQueue.cs": "64230dfe19cf714615e61f0e84bdb42c3c55ddb30c55a63c9c5687a469296afa",
-        "Runtime/LevelWorld.cs": "f9d39fb2f6b8e390e44f66a08aea6a1118c76257d4769a3ac4b02cd82d320107",
+        "Runtime/LevelWorld.cs": "713060c29e168ad4c7e45f262f6388c31e169aed2f254cabec2980553fb12b2b",
         "Runtime/TimedDamageQueue.cs": "8d80153b8bf57d3b6f21c3c24fd4c8c0dd1df1d1594a811a021e878d482655d2"
       }
     },
@@ -9901,7 +9902,7 @@
       ],
       "sourceBindings": {
         "Game/FountainDrinkRules.cs": "4d6ec8cc3eab61c72862796f51e9ca92fc1e548560d024e18e40db576d573ce9",
-        "Runtime/LevelWorld.cs": "f9d39fb2f6b8e390e44f66a08aea6a1118c76257d4769a3ac4b02cd82d320107",
+        "Runtime/LevelWorld.cs": "713060c29e168ad4c7e45f262f6388c31e169aed2f254cabec2980553fb12b2b",
         "Runtime/OpeningGameSession.cs": "a03664ab6ec91cd8c80420e83011ce5b4110a62526f28f779ca4a737c3fc53dc"
       },
       "tableCases": [

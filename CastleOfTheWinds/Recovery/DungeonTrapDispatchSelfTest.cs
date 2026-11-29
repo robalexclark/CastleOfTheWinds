@@ -128,7 +128,7 @@ public static class DungeonTrapDispatchSelfTest
                 if (defaultMessages.Length != 0 || !data.SequenceEqual(savedData) || savedRecords.Any(pair =>
                     !actualRecords.TryGetValue(pair.Key, out var value) || !pair.Value.SequenceEqual(value)))
                     throw new InvalidDataException("Default kind127 changed its already-cleared trap state.");
-                foreach (byte missingKind in new byte[] {22,23})
+                foreach (byte missingKind in new byte[] {23})
                 {
                     trap[4] = (byte)((trap[4] & 0x80) | missingKind);
                     savedData = data.ToArray(); savedRecords = actualRecords.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());

@@ -634,8 +634,9 @@ internal sealed partial class LevelWorld
         // Native1088:0b70 dispatches category11 events; the committed tile byte can differ from34 by this recheck.
         if (image.Data(image.Segments[20])[0x10f + Data[cell] * 4] != 11) return false;
         if (LevitationAvoidsTrap(kind)) return true;
-        // Native0c66..0c6c uses the common return for0 and24..127;22/23 own transition/summon callees.
-        if (kind is 22 or 23) return false; // recovery-guard: e1-calendar
+        // Native0c66..0c6c uses the common return for0 and24..127;23 owns summon callees.
+        if (kind == 23) return false; // recovery-guard: e1-calendar
+        if (kind == 22) return CanEnter(unchecked((ushort)(Word(0x96) + 1)), 4);
         if (kind is 14 or 18)
         {
             try { PlayerExpiryQueue.RequireSupported(Data, items, canSelectItems: CanSelectEffectItems, canPauseExperience: true); }
@@ -764,6 +765,11 @@ internal sealed partial class LevelWorld
                     throw new NotSupportedException("This trapdoor destination is not recovered.");
                 ItemStore.Put32(Data, 0x4eb2, random);
                 Enter(level, ushort.MaxValue);
+                AfterEntry(() => AppendMessage(0x233));
+                return [];
+            case 22:
+                trap[4] |= 0x80;
+                Enter(unchecked((ushort)(Word(0x96) + 1)), 4);
                 AfterEntry(() => AppendMessage(0x233));
                 return [];
             case 12:

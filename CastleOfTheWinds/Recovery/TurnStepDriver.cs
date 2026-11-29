@@ -1898,7 +1898,7 @@ internal static class TurnStepDriver
                     return DateTime.UnixEpoch.AddMilliseconds(samples[sampleIndex++] * 10L);
                 };
             }
-            if (operation == "level-enter" && readLocalClock is null)
+            if (operation is "level-enter" or "trap-trigger" && readLocalClock is null)
             {
                 var entryClock = new DriverClock(input.TryGetProperty("localDateTime", out var entryDateTime)
                     ? DateTimeOffset.Parse(entryDateTime.GetString()!) : null);

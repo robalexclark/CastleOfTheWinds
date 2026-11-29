@@ -12556,7 +12556,17 @@ class TurnDriverTest(unittest.TestCase):
                     data=bytearray.fromhex(state['data']);data[0x4d1d],data[0x4d1c]=11,10
                     data[0x4eb6]=1;state['data']=data.hex()
                     self.compare(dict(operation='queued-movement',state=state,input=dict(action=5)),split_multiline_messages=True)
-        for kind in (22,23):
+        state,_,_=self.trap_trigger_state(22)
+        self.compare(dict(operation='trap-trigger',state=state,input=dict(localDateTime='1993-08-07T14:22:09+00:00')),
+            logical_heap_handles=True, normalize_bitmap_handles=True,
+            allowed_data_differences=range(0x4140,0x4144))
+        data=bytearray.fromhex(state['data']);data[0x4d1d],data[0x4d1c]=11,10
+        data[0x4eb6]=1;state=dict(state,data=data.hex())
+        self.compare(dict(operation='queued-movement',state=state,
+            input=dict(action=5,localDateTime='1993-08-07T14:22:09+00:00')),
+            logical_heap_handles=True, normalize_bitmap_handles=True, split_multiline_messages=True,
+            allowed_data_differences=range(0x4140,0x4144))
+        for kind in (23,):
             state,_,_=self.trap_trigger_state(kind)
             result=self.managed_step(dict(operation='trap-trigger',state=state,input={}))
             self.assertIsNotNone(result['unsupported'])
@@ -21331,6 +21341,39 @@ class TurnDriverTest(unittest.TestCase):
                 self.assertEqual(native['pendingSpellChoice'], managed['pendingSpellChoice'])
                 self.assertEqual(struct.unpack_from('<H', bytes.fromhex(native['state']['data']), 0x4944)[0],
                                  1 if not choices else 0)
+
+    def test_native_fixed_drop_trap_enters_next_level(self):
+        with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
+            original = json.load(stream)['state']
+        source = step(dict(operation='level-enter', state=original,
+            input=dict(level=5, entry=0, localDateTime='1993-08-07T14:22:09+00:00')))['state']
+        data = bytearray.fromhex(source['data']); records = dict(source['records'])
+        cell = 0xce2 + (data[0x4d1c] * 64 + data[0x4d1d]) * 3
+        self.assertEqual(data[cell + 2], 0)
+        index = next(i for i in range(1, 256) if struct.unpack_from('<H', data, 0x4960 + i * 2)[0] == 0)
+        handle = source['nextHandle']; records[str(handle)] = struct.pack('<HHBBH', 0, 0, 22, 0, 0).hex()
+        struct.pack_into('<H', data, 0x4960 + index * 2, handle)
+        data[cell:cell + 3] = bytes((0x22, data[cell + 1] | 0x10, index))
+        state = dict(source, data=data.hex(), records=records, nextHandle=handle + 2)
+        native, managed = self.compare(dict(operation='trap-trigger', state=state,
+            input=dict(localDateTime='1993-08-07T14:22:09+00:00')),
+            logical_heap_handles=True, normalize_bitmap_handles=True,
+            allowed_data_differences=range(0x4140, 0x4144))
+        self.assertEqual(struct.unpack_from('<H', bytes.fromhex(native['state']['data']), 0x96)[0], 6)
+        self.assertIn('You fall through a trap door!', native['messages'])
+        now = struct.unpack_from('<I', data, 0x3cfa)[0]
+        cached = bytearray.fromhex(source['levelCaches']['memory']['6'])
+        struct.pack_into('<I5H', cached, 0, now - 6000, 1, 103, 0, 0, 0)
+        caches = dict(source['levelCaches'], memory=dict(source['levelCaches']['memory']))
+        caches['memory']['6'] = cached.hex(); state = dict(state, levelCaches=caches)
+        for choices in ([], [0]):
+            with self.subTest(spellChoices=choices):
+                native, managed = self.compare(dict(operation='trap-trigger', state=state,
+                    input=dict(spellChoices=choices, localDateTime='1993-08-07T14:22:09+00:00')),
+                    logical_heap_handles=True, normalize_bitmap_handles=True,
+                    allowed_data_differences=range(0x4140, 0x4144))
+                self.assertEqual(native['pendingSpellChoice'], managed['pendingSpellChoice'])
+                self.assertEqual(bool([m for m in native['messages'] if 'fall' in m.lower()]), bool(choices))
 
     def test_native_trapdoor_cached_entry_choice_delays_fall_message_until_return(self):
         with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
