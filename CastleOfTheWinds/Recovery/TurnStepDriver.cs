@@ -709,8 +709,11 @@ internal static class TurnStepDriver
             }
             if (operation == "review-story-command")
             {
-                if (input.EnumerateObject().Any(property => property.Name != "actions"))
+                if (input.EnumerateObject().Any(property => property.Name is not ("actions" or "saveResult")))
                     throw new ArgumentException("Review Story accepts a parameterized actions array.");
+                bool completeSave = input.TryGetProperty("saveResult", out var saveResult);
+                if (completeSave && (saveResult.ValueKind != JsonValueKind.Number || !saveResult.TryGetInt32(out int saveValue) || saveValue != 1))
+                    throw new ArgumentException("Review Story accepts only a successful Save As result.");
                 var actions = input.GetProperty("actions");
                 if (actions.ValueKind != JsonValueKind.Array)
                     throw new ArgumentException("Review Story actions must be an array.");
@@ -780,6 +783,8 @@ internal static class TurnStepDriver
                     else if (command == "close-review" && action.EnumerateObject().Count() == 1)
                         current = session.CloseStoryReview();
                     else throw new ArgumentException("Unsupported Review Story action.");
+                    if (completeSave && current.Ending?.Phase == "save")
+                        current = session.ResolvePartOneEnding(1);
                     trace.Add(new { action = command, state = State(current) });
                     if (current.Ending?.Phase == "save" && actionIndex != actions.GetArrayLength() - 1)
                         throw new ArgumentException("Review Story actions cannot continue beyond pending original Save As.");
@@ -794,7 +799,7 @@ internal static class TurnStepDriver
                     levelCaches: session.StepCachePayloads, reviewStoryDialog: trace,
                     reviewStoryPendingSaveAs: current.Ending?.Phase == "save",
                     oracleContract: new { name = "original-review-story-dialog-callback", nativeEntry = "1030:2930", wholeNativeCommand = false,
-                        scope = "actual resource13d INIT/WM_COMMAND callback and original story presenter/text-window callbacks through pending10b0:0000 Save As entry; Win16 dialog owner setup, window geometry, USER-owned sibling destruction order and Save As continuation excluded" });
+                        scope = completeSave ? "actual resource13d and story callbacks with a declared successful10b0:0000 return; file writing, Win16 dialog owner setup, geometry, USER sibling destruction order and outer caller continuation excluded" : "actual resource13d INIT/WM_COMMAND callback and original story presenter/text-window callbacks through pending10b0:0000 Save As entry; Win16 dialog owner setup, window geometry, USER-owned sibling destruction order and Save As continuation excluded" });
             }
             if (operation == "item-name-command")
             {

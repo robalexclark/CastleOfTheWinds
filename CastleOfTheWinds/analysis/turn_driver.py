@@ -1983,6 +1983,12 @@ def step(request):
         if review_dialog is not None and address == segments[22]['address']:
             # 1088:1c4a WM_DESTROY has reached the original Save As entry.
             # Retain the call boundary; save-loop/file-host work has its own oracle.
+            if request.get('operation') == 'review-story-command' and request['input'].get('saveResult') == 1:
+                sp = cpu.reg_read(UC_X86_REG_SP)
+                if struct.unpack('<2H', cpu.mem_read(0xd0000 + sp, 4)) != (0x1da9, segments[17]['address'] >> 4):
+                    raise ValueError('Successful Save As stub requires the original story-window caller')
+                ret(0, 1)
+                return
             review_dialog['pendingSaveAs']=True
             cpu.emu_stop()
             return
@@ -2894,7 +2900,8 @@ def step(request):
             raise ValueError('Gameplay Options requires seven checkbox booleans')
     elif operation in ('review-story-command','story-text-command'):
         inputs=request['input']
-        if set(inputs)!={'actions'} or not isinstance(inputs['actions'],list):
+        allowed = {'actions', 'saveResult'} if operation == 'review-story-command' else {'actions'}
+        if not {'actions'} <= set(inputs) <= allowed or not isinstance(inputs['actions'],list) or ('saveResult' in inputs and (type(inputs['saveResult']) is not int or inputs['saveResult'] != 1)):
             raise ValueError('Story text host requires a parameterized actions array')
     elif operation=='quantity-select':
         handle=request['input']['handle'];source=request['input']['sourceContainer']
@@ -4015,7 +4022,7 @@ def step(request):
         result_data['reviewStoryResourceLoads']=review_dialog['resourceLoads']
         result_data['reviewStoryPendingSaveAs']=review_dialog['pendingSaveAs']
         result_data['oracleContract']=dict(name='original-review-story-dialog-callback',nativeEntry='1030:2930',wholeNativeCommand=False,
-            scope='actual resource13d INIT/WM_COMMAND callback and original story presenter/text-window callbacks through pending10b0:0000 Save As entry; Win16 dialog owner setup, window geometry, USER-owned sibling destruction order and Save As continuation excluded')
+            scope=('actual resource13d and story callbacks with a declared successful10b0:0000 return; file writing, Win16 dialog owner setup, geometry, USER sibling destruction order and outer caller continuation excluded' if inputs.get('saveResult') == 1 else 'actual resource13d INIT/WM_COMMAND callback and original story presenter/text-window callbacks through pending10b0:0000 Save As entry; Win16 dialog owner setup, window geometry, USER-owned sibling destruction order and Save As continuation excluded'))
     if operation == 'story-text-command':
         result_data['storyTextWindows']=review_dialog['actions']
         result_data['storyTextPresenterRequests']=story_pages

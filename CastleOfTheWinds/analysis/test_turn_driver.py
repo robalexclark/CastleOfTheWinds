@@ -2228,6 +2228,26 @@ class TurnDriverTest(unittest.TestCase):
                          [data[0x4d1c] - 1, data[0x4d1c] + 1])
         self.assertEqual([result['randomDraws'] for result in results], [[], []])
 
+    def test_original_review_story_successful_save_return(self):
+        base = self.traces[5]['before']
+        data = bytearray.fromhex(base['data'])
+        data[0x4d2f:0x4d3e] = bytes(15)
+        data[0x4d3d] = 1
+        data[0x4eb7] &= ~1
+        state = dict(base, data=data.hex())
+        for close in ('done', 'close-review'):
+            with self.subTest(close=close):
+                actions = [dict(command='select', index=0), dict(command='view'), dict(command=close)]
+                native, managed = self.compare(dict(operation='review-story-command', state=state,
+                    input=dict(actions=actions, saveResult=1)), allowed_data_differences=range(0x4c5c, 0x4c60))
+                result = bytes.fromhex(native['state']['data'])
+                self.assertEqual(result[0x4eb6], 4)
+                self.assertEqual(result[0x4eb7] & 1, 1)
+                self.assertEqual(result[0x4d8e:0x4d9c], b'A Total Winner')
+                self.assertFalse(native['reviewStoryPendingSaveAs'])
+                self.assertEqual(native['reviewStoryDialog'], managed['reviewStoryDialog'])
+                self.assertEqual(native['oracleContract'], managed['oracleContract'])
+
     def test_original_review_story_callback_and_owned_text_lifecycle(self):
         base=self.traces[5]['before']
         variants=(([],[]),([1],[]),([1,12],[]),([1,12,15],[]),

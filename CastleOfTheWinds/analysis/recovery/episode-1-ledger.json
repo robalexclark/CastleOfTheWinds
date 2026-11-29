@@ -10810,7 +10810,8 @@
       "notes": [
         "2026-11-25 successful native presenter host ABI correction: original1088:1c29/1d0f CreateWindow takes30 argument bytes, not34. Wrong host cleanup corrupted savedSI/DI and suppressed caller page2/page15 writes; the same actual-window inputs now compare without expanding exclusions. Existing Review lifecycle comparisons remain green under the corrected host. Actual USER activation/lifetime remains outside the declared host.",
         "2026-11-26 bounded outer-host review: MENUcf074c modal return ->FreeProcInstance0762 ->0ab7 unconditionally drains032c via04a4 after ending. Direct2930 oracle stops atSaveAs, so does not validate this tail. No ordinary producer leaving032c pending into Review page15 established; retain guard and wholeNativeCommand=false qualification, no speculative admission.",
-    "2026-11-29: direct native 1038:04a4 runs both tested movement directions after setting winner mode4; they move in opposite directions with no RNG draws. This component check does not resume the review-owned Save As callback or establish an ordinary producer, so the continuation guard remains."
+    "2026-11-29: direct native 1038:04a4 runs both tested movement directions after setting winner mode4; they move in opposite directions with no RNG draws. This component check does not resume the review-owned Save As callback or establish an ordinary producer, so the continuation guard remains.",
+    "2026-11-29: the native review text callback continues past 10b0:0000 with a declared successful return and matches the managed winner state and logical state for Done and owner-close paths. This stubs Save As rather than writing a file, and does not resume the outer 1000:0ab7 caller; the queued continuation guard and captured-only status remain."
       ]
     },
     {
