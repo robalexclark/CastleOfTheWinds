@@ -55,7 +55,7 @@ internal static class PlayerExpiryQueue
     static bool Fastness(TimedEffect effect, bool episodeTwo = false) => effect.Type == 64 && (!episodeTwo || effect.Parameter == 0xffce && effect.Arg0 == 0 && effect.Arg1 == 0);
     static bool RuneOfReturn(TimedEffect effect, bool episodeTwo = false) => effect.Type == 127 &&
         (!episodeTwo || effect.Parameter == 0 && effect.Arg0 == 0 && effect.Arg1 == 0);
-    static bool Supported(TimedEffect effect, bool episodeTwo = false) => Shield(effect) || DetectObjects(effect) || DetectTraps(effect) || DetectMonsters(effect, episodeTwo) || Levitation(effect, episodeTwo) || Resistance(effect, episodeTwo) || Invisibility(effect, episodeTwo) || TrueSight(effect, episodeTwo) || Type102(effect) || Speed(effect, episodeTwo) || Fastness(effect, episodeTwo) || RuneOfReturn(effect, episodeTwo) || !episodeTwo && (WorldEffectQueue.IsItemSelector(effect) || WorldEffectQueue.IsTeleport(effect) || effect.Type == 105 && WorldEffectQueue.IsTargetSpell(effect.Parameter) || WorldEffectQueue.IsCreateTraps(effect) || WorldEffectQueue.IsRecovery(effect) || SupportsScalar(effect.Type) || effect.Type is 11 or 32 or 57 or 58 or 103 or 106 or 143 || WorldEffectQueue.IsEpisodeOneNoOp(effect.Type));
+    static bool Supported(TimedEffect effect, bool episodeTwo = false) => Shield(effect) || DetectObjects(effect) || DetectTraps(effect) || DetectMonsters(effect, episodeTwo) || Levitation(effect, episodeTwo) || Resistance(effect, episodeTwo) || Invisibility(effect, episodeTwo) || TrueSight(effect, episodeTwo) || Type102(effect) || Speed(effect, episodeTwo) || Fastness(effect, episodeTwo) || RuneOfReturn(effect, episodeTwo) || !episodeTwo && (WorldEffectQueue.IsItemSelector(effect) || WorldEffectQueue.IsTeleport(effect) || effect.Type == 105 && WorldEffectQueue.IsTargetSpell(effect.Parameter) || WorldEffectQueue.IsCreateTraps(effect) || WorldEffectQueue.IsRecovery(effect) || SupportsScalar(effect.Type) || effect.Type is 32 or 57 or 58 or 103 or 106 or 143 || WorldEffectQueue.IsEpisodeOneNoOp(effect.Type));
     internal static void RequireSupportedEpisodeTwoEffect(TimedEffect effect)
     {
         if (!Supported(effect, episodeTwo: true)) throw new NotSupportedException($"C2 equipment expiry effect {effect.Type}/{effect.Parameter:x4}/{effect.Arg0:x4}/{effect.Arg1:x4} is not recovered."); // recovery-guard: e2-player-expiry
@@ -229,11 +229,11 @@ internal static class PlayerExpiryQueue
         else foreach (string text in PlayerAttributeEffects.Apply(data, image, effect.Kind - 4, delta, effect.Arg0, items)) message(text);
     }
     // Native070a→118e scalar arms. No queue publication or interactive producer.
-    internal static bool SupportsScalar(ushort type) => type is >= 1 and <= 7 or 10 or 12 or 13 or 14 or 25 or 26 or 56 or 64 or 104 or >= 110 and <= 113;
+    internal static bool SupportsScalar(ushort type) => type is >= 1 and <= 7 or 10 or 11 or 12 or 13 or 14 or 25 or 26 or 56 or 64 or 104 or >= 110 and <= 113;
     internal static void ApplyScalar(byte[] data, NeImage image, ItemStore items, TimedEffect effect, Action<string> message)
     {
         ushort type = effect.Type;
-        if (type is >= 1 and <= 7 or 10 or 12 or 64)
+        if (type is >= 1 and <= 7 or 10 or 11 or 12 or 64)
             ApplyEquipmentImmediate(data, image, items, new(type, effect.Parameter, effect.Arg0, effect.Arg1, 0, 1, 0, false), message);
         else if (type == 13)
         { ItemStore.Put(data, 0x90, effect.Arg1); ItemStore.Put(data, 0x92, effect.Arg0); ItemStore.Put(data, 0x94, effect.Parameter); }
@@ -391,8 +391,6 @@ internal static class PlayerExpiryQueue
             }
             else if (effect.Type == 143)
                 WorldEffectQueue.QueueSleep(data, image, effect.Parameter, messages.Add);
-            else if (effect.Type == 11)
-                ItemStore.Put(data, 0x4d04, unchecked((ushort)(ItemStore.Word(data, 0x4d04) + effect.Parameter)));
             else if (RuneOfReturn(effect))
             {
                 if (expireRuneOfReturn is null) throw new NotSupportedException("Rune of Return expiry requires a level-transition handler."); // recovery-guard: e1-player-expiry

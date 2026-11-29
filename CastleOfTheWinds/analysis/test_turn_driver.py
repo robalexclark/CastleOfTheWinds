@@ -4923,6 +4923,27 @@ class TurnDriverTest(unittest.TestCase):
         state.update(data=data.hex());state['records'][str(handle)]=raw.hex()
         return state,handle
 
+    def test_level_callback_shared_item_and_effect_queues_match_native(self):
+        for scheduled in (False,True):
+            for initial,parameter in ((0,1),(65535,1),(0,65535),(32767,32768)):
+                with self.subTest(scheduled=scheduled,initial=initial,parameter=parameter):
+                    state,handle=self.ordered_gain_level_state(1,42,[(0x800b if scheduled else 11,parameter,0x1234,0xabcd)])
+                    records=dict(state['records']);raw=bytearray.fromhex(records[str(handle)])
+                    if scheduled:struct.pack_into('<H',raw,14,8);records[str(handle)]=raw.hex()
+                    data=bytearray.fromhex(state['data']);struct.pack_into('<H',data,0x4d04,initial)
+                    state=dict(state,data=data.hex(),records=records)
+                    used,_=self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
+                    if scheduled:self.compare(dict(operation='player-expiry',state=used['state'],input=dict(elapsed=2)))
+        for pointer in (0x504,0x506):
+            with self.subTest(timed=pointer):
+                state,_,_=self.timed_list_selector_state(pointer,rows=((2,11,0xffff,0x1357,0x2468),(1,144,0,0,0)))
+                state,context=self.declared_command_paint_host(state);context=dict(context,dirtyRects=[])
+                self.compare(dict(operation='player-wait',state=state,input=dict(action=40),paintContext=context))
+        state,_,_,_=self.timed_selector_state(10,'world',False)
+        data=bytearray.fromhex(state['data']);struct.pack_into('<5H',data,0x4de0,1,11,0xffff,0x1234,0xabcd)
+        state=dict(state,data=data.hex());state,context=self.declared_command_paint_host(state);context=dict(context,dirtyRects=[])
+        self.compare(dict(operation='player-wait',state=state,input=dict(action=40),paintContext=context))
+
     def test_ordered_weight_item_callbacks_match_native(self):
         for scheduled in (False,True):
             for weight in (0,1234,0xffffffff,0xffffb1df):

@@ -2136,6 +2136,8 @@ internal sealed partial class LevelWorld
             }
             else if (effect.Type == 57)
                 combatMessages.Add(PlayerExpiryQueue.ChangeInventoryWeight(Data, items, image, remove: false));
+            else if (effect.Type == 11)
+                PlayerExpiryQueue.ApplyScalar(Data, image, items, effect, combatMessages.Add);
             else if (effect.Type == TimedDamageQueue.Damage32)
             {
                 byte previousPhase = Data[0x4eb6];
