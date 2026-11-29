@@ -57,12 +57,21 @@ public static class ReviewStorySelfTest
         var queued = new OpeningGameSession(games[0], [45,45,45,45], timeProvider:new OpeningCastingSelfTest.CastingClock());
         queued.Data[0x4d3d] = 1;
         queued.OpenStoryReview(); queued.SelectReviewStory(0); queued.ViewReviewStory();
-        queued.Data[0x32c] = 9;
+        queued.Data[0x32c] = 11;
         byte[] beforeRefusal = queued.Data.ToArray();
-        try { queued.CloseStoryReview(); throw new InvalidOperationException("Unrecovered queued stair accepted."); }
+        try { queued.CloseStoryReview(); throw new InvalidOperationException("Unrecovered nonmovement queue accepted."); }
         catch (NotSupportedException) { }
         Require(queued.Data.SequenceEqual(beforeRefusal) && queued.Snapshot().StoryReview is not null,
-            "Queued stair refusal changed the review state.");
+            "Queued nonmovement refusal changed the review state.");
+        int cell = 0xce2 + (queued.Data[0x4d1c] * 64 + queued.Data[0x4d1d]) * 3;
+        byte[] previousCell = queued.Data.Slice(cell, 3).ToArray();
+        queued.Data[cell] = 19; queued.Data[cell + 2] = 0; queued.Data[0x32c] = 10;
+        beforeRefusal = queued.Data.ToArray();
+        try { queued.CloseStoryReview(); throw new InvalidOperationException("Unrecovered queued stair transition accepted."); }
+        catch (NotSupportedException) { }
+        Require(queued.Data.SequenceEqual(beforeRefusal) && queued.Snapshot().StoryReview is not null,
+            "Queued stair transition refusal changed the review state.");
+        previousCell.CopyTo(queued.Data.Slice(cell, 3));
         queued.Data[0x32c] = 1;
         Require(queued.CloseStoryReview().Ending?.Phase == "save", "Review owner close skipped Save As.");
         Require(queued.ResolvePartOneEnding(0).Ending?.Phase == "confirm" && queued.Data[0x32c] == 1,

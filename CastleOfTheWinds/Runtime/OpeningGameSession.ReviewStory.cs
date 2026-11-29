@@ -1,4 +1,5 @@
 using CastleOfTheWinds.Recovery;
+using CastleOfTheWinds.Game;
 
 namespace CastleOfTheWinds.Runtime;
 
@@ -93,8 +94,10 @@ public sealed partial class OpeningGameSession
             var review = RequireStoryReview();
             bool ending = review.Texts.Any(window => window.Page == 15) && (Data[0x4eb7] & 1) == 0;
             ushort queued = Word(0x32c);
-            if (ending && queued != 0 && queued is not (>= 1 and <= 8))
-                throw new NotSupportedException("Native1000:0ab7 non-directional queued input after a review-owned ending requires its caller continuation."); // recovery-guard: e1-story-review
+            if (ending && queued != 0 && queued is not (>= 1 and <= 10))
+                throw new NotSupportedException("Native1000:0ab7 nonmovement queued input after a review-owned ending requires its caller continuation."); // recovery-guard: e1-story-review
+            if (ending && queued is (9 or 10) && EvaluateStair(queued).Route != MovementEntryRoute.Stopped)
+                throw new NotSupportedException("Native1000:0ab7 queued stair transition or encounter after a review-owned ending requires its structural heap continuation."); // recovery-guard: e1-story-review
             // EndDialog destroys owned popups without their Done command; ending is once-only.
             if (review.Texts.Any(window => window.Page == 15)) BeginPartOneEnding();
             storyReview = null;

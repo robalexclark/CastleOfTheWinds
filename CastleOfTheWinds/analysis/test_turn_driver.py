@@ -2294,6 +2294,54 @@ class TurnDriverTest(unittest.TestCase):
                     self.assertEqual(result[0x4d1c], data[0x4d1c] + (-1 if action == 1 else 1))
                 self.assertEqual(native['reviewStoryDialog'], managed['reviewStoryDialog'])
 
+    def test_original_review_owner_close_drains_queued_stairs(self):
+        base = self.traces[5]['before']
+        data = bytearray.fromhex(base['data'])
+        data[0x4d2f:0x4d3e] = bytes(15)
+        data[0x4d3d] = 1
+        data[0x4eb7] &= ~1
+        actions = [dict(command='select', index=0), dict(command='view'), dict(command='close-review')]
+        for action in (9, 10):
+            with self.subTest(action=action):
+                queued = bytearray(data)
+                struct.pack_into('<H', queued, 0x32c, action)
+                native, managed = self.compare(dict(operation='review-story-command',
+                    state=dict(base, data=queued.hex()), input=dict(actions=actions, saveResult=1, wholeCaller=True)),
+                    allowed_data_differences=range(0x4c5c, 0x4c60))
+                self.assertEqual(native['messages'], ['No stairs up here' if action == 9 else 'No stairs down here'])
+                self.assertEqual(native['reviewStoryDialog'], managed['reviewStoryDialog'])
+
+    def test_queued_stair_without_stairs_reports_original_message(self):
+        state = self.traces[5]['before']
+        for action in (9, 10):
+            with self.subTest(action=action):
+                native, _ = self.compare(dict(operation='queued-movement', state=state,
+                    input=dict(action=action, publicInput=True)))
+                self.assertEqual(native['messages'], ['No stairs up here' if action == 9 else 'No stairs down here'])
+
+    def test_original_review_owner_close_connected_stair_remains_guarded(self):
+        with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
+            base = json.load(stream)['state']
+        data = bytearray.fromhex(base['data'])
+        data[0x4d2f:0x4d3e] = bytes(15)
+        data[0x4d3d] = 1
+        data[0x4eb7] &= ~1
+        struct.pack_into('<H', data, 0x32c, 10)
+        connection = 0x3d92 + 16 * 36 + 3 * 4
+        data[connection + 2:connection + 4] = bytes((15, 1))
+        actions = [dict(command='select', index=0), dict(command='view'), dict(command='close-review')]
+        request = dict(operation='review-story-command', state=dict(base, data=data.hex()),
+            input=dict(actions=actions, saveResult=1, wholeCaller=True))
+        native = step(request)
+        self.managed.stdin.write(json.dumps(request, separators=(',', ':')) + '\n')
+        self.managed.stdin.flush()
+        managed = json.loads(self.managed.stdout.readline())
+        result = bytes.fromhex(native['state']['data'])
+        self.assertEqual(struct.unpack_from('<H', result, 0x96)[0], 15)
+        self.assertEqual(struct.unpack_from('<H', result, 0x32c)[0], 0)
+        self.assertEqual(managed['errorType'], 'NotSupportedException')
+        self.assertIn('queued stair transition or encounter', managed['error'])
+
     def test_original_review_story_callback_and_owned_text_lifecycle(self):
         base=self.traces[5]['before']
         variants=(([],[]),([1],[]),([1,12],[]),([1,12,15],[]),

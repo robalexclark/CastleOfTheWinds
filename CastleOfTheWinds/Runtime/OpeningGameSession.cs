@@ -531,7 +531,12 @@ public sealed partial class OpeningGameSession
             if (!cursor.AfterDispatch)
             {
                 running = cursor with { AfterDispatch = true };
-                if (cursor.Action is >= 1 and <= 10 or >= 43 and <= 50) _ = MoveCore(cursor.Action, false);
+                if (cursor.Action is >= 1 and <= 10 or >= 43 and <= 50)
+                {
+                    var dispatched = MoveCore(cursor.Action, false);
+                    if (cursor.Action is 9 or 10 && !string.IsNullOrEmpty(dispatched.CommandMessage))
+                        levels.AppendMessage(dispatched.CommandMessage);
+                }
                 else { levels.ClearMessages(); levels.DispatchRunningAction(cursor.Action); }
                 if (levels.HasSpellChoice || levels.HasEffectSelector || finishStory is not null) return SnapshotCore("");
             }
