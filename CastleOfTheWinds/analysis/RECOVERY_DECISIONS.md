@@ -652,3 +652,7 @@ Final enforcement6.401s passes after ledger promotions and source binding update
 ## 2026-11-29 — story effects on other item kinds
 
 The shared item-use interpreter already implements immediate story effects 145 and 166, but the admission classifier rejected them on otherwise valid kind1 and kind2 records. Connect those effect types to the existing interpreter. Native and managed selected-use and whole-command comparisons use prepared factory-derived records with changed descriptors; no assertion is made that the original item tables generate these combinations. Other unrecovered item operations retain their guards; this does not promote the item-record ledger entry or establish campaign completion.
+
+## 2026-11-29 — clarify Create Traps wand status
+
+The spell ledger retained an obsolete claim that the Create Traps wand producer was unsupported, immediately before its later integration note. The existing charged-producer native comparison passes for the factory kind3/subtype6 wand, and the ordered item path calls the shared Create Traps handler. Correct the historical note; the separate initially-full map-object-table stack-provenance limitation remains unresolved. This is an evidence-record correction, not new gameplay coverage or a campaign result.
