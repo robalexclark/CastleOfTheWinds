@@ -2399,6 +2399,7 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(native['randomDraws'], managed['randomDraws'])
 
     def test_original_review_owner_close_cached_stair_matches_done_composition(self):
+        global DENY_EVIDENCE_WRITES
         with gzip.open(ROOT / 'analysis/recovery/episode-1-global-cache-arena-regression.json.gz', 'rt') as stream:
             base = json.load(stream)['state']
         data = bytearray.fromhex(base['data'])
@@ -2415,7 +2416,11 @@ class TurnDriverTest(unittest.TestCase):
             dict(command='close-review')], saveResult=1, wholeCaller=True))
         native, managed = self.compare(request, managed_request=managed_request, logical_heap_handles=True,
             allowed_data_differences=(*range(0x4c5c, 0x4c60), *range(0x4140, 0x4144)))
-        native_done = step(managed_request)
+        DENY_EVIDENCE_WRITES = True
+        try:
+            native_done = step(managed_request)
+        finally:
+            DENY_EVIDENCE_WRITES = False
         # Different dialog call stacks write DS:f79e..f7af and f808..f80d.
         first = bytearray.fromhex(native['state']['data'])
         second = bytearray.fromhex(native_done['state']['data'])
