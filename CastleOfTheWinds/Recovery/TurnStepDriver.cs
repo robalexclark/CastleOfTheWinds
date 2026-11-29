@@ -42,7 +42,7 @@ internal static class TurnStepDriver
             return NativeLocalHeapExperimentSelfTest.LockStep(request.GetProperty("input"));
         if (request.TryGetProperty("operation", out heapOperation) && heapOperation.GetString() == "local-heap-realloc-experiment")
             return NativeLocalHeapExperimentSelfTest.ReallocStep(request.GetProperty("input"));
-        if (request.TryGetProperty("operation", out heapOperation) && heapOperation.GetString() is "consumable-factory-stages" or "charged-factory-stages" or "weapon-factory-stages")
+        if (request.TryGetProperty("operation", out heapOperation) && heapOperation.GetString() is "consumable-factory-stages" or "charged-factory-stages" or "weapon-factory-stages" or "effect-factory-stages")
         {
             var input = request.GetProperty("input");
             uint random = input.GetProperty("random").GetUInt32();
@@ -54,6 +54,7 @@ internal static class TurnStepDriver
             byte[] result = heapOperation.GetString() switch
             {
                 "charged-factory-stages" => ChargedItemFactoryRules.Create(factoryRequest, ItemDataRecovery.ReadBuilderSegment(image), ref random, beforeGrow: Observe),
+                "effect-factory-stages" => EffectItemFactoryRules.Create(factoryRequest, ItemDataRecovery.ReadBuilderSegment(image), ref random, Observe),
                 "weapon-factory-stages" => WeaponFactoryRules.Create(factoryRequest, ItemDataRecovery.ReadBuilderSegment(image), ref random, Observe),
                 _ => ConsumableItemFactoryRules.Create(factoryRequest, ItemDataRecovery.ReadBuilderSegment(image),
                     StartingSpellRecovery.ReadTable(image), ref random, Observe)

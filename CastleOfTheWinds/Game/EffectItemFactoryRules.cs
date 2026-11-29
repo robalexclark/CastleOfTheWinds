@@ -5,7 +5,7 @@ namespace CastleOfTheWinds.Game;
 public static class EffectItemFactoryRules
 {
     // Episode I builders for kinds 5 and 7..14, with successful logical heap imports.
-    public static byte[] Create(ShopItemRequest request, ReadOnlySpan<byte> definitions, ref uint random)
+    public static byte[] Create(ShopItemRequest request, ReadOnlySpan<byte> definitions, ref uint random, Action<byte[], int>? beforeGrow = null)
     {
         if (request.Kind != 5 && request.Kind is < 7 or > 14)
             throw new NotSupportedException("Expected the original effect-item kind."); // recovery-guard: e1-item-factory-dispatch
@@ -60,8 +60,8 @@ public static class EffectItemFactoryRules
             item[9] = cursed ? (byte)4 : (byte)2;
             if (cursed) BinaryPrimitives.WriteUInt32LittleEndian(item.AsSpan(2), 0);
             ushort effectKind = Word(definitions, offset);
-            if (effectKind != 0) ItemEffectRecordRules.Append(ref item, 0, 0, 0, cursed ? ushort.MaxValue : (ushort)1, effectKind, (byte)Word(definitions, offset + 2));
-            if (subtype == 10) { item[9] |= 1; ItemEffectRecordRules.Append(ref item, 0, 0, 0, 1, 40, 3); }
+            if (effectKind != 0) ItemEffectRecordRules.Append(ref item, 0, 0, 0, cursed ? ushort.MaxValue : (ushort)1, effectKind, (byte)Word(definitions, offset + 2), beforeGrow);
+            if (subtype == 10) { item[9] |= 1; ItemEffectRecordRules.Append(ref item, 0, 0, 0, 1, 40, 3, beforeGrow); }
             return item;
         }
         if (request.Kind is 12 or 14)
@@ -75,7 +75,7 @@ public static class EffectItemFactoryRules
             ushort effectKind = Word(definitions, offset);
             if (effectKind != 0)
             {
-                ItemEffectRecordRules.Append(ref item, 0, 0, 0, parameter, effectKind, 3);
+                ItemEffectRecordRules.Append(ref item, 0, 0, 0, parameter, effectKind, 3, beforeGrow);
                 if (request.Kind == 12 && subtype is not (1 or 2)) item[9] = (byte)((item[9] & ~4) | 2);
                 if (request.Kind == 14) item[9] = (byte)((item[9] & ~6) | (subtype == 1 ? 0 : subtype == 5 ? 4 : 2));
             }
@@ -92,22 +92,22 @@ public static class EffectItemFactoryRules
             if (subtype != 0 && extra == 0 && (request.Mode & 1) == 0 &&
                 ((request.Mode & 12) != 0 || Next(ref random, 100) < unchecked((ushort)((request.Level + 10) * 2))))
                 bonus = ItemEnchantmentRules.Apply(request.Mode, 15, request.Level, item, ref random);
-            ItemEffectRecordRules.Append(ref item, 0, 0, 0, Word(definitions, offset), 56, 3);
-            if (bonus != 0) ItemEffectRecordRules.Append(ref item, 0, 0, 0, unchecked((ushort)(bonus * 5)), 3, 3);
+            ItemEffectRecordRules.Append(ref item, 0, 0, 0, Word(definitions, offset), 56, 3, beforeGrow);
+            if (bonus != 0) ItemEffectRecordRules.Append(ref item, 0, 0, 0, unchecked((ushort)(bonus * 5)), 3, 3, beforeGrow);
             if (request.Kind == 7 && bonus != 0 &&
                 ((request.Mode & 16) != 0 || Next(ref random, 100) < unchecked((ushort)(request.Level * 3))))
             {
                 ushort selected = Next(ref random, 5);
-                ItemEffectRecordRules.Append(ref item, 0, 0, 0, bonus > 0 ? (ushort)1 : ushort.MaxValue, Word(definitions, 0x466 + selected * 2), 3);
+                ItemEffectRecordRules.Append(ref item, 0, 0, 0, bonus > 0 ? (ushort)1 : ushort.MaxValue, Word(definitions, 0x466 + selected * 2), 3, beforeGrow);
                 if (bonus > 0) BinaryPrimitives.WriteUInt32LittleEndian(item.AsSpan(2), unchecked(BinaryPrimitives.ReadUInt32LittleEndian(item.AsSpan(2)) + 20000));
             }
             if (extra != 0)
             {
-                ItemEffectRecordRules.Append(ref item, 0, 0, 0, 1, extra, 3);
+                ItemEffectRecordRules.Append(ref item, 0, 0, 0, 1, extra, 3, beforeGrow);
                 item[9] = (byte)((item[9] & ~4) | 2);
             }
             if (request.Kind == 9 && subtype == 8)
-                for (ushort effectKind = 35; effectKind <= 37; effectKind++) ItemEffectRecordRules.Append(ref item, 0, 0, 0, 1, effectKind, 3);
+                for (ushort effectKind = 35; effectKind <= 37; effectKind++) ItemEffectRecordRules.Append(ref item, 0, 0, 0, 1, effectKind, 3, beforeGrow);
             return item;
         }
         if (request.Kind is 10 or 11)
@@ -117,8 +117,8 @@ public static class EffectItemFactoryRules
             {
                 BinaryPrimitives.WriteUInt32LittleEndian(item.AsSpan(2), subtype switch { 1 => 100u, 2 => 200u, _ => 0u });
                 short bonus = subtype == 2 ? (short)(ItemEnchantmentRules.Apply(request.Mode, 15, request.Level, item, ref random) * 5) : (short)0;
-                ItemEffectRecordRules.Append(ref item, 0, 0, 0, 3, 56, 3);
-                if (bonus != 0) ItemEffectRecordRules.Append(ref item, 0, 0, 0, unchecked((ushort)bonus), 3, 3);
+                ItemEffectRecordRules.Append(ref item, 0, 0, 0, 3, 56, 3, beforeGrow);
+                if (bonus != 0) ItemEffectRecordRules.Append(ref item, 0, 0, 0, unchecked((ushort)bonus), 3, 3, beforeGrow);
             }
             else
             {
@@ -128,10 +128,10 @@ public static class EffectItemFactoryRules
                     ? ItemEnchantmentRules.Apply(request.Mode, subtype switch { 2 => (ushort)12, 3 => (ushort)14, 4 => (ushort)13, _ => (ushort)15 }, request.Level, item, ref random) : (short)0;
                 ushort firstKind = subtype switch { >= 1 and <= 4 => 56, 5 => 1, 6 => 4, _ => 0 };
                 short firstParameter = subtype switch { >= 1 and <= 4 => 5, 5 => (short)(bonus * 5), 6 => 20, _ => 0 };
-                ItemEffectRecordRules.Append(ref item, 0, 0, 0, unchecked((ushort)firstParameter), firstKind, 3);
+                ItemEffectRecordRules.Append(ref item, 0, 0, 0, unchecked((ushort)firstParameter), firstKind, 3, beforeGrow);
                 ushort secondKind = subtype switch { 2 => 3, 3 => 7, 4 => 4, 5 => 2, _ => 0 };
                 if (secondKind != 0) ItemEffectRecordRules.Append(ref item, 0, subtype is 3 or 4 ? (ushort)8 : (ushort)0, 0,
-                    unchecked((ushort)(subtype == 5 ? bonus : bonus * 5)), secondKind, 3);
+                    unchecked((ushort)(subtype == 5 ? bonus : bonus * 5)), secondKind, 3, beforeGrow);
             }
             return item;
         }
@@ -144,7 +144,7 @@ public static class EffectItemFactoryRules
             if (subtype != 1) argument = 8;
         }
         ushort effect = BinaryPrimitives.ReadUInt16LittleEndian(definitions[entry..]);
-        if (effect != 0) ItemEffectRecordRules.Append(ref item, 0, argument, 0, unchecked((ushort)strength), effect, 3);
+        if (effect != 0) ItemEffectRecordRules.Append(ref item, 0, argument, 0, unchecked((ushort)strength), effect, 3, beforeGrow);
         return item;
     }
     static ushort Next(ref uint random, ushort bound)
