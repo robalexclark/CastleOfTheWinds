@@ -3894,3 +3894,7 @@ The native1058:0bb0 turn adapter now clears a queued movement word and executes 
 ## 2026-11-29 — shared-name player recovery guidance
 
 A prepared carried gear/weapon state verifies the existing rename refusal advice: cancel, save and reload creates independent equal name records, then renaming one leaves the other intact. This is a managed in-process save round trip and a usable recovery path for this prepared state, not native local-heap parity, a fresh-process proof or general support for shared-name disposal. The guard remains. No fixture, reservation or campaign attempt changed.
+
+## 2026-11-29 — correct stale campaign priority note
+
+The next-blockers note incorrectly said the frozen Firefox campaign was still running. Correct it to the previously recorded budget-exhausted outcome and preserve the distinct unresolved cause of its final browser interaction failure. This changes no campaign protocol, input, gameplay or completion status.

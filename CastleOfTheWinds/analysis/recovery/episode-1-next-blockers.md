@@ -31,6 +31,10 @@ the setup has not established valid entry coordinates or supplied-content
 reachability. The experiment was reverted; validate the input and reachability
 before treating it as a gameplay defect.
 
-The existing Firefox run remains on its frozen candidate. A matching death is
-parity evidence, not an ending. Preserve its record, do not rotate seeds, and
-keep the complete new-character ending as a separate acceptance requirement.
+The frozen Firefox attempt exhausted its 14,400-second budget without an
+ending; it is not running and must not be resumed or reset. Its final browser
+interaction failed before a gameplay command. The helper now waits for visible,
+enabled controls, although the precise cause of that failure is unproven. A
+matching death is parity evidence, not an ending. Preserve the attempt and the
+frozen reservation; the complete new-character ending remains a separate
+acceptance requirement. See the 2026-11-29 decision-log entries for the result.
