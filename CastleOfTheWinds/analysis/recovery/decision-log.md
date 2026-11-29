@@ -3844,3 +3844,7 @@ The named-stack merge comparison now runs both development-model LocalFree opera
 ## 2026-11-29 — locked movable LocalFree
 
 Original KRNL386 1:8cd5 resolves a movable handle through8a91/3754 without treating a positive lock count as discard. The development-only model now frees such valid blocks; a LocalInit-created heap with one and three native locks matches AX and every DS byte. Freed/discarded handles and ItemStore integration remain unmodeled. This is allocator prerequisite work, not a gameplay fix, save-parity claim or guard removal. No fixture or reservation changed.
+
+## 2026-11-29 — browser play guidance
+
+Replace prototype-era play instructions that listed only six spells and exposed recovery implementation details with current movement, door, spell and save/load guidance. No gameplay rule or completion claim changes. Browser control checks pass; no full browser campaign was run.
