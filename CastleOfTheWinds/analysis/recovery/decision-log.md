@@ -4062,3 +4062,7 @@ Correct the bounded 1:8b59 implementation to resolve the source handle again aft
 ## 2026-11-29 — growth callback absence and managed suite
 
 Correct the bounded allocator so a null or unrecovered growth callback cannot invoke a resize proposal. Original 1:8ac4 with a null callback returns zero and reaches an explicitly no-op allocation-error host without requesting resize; managed refusal preserves heap state and never calls the proposal. Real error-host behavior and live ItemStore integration remain open. The standalone managed all suite passed at f8df1bbe in 302.306 seconds before this fix; the native full driver and aggregate were not run, and the frozen reservation was not replayed.
+
+## 2026-11-29 — mixed compaction and reallocation growth comparisons
+
+Extend the existing original-kernel comparison across mixed fixed and movable records with nonzero payloads and locked entries. Also compare reallocation when compaction moves its source and a declared simulated resize then expands the segment; handles, payload, segment size and complete DS agree. This improves the bounded model's evidence, not live ItemStore integration or coverage of native discard and error-host behavior. No fixture or reservation changed.
