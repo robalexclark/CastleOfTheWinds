@@ -4086,3 +4086,7 @@ A prepared native heap confirms that 1:8c9e resolves the discarded source to zer
 ## 2026-11-29 — allocation priority producer
 
 Recover the high-byte priority used by 1:8ac4 movable allocation. The native comparison now creates discardable handles through original and managed allocation rather than editing their status, and checks selected priorities, ignored upper bits, fixed allocation and zeroing over complete DS. Unsupported low flags, real allocation-failure behavior and live ItemStore remain open; no fixture or reservation changed.
+
+## 2026-11-29 — zero-size movable allocation
+
+Recover 1:8aea zero-size movable allocation as a discarded handle with a zero pointer. Native and managed initialized heaps match complete DS through allocation, lock, reallocation and public free for the tested flags. The first comparison corrected an initial misreading of how the flags are masked. Zero-size fixed failure, other low flags and live ItemStore remain open.

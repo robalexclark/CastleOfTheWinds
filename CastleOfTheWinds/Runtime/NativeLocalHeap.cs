@@ -149,9 +149,18 @@ internal sealed class NativeLocalHeap
     ushort AllocateHandleCore(ushort size, ushort flags)
     {
         if (Get(header + 0x22) != 0) throw new NotSupportedException("Reentrant heap entry is not modelled."); // recovery-guard: e1-name-object
-        if (size == 0 || (flags & 0xff) is not (0 or 2 or 0x40 or 0x42))
-            throw new NotSupportedException("Zero-size allocation or these flags are not modelled."); // recovery-guard: e1-name-object
+        if ((flags & 0xff) is not (0 or 2 or 0x40 or 0x42))
+            throw new NotSupportedException("These allocation flags are not modelled."); // recovery-guard: e1-name-object
         bool movable = (flags & 2) != 0;
+        if (size == 0)
+        {
+            if (!movable) throw new NotSupportedException("Zero-size fixed allocation failure is not modelled."); // recovery-guard: e1-name-object
+            ushort empty = Handle("acquire", 2, 0).ax;
+            if (empty == 0) throw new NotSupportedException("Native allocation failure is not modelled."); // recovery-guard: e1-name-object
+            Put(empty, 0);
+            data[empty + 2] |= 0x40;
+            return empty;
+        }
         ushort handle = movable ? Handle("acquire", flags, 0).ax : (ushort)0;
         if (movable && handle == 0) throw new NotSupportedException("Native allocation failure is not modelled."); // recovery-guard: e1-name-object
         ushort pointer = Allocate(size, movable, (flags & 0x40) != 0);

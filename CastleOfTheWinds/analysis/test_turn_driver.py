@@ -1964,6 +1964,32 @@ class TurnDriverTest(unittest.TestCase):
                     cpu.emu_start(0x18f33, 0x10100, count=1_000_000)
                     self.assertEqual((cpu.reg_read(UC_X86_REG_AX), cpu.reg_read(UC_X86_REG_BX)), (model['ax'], model['bx']))
                     self.assertEqual(bytes.fromhex(model['data']), bytes(cpu.mem_read(0x30000, 65536)))
+        for flags in (2, 0x42, 0x0f02):
+            with self.subTest(zero_size_movable_flags=flags):
+                cpu.reg_write(UC_X86_REG_DS, 0x3000); cpu.mem_write(0x30000, bytes(65536))
+                model = self.managed_step(dict(operation='local-heap-init-experiment', input=dict(
+                    data=bytes(65536).hex(), start=0x1000, end=0x1400, callbackSelector=0x1000)))
+                call(0x2000, 0x28b7, 0x1400, 0x1000, 0); header = word(6)
+                model = self.managed_step(dict(operation='local-heap-lifecycle-experiment', input=dict(
+                    data=model['data'], header=header, action='allocate', size=0, flags=flags)))
+                handle = call(0x1000, 0x8ac4, 0, flags)
+                self.assertEqual(model['ax'], handle); self.assertEqual(word(handle), 0)
+                self.assertEqual(word(handle + 2), 0x40)
+                self.assertEqual(bytes.fromhex(model['data']), bytes(cpu.mem_read(0x30000, 65536)))
+                model = self.managed_step(dict(operation='local-heap-lock-experiment', input=dict(
+                    data=model['data'], header=header, action='lock', handle=handle)))
+                self.assertEqual(model['ax'], call(0x1000, 0x8d2d, handle))
+                empty_state = model['data']
+                restored = self.managed_step(dict(operation='local-heap-realloc-experiment', input=dict(
+                    data=empty_state, header=header, handle=handle, size=12, flags=0x42,
+                    callback='native-default-code1')))
+                self.assertEqual(restored['ax'], call(0x1000, 0x8b59, 0x42, 12, handle))
+                self.assertEqual(bytes.fromhex(restored['data']), bytes(cpu.mem_read(0x30000, 65536)))
+                cpu.mem_write(0x30000, bytes.fromhex(empty_state)); model['data'] = empty_state
+                model = self.managed_step(dict(operation='local-heap-lifecycle-experiment', input=dict(
+                    data=model['data'], header=header, action='public-free', handle=handle)))
+                self.assertEqual(model['ax'], call(0x1000, 0x055f, handle))
+                self.assertEqual(bytes.fromhex(model['data']), bytes(cpu.mem_read(0x30000, 65536)))
         for flags in (0x0102, 0x0f42, 0xf202, 0x0f40):
             with self.subTest(allocation_priority_flags=flags):
                 cpu.reg_write(UC_X86_REG_DS, 0x3000); cpu.mem_write(0x30000, bytes(65536))

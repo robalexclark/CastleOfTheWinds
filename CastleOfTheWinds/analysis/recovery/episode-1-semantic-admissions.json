@@ -25,7 +25,7 @@
   "files": [
     {
       "path": "Runtime/NativeLocalHeap.cs",
-      "sha256": "d76e4f9fd19175bf2e87787b92c8d34707a4ea260486146f68cc38447838d656",
+      "sha256": "07bce7874b3b269d081af7699538897125d5bcef8ed9300b0d3f3510b653b99a",
       "review": "reviewed",
       "notes": ["Moved bounded allocator operations from the development model; unsupported paths cite e1-name-object. The bounded compaction and declared resize retry have no captured-state admission or evidence lookup. The live ItemStore does not yet use this component."]
     },
