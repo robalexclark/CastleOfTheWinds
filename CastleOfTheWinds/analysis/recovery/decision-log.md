@@ -4114,3 +4114,7 @@ Recover 1:8bb5 zero-size movable reallocation for declared native-default and no
 ## 2026-11-29 — original data-segment descriptor
 
 A disposable supplied Windows 3.1 session exposed a CASTLE1 data-segment descriptor with limit 8ebf (8ec0 bytes), heap header 6ed0, first block 6ec0 and last sentinel 8eb4. The native/managed implicit LocalInit comparison includes declared segment size 8ec0 and the starting-player comparison exercises both adjacent candidate sizes. The descriptor is not a direct observation of GlobalSize and one session does not establish general loader policy. No runtime address, admission, save or fixture was added.
+
+## 2026-11-29 — original global arena size
+
+In a separate disposable supplied Windows 3.1 session, follow the original KRNL386 1:0f50 ->0e8a ->2519/297c lookup through the live selector and global-arena tables. The game data segment's descriptor size and matching global-arena size field are both 8ec0; the arena handle matches the selector. This derives the GlobalSize result from the field read by the native routine rather than invoking the API. One session does not establish general loader policy or live ItemStore integration. No runtime address, admission, save or fixture was added.
