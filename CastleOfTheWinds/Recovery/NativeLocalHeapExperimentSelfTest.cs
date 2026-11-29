@@ -9,11 +9,13 @@ internal static class NativeLocalHeapExperimentSelfTest
     internal static object InitStep(JsonElement input)
     {
         if (input.ValueKind != JsonValueKind.Object || input.EnumerateObject().Any(p =>
-                p.Name is not ("data" or "start" or "end" or "callbackSelector")))
-            throw new ArgumentException("Expected data, start, end and callbackSelector.");
+                p.Name is not ("data" or "start" or "end" or "callbackSelector" or "segmentSize" or "heapSize")))
+            throw new ArgumentException("Expected data, explicit bounds or implicit sizes, and callbackSelector.");
         byte[] data = Convert.FromHexString(input.GetProperty("data").GetString()!);
-        ushort ax = NativeLocalHeap.Initialize(data, input.GetProperty("start").GetUInt16(), input.GetProperty("end").GetUInt16(),
-            input.GetProperty("callbackSelector").GetUInt16());
+        ushort selector = input.GetProperty("callbackSelector").GetUInt16();
+        ushort ax = input.TryGetProperty("segmentSize", out var segmentSize)
+            ? NativeLocalHeap.InitializeImplicit(data, segmentSize.GetUInt16(), input.GetProperty("heapSize").GetUInt16(), selector)
+            : NativeLocalHeap.Initialize(data, input.GetProperty("start").GetUInt16(), input.GetProperty("end").GetUInt16(), selector);
         return new { ax, data = Convert.ToHexStringLower(data) };
     }
 

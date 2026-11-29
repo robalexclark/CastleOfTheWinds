@@ -1651,7 +1651,14 @@ class TurnDriverTest(unittest.TestCase):
         for register, value in ((UC_X86_REG_DS, 0x3000), (UC_X86_REG_ES, 0x3000), (UC_X86_REG_SS, 0x4000)):
             cpu.reg_write(register, value)
         selector_checks = []
+        implicit_size = [None]
         def hook(cpu, address, size, user):
+            if address == 0x10f50 and implicit_size[0] is not None:
+                sp = cpu.reg_read(UC_X86_REG_SP)
+                ip, cs = struct.unpack('<HH', cpu.mem_read(0x40000 + sp, 4))
+                cpu.reg_write(UC_X86_REG_AX, implicit_size[0]); cpu.reg_write(UC_X86_REG_DX, 0)
+                cpu.reg_write(UC_X86_REG_SP, sp + 6); cpu.reg_write(UC_X86_REG_CS, cs); cpu.reg_write(UC_X86_REG_IP, ip)
+                return
             if address != 0x10f9d: return
             # LocalInit ignores this post-init LAR-based selector validation result.
             selector_checks.append(address)
@@ -1676,6 +1683,16 @@ class TurnDriverTest(unittest.TestCase):
                 native=call(0x2000,0x28b7,end,start,0)
                 self.assertEqual(managed['ax'],native)
                 self.assertEqual(bytes.fromhex(managed['data']),bytes(cpu.mem_read(0x30000,65536)))
+        for segment_size, heap_size in ((0x8ec1, 0x2000), (0x1600, 0x400), (0x1501, 0x501)):
+            with self.subTest(segment_size=segment_size, heap_size=heap_size):
+                implicit_size[0] = segment_size
+                initial = bytes((0x5a,)) * 65536
+                cpu.mem_write(0x30000, initial)
+                managed = self.managed_step(dict(operation='local-heap-init-experiment', input=dict(
+                    data=initial.hex(), segmentSize=segment_size, heapSize=heap_size, callbackSelector=0x1000)))
+                self.assertEqual(managed['ax'], call(0x2000, 0x28b7, heap_size, 0, 0))
+                self.assertEqual(bytes.fromhex(managed['data']), bytes(cpu.mem_read(0x30000, 65536)))
+        implicit_size[0] = None
         # Enter the successful post-GlobalReAlloc branch with a separately declared host size.
         for flags in (None, 0, 2):
             for new_size in (0x1440, 0x1803):
@@ -2718,6 +2735,11 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(heap_managed['player'], native_player)
         self.assertEqual(set(map(int, heap_managed['records'])), set(native_handles))
         self.assertEqual(bytes.fromhex(heap_managed['heapData'])[heap_start:heap_end], native_data[heap_start:heap_end])
+        implicit_managed = self.managed_step(dict(operation='starting-player-state', input=dict(
+            attributes=[45]*4, nativeHeap=dict(segmentSize=heap_end + 1,
+                heapSize=heap_end - heap_start, callbackSelector=selectors[0]))))
+        self.assertEqual(implicit_managed['player'], native_player)
+        self.assertEqual(bytes.fromhex(implicit_managed['heapData'])[heap_start:heap_end], native_data[heap_start:heap_end])
         for native_handle, size in zip(native_handles, (115,22,45,65,22,22,22,22)):
             self.assertEqual(bytes.fromhex(heap_managed['records'][str(native_handle)]), native_record(native_handle,size))
         self.assertEqual(len(set(native_handles)), 8)

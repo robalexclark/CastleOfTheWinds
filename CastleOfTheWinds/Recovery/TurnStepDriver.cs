@@ -57,8 +57,11 @@ internal static class TurnStepDriver
             if (input.TryGetProperty("nativeHeap", out var geometry))
             {
                 byte[] heapData = new byte[65536];
-                NativeLocalHeap.Initialize(heapData, geometry.GetProperty("start").GetUInt16(), geometry.GetProperty("end").GetUInt16(),
-                    geometry.GetProperty("callbackSelector").GetUInt16());
+                ushort selector = geometry.GetProperty("callbackSelector").GetUInt16();
+                if (geometry.TryGetProperty("segmentSize", out var segmentSize))
+                    NativeLocalHeap.InitializeImplicit(heapData, segmentSize.GetUInt16(), geometry.GetProperty("heapSize").GetUInt16(), selector);
+                else
+                    NativeLocalHeap.Initialize(heapData, geometry.GetProperty("start").GetUInt16(), geometry.GetProperty("end").GetUInt16(), selector);
                 var heap = new NativeLocalHeap(heapData, ItemStore.Word(heapData, 6));
                 player = StartingPlayerRecovery.Create(image, attributes, size => heap.AllocateHandle(size, 0x42),
                     (handle, size) => heap.Reallocate(handle, size, 0x42, "native-default-code1"),

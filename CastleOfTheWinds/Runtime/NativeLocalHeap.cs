@@ -8,6 +8,15 @@ internal sealed class NativeLocalHeap
     internal readonly byte[] data;
     internal readonly ushort header;
 
+    // KRNL386 2:28cb derives implicit bounds from GlobalSize and the requested heap size.
+    internal static ushort InitializeImplicit(byte[] data, ushort segmentSize, ushort heapSize, ushort callbackSelector)
+    {
+        if (segmentSize == 0 || heapSize >= segmentSize)
+            throw new NotSupportedException("Implicit LocalInit size failure or wrapped bounds are not modelled."); // recovery-guard: e1-name-object
+        ushort end = (ushort)(segmentSize - 1);
+        return Initialize(data, (ushort)(end - heapSize), end, callbackSelector);
+    }
+
     internal static ushort Initialize(byte[] data, ushort start, ushort end, ushort callbackSelector)
     {
         if (data.Length != 65536) throw new ArgumentException("Expected a complete 64K data segment.");

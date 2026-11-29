@@ -4022,3 +4022,7 @@ Model KRNL386 1:8e18..8e4b calculation of the requested segment size, including 
 ## 2026-11-29 — connected growth comparison and host stack correction
 
 Correct the simulated GlobalReAlloc cleanup to its original retf 8; the earlier request-arithmetic test mistakenly popped ten argument bytes. Recheck the request branches with preserved DS and SP. With an explicitly simulated successful host, independently initialized native and managed heaps also agree through the complete 1:8df0 callback, heap expansion and a subsequent allocation, for free and allocated last neighbors. This does not establish real Windows allocation or connect the allocator to ItemStore; compaction and pressure handling remain open.
+
+## 2026-11-29 — implicit local heap initialization
+
+The original kernel startup callers at 2:26b2..26bc and 2:2797..27a2 pass an implicit start to LocalInit. At 2:28cb..28e1, the kernel obtains GlobalSize, uses size-1 as the end and subtracts the requested heap size for the start. Implement the nonwrapping case and compare the original with declared segment sizes, including a full managed starting-player construction against the original prepared startup. The earlier observed 6ec0..8ec0 bounds are consistent with declared GlobalSize 8ec1, but the actual loader's returned size has not been observed. Real Windows size/error behavior, compaction and live ItemStore integration remain open.
