@@ -3864,3 +3864,7 @@ On the existing prepared LocalInit heap, original1068:00f0 recursively destroys 
 ## 2026-11-29 — terminal shared-name lifetime
 
 Original1008:336c and supplied KRNL386 run on the existing split-name heap with empty world/cache, a declared no-message USER host and the existing1e5c menu shim. Both name frees occur without LocalAlloc or LocalReAlloc; when an unowned item also references that name, it survives with the freed handle and original10b0:2286 reads different bytes. This bounds the proposed safe cleanup case and demonstrates why surviving aliases cannot be ignored. It is native component evidence, not complete callback, real Windows host or managed heap parity. The terminal guard remains; no fixture or reservation changed.
+
+## 2026-11-29 — acceptance summary correction
+
+The HTTP acceptance obligation incorrectly described all eight cases in its frozen protocol as unexecuted, although that same protocol records A/D0 as failed. Correct the summary to one failed and seven unexecuted; preserve every frozen case, prior result and separate later attempt. This is not a campaign or gameplay change.

@@ -524,7 +524,7 @@
       "scenarioIds": [
         "E1-AC-10"
       ],
-      "evidenceScope": "Eight approved cases are all unexecuted; historical D1 exhaustion remains immutable and is not reset by this protocol.",
+      "evidenceScope": "In this frozen protocol A/D0 failed and the other seven cases remain unexecuted. The historical D1 exhaustion and separate later attempts remain immutable; none is a completion of this protocol.",
       "sourceCommit": "d3518991f641ea13f638490f517bd049714aeccc",
       "owningTests": [
         "analysis/accept_episode_one_ending.py"
