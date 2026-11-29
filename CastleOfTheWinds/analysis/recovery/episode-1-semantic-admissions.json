@@ -1523,9 +1523,10 @@
     },
     {
       "path": "Runtime/LevelWorld.cs",
-      "sha256": "b5aa7eff28dfcac89db5feb61367151a075516c6c1024f76db470d6555381aaa",
+      "sha256": "963a23885f872fe0930d216fda8edc8e695f973b5758c9ff152faa74f4b84312",
       "review": "reviewed",
       "notes": [
+        "Reviewed reuse of the existing poison-damage callback; no captured-state or evidence admission.",
         "Reviewed shared native type32 poison-damage calculation; no captured-state or evidence admission.",
         "Reviewed shared phase-two fatal transition for spell overdraw, immediate item life drain and owned player-expiry life drain using original window and merchant closure; other death callers and unowned hosts remain open. Shared-name floor-release message adds save/reload guidance without changing its guard.",
         "Reviewed native trap22 next-area entry4 and delayed fall message using the existing transition capability checks; trap23 remains guarded. No state fingerprint or captured-position admission.",
@@ -1728,9 +1729,10 @@
     },
     {
       "path": "Runtime/PlayerExpiryQueue.cs",
-      "sha256": "88ef561b9d7097f889eaf2b6bf896187372b612b56be7634549ea69723f005cc",
+      "sha256": "1b214634fed25e90ec4d5091dd311a5257d38064b5cb6c6fadc584f4a2280223",
       "review": "reviewed",
       "notes": [
+        "Reviewed property-driven poison scheduling and expiry; no captured-state or evidence admission.",
         "Reviewed owned phase-two fatal transition after player-expiry life drain; dispatch remains effect-based and other death callers are unchanged.",
         "Read end-to-end including shared Episode Two branches. E1 entry methods pass episodeTwo=false; explicit E2 wrappers and AdvanceEpisodeTwo are called by EpisodeTwoStartSession/equipment/trap paths, not OpeningGameSession/LevelWorld.",
         "E1 scalar, resistance, speed and no-op checks generally dispatch by type; strict RuneOfReturn zero-argument tuple remains an open semantic admission documented in findings.",

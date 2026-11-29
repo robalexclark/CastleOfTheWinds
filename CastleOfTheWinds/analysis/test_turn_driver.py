@@ -4967,6 +4967,24 @@ class TurnDriverTest(unittest.TestCase):
                 self.assertNotEqual(struct.unpack_from('<I',after,0x4d06)[0],experience)
                 self.assertEqual(after[0x4eb6],4 if level==1 else data[0x4eb6])
 
+    def test_ordered_scheduled_poison_item_expires_like_native(self):
+        for health,damage,resistance in ((100,8,0),(5,8,0),(100,8,100),(100,0xffff,0)):
+            with self.subTest(health=health,damage=damage,resistance=resistance):
+                state,handle=self.ordered_gain_level_state(1,42,[(0x8020,damage,0x1234,0xabcd)])
+                records=dict(state['records']);raw=bytearray.fromhex(records[str(handle)])
+                struct.pack_into('<H',raw,14,8);records[str(handle)]=raw.hex()
+                data=bytearray.fromhex(state['data']);struct.pack_into('<H',data,0x4cfc,health)
+                struct.pack_into('<H',data,0x4928,resistance);state=dict(state,data=data.hex(),records=records)
+                produced,_=self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
+                self.compare(dict(operation='player-expiry',state=produced['state'],input=dict(elapsed=2)))
+        state,handle=self.ordered_gain_level_state(1,42,[(0x8020,8,1,2),(0x8020,4,3,4)])
+        records=dict(state['records']);raw=bytearray.fromhex(records[str(handle)])
+        struct.pack_into('<H',raw,14,8);struct.pack_into('<H',raw,24,12);records[str(handle)]=raw.hex()
+        data=bytearray.fromhex(state['data']);struct.pack_into('<H',data,0x4cfc,100)
+        state=dict(state,data=data.hex(),records=records)
+        produced,_=self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
+        self.compare(dict(operation='player-expiry',state=produced['state'],input=dict(elapsed=3)))
+
     def test_merchant_life_drain_item_death_matches_native(self):
         for shop in (0,3):
             for level,experience in ((1,1),(2,100),(5,1000)):
