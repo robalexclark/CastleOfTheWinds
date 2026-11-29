@@ -2225,7 +2225,7 @@ class TurnDriverTest(unittest.TestCase):
 
     def test_original_starting_player_on_initialized_native_heap(self):
         from unicorn import UC_HOOK_CODE
-        from unicorn.x86_const import (UC_X86_REG_AX, UC_X86_REG_BP, UC_X86_REG_CS, UC_X86_REG_DS,
+        from unicorn.x86_const import (UC_X86_REG_AX, UC_X86_REG_BP, UC_X86_REG_CS, UC_X86_REG_DS, UC_X86_REG_DX,
             UC_X86_REG_ES, UC_X86_REG_IP, UC_X86_REG_SP, UC_X86_REG_SS)
         machine = turn_driver.runpy.run_path(str(ROOT / 'analysis/native_episode_one.py'))
         cpu, segments = machine['cpu'], machine['segments']
@@ -2248,11 +2248,13 @@ class TurnDriverTest(unittest.TestCase):
                     struct.pack_into('<H', segment, offset, selectors[target - 1]); offset = following
             cpu.mem_write(selectors[index] << 4, bytes(segment))
         cpu.hook_del(machine['hook_handle'])
-        calls, pending, notifications = [], [], []
+        calls, pending, notifications, random_calls = [], [], [], []
+        window_host = {'windows': None, 'slots': 0, 'menus': turn_driver.Win16MenuRegistry(), 'callbacks': []}
         kernel = {5: 0x0543, 6: 0x0587, 7: 0x055f, 8: 0x0573, 9: 0x05bd, 10: 0x05a9}
         def word(offset): return struct.unpack('<H', cpu.mem_read(0xd0000 + offset, 2))[0]
         def put(offset, value): cpu.mem_write(0xd0000 + offset, struct.pack('<H', value))
         def hook(cpu, address, size, user):
+            if address == segments[11]['address'] + 0x0314: random_calls.append(address)
             for event in reversed(pending):
                 if event['returnAddress'] == address:
                     event['result'] = cpu.reg_read(UC_X86_REG_AX); pending.remove(event); break
@@ -2274,6 +2276,72 @@ class TurnDriverTest(unittest.TestCase):
                 event = dict(ordinal=imported[1], arguments=arguments, returnAddress=(cs << 4) + ip)
                 calls.append(event); pending.append(event)
                 cpu.reg_write(UC_X86_REG_CS, selectors[0]); cpu.reg_write(UC_X86_REG_IP, kernel[imported[1]]); return
+            if imported == (2, 57) and window_host['windows'] is not None:
+                machine['ret'](4, 0x7900); return  # Same declared logical font as the startup host.
+            if imported == (1, 88) and window_host['windows'] is not None:
+                cpu.reg_write(UC_X86_REG_CS, selectors[0]); cpu.reg_write(UC_X86_REG_IP, 0x836f); return
+            if imported and imported[0] == 3 and window_host['windows'] is not None:
+                import xml.etree.ElementTree as ET
+                if machine['user_exports'] is None:
+                    exports = ET.parse('/home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/Base/data/symbols/win16/user.exports').getroot()
+                    machine['user_exports'] = {int(e.attrib['ORDINAL']): e.attrib['NAME'] for e in exports}
+                api = machine['user_exports'][imported[1]]
+                sp = cpu.reg_read(UC_X86_REG_SP); args = 0xd0000 + sp + 4
+                def read(count): return struct.unpack('<' + 'H' * count, cpu.mem_read(args, count * 2))
+                def read_rect(selector, offset, count): return list(struct.unpack('<' + 'h' * count, cpu.mem_read((selector << 4) + offset, count * 2)))
+                def write_rect(selector, offset, values): cpu.mem_write((selector << 4) + offset, struct.pack('<' + 'H' * len(values), *(v & 65535 for v in values)))
+                def menu_text(selector, offset):
+                    if selector == offset == 0: return ''
+                    return bytes(cpu.mem_read((selector << 4) + offset, 512)).split(b'\0')[0].decode('latin1')
+                def callbacks(action):
+                    slot = window_host['slots']; window_host['slots'] += 1
+                    offset = 0xc000 + slot * 256
+                    if offset >= 0xf000: raise NotImplementedError('Startup window callback capacity exhausted')
+                    code = bytearray(b'\x55\x8b\xec\x53\x51\x52\x56\x57\x1e\x06')
+                    for hwnd, message in action['callbacks']:
+                        window_host['callbacks'].append((hwnd, message))
+                        code += b'\x68' + struct.pack('<H', hwnd) + b'\x68' + struct.pack('<H', message) + b'\x6a\x00' * 3
+                        message_args = action.get('messageArgs', {}).get((hwnd, message), action.get('messageArgs', {}).get(hwnd))
+                        if message_args is not None:
+                            low, high, param = message_args
+                            code[-6:] = b''.join(b'\x68' + struct.pack('<H', value) for value in (param, high, low))
+                        entry, segment = action.get('procedureTargets', {}).get(hwnd, (0, 3 if hwnd == window_host['windows'].parent else 4))
+                        code += b'\x9a' + struct.pack('<HH', entry, segments[segment]['address'] >> 4)
+                    code += b'\x07\x1f\x5f\x5e\x5a\x59\x5b\x5d\xb8' + struct.pack('<H', action['result']) + b'\xca' + struct.pack('<H', action['purge'])
+                    if len(code) > 256: raise NotImplementedError('Startup window callback is too large')
+                    cpu.mem_write(0xf0000 + offset, bytes(code))
+                    cpu.reg_write(UC_X86_REG_CS, 0xf000); cpu.reg_write(UC_X86_REG_IP, offset)
+                if api == 'CHANGEMENU':
+                    if read(6)[-1] != 0: raise NotImplementedError('Startup system menu is not modelled')
+                    machine['ret'](12, 0); return
+                if api == 'GETSYSTEMMENU': machine['ret'](4, 0); return
+                if api == 'LOADCURSOR': machine['ret'](6, 0x7800); return
+                if api == 'CREATEWINDOW':
+                    values = read(15); host = window_host['windows']; first = word(0x4d88) == 0
+                    if menu_text(values[14], values[13]) != ('Inventory' if first else 'Objlist'):
+                        raise NotImplementedError('Unmodelled startup window class')
+                    if first and list(values[5:7]) != list(reversed(host.windows[host.parent]['client'][2:])):
+                        raise ValueError('Startup parent geometry differs from declared host')
+                    hwnd = host.parent if first else max(host.windows) + 1
+                    if not first:
+                        if values[4] != host.parent: raise ValueError('Unexpected startup child owner')
+                        signed = lambda value: value if value < 32768 else value - 65536
+                        height, width, y, x = map(signed, values[5:9])
+                        host.add(dict(handle=hwnd, clientRect=[0, 0, max(0, width), max(0, height)],
+                            windowRect=[x, y, x + max(0, width), y + max(0, height)], clientOrigin=[x, y]), host.parent)
+                        host.windows[hwnd]['words'] = {}; host.destroy_child_order.append(hwnd)
+                    create = 0xa8000 + len(host.windows) * 64
+                    cpu.mem_write(create, struct.pack('<15H', *values))
+                    callbacks(dict(purge=30, result=hwnd, callbacks=[(hwnd, 1)] + ([] if first else [(hwnd, 5)]),
+                        procedureTargets={hwnd: (0, 3 if first else 4)},
+                        messageArgs={(hwnd, 1): (create - 0xa8000, 0xa800, 0), (hwnd, 5): (values[6], values[5], 0)}))
+                    return
+                handled = window_host['windows'].dispatch(api, read, read_rect, write_rect)
+                if isinstance(handled, dict): callbacks(handled); return
+                if handled is None: handled = window_host['menus'].dispatch(api, read, menu_text)
+                if handled is not None:
+                    if api == 'DEFWINDOWPROC': cpu.reg_write(UC_X86_REG_DX, 0)
+                    machine['ret'](*handled); return
             machine['hook'](cpu, address, size, user)
         cpu.hook_add(UC_HOOK_CODE, hook)
         sentinel = segments[1]['address'] + 0xf000
@@ -2292,6 +2360,8 @@ class TurnDriverTest(unittest.TestCase):
             cpu.reg_write(register, value)
         cpu.emu_start(segments[1]['address'] + 0x3194, segments[1]['address'] + 0x32f7, count=1_000_000)
         self.assertEqual(cpu.reg_read(UC_X86_REG_IP), 0x32f7)
+        self.assertEqual(random_calls, [])
+        self.assertEqual(struct.unpack('<I', cpu.mem_read(0xd4eb2, 4))[0], 0x12345678)
         self.assertNotEqual(word(0x4dea), 0)
         self.assertFalse(pending)
         allocations = [(event['ordinal'], event['arguments'], event['result'])
@@ -2304,7 +2374,6 @@ class TurnDriverTest(unittest.TestCase):
             (5, (22, 0x42), 0x605e),
         ])
         self.assertEqual(notifications, [dict(pointer=0x7eb2, handle=0x604e, code=1, result=1)])
-
         native_data = bytes(cpu.mem_read(0xd0000, 65536))
         managed = self.managed_step(dict(operation='starting-player-state', input=dict(attributes=[45] * 4)))
         managed_data = bytes.fromhex(managed['data'])
@@ -2352,6 +2421,67 @@ class TurnDriverTest(unittest.TestCase):
             self.assertEqual(native_data[start:end], managed_data[start:end], f'DS:{start:04x}..{end - 1:04x}')
         self.assertEqual(word(6), header)
         self.assertEqual(bytes(cpu.mem_read(0xd0000, 65536)), native_data)
+
+        context = dict(parent=dict(handle=0x7400, clientRect=[0, 0, 432, 448],
+                                   windowRect=[0, 0, 432, 448], clientOrigin=[0, 0]), windows=[])
+        window_host['windows'] = turn_driver.Win16InventoryWindows(bytes(cpu.mem_read(0xd0000, 65536)), context, creating=True)
+        put(0x4128, 432); put(0x412a, 448)
+        cpu.emu_start(segments[1]['address'] + 0x32f7, segments[1]['address'] + 0x3313, count=10_000_000)
+        self.assertEqual(cpu.reg_read(UC_X86_REG_IP), 0x3313)
+        self.assertFalse(pending)
+        self.assertEqual(word(0x4d88), 0x7400)
+        self.assertEqual(word(0x4cbc), 2)
+        self.assertIn((0x7400, 1), window_host['callbacks'])
+        self.assertTrue(any(message == 5 for _, message in window_host['callbacks']))
+        funded_purse = native_record(native_slots[2], 65)
+        self.assertEqual([record_word(funded_purse, offset) for offset in coin_offsets], native_coins)
+        self.assertEqual([record_word(native_record(handle, 22), 18) for handle in native_coins], [1500, 0, 0, 0])
+
+
+    def test_native_local_lock_unlock_matches_managed(self):
+        from unicorn import Uc, UC_ARCH_X86, UC_MODE_16
+        from unicorn.x86_const import (UC_X86_REG_AX, UC_X86_REG_CS, UC_X86_REG_CX, UC_X86_REG_DS,
+            UC_X86_REG_ES, UC_X86_REG_IP, UC_X86_REG_SP, UC_X86_REG_SS)
+        binary = (ROOT.parent / 'WINDOWS/SYSTEM/KRNL386.EXE').read_bytes()
+        self.assertEqual(hashlib.sha256(binary).hexdigest(), 'b2686eb8882e251e00471a9c7a43b365390800c8ccffda9fd7e7eb1141cfea2e')
+        ne = struct.unpack_from('<I', binary, 60)[0]
+        table = ne + struct.unpack_from('<H', binary, ne + 34)[0]
+        shift = struct.unpack_from('<H', binary, ne + 50)[0]
+        sector, length, flags, _ = struct.unpack_from('<4H', binary, table)
+        segment = bytearray(binary[sector << shift:(sector << shift) + length])
+        relocation = (sector << shift) + length
+        count = struct.unpack_from('<H', binary, relocation)[0] if flags & 0x100 else 0
+        for entry in range(count):
+            kind, target_type, offset, target, _ = struct.unpack_from('<BBHHH', binary, relocation + 2 + 8 * entry)
+            self.assertEqual((kind, target_type), (2, 0))
+            while offset != 0xffff:
+                following = struct.unpack_from('<H', segment, offset)[0]
+                struct.pack_into('<H', segment, offset, (0x1000, 0x2000, 0x5000, 0x6000)[target - 1])
+                offset = following
+        cpu = Uc(UC_ARCH_X86, UC_MODE_16); cpu.mem_map(0, 0x60000)
+        cpu.mem_write(0x10000, bytes(segment))
+        for action, address in (('lock', 0x8d2d), ('unlock', 0x8d51)):
+            for handle in (0x3000, 0x3002):
+                for flags in (0, 0x40):
+                    for locks in (0, 1, 2, 0x80, 0x81, 0xfe, 0xff):
+                        with self.subTest(action=action, handle=handle, flags=flags, locks=locks):
+                            data = bytearray(65536)
+                            struct.pack_into('<H', data, 6, 0x200)
+                            struct.pack_into('<HBB', data, 0x3002, 0x4560, flags, locks)
+                            cpu.mem_write(0x30000, bytes(data))
+                            for register, value in ((UC_X86_REG_CS, 0x1000), (UC_X86_REG_DS, 0x3000),
+                                (UC_X86_REG_ES, 0x3000), (UC_X86_REG_SS, 0x4000),
+                                (UC_X86_REG_SP, 0x8000), (UC_X86_REG_AX, 0xabcd), (UC_X86_REG_CX, 0xbeef)):
+                                cpu.reg_write(register, value)
+                            cpu.mem_write(0x48000, struct.pack('<HHH', 0x100, 0x1000, handle))
+                            cpu.emu_start(0x10000 + address, 0x10100, count=1000)
+                            self.assertEqual(cpu.reg_read(UC_X86_REG_IP), 0x100)
+                            native_data = bytes(cpu.mem_read(0x30000, 65536))
+                            managed = self.managed_step(dict(operation='local-heap-lock-experiment', input=dict(
+                                data=data.hex(), header=0x200, handle=handle, action=action)))
+                            self.assertEqual((managed['ax'], managed['cx']),
+                                (cpu.reg_read(UC_X86_REG_AX), cpu.reg_read(UC_X86_REG_CX)))
+                            self.assertEqual(bytes.fromhex(managed['data']), native_data)
 
     def test_original_kernel_single_free_block_split_and_coalesce(self):
         # The supplied kernel runs directly; the heap and its sentinel are synthetic.

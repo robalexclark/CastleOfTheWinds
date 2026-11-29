@@ -99,6 +99,38 @@ internal sealed class NativeLocalHeapExperimentSelfTest
         }
     }
 
+    internal static object LockStep(JsonElement input)
+    {
+        if (input.ValueKind != JsonValueKind.Object || input.EnumerateObject().Any(p =>
+                p.Name is not ("data" or "header" or "handle" or "action")))
+            throw new ArgumentException("Expected explicit data, header, handle and action fields.");
+        var heap = new NativeLocalHeapExperimentSelfTest(Convert.FromHexString(input.GetProperty("data").GetString()!),
+            input.GetProperty("header").GetUInt16());
+        ushort handle = input.GetProperty("handle").GetUInt16();
+        string? action = input.GetProperty("action").GetString();
+        bool movable = (handle & 2) != 0;
+        if (movable && handle > 65532) throw new InvalidDataException("Movable handle extends outside the data segment.");
+        ushort result;
+        if (action == "lock")
+        {
+            result = handle;
+            if (movable)
+            {
+                if ((heap.data[handle + 2] & 0x40) == 0 && heap.data[handle + 3] != 0xff)
+                    heap.data[handle + 3]++;
+                result = heap.Get(handle);
+            }
+        }
+        else if (action == "unlock")
+        {
+            result = 0;
+            if (movable && (heap.data[handle + 2] & 0x40) == 0 && heap.data[handle + 3] is > 0 and < 0xff)
+                result = unchecked((ushort)(short)(sbyte)(--heap.data[handle + 3]));
+        }
+        else throw new ArgumentException("Expected lock or unlock action.");
+        return new { ax = result, cx = result, data = Convert.ToHexStringLower(heap.data) };
+    }
+
     internal static object ReallocStep(JsonElement input)
     {
         if (input.ValueKind != JsonValueKind.Object || input.EnumerateObject().Any(p =>
