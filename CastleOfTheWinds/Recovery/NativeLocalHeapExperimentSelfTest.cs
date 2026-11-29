@@ -125,14 +125,24 @@ internal sealed class NativeLocalHeapExperimentSelfTest
         int desired = source + Math.Max(10, (int)size);
         if (desired > 0xfffc) throw new NotSupportedException("Wrapped desired block end is not modelled.");
         desired = (desired + 3) & ~3;
-        if (desired <= next) throw new NotSupportedException("In-place shrinking is not modelled.");
-        if ((heap.Get(next) & 1) == 0 && desired <= heap.Get(next + 2))
-            throw new NotSupportedException("In-place expansion is not modelled.");
         ushort callbackOffset = heap.Get(heap.header + 0x1e), callbackSelector = heap.Get(heap.header + 0x20);
         if (callbackSelector == 0 ? callback != "none" : callback != "return-zero-no-mutation")
             throw new NotSupportedException("Declare the matching no-mutation heap notification host.");
 
         heap.Put(heap.header + 0x22, 1);
+        if (desired <= next || ((heap.Get(next) & 1) == 0 && desired <= heap.Get(next + 2)))
+        {
+            if (desired > next)
+            {
+                heap.Join(next, block);
+                int following = heap.Get(block + 2);
+                if ((flags & 0x40) != 0) heap.data.AsSpan(next, following - next).Clear();
+                next = following;
+            }
+            heap.SplitAllocatedTail(block, desired, next);
+            heap.Put(heap.header + 0x22, 0);
+            return new { ax = handle, cx = handle, data = Convert.ToHexStringLower(heap.data), notifications = Array.Empty<object>() };
+        }
         ushort destination = heap.Allocate(size, movable: true, zero: (flags & 0x40) != 0);
         object[] notifications = callbackSelector == 0 ? [] :
             [new { offset = callbackOffset, selector = callbackSelector, pointer = destination, handle, code = 1 }];
@@ -145,6 +155,25 @@ internal sealed class NativeLocalHeapExperimentSelfTest
         heap.Put(destination - 2, handle);
         heap.Put(heap.header + 0x22, 0);
         return new { ax = handle, cx = handle, data = Convert.ToHexStringLower(heap.data), notifications };
+    }
+
+    void SplitAllocatedTail(int block, int desired, int next)
+    {
+        // Native 8c05 retains the whole block if the unused tail is 16 bytes or less.
+        if (desired + 16 >= next) return;
+        Put(block + 2, desired);
+        Put(desired, block);
+        Put(next, Get(next) & 3);
+        if (Get(next) != 0) Put(header + 4, Get(header + 4) + 1);
+        else
+        {
+            Remove(next);
+            next = Get(next + 2);
+            Put(next, Get(next) & 3);
+        }
+        Put(next, Get(next) | desired);
+        Put(desired + 2, next);
+        Insert(desired, 0);
     }
 
     ushort Get(int offset)
