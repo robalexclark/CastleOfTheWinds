@@ -11503,6 +11503,24 @@ class TurnDriverTest(unittest.TestCase):
                                 self.assertEqual(outer['randomDraws'],native['randomDraws'])
                                 self.assertEqual(outer['oracleContract'],'native-1018:0000-release')
 
+    def test_merchant_fatal_removal_of_original_attribute_gloves(self):
+        for subtype,effect,attribute in ((4,4,0),(3,7,3)):
+            with self.subTest(subtype=subtype):
+                state,handle=self.junk_sale_state(11,subtype,True,shop=3)
+                raw=bytes.fromhex(state['records'][str(handle)])
+                self.assertTrue(any(struct.unpack_from('<5H',raw,12+i*10)==(0xc00|effect,0,5,8,0) for i in range(raw[10]&15)))
+                state=step(dict(operation='inventory-transfer',state=state,input=dict(handle=handle,destination='equipment',slot=6)))['state']
+                data=bytearray.fromhex(state['data'])
+                data[0x4ce8+attribute]=3;data[0x4cf0+attribute]=251;data[0x4cf4+attribute]=0
+                data[0x4cf8+attribute]=5;data[0x4cec+attribute]=3
+                prepared=dict(state,data=data.hex())
+                for operation,inputs in (('merchant-sale',dict(handle=handle,proceed=True)),
+                                         ('inventory-transfer',dict(handle=handle,destination='hand'))):
+                    with self.subTest(operation=operation):
+                        native,_=self.compare(dict(operation=operation,state=prepared,input=inputs),
+                            logical_heap_handles=True,split_multiline_messages=True)
+                        self.assertEqual(bytes.fromhex(native['state']['data'])[0x4eb6],4)
+
     def test_merchant_sale_from_carried_sources_matches_native(self):
         def prepare(origin, shop, kind=6, subtype=1):
             state, handle = self.junk_sale_state(kind, subtype, True, shop=shop)

@@ -3918,3 +3918,7 @@ Prepared original1020:0ed0 sale and equipment-to-hand commands exposed missing p
 ## 2026-11-29 — inventory-window release after fatal equipment removal
 
 The existing fatal/surviving shop3 equipment-sale states now also execute original1018:0000 WM_LBUTTONUP, with the already-selected fixed-slot drag state supplied explicitly. Original1018 reaches1020:0ed0 and returns with the same queued movement, non-stack data, records, allocator, messages and ordered RNG as the direct callback. Only DS:d800..e00f is excluded as the deeper declared SS=DS caller stack. Mouse-down, USER dispatch and any later message-loop work are not modeled; this is no campaign or supplied-producer claim. No fixture, reservation or production guard changed.
+
+## 2026-11-29 — supplied equipment attribute producers
+
+Inspected the existing128-case non-held-out equipment producer matrix without changing its inputs; original kind11/subtype4 and subtype3 gloves produce removable +5 Strength and Dexterity respectively. Their unmodified native factory records now compare through fatal merchant sale and equipment-to-hand paths. Player attributes were prepared to exercise death, so ordinary production of those low-attribute combinations and a campaign route remain unverified. No seed was replaced; no fixture, reservation or runtime rule changed.
