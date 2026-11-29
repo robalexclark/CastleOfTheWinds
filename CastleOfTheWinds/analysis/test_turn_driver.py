@@ -2075,6 +2075,18 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(struct.unpack('<I', cpu.mem_read(0xd0000 + word(split) + 18, 4))[0], 5)
         self.assertEqual(struct.unpack('<I', cpu.mem_read(0xd0000 + word(coin) + 18, 4))[0], 235)
         self.assertEqual(serialized(named), b'\x0bNamed coins')
+        # Compare actual recursive cleanup on the initialized kernel, then restore
+        # this same split state for the separately tested merge.
+        cleanup_context = cpu.context_save(); cleanup_data = bytes(cpu.mem_read(0xd0000, 65536))
+        operations.clear()
+        machine['call'](14, 0x00f0, [player], instruction_budget=10_000_000)
+        cleanup_frees = [args[0] for ordinal, args in operations if ordinal == 7]
+        self.assertEqual(cleanup_frees.count(named), 2)
+        self.assertEqual(cleanup_frees.count(coin), 1)
+        self.assertEqual(cleanup_frees.count(split), 1)
+        self.assertEqual(word(named + 2), 0xffff)
+        cpu.context_restore(cleanup_context); cpu.mem_write(0xd0000, cleanup_data)
+        operations.clear()
         state = dict(data=bytes(cpu.mem_read(0xd0000, 0x10000)).hex(),
                      records=current_records(((player, len(player_raw)), (bag, len(bag_raw)),
                                               (purse, len(purse_raw)), (coin, len(coin_raw)),

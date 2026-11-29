@@ -3856,3 +3856,7 @@ The clean distribution check caught a stale semantic source-review hash for the 
 ## 2026-11-29 — terminal cleanup shared-name preflight
 
 A prepared player purse with two coins sharing a custom-name handle reached terminal cleanup and produced an unresolved-handle exception while freeing the second reference. Preflight the same unrecovered1068:0066 local-heap ownership in player, world-object/actor and merchant inventories before cleanup; refuse atomically under e1-run-scroll-paint. The prepared player case preserves data, records, allocator and RNG; existing owned-window and native terminal controls pass. This is a protective refusal, not recovered native heap semantics or a completed campaign. No fixture or reservation changed.
+
+## 2026-11-29 — native recursive cleanup of a split name
+
+On the existing prepared LocalInit heap, original1068:00f0 recursively destroys a player inventory holding both halves of the named stack: each item is freed and LocalFree receives the shared name handle twice, which remains marked free. Restore the exact split state before the existing merge comparison. This is native component evidence, not managed terminal parity: aliases outside that inventory, interleaved allocation, whole-terminal callbacks and real heap initialization remain open. The operation guard is unchanged; no fixture, reservation or campaign is added.
