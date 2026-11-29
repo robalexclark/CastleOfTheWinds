@@ -1449,9 +1449,10 @@
     },
     {
       "path": "Runtime/ItemStore.cs",
-      "sha256": "128f16f055a6b6218d282db36f9f032350977bc54c6aa829602baa251a936a0a",
+      "sha256": "ef437e45951668b9acec0c82c5db81971d6b29844bf2f338f079504c3f425a5a",
       "review": "reviewed",
       "notes": [
+        "Reviewed exclusion of structurally valid world-expiry queue allocations using their DS owner pointer and existing queue layout; genuine item aliases remain guarded.",
         "Reviewed exclusion of structurally valid player-expiry queue allocations from item-name alias checks; the DS owner pointer and queue layout identify the allocation, without captured-state matching.",
         "Reviewed exclusion of active entries of the structurally valid Episode I creature registry from custom-name alias scans; these allocations are creature records, and genuine item aliases remain guarded.",
         "Reviewed exclusion of the Episode I creature registry from item-name alias checks; the live DS pointer identifies a non-item allocation, not a captured handle. Genuine shared-item names remain guarded.",
@@ -1467,7 +1468,7 @@
         "Executable SHA256 in the typed Episode Two constructor identifies original source data, not a world. Container counts, slot structure and cyclic-owner checks are structural; named DS alias/allocation limitations remain.",
         "Reviewed attack/Disarm continuation and warning changes: native post-scheduler/XP object cleanup, deferred queued input, active Run ownership, explicit command checkpoints, target-view clear after Disarm mode clear, and actual failed-container warning context. Public one-id Append/Insert behavior and purse partial transfer preserved; no world hash/seed/move/position/fixture admission added. Temporary prepared saves are development-only inputs. Strict development/native/HTTP checks pass; clean isolated canonical all passes on c2950f03, source/assemblies unchanged; no general-status promotion."
       ],
-      "previousSha256": "ded7babf8395b0a427337d6419c50d47bb0fb7f7a54c6f8c8c28f93c479d3699"
+      "previousSha256": "128f16f055a6b6218d282db36f9f032350977bc54c6aa829602baa251a936a0a"
     },
     {
       "path": "Runtime/LevelWorld.Disarm.cs",
