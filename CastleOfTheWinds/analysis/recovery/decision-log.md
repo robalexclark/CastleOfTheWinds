@@ -3978,3 +3978,7 @@ The existing LocalInit lifecycle comparison now feeds each managed result into t
 ## 2026-11-29 — typed development heap operations
 
 Separate LocalInit, handle allocation and handle free from the development driver's JSON argument parsing into typed operations. The existing independent heap history, original startup allocation comparison, unsupported-path control and stale-handle realloc comparison pass. This is a refactor within Recovery, not a runtime allocator or ItemStore integration; reallocation and real startup/failure paths still require work. No gameplay guard, fixture or reservation changed.
+
+## 2026-11-29 — already-freed local handles
+
+Original internal KRNL386 1:8cd5 returns FFFF without changing DS for already-freed movable handles. The development model now matches it at multiple free-list positions in the independent initialized-heap history. The public LocalFree entry1:055f instead returns zero after its1:07d7 validation rejects those handles; it also leaves DS unchanged. This distinction matters for recursive shared-name cleanup. The development model still lacks the complete public validator, discarded-handle paths, real heap growth and ItemStore integration; no gameplay guard, fixture or reservation changed.

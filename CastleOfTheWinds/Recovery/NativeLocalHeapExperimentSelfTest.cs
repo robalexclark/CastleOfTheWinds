@@ -205,7 +205,8 @@ internal sealed class NativeLocalHeapExperimentSelfTest
         if ((handle & 3) == 2)
         {
             ushort status = Get(handle + 2);
-            if (status == 0xffff || (status & 0x40) != 0) throw new NotSupportedException("Freed or discarded handles are not modelled.");
+            if (status == 0xffff) return ushort.MaxValue;
+            if ((status & 0x40) != 0) throw new NotSupportedException("Discarded handles are not modelled.");
             ushort pointer = Get(handle);
             if (pointer < 6 || Get(pointer - 2) != handle || (Get(pointer - 6) & 3) != 3)
                 throw new InvalidDataException("Movable allocation and handle do not agree.");
