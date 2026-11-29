@@ -3441,7 +3441,7 @@
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
         "Runtime/OpeningGameSession.cs": "2858f64479604be3597bfda2f0b2864fca668748adf3533ac74ec168ef366aef",
         "Runtime/PlayerExpiryQueue.cs": "88ef561b9d7097f889eaf2b6bf896187372b612b56be7634549ea69723f005cc",
-        "Runtime/LevelWorld.cs": "d07b7d613673f76ee0f9874240f4f5c1c32659547eff96086218aa36f3ddb438",
+        "Runtime/LevelWorld.cs": "53a5ca3da7ae93e1a79150d409a021dabd0db8a1ed32c74d5ea5d879120e6b7a",
         "Runtime/TimedDamageQueue.cs": "8d80153b8bf57d3b6f21c3c24fd4c8c0dd1df1d1594a811a021e878d482655d2"
       }
     },
@@ -3490,7 +3490,7 @@
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
         "Runtime/OpeningGameSession.cs": "2858f64479604be3597bfda2f0b2864fca668748adf3533ac74ec168ef366aef",
         "Runtime/PlayerExpiryQueue.cs": "88ef561b9d7097f889eaf2b6bf896187372b612b56be7634549ea69723f005cc",
-        "Runtime/LevelWorld.cs": "d07b7d613673f76ee0f9874240f4f5c1c32659547eff96086218aa36f3ddb438",
+        "Runtime/LevelWorld.cs": "53a5ca3da7ae93e1a79150d409a021dabd0db8a1ed32c74d5ea5d879120e6b7a",
         "Runtime/TimedDamageQueue.cs": "8d80153b8bf57d3b6f21c3c24fd4c8c0dd1df1d1594a811a021e878d482655d2"
       }
     },
@@ -3539,7 +3539,7 @@
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
         "Runtime/OpeningGameSession.cs": "2858f64479604be3597bfda2f0b2864fca668748adf3533ac74ec168ef366aef",
         "Runtime/PlayerExpiryQueue.cs": "88ef561b9d7097f889eaf2b6bf896187372b612b56be7634549ea69723f005cc",
-        "Runtime/LevelWorld.cs": "d07b7d613673f76ee0f9874240f4f5c1c32659547eff96086218aa36f3ddb438",
+        "Runtime/LevelWorld.cs": "53a5ca3da7ae93e1a79150d409a021dabd0db8a1ed32c74d5ea5d879120e6b7a",
         "Runtime/TimedDamageQueue.cs": "8d80153b8bf57d3b6f21c3c24fd4c8c0dd1df1d1594a811a021e878d482655d2"
       }
     },
@@ -3590,7 +3590,7 @@
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
         "Runtime/OpeningGameSession.cs": "2858f64479604be3597bfda2f0b2864fca668748adf3533ac74ec168ef366aef",
         "Runtime/PlayerExpiryQueue.cs": "88ef561b9d7097f889eaf2b6bf896187372b612b56be7634549ea69723f005cc",
-        "Runtime/LevelWorld.cs": "d07b7d613673f76ee0f9874240f4f5c1c32659547eff96086218aa36f3ddb438",
+        "Runtime/LevelWorld.cs": "53a5ca3da7ae93e1a79150d409a021dabd0db8a1ed32c74d5ea5d879120e6b7a",
         "Runtime/TimedDamageQueue.cs": "8d80153b8bf57d3b6f21c3c24fd4c8c0dd1df1d1594a811a021e878d482655d2"
       }
     },
@@ -4200,7 +4200,7 @@
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
         "Runtime/OpeningGameSession.cs": "2858f64479604be3597bfda2f0b2864fca668748adf3533ac74ec168ef366aef",
         "Runtime/PlayerExpiryQueue.cs": "88ef561b9d7097f889eaf2b6bf896187372b612b56be7634549ea69723f005cc",
-        "Runtime/LevelWorld.cs": "d07b7d613673f76ee0f9874240f4f5c1c32659547eff96086218aa36f3ddb438",
+        "Runtime/LevelWorld.cs": "53a5ca3da7ae93e1a79150d409a021dabd0db8a1ed32c74d5ea5d879120e6b7a",
         "Runtime/TimedDamageQueue.cs": "8d80153b8bf57d3b6f21c3c24fd4c8c0dd1df1d1594a811a021e878d482655d2"
       }
     },
@@ -8826,6 +8826,7 @@
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "c2950f03a65797b107aa8c68e8b7a7912d894f91",
       "knownDivergences": [
+        "2026-11-29: shared-name floor Get and floor-release refusals now tell the player to save and reload before retrying. The existing public named-coin scenario verifies a fresh-process save/load recovers both pickup and the town exit, without changing the native heap guard. This does not prove recovery for every shared-name ownership arrangement or native save parity.",
         "2026-11-29: the existing public named-coin split/drop/Get refusal now also saves and loads in a fresh server, verifies separate equal name allocations, collects the ground coins and checks wallet/name persistence after another fresh-server reload. This is a managed recovery path, not original heap reuse or native-save parity; the shared-name guard remains.",
         "2026-11-28: Explicitly retained prior-floor map objects carry non-item provenance through checkpoints; their bytes6-7 no longer create a false shared-name refusal. Unclassified records remain conservative, and genuinely shared item-name handles retain the existing atomic guard. The coincident word is synthetic; reviewed special-room and burned-town writers use values below logical name handles. No ordinary reachable collision or native heap-lifetime recovery is claimed.",
         "2026-11-28: DOSBox Staging page-table translation exposed the live original DS in a disposable Windows session. A loaded purse coin and its partial split shared name7086; merge left that handle on the coin while its entry became free-list link ce70ffff. Naming another item allocated70ca, then naming the pack reused7086: pack and coin now share the new name. Earlier the original saved28 allocator bytes as the dangling name, and fresh original/managed processes loaded it. These addresses are one process's observation, not runtime admissions or a general heap specification; keep the guard until allocation/free/reuse is recovered.",
@@ -9952,7 +9953,7 @@
       ],
       "sourceBindings": {
         "Game/FountainDrinkRules.cs": "4d6ec8cc3eab61c72862796f51e9ca92fc1e548560d024e18e40db576d573ce9",
-        "Runtime/LevelWorld.cs": "d07b7d613673f76ee0f9874240f4f5c1c32659547eff96086218aa36f3ddb438",
+        "Runtime/LevelWorld.cs": "53a5ca3da7ae93e1a79150d409a021dabd0db8a1ed32c74d5ea5d879120e6b7a",
         "Runtime/OpeningGameSession.cs": "2858f64479604be3597bfda2f0b2864fca668748adf3533ac74ec168ef366aef"
       },
       "tableCases": [

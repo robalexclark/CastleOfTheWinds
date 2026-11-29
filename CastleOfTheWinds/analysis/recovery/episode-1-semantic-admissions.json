@@ -1419,10 +1419,10 @@
     },
     {
       "path": "Runtime/FloorPickupActions.cs",
-      "sha256": "1423a411f1310726833c0a3f13eeb2c0d47bc06d7d2bb62290383dfcb1118ddf",
+      "sha256": "caf01ee3ba0d85b3a0e860b8fb57028404fbd058737711bb5b1569cc1659d899",
       "review": "reviewed",
       "notes": [
-        "Reviewed shared-name pickup refusal and native purse-admission preflight; no captured-state restriction.",
+        "Reviewed shared-name pickup refusal and native purse-admission preflight; no captured-state restriction. Message adds verified save/reload guidance without changing its condition.",
         "Read end-to-end: item-kind/layout guards, current floor ownership, purse/bag capacity and free-hand transfer. Checks inspect properties/current ownership rather than captured bytes."
       ]
     },
@@ -1506,10 +1506,10 @@
     },
     {
       "path": "Runtime/LevelWorld.cs",
-      "sha256": "d07b7d613673f76ee0f9874240f4f5c1c32659547eff96086218aa36f3ddb438",
+      "sha256": "53a5ca3da7ae93e1a79150d409a021dabd0db8a1ed32c74d5ea5d879120e6b7a",
       "review": "reviewed",
       "notes": [
-        "Reviewed shared phase-two fatal transition for spell overdraw, immediate item life drain and owned player-expiry life drain using original window and merchant closure; other death callers and unowned hosts remain open.",
+        "Reviewed shared phase-two fatal transition for spell overdraw, immediate item life drain and owned player-expiry life drain using original window and merchant closure; other death callers and unowned hosts remain open. Shared-name floor-release message adds save/reload guidance without changing its guard.",
         "Reviewed native trap22 next-area entry4 and delayed fall message using the existing transition capability checks; trap23 remains guarded. No state fingerprint or captured-position admission.",
         "Reviewed native type2 metadata dispatch and level bounds across construction and cached resume; no fingerprint or fixture lookup was added. Unrepresented1098:0000 template aliases and other operation guards remain.",
         "Reviewed metadata type3 dispatch and native fixed extent/current depth; selection uses live native metadata, not a captured state. Allocation and unrelated constructor guards remain.",

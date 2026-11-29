@@ -39,7 +39,7 @@ internal static class FloorPickupActions
             if (raw[0] == 18 && purse != 0)
             {
                 if (items.HasSharedName(item) && (raw[1] == 0 || items.Admission(purse, item).Result.Allowed))
-                    throw new NotSupportedException("Native1058:179a/1058:1fac shared name-handle disposal and 10b0:2286 subsequent save require native heap ownership recovery."); // recovery-guard: e1-container-transfer
+                    throw new NotSupportedException("Native1058:179a/1058:1fac shared name-handle disposal and 10b0:2286 subsequent save require native heap ownership recovery. Save and reload the game, then retry Get."); // recovery-guard: e1-container-transfer
                 if (!items.CollectQuantity(item, Warning)) { failed = true; continue; }
                 messages.Add(Name(item)); items.Remove(root, item); items.FreeInventory(item); continue;
             }

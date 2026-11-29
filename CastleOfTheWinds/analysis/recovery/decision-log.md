@@ -3962,3 +3962,7 @@ Correction: that state-carry check did not add an independent history. Each equa
 ## 2026-11-29 — recover a refused named-coin pickup
 
 Extend the existing public named-coin split/drop/Get scenario after its unchanged atomic refusal. Save, load in a fresh server, verify the ground and purse names now have separate allocations, and collect the ground coins. A second fresh-server load preserves the complete wallet and remaining custom name. This is a managed save/reload recovery for one real public sequence, not native heap reuse or native-save parity; the refusal remains. No fixture, reservation or campaign attempt changed.
+
+## 2026-11-29 — shared-name refusal guidance
+
+The shared-name Get and floor-release refusals retain their native-operation identifiers and now tell the player to save, reload and retry. The existing public named-coin sequence verifies the refusal leaves state unchanged, and a fresh-process reload allows both the ground pickup and the town exit. Source-review hashes were refreshed after reviewing the two message-only changes. Other shared-name ownership arrangements, original heap reuse and native-save parity remain unverified; no guard, fixture, reservation or campaign attempt was removed or changed.

@@ -1194,7 +1194,8 @@ def named_purse_alias_refusal(base):
     assert str(name) not in native['state']['records']
     assert struct.unpack_from('<H', bytes.fromhex(native['state']['records'][str(coin)]), 6)[0] == name
     try:request(base, prefix + '/items/get', {})
-    except RuntimeError as error:assert 'HTTP 409' in str(error) and '1058:1fac' in str(error)
+    except RuntimeError as error:
+        assert 'HTTP 409' in str(error) and '1058:1fac' in str(error) and 'Save and reload the game, then retry Get' in str(error)
     else:raise AssertionError('Shared-name floor pickup left an unresolved purse name')
     assert request(base, debug)['state'] == before_get
     ground_save = request(base, prefix + '/save', binary_response=True)
@@ -1242,10 +1243,21 @@ def named_purse_alias_refusal(base):
     assert str(name) not in native['state']['records']
     assert struct.unpack_from('<H', bytes.fromhex(native['state']['records'][str(coin)]), 6)[0] == name
     try:request(base, prefix + '/move', {'action':1})
-    except RuntimeError as error:assert 'HTTP 409' in str(error) and '1050:1b22' in str(error)
+    except RuntimeError as error:
+        assert 'HTTP 409' in str(error) and '1050:1b22' in str(error) and 'Save and reload the game, then retry moving' in str(error)
     else:raise AssertionError('Shared-name floor release left an unresolved purse name')
     assert request(base, debug)['state'] == before_exit
-    assert request(base, prefix + '/save', binary_response=True)
+    exit_save = request(base, prefix + '/save', binary_response=True)
+    process, fresh = start_server()
+    try:
+        loaded = request(fresh, '/api/games/load', exit_save, 'application/octet-stream')
+        loaded_prefix = '/api/games/' + loaded['id']
+        crossed = request(fresh, loaded_prefix + '/move', {'action':1})
+        assert crossed['area'] == 1
+        assert crossed['wallet'] == loaded['state']['wallet']
+        assert request(fresh, loaded_prefix + '/save', binary_response=True)
+    finally:
+        stop_server(process)
     # Compose an original container around the same floor coin; this is not a captured save.
     data = bytes.fromhex(before_get['data'])
     cell = 0xce4 + (data[0x4d1c] * 64 + data[0x4d1d]) * 3
@@ -1333,7 +1345,8 @@ def named_purse_alias_refusal(base):
             'sharedFloorReleaseRefusedAtomically': True, 'nestedFloorReleaseRefusedAtomically': True,
             'actorLootReleaseRefusedAtomically': True,
             'uniqueWholeStackMerged': True, 'createdNamesDistinguished': True, 'saveStillAvailable': True,
-            'sharedNamesFreshProcessDiskRecovery': True, 'sharedGroundPickupFreshProcessRecovery': True}
+            'sharedNamesFreshProcessDiskRecovery': True, 'sharedGroundPickupFreshProcessRecovery': True,
+            'sharedFloorExitFreshProcessRecovery': True}
 
 
 def merchant_title_name_roundtrip(base):

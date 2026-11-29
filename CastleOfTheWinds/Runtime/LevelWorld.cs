@@ -3191,7 +3191,7 @@ internal sealed partial class LevelWorld
                 ushort actor = ItemStore.Word(mapObject, 0);
                 if (items.HasSharedInventoryName(ItemStore.Word(mapObject, 2)) ||
                     actor != 0 && items.HasSharedInventoryName(ItemStore.Word(items.Record(actor), 8)))
-                    throw new NotSupportedException("Native1050:1b22/1088:0196 shared name-handle disposal and 10b0:2286 subsequent save require native heap ownership recovery."); // recovery-guard: e1-level-cache-transition
+                    throw new NotSupportedException("Native1050:1b22/1088:0196 shared name-handle disposal and 10b0:2286 subsequent save require native heap ownership recovery. Save and reload the game, then retry moving."); // recovery-guard: e1-level-cache-transition
             }
         }
         Action? completeTransition = LevelTransitionRules.Enter(Data, level, entry, request =>
