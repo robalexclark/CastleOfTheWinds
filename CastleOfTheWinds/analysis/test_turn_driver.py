@@ -4104,6 +4104,21 @@ class TurnDriverTest(unittest.TestCase):
                 self.assertNotEqual(struct.unpack_from('<I',after,0x4d06)[0],experience)
                 self.assertEqual(after[0x4eb6],4 if level==1 else data[0x4eb6])
 
+    def test_merchant_life_drain_item_death_matches_native(self):
+        for shop in (0,3):
+            for level,experience in ((1,1),(2,100),(5,1000)):
+                with self.subTest(shop=shop,level=level):
+                    state,handle=self.junk_sale_state(1,42,True,shop=shop)
+                    state=step(dict(operation='inventory-transfer',state=state,
+                        input=dict(handle=handle,destination='hand')))['state']
+                    records=dict(state['records']);raw=bytearray.fromhex(records[str(handle)])[:12]+bytearray(10)
+                    raw[8]|=4;raw[10]=0x11;struct.pack_into('<5H',raw,12,0x1000|106,0,0xffff,0x1234,0xabcd)
+                    records[str(handle)]=raw.hex();data=bytearray.fromhex(state['data'])
+                    struct.pack_into('<HII',data,0x4d04,level,experience,experience)
+                    state=dict(state,data=data.hex(),records=records)
+                    native,_=self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
+                    self.assertEqual(bytes.fromhex(native['state']['data'])[0x4eb6],4 if level==1 else 2)
+
     def test_ordered_gain_level_103_whole_command_properties_and_spell_choice(self):
         cases=((1,42,[(103,65535,0x1234,0xabcd)]),(1,2,[(103,0,65535,65535),(3,1,17,19)]),
                (2,0,[(3,1,1,2),(103,7,3,4)]),(1,27,[(103,1,1,0),(103,2,5,6),(3,1,7,8)]),

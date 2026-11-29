@@ -2169,8 +2169,10 @@ public sealed partial class OpeningGameSession
                 else if (effect == 106)
                 {
                     ItemStore.Put(Data, 0x4c28, handle);
+                    byte previousPhase = Data[0x4eb6];
                     foreach (ushort level in ExperienceRules.DrainLifeExperienceToThreshold(world.Player.Data))
                         messages.Add(ProgressionTextRecovery.ReadLifeDrainLevelLoss(image, level));
+                    levels.CompleteFatalPhaseTransition(previousPhase);
                     ItemStore.Put(Data, 0x4c28, 0);
                     immediateExecuted = true;
                     continue;

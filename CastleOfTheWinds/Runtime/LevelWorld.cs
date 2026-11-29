@@ -1468,17 +1468,7 @@ internal sealed partial class LevelWorld
         {
             byte previousPhase = Data[0x4eb6];
             combatMessages.AddRange(PlayerAttributeEffects.Apply(Data, image, 2, unchecked((short)-debit.ConstitutionDrain)));
-            if (previousPhase == 2 && Data[0x4eb6] == 4)
-            {
-                WindowClosePlan windowClose = ShopEntryRules.PreflightWindowClose(Data, items.Records, items.PlayerHandle);
-                ushort shop = Word(0x5ae);
-                if (shop != ushort.MaxValue && shop > 7)
-                    throw new NotSupportedException("Native1088:0ab6 merchant descriptor outside the supplied table requires DS alias storage."); // recovery-guard: e1-town-merchant-dispatch
-                (byte[] Storage, int Offset)? merchantDestination = shop == ushort.MaxValue ? null : MerchantContentsDestination();
-                ShopEntryRules.ApplyWindowClose(Data, windowClose);
-                if (merchantDestination is { } target) ShopEntryRules.Close(Data, target.Storage, target.Offset);
-                finishInventoryHost?.Invoke();
-            }
+            CompleteFatalPhaseTransition(previousPhase);
         }
         if (spellTime > 100)
         {
@@ -1727,6 +1717,18 @@ internal sealed partial class LevelWorld
     {
         ItemStore.Put(Data, 0x4eac, Word(0x3d74)); ItemStore.Put(Data, 0x32a, 0x29);
         ItemStore.Put(Data, 0x830, 6); ItemStore.Put(Data, 0x98, 6);
+    }
+    internal void CompleteFatalPhaseTransition(byte previousPhase)
+    {
+        if (previousPhase != 2 || Data[0x4eb6] != 4) return;
+        WindowClosePlan windowClose = ShopEntryRules.PreflightWindowClose(Data, items.Records, items.PlayerHandle);
+        ushort shop = Word(0x5ae);
+        if (shop != ushort.MaxValue && shop > 7)
+            throw new NotSupportedException("Native1088:0ab6 merchant descriptor outside the supplied table requires DS alias storage."); // recovery-guard: e1-town-merchant-dispatch
+        (byte[] Storage, int Offset)? merchantDestination = shop == ushort.MaxValue ? null : MerchantContentsDestination();
+        ShopEntryRules.ApplyWindowClose(Data, windowClose);
+        if (merchantDestination is { } target) ShopEntryRules.Close(Data, target.Storage, target.Offset);
+        finishInventoryHost?.Invoke();
     }
     void BeginWorldEffectTarget(ushort index)
     {

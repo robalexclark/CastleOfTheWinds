@@ -3872,3 +3872,7 @@ The HTTP acceptance obligation incorrectly described all eight cases in its froz
 ## 2026-11-29 — fatal overdraw in a merchant
 
 Prepared original1000:019c learned-spell overdraw from merchant phase2 exposed a real mismatch: native1000:1e96(4) closes the inventory host and invokes1088:0ab6, but managed retained the shop index and did not stamp its clock. The shared casting path now stages the existing window-close and merchant-close operations when Constitution loss is fatal. The original Phase Door input and five additional learned spells across two shop kinds match native state, logical records, messages and ordered RNG; other death producers and real USER window lifetimes remain separate. No fixture, reservation or campaign attempt changed.
+
+## 2026-11-29 — fatal item life drain in a merchant
+
+A prepared item106 callback exposed the same phase2 death mismatch as overdraw, including the queued return movement. Extract the recovered original1000:1e96(4) window/merchant close into one shared operation and call it after immediate life drain. Whole native/managed item commands now match at fatal level1 and surviving levels2/5 in two shops; existing spell death controls remain green. The descriptor was changed on a factory item, and no supplied ordinary106 producer is established. Other callback owners and real USER window lifetimes remain open. No fixture, reservation or campaign attempt changed.
