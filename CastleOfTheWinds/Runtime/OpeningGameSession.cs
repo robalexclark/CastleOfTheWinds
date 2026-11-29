@@ -2291,6 +2291,8 @@ public sealed partial class OpeningGameSession
         }
         orderedItemPending = false;
         WorldScheduler.RequireSupported(levels, items);
+        if ((planned[8] & 0x10) != 0 && items.HasSharedInventoryName(handle))
+            throw new NotSupportedException("Native1068:0066 shared name-handle disposal and 10b0:2286 subsequent save require native heap ownership recovery."); // recovery-guard: e1-item-record-admission
         planned.CopyTo(item, 0);
         if (immediateExecuted) ItemStore.Put(Data, 0x4c28, 0);
         // Native1956(mode2) marks shared subtype knowledge, without marking the record.

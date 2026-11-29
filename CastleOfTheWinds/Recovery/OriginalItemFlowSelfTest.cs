@@ -5,6 +5,30 @@ namespace CastleOfTheWinds.Recovery;
 
 public static class OriginalItemFlowSelfTest
 {
+    static void CheckSharedNameConsumption(NeImage image)
+    {
+        var session = new OpeningGameSession(image, [45,45,45,45], timeProvider: new Clock());
+        var items = (ItemStore)typeof(OpeningGameSession).GetField("items", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(session)!;
+        uint random = ItemStore.Read32(session.Data, 0x4eb2);
+        byte[] item = ConsumableItemFactoryRules.Create(new(64,24,2,0), ItemDataRecovery.ReadBuilderSegment(image), session.Data.Slice(0x63a,432), ref random);
+        ItemStore.Put32(session.Data, 0x4eb2, random);
+        ushort name = items.AllocateText("Shared"), first = items.Allocate(item), second = items.Allocate(item.ToArray());
+        ItemStore.Put(items.Record(first), 6, name); ItemStore.Put(items.Record(second), 6, name);
+        Require(items.InsertPlayer(7, first) && items.Append(items.PlayerSlot(13), second), "Shared-name setup failed.");
+        string before = System.Text.Json.JsonSerializer.Serialize(TurnStepDriver.ExportState(session));
+        bool refused = false;
+        try { session.UseSelection(7); }
+        catch (NotSupportedException error) when (error.Message.Contains("1068:0066")) { refused = true; }
+        Require(refused && before == System.Text.Json.JsonSerializer.Serialize(TurnStepDriver.ExportState(session)),
+            "Shared-name consumption did not refuse atomically.");
+        _ = session.EncodeApplicationSave();
+        ItemStore.Put(items.Record(second), 6, 0);
+        session.UseSelection(7);
+        Require(!session.ItemRecords.ContainsKey(first) && !session.ItemRecords.ContainsKey(name) && session.ItemRecords.ContainsKey(second),
+            "An unshared named item was not consumed normally.");
+        _ = session.EncodeApplicationSave();
+    }
+
     static void CheckSleepScroll(NeImage image)
     {
         var session = new OpeningGameSession(image, [45,45,45,45], timeProvider: new Clock());
@@ -128,6 +152,7 @@ public static class OriginalItemFlowSelfTest
     {
         CheckStoryDescriptorModalBoundary(games[0]);
         CheckFreeHand(games[0]);
+        CheckSharedNameConsumption(games[0]);
         CheckSleepScroll(games[0]);
         CheckEquipmentUse(games[0]);
         CheckQueuedWaterChoice(games[0]);
