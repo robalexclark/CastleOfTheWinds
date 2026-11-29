@@ -4014,3 +4014,7 @@ The existing independent native/managed starting-player comparison now also uses
 ## 2026-11-29 — local heap after host expansion
 
 Model the successful KRNL386 1:8e74..8eae post-resize operation: relocate the last sentinel and free/coalesce the old one. On initialized heaps with free, fixed-allocated and movable-allocated neighboring blocks, two declared new segment sizes and a subsequent allocation match the original kernel over all DS bytes. Both sides begin from the same prepared native heap. This does not implement or validate the Windows GlobalReAlloc host, growth failure, compaction, the complete callback or live ItemStore; no admission or fixture changed.
+
+## 2026-11-29 — local heap resize-request arithmetic
+
+Model KRNL386 1:8e18..8e4b calculation of the requested segment size, including intermediate word overflow and saturation at fff0. Focused comparisons execute the original callback with declared GlobalHandle, GlobalFlags and GlobalSize results, and intercept the resize request as a failure; normal, saturation, overflow and wrapped-subtraction inputs agree. This does not recover real Windows allocation, success/failure side effects, compaction or connect the heap to gameplay.

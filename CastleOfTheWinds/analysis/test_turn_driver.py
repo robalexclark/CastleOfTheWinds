@@ -1629,7 +1629,7 @@ class TurnDriverTest(unittest.TestCase):
     def test_original_kernel_local_init_and_movable_allocation(self):
         from unicorn import Uc, UC_ARCH_X86, UC_MODE_16, UC_HOOK_CODE
         from unicorn.x86_const import (UC_X86_REG_CS, UC_X86_REG_DS, UC_X86_REG_ES, UC_X86_REG_SS,
-            UC_X86_REG_AX, UC_X86_REG_SP, UC_X86_REG_IP)
+            UC_X86_REG_AX, UC_X86_REG_CX, UC_X86_REG_DX, UC_X86_REG_DI, UC_X86_REG_SP, UC_X86_REG_IP)
         binary = (ROOT.parent / 'WINDOWS/SYSTEM/KRNL386.EXE').read_bytes()
         ne = struct.unpack_from('<I', binary, 60)[0]
         table = ne + struct.unpack_from('<H', binary, ne + 34)[0]
@@ -1695,6 +1695,41 @@ class TurnDriverTest(unittest.TestCase):
                         data=managed['data'], header=word(6), action='allocate', size=24, flags=0x42)))
                     self.assertEqual(continued['ax'], call(0x1000, 0x8ac4, 24, 0x42))
                     self.assertEqual(bytes.fromhex(continued['data']), bytes(cpu.mem_read(0x30000, 65536)))
+        # Exercise the original callback's arithmetic while the declared host refuses resizing.
+        host = {'size': 0, 'request': None}
+        def resize_hook(cpu, address, size, user):
+            if address not in (0x10ece, 0x10f85, 0x10f50, 0x10d68): return
+            sp = cpu.reg_read(UC_X86_REG_SP)
+            ip, cs = struct.unpack('<HH', cpu.mem_read(0x40000 + sp, 4))
+            if address == 0x10ece: cpu.reg_write(UC_X86_REG_AX, 0x1235)
+            elif address == 0x10f85: cpu.reg_write(UC_X86_REG_AX, 0)
+            elif address == 0x10f50:
+                cpu.reg_write(UC_X86_REG_AX, host['size']); cpu.reg_write(UC_X86_REG_DX, 0)
+            else:
+                host['request'] = struct.unpack('<H', cpu.mem_read(0x40000 + sp + 6, 2))[0]
+                cpu.reg_write(UC_X86_REG_CX, 0); cpu.reg_write(UC_X86_REG_AX, 0)
+            cpu.reg_write(UC_X86_REG_SP, sp + (14 if address == 0x10d68 else 6))
+            cpu.reg_write(UC_X86_REG_CS, cs); cpu.reg_write(UC_X86_REG_IP, ip)
+        resize_hook_handle = cpu.hook_add(UC_HOOK_CODE, resize_hook)
+        try:
+            for current, available, needed, reserve in ((0x1400, 200, 300, 0x200),
+                    (0xf000, 100, 0x1000, 0x200), (0xff00, 0, 0x200, 0),
+                    (0xff00, 0, 1, 0x200), (0x100, 0x200, 0x100, 0)):
+                with self.subTest(current=current, available=available, needed=needed, reserve=reserve):
+                    host.update(size=current, request=None)
+                    cpu.reg_write(UC_X86_REG_DS, 0x3000)
+                    header = word(6)
+                    cpu.reg_write(UC_X86_REG_DI, header)
+                    cpu.mem_write(0x30000 + header + 0x24, struct.pack('<H', reserve))
+                    before = bytes(cpu.mem_read(0x30000, 65536))
+                    managed = self.managed_step(dict(operation='local-heap-lifecycle-experiment', input=dict(
+                        data=before.hex(), header=header, action='growth-request', size=current,
+                        flags=available, handle=needed, reserve=reserve)))
+                    self.assertEqual(call(0x1000, 0x8df0, needed, available, 0), 0)
+                    self.assertEqual(managed['request'], host['request'])
+        finally:
+            cpu.hook_del(resize_hook_handle)
+        cpu.reg_write(UC_X86_REG_DS, 0x3000); cpu.reg_write(UC_X86_REG_ES, 0x3000)
         cpu.mem_write(0x30000,bytes(65536));selector_checks.clear()
         initialized = self.managed_step(dict(operation='local-heap-init-experiment', input=dict(
             data=bytes(65536).hex(), start=0x1000, end=0x1400, callbackSelector=0x1000)))

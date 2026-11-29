@@ -317,6 +317,18 @@ internal sealed class NativeLocalHeap
         return 0;
     });
 
+    // KRNL386 1:8e18 calculates the host resize request before GlobalReAlloc.
+    internal static ushort? GrowthRequest(ushort currentSize, ushort largestFree, ushort needed, ushort reserve)
+    {
+        int amount = (ushort)(currentSize - largestFree);
+        amount += needed;
+        if (amount > ushort.MaxValue) return null;
+        amount += 0x18;
+        if (amount > ushort.MaxValue) return null;
+        amount += reserve + largestFree;
+        return (ushort)Math.Min(amount, 0xfff0);
+    }
+
     internal object[] Reallocate(ushort handle, ushort size, ushort flags, string? callback)
         => Atomic(() => ReallocateCore(handle, size, flags, callback));
 

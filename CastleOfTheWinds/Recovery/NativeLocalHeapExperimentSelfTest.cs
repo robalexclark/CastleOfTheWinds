@@ -50,12 +50,15 @@ internal static class NativeLocalHeapExperimentSelfTest
     internal static object LifecycleStep(JsonElement input)
     {
         if (input.ValueKind != JsonValueKind.Object || input.EnumerateObject().Any(p =>
-                p.Name is not ("data" or "header" or "action" or "size" or "flags" or "handle")))
+                p.Name is not ("data" or "header" or "action" or "size" or "flags" or "handle" or "reserve")))
             throw new ArgumentException("Expected explicit heap lifecycle fields.");
         var heap = new NativeLocalHeap(Convert.FromHexString(input.GetProperty("data").GetString()!),
             input.GetProperty("header").GetUInt16());
         if (heap.Get(heap.header + 0x22) != 0) throw new NotSupportedException("Reentrant heap entry is not modelled.");
         string? action = input.GetProperty("action").GetString();
+        if (action == "growth-request")
+            return new { request = NativeLocalHeap.GrowthRequest(input.GetProperty("size").GetUInt16(),
+                input.GetProperty("flags").GetUInt16(), input.GetProperty("handle").GetUInt16(), input.GetProperty("reserve").GetUInt16()) };
         if (action == "extend")
         {
             heap.ExtendAfterHostResize(input.GetProperty("size").GetUInt16());

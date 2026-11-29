@@ -25,7 +25,7 @@
   "files": [
     {
       "path": "Runtime/NativeLocalHeap.cs",
-      "sha256": "37953e350cabe956873cc2b47d62563a1f7148c4e2172c93316a03b930463c09",
+      "sha256": "915c03c02a2ae66b91d9a8bf39de831881b154eb36e24ee01da267fada79e9a2",
       "review": "reviewed",
       "notes": ["Moved bounded allocator operations from the development model; unsupported paths cite e1-name-object. The post-resize free-list operation has no captured-state admission or evidence lookup. The live ItemStore does not yet use this component."]
     },
