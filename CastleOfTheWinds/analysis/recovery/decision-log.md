@@ -4122,3 +4122,7 @@ In a separate disposable supplied Windows 3.1 session, follow the original KRNL3
 ## 2026-11-29 — shared startup data segment
 
 The development starting-player constructor can use the same initialized executable data segment as the native heap. Prepared native comparisons match the heap and selected gameplay fields at the tested explicit and implicit bounds; the ordinary live path remains unchanged. Mutable item records still need explicit writes after construction, and live ItemStore, loader and save integration remain open.
+
+## 2026-11-29 — unify item-store container resize
+
+Route container append capacity changes through ItemStore.Resize instead of directly resizing its backing array. Existing nested inventory, item-flow and focused original-native transfer checks pass. The shared resize still uses logical records; this prepares a single native reallocation seam and does not remove the naming guard or establish native heap integration.

@@ -1461,9 +1461,10 @@
     },
     {
       "path": "Runtime/ItemStore.cs",
-      "sha256": "ef437e45951668b9acec0c82c5db81971d6b29844bf2f338f079504c3f425a5a",
+      "sha256": "f22b036963d6a148195851ec78548ef57ab803e9d1e1576e53b937fa9b285a1f",
       "review": "reviewed",
       "notes": [
+        "Reviewed container growth routed through the existing shared Resize operation; no captured-state admission or evidence lookup was introduced.",
         "Reviewed exclusion of structurally valid world-expiry queue allocations using their DS owner pointer and existing queue layout; genuine item aliases remain guarded.",
         "Reviewed exclusion of structurally valid player-expiry queue allocations from item-name alias checks; the DS owner pointer and queue layout identify the allocation, without captured-state matching.",
         "Reviewed exclusion of active entries of the structurally valid Episode I creature registry from custom-name alias scans; these allocations are creature records, and genuine item aliases remain guarded.",

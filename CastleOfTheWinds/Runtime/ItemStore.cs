@@ -406,7 +406,11 @@ internal sealed class ItemStore
                 result.Message is 0x2bd or 0x2be ? Admission(destination, item).FailedContainer : (ushort)0);
             return false;
         }
-        if (record.Length != 40 + slots.Length) Array.Resize(ref record, 40 + slots.Length);
+        if (record.Length != 40 + slots.Length)
+        {
+            Resize(destination, 40 + slots.Length);
+            record = Record(destination);
+        }
         slots.CopyTo(record, 40); Put(record, 36, count); Put(record, 38, capacity); records[destination] = record;
         Apply(handles, capacities.Select(node => node.Totals).ToArray(), result.RecalculateLoad);
         return true;
