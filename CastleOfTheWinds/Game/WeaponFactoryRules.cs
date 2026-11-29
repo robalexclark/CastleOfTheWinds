@@ -5,7 +5,7 @@ namespace CastleOfTheWinds.Game;
 public static class WeaponFactoryRules
 {
     // Episode I 1070:23ea and 2686, with successful logical effect storage growth.
-    public static byte[] Create(ShopItemRequest request, ReadOnlySpan<byte> definitions, ref uint random)
+    public static byte[] Create(ShopItemRequest request, ReadOnlySpan<byte> definitions, ref uint random, Action<byte[], int>? beforeGrow = null)
     {
         if (request.Kind != 6) throw new NotSupportedException("Expected the weapon item kind."); // recovery-guard: e1-item-factory-dispatch
         if (request.Subtype >= 18 || definitions.Length < 0x29b5) throw new ArgumentException("Invalid weapon subtype or incomplete original definitions.");
@@ -16,7 +16,7 @@ public static class WeaponFactoryRules
         if (subtype == 0) item[9] |= 1;
         int entry = 0x24da + subtype * 10;
         definitions.Slice(entry + 2, 4).CopyTo(item.AsSpan(2));
-        ItemEffectRecordRules.Append(ref item, 0, Word(definitions, entry + 6), Word(definitions, entry + 8), Word(definitions, entry), 13, 3);
+        ItemEffectRecordRules.Append(ref item, 0, Word(definitions, entry + 6), Word(definitions, entry + 8), Word(definitions, entry), 13, 3, beforeGrow);
         uint state = random;
         ushort Next(ushort bound) { var step = OriginalRandomRules.Next(state, bound); state = step.State; return step.Value; }
         if (subtype != 0 && (request.Mode & 1) == 0 && ((request.Mode & 12) != 0 ||
@@ -59,19 +59,19 @@ public static class WeaponFactoryRules
             {
                 int offset = 0x2965 + kinds[i] * 8;
                 ItemEffectRecordRules.Append(ref item, 0, Word(definitions, offset + 4), Word(definitions, offset + 6),
-                    unchecked((ushort)(Word(definitions, offset + 2) * strengths[i] * sign)), Word(definitions, offset), 3);
+                    unchecked((ushort)(Word(definitions, offset + 2) * strengths[i] * sign)), Word(definitions, offset), 3, beforeGrow);
                 AddValue(item, unchecked((ushort)(strengths[i] * (strengths[i] + 1) / 2 * 2000)));
             }
             if (special)
             {
-                ItemEffectRecordRules.Append(ref item, 0, 0, 0, unchecked((ushort)sign), Word(definitions, 0x2945 + Next(cursed ? (ushort)6 : (ushort)13) * 2), 3);
+                ItemEffectRecordRules.Append(ref item, 0, 0, 0, unchecked((ushort)sign), Word(definitions, 0x2945 + Next(cursed ? (ushort)6 : (ushort)13) * 2), 3, beforeGrow);
                 AddValue(item, 20000);
             }
             if (additional)
             {
                 int offset = 0x299d + Next(2) * 12;
                 ItemEffectRecordRules.Append(ref item, Word(definitions, offset + 8), Word(definitions, offset + 4), Word(definitions, offset + 6),
-                    Word(definitions, offset + 2), Word(definitions, offset), (byte)Word(definitions, offset + 10));
+                    Word(definitions, offset + 2), Word(definitions, offset), (byte)Word(definitions, offset + 10), beforeGrow);
                 AddValue(item, 40000);
             }
             if (cursed) BinaryPrimitives.WriteUInt32LittleEndian(item.AsSpan(2), 0);

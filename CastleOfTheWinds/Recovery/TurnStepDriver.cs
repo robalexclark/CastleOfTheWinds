@@ -42,7 +42,7 @@ internal static class TurnStepDriver
             return NativeLocalHeapExperimentSelfTest.LockStep(request.GetProperty("input"));
         if (request.TryGetProperty("operation", out heapOperation) && heapOperation.GetString() == "local-heap-realloc-experiment")
             return NativeLocalHeapExperimentSelfTest.ReallocStep(request.GetProperty("input"));
-        if (request.TryGetProperty("operation", out heapOperation) && heapOperation.GetString() is "consumable-factory-stages" or "charged-factory-stages")
+        if (request.TryGetProperty("operation", out heapOperation) && heapOperation.GetString() is "consumable-factory-stages" or "charged-factory-stages" or "weapon-factory-stages")
         {
             var input = request.GetProperty("input");
             uint random = input.GetProperty("random").GetUInt32();
@@ -51,10 +51,13 @@ internal static class TurnStepDriver
                 input.GetProperty("subtype").GetUInt16(), input.GetProperty("kind").GetUInt16(),
                 input.GetProperty("depth").GetUInt16());
             void Observe(byte[] record, int size) => stages.Add(new { record = Convert.ToHexStringLower(record), size });
-            byte[] result = heapOperation.GetString() == "charged-factory-stages"
-                ? ChargedItemFactoryRules.Create(factoryRequest, ItemDataRecovery.ReadBuilderSegment(image), ref random, beforeGrow: Observe)
-                : ConsumableItemFactoryRules.Create(factoryRequest, ItemDataRecovery.ReadBuilderSegment(image),
-                    StartingSpellRecovery.ReadTable(image), ref random, Observe);
+            byte[] result = heapOperation.GetString() switch
+            {
+                "charged-factory-stages" => ChargedItemFactoryRules.Create(factoryRequest, ItemDataRecovery.ReadBuilderSegment(image), ref random, beforeGrow: Observe),
+                "weapon-factory-stages" => WeaponFactoryRules.Create(factoryRequest, ItemDataRecovery.ReadBuilderSegment(image), ref random, Observe),
+                _ => ConsumableItemFactoryRules.Create(factoryRequest, ItemDataRecovery.ReadBuilderSegment(image),
+                    StartingSpellRecovery.ReadTable(image), ref random, Observe)
+            };
             return new { stages, record = Convert.ToHexStringLower(result), random };
         }
         if (request.TryGetProperty("operation", out heapOperation) && heapOperation.GetString() == "terrain-symbol-experiment")

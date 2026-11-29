@@ -37,7 +37,7 @@ internal sealed class GeneratedItemFactory
         var selected = ItemFactorySelectionRules.Select(request.Kind, request.Subtype, request.Level, thresholds, ref random);
         request = request with { Kind = selected.Kind, Subtype = selected.Subtype };
         ushort handle = 0;
-        if (request.Kind is >= 1 and <= 4)
+        if (request.Kind is >= 1 and <= 4 or 6)
         {
             var initial = new byte[22]; initial[10] = 0x10;
             handle = items.Allocate(initial);
@@ -49,7 +49,7 @@ internal sealed class GeneratedItemFactory
                 Grow),
             3 or 4 => ChargedItemFactoryRules.Create(request, definitions, ref random, beforeGrow: Grow),
             5 or >= 7 and <= 14 => EffectItemFactoryRules.Create(request, definitions, ref random),
-            6 => WeaponFactoryRules.Create(request, definitions, ref random),
+            6 => WeaponFactoryRules.Create(request, definitions, ref random, Grow),
             15 or 16 => ContainerFactoryRules.CreateEmpty(request, definitions, ref random),
             17 or 19 => FixedRecordItemFactoryRules.Create(request.Kind, request.Subtype),
             18 => request.Subtype == 0

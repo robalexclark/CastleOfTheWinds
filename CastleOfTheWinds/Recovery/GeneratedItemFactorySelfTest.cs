@@ -59,7 +59,7 @@ public static class GeneratedItemFactorySelfTest
     }
     static void CheckAtomicRefusal(NeImage image)
     {
-        foreach (var request in new ShopItemRequest[] { new(160, 1, 15, 0), new(5, 65535, 0, 1), new(64, 65535, 1, 1), new(64, 65535, 3, 1) })
+        foreach (var request in new ShopItemRequest[] { new(160, 1, 15, 0), new(5, 65535, 0, 1), new(64, 65535, 1, 1), new(64, 65535, 3, 1), new(64, 65535, 6, 1) })
         {
             var data = new byte[65536]; image.Data(image.Segments[31]).CopyTo(data, 0);
             StartingSpellRecovery.ReadTable(image).CopyTo(data, 0x63a);
@@ -73,6 +73,7 @@ public static class GeneratedItemFactorySelfTest
             try { factory.Create(request, ref random); }
             catch (ArgumentException error) when (request.Kind == 15 && error.Message.Contains("No eligible spell", StringComparison.Ordinal)) { refused = true; }
             catch (ArgumentException error) when (request.Kind is 1 or 3 && error.Message.Contains("Invalid subtype", StringComparison.Ordinal)) { refused = true; }
+            catch (ArgumentException error) when (request.Kind == 6 && error.Message.Contains("Invalid weapon subtype", StringComparison.Ordinal)) { refused = true; }
             catch (NotSupportedException error) when (request.Kind == 0 && error.Message.StartsWith("Native1070:", StringComparison.Ordinal)) { refused = true; }
             if (!refused || random != 0 || items.NextHandle != next || items.StateSha256() != before || published.Count != 0 ||
                 !ReferenceEquals(items.Record(0x6000), retained) || !ReferenceEquals(items.FreeObserver, observer))

@@ -9628,7 +9628,7 @@
       ],
       "missingOperations": [
         "1068:07c2 native allocation/lock/growth failure continuations and independent held-out validation remain unresolved; successful original20-kind dispatch, recursive mode/content and category staging semantics are recovered.",
-        "1068:07c2 and kind-specific constructor staged allocation and writes for kinds other than consumables and charged items, and broader native validation of recovered growth stages, remain unrecovered.",
+        "1068:07c2 and kind-specific constructor staged allocation and writes for kinds other than consumables, charged items and weapons, and broader native validation of recovered growth stages, remain unrecovered.",
         "1068:0000/00a8 allocation failure and downstream record-growth/insertion failure continuations beyond the current successful logical allocation model."
       ],
       "owner": "codex",
@@ -9859,13 +9859,13 @@
       ],
       "reviewScope": "Fourteen source-bound factory/selection/content files, original20 dispatch slots and current native constructor/refusal branches. Not all callee modes, heap failures or the complete Episode I semantic audit.",
       "sourceBindings": {
-        "Runtime/GeneratedItemFactory.cs": "0536556303d881c21d1f0b2eeb602688e22be7e8a1c51ab29f8a3096e1914c8c",
+        "Runtime/GeneratedItemFactory.cs": "6e8dcb59961a9957729939d5de84af6a913faae8a450bddc9724e27fcddfd219",
         "Game/ChargedItemFactoryRules.cs": "0849b4bceaad659c724fde34b3184845586b1d53f4db255095dd5e32d9d36ff4",
         "Game/ConsumableItemFactoryRules.cs": "765ae3435aee309cb1a1d5ee266d7882df34a3fa976370730082133d9a127572",
         "Game/EffectItemFactoryRules.cs": "923170ebd02412e541630d70904460415c1a2ce11c06b01e845072d2fa599d15",
         "Game/ContainerFactoryRules.cs": "96c3e0a85497ffab91f68bcc8cf03aa7c848ae8be8528101c66bff1022504e5d",
         "Game/PlainItemFactoryRules.cs": "25fa1a368c64777fd7df52b3038ee00ae501a840e13457888a719f4701b1727d",
-        "Game/WeaponFactoryRules.cs": "6c79680654b0be3b86d0a1d15655fa93f2e00e6944328983d2c40bd1ebbde827",
+        "Game/WeaponFactoryRules.cs": "f447aa6e9bd0e312aa317f93956c8c7055b76ba2c76579e0f249c428fcff5969",
         "Game/ItemFactorySelectionRules.cs": "f09cd325f1126ee07b26627225ec852d5089836e29535e80dd74289635003f8d",
         "Game/LevelSelectionRules.cs": "c51bda71756fbbd06ef9db6b2e0013efc4b1fe2f716dd4367fa3e6e8a0c46072",
         "Game/ContainerContentRules.cs": "05af04e826fff1b86769fbcf03f084ed20317fea01315671f00c03360fd1f154",
@@ -9942,6 +9942,7 @@
         "Native command-body comparison includes actual resource133 blocking spell choice and completed scripted choices; outer Windows menu dispatch and pixel presentation remain outside this contract."
       ],
       "notes": [
+        "2026-11-29: generated weapons now allocate a 22-byte base and grow effects through ItemStore. One enchanted weapon native pre-growth record and RNG match; wider native growth-stage coverage and the actual native heap remain open.",
         "2026-11-29: generated charged items now allocate a 22-byte base and route effect growth through ItemStore. One original 1068:07c2 kind-3 pre-growth record matches, and existing kind-3/staff subtype and RNG comparisons plus rollback checks pass. Other kinds, broad stage validation, native heap and failure continuations remain open.",
         "2026-11-29: generated consumables now allocate the 22-byte base through ItemStore, publish each pre-growth record, and resize via ItemStore.Resize before publishing the completed item. Existing subtype, RNG, recursive-factory and refusal checks pass; one original 1068:07c2 kind-1 pre-reallocation record matches. Other kinds, broad stage coverage, native heap and failure continuations remain open.",
         "2026-11-29: original 1068:07c2 kind-1 construction allocates a 22-byte base and then reallocates it to 42 bytes for the observed consumable case. The existing initialized-heap regression now asserts that order while exercising handle reuse. At that checkpoint GeneratedItemFactory allocated the final array once; subsequent changes stage consumables, while other kinds and native-heap integration remain missing.",
@@ -10799,6 +10800,7 @@
         "2026-11-29: a prepared carried gear/weapon alias verifies the existing player recovery guidance: rename refuses atomically, cancellation permits save, reload creates distinct equal name records, and renaming one leaves the other intact. The existing public named-purse split/rename-refusal case now also saves to disk and checks the two names after rename through two fresh server processes; coin custom-name bytes are inspected through the development state because coin display omits them. These managed round trips do not recover native heap reuse, prove native save parity or remove the guard."
       ],
       "notes": [
+        "2026-11-29: generated weapon base and effect growth now pass through ItemStore; one enchanted weapon pre-growth record matches native. Logical handles and shared-name lifetime remain unresolved.",
         "2026-11-29: generated charged-item base and growth operations now pass through ItemStore; one original kind-3 pre-growth record matches. ItemStore still uses logical handles, and shared-name lifetime and other factory staging remain unresolved.",
         "2026-11-29: generated consumables now publish base allocation and effect-growth operations through ItemStore; one original kind-1 pre-reallocation record matches and existing factory comparisons pass. ItemStore remains logical, and other factories, shared-name lifetime and actual heap integration remain open.",
         "2026-11-29: the existing initialized-heap name/merge regression now asserts the original kind-1 factory allocates 22 bytes before its 42-byte reallocation, including reuse of freed handles. At that checkpoint managed generated-item construction published a completed array in one allocation; subsequent changes stage consumables, while other kinds and shared-name lifetime remain unresolved.",
