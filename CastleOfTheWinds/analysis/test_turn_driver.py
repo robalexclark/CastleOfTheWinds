@@ -4923,6 +4923,37 @@ class TurnDriverTest(unittest.TestCase):
         state.update(data=data.hex());state['records'][str(handle)]=raw.hex()
         return state,handle
 
+    def test_ordered_poison_damage_item_whole_command_matches_native(self):
+        for health,damage,resistance in ((100,0,0),(100,1,0),(100,20,0),(5,8,0),(100,20,100),
+                                         (100,0xffff,0),(1,0x8000,0)):
+            with self.subTest(health=health,damage=damage,resistance=resistance):
+                state,handle=self.ordered_gain_level_state(1,42,[(32,damage,0x1234,0xabcd)])
+                data=bytearray.fromhex(state['data'])
+                struct.pack_into('<H',data,0x4cfc,health)
+                struct.pack_into('<H',data,0x4928,resistance)
+                state['data']=data.hex()
+                self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
+        for effects in ([(32,20,1,2),(100,25,8,0)],[(100,25,8,0),(32,20,1,2)],
+                        [(32,20,1,2),(32,40,3,4)]):
+            with self.subTest(effects=effects):
+                state,_=self.ordered_gain_level_state(1,42,effects)
+                data=bytearray.fromhex(state['data']);struct.pack_into('<HH',data,0x4cfc,100,100)
+                struct.pack_into('<H',data,0x00b6,0)
+                state['data']=data.hex()
+                self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
+        for shop in (0,3):
+            for health in (5,100):
+                with self.subTest(shop=shop,health=health):
+                    state,handle=self.junk_sale_state(1,42,True,shop=shop)
+                    state=step(dict(operation='inventory-transfer',state=state,
+                        input=dict(handle=handle,destination='hand')))['state']
+                    records=dict(state['records']);raw=bytearray.fromhex(records[str(handle)])[:12]+bytearray(10)
+                    raw[8]|=4;raw[10]=0x11;struct.pack_into('<5H',raw,12,0x1020,0,8,0x1234,0xabcd)
+                    records[str(handle)]=raw.hex();data=bytearray.fromhex(state['data'])
+                    struct.pack_into('<H',data,0x4cfc,health)
+                    state=dict(state,data=data.hex(),records=records)
+                    self.compare(dict(operation='item-use-command',state=state,input=dict(selectionIndex=7)))
+
     def test_ordered_life_drain_item_whole_command_matches_native(self):
         for level,experience in ((1,1),(2,100),(5,1000)):
             state,handle=self.ordered_gain_level_state(1,42,[(106,0xffff,0x1234,0xabcd)])

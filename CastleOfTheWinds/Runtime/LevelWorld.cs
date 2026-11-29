@@ -406,6 +406,21 @@ internal sealed partial class LevelWorld
         World = World with { MapObjects = World.MapObjects.Where(pair => pair.Key != index).ToDictionary(pair => pair.Key, pair => pair.Value) };
         return true;
     }
+    internal void ApplyPoisonDamage(ushort amount)
+    {
+        short[] mapping = CombatDataRecovery.ReadResistanceMapping(image);
+        short[] resistances = Enumerable.Range(0, 11).Select(i => unchecked((short)Word(0x4918 + i * 2))).ToArray();
+        short resistance = AttackClassificationRules.MappedResistance(5, mapping, resistances) ?? 0;
+        var damage = CombatRules.ApplyTimedDamage32(unchecked((short)Word(0x4cfc)), amount, resistance);
+        ItemStore.Put(Data, 0x4cfc, unchecked((ushort)damage.Remaining));
+        if (damage.DeathRequested)
+        {
+            string reason = DeathTextRecovery.ReadReason(image, 0x27d);
+            byte[] reasonBytes = System.Text.Encoding.Latin1.GetBytes(reason + "\0");
+            if (reasonBytes.Length > 80) throw new InvalidDataException("Poison damage death reason exceeds the native buffer.");
+            Data[0x4eb6] = 4; reasonBytes.CopyTo(Data, 0x4d8e);
+        }
+    }
     internal string[] DrinkFromFountain(Action? animateHealing = null)
     {
         int cell = 0xce2 + (Data[0x4d1c] * 64 + Data[0x4d1d]) * 3;
@@ -463,20 +478,7 @@ internal sealed partial class LevelWorld
         if (runeOfReturn) runeMessage = ApplyRuneOfReturnEffect(ref random);
         if (detectMonsters) PlayerExpiryQueue.RequireSupported(Data, items, canSelectItems: CanSelectEffectItems, canPauseExperience: true);
         if (type32Damage)
-        {
-            short[] mapping = CombatDataRecovery.ReadResistanceMapping(image);
-            short[] resistances = Enumerable.Range(0, 11).Select(i => unchecked((short)Word(0x4918 + i * 2))).ToArray();
-            short resistance = AttackClassificationRules.MappedResistance(5, mapping, resistances) ?? 0;
-            var damage = CombatRules.ApplyTimedDamage32(unchecked((short)Word(0x4cfc)), ItemStore.Word(effect, 2), resistance);
-            ItemStore.Put(Data, 0x4cfc, unchecked((ushort)damage.Remaining));
-            if (damage.DeathRequested)
-            {
-                string reason = DeathTextRecovery.ReadReason(image, 0x27d);
-                byte[] reasonBytes = System.Text.Encoding.Latin1.GetBytes(reason + "\0");
-                if (reasonBytes.Length > 80) throw new InvalidDataException("Fountain damage death reason exceeds the native buffer.");
-                Data[0x4eb6] = 4; reasonBytes.CopyTo(Data, 0x4d8e);
-            }
-        }
+            ApplyPoisonDamage(ItemStore.Word(effect, 2));
         string? noSafeSummonMessage = null;
         if (summonThief)
         {

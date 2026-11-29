@@ -966,7 +966,7 @@
         "ResistanceEffectSelfTest"
       ],
       "missingOperations": [
-        "1068:1522 property dispatch beyond recovered synchronous kind1/2 immediate100/103/114/120/101/115/1..7/10/12..14/25/26/35..45/56/60..64/70..73/110..113 and nonmodal105 target producers plus recovered01e0 recovery indices0/12/14/27/30 and detection1/8/9 and levitation11 and Shield5/resistance18..22 and Phase Door4/Teleport25 plus shared immediate/player-queued104 learning and106 Life Drain and immediate126 Rune/143 queued-time and144 native no-op producers and kind5 A5/A6/91; other operation integrations remain partial, including105 queued callback contexts,other timed callback ownership and remaining timed callback families. CurePoison/Water/healing/mana/fear synchronous production admissions are replaced by descriptor-driven dispatch, not general entry completion.",
+        "1068:1522 property dispatch beyond recovered synchronous kind1/2 immediate32/100/103/114/120/101/115/1..7/10/12..14/25/26/35..45/56/60..64/70..73/110..113 and nonmodal105 target producers plus recovered01e0 recovery indices0/12/14/27/30 and detection1/8/9 and levitation11 and Shield5/resistance18..22 and Phase Door4/Teleport25 plus shared immediate/player-queued104 learning and106 Life Drain and immediate126 Rune/143 queued-time and144 native no-op producers and kind5 A5/A6/91; other operation integrations remain partial, including105 queued callback contexts,other timed callback ownership and remaining timed callback families. CurePoison/Water/healing/mana/fear synchronous production admissions are replaced by descriptor-driven dispatch, not general entry completion.",
         "Native1028:073e scans(item10 low nibble)*10 bytes from12 without a container special case; when that exceeds a logical item allocation, original DS-heap alias semantics remain unrecovered and refuse explicitly before use. No general original Use-menu lifecycle is claimed for that range.",
         "1068:163a\u201316ab cooldown order is recovered for the shared ordered descriptor interpreter, including supplied equipment producers100/114; still-unintegrated active operations retain their shared callback guard: deadline>=clock branches164a/1651 to169e message0323 and then continues16d5 (not necessarily whole-command refusal); an expired deadline refreshes at1653\u2013166a before dispatch. This differs intentionally from1028:073e menu disabling only when deadline>clock. No general arbitrary timed-record Use claim is made.",
         "1068:1692 scheduled item producer callbacks outside shared scalar1..7/10/12..14/25/26/56/64/110..113, resistance35..39/60..63/70..73, contextual58/92/93/95, targeted105 and Create Traps105/index32, Life Drain106 and proven E1 native no-ops and interactive/queue-mutating expiry composition; allocation warning USERMESSAGEBOX4b6/titleb8/style10 blocking continuation remains partial despite tested post-OK retry/history/queue/tail semantics.",
@@ -1049,6 +1049,7 @@
         "2026-11-26: original1068:1692 ->1080:0000 scheduled item103 now uses the shared property-based producer admission and owned1080:0b69 ->1058:1320/1398 expiry. Whole Use plus native/managed pending/completed expiry compare at levels1/2/28/29 and raw durations0/1/3/4/40/65535, including zero-delay truncation and the native cap. Original1068:134c/1422 scheduled ring activation/removal also compare through owned expiry; no immediate equipment103 support is claimed. Prepared development inputs, not held-out or campaign evidence; no new capture or general-entry promotion.",
         "2026-11-26: native1080:070a case49 epilogue and case5d both invalidate the main view after146c. Whole1068:134c/1422 transfer comparisons expose missing pending paint regions for73/93; shared resistance arithmetic already matched. Connect the existing invalidation result through EquipmentRules and the configured paint host, including93. Auditing every shared helper caller exposes the same omission in1068:1522 Use and direct player/world expiry; pass the owned invalidation callback through those existing paths too. Exact failing inputs now compare; no paint assertion or guard is removed. Equipment controls cover70/71/72/73/93, identify mode0/1, signed wrapping, equip/remove and animation off/on. Prepared development comparisons, not campaign or held-out qualification; no new fixture or general-entry promotion.",
         "2026-11-29: consuming a prepared item with a custom-name handle shared by another item previously freed the name and failed later during snapshot rendering. Until native 1068:0066 shared-name lifetime and 10b0:2286 serialization are represented in ItemStore, the item-use tail now explicitly refuses before deleting the item; the prepared synchronous-scroll regression checks unchanged state and a working save. Suspended/modal continuations are not separately verified. This is a limitation, not native parity or recovery of the underlying operation.",
+        "2026-11-29: immediate type32 item descriptors share fountain poison damage. Native/managed whole commands cover lethal and nonlethal damage, resistance, mixtures and merchant phases; an ephemeral prepared item passes HTTP use and fresh-process save/load. A naturally supplied item producer is not established.",
         "2026-11-29: prepared original1000:019c item command and player-expiry scalar4..7 fatal attribute-loss callbacks exposed missing phase2 merchant close and queued return. Both owners now call the existing1000:1e96(4)/1088:0ab6 transition; strict native comparisons cover four attributes, two shops for immediate use and nonfatal controls. World-queue4..7 remains explicitly refused and preserves state; no supplied producer, campaign or general-status claim."
       ],
       "notes": [
@@ -2161,6 +2162,7 @@
       "owner": "recovery-maintainer",
       "lastVerifiedCommit": "160ef0f",
       "knownDivergences": [
+        "2026-11-29: ordered item use invokes the shared poison-damage callback, including fatal phase2 merchant closure. Native whole-command comparisons cover health, resistance, signed damage and ordered mixtures; an ephemeral prepared item also passes HTTP use and fresh-process save/load. No supplied item producer or complete item-dispatch claim is made.",
         "Native case 0x20 checks poison immunity, applies signed damage, and requests player death when required. Fast and slow timed-list scheduler comparisons cover varied health, resistance, damage and tick limits; unsupported list dispatch remains at e1-timed-effects."
       ]
     },
@@ -3439,9 +3441,9 @@
       "sourceBindings": {
         "Game/ResistanceEffectRules.cs": "2be01761eea4cd3bd61537844a18aa1f94563c935deba96e71c54de52fddda6a",
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
-        "Runtime/OpeningGameSession.cs": "2858f64479604be3597bfda2f0b2864fca668748adf3533ac74ec168ef366aef",
+        "Runtime/OpeningGameSession.cs": "361ad76cd334ed8ce6f36849f463be6bf616082740e5ed5a6c6fe223b809fced",
         "Runtime/PlayerExpiryQueue.cs": "88ef561b9d7097f889eaf2b6bf896187372b612b56be7634549ea69723f005cc",
-        "Runtime/LevelWorld.cs": "53a5ca3da7ae93e1a79150d409a021dabd0db8a1ed32c74d5ea5d879120e6b7a",
+        "Runtime/LevelWorld.cs": "b5aa7eff28dfcac89db5feb61367151a075516c6c1024f76db470d6555381aaa",
         "Runtime/TimedDamageQueue.cs": "8d80153b8bf57d3b6f21c3c24fd4c8c0dd1df1d1594a811a021e878d482655d2"
       }
     },
@@ -3488,9 +3490,9 @@
       "sourceBindings": {
         "Game/ResistanceEffectRules.cs": "2be01761eea4cd3bd61537844a18aa1f94563c935deba96e71c54de52fddda6a",
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
-        "Runtime/OpeningGameSession.cs": "2858f64479604be3597bfda2f0b2864fca668748adf3533ac74ec168ef366aef",
+        "Runtime/OpeningGameSession.cs": "361ad76cd334ed8ce6f36849f463be6bf616082740e5ed5a6c6fe223b809fced",
         "Runtime/PlayerExpiryQueue.cs": "88ef561b9d7097f889eaf2b6bf896187372b612b56be7634549ea69723f005cc",
-        "Runtime/LevelWorld.cs": "53a5ca3da7ae93e1a79150d409a021dabd0db8a1ed32c74d5ea5d879120e6b7a",
+        "Runtime/LevelWorld.cs": "b5aa7eff28dfcac89db5feb61367151a075516c6c1024f76db470d6555381aaa",
         "Runtime/TimedDamageQueue.cs": "8d80153b8bf57d3b6f21c3c24fd4c8c0dd1df1d1594a811a021e878d482655d2"
       }
     },
@@ -3537,9 +3539,9 @@
       "sourceBindings": {
         "Game/ResistanceEffectRules.cs": "2be01761eea4cd3bd61537844a18aa1f94563c935deba96e71c54de52fddda6a",
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
-        "Runtime/OpeningGameSession.cs": "2858f64479604be3597bfda2f0b2864fca668748adf3533ac74ec168ef366aef",
+        "Runtime/OpeningGameSession.cs": "361ad76cd334ed8ce6f36849f463be6bf616082740e5ed5a6c6fe223b809fced",
         "Runtime/PlayerExpiryQueue.cs": "88ef561b9d7097f889eaf2b6bf896187372b612b56be7634549ea69723f005cc",
-        "Runtime/LevelWorld.cs": "53a5ca3da7ae93e1a79150d409a021dabd0db8a1ed32c74d5ea5d879120e6b7a",
+        "Runtime/LevelWorld.cs": "b5aa7eff28dfcac89db5feb61367151a075516c6c1024f76db470d6555381aaa",
         "Runtime/TimedDamageQueue.cs": "8d80153b8bf57d3b6f21c3c24fd4c8c0dd1df1d1594a811a021e878d482655d2"
       }
     },
@@ -3588,9 +3590,9 @@
       "sourceBindings": {
         "Game/ResistanceEffectRules.cs": "2be01761eea4cd3bd61537844a18aa1f94563c935deba96e71c54de52fddda6a",
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
-        "Runtime/OpeningGameSession.cs": "2858f64479604be3597bfda2f0b2864fca668748adf3533ac74ec168ef366aef",
+        "Runtime/OpeningGameSession.cs": "361ad76cd334ed8ce6f36849f463be6bf616082740e5ed5a6c6fe223b809fced",
         "Runtime/PlayerExpiryQueue.cs": "88ef561b9d7097f889eaf2b6bf896187372b612b56be7634549ea69723f005cc",
-        "Runtime/LevelWorld.cs": "53a5ca3da7ae93e1a79150d409a021dabd0db8a1ed32c74d5ea5d879120e6b7a",
+        "Runtime/LevelWorld.cs": "b5aa7eff28dfcac89db5feb61367151a075516c6c1024f76db470d6555381aaa",
         "Runtime/TimedDamageQueue.cs": "8d80153b8bf57d3b6f21c3c24fd4c8c0dd1df1d1594a811a021e878d482655d2"
       }
     },
@@ -4198,9 +4200,9 @@
       "sourceBindings": {
         "Game/ResistanceEffectRules.cs": "2be01761eea4cd3bd61537844a18aa1f94563c935deba96e71c54de52fddda6a",
         "Game/EquipmentRules.cs": "eadbd4230635aa9c69d3c94a7ed73236c25896fb08c46ae24985691bdef4c732",
-        "Runtime/OpeningGameSession.cs": "2858f64479604be3597bfda2f0b2864fca668748adf3533ac74ec168ef366aef",
+        "Runtime/OpeningGameSession.cs": "361ad76cd334ed8ce6f36849f463be6bf616082740e5ed5a6c6fe223b809fced",
         "Runtime/PlayerExpiryQueue.cs": "88ef561b9d7097f889eaf2b6bf896187372b612b56be7634549ea69723f005cc",
-        "Runtime/LevelWorld.cs": "53a5ca3da7ae93e1a79150d409a021dabd0db8a1ed32c74d5ea5d879120e6b7a",
+        "Runtime/LevelWorld.cs": "b5aa7eff28dfcac89db5feb61367151a075516c6c1024f76db470d6555381aaa",
         "Runtime/TimedDamageQueue.cs": "8d80153b8bf57d3b6f21c3c24fd4c8c0dd1df1d1594a811a021e878d482655d2"
       }
     },
@@ -9961,8 +9963,8 @@
       ],
       "sourceBindings": {
         "Game/FountainDrinkRules.cs": "4d6ec8cc3eab61c72862796f51e9ca92fc1e548560d024e18e40db576d573ce9",
-        "Runtime/LevelWorld.cs": "53a5ca3da7ae93e1a79150d409a021dabd0db8a1ed32c74d5ea5d879120e6b7a",
-        "Runtime/OpeningGameSession.cs": "2858f64479604be3597bfda2f0b2864fca668748adf3533ac74ec168ef366aef"
+        "Runtime/LevelWorld.cs": "b5aa7eff28dfcac89db5feb61367151a075516c6c1024f76db470d6555381aaa",
+        "Runtime/OpeningGameSession.cs": "361ad76cd334ed8ce6f36849f463be6bf616082740e5ed5a6c6fe223b809fced"
       },
       "tableCases": [
         {
