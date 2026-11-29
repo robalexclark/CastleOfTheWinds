@@ -52,7 +52,7 @@ internal static class NativeLocalHeapExperimentSelfTest
     internal static object LifecycleStep(JsonElement input)
     {
         if (input.ValueKind != JsonValueKind.Object || input.EnumerateObject().Any(p =>
-                p.Name is not ("data" or "header" or "action" or "size" or "flags" or "handle" or "reserve")))
+                p.Name is not ("data" or "header" or "action" or "size" or "flags" or "handle" or "reserve" or "success" or "actualSize")))
             throw new ArgumentException("Expected explicit heap lifecycle fields.");
         var heap = new NativeLocalHeap(Convert.FromHexString(input.GetProperty("data").GetString()!),
             input.GetProperty("header").GetUInt16());
@@ -61,6 +61,19 @@ internal static class NativeLocalHeapExperimentSelfTest
         if (action == "growth-request")
             return new { request = NativeLocalHeap.GrowthRequest(input.GetProperty("size").GetUInt16(),
                 input.GetProperty("flags").GetUInt16(), input.GetProperty("handle").GetUInt16(), input.GetProperty("reserve").GetUInt16()) };
+        if (action == "grow")
+        {
+            ushort? requested = null;
+            bool grew = heap.Grow(input.GetProperty("size").GetUInt16(), input.GetProperty("flags").GetUInt16(),
+                input.GetProperty("handle").GetUInt16(), amount =>
+                {
+                    requested = amount;
+                    return input.GetProperty("success").GetBoolean()
+                        ? input.TryGetProperty("actualSize", out var size) ? size.GetUInt16() : amount
+                        : null;
+                });
+            return new { ax = grew ? 1 : 0, request = requested, data = Convert.ToHexStringLower(heap.data) };
+        }
         if (action == "extend")
         {
             heap.ExtendAfterHostResize(input.GetProperty("size").GetUInt16());

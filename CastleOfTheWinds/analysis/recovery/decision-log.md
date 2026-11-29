@@ -4026,3 +4026,7 @@ Correct the simulated GlobalReAlloc cleanup to its original retf 8; the earlier 
 ## 2026-11-29 — implicit local heap initialization
 
 The original kernel startup callers at 2:26b2..26bc and 2:2797..27a2 pass an implicit start to LocalInit. At 2:28cb..28e1, the kernel obtains GlobalSize, uses size-1 as the end and subtracts the requested heap size for the start. Implement the nonwrapping case and compare the original with declared segment sizes, including a full managed starting-player construction against the original prepared startup. The earlier observed 6ec0..8ec0 bounds are consistent with declared GlobalSize 8ec1, but the actual loader's returned size has not been observed. Real Windows size/error behavior, compaction and live ItemStore integration remain open.
+
+## 2026-11-29 — combine bounded heap growth operations
+
+Connect the recovered request arithmetic and post-resize free-list update through an explicit host callback. The existing native test compares the combined managed operation to 1:8df0 with simulated success, failure, overflow, and a host returning a larger actual segment; independent heap histories continue through a later allocation. The host is not Windows: GlobalHandle/Flags, real resizing, compaction, allocator retry and ItemStore integration remain open. No gameplay admission, guard or fixture changed.

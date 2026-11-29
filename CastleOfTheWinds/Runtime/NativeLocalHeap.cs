@@ -338,6 +338,16 @@ internal sealed class NativeLocalHeap
         return (ushort)Math.Min(amount, 0xfff0);
     }
 
+    internal bool Grow(ushort currentSize, ushort largestFree, ushort needed, Func<ushort, ushort?> resize)
+    {
+        ushort? request = GrowthRequest(currentSize, largestFree, needed, Get(header + 0x24));
+        if (request is null) return false;
+        ushort? actualSize = resize(request.Value);
+        if (actualSize is null) return false;
+        ExtendAfterHostResize(actualSize.Value);
+        return true;
+    }
+
     internal object[] Reallocate(ushort handle, ushort size, ushort flags, string? callback)
         => Atomic(() => ReallocateCore(handle, size, flags, callback));
 
