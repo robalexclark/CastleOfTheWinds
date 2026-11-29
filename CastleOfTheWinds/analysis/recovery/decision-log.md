@@ -4070,3 +4070,7 @@ Extend the existing original-kernel comparison across mixed fixed and movable re
 ## 2026-11-29 — discardable handles during compaction
 
 Implement the 1:8f70..8fb1 discard scan for declared no-callback or native-default notification hosts. Independent native and managed heaps agree on priority, locked-handle exclusion, early stopping, returned largest-free block, complete DS and an allocation satisfied by a discard. Unknown callback effects still refuse atomically; freeing or reallocating discarded handles, real host failure behavior and live ItemStore remain open.
+
+## 2026-11-29 — discarded-handle release and restoration
+
+Recover KRNL386 1:055f/8cd5 release and 1:8be5 reallocation of compaction-discarded handles. Independent native and managed histories match returned handles and complete DS for restoration with and without zeroing, internal/public release and subsequent handle reuse. Other flagged and locked reallocation, native failure hosts and live ItemStore remain open; no gameplay guard was bypassed.

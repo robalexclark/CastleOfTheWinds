@@ -174,7 +174,7 @@ internal sealed class NativeLocalHeap
         {
             ushort status = Get(handle + 2);
             if (status == 0xffff) return ushort.MaxValue;
-            if ((status & 0x40) != 0) throw new NotSupportedException("Discarded handles are not modelled."); // recovery-guard: e1-name-object
+            if ((status & 0x40) != 0) return Handle("release", handle, 0).ax;
             ushort pointer = Get(handle);
             if (pointer < 6 || Get(pointer - 2) != handle || (Get(pointer - 6) & 3) != 3)
                 throw new InvalidDataException("Movable allocation and handle do not agree.");
@@ -196,8 +196,7 @@ internal sealed class NativeLocalHeap
             int pointer = Word(handle);
             if (pointer == 0)
             {
-                if ((data[(handle + 2) & 0xffff] & 0x40) != 0)
-                    throw new NotSupportedException("Discarded handle release is not modelled."); // recovery-guard: e1-name-object
+                if ((data[(handle + 2) & 0xffff] & 0x40) != 0) return FreeHandle(handle);
                 return 0;
             }
             if ((Word(pointer - 6) & 2) == 0) return 0;
@@ -571,7 +570,17 @@ internal sealed class NativeLocalHeap
         if (size == 0) throw new NotSupportedException("Zero-size reallocation is not modelled."); // recovery-guard: e1-name-object
         if ((handle & 3) != 2 || handle > 65530) throw new InvalidDataException("Expected an aligned movable handle.");
         if (Get(header + 0x22) != 0) throw new NotSupportedException("Reentrant heap entry is not modelled."); // recovery-guard: e1-name-object
-        if (Get(handle + 2) != 0) throw new NotSupportedException("Locked, discarded or flagged handles are not modelled."); // recovery-guard: e1-name-object
+        int status = Get(handle + 2);
+        if (status != 0xffff && (status & 0x40) != 0)
+        {
+            Put(header + 0x22, 1);
+            ushort restored = Allocate(size, movable: true, zero: (flags & 0x40) != 0);
+            data[handle + 2] ^= 0x40;
+            Put(handle, restored); Put(restored - 6, Get(restored - 6) | 2); Put(restored - 2, handle);
+            Put(header + 0x22, 0);
+            return Array.Empty<object>();
+        }
+        if (status != 0) throw new NotSupportedException("Locked, freed or flagged handles are not modelled."); // recovery-guard: e1-name-object
         ushort source = Get(handle);
         if (source < 6) throw new InvalidDataException("Movable handle has no valid block pointer.");
         int block = source - 6;

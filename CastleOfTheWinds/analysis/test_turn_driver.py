@@ -2000,6 +2000,27 @@ class TurnDriverTest(unittest.TestCase):
                 self.assertEqual(bytes.fromhex(model['data']), bytes(cpu.mem_read(0x30000, 65536)))
                 for index, priority in enumerate(priorities):
                     self.assertEqual(bool(word(handles[index] + 2) & 0x40), index in expected)
+                if needed == 0x7000:
+                    discarded_state = model['data']
+                    for flags in (2, 0x42):
+                        cpu.mem_write(0x30000, bytes.fromhex(discarded_state))
+                        restored = self.managed_step(dict(operation='local-heap-realloc-experiment', input=dict(
+                            data=discarded_state, header=header, handle=handles[expected[0]], size=40,
+                            flags=flags, callback=callback)))
+                        self.assertEqual(restored['ax'], call(0x1000, 0x8b59, flags, 40, handles[expected[0]]))
+                        self.assertEqual(restored['notifications'], [])
+                        self.assertEqual(bytes.fromhex(restored['data']), bytes(cpu.mem_read(0x30000, 65536)))
+                    cpu.mem_write(0x30000, bytes.fromhex(discarded_state)); model['data'] = discarded_state
+                    for index, action, entry in zip(expected, ('free', 'public-free', 'public-free'), (0x8cd5, 0x055f, 0x055f)):
+                        model = self.managed_step(dict(operation='local-heap-lifecycle-experiment', input=dict(
+                            data=model['data'], header=header, action=action, handle=handles[index])))
+                        self.assertEqual(model['ax'], call(0x1000, entry, handles[index]))
+                        self.assertEqual(bytes.fromhex(model['data']), bytes(cpu.mem_read(0x30000, 65536)))
+                    model = self.managed_step(dict(operation='local-heap-lifecycle-experiment', input=dict(
+                        data=model['data'], header=header, action='allocate', size=12, flags=2)))
+                    self.assertEqual(model['ax'], handles[expected[-1]])
+                    self.assertEqual(model['ax'], call(0x1000, 0x8ac4, 12, 2))
+                    self.assertEqual(bytes.fromhex(model['data']), bytes(cpu.mem_read(0x30000, 65536)))
                 if needed == 450:
                     cpu.mem_write(0x30000, bytes.fromhex(before_discard))
                     model = self.managed_step(dict(operation='local-heap-lifecycle-experiment', input=dict(
