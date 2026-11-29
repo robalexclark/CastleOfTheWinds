@@ -576,11 +576,21 @@ internal sealed class NativeLocalHeap
 
     object[] ReallocateCore(ushort handle, ushort size, ushort flags, string? callback)
     {
-        if (flags is not (2 or 0x42)) throw new NotSupportedException("Only movable 0x02/0x42 reallocation flags are modelled."); // recovery-guard: e1-name-object
-        if (size == 0) throw new NotSupportedException("Zero-size reallocation is not modelled."); // recovery-guard: e1-name-object
         if ((handle & 3) != 2 || handle > 65530) throw new InvalidDataException("Expected an aligned movable handle.");
         if (Get(header + 0x22) != 0) throw new NotSupportedException("Reentrant heap entry is not modelled."); // recovery-guard: e1-name-object
         int status = Get(handle + 2);
+        if ((flags & 0x80) != 0)
+        {
+            if (status == 0xffff || (status & 0x40) != 0)
+                throw new NotSupportedException("Native 1:8be5 attribute-mode handling of freed or discarded handles is not modelled."); // recovery-guard: e1-name-object
+            int pointer = Get(handle);
+            if (pointer < 6 || Get(pointer - 2) != handle || (Get(pointer - 6) & 3) != 3)
+                throw new InvalidDataException("Movable allocation and handle do not agree.");
+            data[handle + 2] = (byte)((status & 0xe0) | ((flags >> 8) & 0x1f));
+            return Array.Empty<object>();
+        }
+        if (flags is not (2 or 0x42)) throw new NotSupportedException("Only movable 0x02/0x42 reallocation flags are modelled."); // recovery-guard: e1-name-object
+        if (size == 0) throw new NotSupportedException("Zero-size reallocation is not modelled."); // recovery-guard: e1-name-object
         if (status != 0xffff && (status & 0x40) != 0)
         {
             Put(header + 0x22, 1);

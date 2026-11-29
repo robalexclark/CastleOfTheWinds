@@ -4094,3 +4094,7 @@ Recover 1:8aea zero-size movable allocation as a discarded handle with a zero po
 ## 2026-11-29 — locked movable reallocation
 
 Recover 1:8b59 movable reallocation with nonzero lock counts. Native/managed comparisons cover shrink, move and a compaction-requiring allocation, with one or three locks and priority flags; complete DS and lock counts agree. Other realloc modes, native error hosts and live ItemStore remain open.
+
+## 2026-11-29 — attribute-only movable reallocation
+
+Recover 1:8bd2 attribute-only reallocation for live movable handles, including zero-size inputs and locked handles. Focused native comparisons match the retained pointer, flags and complete DS across the tested inputs. Discarded/freed attribute-mode continuation at 1:8be5, other modes and live ItemStore remain open.
