@@ -36,6 +36,13 @@ internal static class TurnStepDriver
             return NativeLocalHeapExperimentSelfTest.HandleStep(request.GetProperty("input"));
         if (request.TryGetProperty("operation", out heapOperation) && heapOperation.GetString() == "local-heap-realloc-experiment")
             return NativeLocalHeapExperimentSelfTest.ReallocStep(request.GetProperty("input"));
+        if (request.TryGetProperty("operation", out heapOperation) && heapOperation.GetString() == "starting-player-state")
+        {
+            byte[] attributes = request.GetProperty("input").GetProperty("attributes").EnumerateArray().Select(value => value.GetByte()).ToArray();
+            var player = StartingPlayerRecovery.Create(image, attributes);
+            return new { data = Convert.ToHexStringLower(player.Data), player = player.InventoryHandle,
+                records = player.Items.ToDictionary(pair => pair.Key.ToString(), pair => Convert.ToHexStringLower(pair.Value)) };
+        }
         if (request.TryGetProperty("paintContext",out _) && request.TryGetProperty("operation",out var paintOperation) &&
             paintOperation.GetString() is "special-room" or "fixed-room-populate" or "application-save-state" or "clean-start-state" or "win16-muldiv" or
                 "score-update" or "item-name" or "item-identify" or "container-empty" or "merchant-close-core" or "currency-wallet" or "currency-change" or "bank-deposit" or "random" or "score-update" or

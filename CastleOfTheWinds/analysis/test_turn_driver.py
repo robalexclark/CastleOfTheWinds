@@ -2120,7 +2120,7 @@ class TurnDriverTest(unittest.TestCase):
         cases += [(64, new, True) for new in (12, 44, 48)] + [(32, 64, True)]
         for old_size, new_size, adjacent in cases:
             for flags in (2, 0x42):
-                for callback in (False, True):
+                for callback in ('none', 'synthetic', 'native-default'):
                     with self.subTest(old=old_size, new=new_size, adjacent=adjacent, flags=flags, callback=callback):
                         cpu = Uc(UC_ARCH_X86, UC_MODE_16); cpu.mem_map(0, 0x80000)
                         for index in range(2):
@@ -2140,6 +2140,12 @@ class TurnDriverTest(unittest.TestCase):
                             cpu.reg_write(register, value)
                         notifications = []
                         def hook(cpu, address, size, user):
+                            if address == 0x18df0:
+                                sp = cpu.reg_read(UC_X86_REG_SP)
+                                pointer, handle, code = struct.unpack('<3H', cpu.mem_read(0x40000 + sp + 4, 6))
+                                notifications.append(dict(offset=0x8df0, selector=0x1000,
+                                                          pointer=pointer, handle=handle, code=code))
+                                return
                             if address not in (0x10f9d, 0x50100): return
                             sp = cpu.reg_read(UC_X86_REG_SP)
                             ip, cs = struct.unpack('<HH', cpu.mem_read(0x40000 + sp, 4))
@@ -2178,13 +2184,15 @@ class TurnDriverTest(unittest.TestCase):
                             self.assertGreaterEqual(extent, 10)
                             cpu.mem_write(0x30000 + free + 10, bytes([0xa5]) * (extent - 10))
                             free = word(free + 6)
-                        if callback: put(header + 0x1e, 0x100); put(header + 0x20, 0x5000)
-                        else: put(header + 0x20, 0)
+                        if callback == 'synthetic': put(header + 0x1e, 0x100); put(header + 0x20, 0x5000)
+                        elif callback == 'none': put(header + 0x20, 0)
+                        else: self.assertEqual((word(header + 0x1e), word(header + 0x20)), (0x8df0, 0x1000))
                         before = bytes(cpu.mem_read(0x30000, 65536))
-                        host = 'return-zero-no-mutation' if callback else 'none'
+                        host = {'none': 'none', 'synthetic': 'return-zero-no-mutation',
+                                'native-default': 'native-default-code1'}[callback]
                         request = dict(operation='local-heap-realloc-experiment', input=dict(
                             data=before.hex(), header=header, handle=handle, size=new_size, flags=flags, callback=host))
-                        if (old_size, new_size, flags, callback) == (8, 42, 2, False):
+                        if (old_size, new_size, flags, callback) == (8, 42, 2, 'none'):
                             for unsupported_size, message in ((0x2000, 'compaction or growth'),):
                                 unsupported = dict(request, input=dict(request['input'], size=unsupported_size))
                                 self.managed.stdin.write(json.dumps(unsupported, separators=(',', ':')) + '\n')
@@ -2214,6 +2222,136 @@ class TurnDriverTest(unittest.TestCase):
                             old_extent = struct.unpack_from('<H', before, source - 4)[0] - source
                             destination = struct.unpack_from('<H', after, handle)[0]
                             self.assertEqual(after[destination + old_extent], 0 if flags & 0x40 else 0xa5)
+
+    def test_original_starting_player_on_initialized_native_heap(self):
+        from unicorn import UC_HOOK_CODE
+        from unicorn.x86_const import (UC_X86_REG_AX, UC_X86_REG_BP, UC_X86_REG_CS, UC_X86_REG_DS,
+            UC_X86_REG_ES, UC_X86_REG_IP, UC_X86_REG_SP, UC_X86_REG_SS)
+        machine = turn_driver.runpy.run_path(str(ROOT / 'analysis/native_episode_one.py'))
+        cpu, segments = machine['cpu'], machine['segments']
+        binary = (ROOT.parent / 'WINDOWS/SYSTEM/KRNL386.EXE').read_bytes()
+        self.assertEqual(hashlib.sha256(binary).hexdigest(), 'b2686eb8882e251e00471a9c7a43b365390800c8ccffda9fd7e7eb1141cfea2e')
+        ne = struct.unpack_from('<I', binary, 60)[0]
+        table = ne + struct.unpack_from('<H', binary, ne + 34)[0]
+        shift = struct.unpack_from('<H', binary, ne + 50)[0]
+        selectors = (0x6000, 0x8000, 0x9000, 0xa000)
+        for index in range(2):
+            sector, length, flags, _ = struct.unpack_from('<4H', binary, table + index * 8)
+            segment = bytearray(binary[sector << shift:(sector << shift) + length])
+            relocation = (sector << shift) + length
+            count = struct.unpack_from('<H', binary, relocation)[0] if flags & 0x100 else 0
+            for entry in range(count):
+                kind, target_type, offset, target, _ = struct.unpack_from('<BBHHH', binary, relocation + 2 + 8 * entry)
+                self.assertEqual((kind, target_type), (2, 0))
+                while offset != 0xffff:
+                    following = struct.unpack_from('<H', segment, offset)[0]
+                    struct.pack_into('<H', segment, offset, selectors[target - 1]); offset = following
+            cpu.mem_write(selectors[index] << 4, bytes(segment))
+        cpu.hook_del(machine['hook_handle'])
+        calls, pending, notifications = [], [], []
+        kernel = {5: 0x0543, 6: 0x0587, 7: 0x055f, 8: 0x0573, 9: 0x05bd, 10: 0x05a9}
+        def word(offset): return struct.unpack('<H', cpu.mem_read(0xd0000 + offset, 2))[0]
+        def put(offset, value): cpu.mem_write(0xd0000 + offset, struct.pack('<H', value))
+        def hook(cpu, address, size, user):
+            for event in reversed(pending):
+                if event['returnAddress'] == address:
+                    event['result'] = cpu.reg_read(UC_X86_REG_AX); pending.remove(event); break
+            imported = machine['stubs'].get(address)
+            if address == 0x60f9d:  # LocalInit ignores this protected-mode selector check.
+                machine['ret'](2, 0); return
+            if address == 0x68df0:
+                sp = cpu.reg_read(UC_X86_REG_SP)
+                pointer, handle, code = struct.unpack('<3H', cpu.mem_read(0xd0000 + sp + 4, 6))
+                if code != 1: raise NotImplementedError('Native heap growth or other callback is not modelled')
+                notifications.append(dict(pointer=pointer, handle=handle, code=code)); return
+            if address == 0x68ac1 and notifications and 'result' not in notifications[-1]:
+                notifications[-1]['result'] = cpu.reg_read(UC_X86_REG_AX)
+            if imported and imported[0] == 1 and imported[1] in kernel:
+                sp = cpu.reg_read(UC_X86_REG_SP)
+                ip, cs = struct.unpack('<2H', cpu.mem_read(0xd0000 + sp, 4))
+                words = {5: 2, 6: 3, 7: 1, 8: 1, 9: 1, 10: 1}[imported[1]]
+                arguments = struct.unpack('<' + 'H' * words, cpu.mem_read(0xd0000 + sp + 4, words * 2))
+                event = dict(ordinal=imported[1], arguments=arguments, returnAddress=(cs << 4) + ip)
+                calls.append(event); pending.append(event)
+                cpu.reg_write(UC_X86_REG_CS, selectors[0]); cpu.reg_write(UC_X86_REG_IP, kernel[imported[1]]); return
+            machine['hook'](cpu, address, size, user)
+        cpu.hook_add(UC_HOOK_CODE, hook)
+        sentinel = segments[1]['address'] + 0xf000
+        cpu.mem_write(0xde000, struct.pack('<5H', 0xf000, segments[1]['address'] >> 4, 0x8000, 0x6000, 0))
+        cpu.reg_write(UC_X86_REG_SP, 0xe000); cpu.reg_write(UC_X86_REG_CS, selectors[1])
+        cpu.emu_start((selectors[1] << 4) + 0x28b7, sentinel, count=1_000_000)
+        self.assertEqual(cpu.reg_read(UC_X86_REG_IP), 0xf000)
+        self.assertEqual(cpu.reg_read(UC_X86_REG_AX) & 0xff, 1)
+        header = word(6)
+        self.assertEqual((word(header + 0x1e), word(header + 0x20)), (0x8df0, selectors[0]))
+        cpu.mem_write(0xd4cec, bytes((45, 45, 45, 45)))
+        cpu.mem_write(0xd4eb2, struct.pack('<I', 0x12345678)); put(0x4c60, 0)
+        for register, value in ((UC_X86_REG_CS, segments[1]['address'] >> 4), (UC_X86_REG_DS, 0xd000),
+                                (UC_X86_REG_ES, 0xd000), (UC_X86_REG_SS, 0xd000),
+                                (UC_X86_REG_BP, 0xf800), (UC_X86_REG_SP, 0xf000)):
+            cpu.reg_write(register, value)
+        cpu.emu_start(segments[1]['address'] + 0x3194, segments[1]['address'] + 0x32f7, count=1_000_000)
+        self.assertEqual(cpu.reg_read(UC_X86_REG_IP), 0x32f7)
+        self.assertNotEqual(word(0x4dea), 0)
+        self.assertFalse(pending)
+        allocations = [(event['ordinal'], event['arguments'], event['result'])
+                       for event in calls if event['ordinal'] in (5, 6, 7)]
+        self.assertEqual(allocations, [
+            (5, (115, 0x42), 0x6042), (5, (45, 0x42), 0x6046),
+            (5, (22, 0x42), 0x604a), (5, (45, 0x42), 0x604e),
+            (6, (0x42, 65, 0x604e), 0x604e), (5, (22, 0x42), 0x6052),
+            (5, (22, 0x42), 0x6056), (5, (22, 0x42), 0x605a),
+            (5, (22, 0x42), 0x605e),
+        ])
+        self.assertEqual(notifications, [dict(pointer=0x7eb2, handle=0x604e, code=1, result=1)])
+
+        native_data = bytes(cpu.mem_read(0xd0000, 65536))
+        managed = self.managed_step(dict(operation='starting-player-state', input=dict(attributes=[45] * 4)))
+        managed_data = bytes.fromhex(managed['data'])
+        native_player, managed_player = word(0x4dea), managed['player']
+        self.assertEqual(len(managed['records']), 8)
+
+        def native_record(handle, size):
+            pointer = word(handle)
+            self.assertNotEqual(pointer, 0)
+            return bytearray(cpu.mem_read(0xd0000 + pointer, size))
+
+        def record_word(record, offset):
+            return struct.unpack_from('<H', record, offset)[0]
+
+        nplayer = native_record(native_player, 115)
+        mplayer = bytearray.fromhex(managed['records'][str(managed_player)])
+        slot_offsets = (53, 108, 113)  # weapon, bag and purse
+        native_slots = [record_word(nplayer, offset) for offset in slot_offsets]
+        managed_slots = [record_word(mplayer, offset) for offset in slot_offsets]
+        npurse = native_record(native_slots[2], 65)
+        mpurse = bytearray.fromhex(managed['records'][str(managed_slots[2])])
+        coin_offsets = (43, 48, 53, 58)
+        native_coins = [record_word(npurse, offset) for offset in coin_offsets]
+        managed_coins = [record_word(mpurse, offset) for offset in coin_offsets]
+        native_handles = [native_player, *native_slots, *native_coins]
+        managed_handles = [managed_player, *managed_slots, *managed_coins]
+        self.assertEqual(len(set(native_handles)), 8)
+        self.assertNotIn(0, native_handles)
+        self.assertEqual(len(set(managed_handles)), 8)
+        translation = dict(zip(native_handles, managed_handles))
+        for index, (native_handle, managed_handle, size) in enumerate(zip(
+                native_handles, managed_handles, (115, 22, 45, 65, 22, 22, 22, 22))):
+            actual = native_record(native_handle, size)
+            expected = bytes.fromhex(managed['records'][str(managed_handle)])
+            offsets = slot_offsets if index == 0 else (10,) if index == 2 else (10, *coin_offsets) if index == 3 else ()
+            for offset in offsets:
+                value = record_word(actual, offset)
+                self.assertIn(value, translation)
+                struct.pack_into('<H', actual, offset, translation[value])
+            self.assertEqual(actual, expected, f'starting inventory record {index}')
+
+        # These are gameplay fields; native heap, stack and USER bytes remain untouched and unprojected.
+        for start, end in ((0x90, 0x96), (0x3cfa, 0x3cfe), (0x4918, 0x4958),
+                           (0x4c52, 0x4c59), (0x4c62, 0x4c66), (0x4ce8, 0x4d3e)):
+            self.assertEqual(native_data[start:end], managed_data[start:end], f'DS:{start:04x}..{end - 1:04x}')
+        self.assertEqual(word(6), header)
+        self.assertEqual(bytes(cpu.mem_read(0xd0000, 65536)), native_data)
 
     def test_original_kernel_single_free_block_split_and_coalesce(self):
         # The supplied kernel runs directly; the heap and its sentinel are synthetic.

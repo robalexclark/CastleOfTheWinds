@@ -126,7 +126,8 @@ internal sealed class NativeLocalHeapExperimentSelfTest
         if (desired > 0xfffc) throw new NotSupportedException("Wrapped desired block end is not modelled.");
         desired = (desired + 3) & ~3;
         ushort callbackOffset = heap.Get(heap.header + 0x1e), callbackSelector = heap.Get(heap.header + 0x20);
-        if (callbackSelector == 0 ? callback != "none" : callback != "return-zero-no-mutation")
+        if (callbackSelector == 0 ? callback != "none" :
+            callback != "return-zero-no-mutation" && !(callback == "native-default-code1" && callbackOffset == 0x8df0))
             throw new NotSupportedException("Declare the matching no-mutation heap notification host.");
 
         heap.Put(heap.header + 0x22, 1);
