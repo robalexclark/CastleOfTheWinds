@@ -2688,20 +2688,25 @@ if len(sys.argv) == 3 and sys.argv[1] == '--compare-recorded-death':
     before, after = evidence['before'], evidence['after']
     if after is None:
         raise ValueError('The fatal action has no public after-state')
-    if not evidence['path'].endswith('/move'):
-        raise NotImplementedError('Native death comparison requires an operation-specific adapter for ' + evidence['path'])
-    action = evidence['input'].get('action')
-    if action == 40:
-        operation, inputs = 'player-wait', {'action': action}
-    elif action in (59, 80):
-        operation, inputs = ('health-rest' if action == 59 else 'mana-rest'), {}
-    elif type(action) is int and (1 <= action <= 10 or 43 <= action <= 50):
-        operation, inputs = 'queued-movement', movement_input(action, [])
+    if evidence['path'].endswith('/items/transfer'):
+        operation, inputs = 'inventory-transfer', evidence['input']
+    elif evidence['path'].endswith('/move'):
+        action = evidence['input'].get('action')
+        if action == 40:
+            operation, inputs = 'player-wait', {'action': action}
+        elif action in (59, 80):
+            operation, inputs = ('health-rest' if action == 59 else 'mana-rest'), {}
+        elif type(action) is int and (1 <= action <= 10 or 43 <= action <= 50):
+            operation, inputs = 'queued-movement', movement_input(action, [])
+        else:
+            raise NotImplementedError('Native death comparison adapter is missing for move action ' + str(action))
     else:
-        raise NotImplementedError('Native death comparison adapter is missing for move action ' + str(action))
+        raise NotImplementedError('Native death comparison requires an operation-specific adapter for ' + evidence['path'])
     def snapshot(value):
-        return AnimationClockState(value['state'], value['animationClockTrace'],
-                                   evidence['path'].split('/')[3], value['paintHost'])
+        state = AnimationClockState(value['state'], value['animationClockTrace'],
+                                    evidence['path'].split('/')[3], value['paintHost'])
+        state.inventory_transfer_tail = value.get('inventoryTransferTail')
+        return state
     messages = evidence['publicResponse'].get('message', '')
     comparison = compare_public_step(operation, inputs, snapshot(before),
                                      expected_state=snapshot(after),
