@@ -2029,6 +2029,24 @@ class TurnDriverTest(unittest.TestCase):
                     self.assertNotEqual(model['ax'], 0)
                     self.assertTrue(word(handles[0] + 2) & 0x40)
                     self.assertEqual(bytes.fromhex(model['data']), bytes(cpu.mem_read(0x30000, 65536)))
+                    # Stop before 1:9355: the original has discarded its own realloc source.
+                    cpu.mem_write(0x30000, bytes.fromhex(before_discard))
+                    source = word(handles[0]); copy_size = word(source - 4) - source
+                    read_zero = bytes(cpu.mem_read(0x30000, copy_size)); resolved = []
+                    def observe_discarded_source(cpu, address, size, user):
+                        if address == 0x18ca4:
+                            resolved.append((cpu.reg_read(UC_X86_REG_AX), word(handles[0] + 2)))
+                    discard_hook = cpu.hook_add(UC_HOOK_CODE, observe_discarded_source)
+                    try:
+                        cpu.reg_write(UC_X86_REG_CS, 0x1000); cpu.reg_write(UC_X86_REG_SP, 0x8000)
+                        cpu.mem_write(0x48000, struct.pack('<5H', 0x100, 0x1000, 0x42, 440, handles[0]))
+                        cpu.emu_start(0x18b59, 0x18cb1, count=1_000_000)
+                    finally:
+                        cpu.hook_del(discard_hook)
+                    self.assertEqual(cpu.reg_read(UC_X86_REG_IP), 0x8cb1)
+                    self.assertEqual(resolved, [(0, 0x4f)])
+                    self.assertEqual(cpu.reg_read(UC_X86_REG_BX), handles[0])
+                    self.assertEqual(bytes(cpu.mem_read(0x30000 + cpu.reg_read(UC_X86_REG_AX), copy_size)), read_zero)
         for priority in (1, 15, 0x80):
             for new_size in (12, 160):
                 with self.subTest(reallocation_priority=priority, new_size=new_size):

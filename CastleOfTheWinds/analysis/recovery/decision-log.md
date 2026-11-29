@@ -4078,3 +4078,7 @@ Recover KRNL386 1:055f/8cd5 release and 1:8be5 reallocation of compaction-discar
 ## 2026-11-29 — flagged-handle reallocation
 
 Recover unlocked non-discarded priority-flag reallocation for 1:8b59; tested shrink and move cases match native handle flags and complete DS. Compaction can discard the source of an in-progress reallocation; the unverified 1:8c9e continuation now refuses atomically, with a focused rollback check. Locked handles, real error-host behavior and live ItemStore remain open.
+
+## 2026-11-29 — reallocation after its source is discarded
+
+A prepared native heap confirms that 1:8c9e resolves the discarded source to zero, copies from DS:0000, and reaches 1:8cb1 with the handle in BX for 1:9355. The focused regression stops before that free. A separate bounded probe did not return within one million instructions; that is not proof of universal nontermination. The 1:9355 continuation and downstream host behavior remain unresolved, and managed refusal stays atomic. No fixture or reservation changed.
