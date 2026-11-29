@@ -1083,12 +1083,39 @@ def named_purse_alias_refusal(base):
     assert request(base, debug)['state'] == before_rename
     request(base, prefix + '/items/name/resolve', {'text': None})
     saved = request(base, prefix + '/save', binary_response=True)
-    loaded = request(base, '/api/games/load', saved, 'application/octet-stream')
-    reloaded_prefix = '/api/games/' + loaded['id']
-    reloaded_split = next(item for item in loaded['state']['bag'] if item['name'].startswith('5 pieces of Copper'))
-    request(base, reloaded_prefix + '/items/name', {'handle': reloaded_split['handle']})
-    assert request(base, reloaded_prefix + '/items/name/resolve', {'text': 'Changed'})['nameObject'] is None
-    assert request(base, reloaded_prefix + '/save', binary_response=True)
+    with tempfile.TemporaryDirectory(prefix='cotw-shared-name-') as directory:
+        path = Path(directory) / 'saved.sav'
+        path.write_bytes(saved)
+        process, fresh = start_server()
+        try:
+            loaded = request(fresh, '/api/games/load', path.read_bytes(), 'application/octet-stream')
+            reloaded_prefix = '/api/games/' + loaded['id']
+            reloaded_split = next(item for item in loaded['state']['bag'] if item['name'].startswith('5 pieces of Copper'))
+            request(fresh, reloaded_prefix + '/items/name', {'handle': reloaded_split['handle']})
+            renamed = request(fresh, reloaded_prefix + '/items/name/resolve', {'text': 'Changed'})
+            assert renamed['nameObject'] is None
+            opened = request(fresh, reloaded_prefix + '/items/container/open', {'handle': renamed['purse']['handle']})
+            reloaded_coin = opened['container']['items'][0]['handle']
+            records = request(fresh, '/__dev/games/' + loaded['id'] + '/step-state')['state']['records']
+            name_handle = struct.unpack_from('<H', bytes.fromhex(records[str(reloaded_coin)]), 6)[0]
+            assert bytes.fromhex(records[str(name_handle)]) == b'Named coins\0'
+            path.write_bytes(request(fresh, reloaded_prefix + '/save', binary_response=True))
+        finally:
+            stop_server(process)
+        process, fresh = start_server()
+        try:
+            restored = request(fresh, '/api/games/load', path.read_bytes(), 'application/octet-stream')
+            restored_split = next(item for item in restored['state']['bag'] if item['name'].startswith('5 pieces of Copper'))
+            records = request(fresh, '/__dev/games/' + restored['id'] + '/step-state')['state']['records']
+            name_handle = struct.unpack_from('<H', bytes.fromhex(records[str(restored_split['handle'])]), 6)[0]
+            assert bytes.fromhex(records[str(name_handle)]) == b'Changed\0'
+            reloaded_prefix = '/api/games/' + restored['id']
+            opened = request(fresh, reloaded_prefix + '/items/container/open', {'handle': restored['state']['purse']['handle']})
+            restored_coin = opened['container']['items'][0]['handle']
+            name_handle = struct.unpack_from('<H', bytes.fromhex(records[str(restored_coin)]), 6)[0]
+            assert bytes.fromhex(records[str(name_handle)]) == b'Named coins\0'
+        finally:
+            stop_server(process)
     before_cancel = request(base, debug)['state']
     pending = request(base, prefix + '/items/transfer', {'handle': split['handle'], 'destination': 'container', 'slot': 0})
     assert pending['quantitySelection'] is not None
@@ -1221,7 +1248,8 @@ def named_purse_alias_refusal(base):
             'sharedNameRefusedAtomically': True, 'sharedRenameRefusedAtomically': True, 'sharedPickupRefusedAtomically': True,
             'sharedFloorReleaseRefusedAtomically': True, 'nestedFloorReleaseRefusedAtomically': True,
             'actorLootReleaseRefusedAtomically': True,
-            'uniqueWholeStackMerged': True, 'createdNamesDistinguished': True, 'saveStillAvailable': True}
+            'uniqueWholeStackMerged': True, 'createdNamesDistinguished': True, 'saveStillAvailable': True,
+            'sharedNamesFreshProcessDiskRecovery': True}
 
 
 def merchant_title_name_roundtrip(base):

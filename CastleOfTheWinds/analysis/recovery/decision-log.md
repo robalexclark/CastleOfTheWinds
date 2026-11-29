@@ -3898,3 +3898,7 @@ A prepared carried gear/weapon state verifies the existing rename refusal advice
 ## 2026-11-29 — correct stale campaign priority note
 
 The next-blockers note incorrectly said the frozen Firefox campaign was still running. Correct it to the previously recorded budget-exhausted outcome and preserve the distinct unresolved cause of its final browser interaction failure. This changes no campaign protocol, input, gameplay or completion status.
+
+## 2026-11-29 — shared-name public fresh-process recovery
+
+Extend the existing public named-purse split and atomic rename-refusal check: cancel, save to a temporary disk file, load in a fresh server, rename the split coins, save and load in another fresh server. The name records retain Changed and Named coins independently; the development state supplies those bytes because ordinary coin display omits custom names. This validates the public managed recovery path, not native heap reuse or native save parity. The guard remains; no fixture, reservation or campaign attempt changed.
