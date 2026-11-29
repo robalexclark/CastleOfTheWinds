@@ -1676,6 +1676,25 @@ class TurnDriverTest(unittest.TestCase):
                 native=call(0x2000,0x28b7,end,start,0)
                 self.assertEqual(managed['ax'],native)
                 self.assertEqual(bytes.fromhex(managed['data']),bytes(cpu.mem_read(0x30000,65536)))
+        # Enter the successful post-GlobalReAlloc branch with a separately declared host size.
+        for flags in (None, 0, 2):
+            for new_size in (0x1440, 0x1803):
+                with self.subTest(extend_flags=flags, new_size=new_size):
+                    cpu.mem_write(0x30000, bytes(65536))
+                    call(0x2000, 0x28b7, 0x1400, 0x1000, 0)
+                    if flags is not None: call(0x1000, 0x8ac4, 40, flags)
+                    before = bytes(cpu.mem_read(0x30000, 65536))
+                    managed = self.managed_step(dict(operation='local-heap-lifecycle-experiment', input=dict(
+                        data=before.hex(), header=word(6), action='extend', size=new_size)))
+                    cpu.reg_write(UC_X86_REG_AX, new_size)
+                    cpu.reg_write(UC_X86_REG_CS, 0x1000)
+                    cpu.emu_start(0x18e74, 0x18eae, count=100_000)
+                    self.assertEqual(cpu.reg_read(UC_X86_REG_IP), 0x8eae)
+                    self.assertEqual(bytes.fromhex(managed['data']), bytes(cpu.mem_read(0x30000, 65536)))
+                    continued = self.managed_step(dict(operation='local-heap-lifecycle-experiment', input=dict(
+                        data=managed['data'], header=word(6), action='allocate', size=24, flags=0x42)))
+                    self.assertEqual(continued['ax'], call(0x1000, 0x8ac4, 24, 0x42))
+                    self.assertEqual(bytes.fromhex(continued['data']), bytes(cpu.mem_read(0x30000, 65536)))
         cpu.mem_write(0x30000,bytes(65536));selector_checks.clear()
         initialized = self.managed_step(dict(operation='local-heap-init-experiment', input=dict(
             data=bytes(65536).hex(), start=0x1000, end=0x1400, callbackSelector=0x1000)))

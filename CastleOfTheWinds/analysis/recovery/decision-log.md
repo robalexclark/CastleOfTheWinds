@@ -4010,3 +4010,7 @@ In a disposable copy of the supplied Windows3.1/DOSBox environment, locate the l
 ## 2026-11-29 — compare startup at observed heap geometry
 
 The existing independent native/managed starting-player comparison now also uses explicit bounds 6ec0..8ec0: the first block was observed in the original Windows session, and the end is inferred from its last sentinel. The prepared native caller and managed model agree on the complete heap and starting records at both geometries. The Windows loader, subsequent startup, heap growth and live ItemStore remain unverified; no runtime address or admission was added.
+
+## 2026-11-29 — local heap after host expansion
+
+Model the successful KRNL386 1:8e74..8eae post-resize operation: relocate the last sentinel and free/coalesce the old one. On initialized heaps with free, fixed-allocated and movable-allocated neighboring blocks, two declared new segment sizes and a subsequent allocation match the original kernel over all DS bytes. Both sides begin from the same prepared native heap. This does not implement or validate the Windows GlobalReAlloc host, growth failure, compaction, the complete callback or live ItemStore; no admission or fixture changed.

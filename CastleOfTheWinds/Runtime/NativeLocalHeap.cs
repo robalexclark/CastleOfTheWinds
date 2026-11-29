@@ -303,6 +303,20 @@ internal sealed class NativeLocalHeap
         if ((Get(previous) & 1) == 0) Join(block, previous);
     }
 
+    // KRNL386 1:8e74 after the host has successfully expanded the data segment.
+    internal void ExtendAfterHostResize(ushort segmentSize) => Atomic(() =>
+    {
+        int previous = Get(header + 10), last = (segmentSize - 10) & ~3;
+        if (segmentSize < 10 || last <= previous + 10)
+            throw new ArgumentOutOfRangeException(nameof(segmentSize));
+        Put(last + 2, last); Put(last, previous | 1); Put(previous + 2, last);
+        int freeBefore = Get(previous + 6);
+        Put(last + 6, freeBefore); Put(last + 8, last); Put(last + 4, 10);
+        Put(freeBefore + 8, last); Put(header + 10, last); Put(header + 4, Get(header + 4) + 1);
+        Free((ushort)previous);
+        return 0;
+    });
+
     internal object[] Reallocate(ushort handle, ushort size, ushort flags, string? callback)
         => Atomic(() => ReallocateCore(handle, size, flags, callback));
 

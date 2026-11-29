@@ -56,6 +56,11 @@ internal static class NativeLocalHeapExperimentSelfTest
             input.GetProperty("header").GetUInt16());
         if (heap.Get(heap.header + 0x22) != 0) throw new NotSupportedException("Reentrant heap entry is not modelled.");
         string? action = input.GetProperty("action").GetString();
+        if (action == "extend")
+        {
+            heap.ExtendAfterHostResize(input.GetProperty("size").GetUInt16());
+            return new { ax = 1, data = Convert.ToHexStringLower(heap.data) };
+        }
         ushort result = action switch
         {
             "allocate" => heap.AllocateHandle(input.GetProperty("size").GetUInt16(), input.GetProperty("flags").GetUInt16()),
