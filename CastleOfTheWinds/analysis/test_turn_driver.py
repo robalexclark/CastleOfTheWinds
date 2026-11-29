@@ -1820,6 +1820,10 @@ class TurnDriverTest(unittest.TestCase):
         pending_free = []
         transfer_host = {'active': False}
         def hook(cpu, address, size, user):
+            if transfer_host.get('terminal') and address == machine['segments'][21]['address'] + 0x1e5c:
+                slots = struct.unpack('<10h', cpu.mem_read(0xd081c, 20))
+                cpu.mem_write(0xd081a, struct.pack('<H', max((i + 1 for i, slot in enumerate(slots) if slot >= 0), default=0)))
+                machine['ret'](0); return
             if pending_free and address == pending_free[-1]['returnAddress']:
                 event = pending_free.pop()
                 event['result'] = cpu.reg_read(UC_X86_REG_AX)
@@ -1893,6 +1897,8 @@ class TurnDriverTest(unittest.TestCase):
                         exports = ET.parse('/home/robin/.local/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/Base/data/symbols/win16/user.exports').getroot()
                         machine['user_exports'] = {int(e.attrib['ORDINAL']): e.attrib['NAME'] for e in exports}
                     api = machine['user_exports'][ordinal]
+                    if transfer_host.get('terminal') and api == 'PEEKMESSAGE' and caller in ((0x1e6c, machine['segments'][0]['address'] >> 4), (0x1e89, machine['segments'][0]['address'] >> 4)):
+                        machine['ret'](12, 0); return
                     if api == 'DIALOGBOX' and caller == (0x122c, machine['segments'][4]['address'] >> 4):
                         if arguments(6) != (0x23b0, machine['segments'][6]['address'] >> 4, 1,
                                             0x137, 0, word(0x3d28)):
@@ -2085,6 +2091,38 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(cleanup_frees.count(coin), 1)
         self.assertEqual(cleanup_frees.count(split), 1)
         self.assertEqual(word(named + 2), 0xffff)
+        cpu.context_restore(cleanup_context); cpu.mem_write(0xd0000, cleanup_data)
+        operations.clear()
+        # Exercise the enclosing original terminal cleanup on the same heap,
+        # with an explicitly empty world and no window or cached-floor owners.
+        cpu.mem_write(0xd0ce2, bytes(0x3000)); cpu.mem_write(0xd4960, bytes(0x200))
+        for offset in (0x98, 0x4154, 0x4ce6, 0x504, 0x506, 0x4d88): put(offset, 0)
+        for row in range(0x522, 0x522 + 10 * 14, 14): put(row + 10, 0); put(row + 12, 0)
+        for area in range(22): put(0x3d86 + area * 36 + 6, 0); put(0x3d86 + area * 36 + 8, 0)
+        cpu.mem_write(0xd4d23, b'\0')
+        operations.clear()
+        before_reallocations = len(reallocations)
+        transfer_host['terminal'] = True
+        machine['call'](2, 0x336c, [], instruction_budget=10_000_000)
+        transfer_host['terminal'] = False
+        terminal_frees = [args[0] for ordinal, args in operations if ordinal == 7]
+        self.assertEqual(terminal_frees.count(named), 2)
+        self.assertEqual((word(0x4dea), word(named + 2)), (0, 0xffff))
+        self.assertFalse(any(ordinal == 5 for ordinal, _ in operations))
+        self.assertEqual(len(reallocations), before_reallocations)
+        cpu.context_restore(cleanup_context); cpu.mem_write(0xd0000, cleanup_data)
+        orphan = allocate(coin_raw)
+        cpu.mem_write(0xd0ce2, bytes(0x3000)); cpu.mem_write(0xd4960, bytes(0x200))
+        for offset in (0x98, 0x4154, 0x4ce6, 0x504, 0x506, 0x4d88): put(offset, 0)
+        for row in range(0x522, 0x522 + 10 * 14, 14): put(row + 10, 0); put(row + 12, 0)
+        for area in range(22): put(0x3d86 + area * 36 + 6, 0); put(0x3d86 + area * 36 + 8, 0)
+        cpu.mem_write(0xd4d23, b'\0')
+        operations.clear(); transfer_host['terminal'] = True
+        machine['call'](2, 0x336c, [], instruction_budget=10_000_000)
+        transfer_host['terminal'] = False
+        self.assertEqual(word(word(orphan) + 6), named)
+        self.assertEqual(word(named + 2), 0xffff)
+        self.assertNotEqual(serialized(named), b'\x0bNamed coins')
         cpu.context_restore(cleanup_context); cpu.mem_write(0xd0000, cleanup_data)
         operations.clear()
         state = dict(data=bytes(cpu.mem_read(0xd0000, 0x10000)).hex(),

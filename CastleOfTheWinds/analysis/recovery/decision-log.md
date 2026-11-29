@@ -3860,3 +3860,7 @@ A prepared player purse with two coins sharing a custom-name handle reached term
 ## 2026-11-29 — native recursive cleanup of a split name
 
 On the existing prepared LocalInit heap, original1068:00f0 recursively destroys a player inventory holding both halves of the named stack: each item is freed and LocalFree receives the shared name handle twice, which remains marked free. Restore the exact split state before the existing merge comparison. This is native component evidence, not managed terminal parity: aliases outside that inventory, interleaved allocation, whole-terminal callbacks and real heap initialization remain open. The operation guard is unchanged; no fixture, reservation or campaign is added.
+
+## 2026-11-29 — terminal shared-name lifetime
+
+Original1008:336c and supplied KRNL386 run on the existing split-name heap with empty world/cache, a declared no-message USER host and the existing1e5c menu shim. Both name frees occur without LocalAlloc or LocalReAlloc; when an unowned item also references that name, it survives with the freed handle and original10b0:2286 reads different bytes. This bounds the proposed safe cleanup case and demonstrates why surviving aliases cannot be ignored. It is native component evidence, not complete callback, real Windows host or managed heap parity. The terminal guard remains; no fixture or reservation changed.
