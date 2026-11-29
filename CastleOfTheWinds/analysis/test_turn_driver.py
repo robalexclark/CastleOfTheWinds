@@ -1757,6 +1757,84 @@ class TurnDriverTest(unittest.TestCase):
                 self.assertEqual(result != 0, recoverable)
                 if recoverable: self.assertEqual(result, history)
 
+    def test_initialized_native_heap_shared_name_cleanup_and_serialization(self):
+        from unicorn import UC_HOOK_CODE
+        from unicorn.x86_const import UC_X86_REG_AX, UC_X86_REG_CS, UC_X86_REG_IP, UC_X86_REG_SP
+        machine = turn_driver.runpy.run_path(str(ROOT / 'analysis/native_episode_one.py'))
+        cpu = machine['cpu']
+        binary = (ROOT.parent / 'WINDOWS/SYSTEM/KRNL386.EXE').read_bytes()
+        ne = struct.unpack_from('<I', binary, 60)[0]
+        table = ne + struct.unpack_from('<H', binary, ne + 34)[0]
+        shift = struct.unpack_from('<H', binary, ne + 50)[0]
+        selectors = (0x6000, 0x8000, 0x9000, 0xa000)
+        for index in range(2):
+            sector, length, flags, _ = struct.unpack_from('<4H', binary, table + index * 8)
+            segment = bytearray(binary[sector << shift:(sector << shift) + length])
+            relocation = (sector << shift) + length
+            count = struct.unpack_from('<H', binary, relocation)[0] if flags & 0x100 else 0
+            for entry in range(count):
+                kind, target_type, offset, target, _ = struct.unpack_from('<BBHHH', binary, relocation + 2 + 8 * entry)
+                self.assertEqual((kind, target_type), (2, 0))
+                while offset != 0xffff:
+                    following = struct.unpack_from('<H', segment, offset)[0]
+                    struct.pack_into('<H', segment, offset, selectors[target - 1]); offset = following
+            cpu.mem_write(selectors[index] << 4, bytes(segment))
+        cpu.hook_del(machine['hook_handle'])
+        operations = []
+        def hook(cpu, address, size, user):
+            imported = machine['stubs'].get(address)
+            if address == 0x60f9d:  # LocalInit's ignored selector validation.
+                machine['ret'](2, 0); return
+            if address == 0x90100:  # The declared host cannot grow the local heap.
+                machine['ret'](6, 0); return
+            kernel = {5: 0x8ac4, 7: 0x8cd5, 8: 0x8d2d, 9: 0x8d51}
+            if imported and imported[0] == 1 and imported[1] in kernel:
+                sp = cpu.reg_read(UC_X86_REG_SP)
+                if imported[1] in (5, 7):
+                    count = 2 if imported[1] == 5 else 1
+                    args = struct.unpack('<' + 'H' * count, cpu.mem_read(0xd0000 + sp + 4, count * 2))
+                    operations.append((imported[1], args))
+                cpu.reg_write(UC_X86_REG_CS, selectors[0]); cpu.reg_write(UC_X86_REG_IP, kernel[imported[1]]); return
+            machine['hook'](cpu, address, size, user)
+        cpu.hook_add(UC_HOOK_CODE, hook)
+        sentinel = machine['segments'][1]['address'] + 0xf000
+        cpu.mem_write(0xde000, struct.pack('<5H', 0xf000, machine['segments'][1]['address'] >> 4, 0x6800, 0x6000, 0))
+        cpu.reg_write(UC_X86_REG_SP, 0xe000); cpu.reg_write(UC_X86_REG_CS, selectors[1])
+        cpu.emu_start((selectors[1] << 4) + 0x28b7, sentinel, count=1_000_000)
+        self.assertEqual(cpu.reg_read(UC_X86_REG_IP), 0xf000)
+        self.assertEqual(cpu.reg_read(UC_X86_REG_AX) & 0xff, 1)
+        def word(offset): return struct.unpack('<H', cpu.mem_read(0xd0000 + offset, 2))[0]
+        def put(offset, value): cpu.mem_write(0xd0000 + offset, struct.pack('<H', value))
+        header = word(6); put(header + 0x1e, 0x100); put(header + 0x20, 0x9000)
+        def name(text):
+            cpu.mem_write(0xda000, text + b'\0')
+            machine['call'](13, 0x51d4, [0xa000])
+            return cpu.reg_read(UC_X86_REG_AX)
+        def serialized(handle):
+            put(0x0cc6, 0); put(0x0cc8, 256); cpu.mem_write(0xe0100, bytes(256))
+            machine['call'](23, 0x2286, [0x100, 0xe000, handle])
+            return bytes(cpu.mem_read(0xe0100, word(0x0cc6)))
+        stale = name(b'Original')
+        self.assertNotEqual(stale, 0)
+        items = []
+        for _ in range(2):
+            machine['call'](12, 0x1f58, [22, 0x42])
+            item = cpu.reg_read(UC_X86_REG_AX); self.assertNotEqual(item, 0)
+            put(word(item) + 6, stale); items.append(item)
+        self.assertEqual(serialized(stale), b'\x08Original')
+        operations.clear()
+        machine['call'](14, 0x0066, [items[0]])
+        self.assertEqual(operations, [(7, (stale,)), (7, (items[0],))])
+        self.assertEqual(word(word(items[1]) + 6), stale)
+        self.assertNotEqual(word(stale), 0)
+        stale_bytes = serialized(stale)
+        self.assertGreater(stale_bytes[0], 0)
+        self.assertEqual(stale_bytes[0], len(stale_bytes) - 1)
+        self.assertEqual(stale_bytes[1:], bytes(cpu.mem_read(0xd0000 + word(stale), stale_bytes[0])))
+        self.assertEqual(name(b'Renamed'), items[0])
+        self.assertEqual(name(b'Renamed'), stale)
+        self.assertEqual(serialized(stale), b'\x07Renamed')
+
     def test_original_kernel_single_free_block_split_and_coalesce(self):
         # The supplied kernel runs directly; the heap and its sentinel are synthetic.
         from unicorn import Uc, UC_ARCH_X86, UC_MODE_16

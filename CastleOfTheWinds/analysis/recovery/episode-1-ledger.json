@@ -8868,7 +8868,8 @@
         "2026-11-28: on a prepared heap using the supplied KRNL386 allocator and original item cleanup, original 10b0:2286 serializes the original name before cleanup and replacement text after the shared handle is freed and reused. This is not a full save, startup heap, managed differential, or proof of general allocator behavior; the guard remains.",
         "2026-11-28: original 1058:1f58 runs with a KRNL386 LocalInit-created heap and a declared no-growth host. After the first LocalAlloc failure it emits the original warning, clears message history and retries; the retry reuses the freed history handle when space permits, and returns zero for an oversized request. Real Win16 heap growth, Windows startup and managed heap parity remain open.",
         "2026-11-28: merchant sale preserves the actual carried source and fixed slot through quantity and confirmation, restoring that slot when stock insertion fails. Prepared hand, belt, equipment and open-container comparisons cover representative original 1020:0ed0 paths; arbitrary window and allocator compositions remain open.",
-    "2026-11-29: recorded browser death during a bag-to-hand transfer compared using the existing original 1020:0ed0 driver and the observed pre-scheduler transfer tail; native, managed and public state and four ordered RNG draws matched. This is one observed death, not evidence of general allocator or window coverage."
+    "2026-11-29: recorded browser death during a bag-to-hand transfer compared using the existing original 1020:0ed0 driver and the observed pre-scheduler transfer tail; native, managed and public state and four ordered RNG draws matched. This is one observed death, not evidence of general allocator or window coverage.",
+        "2026-11-29: original LocalInit, 1060:51d4, 1068:0066 and 10b0:2286 run together on a prepared no-growth heap. Serializing a shared freed name reads nonempty free-list bytes; after original handle reuse it reads the replacement name. Selector validation is shimmed. This does not yet cover 1020:0ed0 split/merge, whole save, native growth/compaction or managed parity; shared-name guards remain."
       ]
     },
     {
@@ -10710,7 +10711,8 @@
         "2026-11-28 correction: the earlier small synthetic heap loop at KRNL386:92f5 came from a malformed circular free list, not established allocation pressure. Original KRNL386 LocalInit 2:28b7 initializes a valid free-list structure and an 8-byte movable allocation succeeds in the real-mode test with a declared ignored LAR selector-validation shim. Windows startup, exhaustion/retry and managed parity remain open."
       ],
       "notes": [
-        "2026-11-28: original 1058:1f58 runs with a KRNL386 LocalInit-created heap and a declared no-growth host. After the first LocalAlloc failure it emits the original warning, clears message history and retries; the retry reuses the freed history handle when space permits, and returns zero for an oversized request. Real Win16 heap growth, Windows startup and managed heap parity remain open."
+        "2026-11-28: original 1058:1f58 runs with a KRNL386 LocalInit-created heap and a declared no-growth host. After the first LocalAlloc failure it emits the original warning, clears message history and retries; the retry reuses the freed history handle when space permits, and returns zero for an oversized request. Real Win16 heap growth, Windows startup and managed heap parity remain open.",
+        "2026-11-29: original LocalInit, 1060:51d4, 1068:0066 and 10b0:2286 run together on a prepared no-growth heap. Serializing a shared freed name reads nonempty free-list bytes; after original handle reuse it reads the replacement name. Selector validation is shimmed. This does not yet cover 1020:0ed0 split/merge, whole save, native growth/compaction or managed parity; shared-name guards remain."
       ]
     },
     {
