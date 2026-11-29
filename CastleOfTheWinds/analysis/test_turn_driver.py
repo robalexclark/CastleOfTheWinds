@@ -4828,6 +4828,8 @@ class TurnDriverTest(unittest.TestCase):
         # whose GetDC/DrawText height observations are not in this oracle host.
         base=self.traces[5]['before'];data=bytearray.fromhex(base['data'])
         struct.pack_into('<H',data,0x4958,0x7200)
+        struct.pack_into('<H',data,0x4134,16)
+        struct.pack_into('<H',data,0x3d2a,int(next(iter(base['records']))))
         state=dict(base,data=data.hex());checks=[False]*7
         managed=self.managed_step(dict(operation='gameplay-options-command',state=state,input=dict(checks=checks)))
         self.assertIn('1048:020a',managed['unsupported'])
@@ -4836,6 +4838,34 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(managed['state']['nextHandle'],state['nextHandle'])
         self.assertEqual(managed['randomDraws'],[])
         self.assertEqual(managed['messages'],[])
+
+    def test_gameplay_options_empty_description_window_resizes(self):
+        base=self.traces[5]['before']
+        for font,height,view in ((8,480,512),(16,480,512),(32,480,512),(7,600,512)):
+            with self.subTest(font=font,height=height,view=view):
+                data=bytearray.fromhex(base['data'])
+                data[0x3d2a:0x3d66]=bytes(60)
+                for offset,value in ((0x4958,0x7200),(0x4134,font),(0x4138,640),
+                                     (0x413a,height),(0x4128,640),(0x412a,view),(0x9e,1)):
+                    struct.pack_into('<H',data,offset,value)
+                state=dict(base,data=data.hex())
+                native,managed=self.compare(dict(operation='gameplay-options-command',state=state,
+                                                  input=dict(checks=[False]*7)))
+                after=bytes.fromhex(native['state']['data'])
+                rows=((view-height)&0xffff)//font
+                self.assertEqual(struct.unpack_from('<H',after,0x48c0)[0],rows)
+                self.assertEqual(struct.unpack_from('<H',after,0x4cba)[0],(30-rows)&0xffff)
+                self.assertEqual(native['randomDraws'],[])
+
+        data=bytearray.fromhex(base['data'])
+        data[0x3d2a:0x3d66]=bytes(60)
+        struct.pack_into('<H',data,0x4958,0x7200)
+        struct.pack_into('<H',data,0x4134,0)
+        struct.pack_into('<H',data,0x9e,1)
+        state=dict(base,data=data.hex())
+        managed=self.managed_step(dict(operation='gameplay-options-command',state=state,input=dict(checks=[False]*7)))
+        self.assertIn('1000:1810',managed['unsupported'])
+        self.assertEqual(managed['state']['data'],state['data'])
 
     def test_currency_name_known_bit_and_container_flag_do_not_gate_quantity_branch(self):
         cases=[(subtype,known,quality,quantity,False) for subtype in (1,2,3,4)

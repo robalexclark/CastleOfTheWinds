@@ -1663,9 +1663,10 @@
     },
     {
       "path": "Runtime/OpeningGameSession.Options.cs",
-      "sha256": "45a99cf5e650e7fdcc7e28d57ca51f0e97c1fd8db689a1e2b6f396d83551c69c",
+      "sha256": "40a91862afa66ea3fbe15f41796f4662d23b6298226779a0cad74cb45282eed2",
       "review": "reviewed",
       "notes": [
+        "Reviewed empty-description native WM_SIZE state and retained operation-named text and division guards; no evidence or captured-state lookup.",
         "Full source read for admission/evidence semantics and current Episode I callers. Runtime guards select native data/dispatch, live ownership or named missing operations; no captured world identity or runtime evidence lookup found in this file.",
         "This source review does not substitute for native differential validation.",
         "Reviewed native0ba6 live option/view/RNG inheritance and138a..139b forced-disk reconstruction; session GUID identifies current host, not captured gameplay. Fresh loads retain defaults; no hash/seed/position admission. Validation pending."
