@@ -3848,3 +3848,7 @@ Original KRNL386 1:8cd5 resolves a movable handle through8a91/3754 without treat
 ## 2026-11-29 — browser play guidance
 
 Replace prototype-era play instructions that listed only six spells and exposed recovery implementation details with current movement, door, spell and save/load guidance. No gameplay rule or completion claim changes. Browser control checks pass; no full browser campaign was run.
+
+## 2026-11-29 — browser guidance binding and clean publish
+
+The clean distribution check caught a stale semantic source-review hash for the browser guidance changed in f693b160. Reviewed and refreshed the HTML binding, then repeated the same check: the published build starts from a clean temporary directory with the supplied executables, creates an Episode I session and excludes the development endpoint. Episode II scene creation still refuses at native1088:03e0; this smoke result does not establish Episode II playability or campaign completion. No reservation was replayed.

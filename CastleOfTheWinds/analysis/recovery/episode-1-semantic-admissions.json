@@ -1856,9 +1856,9 @@
     },
     {
       "path": "wwwroot/play.html",
-      "sha256": "5c49b58d829b659c7b382651f75d28f18105209bae2cafd074cb3e4dcea28e98",
+      "sha256": "49316f260423dcbcf5411c023af9b348ab90a9ff130697d96efa36456bdb29cc",
       "review": "reviewed",
-      "notes": "Reviewed all 95 lines. Static controls, original command ids and creation attribute/difficulty domains; no captured route, fixture or oracle call. Reviewed request-scoped rest interruption and deferred input; request identity is session coordination, not gameplay-state admission."
+      "notes": "Reviewed revised player guidance and static controls, original command ids and creation attribute/difficulty domains; no captured route, fixture or oracle call. Reviewed request-scoped rest interruption and deferred input; request identity is session coordination, not gameplay-state admission."
     },
     {
       "path": "wwwroot/play.js",
