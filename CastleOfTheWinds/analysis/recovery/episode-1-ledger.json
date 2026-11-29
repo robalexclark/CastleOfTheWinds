@@ -10749,7 +10749,7 @@
       "missingOperations": [
         "Supplied KRNL386 segment1:8ac4/370c movable-handle allocation and segment1:8cd5/373b free-list operations depend on segment1:9291 block allocation, heap initialization, compaction and allocation-failure/retry behavior; recover and validate the complete live heap before admitting dangling shared-name continuations.",
         "KRNL386 1:8cb1 ->1:9355 continuation after 1:8c9e resolves a compaction-discarded reallocation source to zero and copies DS:0000 is unrecovered and refuses atomically.",
-        "KRNL386 1:8be5 attribute-mode reallocation of freed or discarded handles remains unrecovered and refuses atomically.",
+        "KRNL386 1:8be5 discarded-handle allocation with low flags outside the recovered set, including heap-lock flag 0x10, remains unrecovered and refuses atomically.",
         "1060:51d4 ->1058:1f58 allocation-pressure/retry and zero-result continuation, unresolved/shared custom-name heap lifetime across clones, and independent held-out whole-window validation remain missing."
       ],
       "owner": "recovery-maintainer",
@@ -10793,6 +10793,7 @@
         "2026-11-29: a prepared carried gear/weapon alias verifies the existing player recovery guidance: rename refuses atomically, cancellation permits save, reload creates distinct equal name records, and renaming one leaves the other intact. The existing public named-purse split/rename-refusal case now also saves to disk and checks the two names after rename through two fresh server processes; coin custom-name bytes are inspected through the development state because coin display omits them. These managed round trips do not recover native heap reuse, prove native save parity or remove the guard."
       ],
       "notes": [
+        "2026-11-29: recovered 1:8be5 handling for freed handles and tested discarded-handle attribute-mode reallocation, including zero-size allocation. Native/managed complete DS and returned handles agree for tested flags. Discarded-handle low flags beyond the modeled set, real error hosts and live ItemStore remain open.",
         "2026-11-29: recovered 1:8bd2 attribute-only reallocation on live movable handles, including zero-size inputs, lock counts and tested flag combinations; original/managed complete DS and handles agree. Attribute mode on discarded or freed handles still requires 1:8be5, and live ItemStore remains open.",
         "2026-11-29: recovered 1:8b59 movable reallocation of locked handles; native/managed tests cover one and three locks, priority flags, shrink and move, plus allocation requiring compaction, checking complete DS and retained lock counts. Other realloc modes, failure hosts and live ItemStore integration remain open.",
         "2026-11-29: recovered 1:8aea zero-size movable allocation as an empty discarded handle. Native/managed initialized heaps match complete DS for several flag combinations through allocation, lock, restoration by reallocation and public free. Zero-size fixed allocation failure, other low flags and live ItemStore remain open.",

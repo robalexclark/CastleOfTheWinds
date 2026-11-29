@@ -4098,3 +4098,7 @@ Recover 1:8b59 movable reallocation with nonzero lock counts. Native/managed com
 ## 2026-11-29 — attribute-only movable reallocation
 
 Recover 1:8bd2 attribute-only reallocation for live movable handles, including zero-size inputs and locked handles. Focused native comparisons match the retained pointer, flags and complete DS across the tested inputs. Discarded/freed attribute-mode continuation at 1:8be5, other modes and live ItemStore remain open.
+
+## 2026-11-29 — freed and discarded attribute-mode reallocation
+
+Recover 1:8be5 for freed handles and the tested discarded-handle flag set, including attribute mode with zero size. Original and managed comparisons match returned handles and complete DS. Discarded-handle low flags outside the modeled set, real failure hosts and live ItemStore remain open.
