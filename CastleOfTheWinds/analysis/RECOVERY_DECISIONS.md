@@ -648,3 +648,7 @@ Provenance qualification: the pre-evaluation development command had run, but it
 Focused controls: the development callback/compaction/selector comparisons pass2.455s on the unchanged first-evaluation source; existing timed-list selector/heap controls pass4.022s; selected managed timer/scheduler/queue/resistance/equipment controls0.473s. Final enforcement and canonical verification follow. The five dispatch promotions describe shared, property-driven native operations; whole scheduler/timed-producer and campaign status do not change.
 
 Final enforcement6.401s passes after ledger promotions and source binding updates. The original first-evaluation report is preserved unchanged; its recorded runtime/test/DLL hashes still match. Commit the shared0618 callback implementation, tests and ledger together; canonical all follows on an immutable worktree. No further rule edits or held-out-case amendments followed evaluation.
+
+## 2026-11-29 — story effects on other item kinds
+
+The shared item-use interpreter already implements immediate story effects 145 and 166, but the admission classifier rejected them on otherwise valid kind1 and kind2 records. Connect those effect types to the existing interpreter. Native and managed selected-use and whole-command comparisons use prepared factory-derived records with changed descriptors; no assertion is made that the original item tables generate these combinations. Other unrecovered item operations retain their guards; this does not promote the item-record ledger entry or establish campaign completion.

@@ -7411,6 +7411,26 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(result['randomDraws'],[]);self.assertEqual(result['messages'],[])
         self.assertEqual(result['evidenceReads'],[]);self.assertIsNone(result['storyPage'])
 
+    def test_story_effects_on_other_item_kinds_follow_original_use(self):
+        for kind, subtype in ((1, 3), (2, 3)):
+            for effect, page, count in ((145, 2, 1), (166, 0, 1)):
+                with self.subTest(kind=kind, effect=effect):
+                    state, handle = self.inventory_transfer_state(kind, subtype)
+                    state = step(dict(operation='inventory-transfer', state=state,
+                        input=dict(handle=handle, destination='hand')))['state']
+                    raw = bytearray.fromhex(state['records'][str(handle)])[:12] + bytearray(10)
+                    raw[8] = (raw[8] | 4) & ~0x10
+                    raw[10] = 0x11
+                    struct.pack_into('<5H', raw, 12, 0x1000 | effect, 0, page, count, 0)
+                    state = dict(state, records=dict(state['records'], **{str(handle): raw.hex()}))
+                    for operation in ('item-use-selection', 'item-use-command'):
+                        with self.subTest(operation=operation):
+                            native, managed = self.compare(dict(operation=operation, state=state,
+                                input=dict(selectionIndex=7, localDateTime='1993-08-07T14:22:09+00:00',
+                                           animationClockCentiseconds=list(range(0, 102400, 100)))))
+                            self.assertEqual(managed['storyPage'], 12 if effect == 166 else page)
+                            self.assertEqual(managed['evidenceReads'], [])
+
     def test_kind5_story_effects_follow_live_native_descriptor_order(self):
         source=dict(self.traces[0]['before'],records=dict(self.traces[0]['before']['records']))
         data=bytearray.fromhex(source['data']);struct.pack_into('<H',data,0x5ae,65535)
