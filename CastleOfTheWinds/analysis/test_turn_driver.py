@@ -21261,6 +21261,18 @@ class TurnDriverTest(unittest.TestCase):
                     self.assertEqual(after[0x4c52],(data[0x4c52]+(text==0x36b))&255)
                     if text!=0x36b:self.assertEqual(len(native['messages']),1)
 
+    def test_rune_returns_from_opening_areas_to_deepest_cached_floor(self):
+        with gzip.open(ROOT/'analysis/recovery/episode-1-global-cache-arena-regression.json.gz','rt') as stream:
+            source=json.load(stream)['state']
+        for area, destination in ((0,6),(1,6),(2,6),(7,16),(8,16),(9,16)):
+            with self.subTest(area=area):
+                state=step(dict(operation='level-enter',state=source,input=dict(level=area,entry=0)))['state']
+                data=bytearray.fromhex(state['data'])
+                struct.pack_into('<5H',data,0x4e1e,1,127,0,0,0);data[0x508]=1
+                native,_=self.compare(dict(operation='player-expiry',state=dict(state,data=data.hex()),input=dict(elapsed=10)),
+                    logical_heap_handles=True,allowed_data_differences=range(0x4140,0x4144),normalize_bitmap_handles=True)
+                self.assertEqual(struct.unpack_from('<H',bytes.fromhex(native['state']['data']),0x96)[0],destination)
+
     def test_rune_no_cache_opening_areas_expire_without_reloading_world(self):
         with gzip.open(ROOT/'analysis/recovery/episode-1-global-cache-arena-regression.json.gz','rt') as stream:
             source=json.load(stream)['state']
