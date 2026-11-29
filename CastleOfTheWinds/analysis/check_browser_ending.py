@@ -119,6 +119,13 @@ class Firefox:
         return self.script('return sessionStorage.getItem("castle-opening-session")')
 
     def click(self, using, value):
+        if using not in ('css selector', 'xpath'):
+            raise ValueError(f'Unsupported selector: {using}')
+        selector = json.dumps(value)
+        lookup = (f'document.querySelector({selector})' if using == 'css selector' else
+                  f'document.evaluate({selector},document,null,XPathResult.FIRST_ORDERED_NODE_TYPE,null).singleNodeValue')
+        wait_for(lambda: self.script(f'const e={lookup}; return !!e && !e.disabled && !!e.getClientRects().length'),
+                 f'Visible enabled control: {value}')
         self.command('WebDriver:ElementClick', {'id': self.element(using, value)})
 
     def download(self, previous):

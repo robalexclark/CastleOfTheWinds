@@ -18,6 +18,20 @@ from analysis.campaign_route_rules import inventory_transfer_context, inventory_
 
 
 class ControllerProcessSignalTests(unittest.TestCase):
+    def test_browser_click_waits_for_visible_enabled_control(self):
+        from unittest.mock import Mock
+        from analysis.check_browser_ending import Firefox
+        for using, value in (('css selector', '#move'), ('xpath', '//button')):
+            with self.subTest(using=using):
+                browser = Firefox.__new__(Firefox)
+                browser.script = Mock(side_effect=[False, True])
+                browser.element = Mock(return_value='ready-control')
+                browser.command = Mock()
+                with patch('analysis.check_browser_ending.time.sleep'):
+                    browser.click(using, value)
+                self.assertEqual(browser.script.call_count, 2)
+                browser.command.assert_called_once_with('WebDriver:ElementClick', {'id': 'ready-control'})
+
     def test_browser_load_waits_for_session_restoration(self):
         from unittest.mock import Mock
         from analysis.check_browser_ending import Firefox
