@@ -1629,7 +1629,7 @@ class TurnDriverTest(unittest.TestCase):
     def test_original_kernel_local_init_and_movable_allocation(self):
         from unicorn import Uc, UC_ARCH_X86, UC_MODE_16, UC_HOOK_CODE
         from unicorn.x86_const import (UC_X86_REG_CS, UC_X86_REG_DS, UC_X86_REG_ES, UC_X86_REG_SS,
-            UC_X86_REG_AX, UC_X86_REG_BX, UC_X86_REG_CX, UC_X86_REG_DX, UC_X86_REG_DI, UC_X86_REG_SI, UC_X86_REG_SP, UC_X86_REG_IP)
+            UC_X86_REG_AX, UC_X86_REG_BX, UC_X86_REG_CX, UC_X86_REG_DX, UC_X86_REG_DI, UC_X86_REG_SI, UC_X86_REG_SP, UC_X86_REG_IP, UC_X86_REG_BP, UC_X86_REG_EFLAGS)
         binary = (ROOT.parent / 'WINDOWS/SYSTEM/KRNL386.EXE').read_bytes()
         ne = struct.unpack_from('<I', binary, 60)[0]
         table = ne + struct.unpack_from('<H', binary, ne + 34)[0]
@@ -2110,6 +2110,22 @@ class TurnDriverTest(unittest.TestCase):
                     self.assertEqual(resolved, [(0, 0x4f)])
                     self.assertEqual(cpu.reg_read(UC_X86_REG_BX), handles[0])
                     self.assertEqual(bytes(cpu.mem_read(0x30000 + cpu.reg_read(UC_X86_REG_AX), copy_size)), read_zero)
+                    snapshots = []
+                    def trace_compaction(cpu, address, size, user):
+                        if address != 0x18f4c: return
+                        registers = tuple(cpu.reg_read(reg) for reg in (UC_X86_REG_AX, UC_X86_REG_BX, UC_X86_REG_CX,
+                            UC_X86_REG_DX, UC_X86_REG_DI, UC_X86_REG_SI, UC_X86_REG_SP, UC_X86_REG_BP, UC_X86_REG_EFLAGS))
+                        snapshots.append((registers, hashlib.sha256(bytes(cpu.mem_read(0x30000, 65536))).digest(),
+                            hashlib.sha256(bytes(cpu.mem_read(0x40000 + registers[6], 65536 - registers[6]))).digest()))
+                        if len(snapshots) == 3: cpu.emu_stop()
+                    trace = cpu.hook_add(UC_HOOK_CODE, trace_compaction)
+                    try: cpu.emu_start(0x18cb1, 0x10100, count=2_000_000)
+                    finally: cpu.hook_del(trace)
+                    self.assertEqual([state[0][2] for state in snapshots], [0, 0xffff, 0xfffe])
+                    for current in snapshots[1:]:
+                        self.assertEqual(current[0][:2] + current[0][3:], snapshots[0][0][:2] + snapshots[0][0][3:])
+                        self.assertEqual(current[1:], snapshots[0][1:])
+
         for flags, size, locks in ((0x0080, 0, 0), (0x0580, 100, 0), (0x1f80, 0, 1),
                                     (0xff80, 200, 1), (0x0590, 100, 0)):
             with self.subTest(reallocation_attributes=flags, size=size, locks=locks):
