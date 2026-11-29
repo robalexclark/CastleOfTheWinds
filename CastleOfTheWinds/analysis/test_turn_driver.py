@@ -2087,8 +2087,8 @@ class TurnDriverTest(unittest.TestCase):
                     self.assertEqual(cpu.reg_read(UC_X86_REG_BX), handles[0])
                     self.assertEqual(bytes(cpu.mem_read(0x30000 + cpu.reg_read(UC_X86_REG_AX), copy_size)), read_zero)
         for priority in (1, 15, 0x80):
-            for new_size in (12, 160):
-                with self.subTest(reallocation_priority=priority, new_size=new_size):
+            for new_size, lock_count in ((12, 0), (160, 0), (12, 1), (160, 1), (160, 3)):
+                with self.subTest(reallocation_priority=priority, new_size=new_size, locks=lock_count):
                     cpu.reg_write(UC_X86_REG_DS, 0x3000); cpu.mem_write(0x30000, bytes(65536))
                     model = self.managed_step(dict(operation='local-heap-init-experiment', input=dict(
                         data=bytes(65536).hex(), start=0x1000, end=0x2000, callbackSelector=0x1000)))
@@ -2102,11 +2102,15 @@ class TurnDriverTest(unittest.TestCase):
                     model_bytes = bytearray.fromhex(model['data']); model_bytes[handle + 2] = priority
                     model_bytes[pointer:pointer+100] = payload; model['data'] = model_bytes.hex()
                     cpu.mem_write(0x30000 + handle + 2, bytes((priority,))); cpu.mem_write(0x30000 + pointer, payload)
+                    for _ in range(lock_count):
+                        model = self.managed_step(dict(operation='local-heap-lock-experiment', input=dict(
+                            data=model['data'], header=header, action='lock', handle=handle)))
+                        self.assertEqual(model['ax'], call(0x1000, 0x8d2d, handle))
                     model = self.managed_step(dict(operation='local-heap-realloc-experiment', input=dict(
                         data=model['data'], header=header, handle=handle, size=new_size, flags=0x42,
                         callback='native-default-code1')))
                     self.assertEqual(model['ax'], call(0x1000, 0x8b59, 0x42, new_size, handle))
-                    self.assertEqual(word(handle + 2), priority)
+                    self.assertEqual(word(handle + 2), priority | (lock_count << 8))
                     self.assertEqual(bytes.fromhex(model['data']), bytes(cpu.mem_read(0x30000, 65536)))
         for flags in (0x40, 0x42):
             with self.subTest(allocation_after_compaction_flags=flags):
@@ -2212,6 +2216,16 @@ class TurnDriverTest(unittest.TestCase):
             cpu.hook_del(source_hook)
         self.assertEqual(len(pointers), 1); self.assertNotEqual(pointers[0], old_pointer)
         self.assertEqual(bytes(cpu.mem_read(0x30000 + word(handles[5]), 150)), bytes((0x56,)) * 150)
+        self.assertEqual(bytes.fromhex(model['data']), bytes(cpu.mem_read(0x30000, 65536)))
+        cpu.mem_write(0x30000, bytes.fromhex(before_reallocation))
+        locked = self.managed_step(dict(operation='local-heap-lock-experiment', input=dict(
+            data=before_reallocation, header=header, action='lock', handle=handles[5])))
+        self.assertEqual(locked['ax'], call(0x1000, 0x8d2d, handles[5]))
+        model = self.managed_step(dict(operation='local-heap-realloc-experiment', input=dict(
+            data=locked['data'], header=header, handle=handles[5], size=300, flags=0x42,
+            callback='native-default-code1')))
+        self.assertEqual(model['ax'], call(0x1000, 0x8b59, 0x42, 300, handles[5]))
+        self.assertEqual(word(handles[5] + 2), 0x100)
         self.assertEqual(bytes.fromhex(model['data']), bytes(cpu.mem_read(0x30000, 65536)))
         cpu.mem_write(0x30000, bytes.fromhex(before_reallocation)); pointers.clear()
         host.update(size=0x1500, request=None, success=True, extra=0)

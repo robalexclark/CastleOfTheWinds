@@ -590,8 +590,8 @@ internal sealed class NativeLocalHeap
             Put(header + 0x22, 0);
             return Array.Empty<object>();
         }
-        if (status == 0xffff || (status & 0xff00) != 0)
-            throw new NotSupportedException("Locked or freed handle reallocation is not modelled."); // recovery-guard: e1-name-object
+        if (status == 0xffff)
+            throw new NotSupportedException("Freed handle reallocation is not modelled."); // recovery-guard: e1-name-object
         ushort source = Get(handle);
         if (source < 6) throw new InvalidDataException("Movable handle has no valid block pointer.");
         int block = source - 6;

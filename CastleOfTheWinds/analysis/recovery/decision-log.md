@@ -4090,3 +4090,7 @@ Recover the high-byte priority used by 1:8ac4 movable allocation. The native com
 ## 2026-11-29 — zero-size movable allocation
 
 Recover 1:8aea zero-size movable allocation as a discarded handle with a zero pointer. Native and managed initialized heaps match complete DS through allocation, lock, reallocation and public free for the tested flags. The first comparison corrected an initial misreading of how the flags are masked. Zero-size fixed failure, other low flags and live ItemStore remain open.
+
+## 2026-11-29 — locked movable reallocation
+
+Recover 1:8b59 movable reallocation with nonzero lock counts. Native/managed comparisons cover shrink, move and a compaction-requiring allocation, with one or three locks and priority flags; complete DS and lock counts agree. Other realloc modes, native error hosts and live ItemStore remain open.
