@@ -18224,6 +18224,22 @@ class TurnDriverTest(unittest.TestCase):
                             input=dict(elapsed=600,stop=False,animationClockCentiseconds=list(range(0,6400,100))),
                             paintContext=dict(context,dirtyRects=native['paintContract']['afterHost']['dirtyRects'])))
 
+    def test_timed_weight_callbacks_precede_decrement_and_compaction(self):
+        for pointer in (0x506,0x504):
+            for weight in (0,0xffffb1df,0xffffffff):
+                with self.subTest(pointer=pointer,weight=weight):
+                    state,handle,_=self.timed_list_selector_state(pointer,rows=((2,57,2,0x1357,0x2468),(1,144,0,0,0)))
+                    data=bytearray.fromhex(state['data']);inventory=struct.unpack_from('<H',data,0x4dea)[0]
+                    records=dict(state['records']);bag=bytearray.fromhex(records[str(inventory)])
+                    struct.pack_into('<I',bag,12,weight);records[str(inventory)]=bag.hex()
+                    state=dict(state,records=records);state,context=self.declared_command_paint_host(state);context=dict(context,dirtyRects=[])
+                    first,_=self.compare(dict(operation='player-wait',state=state,input=dict(action=40),paintContext=context))
+                    raw=bytes.fromhex(first['state']['records'][str(handle)])
+                    self.assertEqual(struct.unpack_from('<HH5H',raw),(1,2,1,57,2,0x1357,0x2468))
+                    final,_=self.compare(dict(operation='turn',state=first['state'],input=dict(elapsed=600,stop=False),
+                                              paintContext=dict(context,dirtyRects=first['paintContract']['afterHost']['dirtyRects'])))
+                    self.assertEqual(struct.unpack_from('<H',bytes.fromhex(final['state']['data']),pointer)[0],0)
+
     def test_timed_resistance_development_callbacks_precede_decrement_and_compaction(self):
         indexes={70:15,71:18,72:17,73:20,93:21}
         for pointer in (0x506,0x504):

@@ -1523,9 +1523,10 @@
     },
     {
       "path": "Runtime/LevelWorld.cs",
-      "sha256": "963a23885f872fe0930d216fda8edc8e695f973b5758c9ff152faa74f4b84312",
+      "sha256": "b252aff63e73b3b3fb3a3184068d161e3b51e561ff29a616c0524938bf08840c",
       "review": "reviewed",
       "notes": [
+        "Reviewed native type57 timed-list dispatch and existing shared weight callback; no captured-state or evidence admission.",
         "Reviewed reuse of the existing poison-damage callback; no captured-state or evidence admission.",
         "Reviewed shared native type32 poison-damage calculation; no captured-state or evidence admission.",
         "Reviewed shared phase-two fatal transition for spell overdraw, immediate item life drain and owned player-expiry life drain using original window and merchant closure; other death callers and unowned hosts remain open. Shared-name floor-release message adds save/reload guidance without changing its guard.",
@@ -1809,9 +1810,10 @@
     },
     {
       "path": "Runtime/TimedDamageQueue.cs",
-      "sha256": "8d80153b8bf57d3b6f21c3c24fd4c8c0dd1df1d1594a811a021e878d482655d2",
+      "sha256": "e41f1e18895783f0176d32ab06a639819d534ad16ae14988202eabc61a2f0840",
       "review": "reviewed",
       "notes": [
+        "Reviewed Episode I type57 timed-list callback support; Episode II admission is unchanged and no captured-state lookup was added.",
         "Read end-to-end, including explicit E2 wrappers. Type32/0x90 queue dispatch and count/capacity validation; no hash/seed/position admission or fixture lookup.",
         "Timed0618 selector ownership work: native row cursor retained before decrement, fast/slow calendar pause points, existing selector presenter and rollback captured. Admission remains native-operation based; unowned selector/self-editing callbacks remain refused; EpisodeII APIs unchanged. Validation pending.",
         "Clean isolated canonical all passes on079458d2: exact source, clean endpoints, unchanged source/assemblies and no integrity errors. Native/HTTP timed selectors, live row tails, calendar phases, E2 preservation and rollback checks pass. Other callbacks/producers retain named limitations; no general-status promotion.",

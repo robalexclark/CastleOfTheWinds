@@ -2134,6 +2134,8 @@ internal sealed partial class LevelWorld
                     CombatDataRecovery.ReadResistanceMessages(image), messageMode: 0, invalidateMap: invalidateMap);
                 if (notice is not null) combatMessages.Add(notice);
             }
+            else if (effect.Type == 57)
+                combatMessages.Add(PlayerExpiryQueue.ChangeInventoryWeight(Data, items, image, remove: false));
             else if (effect.Type == TimedDamageQueue.Damage32)
             {
                 byte previousPhase = Data[0x4eb6];
