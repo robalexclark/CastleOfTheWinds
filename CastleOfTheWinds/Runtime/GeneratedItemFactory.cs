@@ -36,9 +36,16 @@ internal sealed class GeneratedItemFactory
     {
         var selected = ItemFactorySelectionRules.Select(request.Kind, request.Subtype, request.Level, thresholds, ref random);
         request = request with { Kind = selected.Kind, Subtype = selected.Subtype };
+        ushort handle = 0;
+        if (request.Kind is 1 or 2)
+        {
+            var initial = new byte[22]; initial[10] = 0x10;
+            handle = items.Allocate(initial);
+        }
         byte[] record = request.Kind switch
         {
-            1 or 2 => ConsumableItemFactoryRules.Create(request, definitions, data.AsSpan(0x63a, 36 * 12), ref random),
+            1 or 2 => ConsumableItemFactoryRules.Create(request, definitions, data.AsSpan(0x63a, 36 * 12), ref random,
+                (current, size) => { current.CopyTo(items.Record(handle), 0); items.Resize(handle, size); }),
             3 or 4 => ChargedItemFactoryRules.Create(request, definitions, ref random),
             5 or >= 7 and <= 14 => EffectItemFactoryRules.Create(request, definitions, ref random),
             6 => WeaponFactoryRules.Create(request, definitions, ref random),
@@ -50,7 +57,8 @@ internal sealed class GeneratedItemFactory
             20 => Kind20ItemFactoryRules.Create(request.Subtype),
             _ => throw new NotSupportedException("Unrecovered generated item kind.") // recovery-guard: e1-item-factory-dispatch
         };
-        ushort handle = items.Allocate(record);
+        if (handle == 0) handle = items.Allocate(record);
+        else { record.CopyTo(items.Record(handle), 0); record = items.Record(handle); }
         if (request.Kind is 15 or 16)
             ContainerContentRules.Populate(request.Mode, request.Level, record, definitions, ref random,
                 (ShopItemRequest child, ref uint state) => CreateCore(child, ref state, notice),

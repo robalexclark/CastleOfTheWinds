@@ -2873,6 +2873,9 @@ class TurnDriverTest(unittest.TestCase):
         reallocations.clear()
         realloc_moves.clear()
         heap_notifications.clear()
+        factory_random = struct.unpack('<I', cpu.mem_read(0xd4eb2, 4))[0]
+        stages = self.managed_step(dict(operation='consumable-factory-stages', input=dict(
+            mode=64, subtype=3, kind=1, depth=3, random=factory_random)))
         machine['call'](14, 0x07c2, [64, 3, 1, 3])
         self.assertEqual(cpu.reg_read(UC_X86_REG_AX), split)
         self.assertEqual(operations, [(5, (22, 0x42))])
@@ -2880,6 +2883,12 @@ class TurnDriverTest(unittest.TestCase):
         self.assertEqual(serialized(named), stale_bytes)
         self.assertEqual(reallocations, [dict(flags=0x42, size=42, handle=split, result=split,
                                              returnAddress=machine['segments'][13]['address'] + 0xbd2)])
+        self.assertEqual(len(stages['stages']), 1)
+        native_before = bytes.fromhex(realloc_moves[0]['before'])
+        native_pointer = struct.unpack_from('<H', native_before, split)[0]
+        self.assertEqual(stages['stages'][0]['size'], 42)
+        self.assertEqual(bytes.fromhex(stages['stages'][0]['record']), native_before[native_pointer:native_pointer + 22])
+        self.assertEqual(stages['random'], struct.unpack('<I', cpu.mem_read(0xd4eb2, 4))[0])
         machine['call'](14, 0x07c2, [64, 3, 1, 3])
         self.assertEqual(cpu.reg_read(UC_X86_REG_AX), named)
         self.assertEqual(operations, [(5, (22, 0x42)), (5, (22, 0x42))])

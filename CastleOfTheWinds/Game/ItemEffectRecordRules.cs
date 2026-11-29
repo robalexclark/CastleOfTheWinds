@@ -11,7 +11,8 @@ public static class ItemEffectRecordRules
         item.Length == Math.Max(22, 12 + (item[10] >> 4) * 10);
 
     // Episode I 1068:0b7c. Returns whether logical storage grew; does not execute the stored effect.
-    public static bool Append(ref byte[] item, ushort duration, ushort arg0, ushort arg1, ushort parameter, ushort kind, byte flags)
+    public static bool Append(ref byte[] item, ushort duration, ushort arg0, ushort arg1, ushort parameter, ushort kind, byte flags,
+        Action<byte[], int>? beforeGrow = null)
     {
         ArgumentNullException.ThrowIfNull(item);
         if (item.Length < 12) throw new ArgumentException("Expected an item effect header.", nameof(item));
@@ -21,6 +22,7 @@ public static class ItemEffectRecordRules
         if (grown)
         {
             if (count > 13) throw new ArgumentOutOfRangeException(nameof(item), "Native effect-capacity nibble would overflow.");
+            beforeGrow?.Invoke(item, 12 + (count + 2) * 10);
             Array.Resize(ref item, 12 + (count + 2) * 10);
             item[10] = (byte)((item[10] & 15) | ((count + 2) << 4));
         }

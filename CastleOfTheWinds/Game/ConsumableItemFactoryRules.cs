@@ -5,7 +5,8 @@ namespace CastleOfTheWinds.Game;
 public static class ConsumableItemFactoryRules
 {
     // Episode I 1070:131e/193e; successful storage and original selection/rejection order.
-    public static byte[] Create(ShopItemRequest request, ReadOnlySpan<byte> definitions, ReadOnlySpan<byte> spells, ref uint random)
+    public static byte[] Create(ShopItemRequest request, ReadOnlySpan<byte> definitions, ReadOnlySpan<byte> spells, ref uint random,
+        Action<byte[], int>? beforeGrow = null)
     {
         if (request.Kind is not (1 or 2))
             throw new NotSupportedException("Expected the original consumable item kind."); // recovery-guard: e1-item-factory-dispatch
@@ -42,8 +43,8 @@ public static class ConsumableItemFactoryRules
                 if (kind == 0) continue;
                 ushort parameter = Word(definitions, offset + 2), argument = Word(definitions, offset + 4);
                 if (Word(definitions, offset + 6) != 0)
-                    ItemEffectRecordRules.Append(ref item, 30, argument, 0, unchecked((ushort)-parameter), kind, 12);
-                ItemEffectRecordRules.Append(ref item, 0, argument, 0, parameter, kind, 4);
+                    ItemEffectRecordRules.Append(ref item, 30, argument, 0, unchecked((ushort)-parameter), kind, 12, beforeGrow);
+                ItemEffectRecordRules.Append(ref item, 0, argument, 0, parameter, kind, 4, beforeGrow);
                 item[9] = (byte)((item[9] & ~4) | 2);
             }
         }
@@ -70,7 +71,7 @@ public static class ConsumableItemFactoryRules
             ushort kind = Word(definitions, entry);
             if (kind != 0)
             {
-                ItemEffectRecordRules.Append(ref item, 0, Word(definitions, entry + 4), 0, parameter, kind, 4);
+                ItemEffectRecordRules.Append(ref item, 0, Word(definitions, entry + 4), 0, parameter, kind, 4, beforeGrow);
                 item[9] = (byte)((item[9] & ~4) | 2);
             }
         }

@@ -4129,4 +4129,8 @@ Route container append capacity changes through ItemStore.Resize instead of dire
 
 ## 2026-11-29 — generated item allocation staging
 
-The existing initialized-heap regression now asserts that the observed kind-3 1068:07c2 factory allocates a 22-byte base before its 42-byte reallocation, while reusing freed handles. GeneratedItemFactory currently publishes the completed array through one logical allocation. Recover staged writes and reallocation across the factory branches before connecting this path to the native heap; the one observed charged case does not establish every branch. No fixture or reservation changed.
+The existing initialized-heap regression now asserts that the observed kind-1 1068:07c2 factory allocates a 22-byte base before its 42-byte reallocation, while reusing freed handles. At that checkpoint GeneratedItemFactory published the completed array through one logical allocation. Recover staged writes and reallocation across the factory branches before connecting this path to the native heap; the one observed consumable case does not establish every branch. No fixture or reservation changed.
+
+## 2026-11-29 — staged consumable construction
+
+Correct the preceding factory evidence: the observed call was kind 1 (a consumable), not kind 3. Generated consumables now allocate a base record, publish pre-growth bytes and resize through ItemStore before publishing the result. Existing native subtype/RNG and managed recursive/rollback checks pass, and one original kind-1 pre-reallocation record matches byte-for-byte. ItemStore remains logical; other factory kinds, broader stage validation and native allocation failures remain open. No fixture or reservation changed.

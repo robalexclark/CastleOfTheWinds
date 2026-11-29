@@ -85,7 +85,7 @@
     },
     {
       "path": "Game/ConsumableItemFactoryRules.cs",
-      "sha256": "83333578cd1e2ad78b871fb6c97a6e99394957e0fdc5d21493d99fd50e72a2c3",
+      "sha256": "765ae3435aee309cb1a1d5ee266d7882df34a3fa976370730082133d9a127572",
       "review": "reviewed",
       "notes": "Full file read. Episode I 1070:131e/193e; successful storage and original selection/rejection order. Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
     },
@@ -560,7 +560,7 @@
     },
     {
       "path": "Game/ItemEffectRecordRules.cs",
-      "sha256": "548fa3138f9b57aaf644e69c24c2f066dd38c2f3b7bebdd63410e3a486e580d4",
+      "sha256": "646f36d1ca3a03ffaf9ee439bbd8701b2eee6fd2605b0ad9d9283dc8bc804d49",
       "review": "reviewed",
       "notes": "Full file read. Native allocation header;10b0:22e6 compacts saved records to populated count, Guards/branch constants classify native operation, table/record shape, arithmetic or map bounds; no captured-state/hash/seed/move/fixture admission identified in this file."
     },
@@ -1212,7 +1212,7 @@
     },
     {
       "path": "Recovery/TurnStepDriver.cs",
-      "sha256": "b40e306c7e5e07d6d0c58a0a7d42ad50ac56cd1d44acbaa1e9e856434f4c4677",
+      "sha256": "24872863297d8d187cb5568fdb242b9bf9b693a9f25489ba9dcf0947bd4a8147",
       "review": "excluded",
       "notes": "Development-only owned queued movement comparison uses the existing command owner; no production admission. Development step driver; GAME_DISTRIBUTION removes this file and its command entry. Merchant identification source/known-item recovery in progress; focused validation passed; canonical pending. Learned Identify optional pending state and real-controller metadata aligned with native resource131; pending validation. Rune continuation changes reviewed; scoped comparisons and canonical validation pass on59bf3d0c. No fingerprint/seed/position/fixture admission added. Whole semantic review remains incomplete. Trapdoor cached-XP continuation reviewed: original0494 return owns233; public area-change movement retains entry messages and caller scheduling. Strict prepared native/managed/HTTP checks pass; semantic full review remains incomplete. Reviewed1f42 data-driven placement and explicit logical-capacity argument: old fixed-definition/floor coverage guard replaced by named1088:0000 event exhaustion and1050:16ea no-floor caller-stack preflight.96 strict pairs/48 preserved limitations; no world fingerprint, seed, position, move-count or fixture admission. Temporary native copy allocations and later failures remain qualified; canonical pending. Development-only fixed-room population component adapter reuses existing object allocator and shared rule; no new production admission. Native comparison pending. Reviewed1050:224c floor-item replacement: unconditional new container preserves native retained old heap ownership; development component supplies declared placement geometry only. Floor whitelist/failure continuations retained. Four same-input ownership comparisons pass0.430s after pre-fix failures; no new masks. Canonical all green on19793064 with unchanged source/assemblies. Saved Disarm ownership initialization factored unchanged from native-file restore into a shared helper; development confirm-only stage uses that helper without replaying Begin. No new gameplay admission. Native/managed/HTTP actual target completion passes; bounded Firefox160 saved Open/Close/Disarm map-click confirmations also pass. Canonical all green on3a5c5b70, unchanged source/assemblies; no new runtime admission. Reviewed timed69/index10/17 selector ownership: native case IDs select recovered operations, shared resource131 UI replaces missing continuation; no hash/seed/move/position/fixture admission. Unowned presenter/reentrant modal refusals name1030:019c and ledger105. Validation pending. Timed item-selector changes reviewed including retained running/rollback ownership and callback-only no-mana/no-cast-time path; regression preparation emits temporary native-format saves only. Validation in progress. Reviewed native1038:0f62/10ce and1040:1686 outer continuation changes: shared scheduler caller owner, deferred queued input, mana40 through modal, operation-based rest/search transaction marker for XP-first rollback, unsigned search threshold and original1326/UpdateWindow painting. No hash/seed/move/position admission or fixture lookup. Development comparisons and managed/HTTP checks pass; no shipped-producer or whole-general claim. Clean isolated canonical all passes onb7bc62cc; source and assemblies unchanged. Reviewed attack/Disarm continuation and warning changes: native post-scheduler/XP object cleanup, deferred queued input, active Run ownership, explicit command checkpoints, target-view clear after Disarm mode clear, and actual failed-container warning context. Public one-id Append/Insert behavior and purse partial transfer preserved; no world hash/seed/move/position/fixture admission added. Temporary prepared saves are development-only inputs. Strict development/native/HTTP checks pass; clean isolated canonical all passes on c2950f03, source/assemblies unchanged; no general-status promotion. Owned cached-entry selector preflight and transaction retention reviewed; no hash/seed/move/position admissions or runtime evidence reads. Prepared native/managed/HTTP checks and same-input late-caller rollback pass; full canonical pending. Nested public nonzero-RNG trace transport remains unverified. Reviewed owned cached-entry selector and original transaction retention; focused native/managed/HTTP and clean isolated canonical all pass onfee0ae08, source/assemblies unchanged. No new fingerprint/seed/position admission, runtime fixture lookup or general-status promotion; nonzero nested public RNG trace transport remains unverified. Reviewed native0ba6 live option/view/RNG inheritance and138a..139b forced-disk reconstruction; session GUID identifies current host, not captured gameplay. Fresh loads retain defaults; no hash/seed/position admission. Validation pending. Reviewed direct spell-learning development operation: shared LearnSpell with callback parameter only; no production admission/evidence lookup or gameplay byte patch. Native adapter calls original070a104; whole command and reserved recipe not implied. Development-only synthetic regeneration stack words are explicitly limited to procedural regeneration; production distribution excludes this interface. Public original-stair translation and operation-specific preflight reviewed; unknown-host/cache guards remain. No seed, hash, position, move-count or fixture admission. Development-only scene adapter can serialize the supplied state in memory; it is excluded from published builds and performs no evidence lookup. Inactive inventory-window rows now retain their input bytes, matching the native test adapter; development-only, no admission added. Reviewed development selection rows for actual open-container sources. Added development-only local-heap experiment dispatch; no runtime admission or evidence lookup. Added development-only native heap handle-list experiment dispatch; no gameplay admission or evidence lookup. Added development-only native realloc experiment dispatch; no gameplay admission or evidence lookup. Added development-only starting-player state export; no gameplay admission or evidence lookup. Added development-only local lock, lifecycle and terrain-symbol dispatch; no gameplay admission or evidence lookup.",
       "previousSha256": "a99b54a0bb4432a4d570406868544e3fda9b8b65d8fbb02f1356d53a6820db52"
@@ -1222,6 +1222,9 @@
       "sha256": "2e62df5fd1d7e74397484ceb255fcad687c1eb73e11afbced6c11d5914b23707",
       "review": "reviewed",
       "notes": [
+        "Reviewed development-only consumable stage comparison input; no production evidence lookup added.",
+        "Reviewed the optional pre-growth callback; growth remains driven by item capacity, with no captured-state admission or evidence lookup.",
+        "Reviewed the pre-growth callback carrying current item bytes and requested capacity; no captured-state admission or evidence lookup.",
         "Reviewed native type2 metadata dispatch and level bounds across construction and cached resume; no fingerprint or fixture lookup was added. Unrepresented1098:0000 template aliases and other operation guards remain.",
         "Reviewed 1050:0694 fixed-constructor metadata dispatch and 1050:0714 story/reveal changes; input is live native level metadata, not a fingerprint or evidence lookup. Existing unsupported operation and allocator guards remain.",
         "Full source read for admission/evidence semantics and current Episode I callers. Runtime guards select native data/dispatch, live ownership or named missing operations; no captured world identity or runtime evidence lookup found in this file.",
@@ -1434,9 +1437,10 @@
     },
     {
       "path": "Runtime/GeneratedItemFactory.cs",
-      "sha256": "ca9b8eb6a5f8ecaaf97997ba2fcd3b680c66d94c976ff9ef47a1180aecd0e95d",
+      "sha256": "bd3ead61433cdf8b9ee41751e7728658823c377e8f43b8acf4f563ca05bd9492",
       "review": "reviewed",
       "notes": [
+        "Reviewed staged consumable base allocation and resize through ItemStore; no captured-state admission or evidence lookup.",
         "Full source read for admission/evidence semantics and current Episode I callers. Runtime guards select native data/dispatch, live ownership or named missing operations; no captured world identity or runtime evidence lookup found in this file.",
         "This source review does not substitute for native differential validation."
       ]
