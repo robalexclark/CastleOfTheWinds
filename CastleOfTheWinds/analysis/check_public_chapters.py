@@ -1197,7 +1197,43 @@ def named_purse_alias_refusal(base):
     except RuntimeError as error:assert 'HTTP 409' in str(error) and '1058:1fac' in str(error)
     else:raise AssertionError('Shared-name floor pickup left an unresolved purse name')
     assert request(base, debug)['state'] == before_get
-    assert request(base, prefix + '/save', binary_response=True)
+    ground_save = request(base, prefix + '/save', binary_response=True)
+    process, fresh = start_server()
+    try:
+        restored = request(fresh, '/api/games/load', ground_save, 'application/octet-stream')
+        fresh_prefix = '/api/games/' + restored['id']
+        fresh_debug = '/__dev/games/' + restored['id'] + '/step-state'
+        restored_state = request(fresh, fresh_debug)['state']
+        fresh_ground = restored['state']['ground'][0]['handle']
+        fresh_purse = restored['state']['purse']['handle']
+        opened = request(fresh, fresh_prefix + '/items/container/open', {'handle': fresh_purse})
+        fresh_coin = opened['container']['items'][0]['handle']
+        records = restored_state['records']
+        ground_name = struct.unpack_from('<H', bytes.fromhex(records[str(fresh_ground)]), 6)[0]
+        purse_name = struct.unpack_from('<H', bytes.fromhex(records[str(fresh_coin)]), 6)[0]
+        assert ground_name != purse_name
+        assert bytes.fromhex(records[str(ground_name)]) == bytes.fromhex(records[str(purse_name)]) == b'Named coins\0'
+        picked = request(fresh, fresh_prefix + '/items/get', {})
+        assert not picked['ground']
+        assert picked['wallet'] == created['state']['wallet']
+        after_records = request(fresh, fresh_debug)['state']['records']
+        survivor_name = struct.unpack_from('<H', bytes.fromhex(after_records[str(fresh_coin)]), 6)[0]
+        assert bytes.fromhex(after_records[str(survivor_name)]) == b'Named coins\0'
+        picked_save = request(fresh, fresh_prefix + '/save', binary_response=True)
+    finally:
+        stop_server(process)
+    process, fresh = start_server()
+    try:
+        reloaded = request(fresh, '/api/games/load', picked_save, 'application/octet-stream')
+        assert not reloaded['state']['ground'] and reloaded['state']['wallet'] == picked['wallet']
+        opened = request(fresh, '/api/games/' + reloaded['id'] + '/items/container/open',
+                         {'handle': reloaded['state']['purse']['handle']})
+        reloaded_coin = opened['container']['items'][0]['handle']
+        records = request(fresh, '/__dev/games/' + reloaded['id'] + '/step-state')['state']['records']
+        name_handle = struct.unpack_from('<H', bytes.fromhex(records[str(reloaded_coin)]), 6)[0]
+        assert bytes.fromhex(records[str(name_handle)]) == b'Named coins\0'
+    finally:
+        stop_server(process)
     for _ in range(16):
         current = request(base, prefix + '/move', {'action':1})
         assert current['area'] == 0
@@ -1297,7 +1333,7 @@ def named_purse_alias_refusal(base):
             'sharedFloorReleaseRefusedAtomically': True, 'nestedFloorReleaseRefusedAtomically': True,
             'actorLootReleaseRefusedAtomically': True,
             'uniqueWholeStackMerged': True, 'createdNamesDistinguished': True, 'saveStillAvailable': True,
-            'sharedNamesFreshProcessDiskRecovery': True}
+            'sharedNamesFreshProcessDiskRecovery': True, 'sharedGroundPickupFreshProcessRecovery': True}
 
 
 def merchant_title_name_roundtrip(base):
