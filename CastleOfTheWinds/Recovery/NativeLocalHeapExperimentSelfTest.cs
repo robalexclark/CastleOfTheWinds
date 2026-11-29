@@ -175,7 +175,8 @@ internal sealed class NativeLocalHeapExperimentSelfTest
         {
             "allocate" => heap.AllocateHandle(input.GetProperty("size").GetUInt16(), input.GetProperty("flags").GetUInt16()),
             "free" => heap.FreeHandle(input.GetProperty("handle").GetUInt16()),
-            _ => throw new ArgumentException("Expected allocate or free action.")
+            "public-free" => heap.PublicFreeHandle(input.GetProperty("handle").GetUInt16()),
+            _ => throw new ArgumentException("Expected allocate, free or public-free action.")
         };
         return new { ax = result, data = Convert.ToHexStringLower(heap.data) };
     }
@@ -217,6 +218,31 @@ internal sealed class NativeLocalHeapExperimentSelfTest
             throw new InvalidDataException("Invalid fixed allocation.");
         Free((ushort)(handle - 4));
         return 0;
+    }
+
+    // Native 1:07d7 validates a handle before public LocalFree reaches 1:8cd5.
+    internal ushort PublicFreeHandle(ushort handle)
+    {
+        ushort Word(int offset) => Get(offset & 0xffff);
+        int block = handle;
+        if ((handle & 2) != 0)
+        {
+            int pointer = Word(handle);
+            if (pointer == 0)
+            {
+                if ((data[(handle + 2) & 0xffff] & 0x40) != 0)
+                    throw new NotSupportedException("Discarded handle release is not modelled.");
+                return 0;
+            }
+            if ((Word(pointer - 6) & 2) == 0) return 0;
+            block = (pointer - 2) & 0xffff;
+        }
+        block = (block - 4) & 0xffff;
+        ushort previous = Word(block);
+        if ((previous & 1) == 0 || Word((previous & 0xfffc) + 2) != block) return 0;
+        int next = Word(block + 2);
+        if ((Word(next) & 0xfffc) != block) return 0;
+        return FreeHandle(handle);
     }
 
     internal static object LockStep(JsonElement input)

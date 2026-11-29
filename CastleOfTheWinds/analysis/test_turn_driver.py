@@ -1696,7 +1696,8 @@ class TurnDriverTest(unittest.TestCase):
             if action == 'allocate': args.update(size=size, flags=flags)
             else: args.update(handle=handle)
             managed = self.managed_step(dict(operation='local-heap-lifecycle-experiment', input=args))
-            native = call(0x1000, 0x8ac4, size, flags) if action == 'allocate' else call(0x1000, 0x8cd5, handle)
+            native = (call(0x1000, 0x8ac4, size, flags) if action == 'allocate' else
+                      call(0x1000, 0x055f if action == 'public-free' else 0x8cd5, handle))
             self.assertEqual(managed['ax'], native)
             model_data = bytearray.fromhex(managed['data'])
             self.assertEqual(model_data, bytes(cpu.mem_read(0x30000, 65536)))
@@ -1715,15 +1716,14 @@ class TurnDriverTest(unittest.TestCase):
         compare_lifecycle('free', handle=handle)
         replacement = compare_lifecycle('allocate', size=11, flags=0x42)
         self.assertEqual(replacement, handle)
-        compare_lifecycle('free', handle=fixed)
-        compare_lifecycle('free', handle=second)
+        compare_lifecycle('public-free', handle=fixed)
+        compare_lifecycle('public-free', handle=second)
         compare_lifecycle('free', handle=third)
         compare_lifecycle('free', handle=replacement)
         for already_free in (second, third, replacement):
             self.assertEqual(compare_lifecycle('free', handle=already_free), 0xffff)
             # Public LocalFree rejects the stale handle before the internal free routine.
-            self.assertEqual(call(0x1000, 0x055f, already_free), 0)
-            self.assertEqual(model_data, bytes(cpu.mem_read(0x30000, 65536)))
+            self.assertEqual(compare_lifecycle('public-free', handle=already_free), 0)
         stale = compare_lifecycle('allocate', size=8, flags=0x42)
         old_pointer = word(stale)
         cpu.mem_write(0x30000 + old_pointer, b'Old\0')

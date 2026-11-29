@@ -3982,3 +3982,7 @@ Separate LocalInit, handle allocation and handle free from the development drive
 ## 2026-11-29 — already-freed local handles
 
 Original internal KRNL386 1:8cd5 returns FFFF without changing DS for already-freed movable handles. The development model now matches it at multiple free-list positions in the independent initialized-heap history. The public LocalFree entry1:055f instead returns zero after its1:07d7 validation rejects those handles; it also leaves DS unchanged. This distinction matters for recursive shared-name cleanup. The development model still lacks the complete public validator, discarded-handle paths, real heap growth and ItemStore integration; no gameplay guard, fixture or reservation changed.
+
+## 2026-11-29 — public LocalFree handle validation
+
+Connect the recovered1:07d7 structural handle checks to a public-free operation in the development heap model. The independent initialized-heap history compares the supplied1:055f entry for valid fixed and movable allocations and already-freed handles, including return AX and complete DS. These selected cases do not establish discarded handles, arbitrary invalid/wrapped inputs, error-host effects or real Windows heap growth; the model is not integrated into ItemStore and gameplay guards remain. No fixture or reservation changed.
